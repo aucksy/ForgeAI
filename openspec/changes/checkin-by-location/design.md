@@ -144,7 +144,7 @@ A visit that is sent later says nothing by itself. The page shows the line only 
 | Answer | The app does |
 |---|---|
 | ok, new | The line of D8 on the summary page; the day is done; **the offer dates go again**: wait for a running `syncOfferDates` (shop/offerActions.ts:182), remove `OFFER_SENT_KEY`, then call it once more, because the save sends the dates before the visit is on the server and the server drops a day without a visit; `syncGymRemindersQuietly()`, as after a QR scan |
-| ok, `alreadyIn` | Says nothing; the day is done |
+| ok, `alreadyIn` | The line "You're checked in at {gym}." (D8); the day is done; nothing is sent again |
 | TOO_MANY | Keeps the visit, sends it again after 60 seconds while in front, and at each next time in front |
 | No internet, a timeout, an unknown error | The same; the line "when the internet is back" shows for no internet and for a timeout |
 | BAD_KEY | `gymLetGo(key)` (shop/gymActions.ts:125) with the key that was **sent**, never the key of now; `beginGymJob` (shop/gymJob.ts:24) before every write, so a late answer never touches a new gym |

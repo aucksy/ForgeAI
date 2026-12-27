@@ -18,8 +18,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   demo_data: 'demo flag',
   near_spots: 'R-1208 check-in by location: the spot of the gym (this phone only; it belongs to this phone\'s gym link)',
   near_owner: 'R-1208 check-in by location: whose gym link this is (this phone only; it belongs to this phone\'s gym link)',
-  near_ask: 'R-1208 check-in by location: the answer to the question about location (this phone only; it belongs to this phone\'s gym link)',
-  near_on: 'R-1208 check-in by location: the switch (this phone only; it belongs to this phone\'s gym link)',
+  near_ask: 'R-1208 check-in by location: the day of the question about location, and what the phone said to it (this phone only; it belongs to this phone\'s gym link)',
   near_try: 'R-1208 check-in by location: the looks of one workout: times and result, never a position (this phone only; it belongs to this phone\'s gym link)',
   near_day: 'R-1208 check-in by location: the finished day and the newest look: time and result, never a position (this phone only; it belongs to this phone\'s gym link)',
   near_wait: 'R-1208 check-in by location: visits that wait for the internet, 48 hours at most (this phone only; it belongs to this phone\'s gym link)',
@@ -168,7 +167,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
 export const DYNAMIC_KEYS: Readonly<Record<string, string>> = {
   'meta:cloud/copySync.ts': 'R-680 restore marks (restore_ask, fresh_pending; see META_LEFT_OUT)',
   'meta:db/index.ts': 'the database version',
-  'meta:shop/nearCheckInRun.ts': 'R-1208: the seven near_ values, written through one function (see META_LEFT_OUT)',
+  'meta:shop/nearCheckInRun.ts': 'R-1208: the six near_ values, written through one function (see META_LEFT_OUT)',
   'meta:lib/appUpdate.ts': 'app update prompt flags',
   'meta:lib/layoutHints.ts': 'one-off layout hints',
   'meta:onboarding/db/importSafety.ts': 'demo flags (DEMO_META_KEYS)',

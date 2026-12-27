@@ -98,8 +98,8 @@ function forgetNearCheckInQuietly(): void {
 }
 
 /** R-1208: a scan that worked (new or already in): the app does not look for this day any more. */
-function noteScanQuietly(planOk: boolean | null): void {
-  void import('./nearCheckInRun').then((m) => m.nearGymScanned(planOk)).catch((e: unknown) => console.warn('[ForgeErr] check-in: noting the scan', e));
+function noteScanQuietly(): void {
+  void import('./nearCheckInRun').then((m) => m.nearGymScanned()).catch((e: unknown) => console.warn('[ForgeErr] check-in: noting the scan', e));
 }
 
 /**
@@ -265,7 +265,7 @@ export async function checkInAtGym(code: string, phone: string | null): Promise<
   if (r.ok) {
     // R-86: a check-in moves "last visit" (and may match the member's number for the first time).
     syncGymRemindersQuietly();
-    if (r.data.ok) noteScanQuietly(r.data.planOk);
+    if (r.data.ok) noteScanQuietly();
     return { kind: 'answer', answer: r.data };
   }
   if (lostKey(r.error)) return { kind: 'unlinked' };

@@ -1,5 +1,5 @@
 /**
- * R-1208 (F221) tasks 3.4 and 3.9: check-in by location at work, with a pretend phone, a pretend gym server and a
+ * R-1208 (F221) tasks 3.4, 3.9 and 3.14: check-in by location at work, with a pretend phone, a pretend gym server and a
  * pretend clock (design D6, D9). Made-up gym, made-up places. A "new app start" is a fresh copy of the module over the
  * same kept values.
  */
@@ -49,6 +49,9 @@ const h = vi.hoisted(() => {
     answerPhone: null as null | (() => void),
     asked: [] as object[],
     prompts: 0,
+    /** The phone's own question: the answer after it, how long it takes, and if it can still ask. */
+    say: null as null | { permission: object; ms: number },
+    settings: 0,
     server: [] as string[],
     spots: { ok: true, data: [] } as object,
     spotsHang: false,
@@ -85,8 +88,13 @@ const h = vi.hoisted(() => {
     getForegroundPermissionsAsync: async () => p.permission,
     requestForegroundPermissionsAsync: async () => {
       p.prompts += 1;
+      if (p.say) {
+        p.permission = p.say.permission;
+        p.now += p.say.ms;
+      }
       return p.permission;
     },
+    Linking: { openSettings: async () => void (p.settings += 1) },
     hasServicesEnabledAsync: async () => p.services,
     getLastKnownPositionAsync: async () => p.last,
     getCurrentPositionAsync: (o: object) => {
@@ -233,6 +241,8 @@ async function save(startedAt: number): Promise<void> {
 }
 const discard = (): void => h.workout.set({ active: false, startedAt: null });
 const line = () => near.useNearCheckIn.getState().line?.line ?? null;
+const offer = () => near.useNearCheckIn.getState().offer?.kind ?? null;
+const known = () => near.useNearCheckIn.getState().known;
 const kept = (k: string) => JSON.parse(h.p.meta.get(k) || 'null');
 const signIn = (id: string | null): void => {
   h.p.account = id;
@@ -243,12 +253,12 @@ beforeEach(async () => {
   Object.assign(h.p, {
     now: at('2026-12-28T18:00:00'), timers: [], account: 'acc-1', under18: false, demo: false, qa: false, erases: 0, front: 'active',
     permission: { granted: true, android: { accuracy: 'fine' } }, services: true, last: null, here: phoneAt(40), hold: false, answerPhone: null,
-    asked: [], prompts: 0, server: [], spots: { ok: true, data: [SPOT] }, spotsHang: false, sends: [], answers: [ok()], whenSent: null,
+    asked: [], prompts: 0, say: null, settings: 0, server: [], spots: { ok: true, data: [SPOT] }, spotsHang: false, sends: [], answers: [ok()], whenSent: null,
     letGo: [], datesAgain: 0, reminders: 0,
   });
   h.p.meta.clear();
   h.p.savedStarts.clear();
-  h.p.meta.set('near_ask', JSON.stringify({ answer: 'yes', day: '2026-12-20', yesDay: '2026-12-27', again: false }));
+  h.p.meta.set('near_ask', JSON.stringify({ day: '2026-12-20', yesDay: '2026-12-27', again: false }));
   h.p.meta.set('near_owner', JSON.stringify({ memberId: 'mem-1', account: 'acc-1' }));
   h.workout.box.s = { active: false, startedAt: null, editingSessionId: null, pastLog: false, hydrated: true };
   h.gym.box.s = { link: LINK };
@@ -329,11 +339,10 @@ describe('at the gym', () => {
     await pass(100);
     h.gym.getState = real;
   });
-  it('plan ended is said on the page and kept for the row', async () => {
+  it('plan ended is said on the page', async () => {
     h.p.answers = [ok({ planOk: false })];
     await save(await start());
     expect(line()).toBe('plan-ended');
-    expect(near.useNearCheckIn.getState().planEnded).toBe(true);
   });
   it('a second workout on the same day: no look, no visit', async () => {
     await save(await start());
@@ -344,7 +353,7 @@ describe('at the gym', () => {
     expect(h.p.sends).toHaveLength(1);
   });
   it('a QR scan first = no look and no line; a scan after the look = nothing is sent', async () => {
-    near.nearGymScanned(true);
+    near.nearGymScanned();
     await pass(0);
     const s = await start();
     expect(h.p.asked).toEqual([]);
@@ -352,7 +361,7 @@ describe('at the gym', () => {
     expect(line()).toBeNull();
     h.p.now = at('2026-12-29T18:00:00');
     const t = await start();
-    near.nearGymScanned(true);
+    near.nearGymScanned();
     await pass(0);
     await save(t);
     expect(h.p.sends).toEqual([]);
@@ -442,8 +451,10 @@ describe('the looks', () => {
     await pass(10 * MIN);
     expect(h.p.asked).toHaveLength(2);
     await save(s);
-    expect(line()).toBe('saving');
+    // The look can still end far away, so nothing is said yet.
+    expect(line()).toBeNull();
     expect(h.p.sends).toEqual([]);
+    h.p.whenSent = () => void expect(line()).toBe('saving');
     h.p.answerPhone?.();
     await settle();
     expect(h.p.sends).toHaveLength(1);
@@ -693,20 +704,13 @@ describe('who and which gym', () => {
     h.p.meta.clear();
     await appStarts();
     expect(kept('near_owner')).toEqual({ memberId: 'mem-1', account: 'acc-1' });
-    h.p.meta.set('near_ask', JSON.stringify({ answer: 'yes', day: '2026-12-20', yesDay: '2026-12-27', again: false }));
+    h.p.meta.set('near_ask', JSON.stringify({ day: '2026-12-20', yesDay: '2026-12-27', again: false }));
     await appStarts();
     h.gym.set({ link: { ...LINK, memberKey: 'key-2', memberId: 'mem-2' } });
     await pass(0);
     expect(kept('near_owner')).toEqual({ memberId: 'mem-2', account: 'acc-1' });
     expect(near.useNearCheckIn.getState().ask).toBeNull();
     expect(kept('near_ask')).toBeNull();
-  });
-  it('switched off during the workout = no visit', async () => {
-    h.p.meta.set('near_on', 'false');
-    await appStarts();
-    await save(await start());
-    expect(h.p.asked).toEqual([]);
-    expect(h.p.sends).toEqual([]);
   });
 });
 
@@ -732,7 +736,7 @@ describe('no internet, and other answers', () => {
     for (const f of [...h.p.netSubs]) (f as unknown as (x: object) => void)({ isInternetReachable: true });
     await pass(0);
     expect(h.p.sends).toHaveLength(2);
-    expect(line()).toBeNull();
+    expect(line()).toBe('saved');
     expect(h.p.reminders).toBe(0);
   });
   it.each([
@@ -773,13 +777,12 @@ describe('no internet, and other answers', () => {
     await save(await start());
     front('background');
     h.p.now = at('2026-12-31T08:00:00');
-    near.nearGymScanned(true);
+    near.nearGymScanned();
     await pass(0);
     front('active');
     await pass(0);
     expect(kept('near_wait')).toEqual([]);
     expect(kept('near_day').done).toBe('2026-12-31');
-    expect(near.useNearCheckIn.getState().planEnded).toBe(false);
   });
   it('TOO_MANY: sent again after 60 seconds', async () => {
     h.p.answers = [refused('TOO_MANY'), ok()];
@@ -874,16 +877,15 @@ describe('the app was killed', () => {
 });
 
 describe('forgetNearCheckIn (3.9)', () => {
-  const KEYS = ['near_spots', 'near_owner', 'near_ask', 'near_on', 'near_try', 'near_day', 'near_wait'];
-  it('clears the seven kept values and the store', async () => {
+  const KEYS = ['near_spots', 'near_owner', 'near_ask', 'near_try', 'near_day', 'near_wait'];
+  it('clears the six kept values and the store', async () => {
     h.p.answers = [failed('offline')];
     await save(await start());
-    h.p.meta.set('near_on', 'false');
     h.gym.box.s = { link: null };
     await near.forgetNearCheckIn();
     for (const k of KEYS) expect(h.p.meta.get(k) || '').toBe('');
     const s = near.useNearCheckIn.getState();
-    expect([s.spots, s.owner, s.ask, s.on, s.tried, s.newest, s.doneDay, s.line]).toEqual([[], null, null, true, null, null, null, null]);
+    expect([s.spots, s.owner, s.ask, s.tried, s.newest, s.doneDay, s.line, s.offer, s.known]).toEqual([[], null, null, null, null, null, null, null, false]);
     await pass(5 * MIN);
     expect(h.p.sends).toHaveLength(1);
   });
@@ -955,7 +957,7 @@ describe('what is kept (3.10)', () => {
   });
 });
 
-describe('what the screens tell it (3.6 to 3.8)', () => {
+describe('the sheet (3.14, D7)', () => {
   const state = () => near.useNearCheckIn.getState();
   /** Nobody was asked yet. */
   async function neverAsked(): Promise<void> {
@@ -963,84 +965,302 @@ describe('what the screens tell it (3.6 to 3.8)', () => {
     await appStarts();
   }
 
-  it('nearSheetAnswered: "Continue" is kept with what the phone says, and the workout that runs gets its look', async () => {
+  it('"Continue" is kept with what the phone says, and the workout that runs gets its look', async () => {
     await neverAsked();
     const s = await start();
     expect(h.p.asked).toHaveLength(0);
-    await near.nearSheetAnswered({ go: true, fromRow: false });
+    await near.nearSheetAnswered();
     await pass(100);
-    expect(kept('near_ask')).toEqual({ answer: 'yes', day: '2026-12-28', yesDay: '2026-12-28', again: false });
+    expect(kept('near_ask')).toEqual({ day: '2026-12-28', yesDay: '2026-12-28', again: false, nearOnce: true });
     expect(state()).toMatchObject({ phone: 'exact', locationOn: true, phoneRead: true });
     expect(kept('near_try')).toMatchObject({ startedAt: s, looks: 1 });
-    // The sheet's own part asks the phone, never this file.
+    // The sheet's own part asks the phone, never this call.
     expect(h.p.prompts).toBe(0);
   });
-  it('nearSheetAnswered: "Not now" is kept, reads no phone and looks nowhere', async () => {
-    await neverAsked();
-    await start();
-    await near.nearSheetAnswered({ go: false, fromRow: false });
-    await pass(HOUR);
-    expect(kept('near_ask')).toEqual({ answer: 'no', day: '2026-12-28', yesDay: null, again: false });
-    expect(state().phoneRead).toBe(false);
-    expect(h.p.asked).toHaveLength(0);
-  });
-  it('nearSheetAnswered: "Continue" and the phone says no: a no after the sheet that came by itself, a yes from the row', async () => {
+  it('the phone says no: it is kept, nothing looks, and a yes in the settings later is enough', async () => {
     h.p.permission = { granted: false };
     await neverAsked();
-    await near.nearSheetAnswered({ go: true, fromRow: false });
-    expect(kept('near_ask')).toMatchObject({ answer: 'no', yesDay: null });
-    await near.nearSheetAnswered({ go: true, fromRow: true });
-    await pass(0);
-    expect(kept('near_ask')).toMatchObject({ answer: 'yes', yesDay: null });
-    expect(state().phone).toBe('no');
+    await start();
+    await near.nearSheetAnswered();
+    await pass(HOUR);
+    expect(kept('near_ask')).toEqual({ day: '2026-12-28', yesDay: null, again: false });
+    expect(h.p.asked).toHaveLength(0);
+    discard();
+    h.p.permission = { granted: true, android: { accuracy: 'fine' } };
+    await start();
+    expect(h.p.asked).toHaveLength(1);
   });
-  it('nearSheetAnswered: another person signed in meanwhile = nothing is kept', async () => {
+  it('another person signed in meanwhile = nothing is kept', async () => {
     await neverAsked();
     signIn('acc-2');
     await pass(0);
-    await near.nearSheetAnswered({ go: true, fromRow: false });
+    await near.nearSheetAnswered();
     await pass(0);
     expect(kept('near_ask')).toBeNull();
   });
-  it('setNearOn: off is kept over an app start and stops the look; on again looks at once in the workout that runs', async () => {
-    near.setNearOn(false);
-    await pass(0);
-    expect(kept('near_on')).toBe(false);
-    await appStarts();
-    expect(state().on).toBe(false);
+  it('a yes on a later day is noted; never asked = the phone is not read', async () => {
     await start();
-    expect(h.p.asked).toHaveLength(0);
-    near.setNearOn(true);
-    await pass(100);
-    expect(kept('near_on')).toBe(true);
-    expect(h.p.asked).toHaveLength(1);
-  });
-  it('noteNearSaid: the India day is kept, and the rest of the day stays', async () => {
-    await save(await start());
-    const before = kept('near_day');
-    near.noteNearSaid();
-    await pass(0);
-    expect(kept('near_day')).toEqual({ ...before, said: '2026-12-28' });
-    await appStarts();
-    expect(state().saidDay).toBe('2026-12-28');
-  });
-  it('readNearPhone: a changed setting is seen with no workout, and nothing is asked', async () => {
-    h.p.permission = { granted: true, android: { accuracy: 'coarse' } };
-    await near.readNearPhone();
-    expect(state()).toMatchObject({ phone: 'rough', locationOn: true, phoneRead: true });
-    h.p.permission = { granted: false };
-    h.p.services = false;
-    await near.readNearPhone();
-    expect(state()).toMatchObject({ phone: 'no', locationOn: false });
-    expect(h.p.prompts).toBe(0);
-  });
-  it('readNearPhone: a yes on a later day is noted; never asked = the phone is not read', async () => {
-    await near.readNearPhone();
-    await pass(0);
     expect(kept('near_ask').yesDay).toBe('2026-12-28');
+    discard();
     await neverAsked();
-    await near.readNearPhone();
+    await start();
     expect(state().phoneRead).toBe(false);
+  });
+});
+
+describe('the QR offer after a save (3.14, D8)', () => {
+  const NO = { granted: false, canAskAgain: true };
+  const FAR = 3000;
+  /** A whole workout: the start, both looks, the save. */
+  async function workout(): Promise<number> {
+    const s = await start();
+    await pass(11 * MIN);
+    await save(s);
+    return s;
+  }
+  const back = async (): Promise<void> => {
+    front('background');
+    front('active');
+    await pass(0);
+  };
+
+  it.each([
+    ['the phone could not tell', () => void (h.p.here = phoneAt(FAR, null)), 'not-found'],
+    ['far from the gym', () => void (h.p.here = phoneAt(FAR)), 'far'],
+    ['at the gym', () => undefined, null],
+    ['the phone says no', () => void (h.p.permission = NO), 'refused'],
+    ['a rough place only', () => void (h.p.permission = { granted: true, android: { accuracy: 'coarse' } }), 'rough'],
+    ['location is off', () => void (h.p.services = false), 'location-off'],
+    ['the sheet did not come yet', () => h.p.meta.set('near_ask', ''), 'not-asked'],
+    ['another person signed in', () => signIn('acc-2'), null],
+    ['under 18', () => void (h.p.under18 = true), null],
+    ['the gym has no spot', () => void (h.p.spots = { ok: true, data: [] }), null],
+  ] as const)('%s', async (_name, change, want) => {
+    h.p.meta.delete('near_spots');
+    change();
+    await appStarts();
+    const s = await workout();
+    expect(offer()).toBe(want);
+    if (want) expect(near.useNearCheckIn.getState().offer).toEqual({ startedAt: s, kind: want });
+    if (want) expect(line()).toBeNull();
+  });
+
+  it('the settings are read again at the save: blocked during the workout', async () => {
+    h.p.here = phoneAt(FAR);
+    const s = await start();
+    h.p.permission = NO;
+    await save(s);
+    expect(offer()).toBe('refused');
+  });
+  it('a look that still runs at the save says nothing until it ends', async () => {
+    h.p.here = phoneAt(FAR);
+    h.p.hold = true;
+    const s = await start();
+    await save(s);
+    expect([line(), offer()]).toEqual([null, null]);
+    h.p.answerPhone?.();
+    await settle();
+    expect([line(), offer()]).toEqual([null, 'far']);
+  });
+  it('once a day: a second workout of the day has no offer, the next day has one', async () => {
+    h.p.permission = NO;
+    await workout();
+    near.noteNearSaid();
+    await workout();
+    expect(offer()).toBeNull();
+    expect(kept('near_day').said).toBe('2026-12-28');
+    await appStarts();
+    await workout();
+    expect(offer()).toBeNull();
+    h.p.now = at('2026-12-29T18:00:00');
+    await workout();
+    expect(offer()).toBe('refused');
+  });
+  it('"far" on 3 days at most, and never after this phone was near', async () => {
+    h.p.here = phoneAt(FAR);
+    for (const [day, want] of [['28', 'far'], ['29', 'far'], ['30', 'far'], ['31', null]] as const) {
+      h.p.now = at(`2026-12-${day}T18:00:00`);
+      await workout();
+      expect(offer()).toBe(want);
+      if (want) near.noteNearSaid();
+      near.noteNearSaid();
+      await pass(0);
+    }
+    expect(kept('near_ask').farSaid).toBe(3);
+    h.p.meta.set('near_ask', JSON.stringify({ day: '2026-12-20', yesDay: '2026-12-27', again: false }));
+    h.p.now = at('2027-01-02T18:00:00');
+    h.p.here = phoneAt(40);
+    await appStarts();
+    await workout();
+    expect(kept('near_ask').nearOnce).toBe(true);
+    h.p.now = at('2027-01-03T18:00:00');
+    h.p.here = phoneAt(FAR);
+    await workout();
+    expect(offer()).toBeNull();
+  });
+  it('a full phone keeps all of a "near" look or nothing', async () => {
+    const before = h.p.meta.get('near_day');
+    await start();
+    discard();
+    h.p.meta.set('near_day', before ?? '');
+    const s = await (async () => {
+      await pass(1_000);
+      h.workout.set({ active: true, startedAt: h.p.now });
+      h.p.writesLeft = 2;
+      await pass(100);
+      h.p.writesLeft = null;
+      return h.p.now;
+    })();
+    expect(s).toBeGreaterThan(0);
+    expect(kept('near_day')).toEqual(before ? JSON.parse(before) : null);
+    expect(warned.splice(0).join(' ')).toContain('could not keep');
+  });
+  it('a scan, a new workout and a new gym take it away', async () => {
+    h.p.permission = NO;
+    await workout();
+    near.nearGymScanned();
+    expect(offer()).toBeNull();
+    await pass(0);
+    for (const go of [() => start(), async () => h.gym.set({ link: { ...LINK, memberKey: 'key-2', memberId: 'mem-2' } })]) {
+      h.p.now += 24 * HOUR;
+      await workout();
+      expect(offer()).toBe('refused');
+      await go();
+      expect(offer()).toBeNull();
+      discard();
+    }
+  });
+  it('the app comes back: the offer says what is true now, and "allowed" when nothing stands in the way', async () => {
+    h.p.permission = NO;
+    await workout();
+    for (const [permission, services, want] of [
+      [NO, true, 'refused'],
+      [{ granted: true, ios: { accuracy: 'reduced' } }, true, 'rough'],
+      [{ granted: true, android: { accuracy: 'fine' } }, false, 'location-off'],
+      [{ granted: true, android: { accuracy: 'fine' } }, true, 'allowed'],
+    ] as const) {
+      Object.assign(h.p, { permission, services });
+      await back();
+      expect(offer()).toBe(want);
+    }
+  });
+  it.each([
+    ['not-found', () => void (h.p.here = phoneAt(FAR, null))],
+    ['far', () => void (h.p.here = phoneAt(FAR))],
+    ['not-asked', () => h.p.meta.set('near_ask', '')],
+  ] as const)('the app comes back: "%s" stays, the settings are not its reason', async (want, change) => {
+    change();
+    await appStarts();
+    await workout();
+    await back();
+    expect(offer()).toBe(want);
+  });
+
+  it.each([
+    ['yes', { granted: true, canAskAgain: true, android: { accuracy: 'fine' } }, 3_000, 0, 'allowed'],
+    ['a rough place', { granted: true, canAskAgain: true, android: { accuracy: 'coarse' } }, 3_000, 0, 'rough'],
+    ['no', { granted: false, canAskAgain: true }, 3_000, 0, 'refused'],
+    ['no, and the phone asks no more from now on: it did ask', { granted: false, canAskAgain: false }, 3_000, 0, 'refused'],
+    ['the phone showed nothing: its settings page opens', { granted: false, canAskAgain: false }, 399, 1, 'refused'],
+  ] as const)('"Allow location": %s', async (_name, permission, ms, settings, want) => {
+    h.p.permission = NO;
+    await workout();
+    h.p.say = { permission, ms };
+    await near.allowNear();
+    await pass(0);
+    expect([h.p.prompts, h.p.settings, offer()]).toEqual([1, settings, want]);
+    expect(h.p.sends).toEqual([]);
+  });
+  it('after "Allow location" the next workout looks, with no sheet', async () => {
+    h.p.permission = NO;
+    await workout();
+    h.p.say = { permission: { granted: true, android: { accuracy: 'fine' } }, ms: 2_000 };
+    await near.allowNear();
+    near.noteNearSaid();
+    h.p.now += 24 * HOUR;
+    await save(await start());
+    expect(line()).toBe('saved');
+  });
+
+  it.each(['SPOT_OFF', 'NOT_SURE', 'OTHER_GYM'])('the server says %s: the spot goes and is read at once, and the page offers the scan', async (problem) => {
+    const s = await start();
+    h.p.spots = { ok: true, data: [] };
+    h.p.answers = [refused(problem)];
+    h.p.server = [];
+    await save(s);
+    await pass(0);
+    expect(h.p.server).toEqual(['near key-1', 'spots key-1']);
+    expect(near.useNearCheckIn.getState()).toMatchObject({ spots: [], line: null, offer: { startedAt: s, kind: 'not-asked' } });
+    expect(kept('near_spots').spots).toEqual([]);
+  });
+  it('the same with no internet for the read: "Check in" is back anyway; not twice on one day', async () => {
+    const s = await start();
+    h.p.spots = failed('offline');
+    h.p.answers = [refused('SPOT_OFF')];
+    near.noteNearSaid();
+    await save(s);
+    await pass(0);
+    expect(near.useNearCheckIn.getState()).toMatchObject({ spots: [], spotsAt: null, offer: null });
+  });
+  it.each([
+    ['TOO_OLD', refused('TOO_OLD')],
+    ['a paused gym', failed('SUSPENDED')],
+    ['TOO_MANY', refused('TOO_MANY')],
+    ['no internet', failed('offline')],
+  ])('%s: the spot stays, and there is no offer', async (_name, answer) => {
+    h.p.answers = [answer];
+    await save(await start());
+    await pass(0);
+    expect(offer()).toBeNull();
+    expect(near.useNearCheckIn.getState().spots).toHaveLength(1);
+  });
+  it('a visit that is sent later, with no page: no offer', async () => {
+    h.p.answers = [failed('offline'), refused('SPOT_OFF')];
+    await save(await start());
+    h.p.now += HOUR;
+    await appStarts();
+    expect(h.p.sends).toHaveLength(2);
+    expect(offer()).toBeNull();
+  });
+});
+
+describe('does the Gym tab know what to show (3.14, D8)', () => {
+  it('a good kept answer, or another person: at once, with no call', async () => {
+    h.p.spotsHang = true;
+    await appStarts();
+    expect(known()).toBe(true);
+    h.p.meta.delete('near_spots');
+    h.p.account = 'acc-2';
+    await appStarts();
+    expect(known()).toBe(true);
+  });
+  it('no good answer is kept: only after the read has ended, also when it failed or the server has no such function', async () => {
+    for (const answer of [{ ok: true, data: [SPOT] }, { ok: true, data: [] }, failed('offline'), { ok: false, missing: true }]) {
+      h.p.meta.delete('near_spots');
+      let end = (_: object): void => undefined;
+      h.p.spots = new Promise<object>((done) => {
+        end = done;
+      });
+      await appStarts();
+      expect(known()).toBe(false);
+      end(answer);
+      await pass(0);
+      expect(known()).toBe(true);
+    }
+  });
+  it('a new gym link: not known until that gym has answered; an answer of the old gym does not count', async () => {
+    expect(known()).toBe(true);
+    let end = (_: object): void => undefined;
+    h.p.spots = new Promise<object>((done) => {
+      end = done;
+    });
+    h.gym.set({ link: { ...LINK, memberKey: 'key-2', memberId: 'mem-2' } });
+    expect(known()).toBe(false);
+    await pass(0);
+    expect(known()).toBe(false);
+    end({ ok: true, data: [] });
+    await pass(0);
+    expect(known()).toBe(true);
   });
 });
 
@@ -1095,9 +1315,9 @@ describe('the switches of a test build (3.11)', () => {
     await appStarts();
     await link({ ...HERE, nearanswer: 'planended' });
     await save(await start());
-    expect(kept('near_day')).toMatchObject({ done: '2026-12-28', planEnded: true });
+    expect(kept('near_day')).toMatchObject({ done: '2026-12-28' });
     await link({ nearday: 'new', nearanswer: 'offline' });
-    expect(kept('near_day')).toEqual({ done: null, said: null, newest: null, planEnded: false });
+    expect(kept('near_day')).toEqual({ done: null, said: null, newest: null });
     await save(await start());
     expect(line()).toBe('waiting');
     expect(kept('near_wait')).toHaveLength(1);
@@ -1106,14 +1326,17 @@ describe('the switches of a test build (3.11)', () => {
     expect(kept('near_day').done).toBeNull();
   });
 
-  it('nearphone: the made-up phone is read, then the real one again', async () => {
+  it('nearphone: the made-up phone is read; "Allow location" on the page ends it', async () => {
     await appStarts();
-    await link({ ...HERE, nearphone: 'rough' });
-    await near.readNearPhone();
+    await link({ ...HERE, nearphone: 'no' });
+    await save(await start());
+    expect(offer()).toBe('refused');
+    await near.allowNear();
+    await pass(0);
+    expect(offer()).toBe('allowed');
+    await link({ nearphone: 'rough' });
+    await start();
     expect(near.useNearCheckIn.getState()).toMatchObject({ phone: 'rough', locationOn: true });
-    await link({ nearphone: 'real' });
-    await near.readNearPhone();
-    expect(near.useNearCheckIn.getState()).toMatchObject({ phone: 'exact', locationOn: true });
   });
 
   it('a real answer that comes late does not take the typed spot away', async () => {
@@ -1139,7 +1362,7 @@ describe('the switches of a test build (3.11)', () => {
   });
   it.each([
     ['ok', 'saved', 0],
-    ['already', null, 0],
+    ['already', 'saved', 0],
     ['planended', 'plan-ended', 0],
     ['offline', 'waiting', 1],
     ['off', null, 0],
@@ -1150,6 +1373,14 @@ describe('the switches of a test build (3.11)', () => {
     expect(line()).toBe(words);
     expect(kept('near_wait') ?? []).toHaveLength(waits);
     expect(h.p.sends).toEqual([]);
+  });
+  it('nearanswer=off: the made-up spot ends with it, and the page offers the scan', async () => {
+    await appStarts();
+    await link({ ...HERE, nearanswer: 'off' });
+    await save(await start());
+    await pass(0);
+    expect(offer()).toBe('not-asked');
+    expect(near.useNearCheckIn.getState().spots).toEqual([]);
   });
   it('nearwait=5: the second look comes after 5 seconds, also when nobody touches the app', async () => {
     await appStarts();

@@ -126,6 +126,7 @@ describe('the place of the phone stays out of logs, kept values and calls (3.10)
     ['the whole store', "console.log('state', useNearCheckIn.getState());"],
     ['a kept value', 'void setMeta(NEAR_TRY_KEY, JSON.stringify({ lat: p.lat }));'],
     ['through the own keeper', 'keepTry({ startedAt, coords });'],
+    ['one of two values that are kept together', 'void keep(dayNow(), [NEAR_TRY_KEY, { startedAt, lat: p.lat }]);'],
     ['through the own keeper, after an arrow', 'const f = () => keepTry({ startedAt, coords });'],
     ['the error of the location part', `async function f() { try { const L = await ${LOAD}; } catch (e) { console.warn('x', e); } }`],
     ['no catch at all', `async function f() { const L = await ${LOAD}; }`],

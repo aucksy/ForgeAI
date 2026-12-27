@@ -9,9 +9,10 @@
  * test/shop/nearCheckIn.test.ts holds it.
  */
 import { tinyDate } from '@/lib/date';
+import { FRESH, isFresh } from '@/lib/freshness';
 
-import { checkInTime } from './checkIn';
 import type { GymError } from './gym';
+import type { BoardChallenge } from './leaderboard';
 import { mayShareDates, type OfferConsent, type OffersAnswer } from './offer';
 
 // ------------------------------------------------------------------ how often the gym is asked for its spot (D6)
@@ -78,16 +79,18 @@ export function nearAnswer(fix: NearFix | null, spots: readonly NearSpot[], acce
 /** What the phone allows: the exact place, only a rough one, or nothing. */
 export type PhoneSays = 'exact' | 'rough' | 'no';
 
-/** The newest answer to the sheet, for this gym (`near_ask`). Null = never asked. */
+/** What this phone knows for this gym since "Continue" on the sheet (`near_ask`). Null = never asked. */
 export interface NearAsk {
-  /** 'yes' = "Continue". 'no' = "Not now", or a no to the phone's question after the sheet that came by itself. */
-  answer: 'yes' | 'no';
-  /** The India day of the answer. */
+  /** The India day of "Continue". */
   day: string;
   /** The newest India day on which the phone said yes; null = it never did. */
   yesDay: string | null;
-  /** The sheet came by itself a second time (after a yes for one time only). */
+  /** The sheet came a second time (after a yes for one time only). */
   again: boolean;
+  /** This phone was near this gym at least once. */
+  nearOnce?: boolean;
+  /** How many times the member read the QR offer of kind 'far'. */
+  farSaid?: number;
 }
 
 /** One workout (`near_try`): its start time, the finished looks, the time of the "near" look, and if one could not tell. */
@@ -108,8 +111,6 @@ export interface AskState {
   /** Whose gym link this is (`near_owner`); `account` null = nobody's, until the next join. */
   owner: { memberId: string; account: string | null } | null;
   ask: NearAsk | null;
-  /** The member's own switch. */
-  on: boolean;
   phone: PhoneSays;
   /** Location is on for the whole phone. */
   locationOn: boolean;
@@ -120,8 +121,6 @@ export interface AskState {
   newest: { at: number; answer: NearResult['answer'] } | null;
   /** The India day that has its visit already, or was refused. */
   doneDay: string | null;
-  /** The newest visit was on a day with no plan. */
-  planEnded: boolean;
 }
 
 export interface LookState extends AskState {
@@ -146,7 +145,7 @@ export function nearIsMine(s: Pick<AskState, 'under18' | 'demo' | 'memberId' | '
   return !s.under18 && !s.demo && s.account != null && s.owner?.account === s.account && s.owner.memberId === s.memberId;
 }
 
-/** Is this for the person who holds the phone? No = no sheet, no row, no look, no visit. PURE. */
+/** Is this for the person who holds the phone? No = no sheet, no look, no visit, no offer. PURE. */
 export function nearIsFor(s: Pick<AskState, 'spots' | 'under18' | 'demo' | 'memberId' | 'account' | 'owner'>): boolean {
   return s.spots.length > 0 && nearIsMine(s);
 }
@@ -155,7 +154,7 @@ export function nearIsFor(s: Pick<AskState, 'spots' | 'under18' | 'demo' | 'memb
 
 /** Look now? The first look at the start, the second one 10 minutes after the first, never a third. PURE. */
 export function shouldLook(s: LookState, now: number): boolean {
-  if (!nearIsFor(s) || s.ask?.answer !== 'yes' || !s.on) return false;
+  if (!nearIsFor(s) || s.ask == null) return false;
   if (s.phone !== 'exact' || !s.locationOn || !s.inFront) return false;
   const w = s.workout;
   if (!w || w.correcting || now < w.startedAt || now - w.startedAt >= WORKOUT_MS) return false;
@@ -166,63 +165,82 @@ export function shouldLook(s: LookState, now: number): boolean {
   return s.newest == null || now - s.newest.at >= (s.secondWaitMs ?? SECOND_LOOK_MS);
 }
 
-// ------------------------------------------------------------------ the question and the row (D7, D8)
-
-export type NearRow = 'on' | 'here' | 'far' | 'not-found' | 'off' | 'set-up' | 'one-time' | 'blocked' | 'rough' | 'location-off' | 'plan-ended';
+// ------------------------------------------------------------------ the question (D7)
 
 /** The phone said yes, says no now, and was never seen to say yes on a later day than the answer. */
 function wasOneTime(s: AskState): boolean {
-  return s.ask?.answer === 'yes' && s.phone === 'no' && s.ask.yesDay != null && s.ask.yesDay <= s.ask.day;
+  return s.phone === 'no' && s.ask?.yesDay != null && s.ask.yesDay <= s.ask.day;
 }
 
-function rowOf(s: AskState, now: number): NearRow {
-  if (s.ask?.answer !== 'yes') return 'set-up';
-  if (!s.on) return 'off';
-  if (s.phone === 'no') return wasOneTime(s) ? 'one-time' : 'blocked';
-  if (!s.locationOn) return 'location-off';
-  if (s.phone === 'rough') return 'rough';
-  const nearAt = s.workout && !s.workout.correcting && s.tried?.startedAt === s.workout.startedAt ? s.tried.nearAt : null;
-  if (nearAt != null && s.doneDay !== indiaDay(nearAt)) return 'here';
-  if (s.planEnded) return 'plan-ended';
-  const today = indiaDay(now);
-  if (s.newest && indiaDay(s.newest.at) === today && s.doneDay !== today) {
-    if (s.newest.answer === 'far') return 'far';
-    if (s.newest.answer === 'unsure') return 'not-found';
-  }
-  return 'on';
+/** Is the sheet due in this workout? One time for a gym, and once more after a yes that was for one time only. PURE. */
+export function askState(s: AskState): { sheet: boolean } {
+  const due = s.ask == null || (!s.ask.again && wasOneTime(s));
+  return { sheet: due && nearIsFor(s) && s.workout != null && !s.workout.correcting };
 }
 
-/**
- * Does the sheet come by itself now, must it be answered, and what does the row in the Gym tab say (null = no row)?
- * iPhone: one button and no way past the sheet, because Apple wants a page before its question to lead only to it. PURE.
- */
-export function askState(s: AskState, now: number, os: 'android' | 'ios'): { sheet: boolean; mustAnswer: boolean; row: NearRow | null } {
-  const mustAnswer = os === 'ios';
-  if (!nearIsFor(s)) return { sheet: false, mustAnswer, row: null };
-  const due = s.ask == null || (s.on && !s.ask.again && wasOneTime(s));
-  return { sheet: due && s.workout != null && !s.workout.correcting, mustAnswer, row: rowOf(s, now) };
-}
-
-/**
- * What to keep after the sheet. `go` = "Continue"; `phone` = what the phone says after its own question. From the row, a
- * "Continue" stays a yes also when the phone says no: the row then shows "Open settings", and is on as soon as the
- * member allows it there. `kept` is of this gym only: null at a new gym. PURE.
- */
-export function askAfterSheet(kept: NearAsk | null, how: { go: boolean; phone: PhoneSays; fromRow: boolean }, today: string): NearAsk {
-  const allowed = how.go && how.phone !== 'no';
-  return {
-    answer: allowed || (how.go && how.fromRow) ? 'yes' : 'no',
-    day: today,
-    yesDay: allowed ? today : null,
-    // A sheet that comes by itself over a kept answer is the second one.
-    again: kept != null && (kept.again || !how.fromRow),
-  };
+/** What to keep after "Continue"; `phone` = what the phone says after its own question. `kept` is of this gym only. PURE. */
+export function askAfterSheet(kept: NearAsk | null, phone: PhoneSays, today: string): NearAsk {
+  // A sheet over a kept answer is the second one; what the phone knows about the gym stays.
+  return { ...kept, day: today, yesDay: phone === 'no' ? null : today, again: kept != null };
 }
 
 /** Note that the phone says yes on this day; the same object when nothing changed. PURE. */
 export function askSeen(ask: NearAsk | null, phone: PhoneSays, today: string): NearAsk | null {
-  if (!ask || ask.answer !== 'yes' || phone === 'no' || (ask.yesDay != null && ask.yesDay >= today)) return ask;
+  if (!ask || phone === 'no' || (ask.yesDay != null && ask.yesDay >= today)) return ask;
   return { ...ask, yesDay: today };
+}
+
+// ------------------------------------------------------------------ the QR offer on the summary page (D8)
+
+/** Why the page offers the QR scan. 'allowed' = the member has just allowed the location there. */
+export type OfferKind = 'not-asked' | 'location-off' | 'refused' | 'rough' | 'not-found' | 'far' | 'allowed';
+
+export interface OfferState extends AskState {
+  /** The India day on which an offer was on the screen. */
+  saidDay: string | null;
+}
+
+const MOST_FAR = 3;
+
+/** What the phone's own settings say about the offer; 'allowed' = they are not the reason. PURE. */
+export function offerOfPhone(s: Pick<AskState, 'phone' | 'locationOn'>): 'location-off' | 'refused' | 'rough' | 'allowed' {
+  if (!s.locationOn) return 'location-off';
+  if (s.phone === 'no') return 'refused';
+  return s.phone === 'rough' ? 'rough' : 'allowed';
+}
+
+/** The offer after the save at `now`, or null. `tried` = the looks of the saved workout, null = there was none. PURE. */
+export function scanOffer(s: OfferState, tried: NearTry | null, now: number): OfferKind | null {
+  const today = indiaDay(now);
+  // A look that was near is told by the line of the visit, or its day has a visit already.
+  if (!nearIsFor(s) || tried?.nearAt != null || s.doneDay === today || s.saidDay === today) return null;
+  if (s.ask == null) return 'not-asked';
+  const phone = offerOfPhone(s);
+  if (phone !== 'allowed') return phone;
+  if (!tried || tried.looks === 0 || tried.unsure) return 'not-found';
+  return !s.ask.nearOnce && (s.ask.farSaid ?? 0) < MOST_FAR ? 'far' : null;
+}
+
+/** What a member loses without a visit. 'desk' = the desk-only line stands in place of the offer to scan. */
+export type HandReason = 'desk' | 'challenge' | 'offer' | 'plain';
+
+/** The first reason that is true for this member and this gym; a kept answer older than 48 hours counts as none. PURE. */
+export function handReason(s: {
+  /** The newest answer of the leaderboard, of the gym link `memberKey`. */
+  board: { memberKey: string; at: number; challenge: Pick<BoardChallenge, 'measure' | 'endsOn'> | null } | null;
+  offer: { answer: OffersAnswer; at: number } | null;
+  consent: OfferConsent | null;
+  memberKey: string;
+  memberId: string;
+  today: string;
+  now: number;
+}): HandReason {
+  const offer = isFresh(s.offer?.at, s.now, FRESH.gymFacts) ? (s.offer?.answer ?? null) : null;
+  if (deskOnlyLine(offer, s.consent, s.today, s.memberId)) return 'desk';
+  const challenge = s.board?.memberKey === s.memberKey && isFresh(s.board.at, s.now, FRESH.gymFacts) ? s.board.challenge : null;
+  if (challenge?.measure === 'checkins' && challenge.endsOn >= s.today) return 'challenge';
+  // Not over and not the desk only: this offer counts the QR.
+  return offer?.me && mayShareDates(s.consent, offer, s.memberId) && s.today <= offer.me.windowEndsOn ? 'offer' : 'plain';
 }
 
 // ------------------------------------------------------------------ what a server answer does (D9)
@@ -251,12 +269,14 @@ export interface NearAfter {
   letGo: boolean;
   /** Nothing more until the app asks the gym again. */
   featureOff: boolean;
+  /** The spot on this phone is wrong: forget it, read it again, and offer the QR scan. */
+  spotAgain: boolean;
   retryMs: number | null;
 }
 
 /** PURE. */
 export function afterAnswer(answer: NearSent): NearAfter {
-  const nothing: NearAfter = { keep: false, dayDone: false, line: 'gone', datesAgain: false, reminders: false, letGo: false, featureOff: false, retryMs: null };
+  const nothing: NearAfter = { keep: false, dayDone: false, line: 'gone', datesAgain: false, reminders: false, letGo: false, featureOff: false, spotAgain: false, retryMs: null };
   const later: NearAfter = { ...nothing, keep: true, line: 'waiting', retryMs: MIN_MS };
   if (!answer.ok) {
     if ('missing' in answer) return { ...nothing, keep: true, featureOff: true };
@@ -265,8 +285,8 @@ export function afterAnswer(answer: NearSent): NearAfter {
     return later;
   }
   const a = answer.data;
-  if (!a.ok) return a.problem === 'TOO_MANY' ? later : { ...nothing, dayDone: true };
-  if (a.alreadyIn) return { ...nothing, dayDone: true };
+  if (!a.ok) return a.problem === 'TOO_MANY' ? later : { ...nothing, dayDone: true, spotAgain: a.problem !== 'TOO_OLD' };
+  if (a.alreadyIn) return { ...nothing, dayDone: true, line: 'saved' };
   return { ...nothing, dayDone: true, line: a.planOk === false ? 'plan-ended' : 'saved', datesAgain: true, reminders: true };
 }
 
@@ -303,54 +323,48 @@ export function nearVisitFromRow(raw: unknown): NearVisitAnswer | null {
 
 const PLAN_ENDED = 'Your visit is saved. Your gym membership is not active today. Please see the desk.';
 
-export const NEAR_ROW_TITLE = 'Check-in by location';
-/** In the workout, after the last look, at most once a day. */
-export const NEAR_NOT_FOUND = { text: 'We could not find your location. At the gym? Scan the QR to check in.', button: 'Scan QR' } as const;
-
-/** The sheet before the phone's own question. PURE. */
-export function nearSheet(gym: string, os: 'android' | 'ios'): { title: string; text: string; points: readonly string[]; buttons: readonly string[] } {
+/** The sheet before the phone's own question; the same on both phones. PURE. */
+export function nearSheet(gym: string): { title: string; text: string; button: string } {
   return {
-    title: 'Check in automatically',
-    text: `When you work out at ${gym} and save the workout, your gym visit is saved too.`,
-    points: [
-      'Your gym sees that you came, also when you forget to scan.',
-      'Your position never leaves this phone. Your gym sees only that you came, and when.',
-      'We look only while you work out with the app open, never in the background.',
-    ],
-    buttons: os === 'ios' ? ['Continue'] : ['Continue', 'Not now'],
+    title: 'Check in without the QR scan',
+    text: `Allow location, and your gym visit is saved with your workout at ${gym}. Your location stays on this phone. Your gym sees only that you came, and when.`,
+    button: 'Continue',
   };
 }
 
-/** The row in the Gym tab. `lookedAt` = the time of the newest look. PURE. */
-export function nearRowWords(row: NearRow, gym: string, lookedAt: number): { text: string; button: 'Scan QR' | 'Set up' | 'Open settings' | null } {
-  const time = checkInTime(lookedAt);
-  switch (row) {
-    case 'on':
-      return { text: `Your visit is saved when you work out at ${gym} and save the workout.`, button: null };
-    case 'here':
-      return { text: `You're at ${gym}. Your visit is saved when you save this workout.`, button: null };
-    case 'far':
-      return { text: `At ${time} you were not near ${gym}. Are you there? Scan the QR.`, button: 'Scan QR' };
-    case 'not-found':
-      return { text: `At ${time} we could not find your location. Scan the QR to check in.`, button: 'Scan QR' };
-    case 'off':
-      return { text: 'Off. Scan the QR to check in.', button: null };
-    case 'set-up':
-      return { text: 'Save your gym visits automatically.', button: 'Set up' };
-    case 'one-time':
-      return { text: 'Your phone allowed this one time only.', button: 'Set up' };
-    case 'blocked':
-      return { text: 'Your phone does not let MettleUp see your location.', button: 'Open settings' };
-    case 'rough':
-      return {
-        text: 'Your phone shares only a rough location, so we cannot tell if you are at the gym. Turn on precise location for MettleUp.',
-        button: 'Open settings',
-      };
+export type OfferButton = 'Scan QR' | 'Allow location' | 'Open settings';
+
+const BY_HAND = {
+  challenge: "To take part in your gym's challenge, check in by hand: scan the QR at your gym.",
+  offer: "For your gym's workout offer, check in by hand: scan the QR at your gym.",
+} as const;
+
+function offerText(kind: OfferKind, gym: string, why: HandReason): string {
+  const scan = 'At the gym? Scan the QR to check in.';
+  const reason = why === 'challenge' || why === 'offer' ? BY_HAND[why] : null;
+  switch (kind) {
+    case 'refused':
+      return reason ? `MettleUp cannot see your location. ${reason}` : 'At the gym? Scan the QR, so your visit counts. Or allow location, and your visit is saved with your workout.';
     case 'location-off':
-      return { text: 'Location is off on this phone. Turn it on, or scan the QR.', button: 'Scan QR' };
-    case 'plan-ended':
-      return { text: PLAN_ENDED, button: null };
+      return `Location is off on this phone. ${reason ?? 'At the gym? Scan the QR, so your visit counts.'}`;
+    case 'rough':
+      return 'Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in.';
+    case 'not-found':
+      return `We could not find your location. ${scan}`;
+    case 'allowed':
+      return `Location is on. Your next workout at ${gym} counts when you save it. At the gym now? Scan the QR to check in.`;
+    case 'not-asked':
+    case 'far':
+      return scan;
   }
+}
+
+/** The words of the QR offer and its buttons, the first one the main one. PURE. */
+export function scanOfferWords(kind: OfferKind, gym: string, why: HandReason = 'plain'): { text: string; buttons: OfferButton[] } {
+  const buttons: OfferButton[] = kind === 'refused' ? ['Allow location'] : kind === 'rough' ? ['Open settings'] : [];
+  // A scan would take this day away from an offer that counts only the desk.
+  if (why === 'desk') return { text: 'At the gym? For your workout offer, check in at the desk.', buttons };
+  return { text: offerText(kind, gym, why), buttons: ['Scan QR', ...buttons] };
 }
 
 /** The line on the summary page; null = no words (its height stays). `day` = the India day of the look. PURE. */
@@ -369,7 +383,7 @@ export function nearLineText(line: NearLine, gym: string, day: string, today: st
   }
 }
 
-/** Under the row and the line: only for the member's own running offer that counts nothing but the desk. PURE. */
+/** Under the line of the visit: only for the member's own running offer that counts nothing but the desk. PURE. */
 export function deskOnlyLine(offer: OffersAnswer | null, consent: OfferConsent | null, today: string, memberId: string): string | null {
   if (!offer?.offer || !offer.me || !mayShareDates(consent, offer, memberId)) return null;
   if (offer.offer.countAppCheckins || today > offer.me.windowEndsOn) return null;

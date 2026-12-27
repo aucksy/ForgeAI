@@ -6,11 +6,12 @@
  *                                                the app before (in the phone's settings): this link never asks.
  *   mettleup://qa-plan?near=19.0760,72.8777      the gym's spot is there (latitude, longitude)
  *   &nearanswer=ok|already|planended|offline|off the server's answer to the visit is made up; `off` = SPOT_OFF, the owner
- *                                                turned check-in by location off
+ *                                                turned check-in by location off; the made-up spot ends with it
  *   &nearanswer=slow                             the answer "ok" comes after 13 seconds, so "Saving your gym visit…" stays
  *   &nearwait=5                                  the second look comes after 5 seconds, not 10 minutes
  *   near=lost                                    every look ends with "cannot tell"
- *   &nearphone=no|rough|off|real                 what the phone allows is made up: nothing, a rough place, location is off
+ *   &nearphone=no|rough|off|real                 what the phone allows is made up: nothing, a rough place, location is off;
+ *                                                "Allow location" on the summary page ends it
  *   &nearday=new                                 today has no visit, no look and no waiting visit yet (kept, unlike the rest)
  *
  * The app must have a gym link and a signed-in member. Everything is in the memory only: a new start of the app ends it.
@@ -124,6 +125,11 @@ export function qaNearSpot(code: string, gymName: string): NearSpot | null {
   return point && { code, gymName, ...point };
 }
 
+/** The gym refused a visit: its spot is wrong or off, so the made-up one ends too. */
+export function endQaNearSpot(): void {
+  point = null;
+}
+
 /** Below the 15 seconds after which the page says "when the internet is back". */
 const SLOW_MS = 13_000;
 
@@ -139,6 +145,11 @@ export function qaNearAnswer(gymName: string, day: string): NearSent | Promise<N
 /** What the phone allows, made up; null = the phone is asked. */
 export function qaNearPhone(): QaPhone | null {
   return phone;
+}
+
+/** "Allow location" was tapped: from now on the real phone counts. */
+export function endQaNearPhone(): void {
+  phone = null;
 }
 
 /** True once after nearday=new. */

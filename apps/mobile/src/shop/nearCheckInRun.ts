@@ -1,6 +1,6 @@
 /**
  * R-1208 (F221), check-in by location at work (plan: openspec change checkin-by-location, design D6 and D9). The rules
- * and the words are in nearCheckIn.ts; this file asks the phone, keeps the seven values, and sends the visit.
+ * and the words are in nearCheckIn.ts; this file asks the phone, keeps the six values, and sends the visit.
  *
  *  - It looks at the start of a workout and once more 10 minutes later, only while the app is in front. A look that the
  *    app leaves does not count.
@@ -8,11 +8,12 @@
  *    nothing here can throw into them.
  *  - The place of the phone is compared here and then gone: it is not in the store, not kept, not sent, not in a log.
  *    So a failure of the location part is logged with fixed words only.
- *  - Nothing here asks for the permission: the sheet does that (NearCheckInHost.tsx).
+ *  - The phone's own question comes only after a tap of the member: on the sheet (NearCheckInHost.tsx), or on "Allow
+ *    location" of the summary page (allowNear).
  *
  * test/shop/nearCheckInRun.test.ts holds it.
  */
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import { create } from 'zustand';
 
 import { getStoredAccount } from '@/cloud/accountMeta';
@@ -39,6 +40,8 @@ import {
   nearAnswer,
   nearIsFor,
   nearIsMine,
+  offerOfPhone,
+  scanOffer,
   shouldLook,
   spotsStillGood,
   type AskState,
@@ -50,21 +53,21 @@ import {
   type NearSent,
   type NearSpot,
   type NearTry,
+  type OfferKind,
   type PhoneSays,
 } from './nearCheckIn';
-import { noteQaNear, qaNearAnswer, qaNearPhone, qaNearSpot, qaNearWaitMs, takeQaNearNewDay } from './nearCheckInQa';
+import { endQaNearPhone, endQaNearSpot, noteQaNear, qaNearAnswer, qaNearPhone, qaNearSpot, qaNearWaitMs, takeQaNearNewDay } from './nearCheckInQa';
 import { sendOfferDatesAgain } from './offerActions';
 
-// ------------------------------------------------------------------ the seven kept values (this phone only)
+// ------------------------------------------------------------------ the six kept values (this phone only)
 
 const NEAR_SPOTS_KEY = 'near_spots';
 const NEAR_OWNER_KEY = 'near_owner';
 const NEAR_ASK_KEY = 'near_ask';
-const NEAR_ON_KEY = 'near_on';
 const NEAR_TRY_KEY = 'near_try';
 const NEAR_DAY_KEY = 'near_day';
 const NEAR_WAIT_KEY = 'near_wait';
-const NEAR_KEYS = [NEAR_SPOTS_KEY, NEAR_OWNER_KEY, NEAR_ASK_KEY, NEAR_ON_KEY, NEAR_TRY_KEY, NEAR_DAY_KEY, NEAR_WAIT_KEY] as const;
+const NEAR_KEYS = [NEAR_SPOTS_KEY, NEAR_OWNER_KEY, NEAR_ASK_KEY, NEAR_TRY_KEY, NEAR_DAY_KEY, NEAR_WAIT_KEY] as const;
 type NearKey = (typeof NEAR_KEYS)[number];
 
 /** `code` = the gym of the "near" look. */
@@ -94,13 +97,17 @@ export interface NearState extends Omit<AskState, 'workout'> {
   /** When the gym last answered about its spot, also "none"; null = ask it. */
   spotsAt: number | null;
   tried: KeptTry | null;
-  /** The India day on which the member read "could not find your location". */
+  /** The India day on which the QR offer was on the screen. */
   saidDay: string | null;
   waiting: readonly WaitingVisit[];
   looking: boolean;
   /** `phone` and `locationOn` were read from the phone; before that they are only the start values. */
   phoneRead: boolean;
   line: NearLineNow | null;
+  /** The QR offer on the summary page of the workout that started at `startedAt`. In the memory only. */
+  offer: { startedAt: number; kind: OfferKind } | null;
+  /** The app knows if this gym checks this member in by location, so the Gym tab can show its parts. */
+  known: boolean;
 }
 
 const EMPTY = {
@@ -108,14 +115,14 @@ const EMPTY = {
   spotsAt: null,
   owner: null,
   ask: null,
-  on: true,
   tried: null,
   newest: null,
   doneDay: null,
-  planEnded: false,
   saidDay: null,
   waiting: [],
   line: null,
+  offer: null,
+  known: false,
 } satisfies Partial<NearState>;
 
 export const useNearCheckIn = create<NearState>()(() => ({
@@ -132,25 +139,33 @@ export const useNearCheckIn = create<NearState>()(() => ({
 const now = (): NearState => useNearCheckIn.getState();
 const put = (p: Partial<NearState>): void => useNearCheckIn.setState(p);
 
-/** Written in the app's one write queue, in the order of the calls; never into a phone that was erased meanwhile. */
-function keep(key: NearKey, value: unknown): Promise<void> {
+type Kept = readonly [key: NearKey, value: unknown];
+
+/**
+ * Written in the app's one write queue, in the order of the calls; never into a phone that was erased meanwhile. More
+ * than one value: all of them or none.
+ */
+function keep(...values: readonly Kept[]): Promise<void> {
   const mark = eraseMark();
+  const write = async (): Promise<void> => {
+    for (const [key, value] of values) await setMeta(key, value == null ? '' : JSON.stringify(value));
+  };
   return enqueueWrite(async () => {
-    if (mark === eraseMark()) await setMeta(key, value == null ? '' : JSON.stringify(value));
-  }).catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not keep', key, e));
+    if (mark === eraseMark()) await (values.length > 1 ? inOneStep(write) : write());
+  }).catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not keep', values.map(([key]) => key).join(), e));
 }
 
 function keepTry(tried: KeptTry | null): void {
   put({ tried });
-  void keep(NEAR_TRY_KEY, tried);
+  void keep([NEAR_TRY_KEY, tried]);
 }
 function keepWaiting(waiting: readonly WaitingVisit[]): void {
   put({ waiting });
-  void keep(NEAR_WAIT_KEY, waiting);
+  void keep([NEAR_WAIT_KEY, waiting]);
 }
 function keepSpots(spots: readonly NearSpot[], spotsAt: number | null): void {
   put({ spots, spotsAt });
-  void keep(NEAR_SPOTS_KEY, { at: spotsAt, spots });
+  void keep([NEAR_SPOTS_KEY, { at: spotsAt, spots }]);
 }
 
 /** Test builds only: the made-up spot stands in the store, and is never kept. True = there is one. */
@@ -160,10 +175,13 @@ function qaSpot(): boolean {
   if (spot) put({ spots: [spot], spotsAt: null });
   return spot != null;
 }
-function keepDay(p: Partial<Pick<NearState, 'doneDay' | 'saidDay' | 'newest' | 'planEnded'>>): void {
-  put(p);
+function dayNow(): Kept {
   const s = now();
-  void keep(NEAR_DAY_KEY, { done: s.doneDay, said: s.saidDay, newest: s.newest, planEnded: s.planEnded });
+  return [NEAR_DAY_KEY, { done: s.doneDay, said: s.saidDay, newest: s.newest }];
+}
+function keepDay(p: Partial<Pick<NearState, 'doneDay' | 'saidDay' | 'newest'>>): void {
+  put(p);
+  void keep(dayNow());
 }
 
 /** Moves on when everything is forgotten: what was asked before that keeps nothing. */
@@ -190,20 +208,18 @@ async function load(mine: number): Promise<void> {
     await getMeta(NEAR_SPOTS_KEY),
     await getMeta(NEAR_OWNER_KEY),
     await getMeta(NEAR_ASK_KEY),
-    await getMeta(NEAR_ON_KEY),
     await getMeta(NEAR_TRY_KEY),
     await getMeta(NEAR_DAY_KEY),
     await getMeta(NEAR_WAIT_KEY),
   ];
   if (mine !== epoch) return;
-  const [spots, owner, ask, on, tried, day, waiting] = raw.map(readKept);
+  const [spots, owner, ask, tried, day, waiting] = raw.map(readKept);
   const gym = spots as { at?: number; spots?: NearSpot[] } | null;
   put({
     spots: gym?.spots ?? [],
     spotsAt: gym?.at ?? null,
     owner: owner as AskState['owner'],
     ask: ask as NearAsk | null,
-    on: on !== false,
     tried: tried as KeptTry | null,
     waiting: Array.isArray(waiting) ? (waiting as WaitingVisit[]) : [],
     ...keptDay(day),
@@ -218,9 +234,9 @@ function readKept(raw: string | null): unknown {
   }
 }
 
-function keptDay(v: unknown): Pick<NearState, 'doneDay' | 'saidDay' | 'newest' | 'planEnded'> {
-  const d = v as { done?: string; said?: string; newest?: NearState['newest']; planEnded?: boolean } | null;
-  return { doneDay: d?.done ?? null, saidDay: d?.said ?? null, newest: d?.newest ?? null, planEnded: d?.planEnded === true };
+function keptDay(v: unknown): Pick<NearState, 'doneDay' | 'saidDay' | 'newest'> {
+  const d = v as { done?: string; said?: string; newest?: NearState['newest'] } | null;
+  return { doneDay: d?.done ?? null, saidDay: d?.said ?? null, newest: d?.newest ?? null };
 }
 
 /**
@@ -279,20 +295,22 @@ async function readWho(): Promise<void> {
   if (!now().owner && account && !demo) {
     const owner = { memberId: link.memberId, account };
     put({ owner });
-    void keep(NEAR_OWNER_KEY, owner);
+    void keep([NEAR_OWNER_KEY, owner]);
   }
+  // Nothing to wait for: this is not the person of the gym link, or the gym has answered in the 12 hours before.
+  if (!nearIsMine(now()) || spotsStillGood(now().spotsAt, Date.now())) put({ known: true });
 }
 
 /** What the phone allows now. Only read, never asked; and only for a member who said "Continue". */
 async function readPhone(): Promise<void> {
-  if (!nearIsFor(now()) || now().ask?.answer !== 'yes') return;
+  if (!nearIsFor(now()) || now().ask == null) return;
   const { phone, locationOn } = await phoneNow();
   put({ phone, locationOn, phoneRead: true });
   const before = now().ask;
   const ask = askSeen(before, phone, indiaDay(Date.now()));
   if (ask !== before) {
     put({ ask });
-    void keep(NEAR_ASK_KEY, ask);
+    void keep([NEAR_ASK_KEY, ask]);
   }
 }
 
@@ -318,8 +336,16 @@ async function phoneNow(): Promise<Pick<NearState, 'phone' | 'locationOn'>> {
 let missing = false;
 let reading: { key: string; epoch: number; done: Promise<void> } | null = null;
 
+/** The spot of the gym; after it the app knows if this gym checks in by location, also when the gym gave no answer. */
+async function readSpots(): Promise<void> {
+  const mine = epoch;
+  const key = linkNow()?.memberKey;
+  await askSpots();
+  if (mine === epoch && key && linkNow()?.memberKey === key) put({ known: true });
+}
+
 /** Asks the gym only when its newest answer is not good any more (12 hours, D6). */
-function readSpots(): Promise<void> {
+function askSpots(): Promise<void> {
   if (qaSpot()) return Promise.resolve();
   const key = linkNow()?.memberKey;
   if (!key || missing || !nearIsMine(now()) || spotsStillGood(now().spotsAt, Date.now())) return Promise.resolve();
@@ -429,13 +455,16 @@ function look(startedAt: number, spots: readonly NearSpot[]): void {
       // Only a look that ended in front counts, and only while nothing was forgotten.
       if (r === 'left' || !inFront() || mine !== epoch) return null;
       const seen: Seen = { at: Date.now(), answer: r?.answer ?? 'unsure', code: r?.answer === 'near' ? r.code : null };
-      keepDay({ newest: { at: seen.at, answer: seen.answer } });
-      const tried = now().tried;
+      const isNear = seen.answer === 'near';
+      const { tried, ask } = now();
+      put({ newest: { at: seen.at, answer: seen.answer } });
       // A new workout has its own try by now: the look of the old one is not used for it.
       if (!tried || tried.startedAt === startedAt) {
         const unsure = seen.answer === 'unsure' || tried?.unsure === true;
-        keepTry({ startedAt, looks: (tried?.looks ?? 0) + 1, nearAt: seen.answer === 'near' ? seen.at : null, unsure, code: seen.code });
+        put({ tried: { startedAt, looks: (tried?.looks ?? 0) + 1, nearAt: isNear ? seen.at : null, unsure, code: seen.code } });
       }
+      if (isNear && ask) put({ ask: { ...ask, nearOnce: true } });
+      void keep(dayNow(), [NEAR_TRY_KEY, now().tried], [NEAR_ASK_KEY, now().ask]);
       return seen;
     } finally {
       sub.remove();
@@ -508,9 +537,9 @@ export function nearWorkoutSaved(startedAt: number | null): void {
     if (startedAt == null || !linkNow()) return;
     const its = running?.startedAt === startedAt ? running : null;
     const s = now();
-    const at = its ? Date.now() : s.tried?.startedAt === startedAt ? s.tried.nearAt : null;
-    // At once, from what is known now; the checks come after it.
-    if (at != null && nearIsMine(s) && s.on && s.doneDay !== indiaDay(at)) showLine(startedAt, 'saving', at);
+    const at = s.tried?.startedAt === startedAt ? s.tried.nearAt : null;
+    // At once, from what is known now; the checks come after it. A look that still runs says nothing yet.
+    if (at != null && nearIsMine(s) && s.doneDay !== indiaDay(at)) showLine(startedAt, 'saving', at);
     void afterSave(startedAt, its?.done ?? null)
       .catch(quietStop)
       .finally(() => {
@@ -530,6 +559,7 @@ async function afterSave(startedAt: number, its: Promise<Seen | null> | null): P
   const near = t?.nearAt != null ? { at: t.nearAt, code: t.code } : seen?.answer === 'near' ? seen : null;
   const made = near != null && makeVisit(startedAt, near);
   if (now().tried?.startedAt === startedAt) keepTry(null);
+  if (!near) await offerScan(startedAt, t);
   if (!made) return;
   showLine(startedAt, 'saving', near.at);
   await sendWaiting();
@@ -537,12 +567,21 @@ async function afterSave(startedAt: number, its: Promise<Seen | null> | null): P
   if (now().line?.startedAt === startedAt && now().line?.line === 'saving') await sendWaiting();
 }
 
-/** Puts the visit with the waiting ones. False = there is none: not this person, switched off, too old, or the day is done. */
+/** No look was near: does the summary page offer the QR scan (D8)? `tried` = the looks of this workout. */
+async function offerScan(startedAt: number, tried: NearTry | null): Promise<void> {
+  await readPhone();
+  // The next workout runs already: the page is gone.
+  if (workoutNow()) return;
+  const kind = scanOffer(now(), tried, Date.now());
+  if (kind) put({ offer: { startedAt, kind } });
+}
+
+/** Puts the visit with the waiting ones. False = there is none: not this person, too old, or the day is done. */
 function makeVisit(startedAt: number, near: { at: number; code: string | null }): boolean {
   const s = now();
   const key = linkNow()?.memberKey;
   const day = indiaDay(near.at);
-  if (!key || !near.code || !nearIsMine(s) || !s.on || s.doneDay === day || Date.now() - near.at > KEEP_MS) return false;
+  if (!key || !near.code || !nearIsMine(s) || s.doneDay === day || Date.now() - near.at > KEEP_MS) return false;
   const others = s.waiting.filter((v) => v.day !== day);
   // The first time of a day stays; the line follows the newest workout.
   const first = s.waiting.find((v) => v.day === day) ?? { day, at: near.at, code: near.code, key };
@@ -607,7 +646,7 @@ async function sendOne(v: WaitingVisit): Promise<boolean> {
   }
   const next = afterAnswer(sent);
   if (next.letGo) {
-    // Only the gym whose key was sent; its own steps then forget the seven values.
+    // Only the gym whose key was sent; its own steps then forget the six values.
     gymLetGo(v.key);
     return false;
   }
@@ -615,11 +654,10 @@ async function sendOne(v: WaitingVisit): Promise<boolean> {
   if (mine !== epoch) return false;
   if (next.featureOff) serverHasNone();
   if (next.dayDone) {
-    // A late answer for an earlier day never sets the finished day, or the words of a newer visit, back.
-    const newer = (now().doneDay ?? '') > v.day;
-    const visit = next.line === 'saved' || next.line === 'plan-ended';
-    if (!newer) keepDay({ doneDay: v.day, ...(visit ? { planEnded: next.line === 'plan-ended' } : null) });
+    // A late answer for an earlier day never sets the finished day back.
+    if ((now().doneDay ?? '') <= v.day) keepDay({ doneDay: v.day });
   }
+  if (next.spotAgain) spotIsWrong(v.startedAt);
   if (!next.keep) drop();
   line(next.line);
   if (next.reminders) syncGymRemindersQuietly();
@@ -633,6 +671,17 @@ async function sendOne(v: WaitingVisit): Promise<boolean> {
   return !next.keep;
 }
 
+/**
+ * The gym refused a visit at its own spot: this phone's copy is wrong. So it goes at once, and with it the look, and the
+ * Gym tab has "Check in" again. The page of that workout offers the QR scan, once a day like every offer.
+ */
+function spotIsWrong(startedAt: number): void {
+  endQaNearSpot();
+  keepSpots([], null);
+  if (now().line?.startedAt === startedAt && now().saidDay !== indiaDay(Date.now())) put({ offer: { startedAt, kind: 'not-asked' } });
+  void readSpots().catch(quietStop);
+}
+
 // ------------------------------------------------------------------ what the rest of the app tells this file
 
 /** Another gym, another person, or the gym was asked: its spot when that is due, the waiting visits, and a look. */
@@ -642,7 +691,7 @@ async function allAgain(): Promise<void> {
   await readWho();
   if (takeQaNearNewDay()) {
     keepWaiting([]);
-    keepDay({ doneDay: null, saidDay: null, newest: null, planEnded: false });
+    keepDay({ doneDay: null, saidDay: null, newest: null });
   }
   await readSpots();
   await sendWaiting();
@@ -663,55 +712,73 @@ async function gymKnowsMember(): Promise<void> {
   await allAgain();
 }
 
-/** A QR scan on this phone worked, new or already in: this day has its visit. */
-export function nearGymScanned(planOk: boolean | null): void {
+/** A QR scan on this phone worked, new or already in: this day has its visit, and the offer to scan goes. */
+export function nearGymScanned(): void {
+  put({ offer: null });
   soon(async () => {
     await ready();
-    keepDay({ doneDay: indiaDay(Date.now()), planEnded: planOk === false && now().planEnded });
+    keepDay({ doneDay: indiaDay(Date.now()) });
   });
 }
 
-// ------------------------------------------------------------------ what the screens tell this file (3.6 to 3.8)
+// ------------------------------------------------------------------ what the screens tell this file
 
-/** The sheet was answered. `go` = "Continue", and the phone has had its own question already. Never throws. */
-export async function nearSheetAnswered(how: { go: boolean; fromRow: boolean }): Promise<void> {
+/** "Continue" on the sheet, and the phone has had its own question already. Never throws. */
+export async function nearSheetAnswered(): Promise<void> {
   try {
     await ready();
     const mine = epoch;
-    const says = how.go ? await phoneNow() : null;
+    const says = await phoneNow();
     if (mine !== epoch || !nearIsFor(now())) return;
-    if (says) put({ ...says, phoneRead: true });
-    const ask = askAfterSheet(now().ask, { ...how, phone: says?.phone ?? 'no' }, indiaDay(Date.now()));
-    put({ ask });
-    void keep(NEAR_ASK_KEY, ask);
+    const ask = askAfterSheet(now().ask, says.phone, indiaDay(Date.now()));
+    put({ ...says, phoneRead: true, ask });
+    void keep([NEAR_ASK_KEY, ask]);
     soon(step);
   } catch (e) {
     quietStop(e);
   }
 }
 
-/** The member's own switch in the Gym tab. */
-export function setNearOn(on: boolean): void {
-  put({ on });
-  void keep(NEAR_ON_KEY, on);
-  if (on) soon(step);
-}
-
-/** The member reads "We could not find your location" now: not again on this India day. */
+/** The QR offer is on the screen now: not again on this India day, and 'far' at most 3 times ever. */
 export function noteNearSaid(): void {
-  keepDay({ saidDay: indiaDay(Date.now()) });
+  const today = indiaDay(Date.now());
+  const { offer, ask, saidDay } = now();
+  if (saidDay === today) return;
+  put({ saidDay: today });
+  if (offer?.kind === 'far' && ask) put({ ask: { ...ask, farSaid: (ask.farSaid ?? 0) + 1 } });
+  void keep(dayNow(), [NEAR_ASK_KEY, now().ask]);
 }
 
-/** The row in the Gym tab shows, or the app is back in front: the phone's settings may have changed. Never throws. */
-export async function readNearPhone(): Promise<void> {
+/** The phone answers faster than a person when it does not show its question any more. */
+const NO_QUESTION_MS = 400;
+
+/** "Allow location" on the summary page: the phone's own question, or its settings page when it asks no more. Never throws. */
+export async function allowNear(): Promise<void> {
+  endQaNearPhone();
+  let settings = false;
   try {
-    await ready();
-    if (!linkNow()) return;
-    await readWho();
-    await readPhone();
-  } catch (e) {
-    quietStop(e);
+    const L = await import('expo-location');
+    const from = Date.now();
+    const p = await L.requestForegroundPermissionsAsync();
+    settings = !p.granted && !p.canAskAgain && Date.now() - from < NO_QUESTION_MS;
+  } catch {
+    console.warn('[ForgeErr] near check-in: the phone could not ask about location'); // no details: see the top
   }
+  try {
+    if (settings) await Linking.openSettings();
+    await offerAgain();
+  } catch (e) {
+    console.warn('[ForgeErr] near check-in: after "Allow location"', e);
+  }
+}
+
+/** The phone's settings may have changed: an offer that stands because of them says what is true now. */
+async function offerAgain(): Promise<void> {
+  const offer = now().offer;
+  if (!offer || offer.kind === 'not-asked' || offer.kind === 'not-found' || offer.kind === 'far') return;
+  await readPhone();
+  const kind = offerOfPhone(now());
+  if (now().offer === offer && kind !== offer.kind) put({ offer: { ...offer, kind } });
 }
 
 /** Runs it after what happens now; a failure is logged and goes no further. */
@@ -727,7 +794,9 @@ function seeWorkout(): void {
     const startedAt = w && !w.correcting ? w.startedAt : null;
     if (startedAt === workoutSeen) return;
     workoutSeen = startedAt;
-    if (startedAt != null) soon(() => workoutStarted(startedAt));
+    if (startedAt == null) return;
+    put({ offer: null });
+    soon(() => workoutStarted(startedAt));
   } catch (e) {
     console.warn('[ForgeErr] near check-in: the start of a workout', e);
   }
@@ -740,6 +809,7 @@ export function startNearCheckIn(): void {
   if (started) return;
   started = true;
   const backInFront = async (): Promise<void> => {
+    await offerAgain();
     await step();
     await sendWaiting();
   };
@@ -755,7 +825,9 @@ export function startNearCheckIn(): void {
     if (s === 'active') soon(backInFront);
   });
   useGymShop.subscribe((s, before) => {
-    if (s.link?.memberKey !== before.link?.memberKey) soon(allAgain);
+    if (s.link?.memberKey === before.link?.memberKey) return;
+    put({ known: false, offer: null });
+    soon(allAgain);
   });
   useAccount.subscribe((s, before) => {
     if (s.account?.userId !== before.account?.userId) soon(allAgain);
