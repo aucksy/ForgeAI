@@ -29,10 +29,11 @@ measure() { # build label memory seconds
   docker stop -t 60 $DB > /dev/null; copy "try-$1" "$VOL"; sync; docker start $DB > /dev/null; up
   q -c "select extensions.pg_stat_statements_reset()" > /dev/null
   docker restart supabase_rest_forgeai > /dev/null; sleep 10
-  docker update --cpus $CPUS --memory "$3m" --memory-swap 3000m $DB > /dev/null
-  local d; for d in $(lsblk -dn -o MAJ:MIN,TYPE | awk '$2=="disk"{print $1}'); do echo "$d rbps=$RBPS riops=$RIOPS wbps=$RBPS wiops=$RIOPS" | sudo tee "$(cg)/io.max" > /dev/null || echo "no disk limit on $d"; done
+  local d m; for m in 260 220 $3; do [ "$m" -lt "$3" ] || docker update --cpus $CPUS --memory "${m}m" --memory-swap 3000m $DB > /dev/null; sleep 4; done
+  for d in $(lsblk -dn -o MAJ:MIN,TYPE | awk '$2=="disk"{print $1}'); do echo "$d rbps=$RBPS riops=$RIOPS wbps=$RBPS wiops=$RIOPS" | sudo tee "$(cg)/io.max" > /dev/null || echo "no disk limit on $d"; done
   node scripts/try/slow_load.mjs load /tmp/gyms.json "$2" "$4" "$OPENS" 7
   facts "$2"
+  docker update --cpus 2 --memory 3000m --memory-swap 6000m $DB > /dev/null; sleep 5
   q -c "select 'TOTAL $2 calls ' || sum(calls) || ' exec_ms_per_call ' || round((sum(total_exec_time)/sum(calls))::numeric,2) || ' longest_ms ' || round(max(max_exec_time)::numeric) || ' blocks_per_call ' || round((sum(shared_blks_hit+shared_blks_read)/sum(calls))::numeric) from extensions.pg_stat_statements where query like '%pgrst_call%' or query like '%pgrst_source%'"
   q -c "select 'NAME $2 ' || coalesce(substring(query from 'public\"\.\"([a-z_0-9]+)'), 'other') || ' calls ' || sum(calls) || ' ms ' || round((sum(total_exec_time)/sum(calls))::numeric,2) || ' blocks ' || round((sum(shared_blks_hit+shared_blks_read)/sum(calls))::numeric) from extensions.pg_stat_statements where query like '%pgrst_%' group by coalesce(substring(query from 'public\"\.\"([a-z_0-9]+)'), 'other') order by 1"
 }
@@ -48,15 +49,22 @@ put 0205 0194 0203 0204 0206 0207 0177 0202 0212
 keep B
 put 0211 0215 0208 0209
 keep C
-# How small must the memory be, so that build A has about as many slow calls as the live server before the steps (1 %)?
-LOW=0
+if [ "${MODE:-abc}" = mem ]; then
+  docker stop -t 60 $DB > /dev/null; copy try-A "$VOL"; docker start $DB > /dev/null; up
+  one() { node scripts/try/mem_steps.mjs /tmp/gyms.json "$1" > /tmp/mem.sql; for i in 1 2; do psql "$BOSS_URL" -X -q -At -f /tmp/mem.sql | grep STEPMEM || echo "BAD $1 memory not read x1"; sed -i "s/mem-$1-/mem-$1b-/g" /tmp/mem.sql; done; }
+  one start
+  for n in 0205 0194 0203 0204 0206 0207 0177 0202 0212 0211 0215 0208 0209; do put $n; one "after-$n"; done
+  exit 0
+fi
+# How small must the memory be, so that build A has some slow calls, but does not stand still?
+LOW=0; LAST=0
 for m in $LEVELS; do
   measure A "try-$m" "$m" 60 | tee /tmp/one.txt
-  LOW=$m
-  s=$(awk '/^RESULT/{for(i=1;i<=NF;i++){if($i=="n")n=$(i+1); if($i=="over1000")o=$(i+1)}} END{print int(1000*o/n)}' /tmp/one.txt)
+  s=$(awk '/^RESULT/{for(i=1;i<=NF;i++){if($i=="n")n=$(i+1); if($i=="over1000")o=$(i+1)}} END{print n ? int(1000*o/n) : 999}' /tmp/one.txt)
   echo "LEVEL $m slow per 1000 calls: $s"
-  if [ "$s" -ge 5 ]; then break; fi
+  LAST=$LOW; LOW=$m
+  if [ "$s" -ge 5 ]; then if [ "$s" -gt 120 ] && [ "$LAST" -gt 0 ]; then LOW=$(((LAST + m) / 2)); fi; break; fi
 done
 echo "MEMORY $LOW"
 n=0
-for b in $ORDER; do n=$((n+1)); measure "$b" "$b-$n" "$LOW" "$SECS"; done
+for b in $ORDER; do n=$((n+1)); measure "$b" "$b-$n" "$LOW" "$SECS" || echo "BAD $b-$n measure stopped x1"; done
