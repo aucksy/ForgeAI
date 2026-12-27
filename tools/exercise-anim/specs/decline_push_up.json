@@ -309,7 +309,8 @@
   "FA_BORDER": ".0026",
   "FA_MIN_STROKE": "9",
   "FA_EQ_STROKE": "5",
-  "FA_FRONT": "1"
+  "FA_FRONT": "1",
+  "FA_FACE_LINE": "1"
  },
  "hinge": {
   "knees": [

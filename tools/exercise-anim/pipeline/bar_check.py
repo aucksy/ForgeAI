@@ -222,7 +222,8 @@ for r in rows:
         print("NUM", json.dumps({k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()}))
 
 curl_at = {k: next(int(round(q[0] * fps)) for q in keys if q[1] == k) for k in at}   # the first time a pose is reached
-mx = lambda k: max(r[k] for r in rows if k in r); mn = lambda k: min(r[k] for r in rows if k in r); both = lambda k: max(mx(k + "_L"), mx(k + "_R"))
+NAN = float("nan")   # nothing measured = the check fails (a free hand has no "finger_gap"; its four handle checks are taken out below)
+mx = lambda k: max((r[k] for r in rows if k in r), default=NAN); mn = lambda k: min((r[k] for r in rows if k in r), default=NAN); both = lambda k: max(mx(k + "_L"), mx(k + "_R"))
 step = lambda k: max(abs(x[k] - y[k]) for x, y in zip(rows, rows[1:]))
 B = np.array([r["bar"] for r in rows]); lo, hi = B[at["start"] if not CURL else 0], B[at["end"]]; u = (hi - lo) / max(1e-9, np.linalg.norm(hi - lo))
 off = float(np.linalg.norm((B - lo) - ((B - lo) @ u)[:, None] * u, axis=1).max())
