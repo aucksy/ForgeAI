@@ -271,12 +271,14 @@ for (const look of LOOKS) {
     await see(yes, { timeout: 15_000 });
     await expect(yes).toBeEnabled();
     await context.setOffline(true);
-    await expect(yes).toBeDisabled({ timeout: 15_000 });
+    server.disconnect();
+    await expect(yes).toBeDisabled({ timeout: 20_000 });
     await expect(main(page).getByRole('button', { name: /^Decline/ }).first()).toBeDisabled();
     await yes.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await shot(page, look, '9-request-no-internet');
     await context.setOffline(false);
-    await expect(yes).toBeEnabled({ timeout: 30_000 });
+    server.reconnect();
+    await expect(yes).toBeEnabled({ timeout: 30_000 }); // still-open: nothing was tapped
   });
 
   test(`R-1392 ${look.size}: the demo's Help page has the e-mail address`, async ({ page }) => {
