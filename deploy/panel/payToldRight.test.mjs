@@ -2,7 +2,7 @@
 // Two taps in one moment make one payment and one company link; a changed UPI ID reaches every open payment; shop orders
 // never push a fee off the list of payments that wait for a receipt. No real company or gym server: both are faked.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 
 import { attachJoinPay } from './joinPay.js';
 import { handlePay } from './pay.js';
@@ -15,6 +15,7 @@ const MEMBER_KEY = 'member-key-0123456789abcdef';
 const RID = '1a2b3c4d-0000-4000-8000-000000000001';
 const EID = '1a2b3c4d-0000-4000-8000-0000000000aa';
 const T0 = Date.parse('2026-12-27T06:00:00Z');
+mock.timers.enable({ apis: ['Date'], now: T0 }); // the code under test sees the same day as the tests (TF-097)
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const turn = () => new Promise((r) => setImmediate(r));
 
