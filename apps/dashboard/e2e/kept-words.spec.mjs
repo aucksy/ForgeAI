@@ -156,7 +156,10 @@ for (const look of LOOKS) {
     await card.getByLabel('Message', { exact: true }).fill('शनिवार तक जुड़ें।');
     await card.getByRole('button', { name: 'Both', exact: true }).click();
     const old = card.getByText('You changed only the Hindi words. The English words are still the old ones. Read them before you send.', { exact: true });
-    await shot(page, look, '1b-one-language', old);
+    await see(old);
+    // The top bar covers a line that stands at the top of the page: the picture has it in the middle.
+    await old.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await shot(page, look, '1b-one-language');
     expect(asked).toHaveLength(2);
     await shot(page, look, '1-his-words', card.getByRole('button', { name: 'Done editing' }));
   });

@@ -8,7 +8,7 @@
 
 **D4. The ask box.** `keepTyped` and `typedText` keep the text in memory for one panel key, like the turns: nothing on the device, gone after a reload. `send` empties the box only for the text of the box. When no answer comes, the words come back, unless he typed something new. VoiceSheet's `onClose(heard)`: the cross and Escape give the heard words, `withHeard` puts them after the text, 600 letters at most. "Cancel" gives nothing.
 
-**D5. Small words.** MemberDetail: a pass member with `outstandingP` above 0 gets the line with the amount. JoinCode: both cards for a gym with no member app show `title`. MemberFormSheet: a hint under "Date of birth". autoReminders: the birthday line.
+**D5. Small words.** MemberDetail: a pass member who owes money gets the line with the amount, the same number as the tile "Dues" (money due now, else the money for a plan that starts later). JoinCode: both cards for a gym with no member app show `title`. MemberFormSheet: a hint under "Date of birth". autoReminders: the birthday line.
 
 **D6. The AI's rules.** assist.js: `NO_BODY_PROMISE` in the rules for a message and for a rewrite; pageChat.js: one rule for visitors. `giveSecondsBack` runs when each voice service was down. A clip that the service calls not sound (400, 413, 415, 422) keeps its seconds used, and only 20 failed clips a day come back, so a loop still meets the daily limit. The count stands in the `failed` column that exists. A clip in which nothing was heard still counts, because the service did its work.
 
