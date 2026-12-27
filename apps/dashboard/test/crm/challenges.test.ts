@@ -19,6 +19,7 @@ import {
   challengesFromAnswer,
   draftFromChallenge,
   needsHand,
+  markedPrize,
   newDraft,
   pastChallenges,
   pastSummary,
@@ -309,7 +310,7 @@ describe('F143: free days given out by themselves (0047)', () => {
   it('the line under the list: all given, by hand for some, or the old by-hand line', () => {
     expect(prizeNote(ended([h('A', added)]), true, true)).toBe('The free days are on each winner’s plan. Each winner got a message in the app.');
     expect(prizeNote(ended([h('A', added), h('B', noPlan)]), true, true)).toBe(
-      'For each member marked “Give by hand”: open the member and tap Freeze / extra days. They got a message to ask at the front desk.',
+      'For each member marked “Give by hand”: open the member and tap Freeze / extra days. Then come back and tap “Mark as given”. They got a message to ask at the front desk.',
     );
     expect(prizeNote(ended([h('A', added), h('B', noPlan)]), false, true)).toContain('the owner adds the days');
     expect(prizeNote(ended([h('A', pending)]), true, true)).toBe('The free days will be added soon. Each winner will get a message in the app.');
@@ -324,6 +325,15 @@ describe('F143: free days given out by themselves (0047)', () => {
     expect(prizeNote(challenge({ prizeDays: 0 }), true, true)).toBeNull();
     expect(prizeNote(challenge({ status: 'cancelled' }), true, true)).toBeNull();
     expect(prizeNote(ended([]), true, true)).toBeNull();
+  });
+
+  it('R-1369: a prize that the owner marked as given by hand is not asked for again, and days of the server are no mark', () => {
+    const marked = { ...noPlan, state: 'added' as const };
+    expect(rewardWords(h('B', marked))).toBe('7 free days given by hand.');
+    expect(needsHand(h('B', marked))).toBe(false);
+    expect([marked, added, noPlan, left, pending].map((r) => markedPrize(h('x', r)))).toEqual([true, false, false, false, false]);
+    expect(markedPrize(h('x', null))).toBe(false);
+    expect(pastSummary(ended([h('A', added), h('B', marked)]))).toBe('2 reached the goal');
   });
 
   it('a past challenge’s line counts who still needs the days by hand', () => {

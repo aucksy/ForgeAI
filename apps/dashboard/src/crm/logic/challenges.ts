@@ -424,6 +424,7 @@ export function rewardWords(h: Pick<Hitter, 'reward'>): string | null {
   if (!r || r.state === 'none' || r.days <= 0) return null;
   const prize = prizeWords(r.days);
   if (r.state === 'confirm') return t('Won {prize}. Waiting for the owner.', { prize });
+  if (markedPrize(h)) return t('{prize} given by hand.', { prize });
   if (r.state === 'added') {
     return r.newEnd ? t('{prize} added. Plan now ends {day}.', { prize, day: formatDayShort(r.newEnd) }) : t('{prize} added.', { prize });
   }
@@ -461,6 +462,11 @@ export function confirmedWords(name: string, r: HitterReward | null): string {
   if (r.state === 'pending') return t('{prize} for {name} will be added soon.', { prize, name });
   if (r.state === 'by_hand') return t('{name}: give the {prize} by hand (see their line).', { name, prize: prize.toLowerCase() });
   return t('Saved.');
+}
+
+/** R-1369 (0222): the owner marked this prize as given by hand. The reason stays on the line, so it can be undone. PURE. */
+export function markedPrize(h: Pick<Hitter, 'reward'>): boolean {
+  return h.reward?.state === 'added' && h.reward.reason !== null && h.reward.newEnd === null;
 }
 
 /** True when this winner's free days must be given by hand at the desk. PURE. */
@@ -515,14 +521,14 @@ export function prizeNote(
   }
   if (kept.some(needsHand)) {
     return canEdit
-      ? t('For each member marked “Give by hand”: open the member and tap Freeze / extra days. They got a message to ask at the front desk.')
+      ? t('For each member marked “Give by hand”: open the member and tap Freeze / extra days. Then come back and tap “Mark as given”. They got a message to ask at the front desk.')
       : t('For each member marked “Give by hand”, the owner adds the days (the member’s page, Freeze / extra days). They got a message to ask at the front desk.');
   }
   if (kept.some((h) => h.reward?.state === 'pending')) return t('The free days will be added soon. Each winner will get a message in the app.');
   // The owner tapped Give or Skip for each winner (0048), so never "by themselves", and never "each" after a skip.
   const added = kept.filter((h) => h.reward?.state === 'added').length;
   if (added === 0) return t('No free days were given.');
-  if (added < kept.length) return t('The free days are on the plan of each winner whose line says “added”. They got a message in the app.');
+  if (added < kept.length) return t('The free days are on the plan of each winner whose line says “added” or “given by hand”. They got a message in the app.');
   return t('The free days are on each winner’s plan. Each winner got a message in the app.');
 }
 

@@ -356,8 +356,8 @@ export const ALL_HELP_ARTICLES = [
     title: 'New people join online, on a phone or a computer ("Your gym’s join link")',
     text:
       'New people can ask to become members with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
-      'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay at the desk. ' +
-      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". Or "Call later" or "Decline".',
+      'They type their name, verify their number with WhatsApp, pick a plan and a start day. They pay at the desk. ' +
+      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details and plan. Type what they paid and tap "Approve and make member". Or "Call later" or "Decline". Already added by hand? Tap "Close the request".',
   },
   {
     // R-1082 (1b desk-adds-missing-member, F425): the "Members not on your list" card on Today (DeskAskCard.tsx).
@@ -543,7 +543,7 @@ export const ALL_HELP_ARTICLES = [
       'The fastest way: open Challenges (on a phone, under More) and tap "Turn on" on a ready-made challenge, such as "Workout habit". "Change" picks its goal, days or free days. "Turn off" stops it. ' +
       'To make your own, tap "New challenge", pick "What counts", the "First day", "How many days" and the goal, then tap "Start challenge". ' +
       'Members see it in the MettleUp app within 10 minutes. ' +
-      'The page also shows the "Leaderboard · last 30 days". "Copy this list" copies it for WhatsApp. Only the owner can start or change a challenge.',
+      'Gave the free days by hand? Tap "Mark as given". "Copy this list" copies the "Leaderboard · last 30 days" for WhatsApp. Only the owner can change a challenge.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {

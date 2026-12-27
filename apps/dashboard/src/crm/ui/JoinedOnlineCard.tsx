@@ -27,7 +27,7 @@ import { formatDay, formatDayShort } from '../logic/dates';
 import { approveQuestion, approveSale, canApprove, isRealMoney, joinPayFor, joinSince, openJoinPays, paidWhileClosing, type JoinPayState } from '../logic/joinPay';
 import { findDuplicatePhone, formatPhone } from '../logic/members';
 import { formatINR } from '../logic/money';
-import { selfJoinOf, trialState, waitingOnlineJoins, waitsOnToday, type OnlineJoin } from '../logic/selfJoin';
+import { onListAlready, selfJoinOf, trialState, waitingOnlineJoins, waitsOnToday, type OnlineJoin } from '../logic/selfJoin';
 import { startRenewLooks } from '../logic/renewLooks';
 import { cancelRequest, checkBeforeApprove, claimReceipt, joinPays, markRecorded, type JoinPay } from '../pay/payApi';
 import { payStateKnown, useDeskPay } from '../pay/useDeskPay';
@@ -110,7 +110,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
   const [paysRead, setPaysRead] = useState<{ key: string; ok: boolean } | null>(null);
   const [later, setLater] = useState<Enquiry | null>(null);
   const [declining, setDeclining] = useState<OnlineJoin | null>(null);
-  const [moved, setMoved] = useState<{ enquiry: Enquiry; to: string } | null>(null);
+  const [moved, setMoved] = useState<{ enquiry: Enquiry; to: string | null } | null>(null); // `to` null: the request was closed (R-1369)
   // A request that an alert asks for shows whatever its day is, until the desk moves it to a later day here.
   const [sentAway, setSentAway] = useState<JoinToOpen | null>(null);
   // The payments could not be read: a request with a later day shows too, because it may be paid.
@@ -233,20 +233,39 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
     go();
   };
   /** At "Yes, decline": read once more, so money that came in while the box was open is never declined unseen. */
-  const beforeDecline = async (row: OnlineJoin, shown: boolean) => {
+  const beforeDecline = async (row: OnlineJoin, shown: boolean, paidWords: string = DECLINE_WORDS.paidJustNow) => {
     if (!mayPay) return;
     const got = await load();
     if (!got) throw new Error(t('Could not check their online payment. Check your internet and try again.'));
-    if (!shown && moneyOf(row, got)) throw new Error(t(DECLINE_WORDS.paidJustNow, { name: firstName(row.enquiry.name) }));
+    if (!shown && moneyOf(row, got)) throw new Error(t(paidWords, { name: firstName(row.enquiry.name) }));
     await closeJoinPays(key, row.enquiry, got);
   };
-  const undoLater = async (m: { enquiry: Enquiry }) => {
+  /**
+   * R-1369 (D-10): the desk added this person and their plan another way. After one question (families share a number) the
+   * request closes: no member, plan or receipt is made. Its open payment link is closed first; money that came in stops it.
+   */
+  const closeRequest = async (row: OnlineJoin, member: Member) => {
+    if (!window.confirm(t('Is {name} the same person as {member} on your list? Then tap OK. The request closes. No plan and no payment is added.', { name: row.enquiry.name, member: member.fullName }))) return;
+    setBusy(row.enquiry.id);
+    setError(null);
+    try {
+      await beforeDecline(row, false, '{name} has just paid online. Tap Approve instead.');
+      await crm.updateEnquiry(row.enquiry.id, { status: 'joined', memberId: member.id, onlyIfOpen: true });
+      setMoved({ enquiry: row.enquiry, to: null });
+    } catch (e) {
+      setError(isAlreadyDone(e) ? t(DECLINE_WORDS.already) : e instanceof Error ? e.message : t('Could not save. Check your internet and try again.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const undoLater = async (m: { enquiry: Enquiry; to: string | null }) => {
     setMoved(null);
     if (show?.id === m.enquiry.id) setSentAway(null);
     setError(null);
     const was = m.enquiry.followUpOn;
     try {
-      await crm.updateEnquiry(m.enquiry.id, { followUpOn: was && was > crm.today ? was : crm.today, onlyIfOpen: true });
+      if (m.to === null) await crm.updateEnquiry(m.enquiry.id, { status: 'open', memberId: null });
+      else await crm.updateEnquiry(m.enquiry.id, { followUpOn: was && was > crm.today ? was : crm.today, onlyIfOpen: true });
     } catch (e) {
       setError(isAlreadyDone(e) ? t(DECLINE_WORDS.already) : e instanceof Error ? e.message : t('Could not save. Check your internet and try again.'));
     }
@@ -330,6 +349,9 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                   ? { text: t('{total} paid', { total: formatINR(join.totalP) }), tone: 'good' as const }
                   : payLine(join.totalP, s);
               const one = canApprove(s);
+              // R-1369: said on every row; "Close the request" only when they have a plan and no money came in for the request.
+              const listed = onListAlready(enquiry, snapshot.members, snapshot.memberships, crm.today);
+              const closable = !one && !join.paid && listed?.plan ? listed.member : null;
               return (
                 <div key={enquiry.id} data-testid="join-row" data-request-row={enquiry.id} tabIndex={-1}>
                 <Row gap={space.md}>
@@ -342,6 +364,17 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                     <div style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: line.tone === 'good' ? color.goodText : color.warning, overflowWrap: 'anywhere' }}>
                       {line.text}
                     </div>
+                    {listed ? (
+                      <div data-testid="join-on-list" style={{ fontFamily: font.body, fontSize: 13, color: color.ink, overflowWrap: 'anywhere' }}>
+                        {listed.plan
+                          ? t(listed.named ? 'Already on your list: {name}. {plan} until {day}.' : 'This number is on your list: {name}. {plan} until {day}.', {
+                              name: listed.member.fullName,
+                              plan: listed.plan.planName,
+                              day: formatDay(listed.plan.endsOn),
+                            })
+                          : t(listed.named ? 'Already on your list: {name}. No plan now.' : 'This number is on your list: {name}. No plan now.', { name: listed.member.fullName })}
+                      </div>
+                    ) : null}
                     {s.kind === 'paid' ? (
                       <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
                         {isRealMoney(s.pay) ? t('Approve makes them a member, with their plan and receipt.') : t('Approve makes them a member with their plan. Nothing is saved as paid.')}
@@ -373,10 +406,22 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                   )}
                 </Row>
                 {/* F592: a person who never came, or said no. A trial that still runs has only "let them in". */}
-                {!one && (!trial || trial.kind === 'ended') ? (
+                {!one && (closable || !trial || trial.kind === 'ended') ? (
                   <div style={{ marginTop: space.sm }}>
                   <Row gap={space.sm}>
-                    {join.paid ? null : (
+                    {closable ? (
+                      <Button
+                        variant="ghost"
+                        needsInternet
+                        disabled={busy !== null}
+                        onClick={() => void whenPaysKnown(row, true, () => void closeRequest(row, closable))}
+                        data-testid="join-close"
+                        ariaLabel={t('Close the request of {name}', { name: enquiry.name })}
+                      >
+                        {t('Close the request')}
+                      </Button>
+                    ) : null}
+                    {join.paid || (trial && trial.kind !== 'ended') ? null : (
                       <Button
                         variant="ghost"
                         needsInternet
@@ -388,17 +433,19 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                         {t('Call later')}
                       </Button>
                     )}
-                    <Button
-                      variant="ghost"
-                      tone="danger"
-                      needsInternet
-                      disabled={busy !== null}
-                      onClick={() => void whenPaysKnown(row, true, () => setDeclining(row))}
-                      data-testid="join-decline"
-                      ariaLabel={t('Decline {name}’s request', { name: enquiry.name })}
-                    >
-                      {t(DECLINE_WORDS.button)}
-                    </Button>
+                    {trial && trial.kind !== 'ended' ? null : (
+                      <Button
+                        variant="ghost"
+                        tone="danger"
+                        needsInternet
+                        disabled={busy !== null}
+                        onClick={() => void whenPaysKnown(row, true, () => setDeclining(row))}
+                        data-testid="join-decline"
+                        ariaLabel={t('Decline {name}’s request', { name: enquiry.name })}
+                      >
+                        {t(DECLINE_WORDS.button)}
+                      </Button>
+                    )}
                   </Row>
                   </div>
                 ) : null}
@@ -468,7 +515,11 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
       ) : null}
       {moved ? (
         <UndoBar
-          message={t('{name} is back on Today on {date}.', { name: moved.enquiry.name, date: formatDay(moved.to) })}
+          message={
+            moved.to === null
+              ? t('The request of {name} is closed.', { name: moved.enquiry.name })
+              : t('{name} is back on Today on {date}.', { name: moved.enquiry.name, date: formatDay(moved.to) })
+          }
           onUndo={() => void undoLater(moved)}
         />
       ) : null}

@@ -27,7 +27,7 @@ import {
   type Challenge,
   type HitterReward,
 } from '../../src/crm/logic/challenges';
-import { confirmChallengeReward } from '../../src/crm/shop/challengesApi';
+import { confirmChallengeReward, markPrizeByHand } from '../../src/crm/shop/challengesApi';
 
 const confirm: HitterReward = { state: 'confirm', reason: null, days: 7, newEnd: null };
 const skipped: HitterReward = { state: 'none', reason: 'skipped', days: 7, newEnd: null };
@@ -148,5 +148,19 @@ describe('the page', () => {
     expect(sql).toContain("jsonb_build_object('memberId', h.member_id::text");
     const s48 = readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/0048_security_fixes.sql', import.meta.url)), 'utf8');
     expect(s48).toContain('where challenge_id = c.id and member_id = p_member');
+  });
+});
+
+describe('R-1369: the mark of a prize that was given by hand', () => {
+  it('sends the winner and the way, and reads the new state', async () => {
+    callMock.mockReset();
+    callMock.mockResolvedValueOnce({ state: 'added', reason: 'no_plan', days: 7, newEnd: null });
+    expect(await markPrizeByHand('k', 'c1', 'u1', false)).toEqual({ ...noPlan, state: 'added' });
+    callMock.mockResolvedValueOnce({ state: 'by_hand', reason: 'no_plan', days: 7, newEnd: null });
+    expect(await markPrizeByHand('k', 'c1', 'u1', true)).toEqual(noPlan);
+    expect(callMock.mock.calls).toEqual([
+      ['owner_challenge_prize_by_hand', { p_key: 'k', p_challenge: 'c1', p_member: 'u1', p_undo: false }],
+      ['owner_challenge_prize_by_hand', { p_key: 'k', p_challenge: 'c1', p_member: 'u1', p_undo: true }],
+    ]);
   });
 });

@@ -316,6 +316,13 @@ export async function giveReward(key: string, offerId: string, rosterId: string)
   return r;
 }
 
+/**
+ * R-1369 (0222): the desk gave this reward by hand already: mark it, and add no day. `days` null takes such a mark back.
+ */
+export async function markRewardByHand(key: string, offerId: string, rosterId: string, days: number | null): Promise<void> {
+  await call<unknown>('staff_reward_by_hand', { p_key: key, p_offer: offerId, p_roster: rosterId, p_days: days, p_undo: days === null });
+}
+
 /** The owner takes a reward back (while the plan still ends where the reward put it). */
 export async function undoReward(key: string, offerId: string, rosterId: string): Promise<{ endsOn: string }> {
   const r = undoFromAnswer(await call<unknown>('owner_undo_reward', { p_key: key, p_offer: offerId, p_roster: rosterId }));

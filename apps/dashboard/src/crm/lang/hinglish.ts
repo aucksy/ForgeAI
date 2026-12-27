@@ -896,8 +896,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Har winner ko check karo, phir {give} ya {skip} dabao. Din unke plan mein jud jaate hain, aur unhe app mein message milta hai.',
   Skip: 'Skip karo',
   'The owner gives each winner the {prize} here. Ask them to look at this list.': 'Owner yahan har winner ko {prize} dete hain. Unse yeh list dekhne ko kaho.',
-  'For each member marked “Give by hand”: open the member and tap Freeze / extra days. They got a message to ask at the front desk.':
-    'Jin members par “Haath se do” likha hai: member kholo aur Freeze / extra days dabao. Unhe front desk par poochhne ka message mila hai.',
+  'For each member marked “Give by hand”: open the member and tap Freeze / extra days. Then come back and tap “Mark as given”. They got a message to ask at the front desk.':
+    'Jin members par “Haath se do” likha hai: member kholo aur Freeze / extra days dabao. Phir yahan aakar “De diya, mark karein” dabao. Unhe front desk par poochhne ka message mila hai.',
   'For each member marked “Give by hand”, the owner adds the days (the member’s page, Freeze / extra days). They got a message to ask at the front desk.':
     'Jin members par “Haath se do” likha hai, unke din owner jodte hain (member ka page, Freeze / extra days). Unhe front desk par poochhne ka message mila hai.',
   'The free days will be added soon. Each winner will get a message in the app.': 'Free din jaldi jud jayenge. Har winner ko app mein message milega.',
@@ -2025,7 +2025,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'The conversation was marked done.': 'Baatcheet ko done mark kiya gaya.',
   'The enquiry was deleted.': 'Enquiry delete kar di gayi.',
   'The number was removed.': 'Number hata diya gaya.',
-  'The question was removed.': 'Sawaal hata diya gaya.',
+  'The question was closed or removed.': 'Sawaal band ho gaya ya hata diya gaya.',
   'The conversation was removed.': 'Baatcheet hata di gayi.',
   'Nothing here yet. What you finish or remove shows here for 7 days.':
     'Abhi yahan kuch nahi. Jo aap poora karenge ya hatayenge, woh 7 din yahan dikhega.',
@@ -2193,6 +2193,22 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Waiting for UPI': 'UPI ka intezaar',
   '{amount} given back before declining': 'Mana karne se pehle {amount} wapas diye',
   'Decline {name}’s request': '{name} ki request mana karein',
+  // R-1369 (done another way)
+  'Already on your list: {name}. {plan} until {day}.': 'Aapki list mein pehle se hai: {name}. {plan}, {day} tak.',
+  'Already on your list: {name}. No plan now.': 'Aapki list mein pehle se hai: {name}. Abhi koi plan nahi hai.',
+  'This number is on your list: {name}. {plan} until {day}.': 'Yeh number aapki list mein hai: {name}. {plan}, {day} tak.',
+  'This number is on your list: {name}. No plan now.': 'Yeh number aapki list mein hai: {name}. Abhi koi plan nahi hai.',
+  'The request of {name} is closed.': '{name} ki request band ho gayi.',
+  'Close the request': 'Request band karein',
+  'Close the request of {name}': '{name} ki request band karein',
+  'Is {name} the same person as {member} on your list? Then tap OK. The request closes. No plan and no payment is added.':
+    'Kya {name} aur aapki list ke {member} ek hi insaan hain? Haan to OK dabaiye. Request band ho jayegi. Koi plan ya payment nahi judega.',
+  '{prize} given by hand.': '{prize} haath se diye gaye.',
+  'Mark as given': 'De diya, mark karein',
+  'Marked as given.': 'De diya, mark ho gaya.',
+  'The mark is taken back.': 'Mark hata diya.',
+  Undo: 'Wapas lein',
+  'Take the mark back? {name} keeps the days that you gave by hand.': 'Mark hatana hai? Aapne haath se jo din diye, woh {name} ke paas rahenge.',
   'Paid online': 'Online pay kiya',
   'Already paid online': 'Pehle hi online pay kiya',
   'Check that {amount} shows in your bank or UPI app, then approve.': 'Check karein ki {amount} aapke bank ya UPI app mein dikh raha hai, phir approve karein.',

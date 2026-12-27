@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth, useCan } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
 import { locationInUse } from '../logic/checkinSpot';
-import { addDays, formatDay } from '../logic/dates';
+import { addDays, dateISOFromEpoch, formatDay } from '../logic/dates';
 import {
   OFFER_LIMITS,
   STATE_WORDS,
@@ -27,6 +27,8 @@ import {
   countsLine,
   givenLine,
   memberState,
+  handDaysFor,
+  markedByHand,
   modeWords,
   offerErrorWords,
   offerRuleLine,
@@ -42,7 +44,7 @@ import {
   type WorkoutOffer,
 } from '../logic/workoutOffer';
 import { useCrm } from '../store';
-import { Button, Card, ChipToggle, EmptyState, ErrorBanner, Pill, SectionTitle, TOUCH, TextField, Toast, color, font, radius, space, useIsCompact, type Tone } from '../ui/kit';
+import { Button, Card, ChipToggle, EmptyState, ErrorBanner, Pill, SectionTitle, Sheet, TOUCH, TextField, Toast, color, font, radius, space, useIsCompact, type Tone } from '../ui/kit';
 import { Link } from '../ui/router';
 import * as api from './api';
 import { getCheckinSpot } from './checkinSpotApi';
@@ -71,7 +73,7 @@ export function OffersSection() {
   const { session } = useAuth();
   const allowed = useCan();
   const owner = allowed('manageGym');
-  const { snapshot, today, refreshNow } = useCrm();
+  const { snapshot, today, refreshNow, freshSnapshot } = useCrm();
   const compact = useIsCompact();
   const online = Boolean(session?.online);
   const key = online ? (session?.ownerKey ?? null) : null;
@@ -130,6 +132,9 @@ export function OffersSection() {
     [spotOn, snapshot.visits, answer],
   );
 
+  // R-1369: the member got days by hand since they joined the offer: asked first if these were the reward.
+  const [asking, setAsking] = useState<{ offer: WorkoutOffer; member: OfferMember; hand: { days: number; at: number; reason: string } } | null>(null);
+
   const names = useMemo(() => new Map(snapshot.members.map((m) => [m.id, m.fullName])), [snapshot.members]);
 
   /** One action, then the list again and the gym's records (a reward moved a plan's last day). */
@@ -147,6 +152,33 @@ export function OffersSection() {
       await load();
       await refreshNow();
     }
+  };
+
+  const give = (o: WorkoutOffer, m: OfferMember) =>
+    act(`give:${m.rosterId}`, async () => {
+      const r = await api.giveReward(key!, o.id, m.rosterId);
+      const name = names.get(m.rosterId) ?? 'The member';
+      const end = r.newEnd ? ` New last day: ${formatDay(r.newEnd)}.` : '';
+      return r.alreadyGiven ? `${name} already has the reward.${end}` : `${countOf(r.days, 'day')} added for ${name}.${end}`;
+    });
+
+  /** R-1369: the records are read again first: another desk may have given days one minute ago. */
+  const askOrGive = async (o: WorkoutOffer, m: OfferMember) => {
+    if (busy) return;
+    setBusy(`give:${m.rosterId}`);
+    setError(null);
+    let hand: ReturnType<typeof handDaysFor>;
+    try {
+      hand = handDaysFor(m, (await freshSnapshot()).memberships);
+    } catch (e) {
+      console.warn('[ForgeErr] workout offer: reading the records before a reward', e);
+      setError(failWords(e));
+      return;
+    } finally {
+      setBusy(null);
+    }
+    if (hand) setAsking({ offer: o, member: m, hand });
+    else await give(o, m);
   };
 
   if (!online) {
@@ -233,17 +265,20 @@ export function OffersSection() {
               return 'Offer stopped. Members already in can still finish.';
             });
           }}
-          onGive={(m) =>
-            key &&
-            void act(`give:${m.rosterId}`, async () => {
-              const r = await api.giveReward(key, o.id, m.rosterId);
-              const name = names.get(m.rosterId) ?? 'The member';
-              const end = r.newEnd ? ` New last day: ${formatDay(r.newEnd)}.` : '';
-              return r.alreadyGiven ? `${name} already has the reward.${end}` : `${countOf(r.days, 'day')} added for ${name}.${end}`;
-            })
-          }
+          onGive={(m) => {
+            if (!key) return;
+            void askOrGive(o, m);
+          }}
           onTakeBack={(m) => {
             const name = names.get(m.rosterId) ?? 'this member';
+            if (key && markedByHand(m)) {
+              if (!window.confirm(`Take the mark back? ${name} keeps the days that you gave by hand.`)) return;
+              void act(`undo:${m.rosterId}`, async () => {
+                await api.markRewardByHand(key, o.id, m.rosterId, null);
+                return 'The mark is taken back. Only the owner can give this reward now.';
+              });
+              return;
+            }
             if (!key || !window.confirm(`Take back the ${m.givenDays ?? o.rewardDays} reward days from ${name}? Their plan's last day goes back.`)) return;
             void act(`undo:${m.rosterId}`, async () => {
               const r = await api.undoReward(key, o.id, m.rosterId);
@@ -252,6 +287,49 @@ export function OffersSection() {
           }}
         />
       ))}
+      {asking && key && (
+        <Sheet
+          title="Was this the reward?"
+          onClose={() => setAsking(null)}
+          footer={
+            <>
+              <Button
+                wrap
+                variant="ghost"
+                needsInternet
+                data-testid="offer-by-hand-yes"
+                onClick={() => {
+                  const { offer: o, member: m, hand } = asking;
+                  setAsking(null);
+                  void act(`give:${m.rosterId}`, async () => {
+                    await api.markRewardByHand(key, o.id, m.rosterId, hand.days);
+                    return 'Marked as given. No more days were added.';
+                  });
+                }}
+              >
+                Yes, it is done
+              </Button>
+              <Button
+                wrap
+                needsInternet
+                data-testid="offer-by-hand-no"
+                onClick={() => {
+                  const { offer: o, member: m } = asking;
+                  setAsking(null);
+                  void give(o, m);
+                }}
+              >
+                {`No, give ${countOf(asking.offer.rewardDays, 'more day')}`}
+              </Button>
+            </>
+          }
+        >
+          <p data-testid="offer-by-hand" style={{ ...quiet, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
+            {`${names.get(asking.member.rosterId) ?? 'This member'} got ${countOf(asking.hand.days, 'extra day')} by hand on ${formatDay(dateISOFromEpoch(asking.hand.at))} (${asking.hand.reason}).`}
+          </p>
+          <p style={{ ...quiet, marginTop: space.sm, fontSize: 14, color: color.ink }}>If this was the reward for the workouts, no more days are needed.</p>
+        </Sheet>
+      )}
       {toast && <Toast message={toast} />}
     </>
   );

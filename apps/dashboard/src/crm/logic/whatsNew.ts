@@ -1200,6 +1200,18 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1369 (done-another-way): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0222.
+    id: 'pending-done-another-way',
+    lines: [
+      {
+        text: 'Joined online: when your desk already added this person, the request says so, and you can close it with one tap.',
+      },
+      {
+        text: 'Did you give free days by hand for a workout offer or a challenge? You can now mark the reward as given, so nobody gives the days again.',
+      },
+    ],
+  },
+  {
     // R-1368 (owner-sees-every-change): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0221.
     id: 'pending-owner-sees-every-change',
     lines: [

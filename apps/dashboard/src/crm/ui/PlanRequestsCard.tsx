@@ -46,6 +46,9 @@ import {
   staffPause,
   type DoneByHand,
   type PlanRequestRow,
+  PAUSE_OVER_DESK,
+  PAUSE_OVER_WORDS,
+  pauseIsOver,
 } from '../logic/planRequests';
 import {
   renewApproveNote,
@@ -396,6 +399,9 @@ export function PlanRequestsCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{approveNote ?? W.renewNote}</div>
                 ) : null}
                 {r.kind === 'renew' ? <HeldMoneyLine memberId={r.rosterId} /> : null}
+                {pauseIsOver(r, today) && staff !== 'given' ? (
+                  <div data-testid="plan-request-over" style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.warning, overflowWrap: 'anywhere' }}>{staff === 'open' ? PAUSE_OVER_WORDS : PAUSE_OVER_DESK}</div>
+                ) : null}
                 {staff !== 'open' ? (
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{staff === 'given' ? ASK.pauseStaffGiven : ASK.pauseStaff}</div>
                 ) : null}

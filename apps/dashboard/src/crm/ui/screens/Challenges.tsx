@@ -45,6 +45,7 @@ import {
   measureLabel,
   needsConfirm,
   needsHand,
+  markedPrize,
   newDraft,
   pastChallenges,
   pastSummary,
@@ -533,6 +534,21 @@ function Winners({
       setBusy(null);
     }
   };
+  // R-1369 (0222): a prize that the owner gave by hand is marked, so nobody gives it again. No plan changes.
+  const mark = async (h: Challenge['hitters'][number], undo: boolean) => {
+    if (undo && !window.confirm(t('Take the mark back? {name} keeps the days that you gave by hand.', { name: h.name }))) return;
+    setBusy(h.memberId);
+    try {
+      await challengesApi.markPrizeByHand(ownerKey, c.id, h.memberId, undo);
+      flash(undo ? t('The mark is taken back.') : t('Marked as given.'));
+    } catch (e) {
+      console.warn('[ForgeErr] challenges: marking a prize as given by hand', e);
+      flash(failWords(e));
+    } finally {
+      await reload();
+      setBusy(null);
+    }
+  };
   const copy = async () => {
     const ok = await copyText(winnersText(c));
     flash(ok ? t('List copied. You can paste it into WhatsApp.') : t('Could not copy. Select the names and copy them by hand.'));
@@ -556,6 +572,20 @@ function Winners({
                   {reward && (
                     <span style={{ flexBasis: '100%', fontSize: 13, fontWeight: needsHand(h) ? 700 : 400, color: needsHand(h) ? color.ink : color.inkSecondary }}>
                       {reward}
+                    </span>
+                  )}
+                  {canEdit && (needsHand(h) || markedPrize(h)) && (
+                    <span style={{ flexBasis: '100%' }}>
+                      <Button
+                        variant={needsHand(h) ? 'ghost' : 'quiet'}
+                        needsInternet
+                        disabled={busy !== null}
+                        onClick={() => void mark(h, !needsHand(h))}
+                        data-testid={needsHand(h) ? 'prize-mark-given' : 'prize-mark-undo'}
+                        ariaLabel={`${needsHand(h) ? t('Mark as given') : t('Undo')}: ${h.name}`}
+                      >
+                        {busy === h.memberId ? t('Saving…') : needsHand(h) ? t('Mark as given') : t('Undo')}
+                      </Button>
                     </span>
                   )}
                   {ask && h.reward && (

@@ -88,7 +88,7 @@ const RECEIPT_LINK_FNS = ['owner_receipt_link'];
 const TAPE = ['neck', 'shoulders', 'chest', 'arm', 'forearm', 'waist', 'hips', 'thigh', 'calf'];
 
 /** #49 step 2 (0025): the calls only a server with the workout offer answers. */
-const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward'];
+const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward', 'staff_reward_by_hand'];
 
 /** R-86 (0029): the calls only a server with automatic reminders answers. */
 const REMINDER_FNS = ['owner_auto_reminders', 'owner_save_auto_reminders'];
@@ -1267,6 +1267,25 @@ export class FakeServer {
         plan.ver = this.version;
         Object.assign(m, { givenAt: null, givenAuto: null, givenByName: null, givenDays: null, undoneAt: NOW.toISOString(), undoneByName: p.name });
         return { ok: true, endsOn: m.oldEnd, version: this.version };
+      }
+      // R-1369 (0222): the desk gave the days by hand before: the reward is marked, and no plan changes.
+      case 'staff_reward_by_hand': {
+        const p = this.anyone(args.p_key);
+        const m = this.offerMembers.find((x) => x.offerId === args.p_offer && x.rosterId === args.p_roster);
+        if (!m) throw new Refusal('GONE');
+        if (args.p_undo) {
+          if (p.role !== 'owner') throw new Refusal('OWNER_ONLY');
+          if (!m.givenAt || m.oldEnd !== null) throw new Refusal('NOT_BY_HAND');
+          Object.assign(m, { givenAt: null, givenAuto: null, givenByName: null, givenDays: null, newEnd: null, undoneAt: NOW.toISOString(), undoneByName: p.name });
+          return { ok: true, byHand: false };
+        }
+        if (m.givenAt) return { ok: true, byHand: m.oldEnd === null, alreadyGiven: true };
+        if (!m.earnedAt) throw new Refusal('NOT_EARNED');
+        if (m.undoneAt && p.role !== 'owner') throw new Refusal('TAKEN_BACK');
+        const plan = [...this.records.values()].find((r) => r.k === 'membership' && !r.x && !r.d.cancelled && r.d.memberId === args.p_roster);
+        if (!plan) throw new Refusal('NO_PLAN');
+        Object.assign(m, { givenAt: NOW.toISOString(), givenAuto: false, givenByName: p.name, givenDays: args.p_days, oldEnd: null, newEnd: plan.d.endsOn, undoneAt: null, undoneByName: null });
+        return { ok: true, byHand: true, newEnd: plan.d.endsOn };
       }
       // ---- R-86 (0029): automatic reminders, only when reminderServer is on.
       case 'owner_auto_reminders': {

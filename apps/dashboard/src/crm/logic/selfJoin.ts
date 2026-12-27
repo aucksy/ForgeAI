@@ -16,8 +16,9 @@
  */
 
 import type { GymRecord } from '../data/adapter';
-import type { DateISO, Enquiry, EnquirySelfJoin, EnquirySelfJoinTrial, Gender, Plan } from '../types';
+import type { DateISO, Enquiry, EnquirySelfJoin, EnquirySelfJoinTrial, Gender, Member, Membership, Plan } from '../types';
 import { addDays, isValidDateISO } from './dates';
+import { isPtMembership } from './pt';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const paise = (v: unknown): number | null => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null);
@@ -133,6 +134,26 @@ export function waitsOnToday({ enquiry, join }: OnlineJoin, today: DateISO, mone
   if (typeof enquiry.followUpOn !== 'string' || enquiry.followUpOn <= today) return true;
   const trial = trialState(join, today);
   return join.paid || moneyIn || (trial !== null && trial.kind !== 'ended');
+}
+
+/**
+ * R-1369 (D-10): the person on the gym's list with the number of this request, and the gym plan they have now or later, so the
+ * row can say so and be closed. A number that more people share (a family) counts only for the one with the same first name;
+ * when that is nobody or more than one, null: the row stays as it was. `named`: the first name is the same, so the row may say
+ * "already on your list"; else it says only that the number is there. PURE.
+ */
+export function onListAlready(e: Pick<Enquiry, 'phone' | 'name'>, members: readonly Member[], memberships: readonly Membership[], today: DateISO): { member: Member; plan: Membership | null; named: boolean } | null {
+  const first = (name: string): string => name.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+  const same = members.filter((m) => !m.archived && m.phone === e.phone);
+  const named = same.filter((m) => first(m.fullName) === first(e.name));
+  const member = same.length === 1 ? same[0] : named.length === 1 ? named[0] : null;
+  if (!member) return null;
+  let plan: Membership | null = null;
+  for (const m of memberships) {
+    if (m.memberId !== member.id || m.cancelled || isPtMembership(m) || m.endsOn < today) continue;
+    if (!plan || m.endsOn > plan.endsOn) plan = m;
+  }
+  return { member, plan, named: named.includes(member) };
 }
 
 /** The plan to open Sell membership on: the one they picked, while the gym still sells it. PURE. */
