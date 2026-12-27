@@ -80,10 +80,18 @@ appId: com.mettleup.app
       id: 'profile-records'
     timeout: 20000
 # Charts: the same words under "Records", and "See all records" under the three rows.
-- runFlow:
-    file: sub-progress-row.yaml
-    env:
-      ROW: "Charts"
+# TF-515 (run 52119090036): Profile stands at its top here. The shared sub-flow looks UP first, on an iPhone the page then
+# springs back, and the tap went into that movement. So the look goes down, as in ios-store-d1.yaml, and the page stands still.
+- scrollUntilVisible:
+    element:
+      id: "progress-row-Charts"
+    centerElement: true
+    timeout: 40000
+- waitForAnimationToEnd:
+    timeout: 5000
+# in-view: the row was put in the middle of the page right above
+- tapOn:
+    id: "progress-row-Charts"
 # in-view: the first heading of the page, which just opened
 - extendedWaitUntil:
     visible: '^Last 7 days$'
