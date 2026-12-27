@@ -42,6 +42,9 @@ on:
       - 'scripts/ci/test_watch_ask.py'
       # R-723: the "New on your watch" lines.
       - 'scripts/ci/watch_news.py'
+      # R-1377: the release's signing is rehearsed here, so a change of its two scripts starts it too.
+      - 'scripts/ci/sign_rotated.sh'
+      - 'scripts/ci/same_signer.py'
 
 # A newer push replaces a run still going for the same branch (a hand-started run is never cut).
 concurrency:

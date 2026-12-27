@@ -1297,6 +1297,10 @@ test('C-93: a pop-up that fails two times puts the phone address back; the same 
   fcm = () => jsonRes(200, { name: 'm1' });
   assert.deepEqual(await reply(id, 'Yes, 30 days.'), { ok: true, pushed: 'sent', again: true });
   assert.deepEqual(net.rpcCalls('hq_log').map((c) => JSON.parse(c.init.body).p_action), ['feedback_reply', 'feedback_reply', 'help_pop_up_again']);
+  // R-1375 (audit B-29): the Log keeps the length of a reply and none of its words.
+  const line = JSON.parse(net.rpcCalls('hq_log')[0].init.body);
+  assert.deepEqual(line.p_detail, { id, length: 'Yes, 30 days.'.length });
+  assert.doesNotMatch(JSON.stringify(line), /Yes|30 days/);
   assert.equal(row(id).push_to, '');
   assert.deepEqual(JSON.parse(row(id).replies).map((x) => x.text), ['Yes, 30 days.'], 'the member reads the reply once');
   assert.deepEqual([...new Set(tags)], [`help-reply-${id}`], 'one tag: a second pop-up takes the place of the first');
@@ -2016,4 +2020,10 @@ test('R-1254: HQ says what is done, what is kept and what is not finished', () =
   for (const a of ['delete_gym_answer_lost', 'delete_gym_web_left', 'delete_gym_web_again', 'delete_gym_web_again_not_saved']) assert.doesNotMatch(actionWords(a), /_/);
   const page = readFileSync(new URL('../../apps/hq/public/app.js', import.meta.url), 'utf8');
   assert.match(page, /'Finish the delete'[\s\S]{0,120}\/api\/delete-requests\/web-rows/);
+});
+
+// R-1376 (audit D-49): the tests above that need the built-in database are skipped on a computer without it. In the cloud
+// that would be a green run that tested nothing, so there it is a fault.
+test('the cloud has the built-in database, so no test of this file is skipped there', { skip: !process.env.CI && 'only in the cloud' }, () => {
+  assert.ok(sqlite, 'no node:sqlite: the tests of this file that use it were skipped');
 });
