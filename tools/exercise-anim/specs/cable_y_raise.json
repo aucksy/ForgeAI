@@ -74,8 +74,8 @@
   }
  },
  "camera": {
-  "yaw": 22,
-  "pitch": 14,
+  "yaw": 158,
+  "pitch": 12,
   "lens": 50,
   "fill": 0.9,
   "res": 768,
@@ -1226,6 +1226,7 @@
   "FA_EQ_STROKE": "5",
   "FA_FRONT": "1",
   "FA_SIDE": "1",
-  "FA_TRAPS": "1"
+  "FA_TRAPS": "1",
+  "FA_RDELT": "1"
  }
 }
