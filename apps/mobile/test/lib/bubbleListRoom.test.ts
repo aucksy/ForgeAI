@@ -49,6 +49,7 @@ const HIDDEN_ROUTES = new Set(['app/session/active.tsx', 'app/session/finish.tsx
 /** Pages that scroll but need no room, each with its reason. */
 const NO_ROOM: Record<string, string> = {
   'app/(tabs)/coach.tsx': 'an upside-down chat list (newest at the bottom, above its own text box); the Coach tab is switched off',
+  'app/qa-plan.tsx': 'the test page of a test build: a member never opens it',
   'components/ScreenErrorBoundary.tsx': 'the crash page: one card at the top; it can show outside the router, where the room cannot be read',
   'onboarding/components/BootErrorScreen.tsx': 'shown before the app starts; the button is not on screen yet',
   'onboarding/components/WelcomeScreen.tsx': 'first-run pages; the button is not on screen until they are done',

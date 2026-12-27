@@ -198,7 +198,8 @@ export type NearWay = 'save' | 'scan';
 /** Why the page offers the QR scan. 'allowed' = the member has just allowed the location there. */
 export type OfferKind = 'not-asked' | 'location-off' | 'refused' | 'rough' | 'not-found' | 'far' | 'allowed';
 
-export interface OfferState extends AskState {
+/** After the save: no workout is part of it. */
+export interface OfferState extends Omit<AskState, 'workout'> {
   /** The India day on which an offer was on the screen. */
   saidDay: string | null;
 }
@@ -351,7 +352,7 @@ function offerText(kind: OfferKind, gym: string, why: HandReason): string {
     case 'location-off':
       return `Location is off on this phone. ${reason ?? 'At the gym? Scan the QR, so your visit counts.'}`;
     case 'rough':
-      return 'Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in.';
+      return 'Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in, or turn on precise location in the phone settings.';
     case 'not-found':
       return `We could not find your location. ${scan}`;
     case 'allowed':

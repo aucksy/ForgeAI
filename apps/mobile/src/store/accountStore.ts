@@ -128,7 +128,8 @@ export function onboardingFromProfile(p: ProfileRow): OnboardingInput {
     },
     // R-1340: her pounds come with her. A saved kg says nothing: each older version saved it for everyone.
     ...(p.unit_system === 'imperial' ? { units: 'imperial' as const } : {}),
-    ...(p.gym_name.trim() ? { gymNameFromCopy: p.gym_name } : {}),
+    // An older copy may have no gym name at all.
+    ...((p.gym_name ?? '').trim() ? { gymNameFromCopy: p.gym_name } : {}),
   };
 }
 

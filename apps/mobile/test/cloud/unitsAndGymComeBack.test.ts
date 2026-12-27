@@ -171,6 +171,8 @@ async function newPhone(): Promise<void> {
 /** The app is closed and opened again on this phone: only the database and the phone's own storage stay. */
 async function restart(): Promise<void> {
   (await import('@/cloud/copySync')).stopWatchingCloudCopy();
+  // A real restart ends a copy that still runs; here the old one would write over the new one's answer.
+  await (await import('@/cloud/copySync')).haltCopyAndWait(10_000);
   h.net.length = 0;
   db = await bootRealApp({ db });
   await server();
@@ -198,6 +200,10 @@ async function setup(a: Partial<OnboardingInput> = {}): Promise<void> {
   await (await import('@/onboarding/store/onboardingStore')).useOnboarding.getState().complete({ ...ANSWERS, ...a });
 }
 async function copy(): Promise<void> {
+  // A call while a copy runs joins it, and that one may have read the profile before the last change.
+  const sync = await import('@/cloud/copySync');
+  await sync.haltCopyAndWait(10_000);
+  sync.setCopyPaused(false);
   await (await import('@/cloud/copySync')).copyNow('test', { force: true });
 }
 type Way = 'google' | 'apple' | 'phone';

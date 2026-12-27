@@ -123,7 +123,7 @@ describe('row 8: an ended check', () => {
     expect(v).toContain('const ended = checkEnded(error);');
     expect(v).toContain('onPress={onStartAgain} testID="wa-check-ended-start-again"');
     const at = v.indexOf(') : ended ? (');
-    const card = v.slice(at, v.indexOf(") : phase === 'opening' ? ("));
+    const card = v.slice(at, v.indexOf(') : other ? ('));
     expect(at).toBeGreaterThan(0);
     expect(card).toContain('<InlineError message={error} />');
     expect(card).toContain('<PrimaryButton label={startAgainLabel} onPress={onStartAgain}');

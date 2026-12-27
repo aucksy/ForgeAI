@@ -90,7 +90,7 @@ describe('R-917 the verify screen', () => {
   });
   it('one number box only (owner: no second name box)', () => {
     const v = read('shop/VerifyMembership.tsx');
-    expect(v.match(/<TextInput/g)?.length).toBe(1);
+    expect(v.match(/<TextInput\b(?!>)/g)?.length).toBe(1);
     expect(v).toContain('GYM_FIRST_WORDS.verifyButton');
     expect(v).toContain('GYM_FIRST_WORDS.verifyLater');
     expect(v).toContain('GYM_FIRST_WORDS.verifyBody(gymName)');

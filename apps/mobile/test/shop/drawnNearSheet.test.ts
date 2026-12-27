@@ -19,7 +19,8 @@ const h = vi.hoisted(() => ({
   navSubs: new Set<() => void>(),
 }));
 
-vi.mock('react-native', async () => {
+/** react-native and expo-location are ONE stand-in file here (vitest.config.ts): one part carries the calls of both. */
+async function phonePart(): Promise<Record<string, unknown>> {
   const react = await import('react');
   const { nativePart } = await import('../helpers/draw');
   return nativePart({
@@ -36,20 +37,20 @@ vi.mock('react-native', async () => {
         return { remove: () => void h.subs.delete(f) };
       },
     },
+    requestForegroundPermissionsAsync: async () => {
+      h.did.push('asked');
+      if (h.broken) throw new Error('no location part');
+      return { granted: false };
+    },
   });
-});
+}
+vi.mock('react-native', () => phonePart());
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('expo-router', () => {
   const nav = { isReady: () => true, getRootState: () => ({ index: 0, routes: [{ name: h.page }] }), addListener: (_: string, f: () => void) => (h.navSubs.add(f), () => void h.navSubs.delete(f)) };
   return { useNavigationContainerRef: () => nav };
 });
-vi.mock('expo-location', () => ({
-  requestForegroundPermissionsAsync: async () => {
-    h.did.push('asked');
-    if (h.broken) throw new Error('no location part');
-    return { granted: false };
-  },
-}));
+vi.mock('expo-location', () => phonePart());
 vi.mock('@/components/KeyboardRoom', () => ({ useKeyboardFrame: () => null }));
 vi.mock('@/lib/keyboardRoom', () => ({ keyboardRoom: () => 0 }));
 vi.mock('@/components/ui/useReduceMotion', () => ({ useReduceMotion: () => false }));

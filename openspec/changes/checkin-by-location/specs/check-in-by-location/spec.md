@@ -184,7 +184,7 @@ After a saved workout the summary page SHALL offer the QR scan when the app was 
 
 #### Scenario: only a rough location
 - **WHEN** the phone gives the app only a rough location
-- **THEN** the app does not look; the summary page says "Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in." with "Scan QR" and "Open settings"
+- **THEN** the app does not look; the summary page says "Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in, or turn on precise location in the phone settings." with "Scan QR" and "Open settings"
 
 #### Scenario: the member changed the phone's settings
 - **WHEN** location was allowed for some days and is now blocked, or off on the whole phone
