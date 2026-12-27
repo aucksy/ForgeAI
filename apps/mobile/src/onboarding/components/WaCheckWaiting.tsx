@@ -132,7 +132,7 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
 
   const ended = checkEnded(error);
   const other = !busyLine && phase === 'send' && isOtherNumber(error);
-  const otherWords = other && trackFor(start.id).again ? WA_CHECK_WORDS.otherStill : WA_CHECK_WORDS.otherTitle;
+  const otherWords = other && trackFor(start.id).again === true ? WA_CHECK_WORDS.otherStill : WA_CHECK_WORDS.otherTitle;
   useAnnounce(other ? otherWords : null);
   const inside = busyLine ? (
     <View testID="wa-check-saving" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
