@@ -44,10 +44,10 @@ mkdirSync(DIR, { recursive: true });
 const PHONE = { width: 360, height: 800 };
 const COMPUTER = { width: 1280, height: 900 };
 const LEFT =
-  '1 payment taken on this device is not in the gym’s records yet. Ask the owner of that gym to sign in here once, with internet. Then it is sent, or the top of the page says why not. After that, the owner signs out again on this device.';
+  '1 payment taken on this device is not in the gym’s records yet. Ask the gym owner to sign in here once, with internet, and to sign out again after it is sent.';
 const KIRAN = { name: 'Kiran Rao', phone: '98290 77777' };
 const REMOVED = 'You no longer have access to this gym. Talk to the gym owner.';
-const ASK_FIRST = `Did ${DESK.name} take payments or add members without internet? Then first ask ${DESK.name} to open this panel with internet. When the top of the page says “All sent”, or says nothing, you can go on. What is not sent stays on that device, and your records do not show it.`;
+const ASK_FIRST = `Did ${DESK.name} take payments or add members without internet? Then first ask ${DESK.name} to open this panel with internet. When the top of the page on their device says “All sent”, or says nothing, you can go on. What is not sent stays on that device, and your records do not show it.`;
 
 /** One picture at phone and one at computer width; the page is back at phone width after it. */
 async function shots(page, name) {
@@ -162,7 +162,7 @@ test('R-1363 the phone of a removed person says that a payment is still there, a
   await desk.getByRole('button', { name: 'Sign out of this device' }).tap();
   const leave = sheet(desk, 'Sign out of this device?');
   await expect(leave).toContainText(
-    '1 saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.',
+    '1 thing saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.',
   );
   await shots(desk, 'colleague-sign-out');
   await leave.getByRole('button', { name: 'Sign out' }).tap();
@@ -208,10 +208,10 @@ for (const role of ['owner', 'front desk']) {
     await wait(at, 16_000);
     const pay = blockedLine(at).getByRole('link', { name: 'Pay now' });
     if (role === 'owner') {
-      await expect(blockedLine(at)).toContainText('1 saved on this device waiting: your MettleUp plan has run out. Everything is sent by itself after you pay.', { timeout: 15_000 });
+      await expect(blockedLine(at)).toContainText('1 thing saved on this device waits: your MettleUp plan has run out. Everything is sent by itself after you pay.', { timeout: 15_000 });
       await expect(pay).toHaveAttribute('href', '#/settings/mettleup');
     } else {
-      await expect(blockedLine(at)).toHaveText('1 saved on this device waiting: the gym’s MettleUp plan has run out. Everything is sent by itself after the owner pays.', { timeout: 15_000 });
+      await expect(blockedLine(at)).toHaveText('1 thing saved on this device waits: the gym’s MettleUp plan has run out. Everything is sent by itself after the owner pays.', { timeout: 15_000 });
       await expect(pay).toHaveCount(0);
     }
     await expect(at.getByText('Internet is back.')).toHaveCount(0);
@@ -271,14 +271,14 @@ test('R-1363 a paused branch: the bar says why, the owner can leave, and the oth
   second.hqStatus = 'suspended';
   await page.unroute(/\/rest\/v1\/rpc\//, cut);
   await wait(page, 16_000);
-  await expect(blockedLine(page)).toHaveText('1 saved on this device waiting: MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.', { timeout: 15_000 });
+  await expect(blockedLine(page)).toHaveText('1 thing saved on this device waits: MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.', { timeout: 15_000 });
   await shots(page, 'paused-bar');
 
   // The other branch opens, and names the money. One tap goes back to the paused branch.
   await pick.selectOption({ label: 'Shakti Gym' });
   await expect(pick).toHaveValue('g-online', { timeout: 15_000 });
   const other = page.getByTestId('other-branch-line');
-  await expect(other).toContainText(`1 payment taken on this device for ${VAISHALI} is not in its records yet. Open ${VAISHALI} here with internet.`, { timeout: 15_000 });
+  await expect(other).toContainText(`1 payment taken on this device for ${VAISHALI} is not in its records yet. Open that branch here with internet to send it.`, { timeout: 15_000 });
   await shots(page, 'other-branch');
   await page.getByTestId('other-branch-open').tap();
   await expect(pick).toHaveValue('g-branch-2', { timeout: 15_000 });
@@ -289,7 +289,7 @@ test('R-1363 a paused branch: the bar says why, the owner can leave, and the oth
   await page.getByRole('button', { name: 'Sign out of this device' }).tap();
   const out = sheet(page, 'Sign out of this device?');
   await expect(out).toContainText(
-    '1 saved on this device cannot be sent now, because MettleUp has paused this gym. If you sign out, everything stays on this device. The owner must sign in here again when the gym is switched on.',
+    '1 thing saved on this device cannot be sent now, because MettleUp has paused this gym. If you sign out, everything stays on this device. After the gym is switched on, sign in here again, or ask the owner to sign in here.',
   );
   await shots(page, 'paused-sign-out');
   await out.getByRole('button', { name: 'Sign out' }).tap();

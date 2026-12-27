@@ -65,8 +65,15 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "evidence": "fresh code review and screen critic, 27 Dec 2026: no P1 in the code, all repaired (review.md); the new pictures of round 2 are still to be read",
+      "feel_findings": [
+        {
+          "screen": "Visits: Losing the habit",
+          "what": "nothing says that the closed days are not counted",
+          "status": "fixed",
+          "fix": "a sentence on the page"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,

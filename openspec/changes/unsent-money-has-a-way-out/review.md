@@ -26,3 +26,9 @@ No way was found that this change loses money, sends it two times or shows it to
 | 3 | P3 | The browser test never tapped "Sign out" in a paused gym | Repaired: sign out, the line on the sign-in page, sign in, saved one time |
 | 4 | P3 | No test for a browser with no store, and for another gym's money | Two unit tests |
 | 5 | P3 | The source test counts text and is brittle | Gone. In its place: the bar and the sign-out for each answer of the server |
+
+## The pictures (fresh screen critic, 27 Dec 2026, about 07:12 IST, the pictures of try-out 52037910325)
+
+16 points. Read with the skills impeccable and ui-ux-pro-max. Repaired (5): whose page says "All sent" in the box "Remove"; "1 thing" in place of a bare "1"; the sign-in page has one sentence to act on, not five; "sign in here again" speaks to the reader; the branch name stands one time less. Also repaired for R-1364: "Losing the habit" says that days when nobody came are not counted.
+Not a fault: "Ask the owner to sign in here" for the owner (the test forced it: an owner's sign-in sends such a payment); no name and no sum on the sign-in page (privacy, on purpose); "Open their page" (the words of all other such buttons).
+Was there before, not touched: the order of the buttons and the height of the strip with a refused payment, "See what is waiting" with no border, red number beside an amber label, no button to write to MettleUp in a paused gym (the message at each save names the address).

@@ -69,6 +69,7 @@ test('R-1364 after 10 closed days the lists name only the member who really stop
 
   await go('/attendance/risk');
   await see(main.getByText('Kavita Singh').first(), { timeout: 15_000 });
+  await expect(main.getByText('Days when nobody came to the gym are not counted.')).toHaveCount(1);
   await expect(main.getByText('Meena Joshi')).toHaveCount(0);
   await expect(main.getByText('Pooja Verma')).toHaveCount(0);
   await shots(page, 'losing-the-habit');

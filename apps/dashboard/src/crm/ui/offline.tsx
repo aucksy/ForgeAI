@@ -38,9 +38,11 @@ export function offlineHeadline(n: number): string {
   return n > 0 ? `Offline: ${waitingWords(n)}.` : 'Offline: nothing waiting to send.';
 }
 
+const savedThings = (n: number): string => `${n === 1 ? '1 thing' : `${n} things`} saved on this device`;
+
 /** R-1363: online, and nothing can be sent for days: the reason, and what ends it (never "Sending"). PURE. */
 export function blockedWords(why: 'paused' | 'plan', n: number, owner: boolean): string {
-  const what = `${n} saved on this device waiting:`;
+  const what = `${savedThings(n)} ${n === 1 ? 'waits' : 'wait'}:`;
   if (why === 'paused') return `${what} MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.`;
   return owner
     ? `${what} your MettleUp plan has run out. Everything is sent by itself after you pay.`
@@ -50,11 +52,11 @@ export function blockedWords(why: 'paused' | 'plan', n: number, owner: boolean):
 /** R-1363: "Sign out of this device?" while nothing can be sent: it stays here, and who must come back. PURE. */
 export function blockedSignOutWords(why: Exclude<DeskBlocked, null>, n: number): string {
   if (why === 'waits') {
-    return `${n} saved on this device cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.`;
+    return `${savedThings(n)} cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.`;
   }
   const [reason, when] =
-    why === 'paused' ? ['MettleUp has paused this gym', 'when the gym is switched on'] : ['the gym’s MettleUp plan has run out', 'after the plan is paid'];
-  return `${n} saved on this device cannot be sent now, because ${reason}. If you sign out, everything stays on this device. The owner must sign in here again ${when}.`;
+    why === 'paused' ? ['MettleUp has paused this gym', 'the gym is switched on'] : ['the gym’s MettleUp plan has run out', 'the plan is paid'];
+  return `${savedThings(n)} cannot be sent now, because ${reason}. If you sign out, everything stays on this device. After ${when}, sign in here again, or ask the owner to sign in here.`;
 }
 
 /** What one waiting thing is, in the desk's words ("Payment ₹1,000, receipt 2026-27/D1-0001"). PURE. */

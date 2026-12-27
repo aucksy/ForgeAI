@@ -19,7 +19,7 @@ Built on the gym panel of the evening of 27 Dec 2026 (eb1fc6497). Read in the co
 
 **What changes for you.**
 1. The boxes "Remove Ravi?" and "Sign Ravi out everywhere?" say one line more: ask him first to open the panel with internet, if he took payments without internet.
-2. A device that is signed out, and still holds something, says so on the sign-in page: "1 payment taken on this device is not in the gym's records yet. Ask the owner of that gym to sign in here once, with internet." It also says to sign out again after that, so nobody keeps your sign-in.
+2. A device that is signed out, and still holds something, says so on the sign-in page: "1 payment taken on this device is not in the gym's records yet. Ask the gym owner to sign in here once, with internet, and to sign out again after it is sent." It also says to sign out again after that, so nobody keeps your sign-in.
 3. You have two branches, and the money waits for the other one? After you sign in, a line names that branch, with a button to open it.
 4. The bar says why things wait: MettleUp paused the gym. Then you can sign out or open another branch; what waits stays on the device.
 5. A refused payment or plan has the button "Open their page".
