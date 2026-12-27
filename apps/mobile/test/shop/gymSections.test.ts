@@ -126,8 +126,8 @@ describe('R-1345: the pages of the shop go to the Shop part', () => {
 
   it('both "Browse the shop" buttons and the three back arrows use them', () => {
     const src = (f: string) => readFileSync(join(__dirname, '..', '..', 'src', 'shop', f), 'utf8');
-    for (const f of ['BagScreen.tsx', 'OrdersScreen.tsx']) {
-      expect(src(f), f).toContain('<GhostButton label="Browse the shop" onPress={() => browseShop(router)} />');
+    for (const [f, id] of [['BagScreen.tsx', 'bag-browse-the-shop'], ['OrdersScreen.tsx', 'orders-browse-the-shop']]) {
+      expect(src(f), f).toContain(`<GhostButton label="Browse the shop" onPress={() => browseShop(router)} testID="${id}" />`);
       expect(src(f), f).toContain('onBack={() => leaveShopPage(router)}');
     }
     expect(src('ProductScreen.tsx')).toContain('const back = () => leaveShopPage(router);');

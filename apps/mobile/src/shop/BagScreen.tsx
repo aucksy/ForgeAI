@@ -97,7 +97,7 @@ function BagPage() {
             </View>
           ) : null}
           <EmptyState icon="list" title="Your bag is empty" body="Add something from the shop and it shows here." />
-          <GhostButton label="Browse the shop" onPress={() => browseShop(router)} />
+          <GhostButton label="Browse the shop" onPress={() => browseShop(router)} testID="bag-browse-the-shop" />
         </View>
       ) : (
         <View style={{ gap: space.md }}>

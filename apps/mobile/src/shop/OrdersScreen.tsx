@@ -198,7 +198,7 @@ function GymOrders() {
         {orders.length === 0 ? (
           <View>
             <EmptyState icon="list" title="No orders yet" body="Orders you place in your gym's shop show here." />
-            <GhostButton label="Browse the shop" onPress={() => browseShop(router)} />
+            <GhostButton label="Browse the shop" onPress={() => browseShop(router)} testID="orders-browse-the-shop" />
           </View>
         ) : (
           orders.map((o) => {
