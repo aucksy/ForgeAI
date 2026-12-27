@@ -70,6 +70,8 @@ export interface JoinQuietProps {
   /** The name came from Google: "From your Google account." before the one-letter line. */
   fromGoogle: boolean;
   onOtherWays: () => void;
+  /** R-1291 (fault 4): the words of that link, where it opens the app with no other ways ("Skip for now"). */
+  otherWaysLabel?: string;
   /** verify-tap-answers (D2): WhatsApp is opening and the app is still here (useVerifyHere): the page stays and waits. */
   here: boolean;
   /**
@@ -144,7 +146,7 @@ function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
   );
 }
 
-export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified = null, host = 'welcome', route, beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
+export function JoinQuiet({ code, start, fromGoogle, onOtherWays, otherWaysLabel = W.notYourGym, here, verified = null, host = 'welcome', route, beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
   const plus = plusWords(Platform.OS === 'ios');
   const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
@@ -395,7 +397,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
           <InlineError message={look.state === 'failed' ? look.words : null} />
         )}
         <PrimaryButton label={W.tryAgain} onPress={() => void ask()} testID="join-quiet-try-again" />
-        <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
+        <TextLink label={otherWaysLabel} onPress={onOtherWays} testID="join-quiet-other-ways" />
       </Card>
       </View>
     );
@@ -404,7 +406,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
     return (
       <View style={{ gap: space.md }}>
         <GymNotFoundCard code={code ?? ''} onClose={onOtherWays} />
-        <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
+        <TextLink label={otherWaysLabel} onPress={onOtherWays} testID="join-quiet-other-ways" />
       </View>
     );
   }
@@ -659,7 +661,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
       {/* SPEC d2: no "Not your gym? Other ways to start" in welcome-back mode. */}
       {back ? null : (
         <View style={{ alignItems: 'center' }}>
-          <TextLink label={W.notYourGym} onPress={onOtherWays} testID="join-quiet-other-ways" />
+          <TextLink label={otherWaysLabel} onPress={onOtherWays} testID="join-quiet-other-ways" />
         </View>
       )}
 

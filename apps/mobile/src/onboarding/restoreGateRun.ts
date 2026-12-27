@@ -7,7 +7,7 @@ import { create } from 'zustand';
 
 import type { StoredAccount } from '@/cloud/accountMeta';
 
-import { decideRestoreGate, RESTORE_MARK_KEY, type RestoreGateState } from './restoreGate';
+import { decideRestoreGate, goneStep, RESTORE_MARK_KEY, type GoneAnswer, type RestoreGateState } from './restoreGate';
 
 interface RestoreGateStore {
   /** 'open' until the gate is asked: a phone that starts on the welcome is never held. */
@@ -19,9 +19,13 @@ interface RestoreGateStore {
   /** R-1054 G5 review: the phone sign-in step is open. Kept here, not in the screen, so a redraw of the app root (a
    *  gym look shown on return from WhatsApp) never drops the member back to "Welcome back" mid sign-in. */
   phoneWay: boolean;
+  /** R-1291: the account is asked about, or the phone is emptied: the start frame shows a spinner, and no button. */
+  settling: boolean;
+  /** R-1291: the server gave no answer about the account: "Welcome back" asks one time more. */
+  askAgain: boolean;
 }
 
-export const useRestoreGate = create<RestoreGateStore>()(() => ({ view: 'open', account: null, asked: false, phoneWay: false }));
+export const useRestoreGate = create<RestoreGateStore>()(() => ({ view: 'open', account: null, asked: false, phoneWay: false, settling: false, askAgain: false }));
 
 async function secureStore() {
   return import('expo-secure-store');
@@ -66,8 +70,80 @@ export async function askRestoreGate(canSignIn: boolean): Promise<void> {
     under18: async () => (await import('@/cloud/copySync')).profileUnder18(),
     signInState: async () => (await import('@/cloud/account')).signInState(),
   });
-  if (answer.view === 'signFirst') console.log('[restore] restored data with no sign-in: sign in first');
-  useRestoreGate.setState({ view: answer.view, account: answer.account });
+  if (answer.view !== 'signFirst' || !answer.account) {
+    useRestoreGate.setState({ view: answer.view, account: answer.account });
+    return;
+  }
+  console.log('[restore] restored data with no sign-in: sign in first');
+  // R-1291 (F474): the store holds the account before the question, because settleGone looks at it again.
+  useRestoreGate.setState({ account: answer.account, settling: true });
+  const end = await settleGone(answer.account);
+  if (end !== 'left') useRestoreGate.setState({ view: 'signFirst', settling: false, askAgain: end === 'noanswer' });
+}
+
+/** The question about the stored account, and what it means for this phone. The reads never throw. */
+export async function readGone(userId: string): Promise<{ answer: GoneAnswer; step: 'erase' | 'forget' | 'stay' }> {
+  const { apiAccountState } = await import('@/cloud/copyApi');
+  const r = await apiAccountState(userId);
+  if (!r.ok) return { answer: 'none', step: 'stay' };
+  if (r.data.state !== 'reset') return { answer: r.data.state, step: goneStep({ state: r.data.state, newerWorkouts: null, workoutOpen: null }) };
+  let newerWorkouts: number | null = null;
+  let workoutOpen: boolean | null = null;
+  try {
+    const { workoutInProgress, workoutsSince } = await import('./db/dataActions');
+    newerWorkouts = await workoutsSince(r.data.at);
+    workoutOpen = await workoutInProgress();
+  } catch (e) {
+    console.warn('[restore] could not read the workouts after the reset; nothing is erased', e);
+  }
+  return { answer: 'reset', step: goneStep({ state: 'reset', newerWorkouts, workoutOpen }) };
+}
+
+/**
+ * R-1291 (F474): the account of "Welcome back" may be gone. 'left' = the page is left (the new member screens, or the app
+ * with everything on this phone); 'stay' = the account is there, or the step did not work; 'noanswer' = nobody answered.
+ * Never throws.
+ */
+export async function settleGone(account: StoredAccount): Promise<'left' | 'stay' | 'noanswer'> {
+  try {
+    const { answer, step } = await readGone(account.userId);
+    if (answer === 'none') return 'noanswer';
+    if (step === 'stay') return 'stay';
+    const { useAccount } = await import('@/store/accountStore');
+    // In the wait a sign-in may have started, or the page may be left.
+    const g = useRestoreGate.getState();
+    if (g.account?.userId !== account.userId || g.phoneWay || useAccount.getState().busy) return 'stay';
+    useRestoreGate.setState({ view: 'checking', settling: true });
+    if (step === 'erase') {
+      const [{ keepLinksOver }, { useOnboarding }] = await Promise.all([import('@/shop/pendingInvite'), import('./store/onboardingStore')]);
+      // A list of failed steps still means that the phone is empty: the next start finishes them. Only a throw = nothing went.
+      await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));
+      console.log('[restore] the account was started again by the gym: this phone starts new');
+      openRestoreGate(true);
+      return 'left';
+    }
+    if (await (await import('@/cloud/account')).forgetDeadAccount()) {
+      const [{ setMeta }, { UPGRADE_SEEN_KEY }] = await Promise.all([import('@/db'), import('./upgradeAsk')]);
+      // The sign-in page with "Not now" shows once more, so she can back up again.
+      await setMeta(UPGRADE_SEEN_KEY, '').catch((e: unknown) => console.warn('[restore] the sign-in page will not show again', e));
+      openRestoreGate(true);
+      return 'left';
+    }
+  } catch (e) {
+    console.warn('[ForgeErr] restore: the stored account could not be settled; "Welcome back" stays', e);
+  }
+  useRestoreGate.setState({ view: 'signFirst', settling: false });
+  return 'stay';
+}
+
+/** "Welcome back" opened with no answer from the server: one question more, never during a sign-in. */
+export async function askGoneAgain(): Promise<void> {
+  const g = useRestoreGate.getState();
+  if (!g.askAgain || g.view !== 'signFirst' || !g.account || g.phoneWay) return;
+  const { useAccount } = await import('@/store/accountStore');
+  if (useAccount.getState().busy) return;
+  useRestoreGate.setState({ askAgain: false });
+  await settleGone(g.account);
 }
 
 /**
@@ -76,5 +152,5 @@ export async function askRestoreGate(canSignIn: boolean): Promise<void> {
  */
 export function openRestoreGate(mark: boolean): void {
   if (mark) void writeRestoreMark();
-  useRestoreGate.setState({ view: 'open', account: null, phoneWay: false });
+  useRestoreGate.setState({ view: 'open', account: null, phoneWay: false, settling: false, askAgain: false });
 }

@@ -92,7 +92,7 @@ export function backFindRoute<G extends BackFoundGym>(i: { taken: boolean; gymNa
 /** Words for the ways on after a back-mode proof (SPEC findNone; the pick note until G's pick screen takes a list). */
 export const BACK_FIND_WORDS = {
   none: (shown: string) =>
-    `No gym on MettleUp has ${shown} on its member list. Your gym may not use MettleUp yet, or it may have another number for you.`,
+    `No gym on MettleUp has ${shown} on its member list. Your gym may have another number for you, or it may not use MettleUp yet. If there is a MettleUp QR code at its front desk, scan it to join.`,
   pick: 'Your number is on the member list of more than one gym. Go to the Gym tab and tap “Verify with my phone number” to pick your gym.',
   /** The verify screen's sub line when the gym name is not known. */
   yourGym: 'your gym',

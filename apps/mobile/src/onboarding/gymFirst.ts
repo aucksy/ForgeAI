@@ -81,6 +81,8 @@ export const GYM_FIRST_WORDS = {
   verifyWaitingBody: 'After you send the WhatsApp message, come back here. We verify your number as soon as the message arrives.',
   opening: (gym: string) => `Opening ${gym}…`,
   verifyError: 'We could not verify your number. Please try again.',
+  // R-1291: "Join <gym>" on Welcome back, more than 14 minutes after the WhatsApp message.
+  verifyTooOld: 'Too much time has passed. Verify your number with WhatsApp again.',
   // R-1140: the gym gave no clear answer; the app tries again by itself (shop/gymLinkOwed.ts).
   keepTrying: 'We could not reach your gym. We will keep trying. You can also tap the button to try now.',
   // R-972: the phone refused to save the running check, so WhatsApp did not open by itself.

@@ -77,7 +77,8 @@ describe('which way on after the proof (gym code null)', () => {
 
   it('the not-found words are SPEC findNone', () => {
     expect(BACK_FIND_WORDS.none('+91 98765 43210')).toBe(
-      'No gym on MettleUp has +91 98765 43210 on its member list. Your gym may not use MettleUp yet, or it may have another number for you.',
+      // R-1291 (fault 7): the note names the next step.
+      'No gym on MettleUp has +91 98765 43210 on its member list. Your gym may have another number for you, or it may not use MettleUp yet. If there is a MettleUp QR code at its front desk, scan it to join.',
     );
   });
 });

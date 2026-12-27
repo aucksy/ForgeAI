@@ -3,9 +3,9 @@ import * as Linking from 'expo-linking';
 import { Stack, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactElement } from 'react';
+import { Fragment, useEffect, type ReactElement } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState, Platform, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -809,6 +809,8 @@ export default function RootLayout() {
 function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: BootStatus | 'restore'; gate: RestoreGateState; upView: UpgradeView }) {
   // The status bar's icons: dark on the light look, light on the dark one.
   const bar = useAppearance((s) => s.scheme) === 'light' ? 'dark' : 'light';
+  const settling = useRestoreGate((s) => s.settling);
+  const welcomeRound = useOnboarding((s) => s.welcomeRound);
   if (!ready) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
 
   // R-1054 B: a restored phone with no sign-in: the restore screen INSTEAD of the navigator (Home never mounts under
@@ -822,6 +824,10 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
             <RestoreSignIn />
           ) : gate === 'open' && upView === 'ask' ? (
             <UpgradeSignIn />
+          ) : gate === 'checking' && settling ? (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: color.bg }} testID="restore-settling">
+              <ActivityIndicator size="large" color={color.accent} accessibilityLabel="Loading" />
+            </View>
           ) : (
             <View style={{ flex: 1, backgroundColor: color.bg }} />
           )}
@@ -840,7 +846,10 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
         <StatusBar style={bar} />
         <KeyboardRoom>{status === 'welcome' ? (
             // F446 (R-1099): no watch welcome screen and no wait for the watch: the welcome shows at once.
-            <WelcomeScreen />
+            // R-1291: a new round = the page starts new (nothing of the person who was here before).
+            <Fragment key={welcomeRound}>
+              <WelcomeScreen />
+            </Fragment>
           ) : (
             <BootErrorScreen />
           )}</KeyboardRoom>

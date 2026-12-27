@@ -7,6 +7,8 @@
 import type { HeldJoin } from './joinQuiet';
 
 export const JOIN_VERIFIED_WORDS = {
+  /** R-1291 (fault 4): Welcome back: the way into the app with no join. */
+  skipForNow: 'Skip for now',
   later: 'Verify later',
   /** The same link while her number is verified already (she needs no WhatsApp again). */
   joinLater: 'Join later',

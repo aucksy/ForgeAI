@@ -114,10 +114,40 @@ export function notePicked(m: SignInMatch, proof: string | null): void {
  * joined, so the screen that started the join is gone when the setup save fails; the new one reads this, opens the 3
  * questions with the name filled and says why (SIGN_IN.finishSetup). Never a silent return to the first screen.
  */
-export const useStraightIn = create<{ gymName: string | null; needsSteps: { firstName: string; gymName: string } | null }>(() => ({
+export const useStraightIn = create<{
+  gymName: string | null;
+  needsSteps: { firstName: string; gymName: string } | null;
+  /** R-1291: "Welcome back" could not be saved: the page says so and tries again, never the setup questions. */
+  saveFailed: SaveFailed | null;
+}>(() => ({
   gymName: null,
   needsSteps: null,
+  saveFailed: null,
 }));
+
+/** What "Try again" does once more. `verified`: the gym was joined, and the Workout tab shows the verified card. */
+export interface SaveFailed {
+  firstName: string;
+  gymName: string;
+  verified: boolean;
+}
+
+/**
+ * R-1291 (fault 6): the save failed. In welcome-back mode the setup questions would take the place of her saved
+ * profile, so the page keeps her there with "Try again". A mark that cannot be read counts as one. True = kept.
+ */
+export async function keepWelcomeBack(f: SaveFailed): Promise<boolean> {
+  const back = await import('./welcomeBackMark');
+  const held = await back.readWelcomeBack().then(
+    (m) => m != null,
+    (e: unknown) => {
+      console.warn('[ForgeErr] welcome back: the mark could not be read; it counts as one', e);
+      return true;
+    },
+  );
+  if (held) useStraightIn.setState({ saveFailed: f });
+  return held;
+}
 
 /** Joined, but the setup must be asked: kept in the store for whichever welcome screen is up (G1). */
 function askSteps(firstName: string, gymName: string): 'steps' {
@@ -154,7 +184,9 @@ export async function goStraightIn(m: SignInMatch, firstName: string, proof: str
   } catch (e) {
     console.warn('[phone sign-in] going straight into the gym failed', e);
     markStraightInNote('done').catch((e2: unknown) => console.warn('[phone sign-in] could not clear the setup note', e2));
-    return useGymShop.getState().link ? askSteps(firstName, m.gymName) : { words: 'That did not work. Try again.' };
+    if (!useGymShop.getState().link) return { words: 'That did not work. Try again.' };
+    if (await keepWelcomeBack({ firstName, gymName: m.gymName, verified: true })) return 'steps';
+    return askSteps(firstName, m.gymName);
   } finally {
     useStraightIn.setState({ gymName: null });
   }

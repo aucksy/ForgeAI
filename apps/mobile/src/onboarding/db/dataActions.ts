@@ -285,6 +285,12 @@ export async function holdsOwnData(): Promise<boolean> {
   return (row?.own ?? 0) === 1 || (await workoutInProgress());
 }
 
+/** Workouts on this phone that started after a moment, finished or not (R-1291). */
+export async function workoutsSince(at: number): Promise<number> {
+  const row = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions WHERE started_at > ?', [at]);
+  return row?.n ?? 0;
+}
+
 /**
  * The workout in progress, and an older one set aside (activeWorkoutStore.ts DRAFT_KEY, KEPT_DRAFT_KEY). One with no
  * exercise yet does not count; one that cannot be read does.

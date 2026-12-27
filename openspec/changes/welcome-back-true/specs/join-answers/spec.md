@@ -78,7 +78,7 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 
 #### Scenario: no gym has the number
 - **WHEN** no gym has the verified number and no gym code is known
-- **THEN** the Workout tab opens with "No gym on MettleUp has {number} on its member list. Your gym may not use MettleUp yet. If it does, scan the QR code at its front desk to join."
+- **THEN** the Workout tab opens with "No gym on MettleUp has {number} on its member list. Your gym may have another number for you, or it may not use MettleUp yet. If there is a MettleUp QR code at its front desk, scan it to join."
 
 #### Scenario: another gym has the number
 - **WHEN** one gym with another name has the number
@@ -90,7 +90,7 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 
 #### Scenario: the setup cannot be saved
 - **WHEN** the save fails at the end of "Welcome back": after a verified join, "Verify later", "Continue without a gym" or no gym found
-- **THEN** the screen says "We could not save your setup. Nothing is lost. Try again.", no setup question shows, and a second tap works
+- **THEN** the page says "We could not save your setup" and "Nothing is lost. Try again.", no setup question shows, and "Try again" opens the app with the saved profile
 
 #### Scenario: reset while the app is closed on Welcome back
 - **WHEN** the owner resets the person and the app opens again on "Welcome back, {name}"

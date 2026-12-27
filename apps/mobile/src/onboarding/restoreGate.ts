@@ -131,6 +131,20 @@ export function gateDue(i: { status: string; asked: boolean; welcomeSeen: boolea
   return i.status === 'ready' && !i.asked && !i.welcomeSeen;
 }
 
+/** What the server said about the stored account: 'none' = no answer (offline, slow, an error, an old server). */
+export type GoneAnswer = 'here' | 'gone' | 'reset' | 'none';
+
+/**
+ * R-1291 (F474): "Welcome back" is only for an account that exists. Only a reset by the owner of a test gym, on a phone
+ * with nothing newer, may erase; gone = this phone forgets the account and keeps everything. `newerWorkouts` null, or
+ * `workoutOpen` null = it could not be read: never an erase. PURE.
+ */
+export function goneStep(i: { state: GoneAnswer; newerWorkouts: number | null; workoutOpen: boolean | null }): 'erase' | 'forget' | 'stay' {
+  if (i.state === 'gone') return 'forget';
+  if (i.state !== 'reset') return 'stay';
+  return i.newerWorkouts === 0 && i.workoutOpen === false ? 'erase' : 'forget';
+}
+
 /** The restore face (note B4.5, G2 B8): existing words only. "Sign in to join <gym>" is wrong for a member already in it. */
 export const RESTORE_FACE = {
   title: SIGN_IN.welcomeBackTitle,

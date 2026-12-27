@@ -69,6 +69,30 @@ export async function readWelcomeBack(): Promise<WelcomeBackMark | null> {
 }
 
 /**
+ * R-1291 (fault 1): the app was closed on "Welcome back, {name}", and the gym of a test member started them again
+ * meanwhile. Only that answer, with no workout after it, empties the phone and starts the page new; every other answer
+ * (also none) changes nothing. The gym of a scanned QR stays. True = the page starts new. Never throws.
+ */
+export async function settleBackMark(): Promise<boolean> {
+  try {
+    const { getStoredAccount } = await import('@/cloud/accountMeta');
+    const stored = await getStoredAccount();
+    if (!stored) return false;
+    const { readGone } = await import('./restoreGateRun');
+    if ((await readGone(stored.userId)).step !== 'erase') return false;
+    const { useAccount } = await import('@/store/accountStore');
+    if (useAccount.getState().busy || (await getStoredAccount())?.userId !== stored.userId) return false;
+    const [{ keepLinksOver }, { useOnboarding }] = await Promise.all([import('@/shop/pendingInvite'), import('./store/onboardingStore')]);
+    await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));
+    useOnboarding.setState((s) => ({ welcomeRound: s.welcomeRound + 1 }));
+    return true;
+  } catch (e) {
+    console.warn('[ForgeErr] welcome back: the account could not be looked up; the page stays', e);
+    return false;
+  }
+}
+
+/**
  * Leave welcome-back mode (a join, "Verify later" or Back): the app is set up from the saved profile, the copy is
  * brought back in full (the profile was skipped while none was on the phone), then the copy may send again.
  * Final-merge item 4: EVERY way out of back mode comes here (phoneSignInApi.finishStraightIn checks for the mark

@@ -16,3 +16,10 @@ export const ACCOUNT_WAIT_WORDS = {
   retry: 'Try again',
   signIn: 'Sign in again',
 } as const;
+
+/** R-1291: the end of "Welcome back" could not be saved on this phone. */
+export const SETUP_NOT_SAVED = {
+  title: 'We could not save your setup',
+  line: 'Nothing is lost. Try again.',
+  retry: 'Try again',
+} as const;

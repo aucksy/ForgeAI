@@ -275,7 +275,7 @@ describe('root layout: the gate holds the start and every screen-opening step (s
     const layout = src('app/_layout.tsx');
     expect(layout).toContain("status: BootStatus | 'restore'");
     expect(layout).toMatch(
-      /if \(status === 'restore'\) \{[\s\S]{0,400}gate === 'signFirst' \? \(\s*<RestoreSignIn \/>\s*\) : gate === 'open' && upView === 'ask' \? \(\s*<UpgradeSignIn \/>\s*\) : \(\s*<View style=\{\{ flex: 1, backgroundColor: color\.bg \}\} \/>/,
+      /if \(status === 'restore'\) \{[\s\S]{0,400}gate === 'signFirst' \? \(\s*<RestoreSignIn \/>\s*\) : gate === 'open' && upView === 'ask' \? \(\s*<UpgradeSignIn \/>\s*\) : gate === 'checking' && settling \? \([\s\S]{0,400}<ActivityIndicator[\s\S]{0,160}\) : \(\s*<View style=\{\{ flex: 1, backgroundColor: color\.bg \}\} \/>/,
     );
     // The restore screen is drawn before (instead of) the navigator: Home never mounts under it.
     expect(layout.indexOf('<RestoreSignIn />')).toBeLessThan(layout.indexOf('<Stack'));
@@ -322,8 +322,8 @@ describe('SignFirst and the restore screen (source, note B4.5)', () => {
     // Kept in the gate's store (not the screen's own state), cleared when the gate opens.
     expect(r).toContain('const phoneWay = useRestoreGate((s) => s.phoneWay);');
     expect(r).not.toContain('useState(false);\n  const [othersOpen');
-    expect(run).toContain("phoneWay: false }));");
-    expect(run).toContain("useRestoreGate.setState({ view: 'open', account: null, phoneWay: false });");
+    expect(run).toContain("phoneWay: false, settling: false, askAgain: false }));");
+    expect(run).toContain("useRestoreGate.setState({ view: 'open', account: null, phoneWay: false, settling: false, askAgain: false });");
     // Asked at once, when the account store finishes, and each time the app comes back to the front.
     expect(r).toMatch(/openIfLive\(\);\s*const stopAccount = useAccount\.subscribe/);
     expect(r).toMatch(/AppState\.addEventListener\('change', \(st\) => \{\s*if \(st === 'active'\) openIfLive\(\);/);

@@ -106,11 +106,11 @@ import {
   type WelcomeProblem,
   type WelcomeStep,
 } from '../welcomeSteps';
-import { AccountStuck } from './AccountStuck';
+import { AccountStuck, SetupNotSaved } from './AccountStuck';
 import { ErasedNote } from './ErasedNote';
 import { RadioList, type RadioOption } from './RadioList';
 import { backupFileLinkShown, finishSetupNote, SIGN_IN } from '../phoneSignIn';
-import { finishStraightIn, usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
+import { finishStraightIn, keepWelcomeBack, usePhoneSignInShown, useStraightIn } from '../phoneSignInApi';
 import { JOIN_VERIFIED_WORDS, laterPlan } from '../joinVerified';
 import { showLaterNote } from '../laterNote';
 import { savePendingGym } from '../pendingGym';
@@ -130,7 +130,7 @@ import { JOIN_QUIET_WORDS, laterFirstName, quietJoinShown, quietStartName, welco
 import { accountCounts, firstScreen, isOffline } from '../signFirst';
 import { ACCOUNT_WAIT_MS, accountWaitStuck } from '../accountWait';
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { backToNumber, backTryAnother, clearJoined, dropBackFind,dropHeldJoin, joinBackFound, letGoIfGone, restartVerify, resumeHeld, resumeJoined, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
+import { backToNumber, backTryAnother, clearJoined, dropBackFind,dropHeldJoin, joinBackFound, letGoIfGone, restartVerify, resumeHeld, resumeJoined, saveSetupAgain, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
 import { backPressAction, backStepOf, type BackStep } from '@/shop/comeBack';
 import { numberTakenButtons } from '../numberTaken';
 import { NumberTaken } from './NumberTaken';
@@ -342,6 +342,8 @@ export function WelcomeScreen() {
     void import('../welcomeBackMark')
       .then(async (m) => {
         const mark = await m.readWelcomeBack();
+        // R-1291 (fault 1): the gym started this test member again: the page starts new, this one draws nothing more.
+        if (mark && (await m.settleBackMark())) return;
         if (mark) setBack(mark.back);
         else {
           // F370: closed before the saved workouts came: "Try again", never the setup questions as if she were new.
@@ -379,6 +381,7 @@ export function WelcomeScreen() {
   const entering = useStraightIn((s) => s.gymName);
   // R-587 review (G1): joined straight in, but the setup was not saved: the 3 questions, with why.
   const needsSteps = useStraightIn((s) => s.needsSteps);
+  const saveFailed = useStraightIn((s) => s.saveFailed);
   const [stepsNote, setStepsNote] = useState<string | null>(null);
   /** R-998 feel review: the phone check brought the account back: no Google restore under "Welcome back". */
   const [phoneCameBack, setPhoneCameBack] = useState(false);
@@ -615,7 +618,8 @@ export function WelcomeScreen() {
     } catch (e) {
       console.warn('[welcome] could not finish after Verify later; asking the questions', e);
       useGymFirst.setState({ landOnGym: false });
-      stepsAfterJoin();
+      // R-1291 (fault 6): her saved profile is never replaced by the setup questions.
+      if (!(await keepWelcomeBack({ firstName: first, gymName, verified: false }))) stepsAfterJoin();
     }
   };
   /** R-1059 (D1, D13): "Verify later" on the join screen never joins; the Gym tab door remembers the gym. */
@@ -975,7 +979,12 @@ export function WelcomeScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: space.xxl + bottomInset }}
         >
-          {!started && view === 'phone' && phoneOn ? (
+          {!started && saveFailed ? (
+            <Animated.View key="notSaved" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }}>
+              {/* ---------------------------------------------------------------- R-1291 the setup could not be saved */}
+              <SetupNotSaved onRetry={saveSetupAgain} />
+            </Animated.View>
+          ) : !started && view === 'phone' && phoneOn ? (
             <Animated.View key="phone" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>
               {/* ---------------------------------------------------------------- F203 "Continue with your phone number" */}
               <BackRow
@@ -1147,6 +1156,7 @@ export function WelcomeScreen() {
                   fromGoogle={googleName?.first != null}
                   here={here}
                   onOtherWays={() => joinLater('')}
+                  otherWaysLabel={JOIN_VERIFIED_WORDS.skipForNow}
                   verified={{ shown: `+91 ${shownNumber(useGymFirst.getState().triedNumber)}`, onJoin: joinBackFound }}
                 />
               ) : backVerifyShown ? (
@@ -1161,6 +1171,7 @@ export function WelcomeScreen() {
                   onLater={joinLater}
                   back={back}
                   onOtherWays={() => joinLater('')}
+                  otherWaysLabel={JOIN_VERIFIED_WORDS.skipForNow}
                 />
               )}
             </Animated.View>

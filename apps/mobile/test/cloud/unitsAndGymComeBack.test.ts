@@ -808,6 +808,30 @@ describe('each account starts with its own unit and gym', () => {
   });
 });
 
+describe('R-1291: the end of "Welcome back" cannot be saved the first time', () => {
+  it('no setup question, her saved profile stays, and "Try again" opens the app with it', async () => {
+    save({ unit_system: 'imperial', gym_name: 'Gym A' });
+    await newPhone();
+    await signIn('google');
+    const { useOnboarding } = await import('@/onboarding/store/onboardingStore');
+    const real = useOnboarding.getState().complete;
+    useOnboarding.setState({ complete: () => Promise.reject(new Error('the phone is full')) });
+    const { finishStraightIn, keepWelcomeBack, useStraightIn } = await import('@/onboarding/phoneSignInApi');
+    await expect(finishStraightIn('Asha', '')).rejects.toThrow(/welcome back/);
+    expect(await keepWelcomeBack({ firstName: 'Asha', gymName: '', verified: false })).toBe(true);
+    expect(useStraightIn.getState()).toMatchObject({ needsSteps: null, saveFailed: { firstName: 'Asha', verified: false } });
+    const { saveSetupAgain } = await import('@/onboarding/gymFirstApi');
+    await saveSetupAgain();
+    expect(useStraightIn.getState().saveFailed).not.toBeNull();
+    useOnboarding.setState({ complete: real });
+    await saveSetupAgain();
+    expect(useStraightIn.getState().saveFailed).toBeNull();
+    expect([await shown(), here()]).toEqual(['imperial', { unit: 'imperial', gym: 'Gym A', name: 'Asha' }]);
+    // A new member has no saved profile: the setup questions come, as before.
+    expect(await keepWelcomeBack({ firstName: 'Asha', gymName: '', verified: false })).toBe(false);
+  });
+});
+
 describe('STILL WORKS: the rest of the return', () => {
   it('her saved profile and each stored kg number are the same', async () => {
     await phoneInUse({ shows: 'imperial' });

@@ -15,9 +15,10 @@
  * picture). A link with no `room` starts the copy again.
  * R-1330: count=1 brings one made-up workout back from a stand-in account, as on a new phone (oldCopyOnNewPhone), and
  * opens "Your workouts" of its day. Only on a phone without demo data and without an account.
+ * R-1291: state=reset|gone|here (with lost=1) = what the server says about the stand-in account from now on; a link with no
+ * `state` takes it away.
  * R-1208: member=1 only stores the stand-in account when none is stored, for pages that need a signed-in member.
  */
-import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
@@ -28,18 +29,11 @@ import { clearCopyTables } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
 import { bringBackCopy, haltCopyAndWait, noteScanFailure, scanFailure, setCopyApi, setCopyPaused } from '@/cloud/copySync';
 import { COUNTING_ID, packCounting, packWorkout } from '@/cloud/pack';
+import { hasBackupStandIn, keepQaAccountState, QA_USER } from '@/cloud/qaAccountState';
 import { setMeta } from '@/db';
 import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { RESTORE_MARK_KEY } from '@/onboarding/restoreGate';
-
-/** The stand-in account's id: only this link writes or clears it. */
-const QA_USER = 'qa-lost-sign-in';
-
-function hasBackupStandIn(): boolean {
-  const list = (Constants.expoConfig?.extra as { qaStandIns?: unknown } | undefined)?.qaStandIns;
-  return Array.isArray(list) && list.includes('backupStopped');
-}
 
 /** R-1330: the day of the made-up workout, and the exercise: two dumbbells in the library, "as typed" for this member. */
 const COUNT_DAY = '2026-10-01';
@@ -102,13 +96,14 @@ export async function oldCopyOnNewPhone(): Promise<string | null> {
 
 export default function QaBackup() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ lost?: string; reinstall?: string; room?: string; after?: string; count?: string; member?: string }>();
+  const params = useLocalSearchParams<{ lost?: string; reinstall?: string; room?: string; after?: string; count?: string; member?: string; state?: string }>();
   const lost = Array.isArray(params.lost) ? params.lost[0] : params.lost;
   const reinstall = Array.isArray(params.reinstall) ? params.reinstall[0] : params.reinstall;
   const room = Array.isArray(params.room) ? params.room[0] : params.room;
   const after = Number((Array.isArray(params.after) ? params.after[0] : params.after) ?? '');
   const count = Array.isArray(params.count) ? params.count[0] : params.count;
   const member = Array.isArray(params.member) ? params.member[0] : params.member;
+  const state = Array.isArray(params.state) ? params.state[0] : params.state;
   useEffect(() => {
     void (async () => {
       if (hasBackupStandIn() && member === '1') {
@@ -164,9 +159,10 @@ export default function QaBackup() {
                 await setStoredAccount(null);
               }
               await markSignIn(lost === '1');
+              await keepQaAccountState(state ?? '');
             });
             if (reinstall === '1') await SecureStore.deleteItemAsync(RESTORE_MARK_KEY);
-            console.log(`[QA] backup stopped: lost=${lost === '1'} reinstall=${reinstall === '1'}`);
+            console.log(`[QA] backup stopped: lost=${lost === '1'} reinstall=${reinstall === '1'} state=${state ?? ''}`);
           } catch (e) {
             console.warn('[QA] the backup stopped link could not be applied', e);
           }
@@ -177,6 +173,6 @@ export default function QaBackup() {
       if (router.canGoBack()) router.back();
       else router.replace('/workout');
     })();
-  }, [router, lost, reinstall, room, after, count, member]);
+  }, [router, lost, reinstall, room, after, count, member, state]);
   return null;
 }

@@ -62,7 +62,7 @@ Time: the question takes 3 seconds at most. A forget can take 11 seconds more, a
 - 1: WelcomeScreen, where it reads the mark: `settleBackMark()` in src/onboarding/welcomeBackMark.ts asks for the stored account. Only `erase` acts: `keepLinksOver(erase({ lastTry: true }))`, then `welcomeRound` in the onboarding store goes up by 1. app/_layout.tsx gives it to the welcome as its `key`, so the page starts new: no old count, answers, unit or name stay. All other answers: as now.
 - 4: `otherWaysLabel` in onboarding/components/JoinQuiet.tsx, used in all 3 places of the link (offline or failed, gym not found, found). WelcomeScreen passes "Skip for now" from the found-gym page and from the page with no code.
 - 5: onboarding/gymFirstApi.ts: `joinBackFound` and `joinBackGym` write the words in `error` in the same `setState` that changes the form.
-- 6: new `stayInWelcomeBack()` in onboarding/gymFirstApi.ts: when `readWelcomeBack()` holds a mark, it sets `error` to the words below and answers true. Both ends use it before the setup questions: `finishOnGymTab` in WelcomeScreen, and the catch of `onFound` in gymFirstApi.ts (rows 8 and 9, the main way: no `needsSteps`). "Continue without a gym" goes to the page `main` first, because the error line stands there.
+- 6: `keepWelcomeBack()` in onboarding/phoneSignInApi.ts: when `readWelcomeBack()` holds a mark, it keeps `saveFailed` in the store and answers true. All three ends ask it before the setup questions: `finishOnGymTab` in WelcomeScreen, the catch of `onFound` in gymFirstApi.ts (rows 8 and 9, the main way), and the catch of the found gym in phoneSignInApi.ts. WelcomeScreen then shows the small page `SetupNotSaved` (components/AccountStuck.tsx, the same look as "We couldn't open your account") with one button, "Try again" = `saveSetupAgain()` in gymFirstApi.ts, which goes to the same end once more. This is better than an error line, because each of these ends leaves the page that would hold the line.
 - 7: `BACK_FIND_WORDS.none` in onboarding/welcomeBack.ts.
 
 **Limits, on purpose:**
@@ -150,8 +150,8 @@ Words (final; Gemini pass 22 Dec 2026, shortened by hand):
 |---|---|
 | fault 4, link | Skip for now |
 | fault 5, too old | Too much time has passed. Verify your number with WhatsApp again. |
-| fault 6 | We could not save your setup. Nothing is lost. Try again. |
-| fault 7, BACK_FIND_WORDS.none | No gym on MettleUp has {number} on its member list. Your gym may not use MettleUp yet. If it does, scan the QR code at its front desk to join. |
+| fault 6 | title: We could not save your setup; line: Nothing is lost. Try again.; button: Try again |
+| fault 7, BACK_FIND_WORDS.none | No gym on MettleUp has {number} on its member list. Your gym may have another number for you, or it may not use MettleUp yet. If there is a MettleUp QR code at its front desk, scan it to join. |
 
 Limit: if the server gave no answer on "Welcome back", a person with a deleted account still gets "Sign in as ..." or erase. The next start asks again.
 

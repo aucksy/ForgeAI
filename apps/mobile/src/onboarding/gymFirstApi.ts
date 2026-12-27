@@ -72,7 +72,7 @@ import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
 import { switchJoin } from './switchJoin';
 import { backFindRoute, type BackFindRoute } from './welcomeBack';
 import { dropBackPick, holdBackPick } from './backPick';
-import { dropHiddenMachines, finishStraightIn, useStraightIn } from './phoneSignInApi';
+import { dropHiddenMachines, finishStraightIn, keepWelcomeBack, useStraightIn } from './phoneSignInApi';
 // Final-merge item 5 (J -> G contract): Find my gym reads the several-gyms list from here.
 export { backPickList, backPickWaiting } from './backPick';
 
@@ -1669,9 +1669,31 @@ async function onFound(): Promise<void> {
   } catch (e) {
     console.warn('[gym-first] the app could not be set up after the verify; asking the questions', e);
     useGymFirst.setState({ landVerified: null });
-    useStraightIn.setState({ needsSteps: { firstName: j.firstName, gymName: j.gymName } });
+    if (!(await keepWelcomeBack({ firstName: j.firstName, gymName: j.gymName, verified: true })))
+      useStraightIn.setState({ needsSteps: { firstName: j.firstName, gymName: j.gymName } });
   } finally {
     useStraightIn.setState({ gymName: null });
+  }
+}
+
+/** R-1291: "Try again" after "We could not save your setup": the same end once more. Never throws. */
+export async function saveSetupAgain(): Promise<void> {
+  const f = useStraightIn.getState().saveFailed;
+  if (!f) return;
+  const land = (on: boolean): void =>
+    f.verified ? useGymFirst.setState({ landVerified: on ? f.gymName : null }) : useGymFirst.setState({ landOnGym: on });
+  land(true);
+  try {
+    if ((await finishStraightIn(firstNameOf(f.firstName), f.gymName)) === 'in') {
+      clearJoined();
+      showBackupNoteOnce();
+    } else land(false);
+    useStraightIn.setState({ saveFailed: null });
+  } catch (e) {
+    console.warn('[gym-first] the setup could not be saved again', e);
+    land(false);
+    // The words stay on the page. A new object, so the button is free again.
+    useStraightIn.setState({ saveFailed: { ...f } });
   }
 }
 
@@ -1847,7 +1869,8 @@ async function joinBackGym(gym: FoundGym, b: BackFind, proof: string | null): Pr
   const words = await joinHeldNow();
   if (words) {
     dropHeldJoin();
-    useGymFirst.setState({ backFind: { ...b, route: { kind: 'verified', gym } } });
+    // R-1291 (fault 5): this page is drawn anew, so the words go with it.
+    useGymFirst.setState({ backFind: { ...b, route: { kind: 'verified', gym } }, error: words });
     return words;
   }
   noteQaFound();
@@ -1863,8 +1886,8 @@ export async function joinBackFound(name: { first: string; last: string }, choic
   const proof = backProof && Date.now() - backProof.at < BACK_PROOF_MS ? backProof.proof : null;
   if (!proof && !useGymFirst.getState().qa) {
     // The proof ran out: verify again (Start again on the back-mode form).
-    useGymFirst.setState({ ...START, backFind: { ...b, route: null } });
-    return GYM_FIRST_WORDS.verifyError;
+    useGymFirst.setState({ ...START, backFind: { ...b, route: null }, error: GYM_FIRST_WORDS.verifyTooOld });
+    return GYM_FIRST_WORDS.verifyTooOld;
   }
   const first = name.first.trim() || b.first;
   const last = name.last.trim() || b.last;

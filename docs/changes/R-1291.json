@@ -8,19 +8,49 @@
     "F474"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
-  "status": "waiting",
-  "waiting_reason": "Split from R-1148 on 25 Dec 2026: this part was planned there and is not built. It waits for its place in the build order; no code of it is on main.",
+  "status": "active",
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
   "file_boundary": [
-    "apps/mobile/src/onboarding/restoreGate.ts"
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/qa-backup.tsx",
+    "apps/mobile/src/cloud/copyApi.ts",
+    "apps/mobile/src/cloud/qaAccountState.ts",
+    "apps/mobile/src/onboarding/accountWait.ts",
+    "apps/mobile/src/onboarding/components/AccountStuck.tsx",
+    "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+    "apps/mobile/src/onboarding/components/RestoreSignIn.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/db/dataActions.ts",
+    "apps/mobile/src/onboarding/gymFirst.ts",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/joinVerified.ts",
+    "apps/mobile/src/onboarding/phoneSignInApi.ts",
+    "apps/mobile/src/onboarding/restoreGate.ts",
+    "apps/mobile/src/onboarding/restoreGateRun.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/onboarding/welcomeBack.ts",
+    "apps/mobile/src/onboarding/welcomeBackMark.ts",
+    "apps/mobile/test/cloud/unitsAndGymComeBack.test.ts",
+    "apps/mobile/test/onboarding/r1061BackNoCode.test.ts",
+    "apps/mobile/test/onboarding/restoreGate.test.ts",
+    "apps/mobile/test/onboarding/restoreGateSettle.test.ts",
+    "apps/mobile/test/onboarding/welcomeBackKeeps.test.ts",
+    "docs/changes/R-1291.json",
+    "openspec/changes/welcome-back-true/design.md",
+    "openspec/changes/welcome-back-true/specs/join-answers/spec.md",
+    "openspec/changes/welcome-back-true/tasks.md"
   ],
   "screens": [
     "Welcome",
     "Welcome back",
     "Sign in"
   ],
-  "neighbour_screens": [],
+  "neighbour_screens": [
+    "Join a gym",
+    "Set-up questions",
+    "Settings: erase, delete my account"
+  ],
   "touches": [],
   "iphone": {
     "machine_tag": "",
@@ -31,24 +61,24 @@
   },
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "every start of \"Welcome back\" (15 rows of design D6) and every end that can open the set-up questions (3)"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "no new design: a spinner, one small page in the look of \"We could not open your account\", and words"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "goldfish-critic 27 Dec 2026, 17 findings, 2 serious, plan repaired (review.md)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "restoreGateSettle 18 of 18, welcomeBackKeeps 9 of 9, unitsAndGymComeBack with a real database"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "this commit"
     },
     "G5_review": {
       "done": false,

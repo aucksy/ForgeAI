@@ -62,6 +62,8 @@ export interface OnboardingState {
    * The first screen (intro or welcome) shows it in ErasedNote until `until`.
    */
   erasedNote: ErasedNote | null;
+  /** R-1291: goes up by 1 when the open welcome page must start new (memory only). */
+  welcomeRound: number;
   /**
    * The whole start-up, called once from the root layout: open the database, run EVERY
    * upgrade step, sync the bundled exercise library, then `boot()`. Any open or upgrade
@@ -268,6 +270,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
   busy: false,
   bootError: null,
   erasedNote: null,
+  welcomeRound: 0,
 
   start: () => {
     startRun ??= (async () => {

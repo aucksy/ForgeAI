@@ -14,7 +14,7 @@
  */
 import NetInfo from '@react-native-community/netinfo';
 import * as Linking from 'expo-linking';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { ACCOUNT_WORDS } from '@/cloud/accountWords';
@@ -32,7 +32,7 @@ import { space } from '@/theme/tokens';
 
 import { SIGN_IN } from '../phoneSignIn';
 import { RESTORE_FACE, restoreGoogleNote } from '../restoreGate';
-import { openRestoreGate, useRestoreGate } from '../restoreGateRun';
+import { askGoneAgain, openRestoreGate, useRestoreGate } from '../restoreGateRun';
 import { isOffline } from '../signFirst';
 import { START_WORDS } from '../welcomeStart';
 import { SignFirst } from './SignFirst';
@@ -68,6 +68,19 @@ export function RestoreSignIn() {
     return () => stop();
   }, []);
   const phoneWay = useRestoreGate((s) => s.phoneWay);
+  // R-1291: nobody answered if the account still exists: asked one time more, when the internet comes back or the app
+  // comes back to the front.
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (wasOffline.current && !offline) void askGoneAgain();
+    wasOffline.current = offline;
+  }, [offline]);
+  useEffect(() => {
+    const stop = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void askGoneAgain();
+    });
+    return () => stop.remove();
+  }, []);
   const [othersOpen, setOthersOpen] = useState(false);
   const agreement = useTermsAgreement('phone');
   const [notAgreed, setNotAgreed] = useState<string | null>(null);
