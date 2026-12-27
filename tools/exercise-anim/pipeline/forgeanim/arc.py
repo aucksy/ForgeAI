@@ -64,6 +64,8 @@ def handle(q):
     """direction of a dumbbell's handle, toward the thumb, left hand: square to the line elbow - hand, turned by `palm`"""
     if "handle" in q:
         return q["handle"]
+    if "turn" in q:   # a pose taken as it stands (the very top, the last frame): the same turn as in way(); without this the palm flipped there (27 Dec 2026)
+        t = math.radians(q["turn"]); return [math.cos(t), math.sin(t), 0.]
     y, z = q["at"][1] - q["pivot"][1], q["at"][2] - q["pivot"][2]; n = math.hypot(y, z); a = math.radians(q.get("palm", 0))
     return [math.cos(a), math.sin(a) * z / n, -math.sin(a) * y / n]
 
