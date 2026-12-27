@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { diffSnapshots } from '../../src/crm/data/cloud';
 import { emptySnapshot, LocalCrmData, memoryStore } from '../../src/crm/data/local';
 import { lengthBetween } from '../../src/crm/logic/importTerms';
-import { importTime, pastImports, planUndo } from '../../src/crm/logic/undoImport';
+import { importTime, pastImports, planUndo, priceBack, priceRaised } from '../../src/crm/logic/undoImport';
 
 const member = (fullName: string, phone: string, importId?: string) => ({
   fullName, phone, email: null, gender: 'female', dateOfBirth: null, address: null, emergencyName: null, emergencyPhone: null,
@@ -148,5 +148,97 @@ describe('the list of past imports', () => {
     const t = Date.UTC(2026, 9, 16, 10, 0);
     expect(importTime(`import-${t.toString(36)}`)).toBe(t);
     expect(importTime('import-abc')).toBeNull();
+  });
+});
+
+describe('R-1367: an undo puts everything back, and takes nobody away who is in use', () => {
+  it('a member who uses the app stays, with their plan and receipt', async () => {
+    const db = await gym();
+    const snap = await db.load();
+    const riya = snap.members.find((m) => m.fullName === 'Riya Sharma')!;
+    const plan = planUndo(snap, 'import-abc', new Set([riya.id]));
+    expect(plan.members).not.toContain(riya.id);
+    expect([plan.members.length, plan.memberships.length, plan.payments.length]).toEqual([2, 2, 2]);
+    expect(plan.kept.members).toBe(1);
+    await db.undoImport('import-abc', undefined, new Set([riya.id]));
+    const s = await db.load();
+    expect(s.members.map((m) => m.fullName).sort()).toEqual(['Riya Sharma', 'Typed By Hand']);
+    expect(pastImports(s, new Set([riya.id]))).toEqual([]);
+  });
+
+  it('a second file raised the price of a plan: its undo gives the old price back, in any part size', async () => {
+    for (const part of [1, 1000]) {
+      const db = await gym();
+      const before = (await db.load()).memberships;
+      // Riya paid 3,000 of 4,500. The second file says 7,000 in all, and two more payments.
+      await db.importTerms(
+        [
+          { phone: '+919876543210', term: { ...term('Quarterly', '2026-08-01', '2026-10-31', 700000, 100000), paidOn: '2026-09-01', paidOnGiven: true, priceKnown: true } },
+          { phone: '+919876543210', term: { ...term('Quarterly', '2026-08-01', '2026-10-31', 700000, 50000), paidOn: '2026-10-01', paidOnGiven: true, priceKnown: true } },
+        ] as never,
+        'import-two',
+      );
+      const riya = before.find((m) => m.priceP === 450000 && m.startsOn === '2026-08-01')!;
+      const raised = (await db.load()).memberships.find((m) => m.id === riya.id)!;
+      expect([part, raised.priceP]).toEqual([part, 700000]);
+      for (let i = 0; i < 20 && (await db.undoImport('import-two', part)).more; i += 1);
+      const s = await db.load();
+      expect(s.memberships).toEqual(before);
+      expect(s.payments).toHaveLength(3);
+      expect(pastImports(s).map((x) => x.importId)).toEqual(['import-abc']);
+    }
+  });
+
+  /** Riya's plan from file one: ₹4,500, ₹3,000 paid. */
+  const later = (totalP: number, paidP: number, paidOn: string) =>
+    [{ phone: '+919876543210', term: { ...term('Quarterly', '2026-08-01', '2026-10-31', totalP, paidP), paidOn, paidOnGiven: true, priceKnown: true } }] as never;
+  const riyas = async (db: Awaited<ReturnType<typeof gym>>) => {
+    const s = await db.load();
+    const m = s.memberships.find((x) => x.startsOn === '2026-08-01')!;
+    const paidP = s.payments.filter((p) => p.membershipId === m.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
+    return { id: m.id, memberId: m.memberId, priceP: m.priceP, owedP: m.priceP - paidP, mark: m.priceWas };
+  };
+
+  it('the corrected file says the same price: undoing the wrong file leaves it, and undoing both gives the first price', async () => {
+    const db = await gym();
+    await db.importTerms(later(700000, 100000, '2026-09-01'), 'import-wrong');
+    await db.importTerms(later(700000, 50000, '2026-09-15'), 'import-right');
+    await db.undoImport('import-wrong');
+    expect(await riyas(db)).toMatchObject({ priceP: 700000, owedP: 350000 });
+    await db.undoImport('import-right');
+    expect(await riyas(db)).toMatchObject({ priceP: 450000, owedP: 150000, mark: undefined });
+  });
+
+  it('the same file again leaves nothing in the list to undo', async () => {
+    const db = await gym();
+    await db.importTerms(later(700000, 100000, '2026-09-01'), 'import-two');
+    await db.importTerms(later(700000, 100000, '2026-09-01'), 'import-again');
+    expect(pastImports(await db.load()).map((x) => x.importId).sort()).toEqual(['import-abc', 'import-two']);
+  });
+
+  it('the desk took the rest, then both files are undone: nobody owes money that is not real', async () => {
+    const db = await gym();
+    await db.importTerms(later(700000, 100000, '2026-09-01'), 'import-b');
+    await db.importTerms(later(900000, 100000, '2026-09-15'), 'import-c');
+    const { id, memberId } = await riyas(db);
+    await db.recordPayment({ memberId, membershipId: id, amountP: 400000, method: 'cash', paidOn: '2026-10-15', note: null } as never);
+    expect(planUndo(await db.load(), 'import-c').prices).toEqual([id]);
+    expect(await db.undoImport('import-c')).toMatchObject({ payments: 1, prices: 1 });
+    expect(await riyas(db)).toMatchObject({ priceP: 800000, owedP: 0 });
+    await db.undoImport('import-b');
+    expect(await riyas(db)).toMatchObject({ priceP: 700000, owedP: 0, mark: undefined });
+  });
+
+  it('two later files: the first is taken back, then the second; a price changed at the desk stays', () => {
+    const was = priceRaised(priceRaised(undefined, 'a', 1000, 2000), 'b', 2000, 3000);
+    const noA = priceBack({ priceP: 3000, priceWas: was }, 'a', 500);
+    expect(noA).toEqual({ priceP: 3000, priceWas: [{ importId: 'b', fromP: 1000, toP: 3000 }] });
+    expect(priceBack(noA, 'b', 500)).toEqual({ priceP: 1000 });
+    expect(priceBack({ priceP: 3000, priceWas: was }, 'b', 500)).toEqual({ priceP: 2000, priceWas: [{ importId: 'a', fromP: 1000, toP: 2000 }] });
+    // Never under what is paid; and a price that is not the one the file set is the desk's own.
+    expect(priceBack({ priceP: 3000, priceWas: was }, 'b', 2500).priceP).toBe(2500);
+    expect(priceBack({ priceP: 2800, priceWas: was }, 'b', 500).priceP).toBe(2800);
+    // The same file twice keeps the first price.
+    expect(priceRaised(priceRaised(undefined, 'a', 1000, 2000), 'a', 2000, 2500)).toEqual([{ importId: 'a', fromP: 1000, toP: 2500 }]);
   });
 });

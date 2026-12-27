@@ -212,6 +212,11 @@ export interface Membership extends GymScoped {
    * imports whose receipts are inside that price. "Undo this import" takes away only its own.
    */
   owedAgain?: { line: string; balances: { importId: string; priceP: Paise; counts: string[] }[] };
+  /**
+   * R-1367: a later import raised this plan's price: the price before it and the price it set, oldest first. "Undo this
+   * import" puts the price back.
+   */
+  priceWas?: { importId: string; fromP: Paise; toP: Paise }[];
   /** Who sold it — a staff member id, or null in single-operator gyms. */
   soldBy: string | null;
   /** Admin audit C7-12: that person's name when it was sold (the server stamps both, 0019). */

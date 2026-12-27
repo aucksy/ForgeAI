@@ -1,0 +1,96 @@
+{
+  "id": "R-1366",
+  "title": "Nobody and no order is left out",
+  "lane": "full",
+  "family": "C-56, C-55, C-37: a silent limit, a second tap after a half success, a note of ours that goes out",
+  "findings": [
+    "nobody-is-left-out",
+    "FN-A5-panel-assistant-1-01",
+    "FN-A5-server-database-1-1-01",
+    "FN-A5-panel-auth-data-1-01",
+    "FN-A5-panel-auth-data-2-01",
+    "FN-A5-panel-logic-1-2-01"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/assistant-uat.spec.mjs",
+    "apps/dashboard/e2e/pin.spec.mjs",
+    "apps/dashboard/e2e/whatsapp-code-uat.spec.mjs",
+    "apps/dashboard/e2e/whatsapp-verify-uat.spec.mjs",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/match.ts",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/auth/ForgotPin.tsx",
+    "apps/dashboard/src/crm/auth/PeopleScreen.tsx",
+    "apps/dashboard/src/crm/auth/PinForms.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/challenges.ts",
+    "apps/dashboard/src/crm/logic/enquiries.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/assistant/maskMatch.test.ts",
+    "apps/dashboard/test/crm/challengeConfirm.test.ts",
+    "apps/dashboard/test/crm/challenges.test.ts",
+    "apps/dashboard/test/crm/enquiries.test.ts",
+    "docs/changes/R-1366.json",
+    "supabase/migrations/0219_every_open_order.sql",
+    "supabase/tests/0219_every_open_order.sql"
+  ],
+  "screens": [
+    "AI Assistant: the choice of a member",
+    "Forgot your PIN",
+    "Staff & sign-in: Set my PIN"
+  ],
+  "neighbour_screens": [
+    "Shop: orders",
+    "Enquiries: WhatsApp follow-up",
+    "Members of the app: a challenge with a prize"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/nobody-is-left-out/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/nobody-is-left-out/design.md; no new screen: one plain button in a card that exists, and words"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/nobody-is-left-out/review.md: fresh reader, 27 Dec 2026, 7 points, all repaired"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "maskMatch, enquiries, challenges tests, supabase/tests/0219_every_open_order.sql and three browser tests: each is red with the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, no serious point). The pictures assistant-r1366-*.png and the pictures of the PIN steps read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "AI Assistant: the choice of a member",
+          "what": "7 members with one name: 2 of them could not be picked, and the count was wrong",
+          "status": "fixed",
+          "fix": "the true count shows, and \"Show all\" opens every one of them; two with the same full name also show the end of the mobile number"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/nobody-is-left-out/verify.md: the assistant, PIN and enquiry tests, and the database test of 0219. Not live yet."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

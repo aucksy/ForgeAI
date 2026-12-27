@@ -43,6 +43,7 @@ import {
   countIds,
   itemKeys,
   callLine,
+  moneyBackLine,
   callsToday,
   joinsToReviewIds,
   needsItems,
@@ -63,6 +64,7 @@ import { getTalkCount } from '../shop/memberMessagesApi';
 import { listPhoneLinks, phoneLinkServer } from '../shop/phoneLinkApi';
 import { listPlanRequests, planRequestServer } from '../shop/planRequestApi';
 import { getQuestionCount, getQuestions } from '../shop/questionsApi';
+import { mustGoBack, orderMoney, useShopPaid } from '../pay/shopPaid';
 import { useShop } from '../shop/ShopProvider';
 import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessageCount } from './MemberMessageParts';
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
@@ -653,7 +655,12 @@ export function NeedsYouCard() {
   const soundBlocked = useSyncExternalStore(alertSound.subscribe, alertSound.blocked, () => false);
   // F592: the people to call today, as the last line. Only a line: it is not in the bell's count and never rings.
   const calls = canOpen(role, '/enquiries') ? callLine(callsToday(snapshot.enquiries, today)) : null;
-  const lines = [...needsLines(items, planRows ?? []), ...(calls ? [calls] : [])];
+  // R-1381: a cancelled order that was paid online, or one that was paid two times: the money must go back.
+  const { orders, cloud } = useShop();
+  const shopPaid = useShopPaid(cloud?.ownerKey ?? null);
+  const backN = useMemo(() => orders.filter((o) => mustGoBack(orderMoney(o, shopPaid))).length, [orders, shopPaid]);
+  const back = canOpen(role, '/shop') ? moneyBackLine(backN) : null;
+  const lines = [...needsLines(items, planRows ?? []), ...(back ? [back] : []), ...(calls ? [calls] : [])];
   // R-1200: no phone or computer of the gym gets alerts.
   const nobody = devices === 0;
   // E23: the line shows even when nothing else waits.

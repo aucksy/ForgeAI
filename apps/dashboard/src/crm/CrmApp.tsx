@@ -84,6 +84,7 @@ import { AllBranchesScreen } from './branches/AllBranches';
 import { NumbersScreen } from './ui/OwnerNumbers';
 import { GrowthPrintScreen, GrowthScreen } from './ui/BusinessGrowth';
 import { BranchProvider } from './branches/BranchProvider';
+import { OtherBranchHere } from './branches/OtherBranchHere';
 import { useBranches } from './branches/context';
 import { TermsGate } from './auth/TermsGate';
 import { PinPrompt } from './auth/PinForms';
@@ -152,6 +153,8 @@ function SessionRoot() {
   return (
     <>
       <CrmProvider key={`${session?.ownerKey ?? 'none'}:${onlineKey ? 'online' : 'browser'}`} data={data}>
+        {/* R-1363: money on this device for another branch of this owner. */}
+        <OtherBranchHere />
         <ShopProvider>
           {/* R-319 item 8a: what waits for the desk (Today's badge, the tab title, the alert). */}
           <NeedsYouProvider>

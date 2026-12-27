@@ -190,7 +190,7 @@ export async function handleSelfJoin(request, env, rpc, now = new Date(), deps =
     if (!r) r = await rpcOnce(rpc, 'self_join_send', args, once);
   } catch (e) {
     console.error('[self-join] the gym server could not be reached', e);
-    return answer(503, { error: 'TRY_AGAIN' });
+    return answer(503, { error: 'NOT_CONFIRMED' }); // R-1374: it may be saved: the page does not say "could not send"
   }
   // A gym server without 0077 yet: PostgREST answers 404 with PGRST202.
   if (r.status === 404 || (r.data && r.data.code === 'PGRST202')) {

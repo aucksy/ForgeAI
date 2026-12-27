@@ -30,7 +30,7 @@ import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
 import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, deleteMail, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, claimPushTo, putBackPushTo, listFeedback, MAX_TEAM_REPLIES, GYM_ROWS, deleteGymRows, gymsWithRows } from './web.js';
 import { cleanupAlert, failedParts, panelLeftovers } from './cleanupWatch.js';
-import { actionWords, afterReply, replyWords, aiCostRows, callRequest, cleanupLines, mailOf, needsLines, needsRose, needsTotal, deletedWords } from '../../apps/hq/public/logic.js';
+import { actionWords, afterReply, replyWords, aiCostRows, callRequest, cleanupLines, mailOf, needsLines, needsRose, needsTotal, deletedWords, errorWords } from '../../apps/hq/public/logic.js';
 import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
@@ -983,6 +983,12 @@ test('R-1236: the clean-up of the panel is seen by its result: crash reports, co
   assert.deepEqual(await seen(crash(93)), { old: true });
   assert.deepEqual(await seen(crash(93).replace("'crash')", "'new')")), { old: false }, 'normal feedback has its own time');
   assert.deepEqual(await quiet(() => seen('DROP TABLE phone_codes')), { error: 'failed' });
+  // R-1329: a locked number goes within 30 minutes; one that is still there after 60 minutes = the 10-minute job stands still.
+  const box = (minutes, sealed) => `INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, state, verified_at, sender_box)
+    VALUES ('i', 'p', 'join', 'c', ${ago(0) - 70 * 60_000}, ${ago(0) - 60 * 60_000}, 'verified', ${ago(0) - minutes * 60_000}, ${sealed})`;
+  assert.deepEqual(await seen(box(61, "'locked'")), { old: true });
+  assert.deepEqual(await seen(box(59, "'locked'")), { old: false });
+  assert.deepEqual(await seen(box(61, 'NULL')), { old: false }, 'an empty box holds no number');
   // It counts on its own, also when the clean-up of the gym server fails.
   assert.deepEqual(failedParts({ ok: true }, {}, { old: true }), ['codes']);
   assert.deepEqual(failedParts({ ok: true }, {}, { old: false }), []);
@@ -1046,6 +1052,22 @@ test('the Cron Trigger: Cloudflare clean-up first, then the gym server, which wr
   assert.deepEqual(await told(26), { failed: ['server', 'keep', 'door', 'ai', 'tests'], nights: 4, since: '2026-12-22T21:30:00.000Z' });
   await night(good, 26);
   assert.equal(await told(27), null);
+  // R-1329: a locked number that the panel's 10-minute job left there, seen on two nights in a row: "codes"; gone: silence.
+  const web = d1(['0001_feedback.sql', '0012_phone_codes.sql', '0013_phone_inbound.sql']);
+  const stuck = new Date('2026-12-24T20:00:00Z').getTime();
+  web.raw.exec(`INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, state, verified_at, sender_box)
+    VALUES ('i', 'p', 'join', 'c', ${stuck - 60_000}, ${stuck + 9 * 60_000}, 'verified', ${stuck}, 'locked')`);
+  const box2 = new Map();
+  const B2 = { get: async (k) => (box2.has(k) ? JSON.parse(box2.get(k)) : null), put: async (k, v) => void box2.set(k, v) };
+  const night2 = (day) => quiet(() => nightly(env({ BACKUP: B2, WEB: web }), { fetchImpl: good.fetchImpl, backupOk: true, now: new Date(`2026-12-${day}T21:30:00Z`) }));
+  const codes = async (day) => ((await cleanupAlert({ BACKUP: B2 }, new Date(`2026-12-${day}T06:00:00Z`)))?.failed ?? []).includes('codes');
+  await night2(24);
+  assert.equal(await codes(25), false, 'one night says nothing yet');
+  await night2(25);
+  assert.equal(await codes(26), true);
+  web.raw.exec("UPDATE phone_inbound SET sender_box = NULL");
+  await night2(26);
+  assert.equal(await codes(27), false);
   // No night came to its end for over 54 hours.
   assert.equal(await told(28), null);
   assert.deepEqual(await told(29), { silentSince: '2026-12-26T21:30:00.000Z' });
@@ -1418,6 +1440,12 @@ test('D-43: HQ says that it sent a pop-up, never that the phone got one', () => 
   assert.doesNotMatch(page, /phone (also )?(got|gets) a pop-up/);
 });
 
+// R-1368 (A-13): the Log page does not promise more than it holds.
+test('R-1368: the Log page says what is not in the list', () => {
+  const page = readFileSync(new URL('../../apps/hq/public/app.js', import.meta.url), 'utf8');
+  assert.match(page, /Everything done in HQ, and every look at a gym in HQ\. A look or a change made straight in the database is not in this list\./);
+});
+
 // R-452 (owner, 12 Nov 2026: "I had to probably correct it or send a top-up on it manually. So they should be
 // able to identify all this"): with panel migration 0014 every reply is kept, in order.
 test('with panel migration 0014: a second reply is added under the first, in order; reply holds the newest', { skip: !sqlite && 'no node:sqlite here' }, async () => {
@@ -1743,12 +1771,13 @@ test('storage line: whatever the check does, the pop-ups of that minute still go
 const PANEL_SQL = new URL('../panel/migrations/', import.meta.url);
 const panelFiles = () => readdirSync(PANEL_SQL).filter((f) => f.endsWith('.sql')).sort();
 
-test('R-1254: each table of the web database with a gym in it has a rule', () => {
+/** Reads table files ([name, sql]): the tables with a gym in them, and the ones that have no rule for a gym delete. */
+function gymTables(files) {
   const rules = { gym_id: GYM_ROWS.byGym, request_id: GYM_ROWS.byRequest, gym: Object.keys(GYM_ROWS.kept) };
   const seen = [];
   const noRule = [];
-  for (const f of panelFiles()) {
-    const sql = readFileSync(new URL(f, PANEL_SQL), 'utf8').replace(/--.*$/gm, '');
+  for (const [f, text] of files) {
+    const sql = text.replace(/--.*$/gm, '');
     for (const [, table, columns] of sql.matchAll(/CREATE TABLE(?: IF NOT EXISTS)?\s+"?(\w+)"?\s*\(([\s\S]*?)\)\s*;/gi)) {
       const column = ['gym_id', 'request_id', 'gym'].find((c) => new RegExp(`(?:^|,)\\s*${c}\\s`, 'm').test(columns));
       if (!column) continue;
@@ -1761,8 +1790,22 @@ test('R-1254: each table of the web database with a gym in it has a rule', () =>
       if (!rules[column.toLowerCase()].includes(table)) noRule.push(`${table}.${column} (${f})`);
     }
   }
+  return { seen, noRule };
+}
+
+test('R-1254: each table of the web database with a gym in it has a rule', () => {
+  const files = panelFiles().map((f) => [f, readFileSync(new URL(f, PANEL_SQL), 'utf8')]);
+  const { seen, noRule } = gymTables(files);
   assert.deepEqual(noRule, [], 'give the table a rule in GYM_ROWS (deploy/hq/web.js): what happens to it when a gym is deleted?');
   assert.deepEqual([...new Set(seen)].sort(), [...GYM_ROWS.byGym, ...GYM_ROWS.byRequest, ...Object.keys(GYM_ROWS.kept)].sort(), 'the reader sees each table that has a rule');
+  // A new table with a gym in it, or a gym column that comes later, is named with its file.
+  const made = ['9999_made_up.sql', `CREATE TABLE IF NOT EXISTS made_up (
+      id   TEXT PRIMARY KEY,
+      gym_id TEXT NOT NULL
+    );
+    CREATE TABLE no_gym (id TEXT);
+    ALTER TABLE feedback ADD COLUMN gym_id TEXT;`];
+  assert.deepEqual(gymTables([...files, made]).noRule, ['made_up.gym_id (9999_made_up.sql)', 'feedback.gym_id (9999_made_up.sql)']);
 });
 
 const GYM_2 = '99999999-2222-4333-8444-555555555555';
@@ -1812,6 +1855,18 @@ test('R-1254: the web database is part of deleting a gym', { skip: !sqlite && 'n
   assert.deepEqual(rowsLeft(web), each(1));
 });
 
+test('R-1254: still works: a gym with no row in the web database is deleted as before, and nothing is unfinished', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1(panelFiles());
+  const net = fakeNet({ db: { hq_delete_requests: [openRequest()], hq_delete_gym: DELETED } });
+  const res = await api('POST', '/api/delete-requests/delete-gym', { requestId: REQ, typedCode: 'ABC123' }, env({ WEB: web }), net);
+  const body = await res.json();
+  assert.deepEqual([res.status, body.deleted, body.webLeft], [200, true, false]);
+  assert.match(deletedWords(body).words, /Now tell the gym it is done\.$/);
+  assert.deepEqual(logged(net), []);
+  const list = await (await api('GET', '/api/delete-requests', null, env({ WEB: web }), fakeNet({ db: { hq_delete_requests: [goneRequest()] } }))).json();
+  assert.deepEqual(list.webLeft, []);
+});
+
 test('R-1254: a table that is not there yet does not stop the others', { skip: !sqlite && 'no node:sqlite here' }, async () => {
   const web = webWithTwoGyms();
   web.raw.exec('DROP TABLE once_keys; DROP TABLE pay_link_holds');
@@ -1830,6 +1885,7 @@ test('R-1254: a refused delete touches no web row', { skip: !sqlite && 'no node:
   // A database without 0201 has no function with the fourth value: nothing is deleted, and it is no refusal.
   const old = fakeNet({ dbMissing: ['hq_delete_gym'] });
   assert.deepEqual(await (await api('POST', '/api/delete-requests/delete-gym', { requestId: REQ, typedCode: 'ABC123' }, env({ WEB: web }), old)).json(), { error: 'DELETE_NOT_READY' });
+  assert.equal(errorWords('DELETE_NOT_READY'), 'The database is not ready for this. Nothing was deleted.');
   assert.equal(JSON.parse(old.rpcCalls('hq_delete_gym')[0].init.body).p_keep_payments, true, 'each call says that the payments stay');
   assert.deepEqual(rowsLeft(web), each(2));
   assert.deepEqual(logged(old), []);
@@ -1868,9 +1924,9 @@ test('R-1254: the web part fails, HQ knows it, and the second try finishes it', 
 });
 
 test('R-1254: a lost answer is not a refusal: HQ looks again and goes on, or says that it is not sure', { skip: !sqlite && 'no node:sqlite here' }, async () => {
-  const run = async (requests) => {
+  const run = async (requests, dbFail = null) => {
     const web = webWithTwoGyms();
-    const net = fakeNet({ db: { hq_delete_requests: requests } });
+    const net = fakeNet({ db: { hq_delete_requests: requests }, dbFail });
     const fetchImpl = (u, init) => (/\/hq_delete_gym$/.test(String(u)) ? Promise.reject(new Error('reset')) : net.fetchImpl(u, init));
     const res = await api('POST', '/api/delete-requests/delete-gym', { requestId: REQ, typedCode: 'ABC123' }, env({ WEB: web }), { fetchImpl });
     return { web, net, status: res.status, body: await res.json() };
@@ -1884,6 +1940,13 @@ test('R-1254: a lost answer is not a refusal: HQ looks again and goes on, or say
   assert.deepEqual([there.status, there.body], [503, { error: 'DELETE_UNSURE' }]);
   assert.deepEqual(rowsLeft(there.web), each(2));
   assert.deepEqual(logged(there.net), [], 'no line says "refused"');
+  // The list cannot be read either: HQ does not know, so it says the same and touches nothing.
+  const unread = await run([goneRequest()], { hq_delete_requests: 'connection refused' });
+  assert.equal(unread.net.rpcCalls('hq_delete_requests').length, 1, 'HQ looked');
+  assert.deepEqual([unread.status, unread.body], [503, { error: 'DELETE_UNSURE' }]);
+  assert.deepEqual(rowsLeft(unread.web), each(2));
+  assert.deepEqual(logged(unread.net), []);
+  assert.match(errorWords('DELETE_UNSURE'), /Load this page again before you try once more/);
 });
 
 test('R-1254: a website form marked "won" goes off "won" with its gym; the form of another gym stays', { skip: !sqlite && 'no node:sqlite here' }, async () => {
@@ -1896,6 +1959,33 @@ test('R-1254: a website form marked "won" goes off "won" with its gym; the form 
   assert.deepEqual(web.raw.prepare('SELECT status FROM leads ORDER BY id').all().map((r) => r.status), ['lost', 'won', 'won']);
   assert.deepEqual(await gymsWithRows(web, both), [GYM_2]);
   assert.equal(await deleteGymRows(web, GYM_2), 0, 'no code: no form is touched');
+});
+
+test('R-1254: a gym made from a form is found by its form at any status, also after the note is written again', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1(panelFiles());
+  const long = 'x'.repeat(495);
+  web.raw.exec(`INSERT INTO leads (at, phone, gym, city, status, note) VALUES
+    ('x', '9800000001', 'Iron', '', 'demo', 'Called'), ('x', '9800000002', 'Steel', '', 'lost', ''), ('x', '9800000003', 'Tin', '', 'new', '${long}')`);
+  const leads = () => web.raw.prepare('SELECT status, note FROM leads ORDER BY id').all().map((r) => [r.status, r.note]);
+  const post = async (path, body, code = 'ABC123') => {
+    const net = fakeNet({ db: { hq_create_gym: { gymId: GYM, joinCode: code } } });
+    return (await api('POST', path, body, env({ WEB: web }), net)).status;
+  };
+  // "Make a gym for this lead" on each form: only "new" and "called" move to "demo"; each form gets the mark, also behind a full note.
+  for (const [i, code] of [[1, 'ABC123'], [2, 'XYZ789'], [3, 'QRS456']]) assert.equal(await post('/api/gym/create', { gymName: 'A', ownerName: 'B', phone: '9800000001', leadId: i }, code), 200);
+  assert.deepEqual(leads().slice(0, 2), [['demo', 'Called | Gym made in HQ: ABC123'], ['lost', 'Gym made in HQ: XYZ789']]);
+  assert.equal(leads()[2][0], 'demo');
+  assert.ok(leads()[2][1].endsWith('x | Gym made in HQ: QRS456') && leads()[2][1].length <= 500);
+  // The team writes the note again, or empties it (an old page does not know the mark): the mark stays, one time.
+  assert.equal(await post('/api/leads/status', { id: 1, status: 'won', note: '' }), 200);
+  assert.equal(await post('/api/leads/status', { id: 3, status: 'won', note: 'Paid | Gym made in HQ: QRS456' }), 200);
+  assert.deepEqual([leads()[0], leads()[2]], [['won', 'Gym made in HQ: ABC123'], ['won', 'Paid | Gym made in HQ: QRS456']]);
+  assert.equal(await deleteGymRows(web, GYM, 'ABC123'), 1);
+  assert.deepEqual(leads().map((l) => l[0]), ['lost', 'lost', 'won']);
+  // Still works: a form with no gym keeps the note as it was typed.
+  web.raw.exec("INSERT INTO leads (at, phone, gym, city, status, note) VALUES ('x', '9800000004', 'Zinc', '', 'new', 'Call | after 6 | ')");
+  assert.equal(await post('/api/leads/status', { id: 4, status: 'called', note: 'Call | after 7 | ' }), 200);
+  assert.equal(leads()[3][1], 'Call | after 7 | '.trim());
 });
 
 test('R-1254: the web part is refused for a gym that lives, an open request and an old sign-in', { skip: !sqlite && 'no node:sqlite here' }, async () => {

@@ -201,3 +201,7 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   sum is kept under a coded number, without the phone number, and is removed the next month. No new data goes to any AI.
 - 27 Dec 2026, R-1346: the coach's `weekGoal` counts the workouts since Monday (`workoutsDone`), as the Workout tab and Progress say; before, it
   counted the days (`daysDone`). No new data goes to the AI.
+- 27 Dec 2026, R-1366: when more than 5 members have the same name, the card says the true number and "Show all" opens the rest. This is done
+  in the browser. The AI gets nothing new.
+- 27 Dec 2026, R-1364: "Who has not come for 10 days?" leaves out the days when nobody at all came to the gym (3 or more in a row), as the page
+  Visits does. The headline says so when it matters. The AI's tools, the credits and what goes to the AI are the same.

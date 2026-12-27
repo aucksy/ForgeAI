@@ -162,8 +162,7 @@ test('R526-4 phone: the bottom bar stays, the ring on More, More in the same gro
   await shot(page, 'phone-bottom-bar', { clip: { x: 0, y: 844 - 90, width: 390, height: 90 } });
 
   await open(page, 'More');
-  const headings = await main.locator('section > h2').allTextContents();
-  expect(headings).toEqual(GROUPS);
+  await expect(main.locator('section > h2')).toHaveText(GROUPS); // run 51437680602: one look came before the groups were drawn
   const setupRow = main.getByRole('link', { name: /^Set up your gym/ });
   await expect(setupRow.locator('[data-setup-mark]')).toContainText(/\d+ of \d+/);
   // Set up your gym is the first row, above every group.

@@ -199,7 +199,7 @@ test('no D1 (or no salt): the send still goes, the gym server’s limits hold', 
   assert.equal(calls.length, 1);
 }));
 
-test('a server without 0077 says NOT_READY; an outage says TRY_AGAIN; bad bodies are refused', quiet(async () => {
+test('a server without 0077 says NOT_READY; no answer says NOT_CONFIRMED (R-1374), a fault TRY_AGAIN; bad bodies are refused', quiet(async () => {
   const WEB = sqliteD1();
   const missing = fakeRpc({ status: 404, data: { code: 'PGRST202' } });
   const r1 = await handleSelfJoin(post(good, '5.5.5.1'), env(WEB), missing.rpc);
@@ -207,7 +207,7 @@ test('a server without 0077 says NOT_READY; an outage says TRY_AGAIN; bad bodies
   assert.deepEqual(await r1.json(), { error: 'NOT_READY' });
   const down = fakeRpc(new Error('network'));
   const r2 = await handleSelfJoin(post(good, '5.5.5.2'), env(WEB), down.rpc);
-  assert.deepEqual(await r2.json(), { error: 'TRY_AGAIN' });
+  assert.deepEqual(await r2.json(), { error: 'NOT_CONFIRMED' }); // it may be saved
   const broken = fakeRpc({ status: 500, data: { message: 'boom' } });
   assert.deepEqual(await (await handleSelfJoin(post(good, '5.5.5.3'), env(WEB), broken.rpc)).json(), { error: 'TRY_AGAIN' });
   const { calls, rpc } = fakeRpc();

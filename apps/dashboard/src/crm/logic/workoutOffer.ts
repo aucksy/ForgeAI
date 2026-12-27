@@ -15,6 +15,9 @@ import { countOf } from './plural';
 import { addDays, formatDay, isValidDateISO, type DateISO } from './dates';
 import { letterCount } from './messageWords';
 import { t } from '../lang/lang';
+import type { Membership } from '../types';
+import { extensionLine, SERVER_REWARD } from './membership';
+import { isPtMembership } from './pt';
 
 export const OFFER_LIMITS = {
   workouts: { min: 4, max: 30, start: 10 },
@@ -253,10 +256,38 @@ export function byLocationLine(n: number, total: number): string | null {
 /** "Extended free by 3 days (reward) · automatic · new last day 3 Dec 2026". PURE. */
 export function givenLine(m: OfferMember): string {
   const days = m.givenDays ?? 0;
+  // R-1369: the desk gave the days by hand before; this line is only the mark (0222), so the plan did not change now.
+  if (markedByHand(m)) return [`${days === 1 ? '1 day' : `${days} days`} given by hand`, m.givenByName ? `marked by ${m.givenByName}` : null].filter(Boolean).join(' · ');
   const head = `Extended free by ${days === 1 ? '1 day' : `${days} days`} (reward)`;
   const who = m.givenAuto ? 'automatic' : m.givenByName ? `by ${m.givenByName}` : null;
   const end = m.newEnd ? `new last day ${formatDay(m.newEnd)}` : null;
   return [head, who, end].filter(Boolean).join(' · ');
+}
+
+/** R-1369 (0222): this reward is only marked as given by hand: the server moved no plan, so it knows no old last day. PURE. */
+export function markedByHand(m: Pick<OfferMember, 'givenAt' | 'givenAuto' | 'oldEnd'>): boolean {
+  return m.givenAt !== null && m.givenAuto !== true && m.oldEnd === null;
+}
+
+/** Days that are no reward for an offer: a freeze with no words, a pause from the app, a friend, a gym challenge. */
+const NO_REWARD = /^(Freeze( - (medical|travel))?$|Reward - (Bring a friend|Gym challenge))|app #/;
+
+/**
+ * R-1369 (D-10): extra days that somebody gave this member by hand since they joined the offer, or null. The desk is asked if these were the reward, so nobody gets the days twice. A question, never a
+ * block. Only the newest hand-given days of a plan have a time (`extraDaysAt`, `extraDays`), so only these count. PURE.
+ */
+export function handDaysFor(m: Pick<OfferMember, 'rosterId' | 'joinedOn'>, memberships: readonly Membership[]): { days: number; at: number; reason: string } | null {
+  const since = Date.parse(`${m.joinedOn}T00:00:00+05:30`) || 0;
+  let best: { days: number; at: number; reason: string } | null = null;
+  for (const x of memberships) {
+    const at = x.extraDaysAt;
+    if (x.memberId !== m.rosterId || x.cancelled || isPtMembership(x) || typeof at !== 'number' || at < since) continue;
+    const lines = (x.notes ?? '').split('\n').map(extensionLine).filter((l): l is NonNullable<typeof l> => l !== null && !SERVER_REWARD.test(l.reason));
+    const line = lines.filter((l) => x.extraDays === undefined || x.extraDays === null || l.days === x.extraDays).pop();
+    if (!line || NO_REWARD.test(line.reason)) continue;
+    if (!best || at > best.at) best = { days: line.days, at, reason: line.reason };
+  }
+  return best;
 }
 
 /** "Joined 4 · Ready 1 · Rewarded 2". PURE. */
