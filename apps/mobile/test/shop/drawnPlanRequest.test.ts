@@ -75,6 +75,8 @@ const freeze = (over: Partial<PlanRequest> = {}): PlanRequest => ({ id: 'r1', ki
 const renew = (): PlanRequest => ({ id: 'r2', kind: 'renew', from: null, to: null, planName: 'Gold', planId: 'pl', status: 'pending', startsOn: null, endsOn: null });
 const list = (requests: PlanRequest[], pause: { from: string; to: string } | null = null): Read => ({ ok: true, data: { ok: true, day: DAY, plans: [{ id: 'pl', name: 'Gold', length: '3 months' }], requests, pause } });
 const none: Read = { ok: false, error: { kind: 'offline' } };
+/** A fault of the server (a 502), not of the internet. */
+const broken: Read = { ok: false, error: { kind: 'other' } };
 const TAKE = 'plan-request-panel-take-back';
 const TAP = 'Take back my request';
 const LINE = 'plan-request-panel-taken-back';
@@ -158,6 +160,27 @@ describe('"Take back my request"', () => {
     expect(p.text()).toContain('We could not take it back. Please ask the front desk.');
   });
 
+  it('that red line goes when a later read says that the desk answered', async () => {
+    const p = await open();
+    gym.took = { ok: false, error: { kind: 'other' } } satisfies Took;
+    await p.tap(TAP);
+    await p.settle();
+    gym.read = list([freeze({ status: 'approved', endsOn: '2027-01-25' })], { from: '2026-11-03', to: '2026-11-09' });
+    await later(p, WAITING_READ_MS);
+    expect(p.text()).toContain('The desk approved your pause.');
+    expect(p.text()).not.toContain('We could not take it back.');
+  });
+
+  it('taken back, then the server fails to give the list: the request goes, the line and the buttons stay', async () => {
+    const p = await open();
+    gym.read = broken;
+    await p.tap(TAP);
+    await p.settle();
+    expect(p.text()).toContain('Your request is taken back.');
+    expect(p.has(TAKE)).toBe(false);
+    expect(p.words()).toContain('Renew my plan');
+  });
+
   it('the desk answered first: says so, shows the answer, and the plan is read again', async () => {
     const p = await open();
     gym.took = { ok: true, data: false } satisfies Took;
@@ -205,6 +228,16 @@ describe('the newest read wins', () => {
 });
 
 describe('a waiting request, with no pop-up', () => {
+  it('a fault of the server in between hides nothing, and the next read finds the answer', async () => {
+    const p = await open();
+    gym.read = broken;
+    await later(p, WAITING_READ_MS);
+    expect(p.has(TAKE)).toBe(true);
+    gym.read = list([freeze({ status: 'approved', endsOn: '2027-01-25' })], { from: '2026-11-03', to: '2026-11-09' });
+    await later(p, WAITING_READ_MS);
+    expect(p.text()).toContain('The desk approved your pause.');
+  });
+
   it('is read again after 30 seconds, only the requests; the answer gives one "the desk answered" and ends the reads', async () => {
     const p = await open();
     expect([gym.reads, gym.payReads]).toEqual([1, 1]);

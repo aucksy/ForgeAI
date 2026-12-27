@@ -117,7 +117,7 @@ export function PlanRequestPanel({
   const latest = useRef(newestOnly());
   const shownNow = useRef<PlanRequestsAnswer | null>(null);
   shownNow.current = answer;
-  const [backLine, setBackLine] = useState<{ result: TakeBackResult; text: string } | null>(null);
+  const [backLine, setBackLine] = useState<{ id: string; result: TakeBackResult; text: string } | null>(null);
   const pauseSaid = useRef(onPause);
   pauseSaid.current = onPause;
 
@@ -137,6 +137,9 @@ export function PlanRequestPanel({
       const before = shownNow.current;
       setAnswer(r.data);
       if (r.data.ok) {
+        const waiting = new Set(r.data.requests.filter((q) => q.status === 'pending').map((q) => q.id));
+        // "We could not take it back" is about a request that waits; answered or gone, the line goes too.
+        setBackLine((l) => (l?.result === 'failed' && !waiting.has(l.id) ? null : l));
         pauseSaid.current?.(r.data.pause, r.data.day, stillMine);
         // The desk answered: the plan has a new last day, so the card reads the plan again.
         for (const key of answeredSince(before?.ok ? before.requests : [], r.data.requests)) bumpPlanRequestNews(key);
@@ -144,9 +147,11 @@ export function PlanRequestPanel({
       return fresh;
     }
     if (!('missing' in r) && 'error' in r) {
-      if (r.error.kind === 'offline' || r.error.kind === 'timeout') return null;
-      console.warn('[ForgeErr] plan requests', r.error);
+      // A fault of the server says nothing about her requests: what shows stays, and the next read asks again.
+      if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ForgeErr] plan requests', r.error);
+      return null;
     }
+    // The gym's server does not have requests: the part goes.
     setAnswer(null);
     return null;
   }, [link.memberKey]);
@@ -324,7 +329,7 @@ export function PlanRequestPanel({
     const result = takeBackResult(id, fresh, r.ok ? r.data : null);
     // Taken back, but the list did not come: the request goes from the card all the same.
     if (result === 'taken') setAnswer((a) => (a && a.ok ? { ...a, requests: a.requests.filter((q) => q.id !== id) } : a));
-    setBackLine({ result, text: takeBackLine(result, noSignal) });
+    setBackLine({ id, result, text: takeBackLine(result, noSignal) });
   };
   const takeBack = async (id: string, paid: boolean): Promise<void> => {
     if (!(await askConfirm(takeBackQuestion(paid)))) return;
@@ -335,7 +340,7 @@ export function PlanRequestPanel({
         setAsking({ id, what: 'back' });
         await takeBackNow(id).finally(() => setAsking(null));
       },
-      () => setBackLine({ result: 'failed', text: W.takeBackRefused }),
+      () => setBackLine({ id, result: 'failed', text: W.takeBackRefused }),
     );
   };
 

@@ -9,10 +9,10 @@ appId: com.mettleup.app
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
-      WAIT: "^My gym$"
-# in-view: the Gym tab's own header, as the link brings the app back
+      WAIT: "^${TGYM}$"
+# in-view: the gym's name at the top of the tab does not scroll away ("My gym" does), as the link brings the app back
 - extendedWaitUntil:
-    visible: "^My gym$"
+    visible: "^${TGYM}$"
     timeout: 30000
 - runFlow:
     file: sub-see.yaml
@@ -93,10 +93,10 @@ appId: com.mettleup.app
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
-      WAIT: "^My gym$"
-# in-view: the Gym tab's own header, as the link brings the app back
+      WAIT: "^${TGYM}$"
+# in-view: the gym's name at the top of the tab does not scroll away ("My gym" does), as the link brings the app back
 - extendedWaitUntil:
-    visible: "^My gym$"
+    visible: "^${TGYM}$"
     timeout: 30000
 - runFlow:
     file: sub-see.yaml
@@ -166,9 +166,9 @@ appId: com.mettleup.app
 - pressKey: Home
 - launchApp:
     stopApp: false
-# in-view: the Gym tab's own header, as the app comes back to the front
+# in-view: the gym's name at the top of the tab does not scroll away ("My gym" does), as the app comes back to the front
 - extendedWaitUntil:
-    visible: "^My gym$"
+    visible: "^${TGYM}$"
     timeout: 30000
 - runFlow:
     file: sub-see.yaml
@@ -180,10 +180,10 @@ appId: com.mettleup.app
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
-      WAIT: "^My gym$"
-# in-view: the Gym tab's own header, as the link brings the app back
+      WAIT: "^${TGYM}$"
+# in-view: the gym's name at the top of the tab does not scroll away ("My gym" does), as the link brings the app back
 - extendedWaitUntil:
-    visible: "^My gym$"
+    visible: "^${TGYM}$"
     timeout: 30000
 - runFlow:
     file: sub-see.yaml
@@ -201,10 +201,10 @@ appId: com.mettleup.app
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
-      WAIT: "^My gym$"
-# in-view: the Gym tab's own header, as the link brings the app back
+      WAIT: "^${TGYM}$"
+# in-view: the gym's name at the top of the tab does not scroll away ("My gym" does), as the link brings the app back
 - extendedWaitUntil:
-    visible: "^My gym$"
+    visible: "^${TGYM}$"
     timeout: 30000
 - runFlow:
     file: sub-see.yaml

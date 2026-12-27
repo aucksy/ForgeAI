@@ -30,3 +30,16 @@ Each find was checked in the code (main ef4910616, branch desk-small 971080faf) 
 **Remark on find 3.** The reason for the challenge was its size, up to 3,000 notes. A diet plan can also go to everybody on a plan, up to 2,000 list entries (0073:93). A call does not add load (one run, fixed budget), so both choices are safe. The real difference is that nobody waits for a challenge. D4 says both.
 
 **Accepted, on purpose.** A member who took the request back on a second phone a moment before reads "The desk already answered this request." (D7). A renewal that was paid online and taken back in that same second reads "its fee is due"; the payment then stands under it on the same card.
+
+## Fresh code review of part B (27 Dec 2026, on 7a1535b32, by a reader who did not write it)
+
+No serious find: no member data, privacy, money or crash problem. "Ship to phone tests" after finds 1 and 2.
+
+| # | Find | Repair |
+|---|---|---|
+| 1 | A fault of the server (a 502) on a read hid the whole request part, also after a take back that worked, and stopped the 30-second reads | `PlanRequestPanel.tsx`, `load`: only "the server does not have requests" hides the part. drawnPlanRequest: 2 new tests, red on the old code |
+| 2 | The iPhone flow waited for "My gym", which scrolls away | `ios-sub-r1206-pause.yaml`: waits for the gym's name at the top, as the Android flow |
+| 3 | "We could not take it back" stayed when a later read showed the answer of the desk | The line goes when its request no longer waits. drawnPlanRequest: 1 new test, red on the old code |
+| 4 | No test drew the pause line on the card | New `test/shop/drawnPauseCard.test.ts`: before the answer, no internet, pause gone, pause over, none |
+| 5 | With the old server the card says the new last day, not the pause dates | Accepted: the spec says so |
+| 6 | One answered pop-up makes two rounds of reads | Accepted: no loop, two rounds at most |
