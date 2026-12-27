@@ -35,7 +35,10 @@ async function shared(choice: RepRangeChoice): Promise<{ bench: number[]; hold: 
   await r.addExerciseToRoutine(day, idOf('Barbell Bench Press'), { repRangeMin: 8, repRangeMax: 12 });
   const timed = db.all<{ id: string }>("SELECT id FROM exercises WHERE log_type = 'time' ORDER BY name LIMIT 1")[0]!.id;
   const row = await r.addExerciseToRoutine(day, timed, { repRangeMin: 1, repRangeMax: 1 });
-  (await import('@/tracker/store/trackerPrefsStore')).useTrackerPrefs.getState().setRepRange(choice);
+  const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+  // The phone's own storage is not here (a native part): the choice stays in memory.
+  useTrackerPrefs.persist.setOptions({ storage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } });
+  useTrackerPrefs.getState().setRepRange(choice);
   const routine = (await r.getRoutine(day))!;
   const { sharedRoutinesOf } = await import('@/tracker/services/plansService');
   const [bench, hold] = (await sharedRoutinesOf([routine]))[0]!.exercises;
