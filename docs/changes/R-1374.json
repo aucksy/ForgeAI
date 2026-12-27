@@ -1,0 +1,70 @@
+{
+  "id": "R-1374",
+  "title": "A silent server holds nobody up, and our own fault is not put on the gym",
+  "lane": "standard",
+  "family": "no time limit; one page for two different cases",
+  "findings": [
+    "D-64",
+    "D-30",
+    "B-31",
+    "B-32"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/worker.js",
+    "deploy/panel/gymPageServe.js",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneCode.js",
+    "deploy/panel/gymPage.test.mjs",
+    "deploy/panel/serverSilent.test.mjs",
+    "openspec/changes/server-says-when-it-is-down",
+    "docs/changes/R-1374.json",
+    "deploy/panel/nightlyCleanup.test.mjs",
+    "deploy/panel/webKey.test.mjs"
+  ],
+  "screens": [
+    "Gym web page (web, switched off today)"
+  ],
+  "neighbour_screens": [
+    "Become a member page (web)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "every call of worker.js to the gym server goes through one function; both WhatsApp sends"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "proposal.md, What Changes; only words on a plain page"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "27 Dec 2026: 3 of 4 tests of serverSilent.test.mjs and 1 of gymPage.test.mjs fail on the old code; all pass on the new code (4, 19, phoneInbound 45, phoneCode 23)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "worker.js, gymPageServe.js, phoneInbound.js, phoneCode.js"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the code, 27 Dec 2026, 14:50, no serious find. 2 finds, repaired and tested: a join that got no answer said \"Check your internet\" (now \"We could not confirm this was sent. Try again.\", also on the friend page), and an answer that broke off counted as \"no such page\". Payments and the gym photo keep their own way (spec). Only words on plain pages change.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Whole run 52089558826, 27 Dec 2026, on 99de57ecb: 1,179 of 1,179 browser tests, types, unit, database and HQ tests green; one old server test wanted the old answer (TF-504), repaired, 59 of 59 green alone. The three ways of silence (no answer, half an answer, a broken answer) give the page \"There is a problem on our side\"; a join gives \"We could not confirm this was sent. Try again.\""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

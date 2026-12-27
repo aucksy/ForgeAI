@@ -983,6 +983,12 @@ test('R-1236: the clean-up of the panel is seen by its result: crash reports, co
   assert.deepEqual(await seen(crash(93)), { old: true });
   assert.deepEqual(await seen(crash(93).replace("'crash')", "'new')")), { old: false }, 'normal feedback has its own time');
   assert.deepEqual(await quiet(() => seen('DROP TABLE phone_codes')), { error: 'failed' });
+  // R-1329: a locked number goes within 30 minutes; one that is still there after 60 minutes = the 10-minute job stands still.
+  const box = (minutes, sealed) => `INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, state, verified_at, sender_box)
+    VALUES ('i', 'p', 'join', 'c', ${ago(0) - 70 * 60_000}, ${ago(0) - 60 * 60_000}, 'verified', ${ago(0) - minutes * 60_000}, ${sealed})`;
+  assert.deepEqual(await seen(box(61, "'locked'")), { old: true });
+  assert.deepEqual(await seen(box(59, "'locked'")), { old: false });
+  assert.deepEqual(await seen(box(61, 'NULL')), { old: false }, 'an empty box holds no number');
   // It counts on its own, also when the clean-up of the gym server fails.
   assert.deepEqual(failedParts({ ok: true }, {}, { old: true }), ['codes']);
   assert.deepEqual(failedParts({ ok: true }, {}, { old: false }), []);
@@ -1046,6 +1052,22 @@ test('the Cron Trigger: Cloudflare clean-up first, then the gym server, which wr
   assert.deepEqual(await told(26), { failed: ['server', 'keep', 'door', 'ai', 'tests'], nights: 4, since: '2026-12-22T21:30:00.000Z' });
   await night(good, 26);
   assert.equal(await told(27), null);
+  // R-1329: a locked number that the panel's 10-minute job left there, seen on two nights in a row: "codes"; gone: silence.
+  const web = d1(['0001_feedback.sql', '0012_phone_codes.sql', '0013_phone_inbound.sql']);
+  const stuck = new Date('2026-12-24T20:00:00Z').getTime();
+  web.raw.exec(`INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, state, verified_at, sender_box)
+    VALUES ('i', 'p', 'join', 'c', ${stuck - 60_000}, ${stuck + 9 * 60_000}, 'verified', ${stuck}, 'locked')`);
+  const box2 = new Map();
+  const B2 = { get: async (k) => (box2.has(k) ? JSON.parse(box2.get(k)) : null), put: async (k, v) => void box2.set(k, v) };
+  const night2 = (day) => quiet(() => nightly(env({ BACKUP: B2, WEB: web }), { fetchImpl: good.fetchImpl, backupOk: true, now: new Date(`2026-12-${day}T21:30:00Z`) }));
+  const codes = async (day) => ((await cleanupAlert({ BACKUP: B2 }, new Date(`2026-12-${day}T06:00:00Z`)))?.failed ?? []).includes('codes');
+  await night2(24);
+  assert.equal(await codes(25), false, 'one night says nothing yet');
+  await night2(25);
+  assert.equal(await codes(26), true);
+  web.raw.exec("UPDATE phone_inbound SET sender_box = NULL");
+  await night2(26);
+  assert.equal(await codes(27), false);
   // No night came to its end for over 54 hours.
   assert.equal(await told(28), null);
   assert.deepEqual(await told(29), { silentSince: '2026-12-26T21:30:00.000Z' });

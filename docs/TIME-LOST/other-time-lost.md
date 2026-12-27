@@ -21,6 +21,8 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - PROCESS, small: the old film was refused two times at the push, because a new test name was first missing and then used by no test. I read only the end of the log and did not see the error line.
 - No real app bug came out of these red runs.
 - Stops next time: (1) my push script for lab/ stops the automatic round right after the push (2 of 2 since then); the question if the workflow must change is on the main manager's weekly list; (2) the card file is written before the first quick check, and the card check runs with --base; (3) the log of a refused push is searched for "::error", not read from the end.
+- Film round 52023458942 (117 minutes, until 06:42): 9 films missing, row TF-483. The bigger loss: the counter said "0 jumps" for three pages that changed twice, because it counted moves and not swaps. The eye found it. The counter now also counts swaps (2a0e2fce5), so the films were made two times.
+- Quick check 52039606276 (10 minutes): a new hidden name without a test, and one old fixed date. The check did its job; I had not run its two small parts on the laptop before the push.
 
 ## 27 Dec 2026 (00:00 to 06:00 IST): the Watch landing and the slow live server, Websites chat
 - WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, cause open), and that part ran again for about 95 minutes.

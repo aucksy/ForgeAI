@@ -285,17 +285,23 @@ export default {
   },
 };
 
-/** A gym server function, called with the public app key: {status, data}. Throws when it cannot be reached. */
+/** R-1374 (audit D-64): shorter than the 15 s that the pages wait, longer than a busy database that still answers. */
+export const RPC_MS = 14_000;
+
+/** A gym server function, called with the public app key: {status, data}. Throws when it cannot be reached or stays silent. */
 async function rpc(fn, args) {
+  const signal = AbortSignal.timeout(RPC_MS);
   const r = await fetch(`${SUPABASE}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
+    signal,
   });
   let data = null;
   try {
     data = await r.json();
-  } catch {
+  } catch (e) {
+    if (signal.aborted || (r.ok && r.status !== 204)) throw e; // stopped or broken half-way: not an empty answer
     data = null;
   }
   return { status: r.status, data };
