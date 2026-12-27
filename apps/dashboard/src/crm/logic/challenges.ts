@@ -14,8 +14,8 @@ import { addDays, diffDays, formatDay, formatDayShort, isValidDateISO, type Date
 import { countOf } from './plural';
 
 /**
- * What a challenge counts. 'checkins' (visits: days the gym's register shows the member, at the desk or with the QR
- * code) only once the gym's server has 0091 (ChallengesAnswer.checkins). The leaderboard itself ranks only workouts
+ * What a challenge counts. 'checkins' (visits: days the gym's register shows the member, however the visit came:
+ * location, QR code, desk or door) only once the gym's server has 0223 (ChallengesAnswer.checkins). The leaderboard itself ranks only workouts
  * and kg (BoardMeasure).
  */
 export type ChallengeMeasure = 'workouts' | 'kg' | 'checkins';
@@ -31,7 +31,7 @@ export const CHALLENGE_LIMITS = {
   /** The app counts at most 3 workouts a day, so 31 days cannot reach more than 93. */
   workoutsGoalMax: 93,
   kgGoalMax: 1_860_000,
-  /** 0091: one visit a day at most, so 31 days cannot reach more than 31. */
+  /** 0223: one visit a day at most, so 31 days cannot reach more than 31. */
   checkinsGoalMax: 31,
 } as const;
 
@@ -89,7 +89,7 @@ export interface ChallengesAnswer {
   canEdit: boolean;
   /** F143: the gym's server adds the free days by itself when a challenge ends (0047 is applied). */
   autoRewards: boolean;
-  /** 0091: the gym's server can count visits (check-ins), so check-in challenges can be offered. */
+  /** 0223: the gym's server can count visits (check-ins), so check-in challenges can be offered. */
   checkins: boolean;
   /** Newest first. */
   challenges: Challenge[];
@@ -402,7 +402,7 @@ export function reachedWords(c: Pick<Challenge, 'hitters' | 'entrants'> & Partia
   const n = c.hitters.length;
   if (c.entrants === 0) {
     return c.measure === 'checkins'
-      ? t('No member with the MettleUp app has checked in during these days yet.')
+      ? t('No visits counted yet. A member needs the MettleUp app, with the same number as in your Members list.')
       : t('No member has logged a workout in these days yet.');
   }
   if (n === 0) {
@@ -424,6 +424,7 @@ export function rewardWords(h: Pick<Hitter, 'reward'>): string | null {
   if (!r || r.state === 'none' || r.days <= 0) return null;
   const prize = prizeWords(r.days);
   if (r.state === 'confirm') return t('Won {prize}. Waiting for the owner.', { prize });
+  if (markedPrize(h)) return t('{prize} given by hand.', { prize });
   if (r.state === 'added') {
     return r.newEnd ? t('{prize} added. Plan now ends {day}.', { prize, day: formatDayShort(r.newEnd) }) : t('{prize} added.', { prize });
   }
@@ -463,6 +464,11 @@ export function confirmedWords(name: string, r: HitterReward | null): string {
   return t('Saved.');
 }
 
+/** R-1369 (0222): the owner marked this prize as given by hand. The reason stays on the line, so it can be undone. PURE. */
+export function markedPrize(h: Pick<Hitter, 'reward'>): boolean {
+  return h.reward?.state === 'added' && h.reward.reason !== null && h.reward.newEnd === null;
+}
+
 /** True when this winner's free days must be given by hand at the desk. PURE. */
 export function needsHand(h: Pick<Hitter, 'reward'>): boolean {
   return h.reward?.state === 'by_hand' && h.reward.reason !== 'left' && h.reward.days > 0;
@@ -497,7 +503,10 @@ export function prizeNote(
     : t('The owner gives the {prize} (the member’s page, Freeze / extra days). Share this list with them.', { prize });
   if (!autoRewards) return byHand;
   if (c.status === 'running' || c.status === 'upcoming') {
-    return t('When it ends, each winner gets the {prize} added to their plan by themselves, and a message in the app.', { prize });
+    // C-37 (0048): the days never go on a plan without the owner's tap.
+    return canEdit
+      ? t('When it ends, tap “{give}” here for each winner. Then the days go on their plan, and they get a message in the app.', { give: giveLabel(c.prizeDays) })
+      : t('When it ends, the owner gives each winner the {prize} here.', { prize });
   }
   const kept = c.hitters.filter((h) => h.reward !== null);
   if (kept.length < c.hitters.length) return byHand;
@@ -512,11 +521,15 @@ export function prizeNote(
   }
   if (kept.some(needsHand)) {
     return canEdit
-      ? t('For each member marked “Give by hand”: open the member and tap Freeze / extra days. They got a message to ask at the front desk.')
+      ? t('For each member marked “Give by hand”: open the member and tap Freeze / extra days. Then come back and tap “Mark as given”. They got a message to ask at the front desk.')
       : t('For each member marked “Give by hand”, the owner adds the days (the member’s page, Freeze / extra days). They got a message to ask at the front desk.');
   }
   if (kept.some((h) => h.reward?.state === 'pending')) return t('The free days will be added soon. Each winner will get a message in the app.');
-  return t('The free days were added to each winner’s plan by themselves. Each winner got a message in the app.');
+  // The owner tapped Give or Skip for each winner (0048), so never "by themselves", and never "each" after a skip.
+  const added = kept.filter((h) => h.reward?.state === 'added').length;
+  if (added === 0) return t('No free days were given.');
+  if (added < kept.length) return t('The free days are on the plan of each winner whose line says “added” or “given by hand”. They got a message in the app.');
+  return t('The free days are on each winner’s plan. Each winner got a message in the app.');
 }
 
 /** The list of winners as plain text to copy and send or print. */
@@ -542,9 +555,9 @@ export function challengeErrorWords(err: unknown): string | null {
 
 /** Under the winners list: the numbers come from members' phones, so a surprising one is worth a word with the member. */
 export const COUNTED_FROM_PHONE = 'Counted from each member’s phone. Check a surprising number with the member before giving free days.';
-/** 0091: a check-in challenge counts the gym's own visit register, not the phone. */
+/** 0223: a check-in challenge counts the gym's own visit register, not the phone. */
 export const COUNTED_FROM_REGISTER =
-  'Counted from your visit register: one visit a day, at the desk or with the QR code. Only members who use the MettleUp app take part.';
+  'Counted from your visit register: one visit a day, however the member checked in. A member needs the MettleUp app, with the same number as in your Members list. Check a surprising number with the member before giving free days.';
 
 /** The line under the winners list for this challenge, in the owner's language. */
 export function countedWords(measure: ChallengeMeasure): string {

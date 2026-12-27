@@ -13,13 +13,16 @@
  * sample gym still opens without the shop, so a demo never dies on bad Wi-Fi.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { useAuth } from '../auth/AuthProvider';
 import { ThemeToggle } from './ThemeToggle';
 import { LangToggle } from './LangToggle';
 import { t } from '../lang/lang';
 import { PinWaitShown } from '../auth/pinWaitShown';
+import { browserLeftHere, type LeftHere } from '../data/outbox';
+import { OLD_HOST } from '../move/move';
+import { leftHereLine } from './leftHere';
 import { SignInForm, StartGymForm } from '../auth/SignInForms';
 import { isStartLink, START_PROMISE } from '../logic/trial';
 import { useShop } from '../shop/ShopProvider';
@@ -44,6 +47,20 @@ export function Welcome() {
   const [signInPhone, setSignInPhone] = useState('');
   // R-1188: the page of a waiting PIN shows only that: no other door under it.
   const [pinWaits, setPinWaits] = useState(false);
+
+  // R-1363: money that waits on this device for a gym nobody is signed in to. The old address has its own banner for it.
+  const [left, setLeft] = useState<LeftHere[]>([]);
+  useEffect(() => {
+    if (window.location.hostname === OLD_HOST) return undefined;
+    let live = true;
+    void browserLeftHere().then((rows) => {
+      if (live) setLeft(rows);
+    });
+    return () => {
+      live = false;
+    };
+  }, [authNotice]);
+  const leftLine = leftHereLine(left);
 
   const run = async (which: 'demo' | 'local', fn: () => Promise<void>) => {
     setBusy(which);
@@ -145,6 +162,23 @@ export function Welcome() {
           >
             {/* R-449: the sign-out lines have Hinglish too (t() keeps any other line in English). */}
             {t(notice)}
+          </div>
+        )}
+        {leftLine && !pinWaits && (
+          <div
+            role="status"
+            data-testid="left-here-line"
+            style={{
+              marginBottom: space.lg,
+              padding: `${space.md}px ${space.lg}px`,
+              borderRadius: radius.md,
+              border: `1px solid ${color.warning}`,
+              fontFamily: font.body,
+              fontSize: 14,
+              color: color.warning,
+            }}
+          >
+            {t(leftLine.text, { n: leftLine.n })}
           </div>
         )}
 

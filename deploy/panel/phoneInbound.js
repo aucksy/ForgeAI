@@ -21,9 +21,10 @@
 // and Meta's webhook subscribed to the "messages" field.
 //
 // PRIVACY, as phoneCode.js: D1 keeps keyed hashes of the number, the code and the id, never the number or the
-// code. Only a verified row holds the number, encrypted, until the proof is handed out. Then the row holds that proof (it has
-// the number in it), encrypted, for 2 minutes (R-1325: the first answer can get lost), and is emptied: at the next question or by
-// the 10-minute job.
+// code. Only a verified row holds the number, encrypted, until the proof is handed out, at most 17 minutes (a new PIN: 10) after the
+// message arrived (R-1329). Then the row holds that proof (it has the number in it), encrypted, for 2 minutes (R-1325: the first
+// answer can get lost), and is emptied: at the next question, at the next start of anybody, or by the 10-minute job. Together
+// 17 + 2 + 10 = 29 minutes with the job on time.
 // Logs never hold the number (only its last 2 digits), the code or the message text.
 // LIMITS (the numbers of phoneCode.js LIMITS, counted in phone_code_asks): per number AND network address together, for
 // each purpose, 1 a minute, 3 an hour, 5 a day; per network address 10 an hour (200 an hour for members verifying with
@@ -103,8 +104,10 @@ export function inboundConfigured(env) {
 
 /** R-1325: this long the same id gets its proof again (a lost answer). The proof itself lives 15 minutes, as before. */
 export const AGAIN_MS = 2 * 60_000;
-/** R-1325: how long after the code's end a person can still come back for a verification that was done in time. */
-export const LATE_MS = 5 * 60_000;
+/** R-1329: how long after the message arrived a person can still come back. The pages wait the same time (WhatsAppVerify.tsx, join-online.html). */
+export const KEEP_MS = 17 * 60_000;
+/** R-1329: the same for a new PIN: a shared desk computer. */
+export const KEEP_PIN_MS = 10 * 60_000;
 
 export const idKey = (secret, id) => hmacHex(secret, `inbound-id:${id}`);
 export const inboundCodeKey = (secret, code) => hmacHex(secret, `inbound-code:${code}`);
@@ -260,6 +263,12 @@ async function start(request, env, now) {
     await env.WEB.prepare('INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(await idKey(secret, id), rowKey, purpose, ck, now, expiresAt)
       .run();
+    // R-1329: each start empties old boxes too, for the case that the 10-minute job stands still. A fault here never stops the start.
+    try {
+      await emptyGivenProofs(env.WEB, now);
+    } catch (e) {
+      console.warn('[phone-inbound] old boxes could not be emptied', e instanceof Error ? e.message : e);
+    }
     console.log(`[phone-inbound] started purpose=${purpose}`);
     return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt });
   } catch (e) {
@@ -310,6 +319,14 @@ async function status(env, id, now) {
   // answer can get lost on a phone that comes back from WhatsApp. So the row keeps that proof, encrypted, in place of the number.
   if (row.proof_at != null) return sameProof(env, secret, key, row, now);
   if (!row.sender_box) return answer(200, { ok: true, state: 'verified' });
+  // R-1329: too late to come back. The number goes now, also when the 10-minute job is late.
+  const keep = row.purpose === 'pin' ? KEEP_PIN_MS : KEEP_MS;
+  if (now - Number(row.verified_at) > keep) {
+    const emptied = await env.WEB.prepare('UPDATE phone_inbound SET sender_box = NULL WHERE id_key = ? AND proof_at IS NULL').bind(key).run();
+    if (Number(emptied?.meta?.changes ?? 0) === 1) return answer(200, { ok: true, state: 'verified' });
+    // Another question made the proof in the same moment: this one gets the same.
+    return sameProof(env, secret, key, await env.WEB.prepare('SELECT * FROM phone_inbound WHERE id_key = ?').bind(key).first(), now);
+  }
   let phone;
   try {
     phone = await openPhone(secret, key, row.sender_box);
@@ -378,7 +395,7 @@ export async function inboundMessages(env, body, now = Date.now(), log = console
       const seen = {};
       const result = await oneMessage(env, secret, from, text, now, log, seen);
       results.push(result);
-      const reply = result === 'verified' ? VERIFIED[seen.purpose] ?? VERIFIED.join : REPLY[result];
+      const reply = replyFor(result, seen);
       if (reply) await replyText(env, from, reply, log, fetcher);
     } catch (e) {
       log.error(`[phone-inbound] message from=${tail(from)} could not be checked`, e instanceof Error ? e.message : e);
@@ -406,6 +423,24 @@ export const VERIFIED = {
   join: 'Your number is verified. Go back to the MettleUp page to finish joining. If you did not ask for this, write to us at contact@mettleup.fit.',
 };
 
+/**
+ * R-1373: the code came from another number than the typed one. Before, we stayed silent here: the person saw nothing in
+ * WhatsApp and waited. It never says the typed number, or any digit of it. The code still works from the right number.
+ */
+export const WRONG_NUMBER = {
+  pin: 'This WhatsApp has a different number from the one that you typed on the MettleUp page, so your number is not verified yet. Copy your message with the code and send it from the WhatsApp with the number that you typed. If you typed a wrong number, start again on the page. If you did not ask for a new PIN, do not send the message again.',
+  signup: 'This WhatsApp has a different number from the one that you typed on the MettleUp page, so your number is not verified yet. To use the number of this WhatsApp, start again on the page and type it. Or copy your message with the code and send it from the WhatsApp with the number that you typed. If you did not start this yourself, do not send the message again.',
+  member: 'This WhatsApp has a different number from the one that you typed in the MettleUp app, so your number is not verified yet. If your gym has the number of this WhatsApp, start again in the app and type it. If not, copy your message with the code and send it from the WhatsApp with the number that you typed. If you did not start this yourself, do not send the message again.',
+  join: 'This WhatsApp has a different number from the one that you typed on the MettleUp page, so your number is not verified yet. To use the number of this WhatsApp, start again on the page and type it. Or copy your message with the code and send it from the WhatsApp with the number that you typed. If you did not start this yourself, do not send the message again.',
+};
+
+/** What we answer in WhatsApp, or undefined for silence. One answer for each try: only its first wrong message gets one. PURE. */
+export function replyFor(result, seen = {}) {
+  if (result === 'verified') return VERIFIED[seen.purpose] ?? VERIFIED.join;
+  if (result === 'wrong_number') return seen.wrong === 1 ? WRONG_NUMBER[seen.purpose] ?? WRONG_NUMBER.join : undefined;
+  return REPLY[result];
+}
+
 export async function replyText(env, to, text, log = console, fetcher = fetch) {
   if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID || !/^\d{8,15}$/.test(String(to))) return false;
   const url = `https://graph.facebook.com/${env.WHATSAPP_GRAPH_VERSION || GRAPH_VERSION}/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
@@ -414,6 +449,7 @@ export async function replyText(env, to, text, log = console, fetcher = fetch) {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'text', text: { preview_url: false, body: text } }),
+      signal: AbortSignal.timeout(8_000), // R-1374: the number is verified already; a silent Meta holds nothing up
     });
     if (r.ok) {
       log.log(`[phone-inbound] reply sent to=${tail(to)}`);
@@ -451,20 +487,24 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
         }
         return 'none';
       }
-      // Counted in the statement: messages at the same moment are each counted.
+      // Counted in the statement: messages at the same moment are each counted. no_code = 0: the newest message decides
+      // what the page says (F590).
       const counted = await env.WEB.prepare(
-        `UPDATE phone_inbound SET wrong_msgs = wrong_msgs + 1, state = CASE WHEN wrong_msgs + 1 >= ? THEN 'dead' ELSE 'wrong_number' END WHERE id_key = ? AND state IN ${LIVE} RETURNING wrong_msgs`,
+        `UPDATE phone_inbound SET wrong_msgs = wrong_msgs + 1, no_code = 0, state = CASE WHEN wrong_msgs + 1 >= ? THEN 'dead' ELSE 'wrong_number' END WHERE id_key = ? AND state IN ${LIVE} RETURNING wrong_msgs`,
       )
         .bind(MAX_WRONG, row.id_key)
         .first();
       const wrong = Number(counted?.wrong_msgs ?? row.wrong_msgs);
+      seen.purpose = row.purpose;
+      seen.wrong = counted ? wrong : null; // null: another message ended this try at the same moment
       log.warn(`[phone-inbound] code sent from a different number (${wrong} of ${MAX_WRONG}) from=${tail(from)}`);
       return 'wrong_number';
     }
   }
   // No code, or a code that is not waiting (changed, expired, or already used): if this number is waiting, say so.
+  // The newest message decides here too: an earlier wrong number no longer shows.
   if (!senderKey) return 'none';
-  const marked = await env.WEB.prepare(`UPDATE phone_inbound SET no_code = 1 WHERE phone_key = ? AND state IN ${LIVE} AND expires_at > ?`).bind(senderKey, now).run();
+  const marked = await env.WEB.prepare(`UPDATE phone_inbound SET no_code = 1, state = 'waiting' WHERE phone_key = ? AND state IN ${LIVE} AND expires_at > ?`).bind(senderKey, now).run();
   if (Number(marked?.meta?.changes ?? 0) > 0) {
     log.warn(`[phone-inbound] a message from a waiting number had no right code from=${tail(from)}`);
     return 'no_code';
@@ -473,14 +513,15 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
 }
 
 /**
- * R-1325: empties the kept proofs that nobody asked for again, and the verified numbers that nobody came back for (LATE_MS
- * after the code's end). The 10-minute job of worker.js runs it. So a locked number goes within 30 minutes: 10 (the code) + 5 +
- * 10 (the job). The privacy notice, section 4D, says these 30 minutes.
+ * R-1325: empties the kept proofs that nobody asked for again, and the verified numbers that nobody came back for (R-1329:
+ * KEEP_MS after the message arrived). The 10-minute job of worker.js runs it, and each start(). So a locked number goes within
+ * 30 minutes: 17 (KEEP_MS) + 2 (AGAIN_MS) + 10 (the job). The privacy notice, section 4D, says these 30 minutes. When the job
+ * stands still, HQ tells us (deploy/hq/cleanupWatch.js).
  */
 export async function emptyGivenProofs(db, nowMs = Date.now()) {
   const r = await db
-    .prepare('UPDATE phone_inbound SET sender_box = NULL WHERE sender_box IS NOT NULL AND (proof_at < ? OR (proof_at IS NULL AND expires_at < ?))')
-    .bind(nowMs - AGAIN_MS, nowMs - LATE_MS)
+    .prepare('UPDATE phone_inbound SET sender_box = NULL WHERE sender_box IS NOT NULL AND (proof_at < ? OR (proof_at IS NULL AND verified_at < ?))')
+    .bind(nowMs - AGAIN_MS, nowMs - KEEP_MS)
     .run();
   return Number(r?.meta?.changes ?? 0);
 }

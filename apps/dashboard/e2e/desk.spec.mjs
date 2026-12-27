@@ -311,9 +311,9 @@ test('J9 import members from a CSV, then "Undo this import"', async ({ page }, t
   // Undo this import: asks first, says what goes; the member added by hand stays.
   await page.getByRole('button', { name: 'Import from Excel' }).first().tap();
   await page.getByRole('button', { name: /^Undo the import of/ }).tap();
-  await expect(page.getByRole('main')).toContainText('This removes what this file added: 3 members, 0 plans with dates, 0 receipts and 0 plan names from Plans.');
+  await expect(page.getByRole('main')).toContainText('This removes what this file added: 3 members. Nothing you added yourself is removed.');
   await page.getByRole('button', { name: 'Yes, undo it' }).tap();
-  await expect(page.getByRole('main')).toContainText('Import undone: 3 members, 0 plans with dates, 0 receipts and 0 plan names removed.');
+  await expect(page.getByRole('main')).toContainText('Import undone: 3 members removed.');
   await open(page, 'Members');
   await expect(page.getByText('1 member', { exact: true })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: /Already Here/ })).toBeVisible();

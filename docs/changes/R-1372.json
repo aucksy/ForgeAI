@@ -1,0 +1,61 @@
+{
+  "id": "R-1372",
+  "title": "A pop-up that the phone company was too busy for is sent again",
+  "lane": "standard",
+  "family": "the answer 'busy, come back' was counted as failed, and nobody came back",
+  "findings": [],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "deploy/hq/push.js",
+    "deploy/hq/panelPush.js",
+    "deploy/hq/webpush.js",
+    "deploy/hq/push.test.mjs",
+    "deploy/hq/panelPush.test.mjs",
+    "deploy/panel/webKey.js",
+    "deploy/panel/webKey.test.mjs",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "openspec/changes/second-try",
+    "docs/changes/R-1372.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/second-try/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "proposal.md, What Changes; no screen"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "27 Dec 2026: 5 new tests fail on the old code (push 3, panelPush 1, webKey 1) and pass on the new code; the other 63 tests of these files stay green"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "push.js, panelPush.js, webpush.js, webKey.js"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the code, 27 Dec 2026, 14:50, no serious find. 2 finds, repaired and tested: a second try could take the calls of a summary that was claimed already (now no summary is claimed after a second try; it goes a minute later), and a late second try could hold up phones that had no first try (none after 10 seconds). No screen changes.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Whole run 52089558826, 27 Dec 2026, on 99de57ecb: 1,179 of 1,179 browser tests, types, unit, database and HQ tests green; one old server test wanted the old answer (TF-504), repaired, 59 of 59 green alone. 5 + 2 tests of a busy phone company pass, inside the call limit of the run. No live proof is possible before a real \"busy\" answer comes; the count of failed pop-ups in the HQ log is the look after the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

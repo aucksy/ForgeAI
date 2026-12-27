@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildDemoGym, demoSnapshot, isDemoGym, starterPlans } from '../../src/crm/data/demo';
 import { emptySnapshot } from '../../src/crm/data/local';
-import { atRiskList, attendanceProfile, attendanceSummary } from '../../src/crm/logic/attendance';
+import { atRiskList, attendanceProfile, attendanceSummary, NO_QUIET_DAYS } from '../../src/crm/logic/attendance';
 import { diffDays, hourOfEpoch } from '../../src/crm/logic/dates';
 import {
   buildMemberView,
@@ -260,6 +260,7 @@ describe('demo gym', () => {
           snap.memberships.filter((x) => x.memberId === m.id),
           snap.visits.filter((v) => v.memberId === m.id),
           TODAY,
+          NO_QUIET_DAYS,
         ),
       )
       .reduce((max, p) => Math.max(max, p.weeklyRate), 0);

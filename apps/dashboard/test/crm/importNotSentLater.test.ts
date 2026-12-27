@@ -2,15 +2,20 @@
  * R-1261 (openspec/changes/import-never-sends-itself-later): an import that got no answer never waits on the device, for its
  * page tells the owner to undo it and to import the file again. The cancel of a receipt does wait, and arrives.
  */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { ImportTermItem, RecordPaymentInput } from '../../src/crm/data/adapter';
 import { CloudCrmData, STUCK_CANCEL_WORDS, cancelWaitsWords, payAfterCancelWords, STUCK_WORDS, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
 import { newRequestId } from '../../src/crm/data/local';
 import { IMPORT_NOT_FINISHED_WORDS, isMoneyPush, memoryOutbox, waitingList, waitingSummary, type OutboxItem } from '../../src/crm/data/outbox';
-import { waitingRowWords } from '../../src/crm/ui/offline';
+import { DeskBar, waitingRowWords } from '../../src/crm/ui/offline';
 import { saysAllSent } from '../../src/crm/ui/offlineContext';
 import type { Member, MemberDraft, Membership, Payment } from '../../src/crm/types';
+
+// The bar reads who is signed in: here the front desk (staff), who gets no button to repair anything.
+vi.mock('../../src/crm/auth/AuthProvider', async (real) => ({ ...(await real<object>()), useRole: () => 'staff' }));
 
 const TODAY = '2026-12-25';
 beforeAll(() => {
@@ -141,6 +146,17 @@ describe('R-1261: an import that got no answer', () => {
     await g.desk.createMember(draft('Chitra Das', '+919829033333'));
     expect(g.server.list<Membership>('membership')).toHaveLength(4);
     expect(amounts(g.server)).toEqual([100_000, 120_000, 150_000, 150_000]);
+  });
+
+  it('R-1367: the answer of the undo was lost: the next tap finishes it and never says that it was not undone', async () => {
+    const g = await gym();
+    await g.desk.importTerms(FOUR, 'imp-1');
+    g.server.loseAnswer = true;
+    await expect(g.desk.undoImport('imp-1')).rejects.toThrow();
+    g.server.loseAnswer = false;
+    g.server.down = false;
+    expect(await g.desk.undoImport('imp-1')).toMatchObject({ payments: 0, memberships: 0, more: false });
+    expect(g.server.list<Payment>('payment')).toEqual([]);
   });
 
   it('it had landed and only the answer was lost: undo, then the same file again, gives each record once', async () => {
@@ -297,10 +313,18 @@ describe('a cancelled receipt that got no answer', () => {
     const right = () => pay(asha.id, p.membershipId!, 120_000);
     await expect(front.recordPayment(right())).rejects.toThrow(payAfterCancelWords('Ramesh'));
     expect(server.list<Payment>('payment').map((x) => [x.amountP, x.voided])).toEqual([[150_000, false]]);
+    // The bar at the top of the page: only the cancel waits; it says nothing about the payment that was not saved.
+    const onBar = (desk: CloudCrmData) =>
+      renderToStaticMarkup(
+        createElement(DeskBar, { state: desk.deskState(), allSent: false, names: () => 'Asha Verma', onSendAgain: () => undefined, onDismiss: () => undefined, onAction: async () => undefined }),
+      ).replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ').trim();
+    expect(onBar(front)).toContain(`Asha Verma: ${cancelWaitsWords('Ramesh')}`);
+    expect(onBar(front)).not.toMatch(/Sending|Internet is back|₹1,200/);
     // Another owner signs in here: the cancel goes, and the desk takes the payment.
     await open('k4', SITA).load();
     const again = open('k5', DESK);
     await again.load();
+    expect(onBar(again)).toBe('');
     await again.recordPayment(right());
     expect(server.list<Payment>('payment').map((x) => [x.amountP, x.voided])).toEqual([[150_000, true], [120_000, false]]);
   });

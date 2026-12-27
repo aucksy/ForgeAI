@@ -46,7 +46,10 @@ TARGETS = ("land/", "try/", "build/", "lab/")
 TITLE = "quick-check proof"
 NOTE = re.compile(r"^sha=([0-9a-f]{40}) base=([0-9a-f]{40})$")
 TOPIC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
-GIVE_UP = 20 * 60  # seconds without an answer: longer than the job's own limit (18 minutes)
+NEVER = "the member app's whole unit test set, the unchanged browser tests, the phone tests and the builds"
+GIVE_UP = 27 * 60  # seconds without an answer: longer than the job's own limit (25 minutes)
+BROWSER_TEST = re.compile(r"^apps/dashboard/(e2e/[A-Za-z0-9._-]+\.spec\.(?:mjs|ts))$")
+BROWSER_MAX = 5  # changed browser test files that run on their own
 LOG = os.environ.get("MU_UPLOAD_LOG") or "D:/Brain/Projects/mettleup-manager/upload-log.jsonl"
 
 
@@ -245,6 +248,23 @@ def failed_part(log):
     return "\n".join(lines[max(0, err - 30):err + 1])
 
 
+def browser_tests(files):
+    """PURE. (the changed browser test files that run alone, the ones over the limit), as paths inside apps/dashboard.
+    27 Dec 2026, asked by the Admin chat: 5 whole runs of 20 to 35 minutes went red on a new test that never ran alone."""
+    mine = [m.group(1) for m in map(BROWSER_TEST.match, files) if m]
+    return mine[:BROWSER_MAX], mine[BROWSER_MAX:]
+
+
+def not_run(steps, files=()):
+    """PURE. What a quick check did not test, in one text: the parts it never runs, and the ones this change skipped."""
+    skipped = [s["name"] for s in steps or [] if s.get("conclusion") == "skipped" and "(" in s.get("name", "")
+               and s["name"].startswith(("Typecheck", "Unit tests"))]
+    left = browser_tests(files)[1]
+    return ((f"NOT RUN, and changed by you: {', '.join(left)}. Run them alone before the big check.\n" if left else "")
+            + f"NOT RUN here: {NEVER}. The big check runs them (a push to build/ or land/)."
+            + (f"\nSkipped, because no file of that part changed: {', '.join(skipped)}." if skipped else ""))
+
+
 def wait(sha, kind, get=gh, sleep=time.sleep, now=time.time):
     """The finished run of this commit, or None after GIVE_UP seconds. A lost connection is asked again."""
     end = now() + GIVE_UP
@@ -300,6 +320,11 @@ def main(argv=None):
         why, _ = missing_proof(sha, git("merge-base", "refs/remotes/origin/main", sha), to)
         print(f"PASS in {took:.1f} minutes (run {run['id']}). Now push, with nothing changed:\n"
               f"  git push --no-thin origin {sha}:{HEADS}{to}{topic}")
+        files = git("diff", "--name-only", "--diff-filter=AMR", f"{git('merge-base', 'refs/remotes/origin/main', sha)}..{sha}").splitlines()
+        try:
+            print(not_run((quick_job(run) or {}).get("steps"), files))
+        except Exception:  # noqa: BLE001 without an answer it still says what never runs here
+            print(not_run(None, files))
         if why:
             print(f"NOTE: that push will still run the checks on the laptop: {why}.")
         return 0

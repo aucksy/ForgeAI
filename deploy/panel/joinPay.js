@@ -30,7 +30,7 @@
 import { answer } from './feedback.js';
 import { hasMasterKey } from './payCrypto.js';
 import { PROVIDERS, PayError } from './payProviders.js';
-import { ASK_MOST_CALLS, D1_MOST, checkWithCompany, cleanUpi, countedFetch, d1Meter, linkConnections, makeLink, newRequestId, payMode, remake, retireOtherMode, runBudget, runCache, settleOpen, tablesReady, turnOff } from './pay.js';
+import { ASK_MOST_CALLS, D1_MOST, checkWithCompany, cleanUpi, countedFetch, d1Meter, linkConnections, linkOnce, makeLink, napMs, newRequestId, openOnce, payMode, remake, retireOtherMode, runBudget, runCache, settleOpen, tablesReady, turnOff } from './pay.js';
 import { hmacHex } from './phoneCode.js';
 import { markSaid, saidAt, switchesOf, switchesReady } from './paySwitches.js';
 import { countOf } from './plural.js';
@@ -158,7 +158,7 @@ export async function offerForCode(env, rpc, code, now = new Date()) {
  * The request was kept (selfJoin.js): make its payment. `kept` = {code, enquiryId, totalP, planName, gymName, name,
  * proof}. -> {pay} (the page's view) | {why} (pay at the desk instead). Never throws.
  */
-export async function attachJoinPay(env, rpc, kept, { f: base = fetch, now = new Date(), origin } = {}) {
+export async function attachJoinPay(env, rpc, kept, { f: base = fetch, now = new Date(), origin, sleep = napMs } = {}) {
   try {
     // R-555: switched off (JOIN_PAY): pay at the desk, with nothing asked or made.
     if (!joinPayOpen(env)) return { why: 'OFF' };
@@ -209,30 +209,23 @@ export async function attachJoinPay(env, rpc, kept, { f: base = fetch, now = new
       row = null;
     }
     if (!row) {
-      const id = newRequestId();
       const payee = str(kept.gymName || ways.payee).slice(0, 60);
-      await db
-        .prepare(
-          `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, ref, amount_p, label, note, upi, payee, created_at)
-           VALUES (?, ?, 'join', '', '', ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .bind(id, gymId, enquiryId, charge.amountP, charge.label, charge.label.slice(0, 60), ways.upi, payee, nowIso(now))
-        .run();
-      row = await db.prepare('SELECT * FROM pay_requests WHERE id = ?').bind(id).first();
+      const asked = { id: newRequestId(), gymId, kind: 'join', ref: enquiryId, amountP: charge.amountP, label: charge.label, note: charge.label.slice(0, 60), payee };
+      row = await openOnce(db, asked, now.getTime());
+      if (!row) return { why: 'TRY_AGAIN' };
     }
     if (ways.conn && !row.link_url) {
-      try {
-        await makeLink(env, db, row, ways.conn, { name: kept.name, phone: phoneOfProof(kept.proof) }, f, origin);
-      } catch (e) {
+      const made = await linkOnce(db, row, now.getTime(), sleep, (r) => makeLink(env, db, r, ways.conn, { name: kept.name, phone: phoneOfProof(kept.proof) }, f, origin));
+      row = made.row;
+      if (made.error) {
+        const e = made.error;
         if (e instanceof PayError && e.code === 'BAD_KEYS') await turnOff(db, gymId, ways.conn.provider, 'bad_keys', now);
         console.warn('[join-pay] link not made', ways.conn.provider, e instanceof PayError ? e.code : 'error');
-        if (!ways.upi) {
-          // Nothing to pay with: this payment is closed; the request stays "Not paid" for the desk.
-          await db.prepare("UPDATE pay_requests SET status = 'cancelled' WHERE id = ? AND status = 'open'").bind(row.id).run();
-          return { why: 'LINK_FAILED' };
-        }
+        // Nothing to pay with: this payment is closed; the request stays "Not paid" for the desk.
+        if (!ways.upi) await db.prepare("UPDATE pay_requests SET status = 'cancelled' WHERE id = ? AND status = 'open'").bind(row.id).run();
       }
-      row = await db.prepare('SELECT * FROM pay_requests WHERE id = ?').bind(row.id).first();
+      // No link (here, or from the other tap) and no UPI ID.
+      if (!row.link_url && !ways.upi && row.status !== 'paid') return { why: 'LINK_FAILED' };
     }
     console.log('[join-pay] payment started', row.provider || 'upi', row.provider ? row.mode : '');
     return { pay: joinView(row, await saidAt(db, row.id)) };

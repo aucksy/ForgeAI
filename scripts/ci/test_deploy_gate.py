@@ -99,5 +99,84 @@ class PanelFixList(unittest.TestCase):
         self.assertEqual(src.count("fix-me.json\")"), 1, "one read only, inside the panel branch")
 
 
+class Rehearsal(unittest.TestCase):
+    """26 Dec 2026: the fix list stopped a panel deploy at night; the rehearsal had run only the card check."""
+
+    def run_gate(self, argv, dirty="", on_main=True, cards=0, first_seen="2026-12-20"):
+        """main() with a pretend git and a pretend card check. Returns (exit code, what it said, the git calls)."""
+        import contextlib
+        import io
+        from unittest import mock
+        calls = []
+        text = PanelFixList.list_text(self, ("panel", first_seen))
+
+        def git(*args):
+            calls.append(args)
+            if args[0] == "rev-parse":
+                return 0, "a" * 40
+            if args[0] == "status":
+                return 0, dirty
+            if args[0] == "merge-base":
+                return (0 if on_main else 1), ""
+            if args[0] == "show":
+                return 0, text
+            return 0, ""
+
+        said = io.StringIO()
+        with mock.patch.object(G, "git", git), mock.patch.object(G.cc, "main", lambda a: cards), \
+                mock.patch.object(G.cc, "ship_prefixes", lambda *a: ["deploy/panel"]), \
+                mock.patch.object(G.cc, "git_reader", lambda h: None), \
+                mock.patch.object(G.cc, "git_paths", lambda h: None), \
+                mock.patch("fix_me.today_ist", lambda: "2026-12-26"), contextlib.redirect_stdout(said):
+            rc = G.main(["deploy_gate.py", *argv])
+        return rc, said.getvalue(), calls
+
+    def test_it_says_today_what_will_stop_the_deploy_on_its_day(self):
+        self.assertEqual(self.run_gate(["--rehearse", "panel"])[0], 0, "6 days old: today it may go")
+        rc, said, _ = self.run_gate(["--rehearse", "panel", "2026-12-30"])
+        self.assertEqual(rc, 1)
+        self.assertIn("flaky for 10 days", said)
+        self.assertIn("REHEARSAL FAIL", said)
+
+    def test_it_shows_every_problem_and_the_deploy_stops_at_the_first(self):
+        bad = dict(dirty=" M deploy/panel/worker.js", cards=1, first_seen="2026-12-01")
+        rc, said, _ = self.run_gate(["--rehearse", "panel"], **bad)
+        self.assertEqual(rc, 1)
+        for part in ("uncommitted edits", "flaky for 25 days", "finish the cards above", "3 problem(s)"):
+            self.assertIn(part, said)
+        rc, said, _ = self.run_gate(["panel"], **bad)
+        self.assertEqual(rc, 1)
+        self.assertNotIn("flaky for", said)
+
+    def test_a_rehearsal_writes_no_tag_and_a_deploy_does(self):
+        rc, said, calls = self.run_gate(["--rehearse", "panel"])
+        self.assertEqual(rc, 0)
+        self.assertFalse([c for c in calls if c[0] in ("tag", "push")], calls)
+        self.assertNotIn("PASS: deploy gate", said)
+        rc, said, calls = self.run_gate(["panel"])
+        self.assertEqual(rc, 0)
+        self.assertEqual([c[0] for c in calls if c[0] in ("tag", "push")], ["tag", "push"])
+
+    def test_the_deploy_still_stops_for_each_kind_of_problem(self):
+        self.assertEqual(self.run_gate(["panel"], dirty=" M x")[0], 1)
+        self.assertEqual(self.run_gate(["panel"], on_main=False)[0], 1)
+        self.assertEqual(self.run_gate(["panel"], first_seen="2026-12-01")[0], 1)
+        self.assertEqual(self.run_gate(["panel"], cards=1)[0], 1)
+
+    def test_it_names_each_open_news_step_whose_words_are_not_in_the_news(self):
+        plan = ("- [x] 1 `whatsNew.ts`: \"This line is done, so nobody has to look at it any more.\"\n"
+                "- [ ] 2 ADMIN_NEWS, on the day: \"In \u201cMessages\u201d, each message now has a button for your gym\u2019s members.\"\n"
+                "- [ ] 3 `whatsNew.ts`,\n  the second line: \"Every winner of a challenge now gets a notification.\"\n"
+                "- [ ] 4 The help page: \"This sentence belongs to the help and not to the news.\"\n")
+        news = "text: 'In \u201cMessages\u201d, each message now has a button for your gym\\'s members.',"
+        self.assertEqual(G.news_not_in({"a-plan": plan}, news), ["a-plan: Every winner of a challenge now gets a notification."])
+        self.assertEqual(G.news_not_in({"a-plan": plan}, news + " Every winner of a challenge now gets a notification."), [])
+
+    def test_a_wrong_day_or_name_is_refused(self):
+        for argv in (["--rehearse"], ["--rehearse", "post"], ["--rehearse", "panel", "30 Dec"],
+                     ["--rehearse", "panel", "2026-02-30"], ["panel", "2026-12-30"], ["panel", "--rehearse"]):
+            self.assertEqual(self.run_gate(argv)[0], 2, argv)
+
+
 if __name__ == "__main__":
     unittest.main()

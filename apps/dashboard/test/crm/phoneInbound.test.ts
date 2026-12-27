@@ -3,6 +3,9 @@
  * link carries the exact message, the business number and the countdown read right, and the mode switch keeps
  * the old "we send you a code" way when inbound is off. The Worker itself: deploy/panel/phoneInbound.test.mjs.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -20,6 +23,7 @@ import {
 const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -73,6 +77,66 @@ describe('the Worker answers', () => {
     expect(seen).toEqual([`/api/phone-code/inbound/status?id=${good.id}`]);
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))));
     await expect(inboundStatus(good.id)).rejects.toMatchObject({ code: 'OFFLINE' });
+  });
+
+  /** As the browser does it: a promise that never ends, and fails only when the question is ended. */
+  const hangs = (signal?: AbortSignal | null) => new Promise<never>((_, no) => signal?.addEventListener('abort', () => no(new DOMException('ended', 'AbortError'))));
+  /** What the question gave, or 'open' while it still runs. */
+  const outcome = (question: Promise<unknown>) => {
+    const box: { is: unknown } = { is: 'open' };
+    question.then((v) => (box.is = v), (e: unknown) => (box.is = e instanceof PhoneCodeFailure ? e.code : e));
+    return box;
+  };
+
+  it('R-1329: a question that hangs, or whose body hangs, ends after 15 seconds and is no "no internet"', async () => {
+    vi.useFakeTimers();
+    const body = (signal?: AbortSignal | null) => Promise.resolve({ ok: true, status: 200, json: () => hangs(signal) });
+    for (const never of [hangs, body]) {
+      vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => never(init?.signal)));
+      const got = outcome(inboundStatus(good.id));
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect(got.is, never.name).toBe('open');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(got.is, never.name).toBe('TRY_AGAIN');
+      expect(vi.getTimerCount(), 'no timer is left').toBe(0);
+    }
+  });
+
+  it('R-1329: the page can end its question at once; a good answer leaves no timer', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => hangs(init?.signal)));
+    const ctl = new AbortController();
+    const got = outcome(inboundStatus(good.id, ctl.signal));
+    ctl.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(got.is).toBe('TRY_AGAIN');
+    vi.stubGlobal('fetch', vi.fn(async () => answer({ ok: true, state: 'waiting' })));
+    expect((await inboundStatus(good.id)).state).toBe('waiting');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('R-1329: one clock for the server, the panel and the join page', () => {
+  /** The value of `NAME = 17 * 60_000` or `NAME = 120_000` in a file, in minutes. */
+  const minutes = (file: string, name: string) => {
+    const m = new RegExp(`\\b${name} = (\\d[\\d_]*)(?: \\* ([\\d_]+))?[,;]`).exec(readFileSync(resolve(__dirname, '../..', file), 'utf8'));
+    if (!m) throw new Error(`${name} is not in ${file}`);
+    return (Number(m[1].replace(/_/g, '')) * Number((m[2] ?? '1').replace(/_/g, ''))) / 60_000;
+  };
+  const SERVER = '../../deploy/panel/phoneInbound.js';
+  const PANEL = 'src/crm/auth/WhatsAppVerify.tsx';
+  const JOIN = 'public/join-online.html';
+
+  it('a person can come back for 17 minutes, for a new PIN 10, and a lost answer is asked again for 2', () => {
+    expect([minutes(SERVER, 'KEEP_MS'), minutes(PANEL, 'LATE_MS'), minutes(JOIN, 'LATE_MS')]).toEqual([17, 17, 17]);
+    expect([minutes(SERVER, 'KEEP_PIN_MS'), minutes(PANEL, 'LATE_PIN_MS')]).toEqual([10, 10]);
+    expect([minutes(SERVER, 'AGAIN_MS'), minutes(PANEL, 'LATE_TRY_MS'), minutes(JOIN, 'LATE_TRY_MS')]).toEqual([2, 2, 2]);
+  });
+
+  it('Forgot PIN has the short time, a new gym the long one', () => {
+    const src = (f: string) => readFileSync(resolve(__dirname, '../../src/crm/auth', f), 'utf8');
+    expect(src('ForgotPin.tsx')).toContain('lateMs={LATE_PIN_MS}');
+    expect(src('SignInForms.tsx')).toContain('lateMs={LATE_MS}');
   });
 });
 

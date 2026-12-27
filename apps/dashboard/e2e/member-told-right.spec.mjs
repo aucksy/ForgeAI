@@ -14,12 +14,14 @@ import {
   NoSuchFunction,
   OWNER,
   Refusal,
+  TODAY,
   addDeskPerson,
   addMember,
   addPlan,
   clockTo,
   fixClock,
   openApp,
+  plusDays,
   secondPhone,
   see,
   sell,
@@ -652,6 +654,12 @@ async function talkGym(page, { known = true } = {}) {
   put1('dev', 'Dev Mehta', '+919876543203', '2026-10-22', 2);
   put1('kabir', 'Kabir Singh', '+919876543204', '2026-10-22', 3);
   put1('meera', 'Meera Shah', '+919876543205', '2026-10-22', 4);
+  // Omar comes each day, up to yesterday: a gym where nobody came for days was closed, and then nobody stopped coming (R-1364).
+  put1('omar', 'Omar Khan', '+919876543206', '2027-08-31', 5);
+  for (let n = 1; n <= 27; n += 1) {
+    const on = plusDays(TODAY, -n);
+    put(server, 'visit', `v-omar-${n}`, { gymId: asha.gymId, memberId: 'omar', visitedOn: on, checkedInAt: Date.parse(`${on}T07:00:00+05:30`), source: 'desk' });
+  }
   for (const day of [20, 21, 22, 23, 24]) {
     for (const memberId of [asha.id, 'ravi']) {
       const on = `2026-09-${day}`;
