@@ -1226,8 +1226,7 @@
           say('phone-err', st === 'too_many' ? 'too_many' : 'expired');
           return;
         }
-        if (S.waState === 'expired') return; // "Time ran out" is said already; only a good answer changes that
-        if (late) { timeUp(); return; }
+        if (late) { stopPolling(); S.wa = null; S.waState = ''; save(); drawVerify(); say('phone-err', 'expired'); return; }
         if (S.wa.expiresAt <= Date.now()) return; // R-1329: it left before the end of the code; the late question decides
         // F590: 'no_code' first: a message from the right number with no code never blames the number.
         var shown = a && a.hint === 'no_code' ? 'no_code' : st === 'wrong_number' ? 'wrong_number' : 'waiting';
