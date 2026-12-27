@@ -17,9 +17,11 @@ export interface DangerLinkProps {
   /** Spoken name when the label alone is not enough (default: the label). */
   accessibilityLabel?: string;
   disabled?: boolean;
+  /** Hidden test name (default: danger-link-button). */
+  testID?: string;
 }
 
-function TextLinkButton({ label, onPress, accessibilityLabel, disabled, ink }: DangerLinkProps & { ink: string }) {
+function TextLinkButton({ label, onPress, accessibilityLabel, disabled, testID, ink }: DangerLinkProps & { ink: string }) {
   return (
     <Pressable
       onPress={() => {
@@ -38,7 +40,7 @@ function TextLinkButton({ label, onPress, accessibilityLabel, disabled, ink }: D
         paddingHorizontal: space.lg,
         opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
       })}
-      testID="danger-link-button"
+      testID={testID ?? 'danger-link-button'}
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: ink, textAlign: 'center' }}>{label}</Text>
     </Pressable>
