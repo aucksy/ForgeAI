@@ -788,8 +788,8 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'What your gym can see, the leaderboard, and leaving a gym',
     text:
-      'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees. You can turn these on or off there: "Show my name on my gym\'s leaderboard" (if off, others see "A member"), ' +
-      '"Let my gym mates see my workouts" and "Share my workouts with my trainers". From app version 0.89.0, a switch that is on always shows there, also with no internet. "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
+      'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees. Turn these on or off there: "Show my name on my gym\'s leaderboard" (if off, others see "A member"), ' +
+      '"Let my gym mates see my workouts" and "Share my workouts with my trainers". From app version 0.89.0, a switch that is on always shows there. "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
       'The leaderboard is in the Gym tab, under "Ranking". "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
       'From app version 0.88.0, pull-ups and dips count only added weight. The totals in Profile also count body weight.',
     screens: [

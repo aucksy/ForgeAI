@@ -97,6 +97,7 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
         sub={gymSeesSub(boardLive, showName)}
         leading={leading?.('gymSees')}
         onPress={() => router.push('/settings/gym-sees')}
+        testID="gym-sees-row"
       />
       <LinkRow title={`Leave ${link.gymName}`} sub={BOARD_WORDS.leaveSub} leading={leading?.('gymLeave')} onPress={() => void leave()} danger />
     </>

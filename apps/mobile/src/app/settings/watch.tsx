@@ -69,7 +69,7 @@ export default function WatchPage() {
   return (
     <SettingsPage title="Your watch">
       {line ? <LinkRow title={WATCH_WORDS.cardTitle} sub={line} onPress={onInstall} /> : null}
-      {watch === 'installed' && stale.length > 0 ? <LinkRow title={WATCH_WORDS.olderTitle} sub={WATCH_WORDS.olderTap} onPress={onOlder} /> : null}
+      {watch === 'installed' && stale.length > 0 ? <LinkRow title={WATCH_WORDS.olderTitle} sub={WATCH_WORDS.olderTap} onPress={onOlder} testID="watch-older" /> : null}
       <WatchOpenSwitch />
     </SettingsPage>
   );

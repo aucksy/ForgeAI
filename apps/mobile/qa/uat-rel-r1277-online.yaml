@@ -23,6 +23,7 @@ appId: com.mettleup.app
 - takeScreenshot: rel-r1277-06-online-trainers-off
 - scrollUntilVisible:
     element: "^Share my workouts with my trainers$"
+    direction: UP
     centerElement: true
     timeout: 40000
 - tapOn:
