@@ -213,6 +213,20 @@ describe('"Open their page" (D4)', () => {
     }
   });
 
+  it('the owner is told what to do, and never to ask the owner', async () => {
+    for (const [code, forOwner] of [['TOO_OLD', 'only the owner can send those. It is kept on this device. Tap “Try sending again” to send it.'], ['OVER_DUE', 'Open their page and check what they still owe.']]) {
+      const owner = await waiting();
+      owner.server.refuse = () => code;
+      await owner.desk.refresh();
+      expect(owner.desk.deskState().held[0].words).toContain(forOwner);
+      expect(owner.desk.deskState().held[0].words).not.toContain('Ask the owner');
+      const staff = await waiting(false, { person: { staffId: 's2', name: 'Sunita', role: 'staff' } });
+      staff.server.refuse = () => code;
+      await staff.desk.refresh();
+      expect(staff.desk.deskState().held[0].words).toContain('Ask the owner to');
+    }
+  });
+
   it('not for a refused new member, and not for a person who is on no list', () => {
     expect(opensPage({ kind: 'member', onList: true, memberMissing: false })).toBe(false);
     expect(opensPage({ kind: 'payment', onList: false, memberMissing: false })).toBe(false);

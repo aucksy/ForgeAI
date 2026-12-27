@@ -232,6 +232,7 @@ for (const role of ['owner', 'front desk']) {
     await expect(blockedLine(at)).toHaveCount(0);
     await expect(bar.getByRole('button', { name: 'Remove from this device' })).toHaveCount(role === 'owner' ? 1 : 0);
     await expect(bar.getByRole('button', { name: 'Save as cancelled receipt' })).toHaveCount(role === 'owner' ? 1 : 0);
+    await expect(bar).toContainText(role === 'owner' ? 'Tap “Try sending again” to send it.' : 'Ask the owner to sign in here to send it.');
     await shots(at, `refused-${role.replace(' ', '-')}`);
     await openPage.tap();
     await expect(at).toHaveURL(new RegExp(`#/members/${asha}$`));

@@ -564,6 +564,14 @@ export function heldWords(e: unknown): string {
   return `Not sent: ${authErrorWords(e)} It is kept on this device.`;
 }
 
+/** R-1363: the same line when the owner reads it (after they signed in on the device of the desk): never "ask the owner". */
+export function heldWordsForOwner(words: string): string {
+  if (words === heldWords(new Error('TOO_OLD'))) {
+    return 'Not sent: the payment is more than 31 days old, and only the owner can send those. It is kept on this device. Tap “Try sending again” to send it.';
+  }
+  return words.replace(' Ask the owner to check this member.', ' Open their page and check what they still owe.');
+}
+
 /** No internet (the browser's own failure, or a pull that said so). */
 function isOffline(e: unknown): boolean {
   return (e as { offline?: boolean } | null)?.offline === true || isNetworkFailure(e);
@@ -683,7 +691,7 @@ export class CloudCrmData implements CrmData {
             id: i.id,
             kind: i.kind,
             memberId: i.memberId,
-            words: i.memberMissing ? memberMissingWords(i, memberName, owner) : (i.held ?? ''),
+            words: i.memberMissing ? memberMissingWords(i, memberName, owner) : owner ? heldWordsForOwner(i.held ?? '') : (i.held ?? ''),
             hasReceipt: i.records.some((r) => r.k === 'payment'),
             withIt: i.kind === 'member' ? this.items.filter((x) => !x.held && x.memberId === i.memberId).length : 0,
             memberName,

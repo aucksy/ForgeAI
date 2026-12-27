@@ -230,14 +230,14 @@ test('R-1367 online import: undo keeps the member who uses the app, and stops wh
   await see(main.getByText('We could not see which members use the MettleUp app, so nothing was removed. Check the internet, then tap “Undo this import” again.'));
   await expect(page.getByRole('button', { name: 'Yes, undo it' })).toHaveCount(0);
   await expectFitsPhone(page, 'when the undo cannot see who uses the app');
-  await page.screenshot({ path: testInfo.outputPath('r1367-01-cannot-see.png'), fullPage: true });
+  await page.screenshot({ path: 'e2e/.results/uat/r1367-01-cannot-see.png', fullPage: true });
 
   // It can see it: Ravi stays, Sita goes.
   fail = false;
   await undo.tap();
   await expect(main).toContainText('This removes what this file added: 1 member, 0 plans with dates, 0 receipts and 0 plan names from Plans. 1 member stays, with their receipts, because the gym or the member uses them (for example the MettleUp app,');
   await expectFitsPhone(page, 'on the question before the undo');
-  await page.screenshot({ path: testInfo.outputPath('r1367-02-question.png'), fullPage: true });
+  await page.screenshot({ path: 'e2e/.results/uat/r1367-02-question.png', fullPage: true });
   await page.getByRole('button', { name: 'Yes, undo it' }).tap();
   await expect(main).toContainText('Import undone: 1 member,', { timeout: 15_000 });
   expect(server.rows('member').map((m) => m.fullName)).toEqual(['Ravi Kumar']);
@@ -251,5 +251,5 @@ test('R-1367 online import: undo keeps the member who uses the app, and stops wh
   await see(main.getByText(/^Nothing was removed\. 1 member stays, with their receipts, because the gym or the member uses them/));
   await expect(undo).toHaveCount(0);
   expect(server.rows('member').map((m) => m.fullName)).toEqual(['Ravi Kumar']);
-  await page.screenshot({ path: testInfo.outputPath('r1367-03-nothing-removed.png'), fullPage: true });
+  await page.screenshot({ path: 'e2e/.results/uat/r1367-03-nothing-removed.png', fullPage: true });
 });
