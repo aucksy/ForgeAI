@@ -51,8 +51,9 @@ HOW THIS TEST CAN BE WRONG, and what stands against it
     the watch's file back as it was, also when it fails.
 16. The iPhone app sends nothing while Apple says that there is no watch app, and Apple knows a watch app that was put
     there by hand only after that first comparing. Run 52045580366 started too early: the watch was heard, the iPhone
-    said nothing, and six parts were red for this one reason. So the parts start only when the iPhone app has sent its
-    state too; if it never does, the job is red with that one line, and no part runs.
+    said nothing, and six parts were red for this one reason. So part 1 looks if the iPhone app has sent its state; if
+    it never does, the job is red with that one line, and no other part runs. It looks only when the workout is open: on
+    its Welcome page the app has not started its side of the link. Run 52084889544 waited 20 minutes there, for nothing.
     Run 52072915374 showed why Apple forgets it again. The iPhone also tries to put the watch app there by itself. On
     a watch of the simulator that can never work: it says "Current available space is 0 bytes". The try fails 10
     minutes after it began, and then the iPhone notes "not installed", also when the app is there. So the test puts the
@@ -91,7 +92,8 @@ ROW_A = "Link Row A"
 ROW_B = "Link Row B"
 TOTAL_S = 115 * 60
 OWN_S = 3000  # Apple's own try to put the watch app on the watch; it failed 39 minutes after the pair was made in run 52072915374
-HELLO_S = 1200  # the first message of a new pair, and the iPhone app's first one
+HELLO_S = 1200  # the first message of a new pair
+STATE_S = 300  # the iPhone app's own state, after the workout is open
 LATE_S = 600  # after the iPhone was off or its app closed: late is not lost
 
 
@@ -743,14 +745,9 @@ class Mac:
             self.say(f"  ping {tries}, session: {self.log()['session']}; ping: {self.log()['ping']}; the iPhone's link files: "
                      f"{self.phone_has('install-id.json')}, it has sent its state: {self.phone_has('sent-counter.json')}")
             quiet = self.silent()
-            sent = self.phone_has("sent-counter.json")
-            if (sent and not quiet) or time.time() - start > HELLO_S or self.left() < 1500:
-                self.say(f"  {'nothing has crossed' if quiet else 'the first message has crossed'}, and the iPhone app has "
-                         f"{'' if sent else 'NOT '}sent its state, after {time.time() - start:.0f} s")
+            if not quiet or time.time() - start > HELLO_S or self.left() < 1500:
+                self.say(f"  {'nothing has crossed' if quiet else 'the first message has crossed'} after {time.time() - start:.0f} s")
                 self.picture("0-hello")
-                self.mute = not quiet and not sent
-                if self.mute:
-                    self.results = {p: ("NOT RUN", MUTE) for p in PARTS}
                 return
             if tries % 4 == 0:
                 self.open_phone()
@@ -761,6 +758,7 @@ class Mac:
         flow.reach("ios-aw-1-open", 1200, lambda: self.saved()[0] is not None)
         before = self.open_workout()
         self.picture("1-near-open")
+        self.has_sent()
         logged = self.log_sets("logNext", 1, 240)
         answers = self.answers_for(logged, 180)
         self.inbox()
@@ -769,6 +767,14 @@ class Mac:
         self.judge(before, logged, answers)
         flow.finish(300)
         return f"the watch says: {answers[logged[0]]}"
+
+    def has_sent(self) -> None:
+        """Fault 16: the watch can only show a workout that the iPhone app has sent. Not asked while nothing crosses at all."""
+        if self.silent() or self.wait("the iPhone app has sent its state", STATE_S, lambda: self.phone_has("sent-counter.json"), every=2):
+            return
+        self.say(f"  the iPhone's note about the watch app: '{self.note()}'")
+        self.mute = True
+        raise Unproven(MUTE)
 
     def answer_sign_in(self) -> None:
         """"Not now" on the sign-in page that a phone without an account shows once. Only while the app is closed."""
@@ -1181,8 +1187,6 @@ def main(argv: list[str]) -> int:
     try:
         mac.set_up()
         mac.hello()
-        if mac.mute:
-            return mac.finish()
     except Exception as e:  # the results must come out in every case
         mac.say(f"NOT READY: {type(e).__name__}: {e}")
         if not mac.ready:
@@ -1190,6 +1194,9 @@ def main(argv: list[str]) -> int:
             return mac.finish()
     for name in flows:  # part 7 starts from part 3
         mac.part(name, flows[name])
+        if mac.mute:
+            mac.results.update({p: ("NOT RUN", MUTE) for p in PARTS if p != name})
+            break
         if name == "1 near":
             try:
                 silent = mac.silent()

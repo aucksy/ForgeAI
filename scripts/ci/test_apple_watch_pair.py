@@ -198,6 +198,8 @@ class FakeFlow:
 
     def reach(self, picture, limit, also):
         if self.name == "ios-aw-link":
+            self.mac.welcome = False
+            self.mac.send_state()
             self.mac.write({**workout(*[one(k) for k in "abcdef"])}, [])
         else:
             self.mac.tick("aw_a_1")
@@ -230,14 +232,18 @@ class FakeMac(P.Mac):
             (folder / name / "Library" / "Application Support" / "apple-watch-link").mkdir(parents=True)
         if link:
             (folder / "phone/Library/Application Support/apple-watch-link/install-id.json").write_text("{}")
-        if link and not mute:
-            (folder / "phone/Library/Application Support/apple-watch-link/sent-counter.json").write_text("{}")
+        # As the app: on its Welcome page it sends nothing; after it, only when it sends at all.
+        self.welcome, self.sends = True, link and not mute
         self.state_file().write_text(json.dumps({"settings": {"accent": accent}}), encoding="utf-8")
         db = sqlite3.connect(self.database())
         db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         db.execute("CREATE TABLE watch_sets (id TEXT PRIMARY KEY, set_key TEXT, w REAL, r INTEGER, unit TEXT, at INTEGER, answer TEXT, handled_at INTEGER)")
         db.commit()
         db.close()
+
+    def send_state(self):
+        if self.sends and not self.welcome:
+            (self.data[P.PHONE_ID] / "Library/Application Support/apple-watch-link/sent-counter.json").write_text("{}")
 
     def answer_sign_in(self):
         assert not self.open, "the app writes to its database while the test does"
@@ -381,10 +387,11 @@ class FakeMac(P.Mac):
         work = {"1 near": self.near, "2 closed": self.closed, "3 away": self.away, "4 both": self.both,
                 "5 rest": self.rest, "6 gone": self.gone}
         self.hello()
-        if self.mute:
-            return self.finish()
         for name in work:  # part 7 starts from part 3
             self.part(name, work[name])
+            if self.mute:
+                self.results.update({p: ("NOT RUN", P.MUTE) for p in P.PARTS if p != name})
+                break
         return self.finish()
 
 
@@ -523,11 +530,31 @@ class Parts(unittest.TestCase):
         self.assertEqual(code, 1, text)
         self.assertIn("our part of the link did not run", text)
 
-    def test_an_iphone_that_never_sends_is_red_with_one_reason_and_no_part_runs(self):
+    def test_an_iphone_that_never_sends_is_red_with_one_reason_and_no_other_part_runs(self):
         mac, code, text = self.go(mute=True)
         self.assertEqual(code, 1, text)
         self.assertEqual(mac.finished, [])
-        self.assertIn(f"PART 1 near: NOT RUN - {P.MUTE}", text)
+        self.assertIn(f"PART 1 near: NOT PROVEN - {P.MUTE}", text)
+        self.assertIn(f"PART 4 both: NOT RUN - {P.MUTE}", text)
+
+    def test_the_state_of_the_iphone_is_not_awaited_on_the_welcome_page(self):
+        """Run 52084889544: the link starts with the app's own pages, and the first ping comes before them."""
+        layout = (ROOT / "apps/mobile/src/app/_layout.tsx").read_text(encoding="utf-8")
+        self.assertLess(layout.index("status === 'welcome' || status === 'error'"), layout.index("<WorkoutPresenceHost />"))
+        import contextlib
+        import io
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as folder:
+            mac = FakeMac(Path(folder))
+            clock = [1e9]
+            with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(P.time, "time", lambda: clock[0]), \
+                    mock.patch.object(P.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s)):
+                start = clock[0]
+                mac.hello()
+            self.assertLess(clock[0] - start, 120)
+            self.assertTrue(mac.welcome)
+            self.assertFalse(mac.phone_has("sent-counter.json"))
+            self.assertFalse(mac.mute)
 
     def test_the_sign_in_page_is_answered_before_the_second_start(self):
         mac, _, _ = self.go()
