@@ -68,8 +68,8 @@
   }
  },
  "camera": {
-  "yaw": 45,
-  "pitch": 8,
+  "yaw": 125,
+  "pitch": 10,
   "lens": 50,
   "fill": 0.9,
   "res": 768,
@@ -110,7 +110,7 @@
   "end": 1.0
  },
  "check": {
-  "move": "rail_decline"
+  "move": "press_decline"
  },
  "leg_solver": "direct",
  "defaults": {

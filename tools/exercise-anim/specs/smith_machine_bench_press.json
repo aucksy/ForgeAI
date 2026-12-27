@@ -110,7 +110,7 @@
   "end": 1.0
  },
  "check": {
-  "move": "rail_flat"
+  "touch": "end"
  },
  "defaults": {
   "root": {
@@ -260,8 +260,7 @@
      0.4025
     ],
     "mat": "pad",
-    "role": "pad",
-    "name": "back pad"
+    "role": "pad"
    },
    {
     "shape": "box",

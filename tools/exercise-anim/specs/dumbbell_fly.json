@@ -63,8 +63,8 @@
   }
  },
  "camera": {
-  "yaw": 157,
-  "pitch": 14,
+  "yaw": 130,
+  "pitch": 13,
   "lens": 50,
   "fill": 0.9,
   "res": 768,
@@ -103,6 +103,7 @@
  "check": {
   "move": "fly_flat"
  },
+ "leg_solver": "direct",
  "defaults": {
   "root": {
    "loc": [

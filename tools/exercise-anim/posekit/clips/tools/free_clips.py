@@ -14,8 +14,8 @@ CH={}
 # ---- hanging
 HB=dict(grip=[.27,0,2.25],back=0,bend=8,lean=0,bones={"clavicle.L":[0,0,14]})
 HANG=dict(place="hang",draw="bar",env={"FA_FORE":"1"})
-CH["hanging_leg_raise"]=C_("Hanging Leg Raise","abs","forearms",60,4,UPDN,SE,{"start":dict(HB,leg=dict(flex=2,knee=6,ankle=35)),"end":dict(base="start",lean=-18,back=6,leg=dict(flex=104,knee=8,ankle=35),bones={"spine05":[6,0,0],"spine04":[6,0,0],"spine03":[4,0,0]})},**HANG)
-CH["hanging_knee_raise"]=C_("Hanging Knee Raise","abs","forearms",60,4,UPDN,SE,{"start":dict(HB,leg=dict(flex=2,knee=8,ankle=35)),"end":dict(base="start",lean=-16,back=6,leg=dict(flex=112,knee=105,ankle=25),bones={"spine05":[8,0,0],"spine04":[7,0,0],"spine03":[5,0,0]})},**HANG)
+CH["hanging_leg_raise"]=C_("Hanging Leg Raise","abs","forearms",60,4,UPDN,SE,{"start":dict(HB,leg=dict(flex=2,knee=6,ankle=35)),"end":dict(base="start",lean=-24,back=6,leg=dict(flex=74,knee=8,ankle=35),bones={"spine05":[6,0,0],"spine04":[6,0,0],"spine03":[4,0,0]})},**HANG)
+CH["hanging_knee_raise"]=C_("Hanging Knee Raise","abs","forearms",60,4,UPDN,SE,{"start":dict(HB,leg=dict(flex=2,knee=8,ankle=35)),"end":dict(base="start",lean=-28,back=6,leg=dict(flex=92,knee=105,ankle=25),bones={"spine05":[8,0,0],"spine04":[7,0,0],"spine03":[5,0,0]})},**HANG)
 CH["dead_hang"]=C_("Dead Hang","forearms","lats",150,8,HOLD,SE,{"start":dict(HB,grip=[.27,0,2.13],bend=30,leg=dict(flex=0,knee=4,ankle=5)),"end":dict(base="start",grip=[.27,0,2.13],bend=5,leg=dict(flex=8,knee=70,ankle=30))},**HANG)
 # ---- face up
 UP_=dict(lean=-84.6,on=["upper_back","seat"],bones={**FLAT_,"neck01":[-1,0,0],"head":[1,0,0]})

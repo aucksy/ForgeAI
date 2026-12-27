@@ -68,7 +68,7 @@
   }
  },
  "camera": {
-  "yaw": 20,
+  "yaw": 38,
   "pitch": 10,
   "lens": 50,
   "fill": 0.9,
@@ -106,7 +106,7 @@
   "end": 1.0
  },
  "check": {
-  "move": "rail_over"
+  "move": "over_bar"
  },
  "leg_solver": "direct",
  "defaults": {

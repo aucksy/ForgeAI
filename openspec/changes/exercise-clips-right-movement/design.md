@@ -41,7 +41,9 @@ Commit 3b7329fcb has 45/8 and 60/8 for the declines (the chest looks away there:
 | Front raise (shoulder_checks): hand at the top | at most 5 cm over the shoulder joint | at most 15 cm over it (experts: 10 to 15 degrees over level) | expert-*.jsonl 086 |
 | Curl behind the back (PULLEYS elbow_curl_behind): pulley against the hand | 5 to 88 degrees under the hand | 60 under to 20 over it (pulley at hand height) | expert-*.jsonl 071 |
 | Low-to-high fly (PULLEYS fly_low, up1) | hand -22 to +2 cm against the shoulder joint | +5 to +18 cm (chin height) | expert-chest-press.jsonl |
-| Deadlift, Smith, sumo, trap bar, dumbbell deadlift, rack pull | stay as they are | the pose is changed until it passes | |
+| Rack pull (DEADS rack, lean) | 38 to 58 degrees, made for a bar at the knee | 38 to 67; the knees keep their limit of 56 | The bar starts 5 cm lower now (just under the kneecap, card "Rack pull"). With the arms straight and the shoulders over the bar the body has two ways only: more knee or more lean. 58 degrees would need knees of 65 (worked out from the lengths of legs, trunk and arms) |
+| Calf raise at a wall (hand on the wall) | hand at most 10 cm over the shoulder joint | at most 16 cm (about the height of the mouth); wrist and elbow keep their limits | With the full way of the experts the body goes 13 cm up and down, the hand on the wall stays |
+| Deadlift, Smith, sumo, trap bar, dumbbell deadlift | stay as they are | the pose is changed until it passes | |
 
 ## Repairs by shared cause
 | Group | Cause and repair | Clips |
