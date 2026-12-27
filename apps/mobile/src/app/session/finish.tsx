@@ -48,6 +48,7 @@ import { RoutineSaveCard, type RoutineCardMode } from '@/tracker/components/Rout
 import { routineNameForDone } from '@/tracker/services/finishSaveChoice';
 import { firstRoutineInput, offersFirstRoutine, routineCount, routineSaveFailure, saveFirstRoutine } from '@/tracker/services/saveFirstRoutine';
 import { NearSavedLine } from '@/shop/NearSavedLine';
+import { NearScanOffer } from '@/shop/NearScanOffer';
 import { useWorkoutDone } from '@/shop/workoutDone';
 import { workoutText } from '@/tracker/services/shareText';
 import type { SessionSummaryData } from '@/tracker/services/finishSummary';
@@ -394,6 +395,8 @@ export default function FinishScreen() {
               ) : null}
             </View>
           </HeroCard>
+          {/* R-1208: no visit by location with this workout: the QR scan, once a day. */}
+          <NearScanOffer startedAt={data.session.startedAt} />
 
           {/* Audit Phase 7: a line of facts (an easy week, its records, or kg lifted against the
               last workout of its kind) — plain, with no coach heading or sparkle while the coach

@@ -85,7 +85,7 @@ export type BoardRead = { kind: 'board'; board: Board } | { kind: 'hidden' } | {
 
 let boardMissing = false;
 let boardLive = false;
-let kept: { key: string; board: Board } | null = null;
+let kept: { key: string; board: Board; at: number } | null = null;
 const liveListeners = new Set<() => void>();
 
 function setLive(v: boolean): void {
@@ -116,6 +116,11 @@ export function peekBoard(link: GymLink | null): Board | null {
   return link && kept?.key === link.memberKey ? kept.board : null;
 }
 
+/** R-1208: the challenge of the last answer for this gym link, and when that answer came; null when none came yet. */
+export function peekChallenge(link: GymLink | null): { memberKey: string; at: number; challenge: Board['challenge'] } | null {
+  return link && kept?.key === link.memberKey ? { memberKey: kept.key, at: kept.at, challenge: kept.board.challenge } : null;
+}
+
 /**
  * Ask the gym for the board. `hidden`: no card (only when the server has no leaderboard yet);
  * `keep`: no answer this time (offline, a server error, an answer that is not one): the card stays
@@ -132,7 +137,7 @@ export async function readBoard(link: GymLink): Promise<BoardRead> {
   try {
     const r = await apiBoard(link.memberKey);
     if (r.ok) {
-      kept = { key: link.memberKey, board: r.data };
+      kept = { key: link.memberKey, board: r.data, at: Date.now() };
       setLive(true);
       return { kind: 'board', board: r.data };
     }
