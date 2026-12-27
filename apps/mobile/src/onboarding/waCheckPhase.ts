@@ -60,12 +60,16 @@ export const WA_CHECK_WORDS = {
   offlineBody: 'The app cannot connect right now. Check your internet. We will keep trying.',
   /** F590 (R-1138): the message came from another number. `shown` = the typed number, "98765 00171". */
   otherTitle: 'Your message came from another number',
+  /** She went to WhatsApp again after that title, and the right message is still not here. True also when she sent nothing. */
+  otherStill: 'There is still no message from your number',
   otherTyped: (shown: string | null) =>
     shown ? `The number in the app is ${shown}. Send the message from the WhatsApp with this number.` : 'Send the message from the WhatsApp with the number that you typed.',
   /** Where the number finds her gym (the join, "Find my gym", "Verify your gym membership"). */
   otherGym: 'Does your gym have your other number? Tap “Use another number” and type it.',
   /** Where the number opens her account (the welcome sign-in, the backup in Settings). */
   otherAccount: 'Is your MettleUp account on your other number? Tap “Use another number” and type it.',
-  otherCopy: 'If the wrong WhatsApp opens, hold the message below to copy it. Then send it to the same number from your other WhatsApp.',
+  otherCopy: 'If the wrong WhatsApp opens, hold the message below to copy it. Then send it to MettleUp from your other WhatsApp.',
+  copyTo: 'Send to',
+  copyMessage: 'Message',
   useAnother: 'Use another number',
 } as const;

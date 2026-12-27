@@ -212,7 +212,7 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 - 'far': "At the gym? Scan the QR to check in."
 - every kind, for a member of an offer that counts only the desk: "At the gym? For your workout offer, check in at the desk."
 - 'location-off', plain: "Location is off on this phone. At the gym? Scan the QR, so your visit counts."
-- 'rough': "Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in."
+- 'rough': "Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in, or turn on precise location in the phone settings."
 - 'not-found': "We could not find your location. At the gym? Scan the QR to check in."
 - 'allowed' (after "Allow location"): "Location is on. Your next workout at {gym} counts when you save it. At the gym now? Scan the QR to check in."
 - Buttons: "Scan QR", "Allow location", "Open settings"

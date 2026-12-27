@@ -27,7 +27,7 @@ import { color, space, type } from '@/theme/tokens';
 
 import { useGymFirst } from '../gymFirstApi';
 import { CHECK_MS, OPENING_MS, WA_CHECK_WORDS, type WaCheckPhase } from '../waCheckPhase';
-import { backSince, cardShown, checkView, dropTrack, otherNumberShown, sentAgain, subscribe, trackFor } from '../waCheckTrack';
+import { backSince, cardShown, checkView, dropTrack, openedAgain, otherNumberShown, sentAgain, subscribe, trackFor } from '../waCheckTrack';
 
 /**
  * verify-tap-answers (design D2): the phase of the running check, and `here` = the page with the button stays, because
@@ -67,6 +67,10 @@ export function useWaCheck(start: CheckStart | null, error: string | null, opene
   useEffect(() => {
     if (other && id !== null) otherNumberShown(id);
   }, [other, id]);
+  const again = other && track !== null && sentAgain(track, opened);
+  useEffect(() => {
+    if (again && id !== null) openedAgain(id);
+  }, [again, id]);
   // The card was on the screen: it stays, also when "Open WhatsApp" on it is tapped.
   const card = id !== null && view.phase !== 'opening';
   useEffect(() => {
@@ -109,6 +113,18 @@ type Props = {
   testID?: string;
 };
 
+/** One thing to copy by hand; only the value is copied, never its label. */
+function CopyLine({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.sm }}>
+      <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{`${label}:`}</Text>
+      <Text selectable style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.ink }}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 export function WaCheckWaiting({ phase, start, title, body, error, openLabel, startAgainLabel, onOpen, onStartAgain, noAnswer, busyLine, typedNumber, accountCheck, onUseAnother, frame = 'card', testID }: Props) {
   const heading = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink } as const;
   const line = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
@@ -116,7 +132,8 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
 
   const ended = checkEnded(error);
   const other = !busyLine && phase === 'send' && isOtherNumber(error);
-  useAnnounce(other ? WA_CHECK_WORDS.otherTitle : null);
+  const otherWords = other && trackFor(start.id).again === true ? WA_CHECK_WORDS.otherStill : WA_CHECK_WORDS.otherTitle;
+  useAnnounce(other ? otherWords : null);
   const inside = busyLine ? (
     <View testID="wa-check-saving" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
       <ActivityIndicator color={color.accent} />
@@ -130,12 +147,15 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
   ) : other ? (
       <>
         <Text accessibilityRole="header" style={heading} testID="wa-check-other-number">
-          {WA_CHECK_WORDS.otherTitle}
+          {otherWords}
         </Text>
         <Text style={{ ...line, color: color.ink }}>{WA_CHECK_WORDS.otherTyped(typedNumber ? shownNumber(typedNumber) : null)}</Text>
         <Text style={line}>{accountCheck ? WA_CHECK_WORDS.otherAccount : WA_CHECK_WORDS.otherGym}</Text>
         <Text style={line}>{WA_CHECK_WORDS.otherCopy}</Text>
-        <Text selectable style={small}>{`To ${showWaNumber(start.waNumber)}: MettleUp code ${start.code}`}</Text>
+        <View style={{ gap: space.xs }}>
+          <CopyLine label={WA_CHECK_WORDS.copyTo} value={showWaNumber(start.waNumber)} />
+          <CopyLine label={WA_CHECK_WORDS.copyMessage} value={`MettleUp code ${start.code}`} />
+        </View>
         <PrimaryButton label={WA_CHECK_WORDS.openAgain} onPress={onOpen} testID="wa-check-waiting-open" />
         <GhostButton label={WA_CHECK_WORDS.useAnother} onPress={onUseAnother} testID="wa-check-use-another" />
       </>

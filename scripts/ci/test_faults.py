@@ -64,6 +64,8 @@ CAUSES = {
                                          "counts the tests and shares them over more machines (tryout_plan.ios_mac_parts)",
     "real-day-in-a-test": "a test that runs on the real day holds only on some days of the week or hours of the day; lock: "
                           "e2e_lint.py refuses a day picked by its place in a list; a test on a fixed day uses fixClock",
+    "browser-clock-lost-a-jump": "the browser tool put the page's clock back after a jump, so a line that needs 20 seconds "
+                                 "never came; lock: moveClock in apps/dashboard/e2e/support.mjs reads the time after each jump",
     "whole-run-cancelled": "a new whole run cancelled a running one that only needed a partial re-run",
     "test-reads-live-data": "a unit test read a live data file of the repo (docs/qa/fix-me.json) that a later commit "
                             "filled with real data; lock: the test module reads an empty copy instead (setUpModule)",
