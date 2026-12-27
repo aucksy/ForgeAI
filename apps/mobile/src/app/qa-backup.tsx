@@ -15,6 +15,7 @@
  * picture). A link with no `room` starts the copy again.
  * R-1330: count=1 brings one made-up workout back from a stand-in account, as on a new phone (oldCopyOnNewPhone), and
  * opens "Your workouts" of its day. Only on a phone without demo data and without an account.
+ * R-1208: member=1 only stores the stand-in account when none is stored, for pages that need a signed-in member.
  */
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
@@ -101,15 +102,25 @@ export async function oldCopyOnNewPhone(): Promise<string | null> {
 
 export default function QaBackup() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ lost?: string; reinstall?: string; room?: string; after?: string; count?: string }>();
+  const params = useLocalSearchParams<{ lost?: string; reinstall?: string; room?: string; after?: string; count?: string; member?: string }>();
   const lost = Array.isArray(params.lost) ? params.lost[0] : params.lost;
   const reinstall = Array.isArray(params.reinstall) ? params.reinstall[0] : params.reinstall;
   const room = Array.isArray(params.room) ? params.room[0] : params.room;
   const after = Number((Array.isArray(params.after) ? params.after[0] : params.after) ?? '');
   const count = Array.isArray(params.count) ? params.count[0] : params.count;
+  const member = Array.isArray(params.member) ? params.member[0] : params.member;
   useEffect(() => {
     void (async () => {
-      if (hasBackupStandIn() && count === '1') {
+      if (hasBackupStandIn() && member === '1') {
+        try {
+          await enqueueWrite(async () => {
+            if ((await getStoredAccount()) == null) await setStoredAccount({ userId: QA_USER, email: null, name: null, since: Date.now(), phoneEnd: '43' });
+          });
+          console.log('[QA] a stand-in member is signed in');
+        } catch (e) {
+          console.warn('[QA] the stand-in member could not be stored', e);
+        }
+      } else if (hasBackupStandIn() && count === '1') {
         try {
           const day = await oldCopyOnNewPhone();
           if (day) {
@@ -166,6 +177,6 @@ export default function QaBackup() {
       if (router.canGoBack()) router.back();
       else router.replace('/workout');
     })();
-  }, [router, lost, reinstall, room, after, count]);
+  }, [router, lost, reinstall, room, after, count, member]);
   return null;
 }

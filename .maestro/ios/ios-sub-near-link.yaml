@@ -1,0 +1,34 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: the iPhone twin of apps/mobile/qa/sub-near-link.yaml. Opens LINK
+# (mettleup://qa-plan?near..., test builds only) from the tabs and ends on the tabs. HERE = yes: LINK has near=here and
+# nearshow=1, and "Measure now" must say "near". The cloud iPhone can give no place in time (run 52007373354: its own limit of
+# 10 s ended the request), so the same link opens one more time; a second miss is red. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: ios-sub-near-open.yaml
+    env:
+      LINK: "${LINK}"
+- runFlow:
+    when:
+      true: ${HERE == 'yes'}
+    commands:
+      - runFlow: ../../apps/mobile/qa/sub-near-measure.yaml
+      - runFlow:
+          when:
+            notVisible: "^Test build: .*, near$"
+          commands:
+            # in-view: the arrow in the fixed head of the test page
+            - tapOn: "^Go back$"
+            - runFlow:
+                file: ios-sub-near-open.yaml
+                env:
+                  LINK: "${LINK}"
+            - runFlow: ../../apps/mobile/qa/sub-near-measure.yaml
+      # in-view: the only line of a page that does not scroll
+      - assertVisible: "^Test build: .*, near$"
+      # in-view: the arrow in the fixed head of the test page
+      - tapOn: "^Go back$"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 15000

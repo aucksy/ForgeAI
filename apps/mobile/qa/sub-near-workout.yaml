@@ -1,0 +1,60 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: a new empty workout with Chest Dip and one set done, on screen
+# after it. An open workout is thrown away first. SHEET = the picture name of our location sheet, or "no". Call it with the tab
+# bar on screen. Android only. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-workout-fresh.yaml
+# in-view: the step above ends with this button in the middle
+- tapOn: "Start empty workout"
+# SHEET = a picture name: our sheet must come by itself, 2 seconds after the workout is on the screen, and is photographed.
+- runFlow:
+    when:
+      true: ${SHEET != 'no'}
+    commands:
+      # in-view: the button stands at the foot of the sheet
+      - extendedWaitUntil:
+          visible:
+            id: "near-continue"
+          timeout: 40000
+      # in-view: the sheet's own title
+      - assertVisible: "^Check in without the QR scan$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ${SHEET}
+# SHEET = no: it comes only when the stage "sheet" was red before its "Continue"; then it must not stop this stage too.
+- runFlow:
+    when:
+      true: ${SHEET == 'no'}
+    commands:
+      # in-view: a sheet over the page
+      - extendedWaitUntil:
+          visible:
+            id: "near-continue"
+          timeout: 4000
+          optional: true
+# in-view: a sheet over the page, just waited for
+- runFlow:
+    when:
+      visible:
+        id: "near-continue"
+    commands:
+      # in-view: the button of the sheet, just seen
+      - tapOn:
+          id: "near-continue"
+      - extendedWaitUntil:
+          notVisible:
+            id: "near-sheet"
+          timeout: 15000
+- runFlow: sub-start-blank.yaml
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "chest dip"
+      EX: "Chest Dip"
+- runFlow:
+    file: sub-uat-r439-set.yaml
+    env:
+      EX: "Chest Dip"
+      N: "1"
+      KG: "none"
+      REPS: "8"

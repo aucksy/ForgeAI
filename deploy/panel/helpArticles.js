@@ -755,6 +755,18 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/mobile/src/app/settings/notifications.tsx', 'apps/mobile/src/app/shop/inbox.tsx'],
   },
   {
+    // R-1208 (openspec/changes/checkin-by-location, design "Words"). The owner's article about it comes with the panel part.
+    id: 'your-gym-visit-and-your-workout',
+    who: 'member',
+    title: 'Check in at your gym with your workout',
+    text:
+      'If your gym uses check-in by location, each workout you save at the gym also saves your visit, so "Check in" is gone from the Gym tab. Not logging a workout? Scan the QR poster with your phone\'s camera. ' +
+      'No saved workout means no visit. ' +
+      'Allow location when the app asks. Your gym sees only that you came, and when. ' +
+      'To stop it, take the location away from MettleUp in your phone\'s settings.',
+    unreleased: 'app 0.88.0: R-1208, the app version that brings check-in by location; delete this line in the panel deploy after it is out.',
+  },
+  {
     id: 'gym-shop-order',
     who: 'member',
     title: 'Order from your gym\'s shop',

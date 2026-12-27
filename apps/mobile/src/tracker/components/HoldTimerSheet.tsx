@@ -25,6 +25,7 @@ import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui';
+import { useCountsAsSheet } from '@/components/ui/useCountsAsSheet';
 
 import { success, tap } from '@/lib/haptics';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -280,6 +281,7 @@ function HoldPanel({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  useCountsAsSheet(visible);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => onClose('back')} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>

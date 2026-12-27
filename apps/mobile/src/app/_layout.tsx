@@ -19,6 +19,7 @@ import { KeyboardRoom, useKeyboardFrame } from '@/components/KeyboardRoom';
 import { logScreenCrash, ScreenCrashFallback, ScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SaveProblemBanner } from '@/components/SaveProblemBanner';
 import { ConfirmHost } from '@/components/ui';
+import { NearCheckInHost } from '@/shop/NearCheckInHost';
 import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
 import { screenStrip } from '@/lib/feedbackButton';
@@ -512,6 +513,10 @@ export default function RootLayout() {
     void import('@/shop/talkReplyAlerts')
       .then((m) => m.followTalkCount())
       .catch((e: unknown) => console.warn('[ForgeErr] gym reply pop-up: could not follow the count', e));
+    // R-1208: check-in by location (it asks for nothing by itself).
+    void import('@/shop/nearCheckInRun')
+      .then((m) => m.startNearCheckIn())
+      .catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not start', e));
   }, [ready, status]);
   // R-630: an unfinished under-18 delete runs again; an age under 18 from before the update gets the sheet once.
   useEffect(() => {
@@ -865,6 +870,8 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
         <FeedbackButtonHost />
         {/* The app's own "Are you sure?" sheet (askConfirm) — mounted once, above every screen. */}
         <ConfirmHost />
+        {/* R-1208: the sheet of check-in by location, before the phone's own question. */}
+        <NearCheckInHost />
         {/* A failed save (e.g. phone storage full) is shown on every screen of the app. */}
         <SaveProblemBanner />
       </KeyboardRoom>

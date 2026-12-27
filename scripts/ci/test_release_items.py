@@ -158,7 +158,7 @@ class RealRunner(unittest.TestCase):
 
     def test_parts(self):
         for name, want in (("brand-theme.yaml", {"br"}), ("uat-f3.yaml", {"uf"}), ("j3-end.yaml", {"j3"}),
-                           ("uat-rel-r482-f-setting-off.yaml", {"u482"}), ("uat-rel-r917-a-welcome-join.yaml", {"u917", "u1014"})):
+                           ("uat-rel-r482-f-setting-off.yaml", {"u482"}), ("uat-rel-r917-a-welcome-join.yaml", {"u917", "u1014", "u1208d"})):
             self.assertEqual(self.f.of(QA + name)[0], want, name)
 
     def test_a_part_that_no_round_names_is_not_asked_again_each_release(self):

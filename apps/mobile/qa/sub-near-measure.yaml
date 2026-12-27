@@ -1,0 +1,17 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: on the open test page (mettleup://qa-plan?...&nearshow=1) taps
+# "Measure now" and waits for its line. The caller checks the line. The button comes when the link is done (12 s at most for the
+# phone's place). Both phones.
+appId: com.mettleup.app
+---
+# in-view: a page with one line and one button, which does not scroll
+- extendedWaitUntil:
+    visible:
+      id: "qa-near-measure"
+    timeout: 30000
+# in-view: the button just seen
+- tapOn:
+    id: "qa-near-measure"
+# in-view: the only line of the page; a look takes 12 s at most
+- extendedWaitUntil:
+    visible: "^Test build: .*, (near|far|cannot tell)$"
+    timeout: 20000

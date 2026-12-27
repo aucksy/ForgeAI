@@ -339,6 +339,11 @@ function deviceSteps(): EraseStep[] {
           // R-124: the gym's opening hours kept on the phone.
           const { GYM_HOURS_KEY } = await import('@/shop/gymTimingsSync');
           await AsyncStorage.removeItem(GYM_HOURS_KEY);
+          // R-1208: check-in by location stops and empties its memory. Its kept values go with the database, so a
+          // failure here leaves nothing behind and does not count as a failed step.
+          await import('@/shop/nearCheckInRun')
+            .then((m) => m.forgetNearCheckIn())
+            .catch((e: unknown) => console.warn('[ForgeErr] erase: check-in by location', e));
         } finally {
           if (key) {
             const { leaveOnServer } = await import('@/shop/pendingLeave');
