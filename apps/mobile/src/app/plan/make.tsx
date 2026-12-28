@@ -57,14 +57,14 @@ const QUESTION: Record<PlanQuestion, string> = {
 const ANSWER_GUARD_MS = 300;
 
 /** One answer: a picture or a number, its words, and an arrow. */
-function AnswerRow({ value, label, spoken, hint, picture, selected, onPress }: { value: string; label: string; spoken?: string; hint?: string; picture?: ReactNode; selected: boolean; onPress: () => void }) {
+function AnswerRow({ testID, label, spoken, hint, picture, selected, onPress }: { testID: string; label: string; spoken?: string; hint?: string; picture?: ReactNode; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={hint ? `${spoken ?? label}. ${hint}` : (spoken ?? label)}
       accessibilityState={{ selected }}
-      testID={`make-plan-answer-${value}`}
+      testID={testID}
       style={({ pressed }) => ({
         minHeight: 64,
         flexDirection: 'row',
@@ -211,7 +211,8 @@ export default function MakePlanScreen() {
         }
         return stay();
       }
-      // Saved: the page stays busy until it is gone, so no second plan can be made.
+      // Saved: the page stays busy until it is gone, so no second plan can be made. The start leaves with router.replace
+      // too (showActiveWorkout), so this handler stands in scripts/ci/busy-reset-baseline.json.
       if (how === 'later') {
         router.dismissTo('/workout');
         return;
@@ -335,17 +336,17 @@ export default function MakePlanScreen() {
         <View style={{ gap: space.sm }}>
           {question === 'goal'
             ? GOAL_ROWS.map((r) => (
-                <AnswerRow key={r.id} value={r.id} label={r.label} picture={<Icon name={r.icon} size={20} color={color.accent} />} selected={isChosen(r.id)} onPress={() => answer(() => s.set({ goal: r.id }))} />
+                <AnswerRow key={r.id} testID={`make-plan-answer-${r.id}`} label={r.label} picture={<Icon name={r.icon} size={20} color={color.accent} />} selected={isChosen(r.id)} onPress={() => answer(() => s.set({ goal: r.id }))} />
               ))
             : null}
           {question === 'level'
-            ? LEVEL_ROWS.map((r) => <AnswerRow key={r.id} value={r.id} label={r.label} selected={isChosen(r.id)} onPress={() => answer(() => s.set({ level: r.id }))} />)
+            ? LEVEL_ROWS.map((r) => <AnswerRow key={r.id} testID={`make-plan-answer-${r.id}`} label={r.label} selected={isChosen(r.id)} onPress={() => answer(() => s.set({ level: r.id }))} />)
             : null}
           {question === 'days'
             ? dayRows(room).map((d) => (
                 <AnswerRow
                   key={d}
-                  value={String(d)}
+                  testID={`make-plan-answer-${d}`}
                   label="days a week"
                   spoken={`${d} days a week`}
                   hint={d === 3 && input.level === 'beginner' ? 'Good for a start' : undefined}
@@ -359,7 +360,7 @@ export default function MakePlanScreen() {
             ? PLACE_ROWS.map((r) => (
                 <AnswerRow
                   key={r.id}
-                  value={r.id}
+                  testID={`make-plan-answer-${r.id}`}
                   label={r.label}
                   picture={r.glyph ? <Glyph name={r.glyph} size={20} color={color.accent} /> : r.icon ? <Icon name={r.icon} size={20} color={color.accent} /> : undefined}
                   selected={isChosen(r.id)}
