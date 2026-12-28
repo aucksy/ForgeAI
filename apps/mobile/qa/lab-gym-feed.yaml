@@ -1,7 +1,9 @@
 # F153 (openspec gym-feed, task 2.5): the pictures of the gym feed for the owner's yes, not a test. Part ulabfeed
-# (run-device-qa.sh) joins a new test gym, sets dark, 360 x 800 dp, text 1.0, and runs this file once for each STAGE, so one
-# that fails does not stop the others. The people, the posts and the gym's logo are made up by mettleup://shop/feed?sample=...
-# (test builds only, src/shop/feed/feedQaSample.ts). "his" = the feed at the owner's own text size.
+# (run-device-qa.sh) loads the demo workouts, joins a new test gym, sets dark, 360 x 800 dp, text 1.0, and runs this file
+# once for each STAGE, so one that fails does not stop the others. The people and the posts are made up by
+# mettleup://shop/feed?sample=... (test builds only, src/shop/feed/feedQaSample.ts). The first card is a gym mate's (Asha R.).
+# Proof for the owner that the present pages are used: 06 (his own Profile) beside 07, 09 (his own workout) beside 10, each
+# from the top of its page. "his" = the feed at the owner's own text size.
 # Pictures labgf-<number>-<name>. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -10,82 +12,185 @@ appId: com.mettleup.app
       true: ${STAGE == 'first'}
     commands:
       - openLink: "mettleup://shop/feed?look=1&sample=first"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
+      # in-view: the button stands near the top of the page that just opened, and the picture shows it from the top
       - extendedWaitUntil:
-          visible: "^See what your gym mates train$"
+          visible:
+            id: "feed-first-yes"
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-01-first-page
-      # below: the rest of the page
-      - scroll
-      - scroll
-      - scroll
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-01b-first-page-end
-- runFlow:
-    when:
-      true: ${STAGE == 'first-none'}
-    commands:
-      - openLink: "mettleup://shop/feed?look=1&sample=first-none"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
+      # in-view: the last row of the short closed page, under the button
+      - tapOn:
+          id: "feed-first-details"
+      # in-view: the example card opens right under the row; the closed page has no name of a member
       - extendedWaitUntil:
-          visible: "^Your next workout will be your first post[.]$"
-          timeout: 40000
+          visible: ".*Kabir D[.].*"
+          timeout: 15000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-02-first-page-no-workout
+      - takeScreenshot: labgf-02-first-page-open
+      # below: the link is the last thing of the open details
+      - scrollUntilVisible:
+          element:
+            id: "feed-first-terms"
+          timeout: 20000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-02b-first-page-open-end
 - runFlow:
     when:
       true: ${STAGE == 'feed'}
     commands:
       - openLink: "mettleup://shop/feed?look=1&sample=five"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
+      # in-view: the list fills the page that just opened, and the picture shows it from the top
       - extendedWaitUntil:
-          visible: "^12 people share$"
+          visible:
+            id: "feed-list"
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-03-feed
+      # The own card stands under the first one; its line names the time in place of the date.
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: ".*Gym mates see it (at|tomorrow at) .*"
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-04-feed-own-card
+      # below: a card further down, liked by the member
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: ".*Liked by you.*"
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-05-feed-liked-by-me
+- runFlow:
+    when:
+      true: ${STAGE == 'own'}
+    commands:
+      - runFlow: sub-back-to-tabs.yaml
+      # in-view: the tab bar at the foot of the screen
+      - tapOn:
+          text: "^Profile$"
+          index: 0
+      # in-view: the three numbers stand at the top of the page that just opened
+      - extendedWaitUntil:
+          visible: "^Workouts: [0-9,]+$"
+          timeout: 40000
+      # in-view: the graph loads after the numbers; when it is under the edge the picture is taken all the same
+      - extendedWaitUntil:
+          visible: "^Tap a point to see one week.*"
+          timeout: 15000
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-06-own-profile
+      # below: the workouts stand at the end of Profile
+      - scrollUntilVisible:
+          element:
+            id: "feed-card-open"
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "feed-card-open"
+          index: 0
+      # in-view: the first exercise of the workout page; Profile has no such row
+      - extendedWaitUntil:
+          visible:
+            id: "workout-detail-open-the-exercise"
+          timeout: 30000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-09-own-workout
+      - runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    when:
+      true: ${STAGE == 'mate'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      # in-view: the list fills the page that just opened
+      - extendedWaitUntil:
+          visible:
+            id: "feed-list"
+          timeout: 40000
+      # in-view: the face and name of the first card, a gym mate's, at the top of the list
+      - tapOn:
+          id: "feed-post-person"
+          index: 0
+      # in-view: the list of the page that opens; the feed has another id
+      - extendedWaitUntil:
+          visible:
+            id: "feed-profile"
+          timeout: 30000
+      # in-view: the three numbers stand at the top of that page
+      - extendedWaitUntil:
+          visible: "^Workouts: [0-9,]+$"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-07-mate-profile
+      # below: the heading of the newest month, as a screen reader says it ("December 2026, dot, 12 workouts")
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^[A-Z][a-z]+ 20[0-9][0-9] . [0-9]+ workouts?$"
+      # The heading is in the middle now; one short slow swipe brings it near the top, with its cards under it.
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 45%
+          duration: 1200
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-08-mate-profile-lower
+- runFlow:
+    when:
+      true: ${STAGE == 'workout'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      # in-view: the list fills the page that just opened
+      - extendedWaitUntil:
+          visible:
+            id: "feed-list"
+          timeout: 40000
+      # in-view: the text of the first card, a gym mate's, at the top of the list
+      - tapOn:
+          id: "feed-post-open"
+          index: 0
+      # in-view: the page that opens; the feed has another id
+      - extendedWaitUntil:
+          visible:
+            id: "feed-workout"
+          timeout: 30000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-10-mate-workout
       # below: the rest of the page
       - scroll
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-03b-feed-more
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^Liked$"
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-03c-feed-liked
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^You have seen the workouts of the past 90 days[.]$"
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-03d-feed-end
+      - takeScreenshot: labgf-11-mate-workout-lower
 - runFlow:
     when:
-      true: ${STAGE == 'likers'}
+      true: ${STAGE == 'settings'}
     commands:
       - openLink: "mettleup://shop/feed?look=1&sample=five"
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^Liked by Rahul S[.] and 2 others$"
-      - tapOn: "^Liked by Rahul S[.] and 2 others$"
-      # in-view: the title of the sheet
+      # in-view: the list fills the page that just opened
       - extendedWaitUntil:
-          visible: "^Liked by$"
-          timeout: 15000
+          visible:
+            id: "feed-list"
+          timeout: 40000
+      - openLink: "mettleup://shop/feed/settings"
+      # in-view: the page that just opened, which is short
+      - extendedWaitUntil:
+          visible:
+            id: "feed-settings"
+          timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-05c-likers
-      # Back closes the sheet.
-      - back
+      - takeScreenshot: labgf-12-feed-settings
 - runFlow:
     when:
       true: ${STAGE == 'empty'}
@@ -97,107 +202,7 @@ appId: com.mettleup.app
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-04-empty
-- runFlow:
-    when:
-      true: ${STAGE == 'post'}
-    commands:
-      - openLink: "mettleup://shop/feed/post/12"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^Push 1$"
-          timeout: 40000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-05-post
-      # below: the rest of the page
-      - scroll
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-05b-post-sets
-- runFlow:
-    when:
-      true: ${STAGE == 'person2'}
-    commands:
-      - openLink: "mettleup://shop/feed/person/2"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^Hours each week$"
-          timeout: 40000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-06-profile-12-weeks
-- runFlow:
-    when:
-      true: ${STAGE == 'person3'}
-    commands:
-      - openLink: "mettleup://shop/feed/person/3"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^Hours each week$"
-          timeout: 40000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-07-profile-2-weeks
-- runFlow:
-    when:
-      true: ${STAGE == 'me'}
-    commands:
-      - openLink: "mettleup://shop/feed/me"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^How gym mates see you$"
-          timeout: 40000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-08-own-page
-      # below: the rest of the page
-      - scroll
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-08b-own-page-end
-- runFlow:
-    when:
-      true: ${STAGE == 'report'}
-    commands:
-      - openLink: "mettleup://shop/feed/post/12"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^Push 1$"
-          timeout: 40000
-      # in-view: the only three dots of this page, at its top
-      - tapOn:
-          id: "feed-more"
-      # in-view: the first row of the sheet that is open
-      - extendedWaitUntil:
-          visible: "^Report this post$"
-          timeout: 15000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-09a-menu
-      # in-view: a row of the sheet that is open
-      - tapOn: "^Report this post$"
-      # in-view: the title of the sheet
-      - extendedWaitUntil:
-          visible: "^What is wrong with this post[?]$"
-          timeout: 15000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-09-report
-      # Back closes the sheet.
-      - back
-- runFlow:
-    when:
-      true: ${STAGE == 'verify'}
-    commands:
-      - openLink: "mettleup://shop/feed?look=1&sample=verify"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^Verify your gym membership to open the feed$"
-          timeout: 40000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-10-verify
+      - takeScreenshot: labgf-14-empty
 - runFlow:
     when:
       true: ${STAGE == 'not_on_list'}
@@ -209,57 +214,16 @@ appId: com.mettleup.app
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-11-not-on-list
-- runFlow:
-    when:
-      true: ${STAGE == 'ended'}
-    commands:
-      - openLink: "mettleup://shop/feed?look=1&sample=ended"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^Your plan ended$"
-          timeout: 40000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-12-ended
-- runFlow:
-    when:
-      true: ${STAGE == 'stopped'}
-    commands:
-      - openLink: "mettleup://shop/feed?look=1&sample=stopped"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^Your gym has stopped your posts$"
-          timeout: 40000
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-13-stopped
-- runFlow:
-    when:
-      true: ${STAGE == 'gym'}
-    commands:
-      - openLink: "mettleup://shop/feed?look=1&sample=five"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
-      - extendedWaitUntil:
-          visible: "^12 people share$"
-          timeout: 40000
-      # in-view: the row of parts at the top of the tab
-      - tapOn: "^My gym$"
-      - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: "^12 workouts in December.*"
-      - waitForAnimationToEnd:
-          timeout: 4000
-      - takeScreenshot: labgf-14-my-gym
+      - takeScreenshot: labgf-15-not-on-list
 - runFlow:
     when:
       true: ${STAGE == 'finish'}
     commands:
       - openLink: "mettleup://shop/feed?look=1&sample=five"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
+      # in-view: the list fills the page that just opened
       - extendedWaitUntil:
-          visible: "^12 people share$"
+          visible:
+            id: "feed-list"
           timeout: 40000
       - runFlow: sub-back-to-tabs.yaml
       - runFlow:
@@ -267,21 +231,23 @@ appId: com.mettleup.app
           env:
             SHEET: "no"
       - runFlow: sub-near-save.yaml
-      - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: "^Keep this workout to myself$"
+      # below: the row stands under the summary of the workout
+      - scrollUntilVisible:
+          element:
+            id: "feed-finish-hide"
+          timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-15-finished
+      - takeScreenshot: labgf-13-finished
 - runFlow:
     when:
       true: ${STAGE == 'his'}
     commands:
       - openLink: "mettleup://shop/feed?look=1&sample=five"
-      # in-view: near the top of the page that just opened, and the picture shows it from the top
+      # in-view: the list fills the page that just opened, and the picture shows it from the top
       - extendedWaitUntil:
-          visible: "^12 people share$"
+          visible:
+            id: "feed-list"
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
