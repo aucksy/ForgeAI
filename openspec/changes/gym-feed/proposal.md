@@ -198,7 +198,7 @@ not use the panel; a trainer's mark on a post; Hindi for the member app; the wat
 
 ## Gate
 Lane: Full
-Chat: main MettleUp chat, 28 Dec 2026 (helper 2)
+Chat: main MettleUp chat, 28 Dec 2026 (helper 2), id a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217
 Source: new work
 Critic review: done 28 Dec 2026, 29 points, all answered in review.md
 Preview: yes: it changes what a member sees and does in the app

@@ -191,7 +191,12 @@ declare
     -- that gym; only that gym's own members and lines; no number, no words of the message, no amount).
     'desk_mark_message','desk_message_marks',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
-    'owner_app_member_twin'];
+    'owner_app_member_twin',
+    -- 0226 (F153): the Gym feed (each checks the member's key itself via _feed_member; a member who left is refused).
+    'member_feed','member_feed_on','member_feed_off','member_feed_me','member_feed_send','member_feed_person',
+    'member_feed_like','member_feed_report','member_feed_block','member_feed_unblock','member_challenge','member_challenge_days',
+    -- 0226: the panel's page "Gym feed" (each checks the key itself via _feed_team: owner or desk, never a trainer; stop and switch: the owner).
+    'owner_feed','owner_feed_post','owner_feed_report','owner_feed_stop','owner_feed_switch'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
   auth_only_ok text[] := array['delete_my_cloud_data','join_gym_by_code',
     'member_account_delete','member_copy_count','member_copy_get','member_copy_put',
@@ -269,6 +274,14 @@ begin
        or has_function_privilege(x, 'public._paid_waiting_p(uuid, text)', 'execute')
        or has_function_privilege(x, 'public.hq_paid_done(jsonb)', 'execute') then
       fails := fails || ' 4d:' || x || ' can reach the waiting payments'; end if;
+  end loop;
+  checks := checks + 1;
+
+  -- 4e. 0226: the tables of the Gym feed are for the server only.
+  foreach x in array array['gym_feed_gyms','gym_feed_people','gym_feed_posts','gym_feed_likes','gym_feed_blocks','gym_feed_stops','gym_feed_reports'] loop
+    if has_table_privilege('anon', 'public.' || x, 'select, insert, update, delete')
+       or has_table_privilege('authenticated', 'public.' || x, 'select, insert, update, delete') then
+      fails := fails || ' 4e:apps can use ' || x; end if;
   end loop;
   checks := checks + 1;
 

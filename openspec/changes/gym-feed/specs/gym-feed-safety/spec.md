@@ -41,7 +41,7 @@ A member who shares SHALL be able to report a post or a person, and SHALL never 
 
 #### Scenario: two reports
 - **WHEN** two different members report the same post or person
-- **THEN** it is hidden from all until the gym or HQ decides
+- **THEN** it is hidden from all until the gym or HQ answers
 
 #### Scenario: reported again after "Keep it"
 - **WHEN** a report was decided with "Keep it" and other members report the same unchanged post or person again
@@ -147,7 +147,7 @@ Each report SHALL reach HQ with the time that is left of 24 hours, and HQ's deci
 - **WHEN** a report is saved
 - **THEN** within 60 seconds "Needs you" in HQ shows the gym, the reason, the time left of 24 hours, and the reported text or photo only
 
-#### Scenario: HQ decides
+#### Scenario: HQ answers a report
 - **WHEN** HQ removes or keeps it
 - **THEN** the gym's page shows "Decided by MettleUp", and the gym cannot put back what HQ removed; this also works for a gym on hold
 
