@@ -5,6 +5,7 @@ Run: python -m unittest discover -s scripts/ci -p 'test_deploy_gate.py'
 """
 import datetime
 import os
+import subprocess
 import re
 import sys
 import unittest
@@ -72,6 +73,11 @@ class BuiltPanel(unittest.TestCase):
         for same in ("bbb", "ddd", "eee"):
             self.assertEqual(self.key(), self.key(same, "zzz"), same)
 
+    def test_a_new_library_is_other_code_too(self):
+        for name in ("package.json", "package-lock.json"):
+            tree = self.TREE + f"\n100644 blob fff\t{name}"
+            self.assertNotEqual(G.built_key(tree, self.PRE), G.built_key(tree.replace("fff", "zzz"), self.PRE), name)
+
     def test_the_build_of_this_commit_passes(self):
         """Windows line ends in the work folder are no difference."""
         self.assertEqual(G.build_problems("k", self.stamp(), {"_headers": b"a\r\nb"}, {"_headers": b"a\nb"}, self.FILES), [])
@@ -119,10 +125,62 @@ class BuiltPanel(unittest.TestCase):
         self.assertIn("2 plain file(s)", out[0])
         self.assertIn("_headers, join.html", out[0])
 
+    def test_from_the_stamp_to_the_deploy_in_a_real_folder(self):
+        """The whole way: the cloud writes the stamp, the deploy reads it, and one old page stops it."""
+        import contextlib
+        import io
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+
+            def sh(*a):
+                subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+            for name, text in (("deploy/panel/worker.js", "w"), ("apps/dashboard/public/join.html", "new"),
+                               ("package-lock.json", "1"), (".gitignore", "dist\n")):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding="utf-8")
+            sh("init", "-q")
+            sh("add", "-A")
+            sh("commit", "-qm", "x")
+            dist = root / G.DIST
+            dist.mkdir(parents=True)
+            (dist / "index.html").write_text("i", encoding="utf-8")
+            (dist / "join.html").write_text("new", encoding="utf-8")
+            pre, said = ["apps/dashboard/", "deploy/panel/"], io.StringIO()
+            os.chdir(d)
+            try:
+                with mock.patch.object(G, "ROOT", root), mock.patch.object(G.cc, "ship_prefixes", lambda *a: pre), \
+                        contextlib.redirect_stdout(said):
+                    self.assertIn("does not say", G.read_build("HEAD", pre)[0])
+                    with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": ""}):
+                        self.assertEqual(G.main(["deploy_gate.py", "--stamp", "panel"]), 1, "only the cloud writes a stamp")
+                    self.assertFalse((dist / G.STAMP).exists())
+                    with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
+                        self.assertEqual(G.main(["deploy_gate.py", "--stamp", "panel"]), 0, said.getvalue())
+                    self.assertEqual(G.read_build("HEAD", pre), [])
+                    (dist / "index.html").write_text("old", encoding="utf-8")
+                    self.assertIn("changed: index.html", G.read_build("HEAD", pre)[0])
+                    (dist / "index.html").write_text("i", encoding="utf-8")
+                    (root / "deploy/panel/worker.js").write_text("w2", encoding="utf-8")
+                    sh("commit", "-qam", "y")
+                    self.assertIn("other code", G.read_build("HEAD", pre)[0])
+            finally:
+                os.chdir(here)
+
+    def test_both_places_that_keep_the_built_panel_keep_every_file(self):
+        """A name that starts with a point (.well-known) is left out by GitHub without this line: then no deploy passes."""
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            parts = f.read().split("actions/upload-artifact@v4")[1:]
+        kept = [p.split("\n\n")[0].split("- name:")[0] for p in parts if "name: dashboard-dist" in p.split("- name:")[0]]
+        self.assertEqual([("include-hidden-files: true" in k) for k in kept], [True, True])
+
     def test_the_cloud_build_writes_the_stamp_before_it_keeps_the_panel(self):
         with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             flow = f.read()
-        stamp = flow.index("deploy_gate.py --stamp panel")
+        stamp = flow.index("\n        run: python3 scripts/ci/deploy_gate.py --stamp panel\n")
         self.assertLess(flow.index("run: npm run build", flow.index("id: build\n")), stamp)
         self.assertLess(stamp, flow.index("- name: Keep the built dashboard for the deploy\n"))
 

@@ -97,6 +97,7 @@ jobs:
         with:
           name: dashboard-dist
           path: apps/dashboard/dist
+          include-hidden-files: true  # R-1378: the deploy gate asks for every file of the build
           retention-days: 3
       - name: Verdict
         id: verdict
@@ -802,6 +803,7 @@ jobs:
         with:
           name: dashboard-dist
           path: apps/dashboard/dist
+          include-hidden-files: true  # R-1378: the deploy gate asks for every file of the build
           retention-days: 3
 
       # Audit toolkit pick 9 (15 Oct 2026): every panel page of a demo gym at 390 px and 1280 px,

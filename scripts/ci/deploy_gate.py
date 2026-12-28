@@ -42,6 +42,7 @@ import contextlib
 import datetime
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -109,13 +110,16 @@ GET_BUILD = ("take the build of a green ci.yml run of this commit: move apps/das
              "gh run download <run id> -n dashboard-dist -D apps/dashboard/dist")
 
 
+LIBRARIES = ("package.json", "package-lock.json")  # a new version of a library is another build too
+
+
 def built_key(tree: str, prefixes: list[str]) -> str:
     """PURE. tree: `git ls-tree -r <commit>`. One key for everything the panel is built from and ships with. Tests and
     notes are left out, so a push that changes only them can keep the build of the push before it (ci.yml, inherit)."""
     keep = []
     for line in tree.splitlines():
         info, _, path = line.partition("\t")
-        if path.startswith(tuple(prefixes)) and not re.search(r"\.(test|spec)\.|/(tests?|e2e)/|\.md$", path):
+        if (path.startswith(tuple(prefixes)) or path in LIBRARIES) and not re.search(r"\.(test|spec)\.|/(tests?|e2e)/|\.md$", path):
             keep.append(info.split()[-1] + " " + path)
     return hashlib.sha256("\n".join(sorted(keep)).encode()).hexdigest()
 
@@ -203,6 +207,9 @@ def main(argv: list[str]) -> int:
     except Exception:  # quiet: an old Python prints as before
         pass
     if argv[1:] == ["--stamp", "panel"]:
+        if os.environ.get("GITHUB_ACTIONS") != "true":
+            print("FAIL: only the cloud build (ci.yml) writes this stamp: a build of the laptop was not tested")
+            return 1
         _, head = git("rev-parse", "HEAD")
         prefixes = cc.ship_prefixes("deploy/panel", cc.git_reader(head), cc.git_paths(head))
         if prefixes is None or not (ROOT / DIST / "index.html").is_file():
@@ -220,7 +227,6 @@ def main(argv: list[str]) -> int:
         return 2
     name = argv[2] if rehearse else argv[1]
     failed = 0  # a rehearsal goes on after a problem, so one look shows every one of them
-    import os
     os.chdir(ROOT)
     _, head = git("rev-parse", "HEAD")
     git("fetch", "-q", "origin", "main")
