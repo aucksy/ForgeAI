@@ -32,8 +32,9 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: "^If your gym uses MettleUp gym software, verify your membership[.] You get every MettleUp feature free while your gym plan is active[.]$"
+            FIND: "^If your gym uses MettleUp gym software, verify your membership[.]$"
       - assertNotVisible: ".*MettleUp Plus.*"
+      - assertNotVisible: ".*while your gym plan is active.*"
       - takeScreenshot: u1405-g04-gymtab
 # ---------------------------------------------------------------- the gym's link, with the made-up answers set first
 - openLink: "mettleup://qa-google?answer=ok&first=QA&last=Member"
