@@ -3,7 +3,7 @@
   "title": "A pop-up that the phone company was too busy for is sent again",
   "lane": "standard",
   "family": "the answer 'busy, come back' was counted as failed, and nobody came back",
-  "findings": [],
+  "findings": ["B-42"],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
   "status": "active",
   "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
