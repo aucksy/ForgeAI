@@ -106,7 +106,8 @@
         {
           "screen": "Exercise page",
           "what": "one more new picture showed both arms while our steps teach one arm; it is not used, the old picture stays",
-          "status": "fixed"
+          "status": "fixed",
+          "fix": "ecbc0a24d leaves that picture out, so picture and steps say the same"
         }
       ]
     },
