@@ -504,7 +504,7 @@ export default function FinishScreen() {
                 onPress={() => shareText(workoutName(data), () => workoutText(data))}
               />
             </View>
-            <GhostButton label="View history" icon="calendar" onPress={() => leave('/profile')} />
+            <GhostButton label="View history" icon="calendar" onPress={() => leave('/profile')} testID="finish-history" />
           </View>
           {scene ? (
             <ShareSheet

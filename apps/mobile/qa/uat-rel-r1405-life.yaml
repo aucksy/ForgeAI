@@ -92,11 +92,14 @@ appId: com.mettleup.app
     when:
       true: ${STAGE == 'history'}
     commands:
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^View history$"
-      - tapOn: "^View history$"
+      # below: "View history" is the last button of the finish page
+      - scrollUntilVisible:
+          element:
+            id: "finish-history"
+          direction: DOWN
+          timeout: 40000
+      - tapOn:
+          id: "finish-history"
 - runFlow:
     when:
       true: ${STAGE != 'history'}

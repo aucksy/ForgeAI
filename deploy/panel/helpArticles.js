@@ -1190,7 +1190,7 @@ export const ALL_HELP_ARTICLES = [
       'New members get it free for 30 days. The first 200 members who finish 4 workouts in the app get it free for life. Imported or typed-in ones do not count. ' +
       'Members of a MettleUp gym, owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
       'Your workouts never lock.',
-    screens: ['apps/mobile/src/app/plus.tsx'],
+    screens: ['apps/mobile/src/app/plus.tsx', 'apps/mobile/src/app/plus-for-life.tsx'],
   },
   // ------------------------------------------------------------------ both apps
   {

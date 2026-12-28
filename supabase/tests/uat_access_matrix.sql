@@ -506,7 +506,8 @@ begin
      $q$(select name from public.gyms where gym_id = {GA}) = 'UAT hacked'$q$,
      'pOwnerA=deny:none|deny:PERM pMemberA=deny:none pOwnerB=deny:none signedIn=deny:none anon=deny:none|deny:PERM'),
     -- ======================================================== MettleUp Plus for life (0228)
-    ('plus for life', 'R (ask for my own gift)', 'member_plus_life_ask', null,
+    ('plus for life', 'R (ask for my own gift)', 'member_plus_life_ask',
+     $q$update auth.users set created_at = now() where email like 'uat-am-%@example.invalid'$q$,
      $q$select set_config('uat.out', (public.member_plus_life_ask('[]'::jsonb, false))::text, true)$q$,
      $q$current_setting('uat.out')::jsonb->>'ok' = 'true'$q$,
      'anon=deny:PERM signedIn=allow pMemberA=allow pOwnerA=allow'),
