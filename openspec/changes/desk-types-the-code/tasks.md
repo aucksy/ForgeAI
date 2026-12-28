@@ -30,7 +30,7 @@
 ## 5. Proof
 - [ ] 5.1 Land branch, whole cloud run and J1 to J8 green. A fresh reader of the code (Full lane) with the private page.
 - [ ] 5.2 With his yes for the live step: 0227, D1 0021, then the panel with `off`. Read GET `/api/switches`: no `deskCode`.
-- [ ] 5.3 On Crispy Curves only, with his yes that names it: `on` for 15 minutes, one test phone with app 0.87.0 or 0.88.0, a number of the test list. The app goes on with no WhatsApp message. One time signed in, one time not. Then his pick of the question (`auto`, or `off`).
+- [ ] 5.3 On Crispy Curves only, with his yes that names it: `on` for 15 minutes, one test phone with app 0.87.0 or 0.88.0, a number of the test list. The app goes on with no WhatsApp message. One time signed in, one time not. Then `auto` (A, decided by MAIN, 28 Dec).
 - [ ] 5.4 docs/system-map rows of joining and of Today; verify.md by a fresh agent; archive.
 
 ## Open from build

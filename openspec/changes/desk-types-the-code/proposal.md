@@ -27,7 +27,7 @@ Until that release, a member's phone keeps today's words ("We have not got your 
 
 **Cost.** Rs 0 to run.
 
-**Question for you (one).** When may the card show? **A = by itself, only while our own watch sees that WhatsApp is down (my pick: nobody has to hurry). When Meta cuts our number, that takes minutes. When messages only stop to come, the watch first needs 5 people who waited.** B = only after a new deploy with your yes on that day.
+**When the card shows: A, decided by MAIN, 28 Dec.** It shows by itself, only while our own watch sees that WhatsApp is down, so nobody has to hurry. When Meta cuts our number, that takes minutes. When messages only stop to come, the watch first needs 5 people who waited. (B, not taken: only after a new deploy with a yes on that day.)
 
 ## Mentor view
 
@@ -72,4 +72,5 @@ Source: my find (order of the main chat, 28 Dec 2026)
 Critic review: review.md, 28 Dec 2026 (5 blockers, 10 major, 4 minor; all repaired in the plan)
 Design: real cloud pictures of the panel card, 28 Dec 2026, 14:10 (branch check/try/desk-code-card, run 52258097049); the app screen gets its picture with the next version
 Preview: no: the phone part is one screen that needs WhatsApp to be down; the QA build shows it with a made-up answer
+When the card shows: A, decided by MAIN, 28 Dec
 Owner yes: open
