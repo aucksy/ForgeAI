@@ -46,20 +46,20 @@
       "evidence": "openspec/changes/log-reader-reads-less/review.md; critic and promise check, 24 Dec 2026"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "deploy/hq/readLog.test.mjs: without the 30-minute rule 2 of 15 tests are red (a fresh record is left alone; a refused switch check); without the whole-minute rule 1 is red (a full answer catches up). Tried 28 Dec 2026"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "59ef899ee, on main since 27 Dec 2026, 21:05 IST"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/log-reader-reads-less/review.md: code review by a fresh helper, 24 Dec 2026: no real bug, 5 findings answered; the code on main is the same change as the reviewed one (a4f907660), compared 28 Dec 2026"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "all readLog and readLogAlert tests green in cloud run 52163273694 on 0628aa872 (28 Dec 2026), job panel, step HQ Worker and page tests. HONEST: the live proof (tasks 3.4 and 3.5) and the fresh agent's verify.md (3.7) can only come after the HQ update; both stay open"
     },
     "G7_delivered": {
       "done": false,
