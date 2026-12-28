@@ -12,6 +12,13 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - The whole run 52248669621 was green the first time.
 - Stops next time: the date guard and the words guard run on the laptop before each push.
 
+## 28 Dec 2026 (09:50 to 11:45 IST): the first tries of the iPhone member reset proof, Mobile chat
+- No release and no landing was held up. The whole check of 0.88.0 went on beside it.
+- PROCESS, about 40 minutes of waiting, no phone and no Mac: (1) the push check on the laptop refused my new flows two times (they stood in no list, and a test had no step); (2) my commit had the mark [skip ci], so the quick check in the cloud never began; (3) the quick check 52226757601 was red, because the three flows were missing in the map IOS_TRIAL.
+- Faulty test, 49 minutes: TF-534, in time-lost-to-faulty-tests.md.
+- REAL BUG: none found by a red run in these hours.
+- Stops next time: a new iPhone flow has 3 places: the whole-run allow list, the map IOS_TRIAL in flows_to_check.py, and a step of ci.yml for a new test file. A commit that goes to check/ never has [skip ci]. Before a new flow types on an iPhone page, look how the older flows close the keyboard there.
+
 ## 28 Dec 2026, 09:39 IST: one part of the browser tests of the gym panel ran into its time limit, Websites chat
 - Run 52218117799 (check/gym-choices-stay, Watch chat): "journeys (1 of 3)" was stopped after 30 minutes with 376 of 405 tests done. No test failed. No landing and no release was held up; that part ran once more.
 - PROCESS, about 55 min of waiting for the Watch chat (30 min, and about 25 min for the second run).
@@ -663,3 +670,14 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Run 52043386806. The test-fault row TF-482 named a commit that is only on another branch.
 - Cause: all work folders on the laptop share one store of commits, so the laptop check found the commit. The cloud copy did not.
 - Fix: the row says "owed by R-1363", the card that brings the commit to main. Before a row names a commit: `git merge-base --is-ancestor <commit> HEAD`.
+
+## 28 Dec 2026: three small try-out runs of the demo gym were red (14 minutes, TF-537 and TF-540, no panel fault)
+
+- Runs 52227752378 and 52238962211: a new test had no clock of its own, and a try-out branch did not carry the card file of its change.
+- Run 52242671529: the job that proves "red on the old code" put the old panel code back, but kept the new unit test files, so the build stopped.
+- Way round: before a push, run the date guard and the card check; a job with old code also takes the old test files.
+
+## 28 Dec 2026: a try-out run of the Gym feed screens was red (30 minutes, TF-541, no app fault)
+
+- Runs 52266013990 and 52266090638: a new card had a hidden name that no test used.
+- Way round: a new testID and the test that uses it go in the same commit; run the tap names check before the push (seconds).
