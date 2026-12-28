@@ -11,7 +11,7 @@ Card R-1300. Read design.md first ("point 3" = its part 2, number 3). Folder `D:
 
 ## 3. Proof and papers
 - [ ] 3.1 One whole run of ci.yml on the check branch. Proof: green (run id)
-- [ ] 3.2 A fresh code review: "Does the question name all that the file holds, and can the restore ask two times or at a bad moment?" Proof: code-review.md, each find answered
+- [x] 3.2 A fresh code review: "Does the question name all that the file holds, and can the restore ask two times or at a bad moment?" Proof: code-review.md: 5 finds (1 major), each answered, 4 repaired
 - [ ] 3.3 A new phone flow apps/mobile/qa/uat-rel-r1300-restore.yaml (a file with reminders on, the permission refused, the notice), after 0.88.0 with a GO of the main manager. Proof: run id, pictures read
 - [ ] 3.4 The card docs/changes/R-1300.json, docs/system-map/features.json, the member's What's new (draft in PROGRESS.md). Proof: card_check.py says ok
 - [ ] 3.5 `land/`, then verify.md with one row for each scenario, by its exact title

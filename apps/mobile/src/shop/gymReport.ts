@@ -96,7 +96,7 @@ export function reportAskLines(gymName: string, fromDay: string, today: string):
   const gym = gymName.trim() || 'Your gym';
   return [
     `${gym} wants a copy of your workouts from ${tinyDateWithYear(fromDay, today)}, the day you joined. The gym owner and desk can see it. Older workouts stay on your phone.`, // member-words
-    'It has each workout’s name, start, end and notes, which exercises you did together, and for each set its kind, weight, reps, distance, time, effort, and the machine’s speed, incline and level.', // member-words
+    'It has each workout’s name, start, end, exercises, supersets and all your notes. For each set it has the kind, weight, reps, distance, time, effort, and the machine’s speed, incline and level.', // member-words
   ];
 }
 

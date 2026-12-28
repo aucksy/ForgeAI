@@ -16,6 +16,9 @@ const h = vi.hoisted(() => ({
   status: 'ready',
   answer: false,
   opens: true,
+  /** Another question of the app stands on the screen. */
+  other: false,
+  closed: [] as (() => void)[],
   asked: [] as { title: string; body?: string; confirmLabel: string; cancelLabel?: string }[],
 }));
 vi.mock('@/tracker/phone/reminders', () => ({
@@ -36,6 +39,16 @@ vi.mock('@/tracker/services/restAlertAccess', () => ({ openFixFor: (s: string) =
 vi.mock('@/tracker/phone/phonePrefs', () => ({ usePhonePrefs: { getState: () => ({ remindersOn: h.on }) } }));
 vi.mock('@/onboarding/store/onboardingStore', () => ({ useOnboarding: { getState: () => ({ status: h.status }) } }));
 vi.mock('@/components/ui/confirmStore', () => ({
+  useConfirmStore: {
+    getState: () => ({ request: h.other ? { id: 1 } : null }),
+    subscribe: (fn: (s: { request: null }) => void) => {
+      h.closed.push(() => {
+        h.other = false;
+        fn({ request: null });
+      });
+      return () => undefined;
+    },
+  },
   askConfirm: async (o: (typeof h.asked)[number]) => {
     h.asked.push(o);
     return h.answer;
@@ -92,6 +105,17 @@ describe('G2b, G2c: the reminders stay silent', () => {
     noteRestoredReminders(ON);
     await askAboutRestoredReminders();
     expect(h.steps).toEqual(['opens the switch workout-reminders', 'opens off']);
+  });
+
+  it('another question of the app gets its answer first', async () => {
+    Object.assign(h, { blocked: ['kind'], other: true });
+    noteRestoredReminders(ON);
+    const done = askAboutRestoredReminders();
+    await vi.waitFor(() => expect(h.closed).toHaveLength(1));
+    expect(h.asked).toEqual([]);
+    h.closed[0]();
+    await done;
+    expect(h.asked).toHaveLength(1);
   });
 
   it('speaks once for one restore', async () => {
@@ -151,11 +175,12 @@ describe('G2d: every place that restores', () => {
   const src = (p: string): string => readFileSync(join(__dirname, '../../src', p), 'utf8');
   const CALL = 'askAboutRestoredReminders()';
   it('the settings of a backup leave the note, an Undo leaves none', () => {
-    expect(src('backup/backupSettings.ts')).toMatch(/if \(opts\?\.fromBackup\) noteRestoredReminders\(/);
+    expect(src('backup/backupSettings.ts')).toMatch(/if \(opts\?\.fromBackup && !erased\(\)\) noteRestoredReminders\(/);
   });
   it('a file, in Settings and on the first pages: after the app opened on it', () => {
     const t = src('components/settings/BackupFilePanels.tsx');
     expect(t.indexOf(CALL)).toBeGreaterThan(t.indexOf('await onRestored?.()'));
+    expect(t).toContain(`if (mode === 'replace') void ${CALL}`); // "Add to what's here" brings no settings
   });
   it('Google Drive, in Settings: after its done line', () => {
     const t = src('components/settings/BackupCard.tsx');

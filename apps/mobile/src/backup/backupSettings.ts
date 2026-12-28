@@ -135,7 +135,7 @@ export const deviceSettingsIo: SettingsIo = {
       .then((m) => m.refreshReminders({ force: true }))
       .catch((e: unknown) => console.warn('[backup] reminders not rescheduled (they catch up on the next start)', e));
     // R-1300: the place that restores asks about them once the app shows the restored data.
-    if (opts?.fromBackup) noteRestoredReminders(blob);
+    if (opts?.fromBackup && !erased()) noteRestoredReminders(blob);
     return { healthConnectWasOn };
   },
 };

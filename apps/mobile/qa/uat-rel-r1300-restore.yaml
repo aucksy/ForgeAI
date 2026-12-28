@@ -1,5 +1,5 @@
 # Part UAT, R-1300 (openspec/changes/phone-small-faults-2, point 2), after uatr484a in part u484.
-# A new phone with pop-ups not allowed. The member brings back qa-r1300-reminders.zip (qa/tools/make_r482_backups.py):
+# A new phone where nobody answered Android's pop-up question yet. The member brings back qa-r1300-reminders.zip (qa/tools/make_r482_backups.py):
 # the same plan as qa-r482-ppl.zip, with "Workout reminders" on.
 #  - NEGATIVE: no question and no notice stands on the first pages or before the app shows the restored data.
 #  - The phone's own question comes over the restored app. "Don't allow".
@@ -12,7 +12,7 @@ appId: com.mettleup.app
     clearState: true
     permissions:
       all: allow
-      notifications: deny
+      notifications: unset
 - tapOn:
     text: "Wait"
     optional: true

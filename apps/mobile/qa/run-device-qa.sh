@@ -6193,8 +6193,9 @@ part_u484() {
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R484: phone date $today; downloads: $(wait_media qa-r484 1 20 downloads) of 1 backup file"
   uat_flow uatr484a uat-rel-r484-a-no-start.yaml || rc=1
-  # R-1300: the same page, a backup with workout reminders on, on a phone that does not allow pop-ups. The flow takes the
-  # permission away at its start; it is given back here, red or green.
+  # R-1300: the same page, a backup with workout reminders on, on a phone where Android's question is not answered yet. The
+  # flow says no to it; the permission is given back here, red or green. Settings closes first: "Open settings" and one Back.
+  adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
   adb shell rm -f "/sdcard/Download/qa-r1300-reminders.zip" >/dev/null 2>&1 || true
   push_fixture "$OUT/r484/qa-r1300-reminders.zip" "/sdcard/Download/qa-r1300-reminders.zip"
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true

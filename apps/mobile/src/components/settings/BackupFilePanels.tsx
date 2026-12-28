@@ -264,7 +264,8 @@ export function RestoreBackupPanel({
         } catch (e) {
           console.warn('[ForgeErr] backup: restored, but the app did not open on it', e); // never "Nothing was changed"
         }
-        void askAboutRestoredReminders(); // R-1300: last, over the restored app; the result never waits for it
+        // R-1300: last, over the restored app; the result never waits for it. "Add to what's here" brings no settings.
+        if (mode === 'replace') void askAboutRestoredReminders();
       } catch (e) {
         console.warn('[ForgeErr] backup: the restore failed', e);
         warn();

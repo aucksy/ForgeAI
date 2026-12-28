@@ -38,7 +38,17 @@ export async function askAboutRestoredReminders(): Promise<void> {
         return;
       }
     }
-    const { askConfirm } = await import('@/components/ui/confirmStore');
+    const { askConfirm, useConfirmStore } = await import('@/components/ui/confirmStore');
+    // A new question closes the one that stands there. One from the app's start (the under-18 one) gets its answer first.
+    while (useConfirmStore.getState().request) {
+      await new Promise<void>((done) => {
+        const stop = useConfirmStore.subscribe((s) => {
+          if (s.request) return;
+          stop();
+          done();
+        });
+      });
+    }
     const open = await askConfirm({
       title: 'Your workout reminders are silent', // member-words
       body:
