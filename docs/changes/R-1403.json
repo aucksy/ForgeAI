@@ -36,8 +36,8 @@
     "G0_family": {"done": true, "evidence": "openspec/changes/desk-types-the-code/proposal.md, Root cause"},
     "G1_design": {"done": true, "evidence": "real cloud pictures of the card, quick check run 52258097049 (artefact panel-pictures); a fresh reader's 17 points in openspec/changes/desk-types-the-code/review.md"},
     "G2_goldfish": {"done": true, "evidence": "openspec/changes/desk-types-the-code/review.md"},
-    "G3_tests_first": {"done": false, "evidence": ""},
-    "G4_build": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": "Database and server only, the card is open. supabase/tests/0227_desk_code.sql: red without 0227, then 89 of 89, run 52269868432. deploy/panel/deskCode.test.mjs: red (no code), then 23 of 23; whatsappStatus.test.mjs: 1 of 25 red, then 25 of 25"},
+    "G4_build": {"done": false, "evidence": "Parts 1 and 2.1 to 2.4 built; run 52269868432: 177 of 177 database test files green. Open: 2.5 and part 3"},
     "G5_review": {"done": false, "evidence": "", "feel_findings": []},
     "G6_proven": {"done": false, "evidence": ""},
     "G7_delivered": {"done": false, "evidence": ""}
