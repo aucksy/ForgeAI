@@ -143,7 +143,7 @@ def build(p,quick=False):
         if h is not None: at=list(h)
         elif ho is not None: at=(o_+T@np.array(ho,float)).tolist()
         elif u_ is not None:   # directions of the upper arm and the forearm in the room (left-hand values): the elbow holds still when "upper" does
-            f_=p.get("fore"+s,p.get("fore")); S_=b.head("upperarm01.L"); L1=np.linalg.norm(b.head("lowerarm01.L")-S_); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3]))+p.get("reach",-.0045); a_=un(np.array(u_,float)); at=S_+L1*a_+L2*un(np.array(f_,float)); w=un(at-S_); k_=a_-w*(a_@w); po=(T.T@k_).tolist() if np.linalg.norm(k_)>.02 else po; at=at.tolist()
+            f_=p.get("fore"+s,p.get("fore")); S_=b.head("upperarm01.L"); L1=np.linalg.norm(b.head("lowerarm01.L")-S_); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3]))+p.get("reach"+s,p.get("reach",-.0045)); a_=un(np.array(u_,float)); at=S_+L1*a_+L2*un(np.array(f_,float)); w=un(at-S_); k_=a_-w*(a_@w); po=(T.T@k_).tolist() if np.linalg.norm(k_)>.02 else po; at=at.tolist()
         else: at=FK.arm(q,s,g.get("up",0),g.get("fwd",0),g.get("bend",10))
         q["hand."+s]=[*at,*ax,*po]
     if quick: return q
@@ -204,10 +204,10 @@ def near_parts(f,P):
                 if p["shape"]=="ball": v=min(v,float(np.linalg.norm(XA-np.array(wh(p["at"]),float)*[m,1,1],axis=1).min())-p["size"][0]); continue
                 M=pk.M4(tuple(p.get("rot",(0,0,0))),np.array(wh(p["at"]),float)*[m,1,1]); Y=np.abs((X-M[:3,3])@M[:3,:3])-np.array(p["size"])/2; v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
         o[p["name"]]=v
-    H_=[(np.array(wh(p["a"]),float)*[m,1,1],np.array(wh(p["b"]),float)*[m,1,1]) for p in S["machine"]["parts"] if p.get("hold") and "a" in p for m in((1,-1) if p.get("mirror") else (1,))]
+    H_=[(np.array(wh(p["a"]),float)*[m,1,1],np.array(wh(p["b"]),float)*[m,1,1],p["hold"]) for p in S["machine"]["parts"] if p.get("hold") and "a" in p for m in((1,-1) if p.get("mirror") else (1,))]
     for s in "LR":   # a fist is ON the bar it holds (28 Dec 2026: a bar stood 60 cm beside the hands and no number saw it)
-        if H_ and "hand."+s in q and C.get("hand","bar")=="bar":
-            c=np.array(q["hand."+s][:3],float)*[1 if s=="L" else -1,1,1]; o["@hand "+s]=min(float(np.linalg.norm(c-a-np.clip((c-a)@(b_-a)/max(1e-9,(b_-a)@(b_-a)),0,1)*(b_-a))) for a,b_ in H_)
+        if any(h[2] in(True,s) for h in H_) and "hand."+s in q and C.get("hand","bar")=="bar":   # hold = True (both hands), "L" / "R", or "hug" (two hands round a thick end: not asked)
+            c=np.array(q["hand."+s][:3],float)*[1 if s=="L" else -1,1,1]; o["@hand "+s]=min(float(np.linalg.norm(c-a-np.clip((c-a)@(b_-a)/max(1e-9,(b_-a)@(b_-a)),0,1)*(b_-a))) for a,b_,h in H_ if h in(True,s))
     return o
 LOOK={"parts"}
 def measure(step):

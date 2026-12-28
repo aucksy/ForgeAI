@@ -8,7 +8,7 @@ def add(CH,C_,LEG,NECK,UP_,UPF,UPDN,PLATE,KN,QUAD,LIE,box,rod,P):
     curl=lambda k,n=1:{"spine05":[9*k,0,0],"spine04":[11*k,0,0],"spine03":[9*k,0,0],"spine02":[5*k,0,0],"spine01":[4*k,0,0],"neck01":[4*n,0,0],"head":[4*n,0,0]}
     EAR=dict(flat=dict(at="head",p=[.145,.050,.018],n=[-.17,-.97,-.1],f=[-.88,.12,.45]),pole=[1,.1,.1])   # finger tips behind the ears, elbows wide
     CROSS=dict(flatL=dict(at="trunk",p=[-.10,.130,-.03],n=[.28,-.95,-.1],f=[-.80,-.24,.55]),flatR=dict(at="trunk",p=[-.09,.160,-.095],n=[.22,-.97,-.1],f=[-.82,-.18,.55]),pole=[.9,.45,-.45])   # arms crossed on the chest, the right one lower and in front
-    global CROSS_; CROSS_=CROSS
+    global CROSS_,EAR_; CROSS_=CROSS; EAR_=EAR
     FEET=dict(foot=[.15,-.64,.074,0,0,6,0],knee=[.1,0,1])
     FLAT=dict({**UP_,"bones":UPF,"lean":-100},on=ON)
     FLAT_E=dict(FLAT,lean=-102)   # hands at the head pull the skin of the upper back off the floor: 2 degrees more
