@@ -1,0 +1,206 @@
+# Gym feed: gym mates see each other's workouts, and the leaderboard goes (F153)
+
+## Owner summary
+
+**You asked (28 Dec 2026):** "a social feed feature that will replace the leaderboard ... limited to a gym across any of
+their branches ... they cannot just view other gym mates workouts but not share theirs." Later the same day: a tap on a
+name or photo opens a profile, no followers, no Compare, routines later, and the tabs Feed, My gym, Shop.
+
+**My view:** build it. It uses the one thing other workout apps do not have: the gym's own member list. Two dangers:
+an empty feed in a small gym, and a post that tells who is in the gym right now. The plan has an answer for both.
+
+**What changes for a member**
+- The Gym tab has three parts: "Feed", "My gym", and "Shop" if the gym sells something. "Ranking" is gone.
+- The first time, Feed shows one page: how many gym mates share, how your own post will look, and what nobody sees.
+  One button turns on both things: you share, and you see. There is no way to only watch.
+- From then on each finished workout becomes a post by itself. Gym mates see it at 10:00, 15:00 or 22:00. It shows your name as "Asha R.", your
+  photo if you want, the day, the length, the kg lifted, the muscles trained, the exercises and the sets.
+- Gym mates can like it. A tap on a name or photo opens that person's profile with 12 weeks of training.
+- You can keep one workout to yourself, block a person, report a post, or turn it all off. Off = your posts are gone at once.
+- Only members on the gym's own list with a running plan are in it, from all branches of the gym.
+
+**What changes for the gym's owner**
+- "Challenges" in the panel loses the leaderboard. A new page "Gym feed" shows how many members share, what they post,
+  and each report. The owner and the desk can remove a post. The owner can stop a member, or turn the feed off for the gym.
+- A ready message helps the owner start the feed in the gym's own WhatsApp group. It costs nothing.
+- The monthly challenge stays. Members find it under "My gym".
+
+**What changes for HQ:** each report also comes to "Needs you" with a 24-hour clock, because the app stores hold us, not
+the gym, to an answer.
+
+**What goes away (you asked for it):** the leaderboard, with everything in "What goes away" below. Please read that list once.
+
+**NOT in this version:** comments, photos inside a post, sharing a post outside the gym, routines on a profile, any
+Compare, followers, and the watches (they have no Gym tab).
+
+**Space and money:** one sharing member needs about 72 KB. The feed alone never forces an upgrade below about 5,900
+sharing members. The whole app reaches the 80 % mark of the free database at about 1,000 members. See question 2.
+
+## Who sees what
+| Person | What they see in Feed | What they can do |
+|---|---|---|
+| Member of no gym | No Feed. The Gym tab asks to join a gym, as now | Join a gym |
+| Joined, membership not verified | A closed page: "Verify your gym membership to open the feed" | Verify with WhatsApp |
+| Verified, not on the gym's list | A closed page: "Your gym's list does not have your number" | Verify another number, or ask the desk |
+| On the list, plan running or paused, feed not on | The first page with the count and the preview. No names, no posts | Turn it on, or "Not now" |
+| The same, feed on | Posts of gym mates in all branches, newest first | Like, open a profile, report, block, hide own workouts, turn off |
+| Plan ended up to 15 days ago | The same as with a running plan | The same |
+| Plan ended more than 15 days ago | A closed page with "Renew". Their own posts are hidden from others | Renew |
+| Member stopped by the gym | A closed page that says so and where to write | Ask the desk, write to MettleUp |
+| Under 18 in the app | Nothing of the feed, and nothing is ever sent | - |
+| Under 18 by the birthday on the gym's list | A closed page: "The Gym feed is for members of 18 or older" | Ask the desk when the birthday is wrong |
+| Gym owner (panel) | Count, posts with full names, reports, removed posts, stopped members | Remove, put back, stop or allow a member, feed on or off |
+| Desk (panel) | The same page for the own gym; all branches only for a person who sees the members of all branches today | Remove a post. Not: stop a member, feed on or off |
+| Trainer (panel) | No page | - |
+| HQ | Reports of all gyms, with the post that was reported; how many people blocked a person | Remove, keep, stop a member |
+| Stranger with a gym code or an old key | Nothing: not a count, not a name | - |
+
+## Other side
+| Who acts | Who must know | What they see | How they are told | How fast |
+|---|---|---|---|---|
+| A member finishes a workout | Gym mates who share | A new post | No pop-up. It is there at their next opening or pull | At 10:00, 15:00 or 22:00: the first of the three that is at least 1 hour after the save |
+| A member likes a post | The one who posted | The number and the name under the post | One bundled pop-up a day at most, no other mark | 19:00 |
+| A member turns the feed off, leaves the gym or deletes the account | Gym mates | The posts, likes and photo are gone | Not told | Server: under 5 seconds. Open screens: next refresh, at most 5 minutes |
+| A member hides one workout | Gym mates | That post is gone | Not told | The same |
+| A member blocks a person | Nobody | Neither sees the other | Never told | Under 5 seconds |
+| A member reports | The gym's owner and desk, and HQ | A report with the post and the reason, never the reporter's name (HQ sees it) | Bell in the panel, "Needs you" in HQ | Under 60 seconds |
+| The gym or HQ removes a post | The one who posted | "Your gym removed this workout from the feed." | A line in Feed | Next opening |
+| The gym stops a member | That member | The closed page | A line in Feed, no pop-up | Next opening |
+| The desk takes a person off the gym's list | That person and gym mates | Closed page; posts gone | Not told by the feed | Under 60 seconds |
+| The owner turns the feed off for the gym | All members | The Feed tab goes. Posts are kept 30 days, then deleted | Not told: the owner tells them if he wants | Next opening |
+
+## Questions for the owner
+
+**1. Which gyms get the Gym feed?** The Gym feed is the new page where members of one gym see each other's workouts. It replaces the leaderboard (the ranking of members). Today our price page sells that leaderboard as
+a part of our Pro pack: "A monthly challenge with a leaderboard in the member app". So the Pro line has to change, and you decide who gets the new page.
+- **A: every gym, on every pack.** The Pro line becomes "A monthly challenge in the member app". It costs us one selling point of Pro. Each gym gets a reason to bring its members into the app.
+- **B: only gyms with the Pro pack.** Pro keeps a stronger selling point. Members of all other gyms lose the leaderboard and get nothing for it, and the page starts in very few gyms.
+- **My pick: A.** The page is worth more with more people in it. The monthly challenge stays the reason to buy Pro.
+
+**2. When do we start to pay for our database?** Supabase is the company that keeps the data of all gyms and members. We use its free plan, which holds 500 MB. The paid plan costs 25 dollars a month, about 2,200 rupees at 88 rupees
+a dollar. The new Gym feed adds about 72 KB for each member who shares, so the question comes up now.
+- **A: at 1,000 active members or at 400 MB, whichever comes first, or on the day Supabase limits us.** Costs nothing until then. Our own HQ page warns at 60 % and at 80 % of the space.
+- **B: now, before the Gym feed goes out.** 25 dollars each month from the first day. We get daily backups by Supabase and 8 GB of room.
+- **My pick: A.** By our reckoning the feed alone fills the free plan only at about 5,900 sharing members.
+
+**3. When do gym mates see a finished workout, and does it show a time?** In the Gym feed each finished workout becomes a post for the members of the same gym. Your picture from the other app shows "2 hours ago". Everybody in the feed
+knows the place, so a post with a time tells who is in the building now and at which hour a woman trains each week.
+- **A: a post shows only the day ("Monday, 28 December"), and new posts appear three times a day: at 10:00, 15:00 and 22:00.** Gym mates can guess morning, midday or evening. They never learn the hour. The cost: a workout of 18:00 is seen at 22:00, so the feed feels less live.
+- **B: a post appears at once and shows "2 hours ago".** More lively, as in your picture. The cost: any member who shares can follow at which hours a person trains.
+- **My pick: A.** We can loosen it later. We cannot take back what somebody has learnt about a person.
+
+## Mentor view
+- **Is it the right problem?** Yes. A ranking pleases the few at the top and tells the others that they are behind. A
+  post is good news for everybody who trained. That this keeps members longer is our judgement, not a proven fact.
+- **Where the idea is weak.** (1) A gym with 5 sharing members has about 2 posts on a good day. If the owner does not push
+  it in the first two weeks, it stays empty. So the count, the first post and the ready message are part of version 1, not
+  extras. (2) "See only if you share" is fair, and it also keeps watchers out. It will cost sign-ups: some members will
+  look at the page and say no. That is right for this group. (3) A profile with a photo, a name and a rhythm of training is
+  the most private thing one member ever sees of another in this app. It needs report, block and a person who answers.
+- **What we do not build:** comments (nobody in a gym of 60 reads them each day), followers, Compare, photos in posts.
+- **How it can look too much like others.** The first page, the post and the profile are built from our own parts: the
+  gym's logo and colour lead, posts stand under the day, and the picture of the post is the body with the muscles of that
+  workout lit. There is no row of thumbs, speech bubble and share arrow.
+- **What it pushes aside:** the shop loses the first place on the Gym tab. Gyms that sell must read this in the panel's news.
+- **Recommendation:** build in the three parts of "Size and order", all in one release, and look at two numbers after 30
+  days: how many members of a gym with 20 or more app members share, and how many open Feed in a week. If under 1 in 5
+  shares, we change the first page before we add anything.
+
+## Agreed-behaviour lock (his words, 28 Dec 2026)
+| # | Agreed | Where it lives |
+|---|---|---|
+| L1 | "will replace the leaderboard" | gym-tab spec |
+| L2 | "limited to a gym across any of their branches. If it's a single branch, then a single branch" | gym-feed spec |
+| L3 | "their workouts will be automatically shared if they have it enabled" | gym-feed spec |
+| L4 | "when the user goes there for the first time, they can enable it to see other people's workout posts, and when they enable it, they enable it to have their workouts shared as well automatically" | gym-feed spec |
+| L5 | "they cannot just view other gym mates workouts but not share theirs" | gym-feed spec |
+| L6 | "we will call it the gym feed" | "Gym feed" everywhere; on the tab "Feed" (09:58: "Yeah okay with tab names you suggested") |
+| L7 | "Lets not build the followers feature for now... Its specific to a GYM members list" | out of scope; access by the gym's list |
+| L8 | "anyone can tap on a users name or dp and see their profile" | gym-mate-profile spec |
+| L9 | Tabs in this order: feed, membership, shop if enabled. Names: "Feed", "My gym", "Shop" | gym-tab spec |
+| L10 | "We wont build compare" / "Routine can come later" | out of scope |
+| L11 | Older (R-862, 3 Dec): no line about a person before report and block exist | both exist in this version, so the line is in |
+| L12 | Older (R-133): everyone who hits the challenge's goal wins | the challenge stays as it is |
+
+## The profile, block by block
+| Block of the picture | Decision | Reason |
+|---|---|---|
+| Photo | IN, the member's choice, else initials | He expects it. About 6 KB for each member |
+| Name | IN, "Asha R." from the gym's list | The gym knows this person, so nobody can pose as another |
+| Number of workouts | IN, as "Workouts in 12 weeks" | Comes from the posts, no other history leaves the phone |
+| Followers, Following | NOT | L7 |
+| Line about the person | IN, at most 160 letters, through the word filter | L11 |
+| Hours for each week, 12 weeks | IN | Comes from the posts |
+| Compare | NOT, for good | L10 |
+| Routines | LATER: a gym mate sees a routine and copies it | L10. A new thing to share needs its own yes |
+| Workouts | IN, the same post as in Feed | |
+| Never | Age, body weight, body photos, phone number, notes, hour of a workout, workouts from before the switch (except the one shown in the preview) | A person agrees to what comes, not to what was |
+
+## What goes away
+Each line was looked up in the code on 28 Dec 2026.
+- **Member app:** the "Ranking" part of the Gym tab with both lists (workouts, kg lifted) and "You: 7th"; a gym mate's page
+  opened from the list (the new profile takes its place); in Settings the switches "Show my name on my gym's leaderboard" and
+  "Let my gym mates see my workouts"; the leaderboard lines on both join screens, on the "terms changed" page and in "Leave gym".
+- **What the phone sends:** the two numbers of each day (workouts, kg) stop. They go only while the gym runs a challenge
+  that counts workouts or kg.
+- **Gym panel:** in "Challenges" the list "Leaderboard, last 30 days" with full names, "Copy this list" for that list,
+  "Hide from the leaderboard" and "Show again"; the word leaderboard in the hints of More and Settings and in the texts of the ready
+  challenges, in English and in Hinglish.
+- **Website and price page:** "Monthly challenge with a leaderboard" becomes "Monthly challenge" (question 1).
+- **Papers:** the leaderboard lines of the privacy notice (English and Hindi), terms, delete-account page and data agreement.
+- **Help:** two articles are rewritten. **Store text:** one line of the App Store text. **Ads:** the marketing plan's line.
+- **Not touched:** old entries of What's new keep their words: they are history. The old demo page of the panel with a "streak"
+  list is another thing.
+
+## What stays
+- The monthly challenge: the ready ones, the prize days, the winners' list. Its card moves to "My gym", under the membership card.
+- "What my gym can see" in Settings. Today that row only shows after the leaderboard has answered. It must not vanish with it.
+- The trainer's summary, busy machines and gym messages, each with its own switch.
+
+## Impact map
+| Touched part | Also used by | Still-works scenario | Test or flow that proves it |
+|---|---|---|---|
+| Parts of the Gym tab and their order | Links from pop-ups, What's new, renew, verify and invite pages (9 places) | still works: links into the Gym tab (pop-ups, What's new, renew, verify and invite pages) | gymSections, r505AskPlan, verifiedNote, inviteLanding tests |
+| Leaderboard card | The challenge card lives inside it | still works: the monthly challenge | leaderboard, boardWords tests; uat-1a-more flow |
+| Sending of the day totals | Challenge progress and prize days | still works: a challenge that counts workouts or kg | leaderboardPush and leaderboardSync tests; 0037, 0047, 0223 database tests |
+| Visits challenge | Its own count by check-ins | still works: a challenge that counts visits | 0091, 0223 database tests |
+| "What my gym can see" row | Trainer and machine switches, "Ask my trainer" | still works: the page "What my gym can see" (trainer and machine switches, "Ask my trainer") | r551-gym-sees and r910-sees-switches flows |
+| Rules for sharing with gym mates | The trainer's summary is built on the same rules | still works: the trainer's summary | mateShare, slowGymStop tests |
+| Join screens and their share lines | Joining by link, code, poster, found gym; terms page | still works: joining a gym (link, code, poster, found gym, terms page) | joinSharing, joinQuiet, r1059, termsReask tests; join flows |
+| Workout save | Phone, watch and notification finish | still works: saving a workout (phone, watch and notification finish) | save tests; the full workout flow |
+| Edit and delete of a workout | Profile menu, history | still works: edit and delete without a feed (Profile menu, history) | feed menu tests |
+| Leaving a gym, re-install, two installs that become one | Orders, visits, alerts | still works: leaving and coming back (orders, visits, alerts) | 0151, 0189 database tests; ug1LeaveWithOrders |
+| Under-18 deletion, account deletion | Backup, gym records | still works: under-18 and account deletion (backup, gym records) | 0101 database test; under18 tests |
+| Deleting old data each night | Each table needs its rule | still works: the nightly clean-up | keep_rules test |
+| Test gyms and their size | Counts the shared workouts | still works: size of a try-out gym | 0202 database test |
+| Pop-ups to members | Plan, orders, messages | still works: other pop-ups (plan, orders, messages) | 0205 database test; push tests |
+| Panel bell and alerts | Join requests, orders, payments | still works: the panel's bell (join requests, orders, payments) | alert inbox tests |
+| HQ "Needs you" | Leads, feedback, storage | still works: HQ's list (leads, feedback, storage) | hq tests |
+| Challenges page | Winners, free days, demo gym | still works: the Challenges page (winners, free days, demo gym) | challenges-ready-uat, challengesHinglish, readyChallenges tests |
+| Price pack line | Website, panel price page | still works: the price page (website, panel price page) | pricesOneSource and plans tests |
+| Privacy notice, terms, data agreement | Terms version, "terms changed" page, store data forms | still works: the terms page asks once (terms version, store data forms) | legalPages, privacyDeleteWords, termsSheetOnce tests |
+| Profile photo | Own Profile, backup of the photo | still works: my own profile photo | profile tests; backup flow |
+| Dots for new things | What's new | still works: What's new and its dots | whatsNew tests |
+| iPhone and Android | Same code, no native part | still works: both phones (same code, no native part) | both phone runs |
+| Watches | No Gym tab | none: the watch only saves a workout, and the phone makes the post | the watch-finish scenario |
+
+## Size and order
+More than 30 tasks, so three parts. All three reach members in ONE release, because the leaderboard may not go before the
+feed is there.
+1. **Server, panel page, HQ** (Full lane). Goes live first. Nobody sees a change: there are no posts yet.
+2. **Member app: Feed, profile, switch, likes, report, block** (Full lane, Android and iPhone together).
+3. **The leaderboard goes: app, panel words, website, papers, help, store text** (Standard lane, but the papers and the terms
+   version as Full). Same release as part 2.
+
+## Out of scope
+Comments; photos in posts; followers; Compare; routines on a profile; a share button on a post; a feed for gyms that do
+not use the panel; a trainer's mark on a post; Hindi for the member app; the watches.
+
+## Gate
+Lane: Full
+Chat: main MettleUp chat, 28 Dec 2026 (helper 2)
+Source: new work
+Critic review: done 28 Dec 2026, 29 points, all answered in review.md
+Preview: yes: it changes what a member sees and does in the app
+Owner yes: "Yes, all picks" (28 Dec 2026 11:05), to: build it as the one page says; every gym gets it; pay for the database at about 1,000 active members or 400 MB; only the day, new posts at 10:00, 15:00 and 22:00
+Design board: open (real cloud pictures of the built screens: first page, Feed, empty Feed, profile, report, closed pages, "My gym" with the challenge, panel page, HQ report)
