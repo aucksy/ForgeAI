@@ -28,6 +28,9 @@ import { inkTint } from '@/theme/tint';
 
 import { CompareNote } from '@/tracker/components/CompareNote';
 import { KgHeroCard } from '@/tracker/components/KgHeroCard';
+import { feedShowAt } from '@/shop/feed/feedAnswer';
+import { FeedFinishLine } from '@/shop/feed/FeedFinishLine';
+import { useFeedNow } from '@/shop/feed/feedNow';
 import { SessionSummary } from '@/tracker/components/SessionSummary';
 import { ShortDayLine } from '@/tracker/components/ShortDayLine';
 import { ShareSheet } from '@/tracker/components/ShareSheet';
@@ -115,6 +118,9 @@ export default function FinishScreen() {
   const id = typeof params.id === 'string' ? params.id : params.id?.[0];
 
   const [data, setData] = useState<SessionSummaryData | null>(null);
+  // F153: task 2.13 sends the choice.
+  const feedOn = useFeedNow((s) => s.view?.kind === 'on');
+  const [kept, setKept] = useState(false);
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState<Pick<CoachNote, 'text' | 'exercises' | 'cause' | 'source'> | null>(null);
   // R-147: the big "kg lifted vs last time" card and the exercises it opens to (kept when the AI
@@ -397,6 +403,8 @@ export default function FinishScreen() {
           </HeroCard>
           {/* R-1208: no visit by location with this workout: the QR scan, once a day. */}
           <NearScanOffer startedAt={data.session.startedAt} />
+          {/* F153: only for a member who shares: when gym mates see it, and a way to keep it. */}
+          {feedOn ? <FeedFinishLine showAt={feedShowAt(Date.now())} now={Date.now()} kept={kept} onKeep={() => setKept(true)} onShare={() => setKept(false)} /> : null}
 
           {/* Audit Phase 7: a line of facts (an easy week, its records, or kg lifted against the
               last workout of its kind) — plain, with no coach heading or sparkle while the coach

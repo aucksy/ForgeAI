@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const src = readFileSync(join(__dirname, '../../src/shop/LeaderboardCard.tsx'), 'utf8').replace(/\r\n/g, '\n');
+// F153: the challenge block is a file of its own.
+const src = ['LeaderboardCard', 'ChallengeCard'].map((f) => readFileSync(join(__dirname, `../../src/shop/${f}.tsx`), 'utf8').replace(/\r\n/g, '\n')).join('\n');
 const count = (part: string): number => src.split(part).length - 1;
 
 describe('the card says what the kg count', () => {

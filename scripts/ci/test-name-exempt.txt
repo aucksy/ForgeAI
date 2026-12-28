@@ -476,3 +476,12 @@ find-gym-ask-note  # R-1131 (join-one-journey B1): the same line on Find my gym,
 near-saved-line  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
 sheet-close  # R-1208 (26 Dec 2026): each sheet of the app has it; the flows close a sheet by its spoken name "Close"
 sheet-scrim  # R-1208 (26 Dec 2026): each sheet of the app has it; the flows close a sheet by its spoken name "Close"
+gym-tab-try-again  # the first load of the Gym tab failed; no cloud phone flow breaks the gym server at that moment
+feed-first-terms  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
+feed-list  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
+feed-profile  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
+feed-note-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
+feed-liker-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
+feed-menu-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
+feed-report-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
+feed-me-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
