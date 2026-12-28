@@ -91,9 +91,11 @@
  "assisted-chin-up": 90,
  "cable-shrug": 90,
  "machine-shrug": 90,
- "single-arm-cable-reverse-fly": 135,
+ "single-arm-cable-reverse-fly": 180,
  "bent-over-cable-rear-delt-raise": 45,
  "smith-machine-deadlift": 135,
  "smith-machine-good-morning": 135,
- "curtsy-lunge": 90
+ "curtsy-lunge": 90,
+ "smith-machine-hip-thrust": 270,
+ "handstand-push-up": 315
 }
