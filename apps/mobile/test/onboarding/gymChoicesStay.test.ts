@@ -8,15 +8,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mem = vi.hoisted(() => new Map<string, string>());
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: async (k: string) => mem.get(k) ?? null,
-    setItem: async (k: string, v: string) => void mem.set(k, v),
-    removeItem: async (k: string) => void mem.delete(k),
-  },
-}));
-vi.mock('react-native', () => ({ AppState: { addEventListener: () => ({ remove: () => undefined }) }, Platform: { OS: 'android' } }));
+// react-native and the other native packages share one stub file, so this one stand-in is all of them (eraseFakes.ts).
+vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
 
 const ran = vi.hoisted(() => ({ steps: [] as string[] }));
 vi.mock('@/onboarding/db/dataActions', () => ({
@@ -58,9 +51,9 @@ vi.mock('@/tracker/phone/healthRead', () => ({ readHealthWeights: async () => un
 vi.mock('@/tracker/phone/native', () => ({ phoneNative: () => null }));
 vi.mock('@/tracker/phone/reminders', () => ({ refreshReminders: async () => undefined }));
 vi.mock('@/tracker/phone/widgets', () => ({ clearShortcuts: () => undefined, refreshWidgets: async () => undefined }));
-vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
 vi.mock('@/theme/appearance', () => ({ setLookChoice: () => undefined }));
 
+import { resetFakes } from './eraseFakes';
 import type { OnboardingInput } from '@/onboarding/form';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { useGymShop } from '@/shop/gymStore';
@@ -121,7 +114,7 @@ function personBefore(): void {
 }
 
 beforeEach(() => {
-  mem.clear();
+  resetFakes();
   ran.steps.length = 0;
   useGymShop.getState().unlink(null);
   prefs().reset();
