@@ -53,7 +53,7 @@ describe('the Quiet join screen shows on both phones (B2, D21)', () => {
 describe('the join screen words (D1, D10, J7, D22)', () => {
   itBuilt('"Verify later" replaces "Join now, verify later"', () => {
     expect(JOIN_VERIFIED_WORDS.later).toBe('Verify later');
-    expect(JOIN_VERIFIED_WORDS.laterToast('Crispy Curves')).toBe('Verify your number anytime on the Gym tab to join Crispy Curves.');
+    expect(JOIN_VERIFIED_WORDS.laterToast('Crispy Curves')).toBe('Verify anytime on the Gym tab to join Crispy Curves.');
   });
 
   itBuilt('the phone error names the way on', () => {
@@ -85,7 +85,7 @@ describe('"Verify later" never joins (D1, B3, D13)', () => {
       join: false,
       dropHeld: true,
       pending: { code: 'CRISPY', gymName: 'Crispy Curves' },
-      toast: 'Verify your number anytime on the Gym tab to join Crispy Curves.',
+      toast: 'Verify anytime on the Gym tab to join Crispy Curves.',
     });
   });
 

@@ -802,52 +802,55 @@ export default function RoutineEditorScreen() {
                     gap: space.md,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                    <View style={{ flex: 1 }}>
-                      {/* C3-28: two lines, so two similar presses are told apart at 360 dp / large text. */}
+                  <View style={{ gap: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                      {/* C3-28: two lines, so two similar presses are told apart at 360 dp / large text.
+                          R-1352: the bin is the only button beside the name, so a long name stays whole. */}
                       <Text
                         numberOfLines={2}
-                        style={{ fontFamily: type.heading, fontSize: type.size.sub, color: color.ink }}
+                        style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.sub, color: color.ink }}
                       >
                         {pe.exercise.name}
                       </Text>
-                      <View style={{ marginTop: 4, flexDirection: 'row', opacity: bodyParts ? 1 : 0 }}>
+                      <IconButton
+                        icon="trash"
+                        size={30}
+                        tint={color.inkMuted}
+                        onPress={() => onRemove(pe.id, pe.exercise.name)}
+                        accessibilityLabel={`Remove ${pe.exercise.name}`}
+                        testID="routines-remove"
+                      />
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                      <View style={{ flex: 1, flexDirection: 'row', opacity: bodyParts ? 1 : 0 }}>
                         <Badge
                           label={bodyParts?.get(pe.exerciseId) ?? bodyPartLabel(null, pe.exercise.muscleGroup)}
                           tone="neutral"
                         />
                       </View>
+                      <MoveBtn
+                        dir="up"
+                        disabled={index === 0}
+                        onPress={() => onMove(index, -1)}
+                      />
+                      <MoveBtn
+                        dir="down"
+                        disabled={index === routine.exercises.length - 1}
+                        onPress={() => onMove(index, 1)}
+                      />
+                      {catalogKeys.get(pe.exerciseId) ? (
+                        <Pressable
+                          onPress={() => void onSwap(pe.id)}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Swap ${pe.exercise.name}`}
+                          style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
+                          testID="routines-swap"
+                        >
+                          <Glyph name="swap" size={18} color={color.accent} />
+                        </Pressable>
+                      ) : null}
                     </View>
-                    <MoveBtn
-                      dir="up"
-                      disabled={index === 0}
-                      onPress={() => onMove(index, -1)}
-                    />
-                    <MoveBtn
-                      dir="down"
-                      disabled={index === routine.exercises.length - 1}
-                      onPress={() => onMove(index, 1)}
-                    />
-                    {catalogKeys.get(pe.exerciseId) ? (
-                      <Pressable
-                        onPress={() => void onSwap(pe.id)}
-                        hitSlop={6}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Swap ${pe.exercise.name}`}
-                        style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
-                        testID="routines-swap"
-                      >
-                        <Glyph name="swap" size={18} color={color.accent} />
-                      </Pressable>
-                    ) : null}
-                    <IconButton
-                      icon="trash"
-                      size={30}
-                      tint={color.inkMuted}
-                      onPress={() => onRemove(pe.id, pe.exercise.name)}
-                      accessibilityLabel={`Remove ${pe.exercise.name}`}
-                      testID="routines-remove"
-                    />
                   </View>
 
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md, gap: space.lg }}>

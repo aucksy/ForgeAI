@@ -104,7 +104,7 @@ export function widgetData(i: WidgetInput): WidgetData {
   } else if (i.today) today = { title: i.today.name, line: 'Open MettleUp to see it', action: 'Open' };
   else today = { title: 'No plan yet', line: 'Open MettleUp to start a workout', action: 'Open' };
 
-  const count = i.goal != null && i.goal > 0 ? `${done} of ${i.goal}` : countWord(done, 'workout');
+  const count = i.goal != null && i.goal > 0 && done <= i.goal ? `${done} of ${i.goal}` : countWord(done, 'workout');
   const line =
     i.goal != null && i.goal > 0
       ? done >= i.goal

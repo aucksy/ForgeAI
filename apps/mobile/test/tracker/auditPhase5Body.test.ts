@@ -209,6 +209,9 @@ describe('PG-17 / D11: the photo backup keeps the newest photos that fit', () =>
     expect(photoBackupLine({ kept: 42, total: 60, bytes: 15 * MB })).toBe('Backing up your newest 42 photos (15 MB). Older ones stay on this phone only.');
     expect(photoBackupLine({ kept: 12, total: 12, bytes: 8.4 * MB })).toBe('Backing up all 12 photos (8.4 MB).');
     expect(photoBackupLine({ kept: 1, total: 1, bytes: 0.6 * MB })).toBe('Backing up your 1 photo (0.6 MB).');
+    // R-1352: a small picture never reads "0 MB".
+    expect(photoBackupLine({ kept: 1, total: 1, bytes: 20 * 1024 })).toBe('Backing up your 1 photo (under 0.1 MB).');
+    expect(photoBackupLine({ kept: 1, total: 1, bytes: 0.06 * MB })).toBe('Backing up your 1 photo (0.1 MB).');
     expect(photoBackupLine({ kept: 0, total: 0, bytes: 0 })).toBe('No photos to back up yet.');
     expect(photoBackupLine({ kept: 0, total: 3, bytes: 0 })).toBe('No room for photos: your workouts fill the backup. Use "Save to phone gallery" instead.');
   });

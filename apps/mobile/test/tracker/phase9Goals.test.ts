@@ -20,7 +20,8 @@ describe('weekly goal', () => {
     expect(weekGoalStat(0, 4)).toEqual({ label: 'of 4 workouts', sub: '4 to go' });
     expect(weekGoalStat(3, 4)).toEqual({ label: 'of 4 workouts', sub: '1 to go' });
     expect(weekGoalStat(4, 4)).toEqual({ label: 'of 4 workouts', sub: 'goal met' });
-    expect(weekGoalStat(6, 4)).toEqual({ label: 'of 4 workouts', sub: 'goal met' });
+    // R-1352: more than the goal: "6 / workouts / goal met", never "6 of 4 workouts".
+    expect(weekGoalStat(6, 4)).toEqual({ label: 'workouts', sub: 'goal met' });
     expect(weekGoalStat(0, 1)).toEqual({ label: 'of 1 workout', sub: '1 to go' });
   });
 

@@ -201,6 +201,7 @@ export function DateLineChart({ data, height = 180, color, fillGradient, yFormat
     const pts = data.map((d, i) => ({ x: xs[i], y: yFor(d.y) }));
     const last = data[n - 1];
     const lastPt = pts[n - 1];
+    const lastLabelX = Math.min(lastPt.x - 6, w - PAD_R - 2);
     const activePt = active !== null ? pts[active] ?? null : null;
     const activeDatum = active !== null ? data[active] ?? null : null;
 
@@ -256,8 +257,9 @@ export function DateLineChart({ data, height = 180, color, fillGradient, yFormat
           <Circle cx={r2(lastPt.x)} cy={r2(lastPt.y)} r={chart.markerRadius} fill={stroke} stroke={palette.surface} strokeWidth={2} />
           {active === null ? (
             <SvgText
-              x={r2(Math.min(lastPt.x - 6, w - PAD_R - 2))}
-              y={r2(lastLabelY(lastPt.y, n > 1 ? pts[n - 2].y : null, PAD_T, height - PAD_B))}
+              x={r2(lastLabelX)}
+              // About 7 px for each letter: a little wider than the text, so the line keeps a gap to it.
+              y={r2(lastLabelY(pts, lastLabelX - fmt(last.y).length * 7, PAD_T, height - PAD_B))}
               fill={palette.inkSecondary}
               textAnchor="end"
               {...AXIS_FONT}

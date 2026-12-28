@@ -93,7 +93,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '.*This week: \d+ of 3 workouts.*'
+      FIND: '.*This week: (\d+ of 3 workouts|\d+ workouts, goal reached).*'
 - takeScreenshot: rel-r1143-goal
 # R-1143: Settings says the same number and where it comes from, never "Off".
 - runFlow: sub-settings-open.yaml

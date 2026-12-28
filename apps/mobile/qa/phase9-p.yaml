@@ -107,7 +107,7 @@ appId: com.mettleup.app
     text: "^Workout$"
     index: 0
 - scrollUntilVisible:
-    element: '.*This week: \d+ of 3 workouts.*'
+    element: '.*This week: (\d+ of 3 workouts|\d+ workouts, goal reached).*'
     direction: UP
     centerElement: true
     timeout: 40000

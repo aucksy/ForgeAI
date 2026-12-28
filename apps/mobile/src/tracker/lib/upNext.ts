@@ -77,9 +77,10 @@ export interface UpNextCard {
   label: string;
 }
 
-/** "This week: 2 of 4 workouts", or null without a goal. PURE. */
+/** "This week: 2 of 4 workouts"; past the goal "This week: 7 workouts, goal reached" (R-1352); null without a goal. PURE. */
 export function goalLine(goal: number | null, done: number | null): string | null {
   if (goal == null || goal < 1 || done == null) return null;
+  if (done > goal) return `This week: ${countWord(done, 'workout')}, goal reached`;
   return `This week: ${done} of ${countWord(goal, 'workout')}`;
 }
 

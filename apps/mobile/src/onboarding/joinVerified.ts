@@ -10,11 +10,12 @@ export const JOIN_VERIFIED_WORDS = {
   later: 'Verify later',
   /** The same link while her number is verified already (she needs no WhatsApp again). */
   joinLater: 'Join later',
-  laterToast: (gym: string) => `Verify your number anytime on the Gym tab to join ${gym}.`,
+  // R-1352: an Android note shows two lines only, so both notes are short.
+  laterToast: (gym: string) => `Verify anytime on the Gym tab to join ${gym}.`,
   phoneError: 'Type your 10-digit mobile number, or tap “Verify later”.',
   /** Welcome-back mode (SPEC d2): the footer button and the note after "Verify later". */
   backButton: 'Verify with WhatsApp',
-  backLaterToast: 'Your workouts are on this phone. Verify your number anytime on the Gym tab to reconnect to your gym.',
+  backLaterToast: 'Verify anytime on the Gym tab to reconnect to your gym.',
   /** iPhone number pad has no return key (I22): a "Done" bar above it closes the keyboard. */
   done: 'Done',
   /** Scenario E (D8, SPEC joinSwitch "Stay"): Back or "Verify later" on a switch keeps her at her old gym. */

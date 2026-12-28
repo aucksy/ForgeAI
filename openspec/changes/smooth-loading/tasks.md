@@ -61,6 +61,13 @@ Read design.md first: it holds every name, limit, word and place. Paths that sta
 - [ ] 4.6 (apps/mobile) F9: `qa/uload-d-keyboard.yaml` films the keyboard on both settings, Android and iPhone; numbers into `numbers.md`. No code change. Proof: the run ids.
 - [ ] 4.7 Steps 2.1 to 2.7 again for the second part, with `land/r1287-smooth-2`. Proof: their proofs, and verify.md complete.
 
+## 5. Small looks found when the pictures of 0.88.0 were read (R-1352, 28 Dec 2026)
+
+- [ ] 5.1 (apps/mobile) `src/app/routines/[id].tsx`: the exercise name stands in its own row with the bin; the body part, the arrows and swap stand in the row under it. Test: `test/tracker/auditC3Routines.test.ts`. Proof: red, then green, and one picture of a routine with a long name.
+- [ ] 5.2 (apps/mobile) `src/tracker/lib/upNext.ts` (`goalLine`), `src/tracker/engine/progressTop.ts` (`weekGoalStat`), `src/tracker/phone/widgets.ts`: more workouts than the goal reads "This week: 7 workouts, goal reached", "6 / workouts / goal met" and "7 workouts". Tests: `test/tracker/upNext.test.ts`, `phase9Goals.test.ts`, `phase6PhoneA.test.ts`. Proof: red, then green.
+- [ ] 5.3 (apps/mobile) `src/tracker/lib/chartTime.ts` (`lastLabelY`), `src/tracker/components/DateLineChart.tsx`: the number at the end of the line keeps clear of the whole piece of line under it. Test: `test/tracker/designPassProfile.test.ts`. Proof: red, then green.
+- [ ] 5.4 (apps/mobile) Words. `src/onboarding/joinVerified.ts`: "Verify anytime on the Gym tab to join <gym>." and "Verify anytime on the Gym tab to reconnect to your gym."; `src/lib/safekeepNudge.ts` and `src/cloud/phoneAccount.ts`: "Verify your number", not "Confirm your phone number"; `src/shop/frontDesk.ts`: "Or ask the front desk to add your number."; `src/tracker/services/photoBackupPlan.ts`: "under 0.1 MB", never "0 MB". Tests: `test/onboarding/r1059JoinVerified.test.ts`, `test/onboarding/laterNoteToast.test.ts`, `test/lib/safekeepNudge.test.ts`, `test/words/r910Words.test.ts`, `test/tracker/auditPhase5Body.test.ts`. Proof: red, then green.
+
 ## Open from build
 
 - 0.1, where is step 0 when a finger mark comes first? Answer: the first step that changed more than 3 % of the page against the picture before the act (a touch mark is smaller), is not plain and is not the logo.
@@ -143,3 +150,4 @@ Read design.md first: it holds every name, limit, word and place. Paths that sta
 - Fresh review, "Complete set" on the card of a rest that was started in the wait opens the app, it does not tick: Answer: left as it is (one rest, no wrong number, and the code of the rest card is not touched in this change).
 - 27 Dec 2026, the films frame by frame, Profile: grey shapes came late (1.3 seconds), then an empty moment, then a grey frame round the backup card. Answer: repaired in `apps/mobile/src/components/ui/OnePicture.tsx` and `FadeFromGrey.tsx`; test `r1287OneEntrance`; proof: the new film of case A-c4. The number "how far things moved" cannot see an empty moment, so each film is also read frame by frame before it is shown.
 - 27 Dec 2026, the films frame by frame, app start on Android: in 2 of 5 films the ready page shows for 0.1 second, then the logo again, then the soft change. Answer: Android's own start screen does it (the logo is handed over to the app before it fades), the public app does it too, and it needs a change of the native start: not in this change; it goes to the list of later repairs.
+- R-1352, two of the nine looks: iPhone Help "Send" half under the keyboard, and "Verify later" under the phone's own bar. Answer: no change here; both pages scroll and the button comes into view; `polish-one` moves the button block.

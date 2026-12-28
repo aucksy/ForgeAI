@@ -203,7 +203,7 @@ export const FRONT_DESK_WORDS = {
   call: 'Call the front desk',
   skip: 'Skip for now',
   // The design note's line when the gym saved no number (R-950 B-decisions), and when this number asked too often.
-  askAtDesk: 'Ask at the front desk.',
+  askAtDesk: 'Or ask the front desk to add your number.',
   waitingTitle: (gym: string) => `Waiting for ${gym} to confirm`,
   // member-words (R-950 B11): the app cannot know an online payment (the panel Worker does), so one line for both.
   waitingLine: 'The front desk confirms your membership soon.',

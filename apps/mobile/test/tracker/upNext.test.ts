@@ -154,6 +154,10 @@ describe('the Up next card', () => {
   it('the weekly goal line shows only with a goal', () => {
     expect(upNextCard(I({ weeklyGoal: 4 })).goalLine).toBe('This week: 2 of 4 workouts');
     expect(goalLine(1, 0)).toBe('This week: 0 of 1 workout');
+    // R-1352: never "7 of 3 workouts".
+    expect(goalLine(3, 3)).toBe('This week: 3 of 3 workouts');
+    expect(goalLine(3, 7)).toBe('This week: 7 workouts, goal reached');
+    expect(goalLine(1, 2)).toBe('This week: 2 workouts, goal reached');
     expect(goalLine(null, 3)).toBeNull();
   });
 

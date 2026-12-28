@@ -29,7 +29,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const SAFEKEEP_WORDS = {
   // F237 (25 Nov 2026): the phone number is the main sign-in, so the card asks for it (Google stays in Settings).
   // R-910 (owner approved the words, 5 Dec 2026): not "only on this phone" (gym members' gym already gets totals).
-  body: 'Your workouts are not saved in a MettleUp account yet, so you could lose them with this phone. Confirm your phone number once, and MettleUp keeps a copy in your account.',
+  body: 'Your workouts are not saved in a MettleUp account yet, so you could lose them with this phone. Verify your number with WhatsApp once, and MettleUp keeps a copy in your account.',
   button: 'Turn on backup',
   hide: 'Hide for 30 days',
 } as const;

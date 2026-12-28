@@ -35,7 +35,7 @@ const kg = (n: number): string => `${n} kg`;
 describe('R-910 privacy lines, word for word (owner approved 5 Dec 2026)', () => {
   it('row 1: the keep-safe card says the workouts are not in an account yet', () => {
     expect(SAFEKEEP_WORDS.body).toBe(
-      'Your workouts are not saved in a MettleUp account yet, so you could lose them with this phone. Confirm your phone number once, and MettleUp keeps a copy in your account.',
+      'Your workouts are not saved in a MettleUp account yet, so you could lose them with this phone. Verify your number with WhatsApp once, and MettleUp keeps a copy in your account.',
     );
   });
 

@@ -85,18 +85,40 @@ export function coveringTicks(lo: number, hi: number, stepOf: (lo: number, hi: n
   return { lo: a, hi: b, ticks };
 }
 
+/** How far (px) the latest value's label may move away from its dot to get clear of the line. */
+const LABEL_REACH = 40;
+
 /**
- * Where the latest value's label sits: on the side of the last dot AWAY from the line that
- * runs into it (below a dot the line falls onto, above a dot it climbs to), kept inside the
- * plot. The old label always sat above and was struck through by a falling line. PURE.
+ * Where the latest value's label sits (its base line): clear of the whole piece of the line that runs
+ * under it, on the nearer free side of the last dot, inside the plot. `labelLeft` = the label's left
+ * edge. R-1352: the old rule looked at one point only, so with many points the line went through the
+ * number. No free side near = beside the dot, on the side away from the point before it. PURE.
  */
-export function lastLabelY(lastY: number, prevY: number | null, top: number, bottom: number): number {
-  const above = lastY - 10;
-  const below = lastY + 16;
-  const fallingIn = prevY != null && prevY < lastY - 0.5;
-  let y = fallingIn ? below : above;
-  if (y > bottom - 2) y = above;
-  if (y < top + 10) y = below;
+export function lastLabelY(pts: readonly { x: number; y: number }[], labelLeft: number, top: number, bottom: number): number {
+  const n = pts.length;
+  const lastY = pts[n - 1].y;
+  let high = lastY;
+  let low = lastY;
+  for (let i = n - 2; i >= 0; i--) {
+    const p = pts[i];
+    const next = pts[i + 1];
+    const inside = p.x >= labelLeft;
+    // The point under the label, or where the line comes in at its left edge.
+    const y = inside || next.x <= p.x ? p.y : p.y + ((next.y - p.y) * (labelLeft - p.x)) / (next.x - p.x);
+    high = Math.min(high, y);
+    low = Math.max(low, y);
+    if (!inside) break;
+  }
+  const above = high - 10;
+  const below = low + 16;
+  const fits = [above, below]
+    .filter((y) => y >= top + 10 && y <= bottom - 2 && Math.abs(y - lastY) <= LABEL_REACH)
+    .sort((a, b) => Math.abs(a - lastY) - Math.abs(b - lastY));
+  if (fits.length > 0) return fits[0];
+  const fallingIn = n > 1 && pts[n - 2].y < lastY - 0.5;
+  let y = fallingIn ? lastY + 16 : lastY - 10;
+  if (y > bottom - 2) y = lastY - 10;
+  if (y < top + 10) y = lastY + 16;
   return Math.max(top + 10, Math.min(bottom - 2, y));
 }
 

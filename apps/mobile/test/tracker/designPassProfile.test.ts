@@ -87,16 +87,36 @@ describe('exercise chart: the grid covers every point', () => {
 describe('exercise chart: the latest value’s label stays off the line', () => {
   const TOP = 16;
   const BOTTOM = 180;
+  /** Two points far apart, as before: only the last one stands under the number (30 wide). */
+  const at = (lastY: number, prevY: number | null): number =>
+    lastLabelY(prevY == null ? [{ x: 300, y: lastY }] : [{ x: 200, y: prevY }, { x: 300, y: lastY }], 270, TOP, BOTTOM);
+
+  it('R-1352: many points: a line that falls and climbs again under the number never runs through it', () => {
+    // The number is 30 wide; three older points stand under it. The one just before the last is lower (the
+    // old rule said "above"), the ones before it are higher and went through the number.
+    const pts = [{ x: 200, y: 40 }, { x: 276, y: 78 }, { x: 284, y: 88 }, { x: 292, y: 104 }, { x: 300, y: 100 }];
+    const y = lastLabelY(pts, 270, TOP, BOTTOM);
+    const under = pts.slice(1).map((p) => p.y);
+    // The number covers about 9 above its base line and 2 under it.
+    for (const v of under) expect(v < y - 9 || v > y + 2).toBe(true);
+  });
+
+  it('R-1352: a line with no free side near keeps the number beside its dot, inside the plot', () => {
+    const pts = [{ x: 272, y: 20 }, { x: 286, y: 176 }, { x: 300, y: 100 }];
+    const y = lastLabelY(pts, 270, TOP, BOTTOM);
+    expect(Math.abs(y - 100)).toBeLessThanOrEqual(16);
+  });
+
   it('above a dot the line climbs to, below a dot the line falls onto', () => {
     // Screen y grows downwards: a previous point with a larger y is lower, so the line climbs.
-    expect(lastLabelY(60, 150, TOP, BOTTOM)).toBeLessThan(60);
-    expect(lastLabelY(150, 60, TOP, BOTTOM)).toBeGreaterThan(150);
+    expect(at(60, 150)).toBeLessThan(60);
+    expect(at(150, 60)).toBeGreaterThan(150);
   });
 
   it('never leaves the plot', () => {
-    expect(lastLabelY(178, 20, TOP, BOTTOM)).toBeLessThanOrEqual(BOTTOM - 2);
-    expect(lastLabelY(18, 150, TOP, BOTTOM)).toBeGreaterThanOrEqual(TOP + 10);
-    expect(lastLabelY(100, null, TOP, BOTTOM)).toBe(90);
+    expect(at(178, 20)).toBeLessThanOrEqual(BOTTOM - 2);
+    expect(at(18, 150)).toBeGreaterThanOrEqual(TOP + 10);
+    expect(at(100, null)).toBe(90);
   });
 });
 

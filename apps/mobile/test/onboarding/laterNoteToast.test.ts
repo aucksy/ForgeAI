@@ -27,9 +27,9 @@ describe('the note after Verify later shows on both phones', () => {
   it('iPhone: the app draws the note (and VoiceOver reads it); it goes away by itself', async () => {
     fakeRN.Platform.OS = 'ios';
     const { showLaterNote, useLaterNote, clearLaterNote } = await import('@/onboarding/laterNote');
-    showLaterNote('Verify your number anytime on the Gym tab to join Iron Den Gym.');
+    showLaterNote('Verify anytime on the Gym tab to join Iron Den Gym.');
     const n = useLaterNote.getState().note;
-    expect(n?.text).toBe('Verify your number anytime on the Gym tab to join Iron Den Gym.');
+    expect(n?.text).toBe('Verify anytime on the Gym tab to join Iron Den Gym.');
     expect(fakeRN.AccessibilityInfo.announceForAccessibility).toHaveBeenCalledTimes(1);
     expect(fakeRN.ToastAndroid.show).not.toHaveBeenCalled();
     clearLaterNote(n!.id);

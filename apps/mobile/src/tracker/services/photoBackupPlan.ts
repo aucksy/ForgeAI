@@ -61,6 +61,8 @@ export function pickNewestThatFit(photos: readonly SizedPhoto[], budget: number)
 
 function mbText(bytes: number): string {
   const mb = bytes / MB;
+  // R-1352: a small picture is never "0 MB".
+  if (mb < 0.05) return 'under 0.1 MB';
   return `${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10} MB`;
 }
 

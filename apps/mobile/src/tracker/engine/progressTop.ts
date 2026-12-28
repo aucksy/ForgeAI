@@ -246,12 +246,13 @@ export function usualByText(n: number, today: string): string {
 
 /**
  * Audit Phase 9 (#4): the week's workouts against the member's own goal — the stat reads
- * "2 / of 4 workouts / 2 to go", then "goal met" (never "-1 to go"). PURE.
+ * "2 / of 4 workouts / 2 to go", then "goal met" (never "-1 to go"); past the goal the label is only
+ * "workouts" (R-1352: never "6 of 4 workouts"). PURE.
  */
 export function weekGoalStat(done: number, goal: number): { label: string; sub: string } {
   const d = Math.max(0, Math.floor(done));
   return {
-    label: `of ${goal} ${goal === 1 ? 'workout' : 'workouts'}`,
+    label: d > goal ? 'workouts' : `of ${goal} ${goal === 1 ? 'workout' : 'workouts'}`,
     sub: d >= goal ? 'goal met' : `${goal - d} to go`,
   };
 }

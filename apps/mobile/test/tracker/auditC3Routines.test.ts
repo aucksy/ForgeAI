@@ -160,6 +160,15 @@ describe('C3-28 / C3-29: the routine editor at 360 dp and large text (source che
     const at = src.indexOf('{pe.exercise.name}\n');
     expect(src.slice(Math.max(0, at - 300), at)).toContain('numberOfLines={2}');
   });
+  it('R-1352: the name has its own row with the bin only; move and swap stand beside the body part', () => {
+    const name = src.indexOf('{pe.exercise.name}\n');
+    const bin = src.indexOf('testID="routines-remove"');
+    const part = src.indexOf('label={bodyParts?.get(pe.exerciseId)');
+    const up = src.indexOf('dir="up"');
+    const swap = src.indexOf('testID="routines-swap"');
+    expect(Math.min(name, bin, part, up, swap)).toBeGreaterThan(0);
+    expect([name, bin, part, up, swap]).toEqual([name, bin, part, up, swap].sort((a, b) => a - b));
+  });
   it('the Sets / Reps / Rest steppers wrap onto a new line instead of running off the card', () => {
     const rows = src.match(/<View style=\{\{ flexDirection: 'row', [^}]*gap: space\.lg[^}]*\}\}>\s*<Stepper/g) ?? [];
     expect(rows.length).toBeGreaterThan(0);

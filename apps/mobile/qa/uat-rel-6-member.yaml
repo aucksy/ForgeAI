@@ -27,7 +27,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Your workouts are not saved in a MettleUp account yet, so you could lose them with this phone\. Confirm your phone number once, and MettleUp keeps a copy in your account\.$'
+      FIND: '^Your workouts are not saved in a MettleUp account yet, so you could lose them with this phone\. Verify your number with WhatsApp once, and MettleUp keeps a copy in your account\.$'
 - runFlow:
     file: sub-see.yaml
     env:

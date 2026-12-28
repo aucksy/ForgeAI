@@ -172,6 +172,12 @@ describe('widgets — the next 7 days of "Today" (PH-02, PH-09)', () => {
     expect(p.later.week.count).toBe('0 of 3');
   });
 
+  it('R-1352: more workouts than the goal: "4 workouts", never "4 of 3"', () => {
+    const p = widgetPayload({ ...base, doneDates: new Set(['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08']) });
+    expect(p.days[0].week.count).toBe('4 workouts');
+    expect(p.days[0].week.line).toBe('Week done. Well trained.');
+  });
+
   it('done today: today says done, tomorrow shows the next routine', () => {
     const p = widgetPayload({ ...base, doneToday: 'Push 1', next: 'Pull 1', today: { routineId: 'r-pull', name: 'Pull 1', exercises: ['Row'] } });
     expect(p.days[0].today).toMatchObject({ title: 'Push 1 done', line: 'Next: Pull 1', action: 'Open' });
