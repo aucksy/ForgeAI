@@ -1,6 +1,6 @@
 {
   "id": "R-1351",
-  "title": "New start and end pictures for 14 exercises, made with a free 3D set, and the credit lines that its licence asks for",
+  "title": "New start and end pictures for 13 exercises, made with a free 3D set, and the credit lines that its licence asks for",
   "lane": "light",
   "family": "exercise pictures and the credits that go with them",
   "findings": [
@@ -32,9 +32,6 @@
     "apps/mobile/assets/exercise-pictures-own/behind_the_back_wrist_curl__start.webp",
     "apps/mobile/assets/exercise-pictures-own/behind_the_back_wrist_curl__end.webp",
     "apps/mobile/assets/exercise-pictures-own/behind_the_back_wrist_curl__thumb.webp",
-    "apps/mobile/assets/exercise-pictures-own/cross_body_cable_extension__start.webp",
-    "apps/mobile/assets/exercise-pictures-own/cross_body_cable_extension__end.webp",
-    "apps/mobile/assets/exercise-pictures-own/cross_body_cable_extension__thumb.webp",
     "apps/mobile/assets/exercise-pictures-own/hollow_hold__start.webp",
     "apps/mobile/assets/exercise-pictures-own/hollow_hold__thumb.webp",
     "apps/mobile/assets/exercise-pictures-own/kettlebell_clean_and_press__start.webp",
@@ -84,7 +81,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "all 81 own pictures were read by an independent reader; these 14 get a new one, the other 67 stay"
+      "evidence": "all 81 own pictures were read by an independent reader; 13 get a new one now, the other 68 stay"
     },
     "G1_design": {
       "done": true,
@@ -99,13 +96,15 @@
       "evidence": "phase0RestLateCredits.test.ts: 1 of 12 red on the old code, 12 of 12 green after; exercisePictures.test.ts counts the files"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "credit lines in; the picture files come next"
+      "done": true,
+      "evidence": "38 picture files and the credit lines"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "an independent reader said OK for each of the 13 movements; each picture was then compared with the how-to steps of the app",
+      "feel_findings": [
+        "one more new picture showed both arms while our steps teach one arm: it is not used, the old picture stays"
+      ]
     },
     "G6_proven": {
       "done": false,

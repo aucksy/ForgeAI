@@ -69,6 +69,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Erase all data" on the phone also clears the watch: the workout, the rest, a waiting set, the gym's colour, the screen diary.
   What's new draft, with `androidOnly: true`: "On your watch, your workout and your gym's look now go away too when you erase all
   data on your phone."
+- R-1351 (docs/changes/R-1351.json; Android and iPhone; for 0.88.0): 13 exercises have new start and end pictures, made with a
+  free 3D set; the Credits page names the set. The other pictures stay as they are.
+  What's new draft: "13 exercises have new 3D pictures that show the main muscle in orange."
 - R-1133, one tag (Android and iPhone): the body part under an exercise is the same word in a routine and in a workout. 168 of
   402 exercises show another word in the routine than before. The picture with the longest names (part `u637`) is not read yet.
   What's new draft: "Each exercise now shows the same body part in your routine and in your workout."
