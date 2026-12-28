@@ -1,7 +1,7 @@
 # clips.mettleup.fit: the exercise clips (files only, no program)
 
 - `list-1.json` says which clips are live. Films are not in git: they are on the GitHub release `exercise-films`.
-- New clip (laptop): `python scripts/clips_site.py add <file.mp4> <key> <n>`, then `upload`, then `app`; commit and push.
+- New clip (laptop): `python scripts/clips_site.py add <file.mp4> <key> <n>` (the film of the woman: `--woman` at the end), then `upload`, then `app`; commit and push.
 - A changed clip always gets a higher number. Never replace or delete a file of the release: older phones ask for it.
 - Build (GitHub Actions, by hand): the workflow `clips-site`, on main. It keeps the folder as the artifact `clips-site`.
 - Publish (the Websites chat): empty `deploy/clips/public`, unpack the artifact of the newest main there, then run

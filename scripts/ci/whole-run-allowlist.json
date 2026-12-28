@@ -23,6 +23,7 @@
     "ios-r1140-terms-first.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1140); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-sub-clip-open.yaml": "iPhone sub-flow of ios-r1295-clips.yaml (iOS simulator, .github/workflows/ios.yml trial only=ios-r1295); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-sub-clip-leave.yaml": "iPhone sub-flow of ios-r1295-clips.yaml (iOS simulator, .github/workflows/ios.yml trial only=ios-r1295); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-sub-clip-figure.yaml": "iPhone sub-flow of ios-r1295-clips.yaml (iOS simulator, .github/workflows/ios.yml trial only=ios-r1295); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r1295-clips.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1295); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-slow-line.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1142); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-gym-tab-join.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1131-gym); it drives the iPhone build and cannot run on the Android emulator.",

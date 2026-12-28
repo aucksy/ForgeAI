@@ -175,3 +175,39 @@ appId: com.mettleup.app
       FIND: "^Start position of Dumbbell Front Raise$"
 - assertNotVisible: "^Moving demo of .*|^Picture of .*"
 - takeScreenshot: ios-r1295-${MODE}-08-no-clip
+- runFlow: ios-sub-clip-leave.yaml
+# ================================================================ 6. "Body figure" Female: the woman of Lateral Raise (blue on the made-up site); Male again: the man (red)
+- runFlow:
+    file: ios-sub-clip-figure.yaml
+    env:
+      PICK: "Female"
+- runFlow:
+    file: ios-sub-clip-open.yaml
+    env:
+      SEARCH: "lateral raise"
+      NAME: "Lateral Raise"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^${WANT} Lateral Raise$"
+    timeout: 45000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ios-r1295-${MODE}-09-woman
+- runFlow: ios-sub-clip-leave.yaml
+- runFlow:
+    file: ios-sub-clip-figure.yaml
+    env:
+      PICK: "Male"
+- runFlow:
+    file: ios-sub-clip-open.yaml
+    env:
+      SEARCH: "lateral raise"
+      NAME: "Lateral Raise"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^${WANT} Lateral Raise$"
+    timeout: 45000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: ios-r1295-${MODE}-10-man
+- runFlow: ios-sub-clip-leave.yaml

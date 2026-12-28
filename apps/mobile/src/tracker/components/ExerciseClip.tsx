@@ -20,9 +20,10 @@ import { useReduceMotion } from '@/components/ui/useReduceMotion';
 import { color, radius } from '@/theme/tokens';
 
 import { FILM_VIEW, quietFilm } from '../clips/filmSettings';
-import { clipFor } from '../clips/clipManifest';
+import { clipFor, otherFilm } from '../clips/clipManifest';
 import { clipCache, clipLists } from '../clips/clipFs';
 import { useClipList, useFreshClipList } from '../clips/useClipList';
+import { useTrackerPrefs } from '../store/trackerPrefsStore';
 
 /** The clips are drawn on white; the frame keeps that white edge to edge. */
 const CLIP_BACKGROUND = '#FFFFFF';
@@ -35,7 +36,9 @@ const WAITING: Got = { path: null, done: false };
 /** The still picture and the film of an exercise on the phone (downloaded the first time). */
 export function useExerciseClip(catalogKey: string | null | undefined, moving: boolean) {
   useClipList();
-  const files = clipFor(catalogKey);
+  // The film shows the person of "Body figure", as the muscle picture does.
+  const figure = useTrackerPrefs((s) => s.bodyFigure);
+  const files = clipFor(catalogKey, figure);
   const [poster, setPoster] = useState<Got>(WAITING);
   const [clip, setClip] = useState<Got>(WAITING);
   const [late, setLate] = useState(false);
@@ -46,7 +49,7 @@ export function useExerciseClip(catalogKey: string | null | undefined, moving: b
     setPoster(WAITING);
     setClip(WAITING);
     setLate(false);
-    if (!clipFor(key)) return;
+    if (!clipFor(catalogKey, figure)) return;
     let alive = true;
     const timer = setTimeout(() => {
       if (alive) setLate(true);
@@ -55,11 +58,14 @@ export function useExerciseClip(catalogKey: string | null | undefined, moving: b
     void (async () => {
       // The kept list first: it can name a newer number than the list of the app, and then this effect runs again.
       await clipLists().kept();
-      const f = clipFor(key);
-      if (!alive || !f || f.version !== version) return;
+      const f = clipFor(catalogKey, figure);
+      if (!alive || !f || f.key !== key || f.version !== version) return;
       const cache = clipCache();
-      void cache.poster(f).then((path) => {
-        if (alive) setPoster({ path, done: true });
+      // No internet and never loaded: the other person's film, when that one is on the phone.
+      const other = otherFilm(catalogKey, figure);
+      void cache.poster(f).then(async (path) => {
+        const got = path ?? (other ? await cache.onPhone(other.posterName) : null);
+        if (alive) setPoster({ path: got, done: true });
       });
       if (!moving) {
         setClip({ path: null, done: true });
@@ -69,7 +75,7 @@ export function useExerciseClip(catalogKey: string | null | undefined, moving: b
       void cache.older(f).then((path) => {
         if (alive && path && !whole) setClip({ path, done: false });
       });
-      const path = await cache.clip(f);
+      const path = (await cache.clip(f)) ?? (other ? await cache.onPhone(other.clipName) : null);
       whole = true;
       if (alive) setClip((was) => ({ path: path ?? was.path, done: true }));
     })();
@@ -77,6 +83,8 @@ export function useExerciseClip(catalogKey: string | null | undefined, moving: b
       alive = false;
       clearTimeout(timer);
     };
+    // `key` holds the exercise and the person.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, version, moving]);
 
   const broken = (path: string) => {

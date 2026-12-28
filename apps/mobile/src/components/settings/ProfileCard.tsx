@@ -735,7 +735,7 @@ export function ProfileCard({
       <View style={{ marginTop: space.lg }}>
         <ChipGroup label="Body figure" options={FIGURE_OPTIONS} selectedId={bodyFigure} onSelect={setBodyFigure} />
         <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, marginTop: space.xs, lineHeight: 17 }}>
-          The body drawn on Charts and on share pictures.
+          The body drawn on Charts and on share pictures, and the person in the exercise films.
         </Text>
       </View>
 

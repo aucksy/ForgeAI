@@ -125,3 +125,40 @@ appId: com.mettleup.app
 - takeScreenshot: clip-${MODE}-08-no-clip
 - back
 - back
+# ================================================================ 6. "Body figure" Female: the woman of Lateral Raise (blue on the made-up site); Male again: the man (red)
+- runFlow:
+    file: sub-clip-figure.yaml
+    env:
+      PICK: "Female"
+- runFlow:
+    file: sub-clip-open.yaml
+    env:
+      SEARCH: " lateral raise"
+      NAME: "Lateral Raise"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^${WANT} Lateral Raise$"
+    timeout: 45000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: clip-${MODE}-09-woman
+- back
+- back
+- runFlow:
+    file: sub-clip-figure.yaml
+    env:
+      PICK: "Male"
+- runFlow:
+    file: sub-clip-open.yaml
+    env:
+      SEARCH: " lateral raise"
+      NAME: "Lateral Raise"
+# in-view: the clip is the first thing on the page
+- extendedWaitUntil:
+    visible: "^${WANT} Lateral Raise$"
+    timeout: 45000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: clip-${MODE}-10-man
+- back
+- back

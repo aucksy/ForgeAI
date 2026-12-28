@@ -2944,7 +2944,7 @@ jobs:
         id: r1295
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1295,')
         continue-on-error: true
-        timeout-minutes: 45
+        timeout-minutes: 55
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
@@ -2977,6 +2977,8 @@ jobs:
           run_r1295 film 1 "Moving demo of"
           n=$(python3 "$tool" calls "$place/clips-site.log" '/lateral_raise[.]v901[.]mp4[?]t=[0-9]+ 200$')
           if [ "$n" = 1 ]; then echo "ok      the film of Lateral Raise was downloaded one time"; else echo "::error::the film of Lateral Raise was downloaded $n times, not 1"; bad=1; fi
+          n=$(python3 "$tool" calls "$place/clips-site.log" '/lateral_raise__w[.]v901[.]mp4[?]t=[0-9]+ 200$')
+          if [ "$n" = 1 ]; then echo "ok      the woman's film was downloaded one time"; else echo "::error::the woman's film of Lateral Raise was downloaded $n times, not 1"; bad=1; fi
           kill "$site" 2>/dev/null
           cp "$place/clips-site.log" "$OUT/clips-site.log"
           run_r1295 offline 0 "Moving demo of"

@@ -19,7 +19,7 @@
  * go first until the folder fits. Never removed: the clip just downloaded, one downloading now, and
  * the clips of today's routine (`keepKeys`). A removed clip simply downloads again the next time.
  */
-import type { ClipList } from './clipList';
+import { exerciseOf, type ClipList } from './clipList';
 import type { ClipFiles } from './clipManifest';
 
 export interface ClipFs {
@@ -114,7 +114,7 @@ export function clipsOverCap(
   let total = clips.reduce((sum, c) => sum + Math.max(0, c.size), 0);
   if (total <= cap) return [];
   const candidates = clips
-    .filter((c) => !protect.has(c.name) && !keepKeys.has(clipKeyOf(c.name) ?? ''))
+    .filter((c) => !protect.has(c.name) && !keepKeys.has(exerciseOf(clipKeyOf(c.name) ?? '')))
     .sort((a, b) => (a.openedAt ?? -Infinity) - (b.openedAt ?? -Infinity) || a.name.localeCompare(b.name));
   const out: string[] = [];
   for (const c of candidates) {
@@ -130,6 +130,8 @@ export interface ClipCache {
   poster(files: ClipFiles): Promise<string | null>;
   /** Local path of the looping film (downloads it the first time); null when it cannot be had. */
   clip(files: ClipFiles): Promise<string | null>;
+  /** The file when it is on the phone; never downloads (the film of the other person, with no internet). */
+  onPhone(name: string): Promise<string | null>;
   /** The newest film with an older number that is on the phone, for the time until the new film is complete. */
   older(files: ClipFiles): Promise<string | null>;
   /** The phone could not play this file: it goes, and is loaded one time more after 5 minutes. */
@@ -338,6 +340,16 @@ export function createClipCache(
   return {
     poster: (files) => fetchOne(files.posterName, files.posterUrl, files.posterBytes, files),
     clip: (files) => fetchOne(files.clipName, files.clipUrl, files.clipBytes, files),
+    onPhone: async (name) => {
+      try {
+        if (!(await fs.exists(fs.dir + name))) return null;
+        markOpened(name, false);
+        return fs.dir + name;
+      } catch (e) {
+        log(`exercise clip: could not look for ${name}`, e);
+        return null;
+      }
+    },
     older: async (files) => {
       try {
         const name = olderFilm(await fs.list(fs.dir), files);

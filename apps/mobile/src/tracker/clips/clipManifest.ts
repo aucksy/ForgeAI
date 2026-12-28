@@ -10,7 +10,8 @@
  *
  * PURE: no native imports, so the tests can read it.
  */
-import { currentClipList } from './clipList';
+import type { BodyFigure } from '../catalog/bodyMapPaths';
+import { currentClipList, WOMAN } from './clipList';
 
 /** Our own site for the clips: files only (deploy/clips/wrangler.jsonc). */
 export const CLIP_BASE_URL = 'https://clips.mettleup.fit/';
@@ -44,16 +45,30 @@ export interface ClipFiles {
   posterBytes?: number;
 }
 
-/** The files for an exercise's clip in the current list, or null when it has no clip (it looks as before). */
-export function clipFor(catalogKey: string | null | undefined): ClipFiles | null {
+/**
+ * The files for an exercise's clip in the current list, or null when it has no clip (it looks as before). `figure` = the
+ * member's "Body figure": the woman's film has a row of its own (`<key>__w`); without that row the man's film counts.
+ */
+export function clipFor(catalogKey: string | null | undefined, figure: BodyFigure = 'male'): ClipFiles | null {
   if (!catalogKey) return null;
+  return (figure === 'female' ? filesOf(catalogKey + WOMAN) : null) ?? filesOf(catalogKey);
+}
+
+/** The film of the other person, for a phone with no internet that has only that one. Null when there is none. */
+export function otherFilm(catalogKey: string | null | undefined, figure: BodyFigure): ClipFiles | null {
+  const mine = clipFor(catalogKey, figure);
+  const other = clipFor(catalogKey, figure === 'female' ? 'male' : 'female');
+  return mine && other && other.key !== mine.key ? other : null;
+}
+
+function filesOf(key: string): ClipFiles | null {
   const clips = currentClipList().clips;
-  if (!Object.prototype.hasOwnProperty.call(clips, catalogKey)) return null;
-  const row = clips[catalogKey];
-  const clipName = `${catalogKey}.v${row.n}.mp4`;
-  const posterName = `${catalogKey}.v${row.n}.still.webp`;
+  if (!Object.prototype.hasOwnProperty.call(clips, key)) return null;
+  const row = clips[key];
+  const clipName = `${key}.v${row.n}.mp4`;
+  const posterName = `${key}.v${row.n}.still.webp`;
   return {
-    key: catalogKey,
+    key,
     version: row.n,
     clipName,
     clipUrl: base + clipName,

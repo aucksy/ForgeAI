@@ -16,7 +16,7 @@ def read(path):
 class ClipsTestSite(unittest.TestCase):
     def test_the_site_fits_the_list_of_the_app(self):
         own = json.loads(read(t.LIST))
-        files = t.site(own, b"film", b"still")
+        files = t.site(own, b"film", b"still", b"her film", b"her still")
         made = json.loads(files["list-1.json"])
         self.assertGreater(made["rev"], own["rev"])
         self.assertIn(t.NEW, made["clips"])
@@ -25,12 +25,15 @@ class ClipsTestSite(unittest.TestCase):
             self.assertEqual(len(files[f"{key}.v{row['n']}.mp4"]), row["mp4"])
             self.assertEqual(len(files[f"{key}.v{row['n']}.still.webp"]), row["still"])
         self.assertNotEqual(files[f"{t.BROKEN}.v{t.NUMBER}.mp4"], b"film")
+        self.assertEqual([k for k in made["clips"] if k.endswith("__w")], [t.TWO + "__w"])
+        self.assertEqual(files[f"{t.TWO}__w.v{t.NUMBER}.mp4"], b"her film")
+        self.assertEqual(files[f"{t.TWO}.v{t.NUMBER}.mp4"], b"film")
 
     def test_an_exercise_that_moved_is_said(self):
         with self.assertRaises(ValueError):
-            t.site({"clips": {t.NEW: {}, t.GONE: {}, t.BROKEN: {}}}, b"f", b"s")
+            t.site({"clips": {t.NEW: {}, t.GONE: {}, t.BROKEN: {}, t.TWO: {}}}, b"f", b"s", b"f", b"s")
         with self.assertRaises(ValueError):
-            t.site({"clips": {t.BROKEN: {}}}, b"f", b"s")
+            t.site({"clips": {t.BROKEN: {}, t.TWO: {}}}, b"f", b"s", b"f", b"s")
 
     def test_only_the_test_machine_gets_http(self):
         real = read(t.MANIFEST)

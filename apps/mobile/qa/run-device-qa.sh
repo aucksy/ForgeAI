@@ -2162,6 +2162,9 @@ part_clip() {
   n="$(clip_calls '/lateral_raise[.]v901[.]mp4[?]t=[0-9]+ 200$')"
   if [ "$n" = 1 ]; then log "CLIP: the film of Lateral Raise was downloaded one time for the page, How to and the sheet"
   else clip_fail "the film of Lateral Raise was downloaded $n times, not 1 (clip/clips-site.log)"; fi
+  n="$(clip_calls '/lateral_raise__w[.]v901[.]mp4[?]t=[0-9]+ 200$')"
+  if [ "$n" = 1 ]; then log "CLIP: the woman's film was downloaded one time, after Body figure Female"
+  else clip_fail "the woman's film of Lateral Raise was downloaded $n times, not 1 (clip/clips-site.log)"; fi
 
   cp "$log_file" "$OUT/clip/clips-site.log" 2>/dev/null
   kill "$site_pid" 2>/dev/null; wait "$site_pid" 2>/dev/null

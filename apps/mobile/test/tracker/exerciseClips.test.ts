@@ -6,12 +6,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
+import { CATALOG, catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { pictureChoice } from '@/tracker/catalog/pictureChoice';
 import { picturesFor } from '@/tracker/catalog/pictures';
-import { createClipCache, goneFiles, olderFilm, RETRY_AFTER_MS, staleFiles, type ClipFs } from '@/tracker/clips/clipCache';
-import { OWN_LIST, setClipList, type ClipList } from '@/tracker/clips/clipList';
-import { CLIP_BASE_URL, CLIP_LIST_NAME, clipFor, hasClip } from '@/tracker/clips/clipManifest';
+import { clipsOverCap, createClipCache, goneFiles, olderFilm, RETRY_AFTER_MS, staleFiles, type ClipFs } from '@/tracker/clips/clipCache';
+import { goodList, OWN_LIST, setClipList, type ClipList } from '@/tracker/clips/clipList';
+import { CLIP_BASE_URL, CLIP_LIST_NAME, clipFor, hasClip, otherFilm } from '@/tracker/clips/clipManifest';
 
 const SITE_LIST = resolve(__dirname, '../../../../deploy/clips/list-1.json');
 
@@ -263,6 +263,66 @@ describe('files that the list does not name (R-1295)', () => {
     expect([...m.files.keys()]).toEqual([`/docs/exercise-clips/${lr.clipName}.part`]);
     go();
     expect(await film).toBe(`/docs/exercise-clips/${lr.clipName}`);
+  });
+});
+
+describe('the film follows "Body figure" (design decision 15)', () => {
+  const row = { n: 1, mp4: 5, still: 6 };
+  const both: ClipList = { v: 1, rev: 999, clips: { lateral_raise: { ...row, n: 7 }, lateral_raise__w: row, deadlift: row } };
+  afterEach(() => setClipList(OWN_LIST));
+
+  it('Female: the woman; Male and no pick: the man; only the man is there: the man', () => {
+    setClipList(both);
+    expect(clipFor('lateral_raise', 'female')).toMatchObject({ key: 'lateral_raise__w', version: 1, clipName: 'lateral_raise__w.v1.mp4', posterName: 'lateral_raise__w.v1.still.webp' });
+    expect(clipFor('lateral_raise', 'male')?.clipName).toBe('lateral_raise.v7.mp4');
+    expect(clipFor('lateral_raise')?.clipName).toBe('lateral_raise.v7.mp4');
+    expect(clipFor('deadlift', 'female')?.clipName).toBe('deadlift.v1.mp4');
+    expect(clipFor('sissy_squat', 'female')).toBeNull();
+  });
+
+  it('the other person: only when there are two films', () => {
+    setClipList(both);
+    expect(otherFilm('lateral_raise', 'female')?.key).toBe('lateral_raise');
+    expect(otherFilm('lateral_raise', 'male')?.key).toBe('lateral_raise__w');
+    expect(otherFilm('deadlift', 'female')).toBeNull();
+    expect(otherFilm('deadlift', 'male')).toBeNull();
+  });
+
+  it('a list with women is good, a row of an unknown exercise is not taken; no library key ends with __w', () => {
+    const known = (k: string) => catalogEntry(k) != null;
+    const own: ClipList = { v: 1, rev: 1, clips: { lateral_raise: row } };
+    const got = goodList({ v: 1, rev: 2, clips: { lateral_raise: row, lateral_raise__w: row, nothing__w: row } }, known, own);
+    expect(Object.keys(got?.clips ?? {})).toEqual(['lateral_raise', 'lateral_raise__w']);
+    expect(CATALOG.filter((e) => e.key.endsWith('__w'))).toEqual([]);
+  });
+
+  it('only the film of the picked person is asked for; with no internet the kept film of the other one is found, and nothing is downloaded', async () => {
+    setClipList(both);
+    const man = clipFor('lateral_raise', 'male')!;
+    const woman = clipFor('lateral_raise', 'female')!;
+    const m = memFs({});
+    m.files.set(m.fs.dir + man.clipName, 'MAN');
+    const cache = createClipCache(m.fs, () => {});
+    expect(await cache.onPhone(man.clipName)).toBe(m.fs.dir + man.clipName);
+    expect(await cache.onPhone(woman.clipName)).toBeNull();
+    expect(m.calls.downloads).toEqual([]);
+  });
+
+  it('the folder limit never takes the film of a woman that is in the workout of now', () => {
+    const clips = [{ name: 'lateral_raise__w.v1.mp4', size: 60, openedAt: 1 }, { name: 'deadlift.v1.mp4', size: 60, openedAt: 2 }];
+    expect(clipsOverCap(clips, 100, new Set(['lateral_raise']))).toEqual(['deadlift.v1.mp4']);
+  });
+
+  it('a list that names both keeps both files; when the woman goes, only that file goes', () => {
+    const names = ['lateral_raise.v7.mp4', 'lateral_raise__w.v1.mp4'];
+    expect(goneFiles(names, both)).toEqual([]);
+    expect(goneFiles(names, { v: 1, rev: 1000, clips: { lateral_raise: both.clips.lateral_raise } })).toEqual(['lateral_raise__w.v1.mp4']);
+  });
+
+  it('the page passes the setting (source check)', () => {
+    const src = readFileSync(resolve(__dirname, '../../src/tracker/components/ExerciseClip.tsx'), 'utf8');
+    expect(src).toContain('useTrackerPrefs((s) => s.bodyFigure)');
+    expect(src).toContain('clipFor(catalogKey, figure)');
   });
 });
 

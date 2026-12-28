@@ -35,6 +35,14 @@ export const LIST_FILE = '_list.json';
 
 export const OWN_LIST: ClipList = OWN_CLIP_LIST;
 
+/** The end of the key of a woman's film: `bench_press__w` (design decision 15). No library key ends like this. */
+export const WOMAN = '__w';
+
+/** The exercise of a row or a file: `bench_press__w` -> `bench_press`. PURE. */
+export function exerciseOf(key: string): string {
+  return key.endsWith(WOMAN) ? key.slice(0, -WOMAN.length) : key;
+}
+
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isCount = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 1;
 
@@ -46,7 +54,7 @@ export function goodList(raw: unknown, isKnown: (key: string) => boolean, own: C
   if (!isObject(raw) || raw.v !== 1 || !isCount(raw.rev) || !isObject(raw.clips)) return null;
   const clips: Record<string, ClipRow> = {};
   for (const [key, row] of Object.entries(raw.clips)) {
-    if (!isKnown(key) || !isObject(row) || !isCount(row.n) || !isCount(row.mp4) || !isCount(row.still)) continue;
+    if (!isKnown(exerciseOf(key)) || !isObject(row) || !isCount(row.n) || !isCount(row.mp4) || !isCount(row.still)) continue;
     clips[key] = { n: row.n, mp4: row.mp4, still: row.still };
   }
   if (Object.keys(clips).length * 2 < Object.keys(own.clips).length) return null;

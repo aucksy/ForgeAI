@@ -11,7 +11,8 @@ The site is made from the app's list (deploy/clips/list-1.json) and one made-up 
   - each exercise of the list has the number 901 and the made-up film;
   - NEW is not in the app's own list: it shows only when the phone has read the list of the site;
   - GONE is in the app's own list and not here: the drawings show;
-  - BROKEN has a film that no phone can play: the still picture stays.
+  - BROKEN has a film that no phone can play: the still picture stays;
+  - TWO has a second film, of the woman ("Body figure" Female): the same film with a blue square, not a red one.
 
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_clips_test_site.py'
 """
@@ -32,7 +33,7 @@ MANIFEST = "apps/mobile/android/app/src/main/AndroidManifest.xml"
 PORT = 8791
 NUMBER = 901
 REV = 1_000_000
-NEW, GONE, BROKEN = "goblet_squat", "dumbbell_front_raise", "hammer_curl"
+NEW, GONE, BROKEN, TWO = "goblet_squat", "dumbbell_front_raise", "hammer_curl", "lateral_raise"
 
 NET = """<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
@@ -52,18 +53,22 @@ def allowed(manifest: str) -> str:
     return manifest.replace("<application ", '<application android:networkSecurityConfig="@xml/qa_net" ', 1)
 
 
-def site(app_list: dict, film: bytes, still: bytes) -> dict[str, bytes]:
+def site(app_list: dict, film: bytes, still: bytes, her_film: bytes, her_still: bytes) -> dict[str, bytes]:
     """PURE. Each file of the made-up site."""
-    for key, there in ((NEW, False), (GONE, True), (BROKEN, True)):
+    for key, there in ((NEW, False), (GONE, True), (BROKEN, True), (TWO, True)):
         if (key in app_list["clips"]) != there:
             raise ValueError(f"{key} is {'not ' if there else ''}in {LIST} now: take another exercise for this test")
     out: dict[str, bytes] = {}
     clips = {}
-    for key in sorted((set(app_list["clips"]) - {GONE}) | {NEW}):
-        data = b"this is no film" * 40 if key == BROKEN else film
+    # Only TWO has a woman, also when the app's own list has more of them by then.
+    men = {k for k in app_list["clips"] if not k.endswith("__w")}
+    for key in sorted((men - {GONE}) | {NEW, TWO + "__w"}):
+        her = key == TWO + "__w"
+        data = b"this is no film" * 40 if key == BROKEN else her_film if her else film
+        picture = her_still if her else still
         out[f"{key}.v{NUMBER}.mp4"] = data
-        out[f"{key}.v{NUMBER}.still.webp"] = still
-        clips[key] = {"n": NUMBER, "mp4": len(data), "still": len(still)}
+        out[f"{key}.v{NUMBER}.still.webp"] = picture
+        clips[key] = {"n": NUMBER, "mp4": len(data), "still": len(picture)}
     out["list-1.json"] = json.dumps({"v": 1, "rev": REV, "clips": clips}).encode()
     return out
 
@@ -112,7 +117,8 @@ def main(argv: list[str]) -> int:
         os.makedirs(folder, exist_ok=True)
         films = os.path.join(ROOT, FILMS)
         with open(os.path.join(ROOT, LIST), encoding="utf-8") as f:
-            files = site(json.load(f), _bytes(os.path.join(films, "film.mp4")), _bytes(os.path.join(films, "still.webp")))
+            files = site(json.load(f), *(_bytes(os.path.join(films, name)) for name in
+                                          ("film.mp4", "still.webp", "film-woman.mp4", "still-woman.webp")))
         for name, data in files.items():
             with open(os.path.join(folder, name), "wb") as f:
                 f.write(data)

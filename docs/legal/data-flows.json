@@ -1729,7 +1729,7 @@
     },
     {
       "id": "exercise-clips-download",
-      "what": "The phone's internet address and the name of the file when it gets the list of exercise clips or a clip",
+      "what": "The phone's internet address and the name of the file when it gets the list of exercise clips or a clip (the name says the exercise, and the man's or the woman's film as in Body figure); no name, no number of the member",
       "from": "member app",
       "to": "Cloudflare (clips.mettleup.fit, our own site)",
       "platform": "Android, iPhone",

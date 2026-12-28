@@ -74,12 +74,12 @@ class Folder(unittest.TestCase):
     def save_list(self, data):
         C._write(self.root, C.LIST_PATH, C.list_text(data))
 
-    def add(self, key="deadlift", n=1, body=b"film", probe=GOOD, history=(), corner=255):
+    def add(self, key="deadlift", n=1, body=b"film", probe=GOOD, history=(), corner=255, woman=False):
         def still(_film, path):
             with open(path, "wb") as f:
                 f.write(b"still")
         return C.add(self.root, self.put("in/film.mp4", body), key, n, probe=lambda _p: probe, still_maker=still,
-                     history=lambda _r: list(history), corner=lambda _p: corner)
+                     history=lambda _r: list(history), corner=lambda _p: corner, woman=woman)
 
     def build(self, release, history=()):
         def fetch(names, folder):
@@ -189,6 +189,41 @@ class Add(Folder):
         with self.assertRaisesRegex(C.Refused, "number 1 is lower than the earlier number 3"):
             self.add(n=1, history=[a_list(1, deadlift=row(3))])
         self.assertEqual(C.read_list(self.root), a_list(2))
+
+
+class Woman(Folder):
+    """The film of the woman is a row of its own, `<key>__w` (design decision 15)."""
+
+    def test_her_film_gets_its_own_row_with_its_own_number(self):
+        self.add(n=7)
+        self.assertEqual(self.add(woman=True, body=b"her"), a_list(2, deadlift=row(7), deadlift__w=row(1, b"her")))
+        self.assertIn("deadlift__w.v1.mp4", os.listdir(self.path(C.READY_DIR)))
+
+    def test_no_film_of_the_woman_without_one_of_the_man(self):
+        with self.assertRaisesRegex(C.Refused, "deadlift__w: the man's film is missing"):
+            self.add(woman=True)
+        self.assertEqual(C.list_problems(a_list(1, deadlift__w=row(1)), {"deadlift"}),
+                         ["deadlift__w: the man's film is missing"])
+
+    def test_a_key_typed_with_the_ending_is_not_an_exercise(self):
+        self.add()
+        with self.assertRaisesRegex(C.Refused, "not in the exercise library"):
+            self.add("deadlift__w")
+
+    def test_an_unknown_exercise_of_the_woman_is_refused(self):
+        self.assertEqual(C.list_problems(a_list(1, nothing__w=row(1)), {"deadlift"}),
+                         ["nothing__w: not in the exercise library"])
+
+    def test_the_ending_is_the_one_of_the_app_and_no_exercise_has_it(self):
+        with open(os.path.join(ROOT, "apps/mobile/src/tracker/clips/clipList.ts"), encoding="utf-8") as f:
+            self.assertIn(f"export const WOMAN = '{C.WOMAN}';", f.read())
+        self.assertEqual([k for k in C.read_library(ROOT) if k.endswith(C.WOMAN)], [])
+
+    def test_the_command(self):
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(C.main(["x", "add", "no.mp4", "nothing", "1", "--woman"], self.root), 1)
+            self.assertEqual(C.main(["x", "add", "no.mp4", "deadlift", "1", "--man"], self.root), 2)
+        self.assertIn("nothing: not in the exercise library", said.getvalue())
 
 
 class ListRules(unittest.TestCase):

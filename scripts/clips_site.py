@@ -4,8 +4,10 @@
 The list of clips is deploy/clips/list-1.json (in git). The films and still pictures are NOT in git: they are on the
 GitHub release "exercise-films". Plan: openspec/changes/clips-from-our-own-site.
 
-  add <file.mp4> <key> <n>   laptop: checks the film, makes its still picture, writes the row, rev + 1. Copies wait in
-                             deploy/clips/ready/ (not in git) for `upload`.
+  add <file.mp4> <key> <n> [--woman]
+                             laptop: checks the film, makes its still picture, writes the row, rev + 1. Copies wait in
+                             deploy/clips/ready/ (not in git) for `upload`. --woman: the film of the woman, the row
+                             `<key>__w` with its own number; the man's film must be there first.
   upload                     laptop: puts each file that `build` will ask for and the release does not have yet on the
                              release. A file that is there is never replaced: a name never changes its content.
   build                      GitHub Actions (clips-site.yml): makes deploy/clips/public/ from the release: each clip of
@@ -48,6 +50,7 @@ CORNER_PX = 24          # the four corner pieces that are read, in every frame
 CORNER_WHITE = 240      # the film stands on a white card in the app; a pressed film's white is 248 to 255
 ROW_FIELDS = {"n", "mp4", "still", "sha", "stillSha"}
 SHORT_SHA = re.compile(r"[0-9a-f]{16}")
+WOMAN = "__w"           # the end of the key of a woman's film; the app has the same in clipList.ts
 
 HEADERS = """/*
   X-Content-Type-Options: nosniff
@@ -121,8 +124,11 @@ def list_problems(data, keys: set[str]) -> list[str]:
     if not _whole(data.get("rev")):
         out.append(f"rev is {data.get('rev')!r}, not a whole number of 1 or more")
     for key, row in data["clips"].items():
-        if key not in keys:
+        man = key.removesuffix(WOMAN)
+        if man not in keys:
             out.append(f"{key}: not in the exercise library")
+        elif man not in data["clips"]:
+            out.append(f"{key}: the man's film is missing")
         if not isinstance(row, dict) or set(row) != ROW_FIELDS:
             out.append(f"{key}: its row must hold exactly {', '.join(sorted(ROW_FIELDS))}")
             continue
@@ -268,12 +274,14 @@ def _refuse_if(problems: list[str], what: str) -> None:
 # ---------- the steps ----------
 
 def add(root: str, film: str, key: str, n: int, probe=probe_film, still_maker=make_still,
-        history=lambda root: earlier_lists(root, whole=False), corner=darkest_corner) -> dict:
+        history=lambda root: earlier_lists(root, whole=False), corner=darkest_corner, woman=False) -> dict:
     keys = read_library(root)
     if key not in keys:
         raise Refused(f"{key}: not in the exercise library")
     if not _whole(n):
         raise Refused(f"the number is {n!r}, not a whole number of 1 or more")
+    if woman:
+        key += WOMAN
     with open(film, "rb") as f:
         body = f.read()
     refused = f"{os.path.basename(film)} is refused:"
@@ -439,9 +447,10 @@ def check(root: str) -> list[str]:
 def main(argv: list[str], root: str = ROOT) -> int:
     step, rest = (argv[1] if len(argv) > 1 else ""), argv[2:]
     try:
-        if step == "add" and len(rest) == 3 and rest[2].isdigit():
-            new = add(root, rest[0], rest[1], int(rest[2]))
-            print(f"added {film_name(rest[1], int(rest[2]))}: {len(new['clips'])} clips, rev {new['rev']}")
+        if step == "add" and len(rest) in (3, 4) and rest[2].isdigit() and rest[3:] in ([], ["--woman"]):
+            woman = len(rest) == 4
+            new = add(root, rest[0], rest[1], int(rest[2]), woman=woman)
+            print(f"added {film_name(rest[1] + (WOMAN if woman else ''), int(rest[2]))}: {len(new['clips'])} clips, rev {new['rev']}")
         elif step == "upload" and not rest:
             names = upload(root)
             print(f"uploaded {len(names)} files to {RELEASE}")
@@ -457,7 +466,7 @@ def main(argv: list[str], root: str = ROOT) -> int:
             _refuse_if(check(root), "check:")
             print("the two lists agree")
         else:
-            print("usage: clips_site.py add <file.mp4> <key> <n> | upload | build | verify | app | check")
+            print("usage: clips_site.py add <file.mp4> <key> <n> [--woman] | upload | build | verify | app | check")
             return 2
     except Refused as e:
         print(f"FAIL: {e}")
