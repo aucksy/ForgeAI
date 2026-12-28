@@ -180,7 +180,7 @@ test('desk alerts: two browsers that hang take the time of one, and the good one
 });
 
 test('no outside call in these files is without a time limit', () => {
-  for (const file of ['push.js', 'webpush.js']) {
+  for (const file of ['push.js', 'webpush.js', 'apns.js']) {
     const text = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
     const calls = text.split(/(?<!\w)fetchImpl\(/).slice(1);
     assert.ok(calls.length > 0, file);

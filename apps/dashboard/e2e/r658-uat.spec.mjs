@@ -69,7 +69,7 @@ const EN = {
   slowBody: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
   slowBodyComputer: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
   stillChecking: 'Still waiting for your WhatsApp message…',
-  wrong: 'That message came from a different WhatsApp number. Send it from the WhatsApp on +91 90000 65801.',
+  wrong: 'Your message came from another WhatsApp number. Send it from the WhatsApp on +91 90000 65801, or change the number above and verify again.',
 };
 const HI = {
   open: 'WhatsApp खोलें',
@@ -78,6 +78,7 @@ const HI = {
   slowTitle: 'आपका मैसेज अभी तक नहीं मिला',
   slowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
   stillChecking: 'हम अभी भी आपके मैसेज का इंतज़ार कर रहे हैं…',
+  wrong: 'यह मैसेज किसी दूसरे WhatsApp नंबर से आया। इसे +91 90000 65801 वाले WhatsApp से भेजें, या ऊपर नंबर बदलकर फिर से वेरिफ़ाई करें।',
 };
 
 /** app.mettleup.fit/m/QA0002 as the Worker serves it. `checks`: the status answers in order (the last repeats). */
@@ -216,6 +217,14 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
     await expect(page.locator('#phone-err')).toHaveText(EN.wrong);
     await expect(page.getByText(EN.slowTitle)).toHaveCount(0);
     await expect(page.locator('#wa-open')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('F590 Hindi: a message from another number says so, with both ways out', async ({ page }) => {
+    const errors = await startCheck(page, { hindi: true, checks: ['waiting', 'wrong_number'] });
+    await wait(page, 3_000);
+    await expect(page.locator('#phone-err')).toHaveText(HI.wrong);
+    await expect(page.locator('#wa-open')).toHaveText(HI.openAgain);
     expect(errors).toEqual([]);
   });
 

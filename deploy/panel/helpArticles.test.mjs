@@ -13,9 +13,9 @@ const MAX_WORDS = 120;
 // The whole library goes into one cached prompt (help.js): keep it under this many characters.
 // Raised 45,000 -> 46,500 (R-1186, 24 Dec 2026): money that is not due yet and the receipt link need words. 1,500 letters are
 // about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
-// Raised 46,500 -> 47,000 (R-1208, 25 Dec 2026): check-in by location needs its own article, about 130 words. It is held back,
-// so a question costs the same as before until its release.
-const MAX_TOTAL_CHARS = 47000;
+// Raised to 47,500 (R-1208, 27 Dec 2026): the member's and the owner's article about check-in by location. 1,000 letters are
+// about 250 more words of input at most, and both stay out of the prompt until they are live.
+const MAX_TOTAL_CHARS = 47500;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
@@ -24,8 +24,8 @@ const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 // R-319: the library grows with the app (every new screen gets an article or a reason). The real limit is the prompt
 // size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars),
 // 80 -> 90 for F484 (24 Dec 2026).
-test('12 to 90 articles, each with an id, who, title and text (and optional screens)', () => {
-  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 90, `${ALL_HELP_ARTICLES.length} articles`);
+test('12 to 95 articles, each with an id, who, title and text (and optional screens)', () => {
+  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 95, `${ALL_HELP_ARTICLES.length} articles`);
   const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen', 'onlyVideos']);
   for (const a of ALL_HELP_ARTICLES) {
     for (const k of Object.keys(a)) assert.ok(allowed.has(k), `${a.id}: unknown key ${k}`);
