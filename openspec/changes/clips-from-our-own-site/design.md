@@ -28,6 +28,8 @@ Goals: a still picture in under 1 second and a film in under 3 seconds on 4G; no
 | Internet that does not answer (hotel Wi-Fi) | the drawings after 2 seconds with no still picture |
 | Page and how-to sheet open together | one film plays: the one in the sheet |
 | Exercise without a clip | as today |
+| "Body figure" is Female | the film and the still picture of the woman; an exercise that has only the man's film shows that one |
+| "Body figure" changed | the next exercise that opens (also the same one, opened again) shows the other person; with no internet and no kept film of that person: the kept film of the other person |
 | Clip taken away from the list | after the next list read the page is as without a clip; the file goes |
 | A newer version of a clip | the old film plays until the new one is complete; then the old file goes |
 | Member's own photo or video | that one; the clip is not downloaded |
@@ -63,6 +65,7 @@ Same rules. iPhone keeps the clips in the caches folder (`clipDirFor`, already w
 12. **The app's own sounds (iPhone):** `services/workoutSounds.ts` sets its sound mode before EACH sound, not one time in an app start. So the silent switch works as today after a clip has played.
 13. **The switch in R-947:** `docs/changes/R-947.json` promises the release check that `R947_PHONE_CLIPS` is `false`. In the commit that turns it on, the clip part moves from that card to R-1295, and its two phone rows of `switch_proof` go. Proof: `python scripts/ci/card_check.py` for both cards.
 14. **Who publishes:** `add` and `upload` run on the laptop (small file copies, no build). `build` runs in GitHub Actions (`clips-site.yml`, by hand) and keeps the folder as an artifact. The build runs on main only. The Websites chat downloads that artifact and runs `wrangler deploy` for `deploy/clips`, as for each site today; that runs `clips_site.py verify` first, which stops when the folder is not exactly the site of the commit. `add` refuses a film that is not H.264, yuv420p, 960 x 960 px, whole to its last frame, without a sound track, or over 1 MB.
+15. **Man or woman (MAIN, 28 Dec 2026, 18:45).** The film follows the setting that the app has: "Body figure" (Profile, `bodyFigure` in `src/tracker/store/trackerPrefsStore.ts`: `male` or `female`; no pick yet = `male`), the same as the muscle picture. No new question and no new switch. The woman's film is a row of its own in the list, with the key `<key>__w` and its own number: `bench_press__w.v1.mp4` and `bench_press__w.v1.still.webp`. So the folder, the size check, `dropGone`, the limit of 200 MB and the "half of the list" rule work with no change. No library key ends with `__w` (a test reads that). `clipFor(key, figure)`: `female` and a row `<key>__w` -> that film; else the row `<key>`. Only the film of the picked person is downloaded. The other person's film stays in the folder after a change of the setting, until the folder is full. An exercise with no row at all keeps its drawings.
 
 ## Risks / Trade-offs
 - The video part takes the sound away from the music player on some phones -> decision 5 plus a test on both platforms with sound playing.

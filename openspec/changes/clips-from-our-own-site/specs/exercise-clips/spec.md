@@ -33,6 +33,29 @@ The app SHALL download the still picture and the film of an exercise from `https
 - **WHEN** an exercise has a clip
 - **THEN** the page and the sheet show the clip and not the drawings; when the clip is taken away, they show the drawings
 
+### Requirement: The film follows the body figure
+The film and its still picture SHALL show the person of the member's "Body figure" setting, the same as the muscle picture. The app SHALL NOT ask a new question for it, and SHALL download only the film of that person.
+
+#### Scenario: Female is picked
+- **WHEN** "Body figure" is Female and the member opens an exercise that has a man's and a woman's film
+- **THEN** the woman's still picture and film show, and the man's film is not downloaded
+
+#### Scenario: No pick yet
+- **WHEN** the member never changed "Body figure"
+- **THEN** the man's film shows, as the muscle picture shows the man
+
+#### Scenario: Only one film exists
+- **WHEN** "Body figure" is Female and the list has only the man's film of this exercise
+- **THEN** the man's film shows
+
+#### Scenario: The setting changes with no internet
+- **WHEN** the member changes "Body figure", the phone has no internet, and only the other person's film is on the phone
+- **THEN** that kept film plays, and the picked person's film comes at the next visit with internet
+
+#### Scenario: Erase this phone
+- **WHEN** a member erases the phone and the next member sets it up
+- **THEN** the film shows the man until that member picks another figure
+
 ### Requirement: New clips appear with no app update
 The app SHALL read the list of clips from the site at most one time in 24 hours and SHALL use the last good list when the read fails.
 
