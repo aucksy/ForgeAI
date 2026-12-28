@@ -1087,10 +1087,19 @@ export function readLogLines(r, now = Date.now()) {
 }
 
 /**
- * R-519: the week's Cloudflare free-limit alert as a Needs you line (or null). The free plan stops every Worker for
- * the rest of a UTC day past 100,000 requests (00:00 UTC = 05:30 India time). PURE.
+ * R-519: the week's (R-1396: or today's) Cloudflare free-limit alert as a Needs you line (or null). The free plan stops every
+ * Worker for the rest of a UTC day past 100,000 requests (00:00 UTC = 05:30 India time). `blind`: HQ cannot read the count. PURE.
  */
 export function usageLine(a) {
+  if (a && a.blind) {
+    const since = when(a.since);
+    return {
+      key: 'usage',
+      n: 1,
+      words: `Cloudflare free limit: HQ cannot read today's count${since ? ` since ${since}` : ', because its key is missing'}. You would not hear that the limit is near. Ask Claude to look at it now.`,
+      href: '#system',
+    };
+  }
   if (!a || !(Number(a.level) > 0)) return null;
   const n = (v) => Math.round(Number(v) || 0).toLocaleString('en-IN');
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(a.day || ''))

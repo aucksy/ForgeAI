@@ -1752,9 +1752,11 @@ test('storage line: the System page gets the last check, or null; the rest as be
   assert.equal(none.room, null);
   assert.deepEqual(none.system, { dbBytes: 5, dbLimitBytes: 10 });
   const record = { at: '2026-12-23T08:05:00.000Z', storePct: 40 };
-  const { room, ...rest } = await system({ BACKUP: roomKv(record) });
+  const { room, usageToday, ...rest } = await system({ BACKUP: roomKv(record) });
   assert.deepEqual(room, record);
-  const { room: _none, ...before } = none;
+  assert.deepEqual(usageToday, { blind: true, since: null }); // R-1396: this HQ has no key for Cloudflare's numbers
+  const { room: _none, usageToday: noStore, ...before } = none;
+  assert.equal(noStore, null);
   // R-1236: the English helper's cost comes from the same store.
   before.aiCost.english = { calls: 0, tokensIn: 0, tokensOut: 0, rupees: 0 };
   assert.deepEqual(rest, before);

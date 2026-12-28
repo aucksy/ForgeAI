@@ -87,6 +87,7 @@ import {
   whatsappLines,
   aiLines,
   webTotalWords,
+  usageLine,
   when,
   cleanMobile,
   keepMobile,
@@ -857,10 +858,13 @@ async function systemPage() {
             h('tbody', {}, d.releases.map((r) => h('tr', {}, h('td', {}, r.tag), h('td', { 'data-label': 'Released' }, when(r.publishedAt)), h('td', { class: 'num', 'data-label': 'App downloads' }, `${r.apkDownloads}`))))))),
     // R-519: the weekly Cloudflare free-limit check (Mondays, 03:00 India time; deploy/hq/usage.js).
     h('div', { class: 'card' }, h('h2', {}, 'Cloudflare free limit'),
+      // R-1396: today's count so far, or the reason why there is none.
+      d.usageToday && d.usageToday.blind ? note(usageLine(d.usageToday).words.replace('Cloudflare free limit: ', ''), 'warn')
+        : d.usageToday ? h('p', {}, `Today until ${when(d.usageToday.at)}: ${Number(d.usageToday.requests).toLocaleString('en-IN')} of the ${Number(d.usageToday.limit).toLocaleString('en-IN')} free requests (${d.usageToday.pct}%).`) : null,
       d.usage && d.usage.day
         ? h('p', {}, `Busiest day of the week before ${d.usage.week}: ${Number(d.usage.requests).toLocaleString('en-IN')} of the ${Number(d.usage.limit || 100000).toLocaleString('en-IN')} requests allowed a day (${d.usage.pct}%), on ${d.usage.day}.`)
         : null,
-      h('p', { class: 'muted' }, 'Checked every Monday. Needs you shows a line only when a day passes 60%. Past 100,000 requests in a day, all our apps stop until 05:30 India time.')),
+      h('p', { class: 'muted' }, 'HQ looks every 10 minutes. When a day reaches 80% of the limit, and again at 95%, you get an email and an alert. Every Monday HQ also looks at the week before, and Needs you shows a line when a day passed 60%. Past 100,000 requests in a day, the website and HQ stop until 05:30 India time, and the gym panel may stop too.')),
     h('div', { class: 'card' }, h('h2', {}, 'Errors and outages'),
       h('p', { class: 'muted' }, 'Every 10 minutes, HQ tries our website, the gym panel, the gym server, the sign-in and the join page. If one of them does not answer, you get an email and an alert, at any hour. App errors do not show in HQ yet.')),
     h('div', { class: 'card' }, h('h2', {}, 'Which app version members use'),
