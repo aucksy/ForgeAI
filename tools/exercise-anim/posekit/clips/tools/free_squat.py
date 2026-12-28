@@ -17,7 +17,7 @@ def add(CH,C_,LEG,NECK):
     F_,U_=.107,.067
     def inT(q,I,f,up):   # a point of the trunk's frame (from the middle of the shoulders) in the room
         s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2; a=rad(q["root"][3]); return [0,float(s[1]-f*math.cos(a)-up*math.sin(a)),float(s[2]+up*math.cos(a)-f*math.sin(a))]
-    fr=lambda u:dict(flat=dict(at="trunk",p=[.300,.095,.056],n=[0,.45,1],f=[-.25,-1,-.05]),pole=[.50,1,.0],bones={**NECK,"clavicle.L":[10,0,12]})
+    fr=lambda u:dict(flatL=dict(at="trunk",p=[-.150,.118,.089],n=[.04,.10,-1],f=[-.80,-.60,-.10]),flatR=dict(at="trunk",p=[-.165,.118,.089],n=[.04,.10,-1],f=[-.80,-.60,.02]),poleL=[.25,1,.32],poleR=[.35,1,-.75],bones={**NECK,"clavicle.L":[10,0,12]})   # arms crossed: each hand lies flat on top of the bar at the other shoulder, the left forearm over the right one
     CH["front_squat"]=C_("Front Squat","quads","glutes adductors upper_back",60,8,U(2.0,.2,1.2,.3),J(5),squat(5,.215,20,.984,.450,2,20,lambda l:-.128+F_*math.cos(rad(l))+U_*math.sin(rad(l)),arms=fr),at={"start":0,"end":1},env=LEG,place="free",hand="flat",track=lambda q,I:{"w":inT(q,I,F_,U_)},machine=BAR())
 
     # ---- overhead squat: a stick or an empty bar over the middle of the foot, arms locked, shoulders push up

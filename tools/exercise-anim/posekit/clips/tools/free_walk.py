@@ -32,7 +32,7 @@ def add(CH,C_,LEG,NECK):
         g=(f-.60)/.40; w=sm(0,1,g); a=ankle(q0+G*.60-.158,42); b=ankle(q0+G-.158-G,-12); pt=42*(1-sm(0,.85,g))-12*sm(.35,1,g); return [x,a[0]+G*.40*g-(a[0]+G*.40-b[0])*w,a[1]*(1-w)+b[1]*w+.045*bump(0,1,g),pt,0,side*4,-42*(1-w)]
     def walk(u):
         AT["s"]=-2*ST*u; fL,fR=u%1.,(u+.5)%1.; return dict(root=[0,0,.9545+.0085*math.cos(4*math.pi*(u-.31))],lean=2,footL=leg(fL,.065,1),footR=leg(fR,-.065,-1),kneeL=[.03,-1,0],kneeR=[-.03,-1,0],**HANG,bones=NECK)
-    CH["farmers_walk"]=dict(name="Farmer's Walk",primary=["forearms","traps"],secondary=["abs","glutes"],yaw=35,pitch=8,keys=[[0,"start"],[.67,"other","linear"],[1.34,"end","linear"]],path=["start","end"],poses={},fn=walk,knots=97,at={"start":0,"mid":.31,"other":.5,"end":1},env={"FA_FORE":"1","FA_TRAPS":"1"},props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},track=lambda q,I:floor(6,ST),machine=LINES(6),draw="db",us=[0,.15,.31],place="free",hand="bar")
+    CH["farmers_walk"]=dict(name="Farmer's Walk",primary=["forearms","traps"],secondary=["abs","glutes"],yaw=122,pitch=12,keys=[[0,"start"],[.67,"other","linear"],[1.34,"end","linear"]],path=["start","end"],poses={},fn=walk,knots=97,at={"start":0,"mid":.31,"other":.5,"end":1},env={"FA_FORE":"1","FA_TRAPS":"1"},props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},track=lambda q,I:floor(6,ST),machine=LINES(6),draw="db",us=[0,.15,.31],place="free",hand="bar")
     # ---- kneeling cable crunch: the hips stay, the back rolls up; the cable runs over a wheel to the weights
     PU=np.array([0,-.72,2.08])
     def cable(q,I):

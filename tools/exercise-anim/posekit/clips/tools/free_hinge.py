@@ -15,7 +15,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     SE=["start","end"]; U=lambda a,b,c,d:[[0,"start"],[a,"end"],[a+b,"end"],[a+b+c,"start"],[a+b+c+d,"start"]]; J=lambda n:[f"p{i}" for i in range(n)]; HAM={**LEG,"FA_HAM":"1"}
     # ---- kettlebell swing: the hips snap first, the arms are ropes, the bell floats up
     def ks(u):
-        eo=lambda b:(lambda x:x*(2-x))(min(1,u/b)); ei=max(0,(u-.15)/.85)**2; tb,sh=20.5*(1-eo(.80))+1.2,3.5*(1-eo(.80))+1.5; l=62*(1-eo(.88)); hy,hz=hips(tb,sh,.175); th=(30+43*ei)-l; return dict(root=root(hy,hz,l),lean=l,foot=[.275,0,.074,0,0,18,0],knee=[.42,-.90,0],hold=hang(th,l,.6275,.045),handle=[-1,0,0],pole=[.8,-.6,0],bones={**NECK,"clavicle.L":[0,-13*(1-u),0],"neck01":[-5*(1-u),0,0],"head":[-6*(1-u),0,0]})
+        eo=lambda b:(lambda x:x*(2-x))(min(1,u/b)); ei=max(0,(u-.15)/.85)**2; tb,sh=20.5*(1-eo(.80))+1.2,3.5*(1-eo(.80))+1.5; l=62*(1-eo(.88)); hy,hz=hips(tb,sh,.175); th=(11+62*ei)-l; return dict(root=root(hy,hz,l),lean=l,foot=[.275,0,.074,0,0,18,0],knee=[.42,-.90,0],hold=hang(th,l,.6275,.045),handle=[-1,0,0],pole=[.8,-.6,0],bones={**NECK,"clavicle.L":[0,-13*(1-u),0],"neck01":[-5*(1-u),0,0],"head":[-6*(1-u),0,0]})
     def kt(q,I):
         h=np.asarray(q["hand.L"][:3],float)*[0,1,1]; s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2*[0,1,1]; d=un(h-s); g=lambda k,x=0:(h+d*k+[x,0,0]).tolist(); return {"b":g(.165),"hl":g(0,.088),"hr":g(0,-.088),"kl":g(.09,.062),"kr":g(.09,-.062)}
     CH["kettlebell_swing"]=C_("Kettlebell Swing","glutes hamstrings","lower_back abs",82,8,[[0,"start"],[.70,"end"],[.80,"end"],[1.60,"start"]],SE,{},fn=ks,parts=5,knots=49,at={"start":0,"end":1},env=HAM,track=kt,place="free",hand="bar",
@@ -23,7 +23,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     # ---- cable pull-through: hips back, the rope draws the straight arms between the legs
     PL=np.array([0,1.22,.17])
     def pt(u):
-        tb,sh=21*u+2.5,1.5-1.5*u; l=68*u; hy,hz=hips(tb,sh,.219); th=25-63*u; return dict(root=root(hy,hz,l),lean=l,foot=[.33,0,.074,0,0,22,0],knee=[.54,-.86,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,-.45,0],bones={**NECK,"clavicle.L":[0,-9-4*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
+        tb,sh=21*u+2.5,1.5-1.5*u; l=68*u; hy,hz=hips(tb,sh,.219); th=25-63*u; return dict(root=root(hy,hz,l),lean=l,foot=[.37,0,.074,0,0,26,0],knee=[.74,-.72,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,-.45,0],bones={**NECK,"clavicle.L":[0,-9-4*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
     def rope(q,I):
         o={}; l,r=(np.array(q["hand."+s][:3])*[m,1,1] for s,m in(("L",1),("R",-1))); m=(l+r)/2; k=m+un(PL-m)*.24; o["k"]=k.tolist()
         for s,h,m_ in(("l",l,1),("r",r,-1)):
@@ -55,7 +55,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     def bx(u,arms):   # u = 0 low, 1 straight
         l=45+75*(1-u); return dict(root=root(float(HB[0]),float(HB[1]),l),lean=l,foot=[.115,float(AB[0]),float(AB[1]),45,0,8,0],knee=[.1,-.7,-.7],**{**arms,"bones":{**NECK,**arms.get("bones",{}),"neck01":[-3,0,0],"head":[-4,0,0]}})
     for k_,n_,arms,x_ in(("back_extension","Back Extension",{**CROSS,"flatL":dict(CROSS["flatL"],p=[-.125,.118,-.035],f=[-.80,-.30,.50]),"flatR":dict(CROSS["flatR"],p=[-.115,.145,-.10],f=[-.82,-.26,.48])},{}),("weighted_back_extension","Weighted Back Extension",dict(hold=[.142,.21,-.10],handle_t=[0,0,1],pole=[1,-.5,-.6]),dict(track=PLATE["track"]))):
-        CH[k_]=C_(n_,"lower_back","glutes hamstrings",106,10,U(1.2,.5,2.2,.2),J(5),{f"p{i}":bx(i/4,arms) for i in range(5)},at={"start":0,"end":1},env=HAM,place="free",hand="flat",**x_,machine=BEN+(PLATE["machine"] if x_ else []))
+        CH[k_]=C_(n_,"lower_back","glutes hamstrings",116,16,U(1.2,.5,2.2,.2),J(5),{f"p{i}":bx(i/4,arms) for i in range(5)},at={"start":0,"end":1},env=HAM,place="free",hand="flat",**x_,machine=BEN+(PLATE["machine"] if x_ else []))
     # ---- back extension on the big ball: toes on the floor, hips and belly on the ball
     RB=.25; TL=24.; al=np.array([-math.cos(rad(TL)),math.sin(rad(TL))]); nl=np.array([-math.sin(rad(TL)),-math.cos(rad(TL))]); A0=np.array([1.05,.182]); H0=A0+al*.915   # al = up the body, nl = to its front
     bc=H0+al*.13+nl*(.150+RB); bc[1]=RB

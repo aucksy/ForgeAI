@@ -12,11 +12,11 @@ def add(CH,C_,LEG,NECK):
     ST=dict(root=root(0,.984,1),lean=1,foot=[.125,0,.074,0,0,8,0],knee=[.10,-1,0]); S1=shs(0,.984,1)
     d_=lambda a:np.array([-math.sin(rad(a)),-math.cos(rad(a))])   # (y, z): a degrees forward of straight down
     # ---- one arm over the back of a steep bench, he stands behind it
-    hy,hz=hips(15,12,.13); LN=39; AR=30; Sb=shs(hy,hz,LN); dn=d_(AR); nb=np.array([math.cos(rad(AR)),-math.sin(rad(AR))]); top_=Sb+dn*.165+nb*.101; pc=top_+dn*.38; E0=Sb+dn*.272
+    hy,hz=hips(15,12,.13); LN=39; AR=30; Sb=shs(hy,hz,LN); dn=d_(AR); nb=np.array([math.cos(rad(AR)),-math.sin(rad(AR))]); top_=Sb+dn*.070+nb*.101; XB=.25; pc=top_+dn*.43; E0=Sb+dn*.272
     def ib(u): b=rad(AR+28+106*u); return dict(root=root(hy,hz,LN),lean=LN,footL=[.15,-.02,.074,0,0,8,0],footR=[-.17,.02,.074,0,0,-10,0],knee=[.12,-1,0],upperL=[-.05,-math.sin(rad(AR)),-math.cos(rad(AR))],foreL=[-.03,-math.sin(b),-math.cos(b)],handleL=[1,0,0],armR=dict(up=9,fwd=22,bend=18),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={**NECK,"neck01":[-4,0,0],"head":[-5,0,0]})
-    low=top_+dn*.76
+    low=top_+dn*.86
     CH["incline_bench_preacher_curl"]=C_("Incline Bench Preacher Curl","biceps","forearms",62,8,U(1.1,.8,2.8,.2),J(7),G(ib,7),at=AT,env={"FA_BIC":"1","FA_ONE_SIDE":"L"},props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL",**FR,
-        machine=[box("backrest",[.30,.76,.07],[0,*pc.round(4).tolist()],90-AR,"pad"),box("seat",[.32,.40,.07],[0,float(low[0])-.24,.415],0,"pad"),box("rail",[.08,.95,.06],[0,float(low[0])+.02,.33]),box("post",[.07,.07,.30],[0,float(low[0])-.32,.15]),box("rear post",[.07,.07,.30],[0,float(low[0])+.40,.15]),rod("strut",[0,float(low[0])+.36,.34],[0,*(pc+nb*.04).round(4).tolist()],.020),box("front foot",[.50,.08,.05],[0,float(low[0])-.32,.025]),box("rear foot",[.18,.08,.05],[0,float(low[0])+.40,.025])])
+        machine=[(lambda p:{**p,**{k:[p[k][0]+XB,*p[k][1:]] for k in("at","a","b") if k in p}})(p) for p in [box("backrest",[.28,.86,.07],[0,*pc.round(4).tolist()],90-AR,"pad"),box("seat",[.32,.40,.07],[0,float(low[0])-.24,.415],0,"pad"),box("rail",[.08,.95,.06],[0,float(low[0])+.02,.33]),box("post",[.07,.07,.30],[0,float(low[0])-.32,.15]),box("rear post",[.07,.07,.30],[0,float(low[0])+.40,.15]),rod("strut",[0,float(low[0])+.36,.34],[0,*(pc+nb*.04).round(4).tolist()],.020),box("front foot",[.50,.08,.05],[0,float(low[0])-.32,.025]),box("rear foot",[.18,.08,.05],[0,float(low[0])+.40,.025])]])
     # ---- waiter curl: the palms are a tray under the top end of the dumbbell
     def wa(u):
         a=10+3.1*u; b=29+94.4*u; e=S1+np.array([-.022,0])+.264*d_(a); w=e+.2515*d_(a+b); return dict(ST,flat=dict(at="room",p=[.074,float(w[0])-.068,float(w[1])+.030],n=[0,0,1],f=[-.12,-1,0]),pole=[1.25-.65*u,-.8,-.6],bones={**NECK,"clavicle.L":[0,-12,0]})

@@ -15,7 +15,7 @@ CH={
  "close_grip_push_up":dict(base="push_up",name="Close-Grip Push-Up",move="close_push_up",primary=["triceps"],secondary=["chest","front_delts"],yaw=66,pitch=8,gap=.047,gx=.105,turn=14,pole=((.7,-.1,-1),(.42,-.1,-1)),env=dict(FA_TRI="1")),
  "diamond_push_up":dict(base="close_grip_push_up",name="Diamond Push-Up",move="diamond_push_up",gx=.1155,turn=-19,gap=.047,over=-.032,lift=(54,78),pole=((.7,-.1,-1),(.52,-.1,-1)),yaw=58,pitch=12),
  "knee_push_up":dict(base="push_up",name="Knee Push-Up",move="knee_push_up",gx=.225,gap=.047,arch=5.5,env=dict(FA_HEM=".19"),knees=dict(shin=35,foot=25),mat=.025),
- "decline_push_up":dict(base="push_up",name="Decline Push-Up",move="decline_push_up",secondary=["front_delts","triceps"],yaw=48,pitch=-3,feet="bench",top=.30,edge=.10,neck=(-14,-12),gap=.063,pole=((1,-.15,-.3),(1,-.15,-.9)),lift=(54,80)),
+ "decline_push_up":dict(base="push_up",name="Decline Push-Up",move="decline_push_up",secondary=["front_delts","triceps"],yaw=60,pitch=-3,feet="bench",long=.58,top=.24,edge=.10,neck=(-24,-25),gap=.063,gx=.305,over=.020,pole=((.8,-.15,-1),(1,-.15,-1)),lift=(40,90)),
  "deficit_push_up":dict(base="push_up",name="Deficit Push-Up",move="deficit_push_up",hands="blocks",top=.09,block=(.14,.25),gx=.34,gap=.0485,over=.0397,fwd=.01,pole=((1,-.15,-.55),(1,-.15,-1.08)),yaw=42,pitch=6),
  "incline_push_up":dict(base="push_up",name="Incline Push-Up",move="incline_push_up",hands="bench",top=.42,edge=.075,lift=(64,54)),
 }
@@ -94,7 +94,7 @@ def solve():
 def bench(y):
     """a flat bench that stands across: its near edge `edge` from the hands (hands on it) or from the ball of the foot (feet on it)"""
     if C.get("hands")=="blocks": return [dict(name="block",shape="box",size=r4([C["block"][0],C["block"][1],top_]),at=r4([C["gx"],y+C.get("fwd",-.02),top_/2]),mat="pad",role="seat",mirror=True)]
-    e=y+C["edge"] if C.get("hands") else -C["edge"]; c=e-.145 if C.get("hands") else e+.145; l=1.02; bx=lambda n,s,a,m="frame",**k:dict(name=n,shape="box",size=r4(s),at=r4(a),mat=m,**k); z=top_-.0375
+    e=y+C["edge"] if C.get("hands") else -C["edge"]; c=e-.145 if C.get("hands") else e+.145; l=C.get("long",1.02); bx=lambda n,s,a,m="frame",**k:dict(name=n,shape="box",size=r4(s),at=r4(a),mat=m,**k); z=top_-.0375
     return [bx("seat",[l,.29,.075],[0,c,z],"pad",role="seat"),bx("board",[l-.12,.18,.02],[0,c,z-.0475]),bx("beam",[l-.18,.07,.06],[0,c,.08]),bx("post",[.06,.06,z-.1675],[l/2-.13,c,(z+.0525)/2],mirror=True),bx("foot of the post",[.07,.36,.06],[l/2-.13,c,.03],mirror=True)]
 def SEAT(y): p=bench(y)[0]; return M4((0,0,0),p["at"]),p["size"]
 solve(); THINGS=[(p["name"],p.get("role",""),M4((0,0,0),np.array(p["at"])*[s_,1,1]),p["size"]) for p in S["machine"]["parts"] for s_ in((1,-1) if p.get("mirror") else(1,))]

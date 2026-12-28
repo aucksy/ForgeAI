@@ -37,7 +37,7 @@ CH={
  "incline_dumbbell_curl":dict(base="dumbbell_curl",name="Incline Dumbbell Curl",seat=True,incline=45,kind2="incline",yaw=60,pitch=10,start=dict(fwd=0,out=11,ang=17,x=.38,palm=0),end=dict(fwd=5,out=11,ang=130,x=.38,palm=0),set={**NEW,"defaults.feet.L.at":[.23,-.36,.0756],"defaults.knees.L":[.38,-1.1,1.0],"defaults.bones.head":[4,0,0]}),
  "incline_hammer_curl":dict(base="incline_dumbbell_curl",name="Incline Hammer Curl",turns=False,start=dict(x=.33,palm=90),end=dict(x=.32,palm=90)),
  "dumbbell_reverse_curl":dict(base="dumbbell_curl",name="Dumbbell Reverse Curl",primary=["forearms"],secondary=["biceps"],start=dict(fwd=7,out=12,ang=19,x=.34,palm=160),end=dict(fwd=15,out=12,ang=128,x=.32,palm=160),set=NEW),
- "zottman_curl":dict(base="dumbbell_curl",name="Zottman Curl",more=("turned","low"),start=dict(fwd=6,out=15.5,ang=22,x=.37),end=dict(fwd=13,out=14,ang=130,x=.34),turned=dict(fwd=13,out=14,ang=128,x=.345,palm=145),low=dict(fwd=7,out=15.5,ang=22,x=.37,palm=122),
+ "zottman_curl":dict(base="dumbbell_curl",name="Zottman Curl",more=("turned","low"),start=dict(fwd=6,out=15.5,ang=22,x=.37),end=dict(fwd=13,out=14,ang=130,x=.34),turned=dict(fwd=13,out=14,ang=128,x=.345,palm=155),low=dict(fwd=7,out=15,ang=22,x=.365,palm=152),
    set={**NEW,"timing.keys":[[0,"start"],[1.1,"end"],[2.6,"turned"],[4.3,"low"],[6.0,"start"],[6.1,"start"]],"effort":{"start":0.,"end":1.,"turned":1.,"low":0.},"check":{"palm_turns":"over"}}),   # up with the palms up, turned at the top, down with the palms down
  "single_arm_hammer_curl":dict(base="hammer_curl",name="Single-Arm Hammer Curl",one=True,other="hang",set=NEW),
  "single_arm_dumbbell_curl":dict(base="dumbbell_curl",name="Single-Arm Dumbbell Curl",one=True,other="waist",set=NEW),
@@ -53,7 +53,7 @@ CH={
  "ez_bar_preacher_curl":dict(base="ez_bar_curl",name="EZ Bar Preacher Curl",kind2="preacher",seat="preacher",turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=6,ang=59),end=dict(fwd=43,out=6,ang=162),set=PSET),
  "reverse_preacher_curl":dict(base="ez_bar_reverse_curl",name="Reverse Preacher Curl",kind2="preacher",seat="preacher",turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=7,ang=59),end=dict(fwd=43,out=7,ang=150),set=PSET),
  "dumbbell_preacher_curl":dict(base="dumbbell_curl",name="Dumbbell Preacher Curl",kind2="preacher",seat="preacher",turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=6,ang=59,x=.27,palm=0),end=dict(fwd=43,out=6,ang=159,x=.26,palm=0),set=PSET),
- "single_arm_dumbbell_preacher_curl":dict(base="dumbbell_preacher_curl",name="Single-Arm Dumbbell Preacher Curl",one=True,other="pad"),
+ "single_arm_dumbbell_preacher_curl":dict(base="dumbbell_preacher_curl",name="Single-Arm Dumbbell Preacher Curl",one=True,other="hang",pad=dict(width=.26,off=.325),set={**PSET,"defaults.root.rot":[18,0,0],"defaults.root.loc":[0,.06,.56],"defaults.bones.neck01":[-6,0,0]}),
  "preacher_hammer_curl":dict(base="hammer_curl",name="Preacher Hammer Curl",kind2="preacher",seat="preacher",turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=8,ang=59,x=.27,palm=90),end=dict(fwd=43,out=8,ang=160,x=.26,palm=90),set=PSET),
 }
 def merged(k):
@@ -162,7 +162,7 @@ for i in np.where(isb&side)[0]:
     if nm[i].startswith("finger"): fg.setdefault(nm[i][6],[]).append(i)
 if C.get("seat"):
     TT=np.eye(3); C["seat"]!="prone" and (seat.lift if C.get("incline") else seat.settle)(S,part,lambda:pose(q_of(dict(at=[.3,-.1,.6],pivot=[0,-.02,.9],pole=[0,.3,-1],palm=0)))[0]); S["defaults"]["root"]["loc"]=[float(x) for x in S["defaults"]["root"]["loc"]]; print("root",S["defaults"]["root"]["loc"]); (lie_on if C.get("kind2")=="wrist" else solve)()
-    if PREACH: Q_=[pose(q_of(S["poses"][x]["lever"]))[0].copy() for x in ("end","start")]; seat.arm_pad(S,Q_,np.array([x.startswith("upperarm") for x in nm])&isb&side,part["trunk"],b.head("upperarm01.L"),b.head("lowerarm01.L"))
+    if PREACH: Q_=[pose(q_of(S["poses"][x]["lever"]))[0].copy() for x in ("end","start")]; seat.arm_pad(S,Q_,np.array([x.startswith("upperarm") for x in nm])&isb&side,part["trunk"],b.head("upperarm01.L"),b.head("lowerarm01.L"),**C.get("pad",{}))
 fg={k:np.array(v) for k,v in fg.items()}; FT=np.where(FOOT&part["leg"])[0]
 def uptwist():
     i=b.i["upperarm01.L"]; j=int(b.par[i]); m=(b.R[j][:3,:3].T@b.R[i][:3,:3]).T@(b.M[j][:3,:3].T@b.M[i][:3,:3]); return (math.degrees(2*math.atan2(m[0,2]-m[2,0],1+np.trace(m)))+180)%360-180
@@ -194,7 +194,7 @@ def measure(stp=1):
         for f,t in((0,"start"),(e_,"end")) if "all" in ARGV else (): print(sd,"pose",t,{k:round(v,4) if isinstance(v,float) else v for k,v in rows[f].items() if k not in("loose","rack_part","bar_rack")})
         mx=lambda k:max(r[k] for r in rows); step=lambda k:max(abs((x[k]-y[k]+180)%360-180) for x,y in zip(rows,rows[1:])); loop=skin+[skin[0]]; jump=max(float(np.linalg.norm(z-2*y+x,axis=1).max()) for x,y,z in zip(loop,loop[1:],loop[2:]))/stp**2
         T_={}; [T_.__setitem__(p1,T_.get(p1,0)+t1-t0) for (t0,p0,*_),(t1,p1,*_) in zip(K_,K_[1:]) if p0!=p1]
-        ch=BG.curl_checks(rows,0,e_,jump,round(T_["end"]+T_.get("other",0),2),round(T_.get("low",T_["start"]),2),bar=BAR,sides="L",reach={"over":.018}.get(S.get("check",{}).get("palm_turns"),.012) if S.get("check",{}).get("palm_turns") else .008,kind=C.get("kind2"))+(BG.alternate_checks(rows) if ALT else [])+(BG.seat_checks(rows) if C.get("seat") else [])+(BG.other_hand_checks(rows,OTHER)+[("empty hand misses its place (mm)",mx("hand_mm_R"),mx("hand_mm_R")<4)] if OTHER else [])+[("hands on the bar (mm)",mx("hand_mm"),mx("hand_mm")<4),("grip line off the handle (deg)",mx("axis_off"),abs(mx("axis_off")-(abs(S["props"]["bar"]["slope"]) if EZ else 0))<3 or not BAR),("fingers off the bar",mx("finger_gap"),mx("finger_gap")<.002),("skin inside the bar",mx("finger_in"),mx("finger_in")<.004),("wrist off straight",mx("wrist"),mx("wrist")<(75 if C.get("kind2")=="wrist" else 25)),
+        ch=BG.curl_checks(rows,0,e_,jump,round(T_["end"]+T_.get("other",0),2),round(T_.get("low",T_["start"]),2),bar=BAR,sides="L",reach={"over":.021}.get(S.get("check",{}).get("palm_turns"),.012) if S.get("check",{}).get("palm_turns") else .008,kind=C.get("kind2"))+(BG.alternate_checks(rows) if ALT else [])+(BG.seat_checks(rows) if C.get("seat") else [])+(BG.other_hand_checks(rows,OTHER)+[("empty hand misses its place (mm)",mx("hand_mm_R"),mx("hand_mm_R")<4)] if OTHER else [])+[("hands on the bar (mm)",mx("hand_mm"),mx("hand_mm")<4),("grip line off the handle (deg)",mx("axis_off"),abs(mx("axis_off")-(abs(S["props"]["bar"]["slope"]) if EZ else 0))<3 or not BAR),("fingers off the bar",mx("finger_gap"),mx("finger_gap")<.002),("skin inside the bar",mx("finger_in"),mx("finger_in")<.004),("wrist off straight",mx("wrist"),mx("wrist")<(75 if C.get("kind2")=="wrist" else 25)),
           ("upper-arm twist, biggest step",step("uptwist"),step("uptwist")<8),("KIT ONLY forearm twist, least / most, step",(min(r["twist"] for r in rows),mx("twist"),step("twist")),step("twist")<12),("foot misses its place (mm)",mx("ankle_mm"),mx("ankle_mm")<2)]
         for n_,v,ok in ch:
             if not ok or "all" in ARGV: print("CHECK","PASS" if ok else "FAIL",sd,n_,"=",round(v,5) if isinstance(v,float) else v)

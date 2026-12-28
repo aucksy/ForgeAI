@@ -31,7 +31,7 @@ def add(CH,C_,LEG,NECK):
         CH[key]=C_(name,pri,sec,yaw,pitch,[[t_,{"start":"p0","end":"p4"}[n]] for t_,n in keys],[f"p{i}" for i in range(5)],ps,at={"p0":0,"p4":1},track=both,machine=M+[rod("axle",[-lx-.03,*ax.round(4).tolist()],[lx+.03,*ax.round(4).tolist()],.02,"chrome")]+k.pop("frame")(ax),place="free",hand="bar",**k)
     press("machine_chest_press","Machine Chest Press","chest","triceps front_delts",40,14,.47,8,(-.30,.90),(-.6435,.955),.285,.245,-.85,[-1,0,0],[.8,-.3,-.6],U(1.3,.2,2.2,.2),.44,(.155,0,0),env={"FA_TRI":"1","FA_FRONT":"1"},
         frame=lambda ax:[box("top beam",[.08,.42-ax[0],.07],[0,(.42+ax[0])/2,ax[1]]),box("rear post",[.09,.09,ax[1]+.03],[0,.40,(ax[1]+.03)/2]),box("rear foot",[.7,.09,.05],[0,.40,.025]),box("floor beam",[.08,.75,.05],[0,.02,.025])])
-    press("machine_shoulder_press","Machine Shoulder Press","front_delts","side_delts triceps",50,10,.47,8,(-.215,1.315),(-.075,1.703),.365,.252,-.62,[0,1,0],[.40,0,-1],U(1.0,.2,2.0,.2),.40,(0,.09,0),env={"FA_TRI":"1"},
+    press("machine_shoulder_press","Machine Shoulder Press","front_delts","side_delts triceps",38,14,.47,8,(-.215,1.315),(-.075,1.703),.365,.252,-.62,[0,1,0],[.40,0,-1],U(1.0,.2,2.0,.2),.40,(0,.09,0),env={"FA_CAP":"1"},
         frame=lambda ax:[box("rear post",[.09,.09,ax[1]+.05],[0,ax[0]+.02,(ax[1]+.05)/2]),box("rear foot",[.7,.09,.05],[0,ax[0]+.02,.025]),box("floor beam",[.08,ax[0]+.35,.05],[0,(ax[0]-.35)/2,.025])])
     # ---- pec deck: upright axles over the shoulders
     def deck(key,name,pri,sec,yaw,pitch,lean,f0,f1,b0,b1,p0,p1,up,pad,keys,y0=0,**k):

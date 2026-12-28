@@ -41,12 +41,12 @@ def add(CH,C_,LEG,NECK):
     cyc("walking","Walking","quads calves",80,6,1.04,walk(WALK,.96769,.02091,2,-22,24,24,42,pk=.1643),env=CALF,track=lambda q,I:floor(6,.64),machine=LINES(6))
     # the belt: its top is the floor of the picture; the machine stands lower
     BL=lambda s:[box("belt",[.50,1.50,.02],[0,*tilt(-.02,-.011,s)],-s,"pad"),box("deck",[.70,1.60,.10],[0,*tilt(-.02,-.073,s)],-s),box("side strip L",[.09,1.60,.03],[.305,*tilt(-.02,-.012,s)],-s,"iron"),box("side strip R",[.09,1.60,.03],[-.305,*tilt(-.02,-.012,s)],-s,"iron")]
-    def tread(s,cord=True):
-        F=-.16; Y=-.80; M=BL(s)+[box("motor cover",[.70,.30,.16],[0,*tilt(-.78,.0,s)],-s)]+[p for m,k in((1,"L"),(-1,"R")) for p in(rod("upright "+k,[m*.385,Y,F],[m*.385,Y+.03,1.04],.028),rod("rail "+k,[m*.385,Y+.03,1.00],[m*.385,-.22,.96],.020,"chrome"),rod("rail end "+k,[m*.385,-.22,.96],[m*.385,-.22-.02,.90],.020,"chrome"),box("base "+k,[.07,1.50,.05],[m*.385,-.05,F],0))]+[box("console",[.74,.10,.30],[0,Y,1.16],-20),box("screen",[.40,.02,.20],[0,Y+.055,1.18],-20,"iron"),rod("cross bar",[-.385,Y+.03,1.02],[.385,Y+.03,1.02],.022)]
+    def tread(s,cord=True,re=-.22):   # re = where the side rails end
+        F=-.16; Y=-.80; M=BL(s)+[box("motor cover",[.70,.30,.16],[0,*tilt(-.78,.0,s)],-s)]+[p for m,k in((1,"L"),(-1,"R")) for p in(rod("upright "+k,[m*.385,Y,F],[m*.385,Y+.03,1.04],.028),rod("rail "+k,[m*.385,Y+.03,1.00],[m*.385,re,.96],.020,"chrome"),rod("rail end "+k,[m*.385,re,.96],[m*.385,re-.02,.90],.020,"chrome"),box("base "+k,[.07,1.50,.05],[m*.385,-.05,F],0))]+[box("console",[.74,.10,.30],[0,Y,1.16],-20),box("screen",[.40,.02,.20],[0,Y+.055,1.18],-20,"iron"),rod("cross bar",[-.385,Y+.03,1.02],[.385,Y+.03,1.02],.022)]
         return M+[dict(p,size=[.0035],mat="chrome") for p in LINES(5)]
     BELT=lambda s:lambda q,I:lines(5,.36 if s==0 else .31,.22,.70,s)
     INC=Leg(1.24,.586,-.2935,[(0,-12),(.1473,0),(.33,0),(.586,55.7)],[(.392,.1882,.2043,35.3),(.5927,-.0903,.1371,8.6),(.8449,-.3098,.1157,-3.3)],heel=(.207,2.787))
-    cyc("incline_treadmill_walk","Incline Treadmill Walk","glutes hamstrings calves",80,7,1.12,walk(INC,.9543,.0038,7,-24,16,76,86,slope=6.3,G=1.24,tw=1.2,pk=.264),track=BELT(6.3),machine=tread(6.3))
+    cyc("incline_treadmill_walk","Incline Treadmill Walk","glutes hamstrings calves",80,7,1.12,walk(INC,.9543,.0038,7,-24,16,76,86,slope=6.3,G=1.24,tw=1.2,pk=.264),track=BELT(6.3),machine=tread(6.3,re=-.46))
     # ---- hiking up a hill
     HS=13.; HIKE=Leg(.86,.58,-.2127,[(0,-2),(.1334,0),(.4,0),(.58,28.5)],[(.3387,.1627,.2195,25.5),(.6106,-.1139,.1982,5.2),(.8741,-.2414,.1073,-.6)],heel=(.274,2.795))
     PK=lambda f,g:(lambda a,S_:r4([S_[0]-f*cos(a)+g*sin(a),S_[1]-f*sin(a)-g*cos(a)]))(rad(12),shs(-.015,.935,12))   # f in front of the shoulders, g under them, along the trunk
@@ -75,7 +75,7 @@ def add(CH,C_,LEG,NECK):
     ST=.567; CAR=Leg(2*ST,.6435,-.263,[(0,-13),(.1229,0),(.34,0),(.6435,50.4)],[(.3994,.1738,.2005,39.3),(.6666,-.1464,.1185,-1.3),(.8562,-.2754,.0959,-7.4)],heel=(.3124,2.898))
     def carry(u):
         AT["s"]=-2*ST*u; w=.5+.5*cos(T2*(u-.02)); o=dict(root=root(0,.96524+.01115*cos(2*T2*(u-.3052)),2),lean=2,**feet(CAR,u,.080),pole=[.4,-.9,0],square=True,bones=NECK,reachL=-.0155,upperL=[.16,.0,-1],foreL=[.03,-.05,-1],handleL=[0,-1,0]); o.update(side(arm(-13+26*w,24,.20),"R")); return o
-    cyc("suitcase_carry","Suitcase Carry","forearms traps abs",20,6,1.40,carry,pri="obliques",env={"FA_FORE":"1","FA_TRAPS":"1"},track=lambda q,I:floor(6,ST),machine=LINES(6),props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL")
+    cyc("suitcase_carry","Suitcase Carry","forearms traps abs",-22,6,1.40,carry,pri="obliques",env={"FA_ONE_SIDE":"R"},track=lambda q,I:floor(6,ST),machine=LINES(6),props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL")
     # ---- sled: pushed with a long low line, and pulled while walking backward
     def sled(y,poles=None,rope=None):   # y = the end near the athlete
         c=y-.50; M=[box("runner "+k,[.05,1.0,.06],[m*.29,c,.031],0) for m,k in((1,"L"),(-1,"R"))]+[box("cross "+k,[.60,.06,.05],[0,c+d,.075],0) for d,k in((-.40,"front"),(.0,"middle"),(.40,"near"))]+[rod("weight post",[0,c,.10],[0,c,.62],.022,"chrome"),rod("plate low",[0,c,.102],[0,c,.150],.225,"iron"),rod("plate up",[0,c,.154],[0,c,.202],.225,"iron")]
@@ -98,12 +98,12 @@ def add(CH,C_,LEG,NECK):
         hz=z+math.sqrt(reach(b)**2-(wd-.112)**2-y*y); a=.5-.5*cos(math.pi*h)*(1 if o else -1); up=8+154*a; k=sm(.15,.7,a); c,d=rad(up),rad(up-2+27*sm(.05,.8,a)); ud,fd=np.array([sin(c),-.03*(1-a),-cos(c)]),np.array([sin(d),-.50*(1-a)-.20*sin(math.pi*a)-.10,-cos(d)]); po=ud/np.linalg.norm(ud)-fd/np.linalg.norm(fd)
         return dict(root=root(0,hz,2),lean=2,foot=[wd,y,z,pt,0,5+9*w,-pt],knee=[.12+.55*w,-1,0],upper=ud.tolist(),fore=fd.tolist(),handle=[0,float(fd[2]),-float(fd[1])],pole=[float(po[0]),-float(po[1]),float(po[2])],square=True,bones={**NECK,"clavicle.L":[0,0,16*sm(.35,1,a)]})
     CH["jumping_jack"]=dict(name="Jumping Jack",primary=[],secondary=["calves"],yaw=0,pitch=5,keys=[[0,"start"],[.5667,"wide","linear"],[1.1333,"end","linear"]],path=["start","end"],poses={},fn=jack,knots=97,at={"start":0,"wide":.5,"end":1},effort={"start":1,"wide":1,"end":1},env=CALF,us=[0,.15,.25,.35,.5],place="free",hand="bar")
-    RN=22; RW=.36; RH=1.055
+    RN=22; RW=.345; RH=1.145
     def hop(u):   # u .5 = the top of the hop
         f=max(0.,1-((u-.5)/.27)**2) if abs(u-.5)<.27 else 0.; f=f*f*(3-2*f); b=14+11*(.5+.5*cos(T2*(u-.04)))**1.5; pt=15+11*sm(.06,.25,u)*(1-sm(.75,.98,u)); y,z=ankle(-.150,pt); z+=.034*f; AT["r"]=u; c=T2*(u-.10); hz=z+math.sqrt(reach(b)**2-.064**2-y*y)
-        return dict(root=root(0,hz,2),lean=2,foot=[.048,y,z,pt,0,3,-pt*(1-f)],knee=[.12,-1,0],hand=[RW+.018*cos(c),-.115+.030*sin(c),RH+.030*cos(c)+hz-1.045],handle=[-1,-.10,.12],pole=[.35,-.9,-.5],square=True,bones=NECK)
+        return dict(root=root(0,hz,2),lean=2,foot=[.048,y,z,pt,0,3,-pt*(1-f)],knee=[.12,-1,0],hand=[RW+.018*cos(c),-.225+.030*sin(c),RH+.030*cos(c)+hz-1.045],handle=[1,0,.1],pole=[-.05,-.6,-1],square=True,bones=NECK)
     def turn(q,I):   # the rope goes over the head to the front and down, and under the feet when they are in the air (u .5)
-        u=AT["r"]; ph=T2*u; o={}; H=[np.array(q["hand."+s][:3])*[m,1,1] for s,m in(("L",1),("R",-1))]; D=[un(np.array(q["hand."+s][3:6])*[m,1,1]) for s,m in(("L",1),("R",-1))]; E=[h-d*(.10 if (d[0]*m)<0 else -.10) for h,d,m in zip(H,D,(1,-1))]; o.update(hL=(H[0]*2-E[0]).tolist(),hR=(H[1]*2-E[1]).tolist(),r0=E[0].tolist()); d=np.array([0,-sin(ph),cos(ph)]); M=(E[0]+E[1])/2; R_=1.050+.012*cos(ph)
+        u=AT["r"]; ph=T2*u; o={}; H=[np.array(q["hand."+s][:3])*[m,1,1] for s,m in(("L",1),("R",-1))]; D=[un(np.array(q["hand."+s][3:6])*[m,1,1]) for s,m in(("L",1),("R",-1))]; E=[h-d*(.10 if (d[0]*m)<0 else -.10) for h,d,m in zip(H,D,(1,-1))]; o.update(hL=(H[0]*2-E[0]).tolist(),hR=(H[1]*2-E[1]).tolist(),r0=E[0].tolist()); d=np.array([0,-sin(ph),cos(ph)]); M=(E[0]+E[1])/2; R_=1.140+.012*cos(ph)
         for i in range(1,RN): a=math.pi*i/RN; w=abs(cos(a))**.62*(1 if a<math.pi/2 else -1); o[f"r{i}"]=(M+(E[0]-E[1])/2*w+d*R_*sin(a)**.80).tolist()
         o[f"r{RN}"]=E[1].tolist(); return o
     CH["jump_rope"]=dict(name="Jump Rope",primary=[],secondary=["calves"],yaw=32,pitch=5,keys=[[0,"start"],[.5333,"other","linear"],[1.0667,"end","linear"]],path=["start","end"],poses={},fn=lambda u:hop((2*u)%1.),knots=193,at=AT_,effort={"start":1,"other":1,"end":1},env=CALF,us=[0,.0625,.125,.1875,.25,.3125,.375,.4375],place="free",hand="bar",track=turn,machine=[rod("handle L",P("hL"),P("r0"),.0135,"iron",hold=True),rod("handle R",P("hR"),P(f"r{RN}"),.0135,"iron",hold=True)]+[rod(f"rope {i}",P(f"r{i}"),P(f"r{i+1}"),.0065,"iron",check=False) for i in range(RN)])
