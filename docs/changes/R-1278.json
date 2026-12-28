@@ -59,12 +59,12 @@
    "evidence": "openspec/changes/gym-choices-stay/review.md (the main manager's chat read the code and gave five points, 28 Dec 2026; each has its answer)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "run 52213988302 on red/gym-choices-stay: C1, C2, C3 and C4 of gymChoicesStay.test.ts red with the code of before; the four demo tests in slowGymStop.test.ts green before and after"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "27cb66245 and 622a0c01c; run 52218117799 on 357a72c56, jobs mobile and mobile-zones: 12,124 tests and the type check green"
   },
   "G5_review": {
    "done": false,
