@@ -205,6 +205,8 @@ export interface Membership extends GymScoped {
   startsOn: DateISO;
   endsOn: DateISO;
   cancelled: boolean;
+  /** R-1390: when it was cancelled (epoch ms). Absent on a plan that was cancelled before 28 Dec 2026. */
+  cancelledAt?: number;
   notes: string | null;
   /**
    * R-1065: later imports gave a balance for a plan that was "Not chased", so it is owed again. `line`
@@ -745,6 +747,11 @@ export interface MemberView {
   dueNowP: Paise;
   /** R-1186: the first day of their next booked gym plan when one plan runs now ("renewed, starts 2 Jan"), else null. */
   renewsOn: DateISO | null;
+  /**
+   * R-1390 (R-852 Q5): nothing covers today and a plan is booked: the last day of all their booked gym plans. Else null.
+   * Read it through `lastPlanDay` (logic/membership.ts).
+   */
+  bookedUntil?: DateISO | null;
   /** Most recent check-in day, or null if they have never checked in. */
   lastVisitOn: DateISO | null;
   /** Whole days since `lastVisitOn`; null when they have never visited. */

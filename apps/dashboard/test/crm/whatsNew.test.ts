@@ -167,6 +167,10 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-1390: waits for the database step 0224 and the panel deploy after it.
+      'pending-true-numbers',
+      // R-1360: waits for JOIN_PAY.
+      'pending-paid-or-not-known',
       // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.
       'pending-checkin-by-location',
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
@@ -216,6 +220,11 @@ describe('which updates the card shows', () => {
     expect(newsToShow('2026-10-20', LOG).map((e) => e.id)).toEqual(['2026-11-05', '2026-10-30']);
     expect(newsToShow('2026-11-05', LOG)).toEqual([]);
     expect(newsToShow('2026-01-01', LOG).length).toBe(SHOWN_UPDATES);
+  });
+
+  it('R-1393: the notifications count every update since the last look, not only 3', () => {
+    const many = ['2026-11-09', '2026-11-08', '2026-11-07', '2026-11-06', '2026-11-05'].map((id) => ({ id, lines: [{ text: id }] }));
+    expect(readNews(store({ [SEEN_KEY]: '2026-11-04' }), many).length).toBe(5);
   });
 
   it('"Got it" hides it until the next update', () => {

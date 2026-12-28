@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import { fill, getLang, savedLang, t, translate } from '../../src/crm/lang/lang';
+import { APP_SENDS_WORDS } from '../../src/crm/logic/appSends';
 import { getStartedSteps } from '../../src/crm/logic/getStarted';
 import { QUICK_ACTIONS } from '../../src/crm/logic/quickActions';
 import { TILE_FILTERS, tileLabel } from '../../src/crm/logic/homeTiles';
@@ -30,7 +31,7 @@ import { DESK_CODE_ERRORS, DESK_CODE_WORDS } from '../../src/crm/logic/deskCode'
 import { DESK_PHONE_WORDS } from '../../src/crm/logic/deskPhone';
 import { FORGE_ACCESS_WORDS } from '../../src/crm/ui/ForgeAccessCard';
 import { HELP_VIDEO_LINES } from '../../src/crm/logic/helpVideos';
-import { ENQUIRY_PAY_WORDS } from '../../src/crm/logic/joinPay';
+import { ENQUIRY_PAY_WORDS, JOIN_MONEY_WORDS } from '../../src/crm/logic/joinPay';
 import { PHONE_EMPTY } from '../../src/crm/ui/screens/GymPhoneStep';
 
 const ROOT = fileURLToPath(new URL('../../src/crm', import.meta.url));
@@ -178,6 +179,7 @@ describe('the translated screens are complete', () => {
       ...Object.values(DESK_PHONE_WORDS),
       PHONE_EMPTY,
       ...Object.values(ENQUIRY_PAY_WORDS),
+      ...Object.values(JOIN_MONEY_WORDS),
       // F221: the card "Check-in by location" in Settings.
       ...Object.values(CHECKIN_SPOT_WORDS),
       // R-1212: the small lines of the Hindi help videos.
@@ -185,6 +187,8 @@ describe('the translated screens are complete', () => {
       // R-1403: the desk verifies a member while WhatsApp is down.
       ...Object.values(DESK_CODE_WORDS),
       ...Object.values(DESK_CODE_ERRORS),
+      // R-1392: "their app sends this too".
+      ...Object.values(APP_SENDS_WORDS),
       // R-1250: the MettleUp access card (its title is a name and stays).
       ...Object.entries(FORGE_ACCESS_WORDS).filter(([k]) => k !== 'title').map(([, v]) => v),
     ];

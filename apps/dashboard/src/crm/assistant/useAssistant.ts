@@ -35,7 +35,8 @@ interface State {
 
 let state: State = { key: null, wallet: null, off: false, asked: false };
 const listeners = new Set<() => void>();
-let asking: Promise<void> | null = null;
+/** The question that runs now, and the panel key it is for. */
+let asking: { key: string; run: Promise<void> } | null = null;
 
 function set(next: State): void {
   state = next;
@@ -50,14 +51,19 @@ function subscribe(fn: () => void): () => void {
 }
 
 const read = (): State => state;
+/** For tests: what the panel holds now. */
+export const assistantStateNow = read;
 
 /** Ask the server for the wallet now (after a spend, a refund, or the Credits sheet opening). */
 export async function refreshAssistantWallet(key: string | null = state.key): Promise<void> {
   if (!key) return;
-  if (asking) return asking;
-  asking = (async () => {
+  // R-1391 (D-90): one question at a time for each branch. The question of the branch he left is not the answer here.
+  if (asking?.key === key) return asking.run;
+  const run: Promise<void> = (async () => {
     // F209: this month's AI questions too (supabase 0078); null until the gym's server counts them.
     const [w0, q] = await Promise.all([aiWallet(key), aiQuestions(key)]);
+    // The panel shows another branch now: this late answer is not its own.
+    if (state.key !== null && state.key !== key) return;
     const keep = state.key === key ? (state.wallet?.questions ?? null) : null;
     const w = w0 ? { ...w0, questions: q ?? keep } : null;
     // R-531 (decision #98 = B, supabase 0083): the owner's own questions are free again once the server has 0083.
@@ -65,9 +71,10 @@ export async function refreshAssistantWallet(key: string | null = state.key): Pr
     // Offline or a hiccup on a panel that already had it: keep what was shown (the next tick asks again).
     if (w || state.key !== key || state.wallet === null) set({ key, wallet: w, off: state.key === key ? state.off : false, asked: true });
   })().finally(() => {
-    asking = null;
+    if (asking?.run === run) asking = null;
   });
-  return asking;
+  asking = { key, run };
+  return run;
 }
 
 /** The worker answered 503 {reason:'off'} or refused this gym ('demo'): hide the assistant. */
@@ -76,9 +83,12 @@ export function markAssistantOff(): void {
   console.info('[assistant] switched off by the server; hidden');
 }
 
-/** After a spend or refund: the server's new balance, shown at once (the wallet is asked again too). */
-export function noteBalance(balance: number | null): void {
-  if (balance === null || !state.wallet) return;
+/**
+ * After a spend or refund: the server's new balance, shown at once (the wallet is asked again too). `key`: the branch that
+ * paid. When he opened another branch meanwhile, the number is not that branch's own (R-1391).
+ */
+export function noteBalance(key: string, balance: number | null): void {
+  if (balance === null || !state.wallet || state.key !== key) return;
   set({ ...state, wallet: { ...state.wallet, balance, freeLeft: Math.min(state.wallet.freeLeft, balance) } });
 }
 

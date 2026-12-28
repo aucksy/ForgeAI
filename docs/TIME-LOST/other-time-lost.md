@@ -4,6 +4,14 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 28 Dec 2026 (09:20 to 13:30 IST): the next gym panel, second part, Admin Panel and HQ chat
+- No landing went red because of this chat, and nothing went live or was released.
+- PROCESS, 13 min: one quick check was red (52243578058). A test of HQ used a fixed date and did not set its clock. Our date guard found it, but only in the cloud.
+- Faulty test: TF-535 (52232291227), a test asked for "12:09 pm" and HQ writes "12:09". It is in time-lost-to-faulty-tests.md.
+- REAL BUG, caught before main: on a computer an HQ list stood 1 pixel under its button (52226689719). Repaired.
+- The whole run 52248669621 was green the first time.
+- Stops next time: the date guard and the words guard run on the laptop before each push.
+
 ## 28 Dec 2026 (09:50 to 11:45 IST): the first tries of the iPhone member reset proof, Mobile chat
 - No release and no landing was held up. The whole check of 0.88.0 went on beside it.
 - PROCESS, about 40 minutes of waiting, no phone and no Mac: (1) the push check on the laptop refused my new flows two times (they stood in no list, and a test had no step); (2) my commit had the mark [skip ci], so the quick check in the cloud never began; (3) the quick check 52226757601 was red, because the three flows were missing in the map IOS_TRIAL.
@@ -16,6 +24,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - PROCESS, about 55 min of waiting for the Watch chat (30 min, and about 25 min for the second run).
 - Cause: the list of tests grew, and the number of parts stayed 3. On the four runs before, a part took 18 to 25 of its 30 minutes. One slow machine was enough. Nobody looked at the minutes of a part that was green.
 - Fix: 4 parts in place of 3 (R-1068), the limit stays 30 minutes. A part then holds about 300 tests in place of 405. The part that joins the pictures reads the number of parts from their names, and a test refuses fewer than 4 parts.
+
+## 25 to 28 Dec 2026 - a small HQ fix waited for its push place, and its chat did not see that it had landed (AWS chat, R-1262)
+- No red run from this chat and no app bug. The fix was built on 24 Dec and reached main on 27 Dec at 21:05, inside a Websites landing.
+- PROCESS: the push line of 25 Dec was no longer used, but the chat still waited for it until 28 Dec 08:30. That is 11 hours after the landing.
+- Stops next time: a chat that waits looks at main for its own change too, not only at its place in a line.
 
 ## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
 - No release, and nothing went live. No landing was held up by a red run of this chat.

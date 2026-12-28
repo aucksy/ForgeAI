@@ -12,14 +12,17 @@
  * Review (17 Nov, R-609): a background read that started before the reminders page passed a switch (the owner saved
  * it) keeps that switch, or the old one would come back for up to 5 minutes; its app members are still taken.
  */
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import type { AutoWish } from '../assistant/answer';
 import { useAuth } from '../auth/AuthProvider';
-import type { RemindersAnswer } from '../logic/autoReminders';
+import { APP_SEEN_MS, appSends } from '../logic/appSends';
+import type { ReminderSettings, RemindersAnswer } from '../logic/autoReminders';
 import { autoWishIds } from '../logic/autoWish';
+import type { MessageKind } from '../logic/whatsapp';
 import { isNoSuchFunction } from '../logic/workoutOffer';
 import { useCrm } from '../store';
+import type { MemberView } from '../types';
 import * as api from './api';
 import type { AppMember } from './logic';
 
@@ -28,11 +31,11 @@ const FRESH_MS = 5 * 60 * 1000;
 interface State {
   key: string | null;
   /** undefined: not answered yet; null: could not be read. */
-  on: boolean | null | undefined;
+  rules: ReminderSettings | null | undefined;
   app: AppMember[] | null | undefined;
 }
 
-let state: State = { key: null, on: undefined, app: undefined };
+let state: State = { key: null, rules: undefined, app: undefined };
 /** The gym the panel is on now: an answer for any other is dropped. */
 let current: string | null = null;
 let asking: string | null = null;
@@ -54,14 +57,14 @@ const read = (): State => state;
 /** Start over for a gym the panel just moved to. */
 function enterGym(key: string): void {
   current = key;
-  if (state.key !== key) set({ key, on: undefined, app: undefined });
+  if (state.key !== key) set({ key, rules: undefined, app: undefined });
 }
 
 /** The reminders page's answer (loaded or just saved): every screen follows the birthday switch at once. */
 export function noteAutoReminders(key: string, a: RemindersAnswer): void {
   noted += 1;
   enterGym(key);
-  set({ ...state, on: a.settings.birthday.on });
+  set({ ...state, rules: a.settings });
   if (state.app === undefined) void ask(key);
 }
 
@@ -76,34 +79,49 @@ async function ask(key: string): Promise<void> {
     if (app.status === 'rejected') console.warn('[ForgeErr] automatic birthday wish: the app members', app.reason);
     // A failure is an answer too (null): the screens keep the old behaviour until the next read, 5 minutes on.
     // The owner saved the switch while this read was out: what he saved wins over this older answer.
-    const on = noted !== notedAtStart ? state.on : sw.status === 'fulfilled' ? sw.value.settings.birthday.on : null;
-    set({ key, on, app: app.status === 'fulfilled' ? app.value : null });
+    const rules = noted !== notedAtStart ? state.rules : sw.status === 'fulfilled' ? sw.value.settings : null;
+    set({ key, rules, app: app.status === 'fulfilled' ? app.value : null });
   } finally {
     if (asking === key) asking = null;
   }
 }
 
-/** answer.ts AutoWish for the gym on screen (its members not archived, as the server counts them). */
-export function useAutoWish(): AutoWish {
+/** The two answers for the gym on screen, read again while a screen uses them. */
+function useAnswers(): { key: string | null; s: State } {
   const { session } = useAuth();
-  const { memberViews } = useCrm();
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const s = useSyncExternalStore(subscribe, read, read);
   useEffect(() => {
     if (!key) return undefined;
     enterGym(key);
-    if (state.on === undefined || state.app === undefined) void ask(key);
+    if (state.rules === undefined || state.app === undefined) void ask(key);
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void ask(key);
     }, FRESH_MS);
     return () => window.clearInterval(timer);
   }, [key]);
+  return { key, s };
+}
+
+/** answer.ts AutoWish for the gym on screen (its members not archived, as the server counts them). */
+export function useAutoWish(): AutoWish {
+  const { memberViews } = useCrm();
+  const { key, s } = useAnswers();
   return useMemo<AutoWish>(() => {
     if (!key) return null;
-    if (s.key !== key || s.on === undefined) return 'waiting';
-    if (s.on !== true) return null;
+    if (s.key !== key || s.rules === undefined) return 'waiting';
+    if (s.rules?.birthday.on !== true) return null;
     if (s.app === undefined) return 'waiting';
     if (s.app === null) return null;
     return autoWishIds(memberViews, s.app);
   }, [key, s, memberViews]);
+}
+
+/** R-1392: does this member's own app send the same message by itself (logic/appSends.ts)? Not known: false. */
+export function useAppSends(): (kind: MessageKind, view: MemberView) => boolean {
+  const { memberViews, today } = useCrm();
+  const { key, s } = useAnswers();
+  const reach = useMemo(() => (key && s.key === key && s.app ? autoWishIds(memberViews, s.app.filter((a) => Date.now() - a.lastSeen < APP_SEEN_MS)) : null), [key, s, memberViews]);
+  const rules = key && s.key === key ? s.rules : null;
+  return useCallback((kind, view) => appSends(kind, view, rules, reach, today), [rules, reach, today]);
 }

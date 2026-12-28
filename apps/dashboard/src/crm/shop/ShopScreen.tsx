@@ -37,9 +37,11 @@ import {
   ACTION_LABEL,
   ACTION_TARGET,
   actionsFor,
+  canGoBackToReady,
   CATEGORIES,
   clockTime,
   countByStatus,
+  errorCode,
   filterOrders,
   lineText,
   priceText,
@@ -58,6 +60,7 @@ import { ProductPicture } from './ProductArt';
 import { PhotoError, uploadProductPhoto } from './photoUpload';
 import { useRole } from '../auth/AuthProvider';
 import { shopTabFor, shopTabs } from '../auth/permissions';
+import { SHOP_ORDERS_MAX } from '../logic/expenses';
 import { ProductSheet } from './ProductSheet';
 import { usePoll, useShop } from './ShopProvider';
 import { CollectOnline } from '../pay/CollectOnline';
@@ -127,9 +130,11 @@ function OrdersSection() {
   const { cloud, orders, ordersLoaded, ordersError, now } = useShop();
   const [picked, setFilter] = useState<OrderFilter | 'money-back'>('ordered');
   const [cancelling, setCancelling] = useState<Order | null>(null);
+  const [notCollected, setNotCollected] = useState<Order | null>(null);
 
   // Stable, because the sheet re-focuses itself whenever its onClose changes.
   const closeCancel = useCallback(() => setCancelling(null), []);
+  const closeNotCollected = useCallback(() => setNotCollected(null), []);
   const counts = useMemo(() => countByStatus(orders), [orders]);
   const code = cloud?.joinCode ?? '';
   // R-1381: which orders are paid online. The panel asks every few minutes; opening this page asks at once.
@@ -209,17 +214,25 @@ function OrdersSection() {
       ) : (
         <Grid min={320}>
           {rows.map((o) => (
-            <OrderCard key={o.orderId} order={o} now={now} onCancel={() => setCancelling(o)} />
+            <OrderCard key={o.orderId} order={o} now={now} onCancel={() => setCancelling(o)} onNotCollected={() => setNotCollected(o)} />
           ))}
         </Grid>
       )}
+      {/* R-1395: without this line an older order looks lost. */}
+      {orders.length >= SHOP_ORDERS_MAX && (
+        <p data-testid="orders-newest" style={{ margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {`This page shows all open orders and your newest ${SHOP_ORDERS_MAX} orders.`}
+        </p>
+      )}
 
       {cancelling && <CancelSheet order={cancelling} onClose={closeCancel} />}
+      {notCollected && <NotCollectedSheet order={notCollected} onClose={closeNotCollected} />}
     </>
   );
 }
 
-function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCancel: () => void }) {
+function OrderCard({ order, now, onCancel, onNotCollected }: { order: Order; now: number; onCancel: () => void; onNotCollected: () => void }) {
+  const owner = useRole() === 'owner';
   const { cloud, setOrderStatus, flash } = useShop();
   const [busy, setBusy] = useState<OrderAction | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -274,6 +287,10 @@ function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCanc
           <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>
             {timeAgo(order.createdAt, now)} · {clockTime(order.createdAt)}
           </div>
+          {/* R-1390: "Mark as not collected" is there for 7 days from this moment, not from the order. */}
+          {order.status === 'collected' && (
+            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{`Collected ${timeAgo(order.updatedAt, now)}`}</div>
+          )}
         </div>
         <div style={{ display: 'grid', gap: space.xs, justifyItems: 'end' }}>
           <Pill tone={STATUS_TONE[order.status]}>
@@ -381,6 +398,14 @@ function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCanc
           )}
         </div>
       )}
+      {/* R-1390: "Collected" was final, so one wrong tap stayed in the takings. */}
+      {canGoBackToReady(order, owner, money.kind === 'over', now) && (
+        <div style={{ marginTop: 'auto', paddingTop: space.md }}>
+          <Button full variant="ghost" onClick={onNotCollected} data-testid="shop-not-collected" ariaLabel={`Mark as not collected, order ${order.orderNo}`}>
+            Mark as not collected
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -429,6 +454,73 @@ function MoneyBack({ order, money, payKey }: { order: Order; money: Extract<Orde
         </Button>
       )}
     </div>
+  );
+}
+
+/** R-1390: the owner takes "Collected" back. It asks first: the money leaves the takings, and it comes back on a later day. */
+function NotCollectedSheet({ order, onClose }: { order: Order; onClose: () => void }) {
+  const { cloud, setOrderStatus, flash } = useShop();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const key = cloud?.ownerKey ?? null;
+  const money = orderMoney(order, useShopPaid(key));
+  const closeLinks = useCloseShopLinks();
+  const total = formatINR(order.totalP);
+  const back = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // The desk may not know an online payment yet (the list did not load). Money that came in after the hand-over must go
+      // back first: that line hangs on "Collected", and it would be gone for ever.
+      const { failed } = await closeLinks(order.orderId);
+      const now = orderMoney(order, readShopPaid(key));
+      if (failed || now.kind === 'over') {
+        setError(
+          now.kind === 'over'
+            ? `${formatINR(now.extraP)} came in online for this order and must go back to ${order.memberName} first. Then try again.`
+            : 'We could not check the online payments of this order. Check the internet and try again.',
+        );
+        setBusy(false);
+        return;
+      }
+      await setOrderStatus(order.orderId, 'ready');
+      flash(`Order ${order.orderNo} is back to Ready. ${total} no longer counts as shop money.`);
+      onClose();
+    } catch (e) {
+      const cause = e instanceof Error ? e.cause : null;
+      setError(
+        errorCode(cause) === 'BAD_STEP'
+          ? 'This order cannot go back to Ready now. We updated the list.'
+          : e instanceof Error ? e.message : 'Something went wrong. Please try again.',
+      );
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet
+      title={`Mark order ${order.orderNo} as not collected?`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Keep it
+          </Button>
+          <Button data-testid="shop-not-collected-yes" disabled={busy} onClick={() => void back()}>
+            {busy ? 'Saving…' : 'Mark as not collected'}
+          </Button>
+        </>
+      }
+    >
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+        {`Do this only if ${order.memberName} did not take the order. It goes back to Ready, and ${total} will no longer count as shop money. When you tap “${ACTION_LABEL.collected}” later, it counts on that day.`}
+      </p>
+      {(money.kind === 'paid' || money.kind === 'part') && (
+        <p style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+          {`${formatINR(money.paidP)} was paid online and stays on this order. You do not take it again.`}
+        </p>
+      )}
+    </Sheet>
   );
 }
 

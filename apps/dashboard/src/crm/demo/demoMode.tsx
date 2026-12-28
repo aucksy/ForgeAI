@@ -19,6 +19,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { DEMO_LOCKED_WORDS } from '../../lib/demoLock';
 import { Button, Card, EmptyState, PageHeader, color, font, space } from '../ui/kit';
+import { SupportLine } from '../ui/SupportLine';
 import { navigate } from '../ui/router';
 import { DEMO_HELD_EVENT } from './demoLinks';
 
@@ -143,6 +144,7 @@ export function DemoNeedsRealGym({ page }: { page: { title: string; body: string
           }
         />
       </Card>
+      {page === NEEDS_A_REAL_GYM.feedback ? <SupportLine /> : null}
     </>
   );
 }

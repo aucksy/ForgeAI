@@ -5,6 +5,7 @@
  * nobody in it is never shown. PURE.
  */
 import { oneOrMany } from '../logic/plural';
+import { ENDED_WITHIN_DAYS } from '../logic/audience';
 import { NO_QUIET_DAYS, quietDays } from '../logic/attendance';
 import { diffDays, isValidDateISO } from '../logic/dates';
 import { formatINR, sumPaise } from '../logic/money';
@@ -66,7 +67,7 @@ export const SUGGESTIONS_MAX = 4;
 /** "Stopped coming": no visit for this many days, with a running plan. */
 export const AWAY_DAYS = 10;
 /** Win-back: plans that ended within this many days. */
-export const WINBACK_DAYS = 30;
+export const WINBACK_DAYS = ENDED_WITHIN_DAYS;
 /** Festivals this close come before the member lists (a greeting has a deadline). */
 const FESTIVAL_URGENT_DAYS = 2;
 

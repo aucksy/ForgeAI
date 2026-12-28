@@ -13,7 +13,7 @@
 
 ## 3. Check and land
 - [x] 3.1 A fresh reader of this plan and the code, openspec/changes/online-money-told-right/review.md. Proof: each point answered there.
-- [ ] 3.2 Cloud run and pictures read, then land/, openspec/changes/online-money-told-right/verify.md. Proof: run ids there.
+- [x] 3.2 Cloud run and pictures read, then land/, openspec/changes/online-money-told-right/verify.md. Proof: run ids there.
 - [x] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
 - [ ] 3.4 With the switch of online payments (R-1113): news in apps/dashboard/src/crm/logic/whatsNew.ts and the article "online-payments" in deploy/panel/helpArticles.js. Proof: both in that change.
 

@@ -881,6 +881,8 @@ export class LocalCrmData implements CrmData {
       // Admin audit C7-26: a double tap cancels once (the reason was written twice).
       if (membership.cancelled) return { ...membership };
       membership.cancelled = true;
+      // R-1390: the day of the cancel, for "written off" and for the past days of the Fees due line.
+      membership.cancelledAt = this.now();
       if (reason) membership.notes = appendNote(membership.notes, `Cancelled: ${reason}`);
       membership.updatedAt = this.now();
       return { ...membership };
@@ -911,6 +913,7 @@ export class LocalCrmData implements CrmData {
         }
       }
       membership.cancelled = false;
+      delete membership.cancelledAt;
       membership.notes = appendNote(membership.notes, 'Cancellation reversed.');
       membership.updatedAt = this.now();
       return { ...membership };

@@ -74,6 +74,11 @@ begin
   r := public.hq_payment_details(actor);
   checks := checks + 1;
   if r->'details'->>'payeeName' <> 'Test Payee' or r->>'updatedBy' <> actor then fails := fails || ' 2f:' || r::text; end if;
+  -- R-1375: a look at the pay details leaves its line, with no value in it.
+  checks := checks + 1;
+  if not exists (select 1 from public.hq_audit where action = 'view_pay_details' and hq_audit.actor = 'hq-test@example.com' and detail = '{}'::jsonb) then
+    fails := fails || ' 2g';
+  end if;
 
   -- 3. The owner reads them (session key and old owner key); the desk and a wrong key cannot.
   r := public.owner_pay_mettleup(k_owner);
@@ -133,6 +138,10 @@ begin
      or (r->0->>'extendsTo')::timestamptz <> want then
     fails := fails || ' 5a:' || r::text;
   end if;
+  -- R-1375: the look at the list leaves its line: which list, and how many rows went out.
+  checks := checks + 1;
+  if (select detail::text from public.hq_audit where action = 'view_payments' and hq_audit.actor = 'hq-test@example.com' order by audit_id desc limit 1)
+     is distinct from '{"rows": 1, "status": "pending"}' then fails := fails || ' 5a-log'; end if;
   checks := checks + 1;
   if public.hq_mettleup_payments_waiting(actor) <> 1 then fails := fails || ' 5b'; end if;
   begin
@@ -190,9 +199,15 @@ begin
   exception when others then err := sqlerrm; end;
   checks := checks + 1;
   if err <> 'NEED_REASON' then fails := fails || ' 8a:' || err; end if;
+  -- R-1375: no reason, no line; a refusal leaves one line with who, why and which payment.
+  checks := checks + 1;
+  if exists (select 1 from public.hq_audit where action = 'reject_payment' and gym_id = gid) then fails := fails || ' 8a-log'; end if;
   r := public.hq_reject_mettleup_payment(actor, p3, 'No payment with this reference arrived');
   checks := checks + 1;
   if r->>'status' <> 'rejected' then fails := fails || ' 8b:' || r::text; end if;
+  checks := checks + 1;
+  if (select count(*) from public.hq_audit where action = 'reject_payment' and gym_id = gid and hq_audit.actor = 'hq-test@example.com'
+      and reason = 'No payment with this reference arrived' and detail->>'paymentId' = p3::text) <> 1 then fails := fails || ' 8b-log'; end if;
   r := public.owner_pay_mettleup(k_owner);
   checks := checks + 1;
   if r->'payments'->0->>'status' <> 'rejected' or r->'payments'->0->>'rejectReason' <> 'No payment with this reference arrived'

@@ -171,7 +171,7 @@ describe('R-534: the two messages go in the app (never WhatsApp)', () => {
   });
   it('the words never say WhatsApp, and say where it goes', () => {
     for (const w of Object.values(CHEER_WORDS)) expect(w).not.toMatch(/whatsapp/i);
-    expect(CHEER_WORDS.hint).toBe('Goes to their MettleUp app, with a notification on their phone.');
+    expect(CHEER_WORDS.hint).toBe('Goes to their MettleUp app, with a notification if they allow it.');
   });
 });
 

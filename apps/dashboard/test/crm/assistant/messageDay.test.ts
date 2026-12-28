@@ -108,6 +108,8 @@ describe('a closure message names its day', () => {
       `Gym closed: Sunday 15 Nov.\nSee you Saturday.\n\nजिम बंद: रविवार 15 नवंबर।\n${HI_BODY}`,
     );
     expect(swapDay('Closed on 13 Nov.', 'closed', '2026-11-13', '2026-11-15', TODAY)).toBe('Closed on 15 Nov.');
+    // R-1391: "5 Nov" is not in "15 Nov".
+    expect(swapDay('Closed on 5 Nov. Offer to 15 Nov.', 'closed', '2026-11-05', '2026-11-06', TODAY)).toBe('Closed on 6 Nov. Offer to 15 Nov.');
     expect(swapDay(HI_BODY, 'closed', '', '2026-11-13', TODAY)).toBe(`जिम बंद: कल, शुक्रवार 13 नवंबर।\n${HI_BODY}`);
   });
 });

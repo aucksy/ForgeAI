@@ -91,11 +91,12 @@ begin
   o5 := public.owner_set_order_status(ko, o5.order_id, 'cancelled');
   fails := fails || pg_temp.us_is('2l gym cancels from ordered', o5.status || '/' || o5.cancelled_by, 'cancelled/gym');
   fails := fails || pg_temp.us_is('2m option stock back', (select (options->0->>'stock') || '/' || stock from public.shop_products where product_id = qid), '1/1');
-  -- Collected and cancelled are final: every move refused, nothing changes.
+  -- Collected and cancelled are final: every move refused, nothing changes. (0224: the owner may put a collected order back
+  -- to 'ready' for 7 days; 0224_small_true_numbers.sql proves that. So it is left out here.)
   foreach st in array array['ordered', 'ready', 'collected', 'cancelled', 'shipped'] loop
-    fails := fails || pg_temp.us_is('2n collected -> ' || st, pg_temp.us_try(format('select public.owner_set_order_status(%L, %L::uuid, %L)', ko, o2.order_id, st)), 'BAD_STEP');
+    fails := fails || case when st = 'ready' then '' else pg_temp.us_is('2n collected -> ' || st, pg_temp.us_try(format('select public.owner_set_order_status(%L, %L::uuid, %L)', ko, o2.order_id, st)), 'BAD_STEP') end;
     fails := fails || pg_temp.us_is('2o cancelled -> ' || st, pg_temp.us_try(format('select public.owner_set_order_status(%L, %L::uuid, %L)', ko, o4.order_id, st)), 'BAD_STEP');
-    checks := checks + 2;
+    checks := checks + case when st = 'ready' then 1 else 2 end;
   end loop;
   fails := fails || pg_temp.us_is('2p a final cancel does not restock again', (select stock from public.shop_products where product_id = pid)::text, '8');
   fails := fails || pg_temp.us_is('2q member cancels a cancelled order',

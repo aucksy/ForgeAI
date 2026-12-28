@@ -848,3 +848,9 @@ test('R-1320: HQ says where the person reads the reply: the bell of the gym pane
   assert.match(page, /row\.replaceChildren\(h\('strong', \{\}, 'Deleted /);
   assert.match(page, /cancelRow\.remove\(\)/);
 });
+
+test('R-1390: the list of gyms with a trial or a paid plan that ended says both', async () => {
+  const { FILTERS } = await import('../public/logic.js');
+  assert.deepEqual(FILTERS.find(([f]) => f === 'ended'), ['ended', 'Trial or plan ended, not paid']);
+  assert.ok(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').includes("tile('Trial or plan ended, not paid'"));
+});

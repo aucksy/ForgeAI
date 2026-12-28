@@ -70,8 +70,8 @@
       "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/disconnect-closes-the-shop/verify.md: closeShop.test.ts and disconnect-shop.spec.mjs at phone and computer width. Not live yet."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "gym panel version 6ba77938 from a824396b4, live 28 Dec 2026, 19:30 IST. His yes: \"Yes to all three\" (28 Dec 2026, 08:29:39 IST, main chat, questions 42, 52 and 43). Live look on the test gym Crispy Curves, 28 Dec 2026, 19:43 to 19:45 IST: Shop opens. The shop was not disconnected live."
     }
   },
   "escapes": [],
