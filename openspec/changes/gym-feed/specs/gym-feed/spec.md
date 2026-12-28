@@ -106,8 +106,8 @@ The Gym feed SHALL be one switch for seeing and sharing. It is off until the mem
 
 #### Scenario: first opening of Feed
 - **WHEN** an open member opens Feed for the first time
-- **THEN** one page shows: how many people of the gym share, a preview of the member's own post with real name, photo and newest
-  workout, what gym mates see, what they never see, that the gym's team can see and remove posts, and "You see their workouts only while you share yours"
+- **THEN** one page shows: how many people of the gym share, a short preview of the member's own post with real name, photo and the name,
+  numbers and muscles of the newest workout, what gym mates see, what they never see, that the gym's team can see and remove posts, and "You see their workouts only while you share yours"
 - **AND** the buttons are "Share and see" and "Not now"
 - **AND** no name and no post of another member is on the page or in the server's answer
 

@@ -294,6 +294,8 @@ export const FEED_WORDS = {
   },
   /** "How gym mates see you". */
   me: {
+    /** The button over the feed. */
+    open: 'My page',
     title: 'How gym mates see you',
     showPhoto: 'Show my photo',
     changePhoto: 'Change my photo',

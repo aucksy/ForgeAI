@@ -27,7 +27,8 @@ vi.mock('@/components/ui/InlineError', async () => {
 });
 vi.mock('@/tracker/components/BodyMap', async () => {
   const { createElement: el } = await import('react');
-  return { BodyMap: (p: { side?: string; levels: Map<string, number> }) => el('View', { testID: `body-${p.side ?? 'both'}-${p.levels.size}` } as object) };
+  // The word "figure" shows where the drawing stands between the words of the page.
+  return { BodyMap: (p: { side?: string; levels: Map<string, number> }) => el('View', { testID: `body-${p.side ?? 'both'}-${p.levels.size}` } as object, el('Text', null, 'figure')) };
 });
 vi.mock('@/components/ui', async () => {
   const { createElement: el } = await import('react');
@@ -141,6 +142,39 @@ describe('the feed with posts', () => {
     expect(p.has('body-both-4')).toBe(true);
   });
 
+  it('the opened post: who liked it and the like button stand under the numbers, over the figures', () => {
+    const w = draw(createElement(FeedPost, { post: findPost(sample('five'), 12)!, around: around(), act, open: true })).words();
+    const at = ['Records', 'Liked by Rahul S. and 2 others', 'Like', 'figure', 'Bench Press (Barbell)'].map((x) => w.indexOf(x));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(w.filter((x) => x === 'Like')).toHaveLength(1);
+  });
+
+  it('the own post that gym mates do not see yet is a short row; when its time is reached it is a full post', async () => {
+    const post = findPost(sample('five'), 11)!;
+    const row = draw(createElement(FeedPost, { post, around: around(), act }));
+    expect(row.words()).toHaveLength(2);
+    expect(row.words()[0]).toBe('Pull 1');
+    expect(row.words()[1]).toMatch(/^Gym mates see this from /);
+    await row.tap('feed-post-open');
+    await row.tap('feed-more');
+    expect(did).toEqual(['open 11', 'menu 11']);
+    const opened = draw(createElement(FeedPost, { post, around: around(), act, open: true })).words();
+    expect(opened).toEqual(expect.arrayContaining(['58 min', 'Kg lifted', 'Hammer Curl (Dumbbell)']));
+    expect(opened.join('|')).toMatch(/Gym mates see this from /);
+    const later = draw(createElement(FeedPost, { post, around: around('five', { now: NOW + 24 * 3600_000 }), act })).words();
+    expect(later).toEqual(expect.arrayContaining(['Kabir D.', 'Pull 1', '58 min', 'Kg lifted', 'Pull Up', 'See all 4 exercises']));
+    expect(later.join('|')).not.toMatch(/Gym mates see this from /);
+  });
+
+  it('the button "My page" over the posts, one touch area with the own face', async () => {
+    const p = shown('five');
+    expect(p.words()).toContain('My page');
+    expect(p.byId('feed-me').accessibilityLabel).toBe('My page');
+    await p.tap('feed-me');
+    expect(did).toEqual(['me undefined']);
+  });
+
   it('the picture shows the side with more of the trained muscles', () => {
     const side = (m: string) => postSide(litLevels(readMuscles(m)), 'male');
     expect(side('chest:2,front_delts:2,triceps:1')).toBe('front');
@@ -165,6 +199,9 @@ describe('the first page', () => {
     const t = all(p);
     for (const s of ['See what your gym mates train', '12 people at Iron House share their workouts.', 'This is how gym mates see you', 'Kabir D.', 'Pull 1', 'They never see:', 'Wrong name? The front desk can change it.', 'Terms']) expect(t).toContain(s);
     expect(t).not.toMatch(/Gym mates see this from/);
+    // The short card: the numbers and the figure, no exercise.
+    for (const s of ['58 min', 'Time', 'Kg lifted', 'Records', 'figure']) expect(p.words()).toContain(s);
+    expect(t).not.toMatch(/Pull Up|Seated Cable Row|\d sets|See all/);
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
     await p.tap('feed-first-yes');
     await p.tap('feed-first-not-now');

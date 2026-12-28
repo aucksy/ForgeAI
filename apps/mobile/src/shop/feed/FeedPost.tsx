@@ -1,7 +1,9 @@
 /**
  * F153 Gym feed: one post (design D2.4). The person, the workout's name, its numbers and first exercises, and beside
  * them the body with the muscles of this workout lit. At the foot who likes it and one Like button. The opened post
- * (`open`) shows both sides of the body and every set. Data as props; the words are feedWords.ts.
+ * (`open`) shows both sides of the body and every set, with the likes under its numbers. Two short forms: the preview of
+ * the first page (no `act`), without exercises; and in a list the own post that gym mates do not see yet, one row.
+ * Data as props; the words are feedWords.ts.
  */
 import { memo, useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -43,12 +45,13 @@ export interface FeedPostActions {
 }
 
 const BODY = 144;
+const SHORT_BODY = 104;
 const MARK_WIDTH = 72;
 
 export interface FeedPostProps {
   post: Post;
   around: FeedAround;
-  /** None = the preview of the first page: nothing to tap. */
+  /** None = the preview of the first page: the short card, nothing to tap. */
   act?: FeedPostActions;
   open?: boolean;
 }
@@ -86,14 +89,86 @@ export const FeedPost = memo(function FeedPost({ post, around, act, open = false
       {post.name}
     </Text>
   );
-  const body = (side?: 'front' | 'back') => (
+  const body = (side?: 'front' | 'back', height = open ? 220 : BODY) => (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <BodyMap levels={levels} figure={figure} height={open ? 220 : BODY} labels={false} side={side} />
+      <BodyMap levels={levels} figure={figure} height={height} labels={false} side={side} />
+    </View>
+  );
+  const waitLine = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <Icon name="clock" size={16} color={color.inkMuted} />
+      <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkMuted }}>{wait}</Text>
+    </View>
+  );
+  // Who likes it and the Like button, or from when gym mates see it.
+  const foot =
+    act && (wait || likes || !own) ? (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, marginTop: open ? 0 : space.sm }}>
+        {wait ? (
+          <View style={{ flex: 1 }}>{waitLine}</View>
+        ) : likes ? (
+          <Pressable onPress={() => act.likers(post)} accessibilityRole="button" accessibilityLabel={likes} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} testID="feed-post-likers">
+            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkMuted }}>{likes}</Text>
+          </Pressable>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
+        {own ? null : <LikeButton liked={liked} onPress={() => act.like(post)} testID="feed-like" />}
+      </View>
+    ) : null;
+
+  // The head of both short forms: the face, and beside it the workout's name (in the preview under the person's name).
+  const card = { backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, paddingHorizontal: space.lg } as const;
+  const head = (withName: boolean) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}>
+      <FeedFace name={name} uri={around.faceOf(post.person)} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {withName ? (
+          <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
+            {name}
+          </Text>
+        ) : null}
+        {withName && branch ? (
+          <Text numberOfLines={1} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>
+            {branch}
+          </Text>
+        ) : null}
+        <Text numberOfLines={2} style={{ fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 22, color: color.ink }}>
+          {post.name}
+        </Text>
+      </View>
     </View>
   );
 
+  if (!open && !act) {
+    return (
+      <View accessible accessibilityLabel={[name, branch, post.name, ...stats.map((s) => `${s.label} ${s.value}`)].filter(Boolean).join('. ')} style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md }} testID="feed-post-short">
+        <View style={{ flex: 1, minWidth: 0, gap: space.md }}>
+          {head(true)}
+          {numbers}
+        </View>
+        {levels.size > 0 ? body(postSide(levels, figure), SHORT_BODY) : null}
+      </View>
+    );
+  }
+
+  if (!open && act && wait) {
+    return (
+      <View style={card}>
+        <Pressable onPress={() => act.open(post)} accessibilityRole="button" accessibilityLabel={`${post.name}. ${wait}`} style={{ paddingTop: space.sm, paddingBottom: space.md, gap: space.xs }} testID="feed-post-open">
+          <View style={{ paddingRight: 48 - space.md }}>{head(false)}</View>
+          {waitLine}
+        </Pressable>
+        {/* Beside the row and not in it, so that a screen reader finds both. */}
+        <View style={{ position: 'absolute', top: space.sm, right: space.lg }}>
+          <More onPress={() => act.menu(post)} label={FEED_WORDS.post.menu} testID="feed-more" />
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <View style={open ? { gap: space.lg } : { backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: act ? space.sm : space.lg }}>
+    <View style={open ? { gap: space.lg } : { ...card, paddingTop: space.md, paddingBottom: space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
         <Pressable
           onPress={act ? () => act.person(post.person) : undefined}
@@ -125,6 +200,7 @@ export const FeedPost = memo(function FeedPost({ post, around, act, open = false
             <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{dayHeading(post.day)}</Text>
           </View>
           {numbers}
+          {foot}
           <View style={{ paddingVertical: space.lg }}>{body()}</View>
           <View style={{ gap: space.xl }}>
             {exercises.map((e, i) => (
@@ -158,23 +234,7 @@ export const FeedPost = memo(function FeedPost({ post, around, act, open = false
         </Pressable>
       )}
 
-      {act && (wait || likes || !own) ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, marginTop: open ? 0 : space.sm }}>
-          {wait ? (
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Icon name="clock" size={16} color={color.inkMuted} />
-              <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkMuted }}>{wait}</Text>
-            </View>
-          ) : likes ? (
-            <Pressable onPress={() => act.likers(post)} accessibilityRole="button" accessibilityLabel={likes} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} testID="feed-post-likers">
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkMuted }}>{likes}</Text>
-            </Pressable>
-          ) : (
-            <View style={{ flex: 1 }} />
-          )}
-          {own ? null : <LikeButton liked={liked} onPress={() => act.like(post)} testID="feed-like" />}
-        </View>
-      ) : null}
+      {open ? null : foot}
     </View>
   );
 });

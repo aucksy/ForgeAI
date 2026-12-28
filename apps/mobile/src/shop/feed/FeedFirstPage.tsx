@@ -39,7 +39,7 @@ export function FeedFirstPage({ gym, count, preview, around, photo, busy, failed
   const mine: FeedAround = { ...around, faceOf: () => face };
   const small = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   return (
-    <View style={{ gap: space.xxl }}>
+    <View style={{ gap: space.lg }}>
       <View style={{ gap: space.sm }}>
         <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, lineHeight: 36, color: color.ink }}>
           {w.title}
@@ -92,7 +92,7 @@ export function FeedFirstPage({ gym, count, preview, around, photo, busy, failed
         <Text style={small}>{w.team}</Text>
       </View>
 
-      <View style={{ gap: space.md }}>
+      <View style={{ gap: space.md, marginTop: space.md }}>
         <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, lineHeight: 22, color: color.ink, marginBottom: space.xs }}>{w.deal}</Text>
         <InlineError message={failed ? w.failed : null} />
         <PrimaryButton label={w.yes} loading={busy} onPress={() => onYes(photo != null && withPhoto)} testID="feed-first-yes" />

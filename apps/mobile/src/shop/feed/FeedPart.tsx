@@ -118,7 +118,8 @@ function Above({ view, around, act, alone }: { view: FeedView; around: FeedAroun
           {view.offlineAt != null ? <Text style={{ ...quiet(), marginBottom: space.sm }}>{offlineLine(view.offlineAt)}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 48 }}>
             <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>{sharingCount(view.list.count)}</Text>
-            <Pressable onPress={act.me} accessibilityRole="button" accessibilityLabel={FEED_WORDS.me.title} style={{ width: 48, height: 48, alignItems: 'flex-end', justifyContent: 'center' }} testID="feed-me">
+            <Pressable onPress={act.me} accessibilityRole="button" accessibilityLabel={FEED_WORDS.me.open} style={{ flexShrink: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="feed-me">
+              <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{FEED_WORDS.me.open}</Text>
               <FeedFace name={view.list.me.name} uri={around.faceOf(view.list.me.person)} />
             </Pressable>
           </View>
