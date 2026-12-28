@@ -99,8 +99,8 @@ Release branches (land/release-*) and branches without app or phone-test files l
 
 ## Faster build check (R-1068, 17 Dec 2026)
 
-- The build check runs as parallel jobs: `check` (quick lints), `mobile`, `mobile-zones`, `panel`, `journeys (1 of 3)`
-  to `journeys (3 of 3)`; the last part to end joins their pictures into one download. It takes about 8 to 10
+- The build check runs as parallel jobs: `check` (quick lints), `mobile`, `mobile-zones`, `panel`, `journeys (1 of 4)`
+  to `journeys (4 of 4)`; the last part to end joins their pictures into one download. It takes about 8 to 10
   minutes. A RED line from the robot names the job.
 - On a land/ branch a newer push stops the older build check of that branch. Push again freely; only the newest
   commit can land.
