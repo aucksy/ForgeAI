@@ -7,8 +7,8 @@
 //        (R-448: an optional `lang: 'hinglish'` gives the next step in Hinglish)
 //   GET  /api/phone-code/inbound/status?id=<id>
 //        -> {ok, state: 'waiting'|'verified'|'wrong_number'|'expired'|'too_many', expiresAt?, hint?, proof?}
-//   R-1403: while WhatsApp is down both answers of a member's try also say `down: 'number' | 'silent'`, and `desk: true` while
-//   the front desk can type the code (deskDoor.js; deskCode.js). start takes `page`: 'join' | 'signin' | 'backup' | 'find'.
+//   R-1403: while WhatsApp is down both answers of a try of 'member' or 'join' also say `down: 'number' | 'silent'`; those of
+//   'member' say `desk: true` while the front desk can type the code (deskDoor.js; deskCode.js). start takes `page`: 'join' | 'signin' | 'backup' | 'find'.
 //   Meta's webhook (whatsappHook.js) hands each incoming message to inboundMessages() below.
 //
 // WHO PROVES WHAT. WhatsApp itself tells us the sender's number (value.messages[].from), and the webhook is only
@@ -187,10 +187,14 @@ export async function handleInbound(request, env, path, url, { now = Date.now(),
   return answer(404, { error: 'NOT_FOUND' });
 }
 
-/** R-1403: what a member's waiting screen may say more; `down` each time that WhatsApp is down, `desk` only while the door is open. */
-async function deskWords(door, page) {
+/**
+ * R-1403: what a waiting screen may say more; `down` each time that WhatsApp is down (the app and the Become a member page),
+ * `desk` only in the app and only while the door is open.
+ */
+async function deskWords(door, purpose, page) {
+  if (purpose !== 'member' && purpose !== 'join') return {};
   const { open, down } = await door();
-  return { ...(down ? { down } : {}), ...(open && (!page || page === 'join') ? { desk: true } : {}) };
+  return { ...(down ? { down } : {}), ...(purpose === 'member' && open && (!page || page === 'join') ? { desk: true } : {}) };
 }
 
 async function readJson(request) {
@@ -284,7 +288,7 @@ async function start(request, env, now, door) {
       console.warn('[phone-inbound] old boxes could not be emptied', e instanceof Error ? e.message : e);
     }
     console.log(`[phone-inbound] started purpose=${purpose}`);
-    const words = purpose === 'member' ? await deskWords(door, page) : {};
+    const words = await deskWords(door, purpose, page);
     return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt, ...words });
   } catch (e) {
     console.error('[phone-inbound] D1 could not be used (apply D1 migration 0013)', e instanceof Error ? e.message : e);
@@ -327,7 +331,7 @@ async function status(env, id, now, door) {
     if (state === 'waiting' || state === 'wrong_number') {
       out.expiresAt = Number(row.expires_at);
       if (Number(row.no_code) === 1) out.hint = 'no_code';
-      if (row.purpose === 'member') Object.assign(out, await deskWords(door, row.page));
+      Object.assign(out, await deskWords(door, row.purpose, row.page));
     }
     return answer(200, out);
   }

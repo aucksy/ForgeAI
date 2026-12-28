@@ -96,6 +96,8 @@
   .total span { font-size:15px; font-weight:700; }
   .wa { border:1px dashed var(--line); border-radius:12px; padding:14px; margin-top:12px; }
   .wa p { margin:0 0 10px; line-height:1.45; font-size:15px; }
+  #wa-down { font-weight:600; outline:none; }
+  #wa-down.alone { margin:0; }
   .wa .code { font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:800; }
   /* R-571 (owner, 15 Nov 2026): on a computer, a QR code of the same WhatsApp link, to scan with the phone that has
      the number. A computer = a wide screen with a mouse (a phone or tablet has a finger as its main pointer). */
@@ -175,6 +177,7 @@
           <button class="btn ghost" type="button" id="verify" data-t="verify">Verify with WhatsApp</button>
         </div>
         <div class="wa hide" id="wa">
+          <p id="wa-down" class="hide" role="status" tabindex="-1" data-t="waDown">WhatsApp is not working right now. Please ask the front desk to add you.</p>
           <p id="wa-how" data-t="waHow">Tap the button below. WhatsApp opens with the message ready. Tap Send, then come back to this page.</p>
           <a class="btn" id="wa-open" href="#" target="_blank" rel="noopener" data-t="waOpen">Open WhatsApp</a>
           <p class="help" id="wa-manual"></p>
@@ -375,6 +378,7 @@
       verify: 'Verify with WhatsApp',
       waHow: 'Tap the button below. WhatsApp opens with the message ready. Tap Send, then come back to this page.',
       waOpen: 'Open WhatsApp', waOpenAgain: 'Open WhatsApp again',
+      waDown: 'WhatsApp is not working right now. Please ask the front desk to add you.',
       waManual: 'Or send "{text}" to {num} on WhatsApp.',
       waComputer: 'Scan this QR code with the phone that has WhatsApp for this number. WhatsApp opens with a message to MettleUp ready. Send the message, and your number is verified.',
       waQrLabel: 'QR code that opens WhatsApp with the message ready',
@@ -494,6 +498,7 @@
       verify: 'WhatsApp से वेरिफ़ाई करें',
       waHow: 'नीचे बटन दबाएँ। WhatsApp में मैसेज तैयार मिलेगा। Send दबाएँ, फिर इस पेज पर वापस आएँ।',
       waOpen: 'WhatsApp खोलें', waOpenAgain: 'WhatsApp फिर से खोलें',
+      waDown: 'WhatsApp अभी काम नहीं कर रहा है। कृपया जिम के काउंटर पर कहें कि वे आपको मेंबर के तौर पर जोड़ दें।',
       waManual: 'या WhatsApp पर {num} को "{text}" भेजें।',
       waComputer: 'जिस फ़ोन में इस नंबर का WhatsApp है, उससे यह QR कोड स्कैन करें। WhatsApp में MettleUp को भेजने के लिए मैसेज तैयार मिलेगा। मैसेज भेजें, और आपका नंबर वेरिफ़ाई हो जाएगा।',
       waQrLabel: 'QR कोड, जो मैसेज के साथ WhatsApp खोलता है',
@@ -913,6 +918,13 @@
       $('wa-open').textContent = t(S.waState === 'waiting' && ph === 'send' ? 'waOpen' : 'waOpenAgain');
       $('wa-manual').textContent = t('waManual', { text: 'MettleUp code ' + S.wa.code, num: waNumberWords(S.wa.waNumber) });
       drawWaQr($('wa-open').href);
+      // R-1403: WhatsApp is down, as our server says it with each answer. 'number' = our number is not connected: no message can
+      // arrive, so only the line stands here. 'silent': a message may still arrive, so the usual way stays under the line.
+      var down = S.wa.down || '', dead = down === 'number';
+      show('wa-down', !!down);
+      $('wa-down').classList.toggle('alone', dead);
+      show('wa-qr-box', !dead);
+      if (dead) ['verify-box', 'wa-how', 'wa-open', 'wa-manual', 'wa-wait'].forEach(function (id) { show(id, false); });
     }
   }
 
@@ -1230,7 +1242,8 @@
         if (S.wa.expiresAt <= Date.now()) return; // R-1329: it left before the end of the code; the late question decides
         // F590: 'no_code' first: a message from the right number with no code never blames the number.
         var shown = a && a.hint === 'no_code' ? 'no_code' : st === 'wrong_number' ? 'wrong_number' : 'waiting';
-        if (shown !== S.waState) { S.waState = shown; save(); drawVerify(); }
+        var down = a.down || '';
+        if (shown !== S.waState || down !== (S.wa.down || '')) { S.waState = shown; S.wa.down = down; save(); drawVerify(); }
         if (shown === 'waiting') unsay('phone-err'); else say('phone-err', shown, { phone: phoneWords(S.wa.phone) });
       })
       .catch(function () { /* quiet: the next tick asks again (or the 5 seconds end); a phone coming back from WhatsApp is often offline for a moment */ });
@@ -1275,13 +1288,13 @@
         if (digitsOf($('phone').value) !== d) return; // R-1329: another number stands there now: a code for the old one helps nobody
         var b = a.body || {};
         if (a.status === 200 && b.ok && b.id) {
-          S.wa = { id: b.id, code: b.code, waNumber: b.waNumber, waText: b.waText, expiresAt: Number(b.expiresAt) || Date.now() + 600000, phone: d };
+          S.wa = { id: b.id, code: b.code, waNumber: b.waNumber, waText: b.waText, expiresAt: Number(b.expiresAt) || Date.now() + 600000, phone: d, down: b.down || '' };
           S.waState = 'waiting'; save();
           waStartAgain();
           unsay('phone-err'); // R-1329: "Time ran out" of the old code can come back while the start is on its way
           drawVerify();
           startPolling();
-          $('wa-open').focus();
+          $(S.wa.down === 'number' ? 'wa-down' : 'wa-open').focus();
           return;
         }
         var e = b.error;

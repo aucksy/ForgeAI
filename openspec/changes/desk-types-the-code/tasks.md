@@ -48,3 +48,4 @@ Order: 1 and 2, then 3 (one landing: databases, server, card). Part 4 is its own
 - `OLD` also gives `id` and `name`, for the button "Open member". Answer: accepted as built.
 - With the lost answer of a claim the app gets `BAD_PROOF`, as with a WhatsApp proof today; app 0.87.0 then reads its link again (`gymFirstApi.ts` line 1208). Answer: accepted as built.
 - Tests of deploy/panel that load `worker.js` or `assist.js` cannot run on the laptop (no packages there): the cloud runs them. Answer: accepted as built.
+- The Become a member page (2.5): `down` has two values. Answer: `number` = only the line stands there, because no message can arrive; `silent` = the line, and the usual way with WhatsApp under it, because only a real message can end `silent` (the same reason as in design.md for the app). The page asks every 2.5 seconds and changes by itself when WhatsApp is back.

@@ -142,6 +142,24 @@ test('off, and WhatsApp is really down: the app hears that, and nothing about th
   assert.equal('down' in (await status(s, t.id, T0 + 6 * MIN)), false);
 });
 
+test('the Become a member page hears that WhatsApp is down, and nothing about the desk code; a new PIN hears nothing', async () => {
+  for (const DESK_CODE of ['off', 'auto', 'on']) {
+    const s = setup({ DESK_CODE });
+    const well = await begin(s, PRIYA, { purpose: 'join' });
+    assert.deepEqual(['down' in well, 'desk' in well], [false, false]);
+    s.meta.body = { status: 'DISCONNECTED' };
+    const at = T0 + 6 * MIN;
+    const st = await status(s, well.id, at);
+    assert.deepEqual([st.state, st.down, 'desk' in st], ['waiting', 'number', false]);
+    const t = await begin(s, person(1), { purpose: 'join' }, at);
+    assert.deepEqual([t.down, 'desk' in t], ['number', false]);
+    const pin = await begin(s, person(2), { purpose: 'pin' }, at);
+    assert.deepEqual(['down' in pin, 'down' in (await status(s, pin.id))], [false, false]);
+    s.meta.body = { status: 'CONNECTED' };
+    assert.equal('down' in (await status(s, t.id, at + 6 * MIN)), false);
+  }
+});
+
 test('as built the setting is off', () => {
   assert.match(readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8'), /"DESK_CODE": "off"/);
 });

@@ -26,6 +26,8 @@
     "deploy/panel/worker.js",
     "deploy/panel/wrangler.jsonc",
     "deploy/hq/web.js",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/e2e/desk-code-uat.spec.mjs",
     "docs/legal/data-flows.json",
     "docs/changes/R-1403.json",
     "openspec/changes/desk-types-the-code/tasks.md"
