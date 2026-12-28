@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 u1405look u1405 u1405logo"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4285,6 +4285,41 @@ part_uf649() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1406 (make-my-plan): "Make my plan" as the owner sees it: dark, 360 x 800 dp, once at text 1.0 and once at text 1.3 (his phone),
+# for the design board and his own phone settings. The same flow as part uf649, so each step is checked again at his size.
+# Runs alone with only=uf649look (one try). Pictures f649look-<text size>-<name>.png.
+part_uf649look() {
+  local rc=0 was dpi font s t f n QA_ONE_TRY_PART=uf649look  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if gate_flow uf649look_seed gate-demo.yaml; then
+    for t in 1.0 1.3; do
+      for s in main later change; do
+        adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
+        rm -f "$PWD"/rel-f649-*.png
+        uat_flow "uf649look_${s}_${t#1.}" uat-rel-f649-make-my-plan.yaml -e STEP="$s" || { rc=1; status=0; }  # each STEP starts from its own erase
+        { find "$OUT/part-uf649look_${s}_${t#1.}" -name "rel-f649-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-f649-*.png" 2>/dev/null; } | while read -r f; do
+          n=$(basename "$f"); cp "$f" "$OUT/uat-release/f649look-$t-${n#rel-f649-}" 2>/dev/null
+        done
+      done
+    done
+  else
+    rc=1
+  fi
+  n=$(find "$OUT/uat-release" -name 'f649look-*.png' | wc -l | tr -d ' ')
+  if [ "$n" -lt 42 ]; then log "UF649LOOK: only $n of 42 pictures"; rc=1; else log "UF649LOOK: all $n pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-1208 (checkin-by-location, tasks 0.2 and 3.18): 13 pictures of check-in by location for the owner's yes, dark, 360 x 800 dp, text
 # size 1.0: u1208d-01 .. 13 (copied into uat-release), one flow for each group of states (u1208d-near.yaml), so a red one
 # does not stop the others; the last lines name every picture that is missing. The gym is a real test gym; the member's
@@ -6528,7 +6563,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look uf649look"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6669,6 +6704,7 @@ qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
 qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
 qa_runs uf649 && ! qa_runs uat && { upart uf649 part_uf649; }
+qa_runs uf649look && ! qa_runs uat && { upart uf649look part_uf649look; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }

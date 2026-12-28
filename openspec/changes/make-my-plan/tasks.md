@@ -56,3 +56,4 @@ Read design.md first. Branch lab/make-my-plan, build at high effort (deadline We
 - Review 29 Dec: a workout that opened after the page did was opened without a word. Answer: the page asks first, as the routine list does.
 - Review 29 Dec: a new plan could open with an earlier opened workout, and a read that failed before the save could end the tab's wait. Answer: a new plan opens with only workout 1 unfolded; only a read that failed after the save ends the wait (planLanding).
 - Review 29 Dec: "2 quick questions" in the help and the What's new line is not true for a member who gets 4. Answer: "a few quick questions" there; the card says the exact number.
+- Which pictures go on the design board? Answer: the ones of part `uf649look` (`apps/mobile/qa/run-device-qa.sh`): dark, 360 x 800 dp, text 1.0 and text 1.3; the light ones of part `uf649` are the test pictures. The same run checks every step at the owner's phone size.
