@@ -254,3 +254,7 @@ def _unsigned(d):   # 28 Dec: flow_checks measures "lean" without a sign (degree
 for _k in ("hip_thrust_machine","hip_abduction_machine","hip_adduction_machine","seated_leg_press","single_leg_extension","machine_back_extension","iso_lateral_chest_press","incline_machine_chest_press","decline_machine_chest_press","incline_machine_fly","machine_lat_pulldown","machine_pullover","iso_lateral_high_row"):
     if _k in LIMITS:
         L_=LIMITS[_k]; [_unsigned(x) for x in L_.get("at",{}).values()]; _unsigned(L_.get("all",{}))
+# ---- group M, the last clips (free_last.py), 28 Dec 2026, from the cards of new2.md, before any measurement
+LIMITS["stability_ball_knee_tuck"]=dict(fixed=("hand.L","hand.R"),at=dict(start={"hip":(-6,10),"bend":(1,12),"lean":(84,92)},end={"hip":(96,118),"bend":(112,132),"lean":(90,104)}),all={"elbow":(1,14)},time={"start>end":(.8,1.5),"end>start":(1.5,2.6)},head=35,wrist=97)   # card: knee 115-125; 132 because the lower legs must lie on a 52 cm ball with the hips only 12 cm higher
+LIMITS["hindu_push_up"]=dict(fixed=("hand.L","hand.R","toe.L","toe.R"),at=dict(v={"elbow":(1,14),"hip":(86,115),"arm":(150,180)},low={"elbow":(95,128),"chest_z":(.02,.09)},end={"elbow":(1,14),"lean":(15,42),"hip":(-66,-20)}),all={"bend":(1,12)},time={"v>low":(.8,1.4),"low>end":(.7,1.3),"end>v2":(1.2,2)},head=40,wrist=97)   # hip bend from 86 (card 105-115): with hands and toes 1.20 m apart the body fits through the plank on the way back
+EFFORT.update({"hindu_push_up":dict(v=.3,low=1,end=.6,v2=.3)})

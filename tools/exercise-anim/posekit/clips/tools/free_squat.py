@@ -29,7 +29,7 @@ def add(CH,C_,LEG,NECK):
         o={}
         for i in range(n):
             u=i/(n-1); l=10+14*u; z=.965-(.965-.458)*(1-math.cos(rad(90*u))); sz=z+.471*math.cos(rad(l))-.025*math.sin(rad(l)); ez=sz+UX*math.cos(rad(l))-FX*math.sin(rad(l)); ey=PY+math.sqrt(LB**2-(ez-PZ)**2); a=math.asin((ez-PZ)/LB)
-            o[f"p{i}"]=dict(root=[0,.03,z],lean=l,vars={"root.1":.0+.2*u,"root.2":z},goal=[["hip.L",2,z],["shs",1,ey+FX*math.cos(rad(l))+UX*math.sin(rad(l))]],foot=[.245,0,.074,0,0,20,0],knee=[.34,-.94,0],hold=[.030,FX+.03,UX-.004],handle=[0,-math.cos(a),-math.sin(a)],pole=[.25,-.4,-1],bones=NECK)
+            o[f"p{i}"]=dict(root=[0,.03,z],lean=l,vars={"root.1":.0+.2*u,"root.2":z},goal=[["hip.L",2,z],["shs",1,ey+FX*math.cos(rad(l))+UX*math.sin(rad(l))]],foot=[.245,0,.074,0,0,20,0],knee=[.34,-.94,0],hold=[.030,FX+.025,UX-.004],handle=[0,math.cos(a),math.sin(a)],pole=[.25,.2,-1],bones=NECK)
         return o
     def lt(q,I):
         e=np.array(inT(q,I,FX,UX)); d=un(np.array([0,PY,PZ])-e); g=lambda k:(e+d*k).tolist(); return {"e":g(-.01),"s":g(.42),"p":g(.24),"r":g(.285),"c":g(.31)}
@@ -38,15 +38,16 @@ def add(CH,C_,LEG,NECK):
     sm=lambda a,b,v:(lambda x:x*x*x*(x*(6*x-15)+10))(min(1,max(0,(v-a)/(b-a))))
     def root(hy,hz,l): c,s=math.cos(rad(l)),math.sin(rad(l)); return [0,hy+.054*c+.012*s,hz-.012*c+.054*s]   # from the hips to the root
     H=.38; HANG=dict(upper=[.16,.0,-1],fore=[.03,-.05,-1],handle=[0,-1,0],pole=[.4,-.9,0],square=True,reach=-.0155)
-    ONB=dict(hold=[.413,-.112,.062],handle_t=[-1,0,0],pole=[.35,-.8,-1],bones={**NECK,"clavicle.L":[-14,0,0]})
+    ONB=dict(hold=[.413,-.112,.062],handle_t=[-1,0,0],pole=[.35,-.92,-1],bones={**NECK,"clavicle.L":[-14,0,0]})
     def su(arms):
         def f(u):
-            w=sm(0,1,u); hy=.200-.235*sm(0,.92,u); hz=.995+.374*w; l=17*(1-sm(.15,1,u))+2+4*math.sin(math.pi*min(1,u/.6))*(u<.6)
-            pt=14*(1-sm(.6,1,u))+26*bump(.05,.95,u); y0,z0=ankle(.34-.158,14); ry=y0+.05*bump(.1,.6,u)-y0*sm(.36,.97,u); rz=z0+(H+.074-z0)*sm(.12,.66,u)+.15*bump(.22,1,u)
+            w=sm(0,1,u); hy=.200-.235*sm(0,.92,u); hz=.995+.3725*w; l=17*(1-sm(.15,1,u))+2+4*math.sin(math.pi*min(1,u/.6))*(u<.6)
+            pt=14*(1-sm(.6,1,u))+26*bump(.0,.95,u); y0,z0=ankle(.34-.158,pt); ry=y0*(1-sm(.24,.97,u)); rz=z0+(H+.074-z0)*sm(.12,.70,u)+.13*bump(.18,1,u)
+            v=np.array([ry-hy,rz-hz]); d=float(np.hypot(*v)); d2=.913-.004*math.log1p(math.exp((.913-d)/.004)); ry,rz=float(hy+v[0]*d2/d),float(hz+v[1]*d2/d)   # the rear knee never gets quite straight
             return dict(root=root(hy,hz,l),lean=l,footL=[.105,0,H+.074,0,0,6,0],kneeL=[.08,-1,0],footR=[-.105,ry,rz,pt,0,-6,-pt*(1-sm(.1,.3,u))],kneeR=[-.08,-1,-.1],**arms)
         return f
     BX=[box("box",[.62,.52,H],[0,-.155,H/2],0,"frame"),box("box top",[.62,.52,.025],[0,-.155,H-.0125],0,"pad")]
-    KY=[[0,"start"],[1.4,"end"],[1.9,"end"],[4.1,"start"],[4.4,"start"]]
+    KY=[[0,"start"],[1.5,"end"],[2.0,"end"],[4.2,"start"],[4.5,"start"]]
     CH["dumbbell_step_up"]=C_("Dumbbell Step-Up","quads","glutes hamstrings",68,8,KY,SE,{},fn=su({**HANG,"bones":NECK}),parts=5,knots=49,at={"start":0,"end":1},env={**LEG,"FA_HAM":"1"},props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},draw="db",place="free",hand="bar",machine=BX)
     CH["barbell_step_up"]=C_("Barbell Step-Up","quads","glutes hamstrings",68,8,KY,SE,{},fn=su(ONB),parts=5,knots=49,at={"start":0,"end":1},env={**LEG,"FA_HAM":"1"},place="free",hand="bar",track=lambda q,I:{"w":inT(q,I,-.112,.062)},machine=BX+BAR((.17,.035)))
     # ---- sissy squat: on the toes, one hand on a post, one line from the knees to the head
@@ -54,13 +55,13 @@ def add(CH,C_,LEG,NECK):
     def si(s,b_,pt,**k): return dict(root=[0,0,.95],lean=-b_,vars={"root.1":.05,"root.2":.95-.2*s/45,"leg.ankle":-20,"leg.toes":-pt,"leg.out":3},goal=[["toe.L",0,.1485],["toe.L",1,-.20],["toe.L",2,.0335],["sole.L",0,0],["foot.L",0,pt]],leg=dict(flex=0,out=2+1.32*((s+b_-5)/72)**2,knee=s+b_,ankle=-20,toes=-pt),handL=[*PO,1.33],handleL=[0,0,1],poleL=[1,-.2,-.5],**k)
     PT=[box("post foot",[.17,.34,.04],[PO[0]+.03,PO[1]-.08,.02]),rod("post",[*PO,.04],[*PO,1.75],.021,"frame",hold="L")]
     for k_,n_,w_ in(("sissy_squat","Sissy Squat",False),("weighted_sissy_squat","Weighted Sissy Squat",True)):
-        R_=(lambda u:dict(holdR=[.02,.168,-.262],handle_tR=[1,0,0],poleR=[.9,-.6,-.8])) if w_ else (lambda u:dict(armR=dict(up=14,fwd=10,bend=14),handleR=[0,-1,0],poleR=[.4,-.9,0]))
+        R_=(lambda u:dict(holdR=[.09,.198,-.215],handle_tR=[1,0,.3],poleR=[1,-.5,-.6])) if w_ else (lambda u:dict(armR=dict(up=14,fwd=10,bend=14),handleR=[0,-1,0],poleR=[.4,-.9,0]))
         def pl(q,I): return {"a":inT(q,I,.152,-.155),"b":inT(q,I,.175,-.158)}
         CH[k_]=C_(n_,"quads","",80,6,U(2.6,.2,1.6,.4),J(9),{f"p{i}":si(3+42*i/8,2+30*i/8,40+12*i/8,bones={"neck01":[1,0,0],"head":[2,0,0]},**R_(i/8)) for i in range(9)},at={"start":0,"end":1},env=LEG,place="free",hand="bar",**(dict(track=pl) if w_ else {}),machine=PT+([rod("plate",P("a"),P("b"),.115,"iron",held=True)] if w_ else []))
     # ---- curtsy lunge: the free foot goes back and across, hips stay square
     def cu(u):
-        w=sm(0,1,u); hy=.03+.325*w; hz=.985-.468*w; l=2+11*w; x=-.11+.38*sm(.08,.92,u); y=.66*sm(.03,.88,u); pt=62*sm(.05,.70,u); z=.074+.128*sm(.05,.70,u)+.05*math.sin(math.pi*sm(0,.95,u)); return dict(root=root(hy,hz,l),lean=l,turn=5*w,footL=[.11,0,.074,0,0,6,0],kneeL=[.12,-1,0],footR=[-.11*(1-w)+(x+.11*(1-w)),y,z,pt,0,-4-8*w,-pt*sm(.55,.95,u)],kneeR=[-.05+.35*w,-1,-.55*w],**HANG,bones=NECK)
-    CH["curtsy_lunge"]=C_("Curtsy Lunge","glutes","quads abductors",32,8,U(1.7,.4,1.1,.3),SE,{},fn=cu,parts=5,knots=49,at={"start":0,"end":1},env=LEG,props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},draw="db",place="free",hand="bar")
+        w=sm(0,1,u); hy=.03+.325*w; hz=.985-.468*w; l=2+11*w; x=-.11+.38*u; y=.66*(.4*u+.6*w); pt=62*sm(0,.85,u); z=.074+.128*sm(0,.85,u)+.05*math.sin(math.pi*sm(0,.95,u)); return dict(root=root(hy,hz,l),lean=l,turn=5*w,footL=[.11,0,.074,0,0,6,0],kneeL=[.12,-1,0],footR=[-.11*(1-w)+(x+.11*(1-w)),y,z,pt,0,-4-8*w,-pt*sm(.55,.95,u)],kneeR=[-.05+.35*w,-1,-.55*w],**HANG,bones=NECK)
+    CH["curtsy_lunge"]=C_("Curtsy Lunge","glutes","quads abductors",32,8,U(2.0,.4,1.55,.3),SE,{},fn=cu,parts=5,knots=49,at={"start":0,"end":1},env=LEG,props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},draw="db",place="free",hand="bar")
 
     # ---- box jump: dip, jump, land soft, stand tall, step down one foot at a time
     BH=.45; HB_=[box("box",[.62,.56,BH],[0,-.735,BH/2]),box("box top",[.62,.56,.025],[0,-.735,BH-.0125],0,"pad")]   # near edge y -.455
@@ -73,31 +74,32 @@ def add(CH,C_,LEG,NECK):
         for i in range(len(K)-1):
             if t<=ts[i+1]: h=ts[i+1]-ts[i]; f=(t-ts[i])/h; return (2*f**3-3*f*f+1)*vs[i]+(f**3-2*f*f+f)*h*m[i]+(3*f*f-2*f**3)*vs[i+1]+(f**3-f*f)*h*m[i+1]
         return vs[-1]
-    TB=6.2   # seconds: 0 stand, .55 dip, .80 take-off, 1.0 top, 1.2 landing, 1.45 deepest, 2.2 tall, 2.9 rest, 3.0-6.0 step down
+    TB=6.575   # seconds: 0 stand, .55 dip, .80 take-off, 1.0 top, 1.2 landing, 1.45 deepest, 2.2 tall, 2.9 rest, 3.0-6.0 step down
     BY=-.60  # ankles on the box
     def bj(u):
-        t=u*TB; bf=BH+.074
-        hz=flow_(t,[(0,.991),(.12,.975),(.55,.80),(.80,1.075),(1.0,1.31),(1.22,1.29),(1.5,1.20),(2.2,BH+.990),(3.0,BH+.990),(3.75,1.13),(4.4,.99),(5.2,.982),(6.2,.991)]); hy=flow_(t,[(0,.0),(.55,.19),(.80,-.05),(1.0,-.27),(1.22,-.42),(1.5,-.40),(2.2,BY+.0),(3.0,BY+.0),(3.75,-.36),(4.4,-.16),(5.2,.0),(6.2,.0)])
+        t0=u*TB; t=t0/1.25 if t0<1.875 else t0-.375; bf=BH+.074   # the dip, the jump and the landing are shown a little slower
+        hz=flow_(t,[(0,.991),(.12,.975),(.55,.80),(.80,1.060),(1.0,1.30),(1.22,1.29),(1.5,1.20),(2.2,BH+.990),(3.0,BH+.990),(3.80,1.020),(4.15,.966),(4.5,.970),(5.2,.982),(6.2,.991)]); hy=flow_(t,[(0,.0),(.55,.19),(.80,-.05),(1.0,-.27),(1.22,-.42),(1.5,-.40),(2.2,BY+.0),(3.0,BY+.0),(3.80,-.22),(4.2,-.07),(4.5,-.03),(5.2,.0),(6.2,.0)])
         l=flow_(t,[(0,3),(.55,38),(.80,12),(1.0,22),(1.25,30),(1.5,30),(2.2,3),(3.0,3),(3.75,15),(4.4,8),(5.2,4),(6.2,3)])
         def foot(s):
             m=1 if s=="L" else -1; pt=flow_(t,[(0,0),(.60,0),(.80,40),(1.0,24),(1.2,0),(2.2,0),(7,0)]) if t<2 else 0; y0,z0=ankle(-.158,max(0,pt)); 
             if t<.80: y,z=y0,z0
-            elif t<1.24: a=sm(.84,1.24,t); y=y0+(BY-y0)*(.75*a+.25*(t-.80)/.44); z=z0+(bf-z0)*sm(.78,1.02,t)+.10*math.sin(math.pi*min(1,(t-.80)/.44))
+            elif t<1.24: a=sm(.86,1.24,t); y=y0+(BY-y0)*(.86*a+.14*(t-.80)/.44); z=z0+(bf-z0)*sm(.77,1.07,t)+.10*math.sin(math.pi*min(1,(t-.80)/.44))
             else: y,z=BY,bf
             if s=="R" and t>3.0:   # the right foot goes down first, its ball lands
                 a=sm(3.05,3.80,t); b=sm(3.80,4.15,t); pt=26*sm(3.35,3.75,t)*(1-b); y1,z1=ankle(-.158-.02,26); y=BY+(y1-BY)*sm(3.05,3.62,t); z=bf+(z1-bf)*sm(3.38,3.85,t)+.07*bump(3.02,3.7,t); 
                 if t>3.80: y,z=ankle(-.178,pt)
                 if t>5.3: a=sm(5.3,5.9,t); y=ankle(-.178,0)[0]*(1-a)+ankle(-.158,0)[0]*a; z+=.02*bump(5.3,5.9,t)
             if s=="L" and t>3.9:   # then the left one, back beside it
-                up=sm(4.05,4.35,t)*(1-sm(4.5,5.0,t)); pt=22*up; y=BY+(0-BY)*sm(4.0,4.85,t); z=bf+(.074-bf)*sm(4.38,5.02,t)+.13*bump(3.85,4.85,t)
+                up=sm(4.05,4.35,t)*(1-sm(4.5,5.0,t)); pt=22*up; y=BY+(0-BY)*sm(4.0,4.85,t); z=bf+(.074-bf)*sm(4.38,5.02,t)+.07*bump(3.85,4.85,t)
+            v=np.array([y-hy,z-hz]); d=float(np.hypot(*v)); c_,k_=(.9165,.002) if t<3 or t>5 else (.905,.004); d2=c_-k_*math.log1p(math.exp(min(600,(c_-d)/k_))); y,z=float(hy+v[0]*d2/d),float(hz+v[1]*d2/d)   # no knee gets quite straight in the air
             return [m*.12,y,z,pt,0,m*6,-pt*(1 if t<.82 or(s=="R" and 3.7<t<4.2) else .3)]
-        up=flow_(t,[(0,8),(.50,52),(.80,125),(1.0,105),(1.3,62),(1.6,55),(2.2,8),(6.2,8)]); fw=flow_(t,[(0,60),(.18,0),(.35,-60),(.50,-72),(.62,-30),(.72,60),(.80,85),(1.0,86),(2.2,60),(6.2,60)]); return dict(root=root(hy,hz,l),lean=l,footL=foot("L"),footR=foot("R"),kneeL=[.08,-1,0],kneeR=[-.08,-1,0],arm=dict(up=up,fwd=fw,bend=22),handle=[0,-1,0],pole=[.4,-.9,0],bones=NECK)
-    CH["box_jump"]=C_("Box Jump","quads","glutes calves",82,7,[[0,"start"],[TB,"end","linear"]],SE,{},fn=bj,parts=5,knots=125,at={"start":0,"dip":.55/TB,"air":1.0/TB,"land":1.5/TB,"tall":2.4/TB,"down":3.8/TB,"end":1},env={**LEG,"FA_CALF":"1"},place="free",hand="flat",machine=HB_,us=[0,.55/TB,.80/TB,1.0/TB,1.25/TB,1.5/TB,2.4/TB,3.6/TB,4.2/TB,4.7/TB])
+        sw=rad(flow_(t,[(0,4),(.10,2),(.46,-36),(.95,78),(1.14,86),(1.44,55),(1.70,42),(2.3,5),(6.2,5)])); v=un([.24,math.sin(sw),-math.cos(sw)]); up=math.degrees(math.acos(-v[2])); fw=math.degrees(math.atan2(v[1],v[0])); return dict(root=root(hy,hz,l),lean=l,footL=foot("L"),footR=foot("R"),kneeL=[.08,-1,0],kneeR=[-.08,-1,0],arm=dict(up=up,fwd=fw,bend=22),handle=[0,-1,0],pole=[.4,-.9,0],bones=NECK)
+    CH["box_jump"]=C_("Box Jump","quads","glutes calves",82,7,[[0,"start"],[TB,"end","linear"]],SE,{},fn=bj,parts=5,knots=199,at={"start":0,"dip":.69/TB,"air":1.25/TB,"land":1.875/TB,"tall":2.8/TB,"down":4.2/TB,"end":1},env={**LEG,"FA_CALF":"1"},place="free",hand="flat",machine=HB_,us=[0,.69/TB,1.0/TB,1.25/TB,1.56/TB,1.875/TB,2.8/TB,4.0/TB,4.6/TB,5.1/TB])
     # ---- belt squat machine: two steps with a slot, a lever that turns on a low axle in front, a chain straight up to the belt
     HB=.36; HX,HYB,HZB=.22,-.522,HB+1.02; AX=(-.95,.10); RL=1.02; RH,UH=1.52,.20   # axle (y, z), axle to chain, axle to the plates (and how far they stand up from the lever)
     RING=[(0,-.187,.115),(.046,-.189,.115),(.102,-.180,.112),(.144,-.150,.108),(.170,-.105,.100),(.174,-.055,.092),(.155,-.002,.085),(.110,.038,.080),(.0,.050,.080)]
     def bs(u):
-        w=1-math.cos(rad(90*u)); z=HB+.984-(.984-.497)*w; l=2+19.5*u; return dict(root=[0,.03+.2*u,z],lean=l,vars={"root.1":.03+.2*u,"root.2":z},goal=[["hip.L",2,z],["shs",1,-.06+.138*w]],foot=[.235,0,HB+.074,0,0,20,0],knee=[.36,-.93,0],hand=[HX,HYB,HZB],handle=[-1,0,0],pole=[.55,-.2,-1],bones=NECK)
+        w=1-math.cos(rad(90*u)); z=HB+.984-(.984-.497)*w; l=2+19.5*u; return dict(root=[0,.03+.2*u,z],lean=l,vars={"root.1":.03+.2*u,"root.2":z},goal=[["hip.L",2,z],["shs",1,-.06+.138*w]],foot=[.235,0,HB+.074,0,0,20,0],knee=[.36,-.93,0],hand=[HX,HYB,HZB],handle=[-1,0,0],pole=[.1,.5,-1],bones=NECK)
     def bt(q,I):
         r=np.asarray(q["root"][:3],float); a=rad(q["root"][3]); c,s=math.cos(a),math.sin(a); tr=lambda x,y,z:[x,float(r[1]+y*c-z*s),float(r[2]+z*c+y*s)]   # forward = -y, so a lean brings the top to the front
         o={}
@@ -120,7 +122,7 @@ def add(CH,C_,LEG,NECK):
     at_=lambda t,n,x=0:[round(float(v),4) for v in (A_+d_*t+n_*n+[x,0,0])]
     def rh(u):
         l=-4.5+33.5*math.sin(rad(90*u))**1.0; k=4+99*(1-math.cos(rad(90*u)))**.95; hn=SN+.471*math.sin(rad(l))+.025*math.cos(rad(l)); c2=.4705**2+.4486**2+2*.4705*.4486*math.cos(rad(k)); ht=math.sqrt(c2-hn*hn-.09**2); h=at_(ht,hn); t_=ht+.471*math.cos(rad(l))-.025*math.sin(rad(l))
-        return dict(root=root(h[1],h[2],ST+l),lean=ST+l,foot=[.19,*A_[1:].tolist(),ST,0,14,0],knee=[.25,-.80,-.55],hand=at_(t_-.12,SN-.30,.27),handle=d_.tolist(),pole=[.6,-.2,-1],bones=NECK)
+        return dict(root=root(h[1],h[2],ST+l),lean=ST+l,foot=[.19,*A_[1:].tolist(),ST,0,14,0],knee=[.25,-.80,-.55],hand=at_(t_-.12,SN-.30,.27),handle=d_.tolist(),pole=[.1,.5,-1],bones=NECK)
     def ct(q,I): s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2; return {"c":at_(float(np.dot(s-A_,d_)),SN)}
     on_=lambda t,n,x=0:P("c",x,*(d_*t+n_*n)[1:].round(4).tolist())
     CH["reverse_hack_squat"]=C_("Reverse Hack Squat","glutes","quads hamstrings",98,8,U(2.6,.4,1.2,.3),J(7),{f"p{i}":rh(i/6) for i in range(7)},at={"start":0,"end":1},env={**LEG,"FA_HAM":"1"},place="free",hand="bar",track=ct,

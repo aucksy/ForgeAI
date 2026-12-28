@@ -17,11 +17,12 @@ def spline(x,y,m0,m1):
     return at
 class Leg:
     """G = way of the belt in one full turn (two steps), duty = part of the turn on the floor, y0 = ankle when it lands, pitch = [(f, degrees), ...] on the floor (first one at f 0, last one at f = duty), swing = [(g 0..1, y, z, degrees), ...] places of the ankle in the air"""
-    def __init__(s,G,duty,y0,pitch,swing): 
-        s.G,s.duty,s.y0,s.P=G,duty,y0,pitch; e=1e-4; a0,a1,b0,b1=(np.array([*s.floor(f)]) for f in(duty-e,duty,0,e)); k=1-duty; v0=(a1-a0)/e*k; v1=(b1-b0)/e*k
+    def __init__(s,G,duty,y0,pitch,swing,heel=None):   # heel = (f where the heel starts to rise, power): one smooth rise up to the last pitch, faster and faster until the toes leave the floor (28 Dec: steps with a rest at each number made the knee jump)
+        s.G,s.duty,s.y0,s.P,s.heel=G,duty,y0,pitch,heel; e=1e-4; a0,a1,b0,b1=(np.array([*s.floor(f)]) for f in(duty-e,duty,0,e)); k=1-duty; v0=(a1-a0)/e*k; v1=(b1-b0)/e*k
         X=[0,*[g for g,*_ in swing],1]; Y=[a1,*[np.array(p,float) for _,*p in swing],b0]; s.w=spline(X,Y,v0,v1)
     def pitch(s,f):
         P=s.P
+        if s.heel and f>s.heel[0]: b=P[-2][1]; return b+(P[-1][1]-b)*((f-s.heel[0])/(s.duty-s.heel[0]))**s.heel[1]
         for (a,p),(b,q) in zip(P,P[1:]):
             if f<=b: return p+(q-p)*sm(a,b,f)
         return P[-1][1]
@@ -38,3 +39,14 @@ def table(L,hz,lean=0,n=20,hy=lambda u:0.):
         u=i/n; h=(hy(u),hz(u)); r=[]
         for f in(u,u+.5): y,z,p,_=L.at(f); b,t,o=joints(h,(y,z)); r.append(f"y {y:+.2f} z {z:.3f} pitch {p:+5.0f} knee {b:4.0f}{'!' if o else ' '} hip {t+lean:+4.0f}")
         print(f"{u:.2f} hipz {h[1]:.3f} | "+" | ".join(r))
+def acc(L,hz,T,hy=lambda u:0.,sh=0.,fps=30,n=240):
+    """the biggest change of step from frame to frame (m) of the knee, the ankle and the toes of one leg, with the place f; T = seconds for one turn, sh = the hip's own phase"""
+    dt=1/(fps*T); o={}
+    def pts(f):
+        y,z,p,_=L.at(f); h=(hy(f-sh),hz(f-sh)); b,t,c=joints(h,(y,z)); a=rad(t); q=rad(p); k=np.array([h[0]-A1*math.sin(a),h[1]-A1*math.cos(a)]); return {"knee":k,"ankle":np.array([y,z]),"toe":np.array([y-.18*math.cos(q),z-.18*math.sin(q)-.04]),"b":b}
+    P=[pts(i/n) for i in range(n)]; pf=lambda f:pts(f)
+    for k in("knee","ankle","toe"):
+        v=[]
+        for i in range(n): f=i/n; a,b_,c=(pf(f+d*dt)[k] for d in(-1,0,1)); b0=np.array([L.G*0,0]); v.append((float(np.linalg.norm(a-2*b_+c)),round(f,3)))
+        o[k]=max(v)
+    return o,min((p["b"],i/n) for i,p in enumerate(P)),max((p["b"],i/n) for i,p in enumerate(P))

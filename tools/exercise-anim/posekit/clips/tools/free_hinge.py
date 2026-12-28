@@ -15,7 +15,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     SE=["start","end"]; U=lambda a,b,c,d:[[0,"start"],[a,"end"],[a+b,"end"],[a+b+c,"start"],[a+b+c+d,"start"]]; J=lambda n:[f"p{i}" for i in range(n)]; HAM={**LEG,"FA_HAM":"1"}
     # ---- kettlebell swing: the hips snap first, the arms are ropes, the bell floats up
     def ks(u):
-        tb,sh=20.5*(1-sm(0,.72,u))+1.2,3.5*(1-sm(0,.72,u))+1.5; l=62*(1-sm(0,.78,u)); hy,hz=hips(tb,sh,.175); th=(30+43*sm(.22,1,u))-l; return dict(root=root(hy,hz,l),lean=l,foot=[.275,0,.074,0,0,18,0],knee=[.42,-.90,0],hold=hang(th,l,.6275,.045),handle=[-1,0,0],pole=[.8,-.6,0],bones={**NECK,"clavicle.L":[0,-13*(1-u),0],"neck01":[-5*(1-u),0,0],"head":[-6*(1-u),0,0]})
+        eo=lambda b:(lambda x:x*(2-x))(min(1,u/b)); ei=max(0,(u-.15)/.85)**2; tb,sh=20.5*(1-eo(.80))+1.2,3.5*(1-eo(.80))+1.5; l=62*(1-eo(.88)); hy,hz=hips(tb,sh,.175); th=(30+43*ei)-l; return dict(root=root(hy,hz,l),lean=l,foot=[.275,0,.074,0,0,18,0],knee=[.42,-.90,0],hold=hang(th,l,.6275,.045),handle=[-1,0,0],pole=[.8,-.6,0],bones={**NECK,"clavicle.L":[0,-13*(1-u),0],"neck01":[-5*(1-u),0,0],"head":[-6*(1-u),0,0]})
     def kt(q,I):
         h=np.asarray(q["hand.L"][:3],float)*[0,1,1]; s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2*[0,1,1]; d=un(h-s); g=lambda k,x=0:(h+d*k+[x,0,0]).tolist(); return {"b":g(.165),"hl":g(0,.088),"hr":g(0,-.088),"kl":g(.09,.062),"kr":g(.09,-.062)}
     CH["kettlebell_swing"]=C_("Kettlebell Swing","glutes hamstrings","lower_back abs",82,8,[[0,"start"],[.70,"end"],[.80,"end"],[1.60,"start"]],SE,{},fn=ks,parts=5,knots=49,at={"start":0,"end":1},env=HAM,track=kt,place="free",hand="bar",
@@ -23,7 +23,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     # ---- cable pull-through: hips back, the rope draws the straight arms between the legs
     PL=np.array([0,1.22,.17])
     def pt(u):
-        tb,sh=19*u+2.5,1.5+2*u; l=72*u; hy,hz=hips(tb,sh,.219); th=13-36*u; return dict(root=root(hy,hz,l),lean=l,foot=[.33,0,.074,0,0,22,0],knee=[.54,-.86,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[.8,-.6,0],bones={**NECK,"clavicle.L":[0,-13*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
+        tb,sh=19*u+2.5,1.5+2*u; l=72*u; hy,hz=hips(tb,sh,.219); th=25-52*u; return dict(root=root(hy,hz,l),lean=l,foot=[.33,0,.074,0,0,22,0],knee=[.54,-.86,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,-.45,0],bones={**NECK,"clavicle.L":[0,-9-4*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
     def rope(q,I):
         o={}; l,r=(np.array(q["hand."+s][:3])*[m,1,1] for s,m in(("L",1),("R",-1))); m=(l+r)/2; k=m+un(PL-m)*.24; o["k"]=k.tolist()
         for s,h,m_ in(("l",l,1),("r",r,-1)):
@@ -38,7 +38,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     def tb_(q,I):
         h=np.asarray(q["hand.L"][:3],float)*[0,1,1]; p=np.array([0,*PV]); d=un(h-p); n=np.array([0,-d[2],d[1]]); n=n if n[2]>0 else -n; g=lambda k,m=.034:(h+d*k+n*m).tolist(); return {"s":g(.10),"e":g(.44),"c":g(.175),"c2":g(.195),"p":g(.305),"q":g(.385),"u":g(0),"v1":(h+d*.055).tolist(),"v2":(h-d*.055).tolist()}
     CH["t_bar_row"]=C_("T-Bar Row","upper_back","lats biceps rear_delts",118,10,U(1.0,.4,1.9,.2),J(5),{f"p{i}":tr_(i/4) for i in range(5)},at={"start":0,"end":1},env=LATS,track=tb_,place="free",hand="bar",fill=.92,
-        machine=[rod("bar",[0,*PV],P("s"),.014,"chrome"),rod("sleeve",P("s"),P("e"),.0245,"chrome"),rod("collar",P("c"),P("c2"),.036,"chrome"),rod("plate",P("p"),P("q"),.135,"iron")]+two(lambda s,m:rod("grip "+s,P("v1",m*.066,0,0),P("v2",m*.066,0,0),.0155,"chrome",hold=True))+[rod(f"grip link {s}{e}",P("v"+e,m*.066,0,0),P("u"),.009,"chrome",hold=True) for s,m in(("L",1),("R",-1)) for e in "12"]+[box("floor joint",[.30,.34,.03],[0,PV[0]+.02,.015]),box("joint",[.07,.08,.06],[0,PV[0]+.02,.05])])
+        machine=[rod("bar",[0,*PV],P("s"),.014,"chrome"),rod("sleeve",P("s"),P("e"),.0245,"chrome"),rod("collar",P("c"),P("c2"),.036,"chrome"),rod("plate",P("p"),P("q"),.110,"iron")]+two(lambda s,m:rod("grip "+s,P("v1",m*.066,0,0),P("v2",m*.066,0,0),.0155,"chrome",hold=True))+[rod(f"grip link {s}{e}",P("v"+e,m*.066,0,0),P("u"),.009,"chrome",hold=True) for s,m in(("L",1),("R",-1)) for e in "12"]+[box("floor joint",[.30,.34,.03],[0,PV[0]+.02,.015]),box("joint",[.07,.08,.06],[0,PV[0]+.02,.05])])
     # ---- Meadows row: side-on to the end of the bar, overhand on it, the right forearm on the right thigh; the bar turns round a joint far out to the left
     LM=75.; FF,FB=np.array([-.10,-.214]),np.array([.10,.455]); hzm=.822; Sm=shs(0,hzm,LM); PX=2.36
     x0,z0=.225,float(Sm[1])-.651; RM=math.hypot(PX-x0,z0-.05)
@@ -51,7 +51,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     # ---- 45-degree back extension: pads under the front of the thighs, rollers behind the ankles; only the hips fold
     HB=np.array([-.02,1.02]); ax=np.array([.7071,-.7071]); nb=np.array([-.7071,-.7071]); AB=HB+ax*.9177   # ax = from the hips to the heels, nb = to the front of the body
     at_=lambda t,n,x=0.:[x,*(float(v) for v in(HB+ax*t+nb*n))]
-    BEN=[rod("front leg",at_(.16,.20),[0,-.10,.03],.03),box("base",[.09,1.35,.05],[0,.38,.025]),box("front foot",[.62,.09,.05],[0,-.26,.025]),box("rear foot",[.62,.09,.05],[0,1.02,.025]),rod("beam",at_(.10,.205),at_(1.02,.205),.032),box("foot plate",[.52,.36,.03],at_(.9177+.074+.017,.075),45,"iron"),rod("ankle roller",at_(.80,-.105,-.24),at_(.80,-.105,.24),.045,"pad"),*two(lambda s,m:rod("roller arm "+s,at_(.80,-.105,m*.25),at_(.88,.205,m*.25),.014)),rod("roller cross",at_(.88,.205,-.25),at_(.88,.205,.25),.016),*two(lambda s,m:box("pad "+s,[.17,.26,.09],at_(.185,.185,m*.10),135,"pad")),rod("pad cross",at_(.185,.215,-.12),at_(.185,.215,.12),.022)]
+    BEN=[rod("front leg",at_(.16,.20),[0,-.10,.03],.03),box("base",[.09,1.35,.05],[0,.38,.025]),box("front foot",[.62,.09,.05],[0,-.26,.025]),box("rear foot",[.62,.09,.05],[0,1.02,.025]),rod("beam",at_(.10,.205),at_(1.02,.205),.032),box("foot plate",[.52,.36,.03],at_(.9177+.074+.017,.075),45,"iron"),rod("ankle roller",at_(.80,-.105,-.24),at_(.80,-.105,.24),.045,"pad"),*two(lambda s,m:rod("roller arm "+s,at_(.80,-.105,m*.25),at_(.88,.205,m*.25),.014)),rod("roller cross",at_(.88,.205,-.25),at_(.88,.205,.25),.016),*two(lambda s,m:box("pad "+s,[.17,.26,.09],at_(.185,.190,m*.10),135,"pad")),rod("pad cross",at_(.185,.215,-.12),at_(.185,.215,.12),.022)]
     def bx(u,arms):   # u = 0 low, 1 straight
         l=45+75*(1-u); return dict(root=root(float(HB[0]),float(HB[1]),l),lean=l,foot=[.115,float(AB[0]),float(AB[1]),45,0,8,0],knee=[.1,-.7,-.7],**{**arms,"bones":{**NECK,**arms.get("bones",{}),"neck01":[-3,0,0],"head":[-4,0,0]}})
     for k_,n_,arms,x_ in(("back_extension","Back Extension",CROSS,{}),("weighted_back_extension","Weighted Back Extension",dict(hold=[.142,.21,-.10],handle_t=[0,0,1],pole=[1,-.5,-.6]),dict(track=PLATE["track"]))):
@@ -64,9 +64,9 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     CH["stability_ball_back_extension"]=C_("Stability Ball Back Extension","lower_back","glutes",78,10,U(1.2,1.0,2.2,.2),J(5),{f"p{i}":sb(i/4) for i in range(5)},at={"start":0,"end":1},env=LEG,place="free",hand="flat",machine=[dict(name="ball",shape="ball",size=[RB-.018],at=[0,float(bc[0]),RB-.018],mat="pad")])
     # ---- reverse hyperextension: the trunk on a high bench, the legs lift
     BZ=.95
-    def ry(u): return dict(lean=88,on=["trunk"],height=BZ+.004,leg=dict(flex=80*(1-u)-1*u,out=1.5,knee=12-9*u,ankle=25),hand=[.19,-.60,BZ-.055],handle=[0,-1,0],pole=[1,0,.2],bones={**NECK,"neck01":[-5,0,0],"head":[-6,0,0]})
+    def ry(u): return dict(lean=90.3,on=["trunk"],height=BZ+.004,leg=dict(flex=80*(1-u)-1*u,out=1.5,knee=12-9*u,ankle=25),hand=[.19,-.60,BZ-.055],handle=[0,-1,0],pole=[1,0,.2],bones={**NECK,"neck01":[-5,0,0],"head":[-6,0,0]})
     CH["reverse_hyperextension"]=C_("Reverse Hyperextension","glutes","hamstrings lower_back",75,10,U(1.2,.9,2.2,.2),J(5),{f"p{i}":ry(i/4) for i in range(5)},at={"start":0,"end":1},env=HAM,place="lie",hand="bar",
-        machine=[box("pad",[.32,.99,.08],[0,-.490,BZ-.04],0,"pad"),box("rail",[.10,.86,.06],[0,-.50,BZ-.11])]+[box("post "+n,[.08,.08,BZ-.14],[0,y,(BZ-.14)/2]) for n,y in(("front",-.80),("rear",-.18))]+[box("foot "+n,[.62,.09,.05],[0,y,.025]) for n,y in(("front",-.80),("rear",-.18))]+[box("floor beam",[.08,.70,.05],[0,-.45,.025])]+two(lambda s,m:rod("handle "+s,[m*.19,-.70,BZ-.055],[m*.19,-.50,BZ-.055],.0155,"chrome",hold=True))+two(lambda s,m:rod("handle arm "+s,[m*.19,-.50,BZ-.055],[m*.05,-.50,BZ-.10],.0125)))
+        machine=[box("pad",[.32,.917,.08],[0,-.5265,BZ-.04],0,"pad"),box("rail",[.10,.86,.06],[0,-.50,BZ-.11])]+[box("post "+n,[.08,.08,BZ-.14],[0,y,(BZ-.14)/2]) for n,y in(("front",-.80),("rear",-.18))]+[box("foot "+n,[.62,.09,.05],[0,y,.025]) for n,y in(("front",-.80),("rear",-.18))]+[box("floor beam",[.08,.70,.05],[0,-.45,.025])]+two(lambda s,m:rod("handle "+s,[m*.19,-.70,BZ-.055],[m*.19,-.50,BZ-.055],.0155,"chrome",hold=True))+two(lambda s,m:rod("handle arm "+s,[m*.19,-.50,BZ-.055],[m*.05,-.50,BZ-.10],.0125)))
     # ---- seated back extension machine: the pad behind the shoulder blades goes round the hips
     Z=.52; HM=np.array([-.054,Z+.107])
     def mb(u): l=40-43*u; return dict(root=root(float(HM[0]),float(HM[1]),l),lean=l,foot=[.14,-.86,.30,-35,0,6,0],knee=[.1,-.7,1],**{**CROSS,"bones":{**NECK,"neck01":[-4*(1-u),0,0],"head":[-6*(1-u),0,0]}})

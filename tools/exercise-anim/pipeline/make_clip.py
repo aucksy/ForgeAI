@@ -144,8 +144,10 @@ if look.DRAWN and mode in ("stills", "full"):   # the main set is drawn almost f
     lens = max(lens, float(os.environ.get("FA_STILL_LENS", 90)))
 # frame the clothes too: the drawn look masks the feet inside the shoes away, so the body alone ends at the ankle
 frame_objs = objs + [ch[k] for k in ("shoes", "tank", "hair") if ch.get(k) is not None and ch[k].type == "MESH"]
+# a body that moves freely can reach farther out half way than at its start and end (donkey kick, 28 Dec 2026: the foot left the picture)
+frame_at = sorted({*key_frames, *range(0, n, max(1, n // 24))}) if spec.get("flow") and mode == "full" else key_frames
 center, d = RD.frame_camera(scene, cam, frame_objs, cam_spec.get("yaw", -30), pitch,
-                            lens, cam_spec.get("fill", 0.86), sample_frames=key_frames,
+                            lens, cam_spec.get("fill", 0.86), sample_frames=frame_at,
                             target_offset=cam_spec.get("offset", (0, 0, 0)))
 look.setup_lights(scene, center, cam_spec.get("yaw", -30) + cam_spec.get("light_yaw", 0))
 

@@ -160,6 +160,14 @@ def build(p,quick=False):
                 pm=p.get("palm"+s,p.get("palm")); am=p.get("aim"+s,p.get("aim"))
                 if pm is not None: q["aim."+s]=flat_aim(q["hand."+s][3:6],pm)
                 elif am is not None: q["aim."+s]=list(am)
+    if p.get("exact"):   # the elbow stands where "upper" puts it and the wrist where "fore" does, also when the grip bends the wrist
+        for s in "LR":
+            u_,f_=p.get("upper"+s,p.get("upper")),p.get("fore"+s,p.get("fore"))
+            if u_ is None or "hand."+s not in q or p.get("hand"+s) is not None: continue
+            for _ in range(6):
+                if p.get("square"): a_=FK.side(q,s); f=un(a_["wrist"]-a_["elbow"]); h=np.array(q["hand."+s][3:6],float); q["hand."+s][3:6]=[float(x) for x in un(h-f*(h@f))]
+                a_=FK.side(q,s); L1,L2=np.linalg.norm(a_["elbow"]-a_["sh"]),np.linalg.norm(a_["wrist"]-a_["elbow"]); w=a_["sh"]+L1*un(np.array(u_,float))+L2*un(np.array(f_,float)); e=w-a_["wrist"]; q["hand."+s][:3]=[float(x) for x in np.array(q["hand."+s][:3])+e]
+                if np.linalg.norm(e)<3e-4: break
     for it in range(3):   # a hand that holds nothing goes where the arm's angles bring it; a hanging body goes where its hands hold the bar
         d=[]
         for s in "LR":

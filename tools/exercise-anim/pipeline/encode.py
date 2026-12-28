@@ -43,11 +43,15 @@ def compose_drawn(ims, side=768):
 WHITE = {"card": 960, "pad": 0.05, "radius": 0.055}   # muscle look: card size in points, air, corner
 
 
+CUT = []
+
+
 def compose_white(ims):
     """Every RGBA frame on one plain white square (24 Dec 2026, the "muscle" look), one crop for all frames so nothing
     but the athlete and the lever moves. The round corners come later: see-through in the WebP and the poster; the MP4 stays a plain white square."""
     al = np.maximum.reduce([np.asarray(im)[..., 3] for im in ims]) > 10
     ys, xs = np.nonzero(al); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    CUT[:] = [n for n, v in (("left", x0 <= 0), ("right", x1 >= al.shape[1]), ("top", y0 <= 0), ("bottom", y1 >= al.shape[0])) if v]   # the drawing reaches the last line of the picture: something is cut off
     s = int(round(max(x1 - x0, y1 - y0) * (1 + 2 * WHITE["pad"]))); ox, oy = int(round(s / 2 - (x0 + x1) / 2)), int(round(s / 2 - (y0 + y1) / 2))
     out = []
     for im in ims:
@@ -134,6 +138,9 @@ def main():
            "poster_kb": round(os.path.getsize(base + ".poster.webp") / 1024), "poster_frame": best,
            "loop_seam": round(seam, 2), "median_step": round(float(np.median(steps)), 2), "max_step": round(float(max(steps)), 2)}
     rep["seamless"] = rep["loop_seam"] <= 1.5 * rep["max_step"]
+    if white:
+        rep["cut"] = CUT[:]
+        print("CUT OFF at the edge of the picture:", ", ".join(CUT)) if CUT else None
     json.dump(rep, open(base + ".report.json", "w"), indent=1)
     print(json.dumps(rep))
 

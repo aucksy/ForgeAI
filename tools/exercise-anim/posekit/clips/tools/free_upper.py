@@ -25,8 +25,8 @@ def add(CH,C_,LEG,NECK):
     def over(y,lx,two_=False):   # a post behind (or in front) with a beam to an axle over the head
         return lambda ax:[box("top beam",[(2*lx-.04 if two_ else .08),.08,.07],[0,float(ax[0]),float(ax[1])]) if two_ else box("cross",[.10,.10,.09],[0,float(ax[0]),float(ax[1])]),box("top arm",[.08,abs(y-float(ax[0]))+.06,.07],[0,(y+float(ax[0]))/2,float(ax[1])]),box("post",[.10,.10,float(ax[1])+.035],[0,y,(float(ax[1])+.035)/2]),box("post foot",[.72,.10,.05],[0,y,.025]),box("floor beam",[.08,abs(y)+.30,.05],[0,(y-.30*np.sign(y))/2,.025])]
     PX=[-1,0,0]; FR={"FA_TRI":"1","FA_FRONT":"1"}
-    lev("iso_lateral_chest_press","Iso-Lateral Chest Press","chest","triceps front_delts",40,14,-15,fg(-15,.297,.145),el(-15,4),.300,.235,-.80,PX,[.8,-.3,-.6],U(1.2,.2,2.4,.2),.47,end=-1,plates=.42,frame=over(.46,.47,True),env=FR)
-    lev("incline_machine_chest_press","Incline Machine Chest Press","chest","front_delts triceps",50,12,-32,fg(-32,.30,.10),el(-32,45),.300,.235,-.75,PX,[.8,-.3,-.6],U(1.1,.3,2.1,.2),.47,end=-1,frame=over(.62,.47),env=FR)
+    lev("iso_lateral_chest_press","Iso-Lateral Chest Press","chest","triceps front_delts",40,14,-15,fg(-15,.297,.145),el(-15,4,.6410),.300,.235,-.80,PX,[.8,-.3,-.6],U(1.2,.2,2.4,.2),.47,end=-1,plates=.42,frame=over(.46,.47,True),env=FR)
+    lev("incline_machine_chest_press","Incline Machine Chest Press","chest","front_delts triceps",50,12,-32,fg(-32,.30,.10),el(-32,45,.6430),.300,.235,-.75,PX,[.8,-.3,-.6],U(1.1,.3,2.1,.2),.47,end=-1,frame=over(.62,.47),env=FR)
     lev("decline_machine_chest_press","Decline Machine Chest Press","chest","triceps front_delts",48,12,-8,fg(-8,.28,.22),el(-8,-25),.290,.225,-.85,PX,[.7,-.4,-.6],U(1.1,.4,2.1,.2),.46,end=-1,frame=over(.42,.46),env=FR)
     # ---- incline fly: the axles lie like the back pad, near the shoulder joints
     LF=-34; a_=rad(LF); upv=np.array([-math.sin(a_),math.cos(a_)]); fwv=np.array([-math.cos(a_),-math.sin(a_)]); T3=lambda x,f,g:[x,*(np.array(RT[1:])+fwv*f+upv*g).round(4).tolist()]
@@ -36,18 +36,18 @@ def add(CH,C_,LEG,NECK):
             h=np.array(q["hand."+s][:3])*[m,1,1]; v=h[1:]-np.array(RT[1:]); f,g=float(v@fwv),float(v@upv); o.update({"g"+s:h.tolist(),"h1"+s:T3(float(h[0]),f,g+.075),"h2"+s:T3(float(h[0]),f,g-.075),"t"+s:T3(float(h[0]),f,.80)})
         return o
     fl=lambda f,b,u,p:dict(root=RT,lean=LF,**SEATED,arm=dict(up=u,fwd=f,bend=b),handle=[0,*upv.tolist()],pole=p,square=True,bones=NECK)
-    CH["incline_machine_fly"]=C_("Incline Machine Fly","chest","front_delts",35,18,U(1.4,.5,2.4,.2),SE,{"start":fl(2,17,82,[.1,-1,-.35]),"end":fl(100,20,96,[1,0,-.35])},at=AT,env={"FA_FRONT":"1"},track=ft,place="free",hand="bar",
+    CH["incline_machine_fly"]=C_("Incline Machine Fly","chest","front_delts",35,18,U(1.4,.5,2.4,.2),SE,{"start":fl(2,24,82,[.1,-1,-.35]),"end":fl(100,34,96,[1,0,-.35])},at=AT,env={"FA_FRONT":"1"},track=ft,place="free",hand="bar",
         machine=seat(Z)+[back(-LF,RT),box("rear post",[.10,.10,1.42],[0,.60,.71]),box("rear foot",[.72,.10,.05],[0,.60,.025]),box("floor beam",[.08,.90,.05],[0,.15,.025]),box("axle head",[.46,.07,.07],T3(0,.108,.90),-LF)]+[p for s,m in(("L",1),("R",-1)) for p in(rod("axle "+s,T3(m*.185,.079,.76),T3(m*.185,.079,.93),.028,"chrome"),rod("arm "+s,T3(m*.185,.079,.80),P("t"+s),.022),rod("down bar "+s,P("t"+s),P("h1"+s),.018),rod("handle "+s,P("h1"+s),P("h2"+s),.0155,"chrome",hold=True))])
     # ---- pulldown and rows
     ROLLER=[rod("thigh roller",[-.27,-.33,.700],[.27,-.33,.700],.055,"pad"),box("roller post",[.06,.06,.66],[0,-.33,.33]),box("roller foot",[.20,.09,.05],[0,-.33,.025])]
-    lev("machine_lat_pulldown","Machine Lat Pulldown","lats","biceps upper_back",150,10,-7,np.array([-.060,1.737]),fg(-7,.200,.03),.30,.31,-1.05,PX,lambda u:[.7,-.2-.1*u,-1],U(1.1,.5,2.4,.2),.47,end=-1,frame=over(-1.12,.47),body=seat(Z,-.06,.36)+ROLLER,bones=lambda u:{"clavicle.L":[0,0,13*(1-u)-3*u]},env={"FA_LATS":"1"})
+    lev("machine_lat_pulldown","Machine Lat Pulldown","lats","biceps upper_back",150,10,-7,np.array([-.060,1.7398]),fg(-7,.200,.03),.30,.31,-1.05,PX,lambda u:[.7,-.2-.1*u,-1],U(1.1,.5,2.4,.2),.47,end=-1,frame=over(-1.12,.47),body=seat(Z,-.06,.36)+ROLLER,bones=lambda u:{"clavicle.L":[0,0,13*(1-u)-3*u]},env={"FA_LATS":"1"})
     lev("iso_lateral_high_row","Iso-Lateral High Row","lats","upper_back biceps rear_delts",140,12,-5,S(-5)+.648*np.array([-.64,.768]),fg(-5,.225,.16),.27,.30,.85,[-.6,0,.8],lambda u:[.75,-.3-.3*u,-1],U(1.1,.6,2.4,.2),.46,end=-1,plates=.40,frame=over(.50,.46,True),body=seat(Z,-.06,.36)+ROLLER,bones=lambda u:{"clavicle.L":[0,-9+18*u,6-8*u]},env={"FA_LATS":"1"})
     WD=dict(foot=[.30,-.36,.074,0,0,22,0],knee=[.55,-1,.2]); PAD=lambda l,z=.92:[box("chest pad",[.28,.40,.07],[0,float(S(l)[0])-.178+.12*math.sin(rad(l)),z],90-l,"pad"),box("pad post",[.07,.07,.78],[0,float(S(l)[0])-.235,.39]),box("post foot",[.40,.09,.05],[0,float(S(l)[0])-.235,.025])]
     low=lambda lx:(lambda ax:[box("cross beam",[2*lx-.04,.08,.07],[0,float(ax[0]),float(ax[1])]),box("floor beam",[.09,.90,.05],[0,-.20,.025]),box("rear foot",[.72,.09,.05],[0,.24,.025])])
     PRO=lambda u:{"clavicle.L":[0,-13+25*u,0]}
     lev("iso_lateral_low_row","Iso-Lateral Low Row","lats","upper_back biceps rear_delts",130,12,5,el(5,-35,.6475),fg(5,.325,.29),.235,.250,-.78,[0,-.25,1],[.35,-1,-.4],U(1.1,.6,2.4,.2),.44,end=-1,plates=.62,legs=WD,frame=low(.44),body=seat(Z,-.06,.36)+PAD(5),bones=PRO,env={"FA_LATS":"1"})
     lev("seated_machine_row","Seated Machine Row","upper_back","lats biceps rear_delts",130,12,3,el(3,-18,.6495),fg(3,.275,.25),.24,.30,.85,[0,0,1],lambda u:[.42,-.9,-.55],U(1.1,.6,2.4,.2),.44,end=1,legs=WD,frame=over(-1.02,.44),body=seat(Z,-.06,.36)+PAD(3),bones=PRO,env={"FA_LATS":"1"})
-    lev("iso_lateral_row","Iso-Lateral Row","upper_back","lats biceps rear_delts",130,12,3,el(3,-20,.6495),fg(3,.275,.27),.24,.30,-.76,[0,0,1],lambda u:[.42,-.9,-.55],U(1.1,.6,2.4,.2),.44,end=-1,plates=.62,legs=WD,frame=low(.44),body=seat(Z,-.06,.36)+PAD(3),bones=PRO,env={"FA_LATS":"1"})
+    lev("iso_lateral_row","Iso-Lateral Row","upper_back","lats biceps rear_delts",130,12,3,el(3,-17.5,.6495),fg(3,.275,.27),.24,.30,-.76,[0,0,1],lambda u:[.42,-.9,-.55],U(1.1,.6,2.4,.2),.44,end=-1,plates=.62,legs=WD,frame=low(.44),body=seat(Z,-.06,.36)+PAD(3),bones=PRO,env={"FA_LATS":"1"})
     # ---- pullover: elbows and bar are one stiff frame round the shoulder joints
     LP=-7; SP=S(LP); TT=lambda u:158-148*u
     def po(u): a=rad(TT(u)+7); b=a+rad(68); return dict(root=RT,lean=LP,**SEATED,upper=[-.05+.13*u*u,-math.sin(a),-math.cos(a)],fore=[-.10,-math.sin(b),-math.cos(b)],handle=PX,square=True,bones={**NECK,"clavicle.L":[0,0,10*(1-u)]})
@@ -89,7 +89,7 @@ def add(CH,C_,LEG,NECK):
         machine=seat(Z)+[box("rear post",[.10,.10,.80],[0,.34,.40]),box("rear foot",[.80,.10,.05],[0,.34,.025]),box("floor beam",[.08,.80,.05],[0,.0,.025]),rod("back pad",P("b",-.20,0,0),P("b",.20,0,0),.060,"pad"),rod("pad axle",P("bL"),P("bR"),.014,"chrome"),rod("grip bar L",P("hL",-.07,0,0),P("kL"),.0155,"chrome",hold=True),rod("grip bar R",P("hR",.07,0,0),P("kR"),.0155,"chrome",hold=True)]+[p for s,m in(("L",1),("R",-1)) for p in(rod("lever "+s,[m*.33,AY,AZ],P("b"+s),.020),rod("arm pad "+s,P("i"+s),P("c"+s),.045,"pad"),rod("arm rod "+s,P("b"+s),P("d"+s),.016),rod("arm rod 2 "+s,P("d"+s),P("k"+s),.016,hold=True),rod("arm pad axle "+s,P("c"+s),P("d"+s),.012,"chrome"),rod("axle "+s,[m*.30,AY,AZ],[m*.38,AY,AZ],.032,"chrome"),box("side post "+s,[.05,.08,AZ],[m*.385,AY,AZ/2]),box("side beam "+s,[.05,.40,.05],[m*.385,.16,.08]))])
     # ---- rotary torso: the ribs turn as one block over still hips
     def rt(u):
-        w=34*(1-2*u); return dict(root=RT,lean=2.9,**SEATED,arm=dict(up=62,fwd=62,bend=96),handle_t=[0,0,1],pole=[1,-.2,-.6],square=True,bones={"spine05":[0,.10*w,0],"spine04":[0,.22*w,0],"spine03":[0,.26*w,0],"spine02":[0,.24*w,0],"spine01":[0,.18*w,0],"neck01":[0,0,0],"head":[0,0,0]})
+        w=34*(1-2*u); return dict(root=RT,lean=2.5,**SEATED,arm=dict(up=62,fwd=62,bend=96),handle_t=[0,0,1],pole=[1,-.2,-.6],square=True,bones={"spine05":[0,.10*w,0],"spine04":[0,.22*w,0],"spine03":[0,.26*w,0],"spine02":[0,.24*w,0],"spine01":[0,.18*w,0],"neck01":[0,0,0],"head":[0,0,0]})
     def rr(q,I):
         o={}; T=np.asarray(I["T"],float); s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2
         for sd,m in(("L",1),("R",-1)):

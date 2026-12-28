@@ -45,7 +45,7 @@ def frame(P, F, rest, M, sets, J, ground=0.):
             r["shin." + s] = ang(j["knee"] - j["ankle"], (0, 0, 1)); r["foot_z." + s] = float(P[M["foot." + s]][:, 2].min()) - ground; r["toe_z." + s] = float(P[M["toe." + s]][:, 2].min()) - ground; r["@foot." + s] = j["ankle"].tolist(); r["@knee." + s] = j["knee"].tolist(); r["@toe." + s] = P[M["toe." + s]].mean(0).tolist()   # the foot may roll over toes that stay
         if "hand" in j:
             u = j["elbow"] - j["sh"]; r["elbow." + s] = ang(u, j["wrist"] - j["elbow"]); r["arm." + s] = ang(u, -line); r["fore_up." + s] = ang(j["elbow"] - j["wrist"], (0, 0, 1)); r["hand_z." + s] = float(P[M["hand." + s]][:, 2].min()) - ground; r["elbow_z." + s] = float(P[M["elbow." + s]][:, 2].min()) - ground
-            r["wrist." + s] = j.get("wrist_off", 0.); r["miss." + s] = j.get("hand_mm", 0.); r["@hand." + s] = j["hand"].tolist(); r["@elbow." + s] = j["elbow"].tolist()
+            r["wrist." + s] = j.get("wrist_off", 0.); r["miss." + s] = j.get("hand_mm", 0.); r["twist." + s] = float(j.get("twist", 0.)); r["@hand." + s] = j["hand"].tolist(); r["@elbow." + s] = j["elbow"].tolist()
             for k in ("arm_trunk", "fore_upper"): r[k + "." + s] = float(BG.small_gap(P, N, *sets[s][k]))
             A = np.where(M["arm." + s])[0][::4]; B = np.where(M["leg.L"] | M["leg.R"])[0]; d = np.linalg.norm(P[A][:, None] - P[B][None], axis=2); i = d.argmin(1); k_ = np.arange(len(A)); h = ((P[A] - P[B[i]]) * N[B[i]]).sum(1); r["arm_leg." + s] = float(np.where((h < 0) & (d[k_, i] < .05), h, d[k_, i]).min())
     if "hip" in J["L"] and "hip" in J["R"]:   # one shin or foot in the other leg, a thigh in the belly
@@ -62,6 +62,7 @@ def checks(rows, F_, at, jump, times):
         if "miss." + s in rows[0]:
             C += [(f"hand {s} on its place, worst (mm)", mx("miss." + s), mx("miss." + s) < 2), (f"wrist {s} off straight, most (deg)", mx("wrist." + s), mx("wrist." + s) < F_.get("wrist", 35)), (f"arm {s} pressed into the trunk, deepest (m)", mn("arm_trunk." + s), mn("arm_trunk." + s) > F_.get("press", -.012)),
                   (f"forearm {s} pressed into the upper arm, deepest (m)", mn("fore_upper." + s), mn("fore_upper." + s) > -.030), (f"arm {s} to the legs, nearest (m)", mn("arm_leg." + s), mn("arm_leg." + s) > F_.get("arm_leg", .004)), (f"elbow {s} never past straight nor folded too far (deg)", two("elbow." + s), 1 < mn("elbow." + s) and mx("elbow." + s) < 152)]
+            if "twist." + s in rows[0]: C.append((f"forearm {s} turned: palm up / palm down, most (deg)", two("twist." + s), -128 < mn("twist." + s) and mx("twist." + s) < 100))   # a hand turns 80 each way from thumb to the front (AAOS); that is -28 here, and a bent wrist adds up to 45 (28 Dec 2026: bench dip stood on turned-in hands)
         if "bend." + s in rows[0]: C.append((f"knee {s} never past straight nor folded too far (deg)", two("bend." + s), 1 < mn("bend." + s) and mx("bend." + s) < 150))
     if "legs" in rows[0]: C.append(("one lower leg in the other, nearest (m)", mn("legs"), mn("legs") > F_.get("legs", .002)))
     C.append(("head in line with the back, most (deg off)", mx("head_line"), mx("head_line") < F_.get("head", 40)))
