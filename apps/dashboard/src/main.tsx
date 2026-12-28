@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { CrmApp } from './crm/CrmApp';
 import { startCrashReports } from './crm/crashReport';
 import { DemoApp } from './crm/demo/DemoApp';
+import { installDemoLinks } from './crm/demo/demoLinks';
 import { installDemoLockdown } from './crm/demo/lockdown';
 import { listenForInstall } from './crm/install';
 import { readCloudGym } from './crm/shop/cloudGym';
@@ -27,6 +28,8 @@ const hasOwnGym = demo ? readCloudGym() !== null : false;
 if (demo) {
   lockForDemo();
   installDemoLockdown();
+  // R-1395: WhatsApp opens with the text only, and a call button says that it does nothing here.
+  installDemoLinks();
 } else {
   // Chrome's install offer can arrive before React draws anything: catch it first.
   listenForInstall();

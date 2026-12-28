@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone } from './support.mjs';
+import { expectFitsPhone, sheet } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -36,6 +36,26 @@ function watch(page) {
   });
   page.on('pageerror', (e) => errors.push(String(e)));
   return { calls, errors };
+}
+
+/** R-1395: each WhatsApp address opens with the text only: no receiver, a text, and no phone number of a member in it. */
+function onlyTexts(addresses) {
+  for (const address of addresses) {
+    const u = new URL(address);
+    expect(`${u.protocol}//${u.host}${u.pathname}`, address).toBe('https://wa.me/');
+    expect([...u.searchParams.keys()], address).toEqual(['text']);
+    const text = u.searchParams.get('text') ?? '';
+    expect(text.trim(), address).not.toBe('');
+    // The gym's own number (98765 00000) may stand in a text; a member's may not.
+    expect(text, address).not.toMatch(/98765 ?(?!00000)\d{5}/);
+  }
+}
+
+/** The links of the page as it is now: WhatsApp ones have the text only, call and SMS ones open nothing. */
+async function linksOpenNobody(page, where) {
+  const links = await page.locator('a[href]').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+  onlyTexts(links.filter((h) => /^whatsapp:|\/\/(wa\.me|(api|web)\.whatsapp\.com)(\/|$)/.test(h)));
+  expect(links.filter((h) => /^(tel|sms):./.test(h)), `call links on ${where}`).toEqual([]);
 }
 
 /** The screens a gym visit walks through, in the order of docs/demo/DEMO-SCRIPT.md, and a word each must show. */
@@ -73,6 +93,7 @@ async function walk(page, prefix, { phone }) {
     await expect(main.getByText('This works in your own gym'), `${path} is not switched off`).toHaveCount(0);
     if (phone) await expectFitsPhone(page, `on the demo ${path}`);
     await shot(page, `r540-${prefix}-${name}`);
+    await linksOpenNobody(page, path);
   }
 }
 
@@ -81,8 +102,17 @@ test.describe('the sales demo, as the owner', () => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 375, height: 812 });
     const seen = watch(page);
+    // R-1395: what the page opens by itself is written down here; the demo's own step sits on top of it.
+    await page.addInitScript(() => {
+      window.__opened = [];
+      window.open = (u) => {
+        window.__opened.push(String(u));
+        return null;
+      };
+    });
     await page.goto('./demo');
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('head meta[name="format-detection"]')).toHaveAttribute('content', /telephone=no/);
     await expect(page.getByRole('region', { name: 'Demo gym' })).toContainText('Demo gym: made-up data. Nothing you do here is saved.');
     await walk(page, 'phone', { phone: true });
 
@@ -103,6 +133,26 @@ test.describe('the sales demo, as the owner', () => {
     await main.locator('a[href^="#/members/"]').first().click();
     await expect(main.getByRole('heading').first()).toBeVisible();
     await shot(page, 'r540-phone-24-member-detail');
+    await linksOpenNobody(page, 'the page of a member');
+
+    // R-1395: the WhatsApp buttons that the page opens itself (the app link, the member card, a list) have the text only.
+    await main.getByRole('button', { name: 'Share app link' }).tap();
+    await main.getByRole('button', { name: 'Member card', exact: true }).tap();
+    await sheet(page, 'Member card').getByRole('button', { name: 'Send on WhatsApp' }).tap();
+    await go(page, '/messages');
+    await main.getByRole('group', { name: 'Kind of message' }).getByRole('button', { name: 'Write my own' }).tap();
+    await main.getByLabel('Title', { exact: true }).fill('Water cooler fixed');
+    await main.getByLabel('Group', { exact: true }).selectOption('active');
+    await main.getByRole('button', { name: /^WhatsApp one by one \(\d+\)$/ }).tap();
+    await sheet(page, 'WhatsApp one by one').getByRole('link', { name: /^Open WhatsApp for / }).tap();
+    await expect.poll(() => page.evaluate(() => window.__opened.length)).toBe(3);
+    onlyTexts(await page.evaluate(() => window.__opened));
+
+    // R-1395: a call button opens nothing, and the demo bar says so.
+    await go(page, '/enquiries');
+    await main.getByRole('link', { name: /^Call / }).first().tap();
+    await expect(page.getByRole('region', { name: 'Demo gym' })).toContainText('This is the demo gym, so this does nothing here. It works in your own gym.');
+    await shot(page, 'r1395-phone-call', false);
 
     // A tap that works in memory: the shop's new order is marked ready.
     await go(page, '/shop');
