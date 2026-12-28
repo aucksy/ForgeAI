@@ -662,3 +662,9 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Run 52043386806. The test-fault row TF-482 named a commit that is only on another branch.
 - Cause: all work folders on the laptop share one store of commits, so the laptop check found the commit. The cloud copy did not.
 - Fix: the row says "owed by R-1363", the card that brings the commit to main. Before a row names a commit: `git merge-base --is-ancestor <commit> HEAD`.
+
+## 28 Dec 2026: three small try-out runs of the demo gym were red (14 minutes, TF-537 and TF-540, no panel fault)
+
+- Runs 52227752378 and 52238962211: a new test had no clock of its own, and a try-out branch did not carry the card file of its change.
+- Run 52242671529: the job that proves "red on the old code" put the old panel code back, but kept the new unit test files, so the build stopped.
+- Way round: before a push, run the date guard and the card check; a job with old code also takes the old test files.
