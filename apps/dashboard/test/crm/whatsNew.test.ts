@@ -171,8 +171,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-checkin-by-location',
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
       'pending-iphone-gym-alerts',
-      // R-1157: the leaderboard shows the kg you lift; waits for its own panel deploy, before the app release.
-      'pending-leaderboard-kg',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
       // R-1212: the Hindi help videos went out of this list with their links (panel of 26 Dec 2026).
@@ -270,12 +268,11 @@ it('the updates stand newest first, one per deploy', () => {
 });
 
 describe('F444: owners hear beforehand that Apple will carry their messages', () => {
-  it('is on top, with the same date as the data agreement, the privacy notice, the terms sheet and the help pages', () => {
-    const entry = ADMIN_NEWS[0];
-    expect(entry.id).toBe('2027-01-01');
-    expect(entry.lines).toHaveLength(1);
-    const date = /after (\d{1,2} [A-Z][a-z]+ \d{4})/i.exec(entry.lines[0].text)![1];
-    for (const fact of ['Apple will carry', 'data agreement', 'do not need to do anything']) expect(entry.lines[0].text, fact).toContain(fact);
+  it('stands in the update of 28 December, with the same date as the data agreement, the privacy notice, the terms sheet and the help pages', () => {
+    const entry = newsOf('2026-12-28');
+    const line = entry.lines[17].text;
+    const date = /after (\d{1,2} [A-Z][a-z]+ \d{4})/i.exec(line)![1];
+    for (const fact of ['Apple will carry', 'data agreement', 'do not need to do anything']) expect(line, fact).toContain(fact);
     for (const p of ['docs/legal/data-agreement.body.html', 'docs/legal/privacy.body.html', 'deploy/panel/helpArticles.js', 'apps/mobile/src/shop/termsReask.ts']) {
       expect(readFileSync(resolve(__dirname, '../../../..', p), 'utf8').toLowerCase(), p).toContain(`after ${date}`.toLowerCase());
     }
@@ -288,9 +285,10 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
 });
 
 describe('the first deploy after 27 Dec 2026 (R-1329: back late from WhatsApp)', () => {
-  it('stands under the Apple news with its line first, and never says "check" for WhatsApp', () => {
-    const entry = newsOf('2026-12-28');
-    expect(entry.lines).toHaveLength(15);
+  it('stands on top with its line first, and never says "check" for WhatsApp', () => {
+    const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-28');
+    expect(entry.lines).toHaveLength(18);
     expect(entry.lines[0].text).toContain('verify your number with WhatsApp and come back a few minutes late');
     expect(entry.lines[0].text).not.toMatch(/check/i);
     // R-1373.
@@ -311,6 +309,16 @@ describe('the first deploy after 27 Dec 2026 (R-1329: back late from WhatsApp)',
     expect(entry.lines.map((l) => l.text).join(' ')).not.toMatch(/paid online|pay online/i);
     const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
     expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('R-1157: the update of 28 December tells what "Kg lifted" counts from app version 0.88.0', () => {
+  it('both lines name old and new versions, and no word of it still waits', () => {
+    const lines = newsOf('2026-12-28').lines.slice(15, 17);
+    expect(lines[0].text).toContain('From app version 0.88.0, "Kg lifted" counts only the added weight');
+    expect(lines[0].go?.path).toBe('/challenges');
+    expect(lines[1].text).toContain('Older app versions still count body weight');
+    expect(ADMIN_NEWS_PENDING.map((e) => e.id)).not.toContain('pending-leaderboard-kg');
   });
 });
 
@@ -382,9 +390,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    // Seven came after that morning; one look shows the newest 3 (SHOWN_UPDATES), so 24b is no longer among them.
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-28', '2026-12-27']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2027-01-01', '2026-12-28', '2026-12-27']);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-28', '2026-12-27', '2026-12-26']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-28', '2026-12-27', '2026-12-26']);
   });
 });
 

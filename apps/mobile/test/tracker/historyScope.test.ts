@@ -107,7 +107,7 @@ describe('the workout’s routine and the setting', () => {
 
   it('the help page says the 8-week rule too (F350)', () => {
     const help = fs.readFileSync(path.join(__dirname, '../../../..', 'deploy/panel/helpArticles.js'), 'utf8');
-    // 0.88.0 made the article shorter (R-1138): the same rule, in fewer words.
-    expect(help).toContain('an exercise that is new to the routine, or not done in it for 8 weeks, gets its numbers from your newest other workout with it.');
+    // The article went live before the app (R-1350), so it names the version that brings the 8-week rule.
+    expect(help).toContain('From app version 0.88.0, this is also so for an exercise not done in the routine for 8 weeks.');
   });
 });

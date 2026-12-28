@@ -102,18 +102,6 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
-    // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the
-    // data agreement promises. This deploy goes out on or before 5 Jan 2027; later: move the date in every place named in
-    // tasks.md 5.7. This id becomes the deploy day; until then it is the day of the privacy
-    // notice. It tells of a new company, not of something that works now, so it needs no phone proof.
-    id: '2027-01-01',
-    lines: [
-      {
-        text: 'After 12 January 2027, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything.',
-      },
-    ],
-  },
-  {
     // R-1329, the first panel deploy after the one of 27 Dec 2026. R-1253, R-1251 and R-1250 are live since 25 Dec 2026;
     // their lines were forgotten in that deploy, so they stand here. If it goes out on a later day, this id becomes that day. Words: member-words.
     // With it, after 0219 to 0223: R-1363, R-1364, R-1366 to R-1369, R-1380. Not said here: the online payments (R-1381), they are switched off.
@@ -167,6 +155,19 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         text: '“MettleUp access” now says exactly which looks at your records it lists, and which it does not.',
         go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+      {
+        // R-1157 (leaderboard-kg-you-lift): this deploy ships the hint; the app part comes with 0.88.0.
+        text: 'From app version 0.88.0, "Kg lifted" counts only the added weight for pull-ups and dips. A member\'s number can go down when they update the app.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+      {
+        text: 'Older app versions still count body weight. So in a running kg challenge, a member who updates the app can drop below the goal. The owner can then add the free days for that member by hand.',
+      },
+      {
+        // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the data
+        // agreement promises. It tells of a new company, not of something that works now, so it needs no phone proof.
+        text: 'After 12 January 2027, Apple will carry your messages, offers and replies to Apple phones with the newest app, as Google does for Android phones. Your data agreement names Apple too. You do not need to do anything.',
       },
     ],
   },
@@ -1290,21 +1291,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       {
         text: 'Your replies, offers and other messages now pop up on members’ iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications.',
         deviceFix: { on: 'iPhone' },
-      },
-    ],
-  },
-  {
-    // R-1157 (openspec/changes/leaderboard-kg-you-lift): the leaderboard shows the kg you lift. Moves to ADMIN_NEWS in the
-    // commit of the panel deploy that ships the new hint, BEFORE the app release. When that release is not 0.88.0, change the
-    // version here, in the hint (Challenges.tsx, hinglish.ts) and in the two help articles first.
-    id: 'pending-leaderboard-kg',
-    lines: [
-      {
-        text: 'From app version 0.88.0, "Kg lifted" counts only the added weight for pull-ups and dips. A member\'s number can go down when they update the app.',
-        go: { label: 'Open Challenges', path: '/challenges' },
-      },
-      {
-        text: 'Older app versions still count body weight. So in a running kg challenge, a member who updates the app can drop below the goal. The owner can then add the free days for that member by hand.',
       },
     ],
   },

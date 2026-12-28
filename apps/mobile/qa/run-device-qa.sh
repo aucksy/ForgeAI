@@ -3186,6 +3186,8 @@ part_u1023() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     uat_flow uatr1023a uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r1023-a || rc=1
+    # R-1278: what the join page saved is still there after the set-up (same phone, before flow b starts afresh).
+    uat_flow uatr1278 uat-rel-r1278-choices.yaml || rc=1
     uat_flow uatr1023b uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r1023-b || rc=1
     # onboarding-signup-fixes task 5.1 (R-1081 "1a"): the late Google name fills the join screen, its Android heading,
     # "Opening WhatsApp…" first, Back to the Gym tab door, the Gym part shown all at once, the restore screen's phone
@@ -3214,7 +3216,7 @@ part_u1023() {
   else
     log "u1023: no shop gym, flows skipped"; rc=1
   fi
-  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uat1a, uat1akill)"
+  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uatr1278, uat1a, uat1akill)"
   return $rc
 }
 
