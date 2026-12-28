@@ -402,6 +402,7 @@ class Clip:
         """Every joint goes through its own knots, see arc.flow (27 Dec 2026)."""
         q = arc.flow(self.spec["flow"], pose["flow"]["u"]); o = {**pose, "root": {"loc": q["root"][:3], "rot": q["root"][3:]}, "bones": {**pose.get("bones", {}), **{k[5:]: ([v[0], -v[1], -v[2]] if k.endswith(".R") else v) for k, v in q.items() if k.startswith("bone:")}}}   # the right side has left-hand values: its bone is a mirror picture, so two of the three turns change sign (28 Dec 2026: the right shoulder went down in the hang, its hand was 9 cm under the bar)
         rot = Euler([math.radians(v) for v in q["root"][3:]], "XYZ").to_matrix(); lv = {}; self.track_now = {k[3:]: Vector(v) for k, v in q.items() if k.startswith("pt.")}   # moving points of a machine or a weight, worked out with the body: machine point {"track": name}
+        self.belly_now = q["belly"][0] if "belly" in q else 0.   # metres the belly is drawn in (- = it hangs), see arc.belly
         for s in R.SIDES:
             if "foot." + s in q:
                 f = q["foot." + s]; o["feet"] = {**o.get("feet", {}), s: {"at": f[:3], "rot": f[3:6]}}; o["toes"] = {**o.get("toes", {}), s: f[6]}
@@ -1586,13 +1587,22 @@ class Clip:
         if hasattr(self, "_lm_tube"):
             animated.append(self._lm_tube)   # the landmine tube turns with the bar
         finger_bones = [f"{b}.{s}" for b in R.FINGER_BONES for s in R.SIDES if f"{b}.{s}" in pb] if self._shapes else []
-        self.ground_poses(cache)
+        self.ground_poses(cache); belly_key = None
+        if any(k == "belly" for k, _ in self.spec.get("flow", {}).get("names", [])):   # a belly that is drawn in: a shape of its own on the skin, 0.1 m to the back and 0.025 m up at 1.0
+            from . import character
+            body = self.ch["body"]; rest = character.rest_positions(body); belly_key = body.shape_key_add(name="belly", from_mix=False); belly_key.slider_min = -1.; belly_key.slider_max = 1.; back = body.matrix_world.to_3x3().inverted() @ Vector((0, .1, .025))
+            for i, p in enumerate(rest):
+                w = arc.belly(p)
+                if w > 0:
+                    belly_key.data[i].co = belly_key.data[i].co + back * w
         if look.MUSCLE and any(isinstance(v, list) for v in (self.spec.get("effort") or {}).values()):
             from . import character
             look.split_effort(self.ch["body"], [p[0] for p in character.rest_positions(self.ch["body"])])
         for f in range(n):
             scene.frame_set(f)
             self.apply(self.pose_at(f / fps, keys, cache))
+            if belly_key is not None:
+                belly_key.value = self.belly_now / .1; belly_key.keyframe_insert("value", frame=f)
             if look.MUSCLE and self.spec.get("effort"):
                 look.key_effort(self.effort_at(f / fps, keys), f)
             # MPFB sets every bone to XYZ euler, so keying only rotation_quaternion dropped the root's turn: every frame

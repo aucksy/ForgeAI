@@ -118,6 +118,7 @@ def build(p,quick=False):
     for n,v in B.items():
         q["bone:"+n]=list(v)
         if n.endswith(".L") and n[:-2]+".R" not in B: q["bone:"+n[:-2]+".R"]=list(v)   # left-hand values on both sides
+    if "belly" in p: q["belly"]=[float(p["belly"])]
     pl=C.get("place","free")
     if pl=="hang":
         FK.trunk(q); T,_=FK.frame_(); S=b.head("upperarm01.L")-np.array(q["root"][:3]); L1=np.linalg.norm(b.head("lowerarm01.L")-b.head("upperarm01.L")); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L"))+float(np.linalg.norm(FK.HFIT[0][0][:3,3]))
@@ -160,10 +161,16 @@ def build(p,quick=False):
                 pm=p.get("palm"+s,p.get("palm")); am=p.get("aim"+s,p.get("aim"))
                 if pm is not None: q["aim."+s]=flat_aim(q["hand."+s][3:6],pm)
                 elif am is not None: q["aim."+s]=list(am)
+    else:
+        for s in "LR":   # a fist that bends at the wrist: the way from the middle of the fist to the wrist, in the room (left-hand values)
+            am=p.get("fist_aim"+s,p.get("fist_aim"))
+            if am is not None and "hand."+s in q: q["aim."+s]=list(am)
     if p.get("exact"):   # the elbow stands where "upper" puts it and the wrist where "fore" does, also when the grip bends the wrist
         for s in "LR":
             u_,f_=p.get("upper"+s,p.get("upper")),p.get("fore"+s,p.get("fore"))
             if u_ is None or "hand."+s not in q or p.get("hand"+s) is not None: continue
+            if "aim."+s in q:   # the turn of the hand is given, so its middle follows from the wrist at once (a nearly straight arm crept only 1.5 mm a round)
+                a_=FK.side(q,s); h=q["hand."+s]; g_=FK.HFIT[0][0]; Wm=frame(un(np.array(h[3:6],float)),np.array(q["aim."+s],float))@np.linalg.inv(g_[:3,:3]); w=a_["sh"]+np.linalg.norm(a_["elbow"]-a_["sh"])*un(np.array(u_,float))+np.linalg.norm(a_["wrist"]-a_["elbow"])*un(np.array(f_,float)); h[:3]=[float(x) for x in w+Wm@g_[:3,3]]
             for _ in range(6):
                 if p.get("square"): a_=FK.side(q,s); f=un(a_["wrist"]-a_["elbow"]); h=np.array(q["hand."+s][3:6],float); q["hand."+s][3:6]=[float(x) for x in un(h-f*(h@f))]
                 a_=FK.side(q,s); L1,L2=np.linalg.norm(a_["elbow"]-a_["sh"]),np.linalg.norm(a_["wrist"]-a_["elbow"]); w=a_["sh"]+L1*un(np.array(u_,float))+L2*un(np.array(f_,float)); e=w-a_["wrist"]; q["hand."+s][:3]=[float(x) for x in np.array(q["hand."+s][:3])+e]

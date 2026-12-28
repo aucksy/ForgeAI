@@ -20,7 +20,7 @@ def masks(rest, top):
         o["arm." + s] = (on("upperarm02", "lowerarm") | o["hand." + s]) & m; o["leg." + s] = on("upperleg", "lowerleg", "foot", "toe") & m
         o["knee." + s] = on("upperleg", "lowerleg") & m & (np.abs(rest[:, 2] - .52) < .07); o["elbow." + s] = on("upperarm02", "lowerarm01") & m
     trunk = on("spine", "breast", "root", "pelvis", "clavicle", "shoulder"); o["trunk"] = trunk; o["head"] = on("head", "neck", "jaw", "eye", "tongue", "oris", "risorius", "levator", "orbic", "tempor", "special")
-    o["seat"] = trunk & (rest[:, 2] < 1.02) & (rest[:, 1] > 0); o["lower_back"] = trunk & (rest[:, 2] > 1.06) & (rest[:, 2] < 1.20) & (rest[:, 1] > 0) & (np.abs(rest[:, 0]) < .06); o["upper_back"] = trunk & (rest[:, 2] > 1.34) & (rest[:, 1] > 0); o["belly"] = trunk & (rest[:, 2] < 1.30) & (rest[:, 1] < -.03); o["chest"] = trunk & (rest[:, 2] >= 1.30) & (rest[:, 1] < -.03)
+    o["seat"] = trunk & (rest[:, 2] < 1.02) & (rest[:, 1] > 0); o["lower_back"] = trunk & (rest[:, 2] > 1.06) & (rest[:, 2] < 1.20) & (rest[:, 1] > 0) & (np.abs(rest[:, 0]) < .06); o["upper_back"] = trunk & (rest[:, 2] > 1.34) & (rest[:, 1] > 0); o["belly"] = trunk & (rest[:, 2] < 1.30) & (rest[:, 1] < -.03); o["chest"] = trunk & (rest[:, 2] >= 1.30) & (rest[:, 1] < -.03); o["navel"] = trunk & (rest[:, 1] < -.05) & (np.abs(rest[:, 0]) < .03) & (np.abs(rest[:, 2] - 1.15) < .02)
     return o
 
 
@@ -36,7 +36,7 @@ def frame(P, F, rest, M, sets, J, ground=0.):
     """one frame. J = {"L": {"hip","knee","ankle","sh","elbow","wrist","hand"}, "R": ..., "low", "neck", "head"}: joints in the room"""
     N = BG.normals(P, F); r = {"low": float(P[M["skin"]][:, 2].min()) - ground}; line = un(np.subtract(J["neck"], J["low"])); front = np.zeros(3)
     x = un(np.subtract(J["L"]["sh"], J["R"]["sh"])); front = un(np.cross(line, x)) * 1.; front = -front if front @ (P[M["chest"]].mean(0) - P[M["upper_back"]].mean(0)) < 0 else front
-    r["lean"] = ang(line, (0, 0, 1)); r["head_line"] = ang(np.subtract(J["head"], J["neck"]), line); r["chest_z"], r["seat_z"], r["back_z"], r["low_back_z"], r["head_z"], r["belly_z"] = (float(P[M[k]][:, 2].min()) - ground for k in ("chest", "seat", "upper_back", "lower_back", "head", "belly"))
+    r["lean"] = ang(line, (0, 0, 1)); r["navel_z"] = float(P[M["navel"]][:, 2].mean()) - ground; r["head_line"] = ang(np.subtract(J["head"], J["neck"]), line); r["chest_z"], r["seat_z"], r["back_z"], r["low_back_z"], r["head_z"], r["belly_z"] = (float(P[M[k]][:, 2].min()) - ground for k in ("chest", "seat", "upper_back", "lower_back", "head", "belly"))
     c = middle(P, F); r["mass"] = c.tolist()
     for s in "LR":
         j = {k: np.asarray(v, float) for k, v in J[s].items()}; m = 1. if s == "L" else -1.

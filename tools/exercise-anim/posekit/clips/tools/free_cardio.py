@@ -55,7 +55,7 @@ def add(CH,C_,LEG,NECK):
     def hill(q,I): return lines(6,.43,.40,.80,HS)
     cyc("hiking","Hiking","quads glutes calves",80,6,1.5,walk(HIKE,.9323,.0031,12,-14,18,46,62,slope=HS,G=.86,hy=-.015,dy=-.015,tw=1.0,pk=.337),env=CALF,track=hill,machine=[box("hill",[.86,1.66,.10],[0,*tilt(0,-.055,HS)],-HS,"pad"),box("rucksack",[.29,.16,.44],[0,*PK(-.219,.17)],-12,"iron"),box("pocket",[.22,.06,.20],[0,*PK(-.324,.25)],-12)]+straps(.105)+[dict(p,size=[.005]) for p in LINES(6)])
     # ---- running: the foot lands under the body, both feet in the air for a moment
-    RUN=Leg(1.8,.3249,-.1096,[(0,-3),(.1,0),(.13,0),(.3249,50.8)],[(.2276,.4582,.3649,73.5),(.4381,.2939,.409,47.2),(.6328,.0224,.2578,36.6),(.8456,-.1715,.14,-.8)],heel=(.14,2.36))
+    RUN=Leg(1.8,.3249,-.1096,[(0,-3),(.1,0),(.13,0),(.3249,50.8)],[(.2276,.4582,.3700,71.5),(.4381,.2939,.419,43.5),(.6328,.0224,.2578,36.6),(.8456,-.1715,.14,-.8)],heel=(.14,2.36))
     def run(G=1.8,hz=.9628,lean=5):
         def f(u):
             AT["s"]=-G*u; o=dict(root=root(0,hz+.0184*cos(2*T2*(u-.426)),lean),lean=lean,**feet(RUN,u,.065,yaw=3),pole=[.5,-.8,0],square=True,bones=TW(1.8*cos(T2*(u-.97))))
@@ -72,9 +72,9 @@ def add(CH,C_,LEG,NECK):
         return o
     cyc("high_knees","High Knees","quads calves",75,6,.7334,high,turns=2,env=CALF)
     # ---- one heavy dumbbell on the left side, the trunk stays upright
-    ST=.60; CAR=Leg(2*ST,.6435,-.2765,[(0,-13),(.0981,0),(.34,0),(.6435,53.7)],[(.3845,.1429,.2131,41.4),(.5933,-.1465,.119,2.8),(.8481,-.2837,.0956,.3)],heel=(.302,2.489))
+    ST=.567; CAR=Leg(2*ST,.6435,-.263,[(0,-13),(.098,0),(.34,0),(.6435,52)],[(.3845,.136,.2125,40.6),(.5933,-.139,.119,2.8),(.8481,-.270,.0956,.3)],heel=(.302,2.489))
     def carry(u):
-        AT["s"]=-2*ST*u; w=.5+.5*cos(T2*(u-.02)); o=dict(root=root(0,.963+.0105*cos(2*T2*(u-.321)),2),lean=2,**feet(CAR,u,.080),pole=[.4,-.9,0],square=True,bones=NECK,reachL=-.0155,upperL=[.16,.0,-1],foreL=[.03,-.05,-1],handleL=[0,-1,0]); o.update(side(arm(-13+26*w,24,.20),"R")); return o
+        AT["s"]=-2*ST*u; w=.5+.5*cos(T2*(u-.02)); o=dict(root=root(0,.965+.0095*cos(2*T2*(u-.321)),2),lean=2,**feet(CAR,u,.080),pole=[.4,-.9,0],square=True,bones=NECK,reachL=-.0155,upperL=[.16,.0,-1],foreL=[.03,-.05,-1],handleL=[0,-1,0]); o.update(side(arm(-13+26*w,24,.20),"R")); return o
     cyc("suitcase_carry","Suitcase Carry","forearms traps abs",20,6,1.40,carry,pri="obliques",env={"FA_FORE":"1","FA_TRAPS":"1"},track=lambda q,I:floor(6,ST),machine=LINES(6),props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL")
     # ---- sled: pushed with a long low line, and pulled while walking backward
     def sled(y,poles=None,rope=None):   # y = the end near the athlete
@@ -123,7 +123,7 @@ def add(CH,C_,LEG,NECK):
     CRK=lambda C:[p for s,m in(("L",1),("R",-1)) for p in(box("pedal "+s,[.095,.085,.022],P("p"+s),FP,"iron"),rod("pedal axle "+s,P("q"+s),P("p"+s),.009,"chrome"),rod("crank "+s,[m*.055,*C],P("q"+s),.014,"chrome"))]+[rod("crank axle",[-.06,*C],[.06,*C],.022,"chrome")]
     BC=(-.20,.25); BH=1.084; BLN=30; BS=shs(0,BH,BLN); BZ=.985; BY=float(BS[0]-math.sqrt(.624**2-(BS[1]-BZ)**2)); UPB={**NECK,"neck01":[-7,0,0],"head":[-8,0,0]}
     def ride(C,r,hz,l,hand,handle=(-1,0,0),pole=(.8,-.2,-.6),bones=UPB,**k): return lambda u:dict(root=root(0,hz,l),lean=l,**legs(C,r,u),hand=list(hand),handle=list(handle),pole=list(pole),square=True,bones=bones,**k)
-    SAD=lambda z,l:[box("saddle",[.17,.21,.055],[0,.045,z-.0197],0,"pad"),box("saddle nose",[.075,.17,.050],[0,-.125,z-.0237],0,"pad")]
+    SAD=lambda z,l:[box("saddle",[.17,.21,.055],[0,.045,z-.0187],0,"pad"),box("saddle nose",[.075,.17,.050],[0,-.125,z-.0227],0,"pad")]
     cyc("stationary_bike","Stationary Bike","quads glutes",85,6,.7334,ride(BC,.17,BH,BLN,[.215,BY,BZ]),turns=2,env=LEG,track=cranks(BC,.17),machine=CRK(BC)+SAD(BH-.137,BLN)+[rod("seat post",[0,.04,BH-.15],[0,-.02,.40],.022,"chrome"),rod("seat tube",[0,-.015,.55],[0,-.06,.16],.032),box("floor beam",[.07,1.10,.06],[0,-.26,.035]),box("front foot",[.52,.08,.05],[0,-.80,.025]),box("rear foot",[.52,.08,.05],[0,.29,.025]),rod("wheel cover",[-.036,-.52,.36],[.036,-.52,.36],.225,"iron"),rod("wheel ring",[-.040,-.52,.36],[.040,-.52,.36],.075,"chrome"),box("body",[.062,.46,.12],[0,-.29,.25],0),rod("front tube",[0,-.52,.36],[0,BY+.05,.96],.030),rod("bar",[-.29,BY,BZ],[.29,BY,BZ],.0155,"chrome",hold=True),rod("bar stem",[0,BY+.05,.95],[0,BY,BZ],.018),box("screen",[.20,.03,.13],[0,BY-.03,1.10],-25,"iron"),rod("screen post",[0,BY,BZ],[0,BY-.03,1.05],.012)])
     # ---- outdoors
     OC=(-.20,.275); OH=1.104; OL=40; OS=shs(0,OH,OL); OZ=1.03; OY=float(OS[0]-math.sqrt(.622**2-(OS[1]-OZ)**2)); WR=.341; RWH=(.250,WR); FWH=(-.850,WR); GO=3.0

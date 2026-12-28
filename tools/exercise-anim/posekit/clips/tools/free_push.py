@@ -3,12 +3,13 @@ import math, numpy as np
 from free_machines import box,rod,P,two
 from free_hips import ball
 rad=math.radians; un=lambda v:np.asarray(v,float)/np.linalg.norm(v)
+PK9_=[[0.4283, 0.4882, 70.454], [0.4118, 0.4738, 71.652], [0.3941, 0.4545, 73.116], [0.3757, 0.4303, 74.847], [0.357, 0.4011, 76.844], [0.3384, 0.3667, 79.107], [0.3205, 0.3271, 81.636], [0.304, 0.2823, 84.432], [0.2894, 0.2324, 87.493]]   # see add()
 def add(CH,C_,LEG,NECK,KN,PLK,QUAD,DOWN,HOLD):
     SE=["start","end"]; U=lambda a,b,c,d:[[0,"start"],[a,"end"],[a+b,"end"],[a+b+c,"start"],[a+b+c+d,"start"]]; HD={"neck01":[-4,0,0],"head":[-4,0,0]}
     TOE=dict(flex=0,knee=4,ankle=-20,toes=-60)
     V=lambda **k:{"lean":76,"root.1":.6,"root.2":.42,"leg.ankle":-20,**k}
     # the body of the clip push_up that passed (27 Dec): root y, z and lean at 9 places from the top (0) to the bottom (1), moved so that the hands are at y -.10; blades apart at the top, together at the bottom
-    PK9=[[0.4283, 0.4882, 70.454], [0.4118, 0.4738, 71.652], [0.3941, 0.4545, 73.116], [0.3757, 0.4303, 74.847], [0.357, 0.4011, 76.844], [0.3384, 0.3667, 79.107], [0.3205, 0.3271, 81.636], [0.304, 0.2823, 84.432], [0.2894, 0.2324, 87.493]]
+    PK9=PK9_
     ROLL=lambda s,u=0:[["toe."+s,1,1.235+.0034*u],["toe."+s,2,.0335-.002*u],["sole."+s,0,0]]   # the foot rolls over the toes, the toes hold their place
     def PU(u,**k):
         q=[float(np.interp(u*8,range(9),[r[i] for r in PK9])) for i in range(3)]; return dict(dict(root=[0,q[0],q[1]],lean=q[2],vars={"leg.flex":0,"leg.ankle":-20-10*u,"leg.toes":-55-15*u},goal=ROLL("L",u),leg=TOE,hand=[.30,-.10,-.0005],aim=[-.0954,.9075,.4091],handle=[-.9945,-.1045,0],pole=[.8+.2*u,-.15,-1],bones={**HD,"clavicle.L":[6-14*u,0,0]}),**k)

@@ -94,6 +94,13 @@ def flow(f, u):
     return o
 
 
+def belly(p):
+    """Flow name "belly" (28 Dec 2026, stomach vacuum): how much a skin point of the standing rest body (metres, front = -y) goes along when the belly is drawn in, 0..1.
+    1 round the navel, 0 at the waistband, at the ribs, at the sides and at the back."""
+    s = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(min(1., max(0., (v - a) / (b - a)))); x, y, z = p
+    return s(1.03, 1.13, z) * (1 - s(1.17, 1.30, z)) * (1 - s(.05, .15, abs(x))) * s(.02, .08, -y)
+
+
 def hinge(h, u):
     """Deadlifts (25 Dec 2026): recipe "hinge": {"knots": [[root y, root z, lean, bar y, bar z], ...], "knee": deg}, pose "hinge": {"u": 0..1}.
     Hips, trunk and bar go through the same knots, so the bar keeps its line close to the legs while the arms stay straight.

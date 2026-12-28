@@ -37,3 +37,188 @@ def add(CH,C_,LEG,NECK,QUAD):
         g=lambda k:HF[k](t); return dict(root=[0,g("r1"),g("r2")],lean=g("le"),leg=dict(flex=g("fx"),knee=4,ankle=g("an"),toes=-g("fp"),out=.4),vars={"root.1":g("r1"),"root.2":g("r2"),"lean":g("le"),"leg.ankle":g("an"),"leg.toes":-g("fp"),"leg.turn":0.},goal=[["toe.L",0,.115],["shs",2,g("sz")],["toe.L",1,TY],["toe.L",2,.0335],["sole.L",0,0],["foot.L",0,g("fp")]],hand=[.26,-.10,-.0005],**PALM,pole=[g("px"),g("py"),-1],bones={**{f"spine0{k}":[g(f"s{k}"),0,0] for k in range(1,6)},"neck01":[g("nk"),0,0],"head":[g("hd"),0,0],"clavicle.L":[g("cl"),0,0]})
     NH=28
     CH["hindu_push_up"]=C_("Hindu Push-Up","chest","front_delts triceps",80,7,[[0,"v"],[1.1,"low","linear"],[2.2,"end","linear"],[2.7,"end"],[4.2,"v2"],[4.5,"v2"]],J(NH+1),{f"p{i}":hp(7*i/NH) for i in range(NH+1)},at={"v":0,"low":2/7,"end":4/7,"v2":1},plant=True,us=[0,1/7,2/7,3/7,4/7,5/7,6/7],env={"FA_TRI":"1"},**QUAD)
+    # ==== wrist moves: the forearm holds still, only the hand turns; the bar rolls into the half open fingers (tools/rollgrip.py)
+    import json; from free_hinge import root,shs,sm; GF=json.load(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/flathand.json")); NK2=lambda a,b_:{"neck01":[a,0,0],"head":[b_,0,0]}
+    RG={k:json.load(open(f"D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/{k}.json")) for k in("barroll","hookroll","gripper")}
+    def fing(k,w,s="L"):   # finger bones of one hand; w = 0 a fist, 1 half open
+        G_=RG[k]; i=min(len(G_["w"])-2,int(np.searchsorted(G_["w"],w,side="right"))-1); i=max(0,i); f=(w-G_["w"][i])/(G_["w"][i+1]-G_["w"][i]); A,B=G_["angles"][i],G_["angles"][i+1]; mx=lambda a,b_:[x+(y-x)*f for x,y in zip(a,b_)] if isinstance(a,list) else [a+(b_-a)*f,0,0]
+        return {f"finger{n}-{j}.{s}":mx(x,y) for n in A for j,(x,y) in enumerate(zip(A[n],B[n]),1)}
+    def flatf(s="R"): return {f"finger{n}-{j}.{s}":(x if isinstance(x,list) else [x,0,0]) for n,v in GF["angles"].items() for j,x in enumerate(v,1)}
+    def flat_on(p,n,f,lift=0.):   # a hand with flat fingers (flatf) beside a fist: palm at the point p, looking along n, fingers along f -> hand, handle, aim (left-hand values)
+        n0=un(GF["n"]); y0=un(np.array([0,1.,0])-n0*n0[1]); z0=np.cross(n0,y0); N=un(n); F=un(np.array(f,float)-N*(N@np.array(f,float))); W=np.stack([N,F,np.cross(N,F)],1)@np.stack([n0,y0,z0],1).T; c=np.array([.03422,.10568,.00125]); return (np.array(p,float)-N*lift+W@(c-np.array(GF["c"]))).tolist(),(W@np.array([-.06744,.29604,.95279])).tolist(),(-un(W@c)).tolist()
+    def rolled(k,q,s="L"):   # middle of the bar in the hand of side s, and its way; call it after flowkit.state
+        import flowkit as FK; G_=RG[k]; a=q[f"bone:finger3-1.{s}"][0]; A=[v["3"][0] for v in G_["angles"]]; w=float(np.interp(-a,[-x for x in A],G_["w"])); M=FK.b.M[FK.b.i["wrist."+s]]; c=np.array([np.interp(w,G_["w"],[v[i] for v in G_["c"]]) for i in range(3)]); m=np.array([1 if s=="L" else -1,1,1]); return (M@np.r_[c*m,1])[:3],w
+    def turned_hand(f0,n0,e):   # the hand on a still forearm: f0 = way of the forearm, n0 = way of the palm when the wrist is straight, e = degrees it bends to the palm (minus = back). Gives aim, the hand's way, the palm's way
+        c,s=math.cos(rad(e)),math.sin(rad(e)); f0,n0=un(f0),un(n0); d=c*f0+s*n0; n=c*n0-s*f0; return un(-(.1057*d+.0342*n)).tolist(),d,n
+    WK=[[0,"start"],[.6,"grip"],[1.8,"end"],[2.3,"end"],[4.0,"grip"],[4.7,"start"],[4.9,"start"]]; GR_=.2
+    def wu(u,e0,e1,k0=6):   # u -> finger opening, wrist: first the fingers close, then the wrist curls
+        w=1-sm(0,GR_,u) if u<GR_ else 0.; return w,(e0+k0*u/GR_ if u<GR_ else e0+k0+(e1-e0-k0)*(u-GR_)/(1-GR_))
+    WU=[0,.1,GR_,.4,.6,.8,1]
+    BARM=lambda L,pr,k="m":[rod("bar",P(k,-L,0,0),P(k,L,0,0),.014,"chrome",held=True)]+two(lambda s,m:rod("sleeve "+s,P(k,m*(L-.15),0,0),P(k,m*(L+.10),0,0),.022,"chrome"))+two(lambda s,m:rod("plate "+s,P(k,m*(L-.13),0,0),P(k,m*(L-.095),0,0),pr,"iron"))
+    BENCH=lambda top,y,l=1.1,x=0.:[box("bench",[.30,l,.08],[x,y,top-.04],0,"pad"),box("bench rail",[.08,l-.15,.05],[x,y,top-.105])]+[box("bench post "+n,[.07,.07,top-.13],[x,y+k*(l/2-.15),(top-.13)/2]) for n,k in(("front",-1),("rear",1))]+[box("bench foot "+n,[.46,.08,.04],[x,y+k*(l/2-.15),.02]) for n,k in(("front",-1),("rear",1))]
+    BZ=.45; HZ_=BZ+.100
+    def bwc(u):
+        w,e=wu(u,-50,55); S=shs(0,HZ_,39)+[0,.022]; E=np.array([-.268,.655]); f0=[-.02,-1,-.06]; aim,d,n=turned_hand(f0,[0,-.06,1],e); up=E-S; return dict(root=root(0,HZ_,39),lean=39,foot=[.19,-.475,.074,0,0,8,0],knee=[.16,-1,.3],upper=[-.005,*up.tolist()],fore=f0,exact=True,handle=[1,0,0],fist_aim=aim,pole=[.3,-.8,-.4],bones={"spine03":[2,0,0],"spine02":[3,0,0],"spine01":[3,0,0],**NK2(9,8),"clavicle.L":[0,0,8],**fing("barroll",w)})
+    CH["barbell_wrist_curl"]=C_("Barbell Wrist Curl","forearms","",58,10,WK,["start","end"],{},fn=bwc,parts=6,knots=61,us=WU,at={"start":0,"grip":GR_,"end":1},env={"FA_FORE":"1"},track=lambda q,I:{"m":[0,*rolled("barroll",q)[0][1:].tolist()]},place="free",hand="bar",machine=BENCH(BZ,.40)+BARM(.62,.095))
+    def bbc(u):
+        w,e=wu(u,2,58); f0=[.06,.22,-1]; aim,d,n=turned_hand(f0,[0,1,.22],e); return dict(root=root(0,.990,2),lean=2,foot=[.13,0,.074,0,0,8,0],knee=[.12,-1,0],upper=[.21,.31,-1],fore=f0,exact=True,handle=[-1,0,0],fist_aim=aim,pole=[.4,-.9,0],bones={**NK2(-2,-2),"clavicle.L":[0,11,2],**fing("hookroll",w)})
+    CH["behind_the_back_wrist_curl"]=C_("Behind-the-Back Wrist Curl","forearms","",138,8,WK,["start","end"],{},fn=bbc,parts=6,knots=61,us=WU,at={"start":0,"grip":GR_,"end":1},env={"FA_FORE":"1"},track=lambda q,I:{"m":[0,*rolled("hookroll",q)[0][1:].tolist()]},place="free",hand="bar",fill=1.3,offset=[0,0,.20],machine=BARM(.66,.100))   # the picture ends under the knees: only the hands move
+    B1=.46; YB=-.47   # kneeling behind a bench that lies across: its near and far edge at YB +-.145
+    def dwc(u):
+        w,e=wu(u,-50,55); hy,hz,l=.0,.530,52.5; hR,xR,aR=flat_on([.27,YB-.03,B1],[0,0,-1],[-.25,-1,0]); S=shs(hy,hz,l); f0=[-.02,-1,.0]; aim,d,n=turned_hand(f0,[0,0,1],e); E=np.array([YB-.145-.030+.273,B1+.043]); up=E-S
+        return dict(root=root(hy,hz,l),lean=l,leg=dict(flex=l,out=2,knee=90,ankle=60),vars={"root.1":.0,"root.2":.55,"leg.knee":90},goal=[["knee.L",1,0],["knee.L",2,.06],["ankle.L",2,.075]],upperL=[.0,*up.tolist()],foreL=f0,exact=True,handleL=[1,0,0],fist_aimL=aim,poleL=[.4,-.8,-.4],handR=hR,handleR=xR,fist_aimR=aR,poleR=[1,-.4,.1],bones={"spine03":[2,0,0],"spine02":[2,0,0],"spine01":[2,0,0],**NK2(6,6),**fing("barroll",w),**flatf("R")})
+    def dbt_(q,I):
+        import flowkit as FK; m,w=rolled("barroll",q); x=un(FK.b.M[FK.b.i["wrist.L"]][:3,:3]@np.array([-.0674,.2960,.9528])); return {k:(m+x*v).tolist() for k,v in(("a",-.118),("b",-.068),("c",.068),("d",.118))}
+    CH["single_arm_dumbbell_wrist_curl"]=C_("Single-Arm Dumbbell Wrist Curl","forearms","",40,10,WK,["start","end"],{},fn=dwc,parts=6,knots=61,us=WU,at={"start":0,"grip":GR_,"end":1},env={"FA_FORE":"1","FA_ONE_SIDE":"L"},track=dbt_,place="free",hand="bar",
+        machine=[{**p,"at":[p["at"][1]+.05,YB,p["at"][2]],"size":[p["size"][1],p["size"][0],p["size"][2]]} for p in BENCH(B1,0,1.0)]+[rod("handle",P("b"),P("c"),.0145,"chrome",held=True),rod("head 1",P("a"),P("b"),.046,"iron"),rod("head 2",P("c"),P("d"),.046,"iron")])
+    # ==== kettlebell clean and press, left arm: from between the feet to the rack, overhead, and the same way back
+    KT=8.1; tk=lambda t:(sm(.3,1.6,t)*(1-sm(6.0,7.8,t)),sm(2.3,3.7,t)*(1-sm(4.3,5.7,t)))   # clean, press
+    KC=[0,.3,.5,.7,.85,1]; KF={k:pch(KC,v) for k,v in dict(hz=[.790,.900,.972,.987,.988,.988],hy=[.200,.105,.035,.004,0,0],l=[71,41,15,4,2,2],x=[.045,.105,.140,.150,.105,.07],hh=[-1,-.93,-.6,-.2,0.,.0],pz=[-.1,-.1,-.3,-.8,-1,-1.]).items()}
+    def kcp(u):
+        t=u*KT; c,p=tk(t); g=lambda k:KF[k](c); hy,hz,l=g("hy"),g("hz"),g("l"); S=shs(hy,hz,l); y=pch(KC,[-.105,S[0]+.01,-.215,-.285,-.265,-.215])(c); x=g("x"); drop=math.sqrt(.6582**2-(.205-x)**2-(y-S[0])**2)
+        z=(S[1]-drop)*(1-sm(.42,.62,c))+pch([0,.42,.6,.75,.9,1],[0,.72,.93,1.18,1.42,1.53])(c)*sm(.42,.62,c); a=[.07,-.215,1.53]; b_=[.212,-.030,2.139]; x,y,z=(v+(w-v0)*p for v,w,v0 in zip((x,y,z),b_,a)); x+=.055*math.sin(math.pi*p); y-=.03*math.sin(math.pi*p)
+        th=rad(150-60*sm(.35,1,c)+90*p); h=[math.cos(th),math.sin(th),0]   # way of the thumb: across and back at the floor, back in the rack, to the middle overhead
+        return dict(root=root(hy,hz,l),lean=l,foot=[.215,0,.074,0,0,14,0],knee=[.32,-1,0],handL=[x,y,z],handleL=h,poleL=[1-.6*c+.5*p,-.2+.3*c,g("pz")+.5*p],armR=dict(up=62-40*sm(0,.8,c),fwd=40-30*c,bend=16),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={"neck01":[-9+7*c-5*p,0,0],"head":[-8+6*c-6*p,0,0],"clavicle.L":[0,0,-8*(1-c)+9*p],"clavicle.R":[0,0,0]})
+    def ktr(q,I):
+        h,ax=np.array(q["hand.L"][:3],float),un(np.array(q["hand.L"][3:6],float)); f=un(np.asarray(I["L"]["wrist"],float)-I["L"]["elbow"]); c=float(np.interp(h[2],[.9,1.45],[0,1])); c=sm(0,1,c); r=-.30*f+.95*np.cross(ax,f); w_=math.sin(math.pi*c); d=un(np.array([0,0,-1.])*(1-c)+un(r)*c+np.array([.35,-.9,0])*1.1*w_); k_=ax+np.array([-.93,-.37,0])*1.6*w_; k_=un(k_-d*(k_@d)); g=lambda k,x=0:(h+d*k+k_*x).tolist()   # the hand turns round the bell: on the way up the handle turns in the loose fingers
+        return {"b":g(.166),"hl":g(0,.062),"hr":g(0,-.062),"kl":g(.085,.050),"kr":g(.085,-.050)}
+    CH["kettlebell_clean_and_press"]=C_("Kettlebell Clean and Press","front_delts","triceps glutes hamstrings",38,8,[[0,"start"],[1.6,"rack","linear"],[4.0,"top","linear"],[KT,"end","linear"]],["start","end"],{},fn=kcp,parts=8,knots=109,us=[0,.75/KT,1.1/KT,1.9/KT,3.1/KT,4.0/KT,6.8/KT],at={"start":0,"rack":1.9/KT,"top":4.0/KT,"end":1},env={"FA_FRONT":"1","FA_TRI":"1","FA_HAM":"1",**LEG},track=ktr,place="free",hand="bar",
+        machine=[rod("handle",P("hl"),P("hr"),.0165,"iron",held=True)]+[rod("horn "+s,P("h"+s.lower()),P("k"+s.lower()),.0155,"iron",held=True) for s in "LR"]+[dict(name="bell",shape="ball",size=[.092],at=P("b"),mat="iron")])
+    # ==== wrist roller: arms level and long, one wrist after the other bends back and winds the rope up; then slowly down again. The roller stands still in the room, so the forearms go up and down a little
+    RR=.020; NW=6; TW_=.6; T1_=NW*TW_; RT_=2*T1_+.8; hzR=.990; P0_,P1_=-16.,42.; SR=shs(.02,hzR,1)+[0,.021]; YR=float(SR[0])-.632; ZR=float(SR[1])-.010; AW={"t":0.}
+    def rol(t):   # -> how far the left and the right hand look up, opening of the fingers, turn of the roller. One stroke = one hand winds while the other goes back, open, for its next grip
+        x=t/TW_ if t<T1_ else float(NW) if t<T1_+.4 else max(0.,NW-(t-T1_-.4)/TW_); i=min(NW-1,int(x)); f=sm(0,1,x-i); a,b_=P0_+(P1_-P0_)*f,P1_+(P0_-P1_)*f; o=.6*math.sin(math.pi*f)
+        return (a,b_,0.,o,(i+f)*rad(P1_-P0_)) if i%2==0 else (b_,a,o,0.,(i+f)*rad(P1_-P0_))
+    def wrl(u):
+        t=u*RT_; AW["t"]=t; a,b_,oa,ob,_=rol(t); o=dict(root=root(.02,hzR,1),lean=1,foot=[.13,0,.074,0,0,8,0],knee=[.11,-1,0],hand=[.135,YR,ZR],handle=[-1,0,0],pole=[1,-.05,-.8],bones={**NK2(5,6),**fing("barroll",oa,"L"),**fing("barroll",ob,"R")})
+        for s,e in(("L",a),("R",b_)):
+            c,k=math.cos(rad(e)),math.sin(rad(e)); w=.1057*np.array([-c,k])+.0342*np.array([-k,-c]); o["fist_aim"+s]=un([0,*(-w)]).tolist(); dy=float(SR[0])-(YR-w[0]); dz=ZR-w[1]-float(SR[1]); back=math.sqrt(.5430**2-.075**2-dz*dz)-dy; o["bones"]["clavicle."+s]=[0,back/.0016,2]   # the shoulder goes with the hand, so the arm stays long
+        return o
+    def rop(q,I): z=.093+RR*rol(AW["t"])[4]; y=YR-RR-.004; return {"a":[0,y,ZR],"b":[0,y,z+.085],"c":[0,y,z]}
+    CH["wrist_roller"]=C_("Wrist Roller","forearms","front_delts",35,8,[[0,"start"],[T1_,"top","linear"],[T1_+.4,"top2","linear"],[RT_-.4,"down","linear"],[RT_,"end","linear"]],["start","end"],{},fn=wrl,parts=8,knots=16*NW+7,us=[0,.5*TW_/RT_,TW_/RT_,1.5*TW_/RT_,2.5*TW_/RT_,T1_/RT_,(T1_+.4+2.5*TW_)/RT_],at={"start":0,"top":T1_/RT_,"top2":(T1_+.4)/RT_,"down":(RT_-.4)/RT_,"end":1},env={"FA_FORE":"1"},track=rop,place="free",hand="bar",
+        machine=[rod("roller",[-.215,YR,ZR],[.215,YR,ZR],RR,"frame",hold=True),rod("rope on the roller",[-.028,YR,ZR],[.028,YR,ZR],RR+.006,"pad"),rod("rope",P("a"),P("b"),.004,"pad"),rod("plate",P("c",0,-.014,0),P("c",0,.014,0),.09,"iron")])
+    # ==== plate pinch: two smooth plates between straight fingers and the thumb; squat down, stand up, hold still, set them down (tools/pinchgrip.py)
+    PN=json.load(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/pinch.json")); PM,PD=(np.array(PN[k]) for k in("m","d")); PD=un(PD-PM*(PM@PD)); PW=np.stack([[-1.,0,0],[0,0,-1.],[0,-1.,0]],1)@np.stack([PM,PD,np.cross(PM,PD)],1).T; HC=np.array([.03422,.10568,.00125]); RPL=.110
+    PC=PW@(np.array(PN["p"])-HC)+[0,0,-(RPL-.078)]; PT_=6.4   # PC = from the middle of the hand to the middle of the plates
+    def pip(u):
+        t=u*PT_; s=sm(.3,1.9,t)*(1-sm(4.2,6.1,t)); sh_,th_,l=30*(1-s)+2*s,76.5*(1-s)+3*s,50.8*(1-s)+1.5; hy,hz=-.4486*math.sin(rad(sh_))+.4705*math.sin(rad(th_)),.074+.4486*math.cos(rad(sh_))+.4705*math.cos(rad(th_)); S=np.array([.212,*shs(hy,hz,l)])
+        S0=np.array([.212,*shs(-.4486*math.sin(rad(30))+.4705*math.sin(rad(76.5)),.074+.4486*math.cos(rad(30))+.4705*math.cos(rad(76.5)),52.3)]); lo=np.array([.335,S0[1]-.02,RPL+.0005])-PC-S0; hi=.5440*un([.165,-.02,-1])+PW@HC; h=S+lo+(hi-lo)*s
+        return dict(root=root(hy,hz,l),lean=l,foot=[.17,0,.074,0,0,12,0],knee=[.24,-1,0],handL=h.tolist(),handleL=(PW@np.array([-.06744,.29604,.95279])).tolist(),fist_aimL=(-un(PW@HC)).tolist(),poleL=[.6,-.9,0],armR=dict(up=14+30*(1-s),fwd=12+58*(1-s),bend=16+10*(1-s)),handleR=[0,-1,0],poleR=[.4,-.9,0],
+            bones={"neck01":[-9*(1-s)-1,0,0],"head":[-9*(1-s)-1,0,0],"clavicle.L":[0,0,-3],"clavicle.R":[0,0,0],**{f"finger{n}-{j}.L":(x if isinstance(x,list) else [x,0,0]) for n,v in PN["angles"].items() for j,x in enumerate(v,1)},**fing("barroll",.8,"R")})
+    CH["plate_pinch"]=C_("Plate Pinch","forearms","",40,8,[[0,"start"],[1.9,"end","linear"],[4.2,"hold","linear"],[PT_,"start2","linear"]],["start","end"],{},fn=pip,parts=7,knots=81,us=[0,.7/PT_,1.1/PT_,1.5/PT_,1.9/PT_,3/PT_,5.1/PT_],at={"start":0,"end":1.9/PT_,"hold":4.2/PT_,"start2":1},env={"FA_FORE":"1","FA_ONE_SIDE":"L"},track=lambda q,I:{"c":(np.array(q["hand.L"][:3],float)+PC).tolist()},place="free",hand="bar",
+        machine=[rod("plate 1",P("c",-.021,0,0),P("c",-.0008,0,0),RPL,"iron",held=True),rod("plate 2",P("c",.0008,0,0),P("c",.021,0,0),RPL,"iron",held=True)])
+    # ==== hand gripper, left hand: forearm level, thumb and spring up, one handle in the palm, the other in the fingers; only the fingers close (tools/gripfit.py). Close-up camera
+    GG=RG["gripper"]; GX=np.array(GG["axis"],float); GSP=np.array(GG["spring"],float); GO=GG["w"][-1]
+    def grp(u):
+        w=GO*(1-u); S=shs(0,.990,1); f0=un([.02,-1,.20]); aim,d,n=turned_hand(f0,[-1,0,0],-8); z=np.cross(n,d)
+        return dict(root=root(0,.990,1),lean=1,foot=[.13,0,.074,0,0,8,0],knee=[.12,-1,0],upperL=[.14,-.06,-1],foreL=f0.tolist(),exact=True,handleL=(np.stack([n,d,z],1)@np.array([-.06744,.29604,.95279])).tolist(),fist_aimL=aim,poleL=[.3,.9,-.4],armR=dict(up=7,fwd=4,bend=14),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={"neck01":[12,10,0],"head":[13,10,0],"clavicle.L":[0,0,0],"clavicle.R":[0,0,0],**fing("gripper",w),**fing("barroll",.8,"R")})
+    def gtr(q,I):
+        import flowkit as FK; G4=[v["4"][1] for v in GG["angles"]]; w=float(np.interp(-q["bone:finger4-2.L"][0],[-x for x in G4],GG["w"])); M=FK.b.M[FK.b.i["wrist.L"]]; g=lambda p:(M@np.r_[np.array(p,float),1])[:3].tolist(); h2=[[np.interp(w,GG["w"],[v[j][i] for v in GG["h2"]]) for i in range(3)] for j in(0,1)]; h1=GG["h1"]
+        top=lambda a,c:np.array(a,float)+un(np.array(a,float)-np.array(c,float))*.016
+        return {"a":g(h1[0]),"b":g(h1[1]),"c":g(h2[0]),"d":g(h2[1]),"s1":g(GSP-GX*.008),"s2":g(GSP+GX*.008),"s":g(GSP),"ta":g(top(*h1)),"tc":g(top(*h2))}
+    CH["hand_gripper"]=C_("Hand Gripper","forearms","",-52,12,[[0,"start"],[1.3,"end"],[2.3,"end2","linear"],[4.8,"start2"],[5.1,"start2"]],["start","end"],{},fn=grp,parts=6,knots=61,us=[0,.2,.4,.6,.8,1],at={"start":0,"end":1,"end2":1,"start2":0},env={"FA_FORE":"1","FA_ONE_SIDE":"L"},track=gtr,place="free",hand="bar",fill=2.6,offset=[.10,-.25,.10],
+        machine=[rod("handle 1",P("a"),P("b"),.010,"chrome",held=True),rod("handle 2",P("c"),P("d"),.010,"chrome",held=True),rod("arm 1",P("a"),P("ta"),.0045,"chrome",held=True),rod("arm 2",P("c"),P("tc"),.0045,"chrome",held=True),rod("spring",P("s1"),P("s2"),.017,"iron",held=True)])
+    # ==== burpee: squat with the hands between the feet, feet jump back, one push-up, feet jump in, jump up with the arms overhead. Shown slower than in a set (one in 5 s) so that each step can be seen
+    from free_legs import heel; from free_push import PK9_ as PK9; TB_=5.1; YH=-.283; WF=np.array([.215,YH,-.0005]); n0_=un(GF["n"]); y0_=un(np.array([0,1.,0])-n0_*n0_[1]); CC=np.array(GF["c"]); CN,CY,CZ=float(CC@n0_),float(CC@y0_),float(CC@np.cross(n0_,y0_))
+    hip_=lambda hy,hz,l:(root(hy,hz,l)[1],root(hy,hz,l)[2],l); pu_=lambda u:(lambda r:(r[0]+YH+.10,r[1]+.0125*(1-u),r[2]))([float(np.interp(u*8,range(9),[r[i] for r in PK9])) for i in range(3)])
+    SQ_=hip_(.217,.4485,70); SK=[(0,hip_(0,.985,2)),(.10,hip_(0,.985,2)),(.55,hip_(.17,.70,46)),(.95,SQ_),(1.08,SQ_),(1.23,hip_(.198,.500,78)),(1.40,pu_(.02)),(1.60,pu_(0)),(2.15,pu_(.90)),(2.25,pu_(.90)),(2.72,pu_(0)),(2.84,pu_(0)),(2.98,hip_(.198,.505,79)),(3.12,SQ_),(3.22,SQ_),(3.48,hip_(.13,.74,38)),(3.70,hip_(-.02,1.078,7)),(3.875,hip_(-.03,1.224,3)),(4.05,hip_(-.02,1.060,6)),(4.35,hip_(.09,.880,22)),(4.95,hip_(0,.985,2)),(TB_,hip_(0,.985,2))]
+    TK=[k for k,_ in SK]; RK_=[pch(TK,[v[i] for _,v in SK]) for i in range(3)]
+    BF=dict(p=pch([0,.55,.95,1.08,1.20,1.40,2.84,3.0,3.12,3.22,3.70,3.875,4.05,4.35,4.6,TB_],[0,0,20,24,60,57.6,57.6,45,24,20,42,36,34,0,0,0]),   # turn of the foot, place of its ball, its height, sideways, toes out
+        y=pch([0,1.08,1.22,1.40,2.84,2.99,3.12,TB_],[-.158,-.158,.52,1.052,1.052,.46,-.158,-.158]),z=pch([0,1.08,1.23,1.40,2.84,2.98,3.12,3.70,3.875,4.05,TB_],[0,0,.075,.0,.0,.085,0,0,.150,0,0]),x=pch([0,1.08,1.40,2.84,3.12,TB_],[.27,.27,.14,.14,.27,.27]),o=pch([0,1.08,1.40,2.84,3.12,TB_],[20,20,2,2,20,20]))
+    KX,KY,KZ=(pch([0,.95,1.08,1.35,2.90,3.12,3.22,3.70,4.05,4.35,TB_],v) for v in([.15,.78,.78,.05,.05,.78,.78,.15,.15,.25,.15],[-1,-1,-1,-.3,-.3,-1,-1,-1,-1,-1,-1],[0,0,0,-1,-1,0,0,0,0,0,0]))
+    FF_=un([.14,-1,0])   # the fingers point a little out
+    def bup(u,arm=True):
+        t=u*TB_; ry,rz,l=(k(t) for k in RK_); hy,hz=ry-(.054*math.cos(rad(l))+.012*math.sin(rad(l))),rz+.012*math.cos(rad(l))-.054*math.sin(rad(l)); S=np.array([.205,*shs(hy,hz,l)]); W0=WF-FF_*CY-np.array([0,0,-1])*CN-np.array([1.,0,0])*0
+        if not arm: v=W0-S; return math.degrees(math.atan2(-v[1],-v[2])),math.hypot(v[1],v[2])
+        w=sm(.40,.95,t)*(1-sm(3.22,3.55,t)); over=sm(3.4,3.8,t)*(1-sm(4.05,4.6,t))
+        if .95<=t<=3.22: W_=W0; ph=0.
+        else:
+            ph,r,x=(k(t) for k in AK); W_=np.array([x,S[1]-r*math.sin(rad(ph)),S[2]-r*math.cos(rad(ph))])
+        d=np.array([0,-math.sin(rad(ph)),-math.cos(rad(ph))]); f=un(d*(1-w)+FF_*w); n=np.array([-1.,0,0])*(1-w)+np.array([0,0,-1.])*w; n=un(n-f*(n@f)); p=W_+f*CY+n*CN+np.cross(n,f)*0
+        pt=BF["p"](t); fo=lambda m:(lambda q:[q[0],*q[1:]])(heel(pt,BF["o"](t),BF["x"](t),BF["z"](t),BF["y"](t)+.158))
+        pl=[.4+.4*w-.60*sm(1.60,2.15,t)*(1-sm(2.25,2.72,t)),-.9*math.cos(rad(ph))*(1-w)-.15*w,-.9*math.sin(rad(ph))*(1-w)-1.*w]; hd=sm(.4,.95,t)*(1-sm(3.2,3.6,t))
+        return dict(root=[0,ry,rz],lean=l,foot=fo(1),knee=[KX(t),KY(t),KZ(t)],flat=dict(at="room",p=p.tolist(),n=n.tolist(),f=f.tolist()),pole=pl,bones={"neck01":[-1-7*hd,0,0],"head":[-1-7*hd,0,0],"clavicle.L":[6*w,0,12*over]})
+    a0_,a1_=bup(.95/TB_,False),bup(3.22/TB_,False); AK=[pch([0,.15,.55,.78,.95,3.22,3.45,3.70,3.875,4.05,4.40,4.95,TB_],v) for v in([5,5,14,9,a0_[0],a1_[0],35,140,166,160,50,5,5],[.531,.531,.520,.505,a0_[1]-.001,a1_[1],.50,.550,.580,.560,.50,.531,.531],[.262,.262,.25,.225,.215,.215,.24,.235,.225,.23,.27,.262,.262])]
+    CH["burpee"]=C_("Burpee","quads","chest front_delts triceps glutes",78,8,[[0,"start"],[.95,"squat","linear"],[1.6,"plank","linear"],[2.2,"low","linear"],[2.78,"plank2","linear"],[3.17,"squat2","linear"],[3.875,"air","linear"],[TB_,"end","linear"]],["start","end"],{},fn=bup,parts=8,knots=205,us=[0,.55/TB_,1.0/TB_,1.23/TB_,1.6/TB_,2.2/TB_,2.98/TB_,3.17/TB_,3.5/TB_,3.875/TB_,4.35/TB_],at={"start":0,"squat":1.0/TB_,"plank":1.6/TB_,"low":2.2/TB_,"plank2":2.78/TB_,"squat2":3.17/TB_,"air":3.875/TB_,"end":1},env={**LEG,"FA_TRI":"1"},**QUAD)
+    # ==== Turkish get-up, bell in the left hand: lie, elbow, hand, hips up, leg under the body, half kneel, stand, and the same way back. Every joint of the trunk is given as a turn (long axis d, line of the shoulders s)
+    import flowkit as FKT; euler=FKT.euler; TT_=15.6; TM=TT_/2
+    def rotv(v,ax,a): ax=un(ax); return v*math.cos(a)+np.cross(ax,v)*math.sin(a)+ax*(ax@v)*(1-math.cos(a))
+    def fromto(a,b_): c=np.cross(a,b_); n=np.linalg.norm(c); return (lambda v:np.asarray(v,float)) if n<1e-9 else (lambda v:rotv(np.asarray(v,float),c,math.atan2(n,float(a@b_))))
+    V0=np.array([-.205,-.025,.471])
+    def trunk_to(hip,sr,dz,bk):   # turn of the trunk: hips at `hip`, right shoulder toward `sr`, long axis with height dz, the back looking toward bk
+        D_=un(np.array(sr,float)-hip); f=fromto(un(V0),D_); M0=np.stack([f(e) for e in np.eye(3)],1); best=None
+        for a in np.linspace(-180,180,1441):
+            M=np.stack([rotv(M0[:,i],D_,rad(a)) for i in range(3)],1); v=abs(M[2,2]-dz)+.6*(1-M[:,1]@un(bk))
+            if best is None or v<best[0]-1e-9: best=(v,M)
+        return best[1]
+    PH1=np.array([-.622,.048,-.0005]); PH2=np.array([-.500,.380,-.0005]); AL=[.170,-.560,.074]; KR=np.array([-.12,-.09,.062])
+    TG=dict(hip=[[0,0,.117],[-.03,-.02,.130],[-.02,-.02,.125],[-.06,-.12,.325],[-.094,.03,.612],[0,-.085,.530],[.03,-.555,.988]])
+    def eul_(M): return M
+    TG["R"]=[euler((-90,0,0)),trunk_to(np.array(TG["hip"][1]),[-.385,.30,.325],.62,[.3,.6,-.7]),trunk_to(np.array(TG["hip"][2]),[-.150,.334,.47],.84,[.35,.75,-.5]),trunk_to(np.array(TG["hip"][3]),[-.360,.238,.555],.75,[.6,.75,-.2]),trunk_to(np.array(TG["hip"][4]),[-.480,.370,.562],.27,[.77,.64,0]),euler((2,0,0)),euler((2,0,0))]
+    TKK=[(0,.35),(1.35,1.65),(2.55,2.85),(3.55,3.80),(4.75,4.95),(5.85,6.05),(7.35,8.0)]   # each pose: comes at, leaves at (s)
+    def seg(t):   # -> pose before, share of the way to the next one
+        for i,(a,b_) in enumerate(TKK):
+            if t<=b_: return (i,0.) if t>=a else (i-1,sm(TKK[i-1][1],a,t))
+        return 6,0.
+    def lin(K,t): i,f=seg(t); return np.array(K[i],float)+(np.array(K[min(6,i+1)],float)-np.array(K[i],float))*f
+    def slerp(A,B,f):
+        R_=B@A.T; a=math.acos(np.clip((np.trace(R_)-1)/2,-1,1))
+        if a<1e-6: return A
+        ax=np.array([R_[2,1]-R_[1,2],R_[0,2]-R_[2,0],R_[1,0]-R_[0,1]])/(2*math.sin(a)); return np.stack([rotv(A[:,k],ax,a*f) for k in range(3)],1)
+    AKR=pch([0,3.80,4.12,4.40,4.75,4.95,5.70,6.05,6.45,6.90,7.35,9],[-.72,-.72,-.47,-.13,.215,.215,-.12,-.12,-.12,-.115,-.11,-.11]),pch([0,3.80,4.12,4.40,4.75,4.95,5.70,6.05,6.45,6.90,7.35,9],[-.70,-.70,-.42,-.10,.190,.190,.355,.355,.325,-.10,-.56,-.56]),pch([0,2.85,3.30,3.80,4.12,4.40,4.75,4.95,5.70,6.05,6.22,6.45,6.62,6.90,7.08,7.35,9],[.079,.079,.083,.083,.20,.20,.082,.082,.082,.082,.166,.200,.225,.245,.205,.074,.074])
+    PFR=pch([0,3.55,4.30,4.75,5.70,6.05,6.45,6.90,7.35,9],[12,12,14,62,62,62,-14,12,0,0]); TOR=pch([0,5.9,6.45,6.75,9],[0,0,-76,0,0])
+    KDR=[[-.2,-.1,1],[-.2,-.1,1],[-.2,-.1,1],[-.2,-.3,1],[-.77,-.64,-.35],[0,-1,-.45],[0,-1,0]]; KDL=[[.1,-.5,1],[.1,-.5,1],[.1,-.6,1],[.15,-1,.8],[.25,-1,.3],[.05,-1,0],[.05,-1,0]]
+    HR=[PH1,PH1,PH2,PH2,PH2,[-.300,-.16,.42],[-.250,-.60,.86]]; NR=[[0,0,-1]]*5+[[1,0,0]]*2; FR=[[-.7,-.7,0],[-.7,-.7,0],[-.78,.62,0],[-.78,.62,0],[-.78,.62,0],[0,-.1,-1],[0,-.1,-1]]
+    def tst(t):   # everything of the get-up at the time t (0..TM) as turns and places, no euler numbers yet
+        i,f=seg(t); R_=slerp(TG["R"][i],TG["R"][min(6,i+1)],f); h=lin(TG["hip"],t); a=np.array([k(t) for k in AKR]); H=h+R_@np.array([-.112,0,0]); kd=lin(KDR,t); v=a-H; D=float(np.linalg.norm(v)); L1,L2=FKT.LEN["thigh"],FKT.LEN["shin"]
+        if D>.9175: a=H+v*.9175/D; v=a-H; D=.9175
+        w=v/D; x=(L1*L1+D*D-L2*L2)/(2*D); p=un(kd-w*(kd@w)); K_=H+w*x+p*math.sqrt(max(0,L1*L1-x*x)); sg=un(a-K_); nu=un(p-sg*(p@sg)); pf=rad(PFR(t)); ta=math.cos(pf)*nu+math.sin(pf)*sg; do=-math.cos(pf)*sg+math.sin(pf)*nu
+        F_=np.stack([np.cross(-ta,do),-ta,do],1); w_=sm(6.95,7.35,t); return R_,h,a,kd,slerp(F_,euler((0,0,-6)),w_) if w_>0 else F_
+    bump_=lambda a,b_,t:math.sin(math.pi*(t-a)/(b_-a))**2 if a<t<b_ else 0.
+    TBL=[]
+    def table():
+        n1=n2=None
+        for k in range(161):
+            R_,_,_,_,F_=tst(TM*k/160); n1=FKT.unwrap(R_,n1 or [-90,0,0]); n2=FKT.unwrap(F_,n2 or [-90,0,0]); TBL.append((n1,n2))
+    def tgu(u):
+        if not TBL: table()
+        t=u*TT_; t=min(t,TT_-t); R_,h,a,kd,F_=tst(t); h=h+np.array([0,0,.016*bump_(.25,1.5,t)]); t9=t+.29*sm(4.885,5.20,t); n1,n2=TBL[int(round(t/TM*160))]; r=FKT.unwrap(R_,n1); fr=FKT.unwrap(F_,n2); ro=h+R_@np.array([0,.054,-.012]); S=h+R_@np.array([-.205,-.025,.471])
+        p=lin(HR,t)+np.array([0,0,.06*bump_(1.65,2.55,t)+.15*bump_(4.95,5.85,t)+.013*bump_(5.02,5.35,t)]); fd=un(lin(FR,t9)); nn=un(lin(NR,t9)); E1=np.array([-.380,.290,.056]); W_=p-fd*.07+np.array([0,0,.0256]); el=lin([E1,E1,(S+W_)/2+[-.1,.12,0],(S+W_)/2+[-.1,.12,0],(S+W_)/2+[-.1,.12,0],(S+W_)/2+[-.03,.2,0],(S+W_)/2+[-.03,.2,0]],t); q_=R_.T@(el-(S+W_)/2); lie_=1-sm(1.0,2.4,t)
+        mx=np.array([-1.,1,1]); hR,xR,aR=flat_on(p*mx,nn*mx,fd*mx); lk=1-sm(5.0,5.8,t)   # eyes on the bell until the kneel, then to the front
+        return dict(root=ro.tolist(),lean=r[0],roll=r[1],turn=r[2],footL=[*AL,0,0,8,0],footR=[*a.tolist(),*fr,TOR(t)],kneeL=lin(KDL,t).tolist(),kneeR=kd.tolist(),upperL=[.025,.0,1],foreL=[-.025,.0,1],exact=True,handleL=[-1,0,0],fist_aimL=turned_hand([0,0,1],[0,-1,0],0)[0],poleL=[.6,.5,0],handR=hR,handleR=xR,fist_aimR=aR,poleR=un([-q_[0],-q_[1],q_[2]]).tolist(),
+            bones={"neck01":[-4*lk*sm(1,2.4,t)+9*(1-sm(.8,2.2,t)),30*lk*sm(.35,1.35,t),0],"head":[-4*lk*sm(1,2.4,t)+9*(1-sm(.8,2.2,t)),30*lk*sm(.35,1.35,t),0],"clavicle.L":[0,0,4],"clavicle.R":[0,0,0],**flatf("R")})
+    def tgb(q,I):
+        h,ax=np.array(q["hand.L"][:3],float),un(np.array(q["hand.L"][3:6],float)); f=un(np.asarray(I["L"]["wrist"],float)-I["L"]["elbow"]); d=un(-.30*f+.95*np.cross(ax,f)); g=lambda k,x=0:(h+d*k+ax*x).tolist(); return {"b":g(.166),"hl":g(0,.062),"hr":g(0,-.062),"kl":g(.085,.050),"kr":g(.085,-.050)}
+    CH["turkish_get_up"]=C_("Turkish Get-Up","abs","front_delts obliques glutes",-38,10,[[0,"lie"],[1.5,"elbow","linear"],[2.7,"hand","linear"],[3.68,"hips","linear"],[4.85,"under","linear"],[5.95,"kneel","linear"],[TM-.2,"stand","linear"],[TM+.2,"stand2","linear"],[TT_,"end","linear"]],["start","end"],{},fn=tgu,parts=9,knots=313,us=[x/TT_ for x in(0,1.5,2.7,3.68,4.4,4.85,5.95,6.6,7.6)],at={"lie":0,"elbow":1.5/TT_,"hand":2.7/TT_,"hips":3.68/TT_,"under":4.85/TT_,"kneel":5.95/TT_,"stand":(TM-.2)/TT_,"stand2":(TM+.2)/TT_,"end":1},env={"FA_FRONT":"1",**LEG},track=tgb,place="free",hand="bar",
+        machine=[rod("handle",P("hl"),P("hr"),.0165,"iron",held=True)]+[rod("horn "+s,P("h"+s.lower()),P("k"+s.lower()),.0155,"iron",held=True) for s in "LR"]+[dict(name="bell",shape="ball",size=[.080],at=P("b"),mat="iron")])
+    # ==== stomach vacuum on hands and knees: only the belly moves (flow name "belly", metres to the spine; - = it hangs), small breaths in the hold
+    CH["stomach_vacuum"]=C_("Stomach Vacuum","abs","",84,4,[[0,"start"],[2.6,"end"],[3.6,"mid"],[4.6,"end"],[5.6,"mid"],[6.6,"end"],[8.0,"start"],[8.5,"start"]],["start","p1","p2","p3","mid","end"],{"start":dict(CH["bird_dog"]["poses"]["mid"],goal=[["knee.L",2,.055],["knee.L",1,0],["hip.L",1,0],["ankle.L",2,.08],["shs",2,.5722]],belly=-.025),**{k:dict(base="start",belly=v) for k,v in dict(p1=-.010,p2=.010,p3=.029,mid=.046,end=.052).items()}},at={"start":0,"mid":.8,"end":1},us=[0,.4,1],env=LEG,**QUAD)
+    # ==== swimming, front crawl: one full cycle = two arm strokes, one breath to the left. The swimmer stays in the picture, the lane line behind goes by at the height of the water
+    WC=2.8; ZB=.95; ZW=ZB+.020   # seconds for a cycle (card 2.0-2.4: a little slower to see it), height of the hips, height of the water
+    def ring(ts,vs):   # soft closed way through (time, value)
+        n=len(ts); m=[(vs[(i+1)%n]-vs[i-1])/((ts[(i+1)%n]-ts[i-1])%1. or 1.) for i in range(n)]
+        def f(t):
+            t%=1.
+            for i in range(n):
+                a=ts[i]; b_=ts[(i+1)%n] if i<n-1 else ts[0]+1.
+                if a<=t<=b_ or (i==n-1 and t<ts[0]):
+                    t_=t if t>=a else t+1.; h=b_-a; x=(t_-a)/h; return (2*x**3-3*x*x+1)*vs[i]+(x**3-2*x*x+x)*h*m[i]+(3*x*x-2*x**3)*vs[(i+1)%n]+(x**3-x*x)*h*m[(i+1)%n]
+        return f
+    TS=[0,.15,.28,.42,.55,.64,.70,.82,.92]   # goes in, long, catch, pull, push, past the hip, elbow out, half way, reach
+    SW={k:ring(TS,v) for k,v in dict(fw=[.640,.672,.450,.06,-.27,-.48,-.44,-.03,.41],dn=[.07,.10,.36,.46,.38,.15,.03,.03,-.02],ox=[-.01,-.01,.03,-.04,-.01,.03,.10,.20,.09],
+        f0=[0,0,0,-.10,0,.05,.10,.05,0],f1=[-1,-1,-.35,-.10,.30,.85,.55,-.45,-.95],f2=[-.22,-.08,-1,-1,-1,-.50,-.85,-.90,-.35],n0=[0,0,0,0,-.2,-.7,-.6,-.25,0],n1=[-.1,.1,.95,1,.95,.35,.5,.80,.35],n2=[-1,-1,-.35,-.1,.2,.5,.2,-.5,-.95],
+        p0=[.6,.6,.75,.85,.6,.35,.3,.35,.5],p1=[-.9,-.9,-.85,-.55,-.7,-1,-1,-1,-1],p2=[.1,.1,.35,.1,-.1,-.1,0,.1,.1]).items()}
+    def swm(u):
+        rl=33*math.cos(2*math.pi*(u-.13)); l=85.5; hip=np.array([0,0,ZB+.008*math.cos(4*math.pi*u)]); R_=euler((l,rl,0)); ro=hip+R_@np.array([0,.054,-.012]); br=sm(.52,.70,u)*(1-sm(.86,1.02,u)) if u>.3 else 1-sm(.86,1.02,u+1); hd=72*br; nk=(hd*1.+rl)/2
+        o=dict(root=ro.tolist(),lean=l,roll=rl,bones={"neck01":[-3,nk,0],"head":[-3,nk,0]})
+        for s,m,x in(("L",1,u),("R",-1,(u+.5)%1)):
+            S=hip+R_@np.array([m*.205,-.025,.471]); g=lambda k:SW[k](x); f=un([g("f0"),g("f1"),g("f2")]); n=np.array([g("n0"),g("n1"),g("n2")]); n=un(n-f*(n@f)); S_=S*[m,1,1]
+            w=2*math.pi*3*x; reach=1-sm(.20,.32,x)+sm(.86,1,x); o["flat"+s]=dict(at="room",p=[float(S_[0]+g("ox")),float(S_[1]-g("fw")),float(S_[2]-g("dn"))],n=n.tolist(),f=f.tolist()); o["pole"+s]=[g("p0"),g("p1"),g("p2")]
+            o["bones"]["clavicle."+s]=[0,0,13*reach]; o["leg"+s]=dict(flex=6+9*math.sin(w),out=1,knee=14+9*math.cos(w+rad(50)),ankle=58+8*math.sin(w-rad(40)))
+        return o
+    FL_=.24
+    def lane(q,I): d=AT_S["u"]*6*FL_; return {f"f{i}":[-.62,-1.80+FL_*i+d%(2*FL_),ZW] for i in range(14)}
+    AT_S={"u":0.}; sw0=swm
+    def swm2(u): AT_S["u"]=u; return sw0(u)
+    CH["swimming"]=C_("Swimming","","lats front_delts triceps",84,3,[[0,"start"],[WC/2,"other","linear"],[WC,"end","linear"]],["start","end"],{},fn=swm2,parts=8,knots=121,us=[0,.125,.25,.375,.5,.625,.75,.875],at={"start":0,"other":.5,"end":1},env={"FA_LATS":"1","FA_FRONT":"1","FA_TRI":"1"},track=lane,place="free",hand="flat",
+        machine=[rod("line",[-.62,-1.60,ZW],[-.62,1.60,ZW],.006,"iron")]+[rod(f"float {i}",P(f"f{i}",0,-.085,0),P(f"f{i}",0,.085,0),.030,"pad" if i%2 else "frame") for i in range(14)])

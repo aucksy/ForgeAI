@@ -63,7 +63,7 @@ def add(CH,C_,LEG,NECK):
     CH["cable_woodchop"]=C_("Cable Woodchop","obliques","abs front_delts",8,8,U(1.6,.5,2.6,.3),J(9),G(wc,9),at=AT,env=LEG,track=lambda q,I:rope_(q,pw,.17),**FR,machine=tower("",pw,(1,0),2.2)+ropep(pw))
     # ---- Pallof press: the cable pulls from the right side, only the hands move
     HP_=.974; SP=shs(.0,HP_,1); pp=[-1.12,float(SP[0])-.36,1.30]
-    def pl(u): y=float(SP[0])-.192-.392*u; return dict(root=root(0,HP_,1),lean=1,foot=[.27,0,.074,0,0,14,0],knee=[.22,-1,0],handL=[.0,y,1.347+.085*u],handR=[.0,y,1.264+.085*u],handle=[0,0,1],square=False,pole=[1,-.05,-.75],bones=NECK)
+    def pl(u): y=float(SP[0])-.185-.414*u; return dict(root=root(0,HP_,1),lean=1,foot=[.27,0,.074,0,0,14,0],knee=[.22,-1,0],handL=[.0,y,1.347+.104*u],handR=[.0,y,1.264+.104*u],handle=[0,0,1],square=False,pole=[1,-.05,-.75],bones={**NECK,"clavicle.L":[0,0,0],"clavicle.R":[0,-6*u,0]})
     def pt(q,I):
         a,b=W(q,"L")[0],W(q,"R")[0]; m=(a+b)/2; k=m+un(np.array(pp)-m)*.17; return {"a":(a+[0,0,.055]).tolist(),"b":(b-[0,0,.055]).tolist(),"k":k.tolist()}
     CH["pallof_press"]=C_("Pallof Press","obliques","abs",38,10,U(1.4,1.4,1.5,.3),J(7),G(pl,7),at=AT,track=pt,**FR,machine=tower("",pp,(-1,0))+[rod("handle",P("a"),P("b"),.0155,"chrome",hold=True),rod("strap 1",P("a"),P("k"),.007,"iron",hold=True),rod("strap 2",P("b"),P("k"),.007,"iron",hold=True),rod("cable",pp,P("k"),.006,"iron")])

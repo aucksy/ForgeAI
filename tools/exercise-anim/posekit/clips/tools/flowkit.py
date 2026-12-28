@@ -5,7 +5,7 @@ leg(...) and arm(...) turn joint angles into these numbers."""
 import math,numpy as np
 from pk import *
 import pk
-X_=np.diag([-1.,1,1]); deg=math.degrees; rad=math.radians; HFIT=[(G,PHI,HF)]
+X_=np.diag([-1.,1,1]); deg=math.degrees; rad=math.radians; HFIT=[(G,PHI,HF)]; SKF=set()
 CEN=[n for n in b.names if not n.endswith((".L",".R"))]; RI=[b.i[r_] for r_ in (n[:-2]+".R" for n in b.names if n.endswith(".L"))]
 LEN=dict(thigh=float(np.linalg.norm(b.R[b.i["lowerleg01.L"]][:3,3]-b.R[b.i["upperleg01.L"]][:3,3])),shin=float(np.linalg.norm(b.R[b.i["foot.L"]][:3,3]-b.R[b.i["lowerleg01.L"]][:3,3])))
 def mir(v): return [-v[0],*v[1:]]
@@ -13,6 +13,7 @@ def mrot(v): return [v[0],-v[1],-v[2]]
 def trunk(q,flip=False):
     """root and bones of the middle and both collar bones; flip = the mirrored body (its left side is the right one)"""
     b.reset(); r=q["root"]; loc,rot=(mir(r[:3]),mrot(r[3:])) if flip else (r[:3],r[3:]); b.xf("root",rootX(loc,rot)); B={k[5:]:v for k,v in q.items() if k.startswith("bone:")}; L,R_=(".R",".L") if flip else (".L",".R")
+    SKF.clear(); SKF.update(n[:-2]+".L" for n in B if n.startswith("finger") and n.endswith(L))   # fingers that move: their angles take the place of the fixed grip (28 Dec 2026)
     for n in b.names:   # parents first
         if n in B and not n.endswith((".L",".R")): b.eul(n,mrot(B[n]) if flip else B[n])
     for n,v in B.items():
@@ -28,7 +29,8 @@ def leg_(f,kd):
 def arm_(h,aim=None,step=.6):
     g_,phi,hf=HFIT[0]
     for f,v in hf["angles"].items():
-        for j_,e in enumerate(v,1): b.eul(f"finger{f}-{j_}.L",e if isinstance(e,list) else (e,0,0))
+        for j_,e in enumerate(v,1):
+            if f"finger{f}-{j_}.L" not in SKF: b.eul(f"finger{f}-{j_}.L",e if isinstance(e,list) else (e,0,0))
     T,_=frame_(); S=b.head("upperarm01.L"); L1=np.linalg.norm(b.head("lowerarm01.L")-S); L2=np.linalg.norm(b.head("wrist.L")-b.head("lowerarm01.L")); g=np.array(h[:3],float); ax=un(np.array(h[3:6],float)); pv=T@np.array(h[6:9],float)
     off=un(S-g)*np.linalg.norm(g_[:3,3]); M0=b.M.copy(); Rx=euler((deg(-phi),0,0))
     for it in range(14):
@@ -45,10 +47,15 @@ def side(q,s):
     if "foot."+s in q: f=q["foot."+s]; o.update(leg_([*mir(f[:3]),*mrot(f[3:6]),f[6]] if flip else f,mir(q["knee."+s]) if flip else q["knee."+s]))
     if "hand."+s in q: o.update(arm_(q["hand."+s],q.get("aim."+s)))
     return o
+BELLY=None
 def state(q,skin=True):
     r=side(q,"R"); M2=b.M.copy(); l=side(q,"L")
     for a,z in LR: b.M[z]=FX@M2[a]@b.Ri[a]@FX@b.R[z]
     I={"L":l,"R":{k:(v*np.array([-1,1,1]) if isinstance(v,np.ndarray) else v) for k,v in r.items()}}; T,o=frame_(); I["T"],I["mid"]=T,o; I["low"],I["neck"],I["head"]=b.head("spine05"),b.head("neck01"),b.head("head")
+    if skin and abs(q.get("belly",[0.])[0])>1e-9:   # the belly is drawn in, see arc.belly
+        global BELLY
+        if BELLY is None: import arc; BELLY=np.array([arc.belly(p) for p in b.P])[:,None]*[0,1.,.25]
+        P0=b.P; b.P=P0+BELLY*q["belly"][0]; S_=b.skin(); b.P=P0; return S_,I
     return (b.skin() if skin else None),I
 def unwrap(R3,near=None):
     """euler angles (x, y, z; Z@Y@X) of a turn, near the last ones"""
