@@ -56,6 +56,7 @@ import { readTalkChoices, readTalkThreads, replyTalk, sendTalk, sendTalkTo, talk
 import { useGymShop } from './gymStore';
 import { useGymHydrated } from './shopSource';
 import { askServerKnownMissing, readAskChoices, readAskQuestions, sendAskQuestion, withdrawAskQuestion } from './trainerSync';
+import { takeTalkDraft } from './talkDraft';
 import { clearReadPopups, shownPopupIds } from './trayClear';
 import type { GymLink } from './types';
 import { BubbleRoom } from '@/components/BubbleRoom';
@@ -100,7 +101,8 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   const [kind, setKind] = useState<TalkKind>('question');
   const [anonymous, setAnonymous] = useState(false);
   const [trainer, setTrainer] = useState<string | null>(null);
-  const [text, setText] = useState('');
+  // R-1206: a paused plan's "Message your gym" brings a ready text; every other way in starts empty.
+  const [text, setText] = useState(() => takeTalkDraft());
   const [note, setNote] = useState<{ ok: boolean; words: string } | null>(null);
   const [sending, setSending] = useState(false);
   /** "Take back my question" is at work, until the questions were read again (R-1145). */

@@ -9,7 +9,7 @@
  * R-1206 (F401, F403): the newest read wins; a waiting request is read again while the card is on screen; "Take back my
  * request" asks first and says what happened. The line of an approved pause is on MembershipCard, which gets it here.
  */
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
@@ -22,6 +22,7 @@ import { monthGrid } from '@/tracker/lib/calendar';
 
 import { apiAskPlanChange, apiCancelPlanRequest, apiPlanRequests, apiSawPlanRequests } from './gymApi';
 import { beginGymJob } from './gymJob';
+import { useGymTalk } from './gymTalkStore';
 import { PAY_WORDS, upiLink } from './memberPay';
 import { apiPayRenew, apiRenewCancel, apiRenewInfo, apiRenewSaid } from './memberPayApi';
 import { newestOnly } from './membershipRecheck';
@@ -29,6 +30,8 @@ import {
   answeredSince,
   decidedIds,
   lastStartDay,
+  pauseMessageText,
+  pauseNow,
   pauseProblem,
   planRequestButtons,
   PLAN_REQUEST_WORDS as W,
@@ -53,6 +56,7 @@ import { bumpPlanRequestNews, watchWaiting } from './planRequestNews';
 import { qaPlanRequestsAnswer, qaSawAnswer, qaTakeBack } from './membershipQa';
 import { renewPayFor, renewPayNext, withRenewPay, type RenewInfo, type RenewPay } from './renewPay';
 import { takeRenewRequest, useRenewRequest } from './renewRequest';
+import { setTalkDraft } from './talkDraft';
 import type { GymLink } from './types';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -95,6 +99,7 @@ export function PlanRequestPanel({
   onPause?: OnPause;
 }) {
   const renew = renewWords(noPlanYet);
+  const router = useRouter();
   const [answer, setAnswer] = useState<PlanRequestsAnswer | null>(null);
   const [open, setOpen] = useState<'pause' | 'renew' | null>(null);
   const [from, setFrom] = useState<string | null>(null);
@@ -207,9 +212,13 @@ export function PlanRequestPanel({
     }
   }, [renewAsked, answer, hasCurrentPlan]);
 
+  // "Message your gym" only where the Gym tab offers it too (0069).
+  const canMessage = useGymTalk((s) => s.memberId === link.memberId && s.mode != null);
+
   if (!answer || !answer.ok) return null;
   const today = answer.day;
   const buttons = planRequestButtons(answer, hasCurrentPlan);
+  const pausedNow = canMessage ? pauseNow(answer, hasCurrentPlan) : null;
 
   const close = (): void => {
     setOpen(null);
@@ -425,6 +434,16 @@ export function PlanRequestPanel({
         </Text>
       ) : null}
       {buttons.pause ? <GhostButton label={W.pauseButton} onPress={openPause} /> : null}
+      {pausedNow && !buttons.pause ? (
+        <NamedGhost
+          testID="plan-paused-message"
+          label={W.pauseMessage}
+          onPress={() => {
+            setTalkDraft(pauseMessageText(pausedNow, today));
+            router.push('/shop/message');
+          }}
+        />
+      ) : null}
       {buttons.renew ? <GhostButton label={renew.button} onPress={openRenew} /> : null}
 
       <Sheet

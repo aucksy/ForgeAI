@@ -73,6 +73,7 @@ answer. "Take back my request" is a real button. A paused plan stays visible aft
 | "Take back my request" is a real button; it asks first, shows progress at once, then a clear message | F401, 16 Dec 2026 ("The development of this interface feature is inadequate.") |
 | "Got it" hides only the one-time message; the card keeps saying paused, with the end date, until the pause ends | F403, 16 Dec 2026 ("This design is confusing.") |
 | "Pause my plan" does not come back until the pause ends | F403, 16 Dec 2026 |
+| While the plan is paused, a button to message the gym stands in its place | his words, 28 Dec 2026, 08:54 ("something else comes in this place to keep the journey appropriate and logically correct") |
 | Whatever one side does that the other must see raises a notification | MettleUp rules |
 | Approve asks before a second sale or a second pause (R-1182); a pause with no plan gets no days (R-1201) | request-done-by-hand; branch desk-small |
 

@@ -203,6 +203,7 @@ export const PLAN_REQUEST_WORDS = {
   takeBackRefused: 'We could not take it back. Please ask the front desk.', // member-words
   // R-1206 (F401): under the line of the pause on the membership card.
   pauseChange: 'To change this pause, ask the front desk.', // member-words
+  pauseMessage: 'Message your gym', // member-words: the name of the page it opens (TALK_WORDS.rowTitle)
   gotIt: 'Got it', // member-words
   pickStart: 'Tap the first day of your pause.', // member-words
   pickEnd: 'Now tap the last day of your pause.', // member-words
@@ -340,6 +341,25 @@ export function planRequestButtons(a: PlanRequestsAnswer | null, hasCurrentPlan:
   const waiting = (k: PlanRequestKind) => a.requests.some((r) => r.kind === k && r.status === 'pending');
   const paused = a.pause != null || a.requests.some((r) => r.kind === 'freeze' && r.status === 'approved' && r.to != null && r.to >= a.day);
   return { pause: hasCurrentPlan && !waiting('freeze') && !paused, renew: a.plans.length > 0 && !waiting('renew') };
+}
+
+/**
+ * The approved pause that runs or is still to start, else null: then "Message your gym" stands in the place of "Pause my
+ * plan" (Aakash, 28 Dec 2026). An old server sends no `pause`; the approved request holds the same two days. PURE.
+ */
+export function pauseNow(a: PlanRequestsAnswer | null, hasCurrentPlan: boolean): PlanPause | null {
+  if (!a || !a.ok || !hasCurrentPlan) return null;
+  if (a.pause) return a.pause.to >= a.day ? a.pause : null;
+  const r = a.requests.find((x) => x.kind === 'freeze' && x.status === 'approved' && x.from != null && x.to != null && x.to >= a.day);
+  return r && r.from && r.to ? { from: r.from, to: r.to } : null;
+}
+
+/** The ready text of that message; the member reads and changes it before "Send". PURE. */
+export function pauseMessageText(pause: PlanPause, today: string): string {
+  const day = (iso: string) => tinyDateWithYear(iso, today);
+  if (pause.from <= today) return `My plan is paused until ${day(pause.to)}. I want to start again earlier. Is that possible?`; // member-words
+  const when = pause.from === pause.to ? `on ${day(pause.from)}` : `from ${day(pause.from)} to ${day(pause.to)}`;
+  return `My plan will be paused ${when}. I want to change this pause. Is that possible?`; // member-words
 }
 
 /** R-1206 (F403): the question before "Take back my request". `paid`: paid online, or said to be paid by UPI. PURE. */

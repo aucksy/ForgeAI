@@ -22,12 +22,13 @@ const gym = vi.hoisted(() => ({
   info: null as unknown,
   asked: [] as { title: string; body?: string }[],
   yes: true,
+  went: [] as string[],
 }));
 
 vi.mock('react-native', async () => (await import('../helpers/draw')).nativePart());
 vi.mock('expo-router', async () => {
   const { useEffect } = await import('react');
-  return { useFocusEffect: (run: () => (() => void) | undefined) => useEffect(run, [run]) };
+  return { useFocusEffect: (run: () => (() => void) | undefined) => useEffect(run, [run]), useRouter: () => ({ push: (to: string) => gym.went.push(to) }) };
 });
 vi.mock('@/components/ui', async () => ({
   ...(await import('../helpers/draw')).kitPart(),
@@ -65,6 +66,8 @@ vi.mock('@/shop/memberPayApi', () => ({
 
 import { PlanRequestPanel, type OnPause } from '@/shop/PlanRequestPanel';
 import { resetPlanRequestNewsForTests, usePlanRequestNews, WAITING_READ_MS } from '@/shop/planRequestNews';
+import { useGymTalk } from '@/shop/gymTalkStore';
+import { setTalkDraft, takeTalkDraft, TALK_DRAFT_MS } from '@/shop/talkDraft';
 import type { GymLink } from '@/shop/types';
 
 import { draw, phone, type Drawn } from '../helpers/draw';
@@ -100,13 +103,54 @@ beforeEach(() => {
   phone.reset();
   resetPlanRequestNewsForTests();
   onPause.mockClear();
-  Object.assign(gym, { read: list([freeze()]), hold: null, reads: 0, payReads: 0, took: { ok: true, data: true } satisfies Took, takes: [], info: null, asked: [], yes: true });
+  Object.assign(gym, { read: list([freeze()]), hold: null, reads: 0, payReads: 0, took: { ok: true, data: true } satisfies Took, takes: [], info: null, asked: [], yes: true, went: [] });
+  useGymTalk.setState({ memberId: 'm1', unread: 0, mode: 'live' });
+  takeTalkDraft();
 });
 afterEach(() => {
   page?.unmount();
   page = null;
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+describe('a paused plan has "Message your gym" in the place of "Pause my plan"', () => {
+  const paused = { from: '2026-10-28', to: '2026-11-09' };
+
+  it('opens the message page with the ready text, one time', async () => {
+    gym.read = list([], paused);
+    const p = await open();
+    expect(p.text()).toContain('Message your gym');
+    expect(p.text()).not.toContain('Pause my plan');
+    expect(p.text()).toContain('Renew my plan');
+    await p.tap('Message your gym');
+    expect(gym.went).toEqual(['/shop/message']);
+    expect(takeTalkDraft()).toBe('My plan is paused until 9 Nov. I want to start again earlier. Is that possible?');
+    expect(takeTalkDraft()).toBe('');
+  });
+
+  it('no pause: "Pause my plan" is there, and no message button', async () => {
+    gym.read = list([]);
+    const p = await open();
+    expect(p.text()).toContain('Pause my plan');
+    expect(p.text()).not.toContain('Message your gym');
+  });
+
+  it('a gym without messages, or the messages of another member: no button that cannot work', async () => {
+    gym.read = list([], paused);
+    useGymTalk.setState({ memberId: null, mode: null });
+    const p = await open();
+    expect(p.text()).not.toContain('Message your gym');
+    expect(p.text()).not.toContain('Pause my plan');
+    useGymTalk.setState({ memberId: 'm2', mode: 'live' });
+    await p.settle();
+    expect(p.text()).not.toContain('Message your gym');
+  });
+
+  it('an old ready text does not come into a later visit', () => {
+    setTalkDraft('x', 1_000);
+    expect(takeTalkDraft(1_000 + TALK_DRAFT_MS + 1)).toBe('');
+  });
 });
 
 describe('"Take back my request"', () => {

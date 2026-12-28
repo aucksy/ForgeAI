@@ -93,11 +93,27 @@ An answer of the desk SHALL ask the sender to run at once.
 - **THEN** it changes nothing on the card
 
 ### Requirement: A paused plan stays visible
-While an approved pause runs or is still to start, the card SHALL say so, and "Pause my plan" SHALL stay hidden.
+While an approved pause runs or is still to start, the card SHALL say so, "Pause my plan" SHALL stay hidden, and "Message your gym" SHALL stand in its place where the gym takes messages.
 
 #### Scenario: Got it on an approved pause
 - **WHEN** the member taps "Got it", leaves the tab, and comes back
 - **THEN** the one-time message is gone, "Your plan is paused until 9 Nov." is there, and "Pause my plan" is not
+
+#### Scenario: the member wants to change the pause
+- **WHEN** a paused member taps "Message your gym" in the card
+- **THEN** the page "Message your gym" opens on "Question" with the ready text "My plan is paused until 9 Nov. I want to start again earlier. Is that possible?", she can change it, and nothing is sent before "Send"
+
+#### Scenario: the pause starts later, and she wants other days
+- **WHEN** the pause is still to start and the member taps "Message your gym" in the card
+- **THEN** the ready text is "My plan will be paused from 3 Nov to 9 Nov. I want to change this pause. Is that possible?"
+
+#### Scenario: the gym takes no messages in the app
+- **WHEN** the plan is paused and the Gym tab offers no "Message your gym"
+- **THEN** the card shows no button that cannot work, and still says "To change this pause, ask the front desk."
+
+#### Scenario: an old ready text
+- **WHEN** the member opens "Message your gym" later from the Gym tab
+- **THEN** the text box is empty
 
 #### Scenario: the pause starts later
 - **WHEN** the pause is approved and its first day is after the gym's date

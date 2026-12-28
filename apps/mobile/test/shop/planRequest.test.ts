@@ -9,6 +9,8 @@ import {
   isNoPlanYet,
   pauseDays,
   pauseLines,
+  pauseMessageText,
+  pauseNow,
   pauseProblem,
   planLength,
   planRequestButtons,
@@ -219,6 +221,24 @@ describe('R-1206 (F401): the pause stays on the card until its last day', () => 
     expect(pauseLines(PAUSE, '2026-11-10')).toEqual([]);
     expect(pauseLines(null, TODAY)).toEqual([]);
     expect(pauseLines({ from: '2026-12-28', to: '2027-01-05' }, '2026-12-30')[0]).toBe('Your plan is paused until 5 Jan 2027.');
+  });
+
+  it('R-1206: which pause gets "Message your gym", and its ready text', () => {
+    const ok = (over: object) => ({ ok: true, day: TODAY, plans: [], requests: [], pause: null, ...over }) as unknown as Parameters<typeof pauseNow>[0];
+    const asked = { id: 'r', kind: 'freeze', from: PAUSE.from, to: PAUSE.to, planName: null, status: 'approved', startsOn: null, endsOn: null };
+    expect(pauseNow(ok({ pause: PAUSE }), true)).toEqual(PAUSE);
+    // An old server sends no pause: the approved request has the two days. A waiting or a declined one is no pause.
+    expect(pauseNow(ok({ requests: [asked] }), true)).toEqual(PAUSE);
+    expect(pauseNow(ok({ requests: [{ ...asked, status: 'pending' }] }), true)).toBeNull();
+    expect(pauseNow(ok({ requests: [{ ...asked, status: 'declined' }] }), true)).toBeNull();
+    // The day after the last day, no plan, no answer: nothing.
+    expect(pauseNow(ok({ pause: PAUSE, day: PAUSE.to }), true)).toEqual(PAUSE);
+    expect(pauseNow(ok({ pause: PAUSE, day: '2026-11-10' }), true)).toBeNull();
+    expect(pauseNow(ok({ pause: PAUSE }), false)).toBeNull();
+    expect(pauseNow(null, true)).toBeNull();
+    expect(pauseMessageText(PAUSE, TODAY)).toBe('My plan will be paused from 3 Nov to 9 Nov. I want to change this pause. Is that possible?');
+    expect(pauseMessageText({ from: '2026-11-03', to: '2026-11-03' }, TODAY)).toBe('My plan will be paused on 3 Nov. I want to change this pause. Is that possible?');
+    expect(pauseMessageText(PAUSE, '2026-11-05')).toBe('My plan is paused until 9 Nov. I want to start again earlier. Is that possible?');
   });
 });
 

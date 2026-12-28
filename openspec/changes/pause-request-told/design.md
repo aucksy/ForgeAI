@@ -25,6 +25,8 @@
 - **D9 Language of the desk.** The kind and the name in the row and in "Needs you" stay English: their neighbours have no `t(...)`. The new notice goes through `t(...)` with its Hinglish, because the notice beside it (`stillArchived`) does.
 - **D10 The pause line has one home, the membership card.** It draws the pause that is kept on the phone at once, and the first good read replaces it. The card alone writes the kept pause; a made-up answer of a test build never does.
 - **D11 "Pause my plan" is hidden from the approval on**, not from the first day. A pause can be approved up to 90 days ahead, and a second approval would add days twice for one break. The card says how to change it.
+- **D12 "Message your gym" takes the place of "Pause my plan"** (28 Dec 2026, his words: "pause my plan button goes away and something else comes in this place to keep the journey appropriate and logically correct"). It opens the page that the Gym tab has already, with a ready text. It has the name of that page and not "Message the front desk": a Question there goes to the gym owner or a trainer (0096), so the name says what is true. The desk's own phone number is not used: the server sends it only when no plan runs, and a change of the server is not needed for this.
+  The ready text goes from the button to the page in memory, one time, for 15 seconds (`talkDraft.ts`); no link from outside can fill the box.
 
 ## Impact map
 | touched part | also used by (screen, journey, other app, server) | still-works scenario | test or flow that proves it |
@@ -47,8 +49,8 @@
 | Trainer | the same as today | the same as today |
 | Member, nothing asked | "Pause my plan", "Renew my plan" | ask |
 | Member, pause request waits | the request, button "Take back my request" | take it back |
-| Member, pause approved, starts later | "Your plan will be paused from 3 Nov to 9 Nov."; no "Pause my plan" | renew; ask the front desk |
-| Member, paused now | "Your plan is paused until 9 Nov.", also with no internet; no "Pause my plan" | renew; ask the front desk |
+| Member, pause approved, starts later | "Your plan will be paused from 3 Nov to 9 Nov."; "Message your gym" in the place of "Pause my plan" | renew; message the gym; ask the front desk |
+| Member, paused now | "Your plan is paused until 9 Nov.", also with no internet; "Message your gym" in the place of "Pause my plan" (not with no internet, as all request buttons) | renew; message the gym; ask the front desk |
 | Member, pause over | no pause line; "Pause my plan" is back | ask |
 | Member, declined | "The desk could not do this request. Please ask them.", "Got it" | ask again |
 | Member, plan cancelled in the pause | no pause line | renew |

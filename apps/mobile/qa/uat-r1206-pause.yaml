@@ -170,6 +170,26 @@ appId: com.mettleup.app
     env:
       FIND: "^Your plan is paused until .*"
 - takeScreenshot: ${SHOT}-06-paused-home-back
+# ---------------------------------------------------------------- "Message your gym" in the place of "Pause my plan"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "plan-paused-message"
+- assertNotVisible: "^Pause my plan$"
+- takeScreenshot: ${SHOT}-06b-message-button
+- tapOn:
+    id: "plan-paused-message"
+# in-view: the page opens at its top, and the ready text stands in its box
+- extendedWaitUntil:
+    visible: "^My plan is paused until .* I want to start again earlier\\. Is that possible\\?$"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-06c-message-ready
+# in-view: the head of the page does not scroll away
+- tapOn: "^Go back$"
+# in-view: the gym's name at the top of the tab does not scroll away
+- extendedWaitUntil:
+    visible: "^${TGYM}$"
+    timeout: 20000
 # ---------------------------------------------------------------- a pause that starts in 3 days
 - openLink: "mettleup://qa-plan?mship=plan&ask=later"
 # in-view: the Gym tab's own header, as the link brings the app back
