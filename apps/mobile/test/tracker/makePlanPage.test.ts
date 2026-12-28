@@ -79,7 +79,9 @@ describe('the page', () => {
       'useFolderOpen.getState().setOpen(folderId, true)',
       "tell('Could not save the plan', 'Please try again.')",
       "if (how === 'later')",
-      'startShownWorkout(router, await firstRoutineOf(folderId)',
+      'await firstRoutineOf(folderId)',
+      "(await askAboutOpenWorkout()) === 'resume'",
+      'startShownWorkout(router, first',
       "tell('Couldn’t start the workout', 'You can start it from the Workout tab.')",
       "router.dismissTo('/workout')",
     );
@@ -89,7 +91,8 @@ describe('the page', () => {
     expect(make.match(/saveBuiltPlan\(/g)).toHaveLength(1);
     expect(make).toContain("onSave('start')");
     expect(make).toContain("onSave('later')");
-    expect(make.match(/if \(saving\.current\) return;/g)).toHaveLength(2);
+    // Both ways out of the finished plan also wait PLAN_GUARD_MS: a double tap on the last answer lands on them.
+    expect(make.match(/if \(saving\.current \|\| tooSoon\(planShownAt\.current, Date\.now\(\), PLAN_GUARD_MS\)\) return;/g)).toHaveLength(2);
     expect(make).toContain('if (saving.current) return true;');
     expect(make).toContain('disabled={busy != null}');
   });
@@ -106,7 +109,8 @@ describe('the page', () => {
 
   it('each hidden test name is there', () => {
     for (const id of ['make-plan-start', 'make-plan-save-later', 'make-plan-change']) expect(make).toContain(`testID="${id}"`);
-    expect(make).toContain('testID={`make-plan-answer-${value}`}');
+    expect(make).toContain('testID={`make-plan-answer-${r.id}`}');
+    expect(make).toContain('testID={`make-plan-answer-${d}`}');
     expect(make).toContain('testID={`make-plan-workout-${n}`}');
     expect(read('tracker/components/MakePlanCard.tsx')).toContain('testID="make-plan-card-open"');
   });

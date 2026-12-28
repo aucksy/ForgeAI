@@ -77,7 +77,7 @@ import { moveEasyWeek, setEasyWeeks, type PlanNow } from '../services/planState'
 import { syncGymPlans } from '../services/gymPlansSync';
 import { countRoutines } from '../lib/firstRoutine';
 import { ROUTINES_FIRST_CAP, routinesLayout, withRoutines } from '../lib/bodyPartCard';
-import { planCard, planCardLine, type PlanCardInput } from '../lib/makePlan';
+import { planCard, planCardLine, planLanding, type PlanCardInput } from '../lib/makePlan';
 import { getSessionSummary } from '../services/finishSummary';
 import type { MakePlanStart } from '../services/makeMyPlan';
 import { takePendingRoutineSave } from '../services/routineOffer';
@@ -329,7 +329,7 @@ export function WorkoutRoutines({
   /** R-1334: the Hindi workout video's row: once, under the body-part card, or under the two buttons of the short layout. */
   helpVideo?: ReactNode;
   /** F649 (R-1406): what "We make your workout plan" needs: the finished workouts, the Profile's goal (null until read), and whether a read of the tab gave up. */
-  makePlan: { finished: PlanCardInput['finished']; start: MakePlanStart | null; failed: boolean; onOpen: () => void };
+  makePlan: { finished: PlanCardInput['finished']; start: MakePlanStart | null; failedAt: number; onOpen: () => void };
 }) {
   const router = useRouter();
   // R-946: one New routine per tap (see onNewRoutine).
@@ -345,11 +345,14 @@ export function WorkoutRoutines({
   // F649 (R-1406): the plan that was saved a moment ago, until this tab has read it.
   const savedId = useSavedPlan((s) => s.folderId);
   const savedFollow = useSavedPlan((s) => s.follow);
+  const savedAt = useSavedPlan((s) => s.at);
 
   const [folders, setFolders] = useState<Folder[] | null>(null);
   // F438 lab: the short routine list shows every routine after "See all".
   const [showAll, setShowAll] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
+  /** When the newest read of the routines failed (ms); 0 = it was fine. */
+  const [loadFailedAt, setLoadFailedAt] = useState(0);
+  const loadFailed = loadFailedAt > 0;
   const [startError, setStartError] = useState<{ id: string; message: string } | null>(null);
   const [folderFor, setFolderFor] = useState<Folder | null>(null);
   const [routineFor, setRoutineFor] = useState<{ folder: Folder; routine: RoutineFull } | null>(null);
@@ -372,12 +375,12 @@ export function WorkoutRoutines({
       .then((list) => {
         if (!alive) return;
         setFolders(list);
-        setLoadFailed(false);
+        setLoadFailedAt(0);
         if (useFolderOpen.persist.hasHydrated()) useFolderOpen.getState().prune(list.map((f) => f.id));
       })
       .catch(() => {
         // Keep folders already on screen; with none, the section shows "Couldn't load".
-        if (alive) setLoadFailed(true);
+        if (alive) setLoadFailedAt(Date.now());
       });
     return () => {
       alive = false;
@@ -671,7 +674,7 @@ export function WorkoutRoutines({
   // F649 (R-1406, design D1, D14): "We make your workout plan" above the full body-part card. Right after a plan is
   // saved both cards wait until this tab has read it (and, when followed, that a plan is followed).
   const landed = (folders ?? []).some((f) => f.id === savedId) && (!savedFollow || cardSize === 'slim');
-  const landing = savedId != null && !landed && !loadFailed && !makePlan.failed;
+  const landing = planLanding({ savedId, savedAt, landed, failedAt: Math.max(loadFailedAt, makePlan.failedAt) });
   useEffect(() => {
     if (savedId != null && !landing) useSavedPlan.getState().seen();
   }, [savedId, landing]);

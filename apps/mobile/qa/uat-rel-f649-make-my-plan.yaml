@@ -244,7 +244,9 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "make-plan-answer-gym"
-      - tapOn:
+      # A fast double tap: the second tap lands where "Start workout 1" comes up, and must start and save nothing.
+      # in-view: the same answer, seen by the step above; nothing scrolled since
+      - doubleTapOn:
           id: "make-plan-answer-gym"
       # in-view: the title is the top of the finished plan
       - extendedWaitUntil:

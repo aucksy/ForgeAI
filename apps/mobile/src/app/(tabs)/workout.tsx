@@ -175,7 +175,9 @@ export default function WorkoutScreen() {
   const verifiedClosed = useCallback(() => undefined, []);
   // Phone test run 38144864717: a read that failed even after its retries (Up next or the week's
   // count) — read again when the app is back in front or after the next save.
-  const [readFailed, setReadFailed] = useState(false);
+  /** When the newest reads of this tab failed (ms); 0 = they were fine. */
+  const [readFailedAt, setReadFailedAt] = useState(0);
+  const readFailed = readFailedAt > 0;
 
   // RP-03: a screen left open overnight reads Today again when the phone is back (a new day
   // can mean a new routine); Start always starts the routine on screen.
@@ -294,7 +296,7 @@ export default function WorkoutScreen() {
           if (alive) setMakeStart(MAKE_PLAN_START_FAILED);
         });
       void Promise.all([upNext, week, planRead, goalRead, kinds, makeRead]).then(() => {
-        if (alive) setReadFailed(failedNow);
+        if (alive) setReadFailedAt(failedNow ? Date.now() : 0);
       });
       void readNoticeRestDay().then((d) => {
         if (alive) setRestDay(d);
@@ -613,7 +615,7 @@ export default function WorkoutScreen() {
             cardSize={cardSize}
             onPickNext={onPickNext}
             onChanged={() => setTick((t) => t + 1)}
-            makePlan={{ finished, start: makeStart, failed: readFailed, onOpen: onMakePlan }}
+            makePlan={{ finished, start: makeStart, failedAt: readFailedAt, onOpen: onMakePlan }}
             helpVideo={<FirstWorkoutVideo active={active} refreshKey={tick} />}
           />
 

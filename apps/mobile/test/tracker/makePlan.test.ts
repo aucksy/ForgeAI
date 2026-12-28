@@ -11,14 +11,18 @@ import {
   GOAL_ROWS,
   goalWasPickedForMember,
   LEVEL_ROWS,
+  ANSWER_GUARD_MS,
   PLACE_ROWS,
   PLAN_CARD_UNTIL,
+  PLAN_GUARD_MS,
   planCard,
   planCardLine,
+  planLanding,
   planLineOf,
   planQuestions,
   questionCount,
   splitForPlace,
+  tooSoon,
   type PlanCardInput,
 } from '@/tracker/lib/makePlan';
 
@@ -55,6 +59,25 @@ describe('the plan card shows only to a member with nothing to start from', () =
   it('an open workout hides the card, also while other reads still run', () => {
     expect(card({ active: true })).toBe('no');
     expect(card({ active: true, landing: true, finished: 'unknown', startKnown: false })).toBe('no');
+  });
+
+  it('after a save the tab waits until it has read the plan; only a read that failed after the save ends the wait', () => {
+    const saved = { savedId: 'f1', savedAt: 5_000, landed: false, failedAt: 0 };
+    expect(planLanding(saved)).toBe(true);
+    expect(planLanding({ ...saved, landed: true })).toBe(false);
+    expect(planLanding({ ...saved, savedId: null })).toBe(false);
+    // A read that gave up before the save says nothing about the new plan (the old card came up for a moment).
+    expect(planLanding({ ...saved, failedAt: 4_000 })).toBe(true);
+    // A read that gave up after it: never an empty page.
+    expect(planLanding({ ...saved, failedAt: 6_000 })).toBe(false);
+  });
+
+  it('a double tap on the last answer does nothing on the finished plan that takes its place', () => {
+    expect(PLAN_GUARD_MS).toBeGreaterThan(ANSWER_GUARD_MS);
+    expect(tooSoon(1_000, 1_000 + PLAN_GUARD_MS - 1, PLAN_GUARD_MS)).toBe(true);
+    expect(tooSoon(1_000, 1_000 + PLAN_GUARD_MS, PLAN_GUARD_MS)).toBe(false);
+    // The phone's clock went back: the buttons still work.
+    expect(tooSoon(9_000, 1_000, PLAN_GUARD_MS)).toBe(false);
   });
 
   it('no old card right after a plan is saved: both cards wait until the tab has read the plan', () => {

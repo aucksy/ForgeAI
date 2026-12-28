@@ -907,7 +907,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Find a ready plan or build your own',
     text:
-      'If the Workout tab shows "Make my plan", tap it and answer 2 quick questions. ' +
+      'If the Workout tab shows "Make my plan", tap it and answer a few quick questions. ' +
       'For more options: 1. Tap "Find a plan" there. ' +
       '2. Tap "Build a plan" and answer the questions. To leave exercises out, tap "Choose exercises to leave out". ' +
       '3. Tap "Build my plan", check it, then tap "Save and follow". ' +

@@ -50,3 +50,9 @@ Read design.md first. Branch lab/make-my-plan, build at high effort (deadline We
 - 4.1: .maestro/ios/f438b-routine.yaml is not in the plan's table, but its new member taps 5 body-part buttons under the card. Answer: centred too.
 - 4.3: the iPhone tree does not tell for sure which row is chosen. Answer: the flow reads the words and takes a picture (f649-b3).
 - 3.3: the gap list and impact.json are made by the map robot on main (.github/workflows/system-map.yml), and a fresh list also holds the changes of other work. Answer: only features.json is in this change; the robot makes the rest after the landing.
+- Review 29 Dec: a double tap on the last answer reached "Start workout 1" or "Save, start later", which come up in its place. Answer: the buttons of the finished plan do nothing for its first 500 ms (PLAN_GUARD_MS); the phone flow uf649 double-taps "Gym".
+- Review 29 Dec: a plan deleted after 2 finished workouts left its routine ids on them, so the card did not come back. Answer: with no routine on the phone, recentRoutineIds gives no ids (test/tracker/makePlanDeleted.test.ts).
+- Review 29 Dec: one failed read made the page ask 4 questions after the card said 2. Answer: the page tries its read again, as the tab does.
+- Review 29 Dec: a workout that opened after the page did was opened without a word. Answer: the page asks first, as the routine list does.
+- Review 29 Dec: a new plan could open with an earlier opened workout, and a read that failed before the save could end the tab's wait. Answer: a new plan opens with only workout 1 unfolded; only a read that failed after the save ends the wait (planLanding).
+- Review 29 Dec: "2 quick questions" in the help and the What's new line is not true for a member who gets 4. Answer: "a few quick questions" there; the card says the exact number.

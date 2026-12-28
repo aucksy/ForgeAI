@@ -9,6 +9,8 @@ export interface SavedPlanState {
   folderId: string | null;
   /** It was saved as the followed plan (the tab then also waits for "Up next" and the slim row). */
   follow: boolean;
+  /** When it was saved (ms): only a read that failed later ends the tab's wait. */
+  at: number;
   saved: (folderId: string, follow: boolean) => void;
   seen: () => void;
 }
@@ -16,6 +18,7 @@ export interface SavedPlanState {
 export const useSavedPlan = create<SavedPlanState>()((set) => ({
   folderId: null,
   follow: false,
-  saved: (folderId, follow) => set({ folderId, follow }),
-  seen: () => set({ folderId: null, follow: false }),
+  at: 0,
+  saved: (folderId, follow) => set({ folderId, follow, at: Date.now() }),
+  seen: () => set({ folderId: null, follow: false, at: 0 }),
 }));

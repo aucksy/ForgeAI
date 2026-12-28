@@ -13,6 +13,7 @@ import { BubbleRoom } from '@/components/BubbleRoom';
 import { Card, GhostButton, Icon, PrimaryButton, Screen } from '@/components/ui';
 import { tap } from '@/lib/haptics';
 import { reportCaught } from '@/lib/reportCaught';
+import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { tell } from '@/lib/tell';
 import { countWord } from '@/lib/words';
 import { routineRoom } from '@/plan/routineLimit';
@@ -24,14 +25,17 @@ import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { ExerciseThumb } from '@/tracker/components/ExerciseThumb';
 import { Glyph } from '@/tracker/components/TrackerGlyph';
 import {
+  ANSWER_GUARD_MS,
   dayRows,
   GOAL_ROWS,
   LEVEL_ROWS,
   PLACE_ROWS,
+  PLAN_GUARD_MS,
   planLineOf,
   planQuestions,
   questionCount,
   splitForPlace,
+  tooSoon,
   type PlanPlace,
   type PlanQuestion,
 } from '@/tracker/lib/makePlan';
@@ -41,7 +45,7 @@ import { firstRoutineOf, keepAskedAnswers, MAKE_PLAN_START_FAILED, readMakePlanS
 import { saveBuiltPlan } from '@/tracker/services/plansService';
 import { startShownWorkout } from '@/tracker/services/todayStart';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
-import { showActiveWorkout } from '@/tracker/services/workoutStart';
+import { askAboutOpenWorkout, showActiveWorkout } from '@/tracker/services/workoutStart';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
 import { usePlanBuilder } from '@/tracker/store/planBuilderStore';
 import { useSavedPlan } from '@/tracker/store/savedPlanStore';
@@ -52,9 +56,6 @@ const QUESTION: Record<PlanQuestion, string> = {
   days: 'How many days a week?',
   place: 'Where do you train?',
 };
-
-/** A quick second tap on an answer never answers the next question too. */
-const ANSWER_GUARD_MS = 300;
 
 /** One answer: a picture or a number, its words, and an arrow. */
 function AnswerRow({ testID, label, spoken, hint, picture, selected, onPress }: { testID: string; label: string; spoken?: string; hint?: string; picture?: ReactNode; selected: boolean; onPress: () => void }) {
@@ -127,11 +128,18 @@ export default function MakePlanScreen() {
   const [frozen, setFrozen] = useState<BuiltPlan | null>(null);
   const saving = useRef(false);
   const answeredAt = useRef(0);
+  /** When the finished plan came up: a second tap on the last answer lands on its buttons (PLAN_GUARD_MS). */
+  const planShownAt = useRef(0);
+  const planUp = s.plan != null;
+  useEffect(() => {
+    if (planUp) planShownAt.current = Date.now();
+  }, [planUp]);
 
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const start = await readMakePlanStart().catch((e: unknown) => {
+      // Read as the tab reads it (tried again): the card said how many questions come, and the page keeps to it.
+      const start = await readWithRetry(readMakePlanStart, { wanted: () => alive, onRetry: quietRetryLog('make-plan/start') }).catch((e: unknown) => {
         reportCaught('make-plan/start', e);
         return MAKE_PLAN_START_FAILED;
       });
@@ -188,7 +196,7 @@ export default function MakePlanScreen() {
 
     /** Both buttons: the limit, the asked answers, the plan (followed), then workout 1 or the Workout tab. */
     const onSave = async (how: 'start' | 'later'): Promise<void> => {
-      if (saving.current) return;
+      if (saving.current || tooSoon(planShownAt.current, Date.now(), PLAN_GUARD_MS)) return;
       saving.current = true;
       setBusy(how);
       const stay = (): void => {
@@ -218,7 +226,10 @@ export default function MakePlanScreen() {
         return;
       }
       try {
-        await startShownWorkout(router, await firstRoutineOf(folderId), () => void showActiveWorkout(router));
+        const first = await firstRoutineOf(folderId);
+        // A workout can have opened after this page did (a widget, the watch): ask first, as the routine list does.
+        if ((await askAboutOpenWorkout()) === 'resume') showActiveWorkout(router);
+        else await startShownWorkout(router, first, () => void showActiveWorkout(router));
       } catch (e) {
         reportCaught('make-plan/start-workout', e);
         void tell('Couldn’t start the workout', 'You can start it from the Workout tab.');
@@ -227,7 +238,7 @@ export default function MakePlanScreen() {
     };
 
     const onChange = (): void => {
-      if (saving.current) return;
+      if (saving.current || tooSoon(planShownAt.current, Date.now(), PLAN_GUARD_MS)) return;
       setFrozen(s.plan);
       s.clearPlan();
       usePlanBuilder.setState({ step: 0 });
@@ -308,7 +319,7 @@ export default function MakePlanScreen() {
   };
   const answer = (save: () => void): void => {
     const now = Date.now();
-    if (now - answeredAt.current < ANSWER_GUARD_MS) return;
+    if (tooSoon(answeredAt.current, now, ANSWER_GUARD_MS)) return;
     answeredAt.current = now;
     tap();
     setAnswered(new Set([...answered, question]));
@@ -319,6 +330,8 @@ export default function MakePlanScreen() {
     answer(() => {
       s.set({ equipment: place, split: splitForPlace(place, input.days) });
       s.build();
+      // A new plan opens with only workout 1 unfolded.
+      setOpen([]);
     });
 
   return (

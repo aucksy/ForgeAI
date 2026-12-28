@@ -30,6 +30,14 @@ export interface PlanCardInput {
   landing: boolean;
 }
 
+/**
+ * A plan was just saved and the tab has not read it yet. A read that failed AFTER the save ends the wait (never an empty
+ * page); a failure from before it says nothing about the new plan. `failedAt`: 0 = the newest read was fine.
+ */
+export function planLanding(i: { savedId: string | null; savedAt: number; landed: boolean; failedAt: number }): boolean {
+  return i.savedId != null && !i.landed && !(i.failedAt > 0 && i.failedAt >= i.savedAt);
+}
+
 /** 'show' the plan card, 'wait' (draw neither card yet) or 'no' (the tab as it was before this card). */
 export function planCard(i: PlanCardInput): 'wait' | 'show' | 'no' {
   if (i.active) return 'no';
@@ -46,6 +54,15 @@ export function planCard(i: PlanCardInput): 'wait' | 'show' | 'no' {
  */
 export function goalWasPickedForMember(i: { mark: string | null; goal: Goal; level: Level }): boolean {
   return (i.mark === 'due' || i.mark === 'done') && i.goal === 'muscle' && i.level === 'beginner';
+}
+
+/** A quick second tap on an answer never answers the next question too. */
+export const ANSWER_GUARD_MS = 300;
+/** The finished plan takes the place of the last question: its buttons do nothing this long, so a double tap saves nothing. */
+export const PLAN_GUARD_MS = 500;
+
+export function tooSoon(since: number, now: number, guardMs: number): boolean {
+  return now - since >= 0 && now - since < guardMs;
 }
 
 export type PlanQuestion = 'goal' | 'level' | 'days' | 'place';
