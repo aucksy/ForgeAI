@@ -832,11 +832,13 @@ export default function RoutineEditorScreen() {
                         dir="up"
                         disabled={index === 0}
                         onPress={() => onMove(index, -1)}
+                        testID="routines-move-up"
                       />
                       <MoveBtn
                         dir="down"
                         disabled={index === routine.exercises.length - 1}
                         onPress={() => onMove(index, 1)}
+                        testID="routines-move-down"
                       />
                       {catalogKeys.get(pe.exerciseId) ? (
                         <Pressable
@@ -1098,7 +1100,7 @@ export default function RoutineEditorScreen() {
 }
 
 /** Up/down reorder button — the Icon set has no vertical chevron, so rotate the horizontal one. */
-function MoveBtn({ dir, disabled, onPress }: { dir: 'up' | 'down'; disabled: boolean; onPress: () => void }) {
+function MoveBtn({ dir, disabled, onPress, testID }: { dir: 'up' | 'down'; disabled: boolean; onPress: () => void; testID: string }) {
   return (
     <Pressable
       onPress={() => {
@@ -1110,7 +1112,7 @@ function MoveBtn({ dir, disabled, onPress }: { dir: 'up' | 'down'; disabled: boo
       accessibilityRole="button"
       accessibilityLabel={dir === 'up' ? 'Move up' : 'Move down'}
       style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}
-      testID="routines-button"
+      testID={testID}
     >
       <View style={{ transform: [{ rotate: dir === 'up' ? '-90deg' : '90deg' }] }}>
         <Icon name="chevron-right" size={20} color={disabled ? color.inkDisabled : color.inkMuted} />
