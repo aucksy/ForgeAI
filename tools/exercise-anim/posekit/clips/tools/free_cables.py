@@ -127,10 +127,10 @@ def add(CH,C_,LEG,NECK):
     kx=lambda f:{**f,"leg":dict(flex=35,out=1,knee=90,ankle=60)}
     CH["kneeling_cable_triceps_extension"]=C_("Kneeling Cable Triceps Extension","triceps","",80,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:kx(kt(u)),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pn,.22),**FR,machine=tower("",pn,(0,1),2.2)+ropep(pn)+[MAT])
     pm=[0,1.42,.14]; BKi=lambda l:seat(Z)+[back(-l,RT,l=.77,off=.079,at=.375)]
-    CH["incline_cable_triceps_extension"]=C_("Incline Cable Triceps Extension","triceps","",80,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:dict(root=RT,lean=-45,**SEATED,**tri(-6+4*u,107-92*u,-.05,.0),handle=[-1,0,0],square=False,bones={**B(3,4),**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pm),**FR,
+    CH["incline_cable_triceps_extension"]=C_("Incline Cable Triceps Extension","triceps","",80,8,U(1.3,.8,2.4,.2),J(7),G(lambda u:dict(root=RT,lean=-45,**SEATED,**tri(-6+4*u,107-92*u,-.05,.0),handle=[-1,0,0],square=False,bones={**B(3,4),**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pm),**FR,
         machine=BKi(-45)+[box("rear post",[.08,.08,.70],[0,.40,.35]),box("rear foot",[.50,.09,.05],[0,.40,.025]),box("floor beam",[.08,.65,.05],[0,.10,.025])]+tower("",pm,(0,1),1.7)+barp(pm,.23))
     pj=[0,1.62,.30]; BN=[back(90,rF,1.02,.070,.21,.28),box("bench rail",[.08,.90,.05],[0,.21,BF-.105])]+[p for n,y in(("front",-.14),("rear",.56)) for p in(box("bench post "+n,[.07,.07,BF-.13],[0,y,(BF-.13)/2]),box("bench foot "+n,[.46,.08,.04],[0,y,.02]))]
-    D=[[0,"start"],[2.6,"end"],[2.8,"end"],[3.9,"start"],[4.4,"start"]]
+    D=[[0,"start"],[2.6,"end"],[2.8,"end"],[4.1,"start"],[4.5,"start"]]
     CH["cable_skull_crusher"]=C_("Cable Skull Crusher","triceps","",80,8,D,J(7),G(lambda u:dict(root=rF,lean=-90,**LG,**tri(8,16+96*u,-.05),handle=[-1,0,0],square=False,bones={**NECK,**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pj),**FR,machine=BN+tower("",pj,(0,1),1.7)+barp(pj,.23))
     def lr(u): b=20+112*u; c=rad(-17-b); return dict(root=rF,lean=-90,**LG,**tri(-17,b,-.05,-.06+.02*u),handle=[0,math.cos(c),math.sin(c)],square=True,bones={**NECK,**CLV})
     CH["lying_rope_triceps_extension"]=C_("Lying Rope Triceps Extension","triceps","",80,8,D,J(7),G(lr,7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pj,.22),**FR,machine=BN+tower("",pj,(0,1),1.7)+ropep(pj))

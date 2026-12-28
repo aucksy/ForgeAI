@@ -14,7 +14,7 @@ def add(CH,C_,LEG,NECK):
     J=lambda n:[f"p{i}" for i in range(n)]
     BAR=lambda pl=(.225,.045),h=1.10:[rod("bar",P("w",-.66,0,0),P("w",.66,0,0),.014,"chrome",held=True),*two(lambda s,m:rod("sleeve "+s,P("w",m*.66,0,0),P("w",m*(.66+.30),0,0),.025,"chrome")),*two(lambda s,m:rod("collar "+s,P("w",m*.655,0,0),P("w",m*.68,0,0),.034,"chrome")),*(two(lambda s,m:rod("plate "+s,P("w",m*.68,0,0),P("w",m*(.68+pl[1]),0,0),pl[0],"iron")) if pl else [])]
     # ---- front squat: bar on the front of the shoulders, two or three fingers under it, elbows high
-    F_,U_=.108,.073
+    F_,U_=.110,.078
     def inT(q,I,f,up):   # a point of the trunk's frame (from the middle of the shoulders) in the room
         s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2; a=rad(q["root"][3]); return [0,float(s[1]-f*math.cos(a)-up*math.sin(a)),float(s[2]+up*math.cos(a)-f*math.sin(a))]
     fr=lambda u:dict(flatL=dict(at="trunk",p=[-.150,.118,.089],n=[.04,.10,-1],f=[-.80,-.60,-.10]),flatR=dict(at="trunk",p=[-.165,.118,.089],n=[.04,.10,-1],f=[-.80,-.60,.02]),poleL=[.25,1,.32],poleR=[.35,1,-.75],bones={**NECK,"clavicle.L":[10,0,12]})   # arms crossed: each hand lies flat on top of the bar at the other shoulder, the left forearm over the right one
@@ -53,11 +53,15 @@ def add(CH,C_,LEG,NECK):
     # ---- sissy squat: on the toes, one hand on a post, one line from the knees to the head
     PO=[.33,-.31]
     def si(s,b_,pt,**k): return dict(root=[0,0,.95],lean=-b_,vars={"root.1":.05,"root.2":.95-.2*s/45,"leg.ankle":-20,"leg.toes":-pt,"leg.out":3},goal=[["toe.L",0,.1485],["toe.L",1,-.20],["toe.L",2,.0335],["sole.L",0,0],["foot.L",0,pt]],leg=dict(flex=0,out=2+1.32*((s+b_-5)/72)**2,knee=s+b_,ankle=-20,toes=-pt),handL=[*PO,1.33],handleL=[0,0,1],poleL=[1,-.2,-.5],**k)
+    import json; GF=json.load(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/flathand.json"))
+    def hug(l,p=(.030,.1775,-.150),f=(-1,.0,.30)):   # the free hand flat on the front face of the plate (28 Dec 2026: a fist in front of it held nothing); l = lean of the trunk, p and f in the trunk's frame (side, forward, up)
+        un=lambda v:np.array(v,float)/np.linalg.norm(v); a=rad(l); X,F_f,U_u=np.array([1.,0,0]),np.array([0,-math.cos(a),-math.sin(a)]),np.array([0,-math.sin(a),math.cos(a)]); w=lambda v:X*v[0]+F_f*v[1]+U_u*v[2]; n0=un(GF["n"]); y0=un(np.array([0,1.,0])-n0*n0[1]); z0=np.cross(n0,y0); N=un(w((0,-1,0))); F=un(w(f)); F=un(F-N*(N@F)); M=np.stack([N,F,np.cross(N,F)],1)@np.stack([n0,y0,z0],1).T; c=np.array([.03422,.10568,.00125]); h=w(p)+M@(c-np.array(GF["c"]))
+        return dict(holdR=[float(h@X),float(h@F_f),float(h@U_u)],handleR=(M@np.array([-.06744,.29604,.95279])).tolist(),fist_aimR=(-un(M@c)).tolist(),poleR=[1,-.35,-.9],fgR={f"finger{n}-{j}.R":(x if isinstance(x,list) else [x,0,0]) for n,v in GF["angles"].items() for j,x in enumerate(v,1)})
     PT=[box("post foot",[.17,.34,.04],[PO[0]+.03,PO[1]-.08,.02]),rod("post",[*PO,.04],[*PO,1.75],.021,"frame",hold="L")]
     for k_,n_,w_ in(("sissy_squat","Sissy Squat",False),("weighted_sissy_squat","Weighted Sissy Squat",True)):
-        R_=(lambda u:dict(holdR=[.09,.198,-.215],handle_tR=[1,0,.3],poleR=[1,-.5,-.6])) if w_ else (lambda u:dict(armR=dict(up=14,fwd=10,bend=14),handleR=[0,-1,0],poleR=[.4,-.9,0]))
+        R_=(lambda u:hug(-(2+30*u))) if w_ else (lambda u:dict(armR=dict(up=14,fwd=10,bend=14),handleR=[0,-1,0],poleR=[.4,-.9,0]))
         def pl(q,I): return {"a":inT(q,I,.152,-.155),"b":inT(q,I,.175,-.158)}
-        CH[k_]=C_(n_,"quads","",-72,6,U(2.6,.2,1.6,.4),J(9),{f"p{i}":si(3+42*i/8,2+30*i/8,40+12*i/8,bones={"neck01":[1,0,0],"head":[2,0,0]},**R_(i/8)) for i in range(9)},at={"start":0,"end":1},env=LEG,place="free",hand="bar",**(dict(track=pl) if w_ else {}),machine=PT+([rod("plate",P("a"),P("b"),.115,"iron",held=True)] if w_ else []))
+        CH[k_]=C_(n_,"quads","",-72,6,U(2.6,.2,1.6,.4),J(9),{f"p{i}":si(3+42*i/8,2+30*i/8,40+12*i/8,**(lambda k:{**{a:b for a,b in k.items() if a!="fgR"},"bones":{"neck01":[1,0,0],"head":[2,0,0],**k.get("fgR",{})}})(R_(i/8))) for i in range(9)},at={"start":0,"end":1},env=LEG,place="free",hand="bar",**(dict(track=pl) if w_ else {}),machine=PT+([rod("plate",P("a"),P("b"),.115,"iron",held=True)] if w_ else []))
     # ---- curtsy lunge: the free foot goes back and across, hips stay square
     def cu(u):
         w=sm(0,1,u); hy=.03+.325*w; hz=.985-.468*w; l=2+11*w; x=-.11+.38*u**1.35; y=.66*(.45*u+.55*w); pt=62*sm(0,.85,u); z=.074+.128*sm(0,.85,u)+.05*math.sin(math.pi*sm(0,.95,u)); return dict(root=root(hy,hz,l),lean=l,turn=5*w,footL=[.11,0,.074,0,0,6,0],kneeL=[.12,-1,0],footR=[-.11*(1-w)+(x+.11*(1-w)),y,z,pt,0,-4-8*w,-pt*sm(.55,.95,u)],kneeR=[-.05+.35*w,-1,-.55*w],**HANG,bones=NECK)

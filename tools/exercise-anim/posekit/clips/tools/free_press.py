@@ -23,16 +23,21 @@ def add(CH,C_,LEG,NECK):
     def wt(q,I): a,b=W(q,"L")[0],W(q,"R")[0]; m=(a+b)/2; g=lambda k:(m+[0,0,k]).tolist(); return {"a":g(.026),"b":g(.088),"c":g(-.115),"d":g(-.177)}
     CH["waiter_curl"]=C_("Waiter Curl","biceps","forearms",35,8,U(1.1,.8,2.1,.2),J(7),G(wa,7),at=AT,env={"FA_BIC":"1"},track=wt,place="free",hand="flat",machine=[rod("top end",P("a"),P("b"),.086,"iron"),rod("handle",P("a"),P("c"),.016,"chrome"),rod("low end",P("c"),P("d"),.074,"iron")])
     # ---- plates held by their sides: the plate stays in one line with the forearms
-    def plate(R,far=0.,n_=0.):
+    def plate(R,far=0.,n_=0.,t=.017,tilt=0.,**kw):   # tilt = degrees the plate hangs to the palm side of the forearms
         def f(q,I):
-            a,b=W(q,"L")[0],W(q,"R")[0]; m=(a+b)/2; w=(wrist(I,"L")+wrist(I,"R"))/2*[0,1,1]; e=(elb(I,"L")+elb(I,"R"))/2*[0,1,1]; f_=un(w-e); n=np.array([0,f_[2],-f_[1]]); c=m+f_*far+n*n_; g=lambda k:(c+n*k).tolist(); return {"a":g(-.017),"b":g(.017),"c":g(-.020),"d":g(.020)}
-        return dict(track=f,machine=[rod("plate",P("a"),P("b"),R,"iron"),rod("hub",P("c"),P("d"),.030,"chrome")])
+            a,b=W(q,"L")[0],W(q,"R")[0]; m=(a+b)/2; w=(wrist(I,"L")+wrist(I,"R"))/2*[0,1,1]; e=(elb(I,"L")+elb(I,"R"))/2*[0,1,1]; f_=un(w-e); n=np.array([0,f_[2],-f_[1]]); ct_,st_=math.cos(rad(tilt)),math.sin(rad(tilt)); f_,n=ct_*f_-st_*n,ct_*n+st_*f_; c=m+f_*far+n*n_; g=lambda k:(c+n*k).tolist(); return {"a":g(-t),"b":g(t),"c":g(-t-.003),"d":g(t+.003)}
+        return dict(track=f,machine=[rod("plate",P("a"),P("b"),R,"iron",**kw),rod("hub",P("c"),P("d"),.030,"chrome",**kw)])
     def pc_(u):
         a=14+1*u; b=14+115*u; e=S1+.272*d_(a); h=e+(.3335+.0045*u)*d_(a+b); f=d_(a+b); return dict(ST,flat=dict(at="room",p=[.178,*h.tolist()],n=[-1,0,0],f=[0,*f.tolist()]),pole=[.23,-1,-.6],bones={**NECK,"clavicle.L":[0,-12,0]})
     CH["plate_curl"]=C_("Plate Curl","biceps","forearms",35,8,U(1.1,.8,2.1,.2),J(7),G(pc_,7),at=AT,env={"FA_BIC":"1"},place="free",hand="loose",**plate(.170,-.01))
     def pr_(u):
-        a=9+5*u; b=7+108*u; e=S1+.272*d_(a); f=d_(a+b); n=np.array([-f[1],f[0]]); h=e+(.330-.004*u)*f; return dict(ST,flat=dict(at="room",p=[.135,*h.tolist()],n=[0,*n.tolist()],f=[0,*f.tolist()]),pole=[.8-.4*u,-1,-.6],bones={**NECK,"clavicle.L":[0,-12,0]})
-    CH["plate_reverse_curl"]=C_("Plate Reverse Curl","forearms","biceps",52,8,U(1.1,.8,2.1,.2),J(7),G(pr_,7),at=AT,env={"FA_BIC":"1","FA_FORE":"1"},place="free",hand="flat",**plate(.150,.150,-.028))
+        a=17+1*u; b=4+108*u; e=S1+.272*d_(a); f=d_(a+b); fp=d_(a+b-TL_); M,_=pin(fp,[-fp[1],fp[0]]); h=np.array([PX,*(e+(.2645-.0220*u)*f).tolist()])+M@HC_; return dict(ST,hand=h.tolist(),handle=(M@np.array([-.06744,.29604,.95279])).tolist(),fist_aim=(-un(M@HC_)).tolist(),pole=[.8-.4*u,-1,-.6],bones={**NECK,"clavicle.L":[0,-12,0],**{f"finger{k}-{j}.L":(x if isinstance(x,list) else [x,0,0]) for k,v in PN_["angles"].items() for j,x in enumerate(v,1)}})
+    # the plate is pinched near its top edge at 10 and 2 o'clock: fingers on the front face, thumbs behind (hinge/pinch.json, 28 Dec 2026: before, no thumb held it)
+    import json; PN_=json.load(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/pinch.json")); HC_=np.array([.03422,.10568,.00125]); PSI=15.; PX=.170; TL_=16.
+    def pin(f,n):
+        m,d=(np.array(PN_[k],float) for k in("m","d")); d=un(d-m*(m@d)); N=np.array([0,*n],float); D=un(np.array([-math.sin(rad(PSI)),*(math.cos(rad(PSI))*np.array(f,float))])); M=np.stack([N,D,np.cross(N,D)],1)@np.stack([m,d,np.cross(m,d)],1).T; v=M@(np.array(PN_["p"])-HC_); return M,(float(v[0]),float(v[1:]@np.array(f)),float(v[1:]@np.array(n)))
+    _,(tx_,tf_,tn_)=pin((0.,-1.),(1.,0.)); print("plate: tips at x",round(PX+float((_@HC_)[0])+tx_,3),"far",round(tf_,3),"n",round(tn_,3))
+    CH["plate_reverse_curl"]=C_("Plate Reverse Curl","forearms","biceps",52,8,U(1.1,.8,2.1,.2),J(7),G(pr_,7),at=AT,env={"FA_BIC":"1","FA_FORE":"1"},place="free",hand="bar",**plate(.150,tf_+.033,-tn_,.0205,TL_,held=True))
     def fr_(u):
         a=9+96*u; f=d_(a+20); e=S1+.272*d_(a); h=e+(.3344+.009*u)*f; return dict(ST,flat=dict(at="room",p=[.165,*h.tolist()],n=[-1,0,0],f=[0,*f.tolist()]),pole=[1,-.6+.0*u,-.3-.7*u],bones=NECK)
     CH["plate_front_raise"]=C_("Plate Front Raise","front_delts","chest",55,8,U(1.1,.7,2.3,.2),J(7),G(fr_,7),at=AT,env={"FA_FRONT":"1"},place="free",hand="loose",**plate(.157,-.01))

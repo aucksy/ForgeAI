@@ -60,6 +60,6 @@ def arm_pad(S,P,up,trunk,Sh,E,width=.64,long=.34,thick=.06,depth=.004,past=.12,o
         if g>-.003: break
         long-=.004
     parts=S["machine"]["parts"]; b=c-n*(thick/2+.01); foot=.05; y=float(c[1]-.05); ys=next(p for p in parts if p["name"]=="seat post")["at"][1]; top=float(b[2])-.02-.05*np.tan(np.radians(deg)); y0,y1=y-.10,ys+.16
-    parts+=[bx("arm pad",s,at,"pad",[deg,0,0],"arm"),bx("arm pad board",[round(width*.7,3),round(long*.55,4),.02],[at[0],*(round(float(x),4) for x in (b+u*long*.12)[1:])],rot=[deg,0,0]),bx("arm post",[.06,.06,round(top-foot,4)],[round(float(off+(.035 if off else 0)),4),round(y,4),round((top+foot)/2,4)]),
-            bx("floor beam",[.07,round(y1-y0,4),.05],[0.,round((y0+y1)/2,4),.025]),*([bx("side beam",[round(off+.095,4),.06,.05],[round((off+.035)/2,4),round(y,4),.025])] if off else []),bx("front foot",[.32,.07,.05],[0.,round(y0,4),.025]),bx("rear foot",[.42,.07,.05],[0.,round(y1,4),.025])]
+    parts+=[bx("arm pad",s,at,"pad",[deg,0,0],"arm"),bx("arm pad board",[round(width*.7,3),round(long*.55,4),.02],[at[0],*(round(float(x),4) for x in (b+u*long*.12)[1:])],rot=[deg,0,0]),bx("arm post",[.06,.06,round(top-foot,4)],[0.,round(y,4),round((top+foot)/2,4)]),
+            bx("floor beam",[.07,round(y1-y0,4),.05],[0.,round((y0+y1)/2,4),.025]),*([bx("side arm",[round(off+.03,4),.05,.04],[round((off+.03)/2,4),round(y,4),round(top-.02,4)])] if off else []),bx("front foot",[.32,.07,.05],[0.,round(y0,4),.025]),bx("rear foot",[.42,.07,.05],[0.,round(y1,4),.025])]
     print("arm pad: degrees",deg,"long",round(long,3),"trunk gap",round(g,4),"slope to the arm",round(float(np.degrees(a)),1))

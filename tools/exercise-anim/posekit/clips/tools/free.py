@@ -233,7 +233,7 @@ def measure(step):
     at={k[1]:fs.index(min(n-1,int(round(k[0]*30)))) for k in reversed(K_)}; tm={f"{p}>{q_}":round(t1-t0,2) for (t0,p,*_),(t1,q_,*_) in zip(K_,K_[1:])}; ch=FC.checks(rows,F_,at,jump,tm); bad=0
     for nm_,r in at.items(): print("pose",nm_,{k:(round(v,3) if isinstance(v,float) else v) for k,v in rows[r].items() if not k.startswith("@") and k!="mass"},"mass",[round(x,3) for x in rows[r]["mass"]])
     if S["machine"]["parts"] and "parts" in LOOK:
-        nr=[near_parts(f,PP[f]) for f in fs[::max(1,len(fs)//12)]]; mt={p["name"]:p["mat"] for p in S["machine"]["parts"]}; lo_={k:min(r[k] for r in nr) for k in nr[0] if k[0]!="@"}; ch+=[(f"{k[1:]} on the bar it holds, furthest (m)",v,v<.006) for k in nr[0] if k[0]=="@" for v in[max(r[k] for r in nr)]]; ch+=[(f"{k} to the skin, nearest (m)",v,v>(-.025 if mt[k]=="pad" else -.004)) for k,v in lo_.items()]; ch+=[(f"{k} touches the body (m)",lo_[k],lo_[k]<.012) for k in lo_ if k in F_.get("touch",())]
+        nr=[near_parts(f,PP[f]) for f in fs[::max(1,len(fs)//C.get("parts_n",24))]]; mt={p["name"]:p["mat"] for p in S["machine"]["parts"]}; lo_={k:min(r[k] for r in nr) for k in nr[0] if k[0]!="@"}; ch+=[(f"{k[1:]} on the bar it holds, furthest (m)",v,v<.006) for k in nr[0] if k[0]=="@" for v in[max(r[k] for r in nr)]]; ch+=[(f"{k} to the skin, nearest (m)",v,v>(-.025 if mt[k]=="pad" else -.004)) for k,v in lo_.items()]; ch+=[(f"{k} touches the body (m)",lo_[k],lo_[k]<.012) for k in lo_ if k in F_.get("touch",())]
     for n_,v,ok in ch: bad+=not ok; print("CHECK","PASS" if ok else "FAIL",n_,"=",round(v,5) if isinstance(v,float) else v)
     for n_,v,ok in ch:   # where a fail happens (28 Dec 2026): the frame, so that nobody has to look for it
         if ok: continue
@@ -244,7 +244,7 @@ def measure(step):
             k_=n_[13:].split(" ")[0]; w_=[(r[k_],f) for r,f in zip(rows,fs) if k_ in r]
             if w_: print("  WHERE",k_,*["%.2f frame %d u %.3f"%(a_,f,u_at(f/30)) for a_,f in(min(w_),max(w_))])
         elif n_.endswith("to the skin, nearest (m)") and S["machine"]["parts"] and "parts" in LOOK:
-            k_=n_.split(" to the skin")[0]; w_=sorted((r[k_],f) for r,f in zip(nr,fs[::max(1,len(fs)//12)]) if k_ in r); print("  WHERE",k_,*["%.4f frame %d u %.3f"%(a_,f,u_at(f/30)) for a_,f in w_[:4]])
+            k_=n_.split(" to the skin")[0]; w_=sorted((r[k_],f) for r,f in zip(nr,fs[::max(1,len(fs)//C.get("parts_n",24))]) if k_ in r); print("  WHERE",k_,*["%.4f frame %d u %.3f"%(a_,f,u_at(f/30)) for a_,f in w_[:4]])
         else:
             c_=[k for k in rows[0] if isinstance(rows[0][k],(int,float)) and any(abs(float(r[k])-(v if isinstance(v,(int,float)) else 1e9))<2e-5 for r in rows)]
             if c_: print("  WHERE",n_[:40],[(k,"frame %d u %.3f"%(f,u_at(f/30))) for k in c_[:2] for r,f in zip(rows,fs) if abs(float(r[k])-v)<2e-5][:3])
