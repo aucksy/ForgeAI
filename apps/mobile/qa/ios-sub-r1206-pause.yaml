@@ -183,6 +183,7 @@ appId: com.mettleup.app
       FIND: "plan-paused-message"
 - assertNotVisible: "^Pause my plan$"
 - takeScreenshot: ${SHOT}-06b-message-button
+# in-view: sub-see-id has just brought it into view, and nothing moved since
 - tapOn:
     id: "plan-paused-message"
 # in-view: the page opens at its top, and the ready text stands in its box
