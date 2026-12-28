@@ -4,7 +4,8 @@
 #   A  join, start again: the sign-in is really in the Keychain (else the rest proves nothing)
 #   B  reset, app deleted and installed again: the welcome shows, the old sign-in is gone and never sent
 #   C  the same number joins again: a new account and a new gym member
-#   D  reset, app NOT deleted: what shows, and the way on
+#   D  reset, app NOT deleted: the app cleans itself and shows the sign-in page
+#   E  the same number joins again, still without deleting the app
 # Needs: UDID, OUT, GITHUB_WORKSPACE, APP (today's app), PREV_APP + PREV_TAG (the released one).
 # Our server names go to this Mac (reset_standin.py), so the app is unchanged and the live server gets nothing.
 set -u
@@ -121,11 +122,15 @@ story() {  # $1 the app, $2 its tag
   # D
   xcrun simctl terminate "$UDID" $B
   reset_now; n=$(lines)
-  if flow ios-r915-kept "$2-d"; then say "ok $2 D: the app let the old gym go"; else no "$2 D: see the pictures"; fi
+  if flow ios-r915-kept "$2-d"; then say "ok $2 D: the app was not deleted; it cleaned itself and shows the sign-in page"; else no "$2 D: see the pictures"; fi
+  # E
+  if flow ios-r915-join "$2-e" && since "$n" | grep -q "PHONE ACCOUNT $((acc + 2)) NEW" && since "$n" | grep -q "JOINED as gym member"; then
+    say "ok $2 E: the same number joined again as new account $((acc + 2)), with the app never deleted"
+  else no "$2 E: the same number did not join again as a new member"; fi
   since "$n" | sort -k2 | cut -d' ' -f2- | uniq -c | sort -rn | head -20
 }
 
-story "$PREV_APP" "$PREV_TAG"
+# Only today's app: the released copy has no made-up Google answer, so its phone number page cannot be reached here.
 story "$APP" today
 grep -hE "34018|\[account\]|NO CONNECTION" "$OUT/simulator.log" "$LOG" 2>/dev/null | cut -c1-220 | sort | uniq -c | sort -rn | head -20
 find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-r915-* -name 'ios-r915-*.png' -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2> /dev/null
