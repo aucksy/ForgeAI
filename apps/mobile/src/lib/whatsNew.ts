@@ -203,6 +203,27 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // 0.88.0. Claude's pick of 5 for the owner ("My 5" of the release page); at the release another line can take the
+    // place of one of these. app.json gets the version in the release commit. The watch code changed, so one line is
+    // about the watch (release_notes_check.py).
+    version: '0.88.0',
+    date: '29 Dec 2026',
+    // The release also carries repairs that no line names.
+    stability: true,
+    lines: [
+      // R-1208: check-in by location, only in gyms that set their spot, Android and iPhone.
+      { text: 'In some gyms, you can now check in without a QR scan. Allow location and save your workout there.' },
+      // R-1138: the message came from another number, Android and iPhone.
+      { text: 'When you verify from another WhatsApp number, the app now tells you and helps you fix it.' },
+      // R-1143 part A: the week of the plan on Up next, Android and iPhone.
+      { text: 'When you follow a plan, the "Workout" tab shows your week, like "This week: 1 of 3 workouts".' },
+      // R-1157: "Kg lifted" on the gym leaderboard, Android and iPhone.
+      { text: 'On the gym leaderboard, pull-ups and dips now count added kg only. Your kg may be lower than before.' },
+      // R-1143 part B: the machine step on the watch. Android only: there is no Apple Watch app.
+      { text: 'Your watch now changes a machine weight by the same amount per tap as your phone.', androidOnly: true },
+    ],
+  },
+  {
     // 0.87.0. Claude's pick of 5 for the owner ("My 5" of the release page). He picks at the release: another line then
     // takes the place of one of these. app.json gets the version in the release commit. The watch code changed, so one
     // line is about the watch (release_notes_check.py).
