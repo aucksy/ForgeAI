@@ -103,7 +103,11 @@
       "done": true,
       "evidence": "an independent reader said OK for each of the 13 movements; each picture was then compared with the how-to steps of the app",
       "feel_findings": [
-        "one more new picture showed both arms while our steps teach one arm: it is not used, the old picture stays"
+        {
+          "screen": "Exercise page",
+          "what": "one more new picture showed both arms while our steps teach one arm; it is not used, the old picture stays",
+          "status": "fixed"
+        }
       ]
     },
     "G6_proven": {
