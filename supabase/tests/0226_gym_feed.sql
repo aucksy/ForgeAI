@@ -46,7 +46,7 @@ create or replace function pg_temp.f_send(p_who text, p_item jsonb) returns text
 
 -- ------------------------------------------------------------------ tables (1.1)
 do $$
-declare fails text := ''; t text; r text; c text;
+declare fails text := ''; fails_at text; t text; r text; c text;
 begin
   foreach t in array array['gym_feed_gyms', 'gym_feed_people', 'gym_feed_posts', 'gym_feed_likes', 'gym_feed_blocks', 'gym_feed_stops', 'gym_feed_reports'] loop
     foreach r in array array['anon', 'authenticated'] loop
@@ -64,12 +64,13 @@ begin
   fails := fails || pg_temp.f_is('tables inner functions closed', (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace
     and p.proname ~ '^_feed_' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), null);
   insert into t226 values (fails, 0);
-exception when others then reset role; insert into t226 values (fails || ' TABLES STOPPED:' || sqlerrm, 0);
+exception when others then reset role; get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' TABLES STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ times and words (1.2)
 do $$
-declare fails text := ''; x record;
+declare fails text := ''; fails_at text; x record;
 begin
   for x in select * from (values ('2026-12-28 08:59', '2026-12-28 10:00'), ('2026-12-28 09:00', '2026-12-28 10:00'), ('2026-12-28 09:01', '2026-12-28 15:00'),
       ('2026-12-28 14:01', '2026-12-28 22:00'), ('2026-12-28 21:00', '2026-12-28 22:00'), ('2026-12-28 21:01', '2026-12-29 10:00'), ('2026-12-28 23:50', '2026-12-29 10:00'),
@@ -88,12 +89,13 @@ begin
     fails := fails || pg_temp.f_is('words time ' || x.w, public._feed_time_name(x.w)::text, x.want::text);
   end loop;
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' WORDS STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' WORDS STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ the gym's list (1.3)
 do $$
-declare fails text := ''; g uuid; w uuid; a uuid; d text; n int; got text; got2 text; p uuid;
+declare fails text := ''; fails_at text; g uuid; w uuid; a uuid; d text; n int; got text; got2 text; p uuid;
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 List', 'T226LS', 1) returning gym_id into g;
   w := pg_temp.f_person(g, 'l-w', 'Wasim Khan', '9829022601'); a := pg_temp.f_person(g, 'l-a', 'Asha Rao', '9829022602');
@@ -176,12 +178,13 @@ begin
   -- A gym with people who share can be deleted whole.
   fails := fails || pg_temp.f_is('list gym deleted', pg_temp.f_try(format('delete from public.gyms where gym_id = %L', g)), 'ok');
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' LIST STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' LIST STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ states and the switch (1.4)
 do $$
-declare fails text := ''; g uuid; g0 uuid; a uuid; b uuid; r jsonb; d text; jpg text := encode('\xffd8ff'::bytea || convert_to(repeat('x', 100), 'UTF8'), 'base64'); got text;
+declare fails text := ''; fails_at text; g uuid; g0 uuid; a uuid; b uuid; r jsonb; d text; jpg text := encode('\xffd8ff'::bytea || convert_to(repeat('x', 100), 'UTF8'), 'base64'); got text;
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 Switch', 'T226SW', 1) returning gym_id into g;
   insert into public.gyms(name, join_code, crm_version) values ('T226 No list', 'T226NL', 1) returning gym_id into g0;
@@ -258,12 +261,13 @@ begin
   fails := fails || pg_temp.f_is('switch hold keep', pg_temp.f_send('s-a', pg_temp.f_item('keep', 'a9', 0)), 'ok 2');
   fails := fails || pg_temp.f_is('switch hold off', public.member_feed_off('t226-s-a')::text, '{"off": true}');
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' SWITCH STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' SWITCH STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ posts (1.5)
 do $$
-declare fails text := ''; g uuid; a uuid; b uuid; r jsonb; s0 timestamptz; x record; got text;
+declare fails text := ''; fails_at text; g uuid; a uuid; b uuid; r jsonb; s0 timestamptz; x record; got text;
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 Posts', 'T226PO', 1) returning gym_id into g;
   a := pg_temp.f_person(g, 'p-a', 'Asha Rao', '9829022631'); b := pg_temp.f_person(g, 'p-b', 'Bala Iyer', '9829022632');
@@ -315,12 +319,13 @@ begin
   fails := fails || pg_temp.f_is('posts keep of a stranger', pg_temp.f_try('select public.member_feed_off(''t226-p-b'')') || pg_temp.f_send('p-b', pg_temp.f_item('keep', 'k1', 0)), 'oknone');
   fails := fails || pg_temp.f_is('posts wrong calls', pg_temp.f_try('select public.member_feed_send(''t226-p-a'', ''[]'')') || pg_temp.f_try('select public.member_feed_send(''t226-p-a'', ''[{"op":"x"}]'')') || pg_temp.f_try('select public.member_feed_send(''t226-p-a'', null)'), 'INVALIDINVALIDINVALID');
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' POSTS STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' POSTS STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ reading (1.6)
 do $$
-declare fails text := ''; grp uuid; g uuid; g2 uuid; g3 uuid; a uuid; b uuid; c uuid; o uuid; k uuid; pb bigint; pa bigint; r jsonb; r2 jsonb; t text; i int; ord1 text; ids bigint[]; p1 bigint; jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 100), 'UTF8');
+declare fails text := ''; fails_at text; grp uuid; g uuid; g2 uuid; g3 uuid; a uuid; b uuid; c uuid; o uuid; k uuid; pb bigint; pa bigint; r jsonb; r2 jsonb; t text; i int; ord1 text; ids bigint[]; p1 bigint; jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 100), 'UTF8');
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 North', 'T226RA', 1) returning gym_id into g;
   insert into public.gyms(name, join_code, crm_version) values ('T226 South', 'T226RB', 1) returning gym_id into g2;
@@ -433,7 +438,8 @@ begin
   perform public.hq_keep_rules_run(now());
   fails := fails || pg_temp.f_is('read 90 days', (select count(*)::text from public.gym_feed_posts where workout_id = 'y60'), '0');
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' READ STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' READ STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ helpers of the next blocks
@@ -479,7 +485,7 @@ create or replace function pg_temp.f_counts(p_gym uuid) returns text language sq
 
 -- ------------------------------------------------------------------ likes and the pop-up (1.7)
 do $$
-declare fails text := ''; g uuid; g3 uuid; a uuid; b uuid; c uuid; d uuid; p bigint; p2 bigint; po bigint; x record; got text; n int;
+declare fails text := ''; fails_at text; g uuid; g3 uuid; a uuid; b uuid; c uuid; d uuid; p bigint; p2 bigint; po bigint; x record; got text; n int;
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 Likes', 'T226LK', 1) returning gym_id into g;
   insert into public.gyms(name, join_code, crm_version) values ('T226 Likes other', 'T226LO', 1) returning gym_id into g3;
@@ -539,12 +545,13 @@ begin
   insert into public.gym_feed_likes(post_id, member_id) select post_id, c from public.gym_feed_posts where workout_id like 'many%' and member_id = a;
   fails := fails || pg_temp.f_is('likes too many', pg_temp.f_try(format('select pg_temp.f_like(''k-c'', %s)', p2)), 'SLOW_DOWN');
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' LIKES STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' LIKES STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ report and block (1.8)
 do $$
-declare fails text := ''; grp uuid; g uuid; g2 uuid; g3 uuid; a uuid; b uuid; c uuid; d uuid; e uuid; s uuid; o uuid; h uuid; b2 uuid; b3 uuid; tr uuid; dk uuid; ow uuid;
+declare fails text := ''; fails_at text; grp uuid; g uuid; g2 uuid; g3 uuid; a uuid; b uuid; c uuid; d uuid; e uuid; s uuid; o uuid; h uuid; b2 uuid; b3 uuid; tr uuid; dk uuid; ow uuid;
   p bigint; po bigint; pb bigint; r public.gym_feed_reports; al public.gym_alerts; got text; j jsonb; jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 100), 'UTF8');
 begin
   insert into public.gym_groups(name) values ('T226 Safe') returning group_id into grp;
@@ -626,12 +633,13 @@ begin
   insert into public.gym_feed_blocks(by_gym, by_roster, of_gym, of_roster) select g, 'f-a', g, 'x' || i from generate_series(1, 100) i;
   fails := fails || pg_temp.f_is('safety full', pg_temp.f_try(format('select public.member_feed_block(''t226-f-a'', %s)', pg_temp.f_person_id(c))), 'FULL');
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' SAFETY STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' SAFETY STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ the gym's team and HQ (1.9)
 do $$
-declare fails text := ''; grp uuid; g uuid; g2 uuid; g3 uuid; a uuid; a2 uuid; b uuid; c uuid; d uuid; pa bigint; pa2 bigint; pb bigint; pc bigint; rid bigint; r jsonb; j jsonb; got text; i int; k text;
+declare fails text := ''; fails_at text; grp uuid; g uuid; g2 uuid; g3 uuid; a uuid; a2 uuid; b uuid; c uuid; d uuid; pa bigint; pa2 bigint; pb bigint; pc bigint; rid bigint; r jsonb; j jsonb; got text; i int; k text;
   jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 100), 'UTF8');
 begin
   insert into public.gym_groups(name) values ('T226 Team') returning group_id into grp;
@@ -740,12 +748,13 @@ begin
   fails := fails || pg_temp.f_is('team hq rights', (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^hq_feed_'
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute') or not has_function_privilege('service_role', p.oid, 'execute'))), null);
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' TEAM STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' TEAM STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ deletes (1.10)
 do $$
-declare fails text := ''; g uuid; a uuid; b uuid; c uuid; d uuid; e uuid; f uuid; n uuid; u uuid := gen_random_uuid(); rid bigint; got text; pa bigint; pb bigint; n0 bigint; had bigint;
+declare fails text := ''; fails_at text; g uuid; a uuid; b uuid; c uuid; d uuid; e uuid; f uuid; n uuid; u uuid := gen_random_uuid(); rid bigint; got text; pa bigint; pb bigint; n0 bigint; had bigint;
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 Deletes', 'T226DE', 1) returning gym_id into g;
   a := pg_temp.f_person(g, 'd-a', 'Asha Rao', '9829022681'); b := pg_temp.f_person(g, 'd-b', 'Bala Iyer', '9829022682'); c := pg_temp.f_person(g, 'd-c', 'Chitra Sen', '9829022683'); d := pg_temp.f_person(g, 'd-d', 'Deepa Nair', '9829022684');
@@ -817,12 +826,13 @@ begin
   fails := fails || pg_temp.f_is('deletes feed off', got || ' ' || pg_temp.f_counts(g), '2/4/0/0/1/0/1 0/0/0/0/1/0/1');
   fails := fails || pg_temp.f_is('deletes no fault', (select string_agg(distinct s.fn || ' ' || s.state, ',') from public.server_faults s where s.fn like '%feed%' and s.fn <> '_feed_list_changed'), null);
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' DELETES STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' DELETES STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ the monthly challenge (1.11)
 do $$
-declare fails text := ''; g uuid; g2 uuid; a uuid; x record; r jsonb; ch uuid; got text; n0 int; k text; today date := public._feed_today();
+declare fails text := ''; fails_at text; g uuid; g2 uuid; a uuid; x record; r jsonb; ch uuid; got text; n0 int; k text; today date := public._feed_today();
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 Challenge', 'T226CH', 1) returning gym_id into g;
   a := pg_temp.f_person(g, 'c-a', 'Asha Rao', '9829022697'); update public.gym_members set phone_checked_at = null where member_id = a;   -- not verified, no feed
@@ -860,17 +870,19 @@ begin
   update public.gym_members set left_at = now() where member_id = a;
   fails := fails || pg_temp.f_is('challenge left', pg_temp.f_try('select public.member_challenge(''t226-c-a'')') || pg_temp.f_try('select public.member_challenge_days(''t226-c-a'')'), 'BAD_KEYBAD_KEY');
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' CHALLENGE STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' CHALLENGE STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 -- ------------------------------------------------------------------ speed (1.12)
 do $$
-declare fails text := ''; g uuid; go uuid; t0 timestamptz; ms_off numeric; ms_on numeric; ms_upd numeric; reads numeric[]; md numeric; r jsonb; jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 12000), 'UTF8');
+declare fails text := ''; fails_at text; g uuid; go uuid; t0 timestamptz; ms_off numeric; ms_on numeric; ms_upd numeric; reads numeric[]; md numeric; r jsonb; jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 12000), 'UTF8');
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 Speed', 'T226SP', 1) returning gym_id into g;
   insert into public.gyms(name, join_code, crm_version) values ('T226 Speed off', 'T226SQ', 1) returning gym_id into go;
   -- One small import first, so that neither of the two measured ones pays for a cold start.
   insert into public.crm_records(gym_id, kind, id, data, version) select go, 'membership', 'warm' || i, jsonb_build_object('memberId', 'warm' || i, 'startsOn', pg_temp.f_day(1), 'endsOn', pg_temp.f_day(-9)), 1 from generate_series(1, 200) i;
+  execute 'set constraints all immediate';   -- else the ALTER is refused: the insert above left deferred checks open
   execute 'alter table public.crm_records disable trigger crm_records_feed_ins'; execute 'alter table public.crm_records disable trigger crm_records_feed_upd';
   t0 := clock_timestamp();
   insert into public.crm_records(gym_id, kind, id, data, version)
@@ -907,7 +919,8 @@ begin
   fails := fails || pg_temp.f_is('speed read', case when md <= 150 then 'ok' else md || ' ms' end, 'ok');
   perform set_config('t226.times', format('import of 2,000 people and plans: triggers off %s ms, on %s ms; change of 2,000 plans with 300 sharing %s ms; member_feed %s ms (middle of %s)', ms_off, ms_on, ms_upd, md, array_to_string(reads, ', ')), false);
   insert into t226 values (fails, 0);
-exception when others then insert into t226 values (fails || ' SPEED STOPPED:' || sqlerrm, 0);
+exception when others then get stacked diagnostics fails_at = pg_exception_context;
+  insert into t226 values (fails || ' SPEED STOPPED:' || sqlerrm || ' AT ' || left(fails_at, 400), 0);
 end $$;
 
 do $$
