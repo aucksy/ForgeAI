@@ -147,6 +147,8 @@ export async function followPlanDayAfterSignIn(): Promise<void> {
  */
 let lifeRunning = false;
 let lifeNext: LifeAskReason | null = null;
+/** The ask that runs now, with what it still has to ask; the start waits for it, also when another reason began it. */
+let lifeRun: Promise<void> = Promise.resolve();
 /** The previous try of this launch, with or without an answer. */
 let lifeAsked: { by: string; at: number } | null = null;
 
@@ -156,6 +158,11 @@ export async function followPlusLife(reason: LifeAskReason): Promise<void> {
     return;
   }
   lifeRunning = true;
+  lifeRun = runLifeAsks(reason);
+  await lifeRun;
+}
+
+async function runLifeAsks(reason: LifeAskReason): Promise<void> {
   try {
     for (let next: LifeAskReason | null = reason; next; next = lifeNext) {
       lifeNext = null;
@@ -334,6 +341,7 @@ export function startPlanSync(): void {
       void followPlanDay()
         .catch((e: unknown) => console.warn('[plan] server day failed', e))
         .then(() => followPlusLife('start'))
+        .then(() => lifeRun)
         .finally(lifeAskSettled);
       await followOwned(false);
     } catch (e) {

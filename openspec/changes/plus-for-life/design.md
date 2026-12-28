@@ -34,7 +34,7 @@ account gets nothing and is told nothing.
 warm-ups); not a demo workout (`demoSessionIds()`); `dateISO >= since`; `startedAt > lifeFrom` when `lifeFrom` is set (D19); `startedAt % 1000 !== 0` (not an import); `startedAt % 60000 !== 1` (not typed in). The routine
 of the workout is not looked at. No rule about different days. A live workout whose start time was changed later by hand counts as typed in.
 
-**D3. `since`.** The first day that counts = the earlier of the account's first day and the free month's first day on the server. Only the server says it. With no kept answer for this account the
+**D3. `since`.** The phone and the server both allow one day before it, because it is a day in India (29 Dec 2026). The first day that counts = the earlier of the account's first day and the free month's first day on the server. Only the server says it. With no kept answer for this account the
 phone sends an empty list first, and then counts with the `since` of the answer. On Android a member who used the app with no account keeps those workouts, because the free month's first day goes to the
 account at the sign-in. On iPhone there is no free month, so workouts from before the account do not count.
 

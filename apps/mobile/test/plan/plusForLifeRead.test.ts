@@ -43,7 +43,7 @@ describe('the workouts of this phone that count', () => {
     workout('typed', T0 + 2 * HOUR + 1);
     workout('open', T0 + 3 * HOUR + 1_234, { ended: false });
     workout('warm', T0 + 4 * HOUR + 1_234, { warmUpOnly: true });
-    workout('before', T0 - 24 * HOUR + 1_234, { day: '2026-12-23' });
+    workout('before', T0 - 48 * HOUR + 1_234, { day: '2026-12-22' });
     workout('demo', T0 + 5 * HOUR + 1_234, { source: 'seed' });
     expect(await ids()).toEqual(['live']);
   });

@@ -5,7 +5,7 @@
  * Movement once, under 2 seconds: the logo grows, the PLUS pill fades in, the confetti of a record falls. With less
  * motion on, the end picture. iPhone says nothing about Plus while it is not there, so the page never opens there.
  */
-import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -31,7 +31,8 @@ export default function PlusForLife() {
   const next = asked === '/profile' ? '/profile' : '/workout';
   const access = useMemberAccess();
   const gift = useMemberPlan((s) => s.gift != null);
-  const loaded = useMemberPlan.persist.hasHydrated();
+  const [loaded, setLoaded] = useState(() => useMemberPlan.persist.hasHydrated());
+  useEffect(() => useMemberPlan.persist.onFinishHydration(() => setLoaded(true)), []);
   const shows = gift && access.why !== 'off';
   const reduced = useReduceMotion();
   const barEnd = usePinnedBarEnd();
@@ -67,8 +68,12 @@ export default function PlusForLife() {
   }));
   const pillStyle = useAnimatedStyle(() => ({ opacity: pill.value }));
 
-  if (!loaded) return null;
-  if (!shows) return <Redirect href="/workout" />;
+  // Opened by a link with no gift: back to the tabs. Not a <Redirect>, which stacks a second copy of them (R-336).
+  useEffect(() => {
+    if (loaded && !shows) router.dismissTo('/workout');
+  }, [loaded, shows, router]);
+
+  if (!loaded || !shows) return null;
 
   return (
     <View testID="life-page" style={{ flex: 1 }}>

@@ -159,7 +159,9 @@ describe('which workouts count', () => {
     expect(counts({ startedAt: T0 + 2 })).toBe(true);
   });
   it('not from before the first day, not still open, not with warm-ups only, not a chat or demo row', () => {
-    expect(counts({ dateISO: '2026-12-23' })).toBe(false);
+    // One day of room: the first day is a day in India, and a phone far to the west has the day before.
+    expect(counts({ dateISO: '2026-12-23' })).toBe(true);
+    expect(counts({ dateISO: '2026-12-22' })).toBe(false);
     expect(counts({ endedAt: null })).toBe(false);
     expect(counts({ workingSets: 0 })).toBe(false);
     expect(counts({ source: 'chat' })).toBe(false);

@@ -4,7 +4,7 @@
  * page "MettleUp Plus is yours." may open. No React Native, no database. The server gives the place
  * (member_plus_life_ask); memberPlanStore.ts keeps its answer; planSync.ts asks.
  */
-import { planDay, type MemberAccess } from '@forgeai/theme';
+import { addDaysISO, planDay, type MemberAccess } from '@forgeai/theme';
 
 import type { PlanGiftAsk } from './memberPlan';
 import { LIFE_TAKEN, lifeLine } from './planWords';
@@ -28,13 +28,13 @@ export interface LifeRow {
 }
 
 /**
- * Does this workout count? Only one done live in the app (sets logged on the watch are part of it), on or after `since`,
- * and after `lifeFrom` (a deleted account's old workouts never count again). An imported workout starts on a whole second
+ * Does this workout count? Only one done live in the app (sets logged on the watch are part of it), not more than a day
+ * before `since` (an India day, while `dateISO` is the phone's own day; the server allows the same day), and after `lifeFrom` (a deleted account's old workouts never count again). An imported workout starts on a whole second
  * and a typed-in one 1 ms after a whole minute; a live start does neither (activeWorkoutStore.liveStart). PURE.
  */
 export function countsForLife(row: LifeRow, since: string, lifeFrom: number | null): boolean {
   if (row.source !== 'manual' || row.endedAt == null || row.workingSets < 1) return false;
-  if (row.dateISO < since) return false;
+  if (row.dateISO < addDaysISO(since, -1)) return false;
   if (lifeFrom != null && row.startedAt <= lifeFrom) return false;
   return row.startedAt % 1000 !== 0 && row.startedAt % 60_000 !== 1;
 }

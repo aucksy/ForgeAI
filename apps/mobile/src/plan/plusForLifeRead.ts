@@ -1,6 +1,8 @@
 /**
  * R-1405: the phone's own workouts for the count of 4 (plusForLife.ts), and which account is signed in. Reads only.
  */
+import { addDaysISO } from '@forgeai/theme';
+
 import { getStoredAccount } from '@/cloud/accountMeta';
 import { getDb } from '@/db';
 import { demoSessionIds } from '@/onboarding/db/dataActions';
@@ -16,7 +18,8 @@ export async function readLifeRows(since: string, lifeFrom: number | null): Prom
             (SELECT COUNT(*) FROM set_entries e WHERE e.session_id = s.id AND e.is_warmup = 0) AS sets
        FROM workout_sessions s
       WHERE s.source = 'manual' AND s.ended_at IS NOT NULL AND s.date_iso >= ?`,
-    [since],
+    // One day of room, as in countsForLife: `since` is a day in India.
+    [addDaysISO(since, -1)],
   );
   const demo = await demoSessionIds();
   return lifeCounted(
