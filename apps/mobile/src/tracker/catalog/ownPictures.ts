@@ -3,7 +3,7 @@
  *
  * Our own start and end pictures (look D: the drawn man of the main set, orange tank top) for library exercises
  * that have no RepDB picture. Made in the cloud (exercise-clips.yml, mode stills), checked by eye and by a
- * fresh reviewer (tools/exercise-anim/qa.json, DAILY-LOG.md). Credits: lib/credits.ts names the free 3D sets. A hold has end: null.
+ * fresh reviewer (tools/exercise-anim/qa.json, DAILY-LOG.md). Ours: no credit needed. A hold has end: null.
  */
 import type { ExercisePictures } from './pictures';
 

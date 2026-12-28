@@ -81,6 +81,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Plus free for life. The offer is off until he taps "Start the offer" in HQ. Order: database 0228 (needs his yes naming it), then
   HQ, then the app. The terms, the privacy notice and the help article are in the next panel deploy. Cloud, phone and database
   runs not done yet. No line in What's new and none in the Play text, because the offer is off at the release (D20).
+- R-1354 (docs/changes/R-1354.json; Android and iPhone; for 0.89.0, NOT in 0.88.0): our own drawn pictures take the place of the 13
+  pictures of the 3D set, so all exercise pictures have one look again; the two 3D cards on Credits go away. Step 1 of
+  "Single-Arm Cable Hammer Curl" now says to face the pulley, as the picture shows. Phone pictures not read yet.
+  What's new draft: "13 exercises have new pictures in the same style as the others."
 - R-1351 (docs/changes/R-1351.json; Android and iPhone; for 0.88.0): 13 exercises have new start and end pictures, made with a
   free 3D set; the Credits page names the set. The other pictures stay as they are.
   What's new draft: "13 exercises have new 3D pictures that show the main muscle in orange."
