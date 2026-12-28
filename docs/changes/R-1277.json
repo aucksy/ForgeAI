@@ -94,11 +94,11 @@
   },
   "G3_tests_first": {
    "done": true,
-   "evidence": "red on purpose on red/phone-small-faults-1: run 52168283448 (33 red tests, only T1 to T9, 12126 passed) and run 52164494182 (GymTapTest, 3 red); green with the repairs: run 52178991017 and run 52178994975"
+   "evidence": "red on purpose on red/phone-small-faults-1: run 52168283448 (33 red tests, only T1 to T9, 12126 passed) and run 52164494182 (GymTapTest, 3 red); green with the repairs: run 52178991017 and run 52178994975. The repairs of the code read: red run 52187915404 (7 red tests in 3 files, 12163 passed), green run 52189199101"
   },
   "G4_build": {
    "done": true,
-   "evidence": "repairs 7f00c0e5e, d059f0361, 1ed6685b4; whole ci.yml run 52178991017 and wear-build.yml run 52178994975 green on 0278b7edd (with version 0.88.0 and main 732601004 inside)"
+   "evidence": "repairs 7f00c0e5e, d059f0361, 1ed6685b4 and, after the code read, 33768d781; whole ci.yml run 52189199101 green on 4a5ea7c45 (main 35f683847 inside); wear-build.yml run 52178994975 green on 0278b7edd, no Kotlin file changed since"
   },
   "G5_review": {
    "done": false,

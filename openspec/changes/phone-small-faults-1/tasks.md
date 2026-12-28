@@ -16,8 +16,8 @@ Card R-1277. Read design.md first ("point 3" = its part 2, number 3). Folder `D:
 
 ## 3. Proof and papers
 - [x] 3.1 One whole run of ci.yml on the check branch, and one of wear-build.yml. Proof: green (run ids) DONE: ci.yml 52178991017 and wear-build.yml 52178994975, both green on 0278b7edd
-- [ ] 3.2 A fresh code review at high effort: "Can something still leave this phone that the member cannot stop?" Proof: code-review.md, each find answered
-- [ ] 3.2b The repairs of the code read, points 1, 2, 3 and 5 (F1c, F1d, F1f, F7c). Files: apps/mobile/src/shop/gymSeesParts.ts, apps/mobile/src/app/settings/gym-sees.tsx, apps/mobile/src/app/settings/watch.tsx. Proof: gymSeesParts.test.ts, gymSeesPage.test.ts and watchPage.test.ts red on e58efdb05, green after (run ids)
+- [x] 3.2 A fresh code review at high effort: "Can something still leave this phone that the member cannot stop?" Proof: code-review.md, each find answered DONE: code-review.md, two looks of the same reader; each find has its answer
+- [x] 3.2b The repairs of the code read, points 1, 2, 3 and 5 (F1c, F1d, F1f, F7c). Files: apps/mobile/src/shop/gymSeesParts.ts, apps/mobile/src/app/settings/gym-sees.tsx, apps/mobile/src/app/settings/watch.tsx. Proof: gymSeesParts.test.ts, gymSeesPage.test.ts and watchPage.test.ts red on e58efdb05, green after (run ids) DONE: red run 52187915404 (7 red tests in those 3 files, 12163 passed); green: quick check 52188207854 and the whole ci.yml run 52189199101 on 4a5ea7c45
 - [ ] 3.3 The phone parts uatr551, uatr910, the plan parts and the new parts uatr1277 and uatr1277b (apps/mobile/qa: no internet, F1b, F1d, F2, F2b), after 0.88.0 with a GO of the main manager. Proof: run id, pictures read
 - [ ] 3.4 The card docs/changes/R-1277.json, docs/system-map/features.json, the help article about "What my gym can see" (deploy/panel/helpArticles.js), the member's What's new (draft in PROGRESS.md). Proof: card_check.py says ok
 - [ ] 3.5 `land/`, then verify.md with one row for each scenario, by its exact title
