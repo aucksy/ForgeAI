@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The risky-lines lint (R-1099 12a A5.3; TF-140, TF-122).
+"""The risky-lines lint (R-1099 12a A5.3; TF-140, TF-122, TF-532).
 
-Refuses five kinds of test line that once turned a shared run red (or would), on new or changed files only:
+Refuses six kinds of test line that once turned a shared run red (or would), on new or changed files only:
 
   live-data        a test file (scripts/ci/test_*.py, apps/*/test/**, deploy/**/*.test.mjs, apps/dashboard/e2e/**)
                    reads a live docs data file (docs/qa/*.json(l), docs/release/*.json(l), or the join form
@@ -13,6 +13,9 @@ Refuses five kinds of test line that once turned a shared run red (or would), on
                    2 non-blank lines above the step.
   paid-machine     a workflow `runs-on:` other than ubuntu-latest, ubuntu-24.04, macos-26, macos-15 (or an
                    expression whose quoted literals are all of those).
+  stub-clash       a member-app unit test gives two different stand-ins (vi.mock) to names that vitest.config.ts sends
+                   to one stub file: only the last one counts. The same rule as test/mockStubClash.test.ts, whose
+                   list of older files (KNOWN) is read here; that test runs in the cloud, this one before the push.
 
 Flows = apps/mobile/qa/**/*.yaml and .maestro/**/*.yaml (iPhone flows are read the same way).
 Lines already on main sit in scripts/ci/risky_lines_baseline.json ({rule: ["<path>:<line text>"]}); a line there is
@@ -42,11 +45,14 @@ REPEAT = "repeat-no-times"
 AI_ASSERT = "ai-assert"
 OPTIONAL = "optional-assert"
 PAID = "paid-machine"
+STUB = "stub-clash"
 
 ALLOWED_MACHINES = ("ubuntu-latest", "ubuntu-24.04", "macos-26", "macos-15")
 
 TEST_FILE = re.compile(r"^(?:scripts/ci/test_[^/]*\.py|apps/[^/]+/test/.+|deploy/.+\.test\.mjs|apps/dashboard/e2e/.+)$")
 FLOW_FILE = re.compile(r"^(?:apps/mobile/qa/|\.maestro/).+\.yaml$")
+UNIT_FILE = re.compile(r"^apps/mobile/test/.+\.test\.ts$")
+STUB_GUARD = "apps/mobile/test/mockStubClash.test.ts"
 WORKFLOW_FILE = re.compile(r"^\.github/workflows/[^/]+\.ya?ml$")
 
 LIVE = re.compile(r"""['"](?:\.\./)*docs/(?:qa|release)/[\w.-]+\.(?:json|jsonl)['"]""")
@@ -65,6 +71,8 @@ WHAT = {
     AI_ASSERT: ("AI assert", "check exact words or an id instead (an AI answer is not the same every run)"),
     OPTIONAL: ("optional assert", "remove optional: true, or put '# why: <reason>' on the line above the step"),
     PAID: ("paid machine", "use ubuntu-latest, ubuntu-24.04, macos-26 or macos-15"),
+    STUB: ("two different stand-ins for one stub file, only the last one counts",
+           "give them one shared object (as test/onboarding/eraseCoverage.test.ts does)"),
 }
 
 
@@ -140,6 +148,46 @@ def _flow(lines: list[str], text: str) -> list[tuple[str, int, str]]:
     return sorted(out, key=lambda f: f[1])
 
 
+ALIAS = re.compile(r"\{\s*find:\s*(?:'([^']+)'|/((?:\\/|[^/])+)/)\s*,\s*replacement:\s*([A-Za-z_]\w*)\s*\}")
+MOCK = re.compile(r"""vi\.mock\(\s*(['"])([^'"]+)\1\s*,""")
+
+
+def stub_rules(root: Path) -> tuple[list[tuple[str, str, str]], set[str]]:
+    """The names vitest.config.ts sends to a stub file, and the older test files that may break the rule."""
+    def read(rel):
+        p = root / rel
+        return p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
+
+    known = re.search(r"const KNOWN = new Set\(\[(.*?)\]\)", read(STUB_GUARD), re.S)
+    names = {"apps/mobile/" + n for n in re.findall(r"'([^']+)'", known.group(1))} if known else set()
+    return ALIAS.findall(read("apps/mobile/vitest.config.ts")), names | {STUB_GUARD}
+
+
+def _stub_of(name: str, aliases) -> str | None:
+    for text, regex, target in aliases:
+        if (name == text or name.startswith(text + "/")) if text else re.search(regex.replace("\\/", "/"), name):
+            return target
+    return None
+
+
+def _stub_clash(text: str, aliases) -> list[tuple[str, int, str]]:
+    seen: dict[str, str] = {}
+    out = []
+    for m in MOCK.finditer(text):
+        stub = _stub_of(m.group(2), aliases)
+        if not stub:
+            continue
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"(": 1, ")": -1}.get(text[i], 0)
+            i += 1
+        factory = " ".join(text[m.end():i - 1].split())
+        if seen.setdefault(stub, factory) != factory:
+            n = text.count("\n", 0, m.start())
+            out.append((STUB, n + 1, text.splitlines()[n]))
+    return out
+
+
 def _machine_ok(value: str) -> bool:
     v = re.sub(r"\s+#.*$", "", value).strip()
     if v.startswith("${{"):
@@ -148,12 +196,14 @@ def _machine_ok(value: str) -> bool:
     return v.strip("'\"") in ALLOWED_MACHINES
 
 
-def findings(path: str, text: str) -> list[tuple[str, int, str]]:
+def findings(path: str, text: str, stubs=((), frozenset())) -> list[tuple[str, int, str]]:
     """PURE. (rule, line number, line text) for one file; path is repo-relative with forward slashes."""
     lines = text.splitlines()
     out: list[tuple[str, int, str]] = []
     if TEST_FILE.match(path):
         out += _live_data(lines)
+    if UNIT_FILE.match(path) and path not in stubs[1]:
+        out += _stub_clash(text, stubs[0])
     if FLOW_FILE.match(path):
         out += _flow(lines, text)
     if WORKFLOW_FILE.match(path):
@@ -205,6 +255,7 @@ def main(argv) -> int:
         print(f"no usable base commit ({base!r}): every file is read")
         base = None
     files = _files(root, base)
+    stubs = stub_rules(root)
     found: dict[str, list[tuple[str, int, str]]] = {}
     for f in files:
         p = root / f
@@ -214,7 +265,7 @@ def main(argv) -> int:
             text = p.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        hits = findings(f, text)
+        hits = findings(f, text, stubs)
         if hits:
             found[f] = hits
     bl_path = root / BASELINE_REL
