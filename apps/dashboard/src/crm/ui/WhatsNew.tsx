@@ -18,7 +18,7 @@
  * group is left out and each heading shows its count (logic/bellGroups.ts). Payment notices have their own colour,
  * mark and "Payment" label. While alerts are off for this device, "Turn on alerts" sits at the top (BellAlertsCard).
  * The bell's number also counts the gym's alerts that came since the bell was last opened.
- * The bell is not in the demo gym (a visitor there has no "update" to hear about).
+ * In the demo gym the bell shows the gym's alerts only (R-1400): a visitor has no "update" to hear about.
  * R-604 (owner, 16 Nov 2026, "yes alerts fix"): with 0098 on the server, "Your gym" is this person's to-do list from the
  * server (ui/BellInbox.tsx, logic/alertInbox.ts): an action item stays until it is done in its page, news until it is
  * opened; a folded History at the top keeps the last 7 days; each card has its own X ("Removed. Undo"). Opening the
@@ -443,10 +443,10 @@ export function NewsBell() {
   // R-1320: the team's replies this person has not read; only with a sign-in (the rule of the Help page, Feedback.tsx).
   const session = useAuth().session;
   const replies = useHelpReplies(!demo && session?.online === true && !session.demo ? session.ownerKey : '');
-  // R-561: the gym's alerts (0075; none before it, and none in the demo gym), newest first, for this person.
+  // R-561: the gym's alerts (0075; none before it), newest first, for this person.
   const { alerts, inbox, inboxDo, linkRows } = useNeedsYou();
   // R-604: the server's truth (0098) when it is there; the browser's own rules before it.
-  const serverTruth = !demo && inbox !== null;
+  const serverTruth = inbox !== null;
   const { orders } = useShop();
   // What the open panel shows, as it was when it opened (nothing moves under the finger), and the cards removed here.
   const [frozen, setFrozen] = useState<{ open: InboxAlert[]; history: InboxAlert[] } | null>(null);
@@ -521,7 +521,7 @@ export function NewsBell() {
       seen?.disconnect();
     };
   }, [open, compact]);
-  if (demo) return null;
+  if (demo && !serverTruth) return null;
   // R-1007 (one count everywhere): with the server's list the bell's number IS the gym's number (this person's open jobs
   // plus unread gym news, owner_alert_list's rule), the same one Today's menu badge and the tab title show
   // (NeedsYou.tsx total). MettleUp's own news (What's new, From MettleUp) no longer adds to it: when nothing from the
@@ -539,7 +539,7 @@ export function NewsBell() {
       : productNews > 0
         ? 'Notifications, news from MettleUp'
         : 'Notifications';
-  const newest = ADMIN_NEWS.find((e) => e.lines.length > 0);
+  const newest = demo ? undefined : ADMIN_NEWS.find((e) => e.lines.length > 0);
   const newUpdates = ADMIN_NEWS.filter((e) => fresh.has(e.id)).length;
   const gymShown = alerts.slice(0, BELL_ALERTS);
   const hqShown = hq.messages.slice(0, SHOWN_UPDATES);

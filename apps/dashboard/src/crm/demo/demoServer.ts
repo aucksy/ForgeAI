@@ -2,7 +2,7 @@
  * R-540 (owner, 14 Nov 2026): the demo gym's pretend gym server, so the screens that only work with a server show the
  * sample gym too: Messages & offers, the shop and its orders, Staff & sign-in, Training progress, Member questions,
  * Member messages, Diet plans, measurements, Trainers and bookings, Challenges, Gym timings, Bring a friend, members'
- * requests from the app. Everything is made-up and held in this page's memory (lib/demoServerSlot.ts `serveDemo`): nothing
+ * requests from the app, the bell. Everything is made-up and held in this page's memory (lib/demoServerSlot.ts `serveDemo`): nothing
  * goes to the network, a reload starts it over, and the demo banner stays on every screen.
  *
  * It answers with the rows the real gym server gives (supabase/migrations), so the screens read them through their
@@ -15,11 +15,12 @@
 import { DEMO_LOCKED_WORDS } from '../../lib/demoLock';
 import { DEMO_REFUSED, type DemoServer } from '../../lib/demoServerSlot';
 import type { CrmSnapshot } from '../data/adapter';
-import { addDays, type DateISO } from '../logic/dates';
+import { addDays, formatDayShort, type DateISO } from '../logic/dates';
 import { STARTER_DIETS } from '../logic/dietPlans';
+import type { GymAlertKind } from '../logic/gymAlerts';
 import { planClosing, planRequestRowFrom } from '../logic/planRequests';
 import { reminderPayload, defaultReminderSettings } from '../logic/autoReminders';
-import type { Member } from '../types';
+import type { Enquiry, Member } from '../types';
 import { sharedTraining, type SharedTraining, type TrainingStory } from './demoTraining';
 import { DEMO_STAFF, type DemoShowcase, type DemoStaff } from './showcase';
 
@@ -85,6 +86,22 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
   let seq = 0;
   const newId = (p: string) => `${p}-demo-${(seq += 1)}`;
   const day = (ago: number) => addDays(today, -ago);
+  const opened = now();
+  /** A time of this day that is never still to come: `minAgo` minutes before the demo was opened, at the latest. */
+  const soFar = (ms: number, minAgo: number) => Math.min(ms, opened - minAgo * 60_000);
+  // The join requests and questions of this day are never still to come, also at 5 in the morning.
+  for (const e of snap.enquiries ?? []) {
+    const minAgo = e.deskAsk ? 50 : 45;
+    e.createdAt = soFar(e.createdAt, minAgo);
+    e.updatedAt = soFar(e.updatedAt, minAgo);
+    if (e.selfJoin) {
+      e.selfJoin.at = soFar(e.selfJoin.at, minAgo);
+      e.selfJoin.consents.adultAt = soFar(e.selfJoin.consents.adultAt, minAgo);
+      e.selfJoin.consents.healthAt = soFar(e.selfJoin.consents.healthAt, minAgo);
+    }
+    if (e.deskAsk) e.deskAsk.at = soFar(e.deskAsk.at, minAgo);
+    if (e.pageAsk) e.pageAsk.at = soFar(e.pageAsk.at, minAgo);
+  }
 
   // ---------------------------------------------------------------- staff
   const trainers = new Set<string>([DEMO_STAFF.trainerA.staffId, DEMO_STAFF.trainerB.staffId]);
@@ -127,9 +144,10 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
 
   // ---------------------------------------------------------------- member questions ("Ask about your workout")
   const questions: Row[] = [];
-  const ask = (m: Member | undefined, text: string, ago: number, hour: number, trainer: DemoStaff | null, answer: string | null = null): void => {
+  const ask = (m: Member | undefined, text: string, ago: number, hour: number, trainer: DemoStaff | null, answer: string | null = null, minAgo = 0): void => {
     if (!m) return;
-    const askedAt = at(day(ago), hour, 12);
+    const said = at(day(ago), hour, 12);
+    const askedAt = minAgo > 0 ? soFar(said, minAgo) : said;
     questions.push({
       id: newId('q'),
       appId: appIdOf(m),
@@ -148,7 +166,7 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       open: !answer,
     });
   };
-  ask(trained[1], 'My lower back hurts a little after deadlifts. Should I stop them for a while?', 0, 7, DEMO_STAFF.trainerA);
+  ask(trained[1], 'My lower back hurts a little after deadlifts. Should I stop them for a while?', 0, 7, DEMO_STAFF.trainerA, null, 90);
   ask(trained[3], 'How much protein should I eat in a day? I am vegetarian.', 1, 21, null);
   ask(trained[0], 'Can I train legs two days in a row?', 4, 18, DEMO_STAFF.trainerA, 'Better not. Give legs 48 hours. Do upper body on the second day, and walk 20 minutes.');
   ask(trained[4], 'Is it ok to do cardio before weights?', 9, 6, DEMO_STAFF.trainerB, 'Do 5 to 10 minutes as a warm-up, then weights. Longer cardio after the weights.');
@@ -176,7 +194,7 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       messages,
     });
   };
-  thread('complaint', app[10], [[false, 'The AC on the cardio side has not been working since Monday evening. It gets very hot after 7 pm.', at(day(0), 8, 40)]]);
+  thread('complaint', app[10], [[false, 'The AC on the cardio side has not been working since Monday evening. It gets very hot after 7 pm.', soFar(at(day(0), 8, 40), 20)]]);
   thread('question', app[12], [[false, 'Is the gym open on Sunday evening? I can only come after 5.', at(day(1), 20, 5)]]);
   thread('feedback', app[14], [[false, 'Kavita ma’am’s ladies batch is very good. Thank you!', at(day(5), 12, 30)], [true, 'Thank you! We will tell her.', at(day(5), 13, 10)]], true);
   thread('feedback', undefined, [[false, 'Please keep the changing room cleaner in the evening.', at(day(3), 21, 15)]], false, true);
@@ -256,10 +274,12 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
     image_url: null,
   }));
   const orders: Row[] = [];
-  const order = (m: Member | undefined, items: [number, number][], status: string, ago: number, hour: number): void => {
+  const order = (m: Member | undefined, items: [number, number][], status: string, ago: number, hour: number, minAgo = 0): void => {
     if (!m) return;
     const lines = items.map(([p, qty]) => ({ productId: products[p]!.product_id, optionId: null, name: products[p]!.name, qty, unitPriceP: products[p]!.price_p }));
-    const made = at(day(ago), hour, 20);
+    const placed = at(day(ago), hour, 20);
+    const made = minAgo > 0 ? soFar(placed, minAgo) : placed;
+    const moved = made + (status === 'ordered' ? 0 : 2 * 3600_000);
     orders.push({
       order_id: newId('ord'),
       order_no: 0,
@@ -269,12 +289,12 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       status,
       cancelled_by: status === 'cancelled' ? 'member' : null,
       created_at: ist(made),
-      updated_at: ist(made + (status === 'ordered' ? 0 : 2 * 3600_000)),
+      updated_at: ist(status === 'ready' ? soFar(moved, 80) : moved),
     });
   };
-  order(app[2], [[0, 1], [6, 1]], 'ordered', 0, 9);
-  order(app[7], [[10, 2]], 'ordered', 0, 7);
-  order(app[5], [[3, 1]], 'ready', 0, 6);
+  order(app[2], [[0, 1], [6, 1]], 'ordered', 0, 9, 10);
+  order(app[7], [[10, 2]], 'ordered', 0, 7, 60);
+  order(app[5], [[3, 1]], 'ready', 0, 6, 200);
   order(app[9], [[5, 1]], 'collected', 1, 19);
   order(app[11], [[0, 1]], 'collected', 2, 18);
   order(app[1], [[9, 1], [8, 1]], 'collected', 4, 20);
@@ -391,6 +411,12 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
   if (ending[0] && quarterly) requests.push({ id: 'req-demo-1', kind: 'renew', from: null, to: null, planId: quarterly.id, planName: quarterly.name, status: 'pending', createdAt: Math.min(at(day(0), 6, 50), now() - 600_000), decidedAt: null, rosterId: ending[0].id, memberName: ending[0].fullName, decidedBy: null, membershipId: null, startsOn: null, endsOn: null });
   if (ending[1]) requests.push({ id: 'req-demo-2', kind: 'freeze', from: addDays(today, 3), to: addDays(today, 12), planId: null, planName: null, status: 'pending', createdAt: at(day(1), 21, 30), decidedAt: null, rosterId: ending[1].id, memberName: ending[1].fullName, decidedBy: null, membershipId: null, startsOn: null, endsOn: null });
 
+  // ---------------------------------------------------------------- two people who are new in the app
+  const settled = app.filter((m) => !ending.includes(m));
+  const newInApp = new Map<string, number>();
+  if (settled[20]) newInApp.set(settled[20].id, opened - 2 * 3600_000);
+  if (settled[21]) newInApp.set(settled[21].id, at(day(2), 18, 30));
+
   /** R-1182 (design D9): a renewal that the visitor did by hand closes the request, as the gym server does (0182): the plan asked for, or 15 days or more. */
   async function closeDoneByHand(): Promise<void> {
     const asked = requests.filter((r) => r.kind === 'renew' && r.status === 'pending');
@@ -427,6 +453,141 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
   let checkinSpot: { lat: number; lng: number; on: boolean; savedAt: string } | null = null;
   const spotOut = (): Row => ({ spot: checkinSpot, branches: false });
 
+  // ---------------------------------------------------------------- the bell (R-1400)
+  // Each alert is made one time, from a row that the demo shows, in the words of the real server (supabase 0075, 0086,
+  // 0089, 0096, 0175, 0189). If its job is done is read from that row at each look, so a job leaves the bell when it is
+  // done on its own page.
+  type Finished = { how: string | null; by: string | null; at: number };
+  type Alert = { id: string; kind: GymAlertKind; needs: 'action' | 'info'; urgent: boolean; line: string; route: string; at: number; finished: (enquiries: readonly Enquiry[]) => Finished | null };
+  const first = (name: unknown): string => String(name ?? '').trim().split(/\s+/)[0]!;
+  const alerts: Alert[] = [];
+  const TALK = {
+    complaint: { kind: 'member_complaint', what: 'a complaint', next: 'read it' },
+    feedback: { kind: 'member_feedback', what: 'feedback', next: 'read it' },
+    question: { kind: 'member_question', what: 'a question', next: 'reply' },
+  } as const;
+  for (const t of threads) {
+    const talk = TALK[t.kind as keyof typeof TALK];
+    alerts.push({
+      id: `al-${t.id as string}`,
+      kind: talk.kind,
+      needs: 'action',
+      urgent: t.kind === 'complaint',
+      line: t.name ? `${first(t.name)} sent your gym ${talk.what}. Open Member messages to ${talk.next}.` : 'A member sent your gym feedback without their name. Open Member messages to read it.',
+      route: '/member-messages',
+      at: t.createdAt as number,
+      finished: () => {
+        if (t.done === true) return { how: 'done', by: t.doneBy as string | null, at: t.doneAt as number };
+        const last = t.messages.at(-1)!;
+        return last.fromGym ? { how: 'reply', by: last.who, at: last.at } : null;
+      },
+    });
+  }
+  for (const o of orders) {
+    alerts.push({
+      id: `al-${o.order_id as string}`,
+      kind: 'shop_order',
+      needs: 'action',
+      urgent: true,
+      line: `New shop order ${o.order_no as number} from ${first(o.member_name)}. Get it ready on Shop.`,
+      route: '/shop',
+      at: Date.parse(o.created_at as string),
+      finished: () => (o.status === 'ordered' ? null : { how: null, by: null, at: Date.parse(o.updated_at as string) }),
+    });
+  }
+  for (const q of questions) {
+    alerts.push({
+      id: `al-${q.id as string}`,
+      kind: 'trainer_question',
+      needs: 'action',
+      urgent: false,
+      line: `${first(q.name)} asked a workout question. Open Member questions to reply.`,
+      route: '/questions',
+      at: q.askedAt as number,
+      finished: () => (q.open === true ? null : { how: 'answered', by: q.answeredBy as string | null, at: q.answeredAt as number }),
+    });
+  }
+  for (const r of requests) {
+    const wish = r.kind === 'renew' ? `renew their plan (${r.planName as string})` : `pause their plan from ${formatDayShort(r.from as DateISO)} to ${formatDayShort(r.to as DateISO)}`;
+    alerts.push({
+      id: `al-${r.id as string}`,
+      kind: 'plan_request',
+      needs: 'action',
+      urgent: false,
+      line: `${first(r.memberName)} asked to ${wish}. Approve or say no on Today.`,
+      route: '/',
+      at: r.createdAt as number,
+      finished: () => (r.status === 'pending' ? null : { how: 'decided', by: r.decidedBy as string | null, at: r.decidedAt as number }),
+    });
+  }
+  /** When the bell first saw that an enquiry was deleted (its id, ms): the line in History keeps that one time. */
+  const goneAt = new Map<string, number>();
+  for (const e of snap.enquiries ?? []) {
+    const join = e.selfJoin;
+    const asked = join ?? e.deskAsk;
+    if (!asked) continue;
+    const id = e.id;
+    alerts.push({
+      id: `al-${id}`,
+      kind: join ? 'online_join' : 'desk_ask',
+      needs: 'action',
+      urgent: true,
+      line: join
+        ? `${first(e.name)} asked to join your gym online (${join.planName}, from ${formatDayShort(join.startsOn)}). Make them a member on Today.`
+        : `${first(e.name)} asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.`,
+      route: '/',
+      at: asked.at,
+      finished: (enquiries) => {
+        const row = enquiries.find((x) => x.id === id);
+        if (!row) {
+          if (!goneAt.has(id)) goneAt.set(id, now());
+          return { how: 'gone', by: null, at: goneAt.get(id)! };
+        }
+        goneAt.delete(id);
+        if (row.status === 'joined') return { how: 'joined', by: null, at: row.updatedAt };
+        if (row.status === 'lost') return { how: 'not_interested', by: null, at: row.updatedAt };
+        // "Call later" finishes a request to join online until that day, never a request to be added (0167).
+        return join && row.followUpOn && row.followUpOn > today ? { how: 'called', by: null, at: row.updatedAt } : null;
+      },
+    });
+  }
+  for (const [id, joinedAt] of newInApp) {
+    alerts.push({
+      id: `al-app-${id}`,
+      kind: 'member_joined',
+      needs: 'info',
+      urgent: true,
+      line: `${first(memberById.get(id)?.fullName)} joined your gym in the MettleUp app. Their phone number is on your member list.`,
+      route: '/members/app',
+      at: joinedAt,
+      finished: () => null,
+    });
+  }
+  /** What each person did with their own list: seen, opened, taken away with the X. */
+  const newMarks = () => ({ read: new Set<string>(), openedAt: new Map<string, number>(), removedAt: new Map<string, number>() });
+  const marksOf: Record<DemoRole, ReturnType<typeof newMarks>> = { owner: newMarks(), staff: newMarks() };
+  if (settled[21]) for (const m of Object.values(marksOf)) m.openedAt.set(`al-app-${settled[21].id}`, at(day(1), 9, 15));
+
+  async function bellLists(): Promise<{ open: Row[]; history: Row[] }> {
+    await closeDoneByHand();
+    const enquiries = (records ? (await records()).enquiries : snap.enquiries) ?? [];
+    const marks = marksOf[role];
+    const open: Row[] = [];
+    const history: Row[] = [];
+    for (const { finished, ...a } of alerts) {
+      if (role !== 'owner' && (a.kind === 'member_complaint' || a.kind === 'trainer_question')) continue;
+      const done = finished(enquiries);
+      const removed = marks.removedAt.get(a.id);
+      const seen = a.needs === 'info' ? marks.openedAt.get(a.id) : undefined;
+      if (done) history.push({ ...a, left: 'done', leftAt: done.at, done: true, doneHow: done.how, doneBy: done.by });
+      else if (removed !== undefined) history.push({ ...a, left: 'removed', leftAt: removed, done: a.needs === 'info' });
+      else if (seen !== undefined) history.push({ ...a, left: 'opened', leftAt: seen, done: true });
+      else open.push({ ...a, read: marks.read.has(a.id) });
+    }
+    const weekAgo = now() - 7 * 24 * 3600_000;
+    return { open, history: history.filter((a) => (a.leftAt as number) >= weekAgo) };
+  }
+
   // ---------------------------------------------------------------- the answers
   const ownerOnly = () => {
     if (role !== 'owner') throw refusal('OWNER_ONLY');
@@ -435,8 +596,8 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
     member_id: appIdOf(m),
     name: m.fullName,
     phone: ten(m.phone),
-    joined_at: ist(at(addDays(m.joinedOn > day(120) ? m.joinedOn : day(120 - i * 3), 1), 19)),
-    last_seen: ist(at(day(i % 9), 20)),
+    joined_at: ist(newInApp.get(m.id) ?? at(addDays(m.joinedOn > day(120) ? m.joinedOn : day(120 - i * 3), 1), 19)),
+    last_seen: ist(newInApp.has(m.id) ? newInApp.get(m.id)! + 10 * 60_000 : at(day(i % 9), 20)),
     orders: orders.filter((o) => o.member_name === m.fullName && o.status === 'collected').length,
     spent_p: orders.filter((o) => o.member_name === m.fullName && o.status === 'collected').reduce((s, o) => s + (o.total_p as number), 0),
     not_twin_of: [], // R-914 (0146): the pretend gym has no member twice
@@ -459,6 +620,8 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
     people: staff.map((p) => ({ id: p.staffId, name: p.name, role: p.role, trainer: trainers.has(p.staffId) })),
     assigned: Object.entries(assigned).map(([memberId, trainerId]) => ({ memberId, trainerId })),
   });
+  /** The conversations this person may read: a complaint is for the owner only. */
+  const myThreads = () => threads.filter((t) => role === 'owner' || t.kind !== 'complaint').map(threadOut);
   const threadOut = (t: Row) => ({ ...t, waiting: t.done !== true && !(t.messages as Line[]).at(-1)!.fromGym });
 
   async function answer(fn: string, args: Record<string, unknown>): Promise<unknown> {
@@ -497,6 +660,29 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
         return { ok: true, allowed: true, shared: true, summary: t.summary, recent: t.recent, hasRecent: true, updatedAt: t.updatedAt };
       }
 
+      // The bell
+      case 'owner_alert_list':
+        return { ok: true, now: now(), ...(await bellLists()) };
+      case 'owner_alerts':
+        return { ok: true, alerts: (await bellLists()).open };
+      case 'owner_alerts_read': {
+        const ids = Array.isArray(args.p_ids) ? args.p_ids.map(String) : [];
+        for (const id of ids) marksOf[role].read.add(id);
+        return { ok: true, read: ids.length };
+      }
+      case 'owner_alert_opened': {
+        const id = String(args.p_alert);
+        marksOf[role].read.add(id);
+        if (alerts.some((a) => a.id === id && a.needs === 'info')) marksOf[role].openedAt.set(id, now());
+        return { ok: true };
+      }
+      case 'owner_alert_remove': {
+        const id = String(args.p_alert);
+        if (args.p_remove === true) marksOf[role].removedAt.set(id, now());
+        else marksOf[role].removedAt.delete(id);
+        return { ok: true };
+      }
+
       // Member questions
       case 'owner_question_count':
         if (role !== 'owner') throw refusal('TRAINER_ONLY');
@@ -514,9 +700,9 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
 
       // Member messages
       case 'owner_talk_count':
-        return { ok: true, waiting: threads.map(threadOut).filter((t) => t.waiting).length };
+        return { ok: true, waiting: myThreads().filter((t) => t.waiting).length };
       case 'owner_talk_list':
-        return { ok: true, role: role === 'owner' ? 'owner' : 'staff', threads: threads.filter((t) => role === 'owner' || t.kind !== 'complaint').map(threadOut) };
+        return { ok: true, role: role === 'owner' ? 'owner' : 'staff', threads: myThreads() };
       case 'owner_talk_reply': {
         const t = threads.find((x) => x.id === args.p_thread);
         if (!t) throw refusal('NOT_FOUND');
