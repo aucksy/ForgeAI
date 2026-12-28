@@ -49,9 +49,12 @@ export function aiChargeOn(env) {
   return Boolean(env) && env.AI_CREDITS_CHARGE === 'on';
 }
 
+// DESK_CODE = "off" | "auto" | "on" (R-1403, deskDoor.js): the card "Verify a member" on Today, while WhatsApp is down. The answer
+// has `deskCode: true` only while it is open; else the word is not there.
+
 /** GET /api/switches: what the admin app may show. Never cached for long: switching on shows within minutes. */
-export function switchesAnswer(env) {
-  return new Response(JSON.stringify({ gymPages: gymPagesOpen(env), joinPay: joinPayOpen(env), aiCharge: aiChargeOn(env), pageAi: pageAiOn(env) }), {
+export function switchesAnswer(env, door = null) {
+  return new Response(JSON.stringify({ gymPages: gymPagesOpen(env), joinPay: joinPayOpen(env), aiCharge: aiChargeOn(env), pageAi: pageAiOn(env), ...(door?.open ? { deskCode: true } : {}) }), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',

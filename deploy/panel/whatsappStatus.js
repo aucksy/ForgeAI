@@ -49,17 +49,18 @@ function answer(status, body) {
   });
 }
 
-/** What the rows say: { heardAt, silent, tried }. Throws when D1 cannot be read. */
+/** What the rows say: { heardAt, silent, tried, waited }. Throws when D1 cannot be read. */
 async function fromRows(env, now) {
   // The "heard" row has verified_at too, so the newest of all is the last message, also before the first "heard" row.
-  const last = await env.WEB.prepare('SELECT MAX(verified_at) AS at FROM phone_inbound').first();
+  // R-1403: a try that a front desk confirmed (desk_gym) is no message. Below it still counts as a person who waited.
+  const last = await env.WEB.prepare('SELECT MAX(verified_at) AS at FROM phone_inbound WHERE desk_gym IS NULL').first();
   const heardAt = last?.at == null ? null : Number(last.at);
   // The first try after it of each of the first SILENT_PEOPLE people, oldest first.
   const { results } = await env.WEB.prepare("SELECT phone_key, MIN(created_at) AS first_at FROM phone_inbound WHERE state <> 'heard' AND phone_key NOT LIKE 'robot-%' AND created_at > ? GROUP BY phone_key ORDER BY first_at LIMIT ?")
     .bind(Math.max(heardAt ?? 0, COUNT_FROM - 1), SILENT_PEOPLE)
     .all();
   const waited = results.filter((r) => Number(r.first_at) <= now - WAIT_MS);
-  return { heardAt, silent: waited.length >= SILENT_PEOPLE, tried: results.length > 0 };
+  return { heardAt, silent: waited.length >= SILENT_PEOPLE, tried: results.length > 0, waited: waited.length > 0 };
 }
 
 /**
@@ -122,10 +123,12 @@ async function metaWord(env, { fetcher, cache, log }) {
   return kept('whatsapp-number', META_KEPT_S, () => askMeta(env, fetcher, log), { cache, log });
 }
 
-/** GET /api/whatsapp/status. `now` in ms. */
-export async function handleWhatsAppStatus(request, env, { now = Date.now(), fetcher = fetch, cache = globalThis.caches?.default, log = console } = {}) {
-  if (request.method !== 'GET') return answer(405, { error: 'BAD_REQUEST' });
-  if (env.PHONE_CODES === 'off') return answer(200, { on: false });
+/**
+ * How WhatsApp is now: the answer above and `waited` (at least one person waited 10 minutes and no message came since), for the
+ * route and for the door of the front desk (deskDoor.js). `now` in ms. Never throws.
+ */
+export async function whatsappNow(env, { now = Date.now(), fetcher = fetch, cache = globalThis.caches?.default, log = console } = {}) {
+  if (env.PHONE_CODES === 'off') return { on: false };
   const configured = inboundConfigured(env);
   const [rows, meta] = await Promise.all([
     configured
@@ -143,5 +146,12 @@ export async function handleWhatsAppStatus(request, env, { now = Date.now(), fet
   else if (meta.dead) down = 'number';
   const heardAt = rows ? rows.heardAt : null;
   const sure = meta.read && Boolean(rows && (rows.tried || heardAt !== null));
-  return answer(200, { on: true, down, replies: meta.token ? 'token' : null, sure, keyOk: meta.keyOk, heardAt });
+  return { on: true, down, replies: meta.token ? 'token' : null, sure, keyOk: meta.keyOk, heardAt, waited: Boolean(rows?.waited) };
+}
+
+/** GET /api/whatsapp/status. */
+export async function handleWhatsAppStatus(request, env, opts = {}) {
+  if (request.method !== 'GET') return answer(405, { error: 'BAD_REQUEST' });
+  const { waited, ...body } = await whatsappNow(env, opts); // `waited` is for the desk only
+  return answer(200, body);
 }

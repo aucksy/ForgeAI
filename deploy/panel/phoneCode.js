@@ -284,7 +284,7 @@ export async function handlePhoneCode(request, env, url, rpc, { fetcher = fetch,
     if (inboundConfigured(env)) return answer(200, (await inboundAvailable(env)) ? { available: true, mode: 'inbound' } : { available: false });
     return answer(200, (await isAvailable(env, now)) ? { available: true, mode: 'send' } : { available: false });
   }
-  if (path.startsWith('/api/phone-code/inbound/')) return handleInbound(request, env, path, url, { now });
+  if (path.startsWith('/api/phone-code/inbound/')) return handleInbound(request, env, path, url, { now, fetcher });
   if (path !== '/api/phone-code/send' && path !== '/api/phone-code/verify') return answer(404, { error: 'NOT_FOUND' });
   if (inboundConfigured(env)) return refused(503, { error: 'NOT_AVAILABLE' }, 'closed while "Verify with WhatsApp" is set up');
   return path === '/api/phone-code/send' ? send(request, env, rpc, fetcher, now, ctx) : verify(request, env, now);

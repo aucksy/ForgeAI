@@ -766,7 +766,7 @@ test('F551: every signed message writes the ONE "heard" row, with nothing about 
   await metaSays(s, '919000000002', 'good morning', { now: T0 + 5000 });
   const rows = heardRows(s);
   assert.equal(rows.length, 1);
-  assert.deepEqual({ ...rows[0] }, { id_key: 'heard', phone_key: 'heard', purpose: 'heard', code_key: 'heard', created_at: T0 + 5000, expires_at: T0 + 5000, state: 'heard', wrong_msgs: 0, no_code: 0, sender_box: null, verified_at: T0 + 5000, proof_at: null, desk_gym: null });
+  assert.deepEqual({ ...rows[0] }, { id_key: 'heard', phone_key: 'heard', purpose: 'heard', code_key: 'heard', created_at: T0 + 5000, expires_at: T0 + 5000, state: 'heard', wrong_msgs: 0, no_code: 0, sender_box: null, verified_at: T0 + 5000, proof_at: null, desk_gym: null, page: null });
   const unsigned = setup();
   await metaSays(unsigned, '919000000001', 'hello', { sign: false }).catch(() => {});
   assert.equal(heardRows(unsigned).length, 0, 'anybody can post an unsigned one');

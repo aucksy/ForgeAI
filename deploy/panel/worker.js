@@ -72,6 +72,8 @@ import { handleReceipt, receiptPage } from './receiptLink.js';
 import { handleJoinPay, offerForCode } from './joinPay.js';
 import { handleGymPageHost } from './gymPageServe.js';
 import { joinPayOpen, switchesAnswer } from './switches.js';
+import { handleDeskCode } from './deskCode.js';
+import { deskDoor } from './deskDoor.js';
 import { deleteOldVoiceCounts, handleVoice } from './voice.js';
 import { handleMatchColumns } from './aiMatch.js';
 import { deleteOldOwnerRows, handleAssist, handleAssistPlan, handleAssistRewrite, handleAssistVoice } from './assist.js';
@@ -190,6 +192,8 @@ export default {
     if (url.pathname === '/api/push/web-key') return handleWebKey(request, env);
     // F187 (R-383): sign-in codes by WhatsApp (phoneCode.js). Off ("available: false") until the token is in place.
     if (url.pathname.startsWith('/api/phone-code/')) return handlePhoneCode(request, env, url, rpc, { ctx });
+    // R-1403: the front desk types a member's code while WhatsApp is down (deskCode.js). OFF while DESK_CODE is "off".
+    if (url.pathname === '/api/desk-code') return handleDeskCode(request, env, rpc);
     // R-392: Meta's news about each WhatsApp message (delivered / failed + why). Logs only (whatsappHook.js).
     if (url.pathname === '/api/whatsapp/hook') return handleWhatsAppHook(request, env, url);
     // F551: do WhatsApp messages still reach us? HQ's alarm and the outage watch read it (whatsappStatus.js).
@@ -197,7 +201,7 @@ export default {
     // R-539: where the friend invite and "Become a member" links point (join.mettleup.fit once JOIN_HOST is set).
     if (url.pathname === '/api/links') return linksAnswer(env);
     // F207: which built features are switched on, for the admin app to show (switches.js; GYM_PAGES today).
-    if (url.pathname === '/api/switches') return switchesAnswer(env);
+    if (url.pathname === '/api/switches') return switchesAnswer(env, await deskDoor(env));
     // R-1334: the Hindi help videos on YouTube, for the member app and the gym panel (helpVideos.js).
     if (url.pathname === '/api/videos') return videosAnswer(request);
     if (url.pathname === '/api/lead') return env.LANDING === 'live' ? handleLead(request, env) : new Response('Not found', { status: 404 });

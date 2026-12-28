@@ -7,6 +7,8 @@
 //        (R-448: an optional `lang: 'hinglish'` gives the next step in Hinglish)
 //   GET  /api/phone-code/inbound/status?id=<id>
 //        -> {ok, state: 'waiting'|'verified'|'wrong_number'|'expired'|'too_many', expiresAt?, hint?, proof?}
+//   R-1403: while WhatsApp is down both answers of a member's try also say `down: 'number' | 'silent'`, and `desk: true` while
+//   the front desk can type the code (deskDoor.js; deskCode.js). start takes `page`: 'join' | 'signin' | 'backup' | 'find'.
 //   Meta's webhook (whatsappHook.js) hands each incoming message to inboundMessages() below.
 //
 // WHO PROVES WHAT. WhatsApp itself tells us the sender's number (value.messages[].from), and the webhook is only
@@ -34,13 +36,17 @@
 
 import { CODE_MINUTES, GRAPH_VERSION, LIMITS, MAX_WRONG, callerNet, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
 import { markRobot } from './robotPhones.mjs';
+import { deskDoor } from './deskDoor.js';
+import { deskNonce } from './deskCode.js';
 
 export const WA_PREFIX = 'MettleUp code';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
-const LIVE = "('waiting','wrong_number')";
+export const LIVE = "('waiting','wrong_number')";
+/** R-1403: the pages of the app where a member's try begins. An older app does not say it. */
+const PAGES = ['join', 'signin', 'backup', 'find'];
 
 // ------------------------------------------------------------------ pure helpers
 
@@ -171,13 +177,20 @@ export async function inboundAvailable(env) {
 }
 
 /** /api/phone-code/inbound/*. `now` in ms. */
-export async function handleInbound(request, env, path, url, { now = Date.now() } = {}) {
-  if (path === '/api/phone-code/inbound/start') return start(request, env, now);
+export async function handleInbound(request, env, path, url, { now = Date.now(), fetcher = fetch, cache = globalThis.caches?.default } = {}) {
+  const door = () => deskDoor(env, { now, fetcher, cache });
+  if (path === '/api/phone-code/inbound/start') return start(request, env, now, door);
   if (path === '/api/phone-code/inbound/status') {
     if (request.method !== 'GET') return answer(405, { error: 'BAD_REQUEST' });
-    return status(env, url.searchParams.get('id') || '', now);
+    return status(env, url.searchParams.get('id') || '', now, door);
   }
   return answer(404, { error: 'NOT_FOUND' });
+}
+
+/** R-1403: what a member's waiting screen may say more; nothing while the door is closed and WhatsApp works. */
+async function deskWords(door, page) {
+  const { open, down } = await door();
+  return { ...(down ? { down } : {}), ...(open && (!page || page === 'join') ? { desk: true } : {}) };
 }
 
 async function readJson(request) {
@@ -193,7 +206,7 @@ async function readJson(request) {
   }
 }
 
-async function start(request, env, now) {
+async function start(request, env, now, door) {
   const read = await readJson(request);
   if (read.error) return refused(read.status, { error: 'BAD_REQUEST' }, read.error);
   const body = read.body;
@@ -205,6 +218,7 @@ async function start(request, env, now) {
   const waNumber = inboundNumber(env);
   const expiresAt = now + CODE_MINUTES * MIN;
   const lang = body.lang === 'hinglish' ? 'hinglish' : 'en';
+  const page = purpose === 'member' && PAGES.includes(body.page) ? body.page : null;
   if (typeof body.website === 'string' && body.website.trim()) {
     // A bot: a normal-looking answer whose id is never stored (its status says "expired").
     console.warn('[phone-inbound] dropped: the hidden "website" box was filled (a bot, or a browser autofill)');
@@ -260,8 +274,8 @@ async function start(request, env, now) {
     }
     if (!code) return refused(503, { error: 'TRY_AGAIN' }, 'no free code after 8 draws');
     const id = crypto.randomUUID();
-    await env.WEB.prepare('INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(await idKey(secret, id), rowKey, purpose, ck, now, expiresAt)
+    await env.WEB.prepare('INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, page) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(await idKey(secret, id), rowKey, purpose, ck, now, expiresAt, page)
       .run();
     // R-1329: each start empties old boxes too, for the case that the 10-minute job stands still. A fault here never stops the start.
     try {
@@ -270,7 +284,8 @@ async function start(request, env, now) {
       console.warn('[phone-inbound] old boxes could not be emptied', e instanceof Error ? e.message : e);
     }
     console.log(`[phone-inbound] started purpose=${purpose}`);
-    return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt });
+    const words = purpose === 'member' ? await deskWords(door, page) : {};
+    return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt, ...words });
   } catch (e) {
     console.error('[phone-inbound] D1 could not be used (apply D1 migration 0013)', e instanceof Error ? e.message : e);
     return answer(503, { error: 'NOT_AVAILABLE' });
@@ -294,7 +309,7 @@ async function sameProof(env, secret, key, row, now) {
   }
 }
 
-async function status(env, id, now) {
+async function status(env, id, now, door) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return refused(400, { error: 'BAD_REQUEST' }, 'no id');
   if (!inboundConfigured(env)) return refused(503, { error: 'NOT_AVAILABLE' }, 'switched off');
   const secret = env.PHONE_CODE_SECRET;
@@ -312,6 +327,7 @@ async function status(env, id, now) {
     if (state === 'waiting' || state === 'wrong_number') {
       out.expiresAt = Number(row.expires_at);
       if (Number(row.no_code) === 1) out.hint = 'no_code';
+      if (row.purpose === 'member') Object.assign(out, await deskWords(door, row.page));
     }
     return answer(200, out);
   }
@@ -334,7 +350,8 @@ async function status(env, id, now) {
     console.error('[phone-inbound] the stored number could not be opened (secret changed?)', e instanceof Error ? e.message : e);
     return answer(200, { ok: true, state: 'expired' });
   }
-  const { proof, expiresAt } = await makeProof(secret, row.purpose, phone, now);
+  // R-1403: confirmed at a desk = another kind of proof, for the gym of that desk only (supabase 0227).
+  const { proof, expiresAt } = row.desk_gym ? await makeProof(secret, 'desk', phone, now, await deskNonce(secret, key)) : await makeProof(secret, row.purpose, phone, now);
   const box = await sealPhone(secret, key, JSON.stringify({ proof, expiresAt }));
   const taken = await env.WEB.prepare('UPDATE phone_inbound SET proof_at = ?, sender_box = ? WHERE id_key = ? AND proof_at IS NULL').bind(now, box, key).run();
   if (Number(taken?.meta?.changes ?? 0) !== 1) {

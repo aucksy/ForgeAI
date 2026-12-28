@@ -106,6 +106,10 @@
     "WHATSAPP_PHONE_NUMBER_ID": "1410811765454726",
     "PHONE_CODE_DAILY_CAP": "200",
     "PHONE_CODES": "on",
+    // R-1403 (deskDoor.js): the front desk types a new member's code while WhatsApp is down. "off" = nobody sees it;
+    // "auto" = open only while our watch sees that WhatsApp is down, and 30 minutes after; "on" = open always (a test only).
+    // Before "auto" or "on": D1 migrations/0022 and supabase 0227, and the owner's yes.
+    "DESK_CODE": "off",
     "WHATSAPP_HOOK_VERIFY": "mettleup-wa-hook-7nov",
     "GYM_PAGES": "off",
     "JOIN_LINK_PLAY": "on",

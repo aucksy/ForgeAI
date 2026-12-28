@@ -336,3 +336,16 @@ test('worker.js serves it beside the webhook', async () => {
   const worker = readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
   assert.match(worker, /if \(url\.pathname === '\/api\/whatsapp\/status'\) return handleWhatsAppStatus\(request, env\);/);
 });
+
+// R-1403: a desk that types the code is no message from WhatsApp.
+test('silent, and one member is verified at the desk: still silent', async () => {
+  const s = setup();
+  await start(s, person(6), T0);
+  s.WEB.sqlite.exec(`UPDATE phone_inbound SET state = 'verified', verified_at = ${T0 + MIN}`);
+  for (let i = 1; i <= 5; i++) await start(s, person(i), T0 + 2 * MIN);
+  assert.equal((await read(s, T0 + 20 * MIN)).body.down, 'silent');
+  s.WEB.sqlite.exec(`UPDATE phone_inbound SET state = 'verified', verified_at = ${T0 + 21 * MIN}, desk_gym = 'gym' WHERE rowid = (SELECT MAX(rowid) FROM phone_inbound)`);
+  const a = (await read(s, T0 + 25 * MIN)).body;
+  assert.equal(a.down, 'silent');
+  assert.equal(a.heardAt, T0 + MIN);
+});
