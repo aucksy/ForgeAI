@@ -78,8 +78,8 @@
    "evidence": "red on purpose on red/phone-small-faults-2: run 52231507278 (15 red tests, only T1, T2, T2b, T3 and T4, 12190 passed)"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "repairs aec4f224d and, after the code read, da20ccef4; quick check 52249702409 green; whole ci.yml run 52250782841 (on ef751466b, main a019daa79 inside) green"
   },
   "G5_review": {
    "done": false,
