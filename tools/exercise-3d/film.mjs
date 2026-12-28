@@ -14,6 +14,7 @@ const SIDE = 960, SHARP = 1.5   // points, pixels for each point
 
 await build({ entryPoints: [join(HERE, 'page.ts')], bundle: true, format: 'esm', outfile: join(work, 'page.js'), logLevel: 'warning' })
 const all = JSON.parse(readFileSync(join(work, 'set/data/catalog.json'), 'utf8'))
+const views = JSON.parse(readFileSync(join(HERE, 'views.json'), 'utf8')) // turns of the camera chosen by a person: { "their id": degrees }
 const want = keys === 'all' ? all : keys.split(',').map((k) => all.find((e) => e.id === k.trim()) ?? (() => { throw new Error('not in the set: ' + k) })())
 const jobs = want.flatMap((e) => sexes.split(',').map((sex) => ({ e, sex }))).filter((_, i) => i % Number(parts) === Number(part))
 
@@ -42,7 +43,7 @@ async function worker(n) {
     const { e, sex } = job, name = `${e.id}.${sex}`, dir = join(work, 'frames', name), t0 = Date.now()
     try {
       mkdirSync(dir, { recursive: true })
-      const info = await page.evaluate(([id, s, share]) => window.film.open(id, s, share), [e.id, sex, e.muscles.map((m) => m.share)])
+      const info = await page.evaluate(([id, s, share, turn]) => window.film.open(id, s, share, turn), [e.id, sex, e.muscles.map((m) => m.share), views[e.id] ?? null])
       for (let i = 0; i < info.frames; i++) writeFileSync(join(dir, `f${String(i).padStart(4, '0')}.png`), Buffer.from(await page.evaluate((k) => window.film.shot(k), i), 'base64'))
       const t1 = Date.now()
       writeFileSync(join(dir, 'info.json'), JSON.stringify({ id: e.id, name: e.name, sex, muscles: e.muscles, ...info }))

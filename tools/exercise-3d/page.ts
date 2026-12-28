@@ -49,12 +49,12 @@ const whole = (frames: number) => {
 }
 
 ;(window as any).film = {
-  async open(id: string, sex: string, share: number[]) {
+  async open(id: string, sex: string, share: number[], fixed: number | null) {
     const load = async (body: string) => {
       if (!(await p.load(id, body, share))) throw new Error('not loaded: ' + id)
       p.controls.autoRotate = false
     }
-    // their view stays, except when the main muscle is almost hidden and a small turn shows at least 4 times as much of it;
+    // their view stays, except when the main muscle is almost hidden and a small turn shows at least 4 times as much of it (2.5 times when next to nothing is seen);
     // the man's body decides for both, so that man and woman are seen from the same side
     await load('male')
     p.renderer.setSize(240, 240, false) // the questions about the view need only small pictures
@@ -63,11 +63,12 @@ const whole = (frames: number) => {
     const look = (t: number) => { p.look(turned(t)); score.set(t, seen(p.frames)) }
     look(0)
     let turn = 0
-    if (score.get(0)! < 0.0025) {
+    if (fixed !== null) look((turn = fixed)) // chosen by a person, views.json
+    else if (score.get(0)! < 0.0025) {
       const others = [25, -25, 50, -50]
       others.forEach(look)
       const best = Math.max(...score.values())
-      if (best >= 4 * score.get(0)! && best > 0.002) turn = others.find((t) => score.get(t)! >= 0.8 * best)!
+      if (best >= (score.get(0)! < 0.0012 ? 2.5 : 4) * score.get(0)! && best > 0.0015) turn = others.find((t) => score.get(t)! >= 0.8 * best)!
     }
     if (sex !== 'male') await load(sex)
     paint(share)
