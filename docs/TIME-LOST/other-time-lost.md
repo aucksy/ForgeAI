@@ -4,6 +4,19 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 28 Dec 2026 (09:50 to 11:45 IST): the first tries of the iPhone member reset proof, Mobile chat
+- No release and no landing was held up. The whole check of 0.88.0 went on beside it.
+- PROCESS, about 40 minutes of waiting, no phone and no Mac: (1) the push check on the laptop refused my new flows two times (they stood in no list, and a test had no step); (2) my commit had the mark [skip ci], so the quick check in the cloud never began; (3) the quick check 52226757601 was red, because the three flows were missing in the map IOS_TRIAL.
+- Faulty test, 49 minutes: TF-534, in time-lost-to-faulty-tests.md.
+- REAL BUG: none found by a red run in these hours.
+- Stops next time: a new iPhone flow has 3 places: the whole-run allow list, the map IOS_TRIAL in flows_to_check.py, and a step of ci.yml for a new test file. A commit that goes to check/ never has [skip ci]. Before a new flow types on an iPhone page, look how the older flows close the keyboard there.
+
+## 28 Dec 2026, 09:39 IST: one part of the browser tests of the gym panel ran into its time limit, Websites chat
+- Run 52218117799 (check/gym-choices-stay, Watch chat): "journeys (1 of 3)" was stopped after 30 minutes with 376 of 405 tests done. No test failed. No landing and no release was held up; that part ran once more.
+- PROCESS, about 55 min of waiting for the Watch chat (30 min, and about 25 min for the second run).
+- Cause: the list of tests grew, and the number of parts stayed 3. On the four runs before, a part took 18 to 25 of its 30 minutes. One slow machine was enough. Nobody looked at the minutes of a part that was green.
+- Fix: 4 parts in place of 3 (R-1068), the limit stays 30 minutes. A part then holds about 300 tests in place of 405. The part that joins the pictures reads the number of parts from their names, and a test refuses fewer than 4 parts.
+
 ## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
 - No release, and nothing went live. No landing was held up by a red run of this chat.
 - Faulty test, about 1 minute: the full check of main 0628aa872 (52163273694) was red on one panel test (TF-521). The test let two questions race. Only that one job ran again, and it was green. It is in time-lost-to-faulty-tests.md.

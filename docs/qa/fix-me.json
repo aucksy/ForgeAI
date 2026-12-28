@@ -1523,6 +1523,25 @@
    "sha": "a824396b458560c8a7d61ffc62de032554487c07",
    "green_after": true,
    "why": "uat-rel-r782-i-results: WRONG TEST: id 'membership-verify' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r721-routines.yaml",
+   "part": "u721",
+   "date": "2026-12-28",
+   "run": 52207508462,
+   "red_run": 52207508462,
+   "sha": "35f6838471115930782f2077aea0a0667fb5aff7",
+   "green_after": true,
+   "why": "uat-rel-r721-routines: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Workout', 'Up next: Push Day A', 'from yM PPL \u00b7 6 exercises \u00b7 Barbell B...', 'Wee"
+  },
+  {
+   "flow": "uat-rel-gym-talk.yaml",
+   "part": null,
+   "date": "2026-12-28",
+   "run": 52207508462,
+   "sha": "35f6838471115930782f2077aea0a0667fb5aff7",
+   "green_after": false
   }
  ],
  "nights": [
@@ -1559,7 +1578,9 @@
   51518837603,
   51518859165,
   51710600039,
-  51710615697
+  51710615697,
+  52207524909,
+  52207508462
  ],
  "read": {
   "iphone": [

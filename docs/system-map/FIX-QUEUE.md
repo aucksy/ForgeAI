@@ -6,16 +6,16 @@ How it is ordered (30 Nov 2026): the Android phone app first, then the watch, th
 
 How often and the iPhone tag are worked out by the script from short tables (the words of the problem and the files its fix touches), never typed per item. iPhone: Shared = the fix is in code both phones run; Redo = Android-only code (Health Connect, Android notifications, keyboard, back button, the Wear OS watch), the iPhone needs its own version; Check = shared code that may behave differently on an iPhone, so test it there. The iPhone list is IPHONE-CHECKLIST.md next to this page.
 
-Open items: 292 (265 to fix, 22 in progress, 5 waiting for your answer). Closed: 299 (208 live, 91 built and waiting for the release or a live step). Not placed: 13.
+Open items: 290 (263 to fix, 22 in progress, 5 waiting for your answer). Closed: 301 (208 live, 93 built and waiting for the release or a live step). Not placed: 13.
 
 | Section | Items | Phone app | Watch app | Admin app and HQ | Server | Website and store listing |
 |---|---|---|---|---|---|---|
-| Problems members meet | 184 | 61 | 6 | 91 | 23 | 3 |
-| Rare problems (an odd setting or moment) | 41 | 19 | 1 | 18 | 3 | 0 |
+| Problems members meet | 183 | 62 | 6 | 92 | 21 | 2 |
+| Rare problems (an odd setting or moment) | 40 | 19 | 1 | 18 | 2 | 0 |
 | Behind the scenes (no member sees it directly) | 50 | 27 | 1 | 10 | 12 | 0 |
 | Your features and ideas (not problems) | 17 | 9 | 0 | 5 | 1 | 2 |
 
-iPhone: 225 shared, 20 redo, 47 check.
+iPhone: 222 shared, 21 redo, 47 check.
 
 ## Next 15 to fix
 
@@ -29,15 +29,15 @@ iPhone: 225 shared, 20 redo, 47 check.
 | 6 | 6 | iPhone members get gym alerts | Phone app: Notifications and pop-ups | Weekly (alerts) | your find, broken today | Redo |
 | 7 | 7 | Days when the gym was closed do not count as staying away | Phone app: Across the app | Weekly (week) | your find, broken today | Shared |
 | 8 | 8 | A disconnected shop takes no orders | Phone app: Gym tab and shop | Weekly (shop) | your find, broken today | Shared |
-| 9 | 9 | The photo backup switch was moved out of reach, so members cannot turn it off. | Phone app: Profile, history and progress | Weekly (photo) | S2 (serious) | Check |
-| 10 | 10 | R-631 rest (next release): slice B remainder (data agreement, terms, delete-by-number page, websites, help articles... | Phone app: Across the app | Weekly (message) | a change card already open | Shared |
-| 11 | 11 | MettleUp Plus buying: four review points to fix before payments go live (split from R-633) | Phone app: Plus and the coach | Weekly (payments) | a change card already open | Check |
-| 12 | 12 | The app finds a person's membership in the gym lists by itself and offers, by notification, to connect their gym... | Phone app: Gym tab and shop | Weekly (offers) | a change card already open | Redo |
-| 13 | 16 | A member paying the gym by UPI has no way to tell the gym. | Phone app: Gym tab and shop | Weekly (paying) | S3 (smaller) | Shared |
-| 14 | 17 | Progress maths use fixed calendar windows and ignore the member's real training span (join date, partial weeks, long breaks, easy weeks). | Phone app: Profile, history and progress | Weekly (Progress) | S3 (smaller) | Check |
-| 15 | 18 | Money and weights are rounded in many places with different rules instead of one formatter. | Phone app: Across the app | Weekly (Money) | S3 (smaller) | Check |
+| 9 | 9 | "What's new" in the notifications is folded, with a dot for new things | Phone app: Notifications and pop-ups | Weekly (What's new) | your find, broken today | Redo |
+| 10 | 10 | The photo backup switch was moved out of reach, so members cannot turn it off. | Phone app: Profile, history and progress | Weekly (photo) | S2 (serious) | Check |
+| 11 | 11 | R-631 rest (next release): slice B remainder (data agreement, terms, delete-by-number page, websites, help articles... | Phone app: Across the app | Weekly (message) | a change card already open | Shared |
+| 12 | 12 | MettleUp Plus buying: four review points to fix before payments go live (split from R-633) | Phone app: Plus and the coach | Weekly (payments) | a change card already open | Check |
+| 13 | 13 | The app finds a person's membership in the gym lists by itself and offers, by notification, to connect their gym... | Phone app: Gym tab and shop | Weekly (offers) | a change card already open | Redo |
+| 14 | 17 | A member paying the gym by UPI has no way to tell the gym. | Phone app: Gym tab and shop | Weekly (paying) | S3 (smaller) | Shared |
+| 15 | 18 | Progress maths use fixed calendar windows and ignore the member's real training span (join date, partial weeks, long breaks, easy weeks). | Phone app: Profile, history and progress | Weekly (Progress) | S3 (smaller) | Check |
 
-## 1. Problems members meet (184)
+## 1. Problems members meet (183)
 
 ### Phone app
 
@@ -49,13 +49,13 @@ iPhone: 225 shared, 20 redo, 47 check.
 | 2 | UPI payment declined by PhonePe and Paytm "for security reasons" | Weekly (payment) | your find, broken today | to fix | Shared | F430 |
 | 5 | Nobody and no order is left out | Weekly (order) | your find, broken today | to fix | Shared | F638 |
 | 8 | A disconnected shop takes no orders | Weekly (shop) | your find, broken today | to fix | Shared | F637 |
-| 12 | The app finds a person's membership in the gym lists by itself and offers, by notification, to connect their gym... | Weekly (offers) | a change card already open | to fix | Redo | R-880 |
-| 16 | A member paying the gym by UPI has no way to tell the gym. | Weekly (paying) | S3 (smaller) | to fix | Shared | C-88 |
-| 25 | Edits and deletes on one side are not pushed to the copies held elsewhere (member app, gym mates, gym offer counts). | Weekly (offer) | S3 (smaller) | to fix | Shared | D-55 |
-| 47 | Security find, details kept privately. | Cannot tell | S2 (serious) | to fix | Shared | D-11 |
-| 49 | After checking in, 'Done' always lands on the gym page, never on an older check-in page left open underneath | Cannot tell | a change card already open | to fix | Shared | R-835 |
-| 50 | Gym mates: Report and Block on a mate's page, then bios come back on both phones | Cannot tell | a change card already open | to fix | Shared | R-868 |
-| 57 | Leads from the member app are sent once, thinly and unlabelled, because the lead path was built without retry, detail or a source label. | Cannot tell | S3 (smaller) | in progress R-818 (partly built) | Shared | C-51 |
+| 13 | The app finds a person's membership in the gym lists by itself and offers, by notification, to connect their gym... | Weekly (offers) | a change card already open | to fix | Redo | R-880 |
+| 17 | A member paying the gym by UPI has no way to tell the gym. | Weekly (paying) | S3 (smaller) | to fix | Shared | C-88 |
+| 26 | Edits and deletes on one side are not pushed to the copies held elsewhere (member app, gym mates, gym offer counts). | Weekly (offer) | S3 (smaller) | to fix | Shared | D-55 |
+| 48 | Security find, details kept privately. | Cannot tell | S2 (serious) | to fix | Shared | D-11 |
+| 50 | After checking in, 'Done' always lands on the gym page, never on an older check-in page left open underneath | Cannot tell | a change card already open | to fix | Shared | R-835 |
+| 51 | Gym mates: Report and Block on a mate's page, then bios come back on both phones | Cannot tell | a change card already open | to fix | Shared | R-868 |
+| 58 | Leads from the member app are sent once, thinly and unlabelled, because the lead path was built without retry, detail or a source label. | Cannot tell | S3 (smaller) | in progress R-818 (partly built) | Shared | C-51 |
 
 **Across the app** (23)
 
@@ -64,93 +64,94 @@ iPhone: 225 shared, 20 redo, 47 check.
 | 3 | Undo of an import puts everything back | Weekly (Undo) | your find, broken today | to fix | Shared | F639 |
 | 4 | The owner sees every change of MettleUp | Weekly (payments) | your find, broken today | to fix | Shared | F640 |
 | 7 | Days when the gym was closed do not count as staying away | Weekly (week) | your find, broken today | to fix | Shared | F635 |
-| 10 | R-631 rest (next release): slice B remainder (data agreement, terms, delete-by-number page, websites, help articles... | Weekly (message) | a change card already open | to fix | Shared | R-865 |
-| 18 | Money and weights are rounded in many places with different rules instead of one formatter. | Weekly (Money) | S3 (smaller) | to fix | Check | A-32 |
-| 19 | A workout's name is worked out separately on each screen and copy (History, trainer, Health Connect, gym plan), so renames do not travel. | Weekly (History) | S3 (smaller) | to fix | Shared | C-59 |
-| 21 | 'Not now', 'Skip' and close on cards and offers hide them for good without saying where to find them again. | Weekly (offers) | S3 (smaller) | to fix | Check | C-32 |
-| 23 | Refreshes are throttled by a time window alone, so a real change (a pop-up tap, new workout days) waits out or is thrown away by the window. | Weekly (Refreshes) | S3 (smaller) | to fix | Shared | C-57 |
-| 27 | Member choices (units, hidden exercises, machine steps, goals, snoozes, sharing) are read separately by each feature, so newer features miss them. | Weekly (sharing) | S3 (smaller) | to fix | Check | D-32 |
-| 28 | The rule that hides a note line repeating the workout name, meant for imported workouts, runs on every workout and hides the member's own first line. (small) | Weekly (imported) | S4 (smallest) | to fix | Shared | B-43 |
-| 41 | Old paths (the ForgeAI app, the Drive restore) are retired by date without a plan for the people still on them. | Setup (restore) | S3 (smaller) | to fix | Check | C-68 |
-| 44 | A watch update prompt hides after Back and leaves no lasting sign. | Setup (update prompt) | S3 (smaller) | to fix | Check | A-65 |
-| 45 | A gym that goes online half-way: a row that was removed comes back | Cannot tell | your find, broken today | to fix | Shared | F558 |
-| 46 | Supabase log reading is over the free limit | Cannot tell | your find, broken today | to fix | Shared | F636 |
-| 52 | Get back in with your phone number, and one number belongs to one account | Cannot tell | a change card already open | in progress R-1062 (partly built) | Shared | R-1062 |
-| 53 | Three small rule changes: sister places in a plan, two push questions become remarks, a run in two fault rows is refused | Cannot tell | a change card already open | in progress R-1294 (in progress) | Redo | R-1294 |
-| 54 | Screen and help words are written once and not re-checked when the feature changes, so they promise or name things that are not true. | Cannot tell | S3 (smaller) | to fix | Shared | D-26 |
-| 55 | Screen words are written as fixed promises instead of being driven by the real state. | Cannot tell | S3 (smaller) | to fix | Shared | B-30 |
-| 56 | Internal names (database step numbers, 'old owner key', 'gym server', system prefixes, the old brand kind) reach people. | Cannot tell | S3 (smaller) | to fix | Shared | C-37 |
-| 58 | Small controls and tappable rows are drawn as plain text with no shared tap-row or text-button style, so they do not look tappable. | Cannot tell | S3 (smaller) | to fix | Check | C-17 |
-| 59 | Security find, details kept privately. (small) | Cannot tell | S4 (smallest) | to fix | Shared | A-71 |
-| 60 | Screen text is typed in each screen instead of one shared word list, so the same thing has two, three or four names across screens and apps. (small) | Cannot tell | S4 (smallest) | to fix | Check | C-90 |
-| 61 | House style rules (never 'OK', sentence case, plain true lines) are known but not enforced, so individual lines slip through clumsy or untrue. (small) | Cannot tell | S4 (smallest) | to fix | Shared | C-92 |
+| 11 | R-631 rest (next release): slice B remainder (data agreement, terms, delete-by-number page, websites, help articles... | Weekly (message) | a change card already open | to fix | Shared | R-865 |
+| 19 | Money and weights are rounded in many places with different rules instead of one formatter. | Weekly (Money) | S3 (smaller) | to fix | Check | A-32 |
+| 20 | A workout's name is worked out separately on each screen and copy (History, trainer, Health Connect, gym plan), so renames do not travel. | Weekly (History) | S3 (smaller) | to fix | Shared | C-59 |
+| 22 | 'Not now', 'Skip' and close on cards and offers hide them for good without saying where to find them again. | Weekly (offers) | S3 (smaller) | to fix | Check | C-32 |
+| 24 | Refreshes are throttled by a time window alone, so a real change (a pop-up tap, new workout days) waits out or is thrown away by the window. | Weekly (Refreshes) | S3 (smaller) | to fix | Shared | C-57 |
+| 28 | Member choices (units, hidden exercises, machine steps, goals, snoozes, sharing) are read separately by each feature, so newer features miss them. | Weekly (sharing) | S3 (smaller) | to fix | Check | D-32 |
+| 29 | The rule that hides a note line repeating the workout name, meant for imported workouts, runs on every workout and hides the member's own first line. (small) | Weekly (imported) | S4 (smallest) | to fix | Shared | B-43 |
+| 42 | Old paths (the ForgeAI app, the Drive restore) are retired by date without a plan for the people still on them. | Setup (restore) | S3 (smaller) | to fix | Check | C-68 |
+| 45 | A watch update prompt hides after Back and leaves no lasting sign. | Setup (update prompt) | S3 (smaller) | to fix | Check | A-65 |
+| 46 | A gym that goes online half-way: a row that was removed comes back | Cannot tell | your find, broken today | to fix | Shared | F558 |
+| 47 | Supabase log reading is over the free limit | Cannot tell | your find, broken today | to fix | Shared | F636 |
+| 53 | Get back in with your phone number, and one number belongs to one account | Cannot tell | a change card already open | in progress R-1062 (partly built) | Shared | R-1062 |
+| 54 | Three small rule changes: sister places in a plan, two push questions become remarks, a run in two fault rows is refused | Cannot tell | a change card already open | in progress R-1294 (in progress) | Redo | R-1294 |
+| 55 | Screen and help words are written once and not re-checked when the feature changes, so they promise or name things that are not true. | Cannot tell | S3 (smaller) | to fix | Shared | D-26 |
+| 56 | Screen words are written as fixed promises instead of being driven by the real state. | Cannot tell | S3 (smaller) | to fix | Shared | B-30 |
+| 57 | Internal names (database step numbers, 'old owner key', 'gym server', system prefixes, the old brand kind) reach people. | Cannot tell | S3 (smaller) | to fix | Shared | C-37 |
+| 59 | Small controls and tappable rows are drawn as plain text with no shared tap-row or text-button style, so they do not look tappable. | Cannot tell | S3 (smaller) | to fix | Check | C-17 |
+| 60 | Security find, details kept privately. (small) | Cannot tell | S4 (smallest) | to fix | Shared | A-71 |
+| 61 | Screen text is typed in each screen instead of one shared word list, so the same thing has two, three or four names across screens and apps. (small) | Cannot tell | S4 (smallest) | to fix | Check | C-90 |
+| 62 | House style rules (never 'OK', sentence case, plain true lines) are known but not enforced, so individual lines slip through clumsy or untrue. (small) | Cannot tell | S4 (smallest) | to fix | Shared | C-92 |
 
-**Notifications and pop-ups** (4)
+**Notifications and pop-ups** (5)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
 | 6 | iPhone members get gym alerts | Weekly (alerts) | your find, broken today | to fix | Redo | F444 |
-| 22 | Read marks, badges and tray pop-ups are set by side signals (background counts, pushes) rather than by the member actually opening the item. | Weekly (badges) | S3 (smaller) | to fix | Check | D-57 |
-| 24 | Full-screen pop-ups (phone update, watch update, free month) decide on their own when to show, so one hides or blocks another for good. | Weekly (pop-ups) | S3 (smaller) | to fix | Shared | C-69 |
-| 29 | Notification channels and their words were set once and not updated as new kinds of pop-up were added to them. (small) | Weekly (Notification) | S4 (smallest) | to fix | Check | A-69 |
+| 9 | "What's new" in the notifications is folded, with a dot for new things | Weekly (What's new) | your find, broken today | to fix | Redo | F644 |
+| 23 | Read marks, badges and tray pop-ups are set by side signals (background counts, pushes) rather than by the member actually opening the item. | Weekly (badges) | S3 (smaller) | to fix | Check | D-57 |
+| 25 | Full-screen pop-ups (phone update, watch update, free month) decide on their own when to show, so one hides or blocks another for good. | Weekly (pop-ups) | S3 (smaller) | to fix | Shared | C-69 |
+| 30 | Notification channels and their words were set once and not updated as new kinds of pop-up were added to them. (small) | Weekly (Notification) | S4 (smallest) | to fix | Check | A-69 |
 
 **Profile, history and progress** (3)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 9 | The photo backup switch was moved out of reach, so members cannot turn it off. | Weekly (photo) | S2 (serious) | to fix | Check | A-26 |
-| 17 | Progress maths use fixed calendar windows and ignore the member's real training span (join date, partial weeks, long breaks, easy weeks). | Weekly (Progress) | S3 (smaller) | to fix | Check | D-38 |
-| 48 | Link a person to their gym by updated email too | Cannot tell | your find | to fix | Shared | F259, O-14 |
+| 10 | The photo backup switch was moved out of reach, so members cannot turn it off. | Weekly (photo) | S2 (serious) | to fix | Check | A-26 |
+| 18 | Progress maths use fixed calendar windows and ignore the member's real training span (join date, partial weeks, long breaks, easy weeks). | Weekly (Progress) | S3 (smaller) | to fix | Check | D-38 |
+| 49 | Link a person to their gym by updated email too | Cannot tell | your find | to fix | Shared | F259, O-14 |
 
 **Plus and the coach** (4)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 11 | MettleUp Plus buying: four review points to fix before payments go live (split from R-633) | Weekly (payments) | a change card already open | to fix | Check | R-870 |
-| 13 | MettleUp Plus can be bought on iPhone with Apple's in-app purchase, so the Plus/Basic split can go on for iPhone... | Weekly (payments) | a change card already open | in progress R-899 (in progress) | Check | R-899 |
-| 15 | Plan page feel fixes found on iPhone that apply to both phones (free-month badge, what happens after the free month... | Weekly (badge) | a change card already open | in progress R-906 (partly built) | Check | R-906 |
-| 40 | The hidden AI coach can be switched back on without safety rules, a report button, an app-side delete confirm, a live number check or a... | Setup (privacy) | S3 (smaller) | to fix | Shared | A-33 |
+| 12 | MettleUp Plus buying: four review points to fix before payments go live (split from R-633) | Weekly (payments) | a change card already open | to fix | Check | R-870 |
+| 14 | MettleUp Plus can be bought on iPhone with Apple's in-app purchase, so the Plus/Basic split can go on for iPhone... | Weekly (payments) | a change card already open | in progress R-899 (in progress) | Check | R-899 |
+| 16 | Plan page feel fixes found on iPhone that apply to both phones (free-month badge, what happens after the free month... | Weekly (badge) | a change card already open | in progress R-906 (partly built) | Check | R-906 |
+| 41 | The hidden AI coach can be switched back on without safety rules, a report button, an app-side delete confirm, a live number check or a... | Setup (privacy) | S3 (smaller) | to fix | Shared | A-33 |
 
 **Settings, backup and erase** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 14 | App Store iPhone pictures: 8 real iPhone captures with no Demo data bar (record message, lift chart and muscle map... | Weekly (message) | a change card already open | in progress R-902 (partly built) | Check | R-902 |
-| 20 | Demo workouts are not flagged in one place, so widgets, exports and counts treat them as real. | Weekly (exports) | S3 (smaller) | to fix | Shared | D-68 |
+| 15 | App Store iPhone pictures: 8 real iPhone captures with no Demo data bar (record message, lift chart and muscle map... | Weekly (message) | a change card already open | in progress R-902 (partly built) | Check | R-902 |
+| 21 | Demo workouts are not flagged in one place, so widgets, exports and counts treat them as real. | Weekly (exports) | S3 (smaller) | to fix | Shared | D-68 |
 
 **Routines and plans** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 26 | Gym plan sync to the phone has no clear merge rule for deleted or edited folders, so trainer changes are lost or lead nowhere. | Weekly (Gym plan) | S3 (smaller) | to fix | Shared | D-62 |
+| 27 | Gym plan sync to the phone has no clear merge rule for deleted or edited folders, so trainer changes are lost or lead nowhere. | Weekly (Gym plan) | S3 (smaller) | to fix | Shared | D-62 |
 
 **Sign-in and joining** (10)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 30 | Two taps on "Pay online" make one payment link | Setup (join) | your find, broken today | to fix | Shared | F600 |
-| 31 | The "Start again" button moves under the member's finger on the WhatsApp waiting screen | Setup (WhatsApp) | your find, broken today | to fix | Check | F441 |
-| 32 | A gym panel that nobody uses asks the server less | Setup (PIN) | your find, broken today | to fix | Shared | F633 |
-| 33 | Sign-in words: 'Verify with WhatsApp' and 'verified' (small) | Setup (Sign-in) | your find | in progress R-696 (partly built) | Shared | F256, O-15 |
-| 36 | Explain why a first name is asked when someone signs up without a gym. (small) | Setup (first name) | your find | to fix | Shared | O-16 |
-| 37 | First name and last name: two separate fields, both required. (small) | Setup (First name) | your find | to fix | Shared | O-17 |
-| 38 | The gym sync sign-in card has no forgotten-password path. (small) | Setup (sign-in) | S4 (smallest) | to fix | Shared | C-97 |
-| 39 | The member card's WhatsApp message comes in the gym's own message language; the backup status says which way worked (small) | Setup (WhatsApp) | a change card already open | in progress R-1266 (in progress) | Check | R-1266 |
-| 42 | Whether someone is new is guessed from install or join dates, so long-time members get new-member treatment and new ones get upgrade notes. | Setup (install) | S3 (smaller) | to fix | Check | D-50 |
-| 43 | Linking a member found by number or invite to the gym list happens once and is not retried, so the member waits for a QR check-in. | Setup (invite) | S3 (smaller) | to fix | Shared | D-69 |
+| 31 | Two taps on "Pay online" make one payment link | Setup (join) | your find, broken today | to fix | Shared | F600 |
+| 32 | The "Start again" button moves under the member's finger on the WhatsApp waiting screen | Setup (WhatsApp) | your find, broken today | to fix | Check | F441 |
+| 33 | A gym panel that nobody uses asks the server less | Setup (PIN) | your find, broken today | to fix | Shared | F633 |
+| 34 | Sign-in words: 'Verify with WhatsApp' and 'verified' (small) | Setup (Sign-in) | your find | in progress R-696 (partly built) | Shared | F256, O-15 |
+| 37 | Explain why a first name is asked when someone signs up without a gym. (small) | Setup (first name) | your find | to fix | Shared | O-16 |
+| 38 | First name and last name: two separate fields, both required. (small) | Setup (First name) | your find | to fix | Shared | O-17 |
+| 39 | The gym sync sign-in card has no forgotten-password path. (small) | Setup (sign-in) | S4 (smallest) | to fix | Shared | C-97 |
+| 40 | The member card's WhatsApp message comes in the gym's own message language; the backup status says which way worked (small) | Setup (WhatsApp) | a change card already open | in progress R-1266 (in progress) | Check | R-1266 |
+| 43 | Whether someone is new is guessed from install or join dates, so long-time members get new-member treatment and new ones get upgrade notes. | Setup (install) | S3 (smaller) | to fix | Check | D-50 |
+| 44 | Linking a member found by number or invite to the gym list happens once and is not retried, so the member waits for a QR check-in. | Setup (invite) | S3 (smaller) | to fix | Shared | D-69 |
 
 **Start screen** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 34 | Splash screen blends with the gym logo | Setup (Splash) | your find | to fix | Redo | F261, O-31 |
-| 35 | MettleUp logo and gym logo together at launch | Setup (logo) | your find | to fix | Redo | F262, O-32 |
+| 35 | Splash screen blends with the gym logo | Setup (Splash) | your find | to fix | Redo | F261, O-31 |
+| 36 | MettleUp logo and gym logo together at launch | Setup (logo) | your find | to fix | Redo | F262, O-32 |
 
 **Active workout** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 51 | Every library exercise gets a picture in one look, and the library holds every common gym exercise | Cannot tell | a change card already open | to fix | Shared | R-869 |
+| 52 | Every library exercise gets a picture in one look, and the library holds every common gym exercise | Cannot tell | a change card already open | to fix | Shared | R-869 |
 
 ### Watch app
 
@@ -158,17 +159,17 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 62 | Watch: rate the effort of a plank (a timed set) on the watch | Every workout (effort) | your find, broken today | to fix | Redo | F511 |
-| 63 | Watch: steps on the left, heart rate on the right | Every workout (heart rate) | your find | to fix | Redo | F247, O-03 |
-| 65 | The active workout screen on the watch goes to the background by itself. | Every workout (active workout) | your find | to fix | Redo | O-05 |
-| 67 | Screens hold the processor or screen awake and redraw too often, and battery use is never measured. (small) | Every workout (the watch is worn for the workout) | S4 (smallest) | to fix | Redo | D-88 |
+| 63 | Watch: rate the effort of a plank (a timed set) on the watch | Every workout (effort) | your find, broken today | to fix | Redo | F511 |
+| 64 | Watch: steps on the left, heart rate on the right | Every workout (heart rate) | your find | to fix | Redo | F247, O-03 |
+| 66 | The active workout screen on the watch goes to the background by itself. | Every workout (active workout) | your find | to fix | Redo | O-05 |
+| 68 | Screens hold the processor or screen awake and redraw too often, and battery use is never measured. (small) | Every workout (the watch is worn for the workout) | S4 (smallest) | to fix | Redo | D-88 |
 
 **Watch and phone link** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 64 | Warm-up set data (weight and reps) must sync reliably between the phone and the watch. | Every workout (Warm-up set) | your find | to fix | Redo | O-01 |
-| 66 | The watch keeps its own copy of set-entry rules (required weight, effort choices) instead of getting them from the phone. | Every workout (effort) | S3 (smaller) | to fix | Redo | C-73 |
+| 65 | Warm-up set data (weight and reps) must sync reliably between the phone and the watch. | Every workout (Warm-up set) | your find | to fix | Redo | O-01 |
+| 67 | The watch keeps its own copy of set-entry rules (required weight, effort choices) instead of getting them from the phone. | Every workout (effort) | S3 (smaller) | to fix | Redo | C-73 |
 
 ### Admin app and HQ
 
@@ -176,169 +177,167 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 68 | Member app: a renewal paid online says what is still due if the price went up (small) | Every workout (paid) | your find, broken today | to fix | Shared | F366 |
-| 73 | The money records have no refunded or reversed state. | Every workout (paid) | S2 (serious) | waits for you R-826 (waits for your answer) | Shared | A-10 |
-| 74 | Whether a payment is test or live is not carried with each payment. | Every workout (payment) | S2 (serious) | waits for you R-1368 (built, waits for the release), R-826 (waits for your answer) | Shared | A-13 |
-| 83 | Receipts, WhatsApp messages and hints each work out their own amounts, dates and plan names instead of reading one shared calculation. | Every workout (Receipts) | S3 (smaller) | to fix | Shared | A-28 |
-| 84 | Words about how people pay are fixed text on each screen instead of being read from the gym's one payment setting. | Every workout (desk) | S3 (smaller) | to fix | Shared | C-30 |
-| 85 | Payment words in messages, invites and posters are fixed text and do not read the gym's online-pay switch or saved UPI ID. | Every workout (Payment) | S3 (smaller) | to fix | Shared | A-59 |
-| 86 | GST is split only when a receipt is printed, never stored, so monthly totals and exports cannot show it. | Every workout (receipt) | S3 (smaller) | to fix | Shared | D-73 |
-| 90 | Whether a plan has started, ended, been renewed or is still owed is worked out separately on each screen, so dues, renewals and endings disagree. | Every workout (dues) | S3 (smaller) | in progress R-1186 (built, waits for the release), R-852 (partly built) | Shared | D-52 |
-| 141 | Adding a GST number quietly makes every price GST-inclusive without telling the owner. | Cannot tell | S3 (smaller) | to fix | Shared | A-67 |
+| 69 | Member app: a renewal paid online says what is still due if the price went up (small) | Every workout (paid) | your find, broken today | to fix | Shared | F366 |
+| 74 | The money records have no refunded or reversed state. | Every workout (paid) | S2 (serious) | waits for you R-826 (waits for your answer) | Shared | A-10 |
+| 75 | Whether a payment is test or live is not carried with each payment. | Every workout (payment) | S2 (serious) | waits for you R-1368 (built, waits for the release), R-826 (waits for your answer) | Shared | A-13 |
+| 84 | Receipts, WhatsApp messages and hints each work out their own amounts, dates and plan names instead of reading one shared calculation. | Every workout (Receipts) | S3 (smaller) | to fix | Shared | A-28 |
+| 85 | Words about how people pay are fixed text on each screen instead of being read from the gym's one payment setting. | Every workout (desk) | S3 (smaller) | to fix | Shared | C-30 |
+| 86 | Payment words in messages, invites and posters are fixed text and do not read the gym's online-pay switch or saved UPI ID. | Every workout (Payment) | S3 (smaller) | to fix | Shared | A-59 |
+| 87 | GST is split only when a receipt is printed, never stored, so monthly totals and exports cannot show it. | Every workout (receipt) | S3 (smaller) | to fix | Shared | D-73 |
+| 91 | Whether a plan has started, ended, been renewed or is still owed is worked out separately on each screen, so dues, renewals and endings disagree. | Every workout (dues) | S3 (smaller) | in progress R-1186 (built, waits for the release), R-852 (partly built) | Shared | D-52 |
+| 143 | Adding a GST number quietly makes every price GST-inclusive without telling the owner. | Cannot tell | S3 (smaller) | to fix | Shared | A-67 |
 
 **Admin: desk and check-in** (10)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 69 | The desk hears about an online join only after the member finishes paying | Every workout (desk) | your find, broken today | to fix | Shared | F429 |
-| 70 | Things that the desk did another way close | Every workout (desk) | your find, broken today | to fix | Shared | F641 |
-| 71 | A QR scan first, then the desk: the visit counts for the free days | Every workout (desk) | your find, broken today | to fix | Shared | F615 |
-| 79 | Small repairs at the desk: what is typed stays, and a word or a number says what is true | Every workout (desk) | a change card already open | in progress R-1207 (in progress) | Shared | R-1207 |
-| 81 | Door machine commands and uploads are fire-and-forget with no acknowledged queue. | Every workout (Door) | S3 (smaller) | to fix | Shared | D-53 |
-| 82 | The nightly door update runs inside the admin app instead of on the server. | Every workout (door) | S3 (smaller) | to fix | Shared | C-79 |
-| 88 | Server reads return the same answer to every caller instead of shaping it by who asks, so the desk or a stranger learns more than their role should. | Every workout (desk) | S3 (smaller) | to fix | Shared | B-36 |
-| 122 | Member and gym status changes (leave, return, lapse, archive, pause, gym leaving) are not one state machine. | Cannot tell | S2 (serious) | to fix | Shared | A-11 |
-| 129 | The rule that a member needs classes left is checked only on the screen, so the server books personal training with none left. | Cannot tell | S3 (smaller) | to fix | Shared | B-38 |
-| 131 | Past pass visits read the member's current pass company instead of the one saved at the visit. | Cannot tell | S3 (smaller) | to fix | Shared | A-68 |
+| 70 | The desk hears about an online join only after the member finishes paying | Every workout (desk) | your find, broken today | to fix | Shared | F429 |
+| 71 | Things that the desk did another way close | Every workout (desk) | your find, broken today | to fix | Shared | F641 |
+| 72 | A QR scan first, then the desk: the visit counts for the free days | Every workout (desk) | your find, broken today | to fix | Shared | F615 |
+| 80 | Small repairs at the desk: what is typed stays, and a word or a number says what is true | Every workout (desk) | a change card already open | in progress R-1207 (in progress) | Shared | R-1207 |
+| 82 | Door machine commands and uploads are fire-and-forget with no acknowledged queue. | Every workout (Door) | S3 (smaller) | to fix | Shared | D-53 |
+| 83 | The nightly door update runs inside the admin app instead of on the server. | Every workout (door) | S3 (smaller) | to fix | Shared | C-79 |
+| 89 | Server reads return the same answer to every caller instead of shaping it by who asks, so the desk or a stranger learns more than their role should. | Every workout (desk) | S3 (smaller) | to fix | Shared | B-36 |
+| 124 | Member and gym status changes (leave, return, lapse, archive, pause, gym leaving) are not one state machine. | Cannot tell | S2 (serious) | to fix | Shared | A-11 |
+| 131 | The rule that a member needs classes left is checked only on the screen, so the server books personal training with none left. | Cannot tell | S3 (smaller) | to fix | Shared | B-38 |
+| 133 | Past pass visits read the member's current pass company instead of the one saved at the visit. | Cannot tell | S3 (smaller) | to fix | Shared | A-68 |
 
-**HQ dashboard** (7)
+**HQ dashboard** (8)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 72 | A gym's plan, trial, branch and paid-until state is changed by many separate HQ and payment actions, each with its own logic. | Every workout (paid) | S2 (serious) | waits for you R-826 (waits for your answer) | Shared | A-04 |
-| 78 | Free-tier and paid limits have no early warning to MettleUp, so the first sign is a failure. | Every workout (paid) | S2 (serious) | to fix | Shared | D-15 |
-| 113 | The open admin app and HQ ring and pop up through their own in-page code, which skips the alert settings, the device switch and the browser's... | Weekly (alert) | S3 (smaller) | to fix | Shared | C-40 |
-| 118 | A background check forces sign-in when the session ends and throws away what was being typed. (small) | Setup (sign-in) | S4 (smallest) | to fix | Shared | D-93 |
-| 125 | Work that MettleUp must do by hand arrives through general boxes with no queue, kind or tool in HQ. | Cannot tell | S2 (serious) | to fix | Shared | C-11 |
-| 142 | Un-pause sets a fixed status instead of restoring the gym's earlier one. | Cannot tell | S3 (smaller) | to fix | Shared | C-87 |
-| 153 | An admin or HQ tab left open keeps running the old version, because the page never checks for a new version. | Cannot tell | S3 (smaller) | to fix | Shared | C-53 |
+| 73 | A gym's plan, trial, branch and paid-until state is changed by many separate HQ and payment actions, each with its own logic. | Every workout (paid) | S2 (serious) | waits for you R-826 (waits for your answer) | Shared | A-04 |
+| 79 | Free-tier and paid limits have no early warning to MettleUp, so the first sign is a failure. | Every workout (paid) | S2 (serious) | to fix | Shared | D-15 |
+| 93 | HQ does not show how much money a gym takes | Weekly (money) | your find, broken today | to fix | Shared | F645 |
+| 115 | The open admin app and HQ ring and pop up through their own in-page code, which skips the alert settings, the device switch and the browser's... | Weekly (alert) | S3 (smaller) | to fix | Shared | C-40 |
+| 120 | A background check forces sign-in when the session ends and throws away what was being typed. (small) | Setup (sign-in) | S4 (smallest) | to fix | Shared | D-93 |
+| 127 | Work that MettleUp must do by hand arrives through general boxes with no queue, kind or tool in HQ. | Cannot tell | S2 (serious) | to fix | Shared | C-11 |
+| 144 | Un-pause sets a fixed status instead of restoring the gym's earlier one. | Cannot tell | S3 (smaller) | to fix | Shared | C-87 |
+| 155 | An admin or HQ tab left open keeps running the old version, because the page never checks for a new version. | Cannot tell | S3 (smaller) | to fix | Shared | C-53 |
 
 **Admin: assistant and AI** (6)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 75 | The assistant's add-member card does not recompute the joining fee when the plan changes. | Every workout (fee) | S2 (serious) | in progress R-827 (partly built) | Shared | D-25 |
-| 104 | The assistant history saves the AI's first suggestion instead of what the owner saved. | Weekly (history) | S3 (smaller) | to fix | Shared | A-66 |
-| 114 | AI that writes offers or answers visitors is not told what it must not promise (body results, things the gym never wrote). (small) | Weekly (offers) | S4 (smallest) | to fix | Shared | A-70 |
-| 128 | Giving AI credits back is not tied to the task's real status, so a failed give-back leaves a task stuck and a worked task can still be refunded. | Cannot tell | S3 (smaller) | to fix | Shared | C-61 |
-| 149 | Closing a sheet, panel or form, or a rewrite, throws away what was typed or spoken. | Cannot tell | S3 (smaller) | to fix | Shared | C-35 |
-| 155 | The assistant's wallet check is not reset when the owner switches gym. (small) | Cannot tell | S4 (smallest) | to fix | Shared | D-90 |
+| 76 | The assistant's add-member card does not recompute the joining fee when the plan changes. | Every workout (fee) | S2 (serious) | in progress R-827 (partly built) | Shared | D-25 |
+| 106 | The assistant history saves the AI's first suggestion instead of what the owner saved. | Weekly (history) | S3 (smaller) | to fix | Shared | A-66 |
+| 116 | AI that writes offers or answers visitors is not told what it must not promise (body results, things the gym never wrote). (small) | Weekly (offers) | S4 (smallest) | to fix | Shared | A-70 |
+| 130 | Giving AI credits back is not tied to the task's real status, so a failed give-back leaves a task stuck and a worked task can still be refunded. | Cannot tell | S3 (smaller) | to fix | Shared | C-61 |
+| 151 | Closing a sheet, panel or form, or a rewrite, throws away what was typed or spoken. | Cannot tell | S3 (smaller) | to fix | Shared | C-35 |
+| 157 | The assistant's wallet check is not reset when the owner switches gym. (small) | Cannot tell | S4 (smallest) | to fix | Shared | D-90 |
 
 **Admin: messages and alerts** (14)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 76 | The server accepts role-limited actions and values exactly as the admin app sends them. | Every workout (door) | S2 (serious) | to fix | Shared | A-15 |
-| 80 | A test message was left live in every gym's bell. | Every workout (bell) | S3 (smaller) | in progress R-831 (partly built) | Shared | D-81 |
-| 96 | One fixed message is used for several real situations (saved vs handed over, PIN vs code, preview vs saved, which folder). | Weekly (message) | S2 (serious) | to fix | Shared | C-06 |
-| 97 | Help questions, team replies, alert sign-ups, quick buttons and the shop key are kept per browser or phone instead of per gym and person. | Weekly (alert) | S2 (serious) | in progress R-1315 (live, covers part of it), R-1320 (built, waits for the release), R-850 (partly built) | Shared | C-08 |
-| 100 | There is no single rule for whether a member can get an app pop-up. | Weekly (pop-up) | S2 (serious) | to fix | Shared | D-07 |
-| 101 | Reminders and birthday wishes are assumed to reach the member's phone, with no check of Android's limits or whether the phone shows them. | Weekly (Reminders) | S2 (serious) | to fix | Shared | A-25 |
-| 106 | Sends keep no per-member delivery or seen record, so owners, HQ and MettleUp cannot see who got or read a message. | Weekly (message) | S3 (smaller) | to fix | Shared | D-39 |
-| 108 | Shown notifications and pop-ups have no 'close when the thing is done or changed' step. | Weekly (notifications) | S3 (smaller) | to fix | Shared | C-26 |
-| 109 | There is no one rule that decides when a pop-up may ring (quiet hours, urgent kinds, the daily allowance, grouping edits). | Weekly (pop-up) | S3 (smaller) | to fix | Shared | C-39 |
-| 110 | New-question and message alerts compare counts instead of ids, so a question that arrives just after another is answered makes no sound. | Weekly (message) | S3 (smaller) | to fix | Shared | B-37 |
-| 111 | Screens and messages name menus, tabs and buttons by hand ('in Profile', 'tap Back up now'). | Weekly (messages) | S3 (smaller) | to fix | Shared | C-22 |
-| 115 | Lines that promise a phone notification are written as always true, though delivery depends on the member's settings and the server path. (small) | Weekly (notification) | S4 (smallest) | to fix | Shared | C-94 |
-| 134 | Putting a gym online copies once and does not send entries saved during the copy. | Cannot tell | S3 (smaller) | to fix | Shared | C-77 |
-| 145 | Bulk work and page loads send requests one after another instead of in one batch. | Cannot tell | S3 (smaller) | to fix | Shared | D-61 |
+| 77 | The server accepts role-limited actions and values exactly as the admin app sends them. | Every workout (door) | S2 (serious) | to fix | Shared | A-15 |
+| 81 | A test message was left live in every gym's bell. | Every workout (bell) | S3 (smaller) | in progress R-831 (partly built) | Shared | D-81 |
+| 98 | One fixed message is used for several real situations (saved vs handed over, PIN vs code, preview vs saved, which folder). | Weekly (message) | S2 (serious) | to fix | Shared | C-06 |
+| 99 | Help questions, team replies, alert sign-ups, quick buttons and the shop key are kept per browser or phone instead of per gym and person. | Weekly (alert) | S2 (serious) | in progress R-1315 (live, covers part of it), R-1320 (built, waits for the release), R-850 (partly built) | Shared | C-08 |
+| 102 | There is no single rule for whether a member can get an app pop-up. | Weekly (pop-up) | S2 (serious) | to fix | Shared | D-07 |
+| 103 | Reminders and birthday wishes are assumed to reach the member's phone, with no check of Android's limits or whether the phone shows them. | Weekly (Reminders) | S2 (serious) | to fix | Shared | A-25 |
+| 108 | Sends keep no per-member delivery or seen record, so owners, HQ and MettleUp cannot see who got or read a message. | Weekly (message) | S3 (smaller) | to fix | Shared | D-39 |
+| 110 | Shown notifications and pop-ups have no 'close when the thing is done or changed' step. | Weekly (notifications) | S3 (smaller) | to fix | Shared | C-26 |
+| 111 | There is no one rule that decides when a pop-up may ring (quiet hours, urgent kinds, the daily allowance, grouping edits). | Weekly (pop-up) | S3 (smaller) | to fix | Shared | C-39 |
+| 112 | New-question and message alerts compare counts instead of ids, so a question that arrives just after another is answered makes no sound. | Weekly (message) | S3 (smaller) | to fix | Shared | B-37 |
+| 113 | Screens and messages name menus, tabs and buttons by hand ('in Profile', 'tap Back up now'). | Weekly (messages) | S3 (smaller) | to fix | Shared | C-22 |
+| 117 | Lines that promise a phone notification are written as always true, though delivery depends on the member's settings and the server path. (small) | Weekly (notification) | S4 (smallest) | to fix | Shared | C-94 |
+| 136 | Putting a gym online copies once and does not send entries saved during the copy. | Cannot tell | S3 (smaller) | to fix | Shared | C-77 |
+| 147 | Bulk work and page loads send requests one after another instead of in one batch. | Cannot tell | S3 (smaller) | to fix | Shared | D-61 |
 
 **Admin app** (35)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 77 | Pending items (requests, leads, prizes, stuck payments, questions) close only through their own button. | Every workout (payments) | S2 (serious) | to fix | Shared | D-10 |
-| 87 | Who may see or do what (desk vs owner, branch access, pause rules) is decided screen by screen instead of from one permission rule. | Every workout (desk) | S3 (smaller) | to fix | Shared | C-44 |
-| 89 | Each report, tile and summary defines its own count (visits vs members, archived included, fee vs total, GST, partial weeks, cancel time). | Every workout (fee) | S3 (smaller) | to fix | Shared | A-29 |
-| 91 | Offers, rewards and leaderboards count activity the server never verified. | Every workout (check-ins) | S3 (smaller) | to fix | Shared | A-43 |
-| 94 | Disconnecting the shop does not close it on the server. | Weekly (shop) | S2 (serious) | in progress R-1365 (built, waits for the release), R-843 (partly built) | Shared | C-14 |
-| 99 | The same number (active members, ending this week, kg lifted, week goal, batch count) is counted separately on each screen, file and summary. | Weekly (week) | S2 (serious) | to fix | Shared | C-05 |
-| 103 | Old What's new and update notes are never retired or re-checked, so they name old pages, describe things backwards and contradict each other. | Weekly (What's new) | S3 (smaller) | to fix | Shared | A-45 |
-| 105 | Screens and saves recompute from the whole history on every open, tick or save instead of keeping running totals, and nothing times this against... | Weekly (history) | S3 (smaller) | to fix | Shared | D-29 |
-| 107 | Ideas, nudges and cards do not read the shared record of what was already sent, automated or finished, so they offer the same action again. | Weekly (offer) | S3 (smaller) | to fix | Shared | D-40 |
-| 116 | Picture storage rules and upload tickets are not tied to one gym or to published pages. | Setup (logo) | S3 (smaller) | to fix | Shared | A-50 |
-| 117 | The anti-robot box value is not passed on in one of the PIN reset paths. (small) | Setup (PIN) | S4 (smallest) | to fix | Shared | C-98 |
-| 119 | Personal training packs are stored as membership plans and not linked to trainers, so plan readers count them and trainers never hear of them. | Cannot tell | S2 (serious) | to fix | Shared | D-18 |
-| 120 | Facts are read from free-text names (plan names, friend names, exercise names) instead of fixed ids. | Cannot tell | S2 (serious) | in progress R-842 (partly built) | Shared | A-22 |
-| 121 | Security find, details kept privately. | Cannot tell | S2 (serious) | to fix | Shared | D-22 |
-| 123 | Screens ship before the server part they call exists live, so a missing server piece reads as 'switched off' or a feature that does nothing. | Cannot tell | S2 (serious) | to fix | Shared | D-23 |
-| 124 | Each screen writes its own 'contact MettleUp / tell your gym' line, often with no number, link or fallback. | Cannot tell | S2 (serious) | to fix | Shared | C-03 |
-| 126 | Owner panel: a support-access window that opened and closed in the same minute reads '10:00-10:00' (small) | Cannot tell | a change card already open | to fix | Shared | R-877 |
-| 127 | The demo gym re-implements real gym rules in its own fake layer, so its counts, limits and approvals drift from the real gym. | Cannot tell | S3 (smaller) | to fix | Shared | C-49 |
-| 130 | The gym Pro pack switch is off and, when on, is enforced only on new rows and on the device. | Cannot tell | S3 (smaller) | to fix | Shared | A-54 |
-| 132 | The friend-reward already-given check is keyed on the friend's name, not the enquiry. | Cannot tell | S3 (smaller) | to fix | Shared | C-71 |
-| 133 | Seen marks, ticks, language and notes are kept in one browser or phone instead of on the server, so other devices disagree. | Cannot tell | S3 (smaller) | to fix | Shared | D-42 |
-| 136 | When a feature is switched off, retired or renamed, its code paths, buttons and stored names stay behind with no gate. | Cannot tell | S3 (smaller) | to fix | Shared | A-46 |
-| 137 | Counts are glued to a fixed plural word ('1 days', '1 members'), because there is no shared plural helper. | Cannot tell | S3 (smaller) | to fix | Shared | C-43 |
-| 138 | Form errors, limits and reasons are shown in a top banner, a placeholder, a stale warning or not at all, instead of at the field. | Cannot tell | S3 (smaller) | to fix | Shared | C-33 |
-| 139 | Some records can only be added, never edited or closed (a staff job name, a branch). | Cannot tell | S3 (smaller) | to fix | Shared | C-60 |
-| 140 | Branding previews only the dark look. | Cannot tell | S3 (smaller) | to fix | Shared | D-78 |
-| 143 | Security find, details kept privately. | Cannot tell | S3 (smaller) | to fix | Shared | A-48 |
-| 146 | Help articles are written by hand apart from the screens and the help check covers only some folders, so help lags, contradicts or skips live features. | Cannot tell | S3 (smaller) | to fix | Shared | C-21 |
-| 147 | Greyed-out controls show no reason, because there is no shared disabled-with-reason control. | Cannot tell | S3 (smaller) | to fix | Shared | D-41 |
-| 148 | Controls are sized one by one, so many fall under the 44/48-point finger size the apps already set as a rule. | Cannot tell | S3 (smaller) | to fix | Shared | C-23 |
-| 150 | Hand-made pick-one lists, toggles and folds lack the proper roles, open/closed state and arrow keys, because there is no shared choice component. | Cannot tell | S3 (smaller) | to fix | Shared | C-36 |
-| 151 | Lists stop at a fixed newest-N with no paging, so counts and older items are cut off. | Cannot tell | S3 (smaller) | to fix | Shared | D-63 |
-| 154 | Whole surfaces and screens (HQ, the phone app, the assistant, signed-out and newer panel pages) are left out of the automatic accessibility check. (small) | Cannot tell | S4 (smallest) | to fix | Shared | C-91 |
-| 157 | Long lists draw every row and pictures are drawn full size, with no virtualising or small previews. (small) | Cannot tell | S4 (smallest) | to fix | Shared | D-86 |
-| 158 | Old ForgeAI assets and generic icons are still shipped, because no check lists the brand assets in use. (small) | Cannot tell | S4 (smallest) | to fix | Shared | D-85 |
+| 78 | Pending items (requests, leads, prizes, stuck payments, questions) close only through their own button. | Every workout (payments) | S2 (serious) | to fix | Shared | D-10 |
+| 88 | Who may see or do what (desk vs owner, branch access, pause rules) is decided screen by screen instead of from one permission rule. | Every workout (desk) | S3 (smaller) | to fix | Shared | C-44 |
+| 90 | Each report, tile and summary defines its own count (visits vs members, archived included, fee vs total, GST, partial weeks, cancel time). | Every workout (fee) | S3 (smaller) | to fix | Shared | A-29 |
+| 92 | Offers, rewards and leaderboards count activity the server never verified. | Every workout (check-ins) | S3 (smaller) | to fix | Shared | A-43 |
+| 96 | Disconnecting the shop does not close it on the server. | Weekly (shop) | S2 (serious) | in progress R-1365 (built, waits for the release), R-843 (partly built) | Shared | C-14 |
+| 101 | The same number (active members, ending this week, kg lifted, week goal, batch count) is counted separately on each screen, file and summary. | Weekly (week) | S2 (serious) | to fix | Shared | C-05 |
+| 105 | Old What's new and update notes are never retired or re-checked, so they name old pages, describe things backwards and contradict each other. | Weekly (What's new) | S3 (smaller) | to fix | Shared | A-45 |
+| 107 | Screens and saves recompute from the whole history on every open, tick or save instead of keeping running totals, and nothing times this against... | Weekly (history) | S3 (smaller) | to fix | Shared | D-29 |
+| 109 | Ideas, nudges and cards do not read the shared record of what was already sent, automated or finished, so they offer the same action again. | Weekly (offer) | S3 (smaller) | to fix | Shared | D-40 |
+| 118 | Picture storage rules and upload tickets are not tied to one gym or to published pages. | Setup (logo) | S3 (smaller) | to fix | Shared | A-50 |
+| 119 | The anti-robot box value is not passed on in one of the PIN reset paths. (small) | Setup (PIN) | S4 (smallest) | to fix | Shared | C-98 |
+| 121 | Personal training packs are stored as membership plans and not linked to trainers, so plan readers count them and trainers never hear of them. | Cannot tell | S2 (serious) | to fix | Shared | D-18 |
+| 122 | Facts are read from free-text names (plan names, friend names, exercise names) instead of fixed ids. | Cannot tell | S2 (serious) | in progress R-842 (partly built) | Shared | A-22 |
+| 123 | Security find, details kept privately. | Cannot tell | S2 (serious) | to fix | Shared | D-22 |
+| 125 | Screens ship before the server part they call exists live, so a missing server piece reads as 'switched off' or a feature that does nothing. | Cannot tell | S2 (serious) | to fix | Shared | D-23 |
+| 126 | Each screen writes its own 'contact MettleUp / tell your gym' line, often with no number, link or fallback. | Cannot tell | S2 (serious) | to fix | Shared | C-03 |
+| 128 | Owner panel: a support-access window that opened and closed in the same minute reads '10:00-10:00' (small) | Cannot tell | a change card already open | to fix | Shared | R-877 |
+| 129 | The demo gym re-implements real gym rules in its own fake layer, so its counts, limits and approvals drift from the real gym. | Cannot tell | S3 (smaller) | to fix | Shared | C-49 |
+| 132 | The gym Pro pack switch is off and, when on, is enforced only on new rows and on the device. | Cannot tell | S3 (smaller) | to fix | Shared | A-54 |
+| 134 | The friend-reward already-given check is keyed on the friend's name, not the enquiry. | Cannot tell | S3 (smaller) | to fix | Shared | C-71 |
+| 135 | Seen marks, ticks, language and notes are kept in one browser or phone instead of on the server, so other devices disagree. | Cannot tell | S3 (smaller) | to fix | Shared | D-42 |
+| 138 | When a feature is switched off, retired or renamed, its code paths, buttons and stored names stay behind with no gate. | Cannot tell | S3 (smaller) | to fix | Shared | A-46 |
+| 139 | Counts are glued to a fixed plural word ('1 days', '1 members'), because there is no shared plural helper. | Cannot tell | S3 (smaller) | to fix | Shared | C-43 |
+| 140 | Form errors, limits and reasons are shown in a top banner, a placeholder, a stale warning or not at all, instead of at the field. | Cannot tell | S3 (smaller) | to fix | Shared | C-33 |
+| 141 | Some records can only be added, never edited or closed (a staff job name, a branch). | Cannot tell | S3 (smaller) | to fix | Shared | C-60 |
+| 142 | Branding previews only the dark look. | Cannot tell | S3 (smaller) | to fix | Shared | D-78 |
+| 145 | Security find, details kept privately. | Cannot tell | S3 (smaller) | to fix | Shared | A-48 |
+| 148 | Help articles are written by hand apart from the screens and the help check covers only some folders, so help lags, contradicts or skips live features. | Cannot tell | S3 (smaller) | to fix | Shared | C-21 |
+| 149 | Greyed-out controls show no reason, because there is no shared disabled-with-reason control. | Cannot tell | S3 (smaller) | to fix | Shared | D-41 |
+| 150 | Controls are sized one by one, so many fall under the 44/48-point finger size the apps already set as a rule. | Cannot tell | S3 (smaller) | to fix | Shared | C-23 |
+| 152 | Hand-made pick-one lists, toggles and folds lack the proper roles, open/closed state and arrow keys, because there is no shared choice component. | Cannot tell | S3 (smaller) | to fix | Shared | C-36 |
+| 153 | Lists stop at a fixed newest-N with no paging, so counts and older items are cut off. | Cannot tell | S3 (smaller) | to fix | Shared | D-63 |
+| 156 | Whole surfaces and screens (HQ, the phone app, the assistant, signed-out and newer panel pages) are left out of the automatic accessibility check. (small) | Cannot tell | S4 (smallest) | to fix | Shared | C-91 |
+| 159 | Long lists draw every row and pictures are drawn full size, with no virtualising or small previews. (small) | Cannot tell | S4 (smallest) | to fix | Shared | D-86 |
+| 160 | Old ForgeAI assets and generic icons are still shipped, because no check lists the brand assets in use. (small) | Cannot tell | S4 (smallest) | to fix | Shared | D-85 |
 
 **Admin: members and gym** (10)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 92 | Admin panel: switching gym without reloading may show the old gym's Quick buttons order | Weekly (order) | your find, broken today | to fix | Shared | F334 |
-| 93 | Admin panel exercise picker: does not put the common moves first like the app | Weekly (week) | your find, broken today | to fix | Shared | F338 |
-| 95 | Import reads a plan's length from the first number in its name. | Weekly (Import) | S2 (serious) | in progress R-842 (partly built) | Shared | C-15 |
-| 98 | Excel import does not record what it changed in existing members (prices, filled details, app links, measurements). | Weekly (import) | S2 (serious) | in progress R-1367 (built, waits for the release), R-842 (partly built) | Shared | A-24 |
-| 102 | Members can report or hide a gym mate (profile and leaderboard); the gym owner sees and acts on reports in the admin... | Weekly (profile) | a change card already open | to fix | Shared | R-905 |
-| 112 | Logos, page photos, product photos and profile text go out to members with no rights or consent line and no report or hide step. | Weekly (photos) | S3 (smaller) | to fix | Shared | A-49 |
-| 135 | Only the top branch list checks for unsent entries before switching. | Cannot tell | S3 (smaller) | to fix | Shared | C-76 |
-| 144 | Branch-level and gym-level settings are not clearly scoped, so a change hits one branch only or a member is blocked at others. | Cannot tell | S3 (smaller) | to fix | Shared | D-71 |
-| 152 | Some ways of adding a member never ask for fields that later features need (birthday, body figure). | Cannot tell | S3 (smaller) | to fix | Shared | D-59 |
-| 156 | The card draws its heading only once the member app is on. (small) | Cannot tell | S4 (smallest) | to fix | Shared | C-96 |
+| 94 | Admin panel: switching gym without reloading may show the old gym's Quick buttons order | Weekly (order) | your find, broken today | to fix | Shared | F334 |
+| 95 | Admin panel exercise picker: does not put the common moves first like the app | Weekly (week) | your find, broken today | to fix | Shared | F338 |
+| 97 | Import reads a plan's length from the first number in its name. | Weekly (Import) | S2 (serious) | in progress R-842 (partly built) | Shared | C-15 |
+| 100 | Excel import does not record what it changed in existing members (prices, filled details, app links, measurements). | Weekly (import) | S2 (serious) | in progress R-1367 (built, waits for the release), R-842 (partly built) | Shared | A-24 |
+| 104 | Members can report or hide a gym mate (profile and leaderboard); the gym owner sees and acts on reports in the admin... | Weekly (profile) | a change card already open | to fix | Shared | R-905 |
+| 114 | Logos, page photos, product photos and profile text go out to members with no rights or consent line and no report or hide step. | Weekly (photos) | S3 (smaller) | to fix | Shared | A-49 |
+| 137 | Only the top branch list checks for unsent entries before switching. | Cannot tell | S3 (smaller) | to fix | Shared | C-76 |
+| 146 | Branch-level and gym-level settings are not clearly scoped, so a change hits one branch only or a member is blocked at others. | Cannot tell | S3 (smaller) | to fix | Shared | D-71 |
+| 154 | Some ways of adding a member never ask for fields that later features need (birthday, body figure). | Cannot tell | S3 (smaller) | to fix | Shared | D-59 |
+| 158 | The card draws its heading only once the member app is on. (small) | Cannot tell | S4 (smallest) | to fix | Shared | C-96 |
 
 ### Server
 
-**Server** (23)
+**Server** (21)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 159 | The gym's MettleUp plan state (waiting payment, plan switch, end reminder, open pay links) is decided in several places tied to online checkout. | Weekly (payment) | S2 (serious) | waits for you R-826 (waits for your answer) | Shared | C-12 |
-| 160 | Sign-ins and keys have no expiry and cannot be ended from the server, and the phone session sits in backed-up storage. | Weekly (shop) | S3 (smaller) | to fix | Shared | A-42 |
-| 161 | The server keeps a history of receipt changes that no screen ever shows the owner. | Weekly (history) | S3 (smaller) | to fix | Shared | B-39 |
-| 162 | What's new notes are written by hand with no check against the real behaviour or the app they ship in. | Weekly (What's new) | S3 (smaller) | to fix | Shared | C-70 |
-| 163 | The pop-up sender sends a fixed number per minute, so big gyms wait and late pop-ups are dropped. | Weekly (pop-up) | S3 (smaller) | to fix | Shared | D-74 |
-| 164 | The backup's own safety (one consistent moment, a separate place) is assumed rather than built and checked. | Weekly (backup) | S3 (smaller) | to fix | Shared | C-62 |
-| 165 | The nightly backup is a full readable copy, including secrets and PIN fingerprints, with no separate key and no record of who looks at it. | Weekly (backup) | S3 (smaller) | to fix | Shared | A-60 |
-| 166 | Owner settings (AI limits, trial, offers, language, message calm, alerts, defaults) are read separately by each feature or hard-coded. | Weekly (offers) | S3 (smaller) | to fix | Shared | D-44 |
-| 167 | Pop-up sends assume success (the address is cleared, the summary claimed, the renewed address ignored) instead of confirming hand-over. (small) | Weekly (Pop-up) | S4 (smallest) | to fix | Shared | C-93 |
-| 168 | Reply pop-ups put the message words on the lock screen. (small) | Weekly (pop-ups) | S4 (smallest) | in progress R-1258 (in progress) | Shared | C-101 |
-| 169 | Emergency access to a gym's records was built without matching the owner-facing promise or telling the owner. | Setup (consent) | S2 (serious) | to fix | Shared | C-13 |
-| 170 | Gym pause, unpaid lock, Pro and Plus locks and page-off are checked screen by screen, so new screens and server paths miss them. | Setup (Plus) | S3 (smaller) | to fix | Shared | D-31 |
-| 171 | Invite links have no iPhone path that keeps the gym. (small) | Setup (Invite) | S4 (smallest) | to fix | Check | D-91 |
-| 172 | New rules apply only to new records, with no backfill for existing members or data. | Cannot tell | S2 (serious) | to fix | Shared | D-16 |
-| 173 | Security find, details kept privately. | Cannot tell | S2 (serious) | to fix | Shared | D-12 |
-| 174 | Jobs and lists work only on a fixed recent window, so items older than it, including ones missed during an outage, quietly vanish. | Cannot tell | S2 (serious) | in progress R-945 (built, waits for the release), R-962 (partly built) | Shared | D-20 |
-| 175 | Outage and key notes are posted in a public place. | Cannot tell | S3 (smaller) | to fix | Shared | C-82 |
-| 176 | Security find, details kept privately. | Cannot tell | S3 (smaller) | to fix | Shared | A-61 |
-| 177 | Nightly jobs, keys, outside services and devices can stop working with only a hidden log line. | Cannot tell | S3 (smaller) | to fix | Shared | C-24 |
-| 178 | Sends are marked done when they are handed over, not when they really succeed, so failures are never retried and screens say 'sent' too early. | Cannot tell | S3 (smaller) | to fix | Shared | D-43 |
-| 179 | How many AI credits a task costs and when they come back is decided by the app or web caller, not by the server's ledger. | Cannot tell | S3 (smaller) | to fix | Shared | A-41 |
-| 180 | AI spend is counted in some places and not others, so the monthly cost is wrong. | Cannot tell | S3 (smaller) | to fix | Shared | D-60 |
-| 181 | HQ writes the Log line before the change is checked and saved. | Cannot tell | S3 (smaller) | to fix | Shared | C-75 |
+| 161 | The gym's MettleUp plan state (waiting payment, plan switch, end reminder, open pay links) is decided in several places tied to online checkout. | Weekly (payment) | S2 (serious) | waits for you R-826 (waits for your answer) | Shared | C-12 |
+| 162 | Sign-ins and keys have no expiry and cannot be ended from the server, and the phone session sits in backed-up storage. | Weekly (shop) | S3 (smaller) | to fix | Shared | A-42 |
+| 163 | The server keeps a history of receipt changes that no screen ever shows the owner. | Weekly (history) | S3 (smaller) | to fix | Shared | B-39 |
+| 164 | What's new notes are written by hand with no check against the real behaviour or the app they ship in. | Weekly (What's new) | S3 (smaller) | to fix | Shared | C-70 |
+| 165 | The pop-up sender sends a fixed number per minute, so big gyms wait and late pop-ups are dropped. | Weekly (pop-up) | S3 (smaller) | to fix | Shared | D-74 |
+| 166 | The backup's own safety (one consistent moment, a separate place) is assumed rather than built and checked. | Weekly (backup) | S3 (smaller) | to fix | Shared | C-62 |
+| 167 | The nightly backup is a full readable copy, including secrets and PIN fingerprints, with no separate key and no record of who looks at it. | Weekly (backup) | S3 (smaller) | to fix | Shared | A-60 |
+| 168 | Owner settings (AI limits, trial, offers, language, message calm, alerts, defaults) are read separately by each feature or hard-coded. | Weekly (offers) | S3 (smaller) | to fix | Shared | D-44 |
+| 169 | Pop-up sends assume success (the address is cleared, the summary claimed, the renewed address ignored) instead of confirming hand-over. (small) | Weekly (Pop-up) | S4 (smallest) | to fix | Shared | C-93 |
+| 170 | Reply pop-ups put the message words on the lock screen. (small) | Weekly (pop-ups) | S4 (smallest) | in progress R-1258 (in progress) | Shared | C-101 |
+| 171 | Gym pause, unpaid lock, Pro and Plus locks and page-off are checked screen by screen, so new screens and server paths miss them. | Setup (Plus) | S3 (smaller) | to fix | Shared | D-31 |
+| 172 | Invite links have no iPhone path that keeps the gym. (small) | Setup (Invite) | S4 (smallest) | to fix | Check | D-91 |
+| 173 | New rules apply only to new records, with no backfill for existing members or data. | Cannot tell | S2 (serious) | to fix | Shared | D-16 |
+| 174 | Security find, details kept privately. | Cannot tell | S2 (serious) | to fix | Shared | D-12 |
+| 175 | Jobs and lists work only on a fixed recent window, so items older than it, including ones missed during an outage, quietly vanish. | Cannot tell | S2 (serious) | in progress R-945 (built, waits for the release), R-962 (partly built) | Shared | D-20 |
+| 176 | Outage and key notes are posted in a public place. | Cannot tell | S3 (smaller) | to fix | Shared | C-82 |
+| 177 | Security find, details kept privately. | Cannot tell | S3 (smaller) | to fix | Shared | A-61 |
+| 178 | Nightly jobs, keys, outside services and devices can stop working with only a hidden log line. | Cannot tell | S3 (smaller) | to fix | Shared | C-24 |
+| 179 | Sends are marked done when they are handed over, not when they really succeed, so failures are never retried and screens say 'sent' too early. | Cannot tell | S3 (smaller) | to fix | Shared | D-43 |
+| 180 | How many AI credits a task costs and when they come back is decided by the app or web caller, not by the server's ledger. | Cannot tell | S3 (smaller) | to fix | Shared | A-41 |
+| 181 | AI spend is counted in some places and not others, so the monthly cost is wrong. | Cannot tell | S3 (smaller) | to fix | Shared | D-60 |
 
 ### Website and store listing
 
-**Website and store listing** (3)
+**Website and store listing** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 182 | Play listing draft still promises a ticking workout notification | Every workout (ticking) | your find, broken today | to fix | Shared | F331 |
-| 183 | A free plan still offers online pay of zero rupees. | Weekly (offers) | S3 (smaller) | to fix | Shared | D-82 |
-| 184 | The owner site offers in-person setup with no area limit. | Weekly (offers) | S3 (smaller) | to fix | Shared | C-78 |
+| 182 | A free plan still offers online pay of zero rupees. | Weekly (offers) | S3 (smaller) | to fix | Shared | D-82 |
+| 183 | The owner site offers in-person setup with no area limit. | Weekly (offers) | S3 (smaller) | to fix | Shared | C-78 |
 
-## 2. Rare problems (an odd setting or moment) (41)
+## 2. Rare problems (an odd setting or moment) (40)
 
 ### Phone app
 
@@ -346,55 +345,55 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 185 | Cash taken without internet always has a way to the records | Rare (without internet) | your find, broken today | to fix | Shared | F634 |
-| 195 | Charts, calendars, picked swatches, best sets and chat senders carry meaning only by colour, bar height, hover or touch, with no words or shape. | Rare (by colour) | S3 (smaller) | to fix | Shared | C-38 |
-| 201 | Save my history writes typed names into spreadsheet cells as-is, so a name starting with = runs as a formula. (small) | Rare (formula) | S4 (smallest) | to fix | Shared | A-72 |
-| 202 | Calendar day cells read their raw date ('2026-11-03') to screen readers, because each calendar builds its own label instead of one spoken-date helper. (small) | Rare (screen readers) | S4 (smallest) | to fix | Check | C-95 |
+| 184 | Cash taken without internet always has a way to the records | Rare (without internet) | your find, broken today | to fix | Shared | F634 |
+| 194 | Charts, calendars, picked swatches, best sets and chat senders carry meaning only by colour, bar height, hover or touch, with no words or shape. | Rare (by colour) | S3 (smaller) | to fix | Shared | C-38 |
+| 200 | Save my history writes typed names into spreadsheet cells as-is, so a name starting with = runs as a formula. (small) | Rare (formula) | S4 (smallest) | to fix | Shared | A-72 |
+| 201 | Calendar day cells read their raw date ('2026-11-03') to screen readers, because each calendar builds its own label instead of one spoken-date helper. (small) | Rare (screen readers) | S4 (smallest) | to fix | Check | C-95 |
 
 **Active workout** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 186 | Exercise search at the largest text: only half the first result shows with the keyboard open (small) | Rare (largest text) | your find, broken today | to fix | Redo | F336 |
-| 187 | Largest text: the "We added the exercises from your last empty workout" note pushes the reps box and tick below the bottom bar (small) | Rare (Largest text) | your find, broken today | to fix | Check | F337 |
+| 185 | Exercise search at the largest text: only half the first result shows with the keyboard open (small) | Rare (largest text) | your find, broken today | to fix | Redo | F336 |
+| 186 | Largest text: the "We added the exercises from your last empty workout" note pushes the reps box and tick below the bottom bar (small) | Rare (Largest text) | your find, broken today | to fix | Check | F337 |
 
 **Plus and the coach** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 188 | Coach screen at large text: the question box and two buttons are cut off (small) | Rare (large text) | your find, broken today | to fix | Check | F333 |
-| 189 | The coach mic works only while held, which a screen reader cannot do. (small) | Rare (screen reader) | S4 (smallest) | to fix | Check | C-99 |
+| 187 | Coach screen at large text: the question box and two buttons are cut off (small) | Rare (large text) | your find, broken today | to fix | Check | F333 |
+| 188 | The coach mic works only while held, which a screen reader cannot do. (small) | Rare (screen reader) | S4 (smallest) | to fix | Check | C-99 |
 
 **Across the app** (7)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 190 | Browser and phone stores have no size budget or early warning, so a full device silently drops data. | Rare (size budget) | S2 (serious) | waits for you R-1316 (live), R-947 (waits for your answer) | Shared | D-14 |
-| 192 | Error, refusal and hint words live as strings no test reads, so the exact words members and staff see are never checked. | Rare (refusal) | S3 (smaller) | to fix | Shared | B-14 |
-| 193 | Dates and ages of readings are shown as day-and-month, time-only or raw day counts with no year or day, and a page's open line never refreshes. | Rare (no year) | S3 (smaller) | to fix | Check | A-36 |
-| 194 | Results, errors and new answers appear without being read out (or are read out again every minute), because there is no shared announce line. | Rare (read out) | S3 (smaller) | to fix | Check | C-31 |
-| 199 | Deletes and repairs that touch several tables run as separate steps, so a close mid-way leaves data half gone. | Rare (mid-way) | S3 (smaller) | to fix | Shared | C-67 |
-| 200 | Buttons and titles are fixed to one line, and no test renders them at big font on a narrow phone. | Rare (big font) | S3 (smaller) | to fix | Check | D-48 |
-| 203 | One-time repairs and import markers depend on reads that can fail and leave no trace, so repairs rerun, fail silently or delay start-up. (small) | Rare (fail) | S4 (smallest) | to fix | Shared | D-87 |
+| 189 | Browser and phone stores have no size budget or early warning, so a full device silently drops data. | Rare (size budget) | S2 (serious) | waits for you R-1316 (live), R-947 (waits for your answer) | Shared | D-14 |
+| 191 | Error, refusal and hint words live as strings no test reads, so the exact words members and staff see are never checked. | Rare (refusal) | S3 (smaller) | to fix | Shared | B-14 |
+| 192 | Dates and ages of readings are shown as day-and-month, time-only or raw day counts with no year or day, and a page's open line never refreshes. | Rare (no year) | S3 (smaller) | to fix | Check | A-36 |
+| 193 | Results, errors and new answers appear without being read out (or are read out again every minute), because there is no shared announce line. | Rare (read out) | S3 (smaller) | to fix | Check | C-31 |
+| 198 | Deletes and repairs that touch several tables run as separate steps, so a close mid-way leaves data half gone. | Rare (mid-way) | S3 (smaller) | to fix | Shared | C-67 |
+| 199 | Buttons and titles are fixed to one line, and no test renders them at big font on a narrow phone. | Rare (big font) | S3 (smaller) | to fix | Check | D-48 |
+| 202 | One-time repairs and import markers depend on reads that can fail and leave no trace, so repairs rerun, fail silently or delay start-up. (small) | Rare (fail) | S4 (smallest) | to fix | Shared | D-87 |
 
 **Sign-in and joining** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 191 | WhatsApp verify screens: two WhatsApp buttons at once, a faint waiting dot, repeated lines, no word when the check... | Rare (slow) | a change card already open | to fix | Shared | R-876 |
+| 190 | WhatsApp verify screens: two WhatsApp buttons at once, a faint waiting dot, repeated lines, no word when the check... | Rare (slow) | a change card already open | to fix | Shared | R-876 |
 
 **Notifications and pop-ups** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 196 | Each alert sets its own sound, vibration, channel importance and watch buzz. | Rare (OEM) | S3 (smaller) | to fix | Check | C-27 |
-| 197 | Undo bars and saved notes vanish on a fixed short timer, and one is hand-made, so screen reader users and slow readers miss them. | Rare (screen reader) | S3 (smaller) | to fix | Check | C-58 |
+| 195 | Each alert sets its own sound, vibration, channel importance and watch buzz. | Rare (OEM) | S3 (smaller) | to fix | Check | C-27 |
+| 196 | Undo bars and saved notes vanish on a fixed short timer, and one is hand-made, so screen reader users and slow readers miss them. | Rare (screen reader) | S3 (smaller) | to fix | Check | C-58 |
 
 **Settings, backup and erase** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 198 | The app reads only its own switches, not the phone's notification, channel, Do Not Disturb or battery settings. | Rare (Do Not Disturb) | S3 (smaller) | to fix | Check | D-51 |
+| 197 | The app reads only its own switches, not the phone's notification, channel, Do Not Disturb or battery settings. | Rare (Do Not Disturb) | S3 (smaller) | to fix | Check | D-51 |
 
 ### Watch app
 
@@ -402,7 +401,7 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 204 | Text is sized in fixed pixels or with a fake scaling test, so it ignores the person's bigger text setting. | Rare (bigger text) | S3 (smaller) | to fix | Redo | C-47 |
+| 203 | Text is sized in fixed pixels or with a fake scaling test, so it ignores the person's bigger text setting. | Rare (bigger text) | S3 (smaller) | to fix | Redo | C-47 |
 
 ### Admin app and HQ
 
@@ -410,59 +409,58 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 205 | Whether a payment link or fee ask is open, paid online, expired, cancelled or failed is not one record every screen reads. | Rare (failed) | S2 (serious) | to fix | Shared | A-09 |
-| 210 | An offline or not-yet-confirmed receipt is handled differently on each payment screen, so one shows no receipt number and another lets it be sent. | Rare (offline) | S3 (smaller) | to fix | Shared | C-72 |
+| 204 | Whether a payment link or fee ask is open, paid online, expired, cancelled or failed is not one record every screen reads. | Rare (failed) | S2 (serious) | to fix | Shared | A-09 |
+| 209 | An offline or not-yet-confirmed receipt is handled differently on each payment screen, so one shows no receipt number and another lets it be sent. | Rare (offline) | S3 (smaller) | to fix | Shared | C-72 |
 
 **HQ dashboard** (3)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 206 | R-630 slice C (next release): desk 'No offers' mark, Add-member under-18 rule, gym terms version 2026-11-14, HQ... | Rare (under-18) | a change card already open | to fix | Shared | R-864 |
-| 219 | Sheets, panels and page changes do not move or hold keyboard focus, because each opens and closes itself without a shared focus-trap helper. | Rare (keyboard focus) | S3 (smaller) | to fix | Shared | C-41 |
-| 220 | Colour tokens are picked without a contrast check, so some words and badges are too faint in light or dark look. | Rare (contrast) | S3 (smaller) | to fix | Shared | C-48 |
+| 205 | R-630 slice C (next release): desk 'No offers' mark, Add-member under-18 rule, gym terms version 2026-11-14, HQ... | Rare (under-18) | a change card already open | to fix | Shared | R-864 |
+| 218 | Sheets, panels and page changes do not move or hold keyboard focus, because each opens and closes itself without a shared focus-trap helper. | Rare (keyboard focus) | S3 (smaller) | to fix | Shared | C-41 |
+| 219 | Colour tokens are picked without a contrast check, so some words and badges are too faint in light or dark look. | Rare (contrast) | S3 (smaller) | to fix | Shared | C-48 |
 
 **Admin app** (10)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 207 | Sideways-scrolling rows hide items off the edge with no scroll bar, arrow or wrap. | Rare (Sideways) | S3 (smaller) | to fix | Shared | C-65 |
-| 209 | Form checks and refusal words on phone, panel and web forms are scattered per screen, so tests type only good values. | Rare (refusal) | S3 (smaller) | to fix | Shared | B-10 |
-| 212 | Pages ship as one big download with blocking fonts and late pictures, and nothing checks page speed on a phone. | Rare (fonts) | S3 (smaller) | to fix | Shared | D-45 |
-| 213 | Hinglish covers only the screens whose words were wrapped in the language lookup, and nothing fails when a new line is left unwrapped or a... | Rare (Hinglish) | S3 (smaller) | to fix | Shared | C-19 |
-| 214 | Dates and times use whatever clock is to hand (device clock, UTC, a 05:30 reset), because there is no shared India-day and server-time helper. | Rare (clock) | S3 (smaller) | to fix | Shared | C-42 |
-| 215 | Date maths assumes an easy calendar: month-end starts lose days, festival lists end silently, and kept answers use the save day. | Rare (month-end) | S3 (smaller) | to fix | Shared | A-57 |
-| 216 | Each input box parses numbers, phones and text itself, so Hindi digits, 'Rs.', decimal points, +91 and spaces are handled differently or wrongly. | Rare (Hindi digits) | S3 (smaller) | to fix | Shared | D-34 |
-| 217 | Icon buttons, card buttons, boxes and rows get no spoken name, or one that differs from what is shown. | Rare (spoken name) | S3 (smaller) | to fix | Shared | C-20 |
-| 218 | Custom boxes and buttons wipe or recolour the keyboard focus ring instead of using one shared focus style. | Rare (keyboard focus) | S3 (smaller) | to fix | Shared | C-45 |
-| 222 | The India-day and date rules are written out by hand in many places, some on the device or world clock. (small) | Rare (clock) | S4 (smallest) | to fix | Shared | D-83 |
+| 206 | Sideways-scrolling rows hide items off the edge with no scroll bar, arrow or wrap. | Rare (Sideways) | S3 (smaller) | to fix | Shared | C-65 |
+| 208 | Form checks and refusal words on phone, panel and web forms are scattered per screen, so tests type only good values. | Rare (refusal) | S3 (smaller) | to fix | Shared | B-10 |
+| 211 | Pages ship as one big download with blocking fonts and late pictures, and nothing checks page speed on a phone. | Rare (fonts) | S3 (smaller) | to fix | Shared | D-45 |
+| 212 | Hinglish covers only the screens whose words were wrapped in the language lookup, and nothing fails when a new line is left unwrapped or a... | Rare (Hinglish) | S3 (smaller) | to fix | Shared | C-19 |
+| 213 | Dates and times use whatever clock is to hand (device clock, UTC, a 05:30 reset), because there is no shared India-day and server-time helper. | Rare (clock) | S3 (smaller) | to fix | Shared | C-42 |
+| 214 | Date maths assumes an easy calendar: month-end starts lose days, festival lists end silently, and kept answers use the save day. | Rare (month-end) | S3 (smaller) | to fix | Shared | A-57 |
+| 215 | Each input box parses numbers, phones and text itself, so Hindi digits, 'Rs.', decimal points, +91 and spaces are handled differently or wrongly. | Rare (Hindi digits) | S3 (smaller) | to fix | Shared | D-34 |
+| 216 | Icon buttons, card buttons, boxes and rows get no spoken name, or one that differs from what is shown. | Rare (spoken name) | S3 (smaller) | to fix | Shared | C-20 |
+| 217 | Custom boxes and buttons wipe or recolour the keyboard focus ring instead of using one shared focus style. | Rare (keyboard focus) | S3 (smaller) | to fix | Shared | C-45 |
+| 221 | The India-day and date rules are written out by hand in many places, some on the device or world clock. (small) | Rare (clock) | S4 (smallest) | to fix | Shared | D-83 |
 
 **Admin: desk and check-in** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 208 | The desk's offline queue does not handle final refusals, cancels with no answer, or weak lines, and buttons are not greyed offline. | Rare (offline) | S3 (smaller) | to fix | Shared | D-56 |
+| 207 | The desk's offline queue does not handle final refusals, cancels with no answer, or weak lines, and buttons are not greyed offline. | Rare (offline) | S3 (smaller) | to fix | Shared | D-56 |
 
 **Admin: members and gym** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 211 | There is no rule that every gym-scoped call gets a test proving another gym or member is refused, and the read-everything test checks empty tables. | Rare (refused) | S3 (smaller) | to fix | Shared | A-30 |
+| 210 | There is no rule that every gym-scoped call gets a test proving another gym or member is refused, and the read-everything test checks empty tables. | Rare (refused) | S3 (smaller) | to fix | Shared | A-30 |
 
 **Admin: assistant and AI** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 221 | A spoken request that fails still uses up speaking time. (small) | Rare (fails) | S4 (smallest) | to fix | Shared | D-89 |
+| 220 | A spoken request that fails still uses up speaking time. (small) | Rare (fails) | S4 (smallest) | to fix | Shared | D-89 |
 
 ### Server
 
-**Server** (3)
+**Server** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 223 | Server functions' refusals and edge cases are never listed, so database tests cover only the accepted case. | Rare (refusals) | S3 (smaller) | to fix | Shared | B-17 |
-| 224 | The app's update check and update notes read GitHub, not the store the member installed from. | Rare (stalled) | S3 (smaller) | to fix | Shared | D-76 |
-| 225 | The alerts key request to HQ has no time limit, so a slow HQ hangs it. (small) | Rare (time limit) | S4 (smallest) | to fix | Shared | B-42 |
+| 222 | Server functions' refusals and edge cases are never listed, so database tests cover only the accepted case. | Rare (refusals) | S3 (smaller) | to fix | Shared | B-17 |
+| 223 | The app's update check and update notes read GitHub, not the store the member installed from. | Rare (stalled) | S3 (smaller) | to fix | Shared | D-76 |
 
 ## 3. Behind the scenes (no member sees it directly) (50)
 
@@ -472,58 +470,58 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 226 | Tests catch what you would find, and wrong tests stop costing hours | Behind the scenes (Tests) | your find, broken today | in progress R-1066 (live), R-1067 (live), R-1068 (in progress), R-1069 (live), R-1070 (live), R-1073 (live), R-1074 (live), R-1075 (built, waits for the release), R-1076 (live), R-1077 (live), R-1089 (live), R-1090 (live), R-1091 (live) | Check | F406 |
-| 228 | Some tests pass while the feature is broken. | Behind the scenes (tests) | S2 (serious) | to fix | Redo | B-04 |
-| 229 | Test gyms only: a 'Remove test member' button on a member's page removes that person completely from the gym, so the... | Behind the scenes (Test) | a change card already open | in progress R-915 (in progress) | Shared | R-915 |
-| 230 | After a repair of a phone test only the red tests run again | Behind the scenes (test) | a change card already open | in progress R-1293 (in progress) | Shared | R-1293 |
-| 231 | Google Play rules (target version, unused permissions, Android 15 bars, outside update path, trader status) are not checked before release. | Behind the scenes (before release) | S3 (smaller) | to fix | Redo | A-44 |
-| 233 | Tests always say yes and go forward; Cancel, Back, Not now and backing out are never pressed. | Behind the scenes (Tests) | S3 (smaller) | to fix | Check | B-16 |
-| 235 | Outside icons, pictures, sounds, code packages and Hevy pages are used without a register of where they came from and what their licence asks. | Behind the scenes (register of) | S3 (smaller) | to fix | Check | A-31 |
-| 240 | The iPhone app is built on Android-only assumptions with no iPhone launch checklist. | Behind the scenes (launch checklist) | S3 (smaller) | to fix | Check | A-39 |
-| 241 | Phone tests never make a save, read or server call fail, so failed saves, load errors, empty pages and no-internet states are never seen. | Behind the scenes (tests) | S3 (smaller) | to fix | Check | B-11 |
-| 244 | Pages read their data once and no test changes the data while they are open, so stale numbers after an add, delete or payment go unnoticed. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-20 |
-| 245 | Many screens and services have no test that runs them, only tests that look for words in the code, so breakage goes unseen. | Behind the scenes (test) | S3 (smaller) | to fix | Check | D-28 |
-| 246 | There is no dead-code check, so unused and switched-off code, some kept alive only by its own tests, piles up. | Behind the scenes (dead-code) | S3 (smaller) | to fix | Shared | D-27 |
-| 248 | Small rules and helpers are copied by hand into several files and have drifted apart. | Behind the scenes (copied by hand into several files) | S3 (smaller) | to fix | Check | D-36 |
-| 249 | The list of live features and the 'not live' notes are kept by hand. | Behind the scenes (live features) | S3 (smaller) | to fix | Shared | C-29 |
-| 250 | The phone app's rules are tested as data but there is no rule that every screen, sheet, card and button is opened and pressed in a device test. | Behind the scenes (tested) | S3 (smaller) | to fix | Check | B-09 |
-| 251 | Taps and links are pointed at screens by hand, and nothing checks they open the place their words name. | Behind the scenes (nothing checks) | S3 (smaller) | to fix | Check | D-47 |
-| 252 | Tests wait on real time or read today's date, so they fail on slow machines or around midnight, or skip silently. (small) | Behind the scenes (Tests) | S4 (smallest) | to fix | Check | D-84 |
+| 224 | Tests catch what you would find, and wrong tests stop costing hours | Behind the scenes (Tests) | your find, broken today | in progress R-1066 (live), R-1067 (live), R-1068 (in progress), R-1069 (live), R-1070 (live), R-1073 (live), R-1074 (live), R-1075 (built, waits for the release), R-1076 (live), R-1077 (live), R-1089 (live), R-1090 (live), R-1091 (live) | Check | F406 |
+| 226 | Some tests pass while the feature is broken. | Behind the scenes (tests) | S2 (serious) | to fix | Redo | B-04 |
+| 227 | Test gyms only: a 'Remove test member' button on a member's page removes that person completely from the gym, so the... | Behind the scenes (Test) | a change card already open | in progress R-915 (in progress) | Shared | R-915 |
+| 228 | After a repair of a phone test only the red tests run again | Behind the scenes (test) | a change card already open | in progress R-1293 (in progress) | Shared | R-1293 |
+| 229 | Google Play rules (target version, unused permissions, Android 15 bars, outside update path, trader status) are not checked before release. | Behind the scenes (before release) | S3 (smaller) | to fix | Redo | A-44 |
+| 231 | Tests always say yes and go forward; Cancel, Back, Not now and backing out are never pressed. | Behind the scenes (Tests) | S3 (smaller) | to fix | Check | B-16 |
+| 233 | Outside icons, pictures, sounds, code packages and Hevy pages are used without a register of where they came from and what their licence asks. | Behind the scenes (register of) | S3 (smaller) | to fix | Check | A-31 |
+| 238 | The iPhone app is built on Android-only assumptions with no iPhone launch checklist. | Behind the scenes (launch checklist) | S3 (smaller) | to fix | Check | A-39 |
+| 239 | Phone tests never make a save, read or server call fail, so failed saves, load errors, empty pages and no-internet states are never seen. | Behind the scenes (tests) | S3 (smaller) | to fix | Check | B-11 |
+| 242 | Pages read their data once and no test changes the data while they are open, so stale numbers after an add, delete or payment go unnoticed. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-20 |
+| 243 | Many screens and services have no test that runs them, only tests that look for words in the code, so breakage goes unseen. | Behind the scenes (test) | S3 (smaller) | to fix | Check | D-28 |
+| 244 | There is no dead-code check, so unused and switched-off code, some kept alive only by its own tests, piles up. | Behind the scenes (dead-code) | S3 (smaller) | to fix | Shared | D-27 |
+| 246 | Small rules and helpers are copied by hand into several files and have drifted apart. | Behind the scenes (copied by hand into several files) | S3 (smaller) | to fix | Check | D-36 |
+| 247 | The list of live features and the 'not live' notes are kept by hand. | Behind the scenes (live features) | S3 (smaller) | to fix | Shared | C-29 |
+| 248 | The phone app's rules are tested as data but there is no rule that every screen, sheet, card and button is opened and pressed in a device test. | Behind the scenes (tested) | S3 (smaller) | to fix | Check | B-09 |
+| 249 | Taps and links are pointed at screens by hand, and nothing checks they open the place their words name. | Behind the scenes (nothing checks) | S3 (smaller) | to fix | Check | D-47 |
+| 250 | Tests wait on real time or read today's date, so they fail on slow machines or around midnight, or skip silently. (small) | Behind the scenes (Tests) | S4 (smallest) | to fix | Check | D-84 |
 
 **Sign-in and joining** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 227 | A test member you reset sees "Welcome back" after a new install | Behind the scenes (test) | your find, broken today | to fix | Check | F474 |
+| 225 | A test member you reset sees "Welcome back" after a new install | Behind the scenes (test) | your find, broken today | to fix | Check | F474 |
 
 **Gym tab and shop** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 232 | Gym-scoped data on the phone (logo, look, kept plan, hours, sync, what is sent) has no single owner, and no test moves a member from gym A to gym B. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-33 |
-| 243 | Things decided or called worth building (teen accounts, QR location check, class booking) sit in the backlog with no owner, date or parked decision. | Behind the scenes (backlog) | S3 (smaller) | to fix | Shared | A-55 |
+| 230 | Gym-scoped data on the phone (logo, look, kept plan, hours, sync, what is sent) has no single owner, and no test moves a member from gym A to gym B. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-33 |
+| 241 | Things decided or called worth building (teen accounts, QR location check, class booking) sit in the backlog with no owner, date or parked decision. | Behind the scenes (backlog) | S3 (smaller) | to fix | Shared | A-55 |
 
 **Notifications and pop-ups** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 234 | Phone and watch notifications and reminders are posted from several services and no test posts one and reads back its words, lock-screen content... | Behind the scenes (test) | S3 (smaller) | to fix | Redo | B-23 |
-| 237 | Crash reporting covers only the JavaScript side and sends only when online, and its alert ignores repeats, so native and offline crashes are missed. | Behind the scenes (Crash reporting) | S3 (smaller) | to fix | Redo | D-67 |
+| 232 | Phone and watch notifications and reminders are posted from several services and no test posts one and reads back its words, lock-screen content... | Behind the scenes (test) | S3 (smaller) | to fix | Redo | B-23 |
+| 235 | Crash reporting covers only the JavaScript side and sends only when online, and its alert ignores repeats, so native and offline crashes are missed. | Behind the scenes (Crash reporting) | S3 (smaller) | to fix | Redo | D-67 |
 
 **Settings, backup and erase** (3)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 236 | Settings are read once at start and no test flips them on and off (or while a screen is open) and checks the effect. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-28 |
-| 242 | Nothing checks the apps' libraries for known security holes, so flagged spreadsheet, navigation, sharing and watch libraries ship. | Behind the scenes (Nothing checks) | S3 (smaller) | to fix | Check | A-38 |
-| 247 | Backlog, feature list and planning notes are kept by hand and never re-derived from code and switches. | Behind the scenes (Backlog) | S3 (smaller) | to fix | Check | A-27 |
+| 234 | Settings are read once at start and no test flips them on and off (or while a screen is open) and checks the effect. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-28 |
+| 240 | Nothing checks the apps' libraries for known security holes, so flagged spreadsheet, navigation, sharing and watch libraries ship. | Behind the scenes (Nothing checks) | S3 (smaller) | to fix | Check | A-38 |
+| 245 | Backlog, feature list and planning notes are kept by hand and never re-derived from code and switches. | Behind the scenes (Backlog) | S3 (smaller) | to fix | Check | A-27 |
 
 **Plus and the coach** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 238 | Which features are free, Plus, gym member or Pro is decided in several places and no shared test checks who gets each lock. | Behind the scenes (test) | S3 (smaller) | to fix | Check | B-25 |
-| 239 | MettleUp Plus is built but its launch rules were never decided and written down. | Behind the scenes (never decided) | S3 (smaller) | to fix | Check | A-40 |
+| 236 | Which features are free, Plus, gym member or Pro is decided in several places and no shared test checks who gets each lock. | Behind the scenes (test) | S3 (smaller) | to fix | Check | B-25 |
+| 237 | MettleUp Plus is built but its launch rules were never decided and written down. | Behind the scenes (never decided) | S3 (smaller) | to fix | Check | A-40 |
 
 ### Watch app
 
@@ -531,7 +529,7 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 253 | The watch app has almost no screen or service tests, so its buttons, taps, phone hand-off and sensors are never driven. | Behind the scenes (tests) | S3 (smaller) | to fix | Redo | B-22 |
+| 251 | The watch app has almost no screen or service tests, so its buttons, taps, phone hand-off and sensors are never driven. | Behind the scenes (tests) | S3 (smaller) | to fix | Redo | B-22 |
 
 ### Admin app and HQ
 
@@ -539,36 +537,36 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 254 | The admin panel and HQ have logic tests but no rule that every page, sheet, card and button is opened and pressed in a browser test. | Behind the scenes (tests) | S2 (serious) | to fix | Shared | B-01 |
+| 252 | The admin panel and HQ have logic tests but no rule that every page, sheet, card and button is opened and pressed in a browser test. | Behind the scenes (tests) | S2 (serious) | to fix | Shared | B-01 |
 
 **Admin: desk and check-in** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 255 | Screen and server tests sign in as the owner only; there is no shared way to replay them as front desk, trainer, staff, demo or a member who left. | Behind the scenes (tests) | S2 (serious) | to fix | Shared | B-02 |
+| 253 | Screen and server tests sign in as the owner only; there is no shared way to replay them as front desk, trainer, staff, demo or a member who left. | Behind the scenes (tests) | S2 (serious) | to fix | Shared | B-02 |
 
 **Admin app** (6)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 256 | The sales demo's pretend server is never exercised by pressing buttons, so its acted-out actions, refusals, badges and reset are unchecked. | Behind the scenes (sales demo) | S3 (smaller) | to fix | Shared | B-34 |
-| 257 | Nothing simulates the app being closed, restarted, updated, reloaded or restored part-way, so recovery paths are never run. | Behind the scenes (Nothing simulates) | S3 (smaller) | to fix | Shared | B-19 |
-| 259 | Rules trim, cut or leave out what a person typed or chose without saying so, and tests lock that silence in. | Behind the scenes (tests) | S3 (smaller) | to fix | Shared | B-35 |
-| 260 | The written journeys and the tests are kept separately and nothing ties a test's expectation to an agreed rule. | Behind the scenes (written journeys) | S3 (smaller) | to fix | Shared | B-12 |
-| 262 | No product usage events are recorded anywhere central. | Behind the scenes (usage events) | S3 (smaller) | to fix | Shared | D-35 |
-| 263 | Help articles quote buttons and questions by hand and nothing checks them against the screens. | Behind the scenes (nothing checks) | S3 (smaller) | to fix | Shared | A-52 |
+| 254 | The sales demo's pretend server is never exercised by pressing buttons, so its acted-out actions, refusals, badges and reset are unchecked. | Behind the scenes (sales demo) | S3 (smaller) | to fix | Shared | B-34 |
+| 255 | Nothing simulates the app being closed, restarted, updated, reloaded or restored part-way, so recovery paths are never run. | Behind the scenes (Nothing simulates) | S3 (smaller) | to fix | Shared | B-19 |
+| 257 | Rules trim, cut or leave out what a person typed or chose without saying so, and tests lock that silence in. | Behind the scenes (tests) | S3 (smaller) | to fix | Shared | B-35 |
+| 258 | The written journeys and the tests are kept separately and nothing ties a test's expectation to an agreed rule. | Behind the scenes (written journeys) | S3 (smaller) | to fix | Shared | B-12 |
+| 260 | No product usage events are recorded anywhere central. | Behind the scenes (usage events) | S3 (smaller) | to fix | Shared | D-35 |
+| 261 | Help articles quote buttons and questions by hand and nothing checks them against the screens. | Behind the scenes (nothing checks) | S3 (smaller) | to fix | Shared | A-52 |
 
 **Admin: members and gym** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 258 | Test gyms have one branch, so anything that changes with two or more branches (tiles, imports, timings, PINs, visitors) is never tried. | Behind the scenes (Test) | S3 (smaller) | to fix | Shared | B-24 |
+| 256 | Test gyms have one branch, so anything that changes with two or more branches (tiles, imports, timings, PINs, visitors) is never tried. | Behind the scenes (Test) | S3 (smaller) | to fix | Shared | B-24 |
 
 **Admin: assistant and AI** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 261 | Panel tests use a fake server that always answers, so failed saves, no internet, empty lists, loading and not-online states are never seen. | Behind the scenes (tests) | S3 (smaller) | to fix | Shared | B-13 |
+| 259 | Panel tests use a fake server that always answers, so failed saves, no internet, empty lists, loading and not-online states are never seen. | Behind the scenes (tests) | S3 (smaller) | to fix | Shared | B-13 |
 
 ### Server
 
@@ -576,18 +574,18 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 264 | Tests run at one fixed moment, so expiry windows, day limits, midnight in India, keep times and 'after N days' rules are never exercised. | Behind the scenes (Tests) | S2 (serious) | to fix | Shared | B-05 |
-| 265 | Server change files say by hand whether they are live, and nobody updates them after they are applied. | Behind the scenes (change files) | S3 (smaller) | to fix | Shared | A-56 |
-| 266 | Database change files are not safe to run again and the live state is not checked against them, so re-running an old step undoes later ones. | Behind the scenes (change files) | S3 (smaller) | to fix | Shared | C-52 |
-| 267 | Cloud run setup is copied by hand into each run, so fixes and versions drift. | Behind the scenes (Cloud run) | S3 (smaller) | to fix | Shared | D-72 |
-| 268 | Alerts, bell lines, pop-ups and phone notifications are built in many places with no shared test of who gets them, what they say, where they open... | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-15 |
-| 269 | Server functions and HQ routes are added without a rule that each has a database or route test. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-18 |
-| 270 | Tests start from an empty database and a single fresh path, never from last version's data, re-runs, passing time or every payment company. | Behind the scenes (Tests) | S3 (smaller) | to fix | Shared | A-53 |
-| 271 | The release and CI workflows' safety stops are written as workflow text with no self-test run on every push. | Behind the scenes (CI) | S3 (smaller) | to fix | Shared | B-21 |
-| 272 | The release checks prove only one path (last release, stock emulator, GitHub copy, phone without watch, one deploy order). | Behind the scenes (release checks) | S3 (smaller) | to fix | Shared | C-34 |
-| 273 | Daily and hourly caps (questions, orders, messages, codes, crash reports, help) are each counted their own way and no test fills a cap to its edge. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-26 |
-| 274 | The feature map and set-up notes are hand-kept, not read from live state, so they say things are off or waiting that are live. | Behind the scenes (feature map) | S3 (smaller) | to fix | Shared | D-33 |
-| 275 | The service rests on one person's accounts, domains and single-copy keys with no written way back, so losing one account or key breaks the service. | Behind the scenes (one person's accounts) | S3 (smaller) | to fix | Shared | C-18 |
+| 262 | Tests run at one fixed moment, so expiry windows, day limits, midnight in India, keep times and 'after N days' rules are never exercised. | Behind the scenes (Tests) | S2 (serious) | to fix | Shared | B-05 |
+| 263 | Server change files say by hand whether they are live, and nobody updates them after they are applied. | Behind the scenes (change files) | S3 (smaller) | to fix | Shared | A-56 |
+| 264 | Database change files are not safe to run again and the live state is not checked against them, so re-running an old step undoes later ones. | Behind the scenes (change files) | S3 (smaller) | to fix | Shared | C-52 |
+| 265 | Cloud run setup is copied by hand into each run, so fixes and versions drift. | Behind the scenes (Cloud run) | S3 (smaller) | to fix | Shared | D-72 |
+| 266 | Alerts, bell lines, pop-ups and phone notifications are built in many places with no shared test of who gets them, what they say, where they open... | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-15 |
+| 267 | Server functions and HQ routes are added without a rule that each has a database or route test. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-18 |
+| 268 | Tests start from an empty database and a single fresh path, never from last version's data, re-runs, passing time or every payment company. | Behind the scenes (Tests) | S3 (smaller) | to fix | Shared | A-53 |
+| 269 | The release and CI workflows' safety stops are written as workflow text with no self-test run on every push. | Behind the scenes (CI) | S3 (smaller) | to fix | Shared | B-21 |
+| 270 | The release checks prove only one path (last release, stock emulator, GitHub copy, phone without watch, one deploy order). | Behind the scenes (release checks) | S3 (smaller) | to fix | Shared | C-34 |
+| 271 | Daily and hourly caps (questions, orders, messages, codes, crash reports, help) are each counted their own way and no test fills a cap to its edge. | Behind the scenes (test) | S3 (smaller) | to fix | Shared | B-26 |
+| 272 | The feature map and set-up notes are hand-kept, not read from live state, so they say things are off or waiting that are live. | Behind the scenes (feature map) | S3 (smaller) | to fix | Shared | D-33 |
+| 273 | The service rests on one person's accounts, domains and single-copy keys with no written way back, so losing one account or key breaks the service. | Behind the scenes (one person's accounts) | S3 (smaller) | to fix | Shared | C-18 |
 
 ## 4. Your features and ideas (not problems) (17)
 
@@ -597,40 +595,40 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 276 | Guided tours for new users | Weekly (routine) | feature | to fix | Shared | F260, O-19 |
+| 274 | Guided tours for new users | Weekly (routine) | feature | to fix | Shared | F260, O-19 |
 
 **Notifications and pop-ups** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 277 | Automatic payment reminders | Weekly (payment) | feature | to fix | Redo | F271, O-26 |
+| 275 | Automatic payment reminders | Weekly (payment) | feature | to fix | Redo | F271, O-26 |
 
 **Profile, history and progress** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 278 | Member photo required, face check only warns | Weekly (photo) | feature | to fix | Check | F272, O-38 |
-| 284 | Member profile: show whether the member is active in the app, or has installed it. | Rare (stalled) | feature | to fix | Check | O-23 |
+| 276 | Member photo required, face check only warns | Weekly (photo) | feature | to fix | Check | F272, O-38 |
+| 282 | Member profile: show whether the member is active in the app, or has installed it. | Rare (stalled) | feature | to fix | Check | O-23 |
 
 **Gym tab and shop** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 279 | Start with Google only and hide the Gym tab for people without a gym | Weekly (Gym tab) | idea | to fix | Check | F263, O-37 |
-| 283 | A person who is a member of more than one gym | Rare (more than one gym) | feature | to fix | Shared | F264, O-18 |
+| 277 | Start with Google only and hide the Gym tab for people without a gym | Weekly (Gym tab) | idea | to fix | Check | F263, O-37 |
+| 281 | A person who is a member of more than one gym | Rare (more than one gym) | feature | to fix | Shared | F264, O-18 |
 
 **Sign-in and joining** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 280 | One QR code on the door for check-in and install | Setup (QR) | feature | to fix | Redo | F273, O-39 |
+| 278 | One QR code on the door for check-in and install | Setup (QR) | feature | to fix | Redo | F273, O-39 |
 
 **Across the app** (2)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 281 | Shared links carry only the app link | Cannot tell | feature | to fix | Shared | F275, O-28 |
-| 282 | Link with calorie apps like Lose It | Cannot tell | idea | to fix | Shared | F278, O-33 |
+| 279 | Shared links carry only the app link | Cannot tell | feature | to fix | Shared | F275, O-28 |
+| 280 | Link with calorie apps like Lose It | Cannot tell | idea | to fix | Shared | F278, O-33 |
 
 ### Admin app and HQ
 
@@ -638,21 +636,21 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 285 | Pause (vacation mode) controlled by the gym owner | Weekly (offers) | feature | to fix | Shared | F265, O-20 |
-| 286 | The gym sees a member's workouts only with their OK | Weekly (history) | feature | to fix | Shared | F269, O-24 |
-| 288 | Member search in the admin panel. | Weekly (search) | feature | to fix | Shared | O-21 |
+| 283 | Pause (vacation mode) controlled by the gym owner | Weekly (offers) | feature | to fix | Shared | F265, O-20 |
+| 284 | The gym sees a member's workouts only with their OK | Weekly (history) | feature | to fix | Shared | F269, O-24 |
+| 286 | Member search in the admin panel. | Weekly (search) | feature | to fix | Shared | O-21 |
 
 **Admin app** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 287 | Admin panel refreshes every three seconds | Weekly (refreshes) | feature | to fix | Shared | F270, O-25 |
+| 285 | Admin panel refreshes every three seconds | Weekly (refreshes) | feature | to fix | Shared | F270, O-25 |
 
 **HQ dashboard** (1)
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 289 | HQ is told of feedback and enquiries, with automatic replies | Cannot tell | feature | to fix | Shared | F274, O-27 |
+| 287 | HQ is told of feedback and enquiries, with automatic replies | Cannot tell | feature | to fix | Shared | F274, O-27 |
 
 ### Server
 
@@ -660,7 +658,7 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 290 | Research TLA+ for finding logic bugs | Weekly (search) | idea | to fix | Shared | F279, O-35 |
+| 288 | Research TLA+ for finding logic bugs | Weekly (search) | idea | to fix | Shared | F279, O-35 |
 
 ### Website and store listing
 
@@ -668,10 +666,10 @@ iPhone: 225 shared, 20 redo, 47 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 291 | A watch picture on the Play listing | Cannot tell | feature | to fix | Shared | F276, O-29 |
-| 292 | A 20 to 30 second promo video | Cannot tell | feature | to fix | Shared | F277, O-30 |
+| 289 | A watch picture on the Play listing | Cannot tell | feature | to fix | Shared | F276, O-29 |
+| 290 | A 20 to 30 second promo video | Cannot tell | feature | to fix | Shared | F277, O-30 |
 
-## Closed (299)
+## Closed (301)
 
 - A-01: waiting for release; closed by card R-631 (not live yet: 0102 (database change))
 - A-02: closed by card R-653 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)
@@ -708,12 +706,14 @@ iPhone: 225 shared, 20 redo, 47 check.
 - B-32: waiting for release; closed by card R-1374 (not live yet: HQ, admin panel)
 - B-40: closed by card R-632 (live: phone app v0.86.0)
 - B-41: closed by card R-703 (live: phone app v0.86.0)
+- B-42: waiting for release; closed by card R-1372 (not live yet: HQ, admin panel)
 - C-01: closed by card R-653 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)
 - C-02: closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)
 - C-04: closed by card R-632 (live: phone app v0.86.0)
 - C-07: waiting for release; closed by card R-631 (not live yet: 0102 (database change))
 - C-09: closed by card R-632 (live: phone app v0.86.0)
 - C-10: waiting for release; closed by card R-1267 (not live yet: phone app)
+- C-13: closed by card R-1224 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied)
 - C-16: waiting for release; closed by card R-829 (not live yet: phone app)
 - C-25: closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)
 - C-28: closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)
@@ -726,6 +726,7 @@ iPhone: 225 shared, 20 redo, 47 check.
 - C-64: closed by card R-731 (live: phone app v0.86.0)
 - C-66: closed by card R-1236 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z)
 - C-74: waiting for release; closed by card R-631 (not live yet: 0102 (database change))
+- C-75: waiting for release; closed by card R-1249 (not live yet: phone app)
 - C-80: waiting for release; closed by card R-1178 (not live yet: phone app), R-636 (live: phone app v0.86.0, watch app v0.87.0)
 - C-81: closed by card R-769 (live: phone app v0.86.0)
 - C-83: closed by card R-700 (live: phone app v0.86.0)
@@ -936,7 +937,6 @@ iPhone: 225 shared, 20 redo, 47 check.
 - R-1220: card R-1220 (live: admin panel deploy-panel-20261227T140207Z): The gym QR works on every phone, also when the phone's browser asks for computer pages (F480)
 - R-1221: card R-1221 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): Each gym counts by its own internet address, an unused sign-in ends after 30 days, and a planned plan change does...
 - R-1223: waiting for release; card R-1223 (not live yet: phone app): When WhatsApp stops, Aakash gets an email, and HQ shows a red line (F551)
-- R-1224: card R-1224 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): The owner gets an alert when MettleUp opens the gym's records; the nightly copy holds no PIN and no sign-in code (F552)
 - R-1225: card R-1225 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z): Help saves every real message; only a script is stopped, and free AI answers have an end (F553)
 - R-1229: card R-1229 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): The nightly copy of all gyms is made in small pieces, so it does not stop when the gyms grow (F560)
 - R-1231: card R-1231 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): HQ: "Sign out of all devices" for a lost phone, and "Needs you" reads only open messages (F561, F554)
@@ -956,6 +956,7 @@ iPhone: 225 shared, 20 redo, 47 check.
 - R-1299: waiting for release; card R-1299 (not live yet: phone app): After a sign-in with no workouts yet: the words name the right button, the workouts come in by themselves, and...
 - R-1310: card R-1310 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): A new branch has its own MettleUp plan
 - R-1311: card R-1311 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): Each row on Today says how it ends and stays away when it is done (F592)
+- R-1312: waiting for release; card R-1312 (not live yet: 0210 (database change), HQ): The fee alert and the fee reminder count money that was paid online and has no receipt yet
 - R-1313: waiting for release; card R-1313 (not live yet: phone app): An extra branch pays half price
 - R-1314: card R-1314 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z): A form with typed words asks before it closes, and no message names the price of a plan that is switched off
 - R-1317: card R-1317 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): The desk's answer always reaches the phone of a person who waits in the app (database file 0212)
@@ -968,7 +969,6 @@ iPhone: 225 shared, 20 redo, 47 check.
 - R-1334: waiting for release; card R-1334 (not live yet: phone app): Two Hindi help videos: a row that opens YouTube where a new member stops, and both videos in Help and feedback
 - R-1350: waiting for release; card R-1350 (not live yet: HQ, admin panel, phone app): The gym panel, HQ and notice part of app version 0.88.0 goes live before the app
 - R-1370: waiting for release; card R-1370 (not live yet: HQ, admin panel): The join page says that a free plan has nothing to pay
-- R-1372: waiting for release; card R-1372 (not live yet: HQ, admin panel): A pop-up that the phone company was too busy for is sent again
 - R-1373: waiting for release; card R-1373 (not live yet: admin panel): WhatsApp answers when a code comes from another number
 - R-1380: waiting for release; card R-1380 (not live yet: 0091 (database change), 0223 (database change), admin panel): Challenges can count visits
 - R-1381: waiting for release; card R-1381 (not live yet: admin panel): Online money is told right
