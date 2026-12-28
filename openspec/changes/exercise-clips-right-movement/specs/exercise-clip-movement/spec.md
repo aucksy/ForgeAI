@@ -107,6 +107,10 @@ From 28 Dec 2026 the exercise films SHALL be recorded from the MIT set "talktofi
 - **WHEN** one of our 402 exercises gets a film
 - **THEN** the film shows the same exercise with the same equipment; when the set has no such exercise, ours is marked as missing and gets no film of another exercise
 
+#### Scenario: No doubles in the library
+- **WHEN** an exercise of the set is not one of our 402 by name
+- **THEN** it is listed as "real new" only when none of ours has the same movement with the same equipment; else it is "same as ours" and only its name is used, as a search word
+
 #### Scenario: A clear fault
 - **WHEN** the light look finds a weight that goes through the body, the wrong exercise or a dangerous back
 - **THEN** only that film waits and all others go on
