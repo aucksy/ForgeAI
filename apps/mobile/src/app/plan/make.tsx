@@ -142,6 +142,8 @@ export default function MakePlanScreen() {
     })();
     return () => {
       alive = false;
+      // The page is gone: "Build a plan" never opens on this plan for a moment.
+      usePlanBuilder.getState().clearPlan();
     };
   }, []);
 

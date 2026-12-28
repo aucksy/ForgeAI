@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4269,6 +4269,22 @@ part_uf438b() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# F649 (R-1406, OpenSpec make-my-plan, task 4.2): "We make your workout plan" on a new member's Workout tab, its 2
+# questions, the finished plan, "Start workout 1", "Save, start later", "Change my answers" and Basic's 3 day rows.
+# From a fresh install with the demo, removed in the flow. Runs alone with only=uf649. Pictures rel-f649-*.png.
+part_uf649() {
+  local rc=0
+  gate_flow uf649_seed gate-demo.yaml || { status=1; return 1; }
+  # Each STEP starts from its own erase, so a red one does not stop the next: all faults come out in one run.
+  uat_flow uatf649 uat-rel-f649-make-my-plan.yaml -e STEP=main || { rc=1; status=0; }
+  uat_flow uatf649l uat-rel-f649-make-my-plan.yaml -e STEP=later || { rc=1; status=0; }
+  uat_flow uatf649c uat-rel-f649-make-my-plan.yaml -e STEP=change || rc=1
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-f649-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-f649-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT F649: $(find "$OUT/uat-release" -name 'rel-f649-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-1208 (checkin-by-location, tasks 0.2 and 3.18): 13 pictures of check-in by location for the owner's yes, dark, 360 x 800 dp, text
 # size 1.0: u1208d-01 .. 13 (copied into uat-release), one flow for each group of states (u1208d-near.yaml), so a red one
 # does not stop the others; the last lines name every picture that is missing. The gym is a real test gym; the member's
@@ -6568,6 +6584,7 @@ qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
 qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
+qa_runs uf649 && ! qa_runs uat && { upart uf649 part_uf649; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
