@@ -733,8 +733,8 @@ export const ALL_HELP_ARTICLES = [
       '1. Open the Gym tab, then "My gym". "My membership" shows your plan, its end date and the days left. ' +
       '2. For a break, tap "Pause my plan". Tap your first and last day away, then "Send to the desk". ' +
       '3. To renew, tap "Renew my plan", pick a plan, then "Send to the desk". You pay at the desk. ' +
-      'The desk confirms it. Changed your mind? Tap "Take back my request". While your plan is paused, "My membership" shows until which day (newest app). If you do not see these buttons, ask the desk. ' +
-      'On the same page, tap the open or closed line for Gym timings, and "Diet plan" for your trainer\'s plan.',
+      'The desk confirms. Changed your mind? Tap "Take back my request". During a pause, "My membership" shows when it ends (newest app). If these buttons are missing, ask the desk. ' +
+      'Here, tap the open or closed line for Gym timings, and "Diet plan" for your trainer\'s plan.',
     screens: ['apps/mobile/src/app/shop/hours.tsx', 'apps/mobile/src/app/shop/diet.tsx'],
   },
   {
