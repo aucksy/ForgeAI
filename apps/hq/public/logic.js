@@ -281,6 +281,8 @@ const ACTIONS = {
   english_rewrite: 'Used the English helper on a reply',
   lead_status: 'Changed a lead status',
   ai_limit_set: 'Changed a gym’s AI limit',
+  plus_life_start: 'Started the offer “Plus for life”',
+  plus_life_stop: 'Stopped the offer “Plus for life”',
   gym_page_on: 'Switched a gym’s web page on',
   gym_page_off: 'Switched a gym’s web page off',
   support_open: 'Opened support access (emergency)',
@@ -1273,6 +1275,17 @@ export function aiCostRows(cost) {
       words: c[key] ? `about ${rupeesExact(c[key].rupees)}, ${count(c[key].calls, one)}${c[key].failed ? `, ${c[key].failed} failed` : ''}` : 'could not be read right now',
     })),
   };
+}
+
+/** R-1405: the card "Plus for life" on System, from /api/system plusLife; null when HQ could not read it. PURE. */
+export function plusLifeWords(p) {
+  if (!p || !Number.isFinite(p.places) || !Number.isFinite(p.taken) || typeof p.on !== 'boolean') return null;
+  const places = `${p.taken} of ${p.places} places given. ${Math.max(0, p.places - p.taken)} left.`;
+  return p.on
+    ? { places, state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
+      question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.' }
+    : { places, state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
+      question: `Start the offer? The next members with 4 workouts get MettleUp Plus for life, until ${p.places} places are given.` };
 }
 
 /** The lines under the storage bar on System, from /api/system room: none before a check worked. PURE. */

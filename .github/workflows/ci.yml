@@ -981,6 +981,10 @@ jobs:
       - name: Security check and feature tests
         run: bash scripts/ci/db_checks.sh
 
+      # R-1405 (28 Dec 2026): two phones ask for the last place of "Plus for life" (0228) at the same moment, 20 times.
+      - name: Plus for life, never one place too many
+        run: bash scripts/ci/plus_life_race.sh
+
       # F463 (21 Dec 2026): the nightly backup's own time limit (0169) really applies through the Data API, as live.
       - name: Backup call time limit over the Data API
         run: bash scripts/backup/ci_timeout_check.sh

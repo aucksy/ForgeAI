@@ -206,7 +206,9 @@ declare
     -- 0143 (R-808): add the caller's own proven number to the caller's own account (auth.uid() only; refuses staff logins).
     'phone_account_link',
     -- 0164 (R-1059, J1/J11): is the caller's proven number already on another account (auth.uid() only; answers yes/no).
-    'member_number_taken'];
+    'member_number_taken',
+    -- 0228 (R-1405): MettleUp Plus for life: the caller's own ask (auth.uid() only; counts the sent workouts, keeps none).
+    'member_plus_life_ask'];
   fails text := ''; checks int := 0; x text; n bigint; t record;
   ga uuid; gb uuid; ka text := 'sec-test-owner-a'; kb text := 'sec-test-owner-b'; km text := 'sec-test-member-a';
   r jsonb; v bigint;
@@ -270,6 +272,24 @@ begin
        or has_function_privilege(x, 'public.hq_paid_done(jsonb)', 'execute') then
       fails := fails || ' 4d:' || x || ' can reach the waiting payments'; end if;
   end loop;
+  checks := checks + 1;
+
+  -- 4e. 0228: MettleUp Plus for life. The two tables, the helpers and the HQ functions are for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.plus_life_offer', 'select, insert, update, delete')
+       or has_table_privilege(x, 'public.member_plus_life', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public._plus_life_codes(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_twin(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_counted(jsonb, date)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_given(public.member_plus_life)', 'execute')
+       or has_function_privilege(x, 'public._plus_rows_go_with_copy()', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life()', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life_set(boolean, text)', 'execute') then
+      fails := fails || ' 4e:' || x || ' can reach Plus for life'; end if;
+  end loop;
+  if has_function_privilege('anon', 'public.member_plus_life_ask(jsonb, boolean)', 'execute')
+     or not has_function_privilege('authenticated', 'public.member_plus_life_ask(jsonb, boolean)', 'execute') then
+    fails := fails || ' 4e:member_plus_life_ask is not for signed-in members only'; end if;
   checks := checks + 1;
 
   -- Two gyms with records, owner keys and a member, so the reads below have something to hide.
