@@ -14,6 +14,7 @@ import base64
 import datetime as dt
 import http.server
 import json
+import socket
 import ssl
 import sys
 import threading
@@ -161,6 +162,16 @@ def handle(method, full, a, auth):
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def setup(self):
+        """The handshake is here, in the call's own thread: one that waits holds no other, and a refused one is told."""
+        self.request.settimeout(60)
+        try:
+            self.request.do_handshake()
+        except OSError as e:
+            log(f"NO CONNECTION: {type(e).__name__} {e}")
+            raise
+        super().setup()
+
     def log_message(self, *a):
         pass
 
@@ -184,14 +195,23 @@ class H(http.server.BaseHTTPRequestHandler):
     do_GET = do_POST = do_PATCH = do_DELETE = do_HEAD = do_PUT = one
 
 
+class Server(http.server.ThreadingHTTPServer):
+    """Both address kinds (127.0.0.1 and ::1), so that no name of ours can lead to the live server."""
+    address_family = socket.AF_INET6
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+
 def main(argv):
     global LOG
     cert, key, path = argv[1:4]
     LOG = open(path, "a", encoding="utf-8")
-    srv = http.server.ThreadingHTTPServer(("", 443), H)
+    srv = Server(("::", 443), H)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(cert, key)
-    srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    srv.socket = ctx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False)
     log("the stand-in server is up")
     srv.serve_forever()
 

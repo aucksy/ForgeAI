@@ -41,7 +41,8 @@ appId: com.mettleup.app
 - tapOn:
     id: "welcome-phone-name"
 - inputText: "Riya"
-- hideKeyboard
+# hideKeyboard cannot close the iPhone keyboard here (run 52230293627); its Return key does (R-1060).
+- pressKey: Enter
 - scrollUntilVisible:
     element: "I'm 18 or older.*"
     centerElement: true
