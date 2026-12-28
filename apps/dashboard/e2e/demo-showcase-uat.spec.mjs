@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone, sheet } from './support.mjs';
+import { expectFitsPhone, see, sheet } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -86,9 +86,9 @@ function fakeAlerts(page, permission) {
 async function onlyTheGym(page, cards) {
   const panel = panelOf(page);
   await expect(cardsOf(page)).toHaveCount(cards);
-  for (const words of ['Do now', 'Do today', 'For your info']) await expect(panel.getByText(words, { exact: true }).first(), words).toBeVisible();
+  for (const words of ['Do now', 'Do today', 'For your info']) await see(panel.getByText(words, { exact: true }));
   expect(await panel.locator('[data-band]').evaluateAll((all) => all.map((x) => x.getAttribute('data-band')))).toEqual(['now', 'today', 'info']);
-  await expect(panel.getByRole('button', { name: /^History/ })).toBeVisible();
+  await see(panel.getByRole('button', { name: /^History/ }));
   await expect(panel.getByText("What's new")).toHaveCount(0);
   await expect(panel.getByText('From MettleUp')).toHaveCount(0);
   await expect(panel.getByText('Turn on alerts')).toHaveCount(0);

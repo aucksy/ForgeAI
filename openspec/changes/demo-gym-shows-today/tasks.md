@@ -46,6 +46,8 @@ Parts 0, 0B and 1A are ready to build, in this order. Part 0 lands alone and fir
 - 0.2: the first run was on `check/lab/demo-gym-now` (the small check, one test file and the panel's unit tests), not on `lab/demo-gym-now`: it is the smallest run that starts for one test. In it `showcase.ts` is the one of main.
 - 0.7 (d) and (e): the order is (e), then (d), because "Call" on a person who is due also opens the form for the next call. The next step of the test goes to another page, so the form is closed.
 - 0.8: the commit is made; the landing is started by the main chat.
+- 0.4: the new file needs its own line in `docs/legal/data-flows.json` (`test/legal/dataFlows.test.ts` asks for each outside address in the code). It is in the commit of part 0.
+- 0.1: the test sets its own clock (`scripts/ci/fixed_dates_guard.py` asks for it). `test/crm/demoBell.test.ts` of 1.1 needs the same.
 - 1A: the card number is R-1400 (R-1395 was taken by another chat). The new comments, tests and pictures of part 1A say R-1400 / `r1400-*`.
 - 1.5: `owner_alert_list` and `owner_alerts` first call `closeDoneByHand()`, so a renewal that the visitor sold by hand leaves the bell without a visit to Today.
 - 1.5: no screen shows `selfJoin.consents.adultAt` or `healthAt`, but they are the time of the same request, so they stand under `soFar` too.

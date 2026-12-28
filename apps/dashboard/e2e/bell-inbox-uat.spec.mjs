@@ -256,7 +256,7 @@ test('a real gym still offers Turn on alerts', async ({ page }) => {
   );
   await page.reload();
   await expect(bellOf(page)).toHaveAttribute('aria-label', 'Notifications, 2 waiting for you', { timeout: 15_000 });
-  await expect(page.getByRole('main').getByRole('button', { name: 'Turn on alerts', exact: true })).toBeVisible();
+  await see(page.getByRole('main').getByRole('button', { name: 'Turn on alerts', exact: true }));
   // The browser is asked only after a tap on the button.
   expect(await page.evaluate(() => window.__asked ?? null)).toBeNull();
 });
