@@ -53,6 +53,7 @@
     "apps/mobile/src/tracker/components/profile/ProfileParts.tsx",
     "apps/mobile/src/tracker/services/feedCard.ts",
     "apps/mobile/src/app/edit-profile.tsx",
+    "apps/mobile/test/tracker/f199ProgressInProfile.test.ts",
     "apps/mobile/src/app/settings/gym-sees.tsx"
   ],
   "screens": [
