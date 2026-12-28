@@ -98,7 +98,8 @@ export function setMark(s: Pick<FeedSet, 'mark'>): string | null {
 export function showTime(showAt: string | null, now: number, use24Hour?: boolean | null): string | null {
   const at = showAt ? Date.parse(`${showAt}:00+05:30`) : NaN;
   if (!Number.isFinite(at) || at <= now) return null;
-  const clock = clockTime(at, at, use24Hour);
+  // "10:00" and "pm" stay on one line.
+  const clock = clockTime(at, at, use24Hour).replace(/ (?=[ap]m$)/, '\u00a0');
   const day = toISO(new Date(at));
   if (day === toISO(new Date(now))) return clock;
   const n = new Date(now);

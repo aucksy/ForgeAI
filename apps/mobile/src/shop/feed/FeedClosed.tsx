@@ -31,7 +31,7 @@ export interface FeedNoteProps {
 /** One calm message in place of the feed; the first button is the main one. */
 export function FeedNote({ title, body, figure, buttons = [] }: FeedNoteProps) {
   return (
-    <View style={{ alignItems: 'center', paddingTop: space.lg, paddingHorizontal: space.sm }}>
+    <View style={{ alignItems: 'center', paddingTop: space.sm, paddingHorizontal: space.sm }}>
       {figure ? (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ marginBottom: space.lg }}>
           <BodyMap levels={UNLIT} figure={figure} height={104} labels={false} />
@@ -42,7 +42,7 @@ export function FeedNote({ title, body, figure, buttons = [] }: FeedNoteProps) {
       </Text>
       {body ? <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', marginTop: space.md }}>{body}</Text> : null}
       {buttons.length > 0 ? (
-        <View style={{ alignSelf: 'stretch', gap: space.md, marginTop: space.xxl }}>
+        <View style={{ alignSelf: 'stretch', gap: space.md, marginTop: space.xl }}>
           {buttons.map((b, i) =>
             i === 0 && !b.quiet ? <PrimaryButton key={b.label} label={b.label} onPress={b.onPress} testID={`feed-note-${i}`} /> : <GhostButton key={b.label} label={b.label} onPress={b.onPress} testID={`feed-note-${i}`} />,
           )}

@@ -89,7 +89,7 @@ describe('days and times', () => {
   });
   it('when gym mates see a post, in the way the phone writes a time', () => {
     expect(W.seenFrom(TONIGHT, NOW, true)).toBe('Gym mates see this from 22:00');
-    expect(W.seenFrom(TONIGHT, NOW, false)).toBe('Gym mates see this from 10:00 pm');
+    expect(W.seenFrom(TONIGHT, NOW, false)).toBe('Gym mates see this from 10:00\u00a0pm');
     expect(W.seenFrom(TOMORROW, NOW, true)).toBe('Gym mates see this from 10:00 tomorrow');
     expect(W.finishLine(TONIGHT, NOW, true)).toBe('Your gym mates will see this workout from 22:00.');
     expect(W.finishLine(TOMORROW, NOW, true)).toBe('Your gym mates will see this workout from 10:00 tomorrow.');
