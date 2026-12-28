@@ -49,12 +49,20 @@
    "evidence": "The other lists that stop at a number were read: HQ emails (500) says it already, Shop in the money page says it (R-1207 line 37). openspec/changes/small-lists-and-words/proposal.md"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "All build lines of openspec/changes/small-lists-and-words/tasks.md; try-outs 52226689719 (53 of 54 browser tests, one real fault) and 52227852631 after the repair (11 of 11 browser, 4,850 unit), 28 Dec 2026"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "13 pictures on phone (360 wide, dark) and computer read with impeccable and ui-ux-pro-max on 28 Dec 2026: openspec/changes/small-lists-and-words/tasks.md, line Pictures. Read by the builder; no second reader (Light lane)",
+   "feel_findings": [
+    {
+     "screen": "HQ Gyms",
+     "what": "On a computer the gym list stood 1 pixel under the button \"Export these gyms (CSV)\"",
+     "status": "fixed",
+     "fix": "00d1d6531: the gap of 14 pixels is now on every width; proven in 52227852631"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,
