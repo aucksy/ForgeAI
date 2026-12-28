@@ -1,0 +1,59 @@
+{
+  "id": "R-1378",
+  "title": "A panel update sends exactly the tested files, and desk money code always gets the desk-and-phone test",
+  "lane": "standard",
+  "family": "a safety step that a person must remember",
+  "findings": [],
+  "approved_by": "\"Yes to both\" (owner, 28 Dec 2026, 08:45:41 IST, main chat; questions 48 and 53)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/deploy_gate.py",
+    "scripts/ci/test_deploy_gate.py",
+    "scripts/ci/land.py",
+    "scripts/ci/money_files.py",
+    "scripts/ci/test_money_files.py",
+    ".github/workflows/ci.yml",
+    "docs/LANDING.md",
+    "docs/changes/R-1378.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "two steps that a person had to remember. Files: HQ, the gate and the mail Worker have no built folder (their files are in git and the gate stops on an edit), so only the panel needs the compare. Money: about 50 landings of the week before were read with the list; 4 would have counted"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "test tools only"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "28 Dec 2026: 3 of 10 tests of test_money_files.py were red on the old robot; 6 of 24 tests of test_deploy_gate.py were red on the old gate"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "deploy_gate.py: the cloud build lists each built file with its sum, a changed, missing or extra file stops the update. land.py with money_files.py: the desk-and-phone test runs also with Phones-skip or Fixes red"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "a fresh reader, 28 Dec 2026, 09:14 IST, of 2420757a5: no serious find, 4 to repair and 5 small ones; all 9 repaired the same morning, 7 tests red before (a new library counts as another build; two phone files of the renewal price; one test of the whole way; the paper for money code with a new server function; git that gives no answer; a name that looks like a release; the stamp only in the cloud; hidden files; the demo gym). Checked by the reader with no fault: the carry-over job, line ends of Windows, a rebased commit, the history of the robot's checkout",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "28 Dec 2026: whole cloud run 52224269253 of 6c6c6c3e1, all jobs green. Its real build (126 files and the stamp) passes the gate; with one old page, with one extra file, without a stamp, and against the version of 27 Dec the gate stops with a word. Desk money: 12 tests with a pretend GitHub (a skip line, a red and a green money test, a branch with no money code); the first real landing with desk money code will show it live"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
