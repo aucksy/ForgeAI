@@ -28,6 +28,7 @@ class Story(unittest.TestCase):
         self.assertNotEqual(two["token_hash"], one["token_hash"])
         g2 = ask("/sb/rest/v1/rpc/member_join", {"p_name": "Riya"})[1]
         self.assertNotEqual(g1["memberId"], g2["memberId"])
+        self.assertEqual(ask("/sb/rest/v1/rpc/member_products", {"p_key": g2["memberKey"]}), (200, []))
         self.assertEqual(ask("/sb/rest/v1/rpc/not_there")[1]["code"], "PGRST202")
 
     def test_the_number_check_waits_one_time(self):

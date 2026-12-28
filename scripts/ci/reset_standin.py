@@ -97,6 +97,8 @@ def function(fn, a):
         return 400, {"code": "P0001", "details": None, "hint": None, "message": "BAD_KEY"}
     if fn == "member_claim_phone":
         return 200, {"ok": True, "linked": True}
+    if fn in ("member_products", "member_orders"):  # a gym with an empty shop: else the Gym tab says it could not reach the gym
+        return 200, []
     if fn == "member_membership":
         plan = {"planName": "Monthly", "startsOn": today(-3), "endsOn": today(60), "ptSessions": None, "ptUsed": 0, "trainer": None}
         return 200, {"ok": True, "gymName": "Reset Test Gym", "memberName": "Riya", "day": today(), "next": None,
