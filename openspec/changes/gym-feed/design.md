@@ -185,7 +185,8 @@ stops 'linked'. `notice_line` = the new line of the privacy notice (part 3 write
 `name` (1 to 60) | `key` (the catalogue key, or empty for an own exercise) | `kind` (`w` weight and reps, `r` reps, `t` seconds, `d` metres) | `sets`.
 `sets` = done sets with commas. One set = an optional letter (`u` warm-up, `d` drop set) + value: kind w `12.5x10`, with added weight on a body
 weight exercise `+10x8`, with help from a machine `-20x8`, body weight alone `0x12`; kind r `12`; kind t `60`; kind d `500`. Weights in kg, at most 2 decimals.
-At most 40 exercises, 30 sets each; the phone leaves out what is over that. Server test for each line:
+At most 40 exercises, 30 sets each; the phone leaves out what is over that. It also leaves out exercises at the end when the text would pass 6,000 bytes.
+A name that the app gave by the time of day ("Evening workout") goes out as "Workout", so that no part of the day is in a post. Server test for each line:
 `^[^\t\n]{1,60}\t[A-Za-z0-9_.-]{0,64}\t[wrtd]\t[ud]?[+-]?[0-9.]{1,7}(x[0-9]{1,4})?(,[ud]?[+-]?[0-9.]{1,7}(x[0-9]{1,4})?){0,29}$`.
 `muscles` = `chest:2,triceps:1`: the muscle ids of `BodyMap`, 2 = main, 1 = also. The phone works it out, because a reader does not know another
 member's own exercises.
@@ -389,12 +390,12 @@ that workout lit. No row of icons under a post, no exercise photos. Do not use o
 6. `PrimaryButton` "Share and see", `GhostButton` "Not now". Small: "Wrong name? The front desk can change it." and the link "Terms".
 "Share and see" shows its busy state; a failure shows "We couldn't turn it on. Please try again." with the page unchanged.
 
-**Feed** (`FeedPart`, state `on`): row with "12 people share" and at the right the own face (opens `me`). Then each notice as a line with "OK". Then the posts under day headings ("Monday, 28 December"). `FlatList` with `RefreshControl`; the page opens at the top, and Back returns to the old place.
+**Feed** (`FeedPart`, state `on`): row with "12 people share" and at the right the own face (opens `me`). Then each notice as a line with "Got it". Then the posts under day headings ("Monday, 28 December"). `FlatList` with `RefreshControl`; the page opens at the top, and Back returns to the old place.
 
-**Post** (`FeedPost`): face (40), name, branch when there are two; at the right the menu (three dots, label "More for this post"). Workout name in the heading type. Left: "Time" "52 min", "Kg lifted" "4,250" (or "Lb lifted"), "Records" "2" (left out when 0). Right: `BodyMap` 72 wide. Then up to 3 lines "3 sets  Bench Press (Barbell)", then "See all 12 exercises".
+**Post** (`FeedPost`): face (40), name, branch when there are two; at the right the menu (three dots, label "More for this post"). Workout name in the heading type. Left: "Time" "52 min", "Kg lifted" "4,250" (or "Lb lifted"), "Records" "2" (each of the three is left out when it is 0). Right: `BodyMap` 72 wide. Then up to 3 lines "3 sets  Bench Press (Barbell)", then "See all 12 exercises".
 Foot: left "Liked by Asha R." / "Liked by Asha R. and Rahul S." / "Liked by Asha R. and 2 others"; right a pill with a heart and "Like", filled and "Liked" when on. The own post has no pill. Own and not visible yet: "Gym mates see this from 22:00", or "Gym mates see this from 10:00 tomorrow" (the phone's own way to write a time).
 A tap on face or name opens the profile; on the text the opened post.
-**Opened post** (`post/[id]`): the same head, then each exercise with its sets "12.5 kg x 10", warm-ups marked "Warm-up", drop sets "Drop set". No new call.
+**Opened post** (`post/[id]`): the same head, then each exercise with its sets "12.5 kg × 10", warm-ups marked "Warm-up", drop sets "Drop set". No new call.
 **Menu of another member's post**: "Report this post", "Block <name>", "Write to MettleUp". **Own post**: "Hide from the Gym feed" (asks: "Hide this workout? / Gym mates will not see it, and its likes are deleted. It stays in your own app." "Hide", "Cancel"), "Open my workout".
 **Likers** (`Sheet`, title "Liked by"): face, name; a tap opens the profile.
 **Report** (`Sheet`, title "What is wrong with this post?", for a person "What is wrong with this profile?"): four rows "Rude or sexual", "The photo is not okay", "Pretends to be someone else", "Something else". A tap sends. Then "Thank you. The gym's team and MettleUp will look at it within 24 hours." with "Block <name> too" and "Done".
@@ -424,15 +425,15 @@ Off asks: "Turn the Gym feed off? / Your posts, likes and photo will be deleted,
 | one post only | "New workouts show here by themselves." | - |
 | end of the list | "You have seen the workouts of the past 90 days." | - |
 | first load | three `Skeleton` cards | - |
-| report or block on something that is gone | "This is no longer in the feed." | "OK" |
+| report or block on something that is gone | "This is no longer in the feed." | "Got it" |
 | no internet, posts kept | "No internet. As of 28 Dec, 18:40." | - |
 | no internet, nothing kept or older than 3 days | "You need internet to see your gym's feed." | "Try again" |
 | fault or slow (15 seconds) | "Couldn't load your gym's feed." | "Try again" |
-| switched off without internet | "Your posts will be deleted as soon as your phone is online." | "OK" |
+| switched off without internet | "Your posts will be deleted as soon as your phone is online." | "Got it" |
 | post is gone | "This workout is no longer in the feed." | - |
 | person is closed | "This member is not in the feed right now." | "Back to the feed" |
-| removed by the gym / by MettleUp | "Your gym removed this workout from the feed. It is still in your own app." / "MettleUp removed ..." | "OK" |
-| too many reports | "We have your report." | "OK" |
+| removed by the gym / by MettleUp | "Your gym removed this workout from the feed. It is still in your own app." / "MettleUp removed ..." | "Got it" |
+| too many reports | "We have your report." | "Got it" |
 | line refused | "Please change this line. Gym mates will see it." | - |
 "Ask the front desk" opens the present message to the gym. "Write to MettleUp" opens the present help page.
 

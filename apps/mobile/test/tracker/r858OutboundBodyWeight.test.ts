@@ -14,6 +14,7 @@ import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setDisplayUnits } from '@/lib/units';
+import { feedItemFrom } from '@/shop/feed/feedText';
 import type { SetMeta } from '@/tracker/db/trackerSets';
 import * as volumeMod from '@/tracker/engine/volume';
 import { exerciseRecords, type RecordSession } from '@/tracker/engine/records';
@@ -223,6 +224,40 @@ describe('R-858 guard: nothing on this card\'s surfaces changes when only body w
       expect(workoutText(b.today)).toBe(workoutText(a.today));
     });
   }
+});
+
+// ---------------------------------------------------------------- 1b. F153: a post in the Gym feed
+
+describe('F153 Gym feed: the text of a post never holds the body weight', () => {
+  /** The post of a workout, from the same saved data as the finish screen. */
+  const postOf = (d: SessionSummaryData) =>
+    feedItemFrom({
+      id: d.session.id,
+      day: d.session.dateISO,
+      name: 'Pull A',
+      minutes: 60,
+      records: 0,
+      exercises: d.session.exercises.map((g) => ({
+        name: g.exercise.name,
+        key: g.exercise.id,
+        logType: d.kinds[g.exercise.id]!.logType,
+        loadMode: d.kinds[g.exercise.id]!.loadMode,
+        muscles: { primary: ['lats' as const], secondary: [] },
+        sets: g.sets,
+      })),
+    });
+
+  it('pull-ups and dips with and without added weight: the same post at 61 kg and at 97 kg, kg = the added weight only', () => {
+    const groups: Group[] = [
+      { move: 'pullup', sets: [[0, 14], [10, 8]] },
+      { move: 'dip', sets: [[0, 12]] },
+    ];
+    const light = workout(TODAY, groups, 61);
+    const heavy = workout(TODAY, groups, 97);
+    expect(heavy.totalVolumeKg).toBeGreaterThan(light.totalVolumeKg); // the app's own number has the body weight in it
+    expect(postOf(heavy)).toEqual(postOf(light));
+    expect(postOf(light)).toMatchObject({ kg: 80, ex: 'Pull-Up\tpullup\tw\t0x14,+10x8\nChest Dip\tdip\tr\t12' });
+  });
 });
 
 // ---------------------------------------------------------------- 2. the picture-line rules (section 4 Sees)
