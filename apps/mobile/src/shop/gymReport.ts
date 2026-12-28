@@ -97,6 +97,11 @@ export function reportAskLine(gymName: string, fromDay: string, today: string): 
   return `${gym} wants a copy of your workouts from ${tinyDateWithYear(fromDay, today)}, the day you joined: exercises, sets, weights, reps and your notes. The gym owner and desk can see it. Older workouts stay on your phone.`; // member-words
 }
 
+/** R-1300: the question in two paragraphs: who gets it, then all that the file holds. PURE. */
+export function reportAskLines(gymName: string, fromDay: string, today: string): [string, string] {
+  return [reportAskLine(gymName, fromDay, today), ''];
+}
+
 /** The words for a refusal code from the server (0045), or the phone's own TOO_BIG. PURE. */
 export function reportRefusedWords(code: string): string {
   switch (code) {

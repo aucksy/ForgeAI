@@ -500,6 +500,10 @@ export function swapLine(
 
 /** The small label on top of every muscle tip (owner, 14 Nov 2026: "so that they immediately know what they are looking at"). */
 export const TIP_LABEL = 'Smart suggestion';
+/** R-1300: the button that puts a suggestion away. The second time it is for good, so it says so to everybody. PURE. */
+export function tipNotNowLabels(last: boolean): { text: string; spoken: string } {
+  return { text: 'Not now', spoken: last ? "Not now. Don't suggest it again" : 'Not now. Ask again in 4 weeks' };
+}
 /** The title of the sheet the tip's (i) opens. */
 export const WHY_TITLE = 'Why we suggest this';
 
