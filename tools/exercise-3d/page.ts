@@ -18,7 +18,8 @@ const pixels = (frame: number) => {
 }
 const paint = (share: number[]) => {
   // the main muscle in full orange, the helpers less than half: the difference must be seen at 120 px in a list
-  p.opacity = share.map((s) => (s >= 0.95 ? 0.8 : 0.36 * s))
+  const top = 0.95 * Math.max(...share) // some lists of the set begin at 0.9: the first muscle is the main one all the same
+  p.opacity = share.map((s) => (s >= top ? 0.8 : 0.36 * s))
   p.repaint()
   p.paint.most.value = 0.95
 }
@@ -58,7 +59,7 @@ const whole = (frames: number) => {
     // the man's body decides for both, so that man and woman are seen from the same side
     await load('male')
     p.renderer.setSize(240, 240, false) // the questions about the view need only small pictures
-    paint(share.map((s) => (s >= 0.95 ? 1 : 0)))
+    paint(share.map((s) => (s >= 0.95 * Math.max(...share) ? 1 : 0)))
     const score = new Map<number, number>()
     const look = (t: number) => { p.look(turned(t)); score.set(t, seen(p.frames)) }
     look(0)
@@ -95,15 +96,18 @@ const whole = (frames: number) => {
     p.renderer.setSize(side, side, false)
     return { frames: p.frames, fps: p.fps, body: [x0, y0, x1, y1].map((v) => v / 160), turn, main_seen: +score.get(turn)!.toFixed(4), main_seen_their_view: +score.get(0)!.toFixed(4) }
   },
-  /** the frame that differs most from the first one: the end of the movement */
+  /** the frame where the body is furthest from how it starts: the end of the movement */
   far() {
-    const a = pixels(0).slice()
-    let best = 0, most = -1
-    for (let n = 1; n < 24; n++) {
-      const f = Math.round((n * p.frames) / 24), d = pixels(f)
+    const { skin } = p.loaded
+    p.seek(0)
+    const a = Float32Array.from(skin.points)
+    let best = 0, most = 0
+    for (let n = 1; n < 60; n++) {
+      const f = Math.round((n * p.frames) / 60)
+      p.seek(f)
       let sum = 0
-      for (let i = 0; i < d.length; i++) sum += Math.abs(d[i] - a[i])
-      if (sum > most * 1.01) { most = sum; best = f }
+      for (let i = 0; i < a.length; i += 3) sum += Math.hypot(skin.points[i] - a[i], skin.points[i + 1] - a[i + 1], skin.points[i + 2] - a[i + 2])
+      if (sum > most * 1.004) { most = sum; best = f }
     }
     return best
   },

@@ -81,7 +81,8 @@ def plate_grip(palms, mesh='plate-front'):
         w = (g_.at('wristL', i) + g_.at('wristR', i)) / 2; f = unit((g_.mid(i) - w) * V(0, 1, 1)); return (np.stack([X, f, np.cross(X, f)], 1), g_.mid(i) + f * palms)
     def gear(g): nonlocal g_; g_ = g; g.carry(mesh, at)
     g_ = None; return gear
-J.curl('Plate Curl', keys=c((-.02, -1, .10), (-.02, -1, .20), (.15, 0, -1), (.15, 0, -1), tw=(88, 88), eb=(12, 112)), prop=None, gear=plate_grip(.03)); J.curl('Plate Reverse Curl', 'fa bi.7', c((-.20, -1, .10), (-.20, -1, .20), (.2, 0, -1), (.2, 0, -1), tw=(176, 176), eb=(12, 104)), prop=None, gear=plate_grip(.095, 'plate-small'))
+J.curl('Plate Curl', keys=c((-.02, -1, .10), (-.02, -1, .20), (.15, 0, -1), (.15, 0, -1), tw=(88, 88), eb=(12, 112)), prop=None, gear=plate_grip(.03)); PR = lambda eb: dict(h=(-.075, -.288 - .315 * np.cos(np.radians(6 + eb)), .03 + .315 * np.sin(np.radians(6 + eb))))
+ex('Plate Reverse Curl', 'fa bi.7', [PR(12), PR(58), PR(106), PR(58)], 3.4, [0, .25, .5, .75], {**SW, 'th': IN, 'el': (1, -.4, -.4)}, arm='ik', flow=True, rig='grip', gear=plate_grip(.112, 'plate-small'))
 J.curl('Seated Hammer Curl', HM, base=R.SEATB, root='fix', gear=bench_seat, keys=c((.16, -1, .0), (.12, -1, .12), tw=(88, 88)), **two_); J.curl('Alternating Dumbbell Curl', keys=J.alternate(*c(tw=(70, 4))), sec=5.2, times=ALT, **two_)
 ex('Waiter Curl', BI, J.GC, 3.4, [0, .26, .5, .76], {**SW, 'th': (0, 1, .1), 'el': (.35, -1, -.5)}, prop='goblet-dumbbell', arm='ik', flow=True)
 SIDEV = (-1, .24, .55); J.curl('Single-Arm Cable Hammer Curl', HM, [left(k) for k in c(tw=(88, 88))], base=R.one_arm, prop=None, gear=tower1(.70, .18, at=rope1), camera=SIDEV); J.curl('Single-Arm Cable Curl', keys=[left(k) for k in c(tw=(20, 4))], base=R.one_arm, prop=None, gear=tower1(.70, .18), camera=SIDEV)
