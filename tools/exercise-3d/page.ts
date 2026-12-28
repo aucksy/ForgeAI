@@ -95,6 +95,28 @@ const whole = (frames: number) => {
     p.renderer.setSize(side, side, false)
     return { frames: p.frames, fps: p.fps, body: [x0, y0, x1, y1].map((v) => v / 160), turn, main_seen: +score.get(turn)!.toFixed(4), main_seen_their_view: +score.get(0)!.toFixed(4) }
   },
+  /** the frame that differs most from the first one: the end of the movement */
+  far() {
+    const a = pixels(0).slice()
+    let best = 0, most = -1
+    for (let n = 1; n < 24; n++) {
+      const f = Math.round((n * p.frames) / 24), d = pixels(f)
+      let sum = 0
+      for (let i = 0; i < d.length; i++) sum += Math.abs(d[i] - a[i])
+      if (sum > most * 1.01) { most = sum; best = f }
+    }
+    return best
+  },
+  /** one picture with a clear background */
+  still(i: number) {
+    const white = p.scene.background
+    p.scene.background = null
+    p.seek(i)
+    p.renderer.render(p.scene, p.camera)
+    const url = canvas.toDataURL('image/png').slice(22)
+    p.scene.background = white
+    return url
+  },
   shot(i: number) {
     p.seek(i)
     p.renderer.render(p.scene, p.camera)

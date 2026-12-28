@@ -9,14 +9,16 @@ import { dirname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const [work, part, parts, keys, sexes] = process.argv.slice(2)
+const [work, part, parts, keys, change] = process.argv.slice(2)
+const bodies = change.split(',').filter((s) => s !== 'stills'), only = change.split(',').includes('stills') // "male,stills" = only the start and end picture
 const SIDE = 960, SHARP = 1.5   // points, pixels for each point
 
 await build({ entryPoints: [join(HERE, 'page.ts')], bundle: true, format: 'esm', outfile: join(work, 'page.js'), logLevel: 'warning' })
 const all = JSON.parse(readFileSync(join(work, 'set/data/catalog.json'), 'utf8'))
 const views = JSON.parse(readFileSync(join(HERE, 'views.json'), 'utf8')) // turns of the camera chosen by a person: { "their id": degrees }
+const ends = JSON.parse(readFileSync(join(HERE, 'stills.json'), 'utf8')) // start and end moment chosen by a person: { "their id": [0, 0.5] }
 const want = keys === 'all' ? all : keys.split(',').map((k) => all.find((e) => e.id === k.trim()) ?? (() => { throw new Error('not in the set: ' + k) })())
-const jobs = want.flatMap((e) => sexes.split(',').map((sex) => ({ e, sex }))).filter((_, i) => i % Number(parts) === Number(part))
+const jobs = want.flatMap((e) => bodies.map((sex) => ({ e, sex }))).filter((_, i) => i % Number(parts) === Number(part))
 
 const HTML = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#fff}canvas{display:block;width:${SIDE}px;height:${SIDE}px}</style><canvas id="c"></canvas><script type="module" src="/page.js"></script>`
 const server = createServer((q, r) => {
@@ -44,12 +46,16 @@ async function worker(n) {
     try {
       mkdirSync(dir, { recursive: true })
       const info = await page.evaluate(([id, s, share, turn]) => window.film.open(id, s, share, turn), [e.id, sex, e.muscles.map((m) => m.share), views[e.id] ?? null])
+      const pick = ends[e.id] ? ends[e.id].map((s) => Math.round(s * (info.frames - 1))) : [0, await page.evaluate(() => window.film.far())]
+      for (const [n, i] of pick.entries()) writeFileSync(join(dir, `s${n}.png`), Buffer.from(await page.evaluate((k) => window.film.still(k), i), 'base64'))
+      console.log(execFileSync('python3', [join(HERE, 'still.py'), dir, join(work, 'out'), name], { encoding: 'utf8' }).trim(), 'frames', pick.join(' '), 'of', info.frames)
+      if (only) continue
       for (let i = 0; i < info.frames; i++) writeFileSync(join(dir, `f${String(i).padStart(4, '0')}.png`), Buffer.from(await page.evaluate((k) => window.film.shot(k), i), 'base64'))
       const t1 = Date.now()
       writeFileSync(join(dir, 'info.json'), JSON.stringify({ id: e.id, name: e.name, sex, muscles: e.muscles, ...info }))
       console.log(execFileSync('python3', [join(HERE, 'pack.py'), dir, join(work, 'out')], { encoding: 'utf8' }).trim(), `| film ${((t1 - t0) / 1000).toFixed(0)} s, pack ${((Date.now() - t1) / 1000).toFixed(0)} s, worker ${n}`)
     } catch (err) { bad++; console.log('FAILED', name, String(err).slice(0, 400)) }
-    rmSync(dir, { recursive: true, force: true })
+    finally { rmSync(dir, { recursive: true, force: true }) }
   }
   await page.close()
 }
