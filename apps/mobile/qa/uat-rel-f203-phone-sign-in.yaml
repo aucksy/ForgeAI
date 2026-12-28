@@ -27,7 +27,8 @@
 #     shows the gym.
 #  8. R-587, a fresh install found as a MEMBER of the live test gym: straight into the gym. No "Join" tap, no
 #     "Step 1 of 3", no "Gym code" join screen; the app opens on the Workout tab, which says once that it picked
-#     "New to lifting" and "Build muscle" (change in Profile), and the Gym tab shows the gym. G5 (release blocker): Profile has no
+#     "New to lifting" and "Build muscle" (change in Profile), the plan card asks 4 questions (R-1406: looked at, not
+#     answered to the end), and the Gym tab shows the gym. G5 (release blocker): Profile has no
 #     mobile number (the phone form promised the number "is not kept for this").
 # Pictures rel-f203-*.png. Runs alone with only=u203, and in the whole uat part. Leaves the app on the tabs.
 appId: com.mettleup.app
@@ -546,6 +547,86 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^We set you up as .New to lifting. and .Build muscle.\\. You can change both in Profile\\.$"
+# R-1406 (F649): the app picked the goal and the level for this member, so "We make your workout plan" asks for both: 4
+# questions. They are only looked at here: the phone's Back leaves them, and nothing is saved.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^4 quick questions\\.$"
+- takeScreenshot: rel-f203-12b-four-questions
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "make-plan-card-open"
+- scrollUntilVisible:
+    element:
+      id: "make-plan-card-open"
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-card-open"
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^What is your goal\?$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^1 of 4$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "make-plan-answer-muscle"
+- takeScreenshot: rel-f203-12c-question-goal
+- tapOn:
+    id: "make-plan-answer-muscle"
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^How much experience do you have\?$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^2 of 4$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "make-plan-answer-beginner"
+- takeScreenshot: rel-f203-12d-question-level
+- tapOn:
+    id: "make-plan-answer-beginner"
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^How many days a week\?$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^3 of 4$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "make-plan-answer-3"
+- takeScreenshot: rel-f203-12e-question-days
+# in-view: sub-see-id just brought the row on screen; "New to lifting" gives it the hint
+- assertVisible: '^3 days a week\. Good for a start$'
+- back
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^How much experience do you have\?$'
+    timeout: 20000
+- back
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^What is your goal\?$'
+    timeout: 20000
+- back
+# in-view: the tab bar is always on screen
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 15000
+- assertNotVisible: '^What is your goal\?$'
 - tapOn:
     text: "^Gym$"
     index: 0

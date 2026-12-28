@@ -907,8 +907,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Find a ready plan or build your own',
     text:
-      '1. Open the Workout tab and tap "Find a plan". ' +
-      '2. Tap "Build a plan" and answer: goal, experience, days a week, split, equipment, time per workout, and sore spots under "Go easy on". To leave exercises out, tap "Choose exercises to leave out". ' +
+      'If the Workout tab shows "Make my plan", tap it and answer 2 quick questions. ' +
+      'For more options: 1. Tap "Find a plan" there. ' +
+      '2. Tap "Build a plan" and answer the questions. To leave exercises out, tap "Choose exercises to leave out". ' +
       '3. Tap "Build my plan", check it, then tap "Save and follow". ' +
       'Or tap a ready program lower down, then "Follow this plan" or "Add to my routines". ' +
       'A plan you follow decides your Up next workout. ' +
@@ -916,6 +917,7 @@ export const ALL_HELP_ARTICLES = [
     screens: [
       'apps/mobile/src/app/programs/index.tsx',
       'apps/mobile/src/app/programs/[key].tsx',
+      'apps/mobile/src/app/plan/make.tsx',
       'apps/mobile/src/app/plan/build.tsx',
       'apps/mobile/src/app/plan/avoid.tsx',
     ],

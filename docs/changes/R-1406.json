@@ -34,7 +34,21 @@
     "apps/mobile/qa/uat-rel-f649-make-my-plan.yaml",
     "apps/mobile/qa/run-device-qa.sh",
     "apps/mobile/qa/scrollable-screens.yaml",
-    "scripts/ci/whole-run-allowlist.json"
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/qa/uat-rel-f438a-pick.yaml",
+    "apps/mobile/qa/uat-rel-f438b-routine.yaml",
+    "apps/mobile/qa/uat-rel-f203-phone-sign-in.yaml",
+    "apps/mobile/qa/ios-sub-welcome.yaml",
+    "apps/mobile/qa/ios-r1060-door-light.yaml",
+    "apps/mobile/qa/ios-r878-camera.yaml",
+    ".maestro/ios/f438a-pick.yaml",
+    ".maestro/ios/f438b-routine.yaml",
+    ".maestro/ios/plus-life.yaml",
+    ".maestro/ios/make-my-plan.yaml",
+    ".github/workflows/ios.yml",
+    "deploy/panel/helpArticles.js",
+    "docs/system-map/features.json",
+    "PROGRESS.md"
   ],
   "screens": [
     "Workout tab",

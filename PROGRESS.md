@@ -19,6 +19,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   has another number, change it there first. Cloud and phone runs not done yet.
   What's new draft (his pick at release): "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before."
   with `go: { label: 'Open the leaderboard', href: '/shop', section: 'board' }`.
+- R-1406 (F649, openspec/changes/make-my-plan; Android and iPhone): a new member gets "We make your workout plan" on the
+  Workout tab. Phone runs and his yes to the pictures: not done yet.
+  What's new draft: "New here? Tap "Make my plan" on the "Workout" tab, answer 2 quick questions, and get your workout plan."
+  with `go: { label: 'Open Workout', href: '/workout' }`.
 - R-1143 part A: the goal of the plan on the Workout tab, and the trainer's new bests follow the phone. What's new: "When
   you follow a ready plan or a plan that you built, Up next shows your week: "This week: 1 of 3 workouts"."
   - With no own goal, Settings says "From your plan: 3 a week", not "Off", and the Weekly goal page says that the number comes from
