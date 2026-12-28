@@ -489,5 +489,12 @@ export async function deleteOldPhoneCodes(db, nowMs = Date.now()) {
   const before = nowMs - 2 * DAY;
   const a = await db.prepare('DELETE FROM phone_codes WHERE created_at < ?').bind(before).run();
   const b = await db.prepare('DELETE FROM phone_code_asks WHERE at < ?').bind(before).run();
-  return Number(a?.meta?.changes ?? 0) + Number(b?.meta?.changes ?? 0);
+  // R-1403: a front desk's wrong tries, 1 day. Alone and last: a database without 0022 still cleans the codes.
+  let c = null;
+  try {
+    c = await db.prepare('DELETE FROM desk_tries WHERE at < ?').bind(nowMs - DAY).run();
+  } catch {
+    // 0022 is not there yet: nothing to clean.
+  }
+  return Number(a?.meta?.changes ?? 0) + Number(b?.meta?.changes ?? 0) + Number(c?.meta?.changes ?? 0);
 }

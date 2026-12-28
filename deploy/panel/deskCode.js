@@ -74,8 +74,8 @@ export async function handleDeskCode(request, env, rpc, { now = Date.now(), fetc
       .run();
     if (Number(wrote?.meta?.changes ?? 0) !== 1) return say('TOO_MANY');
     const row = await env.WEB.prepare(
-      `SELECT id_key, page FROM phone_inbound WHERE code_key = ?1 AND phone_key = ?2 AND purpose = 'member'
-        AND ((state IN ${LIVE} AND expires_at > ?3) OR (state = 'verified' AND desk_gym = ?4 AND verified_at > ?5)) ORDER BY created_at DESC LIMIT 1`,
+      `SELECT id_key, page FROM phone_inbound WHERE code_key = ?1 AND phone_key = ?2
+        AND ((purpose = 'member' AND state IN ${LIVE} AND expires_at > ?3) OR (purpose = 'desk' AND state = 'verified' AND desk_gym = ?4 AND verified_at > ?5)) ORDER BY created_at DESC LIMIT 1`,
     )
       .bind(await inboundCodeKey(secret, q.code), markRobot(q.phone, await phoneKey(secret, q.phone)), now, gym, now - SAME_YES_MS)
       .first();
@@ -95,7 +95,7 @@ export async function handleDeskCode(request, env, rpc, { now = Date.now(), fetc
       return say(WORDS.includes(said?.error) ? said.error : 'FAILED');
     }
     const box = await sealPhone(secret, row.id_key, q.phone);
-    const done = await env.WEB.prepare(`UPDATE phone_inbound SET state = 'verified', verified_at = ?, sender_box = ?, desk_gym = ? WHERE id_key = ? AND state IN ${LIVE}`)
+    const done = await env.WEB.prepare(`UPDATE phone_inbound SET state = 'verified', purpose = 'desk', verified_at = ?, sender_box = ?, desk_gym = ? WHERE id_key = ? AND state IN ${LIVE}`)
       .bind(now, box, gym, row.id_key)
       .run();
     if (Number(done?.meta?.changes ?? 0) !== 1) {

@@ -454,4 +454,9 @@ test('clean-up: rows older than 2 days go', quiet(async () => {
   await sendCode(s, OWNER, 'signup');
   assert.equal(await deleteOldPhoneCodes(s.WEB, T0 + 24 * 3_600_000), 0);
   assert.equal(await deleteOldPhoneCodes(s.WEB, T0 + 49 * 3_600_000), 2);
+  // R-1403: a front desk's wrong tries go after 1 day; without their table the codes are still cleaned.
+  s.WEB.sqlite.exec(`INSERT INTO desk_tries (gym_id, at) VALUES ('g', ${T0}), ('g', ${T0 + 2 * 3_600_000})`);
+  assert.equal(await deleteOldPhoneCodes(s.WEB, T0 + 25 * 3_600_000), 1);
+  s.WEB.sqlite.exec('DROP TABLE desk_tries');
+  assert.equal(await deleteOldPhoneCodes(s.WEB, T0 + 99 * 3_600_000), 0);
 }));

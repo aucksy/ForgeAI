@@ -29,3 +29,17 @@ Second reader, 28 Dec 2026, 14:06 (a fresh person who saw only the pictures of t
 Found by the plan's writer while the card was drawn: the panel has no trainer role (a trainer is a staff person with a tick), so the rule "no card for a trainer" is gone.
 
 Read by the plan's writer after the review, in the code: the state "the desk said yes" (`roster_id` set, `phone_checked_at` empty) opens the plan, check-in, pay and messages as a verified number does (0121 part 5, 0208), and the app reads "linked" from the membership only (`gymLinkOwed.ts readLink`).
+
+## Review of the code by a fresh reader (28 Dec 2026, 16:05, commit 0b1bfa1bd)
+
+No blocker. It read the database step, the server, HQ, the card and the page, and ran the server test (24 of 24). It did not read the browser test and the pictures; the Websites chat read those.
+
+| What | Repair | Proof |
+|---|---|---|
+| The line "Number verified at the desk by" would also show for an older yes to a typed number | new mark `by_code`; the line reads only these rows | 0227 test "5owner reads, typed number" |
+| The row of a try did not say which kind of yes it holds | the row says it | `deskCode.test.mjs`, first test |
+| Wrong tries were cleaned only at the next wrong try | the daily clean-up does it | `phoneCode.test.mjs`, clean-up |
+| No test with an ended yes | test added | 0227 test "5too late" |
+| 0146, 0167, 0175 or 0210 run again would take parts of 0227 away | a note at the top of 0227 | |
+
+Does 0227 still fit after the steps of 28 Dec evening? Yes: they change none of its functions; 0210 must run first, and 0227 looks for that itself.

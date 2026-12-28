@@ -254,6 +254,8 @@ test('number and code belong together: verified, and the app gets the answer tha
   assert.deepEqual([...s.gym.rows.keys()], [nonce]);
   assert.equal((await status(s, t.id, T0 + MIN + 6000)).proof, st.proof);
   assert.equal(tries(s), 0);
+  // The row itself says which kind of yes it holds.
+  assert.deepEqual({ ...s.WEB.sqlite.prepare("SELECT purpose, state FROM phone_inbound WHERE desk_gym IS NOT NULL").get() }, { purpose: 'desk', state: 'verified' });
 });
 
 test('a wrong code does not verify, and the live code still works', async () => {

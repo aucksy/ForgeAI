@@ -17,7 +17,9 @@
 --   member_number_taken           also takes the number of a live desk proof.
 --   owner_app_members             one column more: confirmed_by.
 --   _test_person, owner_remove_test_member, gym_member_under18_delete: they know desk_numbers.
+--   gym_phone_links               one column more: by_code, true only for a yes with the code. confirmed_by reads only these.
 -- An older panel and an older app read what they read before.
+-- When 0146, 0167, 0175 or 0210 runs again later, run this file again after it.
 
 set lock_timeout = '3s';
 
@@ -29,6 +31,9 @@ begin
     raise exception '0227: apply 0061, 0133, 0167, 0178 and 0210 first';
   end if;
 end $$;
+
+-- ------------------------------------------------------------------ the mark of a yes with the code
+alter table public.gym_phone_links add column if not exists by_code boolean not null default false;
 
 -- ------------------------------------------------------------------ the table (RLS on, no rights)
 create table if not exists public.desk_numbers (
@@ -110,12 +115,12 @@ begin
   update public.gym_members set roster_id = d.roster_id
    where member_id = m.member_id and roster_id is distinct from d.roster_id;
   update public.gym_phone_links
-     set status = 'approved', decided_at = now(), decided_by = d.staff_id, decided_by_name = d.staff_name,
+     set status = 'approved', by_code = true, decided_at = now(), decided_by = d.staff_id, decided_by_name = d.staff_name,
          roster_id = d.roster_id, phone = '+91' || d.phone
    where app_member = m.member_id and status = 'pending';
   if not found then
-    insert into public.gym_phone_links(gym_id, app_member, roster_id, phone, status, decided_at, decided_by, decided_by_name)
-      values (d.gym_id, m.member_id, d.roster_id, '+91' || d.phone, 'approved', now(), d.staff_id, d.staff_name);
+    insert into public.gym_phone_links(gym_id, app_member, roster_id, phone, status, by_code, decided_at, decided_by, decided_by_name)
+      values (d.gym_id, m.member_id, d.roster_id, '+91' || d.phone, 'approved', true, now(), d.staff_id, d.staff_name);
   end if;
   return jsonb_build_object('ok', true, 'gymName', g.name);
 end $$;
@@ -284,7 +289,7 @@ begin
       || E'         -- 0227: the staff person who said yes to this number; empty once WhatsApp verified it.\n'
       || E'         case when m.phone_checked_at is null and m.roster_id is not null then\n'
       || E'           (select nullif(q.decided_by_name, ''Number checked'') from public.gym_phone_links q\n'
-      || E'             where q.app_member = m.member_id and q.status = ''approved''\n'
+      || E'             where q.app_member = m.member_id and q.status = ''approved'' and q.by_code\n'
       || E'               and public._norm_phone(q.phone) = public._norm_phone(m.checkin_phone)\n'
       || E'             order by q.decided_at desc limit 1) end', 1, 'list value');
     drop function public.owner_app_members(text);

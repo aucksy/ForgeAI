@@ -32,7 +32,7 @@ Order: 1 and 2, then 3 (one landing: databases, server, card). Part 4 is its own
 ## 5. Proof
 - [ ] 5.1 The branch land/desk-types-the-code: whole CI run and the money journeys J1 to J8 green. A fresh reader reviews the code (Full lane) with the private page. Proof: the run id and the review, in review.md.
 - [ ] 5.2 With his yes for the live step (docs/qa/live-db-changes.txt): 0227, D1 0022, then HQ (its gym delete knows `desk_tries`), then the panel with `off`. Proof: a dated live read of GET `/api/switches`: no `deskCode`; written in verify.md.
-- [ ] 5.3 On Crispy Curves only, with his yes that names it: `on` for 15 minutes, one test phone with app 0.87.0 or 0.88.0, a number of the test list. The app goes on with no WhatsApp message. One time signed in, one time not. Then `auto` (A, decided by MAIN, 28 Dec). Proof: pictures in verify.md.
+- [ ] 5.3 On Crispy Curves only, with his yes that names it: `on` for 15 minutes, one test phone with app 0.87.0 or 0.88.0, a number of the test list. The app goes on with no WhatsApp message. One time signed in, one time not. Before `auto`: the last list of the private page is done. Then `auto` (A, decided by MAIN, 28 Dec). Proof: pictures in verify.md.
 - [ ] 5.4 `docs/system-map` rows of joining and of Today; verify.md by a fresh agent, each scenario with its test or picture; archive.
 
 ## Open from build

@@ -19,7 +19,7 @@
     "deploy/panel/deskCode.test.mjs",
     "deploy/panel/phoneInbound.js",
     "deploy/panel/phoneInbound.test.mjs",
-    "deploy/panel/phoneCode.js",
+    "deploy/panel/phoneCode.js", "deploy/panel/phoneCode.test.mjs",
     "deploy/panel/whatsappStatus.js",
     "deploy/panel/whatsappStatus.test.mjs",
     "deploy/panel/switches.js",
@@ -58,7 +58,7 @@
     "G2_goldfish": {"done": true, "evidence": "openspec/changes/desk-types-the-code/review.md"},
     "G3_tests_first": {"done": true, "evidence": "supabase/tests/0227_desk_code.sql: red without 0227, then 89 of 89, run 52269868432. deploy/panel/deskCode.test.mjs: red (no code), then 23 of 23; whatsappStatus.test.mjs: 1 of 25 red, then 25 of 25. Panel: deskCode.test.ts and desk-code-uat.spec.mjs are for code that did not exist before (no red run of their own); round 1 (52273012481) was red on 9 lines, round 2 (52275045054) green"},
     "G4_build": {"done": true, "evidence": "Parts 1 to 3 built; database run 52269868432: 177 of 177 test files; quick check 52275045054 green with 12 browser tests; 48 pictures read. Part 4 (member app) comes on its own branch"},
-    "G5_review": {"done": false, "evidence": "", "feel_findings": []},
+    "G5_review": {"done": true, "evidence": "openspec/changes/desk-types-the-code/review.md, review of the code by a fresh reader, 28 Dec 2026: no blocker, 2 major and 2 minor repaired; pictures read by the Websites chat", "feel_findings": []},
     "G6_proven": {"done": false, "evidence": ""},
     "G7_delivered": {"done": false, "evidence": ""}
   },

@@ -202,8 +202,10 @@ begin
   begin
   -- A request from the poster waits: it closes with this yes.
   insert into public.gym_phone_links(gym_id, app_member, roster_id, phone) values (ga, a1, 'p-priya', '+919000022701');
+  w := 'v1.desk.9000022701.' || (extract(epoch from now())::bigint - 5) || '.' || split_part(p, '.', 5);
+  fails := fails || pg_temp.t227_is('5too late', public.member_claim_phone('t227-app-priya', w || '.' || pg_temp.t227_mac(w))->>'error', 'BAD_PROOF');
   r := public.member_claim_phone('t227-app-priya', p);
-  checks := checks + 11;
+  checks := checks + 14;
   fails := fails || pg_temp.t227_is('5linked', r::text, '{"ok": true, "gymName": "T227 Alpha"}');
   fails := fails || pg_temp.t227_is('5row', (select concat_ws(' ', checkin_phone, phone, roster_id, coalesce(phone_checked_at::text, 'empty')) from public.gym_members where member_id = a1), '+919000022701 +919000022701 p-priya empty');
   fails := fails || pg_temp.t227_is('5who', (select string_agg(concat_ws(' ', status, decided_by_name, decided_by = sm), ',') from public.gym_phone_links where app_member = a1), 'approved Meera t');
@@ -216,6 +218,10 @@ begin
   r := public.member_claim_phone('t227-app-son', pg_temp.t227_proof('desk', '9000022702', n2));
   fails := fails || pg_temp.t227_is('5tapped person', (r->>'ok') || ' ' || (select roster_id from public.gym_members where member_id = a2), 'true p-son');
   fails := fails || pg_temp.t227_is('5new link row', (select concat_ws(' ', status, roster_id, decided_by_name) from public.gym_phone_links where app_member = a2), 'approved p-son Meera');
+  -- The list names the staff person only for a yes with the code, not for a yes to a typed number.
+  fails := fails || pg_temp.t227_is('5owner reads, code', (select coalesce(confirmed_by, 'empty') from public.owner_app_members('t227-owner') x where x.member_id = a2), 'Meera');
+  update public.gym_phone_links set by_code = false where app_member = a2;
+  fails := fails || pg_temp.t227_is('5owner reads, typed number', (select coalesce(confirmed_by, 'empty') from public.owner_app_members('t227-owner') x where x.member_id = a2), 'empty');
   -- The desk takes her off the list before her app goes on.
   perform pg_temp.t227_yes('t227-meera', '9000022709', null, n3);
   update public.crm_records set deleted = true where gym_id = ga and id = 'p-goes';
