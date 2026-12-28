@@ -807,11 +807,16 @@ class OldRuns:
 def phones_state(branch, head, main_sha, deadline=None):
     """The phone tests of one branch: key, items, each item's result, the verdict and the old-key runs to cancel."""
     none = {"key": None, "items": [], "results": {}, "verdict": "pass", "stale": []}
-    mb = git("merge-base", main_sha, head, check=False)
-    # machine-wait (change 8 verify): --no-renames, so a renamed file counts under its old and its new path
-    paths = git("diff", "--no-renames", "--name-only", mb, head, check=False).splitlines() if mb else []
-    money = money_files.between(mb, head, paths) if mb and not is_release_branch(branch) else []
-    if not mb or not (money or needs_phones(branch, paths)):
+    try:
+        mb = git("merge-base", main_sha, head)
+        # machine-wait (change 8 verify): --no-renames, so a renamed file counts under its old and its new path
+        paths = git("diff", "--no-renames", "--name-only", mb, head).splitlines()
+    except LandError:  # R-1378: "I cannot see what changed" never reads as "nothing changed"; the next look tries again
+        return {**none, "verdict": "wait", "later": True}
+    # only a real release (land/release-0.88.0) goes without: its own round runs the journeys
+    money = [] if re.match(re.escape(LAND_PREFIX) + r"release-\d", branch) else money_files.between(mb, head, paths)
+    phones = needs_phones(branch, paths)
+    if not (money or phones):
         return none
     tip = git("log", "-1", "--format=%B", head, check=False)
     skip = PHONES_SKIP_RE.search(tip)
@@ -823,7 +828,7 @@ def phones_state(branch, head, main_sha, deadline=None):
         return none
     if deadline and time.time() > deadline:
         return {**none, "key": key, "verdict": "wait", "later": True}
-    if skipped:
+    if skipped or not phones:
         items = phone_items({"journeys": True}, key)
     else:
         plan = phone_plan(mb, head)

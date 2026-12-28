@@ -25,7 +25,8 @@ class TheList(unittest.TestCase):
     def test_each_file_that_the_money_test_drives_is_in_it(self):
         """J8: the desk sells a plan, sends the amount to the app, and the phone shows it."""
         for f in (SELL, CRM + "pay/SendToApp.tsx", CRM + "ui/forms/CollectPaymentSheet.tsx", CRM + "logic/money.ts",
-                  "apps/mobile/src/shop/MembershipCard.tsx", "apps/mobile/src/shop/PayPanel.tsx"):
+                  "apps/mobile/src/shop/MembershipCard.tsx", "apps/mobile/src/shop/PayPanel.tsx",
+                  "apps/mobile/src/shop/planRequest.ts", "apps/mobile/src/shop/PlanRequestPanel.tsx"):
             self.assertTrue(M.whole(f), f)
 
     def test_a_shared_file_counts_only_when_its_money_changes(self):
@@ -36,7 +37,7 @@ class TheList(unittest.TestCase):
         self.assertEqual(M.money([store], lambda p: None), [store], "lines that cannot be read count")
 
     def test_what_is_not_the_desks_money(self):
-        every = ["supabase/migrations/0999_x.sql", "deploy/panel/billing.js", CRM + "demo/showcase.ts", CRM + "lang/hinglish.ts",
+        every = ["supabase/migrations/0999_x.sql", "deploy/panel/billing.js", CRM + "demo/showcase.ts", CRM + "data/demo.ts", CRM + "lang/hinglish.ts",
                  CRM + "logic/payMettleUp.ts", CRM + "pay/payWords.test.ts", "apps/mobile/src/shop/gym.ts", "docs/x.md"]
         self.assertEqual(M.money(every, lambda p: ["amountP"]), [])
 
@@ -99,6 +100,19 @@ class TheRobot(unittest.TestCase):
         st = self.state("Phones-skip: only the gym panel changes", [CRM + "ui/Welcome.tsx"])
         self.assertEqual((st["verdict"], st["items"], st["skip"]), ("pass", [], "only the gym panel changes"))
         self.assertNotIn("money", st)
+
+    def test_a_name_that_only_looks_like_a_release_does_not_skip_the_money_test(self):
+        st = self.state("x", [SELL], branch="land/release-notes-fix")
+        self.assertEqual([i["id"] for i in st["items"]], ["journeys"])
+
+    def test_when_git_cannot_say_what_changed_the_branch_waits(self):
+        def broken(*a, **k):
+            if a[0] in ("merge-base", "diff"):
+                raise land.LandError("git failed")
+            return ""
+        with mock.patch.object(land, "git", broken):
+            st = land.phones_state("land/x", "h" * 40, "m" * 40)
+        self.assertEqual((st["verdict"], st.get("later")), ("wait", True))
 
     def test_still_works_a_release_branch_starts_none(self):
         self.assertEqual(self.state("x", [SELL], branch="land/release-0.99.0")["items"], [])

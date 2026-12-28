@@ -13,7 +13,7 @@ Money code is:
      when its money changes.
 Not here, on purpose: supabase/ (the test talks to the live server, which has no new database step yet; a step has its own
 database test), deploy/panel (online payments: switched off, and the test does not run a new Worker), what a gym pays
-to MettleUp, the demo gym and the Hindi words.
+to MettleUp, the demo gym, the Hindi words, and on the phone the sums of the gym's shop (J8 buys nothing there).
 
     python scripts/ci/money_files.py BASE HEAD       names the money code between two commits
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_money_files.py'
@@ -38,9 +38,10 @@ WHOLE = tuple(DESK + n for n in (
     "ui/forms/SellMembershipSheet.tsx", "ui/forms/VoidPaymentSheet.tsx",
     "ui/screens/Money.tsx", "ui/screens/Plans.tsx",
 )) + tuple(APP + n for n in (
-    "MembershipCard.tsx", "PayPanel.tsx", "memberPay.ts", "memberPayApi.ts", "membership.ts", "money.ts", "renewPay.ts",
+    "MembershipCard.tsx", "PayPanel.tsx", "PlanRequestPanel.tsx", "memberPay.ts", "memberPayApi.ts", "membership.ts",
+    "money.ts", "planRequest.ts", "renewPay.ts",
 ))
-NOT_DESK = (DESK + "demo/", DESK + "lang/", DESK + "logic/payMettleUp.ts", DESK + "shop/payMettleUpApi.ts",
+NOT_DESK = (DESK + "demo/", DESK + "data/demo.ts", DESK + "lang/", DESK + "logic/payMettleUp.ts", DESK + "shop/payMettleUpApi.ts",
             DESK + "ui/screens/PayMettleUp.tsx", DESK + "ui/screens/MettleUpReceipt.tsx", DESK + "shop/billingApi.ts",
             DESK + "logic/billing.ts", DESK + "ui/BillingOnline.tsx")
 SUM = re.compile(r"\b[a-z]\w*[a-z]P\b|[Pp]aise|\bformatINR\b")
