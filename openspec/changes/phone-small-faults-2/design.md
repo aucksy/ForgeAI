@@ -4,52 +4,71 @@ Paths are under apps/mobile. Read at e528e43f4 (0.88.0 and R-1277).
 
 ## 1. The causes, in the code
 1. `src/shop/gymReport.ts` reportAskLine is a fixed sentence. `src/shop/gymReportMake.ts` sends the columns of `hevyColumns` (`src/tracker/services/historyExport.ts`).
-2. `src/backup/backupSettings.ts` apply puts `remindersOn` back and calls `refreshReminders`, which stops when `notificationsGranted()` is false. `src/components/settings/BackupFilePanels.tsx` adds a sentence for Health Connect only.
+2. `src/backup/backupSettings.ts` apply puts `remindersOn` back and sets the reminders, also when the phone blocks pop-ups. Nobody looks at that. The restore of a file, in Settings and on the first pages, and the Google Drive restore, in Settings and on the first pages, all go through this apply.
 3. `src/tracker/components/MuscleTipNote.tsx`: `lastNotNow` changes the spoken name, not the text.
-4. `src/lib/helpHistoryStore.ts` markSeen saves "seen" and leaves the pop-ups `help-reply-local` (`src/lib/helpReplyAlert.ts`) and `help-reply-<id>` (deploy/hq/push.js:171).
-5. `src/tracker/services/restAlertAccess.ts` statusText 'on-time'.
-6. `src/shop/leaveFlow.ts:24`, `src/tracker/components/TrackerTabBar.tsx:215`: confirmLabel 'OK'.
+4. `src/shop/leaveFlow.ts:24`, `src/tracker/components/TrackerTabBar.tsx:215`: confirmLabel 'OK'.
 
 ## 2. The change
-1. **Report.** The sentence: "<Gym> wants a copy of your workouts from <day>, the day you joined: the name, start and end time of each workout, your exercises, sets, weights, reps, distances and times, how hard each set was, and your notes. The gym owner and desk can see it. Older workouts stay on your phone." A new test reads `hevyColumns` and fails when a column has no word in the sentence (a table column -> word stands in the test).
-2. **Restore.** New `src/backup/remindersAfterRestore.ts`: `remindersAfterRestore(ask)` gives '' or the sentence. Steps: reminders off -> ''. `notificationsGranted()` not false -> ''. Else `ensureAlertPermission()`, read again; allowed now -> `refreshReminders({ force: true })` and ''. Still blocked -> REMINDERS_BLOCKED: "Workout reminders were on in your backup, but this phone blocks pop-ups from MettleUp. To get them, allow notifications for MettleUp in your phone’s settings." BackupFilePanels calls it after the result stands on the page and adds the sentence to the same note, if the note is still that result. It never throws and never changes "Restored".
-3. **Tip.** The visible text is "Don't show again" when `lastNotNow`; the spoken name starts with the same words.
-4. **Pop-up.** `clearHelpReplyPopups()` in helpReplyAlert.ts takes away each shown pop-up whose id starts with `help-reply-`. markSeen calls it after the save, only when no reply is unread any more.
-5. **Rest line.** "Your phone buzzes when rest is over. A MettleUp watch buzzes too."
-6. **Buttons.** "Close" in both notices.
+1. **Report.** reportAskLine becomes `reportAskLines(gymName, fromDay, today): [string, string]`, drawn as two paragraphs by GymReportPanel.tsx, each under 200 letters:
+   - "<Gym> wants a copy of your workouts from <day>, the day you joined. The gym owner and desk can see it. Older workouts stay on your phone."
+   - "It has each workout’s name, start, end and notes, which exercises you did together, and for each set its kind, weight, reps, distance, time, effort, and the machine’s speed, incline and level."
+2. **Restore.** New `src/backup/remindersAfterRestore.ts`:
+   - `noteRestoredReminders(blob)`: called at the end of apply when `fromBackup`. It remembers, in memory, that the file's own `forgeai-phone-prefs` had `remindersOn: true`.
+   - `askAboutRestoredReminders()`: takes that note once. No note, or `usePhonePrefs` has `remindersOn` false now, or the onboarding status is not `ready` -> nothing. `remindersBlockedBy()` null -> nothing. 'all' -> `ensureAlertPermission()`, then read again; null now -> `refreshReminders({ force: true })` and nothing more. Still blocked -> one `askConfirm`: title "Your workout reminders are silent", confirm "Open settings" (the same opening as the reminder row of PhoneCard.tsx), cancel "Not now". Body for 'all': "They were on in your backup, but this phone blocks pop-ups from MettleUp. Allow them to get your reminders." Body for 'kind': "They were on in your backup, but “Workout reminders” is off in this phone’s settings. Turn it on to get your reminders." It never throws.
+   - Four callers, each after the app shows the restored data: BackupFilePanels.tsx after `onRestored` (file, both places), BackupCard.tsx after its done line, WelcomeGoogle.tsx after `boot()`.
+   - The phone's question comes one time in one run of the app (`ensureAlertPermission`). If it came before in this run, only the notice comes.
+3. **Tip.** `tipNotNowLabels(last): { text, spoken }` in `src/tracker/engine/muscleBalance.ts`: first time "Not now" and "Not now. Ask again in 4 weeks"; second time "Don't show again" for both.
+4. **Buttons.** "Close" in both notices.
+
+## 3. The report's columns and their words
+| Column (metric or imperial) | Word in the question |
+|---|---|
+| title | name |
+| start_time, end_time | start, end |
+| description, exercise_notes | notes |
+| exercise_title, superset_id | exercises you did together |
+| set_index, set_type | each set, its kind |
+| weight_kg, weight_lbs | weight |
+| reps | reps |
+| distance_km, distance_miles | distance |
+| duration_seconds | time |
+| rpe | effort |
+| speed_kmh, speed_mph | speed |
+| incline_percent | incline |
+| level | level |
 
 ## Who sees what
 | Who | Before | After |
 |---|---|---|
 | Member of a gym that asks for a report | part of what is sent | all of it |
+| Member who said yes before, and the sending failed | the old question and "Try again" | the new question and "Try again" |
 | Member with no gym | nothing of the report | the same |
-| Member who restores with reminders on, pop-ups blocked | silence | the phone's question, or one sentence |
-| Member who restores with reminders off, or pop-ups allowed | "Restored ..." | the same |
-| New member who restores on the first pages | "Restored ..." | the same question, when reminders were on |
-| Member with no watch | "phone and watch buzz" | "phone buzzes ... A MettleUp watch buzzes too." |
+| Restores a file or a Drive backup with reminders on, pop-ups blocked | silence | the phone's question, or one notice |
+| Restores with reminders off, or pop-ups allowed | the result | the same |
+| Uses "Add to what's here" | the result | the same: Add brings no settings |
+| Restores on the first pages, the backup has no profile | the name page | the same, no question |
+| iPhone | no reminders | the same |
 
 ## Other side
 | Who | What they see | How they are told |
 |---|---|---|
 | Gym owner and desk | the same file as today | nothing changes |
 | Trainer | nothing | nothing changes |
-| HQ | "seen" of a reply, as today | nothing changes |
+| HQ | nothing | nothing changes |
 
 ## Impact map
 | Touched | Connected journeys | Still works |
 |---|---|---|
-| gymReport.ts | gym asks for a report, member answers | still works: gym asks for a report, member answers (yes, no, too big, gone) |
-| BackupFilePanels.tsx, remindersAfterRestore.ts | restore a backup, undo a restore | still works: restore a backup, undo a restore; Health Connect's sentence stays |
-| MuscleTipNote.tsx | suggestion on the Workout tab: Add, Swap, Not now | still works: suggestion on the Workout tab: Add, Swap, first Not now |
-| helpReplyAlert.ts, helpHistoryStore.ts | read a team reply, red dot | still works: read a team reply, red dot; the pop-up of an unread reply stays |
-| restAlertAccess.ts | Rest alerts row in Settings | still works: Rest alerts row in Settings, its other five states |
+| gymReport.ts, GymReportPanel.tsx | gym asks for a report, member answers | still works: gym asks for a report, member answers (yes, no, too big, gone) |
+| backupSettings.ts, remindersAfterRestore.ts, BackupFilePanels.tsx, BackupCard.tsx, WelcomeGoogle.tsx | restore a backup, undo a restore, start on a new phone | still works: restore a backup, undo a restore, start on a new phone; the Health Connect sentence stays |
+| muscleBalance.ts, MuscleTipNote.tsx | suggestion on the Workout tab | still works: suggestion on the Workout tab: Add, Swap, first Not now |
 | leaveFlow.ts, TrackerTabBar.tsx | leave a gym, remove the demo | still works: leave a gym, remove the demo |
 
 ## Test cases
 | Test | File | Red before |
 |---|---|---|
-| T1 report sentence names each column | test/shop/gymReport.test.ts | yes |
-| T2 restore: blocked and refused; blocked and allowed; allowed; off; a question that fails | test/backup/remindersAfterRestore.test.ts | yes (the first two) |
-| T3 second "Not now" | test/tracker/muscleTipLabel.test.ts | yes |
-| T4 the reply's pop-ups go; one unread reply keeps them | test/lib/helpReplyPopups.test.ts | yes (the first) |
-| T5 rest line; T6 no 'OK' button in src | test/tracker/r1136Alerts.test.ts, test/lib/noOkButton.test.ts | yes |
+| T1 each column of hevyColumns, both units, has its word of part 3 in the question; each paragraph under 200 letters | test/shop/gymReport.test.ts | yes |
+| T2 blocked and refused, for 'all' and 'kind'; blocked and allowed; not blocked; reminders off in the file; no profile yet; taken only once; a reading that fails | test/backup/remindersAfterRestore.test.ts | yes (the first two) |
+| T2b the four callers call it, after the app shows the data (read in the code) | test/backup/remindersAfterRestore.test.ts | yes |
+| T3 the label of the second "Not now" | test/tracker/muscleTipLabel.test.ts | yes |
+| T4 no button reads 'OK' in src | test/lib/noOkButton.test.ts | yes |
