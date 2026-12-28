@@ -699,5 +699,16 @@ class ACrashNeverMeansYes(unittest.TestCase):
             rc, out = self.go(self.MAIN)
         self.assertEqual(rc, 2, out)
 
+    def test_the_hook_is_never_quiet_when_it_cannot_run(self):
+        """A folder that holds the hook but not the check: the push went up with no check and no word (28 Dec 2026)."""
+        hook = os.path.join(ROOT, "scripts", "githooks", "pre-push").replace(os.sep, "/")
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run(["sh", hook], cwd=d, input="", capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual((r.returncode, "the push is stopped" in r.stderr), (1, True), "no git folder: " + r.stderr)
+            subprocess.run(["git", "init", "-q", d], check=True)
+            r = subprocess.run(["sh", hook], cwd=d, input="", capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual((r.returncode, "does not hold scripts/ci/prepush_fast.py" in r.stderr), (1, True), r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
