@@ -367,12 +367,17 @@ def main():
     code = wear_version_code_for(version) if a.wear else version_code_for(version)
     with open(a.whats_new, encoding="utf-8") as f:
         lines = whats_new_lines(f.read(), version)
+    listed = bool(lines)
+    if a.wear:  # R-1401: the watch's page says only what is new on the watch, as the watch's own card does
+        from watch_news import watch_shown  # here, not above: watch_news reads this file
+        lines = [w for w in map(watch_shown, lines) if w]
     notes = release_notes(lines)
     kept = notes.count("\n") + 1 if notes and notes.startswith("• ") else len(lines[:1])
     if kept < len(lines):
         log(f"What's new has {len(lines)} lines for {version}; the first {kept} fit Play's {NOTES_LIMIT} characters.")
     if not notes:
-        warn(f"No What's new lines for {version}; using '{FALLBACK_NOTES}'.")
+        say = log if a.wear and listed else warn  # a version with nothing for the watch is normal
+        say(f"No What's new lines for {version}{' (watch)' if a.wear else ''}; using '{FALLBACK_NOTES}'.")
         notes = FALLBACK_NOTES
     default_tracks = f"{WEAR_INTERNAL},{WEAR_CLOSED},{WEAR_OPEN}" if a.wear else f"{INTERNAL},{CLOSED},{OPEN}"
     try:

@@ -39,8 +39,9 @@ class EveryTestRuns(unittest.TestCase):
         for path in glob.glob(os.path.join(ROOT, ".github", "workflows", "*.yml")):
             with open(path, encoding="utf-8") as f:
                 patterns += started(f.read())
-        files = [f"{folder}/{os.path.basename(p)}" for folder in ("scripts", "scripts/ci")
-                 for p in glob.glob(os.path.join(ROOT, folder, "test_*.py"))]
+        # Every folder under scripts/, so that a test in a new folder is seen too (scripts/audit was missed until 28 Dec).
+        files = [os.path.relpath(p, ROOT).replace(os.sep, "/")
+                 for p in glob.glob(os.path.join(ROOT, "scripts", "**", "test_*.py"), recursive=True)]
         self.assertGreater(len(files), 100, "the test files were not found")
         # test_faults.py is the tool of the fault list; its own test is test_test_faults.py.
         files.remove("scripts/ci/test_faults.py")
