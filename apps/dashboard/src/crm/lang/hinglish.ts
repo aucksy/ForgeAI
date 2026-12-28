@@ -2664,4 +2664,45 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Pro for life costs the same for every branch.': 'Pro for life ka price har branch ke liye same hai.',
   'This reference number was already sent. Look at “Your payments” at the top. If you have more than one branch, pay for each branch separately.':
     'Yeh reference number pehle hi bheja ja chuka hai. Upar “Your payments” dekhein. Agar aapki ek se zyada branch hain, toh har branch ke liye alag payment karein.',
+
+  // R-1403: the desk verifies a member while WhatsApp is down (logic/deskCode.ts). “Verify later”, “Start again” and “Open WhatsApp
+  // again” are buttons of the member's app, so they stay as they stand there.
+  'MettleUp’s WhatsApp is not working now': 'MettleUp ka WhatsApp abhi nahi chal raha',
+  'New members cannot verify their number with it. You can verify a member at your desk here.':
+    'Naye members isse apna number verify nahi kar sakte. Aap apne desk par member ko yahan verify kar sakte hain.',
+  'Verify a member': 'Member verify karo',
+  'Ask the member for their own number, and for the MettleUp code on their phone.': 'Member se unka apna number aur unke phone par dikh raha MettleUp code poocho.',
+  'Member’s own mobile number': 'Member ka apna mobile number',
+  'MettleUp code': 'MettleUp code',
+  '6 digits. The member sees them in the MettleUp app, after “MettleUp code”.': '6 digit. Member ko yeh MettleUp app mein “MettleUp code” ke baad dikhte hain.',
+  'Verify member': 'Verify karo',
+  'Verifying…': 'Verify ho raha hai…',
+  '{name} is verified': '{name} verify ho gaye',
+  'Your gym opens in their app in a few seconds. If nothing happens, ask the member to close the app and to open it again.':
+    'Kuch second mein unke app mein aapka gym khul jayega. Agar kuch na ho toh member se app band karke dobara kholne ko kahein.',
+  'Verify another member': 'Ek aur member verify karo',
+  'Two members have this number. Tap the name of the person at your desk to verify them.':
+    'Yeh number do members ka hai. Jo aapke desk par hain, unhe verify karne ke liye unka naam dabao.',
+  'Type the 10-digit mobile number.': '10-digit mobile number daalo.',
+  'Type the 6 digits of the code.': 'Code ke 6 digit daalo.',
+  'Number verified at the desk by {name}': 'Number desk par {name} ne verify kiya',
+  'This number and this code do not match. Look at both again. If it still fails, ask the member to tap “Start again” in the app and to read you the new code.':
+    'Yeh number aur yeh code match nahi karte. Dono phir se dekhein. Phir bhi na ho toh member se kahein ki app mein “Start again” dabayein aur naya code batayein.',
+  'No member of your gym has this number. Look at the number again, or add the member first. The code works for 10 minutes.':
+    'Aapke gym mein is number ka koi member nahi hai. Number phir se dekhein, ya pehle member jodein. Code 10 minute tak chalega.',
+  'This member’s plan ended more than 12 months ago. Add a new plan first, then verify the member.':
+    'Is member ka plan khatam hue 12 mahine se zyada ho gaye. Pehle naya plan jodein, phir member ko verify karein.',
+  'This number is in use in the app already, so only WhatsApp can verify it. The member can tap “Verify later” and train now.':
+    'Yeh number app mein pehle se use ho raha hai, isliye ise sirf WhatsApp verify kar sakta hai. Member “Verify later” dabakar abhi workout kar sakte hain.',
+  'This code is from another page of the app. Ask the member to scan your gym’s QR code and to read you the new code.':
+    'Yeh code app ke kisi doosre page ka hai. Member se kahein ki aapke gym ka QR code scan karein aur naya code batayein.',
+  'Too many wrong codes. Please try again in one hour. The member can tap “Verify later” and train now.':
+    'Bahut baar galat code daala gaya. Ek ghante baad phir try karein. Member “Verify later” dabakar abhi workout kar sakte hain.',
+  'We cannot verify more members at the desk right now. Please try again later. The member can tap “Verify later” and train now.':
+    'Abhi desk par aur members verify nahi ho sakte. Thodi der baad try karein. Member “Verify later” dabakar abhi workout kar sakte hain.',
+  'WhatsApp works again. The member can tap “Open WhatsApp again” and send the message.':
+    'WhatsApp phir se chal raha hai. Member “Open WhatsApp again” dabakar message bhej sakte hain.',
+  'We could not reach the server. Please tap “Verify member” again.': 'Server se jawab nahi mila. “Verify karo” phir se dabao.',
+  'MettleUp has paused this gym, so nothing can be changed or saved. You can still look at everything and download your data from Settings. To switch it back on, email MettleUp at contact@mettleup.fit.':
+    'MettleUp ne is gym ko rok diya hai, isliye kuch badla ya save nahi ho sakta. Aap sab kuch dekh sakte hain, aur Settings se apna data download kar sakte hain. Gym phir chalu karane ke liye contact@mettleup.fit par MettleUp ko email karein.',
 };
