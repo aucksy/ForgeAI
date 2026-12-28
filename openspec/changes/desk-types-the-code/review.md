@@ -12,7 +12,7 @@ Verdict of the first version: do not build yet. 5 blockers, 10 major, 4 minor. E
 | 8 | Major | "WhatsApp wins later" had no way, and would hit two people with one number | rule dropped; the owner sees "Possible duplicate" as today |
 | 9 | Major | The code was looked up before we knew who asks | the gym server is asked first |
 | 10 | Major | A lost answer or a second desk got "no match" | the nonce comes from the row, so the same question gets the same yes |
-| 11 | Major | "30 minutes after" was stored nowhere | D1 step 0021, table `desk_door` |
+| 11 | Major | "30 minutes after" was stored nowhere | D1 step 0022, table `desk_door` |
 | 12 | Major | The next app version could lock itself in "down" | at `silent` WhatsApp still opens |
 | 13 | Major | Phone sign-in and Settings backup use the same kind of try | help line on the card; `WRONG_PAGE` with the next version; a scenario |
 | 14 | Major | A member who joins this way has no backup | said in the owner summary; a scenario |

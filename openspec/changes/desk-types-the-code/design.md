@@ -36,7 +36,7 @@ It stays open 30 minutes after the last time that one of them was true: `desk_do
 
 **The desk's yes is not a message from WhatsApp.** The three places that read the newest `verified_at` (the watch, HQ's alarm through it, the outage look) leave out rows with `desk_gym`. Else the first confirmed member would end the alarm.
 
-## D1 step 0021 (additive, `deploy/panel/migrations/0021_desk_code.sql`)
+## D1 step 0022 (additive, `deploy/panel/migrations/0022_desk_code.sql`)
 
 - `ALTER TABLE phone_inbound ADD COLUMN desk_gym TEXT` (null = WhatsApp).
 - `desk_door(id INTEGER PRIMARY KEY, down_at INTEGER)`, one row.
@@ -126,19 +126,20 @@ App waiting screen (next version):
 
 ## Impact map
 
-| Touched part | Why | What must stay |
-|---|---|---|
-| `phoneInbound.js` start, status | new fields; a row can be confirmed by the desk | WhatsApp way, wrong number, hint, same proof twice, 17-minute limit |
-| `whatsappStatus.js` | shared by the door; leaves out desk rows | its answer and the two alarms |
-| `member_claim_phone`, `member_number_taken` | one new way in each | every proof from WhatsApp gives the answer of today, word for word |
-| `_phone_proof` and its other callers | **not touched** | |
-| The join-up of a reinstall (0151), "A gym added you" (0100) | **not touched**: they read `phone_checked_at` | |
-| Join on the welcome, in the app, Find my gym, phone sign-in, Settings backup (screens that draw `WaCheckWaiting.tsx`) | shared screen | their own words while WhatsApp works |
-| Joined in the app, member page | one new line | links, order, "Possible duplicate" |
-| Today page of the panel | one card more, above "Needs you" | order of the other cards |
-| Nightly clean-up, delete a gym, delete my data, test member reset | one table more | all find and clear it |
-| Help article "A member cannot verify", What's new of the panel, privacy notice | new way to confirm a number | true words |
-| Old apps | extra fields in the status answer | they ignore them |
-| Desk with no internet | the card needs the server | other desk work goes on |
+| Touched part | Also used by | Still works | Proof |
+|---|---|---|---|
+| `phoneInbound.js` start, status | WhatsApp verify, wrong number, five wrong messages, same proof twice | still works: a member verifies with WhatsApp; still works: a message from another number (wrong number), a changed message, five wrong messages; the same proof comes twice within 17 minutes | `deploy/panel/phoneInbound.test.mjs`, unchanged and green, `phoneInboundTimer.test.mjs` |
+| `whatsappStatus.js` | the outage watch, HQ alarm | still works: the outage watch and the HQ alarm answer as before when no desk row is there | `deploy/panel/whatsappStatus.test.mjs`, old tests unchanged |
+| `member_claim_phone` | join with a WhatsApp proof, link again | still works: every use of a number verified with WhatsApp (join, link, proof) gives the answer of before, word for word | `supabase/tests/0068_member_find_gym.sql`, `0093_phone_sign_in.sql`, 0227 part "as before" |
+| `member_number_taken` | number question before a join | still works: the number question before a join with a WhatsApp proof | 0227 part "as before" |
+| `_phone_proof` | none: not touched | none: not touched | the function text is compared in 0227 |
+| Reinstall joins up (0151), "A gym added you" (0100) | none: not touched, they read `phone_checked_at` | none: a desk yes never writes that field | `supabase/tests/0151_reinstall_joins_up.sql`, `0100_gym_added_you.sql` |
+| `WaCheckWaiting.tsx` | join on the welcome, join in the app, Find my gym, phone sign-in, Settings backup | still works: while WhatsApp works, the join on the welcome, the join in the app, Find my gym, the phone sign-in and the Settings backup show their own words | `apps/mobile/test/onboarding/waCheckPhase.test.ts`, `apps/mobile/qa/uat-r658-wa-check.yaml` |
+| `AppMembers.tsx`, `AppMemberNote.tsx` | link buttons, "Possible duplicate" | still works: the link buttons, the order and "Possible duplicate" | `apps/dashboard/e2e/app-only-members-uat.spec.mjs`, `r914-twin-uat.spec.mjs` |
+| `Today.tsx` | "Needs you", other cards | still works: "Needs you" and the other cards keep their order; door closed: no new card | `apps/dashboard/e2e/desk-code-uat.spec.mjs` part "closed" |
+| Nightly clean-up and deletes | delete a gym, delete my data, test member reset | still works: delete a gym, delete my data and the test member reset clear all they cleared before, and the new table | `supabase/tests/0136_keep_rules.sql`, `0175_account_state.sql`, `0201_deleted_gym_payments_stay.sql`, 0227 |
+| GET `/api/switches` | old open panels | still works: old open panels ignore the extra word | `apps/dashboard/test/crm/gymPagesOpen.test.ts` |
+| Status answer of the app | old apps | still works: old apps 0.86.0 to 0.88.0 ignore the extra fields and go on after the desk's yes | scenario "old app", task 5.3 |
+| Desk with no internet | other desk work | still works: other desk work goes on with no internet | scenario "no internet at the desk", `desk-code-uat.spec.mjs` |
 
 **Android and iPhone:** the same shared screen. **Watches:** nothing.
