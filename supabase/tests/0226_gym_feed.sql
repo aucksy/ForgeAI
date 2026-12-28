@@ -653,6 +653,8 @@ begin
   a := pg_temp.f_person(g, 't-a', 'Asha Rao', '9829022671'); b := pg_temp.f_person(g2, 't-b', 'Bala Iyer', '9829022672'); c := pg_temp.f_person(g, 't-c', 'Chitra Sen', '9829022673'); d := pg_temp.f_person(g, 't-d', 'Deepa Nair', '9829022674');
   a2 := pg_temp.f_person(g2, 't-a2', 'Asha Rao', '9829022671');
   perform pg_temp.f_on('t-a'); perform pg_temp.f_on('t-b'); perform pg_temp.f_on('t-c'); perform pg_temp.f_on('t-d'); perform pg_temp.f_on('t-a2');
+  -- They switched on 5 days ago: a workout from before the day of the switch is not taken (the posts below are 1 to 3 days old).
+  update public.gym_feed_people set on_at = now() - interval '5 days' where gym_id in (g, g2);
   update public.gym_feed_people set photo = jpg, photo_v = 1, line = 'Hello' where member_id = a;
   pa := pg_temp.f_post('t-a', 'g1', 1); pa2 := pg_temp.f_post('t-a', 'g2', 2); pb := pg_temp.f_post('t-b', 'g3', 3);
   perform pg_temp.f_send('t-c', pg_temp.f_item('put', 'g4', 0));   -- not shown yet: also not in the panel
