@@ -1,0 +1,50 @@
+name: Database tests (try-out)
+# Only for the try-out branch, never landed: every migration, then the database tests. First without the newest file (red), then with it.
+on:
+  push:
+    branches: ['try/plus-for-life-db']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Put the newest file aside
+        run: mv supabase/migrations/0228_plus_for_life.sql /tmp/0228.sql
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The test is red without the newest file
+        shell: bash
+        run: |
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/0228_plus_for_life.sql > /tmp/red.txt 2>&1 || true
+          grep -o "RESULT .*" /tmp/red.txt | head -1
+          grep -q "RESULT FAIL" /tmp/red.txt
+      - name: Apply it twice
+        shell: bash
+        run: |
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/0228.sql
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/0228.sql
+      - name: plpgsql lint (broken function bodies)
+        if: ${{ !cancelled() }}
+        run: supabase db lint --level error --fail-on error
+      - name: Every database test
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: DB_URL="$DB" bash scripts/ci/db_checks.sh
+      - name: Two phones and one place
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: DB_URL="$DB" bash scripts/ci/plus_life_race.sh
+      - name: Backup restore drill with the two new tables
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          DB_URL="$DB" bash scripts/backup/ci_drill.sh
