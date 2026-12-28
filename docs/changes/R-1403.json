@@ -11,7 +11,7 @@
   "dark": false,
   "file_boundary": [
     "supabase/migrations/0227_desk_code.sql",
-    "supabase/tests/0227_desk_code.sql",
+    "supabase/tests/0227_desk_code.sql", "supabase/tests/0179_records_stay_guarded.sql",
     "supabase/tests/security.sql",
     "deploy/panel/migrations/0022_desk_code.sql",
     "deploy/panel/deskCode.js",

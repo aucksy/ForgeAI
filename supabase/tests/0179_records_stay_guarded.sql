@@ -207,6 +207,7 @@ begin
        'gym_members.key_hash',                 -- only a hash of a long random key; without it each member's app must join again
        'gym_members.join_hash',                -- only a hash of a random join number, of use for one day
        'gym_owner_keys.key_hash',              -- only a hash of a long random key; a very old owner key must still open its gym
+       'gym_phone_links.by_code',              -- only yes or no: did the front desk verify the number with a code; it holds no code
        'gym_sessions.key_hash',                -- only a hash of 24 random bytes, and a restore ends each open sign-in
        'gym_terms_acceptance.ip_hash',         -- only a hash; it is the proof that the gym accepted the terms
        'gym_web_push.key_hash',                -- only a hash of the sign-in's long random key
