@@ -55,7 +55,7 @@ def add(CH,C_,LEG,NECK):
     def lm(u):
         a=a0+(a1-a0)*u; h=LEN_(a); return dict(root=root(*hp(u),ls(u)),lean=ls(u),footR=[-.12,-.165,.074,0,0,-6,0],kneeR=[-.10,-1,0],footL=heel(26+4*u,6,.13,0.,.47),kneeL=[.10,-1,-.2],handL=[.22-.04*u,*h.tolist()],handleL=[0,math.cos(a),math.sin(a)],poleL=[.35,-.5+.3*u,-1],armR=dict(up=10,fwd=8,bend=16),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={**NECK,"clavicle.L":[0,-8*u,15*u]})
     def lt(q,I): h=W(q,"L")[0]; p=np.array([h[0],PV[0],PV[1]]); d=un(p-h); g=lambda k:(h+d*k).tolist(); return {"e":g(-.055),"s":g(.37),"j":p.tolist(),"c":g(.12),"c2":g(.14),"p":g(.145),"q":g(.18)}
-    CH["landmine_press"]=C_("Landmine Press","front_delts","chest triceps",76,8,U(1.1,.4,2.1,.2),J(9),G(lm,9),at=AT,env={"FA_FRONT":"1","FA_ONE_SIDE":"L"},track=lt,**FR,
+    CH["landmine_press"]=C_("Landmine Press","front_delts","chest triceps",62,8,U(1.1,.4,2.1,.2),J(9),G(lm,9),at=AT,env={"FA_CAP":"1","FA_ONE_SIDE":"L"},track=lt,**FR,
         machine=[rod("bar",P("s"),P("j"),.014,"chrome"),rod("sleeve",P("e"),P("s"),.0245,"chrome",hold="L"),rod("collar",P("c"),P("c2"),.036,"chrome"),rod("plate",P("p"),P("q"),.105,"iron"),box("floor joint",[.30,.34,.03],[.20,float(PV[0])-.02,.015]),box("joint",[.07,.09,.06],[.20,float(PV[0])-.02,.055])])
     # ---- push press: dip, drive, press, hold, lower with soft knees
     T=5.4

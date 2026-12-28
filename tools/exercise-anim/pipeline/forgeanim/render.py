@@ -48,6 +48,8 @@ def frame_camera(scene, cam, objs, yaw, pitch, lens=50, fill=0.86, sample_frames
         w = 2 * dist * math.tan(cam.data.angle / 2)
         center = center + right * cx * w + up * cy * w
         dist *= ext / fill
+    if fill > 1:   # a near camera looks at a part of the body: the loop above puts the middle back to the whole body, so the shift comes after it (28 Dec 2026, hand gripper: the hand was outside the picture)
+        center = center + Vector(target_offset)
     cam.location = center + d * dist
     cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
     return center, d
