@@ -668,3 +668,8 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Runs 52227752378 and 52238962211: a new test had no clock of its own, and a try-out branch did not carry the card file of its change.
 - Run 52242671529: the job that proves "red on the old code" put the old panel code back, but kept the new unit test files, so the build stopped.
 - Way round: before a push, run the date guard and the card check; a job with old code also takes the old test files.
+
+## 28 Dec 2026: a try-out run of the Gym feed screens was red (30 minutes, TF-541, no app fault)
+
+- Runs 52266013990 and 52266090638: a new card had a hidden name that no test used.
+- Way round: a new testID and the test that uses it go in the same commit; run the tap names check before the push (seconds).
