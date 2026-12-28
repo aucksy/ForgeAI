@@ -476,6 +476,31 @@ export function buildShowcase(today: DateISO): DemoShowcase {
     deskAsk: { at: askAt, appMember: '0d35c0de-0000-4000-8000-000000001097', name: 'Simran Kachhawa', oldRecord: null },
   });
 
+  // The demo's made-up numbers are all of one kind: +91 98765 and five digits. Given last, by position and with no
+  // random draw, so every other pick in the demo stays the same.
+  const gymOwn = new Set<string | null>([snap.gym.phone, ...Object.values(DEMO_STAFF).map((s) => `+91${s.phone}`)]);
+  const taken = new Set(enquiries.map((e) => e.phone));
+  let place = 0;
+  const nextNumber = (): string => {
+    for (;;) {
+      const n = `+9198765${10_000 + ((place * 7_919 + 20_011) % 90_000)}`;
+      place += 1;
+      if (!taken.has(n)) return n;
+    }
+  };
+  const numberOf = new Map<string, string>();
+  for (const m of snap.members) {
+    const n = nextNumber();
+    numberOf.set(m.phone, n);
+    m.phone = n;
+  }
+  // An enquiry that became a member has that member's number; one that drew a number of the gym or its staff moves on.
+  for (const e of enquiries) {
+    const n = numberOf.get(e.phone);
+    if (n) e.phone = n;
+    else if (gymOwn.has(e.phone)) e.phone = nextNumber();
+  }
+
   snap.enquiries = enquiries;
 
   // ---------------------------------------------------------------- what the gym spends
