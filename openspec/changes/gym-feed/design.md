@@ -245,8 +245,8 @@ new entry of the desk is found at the next opening.
 
 **The answer of `member_feed`** when the state is `on`:
 `{state:'on', me:{person,name,branch,photoV,line,likesPush}, gym, branches (number), list:[[id,v,likes,[person up to 50]]], posts:[{id,p,v,day,n,m,k,r,u,b,w}], people:[[person,name,branch
-or null,photoV,since]], photos:[[person,v,base64]] up to 20 (authors before likers), morePhotos, more, count, notice}`. In a post: p person, n name, m minutes, k kg, r records, u muscles, b body, w =
-`show_at` in IST as `2026-12-28T22:00`, only on own posts that gym mates do not see yet. `since` = the day of the switch. `count` = people of the gym who share, this member too. `notice` is emptied when sent.
+or null,photoV]], photos:[[person,v,base64]] up to 20 (authors before likers), morePhotos, more, count, notice}`. In a post: p person, n name, m minutes, k kg, r records, u muscles, b body, w =
+`show_at` in IST as `2026-12-28T22:00`, only on own posts that gym mates do not see yet. `count` = people of the gym who share, this member too. `notice` is emptied when sent.
 The first page of the list also sets `likes_seen_at = now()` and deletes the waiting note of likes: the member has seen them.
 When the state is `off`: `{state:'off', gym, count, name, branch}`: count = people that `_feed_sees` would give. For all others: `{state, gym}` and nothing else.
 **What no answer to a member ever has:** member_id, roster_id, phone, age, weight, `made_at`, any hour of a gym mate, the number of removed or hidden posts.

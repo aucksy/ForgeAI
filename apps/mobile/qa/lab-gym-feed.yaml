@@ -3,7 +3,7 @@
 # once for each STAGE, so one that fails does not stop the others. The people and the posts are made up by
 # mettleup://shop/feed?sample=... (test builds only, src/shop/feed/feedQaSample.ts). The first card is a gym mate's (Asha R.).
 # Proof for the owner that the present pages are used: 06 (his own Profile) beside 07, 09 (his own workout) beside 10, each
-# from the top of its page. "his" = the feed at the owner's own text size.
+# from the top of its page; 06b beside 08 and 09b beside 11, each lower on its page after the same scroll. "his" = the feed at the owner's own text size.
 # Pictures labgf-<number>-<name>. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -88,12 +88,25 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-06-own-profile
-      # below: the workouts stand at the end of Profile
+      # below: the heading of the newest month, as a screen reader says it ("December 2026, dot, 12 workouts")
+      - scrollUntilVisible:
+          element: "^[A-Z][a-z]+ 20[0-9][0-9] . [0-9]+ workouts?$"
+          centerElement: true
+          timeout: 60000
+      # The heading is in the middle now; one short slow swipe brings it near the top, with its cards under it.
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 45%
+          duration: 1200
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-06b-own-profile-lower
+      # below: the first card stands right under that heading
       - scrollUntilVisible:
           element:
             id: "feed-card-open"
-          centerElement: true
-          timeout: 40000
+          visibilityPercentage: 30
+          timeout: 20000
       - tapOn:
           id: "feed-card-open"
           index: 0
@@ -105,6 +118,11 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-09-own-workout
+      # below: the rest of the page, the same scroll as for 11
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-09b-own-workout-lower
       - runFlow: sub-back-to-tabs.yaml
 - runFlow:
     when:
@@ -133,10 +151,10 @@ appId: com.mettleup.app
           timeout: 4000
       - takeScreenshot: labgf-07-mate-profile
       # below: the heading of the newest month, as a screen reader says it ("December 2026, dot, 12 workouts")
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^[A-Z][a-z]+ 20[0-9][0-9] . [0-9]+ workouts?$"
+      - scrollUntilVisible:
+          element: "^[A-Z][a-z]+ 20[0-9][0-9] . [0-9]+ workouts?$"
+          centerElement: true
+          timeout: 60000
       # The heading is in the middle now; one short slow swipe brings it near the top, with its cards under it.
       - swipe:
           start: 50%, 70%

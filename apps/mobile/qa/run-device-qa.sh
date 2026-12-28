@@ -4316,7 +4316,7 @@ part_u1208d() {
 # clear the app), so that the member's own Profile (06) and workout (09) stand beside a gym mate's (07, 10) in the colours of
 # the same gym. The gym is a real test gym; the people, the posts and the gym's logo are stand-ins of the QA build
 # (shop/feed/feedQaSample.ts). Runs alone with only=ulabfeed (one try).
-ULABFEED_PICS="01-first-page 02-first-page-open 02b-first-page-open-end 03-feed 04-feed-own-card 05-feed-liked-by-me 06-own-profile 07-mate-profile 08-mate-profile-lower 09-own-workout 10-mate-workout 11-mate-workout-lower 12-feed-settings 13-finished 14-empty 15-not-on-list 16-feed-his-text-size"
+ULABFEED_PICS="01-first-page 02-first-page-open 02b-first-page-open-end 03-feed 04-feed-own-card 05-feed-liked-by-me 06-own-profile 06b-own-profile-lower 07-mate-profile 08-mate-profile-lower 09-own-workout 09b-own-workout-lower 10-mate-workout 11-mate-workout-lower 12-feed-settings 13-finished 14-empty 15-not-on-list 16-feed-his-text-size"
 part_ulabfeed() {
   local rc=0 was dpi font tz s missing="" QA_ONE_TRY_PART=ulabfeed  # one try (NO_RETRY): maestro() reads it (R-1069)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
