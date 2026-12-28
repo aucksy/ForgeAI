@@ -27,9 +27,9 @@ appId: com.mettleup.app
     env:
       PAGE: "Restore from a backup"
 - runFlow:
-    file: sub-find.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: '^Choose backup file$'
+      FIND: "backup-file-panels-choose-backup-file"
 - tapOn:
     id: "backup-file-panels-choose-backup-file"
 - extendedWaitUntil:
