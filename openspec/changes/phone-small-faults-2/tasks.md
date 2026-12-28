@@ -2,7 +2,7 @@
 Card R-1300. Read design.md first ("point 3" = its part 2, number 3). Folder `D:/Apps/ForgeAI/wt-watch-small`, branch `build/audit-phone-7` on top of build/audit-phone-6. It lands after 0.88.0, with or after R-1277.
 
 ## 1. Red first
-- [ ] 1.1 The tests T1 to T4 with stubs that keep today's behaviour. Files: apps/mobile/test/shop/gymReport.test.ts, apps/mobile/test/backup/remindersAfterRestore.test.ts, apps/mobile/test/tracker/muscleTipLabel.test.ts, apps/mobile/test/lib/noOkButton.test.ts. One run of ci.yml on `red/phone-small-faults-2`. Proof: red exactly at T1, T2, T2b, T3 and T4 (run id)
+- [x] 1.1 The tests T1 to T4 with stubs that keep today's behaviour. Files: apps/mobile/test/shop/gymReport.test.ts, apps/mobile/test/backup/remindersAfterRestore.test.ts, apps/mobile/test/tracker/muscleTipLabel.test.ts, apps/mobile/test/lib/noOkButton.test.ts. One run of ci.yml on `red/phone-small-faults-2`. Proof: run 52231507278: 15 red tests, only T1, T2, T2b, T3 and T4, 12190 passed. Two other parts were red too: the card came one commit later, and the help texts were 44 letters too long after the join (repaired)
 
 ## 2. The repairs
 - [ ] 2.1 Point 1 (G1, G1b; still works: the member says no). Files: apps/mobile/src/shop/gymReport.ts, apps/mobile/src/shop/GymReportPanel.tsx. Proof: test T1

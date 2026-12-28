@@ -52,6 +52,7 @@
   "apps/mobile/test/",
   "apps/mobile/qa/",
   "openspec/changes/phone-small-faults-2/",
+  "deploy/panel/helpArticles.js",
   "docs/system-map/features.json",
   "PROGRESS.md",
   "docs/changes/R-1300.json"
@@ -70,8 +71,8 @@
    "evidence": "openspec/changes/phone-small-faults-2/review.md (goldfish-critic, 28 Dec 2026: 12 finds, 1 blocker and 6 major, all answered in the plan)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "red on purpose on red/phone-small-faults-2: run 52231507278 (15 red tests, only T1, T2, T2b, T3 and T4, 12190 passed)"
   },
   "G4_build": {
    "done": false,
