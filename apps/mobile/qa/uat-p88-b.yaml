@@ -30,7 +30,8 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: '^Choose backup file$'
-- tapOn: "^Choose backup file$"
+- tapOn:
+    id: "backup-file-panels-choose-backup-file"
 - extendedWaitUntil:
     visible: '(?i).*(recent|downloads|files|qa-backup).*'
     timeout: 20000

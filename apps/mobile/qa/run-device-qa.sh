@@ -1990,17 +1990,27 @@ print(z.testzip() is None, b['app'], b['counts']['workouts'], ','.join(names), l
     log "UAT UBK: welcome -> Restore from a backup -> summary -> Restore; routines in order, name, lb, weekly goal 5, Large step + Strength; Save a backup -> share sheet"
   fi
   # Lab only: picture proof for 0.88.0.
+  # uat_flow is defined further down in this file, so this block has its own short one.
+  p88_flow() {
+    free_maestro
+    log "part $1 start"
+    if ! maestro test --format junit --output "$OUT/part-$1.xml" --test-output-dir "$OUT/part-$1" "$QA_DIR/$2" > "$OUT/part-$1.log" 2>&1; then
+      status=1
+      adb exec-out screencap -p > "$OUT/$1-failed.png" 2>/dev/null || true
+      log "PART $1 FAILED ($2: part-$1.log, $1-failed.png)"
+    fi
+  }
   mkdir -p "$OUT/uat-release"
-  uat_flow uatp88a uat-p88-a.yaml || status=1
+  p88_flow uatp88a uat-p88-a.yaml
   adb shell am force-stop "$PKG"
   adb shell "su 0 find /data/data/$PKG/files -type f -iname '*photo*'" | tr -d '\r' > "$OUT/p88-photos-before.txt"
   adb shell "su 0 find /data/data/$PKG/files -type f -path '*photo*' -exec ls -l {} +" | tr -d '\r' >> "$OUT/p88-photos-before.txt"
   adb shell "su 0 find /data/data/$PKG/files -type f -path '*photo*' -exec rm {} +"
   adb shell "su 0 find /data/data/$PKG/files -type f -path '*photo*'" | tr -d '\r' > "$OUT/p88-photos-gone.txt"
   log "P88: before $(wc -l < "$OUT/p88-photos-before.txt") lines, after the removal $(wc -l < "$OUT/p88-photos-gone.txt") files"
-  uat_flow uatp88b uat-p88-b.yaml || status=1
+  p88_flow uatp88b uat-p88-b.yaml
   adb shell "su 0 find /data/data/$PKG/files -type f -path '*photo*' -exec ls -l {} +" | tr -d '\r' > "$OUT/p88-photos-back.txt"
-  uat_flow uatp88c uat-p88-c.yaml || status=1
+  p88_flow uatp88c uat-p88-c.yaml
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "p88-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "p88-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   oldpart_end ubk
 fi
