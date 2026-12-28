@@ -21,7 +21,7 @@ def add(CH,C_,LEG,NECK,QUAD):
     BK=[(i/8,kt(i/8)) for i in range(9)]
     def btr(q,I):   # the ball lies under the lower leg: u from the knee's place
         y=float(I["L"]["knee"][1]); u=float(np.interp(-y,[-k["ky"] for _,k in BK],[a for a,_ in BK])); return {"c":[0,kt(u)["by"],RB]}
-    CH["stability_ball_knee_tuck"]=C_("Stability Ball Knee Tuck","abs","front_delts",82,7,U(1.0,.5,2.0,.3),J(9),{f"p{i}":ktp(i,8) for i in range(9)},at=AT,plant=True,env=LEG,track=btr,machine=[dict(name="ball",shape="ball",size=[RB],at=P("c"),mat="pad")],**QUAD)
+    CH["stability_ball_knee_tuck"]=C_("Stability Ball Knee Tuck","abs obliques","front_delts",78,-9,U(1.0,.5,2.0,.3),J(9),{f"p{i}":ktp(i,8) for i in range(9)},at=AT,plant=True,env=LEG,track=btr,machine=[dict(name="ball",shape="ball",size=[RB],at=P("c"),mat="pad")],**QUAD)
     # ==== Hindu push-up: V, dive with the chest close to the floor, up with straight arms and low hips, back to the V. Hands and toes never move
     TY=1.17
     def pch(x,y):   # a soft way through the points that never swings past one
@@ -192,7 +192,7 @@ def add(CH,C_,LEG,NECK,QUAD):
     CH["turkish_get_up"]=C_("Turkish Get-Up","abs","front_delts obliques glutes",-38,10,[[0,"lie"],[1.5,"elbow","linear"],[2.7,"hand","linear"],[3.68,"hips","linear"],[4.85,"under","linear"],[5.95,"kneel","linear"],[TM-.2,"stand","linear"],[TM+.2,"stand2","linear"],[TT_,"end","linear"]],["start","end"],{},fn=tgu,parts=9,knots=313,us=[x/TT_ for x in(0,1.5,2.7,3.68,4.4,4.85,5.95,6.6,7.6)],at={"lie":0,"elbow":1.5/TT_,"hand":2.7/TT_,"hips":3.68/TT_,"under":4.85/TT_,"kneel":5.95/TT_,"stand":(TM-.2)/TT_,"stand2":(TM+.2)/TT_,"end":1},env={"FA_FRONT":"1",**LEG},track=tgb,place="free",hand="bar",
         machine=[rod("handle",P("hl"),P("hr"),.0165,"iron",held=True)]+[rod("horn "+s,P("h"+s.lower()),P("k"+s.lower()),.0155,"iron",held=True) for s in "LR"]+[dict(name="bell",shape="ball",size=[.080],at=P("b"),mat="iron")])
     # ==== stomach vacuum on hands and knees: only the belly moves (flow name "belly", metres to the spine; - = it hangs), small breaths in the hold
-    CH["stomach_vacuum"]=C_("Stomach Vacuum","abs","",84,4,[[0,"start"],[2.6,"end"],[3.6,"mid"],[4.6,"end"],[5.6,"mid"],[6.6,"end"],[8.0,"start"],[8.5,"start"]],["start","p1","p2","p3","mid","end"],{"start":dict(CH["bird_dog"]["poses"]["mid"],goal=[["knee.L",2,.055],["knee.L",1,0],["hip.L",1,0],["ankle.L",2,.08],["shs",2,.5722]],belly=-.025),**{k:dict(base="start",belly=v) for k,v in dict(p1=-.010,p2=.010,p3=.029,mid=.046,end=.052).items()}},at={"start":0,"mid":.8,"end":1},us=[0,.4,1],env=LEG,**QUAD)
+    CH["stomach_vacuum"]=C_("Stomach Vacuum","abs obliques","",80,-12,[[0,"start"],[2.6,"end"],[3.6,"mid"],[4.6,"end"],[5.6,"mid"],[6.6,"end"],[8.0,"start"],[8.5,"start"]],["start","p1","p2","p3","mid","end"],{"start":dict(CH["bird_dog"]["poses"]["mid"],goal=[["knee.L",2,.055],["knee.L",1,0],["hip.L",1,0],["ankle.L",2,.08],["shs",2,.5722]],belly=-.025),**{k:dict(base="start",belly=v) for k,v in dict(p1=-.010,p2=.010,p3=.029,mid=.046,end=.052).items()}},at={"start":0,"mid":.8,"end":1},us=[0,.4,1],env=LEG,**QUAD)
     # ==== swimming, front crawl: one full cycle = two arm strokes, one breath to the left. The swimmer stays in the picture, the lane line behind goes by at the height of the water
     WC=2.8; ZB=.95; ZW=ZB+.020   # seconds for a cycle (card 2.0-2.4: a little slower to see it), height of the hips, height of the water
     def ring(ts,vs):   # soft closed way through (time, value)

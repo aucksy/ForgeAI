@@ -100,12 +100,12 @@ def add(CH,C_,LEG,NECK):
     def cu(AR,u,one=False,b0=31,b1=95):
         a=rad(AR); b=rad(AR+b0+b1*u); d=dict(root=RT,lean=LP_,**SEATED,bones={**B(-3,-4),"clavicle.L":[0,-14,0]}); arm=dict(upper=[-.02,-math.sin(a),-math.cos(a)],fore=[-.03,-math.sin(b),-math.cos(b)],handle=[1,0,0],square=False)
         if not one: return {**d,**arm}
-        g=pre(AR); r=g["E"]-g["dn"]*.20+g["un"]*.02; return {**d,**{k+"L":v for k,v in arm.items() if k!="square"},"upperR":arm["upper"],"foreR":[-.10,-math.sin(a+rad(34)),-math.cos(a+rad(34))],"handleR":[1,0,0]}
-    def pad(AR,w=.60,up=.0,l=.26):
-        g=pre(AR); c=g["E"]-g["dn"]*(l/2-.15+up)+g["un"]*.077; py=float(c[0])-.09; return [box("arm pad",[w,l,.05],[0,*c.round(4).tolist()],90-AR,"pad"),box("pad post",[.06,.06,float(c[1])-.10],[0,py-.02,(float(c[1])-.10)/2]),box("pad arm",[.06,.08,.05],[0,py-.004,float(c[1])-.085]),box("front foot",[.24,.12,.05],[0,py-.02,.025]),box("floor beam",[.08,abs(py)+.10,.05],[0,py/2,.025])]
+        return {**d,**{k+"L":v for k,v in arm.items() if k!="square"},**HANGR}   # 28 Dec 22:40: the free arm hangs down (first it hung in the air in front of the pad); the pad ends before the free arm
+    def pad(AR,w=.60,up=.0,l=.26,x=0):
+        g=pre(AR); c=g["E"]-g["dn"]*(l/2-.15+up)+g["un"]*.077; py=float(c[0])-.09; return [box("arm pad",[w,l,.05],[x,*c.round(4).tolist()],90-AR,"pad"),box("pad post",[.06,.06,float(c[1])-.10],[0,py-.02,(float(c[1])-.10)/2]),box("pad arm",[.06,.08,.05],[0,py-.004,float(c[1])-.085]),box("front foot",[.24,.12,.05],[0,py-.02,.025]),box("floor beam",[.08,abs(py)+.10,.05],[0,py/2,.025])]
     pz=[0,-1.42,.12]
     CH["cable_preacher_curl"]=C_("Cable Preacher Curl","biceps","forearms",72,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:cu(47,u),7),at=AT,env={"FA_BIC":"1"},track=lambda q,I:bar_(q,pz),**FR,machine=seat(Z)+pad(47)+tower("",pz,(0,-1))+barp(pz,.30))
-    CH["single_arm_cable_preacher_curl"]=C_("Single-Arm Cable Preacher Curl","biceps","forearms",70,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:cu(47,u,True),7),at=AT,env={"FA_BIC":"1","FA_ONE_SIDE":"L"},track=lambda q,I:dee(q,"L",[.20,*pz[1:]]),**FR,machine=seat(Z)+pad(47)+tower("",[.20,*pz[1:]],(0,-1))+deep_("L",[.20,*pz[1:]]))
+    CH["single_arm_cable_preacher_curl"]=C_("Single-Arm Cable Preacher Curl","biceps","forearms",70,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:cu(47,u,True),7),at=AT,env={"FA_BIC":"1","FA_ONE_SIDE":"L"},track=lambda q,I:dee(q,"L",[.20,*pz[1:]]),**FR,machine=seat(Z)+pad(47,w=.42,x=.13)+tower("",[.20,*pz[1:]],(0,-1))+deep_("L",[.20,*pz[1:]]))
     for key,name,AR in(("machine_bicep_curl","Machine Biceps Curl",47),("preacher_curl","Preacher Curl Machine",47)):
         g=pre(AR); E=g["E"]; py=float((E-g["dn"]*.115+g["un"]*.09)[0]); L_=.355
         def tk(q,I,E=E): m=(W(q,"L")[0]+W(q,"R")[0])/2; c=np.array([m[1],m[2]]); r=un(c-E)*.0; o={"m":m.tolist()}; [o.update({"e"+s:[k*.31,*m[1:].tolist()]}) for s,k in(("L",1),("R",-1))]; v=c-E; w=E-un(v)*.0; o["w"]=[.31,*(E+v*.55).tolist()]; return o
