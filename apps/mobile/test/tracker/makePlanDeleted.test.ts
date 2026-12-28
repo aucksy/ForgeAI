@@ -58,3 +58,19 @@ describe('the plan card after its plan is deleted', () => {
     expect(await card(1, 2)).toBe('no');
   });
 });
+
+describe('the read of the Profile right after "Erase all data"', () => {
+  it('no Profile yet is told apart from a read that failed, so it is not reported', async () => {
+    db.raw.run('DELETE FROM user_profile');
+    expect(await kinds.profileIsThere()).toBe(false);
+  });
+
+  it('negative: with a Profile a failed read is still reported', async () => {
+    db.raw.run('DELETE FROM user_profile');
+    const cols = db.raw.exec("SELECT name, type, dflt_value FROM pragma_table_info('user_profile') WHERE \"notnull\" = 1 OR pk = 1")[0].values;
+    const names = cols.map((c) => String(c[0]));
+    const values = cols.map((c) => (/TEXT/i.test(String(c[1])) ? "'x'" : '1'));
+    db.raw.run(`INSERT INTO user_profile (${names.join(', ')}) VALUES (${values.join(', ')})`);
+    expect(await kinds.profileIsThere()).toBe(true);
+  });
+});

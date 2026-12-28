@@ -59,7 +59,7 @@ import { SwitcherCard, takePendingImport, type SwitchApp } from '@/tracker/compo
 import { UpNextCard } from '@/tracker/components/UpNextCard';
 import { WorkoutRoutines } from '@/tracker/components/WorkoutRoutines';
 import { followedFolder, getRoutineAnywhere } from '@/tracker/db/folderRepo';
-import { hasGymPlanRoutines, recentRoutineIds } from '@/tracker/db/startKinds';
+import { hasGymPlanRoutines, profileIsThere, recentRoutineIds } from '@/tracker/db/startKinds';
 import { startsFromRoutines, topCard } from '@/tracker/lib/bodyPartCard';
 import { showsImportOffer, startedWords, upNextCard, type UpNextAction, type UpNextToday } from '@/tracker/lib/upNext';
 import { offerEarlyEasy } from '@/tracker/plans/effort';
@@ -290,9 +290,10 @@ export default function WorkoutScreen() {
         .then((m) => {
           if (alive) setMakeStart(m);
         })
-        .catch((e: unknown) => {
+        .catch(async (e: unknown) => {
           failedNow = true;
-          reportCaught('workout/make-plan-read', e);
+          // This tab still reads once after "Erase all data", when there is no Profile yet: no fault, so no report.
+          if (await profileIsThere().catch(() => true)) reportCaught('workout/make-plan-read', e);
           if (alive) setMakeStart(MAKE_PLAN_START_FAILED);
         });
       void Promise.all([upNext, week, planRead, goalRead, kinds, makeRead]).then(() => {

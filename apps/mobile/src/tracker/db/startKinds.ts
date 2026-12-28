@@ -25,6 +25,11 @@ export async function hasGymPlanRoutines(): Promise<boolean> {
   return row != null;
 }
 
+/** False right after "Erase all data", until the first screens made a Profile: a read of it then fails with no fault. */
+export async function profileIsThere(): Promise<boolean> {
+  return (await getDb().getFirstAsync<{ n: number }>('SELECT 1 AS n FROM user_profile LIMIT 1')) != null;
+}
+
 /** F438 part B (task 4.1): which of these routines were started and finished at least once. Read-only. */
 export async function startedRoutineIds(ids: readonly string[]): Promise<string[]> {
   const unique = [...new Set(ids.filter((id) => id))];
