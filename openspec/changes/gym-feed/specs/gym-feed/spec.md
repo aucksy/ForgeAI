@@ -106,31 +106,31 @@ The Gym feed SHALL be one switch for seeing and sharing. It is off until the mem
 
 #### Scenario: first opening of Feed
 - **WHEN** an open member opens Feed for the first time
-- **THEN** one page shows: how many people of the gym share, a short preview of the member's own post with real name, photo and the name,
-  numbers and muscles of the newest workout, what gym mates see, what they never see, that the gym's team can see and remove posts, and "You see their workouts only while you share yours"
-- **AND** the buttons are "Share and see" and "Not now"
+- **THEN** one page shows, from the top: "See what your gym mates train", how many people of the gym share, the button "Enable workout feed", and the line "They also see your name, photo and workouts."
+- **AND** all other reading matter is behind the closed row "What gym mates see about you": a short preview of the member's own post, the photo switch, what gym mates see and never see,
+  that the gym's team can see and remove posts, and "You see their workouts only while you share yours"
 - **AND** no name and no post of another member is on the page or in the server's answer
 
 #### Scenario: turning it on
-- **WHEN** the member taps "Share and see"
+- **WHEN** the member taps "Enable workout feed"
 - **THEN** the button shows that it works, the server saves the yes with its time and the version of the text, and Feed opens
 - **AND** the workout of the preview becomes the first post, only if it was done in the 7 days before
 
 #### Scenario: no workout for the preview
 - **WHEN** the member has no workout of the 7 days before
-- **THEN** the preview shows name and photo with "Your next workout will be your first post", and nothing is posted
+- **THEN** the preview in "What gym mates see about you" shows name and photo with "Your next workout will be your first post", and nothing is posted
 
 #### Scenario: not now
-- **WHEN** the member taps "Not now"
-- **THEN** "My gym" opens, nothing is sent, the dot on Feed goes, and Feed shows the same page at the next visit
+- **WHEN** the member leaves the first page without a tap on "Enable workout feed"
+- **THEN** nothing is sent, the dot on Feed goes, and Feed shows the same page at the next visit
 
 #### Scenario: only watching is not possible
 - **WHEN** a member who does not share asks the server for posts, a profile or the names behind likes
 - **THEN** the server refuses
 
 #### Scenario: photo choice on the first page
-- **WHEN** the member switches "Show my photo" off on the first page
-- **THEN** the preview changes at once to initials, and the photo is never sent
+- **WHEN** the member opens "What gym mates see about you" and switches "Show my photo" off
+- **THEN** the preview changes at once to initials, the line under the button says "They also see your name and workouts.", and the photo is never sent
 
 #### Scenario: turned off again
 - **WHEN** a member turns the Gym feed off and confirms "Your posts, likes and photo will be deleted"
@@ -155,7 +155,7 @@ SHALL never hold body weight, a number from which body weight can be worked out,
 #### Scenario: a workout is finished
 - **WHEN** a member who shares saves a workout
 - **THEN** the save never waits for the feed
-- **AND** the member sees the post at once, marked "Gym mates see this from 22:00"
+- **AND** the member sees the post at once, as a full card with "Gym mates see it at 10:00 pm" in place of the date
 - **AND** gym mates get it with the day and no hour, from the first of 10:00, 15:00 and 22:00 that is at least 1 hour after the save (depends on question 3)
 
 #### Scenario: the hour stays private
@@ -203,8 +203,8 @@ SHALL never hold body weight, a number from which body weight can be worked out,
 - **THEN** the post shows "Lb lifted" and each weight in pounds
 
 #### Scenario: hide one workout after finishing
-- **WHEN** the member taps "Keep this workout to myself" on the finished-workout page
-- **THEN** there is no post, and the same line then offers "Share it with my gym mates"
+- **WHEN** the member taps "Hide" beside "In the Gym feed at 10:00 pm" on the finished-workout page
+- **THEN** there is no post, and the row says "Only you see this workout" and offers "Share it"
 
 #### Scenario: hide one workout later
 - **WHEN** the member picks "Hide from the Gym feed" in the menu of the own post or of the workout in Profile
@@ -223,20 +223,20 @@ Feed SHALL show posts newest first and SHALL ask the server only when the member
 
 #### Scenario: feed with posts
 - **WHEN** a member who shares opens Feed
-- **THEN** posts stand newest first under day headings such as "Monday, 28 December", never "Today" or "Last"
+- **THEN** the cards start right under the tabs, newest first, with no count, no own page and no day heading above them; each card has its date under the name, never "Last"
 - **AND** the numbers are labelled "Time", "Kg lifted" and "Records"
 
 #### Scenario: empty feed
 - **WHEN** nobody else shares yet
-- **THEN** Feed says "You are the first at <gym>. Your gym mates will see your workouts when they join in", shows the member's own post, and offers "Tell a gym mate"
+- **THEN** Feed says "You are the first at <gym>", shows the member's own post, and offers "Tell a gym mate"
 
 #### Scenario: one post only
 - **WHEN** there is only one post
-- **THEN** it shows in full with the line "New workouts show here by themselves", without an empty space that looks broken
+- **THEN** it shows in full, with no line of words around it
 
 #### Scenario: end of the list
 - **WHEN** the member scrolls to the oldest post
-- **THEN** a line says "You have seen the workouts of the past 90 days"
+- **THEN** the list ends there, with no line of words
 
 #### Scenario: refresh
 - **WHEN** Feed opens and the newest answer is more than 5 minutes old, or the member pulls down
@@ -268,11 +268,12 @@ A member who shares SHALL be able to like a gym mate's post and to take the like
 
 #### Scenario: own post
 - **WHEN** a member looks at the own post
-- **THEN** there is a number and the names, and no like button
+- **THEN** there are the names behind the likes and no like button, and its menu has "Hide from the Gym feed", "Open my workout" and "Gym feed settings"
 
 #### Scenario: names behind the likes
 - **WHEN** a member taps "Liked by Asha R. and 2 others"
 - **THEN** a list of names and photos opens, and each opens a profile
+- **AND** when the member is one of them, the line starts with "Liked by you"
 
 #### Scenario: the liker is gone
 - **WHEN** a person who liked turns the feed off, leaves, is stopped or is blocked

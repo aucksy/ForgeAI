@@ -9,7 +9,7 @@ Paths starting with `src/` are under apps/mobile. "IST day" = the date in Asia/K
 | Member of no gym | No Feed. The Gym tab asks to join a gym, as now | Join a gym |
 | Joined, membership not verified | A closed page: "Verify your gym membership to open the feed" | Verify with WhatsApp |
 | Verified, not on the gym's list | A closed page: "Your gym's list does not have your number" | Verify another number, or ask the desk |
-| On the list, plan running or paused, feed not on | The first page with the count and the preview. No names, no posts | Turn it on, or "Not now" |
+| On the list, plan running or paused, feed not on | The first page with the count and the preview. No names, no posts | "Enable workout feed" |
 | The same, feed on | Posts of gym mates in all branches, newest first | Like, open a profile, report, block, hide own workouts, turn off |
 | Plan ended up to 15 days ago | The same as with a running plan | The same |
 | Plan ended more than 15 days ago | A closed page with "Renew". Their own posts are hidden from others | Renew |
@@ -138,7 +138,7 @@ D1.4 reach them.
 | `stopped boolean` | not null default false, true when a stop of any branch names this person (list entry or number) |
 | `hidden_at timestamptz` | two reports about the person |
 | `on_at timestamptz`, `terms_version text` | the yes |
-| `line text` | up to 160 |
+| `line text` | the bio of Profile, up to 150 (`BIO_MAX`) |
 | `photo bytea`, `photo_v int` | JPEG (starts with FF D8 FF), up to 12,288 bytes; `photo_v` + 1 at each change, also at a removal |
 | `likes_push boolean` | not null default true |
 | `likes_seen_at timestamptz` | not null default now() |
@@ -155,8 +155,9 @@ Index `(gym_id, roster_id)`.
 | `v int` | default 1, + 1 at each edit |
 | `day date`, `minutes int`, `kg numeric(8,1)`, `records int` | 0 to 1440; 0 to 60,000; 0 to 99 |
 | `name text`, `muscles text`, `body text` | up to 60; up to 120; up to 6,000 bytes (D1.2) |
+| `sum text` | null or up to 500 bytes: the numbers of the poster's Profile at that moment (D1.10) |
 | `made_at`, `show_at timestamptz` | default now(); `show_at = _feed_show_at(made_at)`. Both never in an answer to a gym mate |
-| `kept_at timestamptz` | the member keeps it private: `name`, `muscles`, `body` are empty then |
+| `kept_at timestamptz` | the member keeps it private: `name`, `muscles`, `body`, `sum` are empty then |
 | `hidden_at`, `removed_at timestamptz`, `removed_by text`, `removed_name text` | two reports; removed by 'gym' or 'hq'; who (up to 40) |
 Index `gym_feed_posts_page (gym_id, day desc, post_id desc) where kept_at is null and removed_at is null and hidden_at is null`. Triggers
 `_gym_not_suspended` (0027) before insert or update, never before delete.
@@ -225,10 +226,10 @@ new entry of the desk is found at the next opening.
 | `member_feed(p_key, p_ask jsonb)` | `{before:[day,id] or none, posts:[[id,v]] up to 40, faces:[[person,v]] up to 200}` | below | BAD_KEY, INVALID, SLOW_DOWN |
 | `member_feed_on(p_key, p_me jsonb)` | `{terms, photo: base64 or null, line or null, post: one item or null}` | the answer of `member_feed` | CLOSED (state is not `off`), PHOTO, LINE |
 | `member_feed_off(p_key)` | - | `{off:true}`, also when it was off | BAD_KEY |
-| `member_feed_me(p_key, p_me jsonb)` | any of `photo` (base64 or null), `line`, `likesPush` | `{me}` | CLOSED, PHOTO, LINE |
-| `member_feed_send(p_key, p_items jsonb)` | up to 10 `{op, id, day, name, min, kg, rec, mus, ex}` | `{done:[[id, result, post, v]]}` | BAD_KEY, INVALID, CLOSED |
+| `member_feed_me(p_key, p_me jsonb)` | any of `photo` (base64 or null), `line` (the bio of Profile), `likesPush` | `{me}` | CLOSED, PHOTO, LINE |
+| `member_feed_send(p_key, p_items jsonb)` | up to 10 `{op, id, day, name, min, kg, rec, mus, ex, sum}`; `sum` with every op (D1.10) | `{done:[[id, result, post, v]]}` | BAD_KEY, INVALID, CLOSED |
 | `member_feed_like(p_key, p_likes jsonb)` | up to 40 `[post, true or false]` | `{gone:[post]}`: each post that `_feed_sees_post` refuses, and the own post | CLOSED, SLOW_DOWN |
-| `member_feed_person(p_key, p_person bigint, p_ask jsonb)` | as `member_feed`, with `before` | `{state, person, weeks:[[day, minutes]], list, posts, people, photos, more}` or `{state:'closed'}`. `weeks` = day and minutes of ALL visible posts of the past 12 weeks, only when `before` is none; text for 40 posts | CLOSED |
+| `member_feed_person(p_key, p_person bigint, p_ask jsonb)` | as `member_feed`, with `before` | `{state, person, sum, months:[["2026-12", 12]], list, posts, people, photos, more}` or `{state:'closed'}`. `sum` = the text of the VISIBLE post with the newest `show_at` that has one, else null; `months` = the number of ALL visible posts of each month, also when they are more than 40. Both only when `before` is none; text for 40 posts | CLOSED |
 | `member_feed_report(p_key, p_report jsonb)` | `{post}` or `{person}`, `reason` | `{saved:true}`, `{already:true}` or `{gone:true}` (not visible to this reader) | CLOSED, INVALID |
 | `member_feed_block(p_key, p_person bigint)` | | `{blocked:[[block,name]]}`, or `{gone:true}` without a name when `_feed_sees` does not give this person | CLOSED, FULL (100) |
 | `member_feed_unblock(p_key, p_block bigint default null)` | null = only read | `{blocked:[[block,name]]}` | BAD_KEY |
@@ -261,6 +262,8 @@ A caller in another state than `on`: `drop` and `keep` are done all the same (th
 - `edit`: changes the row and adds 1 to `v`; no row = `none`; `kept_at` set = `kept`. `made_at`, `day` order and likes stay. - `drop`: deletes the row; no row = `none`.
 - `keep`: empties the row, sets `kept_at`, deletes the likes; no row = writes an empty one, so that a second phone cannot post it. - `show`: clears `kept_at`, writes the text and sets a new `show_at`.
 A removed or hidden post takes edits and stays removed or hidden.
+
+**`sum`:** where it is written stands in D1.10. A `sum` that breaks the rule of D1.10 is saved as null; the post itself is saved.
 
 **Reports.** The second report by another person sets `hidden_at` on the post or the person. Not when a report on the same target with the same `target_v` was decided "kept": then new reports go to the list only. A changed post, photo or line counts as new. `only_hq` = the reported list person's number is the number of a live `gym_staff` row of the business.
 **Notices** (`notice`, a list of at most 10): one kind, `{k:'removed', by:'gym' or 'hq', name, day}`, for the one who posted.
@@ -295,7 +298,7 @@ The builder writes the list from these sources only: the public "List of Dirty, 
 | Removed post | can be put back for 30 days, then deleted | `_feed_tidy` |
 | Block whose person is no longer on the list (deleted, not archived) | deleted | `_feed_tidy` |
 The text of a live function is taken from the newest file named here, and compared with the live text before the live run; a difference = stop.
-Size of a try-out gym: `_try_out_used` (0202, line 135; the sum of the shared workouts at line 149) gets `sum(pg_column_size(body) + 300)` of posts and `sum(octet_length(photo) + 300)` of people.
+Size of a try-out gym: `_try_out_used` (0202, line 135; the sum of the shared workouts at line 149) gets `sum(pg_column_size(body) + coalesce(pg_column_size(sum), 0) + 300)` of posts and `sum(octet_length(photo) + 300)` of people.
 The demo of the panel makes its people in the page itself; a try-out gym has made-up members, whose posts come from nowhere: its page shows the empty state.
 
 ## D1.7 Bell and pop-up
@@ -333,14 +336,26 @@ within 6 hours, and at 21:00 or later also those that end before 14:00 of the ne
 The page also shows "Blocked by 3 people" at a reported person, and a small list "Blocked by 3 or more people in 30 days" (gym, short name, number). `hq_feed_reports` gives both. The gym never sees a block.
 A decision to remove: post = `removed_at`, by 'hq'. Person = photo and line deleted, `photo_v` + 1, `hidden_at` cleared, no notice. HQ's writes run with `set_config('forgeai.hq', 'on', true)` and set it back after (the way of 0037, lines 205 to 211), so they also work for a gym on hold. "Keep" = `hidden_at` cleared.
 
+## D1.10 The numbers of a profile
+A gym mate's page shows the three numbers and the line graph of the poster's own Profile. The server cannot work them out (it has only the posts), so the poster's phone sends them as one short text `sum`.
+- **Form:** `<workouts>,<weeks in a row>,<records>;<first Monday>;<workouts>,<minutes>,<kg>,<reps>;...` with one part for each week from that Monday, a week without a workout as `0,0,0,0`, at most 14 weeks, at most 500 bytes. Example: `214,11,96;2026-09-28;3,182,14250,310;0,0,0,0;4,240,18900,402`.
+- **Server test:** `^[0-9]{1,6},[0-9]{1,4},[0-9]{1,6};[0-9]{4}-[0-9]{2}-[0-9]{2}(;[0-9]{1,3},[0-9]{1,5},[0-9]{1,7},[0-9]{1,6}){1,14}$`.
+- **The phone works it out** with the functions of the own Profile, over the member's whole history. Workouts that the member keeps private are not in it. Kg by `sharedKg`, never with body weight. So a number may be lower than on the own Profile.
+- **Where it stands:** the `sum` of a `put`, a `show`, or an `edit` of a post that still waits stands on that post. The `sum` of an `edit` of a visible post, a `keep` or a `drop` goes to the visible post with the newest `show_at`, after the change; none = it is not saved.
+- **Nothing before its time:** in a `sum` for a visible post the phone leaves out the workouts whose own post still waits. After an `edit`, a `keep` or a `drop` the phone also sends one `edit` for each own post that waits, so that its `sum` is right when its time comes.
+- **Old ones go:** a send empties `sum` on this member's visible posts, except on the visible post with the newest `show_at`. That one stays, or gym mates would see no numbers until the new post shows.
+- **The reader** (`sumFrom(sum, today)`): the last 14 weeks up to this week; weeks after the last part count as zero, older ones fall out. Streak: shown only while the newest week with a workout is this week or the week before, else 0.
+- No `sum`: no numbers and no graph, the name and "No workouts yet."
+
 # Part 2: member app (Android and iPhone, the same code)
 
 ## D2.1 Files
 New in `src/shop/feed/`: `feedTypes.ts` | `feedText.ts` (pure: builds `body` and `muscles`, reads them) | `feedAnswer.ts` (pure: reads the server's answers, puts an answer into the kept list) | `feedApi.ts` (the calls, through the same `rpc` way as
 `apiMateShare` in `gymApi.ts`) | `feedStore.ts` (zustand persist, AsyncStorage, name `mettleup-gym-feed`, version 1) | `feedOutbox.ts` (built with injected deps like `createMateSharer`) | `feedSync.ts` (the real wiring) | `feedFaces.ts` (photo files) | `feedWords.ts` (every word of D2.4 and D2.5) |
-`FeedPart.tsx`, `FeedFirstPage.tsx`, `FeedClosed.tsx`, `FeedPost.tsx`, `FeedFace.tsx`, `FeedLikersSheet.tsx`, `FeedReportSheet.tsx`, `FeedPostMenu.tsx`.
-New routes in `src/app/shop/feed/`: `index.tsx`, `person/[id].tsx`, `post/[id].tsx`, `me.tsx`, `blocked.tsx`.
-Changed: `shop/gymTab.ts`, `shop/ShopScreen.tsx` (lines 218, 355, 410), `tracker/components/SegmentedTabs.tsx` (a tab may have `dot?: boolean`, shown with the present `NewDot`; no other user of it changes), `tracker/phone/phoneSync.ts` (`phoneAfterWorkout`, `phoneAfterDelete`,
+`feedLook.ts` (pure: a post becomes the facts of the app's own card and of its workout page) | `FeedPart.tsx`, `FeedFirstPage.tsx`, `FeedClosed.tsx`, `FeedPost.tsx` (with the foot as a part of its own), `FeedProfile.tsx`, `FeedWorkout.tsx`, `FeedFace.tsx`, `FeedLikersSheet.tsx`, `FeedReportSheet.tsx`, `FeedPostMenu.tsx`.
+Shared with the present pages, taken out of them: `tracker/components/profile/ProfileParts.tsx` (`Stat`, `MonthHeading`, `ProfileHead`), `FeedCardView` in `FeedCard.tsx`, `visitor` in `HistoryChartCard.tsx`, `WorkoutHead`, `WorkoutStats`, `ExerciseSetsCard` in `WorkoutDetail.tsx`. The own Profile and the own workout page look and test exactly as before.
+New routes in `src/app/shop/feed/`: `index.tsx`, `person/[id].tsx`, `post/[id].tsx`, `settings.tsx`, `blocked.tsx`.
+Changed: `app/(tabs)/profile.tsx` (its parts, above), the page "Edit profile" (one line, D2.4), `shop/gymTab.ts`, `shop/ShopScreen.tsx` (lines 218, 355, 410), `tracker/components/SegmentedTabs.tsx` (a tab may have `dot?: boolean`, shown with the present `NewDot`; no other user of it changes), `tracker/phone/phoneSync.ts` (`phoneAfterWorkout`, `phoneAfterDelete`,
 start, active; the ONE hook of a save), `app/session/finish.tsx`, `app/session/[id].tsx`, `tracker/components/profile/FeedMenu.tsx`, `app/settings/gym-sees.tsx`, `cloud/account.ts` (empties the store after a deletion that worked), `cloud/under18Job.ts`, `shop/gymActions.ts` (leave),
 `backup/backupCoverage.ts`, `tracker/services/profilePhoto.ts` (one new export, no old one changed), `lib/whatsNew.ts`.
 
@@ -362,6 +377,7 @@ SQLite and `src/db/schema.ts` are not touched.
 | A profile opens and the newest answer for this person is over 5 minutes old | `member_feed_person`, one |
 | "My gym" opens and the challenge's answer is over 15 minutes old | `member_challenge`, one, after a running send of day totals has ended |
 | A workout is saved, edited or deleted; app start or return | `member_challenge_days`, then `member_board_push` when it asks for days (D3.1) |
+| Photo or bio changed in Profile, and `on` is true | `member_feed_me`, one; without internet it waits and goes at the next start or return |
 | "Blocked people" opens | `member_feed_unblock` without a block, one |
 A failed send tries again at the next start or return, or after 1 minute while the app is open, at most 3 times in one opening. Each item has the workout id, so a double send changes nothing. By the code (not measured) a sharing member makes about 4 calls on a training day, and part 3 takes away the calls of the old share and of the two lists; the calls for day totals stay about as many as now.
 **CLOSED on a send:** the item waits and goes again at the next start, until its day is 7 days old; then it is dropped. State `off`: the outbox is emptied.
@@ -372,42 +388,64 @@ One hook: `phoneAfterWorkout` runs after a finish, a past workout and a saved ed
 The phone sends `put`, and the server makes a new post or changes the one that is there. A workout that ended before `onAt` is sent as `edit`, so it can only change a post, never make one.
 An edit follows `keep`: an id in `kept` sends nothing. No done set left = `drop`.
 **Numbers of a post:** time and records as on the own card in Profile; kg = `sharedKg` (`mateProfile.ts:103`), never the app's own total, because body weight could be worked out from it (`r858OutboundBodyWeight.test.ts` gets the feed's text as one more case).
-**Photo:** from the member's own profile photo, cut to a square in the middle, 160 x 160, JPEG 0.7, with `ImageManipulator`; over 12,288 bytes: again with 0.5; still over: initials, line "This photo could not be used. Choose another one."
+**`sum`:** D1.10, worked out at the moment of the send.
+**Photo and bio:** those of Profile; a change there goes to the feed by itself while the feed is on and, for the photo, while "Show my photo" is on. The photo is cut to a square in the middle, 160 x 160, JPEG 0.7, with `ImageManipulator`; over 12,288 bytes: again with 0.5; still over: initials. A bio that the word filter refuses (LINE): the feed has no bio, the rest is saved; `member_feed_on` runs once more without the bio, so a bio never stops the switch.
 
 ## D2.4 Screens
-All from the present kit: `Card`, `PrimaryButton`, `GhostButton`, `Sheet`, `ConfirmSheet`, `EmptyState`, `InlineError`, `Skeleton`, `SectionHeader`, `Icon`, and the tokens `color`, `space`, `type` (docs/DESIGN-LANGUAGE.md). Our own look: the gym's logo and name lead, posts stand under the day, and the picture of a post is the `BodyMap` with the muscles of
-that workout lit. No row of icons under a post, no exercise photos. Do not use or copy `FeedCard.tsx`. Every tap target is 48 high.
+**The rule (owner, 28 Dec 2026, 17:14): a screen that the app has already is USED, never drawn again.** Same components, same sizes, same words, same order. Buttons first, reading matter folded away.
+| Screen | The present page it uses |
+|---|---|
+| A gym mate's page `person/[id]` | Profile, `app/(tabs)/profile.tsx` |
+| A gym mate's workout `post/[id]` | the saved workout, `app/session/[id].tsx` with `WorkoutDetail.tsx` |
+| "Gym feed settings" `settings` | the settings pages: `ToggleRow` and their row parts |
+| The row after a workout | the summary page `app/session/finish.tsx` |
+| Feed and its card, first page, closed states | new, because the app has no list of other people's workouts; from the kit (`Card`, `PrimaryButton`, `Sheet`, `ConfirmSheet`, `EmptyState`, `InlineError`, `Skeleton`, `Icon`, `BodyMap`) and the tokens |
+Every tap target is 48 high.
+
+**testIDs:** `feed-first-yes`, `feed-first-details`, `feed-first-photo`, `feed-first-terms`, `feed-list`, `feed-post-person`, `feed-post-open`, `feed-post-likers`, `feed-like`, `feed-more`, `feed-profile` (list of a gym mate's page), `feed-workout` (a gym mate's workout), `feed-settings`, `feed-settings-blocked`, `feed-finish-hide`, `feed-tell`.
 
 **Tabs.** `GymSection = 'feed' | 'gym' | 'shop'`, labels "Feed", "My gym", "Shop" in the one constant `GYM_SECTION_LABELS`. Feed is a tab when a gym is joined, the member is not under 18, and the state is not `gym_off` or `no_list`. Before the first answer it is a tab. One tab only: no row. `gymSectionShown(picked, ...)`: the pick, else
 'feed' when `on` is true, else 'gym'. Dot on Feed until `visited`. An old request for 'board' gives 'gym'.
 
-**First page** (`FeedFirstPage`, state `off`), top to bottom:
-1. Gym logo (48) and "See what your gym mates train". Under it: "12 people at Iron House share their workouts." / 1: "1 person at Iron House shares workouts." / 0: "Be the first at Iron House to share."
-2. Label "This is how gym mates see you", then `FeedPost` in its short form with the member's newest workout (7 days): face, name, workout name, the three numbers with their labels, the muscle figure; no exercise lines, so that "They see:" starts on the first screen of 360x800. Without one: name and photo with "Your next workout will be your first post."
-3. Row "Show my photo" with a switch, only when the member has a photo; on at the start.
-4. "They see: your name, your photo, the day, your exercises and sets, and how long you trained." / "They never see: your phone number, age, body weight, notes, or the hour you trained." / "Your gym's team can see your posts and remove them."
-5. In the main text colour: "You see their workouts only while you share yours. You can turn this off at any time, and your posts are deleted."
-6. `PrimaryButton` "Share and see", `GhostButton` "Not now". Small: "Wrong name? The front desk can change it." and the link "Terms".
-"Share and see" shows its busy state; a failure shows "We couldn't turn it on. Please try again." with the page unchanged.
+**First page** (`FeedFirstPage`, state `off`), top to bottom, nothing else:
+1. "See what your gym mates train".
+2. "12 people at Iron House share their workouts." / 1: "1 person at Iron House shares workouts." / 0: "Be the first at Iron House to share."
+3. `PrimaryButton` "Enable workout feed". It shows its busy state; a failure shows "We couldn't turn it on. Please try again." with the page unchanged.
+4. One small line under the button: "They also see your name, photo and workouts." Without a photo: "They also see your name and workouts." It stays outside the fold, because a person must know what they give before they tap.
+5. One fold row, closed at the start, 48 high, chevron down or up: "What gym mates see about you". Open:
+   - the short example card with the newest workout (7 days): face, name, workout name, the three numbers, the muscle figure; without one: name and photo with "Your next workout will be your first post.";
+   - the switch "Show my photo", only when the member has a photo; on at the start;
+   - "They see: your name, photo and bio, the numbers and chart of your Profile, the day, your exercises and sets, and how long you trained.";
+   - "They never see: your phone number, age, body weight, notes, or the hour you trained.";
+   - "Your gym's team can see your posts and remove them.";
+   - "You see their workouts only while you share yours. Turn it off at any time in Settings, and your posts are deleted.";
+   - "Wrong name? The front desk can change it." and the link "Terms".
+There is no "Not now": the tabs "My gym" and "Shop" stand right above.
 
-**Feed** (`FeedPart`, state `on`): row with "12 people share" and at the right one button, the words "My page" and the own face (one touch area, at least 48 high, opens `me`). Then each notice as a line with "Got it". Then the posts under day headings ("Monday, 28 December"). `FlatList` with `RefreshControl`; the page opens at the top, and Back returns to the old place.
+**Feed** (`FeedPart`, state `on`): under the tabs the cards start at once. No count, no "My page", no day headings, no line at the end. Only when needed, over the cards: a notice with "Got it", and the no-internet line. `FlatList` with `RefreshControl`; the page opens at the top, and Back returns to the old place.
 
-**Post** (`FeedPost`): face (40), name, branch when there are two; at the right the menu (three dots, label "More for this post"). Workout name in the heading type. Left: "Time" "52 min", "Kg lifted" "4,250" (or "Lb lifted"), "Records" "2" (each of the three is left out when it is 0). Right: `BodyMap` 72 wide. Then up to 3 lines "3 sets  Bench Press (Barbell)", then "See all 12 exercises".
-Foot: left "Liked by Asha R." / "Liked by Asha R. and Rahul S." / "Liked by Asha R. and 2 others"; right a pill with a heart and "Like", filled and "Liked" when on. The own post has no pill. Own and not visible yet: a short row in the same place of the list with the face, the workout name, the menu and, with a clock, the line of its time; no numbers, no exercises, no foot; a tap opens the full post, and when the time is reached it is a normal post. The line: "Gym mates see this from 22:00", or "Gym mates see this from 10:00 tomorrow" (the phone's own way to write a time).
-A tap on face or name opens the profile; on the text the opened post.
-**Opened post** (`post/[id]`): the same head with the day under the workout name ("Monday, 28 December"), the three numbers, directly under them the foot (who liked it and the like pill, or the line of its time), both sides of the body, then each exercise with its sets "12.5 kg × 10", warm-ups marked "Warm-up", drop sets "Drop set". No new call.
-**Menu of another member's post**: "Report this post", "Block <name>", "Write to MettleUp". **Own post**: "Hide from the Gym feed" (asks: "Hide this workout? / Gym mates will not see it, and its likes are deleted. It stays in your own app." "Hide", "Cancel"), "Open my workout".
-**Likers** (`Sheet`, title "Liked by"): face, name; a tap opens the profile.
+**Post** (`FeedPost`): face (40), name, under it one muted line: the date from `feedDate`, as on the app's own card in Profile; with two branches the branch stands before the date with a dot between. At the right the menu (three dots, label "More for this post"). Workout name in the heading type. Left: "Time" "52 min", "Kg lifted" "4,250" (or "Lb lifted"), "Records" "2" (each is left out when it is 0). Right: `BodyMap` 72 wide. Then up to 3 lines "3 sets  Bench Press (Barbell)", then "See all 12 exercises".
+Foot: left who liked it, right a pill with a heart and "Like", filled and "Liked" when on; the own post has no pill. "Liked by Asha R." / "Liked by Asha R. and Rahul S." / "Liked by Asha R. and 2 others"; when the reader is one of them: "Liked by you" / "Liked by you and Asha R." / "Liked by you and 2 others".
+**The own post is a normal full card from the first second.** While gym mates do not see it yet, the line under the name says "Gym mates see it at 10:00 pm", or "Gym mates see it tomorrow at 10:00 am", in place of the date. No clock picture, no row at the foot.
+A tap on a gym mate's face or name opens that person's page; on the own face or name the member's own Profile tab; on the text the workout page.
+**Menu of another member's post**: "Report this post", "Block <name>", "Write to MettleUp". **Own post**: "Hide from the Gym feed" (asks: "Hide this workout? / Gym mates will not see it, and its likes are deleted. It stays in your own app." "Hide", "Cancel"), "Open my workout", "Gym feed settings".
+**Likers** (`Sheet`, title "Liked by"): face, name; a tap opens the person's page, on the own name the own Profile.
 **Report** (`Sheet`, title "What is wrong with this post?", for a person "What is wrong with this profile?"): four rows "Rude or sexual", "The photo is not okay", "Pretends to be someone else", "Something else". A tap sends. Then "Thank you. The gym's team and MettleUp will look at it within 24 hours." with "Block <name> too" and "Done".
 **Block** (`ConfirmSheet`): "Block <name>? / You will not see each other in the Gym feed. We do not tell <name>." "Block", "Cancel".
 
-**Profile** (`person/[id]`): face (96), name, branch, the line. Two numbers: "Workouts in 12 weeks" "31", and "Shares since 14 Dec" when it is under 12 weeks. "Hours each week", at the right "Longest week: 4h 11m": 12 bars from the posts; weeks before the switch are an empty outline, under them "Not shared yet". Screen reader: "Week of 14 December, 3 hours 10 minutes". Then the posts as in Feed. Menu: "Report this person", "Block <name>", "Write to MettleUp".
-**How gym mates see you** (`me`): the same blocks for the own person, then rows "Show my photo", "Change my photo" (the present photo sheet of Profile), "Use my profile photo" (only when the photo in Profile is another one than the one in the feed), "Change my line" (a box of 160 letters, "Gym mates will see this line."), "Tell me about likes", "Blocked people", "Write to MettleUp", "Turn the Gym feed off".
+**A gym mate's page** (`person/[id]`, `FeedProfile`): `Screen` with the title "Profile" and Back; at the right only the three dots ("Report this person", "Block <name>", "Write to MettleUp"). Then, with the same parts as `profile.tsx`:
+1. `ProfileHead`: photo (76), name, "Workouts", "Streak" (weeks), "Records", the bio under it. The branch, only when there are two, stands on the cards.
+2. `HistoryChartCard` with `visitor`: the line graph with the big number, the caption, "Tap a point to see one week", and the chips "Duration", "Kg lifted", "Reps". The range is the plain words "Last 3 months" (no arrow, no button); "See these workouts" and the open-the-point box are off.
+3. `MonthHeading` ("December 2026", "3 workouts", the number from `months`) and the workout cards as `FeedCardView`: photo, name, date, workout name, "Time", "Kg lifted", "Records", the first 3 exercises with their round pictures, "See 2 more exercises". At the foot the likes and the Like button of the feed card. No share button; the three dots stay.
+Hidden on purpose: the link, Today's goal, "Your progress", Calendar, badges, the back-up card, pencil, share, settings. Without a `sum`: the name and "No workouts yet."
+**A gym mate's workout** (`post/[id]`, `FeedWorkout`), the look of `session/[id].tsx`: the small face and name (a tap opens the person's page), `WorkoutHead` with the workout name and under it the day (never an hour), `WorkoutStats` "Time", "Kg lifted", "Sets", "Records" with the labels above the numbers, directly under them the likes and the Like button, then each exercise in `ExerciseSetsCard` with its picture and its sets (W, 1, 2, D). Not shown: body figures, notes, photos, muscle split, RPE. No new call.
+The exercise name opens the reader's own page of this exercise when the text has a catalogue key and the app has a present way from the key to that page. Else the name is in the ink colour and is not a button.
+
+**Gym feed settings** (`settings`): opened from the menu of the own card and from Settings, "What my gym can see", row "Gym feed". `ToggleRow` "Workout feed", `ToggleRow` "Show my photo", `ToggleRow` "Tell me about likes", row "Blocked people".
 Off asks: "Turn the Gym feed off? / Your posts, likes and photo will be deleted, and you will not see your gym mates' workouts." "Turn it off", "Keep it on".
 **Blocked people**: name and "Unblock"; empty: "You have not blocked anybody."
-**Photo changed in Profile:** the feed keeps the photo that it has. The new one goes to gym mates only when the member taps "Use my profile photo" on this page. Photo removed in Profile: it goes from the feed too.
-**Finished workout** (`finish.tsx`): only when `on` is true, one quiet line under the summary: "Your gym mates will see this workout from 22:00." (or "from 10:00 tomorrow") with "Keep this workout to myself"; after the tap "This workout is only yours." with "Share it with my gym mates". The same two rows in the menu of a workout in Profile and on its page (`FeedMenu.tsx`, `session/[id].tsx`): "Hide from the Gym feed", or "Share in the Gym feed" when it is hidden.
-**Settings, "What my gym can see"**: row "Gym feed", "Gym mates see your workouts, and you see theirs"; on = opens the first page, off = the question above.
+**Edit profile**, only while the feed is on, one small line: "Gym mates see your photo and bio."
+**Finished workout** (`finish.tsx`), only when `on` is true, one row: left "In the Gym feed at 10:00 pm" (or "In the Gym feed tomorrow at 10:00 am"), right "Hide". After the tap: "Only you see this workout", "Share it". In the menu of a workout in Profile and on its page (`FeedMenu.tsx`, `session/[id].tsx`): "Hide from the Gym feed", or "Share in the Gym feed" when it is hidden.
 
 ## D2.5 Words of the other states
 | State | Words | Buttons |
@@ -421,9 +459,8 @@ Off asks: "Turn the Gym feed off? / Your posts, likes and photo will be deleted,
 | `stopped` | "Your gym has stopped your posts" / "Ask the front desk why, or write to MettleUp." | "Ask the front desk", "Write to MettleUp" |
 | `hold` | "Your gym's feed is resting right now" / "Your posts are safe." | "Turn the Gym feed off" (only when it was on) |
 | `gym_off` | no tab, no line | - |
-| nobody else shares | "You are the first at Iron House" / "Gym mates see your workouts when they join in." | "Tell a gym mate" (the present share of the gym's join link) |
-| one post only | "New workouts show here by themselves." | - |
-| end of the list | "You have seen the workouts of the past 90 days." | - |
+| nobody else shares | "You are the first at Iron House" | "Tell a gym mate" (the present share of the gym's join link) |
+| one post only, end of the list | no words | - |
 | first load | three `Skeleton` cards | - |
 | report or block on something that is gone | "This is no longer in the feed." | "Got it" |
 | no internet, posts kept | "No internet. As of 28 Dec, 18:40." | - |
@@ -434,7 +471,7 @@ Off asks: "Turn the Gym feed off? / Your posts, likes and photo will be deleted,
 | person is closed | "This member is not in the feed right now." | "Back to the feed" |
 | removed by the gym / by MettleUp | "Your gym removed this workout from the feed. It is still in your own app." / "MettleUp removed ..." | "Got it" |
 | too many reports | "We have your report." | "Got it" |
-| line refused | "Please change this line. Gym mates will see it." | - |
+| bio refused, on "Edit profile" in place of its small line | "Please change this line. Gym mates will see it." | - |
 "Ask the front desk" opens the present message to the gym. "Write to MettleUp" opens the present help page.
 
 The exact words of all screens stand here and in D1.8; the words in the specs give the sense. States that do not apply: signed out (the app needs an account before the Gym tab), two gyms at the same time (the app holds one gym).
@@ -459,7 +496,7 @@ New `src/shop/ChallengeCard.tsx` with the present `ChallengeBlock` of `Leaderboa
 Accepted edge: the gym starts a challenge on the day itself, after this member has trained and closed the app. That workout counts from the member's next opening of the app or next workout. A challenge has at least 7 days (0037, line 483).
 
 ## D3.2 Settings
-`GymSettings.tsx:39`: the row "What my gym can see" shows when a gym is joined; `useBoardLive` goes. `gym-sees.tsx`: the two rows "Show my name on my gym's leaderboard" and "Let my gym mates see my workouts" go; "Gym feed" comes first; the trainer and machine rows keep their own conditions.
+`GymSettings.tsx:39`: the row "What my gym can see" shows when a gym is joined; `useBoardLive` goes. `gym-sees.tsx`: the two rows "Show my name on my gym's leaderboard" and "Let my gym mates see my workouts" go; "Gym feed" comes first and opens "Gym feed settings" while the feed is on, else the first page of Feed; the trainer and machine rows keep their own conditions.
 
 ## D3.3 What goes from the app
 Deleted: `LeaderboardCard.tsx`, `boardWords.ts`, `leaderboard.ts` (its challenge parts move to `src/shop/challenge.ts`), `useBoardLive.ts`, `useMatesLive.ts`, `mateSync.ts`, `mateQaSample.ts`, `MateProfileScreen.tsx`, `app/shop/mate/[id].tsx`. Stay: `mateShare.ts` (base of `trainerSync.ts`), and from `mateProfile.ts` only `sharedKg`, `bestSet`, `initialsOf` and their types.
@@ -472,7 +509,7 @@ Price line in `packages/theme/src/plans.ts:9` and `plan/pack.ts:39` (question 1,
 
 ## D3.5 Papers, help, store
 The same facts in the same words in the privacy notice (English and Hindi), terms, delete-account page and data agreement: the feed is off until the member turns it on; what gym mates and the gym's team see; posts 90 days, reports 180 days with a copy of what was reported; off, leaving and account deletion delete at once; reports go to the gym and to MettleUp, answered within 24 hours; the photo is
-only used if the member says so; 105 days after a plan ends name, photo and line are deleted (15 days of grace, then 90); gym mates never see the hour, they can see that a post is new at 10:00, 15:00 or 22:00; day totals only for a challenge. Terms: there is no tolerance for abusive content or abusive members;
+only used if the member says so; 105 days after a plan ends name, photo and line are deleted (15 days of grace, then 90); gym mates see the numbers and the chart of the member's Profile, which also count workouts from before the switch; gym mates never see the hour, they can see that a post is new at 10:00, 15:00 or 22:00; day totals only for a challenge. Terms: there is no tolerance for abusive content or abusive members;
 what may not be posted (abusive, sexual, false, unlawful, another person's name or photo), and that posts can be removed and members stopped. **Files:** the texts live in `docs/legal/privacy.body.html`, `privacy-hi.body.html`, `data-agreement.body.html` and `data-flows.json`, and in `apps/dashboard/public/` as `privacy.html`, `terms.html`,
 `delete-account.html`, `data-agreement.html`; both places change in the same commit (legalPages and dataFlows tests). New terms version, so the "terms changed" page asks each member once. The sentence that the profile line goes to gym mates becomes true again with the feed.
 Store forms: Play "Data safety" and Apple's privacy answers: photo, name, fitness data shared with other members by choice; Apple age questions: "user-generated content: yes", with filter, report, block and contact. Google's content rating form: "users can interact" and "users share content" become yes. The MAIN chat fills them in; the App Store text is `docs/ios/APP-STORE-LISTING.md`; the answers go into a new `docs/launch/GYM-FEED-STORE-FORMS.md`.
@@ -492,6 +529,7 @@ Same files as other work: `CrmApp.tsx`, `whatsNew.ts`, `demoServer.ts` and `show
 
 ## Decided, with the reason
 - Seven tables, not the member's workout copy: that copy is promised as private. - The whole text of a post in the first answer, so that opening a post needs no call. - Photos in the database: the key decides who reads, a removal works at once, no extra call; look again above 5,000 sharing members.
+- The numbers of a profile as a text on a post, not on the person: so they follow the post's own time and never tell of a workout before 10:00, 15:00 or 22:00.
 - Ids and versions instead of a "changed since" number: a post that becomes visible later would be missed by any "newer than". - Blocks and stops on the person of the gym's list, not on the app entry. - The feed's switch of a gym acts on all branches, because the feed is one.
 - Fixed show times, not "one hour later": somebody who opens the feed again and again would else work out the hour. What stays: morning, midday or evening can be guessed. The papers and the first page promise "never the hour", nothing more.
-- 90 days: the 12 weeks of a profile come from the posts. - No machine test of photos: small photos, known members, report and removal within 24 hours. A store reviewer may ask for more.
+- 90 days: a post is news, not a history; the numbers of a profile come from `sum` (D1.10), not from the posts. - No machine test of photos: small photos, known members, report and removal within 24 hours. A store reviewer may ask for more.

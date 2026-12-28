@@ -12,8 +12,8 @@ The server SHALL filter each text that a member typed before a gym mate can read
 - **THEN** the post shows "Exercise" there
 
 #### Scenario: line about the person
-- **WHEN** the line is caught
-- **THEN** it is not saved for the feed, and the app says "Please change this line. Gym mates will see it"
+- **WHEN** the bio of Profile is caught
+- **THEN** the feed shows no bio, the member's own app keeps it, and "Edit profile" says "Please change this line. Gym mates will see it."
 
 #### Scenario: normal words stay
 - **WHEN** a name holds a normal gym word such as "Snatch" or "Butt kicks", or numbers of sets such as "5x5 100 120 140"

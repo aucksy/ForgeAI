@@ -11,11 +11,11 @@ an empty feed in a small gym, and a post that tells who is in the gym right now.
 
 **What changes for a member**
 - The Gym tab has three parts: "Feed", "My gym", and "Shop" if the gym sells something. "Ranking" is gone.
-- The first time, Feed shows one page: how many gym mates share, how your own post will look, and what nobody sees.
-  One button turns on both things: you share, and you see. There is no way to only watch.
+- The first time, Feed shows one short page: how many gym mates share and the button "Enable workout feed". What they see about you is
+  one tap away in a closed row. The button turns on both things: you share, and you see. There is no way to only watch.
 - From then on each finished workout becomes a post by itself. Gym mates see it at 10:00, 15:00 or 22:00. It shows your name as "Asha R.", your
   photo if you want, the day, the length, the kg lifted, the muscles trained, the exercises and the sets.
-- Gym mates can like it. A tap on a name or photo opens that person's profile with 12 weeks of training.
+- Gym mates can like it. A tap on a name or photo opens that person's page, which looks like your own Profile page: the three numbers, the line graph of 3 months, the workouts.
 - You can keep one workout to yourself, block a person, report a post, or turn it all off. Off = your posts are gone at once.
 - Only members on the gym's own list with a running plan are in it, from all branches of the gym.
 
@@ -42,7 +42,7 @@ sharing members. The whole app reaches the 80 % mark of the free database at abo
 | Member of no gym | No Feed. The Gym tab asks to join a gym, as now | Join a gym |
 | Joined, membership not verified | A closed page: "Verify your gym membership to open the feed" | Verify with WhatsApp |
 | Verified, not on the gym's list | A closed page: "Your gym's list does not have your number" | Verify another number, or ask the desk |
-| On the list, plan running or paused, feed not on | The first page with the count and the preview. No names, no posts | Turn it on, or "Not now" |
+| On the list, plan running or paused, feed not on | The first page with the count and the preview. No names, no posts | "Enable workout feed" |
 | The same, feed on | Posts of gym mates in all branches, newest first | Like, open a profile, report, block, hide own workouts, turn off |
 | Plan ended up to 15 days ago | The same as with a running plan | The same |
 | Plan ended more than 15 days ago | A closed page with "Renew". Their own posts are hidden from others | Renew |
@@ -98,9 +98,8 @@ knows the place, so a post with a time tells who is in the building now and at w
   look at the page and say no. That is right for this group. (3) A profile with a photo, a name and a rhythm of training is
   the most private thing one member ever sees of another in this app. It needs report, block and a person who answers.
 - **What we do not build:** comments (nobody in a gym of 60 reads them each day), followers, Compare, photos in posts.
-- **How it can look too much like others.** The first page, the post and the profile are built from our own parts: the
-  gym's logo and colour lead, posts stand under the day, and the picture of the post is the body with the muscles of that
-  workout lit. There is no row of thumbs, speech bubble and share arrow.
+- **How it can look too much like others.** A gym mate's page and workout are the app's own Profile and workout pages; the
+  gym's colour leads, and the picture of the post is the body with the muscles of that workout lit. There is no row of thumbs, speech bubble and share arrow.
 - **What it pushes aside:** the shop loses the first place on the Gym tab. Gyms that sell must read this in the panel's news.
 - **Recommendation:** build in the three parts of "Size and order", all in one release, and look at two numbers after 30
   days: how many members of a gym with 20 or more app members share, and how many open Feed in a week. If under 1 in 5
@@ -121,20 +120,28 @@ knows the place, so a post with a time tells who is in the building now and at w
 | L10 | "We wont build compare" / "Routine can come later" | out of scope |
 | L11 | Older (R-862, 3 Dec): no line about a person before report and block exist | both exist in this version, so the line is in |
 | L12 | Older (R-133): everyone who hits the challenge's goal wins | the challenge stays as it is |
+| L13 | 28 Dec, 17:14, the look (his words stand under this table) | gym-feed and gym-mate-profile specs, design D2.4, D1.10 |
+
+**His words of 28 Dec 2026, 17:14 (L13), to the first pictures:** "I need the toggle to enable it at the very top as the primary action, and then you hide all the details. [...] maybe give an
+expendable option on what the other gym mates see about you, and then like tuck in all the details in there. And then instead of share and see, the button should say enable workout feed, something like that.
+So I want the actionable buttons to be in focus and rest information tucked in, and that's our rule. Don't give so much to read." / "We gotta keep things simple. Very simple, intuitive, not too many options.
+The feed is simple. Each card has the user's name, what the exercise did. I mean, you have the card correct, but everything above and below, if you're doing too much, no, keep things simple." / "if a user is
+visiting your profile, then the page will look exactly the way it looks to you, unless there is some information that we have decided to hide. We are not using bar, we are using line graphs." / "I have asked
+you to show me designs with the exact screens that we have in the app, not some design of your imagination. I want to see exactly how it will look in the app."
 
 ## The profile, block by block
 | Block of the picture | Decision | Reason |
 |---|---|---|
 | Photo | IN, the member's choice, else initials | He expects it. About 6 KB for each member |
 | Name | IN, "Asha R." from the gym's list | The gym knows this person, so nobody can pose as another |
-| Number of workouts | IN, as "Workouts in 12 weeks" | Comes from the posts, no other history leaves the phone |
+| Workouts, Streak, Records | IN, as on the own Profile | L13. Three totals that the member's phone sends with a post; private workouts are not in them |
 | Followers, Following | NOT | L7 |
-| Line about the person | IN, at most 160 letters, through the word filter | L11 |
-| Hours for each week, 12 weeks | IN | Comes from the posts |
+| Bio | IN, the bio of Profile, through the word filter | L11, L13 |
+| Line graph of the last 3 months | IN, the same graph as on the own Profile | L13. Totals of each week, sent with a post |
 | Compare | NOT, for good | L10 |
 | Routines | LATER: a gym mate sees a routine and copies it | L10. A new thing to share needs its own yes |
 | Workouts | IN, the same post as in Feed | |
-| Never | Age, body weight, body photos, phone number, notes, hour of a workout, workouts from before the switch (except the one shown in the preview) | A person agrees to what comes, not to what was |
+| Never | Age, body weight, body photos, phone number, notes, hour of a workout, a single workout from before the switch (except the one shown in the preview); the totals and the graph do count them | A person agrees to what comes, not to what was |
 
 ## What goes away
 Each line was looked up in the code on 28 Dec 2026.
@@ -204,3 +211,4 @@ Critic review: done 28 Dec 2026, 29 points, all answered in review.md
 Preview: yes: it changes what a member sees and does in the app
 Owner yes: "Yes, all picks" (28 Dec 2026 11:05), to: build it as the one page says; every gym gets it; pay for the database at about 1,000 active members or 400 MB; only the day, new posts at 10:00, 15:00 and 22:00
 Design board: open (real cloud pictures of the built screens: first page, Feed, empty Feed, profile, report, closed pages, "My gym" with the challenge, panel page, HQ report)
+Look: WAITS for his yes. The first pictures got his changes on 28 Dec 2026, 17:14 (L13); new pictures of task 2.5 go to him, and nothing after task 2.5 is built before his yes stands here
