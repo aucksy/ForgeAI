@@ -48,10 +48,12 @@ export interface ClipFiles {
 /**
  * The files for an exercise's clip in the current list, or null when it has no clip (it looks as before). `figure` = the
  * member's "Body figure": the woman's film has a row of its own (`<key>__w`); without that row the man's film counts.
+ * The row of the man says if the exercise has a film at all (a list that lost only his row shows the drawings).
  */
 export function clipFor(catalogKey: string | null | undefined, figure: BodyFigure = 'male'): ClipFiles | null {
   if (!catalogKey) return null;
-  return (figure === 'female' ? filesOf(catalogKey + WOMAN) : null) ?? filesOf(catalogKey);
+  const man = filesOf(catalogKey);
+  return man && figure === 'female' ? filesOf(catalogKey + WOMAN) ?? man : man;
 }
 
 /** The film of the other person, for a phone with no internet that has only that one. Null when there is none. */

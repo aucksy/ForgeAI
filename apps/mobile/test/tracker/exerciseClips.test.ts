@@ -10,7 +10,7 @@ import { CATALOG, catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { pictureChoice } from '@/tracker/catalog/pictureChoice';
 import { picturesFor } from '@/tracker/catalog/pictures';
 import { clipsOverCap, createClipCache, goneFiles, olderFilm, RETRY_AFTER_MS, staleFiles, type ClipFs } from '@/tracker/clips/clipCache';
-import { goodList, OWN_LIST, setClipList, type ClipList } from '@/tracker/clips/clipList';
+import { exerciseOf, goodList, OWN_LIST, setClipList, type ClipList } from '@/tracker/clips/clipList';
 import { CLIP_BASE_URL, CLIP_LIST_NAME, clipFor, hasClip, otherFilm } from '@/tracker/clips/clipManifest';
 
 const SITE_LIST = resolve(__dirname, '../../../../deploy/clips/list-1.json');
@@ -24,7 +24,7 @@ describe('which exercises have a clip', () => {
   });
 
   it('every clip belongs to a real library exercise', () => {
-    for (const key of Object.keys(OWN_LIST.clips)) expect(catalogEntry(key)?.key, key).toBe(key);
+    for (const key of Object.keys(OWN_LIST.clips)) expect(catalogEntry(exerciseOf(key))?.key, key).toBe(exerciseOf(key));
   });
 
   it('builds the file names, links and sizes from the key and its row', () => {
@@ -43,7 +43,7 @@ describe('which exercises have a clip', () => {
   });
 
   it('an exercise without a clip has none (it looks as before)', () => {
-    expect(clipFor('machine_lateral_raise')).toBeNull();
+    expect(clipFor('stomach_vacuum')).toBeNull();
     expect(clipFor(null)).toBeNull();
     expect(clipFor(undefined)).toBeNull();
     expect(clipFor('toString')).toBeNull();
@@ -278,6 +278,12 @@ describe('the film follows "Body figure" (design decision 15)', () => {
     expect(clipFor('lateral_raise')?.clipName).toBe('lateral_raise.v7.mp4');
     expect(clipFor('deadlift', 'female')?.clipName).toBe('deadlift.v1.mp4');
     expect(clipFor('sissy_squat', 'female')).toBeNull();
+  });
+
+  it('a list that lost only the man: no film for both people, so the drawings show', () => {
+    setClipList({ v: 1, rev: 999, clips: { lateral_raise__w: row } });
+    expect([clipFor('lateral_raise', 'female'), hasClip('lateral_raise')]).toEqual([null, false]);
+    expect(pictureChoice('lateral_raise')).not.toBeNull();
   });
 
   it('the other person: only when there are two films', () => {

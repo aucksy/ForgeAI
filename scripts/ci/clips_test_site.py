@@ -33,7 +33,7 @@ MANIFEST = "apps/mobile/android/app/src/main/AndroidManifest.xml"
 PORT = 8791
 NUMBER = 901
 REV = 1_000_000
-NEW, GONE, BROKEN, TWO = "goblet_squat", "dumbbell_front_raise", "hammer_curl", "lateral_raise"
+NEW, GONE, BROKEN, TWO = "stomach_vacuum", "dumbbell_front_raise", "hammer_curl", "lateral_raise"
 
 NET = """<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>

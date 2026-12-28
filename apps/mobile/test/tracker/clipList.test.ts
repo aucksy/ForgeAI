@@ -71,7 +71,7 @@ function phone(keptText: string | null, site: string | Error) {
         if (p.site instanceof Error) throw p.site;
         return p.site;
       },
-      isKnown: (k) => k in OWN_LIST.clips || k === 'plank',
+      isKnown: (k) => k in OWN_LIST.clips || k === 'stomach_vacuum',
       log: (m) => p.logs.push(m),
       now: () => p.now,
       onList: (l) => p.used.push(l.rev),
@@ -85,17 +85,17 @@ describe('reading the list on the phone', () => {
   beforeEach(() => setClipList(OWN_LIST));
 
   it('a clip that is added on the site shows with the same app version, and stays after a restart with no internet', async () => {
-    const { p, start } = phone(null, siteList(REV + 1, { ...OWN_LIST.clips, plank: row() }));
+    const { p, start } = phone(null, siteList(REV + 1, { ...OWN_LIST.clips, stomach_vacuum: row() }));
     const drawn: number[] = [];
     const stop = watchClipList(() => drawn.push(currentClipList().rev));
     await start().refresh();
     stop();
-    expect(currentClipList().clips.plank).toEqual(row());
+    expect(currentClipList().clips.stomach_vacuum).toEqual(row());
     expect([drawn, p.used]).toEqual([[REV + 1], [REV + 1]]);
     setClipList(OWN_LIST); // the app starts again
     p.site = new Error('offline');
     await start().kept();
-    expect(currentClipList().clips.plank).toEqual(row());
+    expect(currentClipList().clips.stomach_vacuum).toEqual(row());
   });
 
   it('the site is read one time in 24 hours, also over a restart; two pages that open together share one read', async () => {

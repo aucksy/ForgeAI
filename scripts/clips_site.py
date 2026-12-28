@@ -8,6 +8,10 @@ GitHub release "exercise-films". Plan: openspec/changes/clips-from-our-own-site.
                              laptop: checks the film, makes its still picture, writes the row, rev + 1. Copies wait in
                              deploy/clips/ready/ (not in git) for `upload`. --woman: the film of the woman, the row
                              `<key>__w` with its own number; the man's film must be there first.
+  add-set <list.json> <folder>
+                             laptop: the same for many films, from the hand-over list of the film chat (exercise ->
+                             man and woman, each with film, still picture, bytes and sha256). Only what changed gets a
+                             new number; one new rev; one bad film stops all.
   upload                     laptop: puts each file that `build` will ask for and the release does not have yet on the
                              release. A file that is there is never replaced: a name never changes its content.
   build                      GitHub Actions (clips-site.yml): makes deploy/clips/public/ from the release: each clip of
@@ -113,6 +117,10 @@ def film_problems(probe: dict, size: int) -> list[str]:
     if size < 1:
         out.append("it is empty")
     return out
+
+
+def corner_problems(dark: int) -> list[str]:
+    return [f"its corners are not white (darkest point {dark} of 255); the app's card is white"] if dark < CORNER_WHITE else []
 
 
 def list_problems(data, keys: set[str]) -> list[str]:
@@ -286,9 +294,7 @@ def add(root: str, film: str, key: str, n: int, probe=probe_film, still_maker=ma
         body = f.read()
     refused = f"{os.path.basename(film)} is refused:"
     _refuse_if(film_problems(probe(film), len(body)), refused)
-    dark = corner(film)
-    _refuse_if([f"its corners are not white (darkest point {dark} of 255); the app's card is white"]
-               if dark < CORNER_WHITE else [], refused)
+    _refuse_if(corner_problems(corner(film)), refused)
     data = read_list(root) if os.path.isfile(os.path.join(root, LIST_PATH)) else {"v": 1, "rev": 0, "clips": {}}
     before = data["clips"].get(key)
     if before and n <= before["n"]:
@@ -309,6 +315,50 @@ def add(root: str, film: str, key: str, n: int, probe=probe_film, still_maker=ma
     shutil.copyfile(film, os.path.join(ready, film_name(key, n)))
     _write(root, LIST_PATH, list_text(new))
     return new
+
+
+def add_set(root: str, given: str, folder: str, probe=probe_film,
+            history=lambda root: earlier_lists(root, whole=False), corner=darkest_corner) -> tuple[dict, list[str]]:
+    """The new list, and the films that got a new number."""
+    keys = read_library(root)
+    with open(given, encoding="utf-8") as f:
+        films = json.load(f)["films"]
+    data = read_list(root) if os.path.isfile(os.path.join(root, LIST_PATH)) else {"v": 1, "rev": 0, "clips": {}}
+    earlier = history(root)
+    clips, todo, problems = dict(data["clips"]), [], []
+    for exercise, people in sorted(films.items()):
+        if exercise not in keys:
+            problems.append(f"{exercise}: not in the exercise library")
+            continue
+        for who, key in (("man", exercise), ("woman", exercise + WOMAN)):
+            one = people[who]
+            now = clips.get(key)
+            if now and (now["sha"], now["stillSha"]) == (one["sha256"][:16], one["still_sha256"][:16]):
+                continue
+            film, still = os.path.join(folder, one["film"]), os.path.join(folder, one["still"])
+            bad = (file_problems(film, one["film"], one["bytes"], one["sha256"][:16])
+                   + file_problems(still, one["still"], one["still_bytes"], one["still_sha256"][:16]))
+            if not bad:
+                bad = [f"{one['film']}: {p}" for p in film_problems(probe(film), one["bytes"]) or corner_problems(corner(film))]
+            if bad:
+                problems += bad
+                continue
+            n = 1 + max((x["clips"][key]["n"] for x in [data, *earlier] if key in x["clips"]), default=0)
+            clips[key] = {"n": n, "mp4": one["bytes"], "still": one["still_bytes"], "sha": one["sha256"][:16],
+                          "stillSha": one["still_sha256"][:16]}
+            todo.append((key, n, film, still))
+    _refuse_if(problems, "nothing is added:")
+    if not todo:
+        return data, []
+    new = {"v": data["v"], "rev": 1 + max(x["rev"] for x in [data, *earlier]), "clips": clips}
+    _refuse_if(list_problems(new, keys) or history_problems(new, earlier), "the new list is refused:")
+    ready = os.path.join(root, READY_DIR)
+    os.makedirs(ready, exist_ok=True)
+    for key, n, film, still in todo:
+        shutil.copyfile(film, os.path.join(ready, film_name(key, n)))
+        shutil.copyfile(still, os.path.join(ready, still_name(key, n)))
+    _write(root, LIST_PATH, list_text(new))
+    return new, [f"{key}.v{n}" for key, n, _, _ in todo]
 
 
 def _gh(*args: str) -> subprocess.CompletedProcess:
@@ -451,6 +501,9 @@ def main(argv: list[str], root: str = ROOT) -> int:
             woman = len(rest) == 4
             new = add(root, rest[0], rest[1], int(rest[2]), woman=woman)
             print(f"added {film_name(rest[1] + (WOMAN if woman else ''), int(rest[2]))}: {len(new['clips'])} clips, rev {new['rev']}")
+        elif step == "add-set" and len(rest) == 2:
+            new, added = add_set(root, *rest)
+            print(f"added {len(added)} films: {len(new['clips'])} clips, rev {new['rev']}")
         elif step == "upload" and not rest:
             names = upload(root)
             print(f"uploaded {len(names)} files to {RELEASE}")
@@ -466,7 +519,7 @@ def main(argv: list[str], root: str = ROOT) -> int:
             _refuse_if(check(root), "check:")
             print("the two lists agree")
         else:
-            print("usage: clips_site.py add <file.mp4> <key> <n> [--woman] | upload | build | verify | app | check")
+            print("usage: clips_site.py add <file.mp4> <key> <n> [--woman] | add-set <list.json> <folder> | upload | build | verify | app | check")
             return 2
     except Refused as e:
         print(f"FAIL: {e}")

@@ -80,15 +80,15 @@ appId: com.mettleup.app
 - takeScreenshot: clip-${MODE}-05-deadlift
 - back
 - back
-# ================================================================ 3. Goblet Squat: only the list on the site has it, so a new clip needs no app update
+# ================================================================ 3. Stomach Vacuum: only the list on the site has it, so a new clip needs no app update
 - runFlow:
     file: sub-clip-open.yaml
     env:
-      SEARCH: " goblet squat"
-      NAME: "Goblet Squat"
+      SEARCH: " stomach vacuum"
+      NAME: "Stomach Vacuum"
 # in-view: the clip is the first thing on the page
 - extendedWaitUntil:
-    visible: "^${WANT} Goblet Squat$"
+    visible: "^${WANT} Stomach Vacuum$"
     timeout: 45000
 - takeScreenshot: clip-${MODE}-06-new-on-the-site
 - back

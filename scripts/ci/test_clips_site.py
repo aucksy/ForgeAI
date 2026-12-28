@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_clips_site.py'
 """
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import os
@@ -224,6 +225,74 @@ class Woman(Folder):
             self.assertEqual(C.main(["x", "add", "no.mp4", "nothing", "1", "--woman"], self.root), 1)
             self.assertEqual(C.main(["x", "add", "no.mp4", "deadlift", "1", "--man"], self.root), 2)
         self.assertIn("nothing: not in the exercise library", said.getvalue())
+
+
+class AddSet(Folder):
+    """Many films in one step, from the hand-over list of the film chat (R-1348)."""
+
+    def films(self, **keys):
+        """keys: exercise -> (man's film, woman's film), as bytes."""
+        out = {}
+        for key, bodies in keys.items():
+            out[key] = {}
+            for who, body in zip(("man", "woman"), bodies):
+                still = b"still of " + body
+                self.put(f"films/{key}.{who}.mp4", body)
+                self.put(f"films/{key}.{who}.webp", still)
+                out[key][who] = {"film": f"{key}.{who}.mp4", "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                                 "still": f"{key}.{who}.webp", "still_bytes": len(still),
+                                 "still_sha256": hashlib.sha256(still).hexdigest()}
+        return {"films": out}
+
+    def add_set(self, given, history=(), probe=GOOD, corner=255):
+        self.put("films-final.json", json.dumps(given).encode())
+        return C.add_set(self.root, self.path("films-final.json"), self.path("films"), probe=lambda _p: probe,
+                         history=lambda _r: list(history), corner=lambda _p: corner)
+
+    def test_the_man_and_the_woman_of_each_exercise_come_in_with_one_new_rev(self):
+        data, added = self.add_set(self.films(deadlift=(b"he", b"she"), lateral_raise=(b"him", b"her")))
+        self.assertEqual(added, ["deadlift.v1", "deadlift__w.v1", "lateral_raise.v1", "lateral_raise__w.v1"])
+        self.assertEqual(data["rev"], 1)
+        self.assertEqual(data["clips"]["deadlift__w"], row(1, b"she", b"still of she"))
+        self.assertEqual(C.read_list(self.root), data)
+        with open(self.path(C.READY_DIR, "deadlift__w.v1.still.webp"), "rb") as f:
+            self.assertEqual(f.read(), b"still of she")
+
+    def test_a_film_that_changed_gets_a_higher_number_and_the_others_stay(self):
+        self.save_list(a_list(5, deadlift=row(7)))
+        first, _ = self.add_set(self.films(deadlift=(b"he", b"she")))
+        self.assertEqual((first["clips"]["deadlift"]["n"], first["clips"]["deadlift__w"]["n"]), (8, 1))
+        second, added = self.add_set(self.films(deadlift=(b"he", b"she again")), history=[first])
+        self.assertEqual(added, ["deadlift__w.v2"])
+        self.assertEqual((second["rev"], second["clips"]["deadlift"]["n"]), (7, 8))
+
+    def test_nothing_new_writes_nothing(self):
+        given = self.films(deadlift=(b"he", b"she"))
+        first, _ = self.add_set(given)
+        self.assertEqual(self.add_set(given, history=[first]), (first, []))
+
+    def test_a_key_that_was_taken_away_comes_back_with_a_higher_number(self):
+        data, _ = self.add_set(self.films(deadlift=(b"he", b"she")), history=[a_list(3, deadlift=row(4))])
+        self.assertEqual((data["rev"], data["clips"]["deadlift"]["n"]), (4, 5))
+
+    def test_one_bad_film_stops_all_and_each_reason_is_named(self):
+        given = self.films(deadlift=(b"he", b"she"), lateral_raise=(b"him", b"her"))
+        given["films"]["deadlift"]["woman"]["sha256"] = "0" * 64
+        os.remove(self.path("films", "lateral_raise.man.mp4"))
+        given["films"]["nothing"] = given["films"]["deadlift"]
+        with self.assertRaises(C.Refused) as e:
+            self.add_set(given)
+        for reason in ("deadlift.woman.mp4: other content than the list says", "lateral_raise.man.mp4: missing",
+                       "nothing: not in the exercise library"):
+            self.assertIn(reason, str(e.exception))
+        self.assertFalse(os.path.exists(self.path(C.LIST_PATH)))
+        self.assertFalse(os.path.exists(self.path(C.READY_DIR)))
+
+    def test_the_rules_for_a_film_hold_here_too(self):
+        with self.assertRaisesRegex(C.Refused, "deadlift.man.mp4: it is 720 px wide"):
+            self.add_set(self.films(deadlift=(b"he", b"she")), probe=film(width=720))
+        with self.assertRaisesRegex(C.Refused, "deadlift.man.mp4: its corners are not white"):
+            self.add_set(self.films(deadlift=(b"he", b"she")), corner=100)
 
 
 class ListRules(unittest.TestCase):

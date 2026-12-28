@@ -133,15 +133,15 @@ appId: com.mettleup.app
     timeout: 45000
 - takeScreenshot: ios-r1295-${MODE}-05-deadlift
 - runFlow: ios-sub-clip-leave.yaml
-# ================================================================ 3. Goblet Squat: only the list on the site has it, so a new clip needs no app update
+# ================================================================ 3. Stomach Vacuum: only the list on the site has it, so a new clip needs no app update
 - runFlow:
     file: ios-sub-clip-open.yaml
     env:
-      SEARCH: "goblet squat"
-      NAME: "Goblet Squat"
+      SEARCH: "stomach vacuum"
+      NAME: "Stomach Vacuum"
 # in-view: the clip is the first thing on the page
 - extendedWaitUntil:
-    visible: "^${WANT} Goblet Squat$"
+    visible: "^${WANT} Stomach Vacuum$"
     timeout: 45000
 - takeScreenshot: ios-r1295-${MODE}-06-new-on-the-site
 - runFlow: ios-sub-clip-leave.yaml
