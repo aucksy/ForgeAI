@@ -1,0 +1,48 @@
+/**
+ * F153 Gym feed: the feed as the screens read it now. No server call is built yet (task 2.6 puts `feedStore.ts` here):
+ * `view` is null in every member's app, so there is no Feed tab and no line; only a test build fills it (feedQaSample.ts).
+ */
+import { create } from 'zustand';
+
+import type { BoardChallenge } from '../leaderboard';
+import type { FeedView } from './FeedPart';
+import type { FeedMe, FeedPersonAnswer, FeedPost } from './feedTypes';
+
+export interface FeedNow {
+  /** null = this phone has no feed. */
+  view: FeedView | null;
+  /** How gym mates see the member. */
+  me: FeedMe | null;
+  /** The profiles by person. */
+  persons: Readonly<Record<string, FeedPersonAnswer>>;
+  /** The photos by person, as an address for an image. */
+  faces: Readonly<Record<string, string>>;
+  /** The member opened Feed one time: no dot on the tab. */
+  visited: boolean;
+  challenge: BoardChallenge | null;
+  /** The time that the screens take as now; null = the phone's clock. */
+  now: number | null;
+}
+
+export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, now: null };
+
+export const useFeedNow = create<FeedNow>(() => NO_FEED);
+
+/** The part Feed of the Gym tab: no part, a part, or a part that opens first. PURE. */
+export function feedTab(view: FeedView | null): 'none' | 'tab' | 'on' {
+  if (!view || (view.kind === 'closed' && (view.state === 'gym_off' || view.state === 'no_list'))) return 'none';
+  return view.kind === 'on' ? 'on' : 'tab';
+}
+
+/** A post on this phone by its id, from the feed or a profile. PURE. */
+export function findPost(s: Pick<FeedNow, 'view' | 'persons'>, id: number): FeedPost | null {
+  const inFeed = s.view?.kind === 'on' ? s.view.list.posts.find((p) => p.id === id) : undefined;
+  if (inFeed) return inFeed;
+  for (const a of Object.values(s.persons)) {
+    if (a.state !== 'on') continue;
+    const text = a.posts.find((p) => p.id === id);
+    const row = a.list.find((r) => r.id === id);
+    if (text) return { ...text, likes: row?.likes ?? 0, likers: row?.likers ?? [] };
+  }
+  return null;
+}
