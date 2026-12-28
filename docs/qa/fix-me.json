@@ -3,29 +3,6 @@
  "entries": [
   {
    "kind": "panel",
-   "flow": "bell-inbox-uat.spec.mjs > F588: two lines removed one after the other stay away; without internet the line comes back and says so",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-23",
-   "last_seen": "2026-12-23",
-   "runs": [
-    51445788946,
-    51463602358,
-    51467759416
-   ],
-   "sha": "3832e50e46bcb55a714b74508f36c20b9d31193e",
-   "why": "FLAKY bell-inbox-uat.spec.mjs > F588: two lines removed one after the other stay away; without internet the line comes back and says so",
-   "group": null,
-   "green_dates": [
-    "2026-12-24",
-    "2026-12-25",
-    "2026-12-26",
-    "2026-12-27"
-   ],
-   "last_flaky_at": "2026-12-23T23:53:40Z"
-  },
-  {
-   "kind": "panel",
    "flow": "hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
    "part": null,
    "area": null,
@@ -46,7 +23,8 @@
    "group": null,
    "green_dates": [
     "2026-12-26",
-    "2026-12-27"
+    "2026-12-27",
+    "2026-12-28"
    ],
    "last_flaky_at": "2026-12-26T05:11:35Z"
   },
@@ -66,51 +44,10 @@
    "group": null,
    "green_dates": [
     "2026-12-26",
-    "2026-12-27"
+    "2026-12-27",
+    "2026-12-28"
    ],
    "last_flaky_at": "2026-12-26T05:11:35Z"
-  },
-  {
-   "kind": "panel",
-   "flow": "messages.spec.mjs > J35c R-195: from the 3rd app message of the day a calm line shows above \"Send in the app\"; sending still works",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-24",
-   "last_seen": "2026-12-24",
-   "runs": [
-    51504870518
-   ],
-   "sha": "983d259fa848d869b7b135d7dc414d0d963ce17d",
-   "why": "FLAKY messages.spec.mjs > J35c R-195: from the 3rd app message of the day a calm line shows above \"Send in the app\"; sending still works",
-   "group": null,
-   "green_dates": [
-    "2026-12-24",
-    "2026-12-25",
-    "2026-12-26",
-    "2026-12-27"
-   ],
-   "last_flaky_at": "2026-12-24T03:57:44Z"
-  },
-  {
-   "kind": "panel",
-   "flow": "desk-request-parts.spec.mjs > R-1183 part: phone and computer: a plan that ends and a plan that ended: Today, the numbers page and the messages one by one mark her, not him",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-24",
-   "last_seen": "2026-12-24",
-   "runs": [
-    51554285121
-   ],
-   "sha": "3a7b40df0f640b665592c46207a0d7ea344da323",
-   "why": "FLAKY desk-request-parts.spec.mjs > R-1183 part: phone and computer: a plan that ends and a plan that ended: Today, the numbers page and the messages one by one mark her, not him",
-   "group": null,
-   "green_dates": [
-    "2026-12-24",
-    "2026-12-25",
-    "2026-12-26",
-    "2026-12-27"
-   ],
-   "last_flaky_at": "2026-12-24T09:20:10Z"
   },
   {
    "kind": "panel",
@@ -128,7 +65,8 @@
    "green_dates": [
     "2026-12-25",
     "2026-12-26",
-    "2026-12-27"
+    "2026-12-27",
+    "2026-12-28"
    ],
    "last_flaky_at": "2026-12-25T17:52:21Z"
   },
@@ -148,9 +86,48 @@
    "green_dates": [
     "2026-12-25",
     "2026-12-26",
-    "2026-12-27"
+    "2026-12-27",
+    "2026-12-28"
    ],
    "last_flaky_at": "2026-12-25T21:41:22Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "r1189-desk-side.spec.mjs > the form opens at the step that needs the desk > F593 phone, owner: the plan gets no answer; the form never says to press again, the photo is saved, and one plan arrives",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-27",
+   "last_seen": "2026-12-27",
+   "runs": [
+    52128145906
+   ],
+   "sha": "1937891e86274d264a390e00d26801599568e1d4",
+   "why": "FLAKY r1189-desk-side.spec.mjs > the form opens at the step that needs the desk > F593 phone, owner: the plan gets no answer; the form never says to press again, the photo is saved, and one plan arriv",
+   "group": null,
+   "green_dates": [
+    "2026-12-27",
+    "2026-12-28"
+   ],
+   "last_flaky_at": "2026-12-27T15:11:37Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "joinpay-uat.spec.mjs > the person pays on the join page > R-528 page: before the server part is live (no pay-info) it is the desk page",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-27",
+   "last_seen": "2026-12-27",
+   "runs": [
+    52169314702
+   ],
+   "sha": "c66f64356514637f670fcd103b041c4247a6249e",
+   "why": "FLAKY joinpay-uat.spec.mjs > the person pays on the join page > R-528 page: before the server part is live (no pay-info) it is the desk page",
+   "group": null,
+   "green_dates": [
+    "2026-12-27",
+    "2026-12-28"
+   ],
+   "last_flaky_at": "2026-12-27T20:48:07Z"
   }
  ],
  "protected_reds": [
@@ -1516,6 +1493,36 @@
    "sha": "f26f5749ccd9658f960af4ea3785af01895c4b2c",
    "green_after": true,
    "why": "FLAKY ios-r791-ranges (group workout)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-join-answer.yaml",
+   "part": "u1131c",
+   "date": "2026-12-27",
+   "run": 52141462290,
+   "red_run": 52141462290,
+   "sha": "8501592cfdd804fd7254e269469ea0c50bc2b142",
+   "green_after": true,
+   "why": "uat-join-answer: WRONG TEST: id 'join-quiet' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "flow": "uat-d.yaml",
+   "part": null,
+   "date": "2026-12-27",
+   "run": 52141462290,
+   "sha": "8501592cfdd804fd7254e269469ea0c50bc2b142",
+   "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r782-i-results.yaml",
+   "part": "u782b",
+   "date": "2026-12-27",
+   "run": 52185597302,
+   "red_run": 52185597302,
+   "sha": "a824396b458560c8a7d61ffc62de032554487c07",
+   "green_after": true,
+   "why": "uat-rel-r782-i-results: WRONG TEST: id 'membership-verify' was found after scrolling (the after-failure look): the flow did not scroll to it"
   }
  ],
  "nights": [
@@ -1742,40 +1749,21 @@
    "52035223622.1",
    "52038508281.1",
    "52038511618.1",
-   "52093459249.1"
+   "52093459249.1",
+   "52207547868.1",
+   "52136452329.1",
+   "52136454337.1",
+   "52185599541.1",
+   "52185601401.1",
+   "52185603384.1",
+   "52185605588.1",
+   "52185607566.1",
+   "52190064172.1",
+   "52190066583.1",
+   "52190069109.1",
+   "52207545655.1"
   ],
   "panel": [
-   "50243010623.1",
-   "50244160252.1",
-   "50246084803.1",
-   "50246490619.1",
-   "50246656046.1",
-   "50246833497.1",
-   "50247078837.1",
-   "50247215562.1",
-   "50247320240.1",
-   "50248019539.1",
-   "50249217911.1",
-   "50249371552.1",
-   "50250352832.1",
-   "50250657028.1",
-   "50250773514.1",
-   "50250969871.1",
-   "50251112730.1",
-   "50251820576.1",
-   "50252239444.1",
-   "50252547720.1",
-   "50252572735.1",
-   "50253882972.1",
-   "50254189986.1",
-   "50255833869.1",
-   "50256022678.1",
-   "50256326446.1",
-   "50256911840.1",
-   "50257409121.1",
-   "50257756260.1",
-   "50258212524.1",
-   "50258482525.1",
    "50261980448.1",
    "50264946971.1",
    "50267350840.1",
@@ -2744,7 +2732,38 @@
    "52078910391.1",
    "52080825477.1",
    "52081752450.1",
-   "52089510543.1"
+   "52089510543.1",
+   "52128145906.1",
+   "52131006555.1",
+   "52136364476.1",
+   "52139713172.1",
+   "52139715349.1",
+   "52147056771.1",
+   "52149746631.1",
+   "52154061599.1",
+   "52157083061.1",
+   "52160183922.1",
+   "52160646864.1",
+   "52162412585.1",
+   "52163273694.2",
+   "52164776994.1",
+   "52169314702.1",
+   "52171452294.1",
+   "52173558070.1",
+   "52173646280.1",
+   "52173940320.1",
+   "52175069666.1",
+   "52175489024.1",
+   "52176248435.1",
+   "52178311210.1",
+   "52185508595.1",
+   "52208173744.1",
+   "52210883806.1",
+   "52212468437.1",
+   "52212627411.1",
+   "52214338823.1",
+   "52214950893.1",
+   "52216751736.1"
   ]
  }
 }
