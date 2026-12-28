@@ -19,6 +19,7 @@ Read design.md first. Paths start at the root of the repository. Nothing heavy o
 
 ## 3. Close
 - [ ] 3.0 Push to preview/new-phone-keeps-units-and-gym after a green phone round for the owner profile, together with the other first rows of the next version; send the link with a "what to try" list; write his "Preview yes" line here. Proof: his words with date and time.
+  Preview skipped: owner order, 28 Dec 2026, 22:56:54 IST (chat d9120985-f3e5-4682-b7d8-0f0617e270ad): "we will put the app on internal as soon as possible so I can test the whole thing". He tries this on Google's internal test track; nothing goes to members before his next yes.
 - [x] 3.1 A fresh helper reviews the code against this plan, first the limit of the wait, the first exchange of the gym name and the real choice of kg; each real finding is repaired. Proof: review.md. DONE 26 Dec 2026: a fresh helper read the code (2 A, 3 B, 4 C); all answered in review.md.
 - [ ] 3.2 Land through a land/ branch with the phone parts that it touches, Android and iPhone; CI green. Proof: run ids and the commit.
 - [ ] 3.3 UAT on the owner phone size: the happy path, the old copy that says kg, and the neighbours of design.md. Proof: pictures, read.

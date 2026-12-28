@@ -14,6 +14,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- 0.88.0 (28 Dec 2026, 23:30): the What's new entry is in apps/mobile/src/lib/whatsNew.ts with Claude's pick of 5 lines: check-in
+  without a QR scan, another WhatsApp number, the week of the plan, added kg on the leaderboard, the machine step on the watch.
+  The owner can change the pick at the release. No version line and no tag before his go. The internal test track replaces
+  the Preview app for this version (his order, 28 Dec 2026, 22:56:54).
 - R-1157 (openspec/changes/leaderboard-kg-you-lift; Android and iPhone): the leaderboard shows the kg you lift. The panel goes
   live first (news entry `pending-leaderboard-kg`, two help articles). Its words name app version 0.88.0: when the release
   has another number, change it there first. Cloud and phone runs not done yet.
