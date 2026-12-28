@@ -124,16 +124,17 @@ begin
   select string_agg(p.proname, ',' order by p.proname) into t
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and left(p.proname, 3) = 'hq_' and 'p_actor' = any(p.proargnames)
-     and p.prosrc !~ '_hq_log\s*\(' and p.prosrc !~ 'into\s+public\.hq_audit'
+     and regexp_replace(p.prosrc, '--[^\n]*', '', 'g') !~ '_hq_log\s*\(|into\s+public\.hq_audit'
      and p.proname not in ('hq_ai_wallet', 'hq_billing_checks_waiting', 'hq_mettleup_payments_waiting', 'hq_web_page');
   fails := fails || pg_temp.lr_is('8 writes no line', t, null);
-  -- The guard sees a function that forgets the line.
+  -- The guard sees a function that forgets the line, and one whose line is only a comment.
   create function public.hq_tlr_forgot(p_actor text) returns void language sql as 'select 1';
+  create function public.hq_tlr_switched_off(p_actor text) returns void language sql as E'-- perform public._hq_log(p_actor)\nselect 1';
   select string_agg(p.proname, ',' order by p.proname) into t
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and left(p.proname, 3) = 'hq_' and 'p_actor' = any(p.proargnames)
-     and p.prosrc !~ '_hq_log\s*\(' and p.prosrc !~ 'into\s+public\.hq_audit' and p.proname like 'hq\_tlr%';
-  fails := fails || pg_temp.lr_is('8 the guard sees it', t, 'hq_tlr_forgot');
+     and regexp_replace(p.prosrc, '--[^\n]*', '', 'g') !~ '_hq_log\s*\(|into\s+public\.hq_audit' and p.proname like 'hq\_tlr%';
+  fails := fails || pg_temp.lr_is('8 the guard sees it', t, 'hq_tlr_forgot,hq_tlr_switched_off');
   checks := checks + 2;
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks; end if;

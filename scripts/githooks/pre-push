@@ -3,9 +3,13 @@
 # git runs this before every push when core.hooksPath is scripts/githooks (set once per clone:
 #   git config core.hooksPath scripts/githooks ). It runs ci.yml's quick checks on the pushed commit, refuses code
 # pushed straight to main, and runs new or changed tests alone. Rules and tests: scripts/ci/prepush_fast.py.
-root=$(git rev-parse --show-toplevel) || exit 0
+# A check that cannot run says so and stops the push; it never ends quietly (gap CHECK-SKIPS-ITSELF-WITHOUT-A-WORD, 28 Dec 2026).
+root=$(git rev-parse --show-toplevel) || { echo "pre-push (R-993): git cannot name this folder; the push is stopped." >&2; exit 1; }
 script="$root/scripts/ci/prepush_fast.py"
-[ -f "$script" ] || exit 0
+if [ ! -f "$script" ]; then
+  echo "pre-push (R-993): this folder does not hold scripts/ci/prepush_fast.py, so no check can run. The push is stopped: push from a whole folder." >&2
+  exit 1
+fi
 # R-1002: Python's UTF-8 mode for this script and every Python it starts (card_check.py, land.py read git output
 # with text=True). Without it Windows decodes a Hindi commit message in the old code page and the push is refused.
 PYTHONUTF8=1
