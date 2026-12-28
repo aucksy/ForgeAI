@@ -52,9 +52,9 @@ appId: com.mettleup.app
     timeout: 15000
     optional: true
 - runFlow:
-    file: sub-find.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: '^Choose backup file$'
+      FIND: "backup-file-panels-choose-backup-file"
 - tapOn:
     id: "backup-file-panels-choose-backup-file"
 - extendedWaitUntil:
