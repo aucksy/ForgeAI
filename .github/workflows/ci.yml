@@ -959,6 +959,10 @@ jobs:
       - name: plpgsql lint (broken function bodies)
         run: supabase db lint --level error --fail-on error
 
+      # F153: the undo block of the Gym feed file works, and the file can run again.
+      - name: Gym feed file, its undo, the file again
+        run: bash scripts/ci/gym_feed_undo.sh
+
       - name: Security check and feature tests
         run: bash scripts/ci/db_checks.sh
 
