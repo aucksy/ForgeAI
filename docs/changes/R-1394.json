@@ -46,12 +46,20 @@
    "evidence": "deploy/hq/hq.test.mjs (red on the old code, 28 Dec 2026); e2e/hq-gym-money.spec.mjs"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "All build lines of openspec/changes/gym-money-out-of-hq/tasks.md; try-out 52220537930: 39 of 39 browser tests (28 Dec 2026)"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/gym-money-out-of-hq/review.md (a fresh reader of plan and code, 28 Dec 2026); the pictures on phone and computer read with impeccable and ui-ux-pro-max (verify.md)",
+   "feel_findings": [
+    {
+     "screen": "HQ: All gyms",
+     "what": "On a phone the free-trial label stands 2 points over the edge of its card",
+     "status": "not_a_problem",
+     "why": "It was there before this change, all words can be read, and only HQ sees it"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,

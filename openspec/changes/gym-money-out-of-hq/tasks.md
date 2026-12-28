@@ -2,7 +2,7 @@
 
 ## 1. Tests first
 - [x] 1.1 deploy/hq/hq.test.mjs: the five answers (list, one gym, status, trial, plan) have no money of the gym. Proof: red before 2.1, green after, on the laptop.
-- [ ] 1.2 apps/dashboard/e2e/hq-gym-money.spec.mjs: both pages at 360 and 1280, with pictures. Proof: the try-out.
+- [x] 1.2 apps/dashboard/e2e/hq-gym-money.spec.mjs: both pages at 360 and 1280, with pictures. Proof: the try-out.
 
 ## 2. Build
 - [x] 2.1 deploy/hq/api.js (D1). Proof: 1.1.

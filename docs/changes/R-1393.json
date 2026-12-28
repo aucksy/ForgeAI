@@ -45,12 +45,20 @@
    "evidence": "e2e/folded-news.spec.mjs; e2e/whatsnew.spec.mjs J148 and J149"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "All build lines of openspec/changes/folded-news/tasks.md; try-out 52220537930: 39 of 39 browser tests (28 Dec 2026)"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/folded-news/review.md (a fresh reader of plan and code, 28 Dec 2026); the pictures on phone and computer read with impeccable and ui-ux-pro-max (verify.md)",
+   "feel_findings": [
+    {
+     "screen": "Notifications",
+     "what": "The news took the lower third of the panel at each opening",
+     "status": "fixed",
+     "fix": "One closed line with a small dot"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,
