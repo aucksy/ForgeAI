@@ -8,7 +8,7 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { EmptyState, LoadError, Screen, Skeleton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -16,7 +16,7 @@ import { goBack } from '@/lib/goBack';
 import { navigateOnce } from '@/lib/guardedAction';
 import { useLoad } from '@/lib/useLoad';
 import { useUnits } from '@/lib/useUnits';
-import { color, radius, space, type } from '@/theme/tokens';
+import { color, radius, space } from '@/theme/tokens';
 
 import type { Folder } from '@/tracker/db/folderRepo';
 import { useWorkoutActions } from '@/tracker/lib/useWorkoutActions';
@@ -26,7 +26,7 @@ import { SheetRow, TrackerSheet } from '@/tracker/components/TrackerSheet';
 
 import { ShareSheet } from '@/tracker/components/ShareSheet';
 import { shareTextNow } from '@/tracker/components/ShareTextRow';
-import { WorkoutDetail } from '@/tracker/components/WorkoutDetail';
+import { WorkoutDetail, WorkoutHead } from '@/tracker/components/WorkoutDetail';
 import { WorkoutPhotos } from '@/tracker/components/WorkoutPhotos';
 import { NameSheet } from '@/tracker/components/NameSheet';
 import { renameWorkout } from '@/tracker/db/workoutNames';
@@ -39,7 +39,6 @@ import { workoutShareScene } from '@/tracker/share/workoutCard';
 import { workoutShareInput } from '@/tracker/share/workoutInput';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { BubbleRoom } from '@/components/BubbleRoom';
-import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** Let one sheet slide away before the next slides up. */
 const SLIDE_MS = 260;
@@ -148,15 +147,7 @@ export default function SessionDetailScreen() {
         </View>
       ) : data ? (
         <View style={{ gap: space.lg }}>
-          <View style={{ marginTop: -space.sm }}>
-            <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
-              {title}
-            </WholeWordsText>
-            {/* HI-15 / Hevy: the day and the time it started. HI-19: an easy-week workout says so. */}
-            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, marginTop: 3 }}>
-              {`${detailWhen(data.session.dateISO, data.session.startedAt)}${data.easyWeek ? ' · Easy week' : ''}`}
-            </Text>
-          </View>
+          <WorkoutHead title={title} when={`${detailWhen(data.session.dateISO, data.session.startedAt)}${data.easyWeek ? ' · Easy week' : ''}`} />
           <InlineError message={actionError} />
           {id ? <WorkoutPhotos sessionId={id} /> : null}
           <WorkoutDetail

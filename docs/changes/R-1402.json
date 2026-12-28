@@ -43,7 +43,13 @@
     "scripts/ci/flows_to_check.py",
     "scripts/ci/test-name-exempt.txt",
     "scripts/ci/test_release_items.py",
-    "scripts/ci/whole-run-allowlist.json"
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/app/(tabs)/profile.tsx",
+    "apps/mobile/src/app/session/[id].tsx",
+    "apps/mobile/src/tracker/components/WorkoutDetail.tsx",
+    "apps/mobile/src/tracker/components/profile/FeedCard.tsx",
+    "apps/mobile/src/tracker/components/profile/HistoryChartCard.tsx",
+    "apps/mobile/src/tracker/components/profile/ProfileParts.tsx"
   ],
   "screens": [
     "Gym tab: Feed",
@@ -55,7 +61,9 @@
   "neighbour_screens": [
     "Gym tab: My gym",
     "Gym tab: Shop",
-    "Profile: a workout"
+    "Profile: a workout",
+    "Profile",
+    "A saved workout"
   ],
   "gates": {
     "G0_family": {
