@@ -23,7 +23,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     # ---- cable pull-through: hips back, the rope draws the straight arms between the legs
     PL=np.array([0,1.22,.17])
     def pt(u):
-        tb,sh=19*u+2.5,1.5+2*u; l=72*u; hy,hz=hips(tb,sh,.219); th=25-52*u; return dict(root=root(hy,hz,l),lean=l,foot=[.33,0,.074,0,0,22,0],knee=[.54,-.86,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,-.45,0],bones={**NECK,"clavicle.L":[0,-9-4*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
+        tb,sh=21*u+2.5,1.5-1.5*u; l=68*u; hy,hz=hips(tb,sh,.219); th=25-63*u; return dict(root=root(hy,hz,l),lean=l,foot=[.33,0,.074,0,0,22,0],knee=[.54,-.86,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,-.45,0],bones={**NECK,"clavicle.L":[0,-9-4*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
     def rope(q,I):
         o={}; l,r=(np.array(q["hand."+s][:3])*[m,1,1] for s,m in(("L",1),("R",-1))); m=(l+r)/2; k=m+un(PL-m)*.24; o["k"]=k.tolist()
         for s,h,m_ in(("l",l,1),("r",r,-1)):
@@ -54,8 +54,8 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     BEN=[rod("front leg",at_(.16,.20),[0,-.10,.03],.03),box("base",[.09,1.35,.05],[0,.38,.025]),box("front foot",[.62,.09,.05],[0,-.26,.025]),box("rear foot",[.62,.09,.05],[0,1.02,.025]),rod("beam",at_(.10,.205),at_(1.02,.205),.032),box("foot plate",[.52,.36,.03],at_(.9177+.074+.017,.075),45,"iron"),rod("ankle roller",at_(.80,-.105,-.24),at_(.80,-.105,.24),.045,"pad"),*two(lambda s,m:rod("roller arm "+s,at_(.80,-.105,m*.25),at_(.88,.205,m*.25),.014)),rod("roller cross",at_(.88,.205,-.25),at_(.88,.205,.25),.016),*two(lambda s,m:box("pad "+s,[.17,.26,.09],at_(.185,.190,m*.10),135,"pad")),rod("pad cross",at_(.185,.215,-.12),at_(.185,.215,.12),.022)]
     def bx(u,arms):   # u = 0 low, 1 straight
         l=45+75*(1-u); return dict(root=root(float(HB[0]),float(HB[1]),l),lean=l,foot=[.115,float(AB[0]),float(AB[1]),45,0,8,0],knee=[.1,-.7,-.7],**{**arms,"bones":{**NECK,**arms.get("bones",{}),"neck01":[-3,0,0],"head":[-4,0,0]}})
-    for k_,n_,arms,x_ in(("back_extension","Back Extension",CROSS,{}),("weighted_back_extension","Weighted Back Extension",dict(hold=[.142,.21,-.10],handle_t=[0,0,1],pole=[1,-.5,-.6]),dict(track=PLATE["track"]))):
-        CH[k_]=C_(n_,"lower_back","glutes hamstrings",80,8,U(1.2,.5,2.2,.2),J(5),{f"p{i}":bx(i/4,arms) for i in range(5)},at={"start":0,"end":1},env=HAM,place="free",hand="flat",**x_,machine=BEN+(PLATE["machine"] if x_ else []))
+    for k_,n_,arms,x_ in(("back_extension","Back Extension",{**CROSS,"flatL":dict(CROSS["flatL"],p=[-.125,.118,-.035],f=[-.80,-.30,.50]),"flatR":dict(CROSS["flatR"],p=[-.115,.145,-.10],f=[-.82,-.26,.48])},{}),("weighted_back_extension","Weighted Back Extension",dict(hold=[.142,.21,-.10],handle_t=[0,0,1],pole=[1,-.5,-.6]),dict(track=PLATE["track"]))):
+        CH[k_]=C_(n_,"lower_back","glutes hamstrings",106,10,U(1.2,.5,2.2,.2),J(5),{f"p{i}":bx(i/4,arms) for i in range(5)},at={"start":0,"end":1},env=HAM,place="free",hand="flat",**x_,machine=BEN+(PLATE["machine"] if x_ else []))
     # ---- back extension on the big ball: toes on the floor, hips and belly on the ball
     RB=.25; TL=24.; al=np.array([-math.cos(rad(TL)),math.sin(rad(TL))]); nl=np.array([-math.sin(rad(TL)),-math.cos(rad(TL))]); A0=np.array([1.05,.182]); H0=A0+al*.915   # al = up the body, nl = to its front
     bc=H0+al*.13+nl*(.150+RB); bc[1]=RB

@@ -26,10 +26,10 @@ def add(CH,C_,LEG,NECK,UP_,UPF,UPDN,PLATE,KN,QUAD,LIE,box,rod,P):
         "end":dict(base="start",lean=-46,leg=dict(flex=121,knee=116,ankle=20),bones={"spine05":[9,0,0],"spine04":[8,0,0],"spine03":[6,0,0],"spine02":[3,0,0]})},place="lie",hand="flat")
     tw=lambda a:{"spine05":[0,.06*a,0],"spine04":[0,.14*a,0],"spine03":[0,.25*a,0],"spine02":[0,.30*a,0],"spine01":[0,.25*a,0]}
     mix=lambda *d:{k:[sum(x) for x in zip(*[q.get(k,[0,0,0]) for q in d])] for k in set().union(*d)}
-    # elbow to the other knee: the trunk rolls up and turns, the hands stay at the ears
+    # elbow to the OTHER knee (28 Dec 2026: the legs were on the wrong side in v1): the trunk rolls up and turns, the hands stay at the ears
     BI=dict(FLAT_E,**EAR)
     CH["bicycle_crunch"]=C_("Bicycle Crunch","abs obliques","",62,14,[[0,"a"],[1.0,"b"],[1.2,"b"],[2.2,"a"],[2.4,"a"]],["a","mid","b"],{"mid":dict(BI,bones=curl(.95),legL=dict(flex=72,knee=75,ankle=20),legR=dict(flex=72,knee=75,ankle=20)),
-        "a":dict(base="mid",bones=mix(curl(1.05),tw(-34)),legL=dict(flex=98,knee=105,ankle=15),legR=dict(flex=20,knee=8,ankle=30)),"b":dict(base="mid",bones=mix(curl(1.05),tw(34)),legR=dict(flex=98,knee=105,ankle=15),legL=dict(flex=20,knee=8,ankle=30))},at={"a":0,"b":1},env={"FA_FRONT":"1"},place="lie",hand="flat")
+        "a":dict(base="mid",bones=mix(curl(1.05),tw(-34)),legR=dict(flex=108,knee=102,ankle=15),legL=dict(flex=20,knee=8,ankle=30)),"b":dict(base="mid",bones=mix(curl(1.05),tw(34)),legL=dict(flex=108,knee=102,ankle=15),legR=dict(flex=20,knee=8,ankle=30))},at={"a":0,"b":1},env={"FA_FRONT":"1"},place="lie",hand="flat")
     SIX=[[0,"mid"],[1.2,"a"],[1.4,"a"],[2.8,"mid"],[3.0,"mid"],[4.2,"b"],[4.4,"b"],[5.8,"mid"],[6.0,"mid"]]
     CH["cross_body_crunch"]=C_("Cross-Body Crunch","obliques","abs",62,14,SIX,["a","mid","b"],{"mid":dict(FLAT_E,height=.002,**EAR,**FEET),"a":dict(base="mid",bones=mix(curl(1.1),tw(-32))),"b":dict(base="mid",bones=mix(curl(1.1),tw(32)))},at={"a":0,"mid":.5,"b":1},place="lie",hand="flat")
     SBD=lambda a:{"spine05":[0,0,.3*a],"spine04":[0,0,.3*a],"spine03":[0,0,.25*a],"spine02":[0,0,.15*a]}

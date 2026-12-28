@@ -52,8 +52,8 @@ def add(CH,C_,LEG,NECK):
     def ha(u): return dict(root=[-.045,.054,.987-.0],lean=2,legL=dict(flex=20-16*u,out=-8.5+41.5*u,knee=5-1*u,ankle=-8),**ST,handR=[.50,-.20,1.17],handleR=[0,0,1],poleR=[.4,-.6,-.9],armL=HIP,handleL=[0,-1,.2],poleL=[.6,-.9,0])
     CH["cable_hip_abduction"]=C_("Cable Hip Abduction","abductors","glutes",45,8,U(1.1,1.0,2.4,.2),J(7),G(ha,7),at=AT,env=LEG,track=lambda q,I:cuff(I,"L",pa),**FR,
         machine=tower("",pa,(-1,0))+cuffp(pa)+[rod("hand pole",[-.50,-.20,.05],[-.50,-.20,1.60],.0155,"chrome",hold="R"),box("pole foot",[.50,.09,.05],[-.66,-.20,.025]),box("pole arm",[.42,.04,.04],[-.71,-.20,1.60]),box("pole link",[.05,.24,.04],[-.95,-.10,1.60])])
-    def hd(u): return dict(root=[-.045,.054,.987],lean=2,legL=dict(flex=4+17*u,out=23.5-36*u,knee=4,ankle=-8),**ST,handL=[.52,-.32,1.17],handleL=[0,0,1],poleL=[.4,-.6,-.9],armR=HIP,handleR=[0,-1,.2],poleR=[.6,-.9,0])
-    CH["cable_hip_adduction"]=C_("Cable Hip Adduction","adductors","",-35,8,U(1.1,1.0,2.4,.2),J(7),G(hd,7),at=AT,env={**LEG,"FA_HEM":".125"},track=lambda q,I:cuff(I,"L",pd),**FR,
+    def hd(u): return dict(root=[-.045,.054,.987],lean=2,legL=dict(flex=4+12*u+20*u*u*(1-u),out=23.5-38.5*u,knee=4,ankle=-8),**ST,handL=[.52,-.32,1.17],handleL=[0,0,1],poleL=[.4,-.6,-.9],armR=HIP,handleR=[0,-1,.2],poleR=[.6,-.9,0])
+    CH["cable_hip_adduction"]=C_("Cable Hip Adduction","adductors","",-18,8,U(1.1,1.0,2.4,.2),J(7),G(hd,7),at=AT,env={**LEG,"FA_HEM":".125","FA_INNER":"1"},track=lambda q,I:cuff(I,"L",pd),**FR,
         machine=tower("",pd,(1,0))+cuffp(pd)+[rod("hand pole",[.52,-.32,.05],[.52,-.32,1.60],.0155,"chrome",hold="L"),box("pole foot",[.09,.50,.05],[.52,-.42,.025]),box("pole arm",[.60,.04,.04],[.83,-.32,1.60]),box("pole link",[.05,.26,.04],[1.15,-.20,1.60])])
     # ---- woodchop: from over the left shoulder to the outside of the right knee; the ribs turn, the arms follow
     pw=[1.12,-.50,1.95]
@@ -113,7 +113,7 @@ def add(CH,C_,LEG,NECK):
             machine=seat(Z)+pad(AR,.50)+[rod("handle bar",P("eL"),P("eR"),.0155,"chrome",hold=True)]+two(lambda s,k,E=E:rod("lever "+s,[k*.31,*E.round(4).tolist()],P("e"+s),.018))+two(lambda s,k,E=E:rod("axle "+s,[k*.27,*E.round(4).tolist()],[k*.35,*E.round(4).tolist()],.032,"chrome"))+two(lambda s,k,E=E,py=py:rod("axle holder "+s,[k*.335,*E.round(4).tolist()],[k*.335,py-.02,.05],.018))+[box("holder foot",[.74,.08,.05],[0,py-.02,.025])])
     # ---- concentration curl with a low cable
     CC=CH["concentration_curl"]; pc=[.17,-1.02,.12]
-    CH["cable_concentration_curl"]=dict({k:v for k,v in CC.items() if k not in("draw","props")},name="Cable Concentration Curl",yaw=-24,pitch=11,keys=U(1.1,.8,2.2,.2),track=lambda q,I:dee(q,"L",pc),machine=CC["machine"]+tower("",pc,(0,-1),1.7)+deep_("L",pc))
+    CH["cable_concentration_curl"]=dict({k:v for k,v in CC.items() if k not in("draw","props")},name="Cable Concentration Curl",env={**CC["env"],"FA_ONE_SIDE":"L"},yaw=-24,pitch=11,keys=U(1.1,.8,2.2,.2),track=lambda q,I:dee(q,"L",pc),machine=CC["machine"]+tower("",pc,(0,-1),1.7)+deep_("L",pc))
     # ---- lying on the floor, curl from the low pulley
     zL=.105; rL=[0,.0,zL]; py_=[0,-1.30,.14]
     def lc(u):
@@ -131,6 +131,6 @@ def add(CH,C_,LEG,NECK):
         machine=BKi(-45)+[box("rear post",[.08,.08,.70],[0,.40,.35]),box("rear foot",[.50,.09,.05],[0,.40,.025]),box("floor beam",[.08,.65,.05],[0,.10,.025])]+tower("",pm,(0,1),1.7)+barp(pm,.23))
     pj=[0,1.62,.30]; BN=[back(90,rF,1.02,.070,.21,.28),box("bench rail",[.08,.90,.05],[0,.21,BF-.105])]+[p for n,y in(("front",-.14),("rear",.56)) for p in(box("bench post "+n,[.07,.07,BF-.13],[0,y,(BF-.13)/2]),box("bench foot "+n,[.46,.08,.04],[0,y,.02]))]
     D=[[0,"start"],[2.6,"end"],[2.8,"end"],[3.9,"start"],[4.4,"start"]]
-    CH["cable_skull_crusher"]=C_("Cable Skull Crusher","triceps","",80,8,D,J(7),G(lambda u:dict(root=rF,lean=-90,**LG,**tri(-10,21+99*u,-.05),handle=[1,0,0],square=False,bones={**NECK,**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pj),**FR,machine=BN+tower("",pj,(0,1),1.7)+barp(pj,.23))
+    CH["cable_skull_crusher"]=C_("Cable Skull Crusher","triceps","",80,8,D,J(7),G(lambda u:dict(root=rF,lean=-90,**LG,**tri(-10,21+87*u,-.05),handle=[1,0,0],square=False,bones={**NECK,**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pj),**FR,machine=BN+tower("",pj,(0,1),1.7)+barp(pj,.23))
     def lr(u): b=20+112*u; c=rad(-17-b); return dict(root=rF,lean=-90,**LG,**tri(-17,b,-.05,-.06+.02*u),handle=[0,math.cos(c),math.sin(c)],square=True,bones={**NECK,**CLV})
     CH["lying_rope_triceps_extension"]=C_("Lying Rope Triceps Extension","triceps","",80,8,D,J(7),G(lr,7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pj,.22),**FR,machine=BN+tower("",pj,(0,1),1.7)+ropep(pj))
