@@ -205,10 +205,11 @@ not use the panel; a trainer's mark on a post; Hindi for the member app; the wat
 
 ## Gate
 Lane: Full
-Chat: main MettleUp chat, 28 Dec 2026 (helper 2)
+Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217 (main MettleUp chat, 28 Dec 2026)
 Source: new work
 Critic review: done 28 Dec 2026, 29 points, all answered in review.md
 Preview: yes: it changes what a member sees and does in the app
-Owner yes: "Yes, all picks" (28 Dec 2026 11:05), to: build it as the one page says; every gym gets it; pay for the database at about 1,000 active members or 400 MB; only the day, new posts at 10:00, 15:00 and 22:00
+Yes to the plan: "Yes, all picks" (28 Dec 2026 11:05), to: build it as the one page says; every gym gets it; pay for the database at about 1,000 active members or 400 MB; only the day, new posts at 10:00, 15:00 and 22:00
+Pictures only: "I want to see exactly how it will look in the app" (28 Dec 2026 17:14:54, typed in chat d9120985-f3e5-4682-b7d8-0f0617e270ad): the code stays on a lab/ or try/ branch until his yes to the look; then an owner-yes line stands here with his words
 Design board: open (real cloud pictures of the built screens: first page, Feed, empty Feed, profile, report, closed pages, "My gym" with the challenge, panel page, HQ report)
 Look: WAITS for his yes. The first pictures got his changes on 28 Dec 2026, 17:14 (L13); new pictures of task 2.5 go to him, and nothing after task 2.5 is built before his yes stands here

@@ -147,7 +147,7 @@ Each report SHALL reach HQ with the time that is left of 24 hours, and HQ's deci
 - **WHEN** a report is saved
 - **THEN** within 60 seconds "Needs you" in HQ shows the gym, the reason, the time left of 24 hours, and the reported text or photo only
 
-#### Scenario: HQ decides
+#### Scenario: HQ answers the report
 - **WHEN** HQ removes or keeps it
 - **THEN** the gym's page shows "Decided by MettleUp", and the gym cannot put back what HQ removed; this also works for a gym on hold
 
