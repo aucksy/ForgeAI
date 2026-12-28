@@ -19,7 +19,7 @@ on:
         type: boolean
         default: true
       mode:
-        description: 'films3d = films of the free 3D set (tools/exercise-3d; keys = their names or "all", change = bodies "male,female"), nothing published; pose = pose tests without Blender, the list is in "change" (posekit/pose_cloud.py), nothing published; lever = stills of a rigid-lever machine + numbers on every frame + close-ups + a muscle picture; clip = moving clip; stills = start/end exercise pictures (transparent PNG + QA views, artifact only, never published)'
+        description: 'films3d = films of the free 3D set (tools/exercise-3d; keys = their names, "all", "own" or "own:name,name" = our own from extra/, change = bodies "male,female"), nothing published; pose = pose tests without Blender, the list is in "change" (posekit/pose_cloud.py), nothing published; lever = stills of a rigid-lever machine + numbers on every frame + close-ups + a muscle picture; clip = moving clip; stills = start/end exercise pictures (transparent PNG + QA views, artifact only, never published)'
         type: choice
         options: [clip, stills, lever, pose, films3d]
         default: clip
@@ -84,7 +84,7 @@ jobs:
       - id: m
         env:
           KEYS: ${{ inputs.keys }}
-        run: python3 -c "import os,json,math; k=os.environ['KEYS']; n=20 if k=='all' else min(20,math.ceil(len(k.split(','))/2)); print('parts='+json.dumps([[i,n] for i in range(n)]))" >> "$GITHUB_OUTPUT"
+        run: python3 -c "import os,json,math; k=os.environ['KEYS']; n=20 if k in ('all','own') else min(20,math.ceil(len(k.split(','))/2)); print('parts='+json.dumps([[i,n] for i in range(n)]))" >> "$GITHUB_OUTPUT"
 
   films3d:
     needs: films3d_plan
@@ -113,14 +113,15 @@ jobs:
           git -C "$W/set" checkout -q "$C"
           cd "$W" && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund --silent three@0.188.0 esbuild@0.25.12 playwright@1.55.0
           bash "$GITHUB_WORKSPACE/scripts/ci/install_playwright.sh" > pw.log 2>&1 || { tail -20 pw.log; exit 1; }
-          pip install -q --break-system-packages numpy pillow imageio-ffmpeg
+          pip install -q --break-system-packages numpy pillow imageio-ffmpeg numba
       - name: Films
         env:
           KEYS: ${{ inputs.keys }}
           BODIES: ${{ inputs.change || 'male' }}
         run: |
-          W="$RUNNER_TEMP/w"; cp tools/exercise-3d/* "$W/"; cd "$W"; mkdir -p out
-          node film.mjs "$W" ${{ matrix.part[0] }} ${{ matrix.part[1] }} "$KEYS" "$BODIES"
+          W="$RUNNER_TEMP/w"; cp -r tools/exercise-3d/* "$W/"; cd "$W"; mkdir -p out; P=(${{ matrix.part[0] }} ${{ matrix.part[1] }})
+          if [ "${KEYS%%:*}" = own ]; then KEYS=$(python3 own.py "$W" "${P[@]}" "$KEYS" | tail -1); P=(0 1); [ -n "$KEYS" ] || { echo "no exercise of this part is ready"; exit 1; }; fi
+          node film.mjs "$W" "${P[@]}" "$KEYS" "$BODIES"
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
