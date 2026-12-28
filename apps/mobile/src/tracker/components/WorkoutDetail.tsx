@@ -52,6 +52,8 @@ export function WorkoutStats({ stats }: { stats: readonly DetailStat[] }) {
           <Text style={label()}>{st.label}</Text>
           <Text style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>{st.value}</Text>
         </View>
+      ))}
+    </View>
   );
 }
 
@@ -127,8 +129,6 @@ export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryDa
     <View style={{ gap: space.lg }}>
       {/* Time · Kg lifted · Sets · Records */}
       <WorkoutStats stats={stats} />
-        ))}
-      </View>
 
       {data.needsBodyweight ? (
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>
