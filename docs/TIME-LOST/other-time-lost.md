@@ -4,6 +4,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 28 Dec 2026, 20:47 IST: phone rounds that nobody needed, Admin Panel and HQ chat
+- PROCESS, about 6 minutes of cloud phones: the first try to land the next gym panel (CI 52323993451) had no line "Phones-skip:" in its newest commit. No app file changes in it. The robot started 9 phone rounds: 2 on Android, 1 cross-role and 6 on iPhone. They stood in the way of the phone round of 0.88.0.
+- The Websites chat saw it after some minutes and stopped them. No test failed and no app bug was found.
+- Fix: this commit names the reason. The script that writes the message of a landing commit now writes that line itself.
+
 ## 28 Dec 2026 (09:20 to 13:30 IST): the next gym panel, second part, Admin Panel and HQ chat
 - No landing went red because of this chat, and nothing went live or was released.
 - PROCESS, 13 min: one quick check was red (52243578058). A test of HQ used a fixed date and did not set its clock. Our date guard found it, but only in the cloud.
