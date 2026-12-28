@@ -231,7 +231,7 @@ test.describe('the sales demo, as the owner', () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await bellOf(page).tap();
     await panelOf(page).getByRole('button', { name: /^History/ }).tap();
-    await expect(panelOf(page).getByTestId('bell-history-list').locator('li').first()).toContainText('New shop order');
+    await expect(panelOf(page).getByTestId('bell-history-list').locator('li').first()).toContainText(/Shop order #\d+ from \S+ is ready for pickup\./);
     await shot(page, 'r1400-phone-history', false);
     await bellOf(page).tap();
     await expect(panelOf(page)).toHaveCount(0);
