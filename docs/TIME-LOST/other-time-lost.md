@@ -689,3 +689,8 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 
 - One exercise film run asks for up to 20 machines. With the 10 phones of the 0.88.0 round, that fills the 40 jobs of the plan.
 - Way round: at most 6 film machines at one time while a landing or a release round runs, 12 after midnight.
+
+## 29 Dec 2026: the push of 0.88.0 to the landing robot was refused, 47 minutes (no fault of a test)
+
+- The chat asked for the cloud check of a build branch. A landing takes only a cloud check of its own kind (`check/<topic>`), so the laptop ran all checks itself, and 3 of them ran out of time.
+- Way round: the push script asks for the right kind first. Pushed again 15 minutes after the refusal.
