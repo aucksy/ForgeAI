@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { Stack, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandOpening } from '@/components/BrandOpening';
 import { FeedbackButtonHost } from '@/components/feedback/FeedbackButton';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
+import { PlusLifeHost } from '@/plan/PlusLifeHost';
 import { RestoreChoiceHost } from '@/components/RestoreChoiceHost';
 import { VerifyPromptHost } from '@/shop/VerifyPromptHost';
 import { LaterNoteHost } from '@/onboarding/components/LaterNoteHost';
@@ -423,6 +424,8 @@ export default function RootLayout() {
   const epoch = useGymTheme((s) => s.epoch);
   const themeReady = useGymTheme((s) => s.ready);
   const opening = useGymTheme((s) => s.opening);
+  // R-1405: the 600 ms start step below has opened what waited; before it, no page opens over the tabs by itself.
+  const [startStepDone, setStartStepDone] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -776,10 +779,14 @@ export default function RootLayout() {
               });
             });
         });
-      }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e));
+      }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e))
+        .finally(() => {
+          if (live) setStartStepDone(true);
+        });
     }, 600);
     return () => {
       live = false;
+      setStartStepDone(false);
       clearTimeout(t);
     };
   }, [status]);
@@ -789,6 +796,8 @@ export default function RootLayout() {
       <PathNote />
       <RootFrame key={epoch} ready={ready} status={status} gate={gate} upView={upView} />
       {ready && opening ? <BrandOpening key={opening.id} opening={opening} onDone={dismissOpening} /> : null}
+      {/* R-1405: "MettleUp Plus is yours.", when the gift came anywhere but on the finish page. Before the gym logo offer. */}
+      {appOpen ? <PlusLifeHost setUp={status === 'ready'} started={startStepDone} /> : null}
       {/* R-77: after a join, once the welcome has gone, the gym's home-screen icon is offered. */}
       {appOpen ? <GymIconOfferHost /> : null}
       {/* R-680: "We found your saved workouts" after a sign-in on an empty phone; outside RootFrame so it stays

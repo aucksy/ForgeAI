@@ -336,6 +336,19 @@ export function lifePageDue(): boolean {
 }
 
 /**
+ * R-1405: the account is being deleted. The workouts stay on the phone, so with a gift only workouts that start after
+ * this moment count again: old ones never give a second gift. No gift: nothing is written.
+ */
+export function lifeGone(): void {
+  if (blob().gift) useMemberPlan.getState().setBlob({ lifeFrom: Date.now() });
+}
+
+/** R-1405: does the delete question name Plus for life? With a gift, on a phone that says the word Plus. */
+export function deleteTakesLife(): boolean {
+  return blob().gift !== null && memberAccessNow().why !== 'off';
+}
+
+/**
  * R-1405: `by` is signed in now (null = nobody). The gift and the kept answer of another account go; undefined ("could
  * not tell", for example with no internet) changes nothing.
  */

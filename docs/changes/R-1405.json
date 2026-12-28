@@ -53,7 +53,9 @@
     "apps/mobile/qa/run-device-qa.sh",
     "apps/mobile/qa/u1405-look.yaml",
     "apps/mobile/qa/uat-rel-r1405-life.yaml",
-    "scripts/ci/whole-run-allowlist.json"
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/cloud/under18Run.ts",
+    "apps/mobile/qa/scrollable-screens.yaml"
   ],
   "screens": [
     "Finish page",

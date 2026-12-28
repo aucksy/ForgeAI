@@ -26,6 +26,7 @@ import { popupBarsFollowLook } from '@/theme/appearance';
 import { accentTint } from '@/theme/tint';
 import { color, gradients, radius, shadow, space, type } from '@/theme/tokens';
 import { phoneNative } from '@/tracker/phone/native';
+import { useSaysOpen } from '@/lib/openPopUps';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { WholeWordsText } from '@/components/WholeWordsText';
 
@@ -69,6 +70,7 @@ export function UpdatePrompt() {
   const restart = kind === 'play' && playStatus === 'downloaded';
   // The "restart" words are a Sheet, which counts itself.
   useCountsAsSheet(visible && !!kind && !restart);
+  useSaysOpen('update', visible && !!kind);
 
   useEffect(() => {
     const run = (launch: boolean) => {

@@ -11,6 +11,7 @@
  *    launch, again when the app comes back to the front (at most once an hour), and at once when Google Play sends
  *    a late purchase answer (a slow payment approved later). R-633.
  *  - asks the server's India day once a launch (plan clock, A11) and keeps the account's free-month first day.
+ *  - R-1405: asks our server for MettleUp Plus for life (followPlusLife), also on iPhone, where the place is kept.
  * Never throws; every step only logs.
  */
 import { MEMBER_PAYMENTS_LIVE } from '@forgeai/theme';
@@ -24,10 +25,12 @@ import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 import { hasQaJoinProofStandIn, hasQaPlanStandIn, watchLockMove } from './memberPlan';
 import {
+  dropGiftUnless,
   forgetGym,
   isQaPlanBuild,
   memberAccessNow,
   noteGymLock,
+  noteLifeAnswer,
   noteMembership,
   noteServerDay,
   noteServerTrialStart,
@@ -37,6 +40,8 @@ import {
   useMemberPlan,
 } from './memberPlanStore';
 import { WATCH_LOCKED } from './planWords';
+import type { LifeAskReason } from './plusForLife';
+import { lifeAskSettled } from './plusForLifeBusy';
 
 let started = false;
 
@@ -123,13 +128,81 @@ async function followPlanDay(): Promise<void> {
  * never starts a new free month. Called by cloud/account.ts adoptSignIn. Never throws.
  */
 export async function followPlanDayAfterSignIn(): Promise<void> {
-  if (dayState === 'asking') return;
-  dayState = 'ask';
-  try {
-    await followPlanDay();
-  } catch (e) {
-    console.warn('[plan] server day after sign-in failed', e);
+  if (dayState !== 'asking') {
+    dayState = 'ask';
+    try {
+      await followPlanDay();
+    } catch (e) {
+      console.warn('[plan] server day after sign-in failed', e);
+    }
   }
+  // R-1405: after the free month's first day went to the account: workouts from that day on count.
+  await followPlusLife('signin');
+}
+
+/**
+ * R-1405 (design D10): MettleUp Plus for life. Who is signed in is read before and after each ask, and a late answer for
+ * somebody else is thrown away (D7b). One ask at a time: a finish, a sign-in or brought-back workouts during an ask ask
+ * once more after it. On iPhone too (the place is kept there), whatever the plan says. Never throws.
+ */
+let lifeRunning = false;
+let lifeNext: LifeAskReason | null = null;
+/** The previous try of this launch, with or without an answer. */
+let lifeAsked: { by: string; at: number } | null = null;
+
+export async function followPlusLife(reason: LifeAskReason): Promise<void> {
+  if (lifeRunning) {
+    if (reason !== 'front') lifeNext = reason;
+    return;
+  }
+  lifeRunning = true;
+  try {
+    for (let next: LifeAskReason | null = reason; next; next = lifeNext) {
+      lifeNext = null;
+      await askLife(next).catch((e: unknown) => console.warn('[plan] Plus for life could not be asked', e));
+    }
+  } finally {
+    lifeRunning = false;
+  }
+}
+
+async function askLife(reason: LifeAskReason): Promise<void> {
+  const { askPlusLife, lifeUserId } = await import('./plusServer');
+  const by = await lifeUserId();
+  dropGiftUnless(by);
+  if (!by) return;
+  const { lifeAskAgain, lifeAskDue, lifeAskRows } = await import('./plusForLife');
+  const { readLifeRows } = await import('./plusForLifeRead');
+  const b = useMemberPlan.getState();
+  const giftKept = b.gift?.by === by;
+  const ask = b.giftAsk?.by === by ? b.giftAsk : null;
+  // Only the server says the first day that counts: with no kept answer for this account, an empty list goes first.
+  const rows = ask && !giftKept ? await readLifeRows(ask.since, b.lifeFrom) : [];
+  const tried = lifeAsked?.by === by ? lifeAsked.at : null;
+  const askedAt = tried == null ? (ask?.at ?? null) : Math.max(tried, ask?.at ?? 0);
+  if (!lifeAskDue({ reason, now: Date.now(), askedAt, counted: rows.length, state: ask?.state ?? null, giftKept, giftShow: b.giftShow, giftTold: b.giftTold })) return;
+  const askOnce = async (sent: ReturnType<typeof lifeAskRows>): Promise<string | null> => {
+    lifeAsked = { by, at: Date.now() };
+    const answer = await askPlusLife(sent, giftKept && !b.giftShow);
+    if (!answer || (await lifeUserId()) !== by) return null;
+    noteLifeAnswer(answer, by);
+    return answer.state === 'given' ? null : answer.since;
+  };
+  const sent = lifeAskRows(rows);
+  const since = await askOnce(sent);
+  if (!since) return;
+  const now = await readLifeRows(since, useMemberPlan.getState().lifeFrom);
+  if (lifeAskAgain({ sent: sent.length, countedNow: now.length })) await askOnce(lifeAskRows(now));
+}
+
+/** R-1405: the newest finished workout before; a newer one means that the open workout was finished, not thrown away. */
+let lastDone: number | null = null;
+async function noticeFinish(first: boolean): Promise<void> {
+  const { lastFinishedAt } = await import('@/shop/workoutDone');
+  const at = await lastFinishedAt();
+  const newer = at !== null && at > (lastDone ?? 0);
+  if (newer) lastDone = at;
+  if (newer && !first) await followPlusLife('finish');
 }
 
 /** R-633: what this account owns, with payments live: at most once an hour unless `now` (a late purchase answer). */
@@ -192,11 +265,18 @@ async function followOwned(now: boolean): Promise<void> {
 export async function followOwnedAfterAccountChange(): Promise<void> {
   ownedAt = 0;
   ownedRetries = 0;
+  // R-1405: Plus for life of somebody who is not signed in any more goes at once too.
+  try {
+    dropGiftUnless(await (await import('./plusServer')).lifeUserId());
+  } catch (e) {
+    console.warn('[plan] Plus for life after an account change failed', e);
+  }
   try {
     await followOwned(true);
   } catch (e) {
     console.warn('[plan] Plus check after an account change failed', e);
   }
+  await followPlusLife('signin');
 }
 
 /** Once, from the root layout. */
@@ -235,6 +315,7 @@ export function startPlanSync(): void {
       // R-721 item 20: a lock that waited for the workout goes when it ends (finished or thrown away).
       useActiveWorkout.subscribe((s, prev) => {
         if (s.active === prev.active && s.hydrated === prev.hydrated) return;
+        if (prev.active && !s.active) void noticeFinish(false).catch((e: unknown) => console.warn('[plan] the finished workout could not be read', e));
         void followWatch().catch((e: unknown) => console.warn('[plan] watch follow failed', e));
       });
       // The free month can end overnight: look again whenever the app comes back.
@@ -243,11 +324,21 @@ export function startPlanSync(): void {
         follow();
         void followPlanDay().catch((e: unknown) => console.warn('[plan] server day failed', e));
         void followOwned(false).catch((e: unknown) => console.warn('[plan] Plus check failed', e));
+        void followPlusLife('front');
       });
-      void followPlanDay().catch((e: unknown) => console.warn('[plan] server day failed', e));
+      // R-1405: the page was shown: the server is told now, so another phone of this account does not show it again.
+      useMemberPlan.subscribe((s, prev) => {
+        if (prev.giftShow && !s.giftShow && s.gift) void followPlusLife('finish');
+      });
+      void noticeFinish(true).catch((e: unknown) => console.warn('[plan] the newest workout could not be read', e));
+      void followPlanDay()
+        .catch((e: unknown) => console.warn('[plan] server day failed', e))
+        .then(() => followPlusLife('start'))
+        .finally(lifeAskSettled);
       await followOwned(false);
     } catch (e) {
       console.warn('[plan] start failed; everything stays open', e);
+      lifeAskSettled();
     }
   })();
 }
