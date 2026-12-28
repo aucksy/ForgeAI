@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**2,016 app code files: 1,542 in the map, 407 linked, 67 need a person; 7 map entries name a file that is gone.**
+**2,026 app code files: 1,542 in the map, 414 linked, 70 need a person; 7 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Member app native modules | 31 | 24 | 0 | 7 |
 | Member app Android | 2 | 2 | 0 | 0 |
 | Watch app (Wear OS) | 32 | 30 | 0 | 2 |
-| Gym panel | 461 | 344 | 104 | 13 |
+| Gym panel | 465 | 344 | 108 | 13 |
 | Website pages | 20 | 20 | 0 | 0 |
 | HQ | 8 | 7 | 1 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
@@ -26,13 +26,13 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | HQ server | 31 | 29 | 2 | 0 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Mail server | 3 | 2 | 0 | 1 |
-| Database changes (Supabase) | 185 | 112 | 65 | 8 |
+| Database changes (Supabase) | 190 | 112 | 68 | 10 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
-| Build and test robots | 43 | 27 | 0 | 16 |
-| All | 2016 | 1542 | 407 | 67 |
+| Build and test robots | 44 | 27 | 0 | 17 |
+| All | 2026 | 1542 | 414 | 70 |
 
-## Needs a person (67)
+## Needs a person (70)
 
 ### Member app (13)
 
@@ -98,7 +98,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 
 - `deploy/mail/wrangler.jsonc`: Worker settings: a script cannot tell their features.
 
-### Database changes (Supabase) (8)
+### Database changes (Supabase) (10)
 
 - `supabase/migrations/0099_phone_account.sql`: database change: no function or table shared with a database change the map knows. Touches: function phone_account_pick.
 - `supabase/migrations/0128_plus_purchases_apple.sql`: database change: no function or table shared with a database change the map knows. Touches: plus_purchases, function plus_account_best, function plus_purchase_save.
@@ -108,11 +108,14 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0163_find_any_plan.sql`: database change: no function or table shared with a database change the map knows.
 - `supabase/migrations/0164_member_number_taken.sql`: database change: no function or table shared with a database change the map knows. Touches: function member_number_taken.
 - `supabase/migrations/0173_gym_day_limits.sql`: database change: no function or table shared with a database change the map knows.
+- `supabase/migrations/0220_who_is_in_use.sql`: database change: no function or table shared with a database change the map knows. Touches: function owner_people_in_use.
+- `supabase/migrations/0221_owner_sees_every_change.sql`: database change: no function or table shared with a database change the map knows.
 
-### Build and test robots (16)
+### Build and test robots (17)
 
 - `.github/actions/exercise-pictures/action.yml`: build or test robot: a script cannot tell its features.
 - `.github/actions/install-maestro/action.yml`: build or test robot: a script cannot tell its features.
+- `.github/actions/own-server/action.yml`: build or test robot: a script cannot tell its features.
 - `.github/actions/update-proof/action.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-beta-review.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-key-check.yml`: build or test robot: a script cannot tell its features.
@@ -128,7 +131,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (407)
+## Linked: check, then add to the map (414)
 
 ### Member app (200)
 
@@ -333,7 +336,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/src/tracker/services/targetsMet.ts`: F-phone-126 Log a live workout (sets, add or swap exercises, minimise…; F-phone-209 Workout summary after Finish: time, sets, kg lifted against…; F-phone-505 Workout complete screen (summary, muscle split, new…; F-phone-208 Log a live workout: log sets, rest timer, minimise, add or…; F-phone-513 Log sets and save a workout (which rows count as logged…; and 2 more. Used by `apps/mobile/src/app/session/finish.tsx`, `apps/mobile/src/app/session/active.tsx` (1 step away).
 - `apps/mobile/src/tracker/store/pickStore.ts`: F-phone-527 Workout plans from the gym appear as routine folders…; F-phone-832 Routines and folders on the Workout tab (F438: the…; F-phone-833 Easy weeks for a plan (every 6 weeks, take one now, train…; F-phone-109 Exercise list (search, filters) and one exercise's page…; F-phone-236 Exercise library: the exercises list, one exercise's page…; and 10 more. Used by `apps/mobile/src/tracker/components/WorkoutRoutines.tsx`, `apps/mobile/src/app/exercise/[id].tsx`, `apps/mobile/src/app/(tabs)/workout.tsx` and 1 more (2 steps away).
 
-### Gym panel (104)
+### Gym panel (108)
 
 - `apps/dashboard/src/crm/assistant/catalogue.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-900 Open the AI Assistant (floating button, side panel on a…; F-panel-901 Ask a question about the gym and get an answer card (member…; F-panel-914 Try saying examples and the What the AI Assistant can do…; F-panel-915 Helper cards: a question back with choices, Where to do it…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/assistant/context.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-901 Ask a question about the gym and get an answer card (member…; F-panel-917 Privacy: phone numbers and email addresses in the owner's…. Named in their sources, not in their entry list.
@@ -345,7 +348,8 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/dashboard/src/crm/auth/gymPick.ts`: F-panel-1003 Forgot your PIN: check the number on WhatsApp, then choose…; F-panel-1000 Sign in to the gym panel (mobile number + your PIN, or a…; F-panel-1001 Set up a new gym online (Create my gym: gym name, your…; F-panel-1002 Verify your mobile number with WhatsApp (send one message…; F-panel-1005 Set or change my own 6-digit PIN (Staff & sign-in, You card); and 15 more. Used by `apps/dashboard/src/crm/auth/phoneCode.ts`, `apps/dashboard/src/crm/auth/api.ts`, `apps/dashboard/src/crm/auth/NewPinWaiting.tsx` and 2 more (1 step away).
 - `apps/dashboard/src/crm/auth/newPin.ts`: F-panel-1002 Verify your mobile number with WhatsApp (send one message…; F-panel-1003 Forgot your PIN: check the number on WhatsApp, then choose…; F-panel-new-pin-card "Someone asks for a new PIN. Was it you?" (R-1188): a card…; F-panel-1000 Sign in to the gym panel (mobile number + your PIN, or a…; F-panel-1013 Sign out of this device (the device forgets its key and its…; and 4 more. Used by `apps/dashboard/src/crm/auth/phoneCode.ts`, `apps/dashboard/src/crm/auth/NewPinAsks.tsx`, `apps/dashboard/src/crm/auth/AuthProvider.tsx` and 1 more (1 step away).
 - `apps/dashboard/src/crm/auth/newPinWords.ts`: F-panel-1000 Sign in to the gym panel (mobile number + your PIN, or a…; F-panel-1001 Set up a new gym online (Create my gym: gym name, your…; F-panel-1004 Other ways back in when the PIN is forgotten (code from…; F-panel-1005 Set or change my own 6-digit PIN (Staff & sign-in, You card); F-panel-1010 Make a sign-in code for a person (or yourself) and read it…; and 1 more. Used by `apps/dashboard/src/crm/auth/signin.ts` (1 step away).
-- `apps/dashboard/src/crm/auth/pinWaitShown.ts`: F-panel-503 First run: welcome screen (sign in, create a gym, try it)…; F-panel-new-pin-wait "Your new PIN is waiting" (R-1188): after a new PIN was…. Used by `apps/dashboard/src/crm/auth/NewPinWaiting.tsx`, `apps/dashboard/src/crm/ui/Welcome.tsx` (1 step away).
+- `apps/dashboard/src/crm/auth/pinWaitShown.ts`: F-panel-new-pin-wait "Your new PIN is waiting" (R-1188): after a new PIN was…; F-panel-503 First run: welcome screen (sign in, create a gym, try it)…. Used by `apps/dashboard/src/crm/auth/NewPinWaiting.tsx`, `apps/dashboard/src/crm/ui/Welcome.tsx` (1 step away).
+- `apps/dashboard/src/crm/branches/OtherBranchHere.tsx`: F-panel-107 All branches page: totals, lists and member search across…; F-panel-1100 Panel frame: side menu, phone bottom bar and More, page…; F-panel-1102 Staff & sign-in: add or remove people, set their job, make…; F-panel-1104 Branches: All branches totals, branch switcher, add or…; F-panel-1105 Branding: gym logo and colours for the member app, logo…; and 30 more. Used by `apps/dashboard/src/crm/CrmApp.tsx` (1 step away).
 - `apps/dashboard/src/crm/branches/context.tsx`: F-panel-1104 Branches: All branches totals, branch switcher, add or…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/brand/LogoTile.tsx`: F-panel-1105 Branding: gym logo and colours for the member app, logo…; F-web-4004 A member's receipt by a private link (/r): the two cards…. Used by `apps/dashboard/src/crm/brand/GymLogo.tsx`, `apps/dashboard/src/receipt/ReceiptPage.tsx` (1 step away).
 - `apps/dashboard/src/crm/brand/ShortcutPreview.tsx`: F-panel-1105 Branding: gym logo and colours for the member app, logo…. Named in their sources, not in their entry list.
@@ -391,15 +395,17 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/dashboard/src/crm/pay/CollectOnline.tsx`: F-panel-402 Take the money online from the collect or sell sheet (UPI…; F-panel-419 Front desk limits on money: at most 10% off a plan, joining…; F-panel-420 Receipt records who took the money; F-panel-421 Keep taking payments when the internet goes (the device…; F-panel-1119 Shop: products, stock, photos, orders from the member app…; and 13 more. Used by `apps/dashboard/src/crm/shop/ShopScreen.tsx`, `apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx`, `apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx` (1 step away).
 - `apps/dashboard/src/crm/pay/SaveOnlinePayment.tsx`: F-panel-1114 Online payments: Settings > Payments (UPI QR, gym's own…; F-panel-508 Today's to-do cards: approve members' pause and renew…. Used by `apps/dashboard/src/crm/pay/PaidOnline.tsx`, `apps/dashboard/src/crm/ui/PlanRequestsCard.tsx` (1 step away).
 - `apps/dashboard/src/crm/pay/SendToApp.tsx`: F-panel-402 Take the money online from the collect or sell sheet (UPI…; F-panel-419 Front desk limits on money: at most 10% off a plan, joining…; F-panel-420 Receipt records who took the money; F-panel-421 Keep taking payments when the internet goes (the device…; F-panel-1119 Shop: products, stock, photos, orders from the member app…; and 13 more. Used by `apps/dashboard/src/crm/shop/ShopScreen.tsx`, `apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx`, `apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx` (2 steps away).
-- `apps/dashboard/src/crm/pay/paidOnlineJob.tsx`: F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-107 All branches page: totals, lists and member search across…; F-panel-1100 Panel frame: side menu, phone bottom bar and More, page…; F-panel-1102 Staff & sign-in: add or remove people, set their job, make…; F-panel-1104 Branches: All branches totals, branch switcher, add or…; and 31 more. Used by `apps/dashboard/src/crm/ui/PlanRequestsCard.tsx`, `apps/dashboard/src/crm/CrmApp.tsx` (1 step away).
+- `apps/dashboard/src/crm/pay/paidOnlineJob.tsx`: F-panel-1119 Shop: products, stock, photos, orders from the member app…; F-panel-800 See member app shop orders, mark ready or collected, cancel…; F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-107 All branches page: totals, lists and member search across…; F-panel-1100 Panel frame: side menu, phone bottom bar and More, page…; and 32 more. Used by `apps/dashboard/src/crm/shop/ShopScreen.tsx`, `apps/dashboard/src/crm/ui/PlanRequestsCard.tsx`, `apps/dashboard/src/crm/CrmApp.tsx` (1 step away).
 - `apps/dashboard/src/crm/pay/paidStuck.ts`: F-panel-1114 Online payments: Settings > Payments (UPI QR, gym's own…. Used by `apps/dashboard/src/crm/pay/PaidOnline.tsx` (1 step away).
 - `apps/dashboard/src/crm/pay/payWords.ts`: F-panel-1114 Online payments: Settings > Payments (UPI QR, gym's own…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/pay/saveOnline.ts`: F-panel-1114 Online payments: Settings > Payments (UPI QR, gym's own…; F-panel-508 Today's to-do cards: approve members' pause and renew…. Used by `apps/dashboard/src/crm/pay/PaidOnline.tsx`, `apps/dashboard/src/crm/ui/PlanRequestsCard.tsx` (1 step away).
+- `apps/dashboard/src/crm/pay/shopPaid.ts`: F-panel-1114 Online payments: Settings > Payments (UPI QR, gym's own…; F-panel-1119 Shop: products, stock, photos, orders from the member app…; F-panel-800 See member app shop orders, mark ready or collected, cancel…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…. Used by `apps/dashboard/src/crm/pay/payApi.ts`, `apps/dashboard/src/crm/shop/ShopScreen.tsx`, `apps/dashboard/src/crm/ui/NeedsYou.tsx` (1 step away).
 - `apps/dashboard/src/crm/pay/useDeskPay.ts`: F-panel-1114 Online payments: Settings > Payments (UPI QR, gym's own…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/setup/api.ts`: F-panel-1118 Set up your gym: first steps list with progress ring…; F-panel-504 Set up your gym: the new gym's steps with a progress ring…. Used by `apps/dashboard/src/crm/ui/GetStartedCard.tsx` (1 step away).
 - `apps/dashboard/src/crm/shop/MemberPoster.tsx`: F-panel-1117 Invite and join online: invite link and QR poster, one link…; F-panel-811 Invite members: gym join code, invite link, send on…; F-panel-812 Join online: the gym one link / "Become a member" link, its…; F-panel-814 Check-in QR poster: print or download "Scan to check in"; a…. Used by `apps/dashboard/src/crm/shop/InviteScreen.tsx` (1 step away).
 - `apps/dashboard/src/crm/shop/ProductArt.tsx`: F-panel-1119 Shop: products, stock, photos, orders from the member app…; F-panel-801 Shop products: add, edit, price, choices, stock, hide…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/shop/TwinNote.tsx`: F-panel-807 App members list: who joined the gym from the app. Used by `apps/dashboard/src/crm/shop/AppMembers.tsx` (1 step away).
+- `apps/dashboard/src/crm/shop/closeShop.ts`: F-panel-804 Start a demo gym / turn on the member app for a gym (this…; F-panel-help-per-person Help and feedback "Your questions", reply secrets and the…. Used by `apps/dashboard/src/crm/shop/ShopProvider.tsx` (1 step away).
 - `apps/dashboard/src/crm/shop/gymFull.ts`: F-panel-704 Member photo taken at the desk; F-panel-3101 Branding: suggest a gym colour from the uploaded logo; F-panel-334 Your web page: owner writes the gym's free public page…; F-panel-1000 Sign in to the gym panel (mobile number + your PIN, or a…; F-panel-1001 Set up a new gym online (Create my gym: gym name, your…; and 16 more. Used by `apps/dashboard/src/crm/logic/memberPhoto.ts`, `apps/dashboard/src/crm/brand/brandLogic.ts`, `apps/dashboard/src/crm/gympage/logic.ts` and 6 more (1 step away).
 - `apps/dashboard/src/crm/shop/logic.ts`: F-panel-1119 Shop: products, stock, photos, orders from the member app…; F-panel-800 See member app shop orders, mark ready or collected, cancel…; F-panel-801 Shop products: add, edit, price, choices, stock, hide…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/shop/messageMarks.ts`: F-panel-1120 Messages & offers: ready notices and offers to members, who…; F-panel-520 Messages and offers: ready WhatsApp messages to one member…; F-panel-1115 Visits: attendance register, members at risk with WhatsApp…; F-panel-201 Visits register: find a member and check them in at the…; F-panel-202 "Losing the habit" list: paying members who stopped coming…; and 9 more. Used by `apps/dashboard/src/crm/ui/SendQueueSheet.tsx`, `apps/dashboard/src/crm/ui/WhatsAppSheet.tsx`, `apps/dashboard/src/crm/ui/screens/Attendance.tsx` and 1 more (1 step away).
@@ -426,6 +432,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/dashboard/src/crm/ui/forms/MemberSheet.tsx`: F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-1116 Enquiries: add, follow up, thank, turn into a member; Bring…; F-panel-205 Bring a friend thank-you: give the inviting member free…; F-panel-211 Enquiries list: who to call today, call or WhatsApp with a…; F-panel-212 Add an enquiry by hand; and 4 more. Used by `apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx`, `apps/dashboard/src/crm/ui/screens/Enquiries.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/forms/MemberSteps.tsx`: F-panel-1112 Plans and memberships: make plans, sell or renew, extend…; F-panel-402 Take the money online from the collect or sell sheet (UPI…; F-panel-414 Sell a membership (pick plan, start date, price or…; F-panel-415 Renew a membership (starts the day after the current plan…; F-panel-416 Sell or renew a personal training (PT) pack alongside the…; and 22 more. Used by `apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx`, `apps/dashboard/src/crm/ui/screens/ImportMembers.tsx`, `apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/landOn.ts`: F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-1135 Help and feedback: write to MettleUp, your questions…; F-panel-218 Help and feedback: write to MettleUp, get an answer (AI…; F-panel-219 MettleUp access card: owner lets MettleUp support look at…; F-panel-538 Help and feedback: write to MettleUp, see every time…; and 20 more. Used by `apps/dashboard/src/crm/ui/screens/Feedback.tsx`, `apps/dashboard/src/crm/ui/RequestLander.tsx`, `apps/dashboard/src/crm/shop/AppMembers.tsx` and 5 more (1 step away).
+- `apps/dashboard/src/crm/ui/leftHere.ts`: F-panel-503 First run: welcome screen (sign in, create a gym, try it)…; F-panel-1007 Staff & sign-in screen: see who may open this gym's panel…; F-panel-1008 Add a person to the panel (Owner, Staff front desk…; F-panel-1009 Name a staff member's job (for example Manager); kept on…; F-panel-1010 Make a sign-in code for a person (or yourself) and read it…; and 6 more. Used by `apps/dashboard/src/crm/ui/Welcome.tsx`, `apps/dashboard/src/crm/auth/PeopleScreen.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/notice.ts`: F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…. Used by `apps/dashboard/src/crm/ui/NeedsYou.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/printPaper.ts`: F-web-4004 A member's receipt by a private link (/r): the two cards…; F-panel-1113 Money: collect a payment, dues and collections tabs…; F-panel-319 Member receipt: printable receipt for one payment (two…; F-panel-513 Money: collect dues, the cash book and who still owes…. Used by `apps/dashboard/src/receipt/ReceiptPage.tsx`, `apps/dashboard/src/crm/ui/screens/Receipt.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/useEntryMachines.ts`: F-panel-1133 Entry machines (door/biometric): add or remove a machine…; F-panel-531 Entry machines: add or remove the gym's door machines, give…. Named in their sources, not in their entry list.
@@ -472,7 +479,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `deploy/hq/pushHealth.js`: F-server-206 Reply to a help question; the person's phone gets "The…; F-server-alarm-app-phone HQ rings the owner's phone through the MettleUp app…; F-server-230 Pop-ups on members' phones: the gym's messages, new offers…; F-server-needs-email Waiting email: every 10 minutes HQ counts what waits in…; F-server-200 Sign in to HQ with the owner's Google account (or…; and 37 more. Used by `deploy/hq/push.js`, `deploy/hq/needsMail.js`, `deploy/hq/api.js` and 1 more (1 step away).
 - `deploy/hq/r2s3.js`: F-server-227 Nightly backup of all gym data (kept 7 days), and a public…. Used by `deploy/hq/backup.js` (1 step away).
 
-### Database changes (Supabase) (65)
+### Database changes (Supabase) (68)
 
 - `supabase/migrations/0003_shop_fixes.sql`: F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-305 Member shop: see the gym's products, place an order, see my…; F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-303 Gym shop: upload a product photo; and 4 more. Shares function _shop_restock, function member_place_order, function owner_add_stock, function owner_save_product, function owner_set_product_active with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0018_staff_and_owner_rules.sql`, `supabase/migrations/0020_gym_side_retries.sql`.
 - `supabase/migrations/0004_product_photos.sql`: F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-303 Gym shop: upload a product photo; F-server-304 Gym shop: see member orders and mark them ready, collected…; F-server-305 Member shop: see the gym's products, place an order, see my…; and 4 more. Shares function _photo_ticket_ok, function owner_photo_ticket, function owner_save_product, function owner_set_product_photo with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0018_staff_and_owner_rules.sql`.
@@ -487,7 +494,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0102_stop_member_summary.sql`: F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-server-300 Old sign-in-account link between a gym and its people, the…; F-server-334 Member cloud copy: a signed-in member's workouts, routines…; F-server-335 Free plan limits for the member app (routines 4, own…. Shares member_summary with `supabase/migrations/0001_init.sql`, `supabase/migrations/0032_member_cloud.sql`, `supabase/migrations/0165_start_test_member_fresh.sql` and 1 more.
 - `supabase/migrations/0103_phone_number_alone.sql`: F-server-306 Join a gym in the app with its code, set my name, load my…; F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-server-305 Member shop: see the gym's products, place an order, see my…; F-server-406 Monthly gym challenge and its free-day rewards (cancel a…; and 29 more. Shares gym_members with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0005_gym_theme.sql`, `supabase/migrations/0008_gym_messages.sql` and 23 more.
 - `supabase/migrations/0104_member_remembers_list_person.sql`: F-server-306 Join a gym in the app with its code, set my name, load my…; F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-server-305 Member shop: see the gym's products, place an order, see my…; F-server-406 Monthly gym challenge and its free-day rewards (cancel a…; and 29 more. Shares gym_members with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0005_gym_theme.sql`, `supabase/migrations/0008_gym_messages.sql` and 23 more.
-- `supabase/migrations/0105_remember_only_the_sure_person.sql`: F-server-530 Challenges that count check-in days (the ready-made…. Shares function _challenge_checkin_days with `supabase/migrations/0091_challenge_checkins.sql`.
+- `supabase/migrations/0105_remember_only_the_sure_person.sql`: F-server-306 Join a gym in the app with its code, set my name, load my…; F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-server-305 Member shop: see the gym's products, place an order, see my…; F-server-406 Monthly gym challenge and its free-day rewards (cancel a…; and 29 more. Shares gym_members with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0005_gym_theme.sql`, `supabase/migrations/0008_gym_messages.sql` and 23 more.
 - `supabase/migrations/0106_new_member_messages.sql`: F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-407 Phone pop-ups for the gym's messages and workout offers…; F-server-310 Gym messages: sent list with "seen by x of y", take a…; F-server-321 Workout offer, gym side: create or stop an offer, see who…; F-server-322 Workout offer, member side: see offers, join, see my…; and 2 more. Shares function hq_push_next, function member_messages with `supabase/migrations/0008_gym_messages.sql`, `supabase/migrations/0025_workout_offer.sql`, `supabase/migrations/0038_member_push.sql` and 1 more.
 - `supabase/migrations/0110_member_terms_tick.sql`: F-server-625 Desk request on the server: member_ask_desk keeps the…. Shares function gym_member_under18_delete with `supabase/migrations/0167_desk_ask.sql`.
 - `supabase/migrations/0111_door_punch_keep.sql`: F-server-427 Entry machines at the gym door, machine side: punches…. Shares function gate_save_punches with `supabase/migrations/0058_entry_machines.sql`.
@@ -539,6 +546,9 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0211_branch_half_price.sql`: F-server-429 Pay MettleUp: owner pays for a plan by UPI or bank transfer…; F-server-430 HQ checks MettleUp payments: count waiting, confirm or…; F-server-500 Gym owner buys or renews a MettleUp plan online (pay link…; F-server-501 Numbered receipt for every MettleUp plan payment (owner…; F-server-502 Nightly MettleUp billing job: plan-end reminders 7, 3 and 1…. Shares function _mettleup_payment_json, function hq_billing_checkout_start, function owner_billing, function owner_pay_mettleup, function owner_report_mettleup_payment with `supabase/migrations/0060_pay_mettleup.sql`, `supabase/migrations/0063_gym_checkout.sql`.
 - `supabase/migrations/0212_desk_answers_the_app.sql`: F-server-625 Desk request on the server: member_ask_desk keeps the…. Shares function _r1082_ask_closed with `supabase/migrations/0167_desk_ask.sql`.
 - `supabase/migrations/0215_hq_takings_without_imports.sql`: F-server-323 HQ Look: list of gyms with counts only, one gym, system…. Shares function _hq_gym_counts with `supabase/migrations/0026_hq_audit_and_counts.sql`.
+- `supabase/migrations/0219_every_open_order.sql`: F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-304 Gym shop: see member orders and mark them ready, collected…; F-server-305 Member shop: see the gym's products, place an order, see my…; F-server-306 Join a gym in the app with its code, set my name, load my…. Shares function owner_orders with `supabase/migrations/0002_shop.sql`.
+- `supabase/migrations/0222_done_another_way.sql`: F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-panel-checkin-spot Settings -> Check-in by location (F221): the owner saves…; F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-310 Gym messages: sent list with "seen by x of y", take a…; and 2 more. Shares offer_log with `supabase/migrations/0025_workout_offer.sql`, `supabase/migrations/0134_remove_one_person_only.sql`, `supabase/migrations/0175_test_reset_and_account_state.sql` and 2 more.
+- `supabase/migrations/0223_visit_challenges.sql`: F-server-405 Gym leaderboard: top 10 and your place by workouts and kg…; F-server-406 Monthly gym challenge and its free-day rewards (cancel a…. Shares function _challenge_hitters with `supabase/migrations/0037_leaderboard.sql`.
 
 ### Server functions (Supabase) (6)
 
