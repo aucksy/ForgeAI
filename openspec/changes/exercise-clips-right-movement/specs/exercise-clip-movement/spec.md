@@ -101,11 +101,19 @@ From 28 Dec 2026 the exercise films SHALL be recorded from the MIT set "talktofi
 
 #### Scenario: First look
 - **WHEN** the 12 first films are ready
-- **THEN** they are in one folder with one page that plays them all, and no more films are made before his look
+- **THEN** they are in one folder with one page that plays them all; the other films may be made at the same time (MAIN, 28 Dec 2026, 13:47), and no member sees any film before he saw the 12
 
 #### Scenario: One exercise, one film
 - **WHEN** one of our 402 exercises gets a film
 - **THEN** the film shows the same exercise with the same equipment; when the set has no such exercise, ours is marked as missing and gets no film of another exercise
+
+#### Scenario: The main muscle is clear in a list
+- **WHEN** the list picture of a film is shown at 120 px
+- **THEN** it is the moment that shows most of the main muscle, the main muscle has the full orange and the helpers less than half of it; when their view hides the main muscle, the camera takes the smallest turn that shows clearly more
+
+#### Scenario: Old workouts stay right
+- **WHEN** new exercises of the set come into the library
+- **THEN** they are only added: no exercise of ours changes its name or its key; stretches go into the stretch group and never into a planned strength workout; an exercise with the mark "not for beginners" is never proposed by the app
 
 #### Scenario: No doubles in the library
 - **WHEN** an exercise of the set is not one of our 402 by name

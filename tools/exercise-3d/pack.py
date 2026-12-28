@@ -32,13 +32,14 @@ f.stdin.close(); assert f.wait() == 0
 m = Image.new("L", (1920, 1920), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 1919, 1919), 106, fill=255); m = m.resize((480, 480), Image.LANCZOS)
 for i in small: i.putalpha(m)
 small[0].save(base + ".webp", save_all=True, append_images=small[1:], duration=round(1000 / info["fps"]), loop=0, quality=80, method=4)
-top = int(np.argmax(info["depth"])); small[top].save(base + ".poster.webp", quality=85, method=6)
+# the list picture is the moment that shows most of the full orange (the main muscle)
+lit = [int(((c := np.asarray(b.resize((240, 240))).astype(int))[..., 0] - c[..., 2] > 110).sum()) for b in big]; top = int(np.argmax(lit)); small[top].save(base + ".poster.webp", quality=85, method=6)
 n = len(big); strip = Image.new("RGB", (6 * 320, 320), (255, 255, 255))
 for k in range(6): strip.paste(big[k * n // 6].resize((320, 320), Image.LANCZOS), (k * 320, 0))
 strip.save(base + ".strip.jpg", quality=88)
 a = [np.asarray(b.resize((160, 160)), dtype=np.int16) for b in big]; step = [float(np.abs(a[i] - a[i - 1]).mean()) for i in range(1, n)]
 orange = int(((np.asarray(big[top]).astype(int)[..., 0] - np.asarray(big[top]).astype(int)[..., 2]) > 60).sum())
 r = {"name": info["name"], "frames": n, "fps": info["fps"], "seconds": round(n / info["fps"], 1), "cut": cut, "seam": round(float(np.abs(a[0] - a[-1]).mean()), 3), "biggest_step": round(max(step), 3),
-     "orange_px": orange, "muscles": info["muscles"], "kb": {e: round(os.path.getsize(base + e) / 1024) for e in (".mp4", ".webp", ".poster.webp")}}
+     "orange_px": orange, "turn": info.get("turn"), "main_seen": info.get("main_seen"), "main_seen_their_view": info.get("main_seen_their_view"), "poster_frame": top, "poster_orange_120": round(lit[top] / 4), "muscles": info["muscles"], "kb": {e: round(os.path.getsize(base + e) / 1024) for e in (".mp4", ".webp", ".poster.webp")}}
 json.dump(r, open(base + ".report.json", "w", encoding="utf-8"), indent=1)
-print(name, n, "pictures", "cut " + "+".join(cut) if cut else "whole", "seam", r["seam"], "of", r["biggest_step"], "orange", orange, r["kb"])
+print(name, n, "pictures", "cut " + "+".join(cut) if cut else "whole", "seam", r["seam"], "of", r["biggest_step"], "orange", orange, "turn", r["turn"], "main", r["main_seen"], r["kb"])

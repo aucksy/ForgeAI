@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const [work, part, parts, keys, sexes] = process.argv.slice(2)
-const SIDE = 960, SHARP = 1.5, BACK = 1.12   // points, pixels for each point, how much further away the camera stands
+const SIDE = 960, SHARP = 1.5   // points, pixels for each point
 
 await build({ entryPoints: [join(HERE, 'page.ts')], bundle: true, format: 'esm', outfile: join(work, 'page.js'), logLevel: 'warning' })
 const all = JSON.parse(readFileSync(join(work, 'set/data/catalog.json'), 'utf8'))
@@ -42,12 +42,7 @@ async function worker(n) {
     const { e, sex } = job, name = `${e.id}.${sex}`, dir = join(work, 'frames', name), t0 = Date.now()
     try {
       mkdirSync(dir, { recursive: true })
-      // when something touches the edge of the picture, the camera goes further away, at most 3 times
-      let info, back = BACK
-      for (let go = 0; go < 4; go++, back *= 1.15) {
-        info = await page.evaluate(([id, s, share, b]) => window.film.open(id, s, share, b), [e.id, sex, e.muscles.map((m) => m.share), back])
-        if (await page.evaluate((n) => window.film.whole(n), info.frames)) break
-      }
+      const info = await page.evaluate(([id, s, share]) => window.film.open(id, s, share), [e.id, sex, e.muscles.map((m) => m.share)])
       for (let i = 0; i < info.frames; i++) writeFileSync(join(dir, `f${String(i).padStart(4, '0')}.png`), Buffer.from(await page.evaluate((k) => window.film.shot(k), i), 'base64'))
       const t1 = Date.now()
       writeFileSync(join(dir, 'info.json'), JSON.stringify({ id: e.id, name: e.name, sex, muscles: e.muscles, ...info }))

@@ -5,7 +5,7 @@
 - **Stopped:** our own drawing, the independent movement reader, all waiting cloud runs of our clips. Nothing is deleted.
 - **New way:** the free set "talktofit-3d-exercises" (680 exercises, a male and a female body, MIT licence, version 2 of 24 Dec 2026). A small cloud job opens their player and records each exercise as a film: white, square, no words, no buttons, muscles in our orange. It runs without secrets and puts nothing in public.
 - **More exercises (F648):** his words, 28 Dec 2026, MAIN chat: "Also see if these animations have some exercises we dont...and lets add them". This plan makes only the list. Mobile adds them to the app in its own plan, with film and pictures.
-- **First look:** 12 films for him. When he likes them, all films are made in one go.
+- **First look:** 12 films for him. The other films are made at the same time (MAIN, 28 Dec 2026, 13:47). No member sees a film before he saw the 12.
 - **The check is light, as he wants:** one look at each film for a clear fault (weight through the body, wrong exercise, dangerous back). Only a film with a clear fault waits.
 - **Licences:** the MIT text of the set and the MIT text of its machines (gym3d) go on our licences page before a film goes to members. The TalktoFit name and logo are not used.
 - **Known risk:** the maker says that the two bodies were made with a paid AI model service (Tripo). We cannot prove that ourselves. We keep a full copy of the set with its licence and its page about the sources.

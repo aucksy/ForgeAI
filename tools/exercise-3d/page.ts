@@ -4,32 +4,77 @@ import { ExercisePlayer } from './set/web/src/player/index'
 const canvas = document.getElementById('c') as HTMLCanvasElement
 const p: any = new ExercisePlayer(canvas, { data: '/data', accent: 0xff7a1a, background: 0xffffff })
 p.pause()
-p.wake = () => {} // only shot() and whole() draw; their own loop would draw each picture a second time
+p.wake = () => {} // only shot() and look() draw; their own loop would draw each picture a second time
+
+const side = canvas.clientWidth
+const little = document.createElement('canvas')
+little.width = little.height = 160
+const pen = little.getContext('2d', { willReadFrequently: true })!
+const pixels = (frame: number) => {
+  p.seek(frame)
+  p.renderer.render(p.scene, p.camera)
+  pen.drawImage(canvas, 0, 0, 160, 160)
+  return pen.getImageData(0, 0, 160, 160).data
+}
+const paint = (share: number[]) => {
+  // the main muscle in full orange, the helpers less than half: the difference must be seen at 120 px in a list
+  p.opacity = share.map((s) => (s >= 0.95 ? 0.8 : 0.36 * s))
+  p.repaint()
+  p.paint.most.value = 0.95
+}
+/** their own best view, turned around the exercise by some degrees */
+const turned = (degrees: number) => {
+  const from = p.home.from.clone(), a = (degrees * Math.PI) / 180
+  const { x, z } = from
+  from.x = x * Math.cos(a) + z * Math.sin(a)
+  from.z = z * Math.cos(a) - x * Math.sin(a)
+  return { ...p.home, from }
+}
+/** how much of the picture is the main muscle, in 4 moments */
+const seen = (frames: number) => {
+  let n = 0
+  for (let k = 0; k < 4; k++) {
+    const d = pixels(Math.round((k * frames) / 4))
+    for (let i = 0; i < d.length; i += 4) if (d[i] - d[i + 2] > 70) n++
+  }
+  return n / (4 * 160 * 160)
+}
+/** true when nothing touches the edge of the picture, in 12 moments */
+const whole = (frames: number) => {
+  for (let n = 0; n < 12; n++) {
+    const d = pixels(Math.round((n * frames) / 12))
+    for (let k = 0; k < 160; k++) for (const q of [k, 159 * 160 + k, k * 160, k * 160 + 159]) if (Math.min(d[4 * q], d[4 * q + 1], d[4 * q + 2]) < 240) return false
+  }
+  return true
+}
+
 ;(window as any).film = {
-  /** their own best view, a little further away: pack.py cuts the air off again */
-  async open(id: string, sex: string, share: number[], back: number) {
+  async open(id: string, sex: string, share: number[]) {
     if (!(await p.load(id, sex, share))) throw new Error('not loaded: ' + id)
     p.controls.autoRotate = false
-    // our orange a little stronger than their red: the main muscle must be seen at once on a small phone
-    p.opacity = share.map((s) => 0.25 + 0.75 * s)
-    p.repaint()
-    p.paint.most.value = 0.95
-    p.look({ ...p.home, distance: p.home.distance * back })
-    return { frames: p.frames, fps: p.fps, depth: Array.from(p.loaded.skin.clip.floats('depth') as Float32Array) }
-  },
-  /** true when nothing touches the edge of the picture, looked at in 12 moments */
-  whole(frames: number) {
-    const c = document.createElement('canvas')
-    c.width = c.height = 240
-    const g = c.getContext('2d', { willReadFrequently: true })!
-    for (let n = 0; n < 12; n++) {
-      p.seek(Math.round((n * frames) / 12))
-      p.renderer.render(p.scene, p.camera)
-      g.drawImage(canvas, 0, 0, 240, 240)
-      const d = g.getImageData(0, 0, 240, 240).data
-      for (let k = 0; k < 240; k++) for (const q of [k, 239 * 240 + k, k * 240, k * 240 + 239]) if (Math.min(d[4 * q], d[4 * q + 1], d[4 * q + 2]) < 240) return false
+    p.renderer.setSize(240, 240, false) // the questions about the view need only small pictures
+    // their view stays, except when the main muscle is almost hidden: then the smallest turn that shows clearly more
+    paint(share.map((s) => (s >= 0.95 ? 1 : 0)))
+    const score = new Map<number, number>()
+    const look = (t: number) => { p.look(turned(t)); score.set(t, seen(p.frames)) }
+    look(0)
+    let turn = 0
+    if (score.get(0)! < 0.012) {
+      const others = [25, -25, 50, -50, 75, -75]
+      others.forEach(look)
+      const best = Math.max(...score.values())
+      if (best > 1.5 * score.get(0)! + 0.001) turn = others.find((t) => score.get(t)! >= 0.8 * best)!
     }
-    return true
+    paint(share)
+    // a little further away than their view (pack.py cuts the air off again), and further when something touches the edge
+    let back = 1.12
+    for (let go = 0; go < 5; go++, back *= 1.15) {
+      const view = turned(turn)
+      p.look({ ...view, distance: view.distance * back })
+      if (whole(p.frames)) break
+    }
+    p.renderer.setSize(side, side, false)
+    return { frames: p.frames, fps: p.fps, turn, main_seen: +score.get(turn)!.toFixed(4), main_seen_their_view: +score.get(0)!.toFixed(4) }
   },
   shot(i: number) {
     p.seek(i)
