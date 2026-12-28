@@ -93,7 +93,7 @@ The panel SHALL let an owner or front desk with a live sign-in confirm a number 
 
 #### Scenario: paused gym
 - WHEN MettleUp paused the gym
-- THEN the server refuses and the card says "MettleUp has paused this gym"; after a save that was refused for this reason the card does not show
+- THEN the server refuses and the card says "MettleUp has paused this gym", and nothing is confirmed; the card does not show while something saved without internet waits for this reason
 
 #### Scenario: slow network and double tap
 - WHEN the button is tapped twice, or the answer is lost and the desk taps again within 2 minutes

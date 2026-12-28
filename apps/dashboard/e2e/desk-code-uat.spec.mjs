@@ -382,25 +382,6 @@ test.describe('R-1403 the card on Today', () => {
     await see(page.getByLabel('PIN (6 digits)'), { timeout: 15_000 });
   });
 
-  test('a paused gym: the first refused save takes the card away', async ({ page }) => {
-    const said = await serveDesk(page);
-    const server = await onlineGym(page);
-    said.open = true;
-    await fresh(page, PHONE_LOOK);
-    await page.getByTestId('desk-code-start').click();
-    await type(page);
-    said.next = { error: 'NOT_ON_LIST' };
-    await page.getByTestId('desk-code-confirm').click();
-    await page.getByTestId('desk-code-add').click();
-    const add = sheet(page, 'Add member');
-    await personSteps(add, { name: 'Priya Shah' });
-    await noPlanNow(add);
-    server.hqStatus = 'suspended';
-    await add.getByRole('button', { name: 'Add member' }).click();
-    await expect(cardOf(page)).toHaveCount(0, { timeout: 30_000 });
-    expect(said.asked).toHaveLength(1);
-  });
-
   test('the front desk has the card too, in Hinglish; "Number verified at the desk by" on the row and on the page', async ({ page, browser }) => {
     const server = await onlineGym(page);
     await addDeskPerson(page);
