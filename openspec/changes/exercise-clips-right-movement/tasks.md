@@ -52,6 +52,6 @@ GOES ON since 28 Dec 2026, 20:59, by his decision (proposal.md, first part): sec
 
 ## 6. Put away: the free 3D set
 - [x] 6.1 Films, pictures, full copy of the set and our code for it: moved to "D:/Apps/Exercise Animations/NOT USED - 3D set". Proof: list of the folder. What was made and why it stopped: C/STATE.md, 28 Dec 2026
-- [ ] 6.2 Our own start, end and list pictures for the 13 pictures of the set that are in 0.88.0 (keys in C/FOR-MOBILE-0.88.0/pictures), made from our recipes that pass now, given to the chat Mobile for the version after 0.88.0. Proof: pictures looked at against the steps of the app, and the answer of Mobile
+- [x] 6.2 Our own start, end and list pictures for the 13 pictures of the set that are in 0.88.0 (keys in C/FOR-MOBILE-0.88.0/pictures), made from our recipes that pass now, given to the chat Mobile for the version after 0.88.0. Proof: pictures looked at against the steps of the app, and the answer of Mobile. Done 29 Dec 2026: 13 of 13 passed by a helper that did not draw them (reviewed.json beside the pictures); Mobile looked at all 38 files at 01:18 and takes them into build/version-089 when 0.88.0 is on main. They are not in the app yet
 
 ## Open from build
