@@ -393,3 +393,4 @@ Together these 4 causes are 60 of the 83 hours.
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.
 | TF-543 | 2026-12-28 | The pause part of the gym tab, alone on the owner phone (run 52299476087, try-out) | The new step waited for the ready message in "Message your gym" and did not scroll to it; on a big display the box is lower than the screen | No app fault. Both flows (Android and iPhone) scroll to it now (d329171a4) | 1 | 53 |
+| TF-544 | 2026-12-28 | The film part on the normal Android phone (run 52307891155, try-out) | The sound check took the hidden media session that expo-video makes for each film as a player that a member sees | No app fault. The check reads the sound focus and the notifications now (f58b55ea5) | 1 | 53 |
