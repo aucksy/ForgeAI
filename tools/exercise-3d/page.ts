@@ -50,21 +50,26 @@ const whole = (frames: number) => {
 
 ;(window as any).film = {
   async open(id: string, sex: string, share: number[]) {
-    if (!(await p.load(id, sex, share))) throw new Error('not loaded: ' + id)
-    p.controls.autoRotate = false
+    const load = async (body: string) => {
+      if (!(await p.load(id, body, share))) throw new Error('not loaded: ' + id)
+      p.controls.autoRotate = false
+    }
+    // their view stays, except when the main muscle is almost hidden and a small turn shows at least 4 times as much of it;
+    // the man's body decides for both, so that man and woman are seen from the same side
+    await load('male')
     p.renderer.setSize(240, 240, false) // the questions about the view need only small pictures
-    // their view stays, except when the main muscle is almost hidden: then the smallest turn that shows clearly more
     paint(share.map((s) => (s >= 0.95 ? 1 : 0)))
     const score = new Map<number, number>()
     const look = (t: number) => { p.look(turned(t)); score.set(t, seen(p.frames)) }
     look(0)
     let turn = 0
-    if (score.get(0)! < 0.012) {
-      const others = [25, -25, 50, -50, 75, -75]
+    if (score.get(0)! < 0.0025) {
+      const others = [25, -25, 50, -50]
       others.forEach(look)
       const best = Math.max(...score.values())
-      if (best > 1.5 * score.get(0)! + 0.001) turn = others.find((t) => score.get(t)! >= 0.8 * best)!
+      if (best >= 4 * score.get(0)! && best > 0.002) turn = others.find((t) => score.get(t)! >= 0.8 * best)!
     }
+    if (sex !== 'male') await load(sex)
     paint(share)
     // a little further away than their view (pack.py cuts the air off again), and further when something touches the edge
     let back = 1.12
@@ -73,8 +78,21 @@ const whole = (frames: number) => {
       p.look({ ...view, distance: view.distance * back })
       if (whole(p.frames)) break
     }
+    // where the body itself is, without bench and machine: for the list picture
+    const { group, body } = p.loaded
+    const hidden = group.children.filter((o: any) => o.geometry !== body && o.visible)
+    hidden.forEach((o: any) => (o.visible = false))
+    let [x0, y0, x1, y1] = [160, 160, 0, 0]
+    for (let n = 0; n < 12; n++) {
+      const d = pixels(Math.round((n * p.frames) / 12))
+      for (let k = 0; k < 160 * 160; k++) if (Math.min(d[4 * k], d[4 * k + 1], d[4 * k + 2]) < 235) {
+        const x = k % 160, y = (k - x) / 160
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1)
+      }
+    }
+    hidden.forEach((o: any) => (o.visible = true))
     p.renderer.setSize(side, side, false)
-    return { frames: p.frames, fps: p.fps, turn, main_seen: +score.get(turn)!.toFixed(4), main_seen_their_view: +score.get(0)!.toFixed(4) }
+    return { frames: p.frames, fps: p.fps, body: [x0, y0, x1, y1].map((v) => v / 160), turn, main_seen: +score.get(turn)!.toFixed(4), main_seen_their_view: +score.get(0)!.toFixed(4) }
   },
   shot(i: number) {
     p.seek(i)

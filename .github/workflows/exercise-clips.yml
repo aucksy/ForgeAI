@@ -89,7 +89,7 @@ jobs:
   films3d:
     needs: films3d_plan
     runs-on: ubuntu-24.04   # Playwright 1.55 does not know ubuntu-latest (26.04)
-    timeout-minutes: 90
+    timeout-minutes: 170
     permissions:
       contents: read
     strategy:
