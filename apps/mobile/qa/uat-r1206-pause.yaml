@@ -180,10 +180,15 @@ appId: com.mettleup.app
 # in-view: sub-see-id has just brought it into view, and nothing moved since
 - tapOn:
     id: "plan-paused-message"
-# in-view: the page opens at its top, and the ready text stands in its box
+# in-view: the first question of the page, which opens at its top (its title is also the name of the button)
 - extendedWaitUntil:
-    visible: "^My plan is paused until .* I want to start again earlier\\. Is that possible\\?$"
+    visible: "^What is it about\\?$"
     timeout: 20000
+# the ready text stands in its box, under the questions: on a phone with a big display it is lower than the screen
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My plan is paused until .* I want to start again earlier\\. Is that possible\\?$"
 - takeScreenshot: ${SHOT}-06c-message-ready
 # in-view: the head of the page does not scroll away
 - tapOn: "^Go back$"
