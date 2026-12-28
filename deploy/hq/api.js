@@ -14,7 +14,7 @@ import { fcmHelpReplyMessage, sendOne } from './push.js';
 import { keyOn as englishKeyOn, monthUse as englishMonth, monthUseOrThrow as englishCost, rewrite as englishRewrite } from './english.js';
 import { newGymsToCheck } from '../../apps/hq/public/logic.js';
 import { cleanMobile } from '../../packages/theme/src/indianMobile.ts';
-import { lastCheck as usageLastCheck, usageAlert } from './usage.js';
+import { lastCheck as usageLastCheck, usageAlert, usageToday } from './usage.js';
 import { backupAlert } from './backupWatch.js';
 import { readLogState } from './readLogAlert.js';
 import { aiState } from './aiAlarm.js';
@@ -327,9 +327,11 @@ export async function handleApi(request, env, who, deps = {}) {
       const rel = await releases(env, { fetchImpl, nowMs: now.getTime() });
       // R-519: the last weekly Cloudflare free-limit check (usage.js), or null before the first one.
       const usage = await usageLastCheck(env);
+      // R-1396: today's count so far, or { blind, since } when HQ cannot read it.
+      const today = await usageToday(env, now);
       // R-1187 HQ: storage line: the last hourly check (room.js), or null before the first one.
       const room = await roomRecord(env);
-      return json(200, { system: sys, web, releases: rel, usage, room, aiCost });
+      return json(200, { system: sys, web, releases: rel, usage, usageToday: today, room, aiCost });
     }
 
     if (route === 'GET /api/feedback') {
@@ -382,7 +384,7 @@ export async function handleApi(request, env, who, deps = {}) {
         gymsNew,
         paymentsWaiting,
         paymentsToCheck,
-        // R-519: the week's Cloudflare free-limit alert (usage.js): { level, pct, requests, day, limit }; left out
+        // R-519, R-1396: today's or the week's Cloudflare free-limit alert (usage.js): { level, pct, requests, day, limit } or { blind, since }; left out
         // of the answer when there is none.
         usageAlert: (await usageAlert(env, now)) || undefined,
         // R-844: the nightly backup's one line (backupWatch.js): { kind, level?, pct?, limit?, daysLate?, lastDay?, day? };
