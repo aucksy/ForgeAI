@@ -1975,6 +1975,24 @@
       "notice_section_hi": "hi-collect/A, hi-keep",
       "source_link": "supabase/migrations/0124_plus_purchases.sql",
       "code": { "tables": ["supabase:public.member_plus_trials"] }
+    },
+    {
+      "id": "plus-for-life",
+      "what": "MettleUp Plus free for life: that the account has it, and the day it got it. To count the 4 workouts, the app sends their start and end times; the server does not keep them for the count",
+      "from": "member app (signed in only)",
+      "to": "MettleUp server (Supabase: member_plus_life)",
+      "platform": "Android, iPhone, server",
+      "who_sees": "MettleUp server; nobody in a gym. HQ sees only how many places are taken",
+      "why": "MettleUp Plus",
+      "keep_for": "until the account is deleted",
+      "how_deleted": "deleting the account (the sign-in's delete removes the row; a delete that keeps a gym login removes it with the cloud copy)",
+      "switch": "plus_life_offer.is_on, changed in HQ: off until the owner starts the offer",
+      "live_or_test": "test",
+      "under18": "keep",
+      "notice_section_en": "collect/A, keep",
+      "notice_section_hi": "hi-collect/A, hi-keep",
+      "source_link": "supabase/migrations/0228_plus_for_life.sql",
+      "code": { "tables": ["supabase:public.member_plus_life"] }
     }
   ]
 }
