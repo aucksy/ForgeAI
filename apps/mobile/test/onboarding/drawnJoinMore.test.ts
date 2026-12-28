@@ -696,6 +696,9 @@ describe('R-1403: WhatsApp is down while a page waits for the message', () => {
     expect(p.words()).toEqual(expect.arrayContaining(['We have not got your message yet', W.silentDesk]));
     expect(p.text()).toContain('MettleUp code 123451');
     expect(p.has('wa-check-down')).toBe(false);
+    // The desk can say "tap Verify later", so the button is there.
+    await p.tap('wa-check-down-later');
+    expect(srv.went).toHaveLength(1);
   });
 
   it.each([
@@ -710,6 +713,7 @@ describe('R-1403: WhatsApp is down while a page waits for the message', () => {
     await later(p, 21_000);
     expect(p.words()).toContain('We have not got your message yet');
     expect(p.text()).toContain('MettleUp code 123451');
+    expect(p.has('wa-check-down-later')).toBe(false);
     expect(p.text()).not.toMatch(/front desk|not working right now|Verify later/);
   });
 

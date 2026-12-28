@@ -257,6 +257,8 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
         <InlineError message={error} />
         <PrimaryButton label={phase === 'slow' ? WA_CHECK_WORDS.openAgain : openLabel} onPress={onOpen} testID="wa-check-waiting-open" />
         <GhostButton label={startAgainLabel} onPress={onStartAgain} />
+        {/* The desk says "tap Verify later" when it cannot confirm her, so the button is here too. */}
+        {desk && onLater ? <GhostButton label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="wa-check-down-later" /> : null}
       </>
     );
 
