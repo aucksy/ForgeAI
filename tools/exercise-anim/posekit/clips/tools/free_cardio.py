@@ -101,7 +101,7 @@ def add(CH,C_,LEG,NECK):
     RN=22; RW=.345; RH=1.145
     def hop(u):   # u .5 = the top of the hop
         f=max(0.,1-((u-.5)/.27)**2) if abs(u-.5)<.27 else 0.; f=f*f*(3-2*f); b=14+11*(.5+.5*cos(T2*(u-.04)))**1.5; pt=15+11*sm(.06,.25,u)*(1-sm(.75,.98,u)); y,z=ankle(-.150,pt); z+=.034*f; AT["r"]=u; c=T2*(u-.10); hz=z+math.sqrt(reach(b)**2-.064**2-y*y)
-        return dict(root=root(0,hz,2),lean=2,foot=[.048,y,z,pt,0,3,-pt*(1-f)],knee=[.12,-1,0],hand=[RW+.018*cos(c),-.225+.030*sin(c),RH+.030*cos(c)+hz-1.045],handle=[1,0,.1],pole=[-.05,-.6,-1],square=True,bones=NECK)
+        return dict(root=root(0,hz,2),lean=2,foot=[.048,y,z,pt,0,3,-pt*(1-f)],knee=[.12,-1,0],hand=[RW+.012+.018*cos(c),-.225+.030*sin(c),RH+.030*cos(c)+hz-1.045],handle=[1,0,.1],pole=[.06,-.6,-1],square=True,bones=NECK)
     def turn(q,I):   # the rope goes over the head to the front and down, and under the feet when they are in the air (u .5)
         u=AT["r"]; ph=T2*u; o={}; H=[np.array(q["hand."+s][:3])*[m,1,1] for s,m in(("L",1),("R",-1))]; D=[un(np.array(q["hand."+s][3:6])*[m,1,1]) for s,m in(("L",1),("R",-1))]; E=[h-d*(.10 if (d[0]*m)<0 else -.10) for h,d,m in zip(H,D,(1,-1))]; o.update(hL=(H[0]*2-E[0]).tolist(),hR=(H[1]*2-E[1]).tolist(),r0=E[0].tolist()); d=np.array([0,-sin(ph),cos(ph)]); M=(E[0]+E[1])/2; R_=1.140+.012*cos(ph)
         for i in range(1,RN): a=math.pi*i/RN; w=abs(cos(a))**.62*(1 if a<math.pi/2 else -1); o[f"r{i}"]=(M+(E[0]-E[1])/2*w+d*R_*sin(a)**.80).tolist()

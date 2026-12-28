@@ -117,7 +117,7 @@ def add(CH,C_,LEG,NECK):
     # ---- lying on the floor, curl from the low pulley
     zL=.105; rL=[0,.0,zL]; py_=[0,-1.30,.14]
     def lc(u):
-        a=4.-6*u; e0=15.; b=a+e0+(125-e0)*u; s=1; ua=rad(a); fb=rad(b); return dict(root=rL,lean=-90,foot=[.13,-.86,.074,0,0,4,0],knee=[.10,-.3,1],upper=[.16,-math.cos(ua),math.sin(ua)],fore=[-.03,-math.cos(fb),math.sin(fb)],handle=[1,0,0],square=True,exact=True,bones=B(4,6))
+        a=.5; e0=15.; b=a+e0+(125-e0)*u; s=1; ua=rad(a); fb=rad(b); return dict(root=rL,lean=-90,foot=[.13,-.86,.074,0,0,4,0],knee=[.10,-.3,1],upper=[.14,-math.cos(ua),math.sin(ua)],fore=[.02,-math.cos(fb),math.sin(fb)],handle=[1,0,0],square=True,exact=True,bones=B(4,6))
     CH["lying_cable_curl"]=C_("Lying Cable Curl","biceps","forearms",62,28,U(1.1,.9,2.4,.2),J(7),G(lc,7),at=AT,env={"FA_BIC":"1"},track=lambda q,I:bar_(q,py_),**FR,machine=tower("",py_,(0,-1),1.0)+barp(py_,.29)+[MAT and box("mat",[.70,1.75,.012],[0,.10,-.004],0,"pad",check=False)])
     # ---- triceps: only the forearms move; w = the way of the upper arm off upright (+ = to the front), the forearm goes back over the head
     def tri(w,b,x=-.24,xf=-.02): a=rad(w); c=rad(w-b); return dict(upper=[x,-math.sin(a)*.97,math.cos(a)*.97],fore=[xf,-math.sin(c),math.cos(c)])
@@ -127,10 +127,10 @@ def add(CH,C_,LEG,NECK):
     kx=lambda f:{**f,"leg":dict(flex=35,out=1,knee=90,ankle=60)}
     CH["kneeling_cable_triceps_extension"]=C_("Kneeling Cable Triceps Extension","triceps","",80,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:kx(kt(u)),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pn,.22),**FR,machine=tower("",pn,(0,1),2.2)+ropep(pn)+[MAT])
     pm=[0,1.42,.14]; BKi=lambda l:seat(Z)+[back(-l,RT,l=.77,off=.079,at=.375)]
-    CH["incline_cable_triceps_extension"]=C_("Incline Cable Triceps Extension","triceps","",80,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:dict(root=RT,lean=-45,**SEATED,**tri(-6+4*u,107-88*u),handle=[-1,0,0],square=False,bones={**B(3,4),**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pm),**FR,
+    CH["incline_cable_triceps_extension"]=C_("Incline Cable Triceps Extension","triceps","",80,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:dict(root=RT,lean=-45,**SEATED,**tri(-6+4*u,107-92*u,-.05,.0),handle=[-1,0,0],square=False,bones={**B(3,4),**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pm),**FR,
         machine=BKi(-45)+[box("rear post",[.08,.08,.70],[0,.40,.35]),box("rear foot",[.50,.09,.05],[0,.40,.025]),box("floor beam",[.08,.65,.05],[0,.10,.025])]+tower("",pm,(0,1),1.7)+barp(pm,.23))
     pj=[0,1.62,.30]; BN=[back(90,rF,1.02,.070,.21,.28),box("bench rail",[.08,.90,.05],[0,.21,BF-.105])]+[p for n,y in(("front",-.14),("rear",.56)) for p in(box("bench post "+n,[.07,.07,BF-.13],[0,y,(BF-.13)/2]),box("bench foot "+n,[.46,.08,.04],[0,y,.02]))]
     D=[[0,"start"],[2.6,"end"],[2.8,"end"],[3.9,"start"],[4.4,"start"]]
-    CH["cable_skull_crusher"]=C_("Cable Skull Crusher","triceps","",80,8,D,J(7),G(lambda u:dict(root=rF,lean=-90,**LG,**tri(8,21+95*u,-.05),handle=[-1,0,0],square=False,bones={**NECK,**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pj),**FR,machine=BN+tower("",pj,(0,1),1.7)+barp(pj,.23))
+    CH["cable_skull_crusher"]=C_("Cable Skull Crusher","triceps","",80,8,D,J(7),G(lambda u:dict(root=rF,lean=-90,**LG,**tri(8,16+96*u,-.05),handle=[-1,0,0],square=False,bones={**NECK,**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pj),**FR,machine=BN+tower("",pj,(0,1),1.7)+barp(pj,.23))
     def lr(u): b=20+112*u; c=rad(-17-b); return dict(root=rF,lean=-90,**LG,**tri(-17,b,-.05,-.06+.02*u),handle=[0,math.cos(c),math.sin(c)],square=True,bones={**NECK,**CLV})
     CH["lying_rope_triceps_extension"]=C_("Lying Rope Triceps Extension","triceps","",80,8,D,J(7),G(lr,7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pj,.22),**FR,machine=BN+tower("",pj,(0,1),1.7)+ropep(pj))

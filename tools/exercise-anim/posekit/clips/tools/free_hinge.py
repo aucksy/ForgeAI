@@ -15,7 +15,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     SE=["start","end"]; U=lambda a,b,c,d:[[0,"start"],[a,"end"],[a+b,"end"],[a+b+c,"start"],[a+b+c+d,"start"]]; J=lambda n:[f"p{i}" for i in range(n)]; HAM={**LEG,"FA_HAM":"1"}
     # ---- kettlebell swing: the hips snap first, the arms are ropes, the bell floats up
     def ks(u):
-        eo=lambda b:(lambda x:x*(2-x))(min(1,u/b)); ei=max(0,(u-.15)/.85)**2; tb,sh=20.5*(1-eo(.80))+1.2,3.5*(1-eo(.80))+1.5; l=62*(1-eo(.88)); hy,hz=hips(tb,sh,.175); th=(11+62*ei)-l; return dict(root=root(hy,hz,l),lean=l,foot=[.275,0,.074,0,0,18,0],knee=[.42,-.90,0],hold=hang(th,l,.6275,.045),handle=[-1,0,0],pole=[.8,-.6,0],bones={**NECK,"clavicle.L":[0,-13*(1-u),0],"neck01":[-5*(1-u),0,0],"head":[-6*(1-u),0,0]})
+        eo=lambda b:(lambda x:x*(2-x))(min(1,u/b)); ei=max(0,(u-.15)/.85)**2; tb,sh=20.5*(1-eo(.80))+1.2,3.5*(1-eo(.80))+1.5; l=62*(1-eo(.88)); hy,hz=hips(tb,sh,.175); th=(22+51*ei)-l; return dict(root=root(hy,hz,l),lean=l,foot=[.302,0,.074,0,0,22,0],knee=[.56,-.90,0],hold=hang(th,l,.6275,.045),handle=[-1,0,0],pole=[.8,-.6,0],bones={**NECK,"clavicle.L":[0,-13*(1-u),0],"neck01":[-5*(1-u),0,0],"head":[-6*(1-u),0,0]})
     def kt(q,I):
         h=np.asarray(q["hand.L"][:3],float)*[0,1,1]; s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2*[0,1,1]; d=un(h-s); g=lambda k,x=0:(h+d*k+[x,0,0]).tolist(); return {"b":g(.165),"hl":g(0,.088),"hr":g(0,-.088),"kl":g(.09,.062),"kr":g(.09,-.062)}
     CH["kettlebell_swing"]=C_("Kettlebell Swing","glutes hamstrings","lower_back abs",82,8,[[0,"start"],[.70,"end"],[.80,"end"],[1.60,"start"]],SE,{},fn=ks,parts=5,knots=49,at={"start":0,"end":1},env=HAM,track=kt,place="free",hand="bar",

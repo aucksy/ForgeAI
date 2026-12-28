@@ -9,7 +9,7 @@ A RELATIVE = CH[key] = dict(base=..., only what differs). Per pose, in the athle
 import sys,os,json,copy,time
 T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/"; WT="D:/Apps/ForgeAI/wt-tbar-clip/tools/exercise-anim/"
 NEW={"leg_solver":"direct","env.FA_MIN_STROKE":"9"}   # every recipe made after 25 Dec 2026, 18:00
-PSET={**NEW,"defaults.root.loc":[0,.05,.56],"defaults.root.rot":[14,0,0],"defaults.bones.clavicle.L":[9,0,0],"defaults.feet.L.at":[.25,-.36,.074],"defaults.knees.L":[.36,-1.4,.6],"defaults.bones.neck01":[-4,0,0]}   # sits at the preacher bench
+PSET={**NEW,"defaults.root.loc":[0,.05,.56],"defaults.root.rot":[29,0,0],"defaults.bones.clavicle.L":[15,0,0],"defaults.feet.L.at":[.25,-.36,.074],"defaults.knees.L":[.36,-1.4,.6],"defaults.bones.neck01":[-12,0,0]}   # sits at the preacher bench
 CH={
  "barbell_curl":dict(name="Barbell Curl",kind="bar",primary=["biceps"],secondary=["forearms"],gx=.28,yaw=25,pitch=8,start=dict(fwd=2,out=7,ang=25),end=dict(fwd=12,out=7,ang=133)),
  "barbell_21s":dict(base="barbell_curl",name="Barbell 21s",more=("mid",),start=dict(fwd=2,out=7,ang=25),mid=dict(fwd=7,out=7,ang=82),end=dict(fwd=12,out=7,ang=133),

@@ -12,7 +12,7 @@ def add(CH,C_,LEG,NECK):
     ST=dict(root=root(0,.984,1),lean=1,foot=[.125,0,.074,0,0,8,0],knee=[.10,-1,0]); S1=shs(0,.984,1)
     d_=lambda a:np.array([-math.sin(rad(a)),-math.cos(rad(a))])   # (y, z): a degrees forward of straight down
     # ---- one arm over the back of a steep bench, he stands behind it
-    hy,hz=hips(15,12,.13); LN=39; AR=30; Sb=shs(hy,hz,LN); dn=d_(AR); nb=np.array([math.cos(rad(AR)),-math.sin(rad(AR))]); top_=Sb+dn*.070+nb*.101; XB=.25; pc=top_+dn*.43; E0=Sb+dn*.272
+    hy,hz=hips(15,12,.13); LN=39; AR=30; Sb=shs(hy,hz,LN); dn=d_(AR); nb=np.array([math.cos(rad(AR)),-math.sin(rad(AR))]); top_=Sb+dn*.070+nb*.101; XB=.285; pc=top_+dn*.43; E0=Sb+dn*.272
     def ib(u): b=rad(AR+28+106*u); return dict(root=root(hy,hz,LN),lean=LN,footL=[.15,-.02,.074,0,0,8,0],footR=[-.17,.02,.074,0,0,-10,0],knee=[.12,-1,0],upperL=[-.05,-math.sin(rad(AR)),-math.cos(rad(AR))],foreL=[-.03,-math.sin(b),-math.cos(b)],handleL=[1,0,0],armR=dict(up=9,fwd=22,bend=18),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={**NECK,"neck01":[-4,0,0],"head":[-5,0,0]})
     low=top_+dn*.86
     CH["incline_bench_preacher_curl"]=C_("Incline Bench Preacher Curl","biceps","forearms",62,8,U(1.1,.8,2.8,.2),J(7),G(ib,7),at=AT,env={"FA_BIC":"1","FA_ONE_SIDE":"L"},props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL",**FR,

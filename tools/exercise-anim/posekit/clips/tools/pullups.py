@@ -9,11 +9,11 @@ T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup
 CH={
  "pull_up":dict(name="Pull-Up",move="pull_up",primary=["lats"],secondary=["biceps","upper_back"],yaw=157,pitch=10,gx=.30,palm=-1,lean=-13,hang=12,pole=((.75,.25,-.6),(.72,.05,-.7)),blade=((0,0,12),(-10,0,-10)),
    over=.08,gap=.03,hip=8,knee=40,toe=28,clear=.12,half=.60,neck=(6,4),keys=[[0,"start"],[.1,"start"],[1.1,"end"],[1.3,"end"],[2.9,"start"],[3.0,"start"]]),
- "chin_up":dict(base="pull_up",name="Chin-Up",move="chin_up",gx=.248,palm=1,over=.11,gap=.045,lean=-15,pole=((.2,.28,-.59),(.275,.15,-.94)),blade=((0,0,12),(-10,0,-14)),hang=14),
+ "chin_up":dict(base="pull_up",name="Chin-Up",cam={"fill":1.4,"offset":[0,0,.38]},move="chin_up",gx=.248,palm=1,over=.11,gap=.045,lean=-15,pole=((.2,.28,-.59),(.275,.15,-.94)),blade=((0,0,12),(-10,0,-14)),hang=14),
  "wide_grip_pull_up":dict(base="pull_up",name="Wide-Grip Pull-Up",move="wide_pull_up",secondary=["upper_back","biceps"],gx=.405,half=.64,pole=((.9,.1,-.4),(.9,0,-.5))),
  "neutral_grip_pull_up":dict(base="pull_up",name="Neutral-Grip Pull-Up",move="neutral_pull_up",gx=.265,neutral=True,over=.12,gap=-.003,pole=((.7,.45,-.6),(.45,.08,-.9))),
  "weighted_pull_up":dict(base="pull_up",name="Weighted Pull-Up",move="weighted_pull_up",belt=.13,chain=.60,spread=.13,yaw=166,plate_y=-.02,belt_mat="frame"),
- "weighted_chin_up":dict(base="chin_up",name="Weighted Chin-Up",move="weighted_chin_up",belt=.13,chain=.60,spread=.13,yaw=166,plate_y=-.02,belt_mat="frame"),
+ "weighted_chin_up":dict(base="chin_up",name="Weighted Chin-Up",cam={"fill":1.14,"offset":[0,0,.14]},move="weighted_chin_up",belt=.13,chain=.60,spread=.13,yaw=166,plate_y=-.02,belt_mat="frame"),
 }
 def merged(k): c=copy.deepcopy(CH[k]); return {**merged(c["base"]),**c} if "base" in c else c
 C=merged(KEY); [C.update(json.loads(x[4:])) for x in ARGV if x.startswith("try=")]; NEU=C.get("neutral",False)
@@ -34,7 +34,7 @@ side=b.P[:,0]>=-1e-6; hand=FIN&isb; arm_=ARM&isb&~FIN; part=dict(hand=hand,arm=a
 for i in np.where(isb&side)[0]:
     if nm[i].startswith("finger"): fg.setdefault(nm[i][6],[]).append(i)
 fg={k:np.array(v) for k,v in fg.items()}; FT=np.where(FOOT&part["leg"])[0]; SETS=BG.arm_sets(REST,b.F,np.where(isb,nm,"")); CHIN=BG.chin_point(REST,part["head"])
-S={"key":KEY,"name":C["name"],"style":"muscle","primary":C["primary"],"secondary":C["secondary"],"grip_fit":lp["grip_fit"],"props":{"bar":BAR},"camera":dict(lp["camera"],yaw=C["yaw"],pitch=C["pitch"]),"timing":{"fps":30,"keys":C["keys"]},
+S={"key":KEY,"name":C["name"],"style":"muscle","primary":C["primary"],"secondary":C["secondary"],"grip_fit":lp["grip_fit"],"props":{"bar":BAR},"camera":dict(lp["camera"],yaw=C["yaw"],pitch=C["pitch"],**C.get("cam",{})),"timing":{"fps":30,"keys":C["keys"]},
  "effort":{"start":0.0,"end":1.0},"check":{"move":C["move"]},"leg_solver":"direct","defaults":{"bones":{"spine03":[-2,0,0],"spine02":[-2,0,0],"neck01":[C["neck"][0],0,0],"head":[C["neck"][1],0,0]}},"poses":{},"machine":{"parts":[]},"env":env}
 if C["palm"]==1 and not NEU: S["grip_step"]=.6
 K_=S["timing"]["keys"]; NM=("start","end"); PO=S["poses"]; ROT=[C["lean"],0,0]

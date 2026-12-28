@@ -14,7 +14,7 @@ def add(CH,C_,LEG,NECK):
     J=lambda n:[f"p{i}" for i in range(n)]
     BAR=lambda pl=(.225,.045),h=1.10:[rod("bar",P("w",-.66,0,0),P("w",.66,0,0),.014,"chrome",held=True),*two(lambda s,m:rod("sleeve "+s,P("w",m*.66,0,0),P("w",m*(.66+.30),0,0),.025,"chrome")),*two(lambda s,m:rod("collar "+s,P("w",m*.655,0,0),P("w",m*.68,0,0),.034,"chrome")),*(two(lambda s,m:rod("plate "+s,P("w",m*.68,0,0),P("w",m*(.68+pl[1]),0,0),pl[0],"iron")) if pl else [])]
     # ---- front squat: bar on the front of the shoulders, two or three fingers under it, elbows high
-    F_,U_=.107,.067
+    F_,U_=.108,.073
     def inT(q,I,f,up):   # a point of the trunk's frame (from the middle of the shoulders) in the room
         s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2; a=rad(q["root"][3]); return [0,float(s[1]-f*math.cos(a)-up*math.sin(a)),float(s[2]+up*math.cos(a)-f*math.sin(a))]
     fr=lambda u:dict(flatL=dict(at="trunk",p=[-.150,.118,.089],n=[.04,.10,-1],f=[-.80,-.60,-.10]),flatR=dict(at="trunk",p=[-.165,.118,.089],n=[.04,.10,-1],f=[-.80,-.60,.02]),poleL=[.25,1,.32],poleR=[.35,1,-.75],bones={**NECK,"clavicle.L":[10,0,12]})   # arms crossed: each hand lies flat on top of the bar at the other shoulder, the left forearm over the right one
