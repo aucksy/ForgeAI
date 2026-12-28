@@ -1,6 +1,6 @@
 {
   "id": "R-1376",
-  "title": "A test that no run starts, or that is skipped in the cloud, is a fault",
+  "title": "A test file that no run starts, or a server test that is skipped in the cloud, is a fault",
   "lane": "standard",
   "family": "a check that is green and tested nothing",
   "findings": [
@@ -12,6 +12,7 @@
   "dark": false,
   "file_boundary": [
     "scripts/ci/test_every_test_runs.py",
+    "scripts/audit/test_fix_queue.py",
     ".github/workflows/ci.yml",
     ".github/workflows/qa-device.yml",
     "deploy/hq/hq.test.mjs",
@@ -23,7 +24,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "all 109 test files of scripts/ci and 4 of scripts: 7 were never started; both test files of the servers that skip without the database part"
+      "evidence": "all test files of scripts/ci and scripts: 7 were never started; both test files of the servers that skip without the database part. An 8th, in scripts/audit, was found by the review"
     },
     "G1_design": {
       "done": true,
@@ -42,8 +43,8 @@
       "evidence": "one new step in ci.yml, two warnings in qa-device.yml, one lock in two server tests"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh reader, 28 Dec 2026, 07:43 IST, of 7d37ba0c3 and the state on main: PASS, no serious find, no shipped file changes, 3 small finds. (1) the folder scripts/audit was not looked at: repaired on build/checks-really-check (the wider test went red and named the file, then the file was started), lands after F625. Known limits: the skip lock covers the two server test files; a step that is switched off still counts as started",
       "feel_findings": []
     },
     "G6_proven": {

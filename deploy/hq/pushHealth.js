@@ -28,7 +28,8 @@ function badWord(run) {
 export function nextEntry(entry, run, now) {
   const bad = badWord(run);
   if (!bad) {
-    const good = run.sent > 0 || (run.fresh === true && !(entry && entry.why === 'refused'));
+    // F444: `apple` = those of `sent` that left through Apple with another key; they say nothing about Google's.
+    const good = run.sent - (run.apple || 0) > 0 || (run.fresh === true && !(entry && entry.why === 'refused'));
     return good ? null : entry;
   }
   const first = { since: now, why: bad, times: 1, bad: now };

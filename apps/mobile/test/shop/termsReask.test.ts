@@ -80,7 +80,9 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // R-861 (owner, 12 Dec 2026: "Do it, I approve the wording"): the AI privacy lines, notice dated 12 Dec.
     // R-1057/R-1058 (15 Dec 2026): sign-in required, Apple on iPhone, the tick at sign-in; notice dated 15 Dec.
     // R-1082 1b (21 Dec 2026): the desk request, the join photo kept, 1a's TestFlight lines; notice dated 21 Dec.
-    expect(TERMS_AGREED_VERSION).toBe('2026-12-21');
+    // R-1139 and F444 (25 Dec 2026): a crash report can wait on the phone, and a gym's pop-ups on iPhones; notice dated
+    // 28 Dec 2026, the day of the panel deploy, one tick for both.
+    expect(TERMS_AGREED_VERSION).toBe('2026-12-28');
     // F378 (25 Dec 2026): the watch shows its own step count, and nobody ticks again. The Hindi notice has the same date
     // as the English one, whatever day it goes live: a day written here by hand went old when the day moved.
     const HINDI = ['जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
@@ -106,6 +108,7 @@ describe('R-630 3d: the tick version is the notice date', () => {
   });
 
   it('a tick for the old version no longer counts', () => {
+    expect(agreementKept(agreementRecord(NOW, '2026-12-24'))).toBe(false); // the third batch's notice
     expect(agreementKept(agreementRecord(NOW, '2026-11-10'))).toBe(false);
     expect(agreementKept(agreementRecord(NOW))).toBe(true);
   });
@@ -213,9 +216,17 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(REASK_WORDS.title).toBe("We've updated our terms");
     expect(REASK_WORDS.sub).toBe('Please read the changes and agree below.');
     expect(reaskAgreeLabel()).toBe("I'm 18 or older and agree to the Terms and Privacy notice");
-    expect(REASK_WORDS.changedTitle).toBe('What changed in December 2026:');
+    expect(REASK_WORDS.changedTitle).toBe('What changed since 1 December 2026:');
     // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones, then R-1057's 15 Dec ones.
-    expect(REASK_WORDS.changed.length).toBe(9);
+    // F444 (D10/R14): one more, the iPhone pop-up line, riding 1b's notice update (one re-ask).
+    expect(REASK_WORDS.changed.length).toBe(15);
+    expect(REASK_WORDS.changed[9]).toMatch(/steps the watch counted today/);
+    expect(REASK_WORDS.changed[10]).toMatch(/locked number for up to 30 minutes/);
+    expect(REASK_WORDS.changed[14]).toMatch(/^If the app crashes and the report cannot go out at once, it waits on your phone/);
+    expect(REASK_WORDS.changed[11]).toMatch(/private link that opens the receipt/);
+    expect(REASK_WORDS.changed[12]).toMatch(/check-in by location.*never your position/);
+    expect(REASK_WORDS.changed[13]).toMatch(/^After 12 January 2027, gym pop-ups can reach iPhones/);
+    expect(REASK_WORDS.changed[13]).toMatch(/Apple's push service/);
     expect(REASK_WORDS.changed[3]).toMatch(/not signed in yet, verifying your gym membership with one WhatsApp message also signs you in/);
     expect(REASK_WORDS.changed[6]).toMatch(/need a MettleUp account/);
     expect(REASK_WORDS.changed[6]).toMatch(/Apple on an iPhone/);
@@ -225,7 +236,9 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     // R-893: the fee line stays: the day only, never the amount.
     expect(REASK_WORDS.changed[0]).toMatch(/day a gym fee is due, and never the amount/);
     expect(REASK_WORDS.changed[1]).toMatch(/MettleUp Plus/);
-    expect(REASK_WORDS.changed[2]).toMatch(/iPhone app/);
+    // F444: "Nothing has changed in what we collect or share" is out: the last line says that Apple makes a code.
+    expect(REASK_WORDS.changed[2]).toBe('The notice now also covers the iPhone app.');
+    expect(REASK_WORDS.changed.join(' ')).not.toContain('Nothing has changed'); // old words on purpose
     expect(REASK_WORDS.changed.join(' ')).not.toMatch(/You choose what the app shares|every company/);
     // G5 code review (R-630): the leaderboard keeps going while paused, so the line says so.
     expect(REASK_WORDS.until).toBe('Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.');
