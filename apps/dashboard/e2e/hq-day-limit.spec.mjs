@@ -59,7 +59,7 @@ for (const look of [{ size: 'phone', scheme: 'dark', width: 360, height: 800 }, 
 
     await page.goto(`${HQ}/#system`);
     await see(card);
-    await expect(card).toContainText(/Today until .*12:09 pm.*: 81,234 of the 1,00,000 free requests \(81%\)\./);
+    await expect(card).toContainText('From 05:30 until 12:09: 81,234 of the 1,00,000 free requests (81%).');
     await expect(card).toContainText('Busiest day of the week before 2026-12-28: 41,000');
     await card.scrollIntoViewIfNeeded();
     await shot('system');
@@ -72,8 +72,8 @@ for (const look of [{ size: 'phone', scheme: 'dark', width: 360, height: 800 }, 
     await page.goto(`${HQ}/#system`);
     await page.reload();
     await see(card);
-    await expect(card).toContainText(/HQ cannot read today's count since 28 Dec.*8:09 am.*\. You would not hear that the limit is near\. Ask Claude to look at it now\./);
-    await expect(card).not.toContainText('Today until');
+    await expect(card).toContainText("HQ cannot read today's count since 28 Dec 2026, 08:09. You would not hear that the limit is near. Ask Claude to look at it now.");
+    await expect(card).not.toContainText('From 05:30 until');
     await card.scrollIntoViewIfNeeded();
     await shot('system-blind');
     await page.goto(`${HQ}/#needs`);

@@ -20,6 +20,7 @@ import {
   billingBadge,
   branchOf,
   capWords,
+  clock,
   codeMessage,
   count,
   csvName,
@@ -860,7 +861,7 @@ async function systemPage() {
     h('div', { class: 'card' }, h('h2', {}, 'Cloudflare free limit'),
       // R-1396: today's count so far, or the reason why there is none.
       d.usageToday && d.usageToday.blind ? note(usageLine(d.usageToday).words.replace('Cloudflare free limit: ', ''), 'warn')
-        : d.usageToday ? h('p', {}, `Today until ${when(d.usageToday.at)}: ${Number(d.usageToday.requests).toLocaleString('en-IN')} of the ${Number(d.usageToday.limit).toLocaleString('en-IN')} free requests (${d.usageToday.pct}%).`) : null,
+        : d.usageToday ? h('p', {}, `From 05:30 until ${clock(d.usageToday.at)}: ${Number(d.usageToday.requests).toLocaleString('en-IN')} of the ${Number(d.usageToday.limit).toLocaleString('en-IN')} free requests (${d.usageToday.pct}%).`) : null,
       d.usage && d.usage.day
         ? h('p', {}, `Busiest day of the week before ${d.usage.week}: ${Number(d.usage.requests).toLocaleString('en-IN')} of the ${Number(d.usage.limit || 100000).toLocaleString('en-IN')} requests allowed a day (${d.usage.pct}%), on ${d.usage.day}.`)
         : null,
