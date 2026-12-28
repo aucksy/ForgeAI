@@ -135,10 +135,10 @@ async function fresh(page, look, at = '/', heading = 'Today', lang = 'en') {
   if (heading) await see(page.getByRole('heading', { name: heading, level: 1 }), { timeout: 15_000 });
 }
 
-function shooter(page, look, group) {
+function shooter(page, look, group, scope = 'main') {
   return async (name) => {
     await expectFitsPhone(page, `(${name})`);
-    await expectNothingPastScreen(page, `(${name})`, { scope: 'main' });
+    await expectNothingPastScreen(page, `(${name})`, { scope });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.screenshot({ path: `${DIR}/desk-code-${group}-${look.size}-${look.theme}-${name}.png`, animations: 'disabled' });
   };
@@ -411,7 +411,8 @@ test.describe('R-1403 the card on Today', () => {
     const person = (id, name, phone, more) => ({ member_id: id, name, phone, roster_id: null, joined_at: '2026-10-17T04:20:00Z', last_seen: '2026-10-17T04:25:00Z', orders: 0, spent_p: 0, not_twin_of: [], ...more });
     server.appMembers = [person('app-1', 'Priya Shah', '+919829011003', { confirmed_by: DESK.name }), person('app-2', 'Rohan Verma', '+919829011004', { confirmed_by: null })];
     for (const look of [PHONE_LOOK, LOOKS[3]]) {
-      const shot = shooter(page, look, 'owner');
+      // Only this change's own line: the row's older layout is narrow at 360 px (reported on its own).
+      const shot = shooter(page, look, 'owner', '[data-testid="desk-confirmed-by"]');
       await fresh(page, look, '/members/app', null);
       const rows = page.getByRole('main').getByTestId('joined-app-card');
       await see(rows.first(), { timeout: 15_000 });

@@ -1833,7 +1833,8 @@ function webWithTwoGyms() {
       INSERT INTO ai_usage (day, gym_id, kind, calls) VALUES ('2027-01-15', '${g}', 'assist', 1);
       INSERT INTO ai_limits (gym_id, per_day) VALUES ('${g}', 5);
       INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('${g}', 5, 5, 'x');
-      INSERT INTO once_keys (scope, gym_id, actor, key, at) VALUES ('s', '${g}', 'a', 'k', 'x');`);
+      INSERT INTO once_keys (scope, gym_id, actor, key, at) VALUES ('s', '${g}', 'a', 'k', 'x');
+      INSERT INTO desk_tries (gym_id, at) VALUES ('${g}', 1);`);
   }
   web.raw.exec("INSERT INTO feedback (at, source, text, gym) VALUES ('x', 'member', 'Q', 'ABC123'); INSERT INTO leads (at, phone, gym, city) VALUES ('x', '9800000001', 'Iron', '')");
   return web;
@@ -1874,7 +1875,7 @@ test('R-1254: still works: a gym with no row in the web database is deleted as b
 test('R-1254: a table that is not there yet does not stop the others', { skip: !sqlite && 'no node:sqlite here' }, async () => {
   const web = webWithTwoGyms();
   web.raw.exec('DROP TABLE once_keys; DROP TABLE pay_link_holds');
-  assert.equal(await deleteGymRows(web, GYM), 9);
+  assert.equal(await deleteGymRows(web, GYM), 10);
   assert.deepEqual(await gymsWithRows(web, [{ gymId: GYM, joinCode: 'ABC123' }]), []);
   assert.equal(await deleteGymRows(d1(['0001_feedback.sql']), GYM), 0);
 });
@@ -1921,7 +1922,7 @@ test('R-1254: the web part fails, HQ knows it, and the second try finishes it', 
   assert.equal((await again()).status, 503);
   assert.deepEqual(logged(later), ['delete_gym_web_again', 'delete_gym_web_again_not_saved']);
   web.raw.exec('DROP TRIGGER stop_it');
-  assert.deepEqual(await (await again()).json(), { ok: true, removed: 11 });
+  assert.deepEqual(await (await again()).json(), { ok: true, removed: 12 });
   assert.deepEqual((await list(web)).webLeft, []);
   assert.deepEqual(await (await again()).json(), { ok: true, removed: 0 });
   assert.deepEqual(rowsLeft(web), each(1));

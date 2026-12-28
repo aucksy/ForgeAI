@@ -77,6 +77,9 @@
   // Secrets (keys, tokens) are separate (`npx wrangler secret put`) and are never written here.
   //   GYM_PAGES          "live" opens gym web pages (switches.js). Off. Before it goes on: R-1254 design, "Before a switch goes on".
   //   PAGE_AI            "live" opens the AI helper chat on gym web pages (F208, pageChat.js; needs GYM_PAGES too). Off.
+  //   DESK_CODE          the front desk types a new member's code while WhatsApp is down (R-1403, deskDoor.js). "off" = nobody
+  //                      sees it; "auto" = open only while our watch sees that WhatsApp is down, and 30 minutes after; "on" =
+  //                      open always (a test only). Before "auto" or "on": D1 migrations/0022, supabase 0227, the owner's yes.
   //   JOIN_LINK_PLAY     "on" sends an Android browser from the gym link /j/<CODE> straight to Google Play with the gym code
   //                      (R-1013, appLink.js). Off until app 0.83.0+ is the production Android app (in-app Become a member).
   //                      R-1080 F398: set to "on" only after task 4.0 reads Play production 0.83.0+ (Android Chrome QR
@@ -106,9 +109,6 @@
     "WHATSAPP_PHONE_NUMBER_ID": "1410811765454726",
     "PHONE_CODE_DAILY_CAP": "200",
     "PHONE_CODES": "on",
-    // R-1403 (deskDoor.js): the front desk types a new member's code while WhatsApp is down. "off" = nobody sees it;
-    // "auto" = open only while our watch sees that WhatsApp is down, and 30 minutes after; "on" = open always (a test only).
-    // Before "auto" or "on": D1 migrations/0022 and supabase 0227, and the owner's yes.
     "DESK_CODE": "off",
     "WHATSAPP_HOOK_VERIFY": "mettleup-wa-hook-7nov",
     "GYM_PAGES": "off",

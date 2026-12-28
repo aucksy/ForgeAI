@@ -369,6 +369,12 @@ describe('R-631 9h: every flow has an under-18 rule, matching R-630’s delete',
         .replace(/--[^\n]*/g, '')
         .split('\n')
         .filter((l) => l.includes('once_keys'))
+        .join('\n')
+      // 0227 (R-1403): the number that the front desk confirmed goes with the under-18 delete; only that one line counts.
+      + '\n'
+      + readRepoFile('supabase/migrations/0227_desk_code.sql')
+        .split('\n')
+        .filter((l) => l.includes('delete from public.desk_numbers') && l.includes('m.checkin_phone'))
         .join('\n');
     const deleted = new Set([...sql.matchAll(/delete\s+from\s+public\.([a-z_]+)/gi)].map((m) => `supabase:public.${m[1]!.toLowerCase()}`));
     // 0183: a row that hangs on the sign-in user goes with it ("on delete cascade"), and 0101 deletes that user.
