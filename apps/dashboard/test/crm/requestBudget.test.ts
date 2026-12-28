@@ -64,6 +64,7 @@ const LIST: Look[] = [
   { file: 'ui/PlanRequestsCard.tsx', s: 300, asks: ['/api/pay/renews'], when: 'pays' },
   { file: 'pay/paidOnlineJob.tsx', s: 300, asks: ['/api/pay/paid'], when: 'pays', sometimes: ['/api/pay/check', '/api/pay/claim', '/api/pay/recorded'] }, // a payment without a receipt
   { file: 'ui/JoinedOnlineCard.tsx', s: 120, asks: ['/api/pay/joins'], when: 'pays' }, // with somebody who joined online
+  { file: 'ui/screens/Enquiries.tsx', s: 120, asks: ['/api/pay/joins'], when: 'other page' }, // R-1360: the same, on Enquiries
   { file: 'pay/paidOnlineJob.tsx', s: 60, asks: ['/api/pay/settle'], when: 'short' }, // while an open request waits to be closed
   { file: 'pay/paidOnlineJob.tsx', s: 60, asks: ['/api/pay/desk'], when: 'short' }, // the same, and the payment state is not known
   { file: 'pay/CollectOnline.tsx', s: 4, asks: ['/api/pay/check'], when: 'short', sometimes: ['/api/pay/claim', '/api/pay/recorded'] }, // a payment link on the screen

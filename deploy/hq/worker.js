@@ -39,7 +39,7 @@ import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappA
 import { roomStatus, runRoom } from './room.js';
 import { failedParts, noteCleanup, panelLeftovers } from './cleanupWatch.js';
 import { handleBilling, runBillingDaily, runBillingReconcile } from './billing.js';
-import { runUsageWeekly } from './usage.js';
+import { DAY_CALLS, dayLimitDue, dayLimitOn, runDayLimit, runUsageWeekly } from './usage.js';
 
 export const CSP = [
   "default-src 'self'",
@@ -373,6 +373,9 @@ async function minuteJobs(env, deps, firstSpent) {
   // R-1263: every 10 minutes, does the AI still answer? (aiAlarm.js: it emails the owner). It asks no address; only an alarm needs calls.
   const ai = aiAlarmDue(feedDeps.now) && aiAlarmOn(env);
   if (ai) spent += ALARM_CALLS;
+  // R-1396: every 10 minutes, is today near Cloudflare's free limit? (usage.js: it emails the owner at 80%, at 95% and past it).
+  const dayLimit = dayLimitDue(feedDeps.now) && dayLimitOn(env);
+  if (dayLimit) spent += DAY_CALLS + ALARM_CALLS;
   try {
     const run = await runPush(env, { ...deps, spent });
     // F568: before the email below, so it knows of this run too.
@@ -381,6 +384,7 @@ async function minuteJobs(env, deps, firstSpent) {
   } finally {
     if (needs) await runNeedsMail(env, feedDeps);
     if (ai) await runAiAlarm(env, feedDeps);
+    if (dayLimit) await runDayLimit(env, feedDeps);
     if (alarm) {
       try {
         await runWhatsappAlarm(env, feedDeps);

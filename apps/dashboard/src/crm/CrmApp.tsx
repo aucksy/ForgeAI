@@ -33,7 +33,7 @@ import { useOffline } from './ui/offlineContext';
 import { BrandingScreen } from './brand/BrandingScreen';
 import { atRiskList } from './logic/attendance';
 import { lateMemberCount } from './logic/collections';
-import { needsAttentionToday } from './logic/membership';
+import { onCallList } from './logic/audience';
 import { usePushKeepAlive } from './logic/pushKeepAlive';
 import { InviteScreen } from './shop/InviteScreen';
 import { ShopProvider, useShop } from './shop/ShopProvider';
@@ -219,7 +219,7 @@ export function Routes({ online }: { online: boolean }) {
   const nav = useMemo<NavItem[]>(() => {
     // Same rule as the Today screen's call list. Counting every expired member
     // ever made the badge read a large number over a list of a handful.
-    const needsAttention = memberViews.filter((v) => needsAttentionToday(v)).length;
+    const needsAttention = memberViews.filter((v) => onCallList(v, today)).length;
     // Only genuinely overdue money badges Money — a term that has not started yet
     // is a sale, not a debt, and badging it would send the owner chasing members
     // who are not late.

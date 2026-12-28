@@ -156,7 +156,12 @@ test('R1313-1 with 0211 an extra branch pays half in every place of the page, an
   await main(page).getByLabel('Amount paid').fill('');
   await main(page).getByRole('button', { name: 'Send for confirmation' }).click();
   await expect(main(page)).toContainText('Type the amount you paid, in rupees, like 749.');
+  // R-1390: an amount that is not the price says so under the box. The right amount takes the line away.
+  const notThePrice = main(page).getByText('The price above is ₹749. Look at the amount again before you send it.', { exact: true });
+  await main(page).getByLabel('Amount paid').fill('1499');
+  await see(notThePrice);
   await main(page).getByLabel('Amount paid').fill('749');
+  await expect(notThePrice).toHaveCount(0);
   await main(page).getByRole('button', { name: 'Send for confirmation' }).click();
   await expect(main(page).getByTestId('pay-status').first()).toContainText('₹749 for Pro, monthly, reference 123456789012');
   expect(net.servers[1].mettlePayments[0]).toMatchObject({ plan: 'pro', billing: 'monthly', pricePaise: 74900, amountPaise: 74900 });

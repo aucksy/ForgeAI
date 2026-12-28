@@ -310,6 +310,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   }
 
   const { member, current } = view;
+  // R-1392: the server's own match (a confirmed number), as the member list shows it; or the saved link, as before.
+  const inApp = Boolean(member.appUserId) || (appSplit.byRosterId.has(member.id) && !appSplit.unconfirmed.has(member.id));
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -406,9 +408,10 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           full
           variant="ghost"
           needsInternet
+          data-testid="share-app-link"
           onClick={() =>
             window.open(
-              whatsAppHref(appLinkMessage(cloud?.name ?? snapshot.gym.name, cloud?.joinCode, member.fullName, Boolean(member.appUserId)), member.phone),
+              whatsAppHref(appLinkMessage(cloud?.name ?? snapshot.gym.name, cloud?.joinCode, member.fullName, inApp), member.phone),
               '_blank',
               'noopener',
             )
@@ -438,6 +441,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
     today,
   );
   const laterP = bookedP(view);
+  // What the tile "Dues" shows: the money due now, else the money for a plan that starts later.
+  const owesP = view.dueNowP > 0 ? view.dueNowP : laterP;
   // R-1207, line 11: "Fully paid" only with a plan that stands, and no cancelled plan that was not fully paid.
   const mine = snapshot.memberships.filter((m) => m.memberId === memberId);
   // R-1065: nor with an imported plan that is not chased: nobody knows that it was paid.
@@ -541,8 +546,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                 {view.state === 'upcoming' && current ? `Starts ${formatDayShort(current.startsOn)}` : STATE_LABEL[view.state]}
               </Pill>
               {member.archived && <Pill tone="muted">Archived</Pill>}
-              {member.appUserId && <Pill tone="accent">Using the app</Pill>}
-              {!member.appUserId && appSplit.unconfirmed.has(member.id) && <Pill tone="accent">{appUnconfirmedPillText()}</Pill>}
+              {inApp && <Pill tone="accent">Using the app</Pill>}
+              {!inApp && appSplit.unconfirmed.has(member.id) && <Pill tone="accent">{appUnconfirmedPillText()}</Pill>}
               {/* #41: may train at every branch (set on the member's form by an owner). */}
               {member.allBranches && <Pill tone="muted">Every branch</Pill>}
               {passCompany && (
@@ -554,7 +559,12 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
             </Row>
             <div style={{ marginTop: space.sm, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
               {passCompany ? (
-                t('Comes with {company}. No plan and no dues: {company} pays your gym for each visit.', { company: passCompany })
+                owesP > 0 ? (
+                  // R-1391 (A-28): money of an earlier plan is still owed. The same number as the tile "Dues" below.
+                  t('Comes with {company}, so no plan is needed: {company} pays your gym for each visit. They still owe your gym {amount}.', { company: passCompany, amount: formatINR(owesP) })
+                ) : (
+                  t('Comes with {company}. No plan and no dues: {company} pays your gym for each visit.', { company: passCompany })
+                )
               ) : current ? (
                 <>
                   {current.planName} · {formatDay(current.startsOn)} → {formatDay(current.endsOn)}
@@ -602,7 +612,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       <Grid min={150}>
         <StatTile
           label="Dues"
-          value={view.dueNowP > 0 ? formatINR(view.dueNowP) : laterP > 0 ? formatINR(laterP) : passCompany ? '—' : formatINR(0)}
+          value={owesP > 0 ? formatINR(owesP) : passCompany ? '—' : formatINR(0)}
           tone={view.dueNowP > 0 ? 'warn' : undefined}
           sub={
             view.dueNowP > 0

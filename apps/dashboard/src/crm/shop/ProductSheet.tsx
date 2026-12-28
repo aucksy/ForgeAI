@@ -658,7 +658,7 @@ function PhotoBlock({
           <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
             {d.imageUrl
               ? 'Members see this photo in the app. Remove it to show the drawn picture instead.'
-              : 'A clear photo on a plain background works best. You can also drag a photo onto the picture.'}
+              : 'Use your own photo, or one that you have the right to use. A plain background works best. You can also drag a photo onto the picture.'}
           </div>
           {error && (
             <div role="alert" style={{ fontFamily: font.body, fontSize: 13, color: color.criticalText }}>

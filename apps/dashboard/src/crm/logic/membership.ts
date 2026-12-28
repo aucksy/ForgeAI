@@ -313,6 +313,38 @@ export function nextBookedStart(terms: readonly Membership[], coversUntil: DateI
   return next;
 }
 
+/**
+ * R-1390 (R-852 Q5): the last day of the plans that are booked, when nothing covers today; null when a plan runs now or
+ * none is booked. Give it `gymTerms`. PURE.
+ */
+export function lastBookedDay(terms: readonly Membership[], coversUntil: DateISO | null, today: DateISO): DateISO | null {
+  if (coversUntil !== null) return null;
+  let last: DateISO | null = null;
+  for (const m of terms) {
+    if (m.cancelled || m.startsOn <= today) continue;
+    if (last === null || m.endsOn > last) last = m.endsOn;
+  }
+  return last;
+}
+
+/**
+ * R-1390: the day after which this member has no plan: the end of the plans that run, or of the booked ones when nothing
+ * runs today. Null for an ended plan and no plan. PURE.
+ */
+export function lastPlanDay(v: Pick<MemberView, 'coversUntil' | 'bookedUntil'>): DateISO | null {
+  return v.coversUntil ?? v.bookedUntil ?? null;
+}
+
+/**
+ * The one rule of "ends in N days" (R-1186, R-1390): the days until their last plan day, 0 = today. Null when it has ended,
+ * when a next plan is booked after the running one, and for a pass member (their `daysRemaining` is null). PURE.
+ */
+export function endsInDays(v: Pick<MemberView, 'coversUntil' | 'bookedUntil' | 'daysRemaining' | 'renewsOn'>, today: DateISO): number | null {
+  if (v.renewsOn !== null) return null;
+  const left = v.coversUntil !== null ? v.daysRemaining : v.bookedUntil ? diffDays(today, v.bookedUntil) : null;
+  return left !== null && left >= 0 ? left : null;
+}
+
 /** Most recent visit day, or null when the member has never checked in. */
 export function lastVisitOn(visits: readonly Visit[]): DateISO | null {
   let latest: DateISO | null = null;
@@ -384,6 +416,7 @@ export function buildMemberView(
     outstandingP: outstandingForMember(allMemberships, payments),
     dueNowP: dueNowForMember(allMemberships, payments, today),
     renewsOn,
+    bookedUntil: isPassMember(member) ? null : lastBookedDay(memberships, coversUntil, today),
     lastVisitOn: visitedOn,
     daysSinceVisit: visitedOn ? diffDays(visitedOn, today) : null,
   };

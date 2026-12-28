@@ -15,7 +15,7 @@ Read proposal.md, design.md and the spec first. Nothing heavy on the laptop.
 
 ## 3. Check and land
 - [x] 3.1 Card docs/changes/R-1364.json, row F635 in docs/OWNER-INBOX.md, and one row for each of the 9 finds of D-13 in verify.md. Proof: card_check.py, 0 problems.
-- [ ] 3.2 A fresh code review; whole run on check/, then land/. Proof: review.md, run ids in verify.md.
-- [ ] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md; the live look on the test gym after the deploy. Proof: verify.md.
+- [x] 3.2 A fresh code review; whole run on check/, then land/. Proof: review.md, run ids in verify.md.
+- [x] 3.3 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md; the live look on the test gym after the deploy. Proof: verify.md.
 
 ## Open from build

@@ -37,4 +37,6 @@ PASS = an assert covers the THEN lines. PARTLY = one THEN line has no assert. NO
 
 ## Live look
 
-Not done yet: nothing of this change is live.
+28 December 2026, 19:43 to 19:45 IST, on the test gym Crispy Curves, on the live gym panel 6ba77938 (from a824396b4; whole run 52185508595 and journeys J1 to J8 52185610735 green).
+Database 0223 is live (19:20), its 8 texts and rights read back right. Challenges shows 4 ready-made challenges; "Check-in habit" (12 days in 30, 7 free days) and "Regular month" (20 days in 30, 10 free days) are there, both off. Nothing was turned on.
+37 server calls of Today, none failed; no fault line in the browser. "What's new" has its 18 lines for 28 December.

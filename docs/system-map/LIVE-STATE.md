@@ -287,7 +287,7 @@ Two "behind switch" marks are stale: Member messages (0069, 0087, 0096 live) and
 |---|---|---|---|---|---|
 | F-panel-3100 Mobile boxes keep 10 digits | yes | yes | n/a | n/a | worked out in the browser; the join pages too |
 | F-panel-700 Import from another software | yes | yes | yes | n/a | saves through crm_push; undo import 0017 |
-| F-panel-701 Joined online (make member, approve paid, free trial) | yes | yes | yes | n/a | 0077 and 0088 live; joinPay on live |
+| F-panel-701 Joined online (make member, approve paid, free trial) | yes | yes | yes | n/a | 0077 and 0088 live; joinPay is OFF live (read 28 Dec 2026). R-1360 (built, not live): the row says when the payments could not be read, and "Make member" reads them first |
 | F-panel-702 Member ID card | yes | yes | n/a | n/a | made in the browser |
 | F-panel-703 Member messages | yes | **yes** (listed "behind switch") | yes | yes; "pick who reads it" needs 0.79.0 | 0069, 0087, 0096 functions live |
 | F-panel-704 Member photo at the desk | yes | yes | yes | n/a | 0043 live |
@@ -1733,7 +1733,7 @@ exact build cannot be compared with main (FN-H5-hq-app-01). D1 = the small web d
 | F-server-226 Nightly billing jobs | yes | **off** | yes | n/a | same BILLING setting; hq_billing_daily, hq_billing_open_links present; reminder message is a stub |
 | F-server-227 Nightly backup and its health answer | yes | **yes** | n/a | n/a | /backup/status on 26 Nov: set up, last run ok, last good copy 25 Nov 21:30 UTC, fresh |
 | F-server-228 Nightly clean-up | yes | probably | yes | n/a | hq_nightly_cleanup, hq_purge_qa_gyms, hq_ai_purge_old present; runs right after the backup, which ran 25 Nov; its own result was not readable |
-| F-server-229 Weekly Cloudflare free-limit check | yes | unknown | n/a | n/a | needs the secret CF_ANALYTICS_TOKEN, which no public answer shows |
+| F-server-229 Cloudflare free-limit checks (each Monday; from R-1396 also every 10 minutes for today) | yes | unknown | n/a | n/a | needs the secret CF_ANALYTICS_TOKEN, which no public answer shows; after the deploy of R-1396 HQ itself says when it is missing |
 | F-server-230 Pop-ups on members' phones | yes | unknown | yes | yes (needs 0.59.0+; production is 0.77.0) | hq_push_next, hq_push_direct_next, hq_push_drop present; the FCM secret is not readable; What's new 0.59.0 calls it live |
 | F-server-231 Desk's "please pay" reaches the phone | yes | yes | yes | yes | hq_fee_request_notes present; the note needs no secret, the pop-up needs F-server-230's |
 | F-server-232 "Asha paid online" alert | yes | **on** (test money only) | yes | n/a | hq_paid_alerts present; joinPay true on 26 Nov; PAY_LIVE off on main, so only test payments can raise it |

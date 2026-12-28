@@ -23,13 +23,14 @@ import { RequestLander } from '../RequestLander';
 import { LatestAlertsCard, NeedsYouCard } from '../NeedsYou';
 import { TodayAiCard } from '../../assistant/ui/TodayAiCard';
 import { getsAutoWish } from '../../assistant/answer';
-import { useAutoWish } from '../../shop/birthdayAuto';
+import { useAppSends, useAutoWish } from '../../shop/birthdayAuto';
 import { TrialBanner } from '../TrialBanner';
 import { LapseBanner, useLapseWords } from '../LapseBanner';
 import { RenewReminder, useRenewWords } from '../BillingOnline';
 import { useCan, useRole } from '../../auth/AuthProvider';
 import { canOpen } from '../../auth/permissions';
-import { endingSoon } from '../../logic/audience';
+import { APP_SENDS_WORDS } from '../../logic/appSends';
+import { compareCalls, endingSoon, onCallList } from '../../logic/audience';
 import { isBirthdayToday } from '../../logic/homeTiles';
 import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
@@ -42,7 +43,7 @@ import { ShopTodayCard } from '../../shop/ShopTodayCard';
 import { useCrm } from '../../store';
 import { atRiskList, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet, riskReasonShort } from '../../logic/attendance';
 import { formatDay, monthKey, relativeDay } from '../../logic/dates';
-import { bookedP, compareByAttention, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
+import { bookedP, lastPlanDay, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
 import { formatINR, sumPaise } from '../../logic/money';
 import { takenHere } from '../../logic/payments';
 import { formatPhone, initials, phoneDigits } from '../../logic/members';
@@ -163,8 +164,8 @@ export function TodayScreen({ request }: { request?: string } = {}) {
   // is a win-back campaign, not a phone call this morning — and a list that never
   // forgets anyone is a list the owner stops opening.
   const renewals = useMemo(
-    () => writtenLast(memberViews.filter((v) => needsAttentionToday(v)).sort(compareByAttention), (v) => v.member.id, written),
-    [memberViews, written],
+    () => writtenLast(memberViews.filter((v) => onCallList(v, today)).sort(compareCalls(today)), (v) => v.member.id, written),
+    [memberViews, today, written],
   );
 
   const duesList = useMemo(
@@ -419,7 +420,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
                       v.current
                         ? `${v.current.planName} · ${
                             v.state === 'expired' ? 'expired' : 'ends'
-                          } ${relativeDay(v.coversUntil ?? v.current.endsOn, today)}`
+                          } ${relativeDay(lastPlanDay(v) ?? v.current.endsOn, today)}`
                         : t('No membership')
                     }
                     tone={v.state === 'expired' ? color.criticalText : color.warning}
@@ -634,16 +635,17 @@ function MessageNudges() {
   const wish = useAutoWish();
   const ids = wish instanceof Set ? wish : null;
   const { markOf } = useMessageMarks();
+  const appSends = useAppSends();
   const counts = useMemo(() => {
     const now = Date.now();
     const wishes = wish === 'waiting' ? [] : memberViews.filter((v) => isBirthdayToday(v.member.dateOfBirth, today) && !(ids && getsAutoWish(v, ids)));
-    const plans = memberViews.filter((v) => endingSoon(v));
+    const plans = memberViews.filter((v) => endingSoon(v, today));
     const left = (list: typeof plans, kind: 'birthday' | 'ending') => {
       const open = list.filter((v) => !wroteAbout(markOf(v.member.id), kind, now));
       return open.length === list.length ? open.length : open.filter((v) => validateE164(v.member.phone) !== null).length;
     };
-    return { birthdays: left(wishes, 'birthday'), allBirthdays: wishes.length, ending: left(plans, 'ending'), allEnding: plans.length };
-  }, [memberViews, today, wish, ids, markOf]);
+    return { birthdays: left(wishes, 'birthday'), allBirthdays: wishes.length, ending: left(plans, 'ending'), allEnding: plans.length, byApp: plans.filter((v) => !wroteAbout(markOf(v.member.id), 'ending', now) && appSends('ending', v)).length };
+  }, [memberViews, today, wish, ids, markOf, appSends]);
   if (!canOpen(role, '/messages') || (counts.birthdays === 0 && counts.ending === 0)) return null;
   const birthdayText = counts.birthdays < counts.allBirthdays
     ? counts.birthdays === 1
@@ -666,22 +668,32 @@ function MessageNudges() {
   const rows = [
     counts.birthdays > 0 && {
       text: birthdayText,
+      also: null,
       action: t('Send wishes'),
       to: '/messages/birthday',
     },
     counts.ending > 0 && {
       text: endingText,
+      // R-1392: the desk decides, and knows that these people hear it from their app too.
+      also: counts.byApp === 0 ? null : counts.byApp === 1 ? t(APP_SENDS_WORDS.one) : t(APP_SENDS_WORDS.many, { n: counts.byApp }),
       action: t('Remind them'),
       to: '/messages/ending',
     },
-  ].filter((r): r is { text: string; action: string; to: string } => Boolean(r));
+  ].filter((r): r is { text: string; also: string | null; action: string; to: string } => Boolean(r));
   return (
     <Card pad={space.lg} style={{ marginBottom: space.md }}>
       <SectionTitle>{t('Messages to send')}</SectionTitle>
       <div style={{ display: 'grid', gap: space.sm, marginTop: -space.sm }}>
         {rows.map((r) => (
           <Row key={r.to} gap={space.md} wrap={false}>
-            <span style={{ flex: 1, minWidth: 0, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>{r.text}</span>
+            <span style={{ flex: 1, minWidth: 0, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+              {r.text}
+              {r.also ? (
+                <span data-testid="nudge-app-sends" style={{ display: 'block', marginTop: 2, fontSize: 13, fontWeight: 400, color: color.inkSecondary }}>
+                  {r.also}
+                </span>
+              ) : null}
+            </span>
             <Button variant="ghost" onClick={() => navigate(r.to)} ariaLabel={`${r.action}: ${r.text}`}>
               {r.action}
             </Button>
