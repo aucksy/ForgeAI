@@ -4371,6 +4371,10 @@ part_u1405() {
     esac
     uat_flow "u1405_$s" uat-rel-r1405-life.yaml -e STAGE="$s" -e LINE="$line" || { rc=1; break; }
   done
+  # A gym (u1405-gym.yaml): the gym logo offer after the celebration (it needs the finished workouts above), then a join with the gift.
+  if [ "$rc" = 0 ] && qa_gym brand; then uat_flow u1405_logo u1405-gym.yaml -e STAGE=logo -e CODE="$BCODE" -e GYM="$BGYM" || rc=1; else rc=1; fi
+  if [ "$rc" = 0 ] && qa_gym shop && gate_flow u1405_seed2 gate-demo.yaml; then uat_flow u1405_join u1405-gym.yaml -e STAGE=join -e CODE="$TCODE" -e GYM="$TGYM" || rc=1; else rc=1; fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

@@ -1799,7 +1799,8 @@ jobs:
           set +e
           # F438 part A (task 6.2): f438a-pick (pick body parts, then exercises) rides this loop on a fresh install.
           # F438 part B (task 6.2): f438b-routine (a first workout saved as a routine) does too.
-          for f in plus-monthly plus-yearly plus-lifetime plus-restore f438a-pick f438b-routine; do
+          # R-1405 (task 6.2): plus-gift-quiet (4 finished workouts, no word about Plus for life) does too.
+          for f in plus-monthly plus-yearly plus-lifetime plus-restore f438a-pick f438b-routine plus-gift-quiet; do
             if [ "$f" != plus-restore ]; then
               pkill -f "maestro-driver-ios" 2>/dev/null || true
               xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
