@@ -10,10 +10,10 @@ Order: 1 and 2, then 3 (one landing: databases, server, card). Part 4 is its own
 - [ ] 1.5 `deploy/panel/migrations/0022_desk_code.sql` (D1; 0021 is taken by ios-store-review), and the same tables in `deploy/panel/sqliteD1.mjs`. It goes live BEFORE the panel. Proof: the test of 2.1 runs on it.
 
 ## 2. Panel server (deploy/panel)
-- [ ] 2.1 `deploy/panel/deskCode.js`: POST `/api/desk-code`, and `deskCode` in GET `/api/switches`, the door, the exact order of design.md. No number, code or name in a log. Proof: `deploy/panel/deskCode.test.mjs`: every answer word, no session, lost answer, double tap, two desks, half-way stop, WhatsApp verifies at the same moment, all three settings.
-- [ ] 2.2 `deploy/panel/phoneInbound.js`: a row with `desk_gym` gives a proof with purpose `desk` and the nonce of the row; `start` takes `page`; `start` and `status` add `down` and `desk` only while they are true. Proof: `phoneInbound.test.mjs` stays green unchanged; new tests in `deskCode.test.mjs`, red before.
-- [ ] 2.3 `deploy/panel/whatsappStatus.js`: one function `whatsappNow(env)` for the route and the door; rows with `desk_gym` are left out here, in HQ's alarm and in the outage look. Proof: new test in `whatsappStatus.test.mjs`, red before: silent + one desk yes = still silent.
-- [ ] 2.4 `deploy/panel/worker.js` route; `deploy/panel/wrangler.jsonc` `DESK_CODE: "off"` with its three words explained. Proof: test in `deskCode.test.mjs`: with `off`, GET `/api/switches` has no `deskCode` and the route answers OFF.
+- [x] 2.1 `deploy/panel/deskCode.js`: POST `/api/desk-code`, and `deskCode` in GET `/api/switches`, the door, the exact order of design.md. No number, code or name in a log. Proof: `deploy/panel/deskCode.test.mjs`: every answer word, no session, lost answer, double tap, two desks, half-way stop, WhatsApp verifies at the same moment, all three settings.
+- [x] 2.2 `deploy/panel/phoneInbound.js`: a row with `desk_gym` gives a proof with purpose `desk` and the nonce of the row; `start` takes `page`; `start` and `status` add `down` and `desk` only while they are true. Proof: `phoneInbound.test.mjs` stays green unchanged; new tests in `deskCode.test.mjs`, red before.
+- [x] 2.3 `deploy/panel/whatsappStatus.js`: one function `whatsappNow(env)` for the route and the door; rows with `desk_gym` are left out here, in HQ's alarm and in the outage look. Proof: new test in `whatsappStatus.test.mjs`, red before: silent + one desk yes = still silent.
+- [x] 2.4 `deploy/panel/worker.js` route; `deploy/panel/wrangler.jsonc` `DESK_CODE: "off"` with its three words explained. Proof: test in `deskCode.test.mjs`: with `off`, GET `/api/switches` has no `deskCode` and the route answers OFF.
 - [ ] 2.5 `apps/dashboard/public/join-online.html`: when WhatsApp is down: "WhatsApp is not working right now. Please ask the front desk to add you." English and Hindi. Proof: its browser test in `apps/dashboard/e2e/desk-code-uat.spec.mjs`, both languages.
 
 ## 3. Gym panel (apps/dashboard)
@@ -36,3 +36,15 @@ Order: 1 and 2, then 3 (one landing: databases, server, card). Part 4 is its own
 - [ ] 5.4 `docs/system-map` rows of joining and of Today; verify.md by a fresh agent, each scenario with its test or picture; archive.
 
 ## Open from build
+
+- **The app cannot know "down" while the door is `off`** (question for MAIN before part 4). The scenario "as built" says that the app gets no new word with `off`; the scenario "door closed" says that with `off` the screen says "WhatsApp is not working right now". Built: the first one. With `auto` the door is open each time that WhatsApp is down, so the app's "door closed" words never show.
+- `down` has two values: `number` and `silent`. "Key refused" comes as `silent`, because the screen is the same (design.md "Who sees what").
+- The page of a try (`page`) had no place to stand: D1 0022 got one more column, `phone_inbound.page`.
+- One old test had to change: `phoneInbound.test.mjs` compares a whole row of D1, and the row has two new empty columns. All its other lines are unchanged.
+- "Silent plus one desk yes is still silent": a confirmed try is left out as a message, but it still counts as a person who waited. Else 5 people minus 1 would end "silent".
+- `TOO_MANY` has one sentence on the card ("Too many wrong codes"), but it also comes at the 41st yes of a day and at the 4th yes in an hour for one number. The sentence is not exact there. Rare; a second sentence needs a word of its own.
+- "In ONE update": the claim makes a second update when only the number is new and the person stays the same, because the guard of 0104 forgets the person then (as 0105 does it).
+- `gym_member_under18_delete` (0167) also deletes the new row, and HQ's gym delete (`deploy/hq/web.js`) knows `desk_tries`. So the live step has an HQ deploy too, after D1 0022.
+- `OLD` also gives `id` and `name`, for the button "Open member".
+- With the lost answer of a claim the app gets `BAD_PROOF`, as with a WhatsApp proof today; app 0.87.0 then reads its link again (`gymFirstApi.ts` line 1208).
+- Tests of deploy/panel that load `worker.js` or `assist.js` cannot run on the laptop (no packages there): the cloud runs them.
