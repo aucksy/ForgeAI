@@ -1,0 +1,42 @@
+name: Database tests (try-out)
+# Only on this branch, never landed: every migration, then the Gym feed tests. Each step runs also when one before it is red.
+on:
+  push:
+    branches: ['check/try/gym-feed-db']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase
+        id: up
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The feed test
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X -q -v ON_ERROR_STOP=1 -f supabase/tests/0226_gym_feed.sql > out.txt 2>&1 || true
+          tail -c 12000 out.txt
+          grep -q "RESULT PASS" out.txt
+      - name: plpgsql lint
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: supabase db lint --level error --fail-on error
+      - name: Gym feed file, its undo, the file again
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: bash scripts/ci/gym_feed_undo.sh
+      - name: Security check and feature tests
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: bash scripts/ci/db_checks.sh
+      - uses: actions/setup-node@v4
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        with:
+          node-version: 22
+      - name: Backup restore drill
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: bash scripts/backup/ci_drill.sh
