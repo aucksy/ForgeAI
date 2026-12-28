@@ -1,0 +1,81 @@
+{
+  "id": "R-1406",
+  "title": "Make my plan: a card on the Workout tab makes a workout plan for a new member with 2 quick questions",
+  "lane": "standard",
+  "family": "the first page of a new member asks for body parts, while the first video promises a plan",
+  "findings": [
+    "F649"
+  ],
+  "approved_by": "\"design B is the landing screen\" (28 Dec 2026, 22:53 IST) and \"you cannot make any mistakes for implementing these two features that I've told you\" (28 Dec 2026, 22:56 IST)",
+  "status": "active",
+  "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1406.json",
+    "openspec/changes/make-my-plan/*",
+    "apps/mobile/src/tracker/lib/makePlan.ts",
+    "apps/mobile/src/tracker/services/makeMyPlan.ts",
+    "apps/mobile/src/tracker/store/savedPlanStore.ts",
+    "apps/mobile/src/tracker/components/MakePlanCard.tsx",
+    "apps/mobile/src/tracker/components/BodyPartCard.tsx",
+    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/app/plan/make.tsx",
+    "apps/mobile/src/app/plan/build.tsx",
+    "apps/mobile/src/lib/swipeBack.ts",
+    "apps/mobile/src/onboarding/straightInNote.ts",
+    "apps/mobile/src/onboarding/phoneSignInApi.ts",
+    "apps/mobile/src/plan/routineLimit.ts",
+    "apps/mobile/test/tracker/makePlan.test.ts",
+    "apps/mobile/test/tracker/makeMyPlanSave.test.ts",
+    "apps/mobile/test/tracker/makePlanPage.test.ts",
+    "apps/mobile/test/cloud/unitsAndGymComeBack.test.ts",
+    "apps/mobile/test/lib/r715Iphone.test.ts"
+  ],
+  "screens": [
+    "Workout tab",
+    "Make my plan questions",
+    "Your plan is ready"
+  ],
+  "neighbour_screens": [
+    "Build a plan",
+    "Pick exercises",
+    "Profile"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/make-my-plan/proposal.md, Why"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/make-my-plan/design.md; drawing B picked on 28 Dec 2026, 22:53 IST"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/make-my-plan/review.md: 12 finds, all answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/tracker/makePlan.test.ts red before the file, green after"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

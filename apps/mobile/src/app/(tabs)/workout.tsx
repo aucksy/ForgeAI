@@ -67,6 +67,7 @@ import { stalledLiftsInPlan } from '@/tracker/services/coachTargets';
 import { liveCountsLine } from '@/tracker/services/finishCheck';
 import { applyMuscleTip, muscleTipFor, undoMuscleTip, type MuscleTip, type MuscleTipDone } from '@/tracker/services/muscleTips';
 import { tipUndoLine } from '@/tracker/services/muscleTipUndo';
+import { MAKE_PLAN_START_FAILED, readMakePlanStart, type MakePlanStart } from '@/tracker/services/makeMyPlan';
 import { getPlanNow, moveEasyWeek, planLine, readPlanGoal, type PlanNow } from '@/tracker/services/planState';
 import { getTodayPlan } from '@/tracker/services/todayService';
 import { startShownWorkout } from '@/tracker/services/todayStart';
@@ -139,6 +140,9 @@ export default function WorkoutScreen() {
   const [upAnswered, setUpAnswered] = useState(false);
   const [stalled, setStalled] = useState(0);
   const [counts, setCounts] = useState<{ total: number; thisWeek: number } | null>(null);
+  // F649 (R-1406): "We make your workout plan": the finished workouts, and the Profile's goal with whether it is asked.
+  const [finished, setFinished] = useState<number | 'unknown' | 'failed'>('unknown');
+  const [makeStart, setMakeStart] = useState<MakePlanStart | null>(null);
   const [starting, setStarting] = useState(false);
   // R-58: the one muscle tip for the routine up next (most days none), and that routine's id.
   const [tip, setTip] = useState<MuscleTip | null>(null);
@@ -264,16 +268,32 @@ export default function WorkoutScreen() {
         });
       const week = readWithRetry(() => getWorkoutCounts(day), retry)
         .then((c) => {
-          if (alive) setCounts(c);
+          if (alive) {
+            setCounts(c);
+            setFinished(c.total);
+          }
           // Release A: the first launch of this version settles who sees the "it moved" hints.
           void settleMovedHints(c.total > 0);
         })
         .catch((e: unknown) => {
           failedNow = true;
           reportCaught('workout/week-count-read', e);
-          if (alive) setCounts(null);
+          if (alive) {
+            setCounts(null);
+            setFinished('failed');
+          }
         });
-      void Promise.all([upNext, week, planRead, goalRead, kinds]).then(() => {
+      // F649: read with the rest, so a goal changed in Profile shows on the card at once.
+      const makeRead = readWithRetry(readMakePlanStart, retry)
+        .then((m) => {
+          if (alive) setMakeStart(m);
+        })
+        .catch((e: unknown) => {
+          failedNow = true;
+          reportCaught('workout/make-plan-read', e);
+          if (alive) setMakeStart(MAKE_PLAN_START_FAILED);
+        });
+      void Promise.all([upNext, week, planRead, goalRead, kinds, makeRead]).then(() => {
         if (alive) setReadFailed(failedNow);
       });
       void readNoticeRestDay().then((d) => {
@@ -411,6 +431,14 @@ export default function WorkoutScreen() {
     if (now - lastPush.current < PUSH_GUARD_MS) return;
     lastPush.current = now;
     router.push('/session/pick');
+  };
+
+  // F649: "Make my plan" opens the short questions (one page per tap).
+  const onMakePlan = (): void => {
+    const now = Date.now();
+    if (now - lastPush.current < PUSH_GUARD_MS) return;
+    lastPush.current = now;
+    router.push('/plan/make');
   };
 
   const onDiscard = (): void => {
@@ -585,6 +613,7 @@ export default function WorkoutScreen() {
             cardSize={cardSize}
             onPickNext={onPickNext}
             onChanged={() => setTick((t) => t + 1)}
+            makePlan={{ finished, start: makeStart, failed: readFailed, onOpen: onMakePlan }}
             helpVideo={<FirstWorkoutVideo active={active} refreshKey={tick} />}
           />
 
