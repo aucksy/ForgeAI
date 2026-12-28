@@ -4,6 +4,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 28 Dec 2026, 09:39 IST: one part of the browser tests of the gym panel ran into its time limit, Websites chat
+- Run 52218117799 (check/gym-choices-stay, Watch chat): "journeys (1 of 3)" was stopped after 30 minutes with 376 of 405 tests done. No test failed. No landing and no release was held up; that part ran once more.
+- PROCESS, about 55 min of waiting for the Watch chat (30 min, and about 25 min for the second run).
+- Cause: the list of tests grew, and the number of parts stayed 3. On the four runs before, a part took 18 to 25 of its 30 minutes. One slow machine was enough. Nobody looked at the minutes of a part that was green.
+- Fix: 4 parts in place of 3 (R-1068), the limit stays 30 minutes. A part then holds about 300 tests in place of 405. The part that joins the pictures reads the number of parts from their names, and a test refuses fewer than 4 parts.
+
 ## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
 - No release, and nothing went live. No landing was held up by a red run of this chat.
 - Faulty test, about 1 minute: the full check of main 0628aa872 (52163273694) was red on one panel test (TF-521). The test let two questions race. Only that one job ran again, and it was green. It is in time-lost-to-faulty-tests.md.
@@ -14,13 +20,14 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - NOT LOOKED UP here: the red runs of the Mobile, Watch, Admin and Exercise Animations chats. Each chat writes its own.
 - Stops next time: (1) before a long measure, one short round must show that the thing we want to measure really happens in it; (2) a test of "in one moment" holds the reads too, not only the writes; (3) a try-out commit names its card in the subject.
 
-## 28 Dec 2026 (00:00 to 02:50 IST): the next gym panel, Admin Panel and HQ chat
+## 28 Dec 2026 (00:00 to 09:20 IST): the next gym panel, Admin Panel and HQ chat
 - No landing went red because of this chat, and nothing went live or was released. All red runs were small try-outs and quick checks on test branches.
 - Faulty tests, 103 min: TF-522 and TF-523 (seven runs). They are in time-lost-to-faulty-tests.md. The cost for us: three rounds for one new browser file, where the target is two.
 - PROCESS, 5 min: one quick check was red because a help article was too long and a name in the code looked like a busy flag (52165525403, TF-524).
-- WAIT, not over at 02:50: the whole run of the next panel waits for a push of another chat since 02:45.
+- PROCESS, the biggest one, about 180 min of waiting (no cloud minutes), 03:00 to 06:05: my script pushed the branch with a wrong name, so no run started, and then it waited for a run that did not exist. Repaired: the script refuses another name, and it stops when no run comes.
+- Faulty test, 34 min, 07:00: TF-531, one old HQ test in the whole run of the next panel (52198383579).
 - No real app bug came out of these red runs.
-- Stops next time: (1) before a new browser file goes to the cloud, I read the button names and the kinds of a request in the code, and copy the set-up of an old test of the same screen; (2) "no internet" always takes the pretend server away too; (3) the help check and the busy check run on the laptop before each push, also before a small try-out.
+- Stops next time: (0) a waiter stops at once when the thing it waits for does not exist; when a browser part (sound, notification) changes, I look for each test with a pretend version of it; (1) before a new browser file goes to the cloud, I read the button names and the kinds of a request in the code, and copy the set-up of an old test of the same screen; (2) "no internet" always takes the pretend server away too; (3) the help check and the busy check run on the laptop before each push, also before a small try-out.
 - NOT LOOKED UP here: the red runs of the Mobile, Watch, Websites and Exercise Animations chats of this night. Each chat writes its own.
 
 ## 28 Dec 2026 (00:00 to 02:40 IST): the big phone round of 0.88.0, Mobile Apps chat
