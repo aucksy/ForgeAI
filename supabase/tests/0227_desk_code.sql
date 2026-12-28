@@ -164,7 +164,7 @@ begin
   -- ---------------------------------------------------------------- 4. the desk's yes counts for that gym only
   begin
   p := pg_temp.t227_proof('desk', '9000022701', n1);
-  checks := checks + 21;
+  checks := checks + 22;
   for t in select * from (values
     ('find', format('public.member_find_gyms(%L, %L)', p, 'Priya')),
     ('sign in', format('public.phone_sign_in_find(%L, %L)', p, 'Priya')),
@@ -174,6 +174,7 @@ begin
     ('ticket', format('public.member_join_ticket(%L, %L, true, %L, %L)', 't227-app-priya', p, 'Priya', 'Nair')),
     ('new pin', format('public.staff_reset_pin_with_proof(%L, %L)', p, '739182')),
     ('new pin, gym', format('public.staff_reset_pin_with_proof_gym(%L, %L, %L)', p, '739182', ga)),
+    ('new pin, ask', format('public.staff_ask_new_pin(%L, %L)', p, '739182')),
     ('web join', format('public.self_join_send(%L, %L, %L, %L, %L, %L, true, true, %L, %L)', 'T227AA', 'Priya Nair', p, 'female', null, past, 'en', null))
   ) v(label, call) loop
     fails := fails || pg_temp.t227_is('4' || t.label, pg_temp.t227_word(t.call), 'BAD_PROOF');
@@ -205,7 +206,7 @@ begin
   w := 'v1.desk.9000022701.' || (extract(epoch from now())::bigint - 5) || '.' || split_part(p, '.', 5);
   fails := fails || pg_temp.t227_is('5too late', public.member_claim_phone('t227-app-priya', w || '.' || pg_temp.t227_mac(w))->>'error', 'BAD_PROOF');
   r := public.member_claim_phone('t227-app-priya', p);
-  checks := checks + 14;
+  checks := checks + 17;
   fails := fails || pg_temp.t227_is('5linked', r::text, '{"ok": true, "gymName": "T227 Alpha"}');
   fails := fails || pg_temp.t227_is('5row', (select concat_ws(' ', checkin_phone, phone, roster_id, coalesce(phone_checked_at::text, 'empty')) from public.gym_members where member_id = a1), '+919000022701 +919000022701 p-priya empty');
   fails := fails || pg_temp.t227_is('5who', (select string_agg(concat_ws(' ', status, decided_by_name, decided_by = sm), ',') from public.gym_phone_links where app_member = a1), 'approved Meera t');
@@ -218,6 +219,8 @@ begin
   r := public.member_claim_phone('t227-app-son', pg_temp.t227_proof('desk', '9000022702', n2));
   fails := fails || pg_temp.t227_is('5tapped person', (r->>'ok') || ' ' || (select roster_id from public.gym_members where member_id = a2), 'true p-son');
   fails := fails || pg_temp.t227_is('5new link row', (select concat_ws(' ', status, roster_id, decided_by_name) from public.gym_phone_links where app_member = a2), 'approved p-son Meera');
+  -- "Joined your gym in the MettleUp app": the desk still hears it one time, and with no second alert.
+  fails := fails || pg_temp.t227_is('5joined alert', (select count(*) || ' ' || min(kind) from public.gym_alerts where gym_id = ga and tag = 'joined:' || a2), '1 member_joined');
   -- The list names the staff person only for a yes with the code, not for a yes to a typed number.
   fails := fails || pg_temp.t227_is('5owner reads, code', (select coalesce(confirmed_by, 'empty') from public.owner_app_members('t227-owner') x where x.member_id = a2), 'Meera');
   update public.gym_phone_links set by_code = false where app_member = a2;
@@ -226,6 +229,9 @@ begin
   perform pg_temp.t227_yes('t227-meera', '9000022709', null, n3);
   update public.crm_records set deleted = true where gym_id = ga and id = 'p-goes';
   fails := fails || pg_temp.t227_is('5off the list', public.member_claim_phone('t227-app-gita', pg_temp.t227_proof('desk', '9000022709', n3))->>'error', 'NOT_ON_ROSTER');
+  -- After that answer the yes opens nothing else.
+  fails := fails || pg_temp.t227_is('5off the list, find', pg_temp.t227_word(format('public.member_find_gyms(%L, %L)', pg_temp.t227_proof('desk', '9000022709', n3), 'Gita')), 'BAD_PROOF');
+  fails := fails || pg_temp.t227_is('5off the list, still nobody', (select concat_ws(' ', roster_id, checkin_phone, phone_checked_at) from public.gym_members where member_id = a3), '');
 
   -- An older app record of the same person: it stays by itself.
   insert into public.gym_members(gym_id, name, key_hash, joined_at) values (ga, 'Neha', public._hash_key('t227-app-neha-new'), now()) returning member_id into a5;

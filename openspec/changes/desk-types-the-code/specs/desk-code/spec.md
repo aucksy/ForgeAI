@@ -26,7 +26,7 @@ The server SHALL take a code from the desk only while `DESK_CODE` is `on`, or is
 
 #### Scenario: WhatsApp stops
 - WHEN `DESK_CODE` is `auto` and one of these is true: Meta says that our number is not connected; 5 people on at least 3 networks waited 10 minutes and no message came; Meta refuses our key and 1 person waited 10 minutes
-- THEN the card shows when the desk next opens the panel or Today, or taps "Refresh"; on a panel that nobody touches it shows within 75 minutes
+- THEN the card shows when the desk next opens the panel, opens Today more than 5 minutes after the last answer, or taps "Refresh"; on a panel that nobody touches it shows within 75 minutes
 
 #### Scenario: a desk's yes is not a WhatsApp message
 - WHEN WhatsApp is silent and the desk confirms a member
@@ -93,7 +93,7 @@ The panel SHALL let an owner or front desk with a live sign-in confirm a number 
 
 #### Scenario: paused gym
 - WHEN MettleUp paused the gym
-- THEN the card does not show and the server refuses
+- THEN the server refuses and the card says "MettleUp has paused this gym"; after a save that was refused for this reason the card does not show
 
 #### Scenario: slow network and double tap
 - WHEN the button is tapped twice, or the answer is lost and the desk taps again within 2 minutes
