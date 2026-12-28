@@ -14,15 +14,18 @@ const KEPT = () => new Request('https://cache.forgeai/desk-door');
 
 /**
  * -> { open, down }. `down`: null, 'number' (Meta says that our number is not connected) or 'silent' (messages do not come, or
- * our key is refused). With "off" nothing is read. Never throws.
+ * our key is refused). With "off" nothing is read, but with `tell` (the app's waiting screen) `down` is true to the facts also then:
+ * the door is about the desk only. Never throws.
  */
-export async function deskDoor(env, { now = Date.now(), fetcher = fetch, cache = globalThis.caches?.default, log = console } = {}) {
+export async function deskDoor(env, { now = Date.now(), fetcher = fetch, cache = globalThis.caches?.default, log = console, tell = false } = {}) {
   const setting = env?.DESK_CODE;
-  if (setting !== 'on' && setting !== 'auto') return CLOSED;
+  const off = setting !== 'on' && setting !== 'auto';
+  if (off && !tell) return CLOSED;
   const w = await whatsappNow(env, { now, fetcher, cache, log });
   let down = null;
   if (w.down === 'number' || w.down === 'silent') down = w.down;
   else if (w.on && !w.down && w.replies === 'token' && w.waited) down = 'silent';
+  if (off) return { open: false, down };
   if (setting === 'on') return { open: true, down };
   if (!w.on || w.down === 'setup') return CLOSED;
   let until = null;

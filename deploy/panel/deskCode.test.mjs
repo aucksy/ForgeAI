@@ -114,16 +114,32 @@ const door = (s, now = s.clock.now) => {
 };
 
 // ------------------------------------------------------------------ the three settings
-test('off: no word in the switches, none for the app, and the route answers OFF without asking anybody', async () => {
+test('off: no word in the switches, none for the app about the desk, and the route answers OFF without asking anybody', async () => {
   for (const DESK_CODE of ['off', undefined, 'live']) {
     const s = setup({ DESK_CODE });
     const t = await begin(s);
     assert.deepEqual(Object.keys(t).sort(), ['code', 'expiresAt', 'id', 'ok', 'waNumber', 'waText']);
     assert.deepEqual(Object.keys(await status(s, t.id)).sort(), ['expiresAt', 'ok', 'state']);
+    s.metaAsked = 0;
+    s.cache = fakeCache(s.clock);
     assert.equal((await desk(s, yes(t.code))).error, 'OFF');
     assert.deepEqual([s.gym.asked.length, s.metaAsked, tries(s)], [0, 0, 0]);
     assert.equal('deskCode' in (await switchesAnswer(s.env, await door(s)).json()), false);
   }
+});
+
+test('off, and WhatsApp is really down: the app hears that, and nothing about the desk', async () => {
+  const s = setup({ DESK_CODE: 'off' });
+  s.meta.body = { status: 'DISCONNECTED' };
+  const t = await begin(s);
+  assert.equal(t.down, 'number');
+  assert.equal('desk' in t, false);
+  const st = await status(s, t.id);
+  assert.deepEqual([st.state, st.down, 'desk' in st], ['waiting', 'number', false]);
+  assert.equal((await desk(s, yes(t.code))).error, 'OFF');
+  assert.equal('deskCode' in (await switchesAnswer(s.env, await door(s)).json()), false);
+  s.meta.body = { status: 'CONNECTED' };
+  assert.equal('down' in (await status(s, t.id, T0 + 6 * MIN)), false);
 });
 
 test('as built the setting is off', () => {
@@ -281,7 +297,7 @@ test('many codes in the same moment: not more than 10 are looked at', async () =
 test('every word of the gym server reaches the card; an unknown one says try again', async () => {
   const s = setup();
   const t = await begin(s);
-  for (const say of [{ error: 'NOT_ON_LIST' }, { error: 'OLD', id: 'p9', name: 'Omkar' }, { error: 'IN_USE' }, { error: 'TOO_MANY' }, { error: 'WHO', people: [{ id: 'm', name: 'Sunita' }, { id: 's', name: 'Kabir' }] }]) {
+  for (const say of [{ error: 'NOT_ON_LIST' }, { error: 'OLD', id: 'p9', name: 'Omkar' }, { error: 'IN_USE' }, { error: 'LATER' }, { error: 'WHO', people: [{ id: 'm', name: 'Sunita' }, { id: 's', name: 'Kabir' }] }]) {
     s.gym.say = say;
     assert.deepEqual(await desk(s, yes(t.code)), { status: 200, ...say });
   }

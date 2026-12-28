@@ -31,20 +31,20 @@ Order: 1 and 2, then 3 (one landing: databases, server, card). Part 4 is its own
 
 ## 5. Proof
 - [ ] 5.1 The branch land/desk-types-the-code: whole CI run and the money journeys J1 to J8 green. A fresh reader reviews the code (Full lane) with the private page. Proof: the run id and the review, in review.md.
-- [ ] 5.2 With his yes for the live step (docs/qa/live-db-changes.txt): 0227, D1 0022, then the panel with `off`. Proof: a dated live read of GET `/api/switches`: no `deskCode`; written in verify.md.
+- [ ] 5.2 With his yes for the live step (docs/qa/live-db-changes.txt): 0227, D1 0022, then HQ (its gym delete knows `desk_tries`), then the panel with `off`. Proof: a dated live read of GET `/api/switches`: no `deskCode`; written in verify.md.
 - [ ] 5.3 On Crispy Curves only, with his yes that names it: `on` for 15 minutes, one test phone with app 0.87.0 or 0.88.0, a number of the test list. The app goes on with no WhatsApp message. One time signed in, one time not. Then `auto` (A, decided by MAIN, 28 Dec). Proof: pictures in verify.md.
 - [ ] 5.4 `docs/system-map` rows of joining and of Today; verify.md by a fresh agent, each scenario with its test or picture; archive.
 
 ## Open from build
 
-- **The app cannot know "down" while the door is `off`** (question for MAIN before part 4). The scenario "as built" says that the app gets no new word with `off`; the scenario "door closed" says that with `off` the screen says "WhatsApp is not working right now". Built: the first one. With `auto` the door is open each time that WhatsApp is down, so the app's "door closed" words never show.
-- `down` has two values: `number` and `silent`. "Key refused" comes as `silent`, because the screen is the same (design.md "Who sees what").
-- The page of a try (`page`) had no place to stand: D1 0022 got one more column, `phone_inbound.page`.
-- One old test had to change: `phoneInbound.test.mjs` compares a whole row of D1, and the row has two new empty columns. All its other lines are unchanged.
-- "Silent plus one desk yes is still silent": a confirmed try is left out as a message, but it still counts as a person who waited. Else 5 people minus 1 would end "silent".
-- `TOO_MANY` has one sentence on the card ("Too many wrong codes"), but it also comes at the 41st yes of a day and at the 4th yes in an hour for one number. The sentence is not exact there. Rare; a second sentence needs a word of its own.
-- "In ONE update": the claim makes a second update when only the number is new and the person stays the same, because the guard of 0104 forgets the person then (as 0105 does it).
-- `gym_member_under18_delete` (0167) also deletes the new row, and HQ's gym delete (`deploy/hq/web.js`) knows `desk_tries`. So the live step has an HQ deploy too, after D1 0022.
-- `OLD` also gives `id` and `name`, for the button "Open member".
-- With the lost answer of a claim the app gets `BAD_PROOF`, as with a WhatsApp proof today; app 0.87.0 then reads its link again (`gymFirstApi.ts` line 1208).
-- Tests of deploy/panel that load `worker.js` or `assist.js` cannot run on the laptop (no packages there): the cloud runs them.
+- **The app cannot know "down" while the door is `off`** (question for MAIN before part 4). The scenario "as built" says that the app gets no new word with `off`; the scenario "door closed" says that with `off` the screen says "WhatsApp is not working right now". Built: the first one. With `auto` the door is open each time that WhatsApp is down, so the app's "door closed" words never show. Answer: the app tells the truth. `start` and `status` send `down` each time that WhatsApp is down, also with `off`; only `desk` depends on the door. Built so, spec.md changed.
+- `down` has two values: `number` and `silent`. "Key refused" comes as `silent`, because the screen is the same (design.md "Who sees what"). Answer: accepted as built.
+- The page of a try (`page`) had no place to stand: D1 0022 got one more column, `phone_inbound.page`. Answer: accepted as built.
+- One old test had to change: `phoneInbound.test.mjs` compares a whole row of D1, and the row has two new empty columns. All its other lines are unchanged. Answer: accepted as built.
+- "Silent plus one desk yes is still silent": a confirmed try is left out as a message, but it still counts as a person who waited. Else 5 people minus 1 would end "silent". Answer: accepted as built.
+- `TOO_MANY` has one sentence on the card ("Too many wrong codes"), but it also comes at the 41st yes of a day and at the 4th yes in an hour for one number. The sentence is not exact there. Rare; a second sentence needs a word of its own. Answer: its own word `LATER` with its own sentence (design.md "Words"); `TOO_MANY` stays for wrong codes only. Built so in 0227 and in the route.
+- "In ONE update": the claim makes a second update when only the number is new and the person stays the same, because the guard of 0104 forgets the person then (as 0105 does it). Answer: accepted as built.
+- `gym_member_under18_delete` (0167) also deletes the new row, and HQ's gym delete (`deploy/hq/web.js`) knows `desk_tries`. So the live step has an HQ deploy too, after D1 0022. Answer: accepted as built.
+- `OLD` also gives `id` and `name`, for the button "Open member". Answer: accepted as built.
+- With the lost answer of a claim the app gets `BAD_PROOF`, as with a WhatsApp proof today; app 0.87.0 then reads its link again (`gymFirstApi.ts` line 1208). Answer: accepted as built.
+- Tests of deploy/panel that load `worker.js` or `assist.js` cannot run on the laptop (no packages there): the cloud runs them. Answer: accepted as built.

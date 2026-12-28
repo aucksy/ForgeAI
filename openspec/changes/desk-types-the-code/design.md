@@ -50,6 +50,7 @@ It stays open 30 minutes after the last time that one of them was true: `desk_do
   - `NOT_ON_LIST`: nobody on this list has the number;
   - `OLD`: only people whose plan ended more than 12 months ago have it;
   - `WHO` with `[{id, name}]`: two or more people have it; the card asks which one, and sends `person`;
+  - `LATER`: the count of the day for this gym, or of the hour for this number, is full;
   - `IN_USE`: this number is in use in the app already (the exact rule is on the private page).
 - `_member_claim_desk(m, p_proof)`: the row of the nonce, not used, same gym as the member's own key, person still allowed. Then in ONE update `checkin_phone`, `phone`, `roster_id`; the pending request closed or an approved row in `gym_phone_links` with the staff person's name; the proof used up. Answer in the form of today: `{ok, gymName}`, else `NOT_ON_ROSTER` or `BAD_PROOF`.
 - `member_claim_phone`: ONE new line at the top: a proof with purpose `desk` goes to `_member_claim_desk`. Everything under it stays as it is.
@@ -112,6 +113,7 @@ Panel card (Hinglish copies in `hinglish.ts`), its own card above "Needs you", b
 - IN_USE: `This number is in use in the app already, so only WhatsApp can verify it. The member can tap “Verify later” and train now.`
 - WRONG_PAGE: `This code is from another page of the app. Ask the member to scan your gym’s QR code and to read you the new code.`
 - TOO_MANY: `Too many wrong codes. Please try again in one hour. The member can tap “Verify later” and train now.`
+- LATER: `We cannot verify more members at the desk right now. Please try again later. The member can tap “Verify later” and train now.`
 - OFF: `WhatsApp works again. The member can tap “Open WhatsApp again” and send the message.`
 - FAILED: `We could not reach the server. Please tap “Verify member” again.`
 - No internet: the panel's usual line, and nothing is kept for later.

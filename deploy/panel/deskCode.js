@@ -3,7 +3,8 @@
 //
 //   POST /api/desk-code  {key, phone, code, person?}
 //     -> {ok: true, name}
-//      | {error: 'OFF' | 'SIGN_IN' | 'PAUSED' | 'TOO_MANY' | 'NO_MATCH' | 'WRONG_PAGE' | 'NOT_ON_LIST' | 'IN_USE' | 'FAILED' | 'BAD_REQUEST'}
+//      | {error: 'OFF' | 'SIGN_IN' | 'PAUSED' | 'TOO_MANY' | 'NO_MATCH' | 'WRONG_PAGE' | 'NOT_ON_LIST' | 'IN_USE' | 'LATER' | 'FAILED' | 'BAD_REQUEST'}
+//        TOO_MANY = wrong codes of this gym; LATER = the gym server's count for the day or for this number is full.
 //      | {error: 'OLD', id, name} | {error: 'WHO', people: [{id, name}]}
 //
 // The order: the door; who asks (the gym server knows the sign-in); the wrong tries of this gym (10 in one hour); the waiting
@@ -20,7 +21,7 @@ const HOUR = 60 * 60_000;
 export const WRONG_AN_HOUR = 10;
 /** This long the same number and code get the same yes again: a lost answer, a second tap, a second desk. */
 export const SAME_YES_MS = 2 * 60_000;
-const WORDS = ['SIGN_IN', 'PAUSED', 'NOT_ON_LIST', 'IN_USE', 'TOO_MANY', 'NO_MATCH'];
+const WORDS = ['SIGN_IN', 'PAUSED', 'NOT_ON_LIST', 'IN_USE', 'LATER', 'NO_MATCH'];
 
 /** The nonce of a desk's yes, from the row of the try. The app's proof and the gym server's row hold the same one. */
 export const deskNonce = async (secret, idKey) => (await hmacHex(secret, `desk:${idKey}`)).slice(0, 32);

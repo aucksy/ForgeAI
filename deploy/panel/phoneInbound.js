@@ -178,7 +178,7 @@ export async function inboundAvailable(env) {
 
 /** /api/phone-code/inbound/*. `now` in ms. */
 export async function handleInbound(request, env, path, url, { now = Date.now(), fetcher = fetch, cache = globalThis.caches?.default } = {}) {
-  const door = () => deskDoor(env, { now, fetcher, cache });
+  const door = () => deskDoor(env, { now, fetcher, cache, tell: true });
   if (path === '/api/phone-code/inbound/start') return start(request, env, now, door);
   if (path === '/api/phone-code/inbound/status') {
     if (request.method !== 'GET') return answer(405, { error: 'BAD_REQUEST' });
@@ -187,7 +187,7 @@ export async function handleInbound(request, env, path, url, { now = Date.now(),
   return answer(404, { error: 'NOT_FOUND' });
 }
 
-/** R-1403: what a member's waiting screen may say more; nothing while the door is closed and WhatsApp works. */
+/** R-1403: what a member's waiting screen may say more; `down` each time that WhatsApp is down, `desk` only while the door is open. */
 async function deskWords(door, page) {
   const { open, down } = await door();
   return { ...(down ? { down } : {}), ...(open && (!page || page === 'join') ? { desk: true } : {}) };

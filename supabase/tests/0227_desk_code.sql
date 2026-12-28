@@ -241,10 +241,10 @@ begin
   checks := checks + 4;
   for i in 1..3 loop r := pg_temp.t227_yes('t227-meera', '9000022710', null, repeat('d' || i, 16)); end loop;
   fails := fails || pg_temp.t227_is('7third in the hour', r->>'ok', 'true');
-  fails := fails || pg_temp.t227_is('7fourth in the hour', pg_temp.t227_yes('t227-meera', '9000022710', null, repeat('d4', 16))->>'error', 'TOO_MANY');
+  fails := fails || pg_temp.t227_is('7fourth in the hour', pg_temp.t227_yes('t227-meera', '9000022710', null, repeat('d4', 16))->>'error', 'LATER');
   for i in 1..40 loop r := pg_temp.t227_yes('t227-dev', '90000228' || to_char(i, 'FM00'), null, md5('t227-' || i)); end loop;
   fails := fails || pg_temp.t227_is('7fortieth of the day', r->>'ok', 'true');
-  fails := fails || pg_temp.t227_is('7next of the day', pg_temp.t227_yes('t227-dev', '9000022841', null, md5('t227-41'))->>'error', 'TOO_MANY');
+  fails := fails || pg_temp.t227_is('7next of the day', pg_temp.t227_yes('t227-dev', '9000022841', null, md5('t227-41'))->>'error', 'LATER');
 
   -- ---------------------------------------------------------------- 8. how long, and the deletes
   checks := checks + 7;
@@ -262,6 +262,7 @@ begin
   -- A number that only this table still knows counts for the lock of the test buttons.
   update public.crm_records set data = data - 'phone' where gym_id = ga and id = 'p-now';
   fails := fails || pg_temp.t227_is('8test person', public._test_person(ga, 'p-now', '{}', null), 'other');
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   r := public.hq_delete_request_add('t227@mettleup.fit', gd, 'gym', now(), 'email');
   req := (r->>'requestId')::uuid;
   perform public.hq_delete_request_step('t227@mettleup.fit', req, 'called');

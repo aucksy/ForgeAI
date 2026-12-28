@@ -9,7 +9,7 @@
 --   desk_numbers                 one row for each yes: gym, number, person on the list, staff person, time. 2 days.
 --   desk_code_who(key, at, sig)  {ok, gymId} | {error: SIGN_IN | PAUSED}. Only our own server asks (signature, as 0061).
 --   desk_confirm_number(key, phone, person, nonce, at, sig)
---        {ok, name} | {error: SIGN_IN | PAUSED | NOT_ON_LIST | OLD (+ id, name) | IN_USE | WHO (+ people [{id, name}]) | TOO_MANY
+--        {ok, name} | {error: SIGN_IN | PAUSED | NOT_ON_LIST | OLD (+ id, name) | IN_USE | WHO (+ people [{id, name}]) | LATER
 --        | NO_MATCH}. The same question again gives the same yes. 40 yes a day for a gym, 3 an hour for a number.
 --   _desk_proof(proof), _desk_in_use(gym, number), _member_claim_desk(member, proof): inner, no rights.
 -- CHANGED, each with an exact text swap on its live text that must hit as often as said, else nothing changes
@@ -25,7 +25,7 @@ do $$
 begin
   if to_regprocedure('public._phone_sig_ok(text, text)') is null or to_regprocedure('public._claim_recent_ok(public.crm_records)') is null
      or to_regprocedure('public._session_live(public.gym_sessions)') is null or to_regclass('public.gym_paid_waiting') is null
-     or to_regprocedure('public._r1082_forget(uuid, uuid, text)') is null then
+     or to_regprocedure('public._r1082_forget(uuid, uuid, bigint)') is null then
     raise exception '0227: apply 0061, 0133, 0167, 0178 and 0210 first';
   end if;
 end $$;
@@ -198,7 +198,7 @@ begin
   else
     if (select count(*) from public.desk_numbers x where x.gym_id = st.gym_id and x.at > now() - interval '1 day') >= 40
        or (select count(*) from public.desk_numbers x where x.phone = ph and x.at > now() - interval '1 hour') >= 3 then
-      return jsonb_build_object('error', 'TOO_MANY');
+      return jsonb_build_object('error', 'LATER');
     end if;
     insert into public.desk_numbers(nonce, gym_id, phone, roster_id, staff_id, staff_name)
       values (p_nonce, st.gym_id, ph, who, st.staff_id, coalesce(nullif(btrim(st.name), ''), 'Front desk'));
@@ -235,7 +235,8 @@ begin
   select min(pg_get_functiondef(p.oid)), count(*) into d, n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname = 'public' and p.proname = p_name;
   if n <> 1 then raise exception '0227: % found % time(s)', p_name, n; end if;
-  return d;
+  -- A file that was pasted with Windows line ends keeps them in its functions (seen live, 0151). They mean nothing here.
+  return replace(d, chr(13), '');
 end $$;
 
 do $mig$

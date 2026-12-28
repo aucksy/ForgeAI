@@ -22,7 +22,7 @@ The server SHALL take a code from the desk only while `DESK_CODE` is `on`, or is
 
 #### Scenario: as built
 - WHEN `DESK_CODE` is `off`
-- THEN no card shows, the route answers OFF, and the app gets no new word
+- THEN no card shows, the route answers OFF, and the app gets no word about the desk; when WhatsApp is really down, the app still hears that it is down
 
 #### Scenario: WhatsApp stops
 - WHEN `DESK_CODE` is `auto` and one of these is true: Meta says that our number is not connected; 5 people waited 10 minutes and no message came; Meta refuses our key and 1 person waited 10 minutes
@@ -74,6 +74,10 @@ The panel SHALL let an owner or front desk with a live sign-in confirm a number 
 #### Scenario: too many tries
 - WHEN a gym typed 10 wrong codes in one hour
 - THEN the card says "Too many wrong codes" with the next step, and the right code of another gym still works there
+
+#### Scenario: too many members in a short time
+- WHEN a gym confirmed 40 members in one day, or one number was confirmed 3 times in one hour
+- THEN the card says "We cannot verify more members at the desk right now" with the next step, and nothing is confirmed
 
 #### Scenario: nobody signed in
 - WHEN the route gets a number and a code with no live session of a gym
