@@ -33,6 +33,7 @@ import { EMPTY_WORKOUT_ID, ROUTINE_FROM_ID, packHash, parseRef, unpackPrefs, unp
 import { RestoreRunningError } from '@/cloud/backupWords';
 import { RERUN_AFTER_RESTORE } from '@/cloud/snapshot';
 import { getDb, getMeta } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { eraseMark, PhoneErasedError, stopIfErased } from '@/db/eraseMark';
 import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
@@ -820,7 +821,7 @@ async function restoreWithProfile(
     await enqueueWrite(async () => {
       // R-1132: the phone was erased while the photos were unpacked: nothing is put back (the catch removes them).
       stopIfErased(mark);
-      await getDb().withExclusiveTransactionAsync(async (tx) => {
+      await exclusiveWrite(async (tx) => {
         const r = await restoreInTransaction(tx, file, mode, placed);
         if (o.undoRun) await setMetaTx(tx, RESTORE_ADDED, JSON.stringify({ run: runId, added: addedOf(r) }));
         await setMetaTx(tx, RESTORE_DONE, runId); // the last write: this mark is there = the data is in
