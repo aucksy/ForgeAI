@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { askAboutRestoredReminders } from '@/backup/remindersAfterRestore';
 import { renewPhotoCopies } from '@/backup/renewPhotoCopies';
 import { RestoredUntidyError, shownBackupError } from '@/cloud/backupWords';
 import { askConfirm, Card, GhostButton, PrimaryButton } from '@/components/ui';
@@ -282,12 +283,14 @@ export function DriveRestoreCard() {
       await refreshScreens();
       success();
       say(DRIVE_RESTORE_WORDS.done);
+      void askAboutRestoredReminders(); // R-1300
     } catch (e) {
       warn();
       if (e instanceof RestoredUntidyError) {
         // 16 Oct 2026 review: the data WAS replaced, so the screens show it and the words say so.
         await refreshScreens().catch((err: unknown) => console.warn('[ForgeErr] restore: screens did not refresh', err));
         say(e.message);
+        void askAboutRestoredReminders(); // R-1300: the data and the choices are back here too
         return;
       }
       say(null, shownBackupError(e, 'Could not bring back your backup. Nothing was changed. Check your internet and try again.', 'restore'));

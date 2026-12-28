@@ -6193,8 +6193,19 @@ part_u484() {
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R484: phone date $today; downloads: $(wait_media qa-r484 1 20 downloads) of 1 backup file"
   uat_flow uatr484a uat-rel-r484-a-no-start.yaml || rc=1
+  # R-1300: the same page, a backup with workout reminders on, on a phone that does not allow pop-ups. The flow takes the
+  # permission away at its start; it is given back here, red or green.
+  adb shell rm -f "/sdcard/Download/qa-r1300-reminders.zip" >/dev/null 2>&1 || true
+  push_fixture "$OUT/r484/qa-r1300-reminders.zip" "/sdcard/Download/qa-r1300-reminders.zip"
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  log "UAT R1300: downloads: $(wait_media qa-r1300 1 20 downloads) of 1 backup file"
+  uat_flow uatr1300 uat-rel-r1300-restore.yaml || rc=1
+  adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
+  adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed >/dev/null 2>&1 || true
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u484-grant.txt" 2>&1 || true
+  [ "$(uat_notif)" = "true" ] || { log "PART U484 FAILED: the notification permission could not be given back ($(tr -d '\r' < "$OUT/u484-grant.txt"))"; rc=1; }
   mkdir -p "$OUT/uat-release"
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r484-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r484-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r484-*.png" -o -name "rel-r1300-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r484-*.png" -o -name "rel-r1300-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }

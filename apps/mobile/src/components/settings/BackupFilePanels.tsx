@@ -20,6 +20,7 @@ import { openBackup, type OpenedBackup } from '@/backup/backupOpen';
 import { backupStarts, phoneContents, restoreBackup, undoRestore, type RestoreMode, type RestoreProgress, type UndoToken } from '@/backup/backupRestore';
 import { saveBackupZip } from '@/backup/backupSave';
 import { deviceSettingsIo } from '@/backup/backupSettings';
+import { askAboutRestoredReminders } from '@/backup/remindersAfterRestore';
 import { renewPhotoCopies } from '@/backup/renewPhotoCopies';
 import {
   ADD_LABEL,
@@ -263,6 +264,7 @@ export function RestoreBackupPanel({
         } catch (e) {
           console.warn('[ForgeErr] backup: restored, but the app did not open on it', e); // never "Nothing was changed"
         }
+        void askAboutRestoredReminders(); // R-1300: last, over the restored app; the result never waits for it
       } catch (e) {
         console.warn('[ForgeErr] backup: the restore failed', e);
         warn();

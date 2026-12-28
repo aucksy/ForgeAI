@@ -89,17 +89,15 @@ export const GYM_REPORT_WORDS = {
 } as const;
 
 /**
- * "Your gym wants a copy of your workouts from 1 Jun, the day you joined: exercises, sets, weights,
- * reps and your notes. The gym owner and desk can see it. Older workouts stay on your phone." PURE.
+ * R-1300: the question in two paragraphs: who gets the copy, then ALL that the file holds (the member says yes to every
+ * column of historyExport.hevyColumns; the test keeps the two together). PURE.
  */
-export function reportAskLine(gymName: string, fromDay: string, today: string): string {
-  const gym = gymName.trim() || 'Your gym';
-  return `${gym} wants a copy of your workouts from ${tinyDateWithYear(fromDay, today)}, the day you joined: exercises, sets, weights, reps and your notes. The gym owner and desk can see it. Older workouts stay on your phone.`; // member-words
-}
-
-/** R-1300: the question in two paragraphs: who gets it, then all that the file holds. PURE. */
 export function reportAskLines(gymName: string, fromDay: string, today: string): [string, string] {
-  return [reportAskLine(gymName, fromDay, today), ''];
+  const gym = gymName.trim() || 'Your gym';
+  return [
+    `${gym} wants a copy of your workouts from ${tinyDateWithYear(fromDay, today)}, the day you joined. The gym owner and desk can see it. Older workouts stay on your phone.`, // member-words
+    'It has each workout’s name, start, end and notes, which exercises you did together, and for each set its kind, weight, reps, distance, time, effort, and the machine’s speed, incline and level.', // member-words
+  ];
 }
 
 /** The words for a refusal code from the server (0045), or the phone's own TOO_BIG. PURE. */

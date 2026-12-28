@@ -502,7 +502,7 @@ export function swapLine(
 export const TIP_LABEL = 'Smart suggestion';
 /** R-1300: the button that puts a suggestion away. The second time it is for good, so it says so to everybody. PURE. */
 export function tipNotNowLabels(last: boolean): { text: string; spoken: string } {
-  return { text: 'Not now', spoken: last ? "Not now. Don't suggest it again" : 'Not now. Ask again in 4 weeks' };
+  return last ? { text: "Don't show again", spoken: "Don't show again" } : { text: 'Not now', spoken: 'Not now. Ask again in 4 weeks' }; // member-words
 }
 /** The title of the sheet the tip's (i) opens. */
 export const WHY_TITLE = 'Why we suggest this';

@@ -14,6 +14,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1300 (openspec/changes/phone-small-faults-2; Android and iPhone, the reminders on Android only): four small repairs. For the version
+  after 0.88.0, with R-1277. Phone part not run yet.
+  - The question "Send your report to the gym?" names all that the file holds. After a restore with workout reminders on, the member
+    hears when the phone blocks them. The second "Not now" on a suggestion reads "Don't show again". Two "OK" buttons read "Close".
+  - What's new draft: "When you bring back a backup on a new phone, the app now tells you if your phone blocks your workout reminders."
 - R-1277 (openspec/changes/phone-small-faults-1; audit D-32, A-26, D-68, D-47, C-59, A-65; Android and iPhone, the photo card, the widget
   and the watch row on Android only): six small groups of the audit. For the version after 0.88.0. Phone parts not run yet.
   - "What my gym can see" always shows in Settings, and each switch that is on shows there, with no leaderboard and with no internet.
