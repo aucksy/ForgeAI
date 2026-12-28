@@ -2151,13 +2151,18 @@ part_clip() {
       adb shell dumpsys audio 2>/dev/null | tr -d '\r' | sed -n '/Audio Focus stack/,/^$/p'
       echo "-- players"
       adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep 'package=' || true
+      # a player that a member sees stands in a notification of the media kind (one line with its app)
+      adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' \
+        | awk '/NotificationRecord\(/ {app=$0; sub(/.*pkg=/,"",app); sub(/ .*/,"",app)} /android.mediaSession=|MediaStyle/ {print "player shown by " app}' | sort -u
       sleep 3
     done ) > "$OUT/clip/clip-sound.txt" 2>/dev/null &
   sound_pid=$!
   gate_flow clip_film gate-clip.yaml -e MODE=film -e SITE=1 -e "WANT=Moving demo of"
   kill "$sound_pid" 2>/dev/null; wait "$sound_pid" 2>/dev/null
   if ! grep -q 'Audio Focus stack' "$OUT/clip/clip-sound.txt"; then clip_fail "the sound of the phone could not be read (clip/clip-sound.txt)"
-  elif grep -q "$PKG" "$OUT/clip/clip-sound.txt"; then clip_fail "the app took the sound of the phone or shows a player while a clip played (clip/clip-sound.txt)"
+  # expo-video keeps a hidden media session for each player ("package=" under "-- players"): nobody sees or hears it. Taken
+  # sound stands in the focus stack, and a player that shows stands in the notifications.
+  elif sed '/^-- players/,/^== /{/package=/d;}' "$OUT/clip/clip-sound.txt" | grep -q "$PKG"; then clip_fail "the app took the sound of the phone or shows a player while a clip played (clip/clip-sound.txt)"
   else log "CLIP: the films took no sound and show no player ($(grep -c '^== ' "$OUT/clip/clip-sound.txt") looks)"; fi
   n="$(clip_calls '/lateral_raise[.]v901[.]mp4[?]t=[0-9]+ 200$')"
   if [ "$n" = 1 ]; then log "CLIP: the film of Lateral Raise was downloaded one time for the page, How to and the sheet"
