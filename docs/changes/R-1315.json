@@ -76,8 +76,8 @@
       "evidence": "desk-alerts-reach-someone.spec.mjs: 38 green on the real screens in run 51966961749, with the next person who signs in on the same computer. Not live yet: goes with the next panel update."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "gym panel version dc55780e from 1c86a77c7, live 27 Dec 2026, 19:50 IST. His yes: \"And for the question 30th, yes, my pick is A also.\" (27 Dec 2026, 09:25:29 IST)."
     }
   },
   "escapes": [],

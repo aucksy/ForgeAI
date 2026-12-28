@@ -74,8 +74,8 @@
       "evidence": "Database and HQ part, in the cloud, whole run 52136594828 (green, 27 Dec 2026): paid in full at night, a part paid, the receipt made, the money put on another plan, the receipt cancelled, no receipt after 3 days, a row that can not be written, another gym, and an HQ of before 0210: supabase/tests/0210_paid_online_not_asked.sql points 1 to 13; test money, 150 payments after HQ was off for 26 hours, and a server without 0210: deploy/hq/payFeed.test.mjs. NOT in this proof: the app part (the phone forgets its own reminder at once, task 4.1) is not built, it comes with a later app release. Not live yet: the live look (tasks 5.1, 5.2) stands in G7"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "HQ version b1c1124d from 49eba44fa, live 28 Dec 2026, 19:34 IST; database 0210 live 19:24, function texts and rights read back right. His yes: \"Yes to all three\" (28 Dec 2026, 08:29:39 IST, main chat, questions 42, 52 and 43). Online payments are off, so nobody sees a change yet. The part in the member app comes with a later app version."
     }
   },
   "escapes": [],

@@ -103,8 +103,8 @@
       "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/undo-puts-back/verify.md: undoImport.test.ts, import.spec.mjs, desk-lists-and-amounts.spec.mjs, and the database test of 0220. Not live yet."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "gym panel version 6ba77938 from a824396b4, live 28 Dec 2026, 19:30 IST, and database 0220 live 19:07, read back right. His yes: \"Yes to all three\" (28 Dec 2026, 08:29:39 IST, main chat, questions 42, 52 and 43). No import was undone live."
     }
   },
   "escapes": [],
