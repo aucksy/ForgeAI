@@ -10,9 +10,10 @@
 - We bring them in by what sells first, in parts that each go live alone. A machine check then keeps the demo up to date.
 
 **What changes for each role**
-- A visitor who opens the demo as the owner sees the bell with 13 things that wait, and "Latest from your members" on Today. A finished job leaves the list.
-- A visitor who opens the demo as the front desk sees the same bell without complaints and workout questions: 10 things.
-- Real gyms, members and trainers: nothing changes.
+- A visitor who opens the demo as the owner sees the bell with 13 things (12 once the bell was opened, because its one news line is then seen), and "Latest from your members" on Today. A finished job leaves the list.
+- A visitor who opens the demo as the front desk sees the same bell without complaints and workout questions: 10 things, then 9.
+- A new owner who tries the practice gym ("Start demo" in the panel) sees the same gym as now. WhatsApp opens with the text only, and "Call" says that it does nothing here. The practice gym can never be put online by mistake.
+- Real gyms, members and trainers: nothing changes. WhatsApp, calls, "Verify with WhatsApp" and "Put gym online" stay as they are.
 
 **Before and after (parts 0 and 1A)**
 
@@ -36,7 +37,7 @@ No question for you.
 - A simpler way was looked at: one long update of everything. It is not better. It would be live only after the last part, and the best-selling parts would wait for the smallest ones.
 - What we do not build: made-up AI answers, a payment that looks real, or anything that is still switched off for real gyms.
 - Cost: no money. The demo stays one page in the browser with no server.
-- My recommendation: part 0 first, then the bell (1A), then the rest in the order of "Parts".
+- My recommendation: part 0 first, then the practice gym (0B), then the bell (1A), then the rest in the order of "Parts".
 
 ## Agreed behaviour (lock)
 
@@ -60,6 +61,7 @@ No question for you.
 | Part | What | State of its plan |
 |---|---|---|
 | 0 | The demo's made-up numbers are all of one kind. WhatsApp opens with the text only | Ready to build |
+| 0B | The practice gym that "Start demo" opens in the panel: WhatsApp opens with the text only until the person leaves it, and it is never put online | Ready to build |
 | 1A | The bell, "Latest from your members", the desk's own message count, the sales script lines for them | Ready to build |
 | 1B | "Due amount reminders", a discount with a reason, "Pay the rest by", "Booked, not started", messages to send, numbers to confirm, the workout offer, challenges that count visits, the new dates after Approve, who a message is for, one measurement a day, no questions from a gym web page, and the check test | Tasks not written yet |
 | 2 | Import from Excel, Invite, Branding, Settings, Help and feedback, the UPI QR, Hinglish in the demo bar | Tasks not written yet |
@@ -68,22 +70,22 @@ No question for you.
 
 ## Roles and surfaces
 
-Roles: a visitor as owner, a visitor as front desk. Surface: the gym panel's demo page only. The member app, HQ, the website, the database and messages do not change.
+Roles: a visitor as owner, a visitor as front desk; in part 0B a new owner in the practice gym. Surfaces: the gym panel's demo page, and in part 0B the practice gym inside the panel with its card in Settings, "Sign-in & data". The member app, HQ, the website, the database and messages do not change.
 
 ## What goes away
 
-In the demo only: the button "Turn on alerts" in "Needs you". It asks this device for permission, and the demo has no alerts to send. Real gyms keep it. This is a repair of a button that cannot work, not a removal of a feature.
+In the demo only: the button "Turn on alerts" in "Needs you". It asks this device for permission, and the demo has no alerts to send. Real gyms keep it. In the practice gym only: "Finish going online" is not shown while the practice gym is open; it is back after "Erase and start fresh". This is a repair of a button that cannot work, not a removal of a feature.
 
 ## Update note and help article
 
-None. No gym, member or staff person sees a change in their own panel.
+None. No gym, member or staff person sees a change in their own panel; the practice gym has its words on the screen.
 
 ## Gate
 
-- Lane: Standard
+- Lane: Standard (part 0B: Full, because it touches "Put gym online")
 - Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217
 - Source: his test
-- Critic review: not done yet
-- Preview: no: only the demo page of the gym panel changes, nothing in the Android app
+- Critic review: done on 28 Dec 2026 (goldfish-critic, extra high), 18 points; every point and its repair is in review.md
+- Preview: no: only the gym panel changes, nothing in the Android app
 - Owner yes: "Hey, so we have not updated our demo gym since so many days. We have made so many changes since then to the admin app. So have an subagent analyze everything and update the demo gym to show all the latest features accurately." (28 Dec 2026, about 09:18 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
 - No new design: the bell and the cards are the panel's own; the demo only fills them. Pictures before and after come from the cloud run
