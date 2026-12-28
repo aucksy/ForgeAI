@@ -1978,7 +1978,7 @@
     },
     {
       "id": "plus-for-life",
-      "what": "MettleUp Plus free for life: that the account has it, and the day it got it. To count the 4 workouts, the app sends their start and end times; the server does not keep them for the count",
+      "what": "MettleUp Plus free for life: that the account has it, the day it got it, how it got it, and when the app showed it. The coded phone number is compared with other accounts, so one person takes one place. To count the 4 workouts, the app sends their start and end times; the server does not keep them for the count",
       "from": "member app (signed in only)",
       "to": "MettleUp server (Supabase: member_plus_life)",
       "platform": "Android, iPhone, server",

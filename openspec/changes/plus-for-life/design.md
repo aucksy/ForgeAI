@@ -272,9 +272,8 @@ begin
   if p_on is null then raise exception 'BAD_VALUE'; end if;
   update public.plus_life_offer set is_on = p_on, changed_at = now() where id and is_on <> p_on;
   if found then
-    insert into public.hq_audit(actor, action, detail)
-    values (a, case when p_on then 'plus_life_start' else 'plus_life_stop' end,
-            jsonb_build_object('taken', (select o.taken from public.plus_life_offer o where o.id)));
+    perform public._hq_log(a, case when p_on then 'plus_life_start' else 'plus_life_stop' end, null, null,
+      jsonb_build_object('taken', (select o.taken from public.plus_life_offer o where o.id)));
   end if;
   return public.hq_plus_life();
 end $$;
