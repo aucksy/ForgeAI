@@ -683,3 +683,14 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 
 - Runs 52266013990 and 52266090638: a new card had a hidden name that no test used.
 - Way round: a new testID and the test that uses it go in the same commit; run the tap names check before the push (seconds).
+
+## 28 Dec 2026: the picture flow of the Gym feed was refused by the flow lint three times (35 minutes, TF-547, no app fault)
+
+- Runs 52320101513, 52320185559 and 52325620431: two waits of 30 s where the rule says 40 s or more (centre-hurry).
+- The first red quick check was there at 20:31 and was read at 21:05; two more pushes went up in between.
+- Way round: read the result of the last quick check before a new push; the flow lint runs on the laptop in one second.
+
+## 28 Dec 2026: cloud jobs waited 5 to 30 minutes for a machine in the evening (no fault of a test)
+
+- One exercise film run asks for up to 20 machines. With the 10 phones of the 0.88.0 round, that fills the 40 jobs of the plan.
+- Way round: at most 6 film machines at one time while a landing or a release round runs, 12 after midnight.
