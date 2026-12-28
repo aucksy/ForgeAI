@@ -1,0 +1,234 @@
+# F153 (openspec gym-feed, task 2.5): the pictures of the gym feed for the owner's yes, not a test. Part ulabfeed
+# (run-device-qa.sh) joins a new test gym, sets dark, 360 x 800 dp, text 1.0, and runs this file once for each STAGE, so one
+# that fails does not stop the others. The people, the posts and the gym's logo are made up by mettleup://shop/feed?sample=...
+# (test builds only, src/shop/feed/feedQaSample.ts). "his" = the feed at the owner's own text size.
+# Pictures labgf-<number>-<name>. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      true: ${STAGE == 'first'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=first"
+      - extendedWaitUntil:
+          visible: "^See what your gym mates train$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-01-first-page
+      # below: the rest of the page
+      - scroll
+      - scroll
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-01b-first-page-end
+- runFlow:
+    when:
+      true: ${STAGE == 'first-none'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=first-none"
+      - extendedWaitUntil:
+          visible: "^Your next workout will be your first post[.]$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-02-first-page-no-workout
+- runFlow:
+    when:
+      true: ${STAGE == 'feed'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      - extendedWaitUntil:
+          visible: "^12 people share$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-03-feed
+      # below: the rest of the page
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-03b-feed-more
+- runFlow:
+    when:
+      true: ${STAGE == 'empty'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=empty"
+      - extendedWaitUntil:
+          visible: "^You are the first at Iron House$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-04-empty
+- runFlow:
+    when:
+      true: ${STAGE == 'post'}
+    commands:
+      - openLink: "mettleup://shop/feed/post/12"
+      - extendedWaitUntil:
+          visible: "^Push 1$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-05-post
+      # below: the rest of the page
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-05b-post-sets
+- runFlow:
+    when:
+      true: ${STAGE == 'person2'}
+    commands:
+      - openLink: "mettleup://shop/feed/person/2"
+      - extendedWaitUntil:
+          visible: "^Hours each week$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-06-profile-12-weeks
+- runFlow:
+    when:
+      true: ${STAGE == 'person3'}
+    commands:
+      - openLink: "mettleup://shop/feed/person/3"
+      - extendedWaitUntil:
+          visible: "^Hours each week$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-07-profile-2-weeks
+- runFlow:
+    when:
+      true: ${STAGE == 'me'}
+    commands:
+      - openLink: "mettleup://shop/feed/me"
+      - extendedWaitUntil:
+          visible: "^How gym mates see you$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-08-own-page
+      # below: the rest of the page
+      - scroll
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-08b-own-page-end
+- runFlow:
+    when:
+      true: ${STAGE == 'report'}
+    commands:
+      - openLink: "mettleup://shop/feed/post/12"
+      - extendedWaitUntil:
+          visible: "^Push 1$"
+          timeout: 40000
+      # in-view: the only three dots of this page, at its top
+      - tapOn:
+          id: "feed-more"
+      # in-view: the first row of the sheet that is open
+      - extendedWaitUntil:
+          visible: "^Report this post$"
+          timeout: 15000
+      - tapOn: "^Report this post$"
+      - extendedWaitUntil:
+          visible: "^What is wrong with this post[?]$"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-09-report
+      # Back closes the sheet.
+      - back
+- runFlow:
+    when:
+      true: ${STAGE == 'verify'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=verify"
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership to open the feed$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-10-verify
+- runFlow:
+    when:
+      true: ${STAGE == 'not_on_list'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=not_on_list"
+      - extendedWaitUntil:
+          visible: "^Your gym's list does not have your number$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-11-not-on-list
+- runFlow:
+    when:
+      true: ${STAGE == 'ended'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=ended"
+      - extendedWaitUntil:
+          visible: "^Your plan ended$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-12-ended
+- runFlow:
+    when:
+      true: ${STAGE == 'stopped'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=stopped"
+      - extendedWaitUntil:
+          visible: "^Your gym has stopped your posts$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-13-stopped
+- runFlow:
+    when:
+      true: ${STAGE == 'gym'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      - extendedWaitUntil:
+          visible: "^12 people share$"
+          timeout: 40000
+      # in-view: the row of parts at the top of the tab
+      - tapOn: "^My gym$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^12 workouts in December.*"
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-14-my-gym
+- runFlow:
+    when:
+      true: ${STAGE == 'finish'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      - extendedWaitUntil:
+          visible: "^12 people share$"
+          timeout: 40000
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow:
+          file: sub-near-workout.yaml
+          env:
+            SHEET: "no"
+      - runFlow: sub-near-save.yaml
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Keep this workout to myself$"
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-15-finished
+- runFlow:
+    when:
+      true: ${STAGE == 'his'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      - extendedWaitUntil:
+          visible: "^12 people share$"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-16-feed-his-text-size

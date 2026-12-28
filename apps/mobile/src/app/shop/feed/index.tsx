@@ -22,7 +22,8 @@ function openSample(name: string, look: boolean): void {
   if (!now) return;
   useFeedNow.setState(now);
   const link = useGymShop.getState().link;
-  if (!look || !link) return;
+  // Painted one time only: the redraw draws this page again too.
+  if (!look || !link || useGymTheme.getState().look?.gymName === QA_GYM) return;
   const brand = { accent: '#F5B82E', bg: null, logoUrl: QA_LOGO, heading: 'normal' as const, updatedAt: null };
   applyBrandToTokens(brand);
   useGymTheme.setState({ look: { gymId: link.gymId, gymName: QA_GYM, brand } });
