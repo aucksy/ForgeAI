@@ -62,6 +62,11 @@ on:
         description: "Set only by the landing robot (R-1067): the change key of a land/ branch; the run name then ends with [land <key>]. Empty for every other run."
         required: false
         default: ""
+      own_server:
+        description: "true = each phone gets its own small gym server on its own cloud machine, with this branch's database (scripts/ci/own_server.py), so the live server gets no test gym. Needs only. Not for br, uat, uatc, u517 (a gym logo). It never opens the release gate."
+        required: false
+        default: false
+        type: boolean
   # R-1099 12a A1.3 (task 1.6): qa-tryout.yml calls this file three times in one round: `android-app` with
   # build_only (plan and build only), then `android-owner` and `android-default` with tryout, the parts and the tried
   # flows (and task 1.18's two whole calls). Every input is empty or false for every other caller, so a normal run is
@@ -96,6 +101,10 @@ on:
         type: string
         required: false
         default: ""
+      own_server:
+        type: boolean
+        required: false
+        default: false
     # R-1099 12a A1.3 (task 1.16): the build_only call hands its app key to the profile calls of the same round.
     outputs:
       app_key:
@@ -108,8 +117,8 @@ on:
 # version) is named "(partial ...)", which the gate ignores. `extra` parts only ADD checks, so a
 # whole run with extras still counts (it fails if any extra fails).
 run-name: >-
-  ${{ format('{0}{1}', ((inputs.only != '' && inputs.only != null) || (inputs.api != '' && inputs.api != null && inputs.api != '34') || (inputs.env != '' && inputs.env != null))
-  && format('Device QA (partial {0}, api {1}, profile {2}{3}{4})', (inputs.only != '' && inputs.only != null) && inputs.only || 'whole run', inputs.api || '34', inputs.profile || 'default', (inputs.extra != '' && inputs.extra != null) && format(', + {0}', inputs.extra) || '', (inputs.env != '' && inputs.env != null) && format(', env {0}', inputs.env) || '')
+  ${{ format('{0}{1}', ((inputs.only != '' && inputs.only != null) || (inputs.api != '' && inputs.api != null && inputs.api != '34') || (inputs.env != '' && inputs.env != null) || inputs.own_server)
+  && format(inputs.own_server && 'Device QA (partial {0}, own server on Android {1}, profile {2}{3}{4})' || 'Device QA (partial {0}, api {1}, profile {2}{3}{4})', (inputs.only != '' && inputs.only != null) && inputs.only || 'whole run', inputs.api || '34', inputs.profile || 'default', (inputs.extra != '' && inputs.extra != null) && format(', + {0}', inputs.extra) || '', (inputs.env != '' && inputs.env != null) && format(', env {0}', inputs.env) || '')
   || (inputs.profile == 'owner' && format('Device QA (owner phone, api 34{0})', (inputs.extra != '' && inputs.extra != null) && format(', + {0}', inputs.extra) || ''))
   || ((inputs.extra != '' && inputs.extra != null) && format('Device QA (Android emulator, + {0})', inputs.extra) || 'Device QA (Android emulator)'), (inputs.key != '' && inputs.key != null) && format(' [land {0}]', inputs.key) || '') }}
 
@@ -125,7 +134,7 @@ concurrency:
 # R-653 (C-01): the test runs' secret that MARKS each gym they make on the live server as a test gym
 # (apps/mobile/qa/xj_server.py mark_test_gym). Missing = gyms are not marked and stay (the safe side).
 env:
-  QA_GYM_KEY: ${{ secrets.QA_GYM_KEY }}
+  QA_GYM_KEY: ${{ !inputs.own_server && secrets.QA_GYM_KEY || '' }}
 
 jobs:
   # The pieces of this run: 4 shards for a whole run, one piece for a partial run (`only`).
@@ -157,9 +166,15 @@ jobs:
           if [ -n "$ONLY" ]; then
             base=$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)
           fi
-          python3 scripts/ci/flows_to_check.py --base "$base" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || true
-          python3 scripts/ci/flows_to_check.py --base "$base" --parts > affected.txt || true
+          python3 scripts/ci/flows_to_check.py --base "$base" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || echo "::warning::flows_to_check.py broke (exit $?): the list of changed flows is missing on this page"
+          python3 scripts/ci/flows_to_check.py --base "$base" --parts > affected.txt || echo "::warning::flows_to_check.py broke (exit $?): the parts that use the change do NOT run first"
           echo "affected parts: $(cat affected.txt)"
+      - name: Own small server, only parts that can use it
+        if: ${{ inputs.own_server && !inputs.build_only }}
+        run: |
+          python3 scripts/ci/own_server.py named "${{ inputs.only }}"
+          python3 scripts/ci/own_server.py split "$(cat affected.txt 2>/dev/null)" > here.txt 2> left.txt
+          cat left.txt; cat left.txt >> "$GITHUB_STEP_SUMMARY"; mv here.txt affected.txt
       # R-884: the labeller that names every red flow of this run, and the shard split, test themselves first
       # (seconds, stdlib only, real lines from past runs in scripts/ci/qa_label_fixtures/).
       - name: Self-tests of the labeller and the shards
@@ -188,6 +203,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Before the key: the changed app.json moves it, so this app and the normal one are never mixed up.
+      - name: Point the app to the small server
+        if: ${{ inputs.own_server }}
+        run: python3 scripts/ci/own_server.py app
 
       # R-1099 12a A3.1/A3.2: the app's key (scripts/ci/app_key.py: the app files, this build job, the runner image
       # and java). A kept app with the same key (an artifact from any branch's run, else main's cache) is used instead
@@ -343,6 +363,7 @@ jobs:
       # the green shards keep their evidence and a test-only fix reruns just the red parts. Last night
       # shards 1 and 2 were cancelled by ua2 in shard 3 and had to run again for nothing.
       fail-fast: false
+      max-parallel: ${{ inputs.own_server && 4 || 40 }}
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: device-qa (${{ matrix.shard }})
     permissions:
@@ -368,6 +389,12 @@ jobs:
           [ "$got" = "${{ needs.build.outputs.sha256 }}" ] || { echo "::error::This shard's APK is not the one built for this run."; exit 1; }
           mkdir -p qa-out
           cp qa-build/permissions-check.txt qa-out/ 2>/dev/null || true
+
+      - name: Start the phone's own small server
+        id: own_server
+        if: ${{ inputs.own_server }}
+        timeout-minutes: 30
+        uses: ./.github/actions/own-server
 
       - name: Enable KVM
         id: kvm
@@ -458,6 +485,7 @@ jobs:
           python3 scripts/ci/qa_label.py dir qa-out \
             --step "Get the APK built for this run=${{ steps.apk.outcome }}" \
             --step "Same APK as every other shard=${{ steps.same_apk.outcome }}" \
+            --step "Start the phone's own small server=${{ steps.own_server.outcome }}" \
             --step "Enable KVM=${{ steps.kvm.outcome }}" \
             --step "Install Maestro=${{ steps.maestro_install.outcome }}" \
             --step "Install the Android emulator=${{ steps.emulator_install.outcome }}" \

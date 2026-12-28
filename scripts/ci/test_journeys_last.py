@@ -67,6 +67,18 @@ class PartState(unittest.TestCase):
         self.assertEqual(jl.part_state([job(1), job(3, "in_progress")], "3", "success"), ("not", False))
         self.assertEqual(jl.part_state([], "3", "success"), ("not", False))
 
+    def test_the_number_of_parts_comes_from_their_names(self):
+        """28 Dec 2026: 4 parts. One that GitHub does not list yet is not "ended", so nobody joins too early."""
+        def of4(j):
+            return dict(j, name=j["name"].replace("of 3", "of 4"))
+        four = [of4(job(n)) for n in (1, 2, 3)] + [of4(job(4, "in_progress"))]
+        self.assertEqual(jl.part_state(four, "4", "success"), ("last", False))
+        self.assertEqual(jl.part_state(four[1:], "4", "success"), ("not", False), "part 1 is not in the list")
+        rc, sleeps, text, lines = self.run_main(lambda path: {"jobs": four[1:]})
+        self.assertIn("nobody joins", lines[0])
+        four[0] = of4(job(1, "in_progress", upload="queued"))
+        self.assertEqual(jl.part_state(four, "4", "success"), ("not", False))
+
     def test_other_jobs_are_ignored(self):
         jobs = [job(1), job(2), job(3, "in_progress"), {"name": "panel", "status": "in_progress"},
                 {"name": "journeys-pictures", "status": "queued"}]

@@ -2,7 +2,8 @@
  * MettleUp HQ (#51, migration 0028): the gym owner's "MettleUp access" list and the button that lets
  * MettleUp support look at the gym's records for one hour. The owner always sees every time MettleUp support
  * opened the records (either door), what was looked at, and every other MettleUp action on the gym
- * (paused, new sign-in code, signed out everywhere). Nobody can hide or delete these lines.
+ * (paused, new sign-in code, signed out everywhere; with 0221 also payments, delete requests, AI limits and the gym's web page).
+ * Nobody can hide or delete these lines.
  * Reads and changes made without support access are not in this list, and the card says so (R-1250).
  * Server: owner_hq_access / owner_hq_grant / owner_hq_end (owner only; a front-desk key gets OWNER_ONLY).
  */
@@ -154,6 +155,23 @@ const ACTION: Record<string, string> = {
   ai_limit_set: 'MettleUp changed your daily AI matches',
   set_trial: 'MettleUp changed the end of your free trial',
   set_plan: 'MettleUp updated your plan',
+  // R-1368 (0221): these changes were made before also, and the list did not name them.
+  delete_request_added: 'MettleUp wrote down a request to delete your gym. If nobody at your gym asked for it, tell us in Help and feedback',
+  delete_request_added_member: 'MettleUp wrote down a request to delete the details of one member. We call your gym before we do it',
+  delete_request_called: 'MettleUp called your gym about the delete request',
+  delete_request_reminded: 'MettleUp reminded your gym to download its data before the delete',
+  delete_request_cancel: 'MettleUp closed the delete request and deleted nothing for it',
+  delete_request_member_done: 'MettleUp erased the details of one member, after a call with your gym',
+  confirm_payment: 'MettleUp confirmed your payment to MettleUp',
+  reject_payment: 'MettleUp did not confirm your payment to MettleUp',
+  billing_refunded: 'MettleUp noted that your online payment to MettleUp was given back',
+  billing_applied_by_hand: 'MettleUp added your online payment to your plan',
+  ai_credits_added: 'MettleUp changed your AI credits',
+  assist_limit_set: 'MettleUp changed the daily limit of your AI Assistant',
+  hide_gym_page: 'MettleUp took down the web page of your gym',
+  show_gym_page: 'MettleUp put the web page of your gym back',
+  gym_page_on: 'MettleUp switched the web page of your gym on',
+  gym_page_off: 'MettleUp switched the web page of your gym off',
 };
 
 /** One other MettleUp action on the gym, in words. PURE. */

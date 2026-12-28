@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { closeGymReady, expectFitsPhone, fillNewPin, open, openApp, sheet, startOnlineGym } from './support.mjs';
+import { Refusal, closeGymReady, expectFitsPhone, fillNewPin, open, openApp, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -183,7 +183,21 @@ for (const size of ['phone', 'computer']) {
     await shot(page, `f187-${size}-forgot-wrong`);
 
     // The right code: the proof sets the PIN on the server, and the normal sign-in runs with it.
+    // R-1366 (C-55): the PIN is saved, and then the internet goes for a moment. The next tap signs in; it does not ask
+    // for a new code, and it does not save the PIN a second time.
+    const answer = server.answer.bind(server);
+    let cut = true;
+    server.answer = (fn, args) => {
+      if (fn === 'staff_sign_in' && cut) {
+        cut = false;
+        throw new Refusal('Failed to fetch');
+      }
+      return answer(fn, args);
+    };
     await forgot.getByLabel('Code from WhatsApp').fill(RIGHT);
+    await forgot.getByRole('button', { name: 'Set new PIN and sign in' }).tap();
+    await expect(alert).toContainText('Can’t reach the internet.');
+    expect(resets).toHaveLength(1);
     await forgot.getByRole('button', { name: 'Set new PIN and sign in' }).tap();
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
     expect(resets).toHaveLength(1);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Is this the last of the 3 admin-journeys parts to end? (machine-wait, F406 change 10)
+"""Is this the last of the admin-journeys parts to end? (machine-wait, F406 change 10)
 
 Each journeys part of the build check uploads its own pictures (dashboard-uat-pictures-<n>) and, after a failure,
 its traces (admin-journeys-traces-<n>). The part that ends last joins them into one download each
@@ -17,7 +17,7 @@ import sys
 import time
 import urllib.request
 
-PART = re.compile(r"^journeys \((\d+) of 3\)$")
+PART = re.compile(r"^journeys \((\d+) of (\d+)\)$")
 UPLOAD = "Admin journeys - UAT pictures"
 DECIDE = "Is this the last journeys part?"
 JOIN = "One set of UAT pictures (dashboard-uat-pictures)"
@@ -35,6 +35,11 @@ def other_parts(jobs, shard):
     return out
 
 
+def total(jobs):
+    """How many parts there are, as their names say it ("journeys (1 of 4)"); 0 when no part is in the list. PURE."""
+    return max((int(m.group(2)) for m in (PART.match(str(j.get("name") or "")) for j in jobs) if m), default=0)
+
+
 def step(job, name):
     """The job's step called `name`, or None. PURE."""
     return next((s for s in job.get("steps") or [] if s.get("name") == name), None)
@@ -48,12 +53,12 @@ def part_state(jobs, shard, job_status, give_up=False):
     started its pictures upload: "not" (it ends later and joins the pictures itself). A part at its DECIDE step:
     the higher part number joins, so "not" when its number is higher; a lower one answers "not" and counts as
     ended, as does a part whose JOIN step was skipped. Any other part that has not ended: "wait" (it decides within
-    seconds). Fewer than 2 other parts found: "not". "last": every other part has ended or counts as ended, or
+    seconds). A part that is not in the list: "not". "last": every other part has ended or counts as ended, or
     give_up is True and the state was "wait". traces is True only with "last", when this part's status is failure
     or another part or one of its steps failed.
     """
     others = other_parts(jobs, shard)
-    if len(others) < 2:
+    if not others or len(others) < total(jobs) - 1:
         return "not", False
     state = "last"
     for n, j in others.items():
@@ -124,20 +129,20 @@ def main(fetch=gh_fetch, sleep=time.sleep, env=None, out=print):
             sleep(POLL_SECONDS)
         last = state == "last"
         joins = "the pictures" + (" and the failure traces" if traces else "")
-        found = len(other_parts(jobs, shard))
+        found, of = len(other_parts(jobs, shard)), total(jobs)
         if last and gave_up:
-            line = (f"part {shard} of 3 ends together with another part (still ending after "
+            line = (f"part {shard} of {of} ends together with another part (still ending after "
                     f"{POLLS * POLL_SECONDS} s): it joins {joins}; when both join, one wins")
         elif last:
-            line = f"part {shard} of 3 ends last: it joins {joins}"
-        elif found < 2:
-            line = (f"part {shard} of 3 found {found} of the 2 other journeys parts in the run's job list: nobody "
+            line = f"part {shard} of {of} ends last: it joins {joins}"
+        elif not found or found < of - 1:
+            line = (f"part {shard} found {found} of the {max(of - 1, 1)} other journeys parts in the run's job list: nobody "
                     f"joins, the part downloads stay")
         else:
-            line = f"part {shard} of 3 is not the last to end: the last part joins the pictures"
+            line = f"part {shard} of {of} is not the last to end: the last part joins the pictures"
     except Exception as e:  # noqa: BLE001 pictures are never worth a red part: the part downloads stay
         last = traces = False
-        line = f"part {shard} of 3 could not read the run's jobs ({str(e)[:160]}): the part downloads stay as they are"
+        line = f"part {shard} could not read the run's jobs ({str(e)[:160]}): the part downloads stay as they are"
     out("journeys_last: " + line)
     path = env.get("GITHUB_OUTPUT")
     if path:

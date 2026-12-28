@@ -235,6 +235,10 @@ export function notesWithLine(notes: string | null | undefined, line: string): s
 export const LATE_SAVE_WORDS =
   'Your last change was saved just now (the internet came back). Check the screen before doing it again.';
 
+/** R-1367 (A-34): how the refusal starts when a plan's last day is not the one the person saw. The new last day follows. */
+export const PLAN_CHANGED_START = 'This plan was changed a moment ago.';
+export const isPlanChanged = (e: unknown): boolean => e instanceof Error && e.message.startsWith(PLAN_CHANGED_START);
+
 /** What the request card says when a save failed. Only "look at the screen first" is said as it is: "try again" would be wrong there. PURE. */
 export function askSaveError(e: unknown): string {
   return e instanceof Error && e.message === LATE_SAVE_WORDS ? LATE_SAVE_WORDS : 'We could not save your change. Please try again.';

@@ -14,7 +14,7 @@
     "supabase/migrations/0207_faster_lookups.sql",
     "supabase/tests/0207_faster_lookups.sql",
     "docs/changes/R-1268.json",
-    "openspec/changes/faster-lookups"
+    "openspec/changes/archive/2026-12-27-faster-lookups"
   ],
   "screens": [],
   "neighbour_screens": [
@@ -34,7 +34,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/faster-lookups/review.md: all 10 rows read again"
+      "evidence": "openspec/changes/archive/2026-12-27-faster-lookups/review.md: all 10 rows read again"
     },
     "G1_design": {
       "done": true,
@@ -42,7 +42,7 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/faster-lookups/review.md"
+      "evidence": "openspec/changes/archive/2026-12-27-faster-lookups/review.md"
     },
     "G3_tests_first": {
       "done": true,
@@ -53,17 +53,17 @@
       "evidence": "run 51760180570 on 826916f77 (25 Dec 2026): database, watch, app and all 3 browser jobs green; the job panel red on one faulty test of the mail server (TF-406); the database job runs 0207 with its test"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/archive/2026-12-27-faster-lookups/verify.md: a fresh agent that built none of it opened each test and read what it asserts, 26 Dec 2026: 3 PASS, 0 FAIL",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "0207 is live since 26 Dec 2026, 21:44 IST, read back right (docs/qa/live-db-changes.txt); its test RESULT PASS (28 checks) in cloud run 52163273694 on 0628aa872 (28 Dec 2026). Not measured: the time gained on the live database"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "live since 26 Dec 2026, 21:44 IST"
     }
   },
   "escapes": []

@@ -83,7 +83,8 @@ class AndroidBuildJob(unittest.TestCase):
         return next(s for s in self.steps if s.get("name") == name)
 
     def test_the_two_new_steps_come_first_after_checkout(self):
-        self.assertEqual(self.names[:3], ["Checkout", "App key", "Find a kept app"])
+        # 27 Dec 2026: with own_server the app gets another address before its key is made (test_own_server.py)
+        self.assertEqual(self.names[:4], ["Checkout", "Point the app to the small server", "App key", "Find a kept app"])
         self.assertEqual(self.step("App key").get("id"), "appkey")
         self.assertEqual(self.step("Find a kept app").get("id"), "kept")
         self.assertIn("scripts/ci/app_key.py android", self.step("App key")["run"])

@@ -2,7 +2,7 @@
 // day the freeze is given. The numbered examples are the table in design.md. Made-up people only.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { atRiskList, attendanceProfile, awayFacts, patternSummary, riskBandFor, visitDays } from '../../src/crm/logic/attendance';
+import { atRiskList, attendanceProfile, awayFacts, NO_QUIET_DAYS, patternSummary, riskBandFor, visitDays } from '../../src/crm/logic/attendance';
 import { audienceMembers } from '../../src/crm/logic/audience';
 import { addDays } from '../../src/crm/logic/dates';
 import { buildMemberView, freezesOf } from '../../src/crm/logic/membership';
@@ -37,7 +37,7 @@ const REGISTER: Visit[] = Array.from({ length: 160 }, (_, i) => makeVisit({ memb
 const asha = (c: Case): Member => makeMember({ id: 'asha', fullName: 'Asha Verma', joinedOn: D(c.joined ?? -300) });
 const visitsOf = (c: Case): Visit[] => c.visits.map((n) => makeVisit({ memberId: 'asha', visitedOn: D(n), checkedInAt: noon(n) }));
 const rowOn = (c: Case, day: number) => stoppedComingOn([asha(c)], c.plans, [...REGISTER, ...visitsOf(c)], D(day))[0];
-const profileOn = (c: Case, day: number) => attendanceProfile(asha(c), c.plans, visitsOf(c).filter((v) => v.visitedOn <= D(day)), D(day));
+const profileOn = (c: Case, day: number) => attendanceProfile(asha(c), c.plans, visitsOf(c).filter((v) => v.visitedOn <= D(day)), D(day), NO_QUIET_DAYS);
 const labelOn = (c: Case, day: number): string => {
   const p = profileOn(c, day);
   return patternSummary(p, riskBandFor(p)).label;
@@ -156,7 +156,7 @@ describe('a freeze is not staying away', () => {
   it('no plan runs today: on no list, and the freeze ends with the plan', () => {
     const plans = [plan(-300, 4, [byHand(0, 15)])];
     expect(rowOn({ visits: upTo(-1), plans }, 10)).toBeUndefined();
-    expect(awayFacts({ joinedOn: D(-300) }, plans, visitDays(visitsOf({ visits: upTo(-1), plans })), D(10))).toMatchObject({ awayDaysN: 6, onFreeze: false });
+    expect(awayFacts({ joinedOn: D(-300) }, plans, visitDays(visitsOf({ visits: upTo(-1), plans })), D(10), NO_QUIET_DAYS)).toMatchObject({ awayDaysN: 6, onFreeze: false });
   });
 
   it('a cancelled plan, and a training pack beside a gym plan: their days do not count; a pack alone does', () => {

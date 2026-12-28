@@ -218,6 +218,49 @@ export function browserOutbox(): OutboxStore | undefined {
   };
 }
 
+// ---------------------------------------------------------------- what a signed-out device still holds (R-1363)
+
+/** What this device holds for one gym. Counts only: it is shown to people who are not signed in. */
+export interface LeftHere {
+  gymId: string;
+  /** Everything not on the server yet, the refused things too. */
+  things: number;
+  /** Of those, the payments (the cancel of a receipt is none). */
+  payments: number;
+}
+
+/** One row for each gym with something left in these kept documents. PURE. */
+export function leftHereOf(docs: readonly unknown[]): LeftHere[] {
+  return docs.flatMap((raw) => {
+    const gymId = raw && typeof raw === 'object' ? (raw as { gymId?: unknown }).gymId : null;
+    if (typeof gymId !== 'string' || !gymId) return [];
+    const { items } = usableOutbox(raw, gymId);
+    return items.length > 0 ? [{ gymId, things: items.length, payments: items.filter((i) => moneyIn(i).pay !== undefined).length }] : [];
+  });
+}
+
+/** What this browser still holds, for any gym. Reads only. A browser that cannot tell: nothing (the page stays as it was). */
+export async function browserLeftHere(): Promise<LeftHere[]> {
+  if (typeof indexedDB === 'undefined') return [];
+  try {
+    const db = await openDb();
+    try {
+      return leftHereOf(
+        await new Promise<unknown[]>((resolve, reject) => {
+          const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+          req.onsuccess = () => resolve(req.result as unknown[]);
+          req.onerror = () => reject(req.error ?? new Error('the waiting list on this device could not be read'));
+        }),
+      );
+    } finally {
+      db.close();
+    }
+  } catch (e) {
+    console.warn('[offline desk] could not read what this device still holds', e);
+    return [];
+  }
+}
+
 // ---------------------------------------------------------------- a full browser (R-947)
 
 /**

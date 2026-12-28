@@ -23,6 +23,7 @@ import {
   resetPushWarnings,
   runPush,
   signedJwt,
+  SECOND_TRY_UNTIL_MS,
 } from './push.js';
 import { forgetApnsToken } from './apns.js';
 import { BILLING_CRON, cronJob, NIGHTLY_CRON } from './worker.js';
@@ -637,4 +638,70 @@ test('F444: Firebase refuses an OLD kept pass: a new one is asked for once, and 
   assert.equal(out.sent, 6);
   assert.equal(out.failed, 1);
   assert.equal(out.refused, undefined, 'the new pass works: no alarm');
+});
+
+// ---------------------------------------------------------------- R-1372 (audit D-43): "busy" is asked one more time
+const busyOnce = (names) => {
+  const seen = new Map();
+  return (t) => {
+    seen.set(t, (seen.get(t) || 0) + 1);
+    return names.includes(t) && seen.get(t) === 1 ? { status: 503, body: 'busy' } : { status: 200, body: '{}' };
+  };
+};
+const quietly = async (run) => {
+  const log = console.log;
+  console.log = () => undefined;
+  try {
+    return await run();
+  } finally {
+    console.log = log;
+  }
+};
+
+test('R-1372: a phone that Firebase was too busy for gets its pop-up on the second try, the others get one only', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['a', 'b', 'c'] }], fcm: busyOnce(['b']) });
+  const out = await quietly(() => runPush(ENV, { fetchImpl, again: 0 }));
+  assert.equal(out.sent, 3);
+  assert.equal(out.failed, 0);
+  assert.deepEqual(calls.fcm.map((c) => c.message.token), ['a', 'b', 'c', 'b']);
+});
+
+test('R-1372: the member\u2019s own note gets a second try too', async () => {
+  const note = { id: '33333333-3333-3333-3333-333333333333', kind: 'order', title: 'T', body: 'B', route: '/shop', tokens: ['n1'] };
+  const { fetchImpl, calls } = fakeNet({ pages: [], notes: [{ notes: [note] }], fcm: busyOnce(['n1']) });
+  const out = await quietly(() => runPush(ENV, { fetchImpl, again: 0 }));
+  assert.equal(out.sent, 1);
+  assert.equal(out.failed, 0);
+  assert.equal(calls.fcm.length, 2);
+});
+
+test('R-1372: a run that is 10 seconds old asks nobody a second time', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['a', 'b'] }], fcm: busyOnce(['b']) });
+  let at = Date.now();
+  const net = async (url, init) => {
+    if (String(url).includes('hq_push_next')) at += SECOND_TRY_UNTIL_MS;
+    return fetchImpl(url, init);
+  };
+  const out = await quietly(() => runPush(ENV, { fetchImpl: net, again: 0, now: () => at }));
+  assert.deepEqual([out.sent, out.failed, calls.fcm.length], [1, 1, 2]);
+});
+
+test('R-1372: two tries, not more; a dead address and a bad message get no second try', async () => {
+  const all = fakeNet({ pages: [{ ...PAGE, tokens: ['a'] }], fcm: () => ({ status: 429, body: '' }) });
+  assert.equal((await quietly(() => runPush(ENV, { fetchImpl: all.fetchImpl, again: 0 }))).failed, 1);
+  assert.equal(all.calls.fcm.length, 2);
+  for (const r of [{ status: 404, body: '{}' }, { status: 400, body: JSON.stringify({ error: { message: 'Invalid JSON payload received.' } }) }]) {
+    const one = fakeNet({ pages: [{ ...PAGE, tokens: ['a'] }], fcm: () => r });
+    await quietly(() => runPush(ENV, { fetchImpl: one.fetchImpl, again: 0 }));
+    assert.equal(one.calls.fcm.length, 1, `status ${r.status}`);
+  }
+});
+
+test('R-1372: the second try stays inside the free plan and never takes the first try of another phone', async () => {
+  const tokens = Array.from({ length: 12 }, (_, i) => `t${i}`);
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens }], fcm: () => ({ status: 503, body: 'busy' }) });
+  await quietly(() => runPush({ ...ENV, PUSH_SUBREQUESTS: '16' }, { fetchImpl, again: 0 }));
+  const total = calls.google + calls.next.length + calls.direct.length + calls.drop.length + calls.fcm.length;
+  assert.ok(total <= 16, `made ${total} calls`);
+  assert.deepEqual(tokens.filter((t) => !calls.fcm.some((c) => c.message.token === t)), []);
 });

@@ -1,0 +1,58 @@
+{
+  "id": "R-1375",
+  "title": "Each action at HQ leaves its line in the log, and a test reads it back",
+  "lane": "standard",
+  "family": "a log line that nobody reads back",
+  "findings": [
+    "B-29"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "supabase/tests/uat_log_rows.sql",
+    "supabase/tests/0060_pay_mettleup.sql",
+    "deploy/hq/hq.test.mjs",
+    "deploy/panel/whatsappHook.test.mjs",
+    "docs/changes/R-1375.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "all 38 functions that take a person at HQ (p_actor): 4 write no line, each opens no member and no message, and is named in the test"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "tests only; the one missing line (a sign-in code made by hand) is live since 26 Dec 2026 (0206)"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "the guard is tried on a function that forgets the line, inside the test"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "uat_log_rows.sql, 3 tests in whatsappHook.test.mjs, one more check in hq.test.mjs"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "a fresh reader, 28 Dec 2026, 07:43 IST, of c147b5bdb and the state on main: PASS, no serious find, no shipped file changes, 4 small finds. (1) three payment actions had only the guard and no read-back; (2) a call that is only a comment passed the guard: both repaired on build/checks-really-check, land after F625. Known limits: a call in one branch only still passes; the guard sees names that start with hq_ (apply_gym_payment is called by the payment functions)",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "cloud run 52164776994 (all jobs green): uat_log_rows.sql RESULT PASS (29 checks) on the throw-away database; the panel and HQ server tests green"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "on main with 633e3d1fe (28 Dec 2026, 02:07 IST); tests only, nothing to deploy"
+    }
+  },
+  "escapes": []
+}

@@ -1,0 +1,26 @@
+{
+  "id": "R-1403",
+  "title": "The front desk types the code when WhatsApp is down (F647)",
+  "lane": "full",
+  "family": "one outside service with no second way: joining a gym",
+  "findings": ["F647", "openspec/changes/desk-types-the-code"],
+  "approved_by": "Owner, 28 Dec 2026, 14:28 IST (chat a7b63c0c): \"Build it\". A yes to build; the live step needs his own yes.",
+  "status": "active",
+  "waits_for_him": "nothing for the build; later his yes for the live step",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {"done": true, "evidence": "openspec/changes/desk-types-the-code/proposal.md, Root cause"},
+    "G1_design": {"done": true, "evidence": "real cloud pictures of the card, quick check run 52258097049 (artefact panel-pictures); a fresh reader's 17 points in openspec/changes/desk-types-the-code/review.md"},
+    "G2_goldfish": {"done": true, "evidence": "openspec/changes/desk-types-the-code/review.md"},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": "", "feel_findings": []},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}

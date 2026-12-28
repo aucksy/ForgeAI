@@ -80,12 +80,14 @@ midnight_wait_secs() {  # $1 = "HH MM SS" of the phone; prints the seconds to wa
   local h m s left
   read -r h m s <<< "$1"
   case "$h$m$s" in ""|*[!0-9]*) echo 0; return 0 ;; esac
+  [ -n "$m" ] || { echo "the phone's clock gave only '$1', so there is no wait for the new day" >&2; echo 0; return 0; }
   left=$(( 86400 - (10#$h * 3600 + 10#$m * 60 + 10#${s:-0}) ))
   if [ "$left" -lt 600 ]; then echo $(( left + 20 )); else echo 0; fi
 }
 qa_midnight_wait() {
   local w
-  w=$(midnight_wait_secs "$(adb shell date '+%H %M %S' 2>/dev/null | tr -d '\r')")
+  # TF-513 (run 52110924921): the quotes must reach the phone. Without them it answered only the hour ("18").
+  w=$(midnight_wait_secs "$(adb shell "date '+%H %M %S'" 2>/dev/null | tr -d '\r')")
   [ "$w" = 0 ] || { log "the phone's day ends in less than 10 minutes: the next part waits $w s for the new day (R-1281)"; sleep "$w"; }
 }
 oldpart_begin() {  # $1 = part name
@@ -3172,6 +3174,8 @@ part_u1023() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     uat_flow uatr1023a uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r1023-a || rc=1
+    # R-1278: what the join page saved is still there after the set-up (same phone, before flow b starts afresh).
+    uat_flow uatr1278 uat-rel-r1278-choices.yaml || rc=1
     uat_flow uatr1023b uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r1023-b || rc=1
     # onboarding-signup-fixes task 5.1 (R-1081 "1a"): the late Google name fills the join screen, its Android heading,
     # "Opening WhatsApp…" first, Back to the Gym tab door, the Gym part shown all at once, the restore screen's phone
@@ -3200,7 +3204,7 @@ part_u1023() {
   else
     log "u1023: no shop gym, flows skipped"; rc=1
   fi
-  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uat1a, uat1akill)"
+  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uatr1278, uat1a, uat1akill)"
   return $rc
 }
 
@@ -4473,6 +4477,9 @@ part_u673() {
   adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
   adb shell "su 0 date @$((now + 29 * 86400))" >/dev/null 2>&1 || true
   log "U673 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (29 days on)"
+  # 28 Dec 2026: as u576. A run that started before midnight in India had day 31 of the free month in flow f, so Plus
+  # (the target box) was off: red on the first try, green on the second (seen in run 52141482745).
+  u576_plan 2
   if uat_flow uatr673b uat-rel-r673-b-met-typed.yaml -e LINE="$line" -e NOTLINE="$notline"; then
     mkdir -p "$OUT/feel" "$OUT/uat-release"
     adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
@@ -4512,6 +4519,7 @@ part_u673() {
   adb shell "su 0 date @$((now - 29 * 86400))" >/dev/null 2>&1 || true
   adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
   log "U673: phone clock back to $(adb shell date '+%F %T' | tr -d '\r')"
+  u576_plan 1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r673-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r673-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc

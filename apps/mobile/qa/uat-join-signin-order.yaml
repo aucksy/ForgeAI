@@ -104,11 +104,11 @@ appId: com.mettleup.app
           file: sub-settings-page.yaml
           env:
             PAGE: "Units"
-      # in-view: the one card of the page
+      # in-view: the one card of the page. A choice of this page is a radio button: Android says "checked", never "selected".
       - extendedWaitUntil:
           visible:
             text: "^lb, miles$"
-            selected: true
+            checked: true
           timeout: 15000
       - takeScreenshot: rel-r1298-06-pounds
 - runFlow:

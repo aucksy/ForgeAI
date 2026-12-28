@@ -4,6 +4,49 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 28 Dec 2026 (09:50 to 11:45 IST): the first tries of the iPhone member reset proof, Mobile chat
+- No release and no landing was held up. The whole check of 0.88.0 went on beside it.
+- PROCESS, about 40 minutes of waiting, no phone and no Mac: (1) the push check on the laptop refused my new flows two times (they stood in no list, and a test had no step); (2) my commit had the mark [skip ci], so the quick check in the cloud never began; (3) the quick check 52226757601 was red, because the three flows were missing in the map IOS_TRIAL.
+- Faulty test, 49 minutes: TF-534, in time-lost-to-faulty-tests.md.
+- REAL BUG: none found by a red run in these hours.
+- Stops next time: a new iPhone flow has 3 places: the whole-run allow list, the map IOS_TRIAL in flows_to_check.py, and a step of ci.yml for a new test file. A commit that goes to check/ never has [skip ci]. Before a new flow types on an iPhone page, look how the older flows close the keyboard there.
+
+## 28 Dec 2026, 09:39 IST: one part of the browser tests of the gym panel ran into its time limit, Websites chat
+- Run 52218117799 (check/gym-choices-stay, Watch chat): "journeys (1 of 3)" was stopped after 30 minutes with 376 of 405 tests done. No test failed. No landing and no release was held up; that part ran once more.
+- PROCESS, about 55 min of waiting for the Watch chat (30 min, and about 25 min for the second run).
+- Cause: the list of tests grew, and the number of parts stayed 3. On the four runs before, a part took 18 to 25 of its 30 minutes. One slow machine was enough. Nobody looked at the minutes of a part that was green.
+- Fix: 4 parts in place of 3 (R-1068), the limit stays 30 minutes. A part then holds about 300 tests in place of 405. The part that joins the pictures reads the number of parts from their names, and a test refuses fewer than 4 parts.
+
+## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
+- No release, and nothing went live. No landing was held up by a red run of this chat.
+- Faulty test, about 1 minute: the full check of main 0628aa872 (52163273694) was red on one panel test (TF-521). The test let two questions race. Only that one job ran again, and it was green. It is in time-lost-to-faulty-tests.md.
+- PROCESS, the biggest one, 112 machine minutes: round 5 of the speed proof for database step 0218 (52157682762) gave no answer. Each measure started from a fresh copy, so it measured mostly the first save of a gym, and the first save is slow by design. Round 6 (52165141865, 115 minutes) gave the answer: the step does not help, and it is dropped.
+- PROCESS, 98 machine minutes: the full check of land/night-tests (52162412585) was stopped after 20 minutes, because main moved and the robot joined the new main. The new check was green.
+- PROCESS, 3 min: two quick checks of the speed proof branch were red (52157682680, 52165141880). A try-out commit held a database file and named no card. That branch never lands, so nothing was repaired.
+- REAL BUG: none found by a red run in these hours.
+- NOT LOOKED UP here: the red runs of the Mobile, Watch, Admin and Exercise Animations chats. Each chat writes its own.
+- Stops next time: (1) before a long measure, one short round must show that the thing we want to measure really happens in it; (2) a test of "in one moment" holds the reads too, not only the writes; (3) a try-out commit names its card in the subject.
+
+## 28 Dec 2026 (00:00 to 09:20 IST): the next gym panel, Admin Panel and HQ chat
+- No landing went red because of this chat, and nothing went live or was released. All red runs were small try-outs and quick checks on test branches.
+- Faulty tests, 103 min: TF-522 and TF-523 (seven runs). They are in time-lost-to-faulty-tests.md. The cost for us: three rounds for one new browser file, where the target is two.
+- PROCESS, 5 min: one quick check was red because a help article was too long and a name in the code looked like a busy flag (52165525403, TF-524).
+- PROCESS, the biggest one, about 180 min of waiting (no cloud minutes), 03:00 to 06:05: my script pushed the branch with a wrong name, so no run started, and then it waited for a run that did not exist. Repaired: the script refuses another name, and it stops when no run comes.
+- Faulty test, 34 min, 07:00: TF-531, one old HQ test in the whole run of the next panel (52198383579).
+- No real app bug came out of these red runs.
+- Stops next time: (0) a waiter stops at once when the thing it waits for does not exist; when a browser part (sound, notification) changes, I look for each test with a pretend version of it; (1) before a new browser file goes to the cloud, I read the button names and the kinds of a request in the code, and copy the set-up of an old test of the same screen; (2) "no internet" always takes the pretend server away too; (3) the help check and the busy check run on the laptop before each push, also before a small try-out.
+- NOT LOOKED UP here: the red runs of the Mobile, Watch, Websites and Exercise Animations chats of this night. Each chat writes its own.
+
+## 28 Dec 2026 (00:00 to 02:40 IST): the big phone round of 0.88.0, Mobile Apps chat
+- No landing went red because of this chat, and nothing was released. The red runs were on build branches.
+- Faulty tests: the two big Android rounds of 0.88.0 (52141462290 and 52141482745) were red in one part each, with the same two checks (TF-519, 272 machine minutes). All other parts were green.
+- REAL BUG, caught before main: the web join page asked the server again after a real late answer. My join of two branches had lost one line. The full check of the clips branch found it (52157307493, TF-520, 32 min). It was never live. Repaired in ae9acc7ca.
+- WAIT, the biggest one, about 60 min: the push of 0.88.0 was refused two times (01:43 and 02:13), because main moved while the push waited in the line. It went up at 02:34.
+- PROCESS, about 10 min: a film for a comparison was not pushed two times. First a small helper script was gone from the temp folder, then the branch did not hold the newest main.
+- Two shaky phone tests got a repair (u673 over midnight, u782 with a card that loads late). Both had passed on the second try, so they made no run red.
+- NOT LOOKED UP here: the red runs of the Watch, Admin and Websites chats. Each chat writes its own.
+- Stops next time: (1) join the newest main only when my turn in the line comes, then push at once, and ask the others to keep the line; (2) after a conflict solved by hand, read each line that went away against the other side; (3) a removed button: look for its words in the phone tests in the same commit; (4) copies of the push scripts stand in the handoff folder, not only in the temp folder.
+
 ## 27 Dec 2026 (00:00 to 05:50 IST): the panel of the evening and check-in by location, Admin Panel and HQ chat
 - No landing went red for a fault of this chat, and nothing went live. All red runs were on test branches. The whole run of both parts was green (52004121133).
 - PROCESS, 21 min: four quick checks red for the card only (51992606717, 51993093437, 51997559598, 52012779639; TF-480). A card named a screen with other words than its own list, or put a find on the later list.
@@ -624,3 +667,14 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Run 52043386806. The test-fault row TF-482 named a commit that is only on another branch.
 - Cause: all work folders on the laptop share one store of commits, so the laptop check found the commit. The cloud copy did not.
 - Fix: the row says "owed by R-1363", the card that brings the commit to main. Before a row names a commit: `git merge-base --is-ancestor <commit> HEAD`.
+
+## 28 Dec 2026: three small try-out runs of the demo gym were red (14 minutes, TF-537 and TF-540, no panel fault)
+
+- Runs 52227752378 and 52238962211: a new test had no clock of its own, and a try-out branch did not carry the card file of its change.
+- Run 52242671529: the job that proves "red on the old code" put the old panel code back, but kept the new unit test files, so the build stopped.
+- Way round: before a push, run the date guard and the card check; a job with old code also takes the old test files.
+
+## 28 Dec 2026: a try-out run of the Gym feed screens was red (30 minutes, TF-541, no app fault)
+
+- Runs 52266013990 and 52266090638: a new card had a hidden name that no test used.
+- Way round: a new testID and the test that uses it go in the same commit; run the tap names check before the push (seconds).

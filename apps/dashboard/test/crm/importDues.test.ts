@@ -18,6 +18,7 @@ import { collectedOn } from '../../src/crm/logic/homeTiles';
 import { defaultPriceOnlyAnswer, guessColumns, planImport } from '../../src/crm/logic/importMembers';
 import { mergeSaveResults, rowsToRetry, saveImport, type ImportSaver } from '../../src/crm/logic/importSave';
 import { similarPlanName, type PriceOnlyAnswer } from '../../src/crm/logic/importTerms';
+import { pastImports } from '../../src/crm/logic/undoImport';
 import { dueNowForMember, unpaidForMembership } from '../../src/crm/logic/membership';
 import { weekNumbers } from '../../src/crm/logic/weekSummary';
 import type { Payment } from '../../src/crm/types';
@@ -505,6 +506,18 @@ describe('an old plan that is not chased, a later file, and Undo', () => {
       const empty = await db.load();
       expect([empty.members.length, empty.memberships.length, empty.payments.length, empty.plans.length]).toEqual([0, 0, 0, 0]);
     }
+  });
+
+  it('R-1367: a later file that only made the old plan owed again, with no receipt, is in Past imports and its undo works', async () => {
+    const db = newDb();
+    const before = (await importInto(db, first, 'owe')).memberships[0]!;
+    const s = await importInto(db, priced(['2000', '05/01/2026', '6000']), 'owe', 'imp-2');
+    expect([s.payments.length, owedOn(s)]).toEqual([0, 600000]);
+    expect(pastImports(s).map((x) => x.importId)).toContain('imp-2');
+    expect((await db.undoImport('imp-2')).more).toBe(false);
+    const after = await db.load();
+    expect([owedOn(after), after.memberships]).toEqual([0, [before]]);
+    expect(pastImports(after).map((x) => x.importId)).not.toContain('imp-2');
   });
 
   it('a balance never turns into a payment nobody wrote: the receipt is what the row says was paid', async () => {

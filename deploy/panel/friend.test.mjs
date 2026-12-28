@@ -1,5 +1,6 @@
 // node --test deploy/panel. F147 Bring a friend (4 Nov 2026): the friend invite page's form.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { PER_DAY, checkFriend, deleteOldFriendAsks, handleFriend, serverAnswer } from './friend.js';
@@ -116,7 +117,9 @@ test('a gym server without 0056, or out of reach, says so', quiet(async () => {
   const down = fakeRpc(new Error('fetch failed'));
   const r2 = await handleFriend(post(good, '3.3.3.3'), env(sqliteD1()), down.rpc);
   assert.equal(r2.status, 503);
-  assert.deepEqual(await r2.json(), { error: 'TRY_AGAIN' });
+  assert.deepEqual(await r2.json(), { error: 'NOT_CONFIRMED' }); // R-1374: it may be saved
+  const page = readFileSync(new URL('../../apps/dashboard/public/friend.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("NOT_CONFIRMED: ['We could not confirm this was sent. Try again.'"));
   const tooMany = fakeRpc({ status: 200, data: { error: 'TOO_MANY' } });
   assert.equal((await handleFriend(post(good, '4.4.4.4'), env(sqliteD1()), tooMany.rpc)).status, 429);
 }));

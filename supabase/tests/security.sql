@@ -26,6 +26,10 @@ declare
     'member_join_offer','member_leave_offer','member_offer_days','member_offers',
     -- 0028: the gym owner's "ForgeAI access" list and "Let ForgeAI support look" (each checks an owner key).
     'owner_hq_access','owner_hq_end','owner_hq_grant',
+    -- 0220 (R-1367): who on the gym's list is in use, ids only (the gym OWNER only, a desk key gets OWNER_ONLY).
+    'owner_people_in_use',
+    -- 0222 (R-1369): a reward or a prize that was given by hand is marked (a gym key; the prize: the gym OWNER only).
+    'staff_reward_by_hand','owner_challenge_prize_by_hand',
     -- 0029: automatic reminders (owner/desk key, or a member key, checked by each).
     'member_auto_reminders','owner_auto_reminders','owner_save_auto_reminders',
     -- 0031: branches (each checks an owner or desk key itself; opening and adding: owners only).
@@ -256,6 +260,15 @@ begin
       fails := fails || ' 4b:' || x || ' can call the test reset''s own functions'; end if;
     if not has_function_privilege(x, 'public.member_account_state(uuid)', 'execute') then
       fails := fails || ' 4b:' || x || ' cannot ask member_account_state'; end if;
+  end loop;
+  checks := checks + 1;
+
+  -- 4d. 0210: money paid online that has no receipt yet. The table and its two functions are for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.gym_paid_waiting', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public._paid_waiting_p(uuid, text)', 'execute')
+       or has_function_privilege(x, 'public.hq_paid_done(jsonb)', 'execute') then
+      fails := fails || ' 4d:' || x || ' can reach the waiting payments'; end if;
   end loop;
   checks := checks + 1;
 

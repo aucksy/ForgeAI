@@ -583,6 +583,8 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       // The shop
       case 'owner_products':
         return products;
+      case 'owner_people_in_use':
+        return { ids: [...new Set(measures.map((x) => String(x.memberId)))] };
       case 'owner_orders':
         return orders;
       case 'owner_set_order_status': {

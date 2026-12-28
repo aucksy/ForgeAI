@@ -132,7 +132,8 @@ export default function QaBackup() {
         }
       } else if (hasBackupStandIn() && room === 'write') {
         try {
-          await enqueueWrite(() => inOneStep(() => setMeta('qa_room', 'x'.repeat(2_000_000))));
+          // 40 MB: SQLite's own log file keeps the room it had before, so a small write still fits on a full phone (run 52141462290).
+          await enqueueWrite(() => inOneStep(() => setMeta('qa_room', 'x'.repeat(40_000_000))));
           await enqueueWrite(() => setMeta('qa_room', ''));
           console.log('[QA] full phone: no error');
         } catch (e) {

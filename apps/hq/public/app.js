@@ -450,7 +450,7 @@ function planCard(g, id, ready) {
   const extend = picks.length
     ? h('div', { class: 'stack' },
         field('New end of the free trial', pick),
-        field('Why', trialWhy, 'Written in the log. The gym owner sees that MettleUp changed the trial.'),
+        field('Why', trialWhy, 'Written in the log. The gym owner reads this.'),
         action('Save the new end', async () => {
           await api('/api/gym/trial', { gymId: id, endsAt: pick.value, reason: trialWhy.value });
           await gymPage(id, `Saved: the free trial now ends ${dateWords(pick.value)}.`);
@@ -483,7 +483,7 @@ function planCard(g, id, ready) {
     h('h3', {}, 'Set the plan'),
     h('div', { class: 'stack' },
       field('Plan', planPick), billField, untilField,
-      field('Why', planWhy, 'Written in the log.'),
+      field('Why', planWhy, 'Written in the log. The gym owner reads this.'),
       action('Save the plan', async () => {
         const plan = planPick.value || null;
         await api('/api/gym/plan', { gymId: id, plan, billing: plan ? billPick.value : null, paidUntil: plan && billPick.value !== 'lifetime' ? endOfIndiaDay(until.value) : null, reason: planWhy.value });
@@ -597,7 +597,7 @@ async function gymPage(id, flash = '', ownerBack = null) {
   const soOut = h('div');
   const signOut = h('div', { class: 'card' },
     h('h2', {}, 'Sign the gym out everywhere'),
-    h('p', { class: 'muted' }, 'Every phone and computer of this gym is signed out at once. They sign in again with a new code.'),
+    h('p', { class: 'muted' }, 'Every phone and computer of this gym is signed out at once. They sign in again with a new code. The gym owner reads the reason.'),
     soWhy,
     action('Sign out everywhere', async () => {
       const r = await api('/api/gym/sign-out-all', { gymId: id, reason: soWhy.value });
@@ -1767,7 +1767,7 @@ async function logPage(before = null, list = null) {
     list = h('tbody', {}, rows);
     show(
       h('h1', {}, 'Log'),
-      h('p', { class: 'lead' }, 'Everything done in HQ, and every look at a gym. Nobody can change or delete a line. Kept 2 years.'),
+      h('p', { class: 'lead' }, 'Everything done in HQ, and every look at a gym in HQ. A look or a change made straight in the database is not in this list. Nobody can change or delete a line. Kept 2 years.'),
       h('p', { class: 'muted' }, 'The hourly storage check is not listed.'),
       h('div', { class: 'table-wrap' }, h('table', { class: 'stack-table' }, h('thead', {}, h('tr', {}, ['When', 'What', 'Gym', 'Reason', 'Who', 'From'].map((t) => h('th', {}, t)))), list)),
       h('div', { id: 'more' }));

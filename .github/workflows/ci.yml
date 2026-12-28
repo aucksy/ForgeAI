@@ -257,6 +257,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_soft_specs.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_journeys.py'
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_own_server.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           # TF-242: a new run only when Apple's test tool died
           python3 -m unittest discover -s scripts/ci -p 'test_ios_tool_died.py'
@@ -590,6 +591,21 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_store_truth.py'
           if [ -f scripts/ci/store_truth.py ]; then python3 scripts/ci/store_truth.py --check-claims; fi
 
+      # R-1376 (audit D-49): these tests stood in the code and no run ever started them. test_every_test_runs.py fails by
+      # name for the next one. Seconds.
+      - name: Every test file is started (R-1376)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ .github/workflows/ apps/mobile/qa/ docs/qa/test-faults.jsonl"
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_every_test_runs.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_database_job.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_must_pass.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_not_working.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_release_items.py'
+          python3 scripts/test_feedback_inbox.py
+          python3 scripts/test_shipped_by_card.py
+
       - name: Set up Node
         id: node
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
@@ -792,12 +808,13 @@ jobs:
   # 10:00). Real taps and typing on the real forms: sell, collect, cancel a receipt, renew,
   # freeze, enquiries, expenses, check-in, import + undo, load demo / erase, staff limits,
   # receipt. The server is faked like the crawl (apps/dashboard/e2e/support.mjs).
-  # F406 part 3: 3 parts on 3 machines (Playwright --shard; the config runs every test on its own, fullyParallel), each
+  # F406 part 3: 4 parts on 4 machines (3 until 28 Dec 2026: on a slow
+  # machine one of them needed over 30 minutes; Playwright --shard; the config runs every test on its own, fullyParallel), each
   # with its own build of the panel. Every test runs in exactly one part (test_cloud_checks_guard_main.py pins it).
   journeys:
     needs: [scope, inherit]
     if: ${{ !cancelled() && (needs.scope.outputs.level != 'light' || (needs.inherit.result == 'success' && needs.inherit.outputs.ok != 'true')) }}
-    name: journeys (${{ matrix.shard }} of 3)
+    name: journeys (${{ matrix.shard }} of 4)
     permissions:
       actions: read  # machine-wait: journeys_last.py reads the run's job list
       contents: read
@@ -806,7 +823,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -835,7 +852,7 @@ jobs:
         working-directory: apps/dashboard
         run: |
           bash ../../scripts/ci/install_playwright.sh
-          npx playwright test --shard=${{ matrix.shard }}/3
+          npx playwright test --shard=${{ matrix.shard }}/4
 
       # F406 part 1 (flaky-fence-honest-results, 16 Dec 2026): an unprotected panel test gets one second try in CI
       # (apps/dashboard/playwright.config.mjs, project "panel"); each pass on that try is listed here as FLAKY.
@@ -880,7 +897,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
           include-hidden-files: true
-      # machine-wait (F406 change 10): the part that ends last joins the 3 parts' pictures (and, after a failure,
+      # machine-wait (F406 change 10): the part that ends last joins the 4 parts' pictures (and, after a failure,
       # traces) into one download each, under the names the specs and people use: dashboard-uat-pictures and
       # admin-journeys-traces. The separate pictures job waited a median 5.4 min for a machine to run 30 s. Not a
       # check: a failed join leaves the part downloads in place. Each trace part keeps its own folder (its

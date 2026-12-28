@@ -10,7 +10,7 @@
 // The answer is a code the page turns into English + Hinglish words:
 //   201 {ok: true}
 //   400 {error: 'BAD_NAME' | 'BAD_PHONE' | 'BAD_REQUEST'}   404 {error: 'NO_INVITE'}
-//   429 {error: 'TOO_MANY'}   503 {error: 'NOT_READY' | 'TRY_AGAIN'}
+//   429 {error: 'TOO_MANY'}   503 {error: 'NOT_READY' | 'TRY_AGAIN' | 'NOT_CONFIRMED'}
 
 import { indianMobile } from '../../packages/theme/src/indianMobile.ts';
 import { limitNet, takeAddressPlace } from './oneStep.js';
@@ -118,7 +118,7 @@ export async function handleFriend(request, env, rpc, now = new Date()) {
     r = await rpc('friend_invite_send', { p_code: v.code, p_name: v.name, p_phone: v.phone, p_time: v.time, p_website: null });
   } catch (e) {
     console.error('[friend] the gym server could not be reached', e);
-    return answer(503, { error: 'TRY_AGAIN' });
+    return answer(503, { error: 'NOT_CONFIRMED' }); // R-1374: it may be saved: the page does not say "could not send"
   }
   // A gym server without 0056 yet: PostgREST answers 404 with PGRST202.
   if (r.status === 404 || (r.data && r.data.code === 'PGRST202')) {
