@@ -13,6 +13,7 @@ import type { UnitSystem } from '@/lib/units';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { BodyFigure } from '@/tracker/catalog/bodyMapPaths';
 import { BodyMap } from '@/tracker/components/BodyMap';
+import { TopButton } from '@/tracker/components/profile/FeedCard';
 import { feedDate } from '@/tracker/services/feedCard';
 
 import { likedByMe, likerNames } from './feedAnswer';
@@ -122,7 +123,7 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
 
   const when = [branch, (own ? seenLine(post.showAt, around.now) : null) ?? feedDate(post.day)].filter(Boolean).join(' · ');
   return (
-    <View style={{ ...card, paddingTop: space.md, paddingBottom: space.sm }}>
+    <View style={{ ...card, paddingTop: space.md, paddingBottom: own && !post.likes ? space.lg : space.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
         <Pressable
           onPress={() => act.person(post.person)}
@@ -137,7 +138,9 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
             <Text style={under}>{when}</Text>
           </View>
         </Pressable>
-        <More onPress={() => act.menu(post)} label={FEED_WORDS.post.menu} testID="feed-more" />
+        <View style={{ marginRight: -space.md }}>
+          <TopButton glyph="more" label={FEED_WORDS.post.menu} onPress={() => act.menu(post)} testID="feed-more" />
+        </View>
       </View>
 
       <Pressable
@@ -188,26 +191,6 @@ export function FeedFoot({ post, around, act, top = 0 }: { post: Post; around: F
       )}
       {own ? null : <LikeButton liked={mine} onPress={() => act.like(post)} testID="feed-like" />}
     </View>
-  );
-}
-
-/** The three dots at the right of a person's name. */
-function More({ onPress, label, testID }: { onPress: () => void; label: string; testID: string }) {
-  return (
-    <Pressable
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={{ width: 48, height: 48, marginRight: -space.md, alignItems: 'center', justifyContent: 'center', gap: 4 }}
-      testID={testID}
-    >
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: color.inkMuted }} />
-      ))}
-    </Pressable>
   );
 }
 
