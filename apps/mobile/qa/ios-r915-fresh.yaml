@@ -1,0 +1,34 @@
+# iPhone R-915 (28 Dec 2026): the owner reset the member, the app was deleted and installed again. The welcome page shows;
+# no old gym, no old account. Run by scripts/ci/ios_reset_proof.sh. No clean state here: it would hide what stays.
+appId: com.mettleup.app
+---
+- launchApp
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- takeScreenshot: ios-r915-${TAG}-1-first
+# in-view: a button that stands still on the first screen
+- tapOn:
+    text: "^Skip$"
+    optional: true
+# in-view: the sign-in page at its top
+- extendedWaitUntil:
+    visible:
+      id: "sign-first"
+    timeout: 30000
+# A late answer of the phone's own store may not change the page.
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 8000
+    optional: true
+# in-view: the sign-in page still at its top; nothing was touched
+- assertVisible:
+    id: "sign-first"
+- assertNotVisible: ".*Reset Test Gym.*"
+- assertNotVisible: "^Start empty workout$|.*Welcome back.*|.*Riya.*"
+- takeScreenshot: ios-r915-${TAG}-2-sign-in

@@ -1,0 +1,30 @@
+# iPhone R-915 (28 Dec 2026): the owner reset the member, and the app was NOT deleted. The gym does not know this phone any
+# more, so the Gym tab lets the old gym go and shows how to join again. Run by scripts/ci/ios_reset_proof.sh.
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the tab bar is always at the bottom
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 90000
+- takeScreenshot: ios-r915-${TAG}-1-start
+- tapOn: "^Gym$"
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
+- takeScreenshot: ios-r915-${TAG}-2-gym-tab
+# in-view: the title of the page
+- extendedWaitUntil:
+    notVisible: "^Reset Test Gym$"
+    timeout: 60000
+- takeScreenshot: ios-r915-${TAG}-3-gym-let-go
+- swipe:
+    direction: UP
+- takeScreenshot: ios-r915-${TAG}-4-gym-lower
+- tapOn: "^Profile$"
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
+- takeScreenshot: ios-r915-${TAG}-5-profile

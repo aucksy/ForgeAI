@@ -1,0 +1,78 @@
+# iPhone R-915 (28 Dec 2026): a made-up number signs in and goes into its gym. Run by scripts/ci/ios_reset_proof.sh with the
+# stand-in server on the Mac (no live server). The script installs the app: no clean state here, it would hide what stays.
+appId: com.mettleup.app
+---
+- launchApp
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+# in-view: a button that stands still on the first screen
+- tapOn:
+    text: "^Skip$"
+    optional: true
+# in-view: the sign-in page at its top
+- extendedWaitUntil:
+    visible:
+      id: "sign-first"
+    timeout: 30000
+- runFlow: sub-phone-by-google.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Your mobile number$"
+- tapOn:
+    id: "welcome-phone-number"
+- inputText: "${NUM}"
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "welcome-phone-number"
+      TYPED: "${NUM}"
+- runFlow:
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "^Your mobile number$"
+      NEXT: "^Your first name, as your gym has it$"
+- tapOn:
+    id: "welcome-phone-name"
+- inputText: "Riya"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    centerElement: true
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "I'm 18 or older.*"
+    optional: true
+- scrollUntilVisible:
+    element: "^Verify with WhatsApp$"
+    centerElement: true
+    timeout: 40000
+- takeScreenshot: ios-r915-${TAG}-1-form
+# in-view: scrollUntilVisible has just put it in the middle
+- tapOn: "^Verify with WhatsApp$"
+# in-view: WhatsApp's page opens in Safari, the button goes
+- extendedWaitUntil:
+    notVisible: "^Verify with WhatsApp$|.*Opening WhatsApp….*"
+    timeout: 30000
+    optional: true
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the tab bar is always at the bottom
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 90000
+- takeScreenshot: ios-r915-${TAG}-2-in
+- tapOn: "^Gym$"
+# in-view: the gym's name is the title of the page
+- extendedWaitUntil:
+    visible: "^Reset Test Gym$"
+    timeout: 60000
+- takeScreenshot: ios-r915-${TAG}-3-gym

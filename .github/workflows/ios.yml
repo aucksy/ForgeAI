@@ -3234,6 +3234,8 @@ jobs:
           DROP_WORKOUT: ${{ inputs.update_without_workout && '1' || '0' }}
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
+          # LAB ONLY (R-915, 28 Dec 2026): this branch runs the reset proof in place of the update test. Never on main.
+          bash "$GITHUB_WORKSPACE/scripts/ci/ios_reset_proof.sh"; exit $?
           B=com.mettleup.app
           QA="$GITHUB_WORKSPACE/apps/mobile/qa"
           . "$RUNNER_TEMP/save_tree.sh"
