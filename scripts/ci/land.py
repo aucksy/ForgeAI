@@ -37,6 +37,9 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
                                          part that passed on the same app with the same flows, and lets its going runs
                                          finish (R-1293, only_red.py). Never for land/release-* (the release round follows);
                                          a tip with "Fixes red:" or "Phones-skip: <reason>" passes, logged.
+  the desk's money code (R-1378)       -> a branch that changes it (money_files.py names it) always runs the desk-and-
+                                         phone test (J1 to J8) and lands only when it is green, also with
+                                         "Phones-skip:" or "Fixes red:" (owner, 28 Dec 2026, question 53)
 
 Every run looks at EVERY land/ branch, so a run that GitHub drops from the one-at-a-time queue loses nothing.
 
@@ -73,6 +76,7 @@ sys.path.insert(0, HERE)
 import ci_scope  # noqa: E402
 import behind_main  # noqa: E402  R-1099: a branch behind main in its tests is rebased first
 import qa_shards  # noqa: E402
+import money_files  # noqa: E402  R-1378
 import only_red  # noqa: E402  R-1293: after a repair of a phone test only the red parts run again
 
 CI_FILE = "ci.yml"
@@ -806,18 +810,24 @@ def phones_state(branch, head, main_sha, deadline=None):
     mb = git("merge-base", main_sha, head, check=False)
     # machine-wait (change 8 verify): --no-renames, so a renamed file counts under its old and its new path
     paths = git("diff", "--no-renames", "--name-only", mb, head, check=False).splitlines() if mb else []
-    if not mb or not needs_phones(branch, paths):
+    money = money_files.between(mb, head, paths) if mb and not is_release_branch(branch) else []
+    if not mb or not (money or needs_phones(branch, paths)):
         return none
     tip = git("log", "-1", "--format=%B", head, check=False)
     skip = PHONES_SKIP_RE.search(tip)
-    if FIXES_RED_RE.search(tip) or skip:
+    skipped = bool(FIXES_RED_RE.search(tip) or skip)
+    if skipped and not money:
         return {**none, "skip": skip.group(1).strip() if skip else "the tip says Fixes red:"}
     key = change_key(mb, head)
     if not key:
         return none
     if deadline and time.time() > deadline:
         return {**none, "key": key, "verdict": "wait", "later": True}
-    items = phone_items(phone_plan(mb, head), key, paths)
+    if skipped:
+        items = phone_items({"journeys": True}, key)
+    else:
+        plan = phone_plan(mb, head)
+        items = phone_items({**plan, "journeys": plan.get("journeys") or bool(money)}, key, paths)
     used = {i["workflow"] for i in items}
     runs = {wf: branch_runs(branch, wf) if wf in used else [r for r in workflow_runs(wf) if r.get("head_branch") == branch]
             for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}
@@ -863,7 +873,8 @@ def phones_state(branch, head, main_sha, deadline=None):
     stale = [r for rs in runs.values() for r in stale_runs(rs, key, same)]
     items = [judged[i["id"]]["item"] for i in items]
     return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale,
-            "named": named, "canary": canary, "kept": only_red.kept_line(judged)}
+            "named": named, "canary": canary, "kept": only_red.kept_line(judged),
+            **({"money": ", ".join(p.rsplit("/", 1)[-1] for p in money)} if money else {})}
 
 
 def journeys_busy():
@@ -1252,6 +1263,8 @@ def _sweep(dry=False, only=None):
             ph = st.get("phones")
             if ph and ph.get("skip"):
                 say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
+            if ph and ph.get("money"):
+                say(lines, f"  {b}: the desk's money code changed ({ph['money']}): the desk-and-phone test always runs")
             if ph and ph.get("kept"):
                 say(lines, f"  {b}: {ph['kept']}")
             if ph and ph["key"] and ph["items"] and not dry and not paused:
