@@ -202,6 +202,7 @@ describe('the first page', () => {
     // The short card: the numbers and the figure, no exercise.
     for (const s of ['58 min', 'Time', 'Kg lifted', 'Records', 'figure']) expect(p.words()).toContain(s);
     expect(t).not.toMatch(/Pull Up|Seated Cable Row|\d sets|See all/);
+    expect(p.byId('feed-post-short').accessibilityLabel).toBe('Kabir D., Pull 1, Time 58 min, Kg lifted 2,806, Records 1');
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
     await p.tap('feed-first-yes');
     await p.tap('feed-first-not-now');

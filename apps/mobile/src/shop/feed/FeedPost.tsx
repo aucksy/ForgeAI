@@ -142,7 +142,7 @@ export const FeedPost = memo(function FeedPost({ post, around, act, open = false
 
   if (!open && !act) {
     return (
-      <View accessible accessibilityLabel={[name, branch, post.name, ...stats.map((s) => `${s.label} ${s.value}`)].filter(Boolean).join('. ')} style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md }} testID="feed-post-short">
+      <View accessible accessibilityLabel={[name, branch, post.name, ...stats.map((s) => `${s.label} ${s.value}`)].filter(Boolean).join(', ')} style={{ ...card, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md }} testID="feed-post-short">
         <View style={{ flex: 1, minWidth: 0, gap: space.md }}>
           {head(true)}
           {numbers}
