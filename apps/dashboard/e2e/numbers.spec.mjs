@@ -51,7 +51,7 @@ test('J-N1 owner: five numbers with lines; a tile opens its people; days change;
   await shoot(page, testInfo, 'renewals-phone.png');
   if (renewals > 0) {
     const call = page.getByRole('link', { name: /^Call / }).first();
-    await expect(call).toHaveAttribute('href', /^tel:\+91\d{10}$/);
+    await expect(call).toHaveAttribute('href', 'tel:'); // R-1400: a call link of the practice gym opens nothing
     await page.getByRole('button', { name: /^WhatsApp / }).first().tap();
     const wa = page.getByRole('dialog', { name: /^WhatsApp / });
     await expect(wa).toBeVisible();

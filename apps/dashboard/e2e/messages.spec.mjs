@@ -4,7 +4,7 @@
 // app. On a 360px phone, the narrowest a front desk is likely to use.
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone, open, openApp, see, sheet, startDemo, startOnlineGym } from './support.mjs';
+import { TODAY, expectFitsPhone, open, openApp, see, sheet, startDemo, startOnlineGym } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -131,7 +131,7 @@ test('J35 messages & offers: a ready message in English and Hindi, to a group, o
   const link = queue.getByRole('link', { name: /^Open WhatsApp for / });
   const first = ((await link.getAttribute('aria-label')) ?? '').replace('Open WhatsApp for ', '');
   const href = decodeURIComponent((await link.getAttribute('href')) ?? '');
-  expect(href).toMatch(/^https:\/\/wa\.me\/91\d{10}\?text=/);
+  expect(href).toMatch(/^https:\/\/wa\.me\/\?text=/); // R-1400: the practice gym gives the text only
   expect(href).toContain('*Gym closed on Sunday 8 Nov / रविवार 8 नवंबर को जिम बंद रहेगा*');
   expect(href).toContain('दिवाली की शुभकामनाएँ!\n– Iron Temple Fitness');
   const popup = context.waitForEvent('page');
@@ -211,10 +211,18 @@ test('J35d R-1253: a message to a group keeps its WhatsApp button after a reload
   expect(total).toBeGreaterThan(3);
   await waButton.tap();
   const queue = sheet(page, 'WhatsApp one by one');
-  const href = (await queue.getByRole('link', { name: /^Open WhatsApp for / }).getAttribute('href')) ?? '';
-  const phone = /wa\.me\/(91\d{10})/.exec(href)?.[1];
-  expect(phone).toBeTruthy();
-  server.appMembers = [{ member_id: 'app-1', name: 'App One', phone: `+${phone}`, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
+  const label = (await queue.getByRole('link', { name: /^Open WhatsApp for / }).getAttribute('aria-label')) ?? '';
+  // R-1400: in the practice gym the link has no number, so it comes from the stored gym.
+  const phone = await page.evaluate(
+    ([name, day]) => {
+      const { members, memberships } = JSON.parse(localStorage.getItem('forgeai-crm-v1')).snapshot;
+      const runs = (id) => memberships.some((ms) => ms.memberId === id && !ms.cancelled && ms.startsOn <= day && ms.endsOn >= day);
+      return members.find((m) => !m.archived && m.fullName === name && runs(m.id))?.phone;
+    },
+    [label.replace('Open WhatsApp for ', ''), TODAY],
+  );
+  expect(phone).toMatch(/^\+91\d{10}$/);
+  server.appMembers = [{ member_id: 'app-1', name: 'App One', phone, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   await page.reload();
   await open(page, 'Messages & offers');
   await write();

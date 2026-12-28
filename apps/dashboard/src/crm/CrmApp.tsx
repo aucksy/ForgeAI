@@ -92,6 +92,7 @@ import { Redirect, useRoute } from './ui/router';
 import { MoveBanner } from './move/MoveBanner';
 import { UpdateLine } from './ui/UpdateLine';
 import { DemoNeedsRealGym, demoNeedsRealGym, useDemo } from './demo/demoMode';
+import { PracticeGymLinks } from './demo/PracticeGymLinks';
 import { GymPackProvider, useFeatureCheck } from './plan/GymPackProvider';
 import { proFeatureOfPage } from './plan/pack';
 import { ProPage } from './plan/ProNote';
@@ -153,6 +154,8 @@ function SessionRoot() {
   return (
     <>
       <CrmProvider key={`${session?.ownerKey ?? 'none'}:${onlineKey ? 'online' : 'browser'}`} data={data}>
+        {/* R-1400: in the practice gym of a new owner, WhatsApp opens with the text only and a call link opens nothing. */}
+        <PracticeGymLinks />
         {/* R-1363: money on this device for another branch of this owner. */}
         <OtherBranchHere />
         <ShopProvider>

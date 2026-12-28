@@ -3,8 +3,10 @@
  *
  * One step over the page, so no screen and no shared code (shop/invite.ts) has to know the demo: it writes the address
  * of each link, and it stands before `window.open` for the buttons that open WhatsApp themselves. Switched on by
- * main.tsx for /demo. `demoHref` and `isHeldLink` are PURE.
+ * main.tsx for /demo, and by PracticeGymLinks.tsx while the practice gym of a new owner is open. `demoHref`,
+ * `isHeldLink` and `peopleNumbers` are PURE.
  */
+import type { CrmSnapshot } from '../data/adapter';
 
 /** Is this number (its last 10 digits) one of the demo's? */
 export type IsHeld = (ten: string) => boolean;
@@ -18,6 +20,15 @@ const WHATSAPP_HOSTS = new Set(['wa.me', 'api.whatsapp.com', 'web.whatsapp.com']
 const NO_TEXT = 'Hello';
 
 const lastTen = (s: string): string => s.replace(/\D/g, '').slice(-10);
+
+/**
+ * The numbers (last 10 digits) of the people of a gym. The practice gym changes the links of these people only: the
+ * sign-in form that it can open has a chat with MettleUp's own number. PURE.
+ */
+export function peopleNumbers(snap: Pick<CrmSnapshot, 'members' | 'enquiries'>): ReadonlySet<string> {
+  const phones = [...snap.members.flatMap((m) => [m.phone, m.emergencyPhone]), ...snap.enquiries.map((e) => e.phone)];
+  return new Set(phones.map((p) => lastTen(p ?? '')).filter(Boolean));
+}
 
 /** The address a link has in the demo; anything that is no WhatsApp, call or SMS address comes back as it was. PURE. */
 export function demoHref(href: string, isHeld: IsHeld = () => true): string {

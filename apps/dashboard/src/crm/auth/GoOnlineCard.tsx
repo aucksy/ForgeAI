@@ -16,12 +16,12 @@
 import { useCallback, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
 
-import type { CrmSnapshot } from '../data/adapter';
+import type { CrmSnapshot, GymRecord } from '../data/adapter';
 import { uploadSnapshot } from '../data/cloud';
 import { isDemoGym } from '../data/demo';
 import { normalizeSnapshot, STORAGE_KEY } from '../data/local';
 import { t } from '../lang/lang';
-import { readCloudGym, writeCloudGym } from '../shop/cloudGym';
+import { readCloudGym, writeCloudGym, type CloudGym } from '../shop/cloudGym';
 import { GO_ONLINE_FULL_WORDS } from '../shop/gymFull';
 import { useCrm } from '../store';
 import { Button, Card, ErrorBanner, NewDot, SectionTitle, Sheet, TextField, color, font, space } from '../ui/kit';
@@ -120,14 +120,31 @@ export function goOnlineErrorWords(err: unknown, carryOn: boolean): string {
   return `${authErrorWords(err)} Nothing in this browser was lost.${carryOn ? ' Tap the button again to continue.' : ''}`;
 }
 
+/**
+ * Which card Settings shows. `pending`: what this device keeps of a shop or of a sign-in; `gym`: the gym in this browser.
+ * UAT U-A12: the demo opened without the shop (no internet), or loaded over this browser's gym, is made-up members too.
+ * Put online, they could never be erased from the online gym. R-1400: also when a "Put gym online" stopped half-way
+ * before it was loaded; after "Erase and start fresh" the gym has an id of its own, and "Finish going online" is back. PURE.
+ */
+export function onlineCardFor(
+  pending: Pick<CloudGym, 'demo' | 'person'> | null,
+  gym: Pick<GymRecord, 'gymId'>,
+): 'demo' | 'demo-browser' | 'put-online' {
+  if (pending?.demo && !pending.person) return 'demo';
+  if (isDemoGym(gym)) return pending?.demo ? 'demo' : 'demo-browser';
+  return 'put-online';
+}
+
+/** R-1400: another tab opened the demo gym while "Put gym online" was on the screen, or while the copy ran. */
+export const DEMO_STAYS_WORDS =
+  'This is the demo gym. Its members are made up, so they can’t be put online. First tap “Erase and start fresh” at the bottom of this page.';
+class DemoStays extends Error {}
+
 function GoOnlineCard() {
   const { snapshot } = useCrm();
-  const pending = readCloudGym();
-  if (pending?.demo && !pending.person) return <DemoGymCard />;
-  // UAT U-A12: the demo opened without the shop (no internet), or loaded over this browser's gym,
-  // is made-up members too. Put online, they could never be erased from the online gym.
-  if (isDemoGym(snapshot.gym) && !pending?.person) return <DemoGymCard browserOnly />;
-  return <PutOnlineCard />;
+  const card = onlineCardFor(readCloudGym(), snapshot.gym);
+  if (card === 'put-online') return <PutOnlineCard />;
+  return <DemoGymCard browserOnly={card === 'demo-browser'} />;
 }
 
 /**
@@ -178,6 +195,7 @@ function PutOnlineCard() {
     const ten = normalizeMobile(phone);
     if (!resuming && !name.trim()) return setError('Type your name.');
     if (!resuming && !ten) return setError('Type a 10-digit mobile number, like 98290 12345.');
+    if (isDemoGym((readBrowserGym().snap ?? snapshot).gym)) return setError(DEMO_STAYS_WORDS);
     setBusy(true);
     setError(null);
     try {
@@ -204,14 +222,18 @@ function PutOnlineCard() {
       });
       const sentText = await sendBrowserGym(
         readBrowserGym,
-        (snap) => uploadSnapshot(authApi.cloudApi, signed.sessionKey, snap ?? snapshot, signed.gymId),
+        async (snap) => {
+          const out = snap ?? snapshot;
+          if (isDemoGym(out.gym)) throw new DemoStays();
+          return uploadSnapshot(authApi.cloudApi, signed.sessionKey, out, signed.gymId);
+        },
         // The old owner key stops working: from now on the way in is the Staff & sign-in list.
         () => authApi.retireOwnerKey(signed.sessionKey).catch(() => undefined),
       );
       navigate('/settings/people');
       adopt(signed, { online: true, demo: false, sentText });
     } catch (e) {
-      setError(goOnlineErrorWords(e, resuming || Boolean(readCloudGym()?.person)));
+      setError(e instanceof DemoStays ? DEMO_STAYS_WORDS : goOnlineErrorWords(e, resuming || Boolean(readCloudGym()?.person)));
       setBusy(false);
     }
   };
