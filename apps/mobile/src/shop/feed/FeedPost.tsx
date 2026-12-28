@@ -173,29 +173,31 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
   );
 });
 
-/** Who likes a post, and the Like button on a gym mate's. An own post without a like has no foot. `top`: room over it. */
-export function FeedFoot({ post, around, act, top = 0 }: { post: Post; around: FeedAround; act: Pick<FeedPostActions, 'like' | 'likers'>; top?: number }) {
+/**
+ * The foot of a post, as in most feeds: under a thin line, at the left, a thumbs up, and beside it who likes the post. The
+ * own post has no thumbs up, and no foot without a like. `top`: room over the line; null = no line (page of a workout).
+ */
+export function FeedFoot({ post, around, act, top = 0 }: { post: Post; around: FeedAround; act: Pick<FeedPostActions, 'like' | 'likers'>; top?: number | null }) {
   const { me, people } = around;
   const mine = likedByMe(post, me);
   const likes = likedBy(likerNames(post, people, me), post.likes, mine);
   const own = post.person === me.person;
   if (own && !likes) return null;
+  const line = top === null ? null : { marginTop: top, borderTopWidth: 1, borderTopColor: color.border };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, marginTop: top }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, ...line }}>
+      {own ? null : <LikeButton liked={mine} word={!likes} onPress={() => act.like(post)} testID="feed-like" />}
       {likes ? (
         <Pressable onPress={() => act.likers(post)} accessibilityRole="button" accessibilityLabel={likes} style={{ flex: 1, minHeight: 48, justifyContent: 'center' }} testID="feed-post-likers">
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkMuted }}>{likes}</Text>
         </Pressable>
-      ) : (
-        <View style={{ flex: 1 }} />
-      )}
-      {own ? null : <LikeButton liked={mine} onPress={() => act.like(post)} testID="feed-like" />}
+      ) : null}
     </View>
   );
 }
 
-function LikeButton({ liked, onPress, testID }: { liked: boolean; onPress: () => void; testID: string }) {
-  const ink = liked ? color.onAccent : color.ink;
+/** A thumbs up, filled when this member likes the post. `word`: "Like" beside it while nobody likes the post. */
+function LikeButton({ liked, word, onPress, testID }: { liked: boolean; word: boolean; onPress: () => void; testID: string }) {
   return (
     <Pressable
       onPress={() => {
@@ -205,13 +207,11 @@ function LikeButton({ liked, onPress, testID }: { liked: boolean; onPress: () =>
       accessibilityRole="button"
       accessibilityState={{ selected: liked }}
       accessibilityLabel={liked ? FEED_WORDS.post.liked : FEED_WORDS.post.like}
-      style={{ minHeight: 48, justifyContent: 'center' }}
+      style={{ minWidth: 48, minHeight: 48, marginRight: word ? 0 : -space.md, flexDirection: 'row', alignItems: 'center', gap: space.md }}
       testID={testID}
     >
-      <View style={{ minHeight: 36, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: liked ? color.accent : color.borderStrong, backgroundColor: liked ? color.accent : 'transparent', flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Icon name="heart" size={16} color={ink} />
-        <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: ink }}>{liked ? FEED_WORDS.post.liked : FEED_WORDS.post.like}</Text>
-      </View>
+      <Icon name="thumbs-up" size={24} color={liked ? color.accent : color.ink} filled={liked} />
+      {word ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{FEED_WORDS.post.like}</Text> : null}
     </Pressable>
   );
 }

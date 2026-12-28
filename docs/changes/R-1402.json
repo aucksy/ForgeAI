@@ -54,7 +54,9 @@
     "apps/mobile/src/tracker/services/feedCard.ts",
     "apps/mobile/src/app/edit-profile.tsx",
     "apps/mobile/test/tracker/f199ProgressInProfile.test.ts",
-    "apps/mobile/src/app/settings/gym-sees.tsx"
+    "apps/mobile/src/app/settings/gym-sees.tsx",
+    "apps/mobile/src/components/ui/Icon.tsx",
+    "docs/DESIGN-LANGUAGE.md"
   ],
   "screens": [
     "Gym tab: Feed",

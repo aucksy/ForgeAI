@@ -46,7 +46,7 @@ export function FeedWorkout({ post, around, act, exerciseIds, onExercise }: Feed
           </View>
         </Pressable>
         <WorkoutStats stats={workoutStats(facts, exercises)} />
-        <FeedFoot post={post} around={around} act={act} />
+        <FeedFoot post={post} around={around} act={act} top={null} />
       </View>
       <View style={{ gap: space.md }}>
         {exercises.map((e, i) => {

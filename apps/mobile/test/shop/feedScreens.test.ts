@@ -64,6 +64,7 @@ vi.mock('@/components/ui', async () => {
     GlassCard: (p: { children?: unknown }) => el('View', null, p.children as never),
     Chip: (p: { label: string; onPress: () => void }) => el('Pressable', { onPress: p.onPress, accessibilityLabel: p.label } as object, el('Text', null, p.label)),
     Skeleton: () => el('View', { testID: 'skeleton' } as object),
+    Icon: (p: { name: string; filled?: boolean }) => el('View', { testID: `icon-${p.name}${p.filled ? '-on' : ''}` } as object),
     SheetRow: (p: { label: string; onPress: () => void }) => el('Pressable', { onPress: p.onPress, accessibilityLabel: p.label } as object, el('Text', null, p.label)),
   };
 });
@@ -145,10 +146,22 @@ describe('the feed with posts', () => {
     expect(did).toEqual(['person 2', 'open 12', 'menu 12', 'likers 12', 'like 12']);
   });
 
-  it('a post that the member likes says "Liked" and "Liked by you"', () => {
+  it('Like is a thumbs up, never a heart: filled when the member likes the post (owner, 28 Dec 2026)', () => {
     const post = findPost(sample('five'), 13)!;
     expect(likedByMe(post, { person: 1 })).toBe(true);
-    expect(draw(createElement(FeedPost, { post, around: around(), act })).words()).toEqual(expect.arrayContaining(['Liked', 'Liked by you and Asha R.']));
+    const mine = draw(createElement(FeedPost, { post, around: around(), act }));
+    expect(mine.words()).toContain('Liked by you and Asha R.');
+    expect([mine.has('icon-thumbs-up-on'), mine.has('icon-thumbs-up')]).toEqual([true, false]);
+    const other = draw(createElement(FeedPost, { post: findPost(sample('five'), 12)!, around: around(), act }));
+    expect([other.has('icon-thumbs-up-on'), other.has('icon-thumbs-up'), other.has('icon-heart')]).toEqual([false, true, false]);
+    expect(other.words()).not.toContain('Like');
+  });
+
+  it('the word "Like" stands beside the thumbs up only while nobody likes the post', () => {
+    const post = { ...findPost(sample('five'), 12)!, likes: 0, likers: [] };
+    const p = draw(createElement(FeedPost, { post, around: around(), act }));
+    expect(p.words().at(-1)).toBe('Like');
+    expect([p.has('feed-like'), p.has('feed-post-likers')]).toEqual([true, false]);
   });
 
   it('pounds: "Lb lifted"', () => {

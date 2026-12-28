@@ -121,6 +121,7 @@ knows the place, so a post with a time tells who is in the building now and at w
 | L11 | Older (R-862, 3 Dec): no line about a person before report and block exist | both exist in this version, so the line is in |
 | L12 | Older (R-133): everyone who hits the challenge's goal wins | the challenge stays as it is |
 | L13 | 28 Dec, 17:14, the look (his words stand under this table) | gym-feed and gym-mate-profile specs, design D2.4, D1.10 |
+| L14 | 28 Dec, 20:28: "Like should be a thumps up in similar position like most apps... not a heart" | design D2.4 (Post, foot) |
 
 **His words of 28 Dec 2026, 17:14 (L13), to the first pictures:** "I need the toggle to enable it at the very top as the primary action, and then you hide all the details. [...] maybe give an
 expendable option on what the other gym mates see about you, and then like tuck in all the details in there. And then instead of share and see, the button should say enable workout feed, something like that.

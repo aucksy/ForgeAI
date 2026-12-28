@@ -263,8 +263,8 @@ Feed SHALL show posts newest first and SHALL ask the server only when the member
 A member who shares SHALL be able to like a gym mate's post and to take the like back.
 
 #### Scenario: like and take back
-- **WHEN** a member taps like on a gym mate's post
-- **THEN** the mark and the number change at once; a second tap takes it back; the server gets the final state only
+- **WHEN** a member taps the thumbs up at the bottom left of a gym mate's post (never a heart)
+- **THEN** the thumbs up is filled and the line "Liked by you ..." stands beside it at once; a second tap takes it back; the server gets the final state only
 
 #### Scenario: own post
 - **WHEN** a member looks at the own post
