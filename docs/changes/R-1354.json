@@ -1,0 +1,126 @@
+{
+  "id": "R-1354",
+  "title": "Our own start and end pictures for the 13 exercises, and the credit lines of the 3D set go away",
+  "lane": "light",
+  "family": "exercise pictures, the steps under them, and the credits that go with them",
+  "findings": [
+    "docs/changes/R-1351.json",
+    "known fault no. 10 of 0.88.0"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1354.json",
+    "apps/mobile/src/lib/credits.ts",
+    "apps/mobile/src/tracker/catalog/ownPictures.ts",
+    "apps/mobile/test/tracker/phase0RestLateCredits.test.ts",
+    "docs/exercise-library/LICENSES.md",
+    "tools/exercise-anim/export_pictures.py",
+    "PROGRESS.md",
+    "apps/mobile/assets/exercise-pictures-own/sissy_squat__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/sissy_squat__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/sissy_squat__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/weighted_sissy_squat__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/weighted_sissy_squat__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/weighted_sissy_squat__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/barbell_step_up__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/barbell_step_up__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/barbell_step_up__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/behind_the_back_wrist_curl__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/behind_the_back_wrist_curl__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/behind_the_back_wrist_curl__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/hollow_hold__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/hollow_hold__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/kettlebell_clean_and_press__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/kettlebell_clean_and_press__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/kettlebell_clean_and_press__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/plate_reverse_curl__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/plate_reverse_curl__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/plate_reverse_curl__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/seated_barbell_calf_raise__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/seated_barbell_calf_raise__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/seated_barbell_calf_raise__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/seated_cable_rear_delt_fly__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/seated_cable_rear_delt_fly__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/seated_cable_rear_delt_fly__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_cable_hammer_curl__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_cable_hammer_curl__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_cable_hammer_curl__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_dumbbell_wrist_curl__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_dumbbell_wrist_curl__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_dumbbell_wrist_curl__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_reverse_grip_pushdown__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_reverse_grip_pushdown__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/single_arm_reverse_grip_pushdown__thumb.webp",
+    "apps/mobile/assets/exercise-pictures-own/weighted_chin_up__start.webp",
+    "apps/mobile/assets/exercise-pictures-own/weighted_chin_up__end.webp",
+    "apps/mobile/assets/exercise-pictures-own/weighted_chin_up__thumb.webp",
+    "apps/mobile/src/tracker/catalog/catalogData.ts",
+    "docs/exercise-library/part_C.json"
+  ],
+  "screens": [
+    "Exercise page",
+    "Credits"
+  ],
+  "neighbour_screens": [
+    "Exercise list",
+    "Workout"
+  ],
+  "touches": [
+    "words",
+    "pictures"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "the same picture files and the same Credits page on both phones",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "the same 13 exercises as R-1351, all 38 files; no picture of the 3D set is left; the steps of all 13 were read against the pictures"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new screen: same names, places and sizes of the pictures; two cards fewer on Credits"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "phase0RestLateCredits.test.ts: the new test is red while credits.ts names the 3D set"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "an independent reader said OK for each of the 13 movements, 29 Dec 2026, second look (sources: coaches on video); sheet ALL-13.png read by the builder of the app",
+      "feel_findings": [
+        {
+          "screen": "Exercise page",
+          "what": "Single-Arm Cable Hammer Curl: the picture faces the pulley, step 1 said side-on",
+          "status": "fixed",
+          "fix": "step 1 says: Stand facing a low pulley and hold a rope or handle in one hand, palm facing in."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}
