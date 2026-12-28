@@ -174,6 +174,9 @@ begin
   insert into public.gym_phone_links(gym_id, app_member, roster_id, phone) values (gid, ax, 'm-x', '+919811113201');
   insert into public.receipt_history(gym_id, receipt_id, what, old_data, new_data, old_deleted, new_deleted)
     values (gid, 'pay-x', 'made', '{}', '{"receiptNo":"T132/1"}', false, false);
+  -- 0210: Re 1 paid online with no receipt yet, for Ravi's plan and for Anita's.
+  insert into public.gym_paid_waiting(gym_id, request_id, membership_id, amount_p, paid_at)
+    values (gid, 'pr_t132ravi', 'ms-x', 100, now()), (gid, 'pr_t132anita', 'ms-y', 100, now());
   perform public._alert(gid, 'paid_online', 'pay-x', 'paid:t132-pay-x', 'all', false, 'Ravi paid online.', '/money');
   perform public._alert(gid, 'online_join', 'enq-x2', 'online_join:t132-enq-x2', 'all', true, 'Ravi joined online.', '/enquiries');
   perform public.fee_due_alerts_run(now());
@@ -248,6 +251,7 @@ begin
     + (select count(*) from public.entry_machine_punches where gym_id = gid and member_id = 'm-x')
     + (select count(*) from public.gym_phone_links where gym_id = gid and roster_id = 'm-x')
     + (select count(*) from public.receipt_history where gym_id = gid and receipt_id = any(x_ids))
+    + (select count(*) from public.gym_paid_waiting where gym_id = gid and membership_id = 'ms-x')
     )::text), '0');
   fails := fails || pg_temp.t132_is('1f no alert about Ravi', (select count(*)::text from public.gym_alerts
     where gym_id = gid and ref_id = any(x_ids || array[ax::text, ord::text, rep::text])), '0');
@@ -270,6 +274,9 @@ begin
     + (select count(*) from public.entry_machine_members where gym_id = gid and member_id = 'm-y')
     + (select count(*) from public.entry_machine_punches where gym_id = gid and member_id = 'm-y')
     + (select count(*) from public.gym_alerts where gym_id = gid and ref_id = ay::text and kind = 'member_joined'))::text, '4');
+  fails := fails || pg_temp.t132_is('2b2 Anita''s waiting payment', (select count(*)::text from public.gym_paid_waiting
+    where gym_id = gid and membership_id = 'ms-y'), '1');
+  checks := checks + 1;
   fails := fails || pg_temp.t132_is('2c the real gym''s Ravi untouched', (
       (select count(*) from public.gym_members where member_id = ar)
     + (select count(*) from public.crm_records where gym_id = rid and id = 'm-rx' and not deleted))::text, '2');
