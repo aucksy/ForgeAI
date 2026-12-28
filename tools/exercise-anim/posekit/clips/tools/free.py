@@ -235,6 +235,19 @@ def measure(step):
     if S["machine"]["parts"] and "parts" in LOOK:
         nr=[near_parts(f,PP[f]) for f in fs[::max(1,len(fs)//12)]]; mt={p["name"]:p["mat"] for p in S["machine"]["parts"]}; lo_={k:min(r[k] for r in nr) for k in nr[0] if k[0]!="@"}; ch+=[(f"{k[1:]} on the bar it holds, furthest (m)",v,v<.006) for k in nr[0] if k[0]=="@" for v in[max(r[k] for r in nr)]]; ch+=[(f"{k} to the skin, nearest (m)",v,v>(-.025 if mt[k]=="pad" else -.004)) for k,v in lo_.items()]; ch+=[(f"{k} touches the body (m)",lo_[k],lo_[k]<.012) for k in lo_ if k in F_.get("touch",())]
     for n_,v,ok in ch: bad+=not ok; print("CHECK","PASS" if ok else "FAIL",n_,"=",round(v,5) if isinstance(v,float) else v)
+    for n_,v,ok in ch:   # where a fail happens (28 Dec 2026): the frame, so that nobody has to look for it
+        if ok: continue
+        if n_.startswith("no jump") and step==1:
+            r_=sorted(((float(d_.max()),f,top[isb][int(d_.argmax())],[round(float(x),3) for x in PP[f][isb][int(d_.argmax())]]) for f in range(2,n) for d_ in[np.linalg.norm(PP[f]-2*PP[f-1]+PP[f-2],axis=1)[isb]]),reverse=True)[:5]
+            for j_,f,b_,p_ in r_: print("  WHERE jump %.4f frame %d u %.3f"%(j_,f,u_at(f/30)),b_,p_)
+        elif n_.startswith("every frame: "):
+            k_=n_[13:].split(" ")[0]; w_=[(r[k_],f) for r,f in zip(rows,fs) if k_ in r]
+            if w_: print("  WHERE",k_,*["%.2f frame %d u %.3f"%(a_,f,u_at(f/30)) for a_,f in(min(w_),max(w_))])
+        elif n_.endswith("to the skin, nearest (m)") and S["machine"]["parts"] and "parts" in LOOK:
+            k_=n_.split(" to the skin")[0]; w_=sorted((r[k_],f) for r,f in zip(nr,fs[::max(1,len(fs)//12)]) if k_ in r); print("  WHERE",k_,*["%.4f frame %d u %.3f"%(a_,f,u_at(f/30)) for a_,f in w_[:4]])
+        else:
+            c_=[k for k in rows[0] if isinstance(rows[0][k],(int,float)) and any(abs(float(r[k])-(v if isinstance(v,(int,float)) else 1e9))<2e-5 for r in rows)]
+            if c_: print("  WHERE",n_[:40],[(k,"frame %d u %.3f"%(f,u_at(f/30))) for k in c_[:2] for r,f in zip(rows,fs) if abs(float(r[k])-v)<2e-5][:3])
     print("times",tm); print(len(fs),"frames;",bad,"of",len(ch),"checks fail")
 def scene(body,u):
     P,I=FK.state(q_at(u)); q=q_at(u); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; o=[body(bighead(P))]+draw_parts([{**p,**{k:wh(p[k]) for k in("at","a","b") if k in p}} for p in S["machine"]["parts"]]); pr=C.get("draw")

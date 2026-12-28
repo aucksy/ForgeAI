@@ -6,7 +6,7 @@ if len(sys.argv)>2 or (len(sys.argv)==2 and sys.argv[1].startswith("@")):
     sys.exit()
 import os; NT_=int(os.environ.get("NT","8")); KEY_=sys.argv[1]; sys.argv=["free.py",KEY_,"dry"]; o=io.StringIO()
 try:
-    with contextlib.redirect_stdout(o): exec(compile(open("free.py",encoding="utf8").read(),"free.py","exec"))
+    with contextlib.redirect_stdout(o): exec(compile(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/tools/free.py",encoding="utf8").read(),"free.py","exec"))
     r={"L":[],"R":[]}
     for i in range(NT_+1):
         _,I=FK.state(q_at(i/NT_),False)

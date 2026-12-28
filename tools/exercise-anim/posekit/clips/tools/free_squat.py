@@ -42,7 +42,7 @@ def add(CH,C_,LEG,NECK):
     def su(arms):
         def f(u):
             w=sm(0,1,u); hy=.200-.235*sm(0,.92,u); hz=.995+.3725*w; l=17*(1-sm(.15,1,u))+2+4*math.sin(math.pi*min(1,u/.6))*(u<.6)
-            pt=14*(1-sm(.6,1,u))+26*bump(.0,.95,u); y0,z0=ankle(.34-.158,pt); ry=y0*(1-sm(.24,.97,u)); rz=z0+(H+.074-z0)*sm(.12,.70,u)+.15*bump(.14,1,u)
+            pt=14*(1-sm(.6,1,u))+26*bump(.0,.95,u); y0,z0=ankle(.34-.158,pt); ry=y0*(1-sm(.34,.98,u)); rz=z0+(H+.074-z0)*sm(.12,.70,u)+.15*bump(.14,1,u)
             v=np.array([ry-hy,rz-hz]); d=float(np.hypot(*v)); d2=.913-.004*math.log1p(math.exp((.913-d)/.004)); ry,rz=float(hy+v[0]*d2/d),float(hz+v[1]*d2/d)   # the rear knee never gets quite straight
             return dict(root=root(hy,hz,l),lean=l,footL=[.105,0,H+.074,0,0,6,0],kneeL=[.08,-1,0],footR=[-.105,ry,rz,pt,0,-6,-pt*(1-sm(.1,.3,u))],kneeR=[-.08,-1,-.1],**arms)
         return f
@@ -90,7 +90,7 @@ def add(CH,C_,LEG,NECK):
                 if t>3.80: y,z=ankle(-.178,pt)
                 if t>5.3: a=sm(5.3,5.9,t); y=ankle(-.178,0)[0]*(1-a)+ankle(-.158,0)[0]*a; z+=.02*bump(5.3,5.9,t)
             if s=="L" and t>3.9:   # then the left one, back beside it
-                up=sm(4.05,4.35,t)*(1-sm(4.5,5.0,t)); pt=22*up; y=BY+(0-BY)*sm(4.0,4.85,t); z=bf+(.074-bf)*sm(4.38,5.02,t)+.048*bump(3.85,4.85,t)
+                up=sm(4.05,4.35,t)*(1-sm(4.5,5.0,t)); pt=15*up; y=BY+(0-BY)*sm(4.0,4.85,t); z=bf+(.074-bf)*sm(4.35,4.96,t)+.044*bump(3.85,4.85,t)
             v=np.array([y-hy,z-hz]); d=float(np.hypot(*v)); c_,k_=(.9165,.002) if t<3 or t>5 else (.905,.004); d2=c_-k_*math.log1p(math.exp(min(600,(c_-d)/k_))); y,z=float(hy+v[0]*d2/d),float(hz+v[1]*d2/d)   # no knee gets quite straight in the air
             return [m*.12,y,z,pt,0,m*6,-pt*(1 if t<.82 or(s=="R" and 3.7<t<4.2) else .3)]
         sw=rad(flow_(t,[(0,4),(.10,2),(.46,-36),(.95,78),(1.14,86),(1.44,55),(1.70,42),(2.3,5),(6.2,5)])); v=un([.24,math.sin(sw),-math.cos(sw)]); up=math.degrees(math.acos(-v[2])); fw=math.degrees(math.atan2(v[1],v[0])); return dict(root=root(hy,hz,l),lean=l,footL=foot("L"),footR=foot("R"),kneeL=[.08,-1,0],kneeR=[-.08,-1,0],arm=dict(up=up,fwd=fw,bend=22),handle=[0,-1,0],pole=[.4,-.9,0],bones=NECK)

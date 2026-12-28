@@ -1,7 +1,7 @@
 """handpos.py <key> <u>..: where the hands, elbows, shoulders, hips, knees and ankles are (both sides, real x), to put handles and pads there."""
 import sys,io,contextlib
 KEY_=sys.argv[1]; UU_=[float(x) for x in sys.argv[2:]] or [0,.5,1]; sys.argv=["free.py",KEY_,"dry"]; o=io.StringIO()
-with contextlib.redirect_stdout(o): exec(compile(open("free.py",encoding="utf8").read(),"free.py","exec"))
+with contextlib.redirect_stdout(o): exec(compile(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/tools/free.py",encoding="utf8").read(),"free.py","exec"))
 import numpy as np
 f=lambda v:"["+" ".join("%+.3f"%x for x in np.asarray(v,float))+"]"
 for u in UU_:

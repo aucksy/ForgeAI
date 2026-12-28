@@ -68,7 +68,8 @@
   "yaw": 157,
   "pitch": 14,
   "lens": 50,
-  "fill": 0.9,
+  "fill": 1.26,
+  "offset": [0, 0, 0.25],
   "res": 768,
   "still_res": 1024,
   "samples": 16

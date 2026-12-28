@@ -1,6 +1,6 @@
 """armscan.py <key> <pose> '<json>' ['<json>' ..]: for each change of one pose, at its place: how deep both arms are in the trunk, hand off its place, elbow bend. One process (28 Dec 2026)."""
 import sys,io,contextlib,json
-KEY_,PO,TR=sys.argv[1],sys.argv[2],sys.argv[3:]; SRC=compile(open("free.py",encoding="utf8").read(),"free.py","exec")
+KEY_,PO,TR=sys.argv[1],sys.argv[2],sys.argv[3:]; SRC=compile(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/tools/free.py",encoding="utf8").read(),"free.py","exec")
 for t in TR:
     sys.argv=["free.py",KEY_,"dry","try="+json.dumps({"poses":{PO:json.loads(t)}})]; o=io.StringIO(); g={"__name__":"x"}
     with contextlib.redirect_stdout(o): exec(SRC,g)

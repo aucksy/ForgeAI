@@ -31,7 +31,7 @@ def add(CH,C_,LEG,NECK,QUAD):
         def f(t): i=int(min(len(h)-1,max(0,np.searchsorted(x,t)-1))); s=(t-x[i])/h[i]; return float((2*s**3-3*s*s+1)*y[i]+(s**3-2*s*s+s)*h[i]*m[i]+(3*s*s-2*s**3)*y[i+1]+(s**3-s*s)*h[i]*m[i+1])
         return f
     # v, dive, low, up, end, back, back 2, v: heel height, hip bend, height of the shoulders, five back joints (low to high), neck, head, way of the elbows, shoulder blade; then the first guess of the solver
-    HK_=dict(fp=[46,48,52,54,56,54,50,46],fx=[96,74.6,13,-2,-21,41,73,96],sz=[.450,.335,.223,.33,.5695,.549,.542,.450],s5=[0,0,0,-4,-9,-7,-1,0],s4=[0,0,0,-5,-10,-8,-1,0],s3=[0,0,0,-5,-9,-7,-1,0],s2=[0,0,0,-4,-7,-5,-1,0],s1=[0,0,0,-2,-4,-3,0,0],nk=[2,-6,-20,-14,-8,-5,-1,2],hd=[2,-6,-18,-14,-10,-5,-1,2],px=[.8,.8,.7,.5,.6,.7,.8,.8],py=[.3,.1,-.15,-.4,-.5,-.3,0,.3],cl=[4,2,0,0,0,4,5,4],
+    HK_=dict(fp=[46,48,52,54,56,54,50,46],fx=[96,74.6,13,-2,-21,41,73,96],sz=[.450,.335,.223,.33,.5695,.549,.542,.450],s5=[0,0,0,-4,-9,-7,-1,0],s4=[0,0,0,-5,-10,-8,-1,0],s3=[0,0,0,-5,-9,-7,-1,0],s2=[0,0,0,-4,-7,-5,-1,0],s1=[0,0,0,-2,-4,-3,0,0],nk=[2,-6,-20,-14,-8,-5,-1,2],hd=[2,-6,-18,-14,-10,-5,-1,2],px=[.8,.8,.7,.5,.5,.7,.8,.8],py=[.3,.1,-.15,-.4,-.5,-.3,0,.3],cl=[4,2,0,0,0,4,5,4],
         r1=[.59,.41,.27,.23,.22,.28,.49,.59],r2=[.88,.726,.478,.24,.233,.52,.847,.88],le=[138,132.6,113,83,64,78,115.7,138],an=[-18,-21.7,-26.6,-30.7,-20,-13,-7.3,-18]); HF={k:pch(range(8),v) for k,v in HK_.items()}
     def hp(t):
         g=lambda k:HF[k](t); return dict(root=[0,g("r1"),g("r2")],lean=g("le"),leg=dict(flex=g("fx"),knee=4,ankle=g("an"),toes=-g("fp"),out=.4),vars={"root.1":g("r1"),"root.2":g("r2"),"lean":g("le"),"leg.ankle":g("an"),"leg.toes":-g("fp"),"leg.turn":0.},goal=[["toe.L",0,.115],["shs",2,g("sz")],["toe.L",1,TY],["toe.L",2,.0335],["sole.L",0,0],["foot.L",0,g("fp")]],hand=[.26,-.10,-.0005],**PALM,pole=[g("px"),g("py"),-1],bones={**{f"spine0{k}":[g(f"s{k}"),0,0] for k in range(1,6)},"neck01":[g("nk"),0,0],"head":[g("hd"),0,0],"clavicle.L":[g("cl"),0,0]})
@@ -72,11 +72,11 @@ def add(CH,C_,LEG,NECK,QUAD):
     CH["single_arm_dumbbell_wrist_curl"]=C_("Single-Arm Dumbbell Wrist Curl","forearms","",40,10,WK,["start","end"],{},fn=dwc,parts=6,knots=61,us=WU,at={"start":0,"grip":GR_,"end":1},env={"FA_FORE":"1","FA_ONE_SIDE":"L"},track=dbt_,place="free",hand="bar",
         machine=[{**p,"at":[p["at"][1]+.05,YB,p["at"][2]],"size":[p["size"][1],p["size"][0],p["size"][2]]} for p in BENCH(B1,0,1.0)]+[rod("handle",P("b"),P("c"),.0145,"chrome",held=True),rod("head 1",P("a"),P("b"),.046,"iron"),rod("head 2",P("c"),P("d"),.046,"iron")])
     # ==== kettlebell clean and press, left arm: from between the feet to the rack, overhead, and the same way back
-    KT=8.1; tk=lambda t:(sm(.3,1.6,t)*(1-sm(6.0,7.8,t)),sm(2.3,3.7,t)*(1-sm(4.3,5.7,t)))   # clean, press
+    KT=8.1; tk=lambda t:(sm(.22,1.84,t)*(1-sm(5.95,7.95,t)),sm(2.3,3.7,t)*(1-sm(4.3,5.7,t)))   # clean, press
     KC=[0,.3,.5,.7,.85,1]; KF={k:pch(KC,v) for k,v in dict(hz=[.790,.900,.972,.987,.988,.988],hy=[.200,.105,.035,.004,0,0],l=[71,41,15,4,2,2],x=[.045,.105,.140,.150,.105,.07],hh=[-1,-.93,-.6,-.2,0.,.0],pz=[-.1,-.1,-.3,-.8,-1,-1.]).items()}
     def kcp(u):
-        t=u*KT; c,p=tk(t); g=lambda k:KF[k](c); hy,hz,l=g("hy"),g("hz"),g("l"); S=shs(hy,hz,l); y=pch(KC,[-.105,S[0]+.01,-.215,-.285,-.265,-.215])(c); x=g("x"); drop=math.sqrt(.6582**2-(.205-x)**2-(y-S[0])**2)
-        z=(S[1]-drop)*(1-sm(.42,.62,c))+pch([0,.42,.6,.75,.9,1],[0,.72,.93,1.18,1.42,1.53])(c)*sm(.42,.62,c); a=[.07,-.215,1.53]; b_=[.212,-.030,2.139]; x,y,z=(v+(w-v0)*p for v,w,v0 in zip((x,y,z),b_,a)); x+=.055*math.sin(math.pi*p); y-=.03*math.sin(math.pi*p)
+        t=u*KT; c,p=tk(t); g=lambda k:KF[k](c); hy,hz,l=g("hy"),g("hz"),g("l"); S=shs(hy,hz,l); y=pch(KC,[-.105,S[0]+.01,-.215,-.285,-.265,-.215])(c); x=g("x"); drop=math.sqrt(.6535**2-(.205-x)**2-(y-S[0])**2)
+        z=(S[1]-drop)*(1-sm(.42,.62,c))+pch([0,.42,.6,.75,.9,1],[0,.745,.95,1.18,1.42,1.53])(c)*sm(.42,.62,c); a=[.07,-.215,1.53]; b_=[.212,-.030,2.139]; x,y,z=(v+(w-v0)*p for v,w,v0 in zip((x,y,z),b_,a)); x+=.055*math.sin(math.pi*p); y-=.03*math.sin(math.pi*p)
         th=rad(150-60*sm(.35,1,c)+90*p); h=[math.cos(th),math.sin(th),0]   # way of the thumb: across and back at the floor, back in the rack, to the middle overhead
         return dict(root=root(hy,hz,l),lean=l,foot=[.215,0,.074,0,0,14,0],knee=[.32,-1,0],handL=[x,y,z],handleL=h,poleL=[1-.6*c+.5*p,-.2+.3*c,g("pz")+.5*p],armR=dict(up=62-40*sm(0,.8,c),fwd=40-30*c,bend=16),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={"neck01":[-9+7*c-5*p,0,0],"head":[-8+6*c-6*p,0,0],"clavicle.L":[0,0,-8*(1-c)+9*p],"clavicle.R":[0,0,0]})
     def ktr(q,I):
@@ -92,7 +92,7 @@ def add(CH,C_,LEG,NECK,QUAD):
     def wrl(u):
         t=u*RT_; AW["t"]=t; a,b_,oa,ob,_=rol(t); o=dict(root=root(.02,hzR,1),lean=1,foot=[.13,0,.074,0,0,8,0],knee=[.11,-1,0],hand=[.135,YR,ZR],handle=[-1,0,0],pole=[1,-.05,-.8],bones={**NK2(5,6),**fing("barroll",oa,"L"),**fing("barroll",ob,"R")})
         for s,e in(("L",a),("R",b_)):
-            c,k=math.cos(rad(e)),math.sin(rad(e)); w=.1057*np.array([-c,k])+.0342*np.array([-k,-c]); o["fist_aim"+s]=un([0,*(-w)]).tolist(); dy=float(SR[0])-(YR-w[0]); dz=ZR-w[1]-float(SR[1]); back=math.sqrt(.5430**2-.075**2-dz*dz)-dy; o["bones"]["clavicle."+s]=[0,back/.0016,2]   # the shoulder goes with the hand, so the arm stays long
+            c,k=math.cos(rad(e)),math.sin(rad(e)); w=.1057*np.array([-c,k])+.0342*np.array([-k,-c]); o["fist_aim"+s]=un([0,*(-w)]).tolist(); dy=float(SR[0])-(YR-w[0]); dz=ZR-w[1]-float(SR[1]); back=math.sqrt(.5434**2-.075**2-dz*dz)-dy; o["bones"]["clavicle."+s]=[0,back/.0016,2]   # the shoulder goes with the hand, so the arm stays long
         return o
     def rop(q,I): z=.093+RR*rol(AW["t"])[4]; y=YR-RR-.004; return {"a":[0,y,ZR],"b":[0,y,z+.085],"c":[0,y,z]}
     CH["wrist_roller"]=C_("Wrist Roller","forearms","front_delts",35,8,[[0,"start"],[T1_,"top","linear"],[T1_+.4,"top2","linear"],[RT_-.4,"down","linear"],[RT_,"end","linear"]],["start","end"],{},fn=wrl,parts=8,knots=16*NW+7,us=[0,.5*TW_/RT_,TW_/RT_,1.5*TW_/RT_,2.5*TW_/RT_,T1_/RT_,(T1_+.4+2.5*TW_)/RT_],at={"start":0,"top":T1_/RT_,"top2":(T1_+.4)/RT_,"down":(RT_-.4)/RT_,"end":1},env={"FA_FORE":"1"},track=rop,place="free",hand="bar",
@@ -124,8 +124,8 @@ def add(CH,C_,LEG,NECK,QUAD):
     SQ_=hip_(.217,.4485,70); SK=[(0,hip_(0,.985,2)),(.10,hip_(0,.985,2)),(.55,hip_(.17,.70,46)),(.95,SQ_),(1.08,SQ_),(1.23,hip_(.198,.500,78)),(1.40,pu_(.02)),(1.60,pu_(0)),(2.15,pu_(.90)),(2.25,pu_(.90)),(2.72,pu_(0)),(2.84,pu_(0)),(2.98,hip_(.198,.505,79)),(3.12,SQ_),(3.22,SQ_),(3.48,hip_(.13,.74,38)),(3.70,hip_(-.02,1.078,7)),(3.875,hip_(-.03,1.224,3)),(4.05,hip_(-.02,1.060,6)),(4.35,hip_(.09,.880,22)),(4.95,hip_(0,.985,2)),(TB_,hip_(0,.985,2))]
     TK=[k for k,_ in SK]; RK_=[pch(TK,[v[i] for _,v in SK]) for i in range(3)]
     BF=dict(p=pch([0,.55,.95,1.08,1.20,1.40,2.84,3.0,3.12,3.22,3.70,3.875,4.05,4.35,4.6,TB_],[0,0,20,24,60,57.6,57.6,45,24,20,42,36,34,0,0,0]),   # turn of the foot, place of its ball, its height, sideways, toes out
-        y=pch([0,1.08,1.22,1.40,2.84,2.99,3.12,TB_],[-.158,-.158,.52,1.052,1.052,.46,-.158,-.158]),z=pch([0,1.08,1.23,1.40,2.84,2.98,3.12,3.70,3.875,4.05,TB_],[0,0,.075,.0,.0,.085,0,0,.150,0,0]),x=pch([0,1.08,1.40,2.84,3.12,TB_],[.27,.27,.14,.14,.27,.27]),o=pch([0,1.08,1.40,2.84,3.12,TB_],[20,20,2,2,20,20]))
-    KX,KY,KZ=(pch([0,.95,1.08,1.35,2.90,3.12,3.22,3.70,4.05,4.35,TB_],v) for v in([.15,.78,.78,.05,.05,.78,.78,.15,.15,.25,.15],[-1,-1,-1,-.3,-.3,-1,-1,-1,-1,-1,-1],[0,0,0,-1,-1,0,0,0,0,0,0]))
+        y=pch([0,1.08,1.22,1.40,2.84,2.99,3.12,TB_],[-.158,-.158,.52,1.052,1.052,.46,-.158,-.158]),z=pch([0,1.08,1.23,1.40,2.84,2.98,3.12,3.70,3.875,4.05,TB_],[0,0,.060,.0,.0,.065,0,0,.150,0,0]),x=pch([0,1.12,1.40,2.84,3.08,TB_],[.27,.27,.14,.14,.27,.27]),o=pch([0,1.08,1.40,2.84,3.12,TB_],[20,20,2,2,20,20]))
+    KX,KY,KZ=(pch([0,.95,1.12,1.37,2.88,3.08,3.22,3.70,4.05,4.35,TB_],v) for v in([.15,.78,.78,.05,.05,.78,.78,.15,.15,.25,.15],[-1,-1,-1,-.3,-.3,-1,-1,-1,-1,-1,-1],[0,0,0,-1,-1,0,0,0,0,0,0]))
     FF_=un([.14,-1,0])   # the fingers point a little out
     def bup(u,arm=True):
         t=u*TB_; ry,rz,l=(k(t) for k in RK_); hy,hz=ry-(.054*math.cos(rad(l))+.012*math.sin(rad(l))),rz+.012*math.cos(rad(l))-.054*math.sin(rad(l)); S=np.array([.205,*shs(hy,hz,l)]); W0=WF-FF_*CY-np.array([0,0,-1])*CN-np.array([1.,0,0])*0
@@ -139,7 +139,7 @@ def add(CH,C_,LEG,NECK,QUAD):
         pl=[.4+.4*w-.60*sm(1.60,2.15,t)*(1-sm(2.25,2.72,t)),-.9*math.cos(rad(ph))*(1-w)-.15*w,-.9*math.sin(rad(ph))*(1-w)-1.*w]; hd=sm(.4,.95,t)*(1-sm(3.2,3.6,t))
         return dict(root=[0,ry,rz],lean=l,foot=fo(1),knee=[KX(t),KY(t),KZ(t)],flat=dict(at="room",p=p.tolist(),n=n.tolist(),f=f.tolist()),pole=pl,bones={"neck01":[-1-7*hd,0,0],"head":[-1-7*hd,0,0],"clavicle.L":[6*w,0,12*over]})
     a0_,a1_=bup(.95/TB_,False),bup(3.22/TB_,False); AK=[pch([0,.15,.55,.78,.95,3.22,3.45,3.70,3.875,4.05,4.40,4.95,TB_],v) for v in([5,5,14,9,a0_[0],a1_[0],35,140,166,160,50,5,5],[.531,.531,.520,.505,a0_[1]-.001,a1_[1],.50,.550,.580,.560,.50,.531,.531],[.262,.262,.25,.225,.215,.215,.24,.235,.225,.23,.27,.262,.262])]
-    CH["burpee"]=C_("Burpee","quads","chest front_delts triceps glutes",78,8,[[0,"start"],[.95,"squat","linear"],[1.6,"plank","linear"],[2.2,"low","linear"],[2.78,"plank2","linear"],[3.17,"squat2","linear"],[3.875,"air","linear"],[TB_,"end","linear"]],["start","end"],{},fn=bup,parts=8,knots=205,us=[0,.55/TB_,1.0/TB_,1.23/TB_,1.6/TB_,2.2/TB_,2.98/TB_,3.17/TB_,3.5/TB_,3.875/TB_,4.35/TB_],at={"start":0,"squat":1.0/TB_,"plank":1.6/TB_,"low":2.2/TB_,"plank2":2.78/TB_,"squat2":3.17/TB_,"air":3.875/TB_,"end":1},env={**LEG,"FA_TRI":"1"},**QUAD)
+    CH["burpee"]=C_("Burpee","quads","chest front_delts triceps glutes",78,8,[[0,"start"],[.95,"squat","linear"],[1.92,"plank","linear"],[2.52,"low","linear"],[3.10,"plank2","linear"],[3.74,"squat2","linear"],[4.52,"air","linear"],[5.78,"end","linear"]],["start","end"],{},fn=bup,parts=8,knots=205,us=[0,.55/TB_,1.0/TB_,1.23/TB_,1.6/TB_,2.2/TB_,2.98/TB_,3.17/TB_,3.5/TB_,3.875/TB_,4.35/TB_],at={"start":0,"squat":1.0/TB_,"plank":1.6/TB_,"low":2.2/TB_,"plank2":2.78/TB_,"squat2":3.17/TB_,"air":3.875/TB_,"end":1},env={**LEG,"FA_TRI":"1"},**QUAD)
     # ==== Turkish get-up, bell in the left hand: lie, elbow, hand, hips up, leg under the body, half kneel, stand, and the same way back. Every joint of the trunk is given as a turn (long axis d, line of the shoulders s)
     import flowkit as FKT; euler=FKT.euler; TT_=15.6; TM=TT_/2
     def rotv(v,ax,a): ax=un(ax); return v*math.cos(a)+np.cross(ax,v)*math.sin(a)+ax*(ax@v)*(1-math.cos(a))
@@ -205,7 +205,7 @@ def add(CH,C_,LEG,NECK,QUAD):
                     t_=t if t>=a else t+1.; h=b_-a; x=(t_-a)/h; return (2*x**3-3*x*x+1)*vs[i]+(x**3-2*x*x+x)*h*m[i]+(3*x*x-2*x**3)*vs[(i+1)%n]+(x**3-x*x)*h*m[(i+1)%n]
         return f
     TS=[0,.15,.28,.42,.55,.64,.70,.82,.92]   # goes in, long, catch, pull, push, past the hip, elbow out, half way, reach
-    SW={k:ring(TS,v) for k,v in dict(fw=[.640,.672,.450,.06,-.27,-.48,-.44,-.03,.41],dn=[.07,.10,.36,.46,.38,.15,.03,.03,-.02],ox=[-.01,-.01,.03,-.04,-.01,.03,.10,.20,.09],
+    SW={k:ring(TS,v) for k,v in dict(fw=[.640,.620,.440,.06,-.27,-.48,-.44,-.03,.46],dn=[.07,.10,.36,.46,.38,.15,.03,.03,-.02],ox=[-.01,-.01,.03,-.04,-.01,.03,.10,.20,.09],
         f0=[0,0,0,-.10,0,.05,.10,.05,0],f1=[-1,-1,-.35,-.10,.30,.85,.55,-.45,-.95],f2=[-.22,-.08,-1,-1,-1,-.50,-.85,-.90,-.35],n0=[0,0,0,0,-.2,-.7,-.6,-.25,0],n1=[-.1,.1,.95,1,.95,.35,.5,.80,.35],n2=[-1,-1,-.35,-.1,.2,.5,.2,-.5,-.95],
         p0=[.6,.6,.75,.85,.6,.35,.3,.35,.5],p1=[-.9,-.9,-.85,-.55,-.7,-1,-1,-1,-1],p2=[.1,.1,.35,.1,-.1,-.1,0,.1,.1]).items()}
     def swm(u):

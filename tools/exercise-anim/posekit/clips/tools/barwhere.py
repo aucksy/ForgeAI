@@ -1,7 +1,7 @@
 """barwhere.py <key> <u> <radius> [track names a b | w]: where the skin comes nearest to a bar across the body (x), per slice of x: side view numbers for a front rack and the like."""
 import sys,io,contextlib
 KEY_,U0_,R0_=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]); sys.argv=["free.py",KEY_,"dry"]; o=io.StringIO()
-with contextlib.redirect_stdout(o): exec(compile(open("free.py",encoding="utf8").read(),"free.py","exec"))
+with contextlib.redirect_stdout(o): exec(compile(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/tools/free.py",encoding="utf8").read(),"free.py","exec"))
 import numpy as np
 q=q_at(U0_); P,I=FK.state(q); w=np.asarray(CH[KEY_]["track"](q,I).get("w") or CH[KEY_]["track"](q,I)["m"],float); P=np.asarray(P)[isb]
 d=np.hypot(P[:,1]-w[1],P[:,2]-w[2])-R0_

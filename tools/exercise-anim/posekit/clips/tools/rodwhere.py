@@ -1,7 +1,7 @@
 """rodwhere.py <key> <rod part> [n]: where the skin (without the hands) is deepest inside a rod part, at n+1 places."""
 import sys,io,contextlib
 KEY_,PN_=sys.argv[1:3]; NB_=int(sys.argv[3]) if len(sys.argv)>3 else 6; sys.argv=["free.py",KEY_,"dry"]; o=io.StringIO()
-with contextlib.redirect_stdout(o): exec(compile(open("free.py",encoding="utf8").read(),"free.py","exec"))
+with contextlib.redirect_stdout(o): exec(compile(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/tools/free.py",encoding="utf8").read(),"free.py","exec"))
 import numpy as np
 B_=[p for p in CH[KEY_]["machine"] if p["name"]==PN_][0]
 for i_ in range(NB_+1):

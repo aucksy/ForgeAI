@@ -1,7 +1,7 @@
 """gaitpos.py <key> [n]: the left side of a clip that goes round (free_cardio.py), at n places of the first turn: ankle, bend of knee and elbow, thigh and trunk angle, hand."""
 import sys,io,contextlib
 KEY_=sys.argv[1]; N__=int(sys.argv[2]) if len(sys.argv)>2 else 12; sys.argv=["free.py",KEY_,"dry"]; o=io.StringIO()
-with contextlib.redirect_stdout(o): exec(compile(open("free.py",encoding="utf8").read(),"free.py","exec"))
+with contextlib.redirect_stdout(o): exec(compile(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/tools/free.py",encoding="utf8").read(),"free.py","exec"))
 import numpy as np
 T_=round(K_[-1][0]/.7) if "turns" not in C else C["turns"]
 W_=float(C.get("one",1)) 

@@ -34,7 +34,7 @@ def add(CH,C_,LEG,NECK):
     fly=lambda q,I,p:{**dee(q,"L",p),**dee(q,"R",[-p[0],*p[1:]])}; flp=lambda p:deep_("L",p)+deep_("R",[-p[0],*p[1:]])+tower("L",p,(1,0),1.6)+tower("R",[-p[0],*p[1:]],(-1,0),1.6)
     ff=lambda r,l,f,b,u,p,h,n:dict(root=r,lean=l,**n,arm=dict(up=u,fwd=f,bend=b),handle=h,pole=p,square=True,bones=NECK)
     LG=dict(foot=[.22,-.435,.074,0,0,10,0],knee=[.12,-.6,1])
-    CH["flat_bench_cable_fly"]=C_("Flat-Bench Cable Fly","chest","front_delts",18,24,U(1.5,.8,2.5,.2),SE,{"start":ff(rF,-90,-1,32,82,[.1,-1,-.35],[0,1,0],LG),"end":ff(rF,-90,97,27,91,[1,0,-.35],[0,1,0],LG)},at=AT,env={"FA_FRONT":"1"},track=lambda q,I:fly(q,I,pf),**FR,
+    CH["flat_bench_cable_fly"]=C_("Flat-Bench Cable Fly","chest","front_delts",155,18,U(1.5,.8,2.5,.2),SE,{"start":ff(rF,-90,-1,32,82,[.1,-1,-.35],[0,1,0],LG),"end":ff(rF,-90,97,27,91,[1,0,-.35],[0,1,0],LG)},at=AT,env={"FA_FRONT":"1"},track=lambda q,I:fly(q,I,pf),**FR,
         machine=[back(90,rF,1.10,.070,.30,.28),box("bench rail",[.08,1.0,.05],[0,.30,BF-.105])]+[p for n,y in(("front",-.12),("rear",.72)) for p in(box("bench post "+n,[.07,.07,BF-.13],[0,y,(BF-.13)/2]),box("bench foot "+n,[.46,.08,.04],[0,y,.02]))]+flp(pf))
     RQ=[RT[0],RT[1],RT[2]-.03]; SI=dict(foot=[.19,-.40,.074,0,0,8,0],knee=[.12,-1,.2]); LI=-56; uI=[0,-math.sin(rad(LI)),math.cos(rad(LI))]
     CH["incline_cable_fly"]=C_("Incline Cable Fly","chest","front_delts",20,20,U(1.5,.8,2.5,.2),SE,{"start":ff(RQ,LI,0,32,82,[.1,-1,-.35],uI,SI),"end":ff(RQ,LI,98,27,110,[1,0,-.35],uI,SI)},at=AT,env={"FA_FRONT":"1"},track=lambda q,I:fly(q,I,pi_),**FR,
@@ -42,7 +42,7 @@ def add(CH,C_,LEG,NECK):
     # ---- glute kickback: hold the column, the straight left leg goes back
     pk_=[.10,-.70,.12]; HK=.985
     def gk(u):
-        f=31-46*u; k=14-7*u+32*math.sin(math.pi*u); return dict(root=root(0,HK,20),lean=20,legL=dict(flex=f,out=1,turn=8,knee=k,ankle=-8-4*u),footR=[-.105,.0,.074,0,0,-8,0],kneeR=[-.07,-1,0],hand=[.17,-.705,1.17],handle=[-1,0,0],pole=[.6,-.5,-.7],bones=B(-4,-6))
+        f=31-46*u; k=14-7*u+41*math.sin(math.pi*u); return dict(root=root(0,HK,20),lean=20,legL=dict(flex=f,out=1,turn=8,knee=k,ankle=-8-4*u),footR=[-.105,.0,.074,0,0,-8,0],kneeR=[-.07,-1,0],hand=[.17,-.705,1.17],handle=[-1,0,0],pole=[.6,-.5,-.7],bones=B(-4,-6))
     CH["cable_glute_kickback"]=C_("Cable Glute Kickback","glutes","hamstrings",80,8,U(1.1,1.0,2.4,.2),J(9),G(gk,9),at=AT,env={**LEG,"FA_HAM":"1"},track=lambda q,I:cuff(I,"L",pk_),**FR,
         machine=tower("",pk_,(0,-1))+cuffp(pk_)+[rod("grip bar",[-.27,-.705,1.17],[.27,-.705,1.17],.0155,"chrome",hold=True),rod("grip arm 1",[.07,-.87,1.17],[.07,-.705,1.17],.014,"chrome",hold=True),rod("grip arm 2",[.13,-.87,1.17],[.13,-.705,1.17],.014,"chrome",hold=True)])
     # ---- leg out, leg in: beside a low pulley, one hand on a pole
@@ -56,9 +56,9 @@ def add(CH,C_,LEG,NECK):
     CH["cable_hip_adduction"]=C_("Cable Hip Adduction","adductors","",-35,8,U(1.1,1.0,2.4,.2),J(7),G(hd,7),at=AT,env={**LEG,"FA_HEM":".125"},track=lambda q,I:cuff(I,"L",pd),**FR,
         machine=tower("",pd,(1,0))+cuffp(pd)+[rod("hand pole",[.52,-.32,.05],[.52,-.32,1.60],.0155,"chrome",hold="L"),box("pole foot",[.09,.50,.05],[.52,-.42,.025]),box("pole arm",[.60,.04,.04],[.83,-.32,1.60]),box("pole link",[.05,.26,.04],[1.15,-.20,1.60])])
     # ---- woodchop: from over the left shoulder to the outside of the right knee; the ribs turn, the arms follow
-    pw=[1.12,-.20,2.02]
+    pw=[1.12,-.215,2.02]
     def wc(u):
-        w=u; r=44-90*w; rt=16-44*w; tw=r-rt; hz=.9767-.0130*w; l=3+15*w; a=134-88*w; hy=.02+.07*w; bo={"spine05":[0,.10*tw,0],"spine04":[0,.22*tw,0],"spine03":[0,.26*tw,0],"spine02":[0,.24*tw,0],"spine01":[0,.18*tw,0],"neck01":[0,0,0],"head":[0,0,0],"clavicle.L":[0,-8,4-4*w]}
+        w=u; r=44-90*w; rt=16-44*w; tw=r-rt; hz=.9767-.0122*w; l=3+15*w; a=134-88*w; hy=.02+.07*w; bo={"spine05":[0,.10*tw,0],"spine04":[0,.22*tw,0],"spine03":[0,.26*tw,0],"spine02":[0,.24*tw,0],"spine01":[0,.18*tw,0],"neck01":[0,0,0],"head":[0,0,0],"clavicle.L":[0,-8,4-4*w]}
         rr=root(hy,hz,l); return dict(root=[.05-.12*w,*rr[1:]],lean=l,turn=rt,footL=heel(28*w,14-34*w,.27,0.),kneeL=[.10-.35*w,-1,0],footR=[-.27,0,.074,0,0,-14,0],kneeR=[-.22,-1,0],hold=[.045,.620*math.sin(rad(a)),-.620*math.cos(rad(a))],handle_t=[0,math.cos(rad(a)),math.sin(rad(a))],square=True,pole=[1,-.2,-.4],bones={**NECK,**bo})
     CH["cable_woodchop"]=C_("Cable Woodchop","obliques","abs front_delts",8,8,U(1.6,.5,2.6,.3),J(9),G(wc,9),at=AT,env=LEG,track=lambda q,I:rope_(q,pw,.17),**FR,machine=tower("",pw,(1,0),2.2)+ropep(pw))
     # ---- Pallof press: the cable pulls from the right side, only the hands move

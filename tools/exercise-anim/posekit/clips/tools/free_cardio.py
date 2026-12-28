@@ -9,7 +9,7 @@ rad=math.radians; un=lambda v:np.asarray(v,float)/np.linalg.norm(v); T2=2*math.p
 r4=lambda v:[round(float(x),4) for x in v]
 def root(hy,hz,l): a=rad(l); return [0,hy+.0546*cos(a)+.012*sin(a),hz+.0546*sin(a)-.012*cos(a)]   # root of a body whose hip joints are at (hy, hz)
 def shs(hy,hz,l): a=rad(l); _,y,z=root(hy,hz,l); return np.array([y-.483*sin(a)-.079*cos(a),z+.483*cos(a)-.079*sin(a)])   # middle of the shoulder joints
-def arm(a,e,out=.16,inn=-.06): c=a+e; return dict(upper=[out,-sin(rad(a)),-cos(rad(a))],fore=[inn if e>40 else .03,-sin(rad(c)),-cos(rad(c))],handle=[0,-cos(rad(c)),sin(rad(c))])   # upper arm a degrees in front of straight down, elbow e degrees bent, thumb up
+def arm(a,e,out=.16,inn=-.06): c=a+e; return dict(upper=[out,-sin(rad(a)),-cos(rad(a))],fore=[.03+(inn-.03)*sm(24,46,e),-sin(rad(c)),-cos(rad(c))],handle=[0,-cos(rad(c)),sin(rad(c))])   # upper arm a degrees in front of straight down, elbow e degrees bent, thumb up
 def side(d,s): return {k+s:v for k,v in d.items()}
 def feet(L,u,x,yaw=4,slope=0,dy=0.,shift=.5,kx=.03):
     """both feet of a gait at time u; slope = degrees that the way goes up to the front; dy = the hips against the middle of the way"""
@@ -37,8 +37,8 @@ def add(CH,C_,LEG,NECK):
             for s,m in(("L",1),("R",-1)): w=.5-.5*cos(T2*(u-.02))*m; o.update(side(arm(a0+(a1-a0)*w,e0+(e1-e0)*w,out),s))   # the arm goes with the other leg
             return o
         return f
-    WALK=Leg(1.28,.5898,-.2901,[(0,-15),(.1406,0),(.35,0),(.5898,52.9)],[(.4263,.0947,.2079,40.8),(.5773,-.1338,.1265,12.7),(.8326,-.3271,.102,-6.9)],heel=(.285,2.574))   # worked out with smoothgait.py
-    cyc("walking","Walking","quads calves",80,6,1.04,walk(WALK,.9707,.016,2,-22,24,24,42,pk=.226),env=CALF,track=lambda q,I:floor(6,.64),machine=LINES(6))
+    WALK=Leg(1.28,.5898,-.2901,[(0,-15),(.1422,0),(.35,0),(.5898,52.4)],[(.4303,.0968,.212,42.2),(.5821,-.1322,.1231,10.),(.8173,-.3297,.1036,-7.6)],heel=(.2749,2.52))   # worked out with smoothgait.py
+    cyc("walking","Walking","quads calves",80,6,1.04,walk(WALK,.96997,.01683,2,-22,24,24,42,pk=.2237),env=CALF,track=lambda q,I:floor(6,.64),machine=LINES(6))
     # the belt: its top is the floor of the picture; the machine stands lower
     BL=lambda s:[box("belt",[.50,1.50,.02],[0,*tilt(-.02,-.011,s)],-s,"pad"),box("deck",[.70,1.60,.10],[0,*tilt(-.02,-.073,s)],-s),box("side strip L",[.09,1.60,.03],[.305,*tilt(-.02,-.012,s)],-s,"iron"),box("side strip R",[.09,1.60,.03],[-.305,*tilt(-.02,-.012,s)],-s,"iron")]
     def tread(s,cord=True):
@@ -72,7 +72,7 @@ def add(CH,C_,LEG,NECK):
         return o
     cyc("high_knees","High Knees","quads calves",75,6,.7334,high,turns=2,env=CALF)
     # ---- one heavy dumbbell on the left side, the trunk stays upright
-    ST=.567; CAR=Leg(2*ST,.6435,-.263,[(0,-13),(.098,0),(.34,0),(.6435,52)],[(.3845,.136,.2125,40.6),(.5933,-.139,.119,2.8),(.8481,-.270,.0956,.3)],heel=(.302,2.489))
+    ST=.567; CAR=Leg(2*ST,.6435,-.263,[(0,-13),(.106,0),(.34,0),(.6435,52)],[(.3845,.136,.2125,40.6),(.5933,-.139,.119,2.8),(.8481,-.270,.0956,.3)],heel=(.302,2.489))
     def carry(u):
         AT["s"]=-2*ST*u; w=.5+.5*cos(T2*(u-.02)); o=dict(root=root(0,.965+.0095*cos(2*T2*(u-.321)),2),lean=2,**feet(CAR,u,.080),pole=[.4,-.9,0],square=True,bones=NECK,reachL=-.0155,upperL=[.16,.0,-1],foreL=[.03,-.05,-1],handleL=[0,-1,0]); o.update(side(arm(-13+26*w,24,.20),"R")); return o
     cyc("suitcase_carry","Suitcase Carry","forearms traps abs",20,6,1.40,carry,pri="obliques",env={"FA_FORE":"1","FA_TRAPS":"1"},track=lambda q,I:floor(6,ST),machine=LINES(6),props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL")
@@ -123,7 +123,7 @@ def add(CH,C_,LEG,NECK):
     CRK=lambda C:[p for s,m in(("L",1),("R",-1)) for p in(box("pedal "+s,[.095,.085,.022],P("p"+s),FP,"iron"),rod("pedal axle "+s,P("q"+s),P("p"+s),.009,"chrome"),rod("crank "+s,[m*.055,*C],P("q"+s),.014,"chrome"))]+[rod("crank axle",[-.06,*C],[.06,*C],.022,"chrome")]
     BC=(-.20,.25); BH=1.084; BLN=30; BS=shs(0,BH,BLN); BZ=.985; BY=float(BS[0]-math.sqrt(.624**2-(BS[1]-BZ)**2)); UPB={**NECK,"neck01":[-7,0,0],"head":[-8,0,0]}
     def ride(C,r,hz,l,hand,handle=(-1,0,0),pole=(.8,-.2,-.6),bones=UPB,**k): return lambda u:dict(root=root(0,hz,l),lean=l,**legs(C,r,u),hand=list(hand),handle=list(handle),pole=list(pole),square=True,bones=bones,**k)
-    SAD=lambda z,l:[box("saddle",[.17,.21,.055],[0,.045,z-.0187],0,"pad"),box("saddle nose",[.075,.17,.050],[0,-.125,z-.0227],0,"pad")]
+    SAD=lambda z,l:[box("saddle",[.17,.21,.055],[0,.045,z-.0205],0,"pad"),box("saddle nose",[.075,.17,.050],[0,-.125,z-.0245],0,"pad")]
     cyc("stationary_bike","Stationary Bike","quads glutes",85,6,.7334,ride(BC,.17,BH,BLN,[.215,BY,BZ]),turns=2,env=LEG,track=cranks(BC,.17),machine=CRK(BC)+SAD(BH-.137,BLN)+[rod("seat post",[0,.04,BH-.15],[0,-.02,.40],.022,"chrome"),rod("seat tube",[0,-.015,.55],[0,-.06,.16],.032),box("floor beam",[.07,1.10,.06],[0,-.26,.035]),box("front foot",[.52,.08,.05],[0,-.80,.025]),box("rear foot",[.52,.08,.05],[0,.29,.025]),rod("wheel cover",[-.036,-.52,.36],[.036,-.52,.36],.225,"iron"),rod("wheel ring",[-.040,-.52,.36],[.040,-.52,.36],.075,"chrome"),box("body",[.062,.46,.12],[0,-.29,.25],0),rod("front tube",[0,-.52,.36],[0,BY+.05,.96],.030),rod("bar",[-.29,BY,BZ],[.29,BY,BZ],.0155,"chrome",hold=True),rod("bar stem",[0,BY+.05,.95],[0,BY,BZ],.018),box("screen",[.20,.03,.13],[0,BY-.03,1.10],-25,"iron"),rod("screen post",[0,BY,BZ],[0,BY-.03,1.05],.012)])
     # ---- outdoors
     OC=(-.20,.275); OH=1.104; OL=40; OS=shs(0,OH,OL); OZ=1.03; OY=float(OS[0]-math.sqrt(.622**2-(OS[1]-OZ)**2)); WR=.341; RWH=(.250,WR); FWH=(-.850,WR); GO=3.0

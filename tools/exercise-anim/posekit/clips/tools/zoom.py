@@ -1,7 +1,7 @@
 """zoom.py <key> <L|R|head|hips|x,y,z> <size m> <yaw:pitch,..> <u> [u ..]: near sketch of one place of a clip -> free/<key>_zoom.png (28 Dec 2026). Give yaw:pitch with "=" before a minus: "=-50:10"."""
 import sys,io,contextlib
 A_=sys.argv; k,wh_,sp_,yp,us_=A_[1],A_[2],float(A_[3]),[tuple(float(v) for v in x.split(":")) for x in A_[4].lstrip("=").split(",")],[float(x) for x in A_[5:]]; sys.argv=["free.py",k,"dry"]; o_=io.StringIO()
-with contextlib.redirect_stdout(o_): exec(compile(open("free.py",encoding="utf8").read(),"free.py","exec"))
+with contextlib.redirect_stdout(o_): exec(compile(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/tools/free.py",encoding="utf8").read(),"free.py","exec"))
 body_=painted(3); ro=[]
 for y,p in yp:
     r_=[]
