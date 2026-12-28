@@ -1,0 +1,60 @@
+{
+  "id": "R-1404",
+  "title": "One address cannot use up all the joins of a gym, and a paused gym takes no new entries (database file 0217)",
+  "lane": "full",
+  "family": "a limit for the whole gym that one address could use up alone",
+  "findings": [],
+  "approved_by": "\"Yes to all three\" (owner, 28 Dec 2026, 08:29:39 IST, main chat), the last one of the three: May the repair 'joining a gym is safe' go live this evening, 28 December?",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0217_joining_is_safe.sql",
+    "supabase/tests/0217_joining_is_safe.sql",
+    "docs/release/live-db.json",
+    "docs/qa/live-db-changes.txt",
+    "docs/changes/R-1404.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [
+    "Join a gym (member app)",
+    "Join page",
+    "Members (gym panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "the joins of a gym have one door, member_join; the limit for one address stands in that door, beside the limit for the whole gym"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no screen changes. The app has its words already: \"Lots of people are joining right now\" and \"Couldn't join just now. Try again.\""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "a fresh critic, 27 Dec 2026: GO after 5 repairs, all 5 are in the file"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0217_joining_is_safe.sql fails before the file (points 02, 05, 06, 09, 14 and 16) and passes after it"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "run 52065356854, 27 Dec 2026: 0217 two times, its 17 checks, the whole database set, the undo and 0217 again: green"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "one fresh helper read the plan, the file, the undo and the test, 27 Dec 2026: 5 finds, all 5 repaired before the green run. No second reader after the repairs. No screen, so no pictures",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "live, 28 Dec 2026, 19:41 to 19:43 IST: a made-up person joined the test gym Crispy Curves, the same join again gave the same entry, and the person left again. The new count said 1. A busy gym Wi-Fi with 200 joins an hour: points 13 and 14 of the test"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "live 28 Dec 2026, 19:41 IST, read back: the live functions are as the file says, none hides an error"
+    }
+  },
+  "escapes": []
+}
