@@ -49,11 +49,11 @@ export function FeedSettings({ me, onOff, onPhoto, onLikes, onBlocked }: FeedSet
   );
 }
 
-export function FeedSettingsRow({ onPress }: { onPress: () => void }) {
+export function FeedSettingsRow({ onPress, testID }: { onPress: () => void; testID: string }) {
   const w = FEED_WORDS.settings;
   return (
     <GlassCard style={{ backgroundColor: color.surface }}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={w.row} style={{ minHeight: 48 }} testID="feed-settings-open">
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={w.row} style={{ minHeight: 48 }} testID={testID}>
         <SettingRow icon="person" title={w.row} caption={w.rowCaption} right={arrow()} />
       </Pressable>
     </GlassCard>

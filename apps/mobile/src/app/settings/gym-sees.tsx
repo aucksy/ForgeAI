@@ -188,7 +188,7 @@ export default function GymSeesPage() {
           {!askLive && trainersShared && helpWords ? <Text style={body}>{helpWords}</Text> : null}
         </>
       ) : null}
-      {feedOn ? <FeedSettingsRow onPress={() => router.push('/shop/feed/settings')} /> : null}
+      {feedOn ? <FeedSettingsRow onPress={() => router.push('/shop/feed/settings')} testID="feed-settings-open" /> : null}
     </SettingsPage>
   );
 }

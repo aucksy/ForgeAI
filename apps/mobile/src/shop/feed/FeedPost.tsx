@@ -185,7 +185,7 @@ export function FeedFoot({ post, around, act, top = 0 }: { post: Post; around: F
       ) : (
         <View style={{ flex: 1 }} />
       )}
-      {own ? null : <LikeButton liked={mine} onPress={() => act.like(post)} />}
+      {own ? null : <LikeButton liked={mine} onPress={() => act.like(post)} testID="feed-like" />}
     </View>
   );
 }
@@ -210,7 +210,7 @@ function More({ onPress, label, testID }: { onPress: () => void; label: string; 
   );
 }
 
-function LikeButton({ liked, onPress }: { liked: boolean; onPress: () => void }) {
+function LikeButton({ liked, onPress, testID }: { liked: boolean; onPress: () => void; testID: string }) {
   const ink = liked ? color.onAccent : color.ink;
   return (
     <Pressable
@@ -222,7 +222,7 @@ function LikeButton({ liked, onPress }: { liked: boolean; onPress: () => void })
       accessibilityState={{ selected: liked }}
       accessibilityLabel={liked ? FEED_WORDS.post.liked : FEED_WORDS.post.like}
       style={{ minHeight: 48, justifyContent: 'center' }}
-      testID="feed-like"
+      testID={testID}
     >
       <View style={{ minHeight: 36, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: liked ? color.accent : color.borderStrong, backgroundColor: liked ? color.accent : 'transparent', flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Icon name="heart" size={16} color={ink} />

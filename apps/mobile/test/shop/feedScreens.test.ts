@@ -418,7 +418,7 @@ describe('the settings and the finished workout', () => {
   });
 
   it('the row in "What my gym can see" opens them', async () => {
-    const p = draw(createElement(FeedSettingsRow, { onPress: () => void did.push('open') }));
+    const p = draw(createElement(FeedSettingsRow, { onPress: () => void did.push('open'), testID: 'feed-settings-open' }));
     await p.tap('feed-settings-open');
     expect(p.words()).toContain('Gym feed');
     expect(did).toEqual(['open']);
