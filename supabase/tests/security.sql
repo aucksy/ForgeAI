@@ -143,6 +143,8 @@ declare
     'owner_checkin_spot','owner_save_checkin_spot','owner_set_checkin_spot_on','member_checkin_spots','member_check_in_near',
     -- 0061: sign-in codes by WhatsApp (the account check needs the Worker's HMAC signature; the PIN reset a one-use signed proof).
     'phone_code_has_account','staff_reset_pin_with_proof',
+    -- 0227 (R-1403): the desk verifies a number while WhatsApp is down (both need our server's signature and a live sign-in of the gym).
+    'desk_code_who','desk_confirm_number',
     -- 0121 (R-653): "Which gym?" for a number on two businesses (the same one-use signed proof / the PIN as above;
     -- each only narrows the login to the picked gym's business).
     'staff_reset_pin_with_proof_gym','staff_sign_in_gym',

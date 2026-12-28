@@ -758,6 +758,24 @@
       "code": { "tables": ["supabase:public.once_keys", "panel:once_keys"] }
     },
     {
+      "id": "desk-verifies-number",
+      "what": "R-1403: while WhatsApp is down, the gym's front desk types the member's number and the code on the member's phone: the number, the person on the gym's list, the staff person who said yes and the time; on the web server the gym of a confirmed try, and gym and time of each wrong try (never the number or the code)",
+      "from": "admin app",
+      "to": "gym server (desk_numbers) and MettleUp's web server (D1 desk_tries, desk_door, phone_inbound)",
+      "platform": "web, server",
+      "who_sees": "the gym's owner and staff see who confirmed a number",
+      "why": "a new member can join the gym in the app while WhatsApp is down",
+      "keep_for": "2 days; a wrong try 1 day",
+      "how_deleted": "nightly clean-up (supabase keep_rules; the web server's nightly job); deleted with the gym and by the under-18 delete",
+      "switch": "the front desk types a number and a code, only while WhatsApp is down",
+      "live_or_test": "not deployed",
+      "under18": "delete",
+      "notice_section_en": "collect/B, keep",
+      "notice_section_hi": "hi-collect/B, hi-keep",
+      "source_link": "supabase/migrations/0227_desk_code.sql",
+      "code": { "tables": ["supabase:public.desk_numbers", "panel:desk_tries"] }
+    },
+    {
       "id": "one-backup-per-number",
       "what": "R-808: which backups a phone number has opened (the number only as its coded HMAC, as in 0099), the backup's email or account id, a coded first name for the 90-day name check, and when the number last proved itself by code; plus wrong first-name tries per coded number per day",
       "from": "member app (sign-in with a phone number)",

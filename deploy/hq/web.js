@@ -478,7 +478,7 @@ export const GYM_ROWS = Object.freeze({
   /** Rows that hang on a payment request (request_id): deleted before the requests. */
   byRequest: ['pay_events', 'pay_said', 'pay_link_holds'],
   /** Rows with the gym's id (gym_id): deleted. */
-  byGym: ['pay_requests', 'pay_connections', 'pay_gyms', 'pay_switches', 'ai_usage', 'ai_limits', 'assist_limits', 'once_keys'],
+  byGym: ['pay_requests', 'pay_connections', 'pay_gyms', 'pay_switches', 'ai_usage', 'ai_limits', 'assist_limits', 'once_keys', 'desk_tries'],
   /** Kept for the time that the privacy notice gives them (nightlyWeb below). */
   kept: { feedback: '1 year: the message of the person who sent it', leads: '12 months: the website form (one marked "won" goes off "won" with its gym, so that the 12 months count)' },
 });
