@@ -169,6 +169,10 @@ if mode == "stills":
     for k in keys:
         if k[1] not in [p for p, _ in order]:
             order.append((k[1], min(n - 1, int(round(k[0] * fps)))))
+    # which moments are the two pictures: still_poses.json (a hold: one), else the first pose and "end" (28 Dec 2026: a clip that moves freely has poses in between, and the 2nd one was taken as the end)
+    want = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "still_poses.json"), encoding="utf-8")).get(key) or ([order[0][0], "end"] if spec.get("flow") and len(order) > 2 and "end" in [p for p, _ in order] else None)
+    if want:
+        order = [next(o for o in order if o[0] == w) for w in want]
     names = ["start", "end"] if len(order) > 1 else ["start"]
     if only:
         order = [o for o, t in zip(order, names) if t == only]; names = [only]
