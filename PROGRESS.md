@@ -63,6 +63,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   What's new draft: "Your totals stay the same when you get your workouts back on a new phone."
 - R-1347 (audit D-76; openspec/changes/small-true-repairs; Android): the update page shows the news only when they are about the
   version that Google Play gives. No line in What's new.
+- R-1407 (F650, TF-558; openspec/changes/setup-waits-its-turn; Android and iPhone; for 0.89.0, NOT in 0.88.0): a big save of the
+  app (setup, import, restore, erase) takes the write place of the database first and waits up to about 3 seconds for it. Before,
+  a small save at the same moment broke it with "database is locked", and a new member who had just joined was asked "Kilograms
+  or pounds?". A small save stays as it is (it never waits, so it cannot land after an erase). Phone runs not done yet.
+  What's new draft: "After you join your gym, the app opens your Workout page and does not ask extra questions."
 - R-1342 (TF-213; openspec/changes/small-true-repairs; Android): a new screen opens its own link, never the link of an
   older one. Phone runs not done yet.
   What's new draft, with `androidOnly: true`: "The shortcuts on the app icon always open the right page."
