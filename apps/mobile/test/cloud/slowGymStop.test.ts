@@ -783,6 +783,20 @@ describe('the shares with the gym', () => {
     expect(h.asked).toEqual(['joinDay key-1', 'trainer3 key-1', 'mates key-1']);
   });
 
+  // R-1278: the demo load leaves the switches as they were, so each sender itself keeps the demo on the phone.
+  it('the demo is loaded and both switches are on: the trainers get nothing', async () => {
+    await ready();
+    await (await import('@/db')).setMeta('demo_data', '1');
+    expect(await trainers()).toBe('demo');
+    expect(h.asked).toEqual([]);
+  });
+  it('the demo is loaded and both switches are on: the gym mates get nothing', async () => {
+    await ready();
+    await (await import('@/db')).setMeta('demo_data', '1');
+    expect(await mates()).toBe('demo');
+    expect(h.asked).toEqual([]);
+  });
+
   it('nothing happens, and an older gym server: the shorter shares go in turn', async () => {
     await ready();
     h.answers['trainer3 key-1'] = MISSING;
@@ -847,6 +861,20 @@ describe('the leaderboard, the busy machines and the offer of the gym', () => {
     const me = { joinedOn: '2026-11-01', windowEndsOn: '2026-11-30', counted: 0, days: [], left: false, earned: false, given: false, givenDays: null, newEnd: null, undone: false };
     h.answers['offers key-1'] = { ok: true, data: offersFromRow({ ok: true, gymName: 'Iron Temple', offer: o, me, canJoin: 'JOINED' }) };
   };
+
+  it('R-1278: the demo is loaded and the name is on: the leaderboard gets nothing', async () => {
+    await ready();
+    (await import('@/tracker/phone/phonePrefs')).usePhonePrefs.setState({ showNameOnBoard: true });
+    await (await import('@/db')).setMeta('demo_data', '1');
+    expect(await board()).toBe('demo');
+    expect(h.asked).toEqual([]);
+  });
+  it('R-1278: the demo is loaded and the machines switch is on: the gym is asked which machines it has, and gets no workout start', async () => {
+    await ready();
+    await (await import('@/db')).setMeta('demo_data', '1');
+    expect((await machines())?.on).toBe(true);
+    expect(h.asked).toEqual(['machines key-1']);
+  });
 
   it('nothing happens: the totals and the starts go, and the offer is kept', async () => {
     await ready();
