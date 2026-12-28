@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d u1405look"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d u1405look u1405"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4354,6 +4354,27 @@ part_u1405look() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1405 (plus-for-life, task 6.2): 4 workouts with the line 3, 2, 1 and then the celebration; no internet at the finish; all
+# places taken, once; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
+# In the fence (ALONE_PARTS, only=u1405) until 2 clean runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1405-*.png.
+part_u1405() {
+  local rc=0 s line more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+  gate_flow u1405_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release"
+  for s in w1 w2 w3 w4 offline taken after full history; do
+    case "$s" in
+      w1) line="^3 more workouts $more" ;;
+      w2) line="^2 more workouts $more" ;;
+      w3) line="^1 more workout $more" ;;
+      taken) line="^All 200 places for MettleUp Plus for life are taken[.]$" ;;
+      *) line="none" ;;
+    esac
+    uat_flow "u1405_$s" uat-rel-r1405-life.yaml -e STAGE="$s" -e LINE="$line" || { rc=1; break; }
+  done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # F438 lab try-out (R-1103 #13): real dark pictures of the routines-first Workout tab at his settings and at
 # 360 x 640, with 1, 2 and 4 routines (Basic keeps 4 routines at most), closed and after a tap on "Train by body
 # part". Runs alone with only=ulabtab (one try). Pictures lab-tab-*.png (copied into uat-release).
@@ -6615,6 +6636,7 @@ qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
+qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

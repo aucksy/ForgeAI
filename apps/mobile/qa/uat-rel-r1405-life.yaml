@@ -1,0 +1,211 @@
+# R-1405 (openspec plus-for-life, task 6.2): MettleUp Plus free for life for 4 workouts, on the real pages with made-up server
+# answers (mettleup://qa-plan?life=..., test builds only; no place of the real offer is taken). Part u1405 (run-device-qa.sh)
+# loads the demo and runs this file once for each STAGE, in this order, because each workout counts:
+#  w1 w2 w3   LINE = the promise line on the finish page, "Done" goes to the Workout tab, no celebration
+#  w4         no line, "Done" -> the celebration, "What you get" opens and closes, its "Done" -> the Workout tab, no second time
+#  offline    no answer at the finish: no celebration; then an answer and the app to the front: the celebration over the tab
+#  taken      a member who saw the promise: "All 200 places ... are taken." once        after  the next workout: no line
+#  full       a member who never saw the promise: no line
+#  history    "View history" -> the celebration -> its "Done" -> the Profile tab
+# Pictures rel-r1405-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the server's answer before the workout ("reset" = a member with no gift again)
+- runFlow:
+    when:
+      true: ${STAGE == 'w1'}
+    commands:
+      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=open"
+- runFlow:
+    when:
+      true: ${STAGE == 'offline'}
+    commands:
+      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=full"
+- runFlow:
+    when:
+      true: ${STAGE == 'taken'}
+    commands:
+      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=full&seen=1"
+- runFlow:
+    when:
+      true: ${STAGE == 'full'}
+    commands:
+      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=full"
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- one workout with one set
+- runFlow:
+    file: sub-uat-r358-start.yaml
+    env:
+      COUNTING: "keep"
+- runFlow:
+    when:
+      true: ${STAGE == 'offline'}
+    commands:
+      - openLink: "mettleup://qa-plan?life=offline"
+- runFlow:
+    when:
+      true: ${STAGE == 'history'}
+    commands:
+      - openLink: "mettleup://qa-plan?life=given"
+- runFlow:
+    file: sub-uat-r358-set.yaml
+    env:
+      N: "1"
+      KG: "10"
+      REPS: "10"
+- runFlow: sub-uat-r358-finish.yaml
+# ---------------------------------------------------------------- the finish page: the right line, or none
+- runFlow:
+    when:
+      true: ${STAGE == 'w1' || STAGE == 'w2' || STAGE == 'w3' || STAGE == 'taken'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "life-line"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "${LINE}"
+      - takeScreenshot: rel-r1405-line-${STAGE}
+- runFlow:
+    when:
+      true: ${STAGE == 'w4' || STAGE == 'offline' || STAGE == 'after' || STAGE == 'full' || STAGE == 'history'}
+    commands:
+      # The line sits right under the orange card, so the card is brought into view first, and a late answer gets its time.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".* done$"
+      - extendedWaitUntil:
+          visible:
+            id: "life-line"
+          timeout: 4000
+          optional: true
+      # in-view: the orange card above it is on the screen
+      - assertNotVisible:
+          id: "life-line"
+      - takeScreenshot: rel-r1405-no-line-${STAGE}
+# ---------------------------------------------------------------- the way out
+- runFlow:
+    when:
+      true: ${STAGE == 'history'}
+    commands:
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^View history$"
+      - tapOn: "^View history$"
+- runFlow:
+    when:
+      true: ${STAGE != 'history'}
+    commands:
+      # below: "Done" is under the exercises on the finish page
+      - scrollUntilVisible:
+          element:
+            id: "finish-done"
+          direction: DOWN
+          timeout: 40000
+      - tapOn:
+          id: "finish-done"
+- runFlow:
+    when:
+      true: ${STAGE == 'w4' || STAGE == 'history'}
+    commands:
+      # in-view: a page that fits the screen
+      - extendedWaitUntil:
+          visible:
+            id: "life-page"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^MettleUp Plus is yours[.]$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Free for life[.]$"
+      - takeScreenshot: rel-r1405-celebration-${STAGE}
+- runFlow:
+    when:
+      true: ${STAGE == 'w4'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "life-more"
+      - tapOn:
+          id: "life-more"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^More than 7 exercises of your own$"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "life-more"
+      - tapOn:
+          id: "life-more"
+      - extendedWaitUntil:
+          notVisible: "^More than 7 exercises of your own$"
+          timeout: 10000
+- runFlow:
+    when:
+      true: ${STAGE == 'w4' || STAGE == 'history'}
+    commands:
+      # in-view: fixed at the bottom of the page
+      - tapOn:
+          id: "life-done"
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+- runFlow:
+    when:
+      true: ${STAGE == 'history'}
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "Edit profile"
+# Nothing opens over the tabs by itself: the gift was shown, or there is none.
+- extendedWaitUntil:
+    visible:
+      id: "life-page"
+    timeout: 5000
+    optional: true
+- assertNotVisible:
+    id: "life-page"
+# ---------------------------------------------------------------- the internet is back: the app comes to the front and asks again
+- runFlow:
+    when:
+      true: ${STAGE == 'offline'}
+    commands:
+      - openLink: "mettleup://qa-plan?life=open"
+      # A second ask waits 60 seconds after the one before.
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 63000
+          optional: true
+      - pressKey: Home
+      - launchApp:
+          stopApp: false
+      # in-view: a page that fits the screen
+      - extendedWaitUntil:
+          visible:
+            id: "life-page"
+          timeout: 30000
+      - takeScreenshot: rel-r1405-celebration-offline
+      # in-view: fixed at the bottom of the page
+      - tapOn:
+          id: "life-done"
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 20000
+# ---------------------------------------------------------------- the made-up facts go
+- runFlow:
+    when:
+      true: ${STAGE == 'history'}
+    commands:
+      - openLink: "mettleup://qa-plan?reset=1"
+      - runFlow: sub-back-to-tabs.yaml
