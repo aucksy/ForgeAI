@@ -165,6 +165,8 @@ test('J-DEMO-d a personal training session is booked in the demo and its message
   await expect(tell.getByTestId('pt-tell')).toContainText(`Booked: ${name} with `);
   await expect(tell.getByLabel('Message (you can change it)')).toHaveValue(/is booked for .*3 pm to 4 pm\./);
   await see(tell.getByRole('link', { name: 'Send on WhatsApp' }));
+  // R-1400: in the demo WhatsApp opens with the text only.
+  await expect(tell.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=./);
   await tell.getByRole('button', { name: 'Done' }).tap();
   await expect(tell).toBeHidden();
   expect(calls, 'the demo must never call the gym server').toEqual([]);
