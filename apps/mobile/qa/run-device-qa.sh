@@ -4330,7 +4330,7 @@ part_ulabfeed() {
   sleep 3
   mkdir -p "$OUT/uat-release"
   if gate_flow ulabfeed_seed gate-demo.yaml && qa_gym shop && uat_flow ulabfeed_join sub-join-gym.yaml -e "CODE=$TCODE" -e "NAME=QA Member" -e "GYM=$TGYM"; then
-    for s in own first feed mate workout settings empty not_on_list finish; do
+    for s in first feed mate own workout settings empty not_on_list finish; do
       uat_flow "ulabfeed_$s" lab-gym-feed.yaml -e STAGE="$s" || rc=1
     done
     adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true

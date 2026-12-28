@@ -72,11 +72,12 @@ export const FeedPost = memo(function FeedPost({ post, around, act }: FeedPostPr
   const card = { backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, paddingHorizontal: space.lg } as const;
 
   const numbers = (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm }}>
+    // Always ONE row, as on Profile (owner's phone, 12 Oct 2026): at a large text size they shrink a little to fit.
+    <View style={{ flexDirection: 'row', columnGap: space.md }}>
       {stats.map((s) => (
-        <View key={s.label}>
-          <Text style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>{s.value}</Text>
-          <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted, marginTop: 1 }}>{s.label}</Text>
+        <View key={s.label} style={{ flexShrink: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.monoBold, fontSize: type.size.h3, color: color.ink }}>{s.value}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted, marginTop: 1 }}>{s.label}</Text>
         </View>
       ))}
     </View>

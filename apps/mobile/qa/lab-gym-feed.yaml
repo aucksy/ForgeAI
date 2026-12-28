@@ -96,7 +96,7 @@ appId: com.mettleup.app
       # The heading is in the middle now; one short slow swipe brings it near the top, with its cards under it.
       - swipe:
           start: 50%, 70%
-          end: 50%, 45%
+          end: 50%, 57%
           duration: 1200
       - waitForAnimationToEnd:
           timeout: 4000
@@ -110,16 +110,24 @@ appId: com.mettleup.app
       - tapOn:
           id: "feed-card-open"
           index: 0
-      # in-view: the first exercise of the workout page; Profile has no such row
+      # in-view: the numbers stand near the top of the workout page (its photos come first, the exercises are below the
+      # edge); no card of Profile has "Sets"
       - extendedWaitUntil:
-          visible:
-            id: "workout-detail-open-the-exercise"
+          visible: "^Sets: [0-9]+$"
           timeout: 30000
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-09-own-workout
-      # below: the rest of the page, the same scroll as for 11
-      - scroll
+      # below: the first exercise; then one short slow swipe brings it near the top, the same way on both workout pages
+      - scrollUntilVisible:
+          element:
+            id: "workout-detail-open-the-exercise"
+          centerElement: true
+          timeout: 30000
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 45%
+          duration: 1200
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-09b-own-workout-lower
@@ -158,7 +166,7 @@ appId: com.mettleup.app
       # The heading is in the middle now; one short slow swipe brings it near the top, with its cards under it.
       - swipe:
           start: 50%, 70%
-          end: 50%, 45%
+          end: 50%, 57%
           duration: 1200
       - waitForAnimationToEnd:
           timeout: 4000
@@ -185,8 +193,16 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-10-mate-workout
-      # below: the rest of the page
-      - scroll
+      # below: the first exercise; then one short slow swipe brings it near the top, the same way on both workout pages
+      - scrollUntilVisible:
+          element:
+            id: "workout-detail-open-the-exercise"
+          centerElement: true
+          timeout: 30000
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 45%
+          duration: 1200
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-11-mate-workout-lower
@@ -244,10 +260,42 @@ appId: com.mettleup.app
             id: "feed-list"
           timeout: 40000
       - runFlow: sub-back-to-tabs.yaml
+      # A new workout with one set. The demo's own exercise list says "Dips", so sub-near-workout.yaml ("Chest Dip") does not fit.
+      - runFlow: sub-workout-fresh.yaml
+      # in-view: the step above ends with this button in the middle
+      - tapOn: "Start empty workout"
+      # in-view: our location sheet, only when it comes
+      - extendedWaitUntil:
+          visible:
+            id: "near-continue"
+          timeout: 6000
+          optional: true
+      # in-view: a sheet over the page, just waited for
       - runFlow:
-          file: sub-near-workout.yaml
+          when:
+            visible:
+              id: "near-continue"
+          commands:
+            # in-view: the button of the sheet, just seen
+            - tapOn:
+                id: "near-continue"
+            - extendedWaitUntil:
+                notVisible:
+                  id: "near-sheet"
+                timeout: 15000
+      - runFlow: sub-start-blank.yaml
+      - runFlow:
+          file: sub-uat-r439-add.yaml
           env:
-            SHEET: "no"
+            SEARCH: "dips"
+            EX: "Dips"
+      - runFlow:
+          file: sub-uat-r439-set.yaml
+          env:
+            EX: "Dips"
+            N: "1"
+            KG: "none"
+            REPS: "8"
       - runFlow: sub-near-save.yaml
       # below: the row stands under the summary of the workout
       - scrollUntilVisible:
