@@ -392,3 +392,4 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-539 | 2026-12-28 | The unit tests of the new Gym feed screens, try-out branch (run 52248117463) | The new test file had two different stand-ins for one shared stub file, so only the last one counted (same as TF-532) | No app fault. The file uses one stand-in now (ed247bd69) | 1 | 18 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.
+| TF-543 | 2026-12-28 | The pause part of the gym tab, alone on the owner phone (run 52299476087, try-out) | The new step waited for the ready message in "Message your gym" and did not scroll to it; on a big display the box is lower than the screen | No app fault. Both flows (Android and iPhone) scroll to it now (d329171a4) | 1 | 53 |
