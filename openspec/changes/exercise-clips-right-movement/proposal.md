@@ -3,7 +3,7 @@
 ## Decision of 28 Dec 2026, 20:59: back to our own drawing (this counts now)
 - **His words** (typed in this chat, 28 Dec 2026, 20:59:31): "The new ones have a lot of the exercises which have very poor animations, but the ones that you have made have been consistently good when it comes to the exercise movements ... Discard everything that is new, like just put it in some folder and forget about it. Continue what you were making ... Let's stick to the previous approach."
 - **What goes on:** our own clips, exactly as in the owner summary below: the missing films, the repairs, one look by somebody who did not draw the clip.
-- **What is put away:** all films, pictures and code of the free 3D set. They are in "D:/Apps/Exercise Animations/PARKED - new 3D set (28 Dec 2026)". Nothing of it goes to members. The list of 361 more exercises (F648) waits too, because its films were in that set.
+- **What is put away:** all films, pictures and code of the free 3D set. They are in "D:/Apps/Exercise Animations/NOT USED - 3D set". Nothing of it goes to members. The list of 361 more exercises (F648) waits too, because its films were in that set.
 - **Between 12:54 and 20:59** the films came from that set. His words then (MAIN chat, 12:54:06): "instead of creating all those 400+ exercise animations which is not even that great of a quality...lets just these superior quality 600+ animations". He compared both on one page and took ours. Example of a fault in the set: in its bench dips the hands go through the bench.
 - **Still open for the app:** 13 still pictures of the set are in version 0.88.0 (R-1351). Our own pictures replace them in the version after it.
 

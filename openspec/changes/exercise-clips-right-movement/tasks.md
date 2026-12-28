@@ -51,7 +51,7 @@ GOES ON since 28 Dec 2026, 20:59, by his decision (proposal.md, first part): sec
 - [ ] 5.4 A fresh agent runs openspec-verify-change and writes verify.md, one row for each scenario. Proof: review with PASS rows
 
 ## 6. Put away: the free 3D set
-- [x] 6.1 Films, pictures, full copy of the set and our code for it: moved to "D:/Apps/Exercise Animations/PARKED - new 3D set (28 Dec 2026)". Proof: list of the folder. What was made and why it stopped: C/STATE.md, 28 Dec 2026
+- [x] 6.1 Films, pictures, full copy of the set and our code for it: moved to "D:/Apps/Exercise Animations/NOT USED - 3D set". Proof: list of the folder. What was made and why it stopped: C/STATE.md, 28 Dec 2026
 - [ ] 6.2 Our own start, end and list pictures for the 13 pictures of the set that are in 0.88.0 (keys in C/FOR-MOBILE-0.88.0/pictures), made from our recipes that pass now, given to the chat Mobile for the version after 0.88.0. Proof: pictures looked at against the steps of the app, and the answer of Mobile
 
 ## Open from build
