@@ -48,8 +48,8 @@
       "evidence": "28 Dec 2026: the tool run on the real notes with a stand-in for Play: 0.87.0 watch = the one watch line, phone = its 6 lines as before; 0.86.0 watch = the standard line. On Play itself it shows with the next release"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main with f95edc05d, 28 Dec 2026, 20:26 IST. The watch page on Google Play shows its line with the next app release"
     }
   },
   "escapes": []

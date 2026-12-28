@@ -51,8 +51,8 @@
       "evidence": "28 Dec 2026: whole cloud run 52224269253 of 6c6c6c3e1, all jobs green. Its real build (126 files and the stamp) passes the gate; with one old page, with one extra file, without a stamp, and against the version of 27 Dec the gate stops with a word. Desk money: 12 tests with a pretend GitHub (a skip line, a red and a green money test, a branch with no money code); the first real landing with desk money code will show it live"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main with f95edc05d, 28 Dec 2026, 20:26 IST. Three rehearsals of the panel deploy on that commit, 20:28 to 20:34 (no tag): the files of an older version = stop; the files of the green run 52317085975 = this check passes; one old page among them = stop, with the name of the page. Not seen yet: a real landing with desk money code"
     }
   },
   "escapes": []
