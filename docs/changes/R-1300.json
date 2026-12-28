@@ -55,6 +55,8 @@
   "deploy/panel/helpArticles.js",
   "docs/system-map/features.json",
   "docs/system-map/journeys/F-phone-315.json",
+  "scripts/ci/qa_shards.py",
+  ".github/workflows/qa-device.yml",
   "PROGRESS.md",
   "docs/changes/R-1300.json"
  ],

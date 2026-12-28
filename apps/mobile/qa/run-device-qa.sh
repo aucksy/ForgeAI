@@ -380,7 +380,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1330 u1131g u1131c u1140 u580 u1136a u1136b u1145w u_boardkg u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u1300 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1330 u1131g u1131c u1140 u580 u1136a u1136b u1145w u_boardkg u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2502,6 +2502,7 @@ part_uat() {
   part_u461
   part_u482
   part_u484
+  part_u1300
   part_u517
   part_u203
   part_u239
@@ -6193,20 +6194,31 @@ part_u484() {
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R484: phone date $today; downloads: $(wait_media qa-r484 1 20 downloads) of 1 backup file"
   uat_flow uatr484a uat-rel-r484-a-no-start.yaml || rc=1
-  # R-1300: the same page, a backup with workout reminders on, on a phone where Android's question is not answered yet. The
-  # flow says no to it; the permission is given back here, red or green. Settings closes first: "Open settings" and one Back.
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r484-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r484-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1300 (openspec/changes/phone-small-faults-2, point 2): a backup with "Workout reminders" on, brought back on a phone
+# where Android's pop-up question is not answered yet. The flow says no to it; the permission is given back here, red or
+# green. Settings closes first: the flow taps "Open settings" and goes one Back. The backup file comes from the maker of
+# R-482. Also runs alone with only=u1300. Pictures rel-r1300-*.png.
+part_u1300() {
+  local rc=0 today QA_ONE_TRY_PART=u1300  # one try (NO_RETRY): maestro() reads it (R-1069)
+  today=$(adb shell date +%Y-%m-%d | tr -d '\r')
+  python3 "$QA_DIR/tools/make_r482_backups.py" "$OUT/r1300" --today "$today" > /dev/null || { log "UAT R1300 FAILED: the backup file could not be made"; status=1; return 1; }
   adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
   adb shell rm -f "/sdcard/Download/qa-r1300-reminders.zip" >/dev/null 2>&1 || true
-  push_fixture "$OUT/r484/qa-r1300-reminders.zip" "/sdcard/Download/qa-r1300-reminders.zip"
+  push_fixture "$OUT/r1300/qa-r1300-reminders.zip" "/sdcard/Download/qa-r1300-reminders.zip"
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R1300: downloads: $(wait_media qa-r1300 1 20 downloads) of 1 backup file"
   uat_flow uatr1300 uat-rel-r1300-restore.yaml || rc=1
   adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
   adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed >/dev/null 2>&1 || true
-  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u484-grant.txt" 2>&1 || true
-  [ "$(uat_notif)" = "true" ] || { log "PART U484 FAILED: the notification permission could not be given back ($(tr -d '\r' < "$OUT/u484-grant.txt"))"; rc=1; }
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u1300-grant.txt" 2>&1 || true
+  [ "$(uat_notif)" = "true" ] || { log "PART U1300 FAILED: the notification permission could not be given back ($(tr -d '\r' < "$OUT/u1300-grant.txt"))"; rc=1; }
   mkdir -p "$OUT/uat-release"
-  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-r484-*.png" -o -name "rel-r1300-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-r484-*.png" -o -name "rel-r1300-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1300-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1300-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6452,7 +6464,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1300"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6634,6 +6646,7 @@ qa_runs u775 && ! qa_runs uat && { upart u775 part_u775; }
 qa_runs u763 && ! qa_runs uat && { upart u763 part_u763; }
 qa_runs u482 && ! qa_runs uat && { upart u482 part_u482; }
 qa_runs u484 && ! qa_runs uat && { upart u484 part_u484; }
+qa_runs u1300 && ! qa_runs uat && { upart u1300 part_u1300; }
 qa_runs u517 && ! qa_runs uat && { upart u517 part_u517; }
 qa_runs u203 && ! qa_runs uat && { upart u203 part_u203; }
 qa_runs u239 && ! qa_runs uat && { upart u239 part_u239; }
