@@ -85,5 +85,15 @@
  "suspension-kneeling-triceps-extension": 270,
  "suspension-lunge": 270,
  "machine-plate-loaded-front-military-press": 315,
- "suspension-assisted-lateral-lunge": 315
+ "suspension-assisted-lateral-lunge": 315,
+ "negative-pull-up": 110,
+ "weighted-chin-up": 110,
+ "assisted-chin-up": 90,
+ "cable-shrug": 90,
+ "machine-shrug": 90,
+ "single-arm-cable-reverse-fly": 135,
+ "bent-over-cable-rear-delt-raise": 45,
+ "smith-machine-deadlift": 135,
+ "smith-machine-good-morning": 135,
+ "curtsy-lunge": 90
 }
