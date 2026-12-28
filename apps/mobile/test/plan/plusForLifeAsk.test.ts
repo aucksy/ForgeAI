@@ -2,7 +2,7 @@
  * R-1405 (F617): when and how the phone asks our server for MettleUp Plus for life. The first half runs the app's own
  * plusServer (the call itself), the second half its own planSync with a made-up server and made-up workouts.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LifeAnswer, LifeRow } from '@/plan/plusForLife';
 
@@ -16,9 +16,15 @@ const h = vi.hoisted(() => ({
   rows: [] as LifeRow[],
   answer: null as null | ((body: { p_workouts: unknown[]; p_shown: boolean }) => Promise<{ data: unknown; error: { message: string } | null }>),
 }));
+// react-native and async-storage are ONE file in vitest.config.ts (the native stub), so both stand-ins are one object.
+const fakeRN = vi.hoisted(() => ({
+  AppState: { addEventListener: () => ({ remove: () => {} }) },
+  Platform: { OS: 'android' },
+  default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
+}));
 vi.mock('expo-constants', () => ({ default: { get expoConfig() { return { extra: h.extra }; } } }));
-vi.mock('react-native', () => ({ AppState: { addEventListener: () => ({ remove: () => {} }) }, Platform: { OS: 'android' } }));
-vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined } }));
+vi.mock('react-native', () => fakeRN);
+vi.mock('@react-native-async-storage/async-storage', () => fakeRN);
 vi.mock('@/lib/onIphone', () => ({ onIphone: () => false }));
 vi.mock('@/db', () => ({ initDb: async () => undefined }));
 vi.mock('@/cloud/config', () => ({ isCloudConfigured: () => true }));
@@ -65,6 +71,11 @@ beforeEach(async () => {
   store = await import('@/plan/memberPlanStore');
   server = await import('@/plan/plusServer');
   sync = await import('@/plan/planSync');
+});
+
+// The next test starts at T0 again: a second useFakeTimers keeps the time that the test before it had set.
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('the call', () => {
