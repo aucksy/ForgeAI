@@ -29,14 +29,14 @@ def main():
         "c:barbell_bench_press", "c:barbell_back_squat", "c:barbell_row", "c:romanian_deadlift", "c:lat_pulldown", "c:leg_press")
     first = ["QA First", 1, [
         ["d-legs", "legs", 2, "QA Legs", [[squat, 0, 5, 5, 5, None, 180], [press, 1, 3, 10, 12]]],
-        ["d-push", "push", 0, "QA Push", [[bench, 0, 4, 6, 8, '[{"type":"warmup","reps":10}]', 150]]],
+        ["d-push", "push", 0, "QA Push", [[bench, 0, 4, 6, 8, '[{"type":"warmup","reps":10}]', 150], ["c:rear_delt_fly", 1, 3, 10, 15]]],
         ["d-pull", "pull", 1, "QA Pull", [[pulldown, 1, 3, 8, 12, None, 90, 1], [row, 0, 4, 6, 8, None, 120, 1]]],
     ], 1]
     second = ["QA Second", 0, [["d-arms", "arms", 0, "QA Arms", [[rdl, 0, 3, 8, 10]]]], 2]
     items = [
         ["r", "f-second", second],
         ["r", "f-first", first],
-        ["w", "qa-w1", workout("2025-09-01", t0, "d-push", "QA Push", [[bench, [[1, 60, 10, 1], [2, 80, 6, 0, 8.5]]]])],
+        ["w", "qa-w1", [[[bench, [[1, 60, 10, 1], [2, 80, 6, 0, 8.5]]]], "2025-09-01", t0 + 123, "push", "manual", t0 + 3600_456, "QA Push", "QA Push\nfelt strong", None, "d-push"]],
         ["w", "qa-w2", workout("2025-09-03", t0 + 2 * day, "d-pull", "QA Pull", [[pulldown, [[1, 55, 10]], None, 1], [row, [[1, 70, 8]], None, 1]])],
         ["w", "qa-w3", workout("2025-09-05", t0 + 4 * day, "d-legs", "QA Legs", [[squat, [[1, 100, 5], [2, 100, 5]]]])],
         ["b", "2025-09-02", [79.5]],

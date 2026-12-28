@@ -1,0 +1,74 @@
+# Picture proof for 0.88.0, lab only: the script took the picture file away. The page shows it is gone, the member's own
+# backup file brings it back with "Add to what's here".
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'See all progress photos'
+- takeScreenshot: p88-05-photo-lost
+- tapOn: "See all progress photos"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: p88-06-photo-lost-list
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Restore from a backup"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Choose backup file$'
+- tapOn: "^Choose backup file$"
+- extendedWaitUntil:
+    visible: '(?i).*(recent|downloads|files|qa-backup).*'
+    timeout: 20000
+- runFlow:
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: "qa-backup\\.zip"
+- tapOn: "qa-backup\\.zip"
+- extendedWaitUntil:
+    visible: "^In this backup$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add to what.s here$"
+- takeScreenshot: p88-07-summary
+- tapOn: "^Add to what.s here$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Restored .*'
+- takeScreenshot: p88-08-restored
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'See all progress photos'
+- tapOn: "See all progress photos"
+- extendedWaitUntil:
+    visible: 'Progress photo, .*'
+    timeout: 20000
+- tapOn:
+    text: 'Progress photo, .*'
+    index: 0
+- extendedWaitUntil:
+    visible: "Delete photo"
+    timeout: 15000
+- takeScreenshot: p88-09-photo-back

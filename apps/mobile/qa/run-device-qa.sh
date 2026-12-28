@@ -1989,6 +1989,19 @@ print(z.testzip() is None, b['app'], b['counts']['workouts'], ','.join(names), l
     fi
     log "UAT UBK: welcome -> Restore from a backup -> summary -> Restore; routines in order, name, lb, weekly goal 5, Large step + Strength; Save a backup -> share sheet"
   fi
+  # Lab only: picture proof for 0.88.0.
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatp88a uat-p88-a.yaml || status=1
+  adb shell am force-stop "$PKG"
+  adb shell "su 0 find /data/data/$PKG/files -type f -iname '*photo*'" | tr -d '\r' > "$OUT/p88-photos-before.txt"
+  adb shell "su 0 find /data/data/$PKG/files -type f -path '*photo*' -exec ls -l {} +" | tr -d '\r' >> "$OUT/p88-photos-before.txt"
+  adb shell "su 0 find /data/data/$PKG/files -type f -path '*photo*' -exec rm {} +"
+  adb shell "su 0 find /data/data/$PKG/files -type f -path '*photo*'" | tr -d '\r' > "$OUT/p88-photos-gone.txt"
+  log "P88: before $(wc -l < "$OUT/p88-photos-before.txt") lines, after the removal $(wc -l < "$OUT/p88-photos-gone.txt") files"
+  uat_flow uatp88b uat-p88-b.yaml || status=1
+  adb shell "su 0 find /data/data/$PKG/files -type f -path '*photo*' -exec ls -l {} +" | tr -d '\r' > "$OUT/p88-photos-back.txt"
+  uat_flow uatp88c uat-p88-c.yaml || status=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "p88-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "p88-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   oldpart_end ubk
 fi
 # UAT WP4b: ub uf ua uv ug uk (qa/uat-wp4b.sh).
