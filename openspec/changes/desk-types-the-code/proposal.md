@@ -18,7 +18,7 @@ Read in the code of 28 Dec 2026 (main 691c14034). Nothing live was changed.
 
 | Part | Needs |
 |---|---|
-| Card for the desk, the server, the note for the owner | one live step in one evening, on the owner's yes: the two databases (0227 and D1 0021), then the panel. **No app release** |
+| Card for the desk, the server, the note for the owner | one live step in one evening, on the owner's yes: the two databases (0227 and D1 0022), then the panel. **No app release** |
 | New words on the member's waiting screen, Android and iPhone | the next app release |
 
 Until that release, a member's phone keeps today's words ("We have not got your message yet"), with the code under them. The card tells the desk where to find it.
@@ -70,7 +70,7 @@ Lane: Full
 Chat: a0ba3353-c77b-4dc1-82e6-4af4abebe935
 Source: my find (order of the main chat, 28 Dec 2026)
 Critic review: review.md, 28 Dec 2026 (5 blockers, 10 major, 4 minor; all repaired in the plan)
-Design: real cloud pictures of the panel card, 28 Dec 2026, 14:10 (branch check/try/desk-code-card, run 52258097049); the app screen gets its picture with the next version
+No new design: the card uses the panel's own card, boxes and buttons; the owner saw its real cloud picture before his yes (28 Dec 2026, 14:10, branch check/try/desk-code-card, run 52258097049); the app screen gets real cloud pictures before it lands (task 4.2)
 Preview: no: the phone part is one screen that needs WhatsApp to be down; the QA build shows it with a made-up answer
 When the card shows: A, decided by MAIN, 28 Dec
-Owner yes: open
+Owner yes: "Build it" (28 Dec 2026, 14:28 IST, typed in the main chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217, under the picture of the card; a yes to build only, going live needs one more yes)
