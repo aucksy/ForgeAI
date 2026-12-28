@@ -2,7 +2,7 @@
 // Cloudflare and KV are stand-ins; nothing real is reached.
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 
 import { DAY_CALLS, GRAPHQL_URL, KEY, dayLimitDue, dayLimitMail, dayLimitOn, judge, lastSevenDays, runDayLimit, runUsageWeekly, usageAlert, usageQuery, usageToday } from './usage.js';
 import { RING_CALLS } from './alarmPhones.js';
@@ -10,6 +10,7 @@ import { everyMinute } from './worker.js';
 import { needsLines, needsRose, needsTotal, usageLine } from '../../apps/hq/public/logic.js';
 
 const MONDAY = new Date('2026-11-15T21:30:00Z'); // 03:00 on Monday 16 Nov, India
+mock.timers.enable({ apis: ['Date'], now: MONDAY }); // the code under test sees the same time as the tests (TF-097)
 const TUESDAY = new Date('2026-11-16T21:30:00Z');
 const ACCOUNT = '1dc428a67de48b96bf13fb430da7a9e8';
 const TOKEN = 'cf_test_token_never_shown';
