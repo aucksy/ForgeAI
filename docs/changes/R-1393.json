@@ -1,0 +1,66 @@
+{
+ "id": "R-1393",
+ "title": "What is new is one closed line in the notifications, with a dot",
+ "lane": "standard",
+ "family": "TOO-MUCH-ON-SCREEN: a list stands open that few people need each time",
+ "findings": [
+  "F644"
+ ],
+ "approved_by": "Owner, 28 Dec 2026 08:54 IST (\"Needs you\" chat): \"For the notifications area, keep the what's new section collapsed by default. And whenever there's something new, let there be just a dot or something that tells them there's something new.\" The panel deploy needs his own yes.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/folded-news.spec.mjs",
+  "apps/dashboard/e2e/whatsnew.spec.mjs",
+  "apps/dashboard/src/crm/logic/whatsNew.ts",
+  "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+  "apps/dashboard/test/crm/whatsNew.test.ts",
+  "deploy/panel/helpArticles.js",
+  "docs/changes/R-1393.json"
+ ],
+ "screens": [
+  "Notifications",
+  "What's new"
+ ],
+ "neighbour_screens": [
+  "Today",
+  "Notifications: From MettleUp"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/folded-news/proposal.md"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/folded-news/design.md; no new screen"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/folded-news/review.md: 6 points, all answered, 28 Dec 2026"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "e2e/folded-news.spec.mjs; e2e/whatsnew.spec.mjs J148 and J149"
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

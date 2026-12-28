@@ -71,7 +71,6 @@ import {
   presentOwnersLine,
   recordCells,
   removedOwnerLine,
-  rupees,
   rupeesExact,
   replySeenWords,
   replyWords,
@@ -281,7 +280,6 @@ function gymRow(g, now, ready) {
     ready ? cell('Free trial or plan', {}, badge ? h('span', { class: `flag ${badge.tone}` }, badge.words) : h('span', { class: 'muted' }, '–')) : null,
     cell('Members', { class: 'num' }, `${g.membersRegister}`, h('div', { class: 'muted' }, `${g.membersApp} in app`)),
     cell('Check-ins 7 / 30 days', { class: 'num' }, `${g.checkins7} / ${g.checkins30}`),
-    cell('Gym takings this month', { class: 'num' }, rupees(g.moneyThisMonthP), h('div', { class: 'muted' }, `last month ${rupees(g.moneyLastMonthP)}`)),
     cell('Last desk activity', {}, ago(g.lastDeskActivity, now), h('div', { class: 'muted' }, `${count(g.staff, 'person', 'people')} · ${count(g.liveDevices, 'device')}`)),
     cell('Owner', {}, h('span', {}, g.ownerName || ''), h('div', {}, g.ownerPhone ? h('a', { href: `tel:+91${g.ownerPhone}`, onclick: (e) => e.stopPropagation() }, g.ownerPhone) : '')),
   );
@@ -318,7 +316,7 @@ function renderGyms() {
     countLine.textContent = filtered ? `Showing ${shown.length} of ${count(base.length, 'gym')}.` : `${count(base.length, 'gym')}. Tap a gym for more.`;
     if (shown.length) {
       tableBox.replaceChildren(h('div', { class: 'table-wrap' }, h('table', { class: 'gym-table' },
-        h('thead', {}, h('tr', {}, ['Gym', ready ? 'Free trial or plan' : null, 'Members', 'Check-ins 7 / 30 days', 'Gym takings this month', 'Last desk activity', 'Owner']
+        h('thead', {}, h('tr', {}, ['Gym', ready ? 'Free trial or plan' : null, 'Members', 'Check-ins 7 / 30 days', 'Last desk activity', 'Owner']
           .filter(Boolean).map((t) => h('th', {}, t)))),
         h('tbody', {}, shown.map((g) => gymRow(g, now, ready))))));
     } else if (base.length === 0) {
@@ -644,7 +642,6 @@ async function gymPage(id, flash = '', ownerBack = null) {
       stat('Members in the register', `${g.membersRegister}`),
       stat('Members in the app', `${g.membersApp}`),
       stat('Check-ins, 7 days', `${g.checkins7}`, `${g.checkins30} in 30 days`),
-      stat('Gym takings this month', rupees(g.moneyThisMonthP), `last month ${rupees(g.moneyLastMonthP)}`),
       stat('Receipts cancelled this month', `${g.receiptsCancelledThisMonth}`),
       stat('Shop orders, 30 days', `${g.orders30}`),
       stat('Staff', `${g.staff}`, `${g.liveDevices} devices signed in`),

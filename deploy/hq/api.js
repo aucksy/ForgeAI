@@ -100,6 +100,17 @@ const isUuid = (v) => typeof v === 'string' && UUID.test(v);
 const text = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 /** An ISO moment from the page, as ISO again; null when missing or not a date. */
 const moment = (v) => (typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+/**
+ * R-1394 (owner, 28 Dec 2026): what a gym takes from its members is the gym's own business, so its month sums stop here
+ * and never reach the page. Every answer of the database for the page passes here: the list, one gym, and what a change
+ * of its status, trial or plan gives back. Money paid to MettleUp is another list (GET /api/payments).
+ */
+function noGymMoney(answer) {
+  if (Array.isArray(answer)) return answer.map(noGymMoney);
+  if (!answer || typeof answer !== 'object') return answer;
+  const { moneyThisMonthP: _now, moneyLastMonthP: _before, ...rest } = answer;
+  return rest;
+}
 /** The gym row came from a database with 0030 (free trial and plan). Before it, the page says so. */
 const plansReady = (g) => Boolean(g) && typeof g === 'object' && Object.prototype.hasOwnProperty.call(g, 'trialEndsAt');
 // F201: HQ sets Starter or Pro only. The retired 'ai' pack stays valid in the database for old rows, never set anew.
@@ -230,7 +241,7 @@ export async function handleApi(request, env, who, deps = {}) {
   const now = deps.now || new Date();
   const fetchImpl = deps.fetchImpl || fetch;
   const ctx = { fetchImpl, clientIp: deps.clientIp || '' };
-  const db = (fn, args) => rpc(env, fn, { p_actor: who.email, ...args }, ctx);
+  const db = async (fn, args) => noGymMoney(await rpc(env, fn, { p_actor: who.email, ...args }, ctx));
   const log = (action, gym = null, reason = null, detail = {}) =>
     rpc(env, 'hq_log', { p_actor: who.email, p_action: action, p_gym: gym, p_reason: reason, p_detail: detail }, ctx);
   const secondLine = async (action, gym, reason, detail) => {

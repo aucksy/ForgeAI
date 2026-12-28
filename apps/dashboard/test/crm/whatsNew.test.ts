@@ -222,6 +222,11 @@ describe('which updates the card shows', () => {
     expect(newsToShow('2026-01-01', LOG).length).toBe(SHOWN_UPDATES);
   });
 
+  it('R-1393: the notifications count every update since the last look, not only 3', () => {
+    const many = ['2026-11-09', '2026-11-08', '2026-11-07', '2026-11-06', '2026-11-05'].map((id) => ({ id, lines: [{ text: id }] }));
+    expect(readNews(store({ [SEEN_KEY]: '2026-11-04' }), many).length).toBe(5);
+  });
+
   it('"Got it" hides it until the next update', () => {
     const s = store({ [SEEN_KEY]: '2026-10-20' });
     expect(readNews(s, LOG).length).toBe(2);

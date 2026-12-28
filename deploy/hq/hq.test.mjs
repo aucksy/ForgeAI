@@ -346,6 +346,28 @@ test('the gym server is called with the HQ key and the verified email; the key n
   assert.equal(JSON.parse(body).gyms[0].aiLimit, null, 'no Cloudflare database bound: AI columns empty, page still works');
 });
 
+// R-1394 (owner, 28 Dec 2026): what a gym takes from its members is the gym's own business.
+test('the money a gym took never goes to the page: not in the list, not for one gym, not after a change', async () => {
+  const row = { gymId: GYM, joinCode: 'ABC123', name: 'Iron', owners: [], recentHq: [], membersRegister: 40, checkins7: 30, receiptsCancelledThisMonth: 2, moneyThisMonthP: 4500000, moneyLastMonthP: 1200000 };
+  const net = fakeNet({ db: { hq_gyms: [row], hq_gym: row, hq_set_gym_status: row, hq_set_trial: row, hq_set_plan: row } });
+  const asks = [
+    ['GET', '/api/gyms', null],
+    ['GET', `/api/gym?id=${GYM}`, null],
+    ['POST', '/api/gym/status', { gymId: GYM, status: 'active', reason: 'Checked' }],
+    ['POST', '/api/gym/trial', { gymId: GYM, endsAt: '2027-02-23T18:30:00.000Z', reason: 'Moving 300 members' }],
+    ['POST', '/api/gym/plan', { gymId: GYM, plan: 'starter', billing: 'lifetime', reason: 'Paid' }],
+  ];
+  for (const [method, path, sent] of asks) {
+    const res = await api(method, path, sent, env(), net);
+    assert.equal(res.status, 200);
+    const body = await res.text();
+    assert.ok(!/money(This|Last)MonthP|4500000|1200000/.test(body), path);
+    const said = JSON.parse(body);
+    const g = said.gym ?? said.gyms?.[0] ?? said;
+    assert.deepEqual([g.name, g.membersRegister, g.checkins7, g.receiptsCancelledThisMonth], ['Iron', 40, 30, 2], 'the other numbers stay');
+  }
+});
+
 test('gym groups (0031): passed to the page; a server without 0031 answers no groups, the list still works', async () => {
   const groups = [{ groupId: 'grp-1', name: 'Iron Temple', branches: [{ gymId: GYM, name: 'Iron', membersRegister: 5, membersApp: 1 }] }];
   const net = fakeNet({ db: { hq_gyms: [{ gymId: GYM, joinCode: 'ABC123', name: 'Iron' }], hq_groups: groups } });

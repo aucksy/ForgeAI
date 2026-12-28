@@ -1231,7 +1231,8 @@ export function readNews(store: NewsStore | null = browserStore(), log: readonly
       store.setItem(SEEN_KEY, current);
       return [];
     }
-    return newsToShow(seen, log);
+    // All of them: the notifications say how many updates came since the person looked (R-1393).
+    return newsToShow(seen, log, log.length);
   } catch (e) {
     console.warn('[whats new] could not read', e);
     return [];
@@ -1251,8 +1252,8 @@ export function markNewsSeen(store: NewsStore | null = browserStore(), log: read
 }
 
 /**
- * R-239: fired on the page when this browser marks the news seen, so the bell's count and the
- * Today card agree (open the bell: the card goes; "Got it" on the card: the count goes).
+ * R-239: fired on the page when this browser marks the news seen, so the bell's dot
+ * and the dot at its "What's new" line go together (the line or the What's new page was opened, R-1393).
  */
 export const NEWS_SEEN_EVENT = 'forgeai:admin-news-seen';
 
@@ -1293,6 +1294,10 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
       {
         text: 'On weak internet, the admin app opens after 6 seconds with the copy that is on your device. Before, the screen could stay white for much longer.',
+      },
+      {
+        // R-1393 (folded-news).
+        text: 'Notifications: “What’s new” is now one closed line. A small dot shows when there is something new.',
       },
     ],
   },

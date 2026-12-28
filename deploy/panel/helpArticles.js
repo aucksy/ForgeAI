@@ -111,10 +111,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'The bell: what is waiting for you',
     text:
-      'The bell at the top right of the admin app lists what waits for you. Its number counts messages, questions and requests nobody handled, and unseen news. ' +
+      'The bell at the top right lists what waits for you. Its number counts messages, questions and requests nobody handled, and unseen news. ' +
       'A message or request stays until someone handles it. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
-      'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page and on Today. Undo brings it back. ' +
-      '"History" keeps the last 7 days. Each person has their own list.',
+      'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page and on Today. ' +
+      '"History" keeps the last 7 days. A dot at "What\'s new" means an update. Each person has their own list.',
   },
   {
     // R-1235 (F569): "Pay MettleUp" is live since 7 Nov 2026 (0060) and had no help.

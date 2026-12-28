@@ -1,0 +1,67 @@
+{
+ "id": "R-1394",
+ "title": "HQ does not get what a gym takes from its members",
+ "lane": "standard",
+ "family": "DATA-WITHOUT-A-USE: a number is shown and no decision needs it",
+ "findings": [
+  "F645"
+ ],
+ "approved_by": "Owner, 28 Dec 2026 08:54 IST (\"Needs you\" chat): \"why did we decide to show in the HQ app how much money the gym is making a month? I'm not sure if that is required or not.\" and \"whatever is the best way to fix these issues, you should take these decisions yourself.\" The HQ deploy needs his own yes, and its question names the removal.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/hq-gym-money.spec.mjs",
+  "apps/dashboard/public/data-agreement.html",
+  "apps/dashboard/src/crm/auth/terms.ts",
+  "apps/hq/public/app.js",
+  "deploy/hq/api.js",
+  "deploy/hq/hq.test.mjs",
+  "docs/changes/R-1394.json",
+  "docs/legal/data-agreement.body.html"
+ ],
+ "screens": [
+  "HQ: All gyms",
+  "HQ: one gym",
+  "Data agreement"
+ ],
+ "neighbour_screens": [
+  "HQ: payments"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/gym-money-out-of-hq/proposal.md"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/gym-money-out-of-hq/design.md; no new screen"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/gym-money-out-of-hq/review.md: 6 points, all answered, 28 Dec 2026"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "deploy/hq/hq.test.mjs (red on the old code, 28 Dec 2026); e2e/hq-gym-money.spec.mjs"
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}
