@@ -11,7 +11,7 @@ import { keptLine } from '@/shop/membership';
 import { AGE_LINE_MS, ageRoom, membershipPanels, membershipPlace, type PlaceIn } from '@/shop/membershipPlace';
 
 const at = (i: Partial<PlaceIn>) =>
-  membershipPlace({ shown: 'nothing', answered: false, gateOpen: true, sinceAskMs: 0, offline: false, freshCopy: true, lineKept: false, ...i });
+  membershipPlace({ shown: 'nothing', answered: false, gateOpen: true, sinceAskMs: 0, offline: false, freshCopy: true, lineKept: false, buttonsKept: false, ...i });
 
 describe('nothing kept', () => {
   it('the gym has not answered when the page shows: a grey card holds the place', () => {
@@ -49,6 +49,15 @@ describe('a kept answer', () => {
     expect(at({ shown: 'fresh', answered: true, lineKept: true })).toEqual({ card: 'real', ageLine: 'empty' });
     // Negative: a fresh answer never says "No internet", also when the read before it had none.
     for (const offline of [true, false]) expect(at({ shown: 'fresh', offline, sinceAskMs: 9000, freshCopy: false, lineKept: true }).ageLine).toBe('empty');
+  });
+  it('the place of the plan buttons is kept: no empty line above them, and the words stand in that place', () => {
+    // Film of 28 Dec 2026: the empty line stood above "Pause my plan" for the whole visit, as a wide gap.
+    expect(at({ shown: 'kept', buttonsKept: true })).toEqual({ card: 'real', ageLine: 'none' });
+    expect(at({ shown: 'fresh', answered: true, lineKept: true, buttonsKept: true }).ageLine).toBe('none');
+    expect(at({ shown: 'kept', buttonsKept: true, answered: true, offline: true }).ageLine).toBe('inButtons');
+    expect(at({ shown: 'kept', buttonsKept: true, sinceAskMs: AGE_LINE_MS }).ageLine).toBe('inButtons');
+    // Negative: an old copy never stands there without its age.
+    expect(at({ shown: 'kept', buttonsKept: true, freshCopy: false }).ageLine).toBe('inButtons');
   });
   it('the empty place is as high as the words: two lines for the long one', () => {
     const now = 1_766_000_000_000;

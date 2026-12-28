@@ -196,7 +196,6 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         const noSignal = !r.ok && !('missing' in r) && (r.error.kind === 'offline' || r.error.kind === 'timeout');
         clearTimeout(slow);
         setNoAnswer(noSignal ? 'offline' : null);
-        if (noSignal) setPlanRoom(0); // no buttons in this visit: their place goes
         if (qaAnswer && !noSignal) {
           setShown({ answer: qaAnswer, keptAt: null });
           void keepMembership(link.memberId, qaAnswer, { quiet: true, stillMine });
@@ -331,10 +330,12 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     offline: noAnswer === 'offline',
     freshCopy: isFresh(shown?.keptAt, Date.now(), FRESH.gymFacts),
     lineKept: lineRoom.current != null,
+    buttonsKept: planRoom > 0,
   });
-  // "No internet. As of ...": its place is as high from the start, so "Check in" stays where it is when the words come.
+  // "No internet. As of ...": the words stand in the kept place of the plan's buttons. With no such place, an empty line
+  // is there from the start, so "Check in" stays where it is when the words come.
   const ageWords = shown?.keptAt != null ? keptLine(shown.keptAt, Date.now(), clockTime) : null;
-  if (ageWords != null) lineRoom.current = ageRoom(ageWords);
+  if (ageWords != null && planRoom === 0) lineRoom.current = ageRoom(ageWords);
   const age = place.ageLine === 'words' ? ageWords : null;
   const panels = membershipPanels({
     shown: shownKind,
@@ -373,7 +374,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           </Text>
         ))}
         {qaMembershipOn() ? <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>{QA_MEMBERSHIP_NOTE}</Text> : null}
-        {place.ageLine !== 'none' ? (
+        {place.ageLine === 'words' || place.ageLine === 'empty' ? (
           <Text
             accessibilityElementsHidden={age == null}
             importantForAccessibility={age == null ? 'no-hide-descendants' : 'auto'}
@@ -442,7 +443,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {/* F123: not for a pass member (FITPASS, cultpass...): there is no plan to pause or renew. */}
       {shown.answer.ok && panels.plan ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} room={planRoom} onHeight={keepRoom} /> : null}
       {/* R-1287: until the gym answers, a grey place as high as the buttons of the visit before. */}
-      {shownKind === 'kept' && shown.answer.ok && planRoom > 0 ? <PlanRoom height={planRoom} /> : null}
+      {shownKind === 'kept' && shown.answer.ok && planRoom > 0 ? <PlanRoom height={planRoom} words={place.ageLine === 'inButtons' ? ageWords : null} /> : null}
       {/* R-950: the plan has ended: the front desk, under "Renew my plan" (the gym's own number; none when it saved none). */}
       {v.desk ? (
         <View style={{ marginTop: space.xs }}>

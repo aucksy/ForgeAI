@@ -37,7 +37,7 @@ import { useGateValue, useMoneyPlace } from '@/shop/gymHeld';
 import { GymJobStopped } from '@/shop/gymJobStopped';
 import { membershipFromRow, type MembershipAnswer } from '@/shop/membership';
 import { keepMembership, keepPlanRoom, readKeptMembership, roomFrom } from '@/shop/membershipKept';
-import { roomRows } from '@/shop/PlanRoom';
+import { PlanRoom, roomRows } from '@/shop/PlanRoom';
 
 import { hookScreen } from '../helpers/hookScreen';
 
@@ -109,6 +109,20 @@ describe('the kept height of the buttons', () => {
   });
 });
 
+describe('the words in the place of the buttons', () => {
+  type El = { props: { testID?: string; style: { height?: number; minHeight?: number }; children: unknown } };
+  it('are as high as the grey buttons, so "Check in" does not move', () => {
+    const grey = PlanRoom({ height: 50 }) as unknown as El;
+    const words = PlanRoom({ height: 50, words: 'No internet. As of 6:42 pm today.' }) as unknown as El;
+    expect(grey.props.style.height).toBe(50);
+    expect(words.props.style.minHeight).toBe(50);
+    expect(words.props.testID).toBe(grey.props.testID);
+    expect(JSON.stringify(words.props.children)).toContain('No internet. As of 6:42 pm today.');
+    expect(JSON.stringify(words.props.children)).not.toContain('Skeleton');
+    expect(JSON.stringify(grey.props.children)).toContain('Skeleton');
+  });
+});
+
 describe('late answers on the Gym tab', () => {
   const drawn = { open: true, ready: true, now: false, away: false, look: 0 };
 
@@ -149,10 +163,12 @@ describe('late answers on the Gym tab', () => {
 
 describe('the card uses them', () => {
   const read = (f: string): string => readFileSync(path.resolve(__dirname, '../../src/shop', f), 'utf8');
-  it('the page does not wait when the place is known, and the place goes without internet', () => {
+  it('the page does not wait when the place is known, and without internet the words stand in the place', () => {
     const c = read('MembershipCard.tsx');
     expect(c).toMatch(/if \(keptOk\.planRoom > 0 && !keptOk\.answer\.pass\) setPlanRoom\(keptOk\.planRoom\);\s*else setMoneyAsked\(true\);/);
-    expect(c).toMatch(/if \(noSignal\) setPlanRoom\(0\);/);
+    expect(c).not.toMatch(/if \(noSignal\) setPlanRoom/);
+    expect(c).toMatch(/<PlanRoom height=\{planRoom\} words=\{place\.ageLine === 'inButtons' \? ageWords : null\} \/>/);
+    expect(c).toMatch(/buttonsKept: planRoom > 0,/);
     expect(c).toMatch(/shownKind === 'kept' && shown\.answer\.ok && planRoom > 0 \? <PlanRoom/);
   });
   it('no second card has the title "My membership"', () => {

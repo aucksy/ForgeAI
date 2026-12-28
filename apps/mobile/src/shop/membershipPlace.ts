@@ -25,12 +25,16 @@ export interface PlaceIn {
   freshCopy: boolean;
   /** A kept copy was drawn before: the place of its line stays. */
   lineKept: boolean;
+  /** The card keeps the place of the plan's buttons (PlanRoom): the words of the age stand in it, so no empty line is needed. */
+  buttonsKept: boolean;
 }
 
-export function membershipPlace(i: PlaceIn): { card: 'grey' | 'real' | 'none'; ageLine: 'none' | 'empty' | 'words' } {
+export function membershipPlace(i: PlaceIn): { card: 'grey' | 'real' | 'none'; ageLine: 'none' | 'empty' | 'words' | 'inButtons' } {
   if (i.shown === 'nothing') return { card: i.gateOpen && !i.answered ? 'grey' : 'none', ageLine: 'none' };
-  if (i.shown === 'fresh') return { card: 'real', ageLine: i.lineKept ? 'empty' : 'none' };
-  return { card: 'real', ageLine: i.offline || !i.freshCopy || i.sinceAskMs >= AGE_LINE_MS ? 'words' : 'empty' };
+  if (i.shown === 'fresh') return { card: 'real', ageLine: i.lineKept && !i.buttonsKept ? 'empty' : 'none' };
+  const words = i.offline || !i.freshCopy || i.sinceAskMs >= AGE_LINE_MS;
+  if (i.buttonsKept) return { card: 'real', ageLine: words ? 'inButtons' : 'none' };
+  return { card: 'real', ageLine: words ? 'words' : 'empty' };
 }
 
 /** The empty place of an age line, as high as its words: the one of an earlier day takes two lines on a phone. */
