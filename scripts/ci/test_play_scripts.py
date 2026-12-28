@@ -8,7 +8,9 @@ import json
 import os
 import struct
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -119,6 +121,55 @@ class ReleaseNotes(unittest.TestCase):
         self.assertEqual(r["status"], "completed")
         self.assertEqual(r["versionCodes"], ["57000"])
         self.assertEqual(r["releaseNotes"], [{"language": "en-US", "text": "• Hi"}])
+
+
+class R1401WatchNotes(unittest.TestCase):
+    """The watch's page on Play says only what is new on the watch; the phone's page keeps every line."""
+
+    SRC = """
+export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = [
+  {
+    version: '0.9.1',
+    lines: [
+      { text: 'A phone-only line.' },
+      { text: 'On your watch, the rest timer has bigger text.' },
+      { text: 'Watch: bigger -15 and +15 buttons.' },
+      { text: 'Your watch keeps its big numbers.' },
+    ],
+  },
+  { version: '0.9.0', stability: true, lines: [{ text: 'Nothing for the wrist.' }] },
+];
+"""
+
+    def notes_sent(self, version, *extra):
+        """The notes that main() hands to Play (Play itself is a stand-in)."""
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "whatsNew.ts")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write(self.SRC)
+            args = ["play_upload.py", "--tag", f"v{version}", "--aab", "x.aab", "--whats-new", src, "--dry-run", *extra]
+            with mock.patch.object(sys, "argv", args), mock.patch.object(pu, "service"), \
+                    mock.patch.object(pu, "log"), mock.patch.object(pu, "warn") as warned, \
+                    mock.patch.object(pu, "upload_and_assign", return_value=("same", [])) as sent:
+                pu.main()
+            self.warned = [str(c.args[0]) for c in warned.call_args_list]
+            return sent.call_args.args[4]
+
+    def test_the_watch_gets_only_its_own_lines(self):
+        self.assertEqual(self.notes_sent("0.9.1", "--wear"),
+                         "• The rest timer has bigger text.\n• Bigger -15 and +15 buttons.\n• Your watch keeps its big numbers.")
+
+    def test_no_line_for_the_watch_is_normal(self):
+        self.assertEqual(self.notes_sent("0.9.0", "--wear"), pu.FALLBACK_NOTES)
+        self.assertEqual(self.warned, [])
+
+    def test_the_phone_keeps_every_line(self):
+        self.assertEqual(self.notes_sent("0.9.0"), f"• Nothing for the wrist.\n• {pu.STABILITY_LINE}")
+        self.assertIn("• A phone-only line.\n• On your watch, the rest timer has bigger text.", self.notes_sent("0.9.1"))
+
+    def test_a_version_with_no_entry_still_warns(self):
+        self.assertEqual(self.notes_sent("0.7.0", "--wear"), pu.FALLBACK_NOTES)
+        self.assertEqual(len(self.warned), 1)
 
 
 class Idempotency(unittest.TestCase):
