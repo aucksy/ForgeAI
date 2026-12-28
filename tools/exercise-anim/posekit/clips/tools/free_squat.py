@@ -42,7 +42,7 @@ def add(CH,C_,LEG,NECK):
     def su(arms):
         def f(u):
             w=sm(0,1,u); hy=.200-.235*sm(0,.92,u); hz=.995+.3725*w; l=17*(1-sm(.15,1,u))+2+4*math.sin(math.pi*min(1,u/.6))*(u<.6)
-            pt=14*(1-sm(.6,1,u))+26*bump(.0,.95,u); y0,z0=ankle(.34-.158,pt); ry=y0*(1-sm(.24,.97,u)); rz=z0+(H+.074-z0)*sm(.12,.70,u)+.13*bump(.18,1,u)
+            pt=14*(1-sm(.6,1,u))+26*bump(.0,.95,u); y0,z0=ankle(.34-.158,pt); ry=y0*(1-sm(.24,.97,u)); rz=z0+(H+.074-z0)*sm(.12,.70,u)+.15*bump(.14,1,u)
             v=np.array([ry-hy,rz-hz]); d=float(np.hypot(*v)); d2=.913-.004*math.log1p(math.exp((.913-d)/.004)); ry,rz=float(hy+v[0]*d2/d),float(hz+v[1]*d2/d)   # the rear knee never gets quite straight
             return dict(root=root(hy,hz,l),lean=l,footL=[.105,0,H+.074,0,0,6,0],kneeL=[.08,-1,0],footR=[-.105,ry,rz,pt,0,-6,-pt*(1-sm(.1,.3,u))],kneeR=[-.08,-1,-.1],**arms)
         return f
@@ -60,7 +60,7 @@ def add(CH,C_,LEG,NECK):
         CH[k_]=C_(n_,"quads","",80,6,U(2.6,.2,1.6,.4),J(9),{f"p{i}":si(3+42*i/8,2+30*i/8,40+12*i/8,bones={"neck01":[1,0,0],"head":[2,0,0]},**R_(i/8)) for i in range(9)},at={"start":0,"end":1},env=LEG,place="free",hand="bar",**(dict(track=pl) if w_ else {}),machine=PT+([rod("plate",P("a"),P("b"),.115,"iron",held=True)] if w_ else []))
     # ---- curtsy lunge: the free foot goes back and across, hips stay square
     def cu(u):
-        w=sm(0,1,u); hy=.03+.325*w; hz=.985-.468*w; l=2+11*w; x=-.11+.38*u; y=.66*(.4*u+.6*w); pt=62*sm(0,.85,u); z=.074+.128*sm(0,.85,u)+.05*math.sin(math.pi*sm(0,.95,u)); return dict(root=root(hy,hz,l),lean=l,turn=5*w,footL=[.11,0,.074,0,0,6,0],kneeL=[.12,-1,0],footR=[-.11*(1-w)+(x+.11*(1-w)),y,z,pt,0,-4-8*w,-pt*sm(.55,.95,u)],kneeR=[-.05+.35*w,-1,-.55*w],**HANG,bones=NECK)
+        w=sm(0,1,u); hy=.03+.325*w; hz=.985-.468*w; l=2+11*w; x=-.11+.38*u**1.35; y=.66*(.45*u+.55*w); pt=62*sm(0,.85,u); z=.074+.128*sm(0,.85,u)+.05*math.sin(math.pi*sm(0,.95,u)); return dict(root=root(hy,hz,l),lean=l,turn=5*w,footL=[.11,0,.074,0,0,6,0],kneeL=[.12,-1,0],footR=[-.11*(1-w)+(x+.11*(1-w)),y,z,pt,0,-4-8*w,-pt*sm(.55,.95,u)],kneeR=[-.05+.35*w,-1,-.55*w],**HANG,bones=NECK)
     CH["curtsy_lunge"]=C_("Curtsy Lunge","glutes","quads abductors",32,8,U(2.0,.4,1.55,.3),SE,{},fn=cu,parts=5,knots=49,at={"start":0,"end":1},env=LEG,props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},draw="db",place="free",hand="bar")
 
     # ---- box jump: dip, jump, land soft, stand tall, step down one foot at a time
@@ -78,7 +78,7 @@ def add(CH,C_,LEG,NECK):
     BY=-.60  # ankles on the box
     def bj(u):
         t0=u*TB; t=t0/1.25 if t0<1.875 else t0-.375; bf=BH+.074   # the dip, the jump and the landing are shown a little slower
-        hz=flow_(t,[(0,.991),(.12,.975),(.55,.80),(.80,1.060),(1.0,1.30),(1.22,1.29),(1.5,1.20),(2.2,BH+.990),(3.0,BH+.990),(3.80,1.020),(4.15,.966),(4.5,.970),(5.2,.982),(6.2,.991)]); hy=flow_(t,[(0,.0),(.55,.19),(.80,-.05),(1.0,-.27),(1.22,-.42),(1.5,-.40),(2.2,BY+.0),(3.0,BY+.0),(3.80,-.22),(4.2,-.07),(4.5,-.03),(5.2,.0),(6.2,.0)])
+        hz=flow_(t,[(0,.991),(.12,.975),(.55,.80),(.80,1.060),(1.0,1.30),(1.22,1.29),(1.5,1.20),(2.2,BH+.990),(3.0,BH+.990),(3.80,1.024),(4.15,.984),(4.5,.980),(5.2,.984),(6.2,.991)]); hy=flow_(t,[(0,.0),(.55,.19),(.80,-.05),(1.0,-.27),(1.22,-.42),(1.5,-.40),(2.2,BY+.0),(3.0,BY+.0),(3.80,-.22),(4.2,-.07),(4.5,-.03),(5.2,.0),(6.2,.0)])
         l=flow_(t,[(0,3),(.55,38),(.80,12),(1.0,22),(1.25,30),(1.5,30),(2.2,3),(3.0,3),(3.75,15),(4.4,8),(5.2,4),(6.2,3)])
         def foot(s):
             m=1 if s=="L" else -1; pt=flow_(t,[(0,0),(.60,0),(.80,40),(1.0,24),(1.2,0),(2.2,0),(7,0)]) if t<2 else 0; y0,z0=ankle(-.158,max(0,pt)); 
@@ -90,7 +90,7 @@ def add(CH,C_,LEG,NECK):
                 if t>3.80: y,z=ankle(-.178,pt)
                 if t>5.3: a=sm(5.3,5.9,t); y=ankle(-.178,0)[0]*(1-a)+ankle(-.158,0)[0]*a; z+=.02*bump(5.3,5.9,t)
             if s=="L" and t>3.9:   # then the left one, back beside it
-                up=sm(4.05,4.35,t)*(1-sm(4.5,5.0,t)); pt=22*up; y=BY+(0-BY)*sm(4.0,4.85,t); z=bf+(.074-bf)*sm(4.38,5.02,t)+.07*bump(3.85,4.85,t)
+                up=sm(4.05,4.35,t)*(1-sm(4.5,5.0,t)); pt=22*up; y=BY+(0-BY)*sm(4.0,4.85,t); z=bf+(.074-bf)*sm(4.38,5.02,t)+.048*bump(3.85,4.85,t)
             v=np.array([y-hy,z-hz]); d=float(np.hypot(*v)); c_,k_=(.9165,.002) if t<3 or t>5 else (.905,.004); d2=c_-k_*math.log1p(math.exp(min(600,(c_-d)/k_))); y,z=float(hy+v[0]*d2/d),float(hz+v[1]*d2/d)   # no knee gets quite straight in the air
             return [m*.12,y,z,pt,0,m*6,-pt*(1 if t<.82 or(s=="R" and 3.7<t<4.2) else .3)]
         sw=rad(flow_(t,[(0,4),(.10,2),(.46,-36),(.95,78),(1.14,86),(1.44,55),(1.70,42),(2.3,5),(6.2,5)])); v=un([.24,math.sin(sw),-math.cos(sw)]); up=math.degrees(math.acos(-v[2])); fw=math.degrees(math.atan2(v[1],v[0])); return dict(root=root(hy,hz,l),lean=l,footL=foot("L"),footR=foot("R"),kneeL=[.08,-1,0],kneeR=[-.08,-1,0],arm=dict(up=up,fwd=fw,bend=22),handle=[0,-1,0],pole=[.4,-.9,0],bones=NECK)

@@ -23,12 +23,17 @@ def add(CH,C_,LEG,NECK,QUAD):
         y=float(I["L"]["knee"][1]); u=float(np.interp(-y,[-k["ky"] for _,k in BK],[a for a,_ in BK])); return {"c":[0,kt(u)["by"],RB]}
     CH["stability_ball_knee_tuck"]=C_("Stability Ball Knee Tuck","abs","front_delts",82,7,U(1.0,.5,2.0,.3),J(9),{f"p{i}":ktp(i,8) for i in range(9)},at=AT,plant=True,env=LEG,track=btr,machine=[dict(name="ball",shape="ball",size=[RB],at=P("c"),mat="pad")],**QUAD)
     # ==== Hindu push-up: V, dive with the chest close to the floor, up with straight arms and low hips, back to the V. Hands and toes never move
-    TY=1.10
-    def hp(sh,fp,lean,y,z,flex,sp=(0,0,0,0,0),nk=(-4,-4),pole=(.8,-.15,-1),fix=False,cl=0):   # sh = shoulders (y, z); fp = how high the heel is (degrees); fix = the hip bend is given and the shoulders' y follows
-        v={"root.1":y,"root.2":z,"lean":lean,"leg.flex":flex,"leg.ankle":-20,"leg.toes":-fp}; g=[["shs",1,sh[0]],["shs",2,sh[1]],["toe.L",1,TY],["toe.L",2,.0335],["sole.L",0,0],["foot.L",0,fp]]
-        if fix: v.pop("leg.flex"); g=g[1:]
-        return dict(root=[0,y,z],lean=lean,leg=dict(flex=flex,knee=4,ankle=-20,toes=-fp,out=1),vars=v,goal=g,hand=[.26,-.10,-.0005],**PALM,pole=list(pole),bones={**{f"spine0{5-i}":[sp[i],0,0] for i in range(5)},"neck01":[nk[0],0,0],"head":[nk[1],0,0],"clavicle.L":[cl,0,0]})
-    HV=hp((.254,.452),24,139,.62,.80,95,nk=(2,2),pole=(.8,.3,-1),cl=4)
-    HP={"v":HV,"a":hp((.06,.33),36,122,.45,.62,62,pole=(.8,.1,-1)),"low":hp((-.155,.195),50,100,.30,.40,25,nk=(-8,-8),pole=(.7,-.15,-1)),"b":hp((-.25,.30),62,82,.22,.27,-6,(-4,-5,-5,-4,-2),(-10,-10),fix=True,pole=(.5,-.4,-1)),
-        "end":hp((-.125,.560),72,66,.22,.20,-12,(-9,-10,-9,-7,-4),(-8,-10),pole=(.6,-.5,-1)),"c":hp((-.20,.552),62,74,.25,.42,6,(-1,-1,-1,0,0),(-5,-5),fix=True,pole=(.7,-.3,-1),cl=4),"d":hp((.05,.545),42,105,.45,.70,55,pole=(.8,0,-1),nk=(-1,-1),cl=5),"v2":HV}
-    CH["hindu_push_up"]=C_("Hindu Push-Up","chest","front_delts triceps",80,7,[[0,"v"],[1.0,"low","linear"],[2.0,"end","linear"],[2.5,"end"],[4.0,"v2"],[4.3,"v2"]],["v","a","low","b","end","c","d","v2"],HP,at={"v":0,"low":2/7,"end":4/7,"v2":1},mono=True,plant=True,us=[0,1/7,2/7,3/7,4/7,5/7,6/7],env={"FA_TRI":"1"},**QUAD)
+    TY=1.17
+    def pch(x,y):   # a soft way through the points that never swings past one
+        x,y=np.array(x,float),np.array(y,float); h=np.diff(x); d=np.diff(y)/h; m=np.zeros(len(x))
+        for i in range(1,len(x)-1):
+            if d[i-1]*d[i]>0: a,b=2*h[i]+h[i-1],h[i]+2*h[i-1]; m[i]=(a+b)/(a/d[i-1]+b/d[i])
+        def f(t): i=int(min(len(h)-1,max(0,np.searchsorted(x,t)-1))); s=(t-x[i])/h[i]; return float((2*s**3-3*s*s+1)*y[i]+(s**3-2*s*s+s)*h[i]*m[i]+(3*s*s-2*s**3)*y[i+1]+(s**3-s*s)*h[i]*m[i+1])
+        return f
+    # v, dive, low, up, end, back, back 2, v: heel height, hip bend, height of the shoulders, five back joints (low to high), neck, head, way of the elbows, shoulder blade; then the first guess of the solver
+    HK_=dict(fp=[46,48,52,54,56,54,50,46],fx=[96,74.6,13,-2,-21,41,73,96],sz=[.450,.335,.223,.33,.5695,.549,.542,.450],s5=[0,0,0,-4,-9,-7,-1,0],s4=[0,0,0,-5,-10,-8,-1,0],s3=[0,0,0,-5,-9,-7,-1,0],s2=[0,0,0,-4,-7,-5,-1,0],s1=[0,0,0,-2,-4,-3,0,0],nk=[2,-6,-20,-14,-8,-5,-1,2],hd=[2,-6,-18,-14,-10,-5,-1,2],px=[.8,.8,.7,.5,.6,.7,.8,.8],py=[.3,.1,-.15,-.4,-.5,-.3,0,.3],cl=[4,2,0,0,0,4,5,4],
+        r1=[.59,.41,.27,.23,.22,.28,.49,.59],r2=[.88,.726,.478,.24,.233,.52,.847,.88],le=[138,132.6,113,83,64,78,115.7,138],an=[-18,-21.7,-26.6,-30.7,-20,-13,-7.3,-18]); HF={k:pch(range(8),v) for k,v in HK_.items()}
+    def hp(t):
+        g=lambda k:HF[k](t); return dict(root=[0,g("r1"),g("r2")],lean=g("le"),leg=dict(flex=g("fx"),knee=4,ankle=g("an"),toes=-g("fp"),out=.4),vars={"root.1":g("r1"),"root.2":g("r2"),"lean":g("le"),"leg.ankle":g("an"),"leg.toes":-g("fp"),"leg.turn":0.},goal=[["toe.L",0,.115],["shs",2,g("sz")],["toe.L",1,TY],["toe.L",2,.0335],["sole.L",0,0],["foot.L",0,g("fp")]],hand=[.26,-.10,-.0005],**PALM,pole=[g("px"),g("py"),-1],bones={**{f"spine0{k}":[g(f"s{k}"),0,0] for k in range(1,6)},"neck01":[g("nk"),0,0],"head":[g("hd"),0,0],"clavicle.L":[g("cl"),0,0]})
+    NH=28
+    CH["hindu_push_up"]=C_("Hindu Push-Up","chest","front_delts triceps",80,7,[[0,"v"],[1.1,"low","linear"],[2.2,"end","linear"],[2.7,"end"],[4.2,"v2"],[4.5,"v2"]],J(NH+1),{f"p{i}":hp(7*i/NH) for i in range(NH+1)},at={"v":0,"low":2/7,"end":4/7,"v2":1},plant=True,us=[0,1/7,2/7,3/7,4/7,5/7,6/7],env={"FA_TRI":"1"},**QUAD)

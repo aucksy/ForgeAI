@@ -75,7 +75,7 @@ def add(CH,C_,LEG,NECK):
     LP=dict(root=[0,0,.42],lean=-63); HL=np.array([-.0138,.4735]); e_=np.array([-.7071,.7071]); GR=dict(hand=[.30,-.0852,.4551],handle=[0,-.469,.883],square=True,pole=[.5,-.8,-.2]); LPB={**NECK,"neck01":[8,0,0],"head":[6,0,0]}; A0=np.array([-.634,1.1485])   # the foot stands lower on the plate than in the drawn leg press, so the hip bend is the 75-80 of the card; the sled itself stays on its rails (OFF)
     OFF=.16*np.array([.7071,.7071])
     PG=grips(.30,(-.0852,.4551),(.469,-.883),(-.0365,.2762))
-    def sp(u): a=A0-e_*.35*u; return dict(LP,footL=[.075,*a.tolist(),-135,0,5,0],kneeL=[.12,.75,.8],footR=[-.525,-.30,.074,0,0,-44,0],kneeR=[-1.1,-1,1.3],**GR,poleR=[1,-.4,.2],bones=LPB)
+    def sp(u): a=A0-e_*.35*u; return dict(LP,footL=[.075,*a.tolist(),-135,0,5,0],kneeL=[.12,.75,.8],footR=[-.525,-.30,.074,0,0,-44,0],kneeR=[-1.1,-1,1.3],**GR,poleR=[1,.1,.6],bones=LPB)
     ft=lambda q,I:{"f":[.205,*(np.array(q["foot.L"][1:3],float)+OFF).tolist()]}
     CH["single_leg_press"]=C_("Single-Leg Press","quads","glutes",126,22,[[0,"start"],[2.2,"end"],[2.3,"end"],[3.7,"start"],[3.9,"start"]],J(7),{f"p{i}":sp(i/6) for i in range(7)},at=AT,env=LEG,track=ft,place="free",hand="bar",machine=[({**p,"at":[.060,*p["at"][1:]],"size":[.240,*p["size"][1:]]} if p["name"]=="seat" else {**p,"at":[.055,*p["at"][1:]],"size":[.17,*p["size"][1:]]} if p["name"]=="seat plate" else p) for p in parts_of("leg_press","f")]+[rod("rail R",[-.345,.0698,.05],[-.345,-1.0153,1.1352],.02)]+PG)
     n0=un(e_); td=np.array([.7071,.7071])   # n0 = the way of the sled, td = from the heel to the toes on the plate

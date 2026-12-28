@@ -89,7 +89,7 @@ def add(CH,C_,LEG,NECK):
         machine=seat(Z)+[box("rear post",[.10,.10,.80],[0,.34,.40]),box("rear foot",[.80,.10,.05],[0,.34,.025]),box("floor beam",[.08,.80,.05],[0,.0,.025]),rod("back pad",P("b",-.20,0,0),P("b",.20,0,0),.060,"pad"),rod("pad axle",P("bL"),P("bR"),.014,"chrome"),rod("grip bar L",P("hL",-.07,0,0),P("kL"),.0155,"chrome",hold=True),rod("grip bar R",P("hR",.07,0,0),P("kR"),.0155,"chrome",hold=True)]+[p for s,m in(("L",1),("R",-1)) for p in(rod("lever "+s,[m*.33,AY,AZ],P("b"+s),.020),rod("arm pad "+s,P("i"+s),P("c"+s),.045,"pad"),rod("arm rod "+s,P("b"+s),P("d"+s),.016),rod("arm rod 2 "+s,P("d"+s),P("k"+s),.016,hold=True),rod("arm pad axle "+s,P("c"+s),P("d"+s),.012,"chrome"),rod("axle "+s,[m*.30,AY,AZ],[m*.38,AY,AZ],.032,"chrome"),box("side post "+s,[.05,.08,AZ],[m*.385,AY,AZ/2]),box("side beam "+s,[.05,.40,.05],[m*.385,.16,.08]))])
     # ---- rotary torso: the ribs turn as one block over still hips
     def rt(u):
-        w=34*(1-2*u); return dict(root=RT,lean=2.5,**SEATED,arm=dict(up=62,fwd=62,bend=96),handle_t=[0,0,1],pole=[1,-.2,-.6],square=True,bones={"spine05":[0,.10*w,0],"spine04":[0,.22*w,0],"spine03":[0,.26*w,0],"spine02":[0,.24*w,0],"spine01":[0,.18*w,0],"neck01":[0,0,0],"head":[0,0,0]})
+        w=34*(1-2*u); return dict(root=RT,lean=2.1,**SEATED,arm=dict(up=62,fwd=62,bend=96),handle_t=[0,0,1],pole=[1,-.2,-.6],square=True,bones={"spine05":[0,.10*w,0],"spine04":[0,.22*w,0],"spine03":[0,.26*w,0],"spine02":[0,.24*w,0],"spine01":[0,.18*w,0],"neck01":[0,0,0],"head":[0,0,0]})
     def rr(q,I):
         o={}; T=np.asarray(I["T"],float); s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2
         for sd,m in(("L",1),("R",-1)):
