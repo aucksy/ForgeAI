@@ -2742,6 +2742,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'WhatsApp works again. The member can tap “Open WhatsApp again” and send the message.':
     'WhatsApp phir se chal raha hai. Member “Open WhatsApp again” dabakar message bhej sakte hain.',
   'We could not reach the server. Please tap “Verify member” again.': 'Server se jawab nahi mila. “Verify karo” phir se dabao.',
-  'MettleUp has paused this gym, so nothing can be changed or saved. You can still look at everything and download your data from Settings. To switch it back on, email MettleUp at contact@mettleup.fit.':
-    'MettleUp ne is gym ko rok diya hai, isliye kuch badla ya save nahi ho sakta. Aap sab kuch dekh sakte hain, aur Settings se apna data download kar sakte hain. Gym phir chalu karane ke liye contact@mettleup.fit par MettleUp ko email karein.',
+  'MettleUp has paused this gym, so nothing can be changed or saved. You can still look at everything, and the owner can download the data from Settings. To switch it back on, email MettleUp at contact@mettleup.fit.':
+    'MettleUp ne is gym ko rok diya hai, isliye kuch badla ya save nahi ho sakta. Aap sab kuch dekh sakte hain, aur gym ke owner Settings se data download kar sakte hain. Gym phir chalu karane ke liye contact@mettleup.fit par MettleUp ko email karein.',
 };
