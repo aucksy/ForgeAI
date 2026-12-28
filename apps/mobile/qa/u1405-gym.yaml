@@ -1,0 +1,185 @@
+# R-1405 (openspec plus-for-life, tasks 2.3 and 6.2): MettleUp Plus free for life and a gym, on the real pages. Part u1405
+# (run-device-qa.sh) runs this file once for each STAGE, after uat-rel-r1405-life.yaml:
+#  logo   a member who has finished 4 or more workouts joins the run's brand gym (it has a logo) by its link, as
+#         uat-lab-1b-icon.yaml, and finishes one more: our made-up server gives the gift at that finish. "Done" -> the
+#         celebration alone, its "Done" -> the gym logo offer alone, "Not now" -> nothing more opens
+#  join   a fresh demo member with the gift joins the run's shop gym by its link: the Gym tab, the sign-in page and the join
+#         page never say "MettleUp Plus"; the join page says "Verify your gym membership"; the join lands
+# GYM and CODE = the name and code of the stage's gym (-e). The WhatsApp and Google answers are made up (test builds only).
+# Pictures u1405-g<number>-<word>.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- join: the gift first, then the Gym tab
+- runFlow:
+    when:
+      true: ${STAGE == 'join'}
+    commands:
+      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given"
+      # in-view: a page that fits the screen; it opens by itself over the tabs
+      - extendedWaitUntil:
+          visible:
+            id: "life-page"
+          timeout: 30000
+      # in-view: fixed at the bottom of the page
+      - tapOn:
+          id: "life-done"
+      - extendedWaitUntil:
+          notVisible:
+            id: "life-page"
+          timeout: 15000
+      - runFlow: sub-gym-none.yaml
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^If your gym uses MettleUp gym software, verify your membership[.] You get every MettleUp feature free while your gym plan is active[.]$"
+      - assertNotVisible: ".*MettleUp Plus.*"
+      - takeScreenshot: u1405-g04-gymtab
+# ---------------------------------------------------------------- the gym's link, with the made-up answers set first
+- openLink: "mettleup://qa-google?answer=ok&first=QA&last=Member"
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+- openLink: "mettleup://j/${CODE}"
+# in-view: either page opens at its top, where its heading is
+- extendedWaitUntil:
+    visible: "^Sign in to join ${GYM}$|^Verify your gym membership( to unlock MettleUp Plus)?$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "^Sign in to join ${GYM}$"
+    commands:
+      - runFlow:
+          when:
+            true: ${STAGE == 'join'}
+          commands:
+            - assertNotVisible: ".*MettleUp Plus.*"
+            - takeScreenshot: u1405-g05-signin
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - tapOn: "I.m 18 or older.*"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Continue with Google$"
+      - tapOn: "^Continue with Google$"
+# in-view: the join page opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    when:
+      true: ${STAGE == 'join'}
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Verify your gym membership$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Send one WhatsApp message to verify your number and link the app to ${GYM}[.]$"
+      - assertNotVisible: ".*MettleUp Plus.*"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1405-g06-jointop
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-later"
+      - assertNotVisible: ".*MettleUp Plus.*"
+      - takeScreenshot: u1405-g07-joinend
+- runFlow:
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "QA"
+      LAST: "Member"
+      PHONE: "9876500079"
+- runFlow: sub-after-join.yaml
+- runFlow:
+    when:
+      true: ${STAGE == 'join'}
+    commands:
+      # The celebration was shown before the join: it never comes a second time.
+      # in-view: a page over everything
+      - assertNotVisible:
+          id: "life-page"
+      - takeScreenshot: u1405-g08-joined
+# ---------------------------------------------------------------- logo: one workout with one set; the gift comes at its finish
+- runFlow:
+    when:
+      true: ${STAGE == 'logo'}
+    commands:
+      - runFlow:
+          file: sub-uat-r358-start.yaml
+          env:
+            COUNTING: "keep"
+      # While the workout is open, so that no other ask of the app can bring the gift before the finish.
+      - openLink: "mettleup://qa-plan?gate=1&day=2&life=open"
+      - runFlow:
+          file: sub-uat-r358-set.yaml
+          env:
+            N: "1"
+            KG: "10"
+            REPS: "10"
+      - runFlow: sub-uat-r358-finish.yaml
+      # below: "Done" is under the exercises on the finish page
+      - scrollUntilVisible:
+          element:
+            id: "finish-done"
+          direction: DOWN
+          timeout: 40000
+      - tapOn:
+          id: "finish-done"
+      # First the celebration, alone.
+      # in-view: a page that fits the screen
+      - extendedWaitUntil:
+          visible:
+            id: "life-page"
+          timeout: 20000
+      # The offer gets 5 seconds to come too early.
+      # in-view: a sheet over the app
+      - extendedWaitUntil:
+          visible: "^Put ${GYM} on your home screen$"
+          timeout: 5000
+          optional: true
+      # in-view: a sheet over the app
+      - assertNotVisible: "^Put ${GYM} on your home screen$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^MettleUp Plus is yours[.]$"
+      - takeScreenshot: u1405-g01-celebration
+      # in-view: fixed at the bottom of the page
+      - tapOn:
+          id: "life-done"
+      # Then the gym logo offer, alone.
+      # in-view: a sheet over the tabs; its title is at its top
+      - extendedWaitUntil:
+          visible: "^Put ${GYM} on your home screen$"
+          timeout: 30000
+      # in-view: a page over everything
+      - assertNotVisible:
+          id: "life-page"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1405-g02-logo
+      # in-view: the sheet's own button, in front of everything
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+      - extendedWaitUntil:
+          notVisible: "^Put ${GYM} on your home screen$"
+          timeout: 10000
+      # Nothing more opens by itself.
+      # in-view: a page over everything
+      - extendedWaitUntil:
+          visible:
+            id: "life-page"
+          timeout: 5000
+          optional: true
+      # in-view: a page over everything
+      - assertNotVisible:
+          id: "life-page"
+      - takeScreenshot: u1405-g03-after

@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 u1405look u1405"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4326,6 +4326,75 @@ part_u1208d() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1405 (plus-for-life, task 1.10): the pictures of "MettleUp Plus free for life" for the owner's yes: dark, 360 x 800 dp, once at
+# text 1.0 and once at text 1.3 (his phone), one flow for each group of pictures (u1405-look.yaml), so a red one does not stop
+# the others; the last line names every picture that is missing. The server's answers are made up (qa-plan?life=). Runs alone
+# with only=u1405look (one try). The order counts: "one" needs fewer than 4 finished workouts.
+U1405_PICS="01-promise 02-taken 03-finish-four 04-celebration 05-what-you-get 06-workout-pill 07-settings 08-plan-page 09-celebration-gym"
+part_u1405look() {
+  local rc=0 was dpi font s t p missing="" QA_ONE_TRY_PART=u1405look  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if gate_flow u1405look_seed gate-demo.yaml; then
+    for s in one taken; do
+      for t in 1.0 1.3; do
+        adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
+        uat_flow "u1405look_${s}_${t#1.}" u1405-look.yaml -e STAGE="$s" -e TAG="$t" || rc=1
+      done
+    done
+    for t in 1.0 1.3; do
+      for s in four gym; do
+        adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
+        uat_flow "u1405look_${s}_${t#1.}" u1405-look.yaml -e STAGE="$s" -e TAG="$t" || rc=1
+      done
+    done
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for p in $U1405_PICS; do
+    for t in 1.0 1.3; do
+      [ -s "$OUT/uat-release/u1405-$p-$t.png" ] || missing="$missing $p-$t"
+    done
+  done
+  if [ -n "$missing" ]; then log "U1405LOOK MISSING PICTURES:$missing"; rc=1; else log "U1405LOOK: all 18 pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1405 (plus-for-life, task 6.2): 4 workouts with the line 3, 2, 1 and then the celebration; no internet at the finish; all
+# places taken, once; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
+# In the fence (ALONE_PARTS, only=u1405) until 2 clean runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1405-*.png.
+part_u1405() {
+  local rc=0 s line more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+  gate_flow u1405_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release"
+  for s in w1 w2 w3 w4 offline taken after full history; do
+    case "$s" in
+      w1) line="^3 more workouts $more" ;;
+      w2) line="^2 more workouts $more" ;;
+      w3) line="^1 more workout $more" ;;
+      taken) line="^All 200 places for MettleUp Plus for life are taken[.]$" ;;
+      *) line="none" ;;
+    esac
+    uat_flow "u1405_$s" uat-rel-r1405-life.yaml -e STAGE="$s" -e LINE="$line" || { rc=1; break; }
+  done
+  # A gym (u1405-gym.yaml): the gym logo offer after the celebration (it needs the finished workouts above), then a join with the gift.
+  if [ "$rc" = 0 ] && qa_gym brand; then uat_flow u1405_logo u1405-gym.yaml -e STAGE=logo -e CODE="$BCODE" -e GYM="$BGYM" || rc=1; else rc=1; fi
+  if [ "$rc" = 0 ] && qa_gym shop && gate_flow u1405_seed2 gate-demo.yaml; then uat_flow u1405_join u1405-gym.yaml -e STAGE=join -e CODE="$TCODE" -e GYM="$TGYM" || rc=1; else rc=1; fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # F438 lab try-out (R-1103 #13): real dark pictures of the routines-first Workout tab at his settings and at
 # 360 x 640, with 1, 2 and 4 routines (Basic keeps 4 routines at most), closed and after a tap on "Train by body
 # part". Runs alone with only=ulabtab (one try). Pictures lab-tab-*.png (copied into uat-release).
@@ -6444,7 +6513,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6587,6 +6656,8 @@ qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
 qa_runs uf649 && ! qa_runs uat && { upart uf649 part_uf649; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
+qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
+qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

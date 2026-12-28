@@ -1,0 +1,180 @@
+# R-1405 (openspec plus-for-life, task 1.10): the pictures of "MettleUp Plus free for life" for the owner's yes. Part u1405look
+# (run-device-qa.sh) loads the demo, sets dark and 360 x 800 dp, and runs this file once for each STAGE at text 1.0 and again
+# at text 1.3 (the owner's phone), so one that fails does not stop the others. Our server's answer is made up by
+# mettleup://qa-plan?life=... (test builds only, src/plan/plusForLifeQa.ts); no place of the real offer is taken.
+#  one    01 the finish page with the promise line              taken  02 the finish page: all places are taken
+#  four   03 the finish page, 04 the celebration, 05 "What you get" open, 06 the PLUS pill, 07 Settings, 08 the Plan page
+#  gym    09 the celebration of a member with gym Plus
+# The order counts: "one" and "taken" read the count of the workouts that this part itself finished. TAG = the text size.
+# Pictures u1405-<number>-<name>-<TAG>. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- what our server says, before the workout
+- runFlow:
+    when:
+      true: ${STAGE == 'one'}
+    commands:
+      - openLink: "mettleup://qa-plan?gate=1&day=2&life=open"
+- runFlow:
+    when:
+      true: ${STAGE == 'taken'}
+    commands:
+      - openLink: "mettleup://qa-plan?gate=1&day=2&life=full&seen=1"
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- one workout with one set
+- runFlow:
+    file: sub-uat-r358-start.yaml
+    env:
+      COUNTING: "keep"
+# The gift comes while the workout is open: the celebration waits for the finish page.
+- runFlow:
+    when:
+      true: ${STAGE == 'four'}
+    commands:
+      - openLink: "mettleup://qa-plan?gate=1&day=2&life=given"
+- runFlow:
+    when:
+      true: ${STAGE == 'gym'}
+    commands:
+      - openLink: "mettleup://qa-plan?gate=1&gym=Iron%20Temple&ends=2099-12-31&life=given"
+- runFlow:
+    file: sub-uat-r358-set.yaml
+    env:
+      N: "1"
+      KG: "10"
+      REPS: "10"
+- runFlow: sub-uat-r358-finish.yaml
+# ---------------------------------------------------------------- the quiet lines
+- runFlow:
+    when:
+      true: ${STAGE == 'one'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "life-line"
+      - assertVisible: "^[123] more workouts? and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1405-01-promise-${TAG}
+- runFlow:
+    when:
+      true: ${STAGE == 'taken'}
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "life-line"
+      - assertVisible: "^All 200 places for MettleUp Plus for life are taken[.]$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1405-02-taken-${TAG}
+- runFlow:
+    when:
+      true: ${STAGE == 'four'}
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1405-03-finish-four-${TAG}
+# ---------------------------------------------------------------- "Done": the tabs, or first the celebration
+# below: "Done" is under the exercises on the finish page
+- scrollUntilVisible:
+    element:
+      id: "finish-done"
+    direction: DOWN
+    timeout: 40000
+- tapOn:
+    id: "finish-done"
+- runFlow:
+    when:
+      true: ${STAGE == 'four' || STAGE == 'gym'}
+    commands:
+      # in-view: a page that fits the screen; its parts do not scroll
+      - extendedWaitUntil:
+          visible:
+            id: "life-page"
+          timeout: 20000
+      - assertVisible: "^MettleUp Plus is yours[.]$"
+      # in-view: the same page that fits the screen
+      - assertVisible: "^Free for life[.]$"
+      # in-view: the same page that fits the screen
+      - assertVisible: "^You finished 4 workouts[.]$"
+      # The movement ends within 2 seconds; the end picture.
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 3000
+          optional: true
+- runFlow:
+    when:
+      true: ${STAGE == 'four'}
+    commands:
+      - takeScreenshot: u1405-04-celebration-${TAG}
+      # in-view: under the title on a page that fits the screen
+      - tapOn:
+          id: "life-more"
+      # in-view: the list opened just under the tap; a longer page moves to it by itself
+      - extendedWaitUntil:
+          visible: "^The 1-rep max and plate calculators$"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1405-05-what-you-get-${TAG}
+- runFlow:
+    when:
+      true: ${STAGE == 'gym'}
+    commands:
+      # in-view: under the title on a page that fits the screen
+      - assertVisible: "^It stays yours when your gym plan ends[.]$"
+      - takeScreenshot: u1405-09-celebration-gym-${TAG}
+- runFlow:
+    when:
+      true: ${STAGE == 'four' || STAGE == 'gym'}
+    commands:
+      # in-view: fixed at the bottom of the page
+      - tapOn:
+          id: "life-done"
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the plan surfaces of a member with the gift and no gym
+- runFlow:
+    when:
+      true: ${STAGE == 'four'}
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow: sub-uat-r721-top.yaml
+      # in-view: the top of the page, brought back just above
+      - extendedWaitUntil:
+          visible:
+            id: "plan-label"
+          timeout: 15000
+      - takeScreenshot: u1405-06-workout-pill-${TAG}
+      - runFlow: sub-settings-open.yaml
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^MettleUp Plus, free for life$"
+      - takeScreenshot: u1405-07-settings-${TAG}
+      - tapOn: "^MettleUp Plus, free for life$"
+      # in-view: the top of the page just opened
+      - extendedWaitUntil:
+          visible:
+            id: "plus-screen"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^MettleUp Plus is yours, free for life[.] Every feature is open[.]$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1405-08-plan-page-${TAG}
+      - assertNotVisible: ".*₹.*"
+      - runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the made-up facts go
+- runFlow:
+    when:
+      true: ${STAGE == 'gym'}
+    commands:
+      - openLink: "mettleup://qa-plan?reset=1"
+      - runFlow: sub-back-to-tabs.yaml

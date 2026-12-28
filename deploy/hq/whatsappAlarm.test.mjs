@@ -500,8 +500,9 @@ test('R-1245: the pop-ups of this minute leave room for two alarms on all his de
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const account = { type: 'service_account', project_id: 'forgeai-d7eea', client_email: 'push@forgeai-d7eea.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' };
   const maxAt = [];
-  // First a minute without this job (it also pays for the access token), then this one, then one without it again.
-  for (const now of [T0 - MIN, T0, T0 + MIN]) {
+  // First a minute without this job (it also pays for the access token), then this one, then a minute with no job at all
+  // (:09; R-1405 looks at the places of Plus for life at :06).
+  for (const now of [T0 - MIN, T0, T0 + 4 * MIN]) {
     const w = hq();
     Object.assign(w.env, { FCM_SERVICE_ACCOUNT: JSON.stringify(account), SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key' });
     const fetchImpl = async (url, init) => {

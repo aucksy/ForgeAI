@@ -77,6 +77,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Erase all data" on the phone also clears the watch: the workout, the rest, a waiting set, the gym's colour, the screen diary.
   What's new draft, with `androidOnly: true`: "On your watch, your workout and your gym's look now go away too when you erase all
   data on your phone."
+- R-1405 (F617; openspec/changes/plus-for-life; Android and iPhone): the first 200 members who finish 4 workouts get MettleUp
+  Plus free for life. The offer is off until he taps "Start the offer" in HQ. Order: database 0228 (needs his yes naming it), then
+  HQ, then the app. The terms, the privacy notice and the help article are in the next panel deploy. Cloud, phone and database
+  runs not done yet. No line in What's new and none in the Play text, because the offer is off at the release (D20).
 - R-1351 (docs/changes/R-1351.json; Android and iPhone; for 0.88.0): 13 exercises have new start and end pictures, made with a
   free 3D set; the Credits page names the set. The other pictures stay as they are.
   What's new draft: "13 exercises have new 3D pictures that show the main muscle in orange."

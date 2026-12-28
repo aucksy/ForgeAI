@@ -45,7 +45,7 @@ describe('the room kept at the end of a list (one value for every screen)', () =
 // ---- the family check: every scrolling page keeps the room ----
 
 /** Routes where the button never shows (lib/feedbackButton.ts HIDDEN_ON). */
-const HIDDEN_ROUTES = new Set(['app/session/active.tsx', 'app/session/finish.tsx', 'app/settings/feedback.tsx', 'app/calendar.tsx']);
+const HIDDEN_ROUTES = new Set(['app/session/active.tsx', 'app/session/finish.tsx', 'app/plus-for-life.tsx', 'app/settings/feedback.tsx', 'app/calendar.tsx']);
 /** Pages that scroll but need no room, each with its reason. */
 const NO_ROOM: Record<string, string> = {
   'app/(tabs)/coach.tsx': 'an upside-down chat list (newest at the bottom, above its own text box); the Coach tab is switched off',

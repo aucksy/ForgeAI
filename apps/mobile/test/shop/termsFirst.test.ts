@@ -359,7 +359,7 @@ describe('one start of the app with the terms page (the code of app/_layout.tsx 
       cut('whenTermsPageCloses(() => {', '\n});'),
       cut('async function keepPlayCode(', '\n}\n'),
       `function workoutChanged() { ${cut('if (playInviteWaits && !workoutOpen()) {', '\n  }')} }`,
-      `function startStep() { let live = true; ${cut('void restorePendingLinks().then(() => {', "opening a waiting gym link', e));")} }`,
+      `function startStep() { let live = true; ${cut('void restorePendingLinks().then(() => {', "opening a waiting gym link', e))")}; }`,
       `function startSheets() { const ready = true; const status = 'ready'; ${cut("if (!(ready && status === 'ready') || !claimStartupSheets()) return;", "could not start the terms check', e));").replace(/\bimport\(/g, 'load(')} }`,
     ]
       .join('\n')

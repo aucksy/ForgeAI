@@ -1186,12 +1186,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Your plan: Basic and MettleUp Plus',
     text:
-      'On iPhone, every feature is open and there is no "Plan" page. On Android phones, open Profile, Settings, then "Plan". ' +
-      'Basic: logging workouts, your history, up to 4 routines and 7 exercises of your own, the rest timer, backup, export, and 3 months of charts. ' +
-      'MettleUp Plus adds the watch app, older charts, suggested weight and reps, the 1-rep max and plate calculators, and no limit on your own routines or exercises. Routines from your gym or trainer never count. ' +
-      'New members get MettleUp Plus free for 30 days. Members of a MettleUp gym, gym owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
-      'Your workouts and history never lock.',
-    screens: ['apps/mobile/src/app/plus.tsx'],
+      'On iPhone, everything is open: no "Plan" page. On Android phones: Profile, Settings, "Plan". ' +
+      'Basic: workouts, history, 4 routines and 7 exercises of your own, rest timer, backup, export, 3 months of charts. Gym or trainer routines never count. ' +
+      'MettleUp Plus adds the watch app, older charts, suggested weight and reps, 1-rep max and plate calculators, unlimited routines and exercises. ' +
+      'New members get it free for 30 days. The first 200 members who finish 4 workouts in the app get it free for life. Imported or typed-in ones do not count. ' +
+      'Members of a MettleUp gym, owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
+      'Your workouts never lock.',
+    screens: ['apps/mobile/src/app/plus.tsx', 'apps/mobile/src/app/plus-for-life.tsx'],
   },
   // ------------------------------------------------------------------ both apps
   {

@@ -1,0 +1,122 @@
+{
+  "id": "R-1405",
+  "title": "MettleUp Plus free for life for the first 200 members with 4 workouts: the count, two quiet lines, one celebration page and the plan words",
+  "lane": "full",
+  "family": "who has MettleUp Plus on the phone, and every place that says it",
+  "findings": [
+    "apps/mobile/src/plan/memberPlan.ts",
+    "apps/mobile/src/app/session/finish.tsx"
+  ],
+  "approved_by": "\"So you have to get this made and tested by Wednesday afternoon.\" (28 Dec 2026, 22:56:54 IST, chat d9120985-f3e5-4682-b7d8-0f0617e270ad)",
+  "status": "active",
+  "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1405.json",
+    "openspec/changes/plus-for-life/",
+    "packages/theme/src/memberPlan.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/plus-for-life.tsx",
+    "apps/mobile/src/app/plus.tsx",
+    "apps/mobile/src/app/qa-plan.tsx",
+    "apps/mobile/src/app/session/finish.tsx",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/cloud/accountWords.ts",
+    "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/components/UpdatePrompt.tsx",
+    "apps/mobile/src/components/WatchUpdatePrompt.tsx",
+    "apps/mobile/src/components/brand/PlanLabel.tsx",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/src/components/settings/JoinGymCard.tsx",
+    "apps/mobile/src/lib/feedbackButton.ts",
+    "apps/mobile/src/lib/openPopUps.ts",
+    "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+    "apps/mobile/src/onboarding/plusWords.ts",
+    "apps/mobile/src/plan/PlanNotice.tsx",
+    "apps/mobile/src/plan/PlusLifeHost.tsx",
+    "apps/mobile/src/plan/memberPlan.ts",
+    "apps/mobile/src/plan/memberPlanStore.ts",
+    "apps/mobile/src/plan/planSync.ts",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/plan/plusForLife.ts",
+    "apps/mobile/src/plan/plusForLifeBusy.ts",
+    "apps/mobile/src/plan/plusForLifeQa.ts",
+    "apps/mobile/src/plan/plusForLifeRead.ts",
+    "apps/mobile/src/plan/plusServer.ts",
+    "apps/mobile/src/shop/GymIconOffer.tsx",
+    "apps/mobile/src/shop/verifyPrompt.ts",
+    "apps/mobile/test/lib/bubbleListRoom.test.ts",
+    "apps/mobile/test/lib/bubbleStrip.test.ts",
+    "apps/mobile/test/plan/plusForLife.test.ts",
+    "apps/mobile/test/plan/plusForLifeAsk.test.ts",
+    "apps/mobile/test/plan/plusForLifeRead.test.ts",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/u1405-look.yaml",
+    "apps/mobile/qa/uat-rel-r1405-life.yaml",
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/cloud/under18Run.ts",
+    "apps/mobile/qa/scrollable-screens.yaml"
+  ],
+  "screens": [
+    "Finish page",
+    "MettleUp Plus is yours (new)",
+    "Plan page",
+    "Settings"
+  ],
+  "neighbour_screens": [
+    "Workout tab",
+    "Gym tab",
+    "Join a gym",
+    "Delete my account",
+    "Free-month pop-ups"
+  ],
+  "touches": [
+    "plan",
+    "money",
+    "words",
+    "database"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "the same code counts on both phones; the iPhone shows no word about Plus until Plus is there, so it only keeps the place",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/plus-for-life/design.md, impact map (13 rows)"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "the real pictures come from part u1405look"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/plus-for-life/review.md: 13 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/plan/plusForLife.test.ts and plusForLifeRead.test.ts"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
