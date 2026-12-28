@@ -30,10 +30,6 @@ export const FEED_WINDOW_MS = 15 * 60 * 1000;
 export const MARKED_WINDOW_MS = 7 * 86400000;
 /** A fee note older than this is not sent to the member (the desk may have settled it); it is marked 'late'. */
 export const LATE_NOTE_MS = 86400000;
-/** R-1312: how far back a saved receipt is still said to the gym server (that server counts a payment for 3 days). */
-export const DONE_WINDOW_MS = 14 * 86400000;
-/** R-1312: the gym server counts a payment with no receipt for this long (0210); an older row that fails has no use. */
-export const WAITING_MS = 3 * 86400000;
 const MAX_ITEMS = 100;
 /** Ids handed already by this copy of the Worker (saves a call; the server's tag is the real guard). */
 const handed = new Map();
@@ -41,6 +37,10 @@ const handedPaid = new Map();
 let warnedNotReady = false;
 let warnedPaidNotReady = false;
 let warnedDoneNotReady = false;
+/** R-1312: how far back a saved receipt is still said to the gym server (that server counts a payment for 3 days). */
+export const DONE_WINDOW_MS = 14 * 86400000;
+/** R-1312: the gym server counts a payment with no receipt for this long (0210); an older row that fails has no use. */
+export const WAITING_MS = 3 * 86400000;
 
 /** Tests only. */
 export function resetPayFeed() {
