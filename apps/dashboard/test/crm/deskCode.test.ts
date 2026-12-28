@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ALL_OFF, askSwitchesIfOlder, checkPagesOpen, setSwitchesForTests, switchesFrom, switchesNow, TODAY_GAP_MS } from '../../src/crm/gympage/pagesOpen';
 import { confirmDeskCode, DESK_CODE_ERRORS, deskCodeAnswerFrom, deskCodeErrorWords, deskCodeInput, deskPeopleLines } from '../../src/crm/logic/deskCode';
+import { appMemberFromRow, splitAppMembers } from '../../src/crm/shop/logic';
 import type { MemberView } from '../../src/crm/types';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -149,5 +150,21 @@ describe('when the card may show (GET /api/switches)', () => {
     await askSwitchesIfOlder(TODAY_GAP_MS, server);
     expect(asks).toBe(2);
     expect(switchesNow()?.deskCode).toBe(true);
+  });
+});
+
+describe('"Number verified at the desk by Meera" (owner_app_members, last column)', () => {
+  const app = { member_id: 'app-1', name: 'Priya Shah', phone: '9829011003', roster_id: 'm1', joined_at: '2026-12-28T10:00:00Z', last_seen: '2026-12-28T10:00:00Z', orders: 0, spent_p: 0 };
+
+  it('keeps the name of the person at the desk', () => {
+    expect(appMemberFromRow({ ...app, confirmed_by: 'Meera Joshi' }).confirmedBy).toBe('Meera Joshi');
+  });
+  it('has no line for a member who verified with WhatsApp, and none from a server without the column', () => {
+    for (const row of [app, { ...app, confirmed_by: null }, { ...app, confirmed_by: ' ' }, { ...app, confirmed_by: 7 }]) expect('confirmedBy' in appMemberFromRow(row)).toBe(false);
+  });
+  it('the page of the member on the list finds it', () => {
+    const split = splitAppMembers([appMemberFromRow({ ...app, confirmed_by: 'Meera Joshi' })], [{ id: 'm1', phone: '+919829011003' }, { id: 'm2', phone: '+919829011004' }]);
+    expect(split.byRosterId.get('m1')?.confirmedBy).toBe('Meera Joshi');
+    expect(split.byRosterId.get('m2')).toBeUndefined();
   });
 });

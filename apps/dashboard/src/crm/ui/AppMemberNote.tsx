@@ -13,9 +13,10 @@
  * Words: member-words step 0 + Gemini, 5 Dec 2026 (R-916.md section 5).
  */
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 
 import { DuplicatePhoneError } from '../data/adapter';
+import { DESK_CODE_WORDS } from '../logic/deskCode';
 import { formatPhone } from '../logic/members';
 import { t } from '../lang/lang';
 import { useAppMembers } from '../shop/AppMembers';
@@ -248,6 +249,15 @@ export function AppNumberNote({ member, split }: { member: Member; split: AppSpl
         </Sheet>
       )}
     </Card>
+  );
+}
+
+/** R-1403: who verified this number at the desk while WhatsApp was down (Joined in the app, and the member's page). */
+export function DeskConfirmedLine({ by, style }: { by: string; style?: CSSProperties }) {
+  return (
+    <div data-testid="desk-confirmed-by" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, overflowWrap: 'anywhere', ...style }}>
+      {t(DESK_CODE_WORDS.confirmedBy, { name: by })}
+    </div>
   );
 }
 

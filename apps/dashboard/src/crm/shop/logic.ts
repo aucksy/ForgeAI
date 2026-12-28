@@ -145,6 +145,8 @@ export interface AppMember {
    * 0146: the "Possible duplicate" tag then never shows (its buttons would call a function that is not there).
    */
   notTwinOf?: readonly string[];
+  /** R-1403 (0227): the staff person who verified this number at the desk while WhatsApp was down; gone after a WhatsApp proof. */
+  confirmedBy?: string;
 }
 
 // ---------------------------------------------------------------- rows from the cloud
@@ -220,6 +222,8 @@ export function appMemberFromRow(r: Row): AppMember {
     spentP: num(r.spent_p),
     // R-914: only a server with 0146 sends the column (a list, maybe empty); an older one leaves it out.
     ...(Array.isArray(r.not_twin_of) ? { notTwinOf: (r.not_twin_of as unknown[]).map((x) => str(x)).filter(Boolean) } : {}),
+    // R-1403: only a server with 0227 sends the column, null for everybody that no desk verified.
+    ...(typeof r.confirmed_by === 'string' && r.confirmed_by.trim() ? { confirmedBy: r.confirmed_by.trim() } : {}),
   };
 }
 

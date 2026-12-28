@@ -21,6 +21,7 @@ import { sameNameTwice, splitAppMembers, timeAgo, type AppMember } from './logic
 import { TwinNote } from './TwinNote';
 import { openAppOnly } from '../ui/screens/Members';
 import { usePoll, useShop } from './ShopProvider';
+import { DeskConfirmedLine } from '../ui/AppMemberNote';
 import { RemoveTestMemberButton, useRemovedCount } from '../ui/RemoveTestMember';
 
 /**
@@ -157,6 +158,7 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
                 </div>
                 <span aria-hidden style={{ fontFamily: font.body, fontSize: 20, color: color.inkMuted, flexShrink: 0 }}>›</span>
               </Row>
+              {m.confirmedBy && <DeskConfirmedLine by={m.confirmedBy} style={{ marginTop: space.sm }} />}
               {!rosterId && (
                 <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: space.sm }}>
                   {'Not in your member list yet. Tap to add them.'}

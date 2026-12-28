@@ -59,7 +59,7 @@ import { ExtendMembershipSheet } from '../forms/ExtendMembershipSheet';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { useCloseFeeAsk } from '../../pay/useDeskPay';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
-import { AppNumberNote, appUnconfirmedPillText, useAppSplit } from '../AppMemberNote';
+import { AppNumberNote, DeskConfirmedLine, appUnconfirmedPillText, useAppSplit } from '../AppMemberNote';
 import { JoinedNote, SavedScreen, useJustJoined } from '../JoinedNote';
 import { SellMembershipSheet } from '../forms/SellMembershipSheet';
 import { VoidPaymentSheet } from '../forms/VoidPaymentSheet';
@@ -142,6 +142,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const { cloud } = useShop();
   // R-916: is this person shown as one with an app entry whose number is not confirmed yet?
   const appSplit = useAppSplit();
+  // R-1403: the staff person who verified this member's number at the desk while WhatsApp was down.
+  const deskConfirmedBy = appSplit.byRosterId.get(memberId)?.confirmedBy;
   // Staff (front desk) can sell, collect and check in, but cannot cancel, freeze or void (permissions.ts).
   const allowed = useCan();
   const online = Boolean(useAuth().session?.online);
@@ -590,6 +592,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                 {offline ? `WhatsApp (${NEEDS_INTERNET_WORDS.toLowerCase()})` : 'WhatsApp'}
               </button>
             </Row>
+            {deskConfirmedBy && <DeskConfirmedLine by={deskConfirmedBy} style={{ marginTop: space.xs }} />}
           </div>
           {!compact && heroActions}
         </Row>
