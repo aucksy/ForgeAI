@@ -18,14 +18,22 @@
  *
  * F208 (15 Nov 2026): `pageAi` (PAGE_AI "live", and only with GYM_PAGES live): the AI helper chat on gym web pages.
  * While off the owner's "AI helper on your page" switch and the chat inside an enquiry are hidden.
+ *
+ * R-1403: `deskCode` is not a deploy switch: the Worker says it while MettleUp's WhatsApp is down, so the front desk can verify a
+ * member on Today. Today therefore also asks when it opens and the answer is older than 5 minutes (askSwitchesIfOlder), and
+ * on "Refresh". No timer of its own.
  */
 import { useSyncExternalStore } from 'react';
 
+import { isDemoLocked } from '../../lib/demoLock';
+import { demoServer } from '../../lib/demoServerSlot';
 import { startVisiblePoll, type PollHost } from '../logic/visiblePoll';
 
 /** How often an open page looks if it is time to ask, and how old an answer is before it asks. */
 export const LOOK_MS = 15 * 60_000;
 export const CHECK_GAP_MS = 60 * 60_000;
+/** R-1403: how old an answer may be when Today opens. */
+export const TODAY_GAP_MS = 5 * 60_000;
 const TIMEOUT_MS = 4000;
 
 /** The Worker's switches the admin app follows (GET /api/switches). */
@@ -35,15 +43,17 @@ export interface WorkerSwitches {
   aiCharge: boolean;
   /** F208: the AI helper chat on gym web pages. */
   pageAi: boolean;
+  /** R-1403: WhatsApp is down, and the front desk may verify a member with the code on the member's phone. */
+  deskCode: boolean;
 }
 
-export const ALL_OFF: Readonly<WorkerSwitches> = Object.freeze({ gymPages: false, joinPay: false, aiCharge: false, pageAi: false });
+export const ALL_OFF: Readonly<WorkerSwitches> = Object.freeze({ gymPages: false, joinPay: false, aiCharge: false, pageAi: false, deskCode: false });
 
 /** /api/switches's answer: each switch on only when it says exactly `true`. PURE. */
 export function switchesFrom(raw: unknown): WorkerSwitches {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...ALL_OFF };
   const r = raw as Record<string, unknown>;
-  return { gymPages: r.gymPages === true, joinPay: r.joinPay === true, aiCharge: r.aiCharge === true, pageAi: r.gymPages === true && r.pageAi === true };
+  return { gymPages: r.gymPages === true, joinPay: r.joinPay === true, aiCharge: r.aiCharge === true, pageAi: r.gymPages === true && r.pageAi === true, deskCode: r.deskCode === true };
 }
 
 /** /api/switches's answer: on only when it says exactly `gymPages: true`. PURE. */
@@ -59,7 +69,7 @@ let answeredAt: number | null = null;
 const listeners = new Set<() => void>();
 
 function setKnown(v: WorkerSwitches) {
-  if (known && known.gymPages === v.gymPages && known.joinPay === v.joinPay && known.aiCharge === v.aiCharge && known.pageAi === v.pageAi) return;
+  if (known && known.gymPages === v.gymPages && known.joinPay === v.joinPay && known.aiCharge === v.aiCharge && known.pageAi === v.pageAi && known.deskCode === v.deskCode) return;
   known = v;
   for (const f of listeners) f();
 }
@@ -81,6 +91,13 @@ export function checkPagesOpen(fetchImpl: typeof fetch = fetch, timeoutMs = TIME
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), timeoutMs);
     try {
+      // The demo gym asks no server; its pretend one says only what a test opened (demo/demoServer.ts).
+      const demo = isDemoLocked() ? demoServer() : null;
+      if (demo) {
+        setKnown(switchesFrom(await demo.answer('api_switches', {})));
+        answeredAt = Date.now();
+        return;
+      }
       const r = await fetchImpl('/api/switches', { cache: 'no-store', signal: stop.signal });
       const type = r.headers.get('Content-Type') ?? '';
       // R-1264: our server is ill, or the free requests of the day are used up: that says nothing about the switches.
@@ -98,6 +115,11 @@ export function checkPagesOpen(fetchImpl: typeof fetch = fetch, timeoutMs = TIME
     }
   })();
   return asking;
+}
+
+/** R-1403: ask now if there is no answer yet, or the last one is this old. Never throws. */
+export async function askSwitchesIfOlder(ms: number = TODAY_GAP_MS, fetchImpl: typeof fetch = fetch): Promise<void> {
+  if (answeredAt === null || Date.now() - answeredAt >= ms) await checkPagesOpen(fetchImpl);
 }
 
 /** Looks while the page is in view, and asks when the last real answer is an hour old. Returns the stop. */
@@ -147,6 +169,11 @@ export function useAiChargeOn(): boolean {
 /** F208: is the AI helper chat on gym web pages switched on (PAGE_AI)? false until the Worker says so. */
 export function usePageAiOn(): boolean {
   return useSyncExternalStore(subscribe, () => known?.pageAi === true, () => false);
+}
+
+/** R-1403: may the front desk verify a member with the code on the member's phone? Only while the Worker says so. */
+export function useDeskCodeOn(): boolean {
+  return useSyncExternalStore(subscribe, () => known?.deskCode === true, () => false);
 }
 
 /** For tests: set or forget the gym web pages answer (the other switches stay as they are, off when unknown). */

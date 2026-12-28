@@ -17,6 +17,7 @@ import { PlanRequestsCard } from '../PlanRequestsCard';
 import { SetupSlotProvider } from '../SetupSlot';
 import { JoinedOnlineCard } from '../JoinedOnlineCard';
 import { DeskAskCard } from '../DeskAskCard';
+import { DeskCodeCard } from '../DeskCodeCard';
 import type { JoinToOpen } from '../openRequest';
 import { RequestLander } from '../RequestLander';
 import { LatestAlertsCard, NeedsYouCard } from '../NeedsYou';
@@ -207,6 +208,9 @@ export function TodayScreen({ request }: { request?: string } = {}) {
 
       {/* R-1124: opens the request a bell card, an alert or a line of "Needs you" names; a small card only when that cannot be done. */}
       <RequestLander request={request} onShow={setJoinToShow} onJoin={setJoinToOpen} onDesk={setDeskToOpen} />
+
+      {/* R-1403: only while WhatsApp is down: the desk verifies a member's number with the code on their phone. */}
+      <DeskCodeCard />
 
       {/* R-97 (0030): the owner's free trial, in words (nothing locks when it ends). */}
       {/* R-319 item 8a: everything waiting for the desk or the owner, at the top (hidden when nothing waits). */}
