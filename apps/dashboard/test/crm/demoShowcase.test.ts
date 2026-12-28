@@ -9,6 +9,7 @@ import { listPeople } from '../../src/crm/auth/api';
 import { listDiets, listMeasures } from '../../src/crm/shop/bodyApi';
 import { getChallenges } from '../../src/crm/shop/challengesApi';
 import { getCheckinSpot, saveCheckinSpot, setCheckinSpotOn } from '../../src/crm/shop/checkinSpotApi';
+import { confirmDeskCode } from '../../src/crm/logic/deskCode';
 import { friendSummary } from '../../src/crm/shop/friendApi';
 import { getTalkList } from '../../src/crm/shop/memberMessagesApi';
 import { listPlanRequests } from '../../src/crm/shop/planRequestApi';
@@ -164,6 +165,24 @@ describe('the pretend gym server, read the way the screens read it', () => {
     expect((await listMessages(KEY))[0]!.id).toBe(sent.id);
     const refused = await server.answer('owner_save_product', {}).catch((e: unknown) => e);
     expect(errorCode(refused)).toBe('DEMO');
+  });
+
+  it('R-1403: WhatsApp works in the demo, so the desk card is closed; opened for a test, it verifies a member of the list', async () => {
+    expect(await server.answer('api_switches', {})).toEqual({});
+    const own = makeDemoServer(show, TODAY);
+    const one = show.snapshot.members.find((m) => !m.archived && show.snapshot.members.filter((o) => o.phone === m.phone).length === 1)!;
+    const phone = one.phone.slice(-10);
+    serveDemo(own);
+    try {
+      expect(await confirmDeskCode(KEY, phone, '123456')).toMatchObject({ ok: false, error: 'OFF' });
+      own.openDeskCode();
+      expect(await own.answer('api_switches', {})).toEqual({ deskCode: true });
+      expect(await confirmDeskCode(KEY, phone, '123456')).toEqual({ ok: true, name: one.fullName });
+      expect(await confirmDeskCode(KEY, phone, '000000')).toMatchObject({ error: 'NO_MATCH' });
+      expect(await confirmDeskCode(KEY, '9999999999', '123456')).toMatchObject({ error: 'NOT_ON_LIST' });
+    } finally {
+      serveDemo(server);
+    }
   });
 
   it('F221: check-in by location starts with no spot; the owner saves one, turns it off and on', async () => {

@@ -73,7 +73,9 @@ const STORIES: { story: TrainingStory; strength: number; lean?: number }[] = [
  * The demo's pretend server for one page: `showcase` is the sample gym the page shows. `records`: the sample gym's
  * records as they are now, with what the visitor saved (R-1182); left out, no request closes by itself.
  */
-export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () => number = () => Date.now(), records?: () => Promise<CrmSnapshot>): DemoServer & { setRole(role: DemoRole): void; role(): DemoRole } {
+export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () => number = () => Date.now(), records?: () => Promise<CrmSnapshot>): DemoServer & { setRole(role: DemoRole): void; role(): DemoRole; openDeskCode(): void } {
+  // R-1403: closed, as in a gym while WhatsApp works; /demo?desk-code=on opens it (browser tests).
+  let deskCode = false;
   const snap: CrmSnapshot = showcase.snapshot;
   const gym = snap.gym;
   let role: DemoRole = 'owner';
@@ -466,6 +468,17 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       case 'owner_gym':
         return { gymId: gym.gymId, name: gym.name, joinCode: gym.joinCode, brand: null };
 
+      // R-1403: GET /api/switches and POST /api/desk-code (gympage/pagesOpen.ts, logic/deskCode.ts). The code 000000 is a wrong one.
+      case 'api_switches':
+        return deskCode ? { deskCode: true } : {};
+      case 'api_desk_code': {
+        if (!deskCode) return { error: 'OFF' };
+        if (args.code === '000000') return { error: 'NO_MATCH' };
+        const people = snap.members.filter((m) => !m.archived && ten(m.phone) === ten(String(args.phone)) && (!args.person || m.id === args.person));
+        if (people.length === 0) return { error: 'NOT_ON_LIST' };
+        return people.length > 1 ? { error: 'WHO', people: people.map((m) => ({ id: m.id, name: m.fullName })) } : { ok: true, name: people[0]!.fullName };
+      }
+
       // Staff & sign-in
       case 'owner_people':
         ownerOnly();
@@ -719,5 +732,8 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       role = r;
     },
     role: () => role,
+    openDeskCode: () => {
+      deskCode = true;
+    },
   };
 }

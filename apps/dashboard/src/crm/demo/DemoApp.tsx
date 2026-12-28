@@ -36,6 +36,8 @@ export function DemoApp({ hasOwnGym }: DemoInfo) {
     const data = new LocalCrmData({ store: memoryStore(), seed: () => showcase.snapshot });
     const server = makeDemoServer(showcase, today, undefined, () => data.load());
     if (/(^|[?&])as=desk(&|$)/.test(window.location.search)) server.setRole('staff');
+    // R-1403: the card of a day when WhatsApp is down, only for our browser tests.
+    if (/(^|[?&])desk-code=on(&|$)/.test(window.location.search)) server.openDeskCode();
     serveDemo(server);
     // Set up your gym: the sample gym HAS its staff and its timings, so those steps are ticked from the start (the
     // demo's storage is the page's memory, demo/lockdown.ts). Before, they ticked only once their page was opened,
