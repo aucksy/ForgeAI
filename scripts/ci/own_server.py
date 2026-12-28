@@ -23,7 +23,7 @@ APP = pathlib.Path("apps/mobile/app.json")
 MANIFEST = pathlib.Path("apps/mobile/android/app/src/main/AndroidManifest.xml")
 # These show a gym's logo, and the app takes a logo only from an https address with a real name (packages/theme
 # brand.ts LOGO_URL_RE). The rule stays, so these parts stay on the live server.
-LIVE_ONLY = ("br", "uatc", "uat", "u517")
+LIVE_ONLY = ("br", "uatc", "uat", "u517", "u1405logo")
 
 
 def words(text):

@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 u1405look u1405"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 u1405look u1405 u1405logo"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4387,11 +4387,26 @@ part_u1405() {
     esac
     uat_flow "u1405_$s" uat-rel-r1405-life.yaml -e STAGE="$s" -e LINE="$line" || { rc=1; break; }
   done
-  # A gym (u1405-gym.yaml): the gym logo offer after the celebration (it needs the finished workouts above), then a join with the gift.
-  if [ "$rc" = 0 ] && qa_gym brand; then uat_flow u1405_logo u1405-gym.yaml -e STAGE=logo -e CODE="$BCODE" -e GYM="$BGYM" || rc=1; else rc=1; fi
+  # A gym (u1405-gym.yaml): a join with the gift. The gym logo offer after the celebration is part u1405logo (live server).
   if [ "$rc" = 0 ] && qa_gym shop && gate_flow u1405_seed2 gate-demo.yaml; then uat_flow u1405_join u1405-gym.yaml -e STAGE=join -e CODE="$TCODE" -e GYM="$TGYM" || rc=1; else rc=1; fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1405 (tasks 2.3, 6.2): the gym logo offer comes after the celebration. A part of its own on the LIVE test server
+# (own_server.py LIVE_ONLY): the app takes a gym's logo only from an https address, and the phone's own small server has none
+# (run 52364235949). In the fence with only=u1405logo until 2 clean runs in a row. Pictures u1405-g01 to g03.
+part_u1405logo() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if gate_flow u1405logo_seed gate-demo.yaml && qa_gym brand; then
+    uat_flow u1405logo_gym u1405-gym.yaml -e STAGE=logo -e CODE="$BCODE" -e GYM="$BGYM" || rc=1
+  else
+    log "u1405logo: no brand gym"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6658,6 +6673,7 @@ qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
 qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
+qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

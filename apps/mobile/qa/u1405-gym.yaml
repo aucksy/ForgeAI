@@ -1,6 +1,6 @@
 # R-1405 (openspec plus-for-life, tasks 2.3 and 6.2): MettleUp Plus free for life and a gym, on the real pages. Part u1405
-# (run-device-qa.sh) runs this file once for each STAGE, after uat-rel-r1405-life.yaml:
-#  logo   a member who has finished 4 or more workouts joins the run's brand gym (it has a logo) by its link, as
+# (run-device-qa.sh) runs stage join after uat-rel-r1405-life.yaml; part u1405logo runs stage logo on the live test server:
+#  logo   a demo member joins the run's brand gym (it has a logo) by its link, as
 #         uat-lab-1b-icon.yaml, and finishes one more: our made-up server gives the gift at that finish. "Done" -> the
 #         celebration alone, its "Done" -> the gym logo offer alone, "Not now" -> nothing more opens
 #  join   a fresh demo member with the gift joins the run's shop gym by its link: the Gym tab, the sign-in page and the join
@@ -116,7 +116,7 @@ appId: com.mettleup.app
           env:
             COUNTING: "keep"
       # While the workout is open, so that no other ask of the app can bring the gift before the finish.
-      - openLink: "mettleup://qa-plan?gate=1&day=2&life=open"
+      - openLink: "mettleup://qa-plan?gate=1&day=2&life=given"
       - runFlow:
           file: sub-uat-r358-set.yaml
           env:
