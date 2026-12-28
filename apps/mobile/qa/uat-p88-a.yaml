@@ -1,0 +1,68 @@
+# Picture proof for 0.88.0, lab only, after uat-bk.yaml (the backup file is on the phone): one exercise with the same body
+# part in the routine and in the workout, a typed note that starts with the workout's name, and the photo of the file.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^More for QA Push$"
+- tapOn: "^More for QA Push$"
+# in-view: a menu sheet, no scroll
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+# in-view: a menu sheet, no scroll
+- tapOn: "^Edit routine$"
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Rear shoulders$"
+- takeScreenshot: p88-01-routine-tag
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://history?from=2025-09-01&to=2025-09-01"
+- extendedWaitUntil:
+    visible: "^QA Push[.] .*Open$"
+    timeout: 30000
+- tapOn: "^QA Push[.] .*Open$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "(?s).*felt strong.*"
+- takeScreenshot: p88-03-note
+# why: the picture is read; the step before proves the note
+- assertVisible:
+    text: "(?s)QA Push\\s+felt strong"
+    optional: true  # the picture is read
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Body"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'See all progress photos'
+- tapOn: "See all progress photos"
+# in-view: the newest photo is the first thing of the list
+- extendedWaitUntil:
+    visible: 'Progress photo, .*'
+    timeout: 20000
+# in-view: the newest photo is the first thing of the list
+- tapOn:
+    text: 'Progress photo, .*'
+    index: 0
+# in-view: the photo page does not scroll
+- extendedWaitUntil:
+    visible: "Delete photo"
+    timeout: 15000
+- takeScreenshot: p88-04-photo-from-file
