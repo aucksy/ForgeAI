@@ -2,7 +2,7 @@ name: Database tests (try-out)
 # Only for the try-out branch, never landed: every migration, then the database tests. First without the newest file (red), then with it.
 on:
   push:
-    branches: ['try/plus-for-life-db']
+    branches: ['check/try/plus-for-life-db']
 permissions:
   contents: read
 jobs:
@@ -25,9 +25,11 @@ jobs:
         shell: bash
         run: |
           psql "$DB" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/0228_plus_for_life.sql > /tmp/red.txt 2>&1 || true
-          grep -o "RESULT .*" /tmp/red.txt | head -1
-          grep -q "RESULT FAIL" /tmp/red.txt
+          tail -2 /tmp/red.txt
+          if grep -q "RESULT PASS" /tmp/red.txt; then echo "the test passes without the file"; exit 1; fi
+          grep -q "RESULT FAIL\|does not exist" /tmp/red.txt
       - name: Apply it twice
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/0228.sql
