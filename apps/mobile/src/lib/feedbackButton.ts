@@ -70,7 +70,7 @@ export const DEFAULT_SPOT: ButtonSpot = { side: 'right', y: 1 };
  */
 // UAT A-01: and the workout-complete screen, whose main buttons sit where the tab would.
 // (R-782's connect-your-gym page was on this list; R-1060 removed the page: its route now redirects to the Gym tab.)
-const HIDDEN_ON = new Set(['/session/active', '/session/finish', '/settings/feedback', '/calendar']);
+const HIDDEN_ON = new Set(['/session/active', '/session/finish', '/plus-for-life', '/settings/feedback', '/calendar']);
 
 /**
  * R-908 (owner, 5 Dec 2026 ~15:15 IST, "Yes, hide it"): consent and join screens have no round button. On the

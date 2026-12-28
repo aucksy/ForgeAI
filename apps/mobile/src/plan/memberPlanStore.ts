@@ -31,6 +31,8 @@ import {
   trialStartAfterServer,
   type PlanBlob,
 } from './memberPlan';
+import type { LifeAnswer } from './plusForLife';
+import { setQaLife } from './plusForLifeQa';
 
 interface PlanState extends PlanBlob {
   setBlob: (b: Partial<PlanBlob>) => void;
@@ -56,6 +58,12 @@ export const useMemberPlan = create<PlanState>()(
         qaGateOn: s.qaGateOn,
         qaToday: s.qaToday,
         serverDay: s.serverDay,
+        gift: s.gift,
+        giftShow: s.giftShow,
+        giftTold: s.giftTold,
+        giftAsk: s.giftAsk,
+        lifePromise: s.lifePromise,
+        lifeFrom: s.lifeFrom,
       }),
       // R-633 (A15): a kept note from before R-633 gets today as its check day, so it is bounded from now on.
       merge: (persisted, current) => ({ ...current, ...cleanPlan(persisted, todayISO()) }),
@@ -268,16 +276,84 @@ export function markSeen(kind: 'soon' | 'ended', lastDay: string): void {
 /**
  * Erase all data: the staff unlock, the gym unlock and what Google Play said go (Play is asked again; "I already
  * paid" brings a purchase back). The free month's first day and the server day stay: they are the plan's clock,
- * not the member's data, and an erase must not start a new free month.
+ * not the member's data, and an erase must not start a new free month. R-1405: the gift for life goes too (the next
+ * sign-in brings it back); `lifeFrom` stays, so workouts from before a deleted account never give a second gift.
  */
 export function forgetOnErase(): void {
-  useMemberPlan.getState().setBlob({ staff: null, gym: null, bought: null, qaGateOn: false, qaToday: null });
+  useMemberPlan.getState().setBlob({
+    staff: null,
+    gym: null,
+    bought: null,
+    qaGateOn: false,
+    qaToday: null,
+    gift: null,
+    giftShow: false,
+    giftTold: false,
+    giftAsk: null,
+    lifePromise: null,
+  });
+}
+
+/**
+ * R-1405: our server's answer about Plus for life for the account `by`. A gift is kept with no end; for a gift that is
+ * already kept a second answer never shows the page again. No answer (null) changes nothing.
+ */
+export function noteLifeAnswer(answer: LifeAnswer | null, by: string): void {
+  if (!answer || !by) return;
+  const b = blob();
+  if (answer.state === 'given') {
+    const kept = b.gift?.by === by;
+    useMemberPlan.getState().setBlob({
+      gift: { by, givenOn: answer.givenOn },
+      giftShow: answer.show && (!kept || b.giftShow),
+      giftTold: !answer.show,
+      giftAsk: null,
+    });
+    return;
+  }
+  useMemberPlan.getState().setBlob({
+    giftAsk: { by, state: answer.state, promise: answer.promise, since: answer.since, at: Date.now() },
+  });
+}
+
+/** R-1405: a quiet line is on the finish page: the promise is remembered for this account; "all places are taken" is told once. */
+export function lifeLineDrawn(kind: 'promise' | 'taken', by: string): void {
+  const p = blob().lifePromise;
+  const mine = p?.by === by;
+  if (kind === 'promise' && !mine) useMemberPlan.getState().setBlob({ lifePromise: { by, told: false } });
+  if (kind === 'taken' && !(mine && p?.told)) useMemberPlan.getState().setBlob({ lifePromise: { by, told: true } });
+}
+
+/** R-1405: the page "MettleUp Plus is yours." is on the screen: never again on this phone. The server is told by planSync. */
+export function lifeShown(): void {
+  if (blob().giftShow) useMemberPlan.getState().setBlob({ giftShow: false });
+}
+
+/** R-1405: is the page still to be shown, on a phone that says the word Plus? */
+export function lifePageDue(): boolean {
+  const b = blob();
+  return b.gift !== null && b.giftShow && memberAccessNow().why !== 'off';
+}
+
+/**
+ * R-1405: `by` is signed in now (null = nobody). The gift and the kept answer of another account go; undefined ("could
+ * not tell", for example with no internet) changes nothing.
+ */
+export function dropGiftUnless(by: string | null | undefined): void {
+  if (by === undefined) return;
+  const b = blob();
+  const next: Partial<PlanBlob> = {};
+  if (b.gift && b.gift.by !== by) Object.assign(next, { gift: null, giftShow: false, giftTold: false });
+  if (b.giftAsk && b.giftAsk.by !== by) next.giftAsk = null;
+  if (Object.keys(next).length > 0) useMemberPlan.getState().setBlob(next);
 }
 
 /** QA builds only (mettleup://qa-plan): set the test switch, the day and the facts. Ignored elsewhere. */
 export function applyQaPlan(params: Record<string, string | undefined>): boolean {
   if (!isQaPlanBuild()) return false;
   const next = qaPlanFrom(blob(), params, todayISO());
+  // R-1405: the made-up server gives the same answer to each later ask (plusServer.askPlusLife).
+  if (params.life !== undefined || params.reset === '1') setQaLife(params.life);
   useMemberPlan.getState().setBlob(next);
   return true;
 }

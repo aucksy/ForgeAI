@@ -17,7 +17,8 @@
  *   3. members of a MettleUp gym whose plan (or pass) the gym's list shows, until 7 days after it ends; after
  *      that the GYM OWNER's switch decides (lock the extras, or keep them open; default below);
  *   4. people who bought MettleUp Plus (only once payments are live; nobody can today);
- *   5. new people, for 30 days from the first day this phone runs the plan, with no card.
+ *   5. the first 200 members who finished 4 workouts (R-1405): free for life, kept by the server for the account;
+ *   6. new people, for 30 days from the first day this phone runs the plan, with no card.
  * Everyone else has Basic. NOTHING is ever deleted or hidden from the member's own data (history, routines,
  * records): only the extras close, and a Basic member over 4 routines keeps them all but cannot add more.
  * iPhone: the member app answers "everything open" in every case while IPHONE_PAYMENTS_LIVE is off (R-899);
@@ -184,6 +185,8 @@ export interface MemberPlanFacts {
   staff: { gymName: string; checkedOn?: string | null } | null;
   /** The gym the app is joined to, when its list showed a plan or pass for this member; null = none. */
   gym: GymUnlockFacts | null;
+  /** R-1405: MettleUp Plus for life (first 200 members with 4 workouts), as the server gave it. It has no end; missing or null = none. */
+  gift?: { givenOn: string } | null;
 }
 
 export type MemberAccess =
@@ -193,6 +196,8 @@ export type MemberAccess =
   | { all: true; why: 'gym'; gymName: string; endedOn: string | null; graceEndsOn: string | null }
   /** `known` is set (false) only when the plan type was not recognised: the words then leave out month/year. */
   | { all: true; why: 'bought'; option: PlusOption; known?: boolean }
+  /** R-1405: MettleUp Plus for life, given for 4 workouts. */
+  | { all: true; why: 'gift' }
   | { all: true; why: 'trial'; daysLeft: number; lastDay: string }
   /** `gymEnded`: the gym's plan ended and its owner locks the extras (so "Renew at <gym>" helps). */
   | { all: false; why: 'free'; trialEndedOn: string | null; gymEnded: { gymName: string; endedOn: string } | null };
@@ -278,6 +283,7 @@ export function memberAccess(f: MemberPlanFacts): MemberAccess {
       ? { all: true, why: 'bought', option: f.bought.option, known: false }
       : { all: true, why: 'bought', option: f.bought.option };
   }
+  if (f.gift) return { all: true, why: 'gift' };
   // No start day yet means today is day 1 (the store writes it the first time it looks).
   const start = f.trialStartedOn ?? f.today;
   const lastDay = trialLastDay(start);

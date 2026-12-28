@@ -21,6 +21,7 @@ import { useAboveKeyboard } from '@/components/ui/useAboveKeyboard';
 import { JOIN_CODE_LENGTH, joinCodeFromTyped, joinPathFromSettings } from '@/shop/gym';
 import { onIphone } from '@/lib/onIphone';
 import { iphonePaymentsLiveHere } from '@/plan/memberPlan';
+import { useMemberAccess } from '@/plan/memberPlanStore';
 import { CONNECT_GYM, GYM_DOOR, findGymPath, gymDoorLine } from '@/onboarding/connectGym';
 import { takeCodeBoxAsk } from '@/shop/scanPoster';
 import { shopInputStyle } from '@/shop/ShopParts';
@@ -30,6 +31,8 @@ import { WholeWordsText } from '@/components/WholeWordsText';
 /** `onCodeBox`: this card opened its code box because another screen asked for it; the Gym tab door then keeps it shown. */
 export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCodeBox?: () => void }) {
   const router = useRouter();
+  // R-1405: with Plus for life a gym unlocks no Plus, so the line does not name it.
+  const gift = useMemberAccess().why === 'gift';
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   // R-782: with `scan`, the code box opens from the "Type a gym code" link.
@@ -130,7 +133,7 @@ export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCod
         </WholeWordsText>
       </View>
       <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
-        {gymDoorLine(onIphone(), iphonePaymentsLiveHere())}
+        {gift ? gymDoorLine(true, false) : gymDoorLine(onIphone(), iphonePaymentsLiveHere())}
       </Text>
       <View style={{ gap: space.sm }}>
         <PrimaryButton label={GYM_DOOR.verify} onPress={() => router.push(findGymPath() as never)} testID="join-gym-card-verify" />
