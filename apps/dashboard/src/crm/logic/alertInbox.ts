@@ -330,7 +330,7 @@ export const HISTORY_OUTCOMES = {
   chatClosed: 'The conversation was marked done.',
   enquiryDeleted: 'The enquiry was deleted.',
   numberRemoved: 'The number was removed.',
-  questionRemoved: 'The question was removed.',
+  questionRemoved: 'The question was closed or removed.',
   chatRemoved: 'The conversation was removed.',
 } as const;
 

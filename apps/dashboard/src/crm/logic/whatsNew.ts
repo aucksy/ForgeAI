@@ -102,6 +102,76 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1329, the first panel deploy after the one of 27 Dec 2026. R-1253, R-1251 and R-1250 are live since 25 Dec 2026;
+    // their lines were forgotten in that deploy, so they stand here. If it goes out on a later day, this id becomes that day. Words: member-words.
+    // With it, after 0219 to 0223: R-1363, R-1364, R-1366 to R-1369, R-1380. Not said here: the online payments (R-1381), they are switched off.
+    id: '2026-12-28',
+    lines: [
+      {
+        text: 'When you verify your number with WhatsApp and come back a few minutes late, the panel now still accepts your message. Before, you had to send it again.',
+      },
+      {
+        text: 'If a member types one number but sends the WhatsApp message from another number, WhatsApp now answers and says what to do. Before, no answer came.',
+      },
+      {
+        text: 'Orders: each open order now stays on your list until you hand it over or cancel it, also when many newer orders came after it.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'Joined online: when your desk already added this person, the request says so, and you can close it with one tap.',
+      },
+      {
+        text: 'Did you give free days by hand for a workout offer or a challenge? You can now mark the reward as given, so nobody gives the days again.',
+      },
+      {
+        text: 'If a phone still has a payment that was taken without internet, its sign-in page now says so. When the gym owner signs in there with internet, the payment is sent, or the top of the page says why not.',
+      },
+      {
+        text: 'If your gym was closed for 3 days or more, “Losing the habit” usually does not count these days. Members who could not come are not on the list because of them.',
+      },
+      {
+        text: 'Challenges can now count visits: each day a member comes to your gym counts once, however they check in. Turn on “Check-in habit” with one tap.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+      {
+        text: 'Import from Excel: “Undo this import” now gives a plan its old price back, and it keeps every member who already uses the MettleUp app.',
+      },
+      {
+        text: 'AI Assistant: when many members have the same name, you now see how many there are, and you can pick any of them.',
+      },
+      {
+        text: 'In “Messages & offers”, each message under “Sent in the app” now has a WhatsApp button for members without the app. It stays for 7 days after the message goes out.',
+        go: { label: 'Open Messages & offers', path: '/messages' },
+      },
+      {
+        text: 'Your first 2 personal messages a day to a member, like “Well done”, no longer use up your gym’s 10 messages a day, and they show on the member’s phone.',
+      },
+      {
+        text: 'Every challenge winner now gets a notification on their phone.',
+      },
+      {
+        text: 'Help and feedback, “MettleUp access”: the list now also shows when MettleUp confirmed a payment, worked on a delete request, or changed your AI limits or your web page.',
+      },
+      {
+        text: '“MettleUp access” now says exactly which looks at your records it lists, and which it does not.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+      {
+        // R-1157 (leaderboard-kg-you-lift): this deploy ships the hint; the app part comes with 0.88.0.
+        text: 'From app version 0.88.0, "Kg lifted" counts only the added weight for pull-ups and dips. A member\'s number can go down when they update the app.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+      {
+        text: 'Older app versions still count body weight. So in a running kg challenge, a member who updates the app can drop below the goal. The owner can then add the free days for that member by hand.',
+      },
+      {
+        // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the data
+        // agreement promises. It tells of a new company, not of something that works now, so it needs no phone proof.
+        text: 'After 12 January 2027, Apple will carry your messages, offers and replies to Apple phones with the newest app, as Google does for Android phones. Your data agreement names Apple too. You do not need to do anything.',
+      },
+    ],
+  },
+  {
     // The panel deploy of question 30 (R-1311, R-1313 to R-1316, R-1065, R-1310, R-1259, R-1210 line 4), after 0211 and 0215; 0209 follows it.
     // R-1208 (check-in by location) is in the same deploy; its line waits for the app. Words: member-words.
     id: '2026-12-27',
@@ -892,7 +962,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         feature: true,
       },
       {
-        text: 'Members now get a notification on their phone when you approve their pause or renewal, send the workout report they asked for, or have their shop order ready.',
+        text: 'Members now get a notification on their phone when you approve their pause or renewal, ask for their workout report, or have their shop order ready.',
       },
     ],
   },
@@ -1208,6 +1278,19 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
         go: { label: 'Open Settings', path: '/settings' },
         feature: true,
+      },
+    ],
+  },
+  {
+    // F444 iphone-gym-alerts (tasks.md 3.3, 6.6; design "Words", member-words final): plan id 'iphone-gym-alerts',
+    // named 'pending-iphone-gym-alerts' because waiting ids are /^pending-[a-z-]+$/. Moves to the top of ADMIN_NEWS, with
+    // `id` = the deploy day, in the commit of the first panel deploy after the iPhone app is out for members (design D13 step 5).
+    // R-765: the line names iPhones, so it shows only once deviceFix.proof records the real iPhone test.
+    id: 'pending-iphone-gym-alerts',
+    lines: [
+      {
+        text: 'Your replies, offers and other messages now pop up on members’ iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications.',
+        deviceFix: { on: 'iPhone' },
       },
     ],
   },

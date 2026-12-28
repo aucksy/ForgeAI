@@ -7,7 +7,7 @@ import { mock, test } from 'node:test';
 import { faultLines, faultRows, needsLines, needsRose, needsTotal, pushDownLines } from '../../apps/hq/public/logic.js';
 import { NEEDS_KEY, runNeedsMail } from './needsMail.js';
 import { forgetAccessToken, handlePushKick, resetKick } from './push.js';
-import { notePushRun, pushDown, PUSH_KEY } from './pushHealth.js';
+import { nextEntry, notePushRun, pushDown, PUSH_KEY } from './pushHealth.js';
 import { ROOM_KEY, runRoom } from './room.js';
 import { everyMinute } from './worker.js';
 
@@ -127,6 +127,12 @@ test('Google takes the key but sends no pop-up: told after the second time; a qu
   w.page();
   await w.minute(T0 + 43 * MIN);
   assert.equal(await w.down(), null);
+});
+
+test('F444: a pop-up that left through Apple is no proof that Google takes our key', () => {
+  const told = { since: 1, why: 'refused', times: 2, bad: 1 };
+  assert.equal(nextEntry(told, { sent: 1, apple: 1 }, 2), told);
+  assert.equal(nextEntry(told, { sent: 2, apple: 1 }, 2), null);
 });
 
 test('one refusal in the morning and one bad minute at noon are two chances, not an alarm since the morning', async () => {

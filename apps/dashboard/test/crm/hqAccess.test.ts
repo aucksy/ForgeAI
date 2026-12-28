@@ -72,6 +72,20 @@ describe('MettleUp access list (#51)', () => {
     expect(actionLine({ at: at('10:00'), action: 'suspend_gym', reason: 'Unpaid for 3 months' })).toBe('23 Oct, 10:00: MettleUp paused your gym. Reason: Unpaid for 3 months');
     // R-1265: a sign-in code that support made: what it is, how long it works, and what to do.
     expect(actionLine({ at: at('10:00'), action: 'support_signin_code', reason: null })).toBe('23 Oct, 10:00: MettleUp support made a new sign-in code for the owner. The code works once and ends after 30 minutes. If nobody at your gym asked for it, tell us in Help and feedback.');
+    // R-1368: every change that the server (0221) names has its own words, never "made a change".
+    for (const action of [
+      'delete_request_added', 'delete_request_added_member', 'delete_request_called', 'delete_request_reminded', 'delete_request_cancel', 'delete_request_member_done',
+      'confirm_payment', 'reject_payment', 'billing_refunded', 'billing_applied_by_hand', 'ai_credits_added', 'assist_limit_set',
+      'hide_gym_page', 'show_gym_page', 'gym_page_on', 'gym_page_off',
+    ]) {
+      expect(actionLine({ at: at('10:00'), action, reason: null }), action).toMatch(/^23 Oct, 10:00: MettleUp .+\.$/);
+      expect(actionLine({ at: at('10:00'), action, reason: null }), action).not.toContain('made a change to your gym');
+    }
+    // R-1368: a request about one member never reads as if the gym itself goes away.
+    const one = actionLine({ at: at('10:00'), action: 'delete_request_added_member', reason: null });
+    expect(one).toContain('delete the details of one member');
+    expect(one).not.toContain('delete your gym');
+    expect(actionLine({ at: at('10:00'), action: 'reject_payment', reason: 'No payment with this number arrived' })).toBe('23 Oct, 10:00: MettleUp did not confirm your payment to MettleUp. Reason: No payment with this number arrived');
     expect(actionLine({ at: at('10:00'), action: 'something_new', reason: null })).toBe('23 Oct, 10:00: MettleUp made a change to your gym.');
   });
 

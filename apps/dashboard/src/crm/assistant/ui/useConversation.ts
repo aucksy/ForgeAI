@@ -81,8 +81,8 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         sellMembership: (i) => store.sellMembership(i),
         recordPayment: (i) => store.recordPayment(i),
         // The store's extend and expense saves return nothing; the step only needs to know it saved.
-        extendMembership: async (id, days, reason) => {
-          await store.extendMembership(id, days, reason);
+        extendMembership: async (id, days, reason, seenEndsOn) => {
+          await store.extendMembership(id, days, reason, undefined, seenEndsOn);
           return { id };
         },
         createEnquiry: (d) => store.createEnquiry(d),

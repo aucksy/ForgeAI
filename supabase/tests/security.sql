@@ -26,6 +26,10 @@ declare
     'member_join_offer','member_leave_offer','member_offer_days','member_offers',
     -- 0028: the gym owner's "ForgeAI access" list and "Let ForgeAI support look" (each checks an owner key).
     'owner_hq_access','owner_hq_end','owner_hq_grant',
+    -- 0220 (R-1367): who on the gym's list is in use, ids only (the gym OWNER only, a desk key gets OWNER_ONLY).
+    'owner_people_in_use',
+    -- 0222 (R-1369): a reward or a prize that was given by hand is marked (a gym key; the prize: the gym OWNER only).
+    'staff_reward_by_hand','owner_challenge_prize_by_hand',
     -- 0029: automatic reminders (owner/desk key, or a member key, checked by each).
     'member_auto_reminders','owner_auto_reminders','owner_save_auto_reminders',
     -- 0031: branches (each checks an owner or desk key itself; opening and adding: owners only).

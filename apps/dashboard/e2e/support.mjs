@@ -88,7 +88,7 @@ const RECEIPT_LINK_FNS = ['owner_receipt_link'];
 const TAPE = ['neck', 'shoulders', 'chest', 'arm', 'forearm', 'waist', 'hips', 'thigh', 'calf'];
 
 /** #49 step 2 (0025): the calls only a server with the workout offer answers. */
-const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward'];
+const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward', 'staff_reward_by_hand'];
 
 /** R-86 (0029): the calls only a server with automatic reminders answers. */
 const REMINDER_FNS = ['owner_auto_reminders', 'owner_save_auto_reminders'];
@@ -97,7 +97,7 @@ const REMINDER_NUMBERS = { plan_ends_soon: [1, 30, 3], plan_ended: [1, 60, 3], o
 const REMINDER_KEYS = ['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'fee_due', 'birthday', 'welcome', 'offer_reward', 'offer_ending', 'offer_near', 'pt_low', 'miss_you', 'anniversary'];
 
 /** 'YYYY-MM-DD' + n days. */
-function plusDays(day, n) {
+export function plusDays(day, n) {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -172,6 +172,8 @@ export class FakeServer {
     this.reminderServer = false;
     this.autoReminders = null;
     this.hqStatus = 'active';
+    /** A server that answers but cannot save now (busy, broken): what waits on the device keeps waiting. Not a pause of MettleUp. */
+    this.savesNothing = false;
     this.hqGrants = [];
     this.hqActions = [];
     /** R-97 (0030): the gym's free trial { startsAt, endsAt, plan, billing, paidUntil }; undefined = a server before 0030. */
@@ -725,6 +727,12 @@ export class FakeServer {
         return this.shopGym;
       case 'owner_products':
         return this.products;
+      case 'owner_set_product_active': {
+        const p = this.products.find((x) => x.product_id === args.p_product);
+        if (!p) throw new Refusal('GONE');
+        p.active = args.p_active;
+        return p;
+      }
       case 'gym_create_online': {
         // 0034: a PIN that is sent must be a good one.
         if (args.p_pin) {
@@ -1143,6 +1151,7 @@ export class FakeServer {
         this.who(args.p_key);
         // #51 (0027): a gym MettleUp paused can look but not save.
         if (this.hqStatus === 'suspended') throw new Refusal('SUSPENDED');
+        if (this.savesNothing) throw new Refusal('remaining connection slots are reserved');
         if (Number(args.p_base) !== this.version) throw new Refusal('STALE');
         this.version += 1;
         for (const r of args.p_records) {
@@ -1262,6 +1271,25 @@ export class FakeServer {
         Object.assign(m, { givenAt: null, givenAuto: null, givenByName: null, givenDays: null, undoneAt: NOW.toISOString(), undoneByName: p.name });
         return { ok: true, endsOn: m.oldEnd, version: this.version };
       }
+      // R-1369 (0222): the desk gave the days by hand before: the reward is marked, and no plan changes.
+      case 'staff_reward_by_hand': {
+        const p = this.anyone(args.p_key);
+        const m = this.offerMembers.find((x) => x.offerId === args.p_offer && x.rosterId === args.p_roster);
+        if (!m) throw new Refusal('GONE');
+        if (args.p_undo) {
+          if (p.role !== 'owner') throw new Refusal('OWNER_ONLY');
+          if (!m.givenAt || m.oldEnd !== null) throw new Refusal('NOT_BY_HAND');
+          Object.assign(m, { givenAt: null, givenAuto: null, givenByName: null, givenDays: null, newEnd: null, undoneAt: NOW.toISOString(), undoneByName: p.name });
+          return { ok: true, byHand: false };
+        }
+        if (m.givenAt) return { ok: true, byHand: m.oldEnd === null, alreadyGiven: true };
+        if (!m.earnedAt) throw new Refusal('NOT_EARNED');
+        if (m.undoneAt && p.role !== 'owner') throw new Refusal('TAKEN_BACK');
+        const plan = [...this.records.values()].find((r) => r.k === 'membership' && !r.x && !r.d.cancelled && r.d.memberId === args.p_roster);
+        if (!plan) throw new Refusal('NO_PLAN');
+        Object.assign(m, { givenAt: NOW.toISOString(), givenAuto: false, givenByName: p.name, givenDays: args.p_days, oldEnd: null, newEnd: plan.d.endsOn, undoneAt: null, undoneByName: null });
+        return { ok: true, byHand: true, newEnd: plan.d.endsOn };
+      }
       // ---- R-86 (0029): automatic reminders, only when reminderServer is on.
       case 'owner_auto_reminders': {
         const p = this.anyone(args.p_key);
@@ -1287,6 +1315,9 @@ export class FakeServer {
         return this.remindersJson(true);
       }
       // ---- R-120 (0035): measurements taken by the trainer, and diet plans (owner and desk alike).
+      // 0220: who on the list uses the app, was measured and so on. A test fills `inUse` with ids of the list.
+      case 'owner_people_in_use':
+        return { ids: this.inUse ?? [] };
       case 'owner_member_measurements': {
         this.anyone(args.p_key);
         return this.measures.filter((m) => m.memberId === args.p_member).sort((a, b) => (a.date < b.date ? 1 : -1));

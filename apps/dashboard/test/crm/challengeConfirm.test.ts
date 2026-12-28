@@ -27,7 +27,7 @@ import {
   type Challenge,
   type HitterReward,
 } from '../../src/crm/logic/challenges';
-import { confirmChallengeReward } from '../../src/crm/shop/challengesApi';
+import { confirmChallengeReward, markPrizeByHand } from '../../src/crm/shop/challengesApi';
 
 const confirm: HitterReward = { state: 'confirm', reason: null, days: 7, newEnd: null };
 const skipped: HitterReward = { state: 'none', reason: 'skipped', days: 7, newEnd: null };
@@ -95,8 +95,10 @@ describe('the words', () => {
     expect(prizeNote(ended([h('A', confirm)]), false, true)).toBe('The owner gives each winner the 7 free days here. Ask them to look at this list.');
     // Once all are decided, the earlier lines come back.
     expect(prizeNote(ended([h('A', added), h('B', skipped)]), true, true)).toBe(
-      'The free days were added to each winner’s plan by themselves. Each winner got a message in the app.',
+      'The free days are on the plan of each winner whose line says “added” or “given by hand”. They got a message in the app.',
     );
+    // C-37: every winner skipped: nobody got days, and nobody got a message.
+    expect(prizeNote(ended([h('A', skipped), h('B', skipped)]), true, true)).toBe('No free days were given.');
   });
 
   it('a past challenge counts who is waiting', () => {
@@ -146,5 +148,19 @@ describe('the page', () => {
     expect(sql).toContain("jsonb_build_object('memberId', h.member_id::text");
     const s48 = readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/0048_security_fixes.sql', import.meta.url)), 'utf8');
     expect(s48).toContain('where challenge_id = c.id and member_id = p_member');
+  });
+});
+
+describe('R-1369: the mark of a prize that was given by hand', () => {
+  it('sends the winner and the way, and reads the new state', async () => {
+    callMock.mockReset();
+    callMock.mockResolvedValueOnce({ state: 'added', reason: 'no_plan', days: 7, newEnd: null });
+    expect(await markPrizeByHand('k', 'c1', 'u1', false)).toEqual({ ...noPlan, state: 'added' });
+    callMock.mockResolvedValueOnce({ state: 'by_hand', reason: 'no_plan', days: 7, newEnd: null });
+    expect(await markPrizeByHand('k', 'c1', 'u1', true)).toEqual(noPlan);
+    expect(callMock.mock.calls).toEqual([
+      ['owner_challenge_prize_by_hand', { p_key: 'k', p_challenge: 'c1', p_member: 'u1', p_undo: false }],
+      ['owner_challenge_prize_by_hand', { p_key: 'k', p_challenge: 'c1', p_member: 'u1', p_undo: true }],
+    ]);
   });
 });

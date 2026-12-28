@@ -30,6 +30,8 @@ export const FEED_WINDOW_MS = 15 * 60 * 1000;
 export const MARKED_WINDOW_MS = 7 * 86400000;
 /** A fee note older than this is not sent to the member (the desk may have settled it); it is marked 'late'. */
 export const LATE_NOTE_MS = 86400000;
+/** A request with no UPI ID and no payment page yet waits this long: its link, made right after it, may be a test link. */
+export const LINK_WAIT_MS = 30_000;
 const MAX_ITEMS = 100;
 /** Ids handed already by this copy of the Worker (saves a call; the server's tag is the real guard). */
 const handed = new Map();
@@ -78,6 +80,13 @@ async function readFeed(db, marked, old) {
   }
 }
 
+/**
+ * R-1368 (A-13): the requests that may ring a phone. When the only way to pay is a TEST page of the payment company (no gym UPI
+ * ID), the desk is trying it out and no money can move: it is not read, so no phone gets "please pay". It gets no mark, so it
+ * goes by itself when the gym's UPI ID or a live link comes later. With the gym's UPI ID it can really be paid: it goes.
+ */
+const CAN_PAY = "(upi <> '' OR mode = 'live' OR (provider = '' AND created_at <= ?))";
+
 /** The items for hq_fee_request_notes from D1 rows. PURE. */
 export function feeItems(rows) {
   const out = [];
@@ -106,17 +115,19 @@ export async function feedFeeRequests(env, { fetchImpl = fetch, now = Date.now()
         env.WEB.prepare(
           `SELECT id, gym_id, member_id, label, created_at FROM pay_requests
             WHERE kind = 'fee' AND status = 'open' AND member_id <> '' AND fee_fed_at = '' AND created_at >= ?
+              AND ${CAN_PAY}
             ORDER BY created_at LIMIT ${MAX_ITEMS}`,
         )
-          .bind(new Date(now - MARKED_WINDOW_MS).toISOString())
+          .bind(new Date(now - MARKED_WINDOW_MS).toISOString(), new Date(now - LINK_WAIT_MS).toISOString())
           .all(),
       () =>
         env.WEB.prepare(
           `SELECT id, gym_id, member_id, label FROM pay_requests
             WHERE kind = 'fee' AND status = 'open' AND member_id <> '' AND created_at >= ?
+              AND ${CAN_PAY}
             ORDER BY created_at LIMIT ${MAX_ITEMS}`,
         )
-          .bind(new Date(now - FEED_WINDOW_MS).toISOString())
+          .bind(new Date(now - FEED_WINDOW_MS).toISOString(), new Date(now - LINK_WAIT_MS).toISOString())
           .all(),
     ));
   } catch (e) {

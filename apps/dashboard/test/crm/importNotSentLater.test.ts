@@ -148,6 +148,17 @@ describe('R-1261: an import that got no answer', () => {
     expect(amounts(g.server)).toEqual([100_000, 120_000, 150_000, 150_000]);
   });
 
+  it('R-1367: the answer of the undo was lost: the next tap finishes it and never says that it was not undone', async () => {
+    const g = await gym();
+    await g.desk.importTerms(FOUR, 'imp-1');
+    g.server.loseAnswer = true;
+    await expect(g.desk.undoImport('imp-1')).rejects.toThrow();
+    g.server.loseAnswer = false;
+    g.server.down = false;
+    expect(await g.desk.undoImport('imp-1')).toMatchObject({ payments: 0, memberships: 0, more: false });
+    expect(g.server.list<Payment>('payment')).toEqual([]);
+  });
+
   it('it had landed and only the answer was lost: undo, then the same file again, gives each record once', async () => {
     const g = await gym();
     await stoppedImport(g, true);

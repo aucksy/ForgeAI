@@ -10,7 +10,7 @@ import { color, font, radius, space } from '../ui/kit';
 import { navigate, replace, useRoute } from '../ui/router';
 import { useBranchActions } from './BranchProvider';
 import { useBranches } from './context';
-import { NEEDS_INTERNET_WORDS, useOffline } from '../ui/offlineContext';
+import { cannotLeaveBranch, NEEDS_INTERNET_WORDS, useOffline } from '../ui/offlineContext';
 
 export const ALL_BRANCHES = '__all';
 
@@ -24,9 +24,11 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Offline front desk, step 3: another branch opens only online (this device keeps one branch's copy).
-  const { offline, waiting } = useOffline();
+  const desk = useOffline();
+  const { offline } = desk;
   // Review SHOULD 7: another branch's panel would not send this branch's waiting items: send them first.
-  const blocked = offline || waiting > 0;
+  // R-1363: not in a paused gym, where nothing can be sent for days.
+  const blocked = cannotLeaveBranch(desk);
 
   if (!multi || !canOpenOthers) {
     return (
@@ -68,7 +70,7 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
           aria-label="Branch"
           value={value}
           disabled={busy || blocked}
-          aria-description={offline ? NEEDS_INTERNET_WORDS : waiting > 0 ? WAIT_FIRST_WORDS : undefined}
+          aria-description={offline ? NEEDS_INTERNET_WORDS : blocked ? WAIT_FIRST_WORDS : undefined}
           onChange={(e) => void pick(e.target.value)}
           style={{
             width: '100%',
@@ -93,7 +95,7 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
         </select>
       </label>
       {/* "All branches" says it itself, under its title (R-1202). */}
-      {!offline && waiting > 0 && !onAll && (
+      {!offline && blocked && !onAll && (
         <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 4 }}>{WAIT_FIRST_WORDS}</div>
       )}
       {busy && <div role="status" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 4 }}>Opening the branch…</div>}

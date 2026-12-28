@@ -17,6 +17,7 @@ import {
   decideErrorWords,
   freezeReason,
   pauseDays,
+  pauseIsOver,
   planFreeze,
   planRenewal,
   PLAN_REQUEST_DESK_WORDS,
@@ -343,5 +344,15 @@ describe('the card stays hidden until the server has 0044', () => {
     callMock.mockResolvedValueOnce({ id: 'a', kind: 'renew', planId: 'p', status: 'approved', rosterId: 'm1' });
     expect((await decidePlanRequest('k', 'a', 'approved', 'ms-1'))?.status).toBe('approved');
     expect(callMock).toHaveBeenCalledWith('owner_decide_plan_request', { p_key: 'k', p_request: 'a', p_decision: 'approved', p_membership: 'ms-1' });
+  });
+});
+
+describe('R-1369: a pause whose dates are over', () => {
+  it('is over the day after its last day, only while it waits', () => {
+    const r = freezeRow({ from: '2026-10-20', to: '2026-10-29' });
+    expect(pauseIsOver(r, '2026-10-29')).toBe(false);
+    expect(pauseIsOver(r, '2026-10-30')).toBe(true);
+    expect(pauseIsOver({ ...r, status: 'approved' }, '2026-10-30')).toBe(false);
+    expect(pauseIsOver(renewRow(), '2026-10-30')).toBe(false);
   });
 });

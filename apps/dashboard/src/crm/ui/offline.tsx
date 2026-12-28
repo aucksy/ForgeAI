@@ -9,13 +9,16 @@
 import { useState, type CSSProperties } from 'react';
 
 import { useRole } from '../auth/AuthProvider';
-import type { DeskState, HeldItem } from '../data/cloud';
+import type { DeskBlocked, DeskState, HeldItem } from '../data/cloud';
 import type { HeldMoney, RefusedMember, WaitingRow } from '../data/outbox';
 import { dateISOFromEpoch, formatDay } from '../logic/dates';
+import { PAY_NOW } from '../logic/gymState';
 import { formatINR } from '../logic/money';
+import { PAY_PATH } from '../logic/trial';
 import { gymFullWaitsWords } from '../shop/gymFull';
 import { Button, Card, EmptyState, PageHeader, Pill, color, font, space } from './kit';
 import { useOffline } from './offlineContext';
+import { navigate } from './router';
 import { useCrm } from '../store';
 
 /** "3 waiting to send" (things, not only payments). */
@@ -33,6 +36,27 @@ export function detailsFrom(at: number, now: number): string {
 /** The calm first line of the bar while offline: "Offline: 3 waiting to send." PURE. */
 export function offlineHeadline(n: number): string {
   return n > 0 ? `Offline: ${waitingWords(n)}.` : 'Offline: nothing waiting to send.';
+}
+
+const savedThings = (n: number): string => `${n === 1 ? '1 thing' : `${n} things`} saved on this device`;
+
+/** R-1363: online, and nothing can be sent for days: the reason, and what ends it (never "Sending"). PURE. */
+export function blockedWords(why: 'paused' | 'plan', n: number, owner: boolean): string {
+  const what = `${savedThings(n)} ${n === 1 ? 'waits' : 'wait'}:`;
+  if (why === 'paused') return `${what} MettleUp has paused this gym. Everything is sent by itself when the gym is switched on again.`;
+  return owner
+    ? `${what} your MettleUp plan has run out. Everything is sent by itself after you pay.`
+    : `${what} the gym’s MettleUp plan has run out. Everything is sent by itself after the owner pays.`;
+}
+
+/** R-1363: "Sign out of this device?" while nothing can be sent: it stays here, and who must come back. PURE. */
+export function blockedSignOutWords(why: Exclude<DeskBlocked, null>, n: number): string {
+  if (why === 'waits') {
+    return `${savedThings(n)} cannot be sent now. The top of the page says why. If you sign out, everything stays on this device. The owner must sign in here again.`;
+  }
+  const [reason, when] =
+    why === 'paused' ? ['MettleUp has paused this gym', 'the gym is switched on'] : ['the gym’s MettleUp plan has run out', 'the plan is paid'];
+  return `${savedThings(n)} cannot be sent now, because ${reason}. If you sign out, everything stays on this device. After ${when}, sign in here again, or ask the owner to sign in here.`;
 }
 
 /** What one waiting thing is, in the desk's words ("Payment ₹1,000, receipt 2026-27/D1-0001"). PURE. */
@@ -191,6 +215,11 @@ function heldGoesWords(h: MemberHeld): string {
   return 'Remove it from this device for good? It was never sent, so it will be gone.';
 }
 
+/** R-1363: a refused payment, plan or change of somebody who has a page here: the bar opens it. PURE. */
+export function opensPage(h: Pick<HeldItem, 'kind' | 'onList' | 'memberMissing'>): boolean {
+  return h.kind !== 'member' && h.onList && !h.memberMissing;
+}
+
 /**
  * The bar at the top of every page: while offline (what still works, how many wait), while things
  * wait or were refused, a moment after everything went ("All sent"), and the notes from sending.
@@ -271,7 +300,20 @@ export function DeskBar({
       {showOffline && !state.canPayOffline && (
         <div>Connect this device to the internet once so it can take payments offline.</div>
       )}
-      {unsentOnline && <div>Internet is back. Sending {sending} saved on this device…</div>}
+      {unsentOnline && (state.blocked === null || state.blocked === 'waits') && <div>Internet is back. Sending {sending} saved on this device…</div>}
+      {unsentOnline && state.blocked !== null && state.blocked !== 'waits' && (
+        <div data-testid="blocked-line" style={{ color: color.warning }}>
+          {blockedWords(state.blocked, sending, owner)}
+          {state.blocked === 'plan' && owner && (
+            <>
+              {' '}
+              <a href={`#${PAY_PATH}`} style={{ color: color.accentBright, fontWeight: 700, textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+                {PAY_NOW}
+              </a>
+            </>
+          )}
+        </div>
+      )}
       {allSent && !showOffline && !unsentOnline && <div>All sent. Everything saved on this device is now online.</div>}
       {failed && <div role="alert" style={{ color: color.criticalText }}>{failed}</div>}
       {state.waits.filter((w) => !w.noSpace).map((w) => (
@@ -293,14 +335,19 @@ export function DeskBar({
             {h.withIt > 0 ? ` ${h.withIt === 1 ? '1 more thing' : `${h.withIt} more things`} for this member wait with it.` : ''}
             {h.moneyWithIt ? ` ${heldMemberMoneyWords(h)}` : ''}
           </span>
-          {owner && (
+          {(owner || opensPage(h)) && (
             <span style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
-              {h.hasReceipt && !h.memberMissing && (
+              {opensPage(h) && (
+                <Button variant="ghost" data-testid="held-open-member" onClick={() => navigate(`/members/${h.memberId}`)}>
+                  Open their page
+                </Button>
+              )}
+              {owner && h.hasReceipt && !h.memberMissing && (
                 <Button variant="ghost" onClick={() => act('cancelled', h.id)}>
                   Save as cancelled receipt
                 </Button>
               )}
-              {confirming === h.id ? (
+              {!owner ? null : confirming === h.id ? (
                 <>
                   <span data-testid="held-remove-question">{removeHeldWords(h)}</span>
                   <Button variant="ghost" tone="danger" onClick={() => act('remove', h.id)}>

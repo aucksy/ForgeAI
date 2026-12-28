@@ -1,0 +1,105 @@
+{
+  "id": "R-1369",
+  "title": "Things that the desk did another way close",
+  "lane": "full",
+  "family": "D-10: a waiting line that only its own button can close",
+  "findings": [
+    "panel-logic-2-b-03",
+    "panel-forms-b-02",
+    "server-database-2-b-04",
+    "server-database-2-b-05",
+    "server-database-3-b-01",
+    "server-database-3-b-02"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy and database step 0222 need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/done-another-way.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/alertInbox.ts",
+    "apps/dashboard/src/crm/logic/challenges.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/selfJoin.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/workoutOffer.ts",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/shop/challengesApi.ts",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/test/crm/challengeConfirm.test.ts",
+    "apps/dashboard/test/crm/challenges.test.ts",
+    "apps/dashboard/test/crm/planRequests.test.ts",
+    "apps/dashboard/test/crm/selfJoin.test.ts",
+    "apps/dashboard/test/crm/workoutOffer.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1369.json",
+    "supabase/migrations/0222_done_another_way.sql",
+    "supabase/tests/0222_done_another_way.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Today and Enquiries: Joined online",
+    "Messages & offers: Workout offer",
+    "Today: pause request",
+    "Challenges: winners"
+  ],
+  "neighbour_screens": [
+    "Today: a request that is paid online",
+    "Workout offer: give the reward with one tap"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/done-another-way/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/done-another-way/design.md; no new screen: a line, a question and a button on lists that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/done-another-way/review.md: 12 points, all answered, 27 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0222; the R-1369 parts of 5 unit test files; e2e/done-another-way.spec.mjs"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, 12 points, all answered). The 14 pictures r1369-*.png (phone and computer) read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "Today and Enquiries: Joined online",
+          "what": "A person who is on the list with a plan: the strong button was \"Make member\", which adds them a second time",
+          "status": "fixed",
+          "fix": "\"Close the request\" is the strong button then, and \"Make member\" is the quiet one"
+        },
+        {
+          "screen": "Messages & offers: Workout offer",
+          "what": "\"Was this the reward?\": the strong button gave the days a second time",
+          "status": "fixed",
+          "fix": "\"Yes, it is done\" is the strong button; the same in the thank-you days for a friend"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/done-another-way/verify.md: done-another-way.spec.mjs at phone and computer width, and the database test of 0222. Not live yet."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

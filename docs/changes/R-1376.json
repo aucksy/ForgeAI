@@ -1,0 +1,59 @@
+{
+  "id": "R-1376",
+  "title": "A test that no run starts, or that is skipped in the cloud, is a fault",
+  "lane": "standard",
+  "family": "a check that is green and tested nothing",
+  "findings": [
+    "D-49"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/test_every_test_runs.py",
+    ".github/workflows/ci.yml",
+    ".github/workflows/qa-device.yml",
+    "deploy/hq/hq.test.mjs",
+    "deploy/panel/aiMatch.test.mjs",
+    "docs/changes/R-1376.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "all 109 test files of scripts/ci and 4 of scripts: 7 were never started; both test files of the servers that skip without the database part"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "test tools only"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test_every_test_runs.py fails on the old ci.yml and names 6 files"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "one new step in ci.yml, two warnings in qa-device.yml, one lock in two server tests"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "cloud run 52164776994 (all jobs green): the new step 'Every test file is started' green; the same test is red on the old ci.yml and names 6 files"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "on main with 633e3d1fe (28 Dec 2026, 02:07 IST); tests only, nothing to deploy"
+    }
+  },
+  "escapes": []
+}

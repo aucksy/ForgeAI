@@ -5,6 +5,7 @@
  * nobody in it is never shown. PURE.
  */
 import { oneOrMany } from '../logic/plural';
+import { NO_QUIET_DAYS, quietDays } from '../logic/attendance';
 import { diffDays, isValidDateISO } from '../logic/dates';
 import { formatINR, sumPaise } from '../logic/money';
 import { owedListOn } from '../logic/ownerNumbers';
@@ -153,6 +154,7 @@ export function todaySuggestions(d: AnswerData): Suggestion[] {
   const away = groupOf(d, 'away', AWAY_DAYS);
   const terms = away.length > 0 && away.length <= WHO_NAMED ? termsOf(d) : null;
   const came = terms ? visitDaysByMember(d.snapshot.visits, d.today) : null;
+  const quiet = terms ? quietDays(d.snapshot.visits, d.today) : NO_QUIET_DAYS;
   add(50, {
     id: 'away',
     count: away.length,
@@ -165,7 +167,7 @@ export function todaySuggestions(d: AnswerData): Suggestion[] {
       // has a later plan run start (the counting rule, awayDays in membersInGroup, still needs both 10+ days old).
       const days = isValidDateISO(v.member.joinedOn)
         ? Math.max(0, diffDays(v.member.joinedOn, d.today))
-        : (awayDays(v, terms?.get(v.member.id) ?? [], d.today, came?.get(v.member.id) ?? []) ?? AWAY_DAYS);
+        : (awayDays(v, terms?.get(v.member.id) ?? [], d.today, came?.get(v.member.id) ?? [], quiet) ?? AWAY_DAYS);
       return oneOrMany(days, line('{name}: joined 1 day ago, no visit yet', { name }), line('{name}: joined {days} days ago, no visit yet', { name, days }));
     }),
     show: listOf('away', AWAY_DAYS),
