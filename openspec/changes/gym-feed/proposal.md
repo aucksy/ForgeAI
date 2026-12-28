@@ -202,5 +202,5 @@ Chat: main MettleUp chat, 28 Dec 2026 (helper 2)
 Source: new work
 Critic review: done 28 Dec 2026, 29 points, all answered in review.md
 Preview: yes: it changes what a member sees and does in the app
-Owner yes: open
+Owner yes: "Yes, all picks" (28 Dec 2026 11:05), to: build it as the one page says; every gym gets it; pay for the database at about 1,000 active members or 400 MB; only the day, new posts at 10:00, 15:00 and 22:00
 Design board: open (real cloud pictures of the built screens: first page, Feed, empty Feed, profile, report, closed pages, "My gym" with the challenge, panel page, HQ report)
