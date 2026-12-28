@@ -93,7 +93,7 @@ export function ExerciseSetsCard({ name, catalogKey, counting, superset, note, r
           <ExerciseThumb catalogKey={catalogKey} name={name} size={40} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{name}</Text>
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: onOpen ? color.accent : color.ink }}>{name}</Text>
           {counting ? <Text style={label()}>{counting}</Text> : null}
         </View>
         {superset ? <Badge label={superset} tone="neutral" /> : null}

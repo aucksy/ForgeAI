@@ -15,6 +15,7 @@ export interface FeedSheetActions {
   openMine: (post: FeedPost) => void;
   hide: (post: FeedPost) => void;
   write: () => void;
+  settings: () => void;
   report: (about: { person: number; post: FeedPost | null }, reason: FeedReportReason) => void;
   block: (person: number) => void;
 }
@@ -51,6 +52,7 @@ export function useFeedSheets(around: FeedAround, act: FeedSheetActions) {
     if (!about) return;
     if (a === 'report' || a === 'block' || a === 'hide') next({ kind: a, ...about });
     else if (a === 'write') then(act.write)();
+    else if (a === 'settings') then(act.settings)();
     else if (about.post) then(() => act.openMine(about.post!))();
   };
   const ask = blockAsk(about?.name ?? '');

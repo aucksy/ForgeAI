@@ -484,4 +484,3 @@ feed-note-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of par
 feed-liker-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
 feed-menu-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
 feed-report-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it
-feed-me-*  # R-1402 (28 Dec 2026, Gym feed, not switched on): the flows of part 4 of openspec/changes/gym-feed tap it

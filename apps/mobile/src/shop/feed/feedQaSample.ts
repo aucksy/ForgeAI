@@ -4,8 +4,10 @@
  * go through the live readers. Made-up people, a made-up gym, drawn faces; nothing is saved or sent.
  */
 import { addDays, weekStartISO } from '@/lib/date';
+import { barSetKg } from '@/tracker/engine/volume';
 
 import { feedAnswerFrom, feedPersonFrom, feedShowAt, postsOf, putFeedAnswer } from './feedAnswer';
+import { postLoadMode, postLogType } from './feedLook';
 import { NO_FEED, type FeedNow } from './feedNow';
 import type { FeedView } from './FeedPart';
 import { QA_FACES } from './feedQaPictures';
@@ -22,29 +24,29 @@ const jpeg = (b: string): string => `data:image/jpeg;base64,${b}`;
 /** Neha's photo is broken on purpose: her initials show. */
 const FACES = { [ME]: jpeg(QA_FACES.me!), [ASHA]: jpeg(QA_FACES.asha!), [RAHUL]: jpeg(QA_FACES.rahul!), [NEHA]: 'data:image/jpeg;base64,AAAA' };
 
-/** name, sets as in the text of a post; w = weight and reps, r = reps, t = seconds. */
-const ex = (name: string, sets: string, kind = 'w'): string => `${name}\t\t${kind}\t${sets}`;
+/** The library's key and name, then the sets as in the text of a post; w = weight and reps, r = reps, t = seconds. */
+const ex = (key: string, name: string, sets: string, kind = 'w'): string => `${name}\t${key}\t${kind}\t${sets}`;
 const PUSH = [
-  ex('Bench Press (Barbell)', 'u20x10,u40x6,60x8,65x6,65x6,d45x10'),
-  ex('Incline Bench Press (Dumbbell)', '20x10,22.5x8,22.5x8'),
-  ex('Overhead Press (Barbell)', '35x8,35x7,35x6'),
-  ex('Triceps Pushdown (Cable)', '25x12,27.5x10,27.5x9'),
+  ex('barbell_bench_press', 'Barbell Bench Press', 'u20x10,u40x6,60x8,65x6,65x6,d45x10'),
+  ex('incline_dumbbell_press', 'Incline Dumbbell Press', '20x10,22.5x8,22.5x8'),
+  ex('overhead_press', 'Overhead Press', '35x8,35x7,35x6'),
+  ex('triceps_pushdown', 'Triceps Pushdown', '25x12,27.5x10,27.5x9'),
 ];
 const LEGS = [
-  ex('Squat (Barbell)', 'u40x8,80x5,85x5,85x5'),
-  ex('Romanian Deadlift (Barbell)', '70x8,70x8,70x8'),
-  ex('Leg Press', '140x10,150x10,150x8'),
-  ex('Seated Leg Curl', '40x12,40x11'),
-  ex('Standing Calf Raise', '60x15,60x14,60x12'),
+  ex('barbell_back_squat', 'Barbell Squat', 'u40x8,80x5,85x5,85x5'),
+  ex('romanian_deadlift', 'Romanian Deadlift', '70x8,70x8,70x8'),
+  ex('leg_press', 'Leg Press', '140x10,150x10,150x8'),
+  ex('seated_leg_curl', 'Seated Leg Curl', '40x12,40x11'),
+  ex('standing_calf_raise', 'Standing Calf Raise', '60x15,60x14,60x12'),
 ];
 const PULL = [
-  ex('Pull Up', '+5x6,0x8,0x7'),
-  ex('Seated Cable Row', '55x10,60x8,60x8'),
-  ex('Lat Pulldown', '50x10,50x10'),
-  ex('Hammer Curl (Dumbbell)', '14x10,14x9'),
+  ex('pull_up', 'Pull-Up', '+5x6,0x8,0x7'),
+  ex('seated_cable_row', 'Seated Cable Row', '55x10,60x8,60x8'),
+  ex('lat_pulldown', 'Lat Pulldown', '50x10,50x10'),
+  ex('hammer_curl', 'Hammer Curl', '14x10,14x9'),
 ];
-const WHOLE = [...LEGS.slice(0, 3), ...PULL, ...PUSH, ex('Plank', '60,60,45', 't')];
-const CORE = [ex('Hanging Leg Raise', '15,12,12', 'r'), ex('Russian Twist', '30,30', 'r'), ex('Plank', '60,60', 't')];
+const WHOLE = [...LEGS.slice(0, 3), ...PULL, ...PUSH, ex('plank', 'Plank', '60,60,45', 't')];
+const CORE = [ex('hanging_leg_raise', 'Hanging Leg Raise', '15,12,12', 'r'), ex('russian_twist', 'Russian Twist', '30,30', 'r'), ex('plank', 'Plank', '60,60', 't')];
 const M = {
   push: 'chest:2,front_delts:2,triceps:2,side_delts:1',
   legs: 'quads:2,glutes:2,hamstrings:2,calves:2,lower_back:1,adductors:1',
@@ -53,63 +55,126 @@ const M = {
   core: 'abs:2,obliques:2',
 };
 
-/** The number on a post is the sum of its own sets. */
-const kgOf = (body: string): number => readBody(body).reduce((n, e) => n + e.sets.reduce((k, s) => k + (s.load === 'help' ? 0 : s.kg * s.reps), 0), 0);
+/** The number on a post is the sum of its own sets, by the app's rule: no warm-ups, two dumbbells count two times. */
+const kgOf = (body: string): number =>
+  readBody(body).reduce((n, e) => {
+    const rule = { logType: postLogType(e), loadMode: postLoadMode(e) };
+    return n + e.sets.reduce((k, x) => k + barSetKg({ weightKg: x.load === 'help' ? -x.kg : x.kg, reps: x.reps, isWarmup: x.mark === 'warmup' }, rule), 0);
+  }, 0);
+const repsOf = (body: string): number => readBody(body).reduce((n, e) => n + e.sets.reduce((k, x) => k + (x.mark === 'warmup' ? 0 : x.reps), 0), 0);
 const post = (id: number, p: number, day: string, n: string, m: number, r: number, u: string, lines: readonly string[], w: string | null = null) => {
   const b = lines.join('\n');
   return { id, p, v: 1, day, n, m, k: kgOf(b), r, u, b, w };
 };
 
-const PEOPLE = (today: string) => [
-  [ASHA, 'Asha R.', null, 1, addDays(today, -200)],
-  [RAHUL, 'Rahul S.', null, 1, addDays(weekStartISO(today), -7)],
-  [NEHA, 'Neha K.', null, 1, addDays(today, -90)],
-  [ARJUN, 'Arjun M.', null, null, addDays(today, -120)],
-];
+const PEOPLE = [
+  [ASHA, 'Asha R.', null, 1],
+  [RAHUL, 'Rahul S.', null, 1],
+  [NEHA, 'Neha K.', null, 1],
+  [ARJUN, 'Arjun M.', null, null],
+] as const;
 const ME_RAW = { person: ME, name: 'Kabir D.', branch: null, photoV: 1, line: 'Training for my first 100 kg squat.', likesPush: true };
 
-function posts(today: string, now: number) {
-  return [
-    post(11, ME, today, 'Pull 1', 58, 1, M.pull, PULL, feedShowAt(now)),
-    post(12, ASHA, today, 'Push 1', 52, 2, M.push, PUSH),
-    post(13, RAHUL, addDays(today, -1), 'Leg day', 64, 0, M.legs, LEGS),
-    post(14, NEHA, addDays(today, -1), 'Core', 24, 0, M.core, CORE),
-    post(15, ARJUN, addDays(today, -2), 'Upper and lower body', 95, 3, M.whole, WHOLE),
-  ];
+type Kind = readonly [name: string, muscles: string, lines: readonly string[]];
+const K: Record<'push' | 'legs' | 'pull' | 'core' | 'whole', Kind> = {
+  push: ['Push 1', M.push, PUSH],
+  legs: ['Leg day', M.legs, LEGS],
+  pull: ['Pull 1', M.pull, PULL],
+  core: ['Core', M.core, CORE],
+  whole: ['Upper and lower body', M.whole, WHOLE],
+};
+
+interface Mate {
+  /** The id of their newest post, which stands in the feed; how many days ago it was, its minutes and records. */
+  id: number;
+  ago: number;
+  min: number;
+  rec: number;
+  /** Their workouts, the newest first, again and again. */
+  turn: readonly Kind[];
+  /** Workouts in each of the 14 weeks of the graph, this week first. */
+  weeks: readonly number[];
+  /** Workouts and records ever, as their own Profile says. */
+  ever: readonly [workouts: number, records: number];
+  bio: string | null;
 }
-const LIST = [[11, 1, 0, []], [12, 1, 3, [RAHUL, NEHA, ARJUN]], [13, 1, 2, [ASHA, ME]], [14, 1, 0, []], [15, 1, 1, [ASHA]]];
+const MATES: Record<number, Mate> = {
+  // One empty week 11 weeks back: 11 weeks in a row.
+  [ASHA]: { id: 12, ago: 0, min: 52, rec: 2, turn: [K.push, K.legs, K.pull], weeks: [2, 3, 3, 4, 3, 3, 2, 3, 4, 3, 3, 0, 3, 2], ever: [214, 96], bio: 'Mornings are for lifting. Say hello at the rack.' },
+  [RAHUL]: { id: 13, ago: 1, min: 64, rec: 0, turn: [K.legs, K.push, K.pull], weeks: [1, 3, 2, 0, 2, 3, 1, 2, 0, 0, 2, 3, 2, 1], ever: [58, 21], bio: null },
+  [NEHA]: { id: 14, ago: 1, min: 24, rec: 0, turn: [K.core, K.pull, K.legs], weeks: [2, 2, 3, 2, 1, 2, 2, 3, 0, 2, 2, 1, 2, 2], ever: [87, 34], bio: 'Learning the pull-up.' },
+  [ARJUN]: { id: 15, ago: 2, min: 95, rec: 3, turn: [K.whole, K.core], weeks: [1, 2, 2, 2, 0, 1, 2, 2, 1, 2, 2, 2, 1, 2], ever: [130, 61], bio: null },
+};
+/** Mon; Mon, Wed; Mon, Wed, Fri; Mon, Wed, Fri, Sat: the newest first. */
+const DAYS = [[], [0], [2, 0], [4, 2, 0], [5, 4, 2, 0]] as const;
+
+/** All workouts of a mate in the weeks of the graph, the newest first. */
+function history(person: number, today: string) {
+  const mate = MATES[person]!;
+  const newest = addDays(today, -mate.ago);
+  const monday = weekStartISO(today);
+  const days = [newest, ...mate.weeks.flatMap((n, i) => (DAYS[n] ?? []).map((d) => addDays(monday, d - 7 * i)).filter((day) => day < newest))];
+  return days.map((day, i) => {
+    const [name, muscles, all] = mate.turn[i % mate.turn.length]!;
+    // Now and then one exercise less, so that the weeks are not all the same.
+    const lines = i % 4 === 3 ? all.slice(0, -1) : all;
+    return i === 0 ? post(mate.id, person, day, name, mate.min, mate.rec, muscles, lines) : post(person * 1000 + i, person, day, name, 46 + ((i * 7) % 24), i % 5 === 1 ? 1 : 0, muscles, lines);
+  });
+}
+
+/** The text `sum` that this mate's phone would send, worked out from the same workouts. */
+function sumOf(person: number, today: string, done: ReturnType<typeof history>): string {
+  const monday = weekStartISO(today);
+  const weeks = MATES[person]!.weeks.map((_, i) => {
+    const from = addDays(monday, -7 * i);
+    const w = done.filter((p) => weekStartISO(p.day) === from);
+    return { n: w.length, min: w.reduce((n, p) => n + p.m, 0), kg: Math.round(w.reduce((n, p) => n + p.k, 0)), reps: w.reduce((n, p) => n + repsOf(p.b), 0) };
+  });
+  // A week that has only begun does not break the row.
+  const row = weeks[0]!.n > 0 ? weeks : weeks.slice(1);
+  const end = row.findIndex((w) => w.n === 0);
+  const [workouts, records] = MATES[person]!.ever;
+  const head = `${workouts},${end < 0 ? row.length : end},${records}`;
+  return [head, addDays(monday, -7 * (weeks.length - 1)), ...weeks.reverse().map((w) => `${w.n},${w.min},${w.kg},${w.reps}`)].join(';');
+}
+
+/** The feed: a mate's post first, then the own one that they do not see yet. */
+function posts(today: string, now: number) {
+  const own = post(11, ME, today, 'Pull 1', 58, 1, M.pull, PULL, feedShowAt(now));
+  const [asha, ...others] = [ASHA, RAHUL, NEHA, ARJUN].map((p) => history(p, today)[0]!);
+  return { own, all: [asha!, own, ...others] };
+}
+const LIKES: Record<number, readonly number[]> = { 12: [RAHUL, NEHA, ARJUN], 13: [ASHA, ME], 15: [ASHA] };
+const rowOf = (p: { id: number; p: number }): [number, number, number, readonly number[]] => {
+  const others = [ASHA, RAHUL, NEHA, ARJUN].filter((x) => x !== p.p);
+  const likers = LIKES[p.id] ?? (p.id < 1000 ? [] : p.id % 4 === 1 ? [ME, others[0]!] : p.id % 4 === 2 ? [others[1]!] : []);
+  return [p.id, 1, likers.length, likers];
+};
 
 function onView(today: string, now: number, alone: boolean): FeedView | null {
-  const all = posts(today, now);
+  const { own, all } = posts(today, now);
+  const shown = alone ? [own] : all;
   const a = feedAnswerFrom({
     state: 'on', me: ME_RAW, gym: QA_GYM, branches: 1, more: false, notice: [], photos: [],
     count: alone ? 1 : 12,
-    list: alone ? LIST.slice(0, 1) : LIST,
-    posts: alone ? all.slice(0, 1) : all,
-    people: PEOPLE(today),
+    list: shown.map(rowOf),
+    posts: shown,
+    people: PEOPLE,
   });
   return a?.state === 'on' ? { kind: 'on', list: putFeedAnswer(null, a), notices: a.notice, offlineAt: null } : null;
 }
 
-/** Day and minutes of the workouts of the past weeks, the newest week first: how many in each, never after today. */
-function weeksOf(today: string, each: readonly number[]): [string, number][] {
-  const monday = weekStartISO(today);
-  return each.flatMap((n, i) =>
-    [0, 2, 4, 5].slice(0, n).flatMap((d): [string, number][] => {
-      const day = addDays(monday, d - 7 * i);
-      return day <= today ? [[day, 46 + ((i * 7 + d * 5) % 24)]] : [];
-    }),
-  );
-}
-
-function person(id: number, today: string, now: number, since: string, line: string | null, each: readonly number[]) {
-  const mine = posts(today, now).filter((p) => p.p === id);
-  const row = PEOPLE(today).find((r) => r[0] === id);
+/** A gym mate's page: the newest 12 workouts, and the numbers of all. */
+function person(id: number, today: string) {
+  const done = history(id, today);
+  const newest = done.slice(0, 12);
+  const row = PEOPLE.find((r) => r[0] === id);
+  const months = new Map<string, number>();
+  for (const p of done) months.set(p.day.slice(0, 7), (months.get(p.day.slice(0, 7)) ?? 0) + 1);
   return feedPersonFrom({
     state: 'on',
-    person: { person: id, name: id === ME ? ME_RAW.name : row?.[1], branch: null, photoV: 1, since, line },
-    // The posts of this sample count too, so the bars and the posts agree.
-    weeks: [...mine.map((p): [string, number] => [p.day, p.m]), ...weeksOf(today, each)], list: LIST.filter((l) => mine.some((p) => p.id === l[0])), posts: mine, people: PEOPLE(today), photos: [], more: false,
+    person: { person: id, name: row?.[1], branch: null, photoV: row?.[3], line: MATES[id]!.bio },
+    sum: sumOf(id, today, done), months: [...months], list: newest.map(rowOf), posts: newest, people: PEOPLE, photos: [], more: done.length > newest.length,
   });
 }
 
@@ -119,20 +184,21 @@ const CLOSED: readonly FeedClosedState[] = ['verify', 'not_on_list', 'shared', '
 export function feedSample(name: string, today: string, now: number): FeedNow | null {
   const on = onView(today, now, false);
   const me = on?.kind === 'on' ? on.list.me : null;
-  const mine = posts(today, now)[0]!;
-  const list = [{ id: 11, v: 1, likes: 0, likers: [] }];
-  const persons = { [ME]: person(ME, today, now, addDays(today, -200), ME_RAW.line, [0, 3, 3, 2, 4, 3, 0, 3, 2, 3, 3, 1]), [ASHA]: person(ASHA, today, now, addDays(today, -200), 'Mornings are for lifting. Say hello at the rack.', [0, 3, 3, 4, 2, 3, 0, 3, 4, 3, 2, 3]), [RAHUL]: person(RAHUL, today, now, addDays(weekStartISO(today), -7), null, [0, 2]) };
+  const { own } = posts(today, now);
   const base: FeedNow = {
     ...NO_FEED,
     me,
     faces: FACES,
     visited: true,
     now,
-    persons: Object.fromEntries(Object.entries(persons).flatMap(([k, v]) => (v ? [[k, v]] : []))),
+    persons: Object.fromEntries([ASHA, RAHUL, NEHA, ARJUN].flatMap((id) => {
+      const p = person(id, today);
+      return p ? [[String(id), p]] : [];
+    })),
     challenge: { id: 'qa', title: '12 workouts in December', measure: 'workouts', goal: 12, startsOn: `${today.slice(0, 7)}-01`, endsOn: addDays(`${addDays(`${today.slice(0, 7)}-28`, 4).slice(0, 7)}-01`, -1), prizeDays: 7, myValue: 9, hit: false },
   };
-  const own = feedPersonFrom({ state: 'on', person: { person: ME, name: 'Kabir D.' }, weeks: [], list: list.map((l) => [l.id, l.v, 0, []]), posts: [{ ...mine, w: null }], people: [] });
-  const preview = own?.state === 'on' ? (postsOf([], own)[0] ?? null) : null;
+  const example = feedPersonFrom({ state: 'on', person: { person: ME, name: ME_RAW.name }, list: [rowOf(own)], posts: [{ ...own, w: null }], people: [] });
+  const preview = example?.state === 'on' ? (postsOf([], example)[0] ?? null) : null;
   const off = (p: typeof preview): FeedView => ({ kind: 'off', gym: QA_GYM, count: 12, preview: p, photo: FACES[ME]!, busy: false, failed: false });
   if (name === 'five') return on && { ...base, view: on };
   if (name === 'first') return { ...base, visited: false, view: off(preview) };

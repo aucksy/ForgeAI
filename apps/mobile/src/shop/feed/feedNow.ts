@@ -11,7 +11,7 @@ import type { FeedMe, FeedPersonAnswer, FeedPost } from './feedTypes';
 export interface FeedNow {
   /** null = this phone has no feed. */
   view: FeedView | null;
-  /** How gym mates see the member. */
+  /** The member as the feed has them: the name, and what "Gym feed settings" shows. */
   me: FeedMe | null;
   /** The profiles by person. */
   persons: Readonly<Record<string, FeedPersonAnswer>>;

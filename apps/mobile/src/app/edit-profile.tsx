@@ -31,6 +31,8 @@ import { isNoProfileYet, reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
 import { checkName, NAME_MAX } from '@/onboarding/form';
 import { useDashboard } from '@/store/dashboardStore';
+import { useFeedNow } from '@/shop/feed/feedNow';
+import { FEED_WORDS } from '@/shop/feed/feedWords';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { Avatar } from '@/tracker/components/profile/Avatar';
@@ -103,6 +105,8 @@ export default function EditProfileScreen() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
+  // F153: only while the member shares in the Gym feed.
+  const feedOn = useFeedNow((f) => f.view?.kind === 'on');
   const [link, setLink] = useState('');
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [saved, setSaved] = useState(false);
@@ -357,6 +361,9 @@ export default function EditProfileScreen() {
               {/* R-691 G5 13f: never above a details card that could not load. */}
               {saved ? 'Saved' : detailsFailed ? '' : 'Changes save as you type.'}
             </Text>
+            {feedOn ? (
+              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{FEED_WORDS.settings.profileLine}</Text>
+            ) : null}
           </View>
 
           <Card style={{ gap: space.lg }}>

@@ -8,7 +8,6 @@ import { chartBuckets } from '@/tracker/engine/historyChart';
 
 import {
   FEED_PAGE,
-  FEED_WEEKS,
   type FeedAnswer,
   type FeedAsk,
   type FeedClosedState,
@@ -25,8 +24,6 @@ import {
   type FeedSendDone,
   type FeedSendResult,
   type FeedSum,
-  type FeedWeek,
-  type FeedWeeks,
 } from './feedTypes';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -44,6 +41,7 @@ const whole = (v: unknown): number | null => {
 const idOf = (v: unknown): number | null => whole(v) || null;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_MONTH = /^\d{4}-\d{2}$/;
 const SHOW_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 /** A JPEG in base64 starts so (FF D8 FF); 12,288 bytes are 16,384 letters. */
 const JPEG = /^\/9j\/[A-Za-z0-9+/]*={0,2}$/;
@@ -116,7 +114,7 @@ function personOf(v: unknown): FeedPerson | null {
   if (!Array.isArray(v)) return null;
   const person = idOf(v[0]);
   if (person == null) return null;
-  return { person, name: str(v[1]) || 'A member', branch: str(v[2]) || null, photoV: idOf(v[3]), since: dayOf(v[4]) };
+  return { person, name: str(v[1]) || 'A member', branch: str(v[2]) || null, photoV: idOf(v[3]) };
 }
 
 function photoOf(v: unknown): FeedPhoto | null {
@@ -170,18 +168,17 @@ export function feedPersonFrom(raw: unknown): FeedPersonAnswer | null {
   if (r.state === 'closed') return { state: 'closed' };
   if (!isObj(r.person) || !Array.isArray(r.list) || !Array.isArray(r.posts)) return null;
   const p = r.person;
-  const person = personOf([p.person, p.name, p.branch, p.photoV, p.since]);
+  const person = personOf([p.person, p.name, p.branch, p.photoV]);
   if (!person) return null;
-  const weeks = Array.isArray(r.weeks)
-    ? good(r.weeks, (x): [string, number] | null => {
-        const day = Array.isArray(x) ? dayOf(x[0]) : null;
-        return day && Array.isArray(x) ? [day, Math.max(0, num(x[1]) ?? 0)] : null;
-      })
-    : null;
+  const months = good(r.months, (x): [string, number] | null => {
+    const n = Array.isArray(x) ? whole(x[1]) : null;
+    return Array.isArray(x) && ISO_MONTH.test(str(x[0])) && n ? [str(x[0]), n] : null;
+  });
   return {
     state: 'on',
     person: { ...person, line: str(p.line) || null },
-    weeks,
+    sum: str(r.sum) || null,
+    months: Object.fromEntries(months),
     list: good(r.list, rowOf),
     posts: good(r.posts, postOf),
     people: good(r.people, personOf),
@@ -262,26 +259,12 @@ export function likedByMe(post: Pick<FeedPost, 'likers'>, me: Pick<FeedMe, 'pers
   return post.likers.includes(me.person);
 }
 
-/** The names of those who like a post, as far as the phone knows them. PURE. */
-export function likerNames(post: Pick<FeedPost, 'likers'>, people: Readonly<Record<string, FeedPerson>>, me: Pick<FeedMe, 'person' | 'name'>): string[] {
-  return post.likers.map((id) => (id === me.person ? me.name : people[String(id)]?.name)).filter((n): n is string => !!n);
-}
-
-/** One row of the feed: a day heading (words: `FEED_WORDS.dayHeading`) or a post. */
-export type FeedRow = { kind: 'day'; key: string; day: string } | { kind: 'post'; key: string; post: FeedPost };
-
-/** The rows of the feed: a day heading before the first post of each day. PURE. */
-export function feedRows(posts: readonly FeedPost[]): FeedRow[] {
-  const out: FeedRow[] = [];
-  let day = '';
-  for (const post of posts) {
-    if (post.day !== day) {
-      day = post.day;
-      out.push({ kind: 'day', key: `day-${day}`, day });
-    }
-    out.push({ kind: 'post', key: `post-${post.id}`, post });
-  }
-  return out;
+/** The names of the others who like a post, as far as the phone knows them. PURE. */
+export function likerNames(post: Pick<FeedPost, 'likers'>, people: Readonly<Record<string, FeedPerson>>, me: Pick<FeedMe, 'person'>): string[] {
+  return post.likers.flatMap((id) => {
+    const name = id === me.person ? undefined : people[String(id)]?.name;
+    return name ? [name] : [];
+  });
 }
 
 // ------------------------------------------------------------------ the numbers of a gym mate's page
@@ -314,36 +297,6 @@ export function sumFrom(sum: string | null, today: string): FeedSum | null {
     if (bar) Object.assign(bar, { workouts: n, durationSec: minutes * 60, volumeKg: kg, reps });
   });
   return { workouts, streak: newest >= addDays(weekStartISO(today), -7) ? streak : 0, records, bars };
-}
-
-// ------------------------------------------------------------------ the 12 weeks of a profile
-
-/**
- * The numbers of a profile. `days`: day and minutes of each visible post of the past 12 weeks (`weeks` of the answer),
- * `since`: the day of the switch. The count is always the sum of what the 12 bars hold. PURE.
- */
-export function profileWeeks(days: readonly [day: string, minutes: number][], since: string | null, today: string): FeedWeeks {
-  const monday = weekStartISO(today);
-  const first = addDays(monday, -7 * (FEED_WEEKS - 1));
-  const on = since ? weekStartISO(since) : null;
-  const weeks: FeedWeek[] = [];
-  const at = new Map<string, FeedWeek>();
-  for (let i = 0; i < FEED_WEEKS; i++) {
-    const from = addDays(first, 7 * i);
-    const week = { from, minutes: 0, shared: on == null || from >= on };
-    weeks.push(week);
-    at.set(from, week);
-  }
-  let workouts = 0;
-  for (const [day, minutes] of days) {
-    const week = at.get(weekStartISO(day));
-    if (!week) continue;
-    workouts += 1;
-    week.minutes += minutes;
-    // The first post may be some days older than the switch: its week was shared too.
-    week.shared = true;
-  }
-  return { workouts, weeks, since: since && since > first ? since : null };
 }
 
 // ------------------------------------------------------------------ when gym mates see a new post

@@ -24,8 +24,10 @@ describe('counts: 0, 1, 2', () => {
       '12 people at Iron House share their workouts.',
     ]);
   });
-  it('the line over the feed', () => {
-    expect([0, 1, 2].map(W.sharingCount)).toEqual(['Nobody shares yet', '1 person shares', '2 people share']);
+  it('what a person gives: with and without a photo', () => {
+    expect([true, false].map(W.alsoSee)).toEqual(['They also see your name, photo and workouts.', 'They also see your name and workouts.']);
+    expect(W.theySee(true)).toMatch(/^They see: your name, photo and bio, the numbers and chart of your Profile, /);
+    expect(W.theySee(false)).toMatch(/^They see: your name and bio, /);
   });
   it('"See all" only when there is more than the post shows', () => {
     expect([0, 1, 3, 4, 12].map(W.seeAll)).toEqual([null, null, null, 'See all 4 exercises', 'See all 12 exercises']);
@@ -33,16 +35,22 @@ describe('counts: 0, 1, 2', () => {
 });
 
 describe('Liked by', () => {
-  it('1, 2 and 3 names', () => {
-    expect(W.likedBy([], 0)).toBeNull();
-    expect(W.likedBy(['Asha R.'], 1)).toBe('Liked by Asha R.');
-    expect(W.likedBy(['Asha R.', 'Rahul S.'], 2)).toBe('Liked by Asha R. and Rahul S.');
-    expect(W.likedBy(['Asha R.', 'Rahul S.', 'Dev K.'], 3)).toBe('Liked by Asha R. and 2 others');
+  it('the others: 1, 2 and 3 names', () => {
+    expect(W.likedBy([], 0, false)).toBeNull();
+    expect(W.likedBy(['Asha R.'], 1, false)).toBe('Liked by Asha R.');
+    expect(W.likedBy(['Asha R.', 'Rahul S.'], 2, false)).toBe('Liked by Asha R. and Rahul S.');
+    expect(W.likedBy(['Asha R.', 'Rahul S.', 'Dev K.'], 3, false)).toBe('Liked by Asha R. and 2 others');
+  });
+  it('the reader is one of them', () => {
+    expect(W.likedBy([], 1, true)).toBe('Liked by you');
+    expect(W.likedBy(['Asha R.'], 2, true)).toBe('Liked by you and Asha R.');
+    expect(W.likedBy(['Asha R.', 'Rahul S.'], 3, true)).toBe('Liked by you and 2 others');
   });
   it('names the phone does not know are counted', () => {
-    expect(W.likedBy(['Asha R.'], 2)).toBe('Liked by Asha R. and 1 other');
-    expect(W.likedBy([], 1)).toBe('Liked by 1 person');
-    expect(W.likedBy([], 3)).toBe('Liked by 3 people');
+    expect(W.likedBy(['Asha R.'], 2, false)).toBe('Liked by Asha R. and 1 other');
+    expect(W.likedBy([], 1, false)).toBe('Liked by 1 person');
+    expect(W.likedBy([], 3, false)).toBe('Liked by 3 people');
+    expect(W.likedBy([], 2, true)).toBe('Liked by you and 1 other');
   });
 });
 
@@ -67,47 +75,27 @@ describe('the numbers and lines of a post', () => {
       { sets: '2 sets', name: 'Curl' },
     ]);
   });
-  it('each kind of set, in kg and in pounds', () => {
-    expect(W.setText(set({ load: 'bar', kg: 12.5, reps: 10 }), 'metric')).toBe('12.5 kg × 10');
-    expect(W.setText(set({ load: 'bar', kg: 100, reps: 5 }), 'imperial')).toBe('220.5 lb × 5');
-    expect(W.setText(set({ load: 'added', kg: 10, reps: 8 }), 'metric')).toBe('+10 kg × 8');
-    expect(W.setText(set({ load: 'help', kg: 20, reps: 8 }), 'metric')).toBe('assist 20 kg × 8');
-    expect(W.setText(set({ reps: 12 }), 'metric')).toBe('12 reps');
-    expect(W.setText(set({ reps: 1 }), 'metric')).toBe('1 rep');
-    expect(W.setText(set({ sec: 90 }), 'metric')).toBe('1 min 30 s');
-    expect(W.setText(set({ metres: 500 }), 'metric')).toBe('500 m');
-    expect(W.setText(set({ metres: 5250 }), 'metric')).toBe('5.25 km');
-    expect(W.setText(set({ metres: 5250 }), 'imperial')).toBe('3.26 mi');
-    expect([W.setMark({ mark: 'warmup' }), W.setMark({ mark: 'drop' }), W.setMark({ mark: null })]).toEqual(['Warm-up', 'Drop set', null]);
-  });
 });
 
 describe('days and times', () => {
-  it('a day heading is the date, also for the present day', () => {
-    expect(W.dayHeading('2026-12-28')).toBe('Monday, 28 December');
-    expect(W.dayHeading('2027-01-03')).toBe('Sunday, 3 January');
-  });
   it('when gym mates see a post, in the way the phone writes a time', () => {
-    expect(W.seenFrom(TONIGHT, NOW, true)).toBe('Gym mates see this from 22:00');
-    expect(W.seenFrom(TONIGHT, NOW, false)).toBe('Gym mates see this from 10:00\u00a0pm');
-    expect(W.seenFrom(TOMORROW, NOW, true)).toBe('Gym mates see this from 10:00 tomorrow');
-    expect(W.finishLine(TONIGHT, NOW, true)).toBe('Your gym mates will see this workout from 22:00.');
-    expect(W.finishLine(TOMORROW, NOW, true)).toBe('Your gym mates will see this workout from 10:00 tomorrow.');
+    expect(W.seenLine(TONIGHT, NOW, true)).toBe('Gym mates see it at 22:00');
+    expect(W.seenLine(TONIGHT, NOW, false)).toBe('Gym mates see it at 10:00\u00a0pm');
+    expect(W.seenLine(TOMORROW, NOW, false)).toBe('Gym mates see it tomorrow at 10:00\u00a0am');
+    expect(W.finishLine(TONIGHT, NOW, false)).toBe('In the Gym feed at 10:00\u00a0pm');
+    expect(W.finishLine(TOMORROW, NOW, true)).toBe('In the Gym feed tomorrow at 10:00');
+    expect(W.showTime(india(new Date(2026, 11, 30, 10, 0)), NOW, true)).toBe('on 30 Dec at 10:00');
   });
   it('no line when they see it already, or when there is no time', () => {
-    expect(W.seenFrom(india(new Date(2026, 11, 28, 15, 0)), NOW, true)).toBeNull();
-    expect(W.seenFrom(null, NOW, true)).toBeNull();
+    expect(W.seenLine(india(new Date(2026, 11, 28, 15, 0)), NOW, true)).toBeNull();
+    expect(W.seenLine(null, NOW, true)).toBeNull();
     expect(W.finishLine('soon', NOW, true)).toBeNull();
   });
   it('the kept feed says how old it is', () => {
     expect(W.offlineLine(NOW, true)).toBe('No internet. As of 28 Dec, 18:40.');
   });
-  it('the weeks of a profile', () => {
-    expect(W.sharesSince('2026-12-14')).toBe('Shares since 14 Dec');
-    expect(W.weekLabel({ from: '2026-12-14', minutes: 190, shared: true })).toBe('Week of 14 December, 3 hours 10 minutes');
-    expect(W.weekLabel({ from: '2026-12-14', minutes: 61, shared: true })).toBe('Week of 14 December, 1 hour 1 minute');
-    expect(W.weekLabel({ from: '2026-12-14', minutes: 0, shared: true })).toBe('Week of 14 December, no workouts');
-    expect(W.weekLabel({ from: '2026-12-14', minutes: 0, shared: false })).toBe('Week of 14 December, not shared yet');
+  it('a removed workout is named with the date of its card', () => {
+    expect(W.removedWhich('Push 1', '2026-12-28')).toBe('Push 1, Monday, 28 Dec 2026');
   });
 });
 
@@ -138,20 +126,16 @@ describe('the rules for words, over every text of the feed', () => {
   /** Every function of feedWords with its texts; a new function without a line here fails. */
   const said: Record<string, unknown> = {
     firstPageCount: [0, 1, 2].map((n) => W.firstPageCount(n, 'Iron House')),
-    sharingCount: [0, 1, 2].map(W.sharingCount),
-    dayHeading: W.dayHeading('2026-12-28'),
-    likedBy: [1, 2, 3].map((n) => W.likedBy(['Asha R.'], n)),
+    alsoSee: [true, false].map(W.alsoSee),
+    theySee: [true, false].map(W.theySee),
+    likedBy: [1, 2, 3].flatMap((n) => [W.likedBy(['Asha R.'], n, false), W.likedBy([], n, true)]),
     postStats: [W.postStats({ minutes: 52, kg: 90, records: 1 }, 'metric'), W.postStats({ minutes: 52, kg: 90, records: 1 }, 'imperial')],
     postLines: W.postLines([{ name: 'Row', key: null, kind: 'r', sets: [set({ reps: 5 })] }]),
     seeAll: W.seeAll(12),
-    setText: [W.setText(set({ load: 'help', kg: 20, reps: 8 }), 'metric'), W.setText(set({ sec: 3700 }), 'metric')],
-    setMark: [W.setMark({ mark: 'warmup' }), W.setMark({ mark: 'drop' })],
     showTime: W.showTime(TOMORROW, NOW, true),
-    seenFrom: W.seenFrom(TOMORROW, NOW, true),
+    seenLine: W.seenLine(TOMORROW, NOW, true),
     finishLine: W.finishLine(TOMORROW, NOW, true),
     offlineLine: W.offlineLine(NOW, true),
-    sharesSince: W.sharesSince('2026-12-14'),
-    weekLabel: [true, false].map((shared) => W.weekLabel({ from: '2026-12-14', minutes: 0, shared })),
     blockName: W.blockName('Asha R.'),
     blockToo: W.blockToo('Asha R.'),
     blockAsk: W.blockAsk('Asha R.'),
@@ -161,7 +145,7 @@ describe('the rules for words, over every text of the feed', () => {
     closedWords: STATES.map((s) => W.closedWords(s, true)),
   };
   /** Only these say a clock time: when gym mates see a post, and how old the kept feed is. */
-  const CLOCK = ['showTime', 'seenFrom', 'finishLine', 'offlineLine'];
+  const CLOCK = ['showTime', 'seenLine', 'finishLine', 'offlineLine'];
 
   const textsOf = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(textsOf) : []);
   const all = [...Object.entries(said), ['FEED_WORDS', W.FEED_WORDS] as const].flatMap(([from, v]) => textsOf(v).map((text) => ({ from, text })));
@@ -169,7 +153,7 @@ describe('the rules for words, over every text of the feed', () => {
   it('every function is in the list', () => {
     const fns = Object.entries(W).filter(([, v]) => typeof v === 'function').map(([k]) => k);
     expect(Object.keys(said).sort()).toEqual(fns.sort());
-    expect(all.length).toBeGreaterThan(100);
+    expect(all.length).toBeGreaterThan(90);
   });
 
   it('no text holds a word that a member must never read', () => {

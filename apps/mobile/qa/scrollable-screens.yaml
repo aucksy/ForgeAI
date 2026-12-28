@@ -127,9 +127,9 @@ screens:
   - {route: "apps/mobile/src/app/shop/diet.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/feed/blocked.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/feed/index.tsx", scrolls: true}
-  - {route: "apps/mobile/src/app/shop/feed/me.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/feed/person/[id].tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/feed/post/[id].tsx", scrolls: true}
+  - {route: "apps/mobile/src/app/shop/feed/settings.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/hours.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/inbox.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/mate/[id].tsx", scrolls: true}

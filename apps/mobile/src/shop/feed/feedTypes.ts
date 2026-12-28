@@ -16,8 +16,6 @@ export const FEED_MAX_BODY_BYTES = 6000;
 export const FEED_MAX_MUSCLES_CHARS = 120;
 /** Posts in one answer, and posts kept on the phone. */
 export const FEED_PAGE = 40;
-/** Weeks on a profile. */
-export const FEED_WEEKS = 12;
 /** Exercises a post shows before "See all 12 exercises". */
 export const FEED_EXERCISES_SHOWN = 3;
 
@@ -134,8 +132,6 @@ export interface FeedPerson {
   /** null when the gym has one branch. */
   branch: string | null;
   photoV: number | null;
-  /** The day of the switch, "2026-12-14"; null = not given. */
-  since: string | null;
 }
 
 /** One line of the server's list: which post stands here, and its likes. */
@@ -250,23 +246,16 @@ export type FeedPersonAnswer =
   | {
       state: 'on';
       person: FeedProfilePerson;
-      /** Day and minutes of ALL visible posts of the past 12 weeks; null on an older page. */
-      weeks: [day: string, minutes: number][] | null;
+      /** The text for the numbers and the chart (`sumFrom`), of the newest visible post; null = none, or an older page. */
+      sum: string | null;
+      /** Visible posts of each month, {"2026-12": 12}, as `getMonthCounts` gives it for the own Profile; {} on an older page. */
+      months: Record<string, number>;
       list: FeedListRow[];
       posts: FeedPostText[];
       people: FeedPerson[];
       photos: FeedPhoto[];
       more: boolean;
     };
-
-/** One bar of "Hours each week". */
-export interface FeedWeek {
-  /** The Monday, "2026-12-14". */
-  from: string;
-  minutes: number;
-  /** false = a week before the switch: drawn as an empty outline, never as zero hours. */
-  shared: boolean;
-}
 
 /** The numbers and the chart of a gym mate's page, read from the text `sum` of their newest post (`sumFrom`). */
 export interface FeedSum {
@@ -276,16 +265,6 @@ export interface FeedSum {
   records: number;
   /** The weeks of "Last 3 months", as on the own Profile. */
   bars: ChartBar[];
-}
-
-/** The numbers of a profile. */
-export interface FeedWeeks {
-  /** "Workouts in 12 weeks". */
-  workouts: number;
-  /** 12 weeks, the oldest first. */
-  weeks: FeedWeek[];
-  /** The day of the switch when it is under 12 weeks ago, for "Shares since 14 Dec"; else null. */
-  since: string | null;
 }
 
 /** What the server did with one item. */

@@ -54,19 +54,24 @@ export function MonthHeading({ ym, count }: { ym: string; count: number }) {
   );
 }
 
-/** The photo, the name with the three numbers, then the bio. `children`: what stands under them (the member's own link). */
-export function ProfileHead({ name, photo, workouts, weeksInARow, records, bio, children }: { name: string; photo: string | null; workouts: number; weeksInARow: number; records: number; bio: string | null; children?: ReactNode }) {
+/**
+ * The photo, the name with the three numbers, then the bio. `workouts` null: the numbers are not known (a gym mate whose
+ * phone sent none), so no row of zeros. `children`: what stands under them (the member's own link).
+ */
+export function ProfileHead({ name, photo, workouts, weeksInARow, records, bio, children }: { name: string; photo: string | null; workouts: number | null; weeksInARow: number; records: number; bio: string | null; children?: ReactNode }) {
   return (
     <View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
         <Avatar uri={photo} name={name} size={76} />
         <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
           <Text numberOfLines={1} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{name}</Text>
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <Stat label="Workouts" value={fmtInt(workouts)} />
-            <Stat label="Streak" value={fmtInt(weeksInARow)} unit={weeksInARow === 1 ? 'week' : 'weeks'} spoken={`Weeks in a row: ${fmtInt(weeksInARow)}`} />
-            <Stat label="Records" value={fmtInt(records)} />
-          </View>
+          {workouts != null ? (
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              <Stat label="Workouts" value={fmtInt(workouts)} />
+              <Stat label="Streak" value={fmtInt(weeksInARow)} unit={weeksInARow === 1 ? 'week' : 'weeks'} spoken={`Weeks in a row: ${fmtInt(weeksInARow)}`} />
+              <Stat label="Records" value={fmtInt(records)} />
+            </View>
+          ) : null}
         </View>
       </View>
       {bio ? <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 21, color: color.ink }}>{bio}</Text> : null}

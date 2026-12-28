@@ -30,14 +30,14 @@ const PHOTO = 56;
 const TOP_BUTTON = 48;
 
 /** One of the two round buttons at the card's top right (share, ⋯): a 48 dp target. */
-export function TopButton({ glyph, label, onPress }: { glyph: 'share' | 'more'; label: string; onPress: () => void }) {
+export function TopButton({ glyph, label, onPress, testID }: { glyph: 'share' | 'more'; label: string; onPress: () => void; testID: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({ width: TOP_BUTTON, height: TOP_BUTTON, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-      testID="feed-card-press"
+      testID={testID}
     >
       <Glyph name={glyph} size={22} color={color.inkSecondary} />
     </Pressable>
@@ -176,8 +176,8 @@ export const FeedCard = memo(function FeedCard({
       buttonCount={2}
       buttons={
         <>
-          <TopButton glyph="share" label={`Share ${f.title}`} onPress={() => onShare(id)} />
-          <TopButton glyph="more" label={`More for ${f.title}`} onPress={() => onMore(id)} />
+          <TopButton glyph="share" label={`Share ${f.title}`} onPress={() => onShare(id)} testID="feed-card-press" />
+          <TopButton glyph="more" label={`More for ${f.title}`} onPress={() => onMore(id)} testID="feed-card-press" />
         </>
       }
     />

@@ -1,6 +1,6 @@
 /**
  * F153 Gym feed: the part "Feed" of the Gym tab in each of its states (design D2.4 and D2.5). A list of its own: `top` is
- * the tab's header (gym, parts). Posts stand under their day. Data as props.
+ * the tab's header (gym, parts), and the posts start right under it. Data as props.
  */
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 
@@ -8,13 +8,11 @@ import { BubbleRoom } from '@/components/BubbleRoom';
 import { GhostButton, Skeleton } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { feedRows, type FeedRow } from './feedAnswer';
 import { FeedClosed, FeedNote } from './FeedClosed';
-import { FeedFace } from './FeedFace';
 import { FeedFirstPage } from './FeedFirstPage';
 import { FeedPost, type FeedAround, type FeedPostActions } from './FeedPost';
 import type { FeedClosedState, FeedList, FeedNotice, FeedPost as Post } from './feedTypes';
-import { dayHeading, FEED_WORDS, firstAtGym, offlineLine, removedLine, removedWhich, sharingCount, type FeedClosedAction } from './feedWords';
+import { FEED_WORDS, firstAtGym, offlineLine, removedLine, removedWhich, type FeedClosedAction } from './feedWords';
 
 /** What the part shows. */
 export type FeedView =
@@ -34,9 +32,7 @@ export type FeedView =
 export interface FeedPartActions extends FeedPostActions {
   closed: (a: FeedClosedAction) => void;
   yes: (withPhoto: boolean) => void;
-  notNow: () => void;
   terms: () => void;
-  me: () => void;
   tell: () => void;
   gotIt: (n: number) => void;
   tryAgain: () => void;
@@ -48,34 +44,22 @@ const quiet = () => ({ fontFamily: type.bodyMedium, fontSize: type.size.sub, lin
 export function FeedPart({ view, around, act, top, pulling, onPull }: { view: FeedView; around: FeedAround; act: FeedPartActions; top: React.ReactElement | null; pulling: boolean; onPull: () => void }) {
   const list = view.kind === 'on' ? view.list : null;
   const alone = list != null && !list.posts.some((p) => p.person !== list.me.person) && list.count <= 1;
-  const rows = list ? feedRows(list.posts) : [];
   return (
-    <FlatList<FeedRow>
-      data={rows}
-      keyExtractor={(r) => r.key}
-      renderItem={({ item }) =>
-        item.kind === 'day' ? (
-          <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted, marginTop: space.xl, marginBottom: space.md }}>
-            {dayHeading(item.day)}
-          </Text>
-        ) : (
-          <View style={{ marginBottom: space.lg }}>
-            <FeedPost post={item.post} around={around} act={act} />
-          </View>
-        )
-      }
+    <FlatList<Post>
+      data={list?.posts ?? []}
+      keyExtractor={(p) => String(p.id)}
+      renderItem={({ item }) => (
+        <View style={{ marginBottom: space.lg }}>
+          <FeedPost post={item} around={around} act={act} />
+        </View>
+      )}
       ListHeaderComponent={
         <View>
           {top}
           <Above view={view} around={around} act={act} alone={alone} />
         </View>
       }
-      ListFooterComponent={
-        <View>
-          {list && !list.more && !alone && rows.length > 0 ? <Text style={{ ...quiet(), textAlign: 'center', paddingVertical: space.xl }}>{list.posts.length === 1 ? FEED_WORDS.state.onePost : FEED_WORDS.state.end}</Text> : null}
-          <BubbleRoom />
-        </View>
-      }
+      ListFooterComponent={<BubbleRoom />}
       style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
@@ -111,20 +95,13 @@ function Above({ view, around, act, alone }: { view: FeedView; around: FeedAroun
     case 'closed':
       return <FeedClosed state={view.state} wasOn={view.wasOn} figure={around.figure} onAction={act.closed} />;
     case 'off':
-      return <FeedFirstPage gym={view.gym} count={view.count} preview={view.preview} around={around} photo={view.photo} busy={view.busy} failed={view.failed} onYes={act.yes} onNotNow={act.notNow} onTerms={act.terms} />;
+      return <FeedFirstPage gym={view.gym} count={view.count} preview={view.preview} around={around} photo={view.photo} busy={view.busy} failed={view.failed} onYes={act.yes} onTerms={act.terms} />;
     case 'on':
       return (
         <View>
-          {view.offlineAt != null ? <Text style={{ ...quiet(), marginBottom: space.sm }}>{offlineLine(view.offlineAt)}</Text> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 48 }}>
-            <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>{sharingCount(view.list.count)}</Text>
-            <Pressable onPress={act.me} accessibilityRole="button" accessibilityLabel={FEED_WORDS.me.open} style={{ flexShrink: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="feed-me">
-              <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{FEED_WORDS.me.open}</Text>
-              <FeedFace name={view.list.me.name} uri={around.faceOf(view.list.me.person)} />
-            </Pressable>
-          </View>
+          {view.offlineAt != null ? <Text style={{ ...quiet(), marginBottom: space.md }}>{offlineLine(view.offlineAt)}</Text> : null}
           {view.notices.map((n, i) => (
-            <View key={`${n.name}-${n.day}-${i}`} style={{ marginTop: space.md, padding: space.lg, paddingBottom: space.xs, borderRadius: radius.lg, backgroundColor: color.surfaceRaised }}>
+            <View key={`${n.name}-${n.day}-${i}`} style={{ marginBottom: space.lg, padding: space.lg, paddingBottom: space.xs, borderRadius: radius.lg, backgroundColor: color.surfaceRaised }}>
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink }}>{removedWhich(n.name, n.day)}</Text>
               <Text style={{ ...quiet(), color: color.inkSecondary, marginTop: 2 }}>{removedLine(n.by)}</Text>
               <Pressable onPress={() => act.gotIt(i)} accessibilityRole="button" style={{ alignSelf: 'flex-end', minHeight: 48, minWidth: 48, justifyContent: 'center' }} testID="feed-got-it">
@@ -133,15 +110,14 @@ function Above({ view, around, act, alone }: { view: FeedView; around: FeedAroun
             </View>
           ))}
           {alone ? (
-            <View style={{ marginTop: space.xl, gap: space.sm }}>
+            <View style={{ gap: space.lg, marginBottom: space.xl }}>
               <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h2, lineHeight: 30, color: color.ink }}>
                 {firstAtGym(view.list.gym)}
               </Text>
-              <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary }}>{FEED_WORDS.state.firstBody}</Text>
-              <View style={{ marginTop: space.md }}>
-                <GhostButton label={FEED_WORDS.state.tell} icon="send" onPress={act.tell} testID="feed-tell" />
-              </View>
+              <GhostButton label={FEED_WORDS.state.tell} icon="send" onPress={act.tell} testID="feed-tell" />
             </View>
+          ) : view.list.posts.length === 0 ? (
+            <FeedNote title={FEED_WORDS.state.noPosts} body={FEED_WORDS.state.noPostsBody} />
           ) : null}
         </View>
       );

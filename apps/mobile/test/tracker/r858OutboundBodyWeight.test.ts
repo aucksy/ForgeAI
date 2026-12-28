@@ -402,6 +402,7 @@ describe('R-858 source scans', () => {
   const FULL_VOLUME_OK: Record<string, string> = {
     'shop/mateProfile.ts': 'full volume only as an upper cap: Math.min(bar kg, total)',
     'shop/mateSync.ts': 'reads the totals that mateProfile uses as the cap',
+    'shop/feed/feedLook.ts': "reads none: it puts the bar kg of a post (feedKg) in the card's field of that name",
   };
   const outbound = ALL.filter(
     (f) => f.startsWith('tracker/share/') || f.startsWith('shop/') || /Share\.share|shareAsync|wa\.me|whatsapp/.test(read(f)),

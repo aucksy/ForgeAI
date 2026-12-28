@@ -27,6 +27,8 @@ import { SettingsPage } from '@/components/settings/SettingsPage';
 import { ToggleRow } from '@/components/settings/SettingRow';
 import { GhostButton, GlassCard } from '@/components/ui';
 import { BOARD_WORDS } from '@/shop/boardWords';
+import { useFeedNow } from '@/shop/feed/feedNow';
+import { FeedSettingsRow } from '@/shop/feed/FeedSettings';
 import { useGymShop } from '@/shop/gymStore';
 import { MATE_WORDS } from '@/shop/mateProfile';
 import { useGymHydrated } from '@/shop/shopSource';
@@ -43,6 +45,8 @@ export default function GymSeesPage() {
   const hydrated = useGymHydrated();
   const link = useGymShop((s) => s.link);
   const live = useBoardLive(link);
+  // F153: only while the member shares in the Gym feed.
+  const feedOn = useFeedNow((s) => s.view?.kind === 'on');
   const matesLive = useMatesLive(link);
   const on = usePhonePrefs((s) => s.showNameOnBoard);
   const sharing = usePhonePrefs((s) => s.shareWorkoutsWithGym);
@@ -184,6 +188,7 @@ export default function GymSeesPage() {
           {!askLive && trainersShared && helpWords ? <Text style={body}>{helpWords}</Text> : null}
         </>
       ) : null}
+      {feedOn ? <FeedSettingsRow onPress={() => router.push('/shop/feed/settings')} /> : null}
     </SettingsPage>
   );
 }

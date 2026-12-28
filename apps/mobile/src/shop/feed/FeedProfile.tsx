@@ -1,122 +1,102 @@
 /**
- * F153 Gym feed: a person as gym mates see them (design D2.4, "Profile"): face, name, line, the workouts of 12 weeks, the
- * hours of each week, then the posts. Also the top of "How gym mates see you". Data as props.
+ * F153 Gym feed: a gym mate's page. It is the app's own Profile page (app/(tabs)/profile.tsx) with the same parts in the
+ * same order: the photo with the numbers, the line graph, the months with their workouts (owner, 28 Dec 2026: "the page
+ * will look exactly the way it looks to you"). Never draw a part of it here: change the shared part. Data as props.
  */
-import type { ReactElement } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
-import { fmtInt, fmtTotalTime } from '@/lib/format';
-import { tinyDate } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
+import { FeedCardView, TopButton } from '@/tracker/components/profile/FeedCard';
+import { HistoryChartCard } from '@/tracker/components/profile/HistoryChartCard';
+import { MonthHeading, ProfileHead } from '@/tracker/components/profile/ProfileParts';
+import { DEFAULT_METRIC, type ChartMetric } from '@/tracker/engine/historyChart';
+import { feedRows, type FeedRow } from '@/tracker/services/feedCard';
 
-import { feedRows, type FeedRow } from './feedAnswer';
-import { FeedFace } from './FeedFace';
-import { FeedPost, type FeedAround, type FeedPostActions } from './FeedPost';
-import type { FeedPost as Post, FeedWeeks } from './feedTypes';
-import { dayHeading, FEED_WORDS, sharesSince, weekLabel } from './feedWords';
-
-const BAR_ROOM = 96;
+import { sumFrom } from './feedAnswer';
+import { postFacts, postThumbs } from './feedLook';
+import { FeedFoot, type FeedAround, type FeedPostActions } from './FeedPost';
+import { readBody } from './feedText';
+import type { FeedPost as Post } from './feedTypes';
+import { FEED_WORDS } from './feedWords';
 
 export interface FeedProfileProps {
   name: string;
-  branch: string | null;
-  line: string | null;
+  bio: string | null;
   uri: string | null;
-  weeks: FeedWeeks;
+  /** The text of the numbers and the graph; null = their phone sent none yet. */
+  sum: string | null;
+  months: Record<string, number>;
   posts: readonly Post[];
+  today: string;
   around: FeedAround;
   act: FeedPostActions;
-  /** Under the numbers, over the posts (the rows of the own page). */
-  children?: ReactElement | null;
 }
 
-export function FeedProfile({ name, branch, line, uri, weeks, posts, around, act, children }: FeedProfileProps) {
+type Row = { id: string; dateISO: string; post: Post };
+const nothing = (): void => undefined;
+
+export function FeedProfile({ name, bio, uri, sum, months, posts, today, around, act }: FeedProfileProps) {
+  const [metric, setMetric] = useState<ChartMetric>(DEFAULT_METRIC);
+  // The graph forgets the tapped point when its bars are a new object.
+  const numbers = useMemo(() => sumFrom(sum, today), [sum, today]);
+  const rows = useMemo(() => feedRows<Row>(posts.map((post) => ({ id: String(post.id), dateISO: post.day, post })), months), [posts, months]);
   return (
-    <FlatList<FeedRow>
-      data={feedRows(posts)}
+    <FlatList<FeedRow<Row>>
+      data={rows}
       keyExtractor={(r) => r.key}
-      renderItem={({ item }) =>
-        item.kind === 'day' ? (
-          <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkMuted, marginTop: space.xl, marginBottom: space.md }}>
-            {dayHeading(item.day)}
-          </Text>
-        ) : (
-          <View style={{ marginBottom: space.lg }}>
-            <FeedPost post={item.post} around={around} act={act} />
-          </View>
-        )
-      }
+      renderItem={({ item: r }) => (r.kind === 'month' ? <MonthHeading ym={r.ym} count={r.count} /> : <Card post={r.item.post} name={name} uri={uri} around={around} act={act} />)}
       ListHeaderComponent={
-        <View style={{ gap: space.xxl, paddingBottom: space.md }}>
-          <View style={{ gap: space.lg }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-              <FeedFace name={name} uri={uri} size={96} />
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h2, lineHeight: 30, color: color.ink }}>
-                  {name}
-                </Text>
-                {branch ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{branch}</Text> : null}
-              </View>
-            </View>
-            {line ? <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary }}>{line}</Text> : null}
-          </View>
-          {weeks.workouts > 0 ? (
-            <View accessible>
-              <Text style={{ fontFamily: type.monoBold, fontSize: type.size.hero, lineHeight: 46, color: color.ink }}>{fmtInt(weeks.workouts)}</Text>
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{FEED_WORDS.profile.workouts}</Text>
-              {weeks.since ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted, marginTop: space.xs }}>{sharesSince(weeks.since)}</Text> : null}
-            </View>
-          ) : (
-            <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary }}>{FEED_WORDS.profile.none}</Text>
-          )}
-          {weeks.workouts > 0 ? <FeedHours weeks={weeks} /> : null}
-          {children}
+        <View style={{ gap: space.xl, paddingBottom: space.md }}>
+          <ProfileHead name={name} photo={uri} workouts={numbers ? numbers.workouts : null} weeksInARow={numbers?.streak ?? 0} records={numbers?.records ?? 0} bio={bio} />
+          {numbers ? (
+            <HistoryChartCard
+              visitor
+              bars={numbers.bars}
+              metric={metric}
+              range="weeks"
+              units={around.units}
+              today={today}
+              loading={false}
+              failed={false}
+              workoutsEver={numbers.workouts}
+              onMetric={setMetric}
+              onRange={nothing}
+              onRetry={nothing}
+            />
+          ) : posts.length === 0 ? (
+            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{FEED_WORDS.profile.none}</Text>
+          ) : null}
         </View>
       }
       ListFooterComponent={<BubbleRoom />}
-      style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: space.sm, paddingBottom: space.xxl }}
+      initialNumToRender={6}
+      windowSize={7}
+      contentContainerStyle={{ paddingBottom: space.xxl }}
       testID="feed-profile"
     />
   );
 }
 
-/** "Hours each week": 12 bars, the oldest at the left. The line at the top is the longest week. */
-export function FeedHours({ weeks }: { weeks: FeedWeeks }) {
-  const w = weeks.weeks;
-  const max = Math.max(1, ...w.map((x) => x.minutes));
-  const closed = w.filter((x) => !x.shared).length;
-  const from = w[closed] ?? w[0];
-  const end = w[w.length - 1];
-  const small = { fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted } as const;
+/** The app's own card of a workout, with the likes at its foot in place of the share button. */
+function Card({ post, name, uri, around, act }: { post: Post; name: string; uri: string | null; around: FeedAround; act: FeedPostActions }) {
+  const { units } = around;
+  const { facts, thumbs } = useMemo(() => {
+    const exercises = readBody(post.body);
+    return { facts: postFacts(post, exercises, units), thumbs: postThumbs(exercises) };
+  }, [post, units]);
   return (
-    <View style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: space.md }}>
-        <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-          {FEED_WORDS.profile.hours}
-        </Text>
-        <Text style={small}>{`${FEED_WORDS.profile.longest} ${fmtTotalTime(max * 60)}`}</Text>
-      </View>
-      <View style={{ height: BAR_ROOM, flexDirection: 'row', alignItems: 'flex-end', gap: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.border }}>
-        {w.map((x) => (
-          <View key={x.from} accessible accessibilityLabel={weekLabel(x)} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
-            {x.shared ? (
-              <View style={{ height: `${Math.max(2, (x.minutes / max) * 100)}%`, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: x.minutes > 0 ? color.accent : color.borderStrong }} />
-            ) : (
-              <View style={{ height: '34%', borderTopLeftRadius: 4, borderTopRightRadius: 4, borderWidth: 1, borderBottomWidth: 0, borderColor: color.borderStrong }} />
-            )}
-          </View>
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        {closed > 0 ? <Text style={{ ...small, flex: closed }}>{FEED_WORDS.profile.notShared}</Text> : null}
-        <View style={{ flex: closed > 0 ? undefined : 1, flexDirection: 'row', justifyContent: 'space-between', gap: space.sm }}>
-          {from && closed < w.length - 2 ? <Text style={small}>{tinyDate(from.from)}</Text> : null}
-          {end ? <Text style={small}>{tinyDate(end.from)}</Text> : null}
-        </View>
-      </View>
-    </View>
+    <FeedCardView
+      facts={facts}
+      thumbs={thumbs}
+      name={name}
+      photoUri={uri}
+      onOpen={() => act.open(post)}
+      buttonCount={1}
+      buttons={<TopButton glyph="more" label={`More for ${facts.title}`} onPress={() => act.menu(post)} testID="feed-more" />}
+      foot={<FeedFoot post={post} around={around} act={act} />}
+    />
   );
 }

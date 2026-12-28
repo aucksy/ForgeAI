@@ -8,14 +8,13 @@ import { useUnits } from '@/lib/useUnits';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { useGymShop } from '../gymStore';
-import { requestGymSection } from '../gymSectionRequest';
 import { TERMS_URL } from '../joinTerms';
 import { requestRenew } from '../renewRequest';
 import { likedByMe } from './feedAnswer';
 import { useFeedNow } from './feedNow';
 import type { FeedAround, FeedPostActions } from './FeedPost';
 import { useFeedSheets } from './FeedSheets';
-import type { FeedPersonAnswer, FeedPost } from './feedTypes';
+import type { FeedMe, FeedPersonAnswer, FeedPost } from './feedTypes';
 import type { FeedClosedAction } from './feedWords';
 
 /** The post with this member's like put on or taken off. PURE. */
@@ -37,6 +36,24 @@ export function turnLike(post: Pick<FeedPost, 'id'>): void {
   });
 }
 
+/** A switch of "Gym feed settings". On the phone only: task 2.11 sends it. */
+export function setFeedMe(change: Partial<Pick<FeedMe, 'photoV' | 'likesPush'>>): void {
+  useFeedNow.setState((s) => {
+    if (!s.me) return s;
+    const me = { ...s.me, ...change };
+    return { me, view: s.view?.kind === 'on' ? { ...s.view, list: { ...s.view.list, me } } : s.view };
+  });
+}
+
+/** The feed is off: the first page comes back. On the phone only: task 2.10 tells the server. */
+export function turnFeedOff(): void {
+  useFeedNow.setState((s) => {
+    if (s.view?.kind !== 'on') return s;
+    const { gym, count, me } = s.view.list;
+    return { persons: {}, view: { kind: 'off', gym, count: Math.max(0, count - 1), preview: null, photo: s.faces[String(me.person)] ?? null, busy: false, failed: false } };
+  });
+}
+
 export function useFeedPage() {
   const router = useRouter();
   const s = useFeedNow();
@@ -52,12 +69,18 @@ export function useFeedPage() {
       units,
       figure,
       now: s.now ?? Date.now(),
-      faceOf: (p) => s.faces[String(p)] ?? null,
+      // "Show my photo" is off: the own face is the initials here too.
+      faceOf: (p) => (p === s.me?.person && s.me.photoV == null ? null : (s.faces[String(p)] ?? null)),
     };
   }, [s.persons, s.me, s.faces, s.now, list, units, figure]);
   const go = useMemo(
     () => ({
-      person: (p: number) => router.push(p === s.me?.person ? '/shop/feed/me' : { pathname: '/shop/feed/person/[id]', params: { id: String(p) } }),
+      person: (p: number) => {
+        // The own name opens the own Profile tab.
+        if (p === s.me?.person) router.navigate('/profile');
+        else router.push({ pathname: '/shop/feed/person/[id]', params: { id: String(p) } });
+      },
+      settings: () => router.push('/shop/feed/settings'),
       write: () => router.push('/settings/feedback'),
       closed: (a: FeedClosedAction) => {
         if (a === 'verify' || a === 'verifyOther') router.push('/verify-gym');
@@ -66,7 +89,6 @@ export function useFeedPage() {
         else if (a === 'help') router.push('/settings/feedback');
       },
       terms: () => void Linking.openURL(TERMS_URL).catch((e: unknown) => console.warn('[feed] the terms did not open', e)),
-      myGym: () => requestGymSection('gym'),
       tell: () => {
         const link = useGymShop.getState().link;
         if (link) void shareOnce(() => Share.share({ message: `https://app.mettleup.fit/j/${link.joinCode}` })).catch((e: unknown) => console.warn('[feed] share did not open', e));
@@ -76,7 +98,7 @@ export function useFeedPage() {
   );
   // Report, block, hide and "Open my workout" get their work in tasks 2.12 and 2.13.
   const none = (): void => undefined;
-  const sheets = useFeedSheets(around, { person: go.person, write: go.write, openMine: none, hide: none, report: none, block: none });
+  const sheets = useFeedSheets(around, { person: go.person, write: go.write, settings: go.settings, openMine: none, hide: none, report: none, block: none });
   const act: FeedPostActions = {
     person: go.person,
     open: (p) => router.push({ pathname: '/shop/feed/post/[id]', params: { id: String(p.id) } }),

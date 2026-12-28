@@ -1,23 +1,20 @@
 /**
  * F153 Gym feed: every word a member reads in the feed (design D2.4 and D2.5), in one place. PURE.
- * "Kg lifted" (never the V word), day headings with the date (never "Today"), and no hour of a workout anywhere:
+ * "Kg lifted" (never the V word), the date as on the app's own card (never "Today"), and no hour of a workout anywhere:
  * the only clock times are when gym mates see a post and how old the kept feed is.
  */
-import { dayName, monthTitle, tinyDate, toISO } from '@/lib/date';
+import { tinyDate, toISO } from '@/lib/date';
 import { fmtInt, fmtTotalTime } from '@/lib/format';
-import { M_PER_MILE, fmtW, kgToShown, liftedWords, type UnitSystem } from '@/lib/units';
+import { kgToShown, liftedWords, type UnitSystem } from '@/lib/units';
 import { countWord } from '@/lib/words';
-import { fmtDurationWords } from '@/tracker/engine/logTypes';
+import { feedDate } from '@/tracker/services/feedCard';
 import { clockTime } from '@/tracker/services/finishCheck';
 
 import { feedSetCount } from './feedText';
-import { FEED_EXERCISES_SHOWN, type FeedClosedState, type FeedExercise, type FeedPostText, type FeedSet, type FeedWeek } from './feedTypes';
+import { FEED_EXERCISES_SHOWN, type FeedClosedState, type FeedExercise, type FeedPostText } from './feedTypes';
 
 /** A sentence that ends with a name: "Asha R." already has its full stop. */
 const stop = (s: string): string => (s.endsWith('.') ? s : `${s}.`);
-
-/** "28 December". */
-const longDate = (iso: string): string => `${Number(iso.slice(8, 10))} ${monthTitle(iso.slice(0, 7)).split(' ')[0]}`;
 
 const plural = (n: number, one: string): string => countWord(n, one, fmtInt);
 
@@ -29,26 +26,33 @@ export function firstPageCount(count: number, gym: string): string {
   return count === 1 ? `1 person at ${gym} shares workouts.` : `${fmtInt(count)} people at ${gym} share their workouts.`;
 }
 
-/** The line over the feed: "12 people share". */
-export function sharingCount(count: number): string {
-  if (count <= 0) return 'Nobody shares yet';
-  return count === 1 ? '1 person shares' : `${fmtInt(count)} people share`;
+/** "They also see your name, photo and workouts.": what a person gives, before the tap. `photo`: it will show. */
+export function alsoSee(photo: boolean): string {
+  return `They also see your ${photo ? 'name, photo' : 'name'} and workouts.`;
 }
 
-/** A day heading: "Monday, 28 December". */
-export function dayHeading(day: string): string {
-  return `${dayName(day)}, ${longDate(day)}`;
+/** "They see: ..." in the details of the first page. */
+export function theySee(photo: boolean): string {
+  return `They see: your ${photo ? 'name, photo' : 'name'} and bio, the numbers and chart of your Profile, the day, your exercises and sets, and how long you trained.`;
 }
 
-/** "Liked by Asha R. and 2 others"; null without a like. `names`: those the phone knows, `likes`: the server's number. */
-export function likedBy(names: readonly string[], likes: number): string | null {
-  const n = Math.max(likes, names.length);
-  if (n === 0) return null;
+/**
+ * "Liked by you and 2 others"; null without a like. `names`: the others that the phone knows, `likes`: the server's
+ * number with everybody in it, `mine`: this member likes it.
+ */
+export function likedBy(names: readonly string[], likes: number, mine: boolean): string | null {
+  const others = Math.max(likes - (mine ? 1 : 0), names.length);
   const [a, b] = names;
-  if (!a) return `Liked by ${n === 1 ? '1 person' : `${fmtInt(n)} people`}`;
-  if (n === 1) return `Liked by ${a}`;
-  if (n === 2 && b) return `Liked by ${a} and ${b}`;
-  return `Liked by ${a} and ${n === 2 ? '1 other' : `${fmtInt(n - 1)} others`}`;
+  if (mine) {
+    if (others === 0) return 'Liked by you';
+    if (others === 1) return `Liked by you and ${a ?? '1 other'}`;
+    return `Liked by you and ${fmtInt(others)} others`;
+  }
+  if (others === 0) return null;
+  if (!a) return `Liked by ${others === 1 ? '1 person' : `${fmtInt(others)} people`}`;
+  if (others === 1) return `Liked by ${a}`;
+  if (others === 2) return `Liked by ${a} and ${b ?? '1 other'}`;
+  return `Liked by ${a} and ${fmtInt(others - 1)} others`;
 }
 
 /** The numbers of a post with their labels: Time, Kg lifted (or Lb lifted), Records; one that is 0 is left out. */
@@ -70,73 +74,37 @@ export function seeAll(exercises: number): string | null {
   return exercises > FEED_EXERCISES_SHOWN ? `See all ${fmtInt(exercises)} exercises` : null;
 }
 
-/** "5.25 km", "500 m"; for pounds "3.26 mi". */
-function distance(m: number, u: UnitSystem): string {
-  const two = (n: number): string => String(Math.round(n * 100) / 100);
-  if (u === 'imperial' && m >= M_PER_MILE / 10) return `${two(m / M_PER_MILE)} mi`;
-  return m >= 1000 ? `${two(m / 1000)} km` : `${Math.round(m)} m`;
-}
-
-/** One set in the opened post: "12.5 kg × 10", "+10 kg × 8", "12 reps", "45 s", "5 km". Its mark is `setMark`. */
-export function setText(s: FeedSet, u: UnitSystem): string {
-  if (s.sec > 0) return fmtDurationWords(s.sec);
-  if (s.metres > 0) return distance(s.metres, u);
-  if (s.load === 'none') return plural(s.reps, 'rep');
-  const w = `${fmtW(s.kg, u)} × ${s.reps}`;
-  return s.load === 'added' ? `+${w}` : s.load === 'help' ? `assist ${w}` : w;
-}
-
-/** "Warm-up", "Drop set", or null for a normal set. */
-export function setMark(s: Pick<FeedSet, 'mark'>): string | null {
-  return s.mark === 'warmup' ? 'Warm-up' : s.mark === 'drop' ? 'Drop set' : null;
-}
-
 /**
- * When gym mates see a post, on this phone's clock and in the phone's own way to write a time: "22:00",
- * "10:00 pm", "10:00 tomorrow"; null when that moment is over. `showAt` is Indian time ("2026-12-28T22:00").
+ * When gym mates see a post, on this phone's clock and in the phone's own way to write a time: "at 22:00",
+ * "at 10:00 pm", "tomorrow at 10:00 am"; null when that moment is over. `showAt` is Indian time ("2026-12-28T22:00").
  */
 export function showTime(showAt: string | null, now: number, use24Hour?: boolean | null): string | null {
   const at = showAt ? Date.parse(`${showAt}:00+05:30`) : NaN;
   if (!Number.isFinite(at) || at <= now) return null;
   // "10:00" and "pm" stay on one line.
-  const clock = clockTime(at, at, use24Hour).replace(/ (?=[ap]m$)/, '\u00a0');
+  const clock = `at ${clockTime(at, at, use24Hour).replace(/ (?=[ap]m$)/, '\u00a0')}`;
   const day = toISO(new Date(at));
   if (day === toISO(new Date(now))) return clock;
   const n = new Date(now);
   const next = toISO(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1));
-  return day === next ? `${clock} tomorrow` : `${clock}, ${tinyDate(day)}`;
+  return day === next ? `tomorrow ${clock}` : `on ${tinyDate(day)} ${clock}`;
 }
 
-/** On an own post that gym mates do not see yet: "Gym mates see this from 22:00"; null when they see it. */
-export function seenFrom(showAt: string | null, now: number, use24Hour?: boolean | null): string | null {
+/** Under the name on an own post, in place of the date: "Gym mates see it at 10:00 pm"; null when they see it. */
+export function seenLine(showAt: string | null, now: number, use24Hour?: boolean | null): string | null {
   const t = showTime(showAt, now, use24Hour);
-  return t ? `Gym mates see this from ${t}` : null;
+  return t ? `Gym mates see it ${t}` : null;
 }
 
-/** The quiet line on the finished workout: "Your gym mates will see this workout from 22:00."; null when it is over. */
+/** On the finished workout: "In the Gym feed at 10:00 pm"; null when it is over. */
 export function finishLine(showAt: string | null, now: number, use24Hour?: boolean | null): string | null {
   const t = showTime(showAt, now, use24Hour);
-  return t ? `Your gym mates will see this workout from ${t}.` : null;
+  return t ? `In the Gym feed ${t}` : null;
 }
 
 /** The kept feed without internet: "No internet. As of 28 Dec, 18:40." */
 export function offlineLine(answerAt: number, use24Hour?: boolean | null): string {
   return `No internet. As of ${tinyDate(toISO(new Date(answerAt)))}, ${clockTime(answerAt, answerAt, use24Hour)}.`;
-}
-
-/** "Shares since 14 Dec" on a profile. */
-export function sharesSince(day: string): string {
-  return `Shares since ${tinyDate(day)}`;
-}
-
-/** What a screen reader says for one bar: "Week of 14 December, 3 hours 10 minutes". */
-export function weekLabel(w: FeedWeek): string {
-  const week = `Week of ${longDate(w.from)}`;
-  if (!w.shared) return `${week}, not shared yet`;
-  const min = Math.round(w.minutes);
-  if (min <= 0) return `${week}, no workouts`;
-  const h = Math.floor(min / 60);
-  return `${week}, ${[h > 0 ? plural(h, 'hour') : '', min % 60 > 0 ? plural(min % 60, 'minute') : ''].filter(Boolean).join(' ')}`;
 }
 
 /** The button and menu row "Block Asha R.". */
@@ -159,9 +127,9 @@ export function removedLine(by: 'gym' | 'hq'): string {
   return `${by === 'gym' ? 'Your gym' : 'MettleUp'} removed this workout from the feed. It is still in your own app.`;
 }
 
-/** Which workout was removed, over `removedLine`: "Push 1, Monday, 28 December". */
+/** Which workout was removed, over `removedLine`: "Push 1, Monday, 28 Dec 2026". */
 export function removedWhich(name: string, day: string): string {
-  return `${name}, ${dayHeading(day)}`;
+  return `${name}, ${feedDate(day)}`;
 }
 
 /** Nobody else shares yet: the heading over the own post. */
@@ -235,32 +203,34 @@ export function closedWords(state: FeedClosedState, wasOn: boolean): FeedClosedW
 export const FEED_WORDS = {
   /** The parts of the Gym tab. */
   tabs: { feed: 'Feed', gym: 'My gym', shop: 'Shop' },
-  /** The first page (state `off`). Its count line is `firstPageCount`. */
+  /** The first page (state `off`). Its other lines are `firstPageCount`, `alsoSee` and `theySee`. */
   first: {
     title: 'See what your gym mates train',
-    preview: 'This is how gym mates see you',
+    yes: 'Enable workout feed',
+    /** The row that opens the rest. */
+    details: 'What gym mates see about you',
     noWorkout: 'Your next workout will be your first post.',
     showPhoto: 'Show my photo',
-    see: 'They see: your name, your photo, the day, your exercises and sets, and how long you trained.',
     neverSee: 'They never see: your phone number, age, body weight, notes, or the hour you trained.',
     team: "Your gym's team can see your posts and remove them.",
-    deal: 'You see their workouts only while you share yours. You can turn this off at any time, and your posts are deleted.',
-    yes: 'Share and see',
-    notNow: 'Not now',
+    deal: 'You see their workouts only while you share yours. Turn it off at any time in Settings, and your posts are deleted.',
     wrongName: 'Wrong name? The front desk can change it.',
     terms: 'Terms',
     failed: "We couldn't turn it on. Please try again.",
   },
-  /** A post and the opened post. */
+  /** A post, and the page of a workout. */
   post: { menu: 'More for this post', like: 'Like', liked: 'Liked', likers: 'Liked by' },
   /** The menu of a post or a person. The row to block is `blockName`. */
   menu: {
+    /** The three dots on a gym mate's page. */
+    person: 'More for this person',
     reportPost: 'Report this post',
     reportPerson: 'Report this person',
     write: 'Write to MettleUp',
     hide: 'Hide from the Gym feed',
     share: 'Share in the Gym feed',
     openMine: 'Open my workout',
+    settings: 'Gym feed settings',
   },
   /** The question before an own workout is hidden. */
   hide: {
@@ -283,32 +253,18 @@ export const FEED_WORDS = {
   },
   /** The block question is `blockAsk`. */
   block: { yes: 'Block', no: 'Cancel', unblock: 'Unblock', title: 'Blocked people', none: 'You have not blocked anybody.' },
-  /** A person's profile. */
-  profile: {
-    workouts: 'Workouts in 12 weeks',
-    hours: 'Hours each week',
-    longest: 'Longest week:',
-    notShared: 'Not shared yet',
-    none: 'No workouts yet',
-    closed: 'This member is not in the feed right now.',
-    back: 'Back to the feed',
-  },
-  /** "How gym mates see you". */
-  me: {
-    /** The button over the feed. */
-    open: 'My page',
-    title: 'How gym mates see you',
+  /** A gym mate's page: the app's own Profile page. */
+  profile: { title: 'Profile', none: 'No workouts yet.', closed: 'This member is not in the feed right now.', back: 'Back to the feed' },
+  /** "Gym feed settings", the row that opens it from "What my gym can see", and the line on "Your profile". */
+  settings: {
+    title: 'Gym feed settings',
+    feed: 'Workout feed',
     showPhoto: 'Show my photo',
-    changePhoto: 'Change my photo',
-    usePhoto: 'Use my profile photo',
-    badPhoto: 'This photo could not be used. Choose another one.',
-    changeLine: 'Change my line',
-    lineHint: 'Gym mates will see this line.',
-    lineRefused: 'Please change this line. Gym mates will see it.',
     likes: 'Tell me about likes',
     blocked: 'Blocked people',
-    write: 'Write to MettleUp',
-    off: 'Turn the Gym feed off',
+    row: 'Gym feed',
+    rowCaption: 'Gym mates see your workouts, and you see theirs',
+    profileLine: 'Gym mates see your photo and bio.',
   },
   /** The question before the feed is turned off. */
   off: {
@@ -319,15 +275,13 @@ export const FEED_WORDS = {
     waiting: 'Your posts will be deleted as soon as your phone is online.',
   },
   /** The finished workout. Its first line is `finishLine`. */
-  finish: { keep: 'Keep this workout to myself', kept: 'This workout is only yours.', share: 'Share it with my gym mates' },
-  /** The row in Settings, "What my gym can see". */
-  settings: { title: 'Gym feed', caption: 'Gym mates see your workouts, and you see theirs' },
+  finish: { hide: 'Hide', kept: 'Only you see this workout', share: 'Share it' },
   /** The other states of the feed. */
   state: {
-    firstBody: 'Gym mates see your workouts when they join in.',
     tell: 'Tell a gym mate',
-    onePost: 'New workouts show here by themselves.',
-    end: 'You have seen the workouts of the past 90 days.',
+    /** People share, but nobody has a workout in the feed. */
+    noPosts: 'No workouts yet',
+    noPostsBody: 'New workouts show here by themselves.',
     needsInternet: "You need internet to see your gym's feed.",
     failed: "Couldn't load your gym's feed.",
     tryAgain: 'Try again',

@@ -1,22 +1,19 @@
 /**
  * F153 Gym feed, task 2.1: the server's answers and the feed on the phone (design D1.4).
- * Serves "full profile", "shares since a short time", "a post that is gone leaves the phone".
+ * Serves "full profile", "a post that is gone leaves the phone".
  */
 import { describe, expect, it } from 'vitest';
 
-import { addDays } from '@/lib/date';
 import {
   addFeedPage,
   feedAnswerFrom,
   feedAskFrom,
   feedMeFrom,
   feedPersonFrom,
-  feedRows,
   feedSendFrom,
   feedShowAt,
   likedByMe,
   likerNames,
-  profileWeeks,
   putFeedAnswer,
 } from '@/shop/feed/feedAnswer';
 import type { FeedOnAnswer } from '@/shop/feed/feedTypes';
@@ -31,8 +28,8 @@ const raw = (more: object = {}) => ({
   list: [[11, 1, 2, [7, 8]], [12, 1, 0, []]],
   posts: [post(11), post(12)],
   people: [
-    [7, 'Asha R.', null, 2, '2026-12-01'],
-    [8, 'Rahul S.', null, null, '2026-12-14'],
+    [7, 'Asha R.', null, 2],
+    [8, 'Rahul S.', null, null],
   ],
   photos: [[7, 2, '/9j/4AAQ\nSkZJ']],
   morePhotos: false,
@@ -53,7 +50,7 @@ describe('the answer of member_feed', () => {
     const a = on();
     expect(a.me).toEqual(ME);
     expect(a.posts[0]).toEqual({ id: 11, person: 8, v: 1, day: '2026-12-28', name: 'Push 11', minutes: 52, kg: 4250, records: 2, muscles: 'chest:2', body: 'Row\t\tw\t50x8', showAt: null });
-    expect(a.people[1]).toEqual({ person: 8, name: 'Rahul S.', branch: null, photoV: null, since: '2026-12-14' });
+    expect(a.people[1]).toEqual({ person: 8, name: 'Rahul S.', branch: null, photoV: null });
     expect(a.photos).toEqual([{ person: 7, v: 2, data: '/9j/4AAQSkZJ' }]);
     expect(a.notice).toEqual([{ by: 'gym', name: 'Push 1', day: '2026-12-20' }]);
     expect([a.gym, a.count, a.more, a.morePhotos, a.branches]).toEqual(['Iron House', 12, true, false, 1]);
@@ -100,7 +97,7 @@ describe('an answer goes into the feed on the phone', () => {
   });
 
   it('a person who is gone from the answer is gone from the phone', () => {
-    const next = putFeedAnswer(putFeedAnswer(null, on()), on({ people: [[7, 'Asha R.', null, 2, null]] }));
+    const next = putFeedAnswer(putFeedAnswer(null, on()), on({ people: [[7, 'Asha R.', null, 2]] }));
     expect(Object.keys(next.people)).toEqual(['7']);
   });
 
@@ -109,7 +106,6 @@ describe('an answer goes into the feed on the phone', () => {
     expect(ids(open)).toEqual([11, 12, 10]);
     expect(open.more).toBe(false);
     expect(Object.keys(open.people).sort()).toEqual(['7', '8', '9']);
-    expect(feedRows(open.posts).map((r) => r.key)).toEqual(['day-2026-12-28', 'post-11', 'post-12', 'day-2026-12-27', 'post-10']);
   });
 
   it('the question names what the phone has; an older page asks under the final post', () => {
@@ -119,23 +115,26 @@ describe('an answer goes into the feed on the phone', () => {
     expect(feedAskFrom(have, [], true)).toEqual({ before: ['2026-12-28', 12], posts: [], faces: [] });
   });
 
-  it('likes: the own one, and the names the phone knows', () => {
+  it('likes: the own one, and the names of the others that the phone knows', () => {
     const f = putFeedAnswer(null, on());
     expect(f.posts.map((p) => likedByMe(p, f.me))).toEqual([true, false]);
-    expect(likerNames({ likers: [8, 7, 99] }, f.people, f.me)).toEqual(['Rahul S.', 'Asha R.']);
+    expect(likerNames({ likers: [8, 7, 99] }, f.people, f.me)).toEqual(['Rahul S.']);
   });
 });
 
 describe('the answers of the other calls', () => {
   it('member_feed_person', () => {
-    const person = { person: 8, name: 'Rahul S.', branch: null, photoV: 1, since: '2026-12-14', line: 'Hi' };
-    expect(feedPersonFrom({ state: 'on', person, weeks: [['2026-12-28', 52]], list: [[11, 1, 0, []]], posts: [post(11)], people: [], photos: [], more: false })).toMatchObject({
+    const person = { person: 8, name: 'Rahul S.', branch: null, photoV: 1, line: 'Hi' };
+    expect(feedPersonFrom({ state: 'on', person, sum: '3,1,0;2026-12-28;1,52,400,8', months: [['2026-12', 12], ['soon', 2], ['2026-11', 0], 'x'], list: [[11, 1, 0, []]], posts: [post(11)], people: [], photos: [], more: false })).toMatchObject({
       state: 'on',
       person,
-      weeks: [['2026-12-28', 52]],
+      sum: '3,1,0;2026-12-28;1,52,400,8',
+      months: { '2026-12': 12 },
       posts: [{ id: 11 }],
       more: false,
     });
+    // A phone that sent no numbers yet, and an older page.
+    expect(feedPersonFrom({ state: 'on', person, list: [], posts: [] })).toMatchObject({ sum: null, months: {} });
     expect(feedPersonFrom({ state: 'closed' })).toEqual({ state: 'closed' });
     for (const b of [null, {}, { state: 'on', person: {}, list: [], posts: [] }, { state: 'on', person, list: null, posts: [] }]) expect(feedPersonFrom(b)).toBeNull();
   });
@@ -152,40 +151,6 @@ describe('the answers of the other calls', () => {
       { id: 'w2', result: 'old', post: null, v: null },
     ]);
     expect(feedSendFrom({ done: 'x' })).toBeNull();
-  });
-});
-
-describe('the 12 weeks of a profile', () => {
-  const TODAY = '2026-12-28'; // a Monday
-  const FIRST = '2026-10-12'; // the Monday 11 weeks before
-
-  it('60 posts: the number equals the posts, and each bar is the sum of "Time" of its week', () => {
-    const days = Array.from({ length: 60 }, (_, i): [string, number] => [addDays(FIRST, i), 30 + i]);
-    const w = profileWeeks(days, '2026-01-05', TODAY);
-    expect(w.workouts).toBe(60);
-    expect(w.weeks).toHaveLength(12);
-    w.weeks.forEach((week, k) => {
-      const sum = days.slice(k * 7, k * 7 + 7).reduce((n, [, m]) => n + m, 0);
-      expect(week, `week ${k + 1}`).toEqual({ from: addDays(FIRST, k * 7), minutes: sum, shared: true });
-    });
-    expect(w.since).toBeNull();
-  });
-
-  it('two workouts of one day count two times; a day before the 12 weeks is in no number', () => {
-    const w = profileWeeks([[TODAY, 40], [TODAY, 20], ['2026-10-11', 90]], '2026-01-05', TODAY);
-    expect(w.workouts).toBe(2);
-    expect(w.weeks.reduce((n, x) => n + x.minutes, 0)).toBe(60);
-    expect(w.weeks[11]!.minutes).toBe(60);
-  });
-
-  it('weeks before the switch are not shared, never zero hours', () => {
-    const w = profileWeeks([['2026-12-15', 50]], '2026-12-14', TODAY);
-    expect(w.weeks.map((x) => x.shared)).toEqual([...Array(9).fill(false), true, true, true]);
-    expect(w.since).toBe('2026-12-14');
-  });
-
-  it('a first post some days older than the switch: its week was shared too', () => {
-    expect(profileWeeks([['2026-12-11', 50]], '2026-12-14', TODAY).weeks.map((x) => x.shared).indexOf(true)).toBe(8);
   });
 });
 
