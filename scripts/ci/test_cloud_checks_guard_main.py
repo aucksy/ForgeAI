@@ -135,6 +135,8 @@ class FasterCheck(unittest.TestCase):
         self.assertIs(j["strategy"].get("fail-fast"), False, "one red part must not stop the others")
         run = self.steps("journeys")["Admin journeys (phone, real forms)"]["run"]
         self.assertIn("--shard=${{ matrix.shard }}/%d" % len(shards), run)
+        self.assertEqual(j["name"], "journeys (${{ matrix.shard }} of %d)" % len(shards), "journeys_last.py reads the number")
+        self.assertGreaterEqual(len(shards), 4, "28 Dec 2026: 3 parts took 18 to 30 of their 30 minutes")
         with open(os.path.join(ROOT, "apps", "dashboard", "playwright.config.mjs"), encoding="utf-8") as f:
             self.assertIn("fullyParallel: true", f.read(), "--shard splits by test only when fullyParallel is on")
 

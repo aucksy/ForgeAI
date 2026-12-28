@@ -46,3 +46,12 @@ SAVE: yes. No serious find. The 10 clashes are right, and "no real choice" is tr
 | 1 | small | The one-time correction of the unit learns that the sign-in is lost, and does not say so to the card (R-1343) | Repaired: small-true-repairs task 2.11, with a test that is red without it |
 | 2 | small | clashes.md did not name 8 files that 25949b755 also changed | Named now |
 | 3 | small | Two useful facts are gone from the help texts, to stay under their limit | Accepted; they come back when the limit has room |
+
+## The panel, HQ and notice part alone (task 5.0), a fresh reader, 28 Dec 2026, 03:20
+
+Read: b7f34cc98 against main 647d97d59. Nothing serious. The Apple sender without its two keys: 1,500 made-up setups with the old and the new push.js, 27,206 calls, each call, result and alarm the same.
+
+1. Two help articles and the news line said "on iPhones after 12 January 2027" and left out that it needs an app update. Repaired: "with an app update after 12 January 2027".
+2. The help library is 18 letters under its limit. Repaired: one sentence is shorter; the limit stays.
+3. The list of the terms sheet left out the private link of a receipt (26 December) and check-in by location (27 December). Repaired: two lines, 15 in all.
+4. An app release from main before the app part of 0.88.0 is in would say things about crash reports that this app does not do. Answer: no app release from main until build/next-088 is in; the main chat knows it. A repair of 0.87.0 starts from its own tag.

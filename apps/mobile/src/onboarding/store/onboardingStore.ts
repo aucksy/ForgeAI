@@ -27,7 +27,7 @@ import { takeWaitingUnit } from '@/cloud/unitKeeper';
 import { useDashboard } from '@/store/dashboardStore';
 import { useSettings } from '@/store/settingsStore';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
-import { phoneAfterErase } from '@/tracker/phone/phoneSync';
+import { phoneAfterErase, type CleanWhy } from '@/tracker/phone/phoneSync';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
@@ -120,7 +120,8 @@ export const LEAVE_SETTLE_MS = 120;
  * runs, so a failure here must never make the caller report that the (irreversible)
  * action failed — that would show "nothing happened" over an emptied database.
  */
-async function resetInMemoryState(wiped = false): Promise<void> {
+async function resetInMemoryState(why: CleanWhy): Promise<void> {
+  const wiped = why !== 'set-up';
   // R-632: each part on its own, so one that fails never skips the rest (before: a failed workout reset
   // skipped the phone clean-up, and the reminders kept coming).
   const part = async (what: string, run: () => unknown): Promise<void> => {
@@ -135,8 +136,9 @@ async function resetInMemoryState(wiped = false): Promise<void> {
   if (wiped) await part('saved workout', () => useActiveWorkout.setState({ savedWorkout: 'none' }));
   await part('workout', () => useActiveWorkout.getState().discard());
   await part('screens', () => Promise.all([useDashboard.getState().refresh(), useChat.getState().load()]));
-  // v0.27.0: reminders and Health Connect sending off, widgets blank (a fresh start).
-  await part('phone clean-up', () => phoneAfterErase());
+  // v0.27.0: reminders and Health Connect sending off, widgets blank (a fresh start). R-1278: what the join page saved
+  // stays at the end of the set-up, and every gym setting stays with the demo.
+  await part('phone clean-up', () => phoneAfterErase(why));
 }
 
 /**
@@ -353,7 +355,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
       if (input.units) useSettings.getState().setUnitSystem(input.units);
       // R-632 G5: the next start must not drop the new person's pop-up address for the last person.
       await forgetPushRetryNote();
-      await resetInMemoryState();
+      await resetInMemoryState('set-up');
       // R-782: the app's first screen may offer "connect your gym" (Android, no gym yet).
       markWelcomeDone();
       set({ status: 'ready', demo: false, busy: false });
@@ -373,7 +375,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       await loadDemoData();
-      await resetInMemoryState(true);
+      await resetInMemoryState('demo');
       set({ status: 'ready', demo: true, busy: false });
     } catch (err) {
       set({ busy: false });
@@ -385,7 +387,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       const failed = [...((await eraseAllData()) ?? [])];
-      await resetInMemoryState(true);
+      await resetInMemoryState('erase');
       // R-1270: after the rest and the workout are gone, so no open workout can reach the watch after its "forget".
       // `resetInMemoryState` hides a workout that could not be closed: close it once more. Still open: no "forget" now
       // (its next change would go to the watch again); the step counts as failed, as each other one.

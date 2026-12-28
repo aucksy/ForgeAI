@@ -487,13 +487,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Answer members\' workout questions (Member questions)',
     text:
-      'Members ask from "Message your gym" on the Gym tab, by picking "A trainer". ' +
+      'Members pick "A trainer" in "Message your gym" on the Gym tab. ' +
       'Only the person the member picked sees it; "Any trainer or the owner" questions go to every trainer and the owner. ' +
       '1. Open "Member questions" ("Members ke sawaal" in Hinglish; on a phone, under More). ' +
-      '2. "Waiting for your reply" lists them, longest wait first. ' +
+      '2. "Waiting for your reply" shows the longest wait first. ' +
       '3. Type in "Your reply" and tap "Send reply". ' +
       // F444 (iphone-gym-alerts): iPhones only from that date (tasks.md 5.9 takes the date out); shortened from the design line to fit 120 words.
-      'Your reply pops up on their Android phone, and on iPhones after 12 January 2027, if they turned on "Messages from my gym" and allowed notifications. ' +
+      'Your reply pops up on their Android phone, and on iPhones with an app update after 12 January 2027, if they turned on "Messages from my gym" and allowed notifications. ' +
       'Only trainers (ticked in Staff & sign-in) and the owner can open Member questions.',
     screens: ['apps/dashboard/src/crm/ui/screens/Questions.tsx'],
   },
@@ -507,9 +507,9 @@ export const ALL_HELP_ARTICLES = [
       'Members send a Question, Feedback or a Complaint from "Message your gym" on the Gym tab. ' +
       '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). ' +
       '2. Under "Waiting for a reply", type in "Your reply" and tap "Send reply". ' +
-      '3. When it is settled, tap "Mark as done". If the member writes again, it moves back to "Waiting for a reply". ' +
+      '3. When settled, tap "Mark as done". If the member writes again, it waits for a reply again. ' +
       // F444 (iphone-gym-alerts): iPhones only from that date (tasks.md 5.9 takes the date out); shortened from the design line to fit 120 words.
-      'Your reply pops up on their Android phone, and on iPhones after 12 January 2027, if they turned on "Messages from my gym" and allowed notifications. They can reply. ' +
+      'Your reply pops up on their Android phone, and on iPhones with an app update after 12 January 2027, if they turned on "Messages from my gym" and allowed notifications. They can reply. ' +
       'Feedback without a name shows as "A member (name hidden)". You can still reply.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberMessages.tsx'],
   },
@@ -1025,7 +1025,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Profile, tap Settings, then "More workout choices". ' +
       '"How the app picks your next weight": "Weight step" and "Reps to aim for". Turn off "Suggest my next weight and reps" to see only your previous numbers and total. ' +
-      '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise that is new to the routine, or not done in it for 8 weeks, gets its numbers from your newest other workout with it. ' +
+      '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise that is new to the routine gets its numbers from your other workouts. From app version 0.88.0, this is also so for an exercise not done in the routine for 8 weeks. ' +
       '"Muscle tips": sometimes Up next suggests a few sets for a muscle group you left out.',
     screens: [
       'apps/mobile/src/app/settings/workout-choices.tsx',

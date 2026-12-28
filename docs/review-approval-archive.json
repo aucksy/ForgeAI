@@ -2396,6 +2396,272 @@
    "imgs": [],
    "html": "",
    "archived": "Cleared at the start of the night of 12 Dec 2026, owner's rule."
+  },
+  {
+   "num": 117,
+   "title": "Cloud tests that never go red because a test was wrong (F406): what I decided while you slept",
+   "ui": false,
+   "before": "71% of red cloud-run hours (about 91 hours a week) came from wrong or flaky tests, not from app bugs. The phone tests ran only after a change was already on main. In 0.85.0, 5 of your 7 issues were never tested.",
+   "problem": "Your words, 16 Dec 2026: \"I just do not want to say that a cloud test run failed because of a faulty test ever again ... So you have my permission to make changes to achieve this goal.\" And at night: \"keep working on that all night. You guys make the best decisions.\"",
+   "fix": "Six changes, one at a time, each through the landing robot:\n1. Flaky fence and honest results (card R-1066): built and on main 18 Dec (9ff3b0185); all 20 checks pass, including Google Test Lab trials on real phones and the iPhone run; a real bug its Test Lab trial found is fixed on main (d86f87d50).\n2. Phone tests before landing: being built now (card R-1067).\n3. A faster check (about 8 to 10 minutes instead of 35-39): planned and critic-reviewed (card R-1068).\n4. The release check counts each test's newest result (after a red round about 1 hour instead of 3 to 4.5): on main 17 Dec (79a327b3b) and checked (43 pass, 0 fail) (card R-1069).\n5. The fix list really records flaky tests (a download fault kept it empty since 13 Dec): planned and critic-reviewed (card R-1070); it can build now.\n6. One fix list for iPhone and admin-panel tests, each blocking only its own release: built and landed (R-1075).\n7. Plans count as notes, so a plan never makes waiting changes test again (card R-1076): built and on main 17 Dec (f2468b09e); checked by a fresh verifier, 32 pass, 0 fail.\n8. The robot, the fix list and the cloud re-run start after robot runs (card R-1077): built and on main 18 Dec (ed447855c).\nThen: tests written from what you agreed, and tests that act like real people (every button, leave and come back, no internet, member-and-gym timing).",
+   "links": [],
+   "imgs": [],
+   "decisions": [
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 1: panel tests and iPhone tests get ONE more try. A pass on that try is shown as FLAKY in the run summary, never hidden. Money, login and member-data tests get no second try. Unit tests get none."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 1: an iPhone job with a failed or skipped flow now shows red. Before, some failures hid inside green jobs (a Plus purchase test among them)."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 1: a red run with no known cause must get its reason within 2 days. After that, Claude chats cannot push until they write the reason."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 1: the real-phone robot (Test Lab) shows skipped when its keys are missing, never green. iPhone tests may not use steps the iPhone simulator ignores (airplane mode, the Back key)."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: the landing robot runs the phone tests a change touches BEFORE it lands: Android (your phone's settings and normal settings), iPhone, and the member-and-gym journeys when touched. A red result stops the landing. Main never gets the change."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: a big change (more than 12 test parts, or a broad change) runs the whole Android round. A small change runs only its parts. Times: about 45-90 minutes for a small change, about 2 hours for a big one. Cost: Rs 0."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: a run cancelled once restarts by itself. Cancelled twice, it counts as red. A pass on a re-run is logged as FLAKY."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: two ways past the phone tests, both written in the log: a fix for a red main (\"Fixes red:\"), and \"Phones-skip: <reason>\" for an emergency. Release branches never wait for phone tests (the release round tests them)."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: only one member-and-gym journeys run at a time in the whole project, because it makes test gyms on the live server."
+    },
+    {
+     "date": "16 Dec 2026",
+     "text": "Change 2: a fresh reviewer found 5 serious and 9 smaller problems in my plan. I fixed all 14 before the build started (list in the change's review.md)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: the build check every change passes (35-39 minutes) runs as parallel parts on up to 9 machines instead of one long line: about 8 to 10 minutes (an estimate; its own first run measures it, and over 12 minutes fails the change). No check is removed; a test pins that every old check still runs."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: the 454 admin journey tests (19 of those minutes) run in 3 parts on 3 machines, not 4: GitHub runs at most 20 jobs at once for your whole account, and 3 parts keep two checks side by side inside that. Their pictures still come as one download."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: on a land branch, a newer push stops the older build check of that branch (it can never land). Main is never stopped."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: the \"Journeys-checked:\" line is no longer needed on a land branch the robot tests: the robot runs those journeys itself before landing (change 2). Where the robot does not run them (a skip line, a release branch, a direct push to main), the old rule stays, so no code lands without its journeys checked (critic's serious find, fixed in the plan). The check for removed words still blocks everywhere."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: a notes push always runs the check that reads it (on 16 Dec a wrong fault-log row reached main because the laptop skipped that check)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: the landing robot reads each GitHub list once per run. Only when fewer than 300 GitHub calls are left in the hour does it leave branches untouched for 3 days to its timer runs (GitHub can drop timer runs, so it never relies on them otherwise). Under 100 calls left it starts no phone run but still stops old ones. GitHub allows about 1,000 an hour."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3, NOT built: landing several waiting changes together (with an 8 to 10 minute check it saves little and it would clash with change 2), and a 3-day warn-only trial for new checkers (it would let real faults land; no wrong checker since 11 Dec)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: a fresh critic found 1 serious gap and 9 smaller ones; all are fixed in the plan (review.md in the change folder). The serious one: with the journeys rule off everywhere, code could land with no journey run. Now it is off only where the robot runs them."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3: a notes push also runs the stale-date check when it changes that check's allow list, and a test now fails when a quick check starts to read a new notes file nobody listed."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 4 (card R-1069): the release check now counts each test's newest result. After a red round, only the tests that failed run again on the release commit (about 30 to 60 minutes; about 2 hours when a part of the A to R history chain failed), not a new 3 to 4.5 hour round."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Your rule of 11 Nov 2026, \"fail fast\", changes for whole rounds: every part now runs to its end, so a red round names every failed test, and a red round can take as long as a green one. A red canary still stops the round. Why: with fail fast, a red round could not say whether the later tests passed, so all of them ran again (hours)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "iPhone: a red iPhone round no longer blocks TestFlight until a new whole round is green. Only the tests of its red groups (1 to 5 tests each) run again, as an iPhone trial on the release commit. A round that failed in its 15-minute set-up now counts as no result, not as red."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 1 promised \"one fix list for every kind of test\" with change 4. It moves to change 5: a flaky admin-panel test must not block the app release, so the list needs a check per kind."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Found while planning change 4: the release check counted a partial run that skipped the part it was asked to run (a server function missing). Fixed in change 4: a partial run counts only for the parts it really ran."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Found while planning change 4: a test checked that the fail-fast switch is on. Change 4 updates it in the same commit, so it does not turn a run red."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 4 critic review (17 Dec 2026): the fresh critic found 15 gaps, 5 of them serious (for example, a round red only in its summary step looked green, and tests after a failed history test had run on a broken state). All 15 are fixed in the plan. Where the check cannot be sure a test passed, it now runs that test again."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 4 adds one line to the phone test runner: it prints \"PASSED\" when a test part passes on its first try. The release check counts a part from a red round only with that line. Without it, a part that crashed halfway could have looked green."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 5 (card R-1070): the fix list really records. The test-results reader sent the GitHub key on to GitHub's file store, which refused it, so the list stayed empty. Now the key stays with GitHub, each flaky test is named by its own file (so its area is known), and the fix-list job says what it read from every run. It builds now, side by side with changes 2 to 4 (no shared edit text)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "The test results missed from 13 to 17 Dec ARE added once, right after change 5 lands. I first planned not to; the critic showed my reason was wrong, and skipping them would waive your 13 Dec rule, which is your call. Dry run on the real runs (17 Dec): 72 runs since 13 Dec, 10 protected tests that passed only on a second try, no unprotected flaky test. Effect: one release block. u482 (uat-rel-r482-d-swap) was flaky twice on 13 Dec; it blocks any release until 20 Dec and clears by itself on 21 Dec. Say 'skip the back-fill' before change 5 lands to start the list empty instead."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "When the fix-list job cannot read a run's results (3 tries), it now turns red and names the run, after it saves what it could read. Before, it read 'nothing was flaky' and stayed green."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Once change 5 lands, things that read the same results start to work as agreed: your 13 Dec blocks (a protected test flaky twice in 7 days; a protected test red in two runs on the release commit; a listed test older than 7 days), the 7-day fix list in each run's summary, and the automatic re-run of jobs that failed only because of the cloud machine (R-884), for phone, iPhone and journeys runs. That re-run was blind too; an iPhone re-run takes a Mac slot. A job the cloud machine broke never counts against a test."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 4 no longer lets a red test from the fix list in the newest round pass without a re-run (your 13 Dec rule said 'reported, not required'). With change 4 it runs again on the release commit with its own second try, and it blocks only when it fails both tries. I keep it that way because it is more accurate. Say 'undo' to bring the exemption back."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 1 build: the iPhone money test plus-life went red once because the test iPhone closed the app while it waited 90 seconds in the background; it opened again on the Workout tab, not the Plan page. I kept the test as it is (it is the proof for the money screens). An idea for your pick, not built: the app could reopen on the Plan page after iOS closes it in the background (for example during a payment)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 5's plan was checked by a fresh critic: 17 finds, 4 serious. The serious ones: the job could not really turn red; information-only checks would have counted as red tests; a flaky part could be blamed on the wrong test; and a red nightly could have passed the release check more easily. All 17 are fixed in the plan and proven by tests (the 18 new tests fail on the old code and pass on the new)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "From 05:11 IST the landing robot stopped for every change, not only for change 2's test. Change 2's new robot sends a new setting ('key') when it starts phone tests. The 14 older changes waiting to land do not have that setting, so GitHub refused the start and the robot crashed on every run. I decided: the robot now prints GitHub's reason and goes on with the other changes, and an older change gets its phone tests after it is moved onto the newest main. The robot could not land its own fix while it crashed, so the fix went straight to main through the emergency door the landing rules already have (change 2's builder, main 5709297f5, 05:35 IST). Lesson written down: every robot change is also tried on the changes that are already waiting."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 3 (faster check) edits the same robot code, so its plan stopped fitting. I updated its plan to keep the new fix and proved it again: all 4 of its edit steps apply on today's main and all 68 robot tests pass. It can be built now."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "One cloud test run went red twice in a row for two reasons: once the cloud iPhone closed the app by itself (a cloud fault), and once a test waited too short (a wrong test). The fault list keeps one line per run, so the run's hours count once. I decided: the run's line names the wrong test, because that is what made the run end red; the cloud fault goes to the cloud-delay log. The guard that stops too-short waits is planned next and must land before 24 Dec, or the robot holds every change."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Change 1 is built and checked: 17 parts proven, 3 built but never run. I decided it does not land until the riskiest one is proven: the iPhone second try (reinstall the app, run the test again). If that step were broken, one flaky test could turn every later test in the run red, which is a red run made by our own test tools. The proof runs on a throwaway branch (about 1.5 hours of free cloud time). The other two wait for a real event: one needs a setup step to fail, the other needs Test Lab to be switched on."
+    },
+    {
+     "text": "39. Who decides this item: Claude, not you. You tapped Approve by mistake; that approval is reversed. You asked that every decision on this item is mine, aimed at your goal: the least time spent on testing, and no cloud run or test ever red because of a faulty test. The item stays off your waiting list. Owner, 17 Dec 2026 (typed in the planning chat): \"I clicked on approve on the release approval by mistake. Instead, I was going to add a comment that I do not understand this space at all. It's all too technical for me. So I'm going to have to trust you on taking the right decisions. I just want my goal to be achieved. Least amount of time spent on testing and no cloud runs or any kind of testing fails because of faulty test. So you can reverse my approval and still keep that item removed and add it to decision record that I cannot take any decision for this item. It will be you.\"",
+     "date": "17 Dec 2026"
+    },
+    {
+     "text": "40. Change 7a (plans are paperwork, card R-1076) is planned. Plans now count as notes for the build check, the landing robot and the release check. The robot waits for the main copy's check instead of testing waiting changes again. The plan review found that two waiting changes could land without being tested together; that is fixed in the same change. It saves waiting time, not machine time. It can build now, next to change 3. Claude, 17 Dec 2026 (decision 39).",
+     "date": "17 Dec 2026"
+    },
+    {
+     "text": "41. A red test is called 'a faulty test' a second time only after a check: list every part of the app that saves the data the failing step reads. This catches an app bug that looks like a faulty test (six 'No internet' reds were blamed on a test, but the app was at fault; gap type FLAKE-IS-TEST-BUILD-RACE in test-time-rca.md). Claude's decision, because you said on 17 Dec 2026: \"I do not understand the testing part of things... I am relying on you guys to take the best decision.\"",
+     "date": "17 Dec 2026"
+    },
+    {
+     "text": "42. Change 7b (card R-1077): GitHub sends no 'run ended' message for runs a robot starts, so the fix list, the automatic cloud re-run and the landing robot missed those runs. Each test run's last step now starts them itself, only for robot runs, so no run is told twice, and nothing new can start a test run. On main 18 Dec 2026 (ed447855c). Claude, 17 Dec 2026 (decision 39).",
+     "date": "18 Dec 2026"
+    }
+   ],
+   "serious": [
+    "Found 17 Dec 2026 (proven): the fix list of flaky phone tests (your 13 Dec rule) saved nothing from 13 to 17 Dec. A download fault made it read 'nothing'. In that time protected tests (login, workout logging, member data, tests with no area) passed only on their second try. One of them, u482, did that twice on 13 Dec; your rule says that blocks the next release until the cause is found. Release 0.85.0 went out on 16 Dec without that check. No member harm is known; the test may be the flaky part, not the app. Fix: change 5 (card R-1070).",
+    "Found 17 Dec 2026 (proven): from 05:11 IST no change could land: the landing robot crashed on every run (decision 35). Members and gyms saw nothing. Fixed and proven: the fix is on main since 05:35 IST, and the robot run at 05:41 IST ended well. GitHub's own reason for the old changes: 'Unexpected inputs provided: key'.",
+    "Found 17 Dec 2026 (proven): since 16 Dec the automatic re-run of phone runs that fail only because the cloud machine broke never ran for robot, nightly or release-round runs, and the fix list recorded no run since 16 Dec 00:37 UTC, nightly runs included, so '5 green nights' could never count. Cause: GitHub sends no 'run ended' message for runs the robot's key starts. Fixed by change 7b (card R-1077), on main 18 Dec 2026 (ed447855c)."
+   ],
+   "needs_yes": "Nothing. You handed every decision on this item to Claude (17 Dec 2026, decision 39). Only spending money (for example a paid device farm) still comes to you, with the exact rupee cost.",
+   "status": "17 Dec ~05:45 IST: change 2's robot crash fix is on main and proven; change 2 goes on with its phone proof. Change 3 (faster check) and change 5 (the fix list really records) are planned, critic-reviewed and can build now. Change 4 builds after change 3. Change 6 (one fix list per kind) is next to plan. Nothing is released, tagged or sent to members.",
+   "reviewed": true,
+   "html": "",
+   "archived": "17-18 Dec 2026, you reviewed it (moved here 28 Dec 2026)"
+  },
+  {
+   "num": 118,
+   "title": "First routine from the first workout (F438): what I decided while you slept",
+   "ui": true,
+   "before": "New members land on the Workout tab with \"Start empty workout\" and an empty Routines section. Most do not know exercise names or what a routine is. The summary's \"Save as routine\" offer never shows (a bug).",
+   "problem": "Your words, 17 Dec 2026: the biggest friction is getting members to use the app; most do not know what tracking or a routine is. \"Why are we not doing it for the first timers? ... to tap directly the body part is actually better ... once people have saved their routines, there has to be a way to then probably make it secondary.\"",
+   "fix": "Plan only, nothing built. Part A: the Workout tab asks \"Which body parts do you want to train?\"; tap body parts, \"Next\", tap exercises (most common first), start. Part B: at Finish, \"Save as routine and finish\" or \"Just finish\"; the saved routine shows \"You did these exercises on Monday.\" Both parts ship together on Android and iPhone, through a preview build first.",
+   "decisions": [
+    {
+     "date": "17 Dec 2026",
+     "text": "The body-part card shows from the very first open; there is no separate first-workout card (your idea, 17 Dec)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "\"Start empty workout\" becomes a small link inside the card, with the same words and the same behaviour."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Gym trainer plans keep \"Up next\" on top (a paid Pro promise on the website), with the body parts as one slim row."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Widgets, reminders, app-icon shortcuts and the watch keep today's \"Up next\"; only the Workout tab changes."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Starting from \"Pick exercises\" first asks about an open workout, like every other start, so no workout is ever replaced; the picks are kept if the start fails."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "The Finish sheet works out the save choice when \"Finish workout\" is tapped, so the buttons never change under the member's thumb; slow phones get today's sheet."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "A repeated or named workout keeps its own name; only unnamed workouts get the body-part name (\"Chest, Back & Arms\")."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "If the routine fails to save, \"Try again\" finishes the same routine and never makes a second one. If the app is closed before the summary, the routine is made on the next open."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Ask at Finish for every new set of exercises while the member has room, not only the first workout. \"Just finish\" is one tap, like \"Finish workout\" today."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Words checked with Gemini: the short button is \"Save routine and finish\" (\"Save and finish\" made \"Just finish\" sound like it does not save). The Up next help line no longer uses the banned word \"check\"."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "The gym panel's branding preview caption becomes \"This preview shows how your gym's colours look in the member app.\" (the preview still draws the old tab)."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "A trainer or gym mate who sees workout names may now see \"Chest & Arms\" where they saw \"Evening workout\". The privacy notice already covers workout names."
+    },
+    {
+     "date": "17 Dec 2026",
+     "text": "Today's \"Save as routine\" offer on the summary never showed (a bug: empty workouts save an empty routine id). The new plan fixes it."
+    },
+    {
+     "date": "18 Dec 2026",
+     "text": "Your yes, all 4 picks A. Your 3 notes are in the plan: \"Next\" stays grey until the first tap; the drawings use the exact gym colour; the row under \"Up next\" says \"Pick body parts for a different workout\"."
+    }
+   ],
+   "links": [
+    "https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw"
+   ],
+   "imgs": [],
+   "html": "",
+   "needs_yes": "",
+   "reviewed": true,
+   "serious": [],
+   "status": "18 Dec ~08:40 IST: your yes (all A) is in the plan. The build starts in a fresh chat; a preview build comes to you first. Nothing is released or sent to members.",
+   "archived": "17-18 Dec 2026, you reviewed it (moved here 28 Dec 2026)"
   }
  ]
 }

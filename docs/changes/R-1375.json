@@ -12,6 +12,7 @@
   "dark": false,
   "file_boundary": [
     "supabase/tests/uat_log_rows.sql",
+    "supabase/tests/0060_pay_mettleup.sql",
     "deploy/hq/hq.test.mjs",
     "deploy/panel/whatsappHook.test.mjs",
     "docs/changes/R-1375.json"
@@ -40,8 +41,8 @@
       "evidence": "uat_log_rows.sql, 3 tests in whatsappHook.test.mjs, one more check in hq.test.mjs"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh reader, 28 Dec 2026, 07:43 IST, of c147b5bdb and the state on main: PASS, no serious find, no shipped file changes, 4 small finds. (1) three payment actions had only the guard and no read-back; (2) a call that is only a comment passed the guard: both repaired on build/checks-really-check, land after F625. Known limits: a call in one branch only still passes; the guard sees names that start with hq_ (apply_gym_payment is called by the payment functions)",
       "feel_findings": []
     },
     "G6_proven": {
