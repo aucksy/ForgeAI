@@ -189,7 +189,7 @@ begin
   fails := fails || pg_temp.t227_is('4ask the desk', (pg_temp.t227_word(format('public.member_ask_desk(%L)', 't227-app-priya')) <> 'ok')::text, 'true');
   -- Only these functions know this kind of yes; a new one shows here.
   fails := fails || pg_temp.t227_is('4who knows it', (select string_agg(p2.proname, ' ' order by p2.proname) from pg_proc p2 join pg_namespace n on n.oid = p2.pronamespace
-     where n.nspname = 'public' and (p2.prosrc like '%''desk''%' and p2.prosrc like '%proof%' or p2.prosrc like '%\_desk\_proof%')), '_desk_proof _member_claim_desk member_claim_phone member_number_taken');
+     where n.nspname = 'public' and p2.prosrc ~ '_phone_proof\([^)]*''desk''|_desk_proof|_member_claim_desk'), '_desk_proof _member_claim_desk member_claim_phone member_number_taken');
   fails := fails || pg_temp.t227_is('4proof text', (select md5(p2.prosrc) from pg_proc p2 join pg_namespace n on n.oid = p2.pronamespace where n.nspname = 'public' and p2.proname = '_phone_proof'), 'ac1e25e89fb2a01e5b19d122d0518138');
   fails := fails || pg_temp.t227_is('4other gym', public.member_claim_phone('t227-app-priya-b', p)->>'error', 'BAD_PROOF');
   fails := fails || pg_temp.t227_is('4no row', public.member_claim_phone('t227-app-priya', pg_temp.t227_proof('desk', '9000022701', n4))->>'error', 'BAD_PROOF');
