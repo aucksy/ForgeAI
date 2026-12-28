@@ -11,7 +11,10 @@ after(own['Single-Arm Cable Preacher Curl'], lambda g: (lambda p: g.cable(p, g.d
 for n in ('Single-Arm Cable Preacher Curl', 'Single-Arm Dumbbell Preacher Curl'): m = own[n]['spec']['modes']; f = m['own']; m['own'] = lambda s, f=f: {'uL': f(s)['u']}
 S.on_bench(own['Seated Barbell Overhead Extension'], 'bench-75', z=-.25)
 # the chest lifts, so the hips carry the body
-e = own['Decline Oblique Crunch']; s = e['spec']; P = s['modes']['piece']; hz = s['base']['hip'][2]; near = min(P.spots('back|seat|^pad', 'uphol'), key=lambda q: abs(q['mid'][2] - hz)); s['modes']['sit'] = S.pads(P, (('pelvis',), near, S.UP, None)) + [('hips', lambda sw, p: V(0, 0, hz), (0, 0, 1))]
+def hips_carry(e):
+    s = e['spec']; P = s['modes']['piece']; hz = s['base']['hip'][2]; near = min(P.spots('back|seat|^pad', 'uphol'), key=lambda q: abs(q['mid'][2] - hz))
+    s['modes']['sit'] = S.pads(P, (('pelvis',), near, S.UP, None)) + [('hips', lambda sw, p: V(0, 0, hz), (0, 0, 1))]
+for n in ('Decline Oblique Crunch', 'Weighted Decline Crunch'): hips_carry(own[n])
 # leg extension with the right leg, the roller goes with that leg only
 def one_leg():
     e = copy.copy(next(x for x in ALL if x['name'] == 'Machine Leg Extension')); s = e['spec']; P = S.centred('leg-extension', .255)

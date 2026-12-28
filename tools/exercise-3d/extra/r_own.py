@@ -61,6 +61,7 @@ def dip_pad(g):
 def dip_weight(g): hung_plate(g); P.bars(g)
 DIPS = [dict(hip=(0, 1.295, -.005), lean=4), dict(hip=(0, 1.02, -.17), lean=30, hf=2, nod=-6)]
 ex('Assisted Dip', 'ch tr.9 fd.6', DIPS, 3.2, LOWER, {**P.DIP, 'kb': 88, 'ap': 50}, **{**P.DK, 'gear': dip_pad}); ex('Weighted Dip', 'ch tr.9 fd.6', DIPS, 3.2, LOWER, P.DIP, **{**P.DK, 'gear': dip_weight})
+ex('Triceps Dip', 'tr ch.6 fd.5', [dict(hip=(0, 1.295, -.005), lean=2), dict(hip=(0, 1.025, -.055), lean=8, nod=-2)], 3.2, LOWER, {**P.DIP, 'h': (.255, 1.20, 0), 'el': (.15, .1, -1)}, **{**P.DK, 'camera': (1, .22, -.5)})   # upright, elbows close: not the chest dip of the set
 # --- shoulders
 H.push('Push Press', [H.OHP[0], {**H.OHP[0], 'drop': .075, 'lean': 2}, H.OHP[1]], 'bar', arm='bar', barf='front2', base=dict(gw=.152))
 Y0, Y1 = dict(u=(.02, -1, .22), el=(.6, 0, -1), eb=12, tw=92), dict(u=(.42, .92, .12), el=(1, .3, -.3), eb=8, tw=92)
@@ -106,6 +107,7 @@ con = next(e for e in ALL if e['name'] == 'Dumbbell Concentration Curl'); ex('Ca
 ex('Lying Cable Curl', BI, [dict(eb=10), dict(eb=122)], 3.2, REP, {**lying(0), **F.on_floor(), 'u': (.03, -1, -.02), 'el': (0, 0, -1), 'tw': 2}, rig='grip', gear=lambda g: (g.mat(-1.15, .30), J.straight(g, g.tower(.95, .18, back=1))), **{**LIE(), 'camera': (1, .3, .5)})
 # --- triceps
 J.push('Single-Arm Cable Pushdown', None, tower1(.56, 1.98), keys=[dict(ebL=100), dict(ebL=8)], base={**H.REST, 'twL': 172}); J.push('Single-Arm Reverse-Grip Pushdown', None, tower1(.56, 1.98), keys=[dict(ebL=100), dict(ebL=8)], base={**H.REST, 'twL': 4})
+ex('Cross-Body Cable Extension', 'tr', [dict(uL=(.30, -.22, .90), elL=(1, -.1, -.3), ebL=118, twL=96), dict(uL=(.80, -.34, .48), elL=(.5, 0, -1), ebL=8, twL=96)], 3.2, REP, {**SW, 'lean': 2, 'uR': HIPS['u'], 'elR': HIPS['el'], 'ebR': 92, 'twR': 120}, rig='grip', gear=lambda g: (lambda p: g.cable(p, g.d_handle('L', p)))(g.side_tower(1.12, 1.45, g.at('shoulderR')[2] + .34)), camera=(-.7, .24, 1))   # one arm, pulley at shoulder height, the far hand
 for e in ALL[-2:]: e['spec']['base'].pop('tw', None); e['spec']['base'].update(twR=80); e['camera'] = (-1, .24, .6)
 ex('Kneeling Cable Triceps Extension', 'tr', [dict(eb=112), dict(eb=10)], 3.2, REP, {**K.KN, 'lean': 26, **J.OEB, 'u': (-.06, 1, .34), 'nod': 6}, rig='overhead', gear=lambda g: (g.mat(-.65, .30), J.ROPEP(g, g.tower(g.at('hips')[2] - .95, 1.05))), camera=(1, .24, .5), **K.KNEEL)
 def skull_cable(name, a, tw, at, u=(0, .25, 1)): ex(name, 'tr', [dict(eb=8), dict(eb=104)], 3.4, F.PRESS, {**lying(a), 'u': u, 'el': (.10, -1, .1), 'tw': tw}, rig='grip', gear=lambda g: (g.bench(False), at(g, g.tower(g.at('shoulderL')[2] - 1.05, .30))), **LIE(a))
@@ -150,6 +152,7 @@ CT = [(0, 0), (.06, 0), (.46, 1), (.56, 1), (.96, 0), (1, 0)]
 M.floor('Weighted Crunch', 'co ob.3', [dict(bend=0), dict(bend=40, lean=-86, nod=12)], 2.8, REP, {**M.FEET, 'h': (-.130, -.12, .20), 'th': (.1, 1, .15), 'el': (.6, -1, -.1)}, prop='goblet-dumbbell', arm='ik')
 M.floor('Cross-Body Crunch', 'ob co.9', alt(dict(bend=0), dict(bend=36, lean=-83, twist=26, nod=12, fyL=.26, fzL=-.14)), 5.0, ALT, {**M.FEET, **HEAD})
 M.decl('Decline Oblique Crunch', alt(dict(bend=2), dict(bend=38, lean=-101, nod=12, twist=24)), 5.0, ALT, HEAD, 'ob co.9')
+M.decl('Weighted Decline Crunch', [dict(bend=2), dict(bend=42, lean=-102, nod=14)], 2.8, REP, {'h': (-.130, -.12, .20), 'th': (.1, 1, .15), 'el': (.6, -1, -.1)}, 'co ob.3', prop='goblet-dumbbell', arm='ik')
 ex('Stability Ball Crunch', 'co ob.4', [dict(lean=-97, bend=-8, nod=2), dict(lean=-80, bend=34, nod=14)], 3.0, REP, {'hip': (0, .56, -.40), 'fw': .11, 'fo': 10, 'fz': .10, 'kn': (.2, 1, .4), **HEAD}, root='fix', af='c', gear=ball_at(-.20), camera=(1, .22, .5))
 def ball_shin(g): f = lambda i: (g.limb('L', .72, 0, i) + g.limb('R', .72, 0, i)) / 2; g.move(2, .50, .50, BLUE, lambda i: f(i) * V(0, 0, 1), lambda i: f(i) * V(0, 0, 1) + V(0, .50, 0))
 ex('Stability Ball Knee Tuck', 'co hf.7 fd.4', [dict(lean=92, hf=0, kb=3), dict(lean=146, bend=20, hf=130, kb=78, nod=10)], 3.4, REP, {'h': (.19, 0, .02), 'el': (.6, .1, -.8), 'pin': (0, .53, 0), 'ha': 2, 'ap': 34, 'nod': -10}, root='pin', at='shoulders', leg='fk', arm='flat', gear=ball_shin, camera=(1, .22, .45))
