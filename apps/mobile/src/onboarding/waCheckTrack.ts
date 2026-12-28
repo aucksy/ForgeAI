@@ -25,6 +25,8 @@ export type CheckTrack = {
   down?: WaDown;
   desk?: true;
   lost?: boolean;
+  /** R-1403: this check was 'number' at some time: WhatsApp did not open by itself then (cameBack). */
+  shut?: boolean;
 };
 
 const tracks = new Map<string, CheckTrack>();
@@ -92,18 +94,12 @@ export function serverSaid(id: string, a: (DownWords & Partial<Pick<CheckStatus,
   if (!a.down && !known?.down) return;
   const t = trackFor(id);
   if (t.down === a.down && t.desk === a.desk && !t.lost) return;
-  put({ ...t, down: a.down, desk: a.desk, lost: false });
+  put({ ...t, down: a.down, desk: a.desk, lost: false, shut: t.shut || a.down === 'number' });
 }
 
 /** R-1403: the words that came with the code. Not when the check runs already: a later answer is newer. */
 export function startSaid(id: string, a: DownWords): void {
   if (!tracks.has(id)) serverSaid(id, a);
-}
-
-/** R-1403: she was away, but the app had not opened WhatsApp: that is no return from WhatsApp. */
-export function notFromWhatsApp(id: string): void {
-  const t = trackFor(id);
-  if (t.away.backAt !== null) put({ ...t, away: { ...t.away, backAt: null } });
 }
 
 /** The check ended ("Start again", the proof came): a later one with the same id (test builds) starts new. */
@@ -131,8 +127,19 @@ export function checkView(t: CheckTrack | null, now: number, problem: boolean, o
     const phase = waCheckPhase(backSince(t, openedAt), now, false, openedAt, t.away.away);
     return { phase: phase === 'slow' ? 'send' : phase, here: false };
   }
-  const phase = waCheckPhase(t?.away.backAt ?? null, now, problem, openedAt, t != null && t.away.away && t.away.backAt === null);
+  const back = cameBack(t, openedAt);
+  const phase = waCheckPhase(back, now, problem, openedAt, t != null && t.away.away && back === null);
   return { phase, here: t != null && phase === 'opening' && !t.gone };
+}
+
+/**
+ * When she came back from WhatsApp. R-1403: after a time with WhatsApp down, only a return from the WhatsApp that the app
+ * opened counts: a locked phone at the front desk is no reason for "Verifying your number…". PURE.
+ */
+export function cameBack(t: CheckTrack | null, openedAt: number | null): number | null {
+  if (!t) return null;
+  if (!t.shut) return t.away.backAt;
+  return openedAt === null ? null : backSince(t, openedAt);
 }
 
 /** F590: WhatsApp was opened again after the line of the other number showed. PURE. */

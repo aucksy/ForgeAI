@@ -32,7 +32,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { useGymFirst } from '../gymFirstApi';
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { CHECK_MS, codeInTwo, OPENING_MS, WA_CHECK_WORDS, type WaCheckPhase } from '../waCheckPhase';
-import { backSince, cardShown, checkView, dropTrack, notFromWhatsApp, openedAgain, otherNumberShown, sentAgain, subscribe, trackFor } from '../waCheckTrack';
+import { backSince, cameBack, cardShown, checkView, dropTrack, openedAgain, otherNumberShown, sentAgain, subscribe, trackFor } from '../waCheckTrack';
 
 /**
  * verify-tap-answers (design D2): the phase of the running check, and `here` = the page with the button stays, because
@@ -50,7 +50,7 @@ export function useWaCheck(start: CheckStart | null, error: string | null, opene
   const opened = id === null ? null : openedAt;
   const other = id !== null && isOtherNumber(error);
   // F590: a return from before she opened WhatsApp again does not count.
-  const backAt = track === null ? null : other && sentAgain(track, opened) ? backSince(track, opened) : track.away.backAt;
+  const backAt = track === null ? null : other && sentAgain(track, opened) ? backSince(track, opened) : cameBack(track, opened);
   const wakeAt = backAt !== null ? backAt + CHECK_MS : opened !== null ? opened + OPENING_MS : null;
   useEffect(() => {
     if (wakeAt === null) return;
@@ -76,11 +76,6 @@ export function useWaCheck(start: CheckStart | null, error: string | null, opene
   useEffect(() => {
     if (again && id !== null) openedAgain(id);
   }, [again, id]);
-  // R-1403: she was away while the page said "down", and WhatsApp was never open: no "Verifying your number…" after it.
-  const early = track?.down === 'number' && opened === null && track.away.backAt !== null;
-  useEffect(() => {
-    if (early && id !== null) notFromWhatsApp(id);
-  }, [early, id]);
   // The card was on the screen: it stays, also when "Open WhatsApp" on it is tapped.
   const card = id !== null && view.phase !== 'opening';
   useEffect(() => {

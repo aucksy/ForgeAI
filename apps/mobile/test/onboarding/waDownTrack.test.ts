@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) } }));
 
-import { checkView, dropTrack, notFromWhatsApp, serverSaid, startSaid, subscribe, trackFor, type CheckTrack } from '@/onboarding/waCheckTrack';
+import { cameBack, checkView, dropTrack, serverSaid, startSaid, subscribe, trackFor, type CheckTrack } from '@/onboarding/waCheckTrack';
 
 const ID = 'chk-1403';
 const T = 7_000_000;
@@ -83,9 +83,23 @@ describe('what the server says about WhatsApp', () => {
     expect(checkView(trackFor(ID), T, false, T)).toEqual({ phase: 'down', here: false });
   });
 
-  it('a return is forgotten only when there was one', () => {
-    const t = trackFor(ID);
-    notFromWhatsApp(ID);
-    expect(trackFor(ID)).toBe(t);
+  it('well again: a locked phone is no return from WhatsApp; a return from the WhatsApp that the app opened is one', () => {
+    serverSaid(ID, { state: 'waiting', down: 'number' });
+    serverSaid(ID, { state: 'waiting' });
+    const locked: CheckTrack = { ...trackFor(ID), away: { away: false, backAt: T } };
+    expect(checkView(locked, T + 1_000, false, null).phase).toBe('send');
+    expect(checkView(locked, T + 60_000, false, null).phase).toBe('send');
+    // She taps "Open WhatsApp" after that, and comes back.
+    expect(checkView(locked, T + 61_000, false, T + 60_000).phase).toBe('opening');
+    const back: CheckTrack = { ...locked, away: { away: false, backAt: T + 70_000 } };
+    expect(checkView(back, T + 71_000, false, T + 60_000).phase).toBe('checking');
+    expect(checkView(back, T + 91_000, false, T + 60_000).phase).toBe('slow');
+  });
+
+  it('never down: every return counts, as before', () => {
+    const t: CheckTrack = { ...trackFor(ID), away: { away: false, backAt: T } };
+    expect(cameBack(t, null)).toBe(T);
+    expect(cameBack(t, T + 5_000)).toBe(T);
+    expect(cameBack(null, T)).toBeNull();
   });
 });
