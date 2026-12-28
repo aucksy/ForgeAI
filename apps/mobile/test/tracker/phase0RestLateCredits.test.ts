@@ -89,6 +89,23 @@ describe('EX-05: the exercise drawings are credited', () => {
     for (const c of CREDITS) expect(c.licenceUrl).toMatch(/^https:\/\//);
   });
 
+  it('the 3D exercise pictures name both free sets, and each MIT text is there in full', () => {
+    const sets = [
+      { id: 'exercise-3d', owner: 'Mustafa Cihat Aykaş', repo: 'https://github.com/cihataykas/talktofit-3d-exercises' },
+      { id: 'gym3d', owner: 'devteamdrew', repo: 'https://github.com/devteamdrew/gym3d' },
+    ];
+    for (const set of sets) {
+      const c = CREDITS.find((x) => x.id === set.id);
+      expect(c, set.id).toBeDefined();
+      expect(c!.author).toBe(set.owner);
+      expect(c!.sourceUrl).toBe(set.repo);
+      expect(c!.licenceName).toBe('MIT License');
+      expect(c!.fullText).toContain(`Copyright (c) 2026 ${set.owner}`);
+      expect(c!.fullText).toContain('The above copyright notice and this permission notice shall be included in all');
+      expect(c!.fullText!.trimEnd().endsWith('SOFTWARE.')).toBe(true);
+    }
+  });
+
   it('the credits page exists and uses the app Screen with a way back', () => {
     const page = read('src/app/credits.tsx');
     expect(page).toMatch(/<Screen/);

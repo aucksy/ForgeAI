@@ -13,6 +13,7 @@
       { "host": "10.0.2.2", "in": ["apps/mobile/src/tracker/clips/clipSiteStandIn.ts"], "kind": "example", "why": "R-1295: the test machine as an Android emulator sees it, in test builds only. A phone cannot reach it." },
       { "host": "youtu.be", "in": ["apps/mobile/src/lib/helpVideosStandIn.ts"], "kind": "example", "why": "R-1334: made-up video links in test builds only. The real links come from MettleUp's own address and are opened only when the person taps." },
       { "host": "wa.me", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx", "deploy/panel/gymPage.js", "apps/dashboard/public/member-site", "apps/mobile/src/onboarding", "apps/mobile/src/shop/frontDesk.ts"], "kind": "link", "why": "A share or contact button: it opens the person's own WhatsApp with a gym's page link or a gym's number. In the member app, Contact the front desk (R-950) also fills in a message with the person's own name and number; they choose whether to send it, it goes from their WhatsApp to the gym's, and MettleUp never receives it." },
+      { "host": "wa.me", "in": ["apps/dashboard/src/crm/demo/demoLinks.ts"], "kind": "link", "why": "R-1400: in the demo gym (made-up data) a WhatsApp button opens the visitor's own WhatsApp with the text only. No number is in the address, and nothing is sent until the visitor picks a chat and sends it." },
       { "host": "testflight.apple.com", "in": ["deploy/panel/wrangler.jsonc"], "kind": "link", "why": "Apple's page to install the iPhone app before it is in the App Store (R-1080 F398). An iPhone browser that opens a gym's link or /app is sent there. The address is the same for everyone: no gym code and nothing about the person is in it." },
       { "host": "play.google.com", "in": ["apps/mobile/src/lib/updateStore.ts", "deploy/panel/appLink.js", "deploy/panel/worker.js", "apps/dashboard/public/get-app.html", "apps/dashboard/public/join.html", "apps/dashboard/public/checkin.html"], "kind": "link", "why": "The app's Play Store page, opened when the person taps it (worker.js only allows Play as a caller of one public file). From a gym's link or check-in page it carries that gym's public code in the install referrer, so the app opens the gym after install (R-782/R-911; privacy notice section 6, Google row). Play itself is the rows google-play-delivery and google-play-billing." },
       { "host": "myaccount.google.com", "in": ["apps/hq/public/app.js"], "kind": "link", "why": "R-1231: a link on HQ (only for MettleUp) to the Google page that signs a person out of all devices. Nothing is sent there." },
@@ -1438,12 +1439,12 @@
       "id": "member-pays-gym-online",
       "what": "Paying the gym online: the member's name, mobile number and amount to the gym's payment company; the gym's sealed company keys, UPI details, every payment request and event",
       "from": "member app, admin app and join-online page, through the web server",
-      "to": "the gym's payment company (Razorpay, Cashfree, PayU or PhonePe), India; web server D1 (pay_connections, pay_requests, pay_gyms, pay_events, pay_said)",
+      "to": "the gym's payment company (Razorpay, Cashfree, PayU or PhonePe), India; web server D1 (pay_connections, pay_requests, pay_gyms, pay_events, pay_said); gym server (gym_paid_waiting: the plan's id, the amount and the time of a fee paid online)",
       "platform": "Android, iPhone, web, server",
       "who_sees": "the gym's staff; the payment company",
       "why": "the member pays the gym",
-      "keep_for": "while the gym uses MettleUp; no shorter time is set (D9)",
-      "how_deleted": "with the gym: HQ's gym delete (R-1254)",
+      "keep_for": "while the gym uses MettleUp; no shorter time is set (D9); gym_paid_waiting: 90 days",
+      "how_deleted": "with the gym: HQ's gym delete (R-1254); gym_paid_waiting also each night after 90 days, and with \"Remove test member\" on a test gym",
       "switch": "Worker vars PAY_LIVE (off = test mode), JOIN_PAY, PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE; the gym connects a company",
       "live_or_test": "test",
       "under18": "keep",
@@ -1453,7 +1454,7 @@
       "code": {
         "hosts": ["api.razorpay.com", "auth.razorpay.com", "api.cashfree.com", "sandbox.cashfree.com", "api-sandbox.cashfree.com", "info.payu.in", "test.payu.in", "api.phonepe.com", "api-preprod.phonepe.com"],
         "in": ["deploy/panel/pay.js", "deploy/panel/payProviders.js"],
-        "tables": ["panel:pay_connections", "panel:pay_requests", "panel:pay_gyms", "panel:pay_events", "panel:pay_said"]
+        "tables": ["panel:pay_connections", "panel:pay_requests", "panel:pay_gyms", "panel:pay_events", "panel:pay_said", "supabase:public.gym_paid_waiting"]
       }
     },
     {

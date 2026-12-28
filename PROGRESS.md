@@ -45,6 +45,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   build/photo-addresses, not on main yet: progress, workout, exercise and profile photos stay in place when the iPhone
   gives the app a new folder (an app update, or a new iPhone set up from an iCloud Backup). iPhone trial not done yet.
   What's new draft: "Your photos now stay in place after an app update, and on a new iPhone set up from your iCloud Backup."
+- R-1278 (openspec/changes/gym-choices-stay; Android and iPhone; for 0.88.0): gym settings after set-up. The switches of the
+  join page stay when the set-up ends. Phone run not done yet. What's new: in "Small fixes".
 - R-1340 (openspec/changes/new-phone-keeps-units-and-gym; Android and iPhone; first in the version after 0.87.0): on a new
   phone the app keeps kg or lb, and the gym that the member is in now. Phone runs not done yet.
   What's new draft: "When you sign in on a new phone, the app keeps your kg or lb."
@@ -67,6 +69,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Erase all data" on the phone also clears the watch: the workout, the rest, a waiting set, the gym's colour, the screen diary.
   What's new draft, with `androidOnly: true`: "On your watch, your workout and your gym's look now go away too when you erase all
   data on your phone."
+- R-1351 (docs/changes/R-1351.json; Android and iPhone; for 0.88.0): 13 exercises have new start and end pictures, made with a
+  free 3D set; the Credits page names the set. The other pictures stay as they are.
+  What's new draft: "13 exercises have new 3D pictures that show the main muscle in orange."
 - R-1133, one tag (Android and iPhone): the body part under an exercise is the same word in a routine and in a workout. 168 of
   402 exercises show another word in the routine than before. The picture with the longest names (part `u637`) is not read yet.
   What's new draft: "Each exercise now shows the same body part in your routine and in your workout."
@@ -305,6 +310,9 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   What's new 0.81.0: 'In a workout, tap ⋯ on an exercise, then “Add drop set”. No rest timer runs before it.'
 
 ### Panel and server only (a deploy or a live step, NOT the phone release)
+- R-1312, built, whole cloud run green (26 Dec), not live: the fee alert and the fee reminder count money that was paid online and has no receipt yet
+  (online payments are switched off, so nobody is affected today). Joined with the next panel on 27 Dec. Live steps, each with his yes: database change 0210 (after
+  0191; it does not need 0194 to 0209), then an HQ deploy.
 - NEXT PANEL + HQ DEPLOY (his "yes panel deploy", 15 Nov 2026; coordinator plan R-592 / R-594b; must be live before
   or with the phone release, review blocker 2 in R-594): R-586 panel words ("To: ...", desk lines, Complaints button),
   R-593 Today (handled alerts leave Today and show "Done" in the bell; AI card fits every phone; "Not seen for 10+

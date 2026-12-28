@@ -1,47 +1,47 @@
 {
- "made": "2026-12-26 08:06",
+ "made": "2026-12-28",
  "made_by": "scripts/audit/fix_queue.py (R-668, R-706)",
  "counts": {
-  "open": 325,
-  "closed": 255,
-  "unplaced": 14,
-  "to_fix": 279,
-  "in_progress": 41,
+  "open": 290,
+  "closed": 301,
+  "unplaced": 13,
+  "to_fix": 263,
+  "in_progress": 22,
   "waiting": 5,
-  "waits_for_yes": 229,
-  "closed_live": 210,
-  "closed_release": 45,
+  "waits_for_yes": 204,
+  "closed_live": 208,
+  "closed_release": 93,
   "sections": {
    "0": {
     "name": "Problems members meet",
-    "items": 207,
+    "items": 183,
     "surfaces": {
-     "phone": 72,
-     "watch": 8,
-     "admin": 96,
-     "server": 27,
-     "web": 4
+     "phone": 62,
+     "watch": 6,
+     "admin": 92,
+     "server": 21,
+     "web": 2
     }
    },
    "1": {
     "name": "Rare problems (an odd setting or moment)",
-    "items": 48,
+    "items": 40,
     "surfaces": {
-     "phone": 22,
-     "watch": 2,
-     "admin": 20,
-     "server": 4,
+     "phone": 19,
+     "watch": 1,
+     "admin": 18,
+     "server": 2,
      "web": 0
     }
    },
    "2": {
     "name": "Behind the scenes (no member sees it directly)",
-    "items": 53,
+    "items": 50,
     "surfaces": {
-     "phone": 26,
+     "phone": 27,
      "watch": 1,
      "admin": 10,
-     "server": 16,
+     "server": 12,
      "web": 0
     }
    },
@@ -58,73 +58,33 @@
    }
   },
   "likelihood": {
-   "every": 33,
-   "weekly": 77,
-   "setup": 34,
-   "unclear": 78,
-   "rare": 50,
-   "behind": 53
+   "weekly": 76,
+   "setup": 21,
+   "unclear": 71,
+   "every": 30,
+   "rare": 42,
+   "behind": 50
   },
   "iphone": {
-   "shared": 245,
-   "redo": 25,
-   "check": 55
+   "shared": 222,
+   "redo": 21,
+   "check": 47
   }
  },
  "items": [
   {
    "rank": 1,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "active",
-   "screen_name": "Active workout",
-   "likelihood": "every",
-   "likelihood_name": "Every workout",
-   "likelihood_who": "every member, every workout (admin: every desk shift)",
-   "likelihood_why": "live workout",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "check",
-   "iphone_why": "may differ on iPhone: iPhone",
-   "state": "in progress",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F472",
-   "kind": "fix",
-   "title": "iPhone, live workout: typed numbers sit at the top of the KG and REPS boxes",
-   "sources": [
-    "F472"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1133",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 2,
    "next": 1,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
    "surface_name": "Phone app",
-   "screen": "finish",
-   "screen_name": "Finish screen",
-   "likelihood": "every",
-   "likelihood_name": "Every workout",
-   "likelihood_who": "every member, every workout (admin: every desk shift)",
-   "likelihood_why": "finish screen",
+   "screen": "gym",
+   "screen_name": "Gym tab and shop",
+   "likelihood": "weekly",
+   "likelihood_name": "Weekly",
+   "likelihood_who": "most members, about once a week",
+   "likelihood_why": "Shop",
    "harm": "your find, broken today",
    "small": false,
    "iphone": "shared",
@@ -133,60 +93,20 @@
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F456",
+   "key": "F643",
    "kind": "fix",
-   "title": "The workout finish screen: one orange card instead of two parts that repeat the kg",
+   "title": "Shop orders and receipts say what online money did",
    "sources": [
-    "F456"
+    "F643"
    ],
    "severity": "",
    "cards": [],
    "status": "To do",
    "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 3,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "plus",
-   "screen_name": "Plus and the coach",
-   "likelihood": "weekly",
-   "likelihood_name": "Weekly",
-   "likelihood_who": "most members, about once a week",
-   "likelihood_why": "payments",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "check",
-   "iphone_why": "may differ on iPhone: Plus",
-   "state": "in progress",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F462",
-   "kind": "fix",
-   "title": "The Plus plan check runs before the phone's data is ready at app start",
-   "sources": [
-    "F462"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1132",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
    "waits_for_yes": true
   },
   {
-   "rank": 4,
+   "rank": 2,
    "next": 2,
    "section": 0,
    "section_name": "Problems members meet",
@@ -219,54 +139,107 @@
    "waits_for_yes": false
   },
   {
-   "rank": 5,
-   "next": null,
+   "rank": 3,
+   "next": 3,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
    "surface_name": "Phone app",
-   "screen": "routines",
-   "screen_name": "Routines and plans",
+   "screen": "many",
+   "screen_name": "Across the app",
    "likelihood": "weekly",
    "likelihood_name": "Weekly",
    "likelihood_who": "most members, about once a week",
-   "likelihood_why": "routine",
+   "likelihood_why": "Undo",
    "harm": "your find, broken today",
    "small": false,
-   "iphone": "check",
-   "iphone_why": "may differ on iPhone: iPhone",
-   "state": "in progress",
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "to fix",
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F420",
+   "key": "F639",
    "kind": "fix",
-   "title": "Making a routine: a \"Save\" button, not only \"Start\"",
+   "title": "Undo of an import puts everything back",
    "sources": [
-    "F420"
+    "F639"
    ],
    "severity": "",
-   "cards": [
-    {
-     "id": "R-1123",
-     "status": "done",
-     "part": false,
-     "where": "live"
-    },
-    {
-     "id": "R-1133",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
+   "cards": [],
+   "status": "To do",
+   "part_done": false,
+   "waits_for_yes": false
+  },
+  {
+   "rank": 4,
+   "next": 4,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "many",
+   "screen_name": "Across the app",
+   "likelihood": "weekly",
+   "likelihood_name": "Weekly",
+   "likelihood_who": "most members, about once a week",
+   "likelihood_why": "payments",
+   "harm": "your find, broken today",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "to fix",
+   "tier": 2,
+   "tier_name": "Your finds, broken today",
+   "group": "",
+   "key": "F640",
+   "kind": "fix",
+   "title": "The owner sees every change of MettleUp",
+   "sources": [
+    "F640"
    ],
-   "status": "Doing",
-   "part_done": true,
+   "severity": "",
+   "cards": [],
+   "status": "To do",
+   "part_done": false,
+   "waits_for_yes": true
+  },
+  {
+   "rank": 5,
+   "next": 5,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "gym",
+   "screen_name": "Gym tab and shop",
+   "likelihood": "weekly",
+   "likelihood_name": "Weekly",
+   "likelihood_who": "most members, about once a week",
+   "likelihood_why": "order",
+   "harm": "your find, broken today",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "to fix",
+   "tier": 2,
+   "tier_name": "Your finds, broken today",
+   "group": "",
+   "key": "F638",
+   "kind": "fix",
+   "title": "Nobody and no order is left out",
+   "sources": [
+    "F638"
+   ],
+   "severity": "",
+   "cards": [],
+   "status": "To do",
+   "part_done": false,
    "waits_for_yes": true
   },
   {
    "rank": 6,
-   "next": 3,
+   "next": 6,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -299,30 +272,30 @@
   },
   {
    "rank": 7,
-   "next": 4,
+   "next": 7,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
    "surface_name": "Phone app",
-   "screen": "profile",
-   "screen_name": "Profile, history and progress",
+   "screen": "many",
+   "screen_name": "Across the app",
    "likelihood": "weekly",
    "likelihood_name": "Weekly",
    "likelihood_who": "most members, about once a week",
-   "likelihood_why": "Photo",
+   "likelihood_why": "week",
    "harm": "your find, broken today",
-   "small": true,
-   "iphone": "check",
-   "iphone_why": "may differ on iPhone: Photo",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
    "state": "to fix",
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F453",
+   "key": "F635",
    "kind": "fix",
-   "title": "Add member: \"Photo (optional)\" on the name step, with the member's own photo when they added one",
+   "title": "Days when the gym was closed do not count as staying away",
    "sources": [
-    "F453"
+    "F635"
    ],
    "severity": "",
    "cards": [],
@@ -332,30 +305,63 @@
   },
   {
    "rank": 8,
-   "next": 5,
+   "next": 8,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
    "surface_name": "Phone app",
-   "screen": "routines",
-   "screen_name": "Routines and plans",
+   "screen": "gym",
+   "screen_name": "Gym tab and shop",
    "likelihood": "weekly",
    "likelihood_name": "Weekly",
    "likelihood_who": "most members, about once a week",
-   "likelihood_why": "routines",
+   "likelihood_why": "shop",
    "harm": "your find, broken today",
    "small": false,
-   "iphone": "check",
-   "iphone_why": "may differ on iPhone: scrolling",
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
    "state": "to fix",
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F458",
+   "key": "F637",
    "kind": "fix",
-   "title": "A returning member sees the routines and the body-part start without scrolling",
+   "title": "A disconnected shop takes no orders",
    "sources": [
-    "F458"
+    "F637"
+   ],
+   "severity": "",
+   "cards": [],
+   "status": "To do",
+   "part_done": false,
+   "waits_for_yes": false
+  },
+  {
+   "rank": 9,
+   "next": 9,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "alerts",
+   "screen_name": "Notifications and pop-ups",
+   "likelihood": "weekly",
+   "likelihood_name": "Weekly",
+   "likelihood_who": "most members, about once a week",
+   "likelihood_why": "What's new",
+   "harm": "your find, broken today",
+   "small": false,
+   "iphone": "redo",
+   "iphone_why": "Android-only: notifications",
+   "state": "to fix",
+   "tier": 2,
+   "tier_name": "Your finds, broken today",
+   "group": "",
+   "key": "F644",
+   "kind": "fix",
+   "title": "\"What's new\" in the notifications is folded, with a dot for new things",
+   "sources": [
+    "F644"
    ],
    "severity": "",
    "cards": [],
@@ -364,8 +370,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 9,
-   "next": 6,
+   "rank": 10,
+   "next": 10,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -410,8 +416,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 10,
-   "next": 7,
+   "rank": 11,
+   "next": 11,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -450,8 +456,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 11,
-   "next": 8,
+   "rank": 12,
+   "next": 12,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -490,8 +496,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 12,
-   "next": 9,
+   "rank": 13,
+   "next": 13,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -530,7 +536,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 13,
+   "rank": 14,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -570,7 +576,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 14,
+   "rank": 15,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -610,7 +616,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 15,
+   "rank": 16,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -650,48 +656,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 16,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "many",
-   "screen_name": "Across the app",
-   "likelihood": "weekly",
-   "likelihood_name": "Weekly",
-   "likelihood_who": "most members, about once a week",
-   "likelihood_why": "import",
-   "harm": "a change card already open",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "work",
-   "key": "R-1065",
-   "kind": "card",
-   "title": "Member import never makes up dues: a price with no paid amount asks once, ended plans never owe, and the preview...",
-   "sources": [
-    "R-1065"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1065",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
    "rank": 17,
-   "next": 10,
+   "next": 14,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -731,7 +697,7 @@
   },
   {
    "rank": 18,
-   "next": 11,
+   "next": 15,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -771,7 +737,7 @@
   },
   {
    "rank": 19,
-   "next": 12,
+   "next": 16,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -823,7 +789,7 @@
   },
   {
    "rank": 20,
-   "next": 13,
+   "next": 17,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -863,7 +829,7 @@
   },
   {
    "rank": 21,
-   "next": null,
+   "next": 18,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -878,7 +844,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -892,9 +858,9 @@
    "cards": [
     {
      "id": "R-1132",
-     "status": "active",
+     "status": "done",
      "part": false,
-     "where": ""
+     "where": "release"
     },
     {
      "id": "R-1289",
@@ -909,13 +875,13 @@
      "where": "none"
     }
    ],
-   "status": "Doing",
-   "part_done": false,
+   "status": "To do",
+   "part_done": true,
    "waits_for_yes": false
   },
   {
    "rank": 22,
-   "next": 14,
+   "next": 19,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -961,7 +927,7 @@
   },
   {
    "rank": 23,
-   "next": 15,
+   "next": 20,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1013,7 +979,7 @@
   },
   {
    "rank": 24,
-   "next": 16,
+   "next": 21,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1065,7 +1031,7 @@
   },
   {
    "rank": 25,
-   "next": 17,
+   "next": 22,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1105,7 +1071,7 @@
   },
   {
    "rank": 26,
-   "next": 18,
+   "next": 23,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1145,7 +1111,7 @@
   },
   {
    "rank": 27,
-   "next": 19,
+   "next": 24,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1197,7 +1163,7 @@
   },
   {
    "rank": 28,
-   "next": 20,
+   "next": 25,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1237,7 +1203,7 @@
   },
   {
    "rank": 29,
-   "next": 21,
+   "next": 26,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1283,7 +1249,7 @@
   },
   {
    "rank": 30,
-   "next": 22,
+   "next": 27,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1323,106 +1289,7 @@
   },
   {
    "rank": 31,
-   "next": 23,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "many",
-   "screen_name": "Across the app",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "onboarding",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "to fix",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F452",
-   "kind": "fix",
-   "title": "Add member: the bill shows a plan price on steps 1 and 2, with no plan picked",
-   "sources": [
-    "F452"
-   ],
-   "severity": "",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 32,
-   "next": 24,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "signin",
-   "screen_name": "Sign-in and joining",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "launch",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "check",
-   "iphone_why": "may differ on iPhone: iPhone",
-   "state": "to fix",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F464",
-   "kind": "fix",
-   "title": "iPhone App Store review: 3 blockers are not built",
-   "sources": [
-    "F464"
-   ],
-   "severity": "",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 33,
-   "next": 25,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "signin",
-   "screen_name": "Sign-in and joining",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "terms",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "to fix",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F348",
-   "kind": "fix",
-   "title": "New-terms screen gets pushed away by the \"join another gym\" pop-up",
-   "sources": [
-    "F348"
-   ],
-   "severity": "",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 34,
-   "next": 26,
+   "next": 28,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1441,11 +1308,11 @@
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F391",
+   "key": "F600",
    "kind": "fix",
-   "title": "A member of one gym who opens another gym's link still sees the old join screen",
+   "title": "Two taps on \"Pay online\" make one payment link",
    "sources": [
-    "F391"
+    "F600"
    ],
    "severity": "",
    "cards": [],
@@ -1454,41 +1321,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 35,
-   "next": 27,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "many",
-   "screen_name": "Across the app",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "onboarding",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "to fix",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F426",
-   "kind": "fix",
-   "title": "Back from the \"Try again\" screen drops the member inside the app with nothing",
-   "sources": [
-    "F426"
-   ],
-   "severity": "",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 36,
-   "next": 28,
+   "rank": 32,
+   "next": 29,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1520,40 +1354,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 37,
-   "next": 29,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "signin",
-   "screen_name": "Sign-in and joining",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "sign-in",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "to fix",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F447",
-   "kind": "fix",
-   "title": "After sign-in, or after Skip, the app opens on the Workout tab with no jump through the Gym tab",
-   "sources": [
-    "F447"
-   ],
-   "severity": "",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 38,
+   "rank": 33,
    "next": 30,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1564,40 +1365,7 @@
    "likelihood": "setup",
    "likelihood_name": "Setup",
    "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "WhatsApp",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "redo",
-   "iphone_why": "Android-only: notifications",
-   "state": "to fix",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F450",
-   "kind": "fix",
-   "title": "The phone's \"Allow notifications\" question comes right after the WhatsApp verify",
-   "sources": [
-    "F450"
-   ],
-   "severity": "",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 39,
-   "next": 31,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "start",
-   "screen_name": "Start screen",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "logo",
+   "likelihood_why": "PIN",
    "harm": "your find, broken today",
    "small": false,
    "iphone": "shared",
@@ -1606,11 +1374,11 @@
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F457",
+   "key": "F633",
    "kind": "fix",
-   "title": "No second pop-up after the gym logo is added",
+   "title": "A gym panel that nobody uses asks the server less",
    "sources": [
-    "F457"
+    "F633"
    ],
    "severity": "",
    "cards": [],
@@ -1619,7 +1387,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 40,
+   "rank": 34,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1660,8 +1428,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 41,
-   "next": 32,
+   "rank": 35,
+   "next": 31,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1701,8 +1469,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 42,
-   "next": 33,
+   "rank": 36,
+   "next": 32,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1742,8 +1510,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 43,
-   "next": 34,
+   "rank": 37,
+   "next": 33,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1775,8 +1543,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 44,
-   "next": 35,
+   "rank": 38,
+   "next": 34,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1808,8 +1576,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 45,
-   "next": 36,
+   "rank": 39,
+   "next": 35,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -1848,47 +1616,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 46,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "signin",
-   "screen_name": "Sign-in and joining",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "Join",
-   "harm": "a change card already open",
-   "small": false,
-   "iphone": "check",
-   "iphone_why": "mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "work",
-   "key": "R-1148",
-   "kind": "card",
-   "title": "Join journey, groups B and C and the first-day repairs: one way to join in the app, true answers",
-   "sources": [
-    "R-1148"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1148",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 47,
+   "rank": 40,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -1901,23 +1629,23 @@
    "likelihood_who": "every member, once (sign-in, first run, account)",
    "likelihood_why": "WhatsApp",
    "harm": "a change card already open",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "small": true,
+   "iphone": "check",
+   "iphone_why": "may differ on iPhone: backup",
    "state": "in progress",
    "tier": 3,
    "tier_name": "Your other finds, screen by screen",
    "group": "",
-   "key": "R-1253",
+   "key": "R-1266",
    "kind": "card",
-   "title": "A message planned for a later day keeps its WhatsApp button after a reload",
+   "title": "The member card's WhatsApp message comes in the gym's own message language; the backup status says which way worked",
    "sources": [
-    "R-1253"
+    "R-1266"
    ],
    "severity": "",
    "cards": [
     {
-     "id": "R-1253",
+     "id": "R-1266",
      "status": "active",
      "part": false,
      "where": ""
@@ -1925,91 +1653,11 @@
    ],
    "status": "Doing",
    "part_done": false,
-   "waits_for_yes": true
+   "waits_for_yes": false
   },
   {
-   "rank": 48,
-   "next": 37,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "signin",
-   "screen_name": "Sign-in and joining",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "Welcome",
-   "harm": "a change card already open",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "work",
-   "key": "R-1291",
-   "kind": "card",
-   "title": "Welcome back shows only for an account that exists, and each of its buttons ends right",
-   "sources": [
-    "R-1291"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1291",
-     "status": "parked",
-     "part": false,
-     "where": "none"
-    }
-   ],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 49,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "signin",
-   "screen_name": "Sign-in and joining",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "new member",
-   "harm": "a change card already open",
-   "small": false,
-   "iphone": "check",
-   "iphone_why": "touches apps/mobile/src/app/_layout.tsx (switches on Android: gym-connect-onboarding)",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "work",
-   "key": "R-1334",
-   "kind": "card",
-   "title": "Two Hindi help videos: a row that opens YouTube where a new member stops, and both videos in Help and feedback",
-   "sources": [
-    "R-1334"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1334",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 50,
-   "next": 38,
+   "rank": 41,
+   "next": 36,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2054,8 +1702,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 51,
-   "next": 39,
+   "rank": 42,
+   "next": 37,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2094,8 +1742,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 52,
-   "next": 40,
+   "rank": 43,
+   "next": 38,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2140,8 +1788,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 53,
-   "next": 41,
+   "rank": 44,
+   "next": 39,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2169,6 +1817,12 @@
    "severity": "S3",
    "cards": [
     {
+     "id": "R-1140",
+     "status": "done",
+     "part": false,
+     "where": "release"
+    },
+    {
      "id": "R-812",
      "status": "parked",
      "part": false,
@@ -2182,12 +1836,12 @@
     }
    ],
    "status": "To do",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": false
   },
   {
-   "rank": 54,
-   "next": 42,
+   "rank": 45,
+   "next": 40,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2226,8 +1880,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 55,
-   "next": 43,
+   "rank": 46,
+   "next": 41,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2259,8 +1913,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 56,
-   "next": null,
+   "rank": 47,
+   "next": 42,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2273,34 +1927,27 @@
    "likelihood_why": "",
    "harm": "your find, broken today",
    "small": false,
-   "iphone": "redo",
-   "iphone_why": "touches Android-only apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
-   "state": "in progress",
+   "iphone": "shared",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
+   "state": "to fix",
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F604",
+   "key": "F636",
    "kind": "fix",
    "title": "Supabase log reading is over the free limit",
    "sources": [
-    "F604"
+    "F636"
    ],
    "severity": "",
-   "cards": [
-    {
-     "id": "R-1177",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
+   "cards": [],
+   "status": "To do",
    "part_done": false,
    "waits_for_yes": false
   },
   {
-   "rank": 57,
-   "next": 44,
+   "rank": 48,
+   "next": 43,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2328,6 +1975,12 @@
    "severity": "S2",
    "cards": [
     {
+     "id": "R-1264",
+     "status": "done",
+     "part": true,
+     "where": "live"
+    },
+    {
      "id": "R-815",
      "status": "parked",
      "part": false,
@@ -2335,12 +1988,12 @@
     }
    ],
    "status": "To do",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": true
   },
   {
-   "rank": 58,
-   "next": 45,
+   "rank": 49,
+   "next": 44,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2373,8 +2026,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 59,
-   "next": 46,
+   "rank": 50,
+   "next": 45,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2413,8 +2066,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 60,
-   "next": 47,
+   "rank": 51,
+   "next": 46,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2453,8 +2106,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 61,
-   "next": 48,
+   "rank": 52,
+   "next": 47,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2493,7 +2146,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 62,
+   "rank": 53,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2533,47 +2186,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 63,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "many",
-   "screen_name": "Across the app",
-   "likelihood": "unclear",
-   "likelihood_name": "Cannot tell",
-   "likelihood_who": "unclear from its words; placed after setup",
-   "likelihood_why": "",
-   "harm": "a change card already open",
-   "small": false,
-   "iphone": "check",
-   "iphone_why": "may differ on iPhone: iPhone",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "work",
-   "key": "R-1156",
-   "kind": "card",
-   "title": "The box you type in shows above the keyboard. This part: the gym code box and its \"Next\" button, Android and iPhone",
-   "sources": [
-    "R-1156"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1156",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 64,
+   "rank": 54,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2613,8 +2226,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 65,
-   "next": 49,
+   "rank": 55,
+   "next": 48,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2653,8 +2266,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 66,
-   "next": 50,
+   "rank": 56,
+   "next": 49,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2693,8 +2306,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 67,
-   "next": 51,
+   "rank": 57,
+   "next": 50,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2722,6 +2335,12 @@
    "severity": "S3",
    "cards": [
     {
+     "id": "R-1366",
+     "status": "done",
+     "part": false,
+     "where": "release"
+    },
+    {
      "id": "R-816",
      "status": "parked",
      "part": false,
@@ -2729,11 +2348,11 @@
     }
    ],
    "status": "To do",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": true
   },
   {
-   "rank": 68,
+   "rank": 58,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -2773,8 +2392,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 69,
-   "next": 52,
+   "rank": 59,
+   "next": 51,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2825,8 +2444,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 70,
-   "next": 53,
+   "rank": 60,
+   "next": 52,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2865,8 +2484,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 71,
-   "next": 54,
+   "rank": 61,
+   "next": 53,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2905,8 +2524,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 72,
-   "next": 55,
+   "rank": 62,
+   "next": 54,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "phone",
@@ -2945,8 +2564,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 73,
-   "next": 56,
+   "rank": 63,
+   "next": 55,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -2978,8 +2597,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 74,
-   "next": 57,
+   "rank": 64,
+   "next": 56,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3025,8 +2644,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 75,
-   "next": 58,
+   "rank": 65,
+   "next": 57,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3071,8 +2690,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 76,
-   "next": 59,
+   "rank": 66,
+   "next": 58,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3117,8 +2736,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 77,
-   "next": 60,
+   "rank": 67,
+   "next": 59,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3163,8 +2782,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 78,
-   "next": null,
+   "rank": 68,
+   "next": 60,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "watch",
@@ -3179,7 +2798,7 @@
    "small": true,
    "iphone": "redo",
    "iphone_why": "Wear OS watch app: the Apple Watch needs its own version",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -3195,7 +2814,7 @@
      "id": "R-1163",
      "status": "done",
      "part": true,
-     "where": "release"
+     "where": "live"
     },
     {
      "id": "R-1175",
@@ -3205,9 +2824,9 @@
     },
     {
      "id": "R-1178",
-     "status": "active",
+     "status": "done",
      "part": false,
-     "where": ""
+     "where": "release"
     },
     {
      "id": "R-824",
@@ -3216,110 +2835,12 @@
      "where": "none"
     }
    ],
-   "status": "Doing",
+   "status": "To do",
    "part_done": true,
    "waits_for_yes": false
   },
   {
-   "rank": 79,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "watch",
-   "surface_name": "Watch app",
-   "screen": "watch-link",
-   "screen_name": "Watch and phone link",
-   "likelihood": "weekly",
-   "likelihood_name": "Weekly",
-   "likelihood_who": "most members, about once a week",
-   "likelihood_why": "sync",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "redo",
-   "iphone_why": "Wear OS watch app: the Apple Watch needs its own version",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "D-54",
-   "kind": "family",
-   "title": "The watch keeps its own copies of phone settings and workout state with no sync rule, so switches and dedupe windows drift from the phone.",
-   "sources": [
-    "D-54"
-   ],
-   "severity": "S3",
-   "cards": [
-    {
-     "id": "R-1161",
-     "status": "active",
-     "part": false,
-     "where": ""
-    },
-    {
-     "id": "R-825",
-     "status": "skipped",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 80,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "watch",
-   "surface_name": "Watch app",
-   "screen": "watch-link",
-   "screen_name": "Watch and phone link",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "install",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "redo",
-   "iphone_why": "Wear OS watch app: the Apple Watch needs its own version",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "A-58",
-   "kind": "family",
-   "title": "The phone-watch link rests on assumptions (one install signal, the newest row, a counter that only rises) that break in real use.",
-   "sources": [
-    "A-58"
-   ],
-   "severity": "S3",
-   "cards": [
-    {
-     "id": "R-1160",
-     "status": "active",
-     "part": false,
-     "where": ""
-    },
-    {
-     "id": "R-1161",
-     "status": "active",
-     "part": true,
-     "where": ""
-    },
-    {
-     "id": "R-825",
-     "status": "skipped",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 81,
+   "rank": 69,
    "next": 61,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3352,7 +2873,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 82,
+   "rank": 70,
    "next": 62,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3385,7 +2906,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 83,
+   "rank": 71,
    "next": 63,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3405,11 +2926,11 @@
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F451",
+   "key": "F641",
    "kind": "fix",
-   "title": "\"Ask the desk to add me\" shows Try again, and the panel gets no alert",
+   "title": "Things that the desk did another way close",
    "sources": [
-    "F451"
+    "F641"
    ],
    "severity": "",
    "cards": [],
@@ -3418,7 +2939,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 84,
+   "rank": 72,
    "next": 64,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3451,7 +2972,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 85,
+   "rank": 73,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3491,7 +3012,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 86,
+   "rank": 74,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3531,7 +3052,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 87,
+   "rank": 75,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3560,6 +3081,12 @@
    "severity": "S2",
    "cards": [
     {
+     "id": "R-1368",
+     "status": "done",
+     "part": false,
+     "where": "release"
+    },
+    {
      "id": "R-826",
      "status": "waiting",
      "part": false,
@@ -3567,11 +3094,11 @@
     }
    ],
    "status": "Waiting",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": true
   },
   {
-   "rank": 88,
+   "rank": 76,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3611,7 +3138,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 89,
+   "rank": 77,
    "next": 65,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3651,7 +3178,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 90,
+   "rank": 78,
    "next": 66,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3686,6 +3213,12 @@
      "where": "release"
     },
     {
+     "id": "R-1369",
+     "status": "done",
+     "part": false,
+     "where": "release"
+    },
+    {
      "id": "R-830",
      "status": "parked",
      "part": false,
@@ -3697,7 +3230,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 91,
+   "rank": 79,
    "next": 67,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3737,7 +3270,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 92,
+   "rank": 80,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3777,7 +3310,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 93,
+   "rank": 81,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3817,7 +3350,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 94,
+   "rank": 82,
    "next": 68,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3850,7 +3383,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 95,
+   "rank": 83,
    "next": 69,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3890,7 +3423,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 96,
+   "rank": 84,
    "next": 70,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3930,7 +3463,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 97,
+   "rank": 85,
    "next": 71,
    "section": 0,
    "section_name": "Problems members meet",
@@ -3970,7 +3503,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 98,
+   "rank": 86,
    "next": 72,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4010,7 +3543,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 99,
+   "rank": 87,
    "next": 73,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4050,7 +3583,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 100,
+   "rank": 88,
    "next": 74,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4083,7 +3616,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 101,
+   "rank": 89,
    "next": 75,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4116,7 +3649,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 102,
+   "rank": 90,
    "next": 76,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4156,7 +3689,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 103,
+   "rank": 91,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4202,7 +3735,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 104,
+   "rank": 92,
    "next": 77,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4235,8 +3768,41 @@
    "waits_for_yes": false
   },
   {
-   "rank": 105,
+   "rank": 93,
    "next": 78,
+   "section": 0,
+   "section_name": "Problems members meet",
+   "surface": "admin",
+   "surface_name": "Admin app and HQ",
+   "screen": "hq",
+   "screen_name": "HQ dashboard",
+   "likelihood": "weekly",
+   "likelihood_name": "Weekly",
+   "likelihood_who": "most members, about once a week",
+   "likelihood_why": "money",
+   "harm": "your find, broken today",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "not phone code: both phones get it",
+   "state": "to fix",
+   "tier": 2,
+   "tier_name": "Your finds, broken today",
+   "group": "",
+   "key": "F645",
+   "kind": "fix",
+   "title": "HQ does not show how much money a gym takes",
+   "sources": [
+    "F645"
+   ],
+   "severity": "",
+   "cards": [],
+   "status": "To do",
+   "part_done": false,
+   "waits_for_yes": true
+  },
+  {
+   "rank": 94,
+   "next": 79,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4268,8 +3834,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 106,
-   "next": 79,
+   "rank": 95,
+   "next": 80,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4301,7 +3867,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 107,
+   "rank": 96,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4330,6 +3896,12 @@
    "severity": "S2",
    "cards": [
     {
+     "id": "R-1365",
+     "status": "done",
+     "part": false,
+     "where": "release"
+    },
+    {
      "id": "R-843",
      "status": "active",
      "part": false,
@@ -4337,11 +3909,11 @@
     }
    ],
    "status": "Doing",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": true
   },
   {
-   "rank": 108,
+   "rank": 97,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4381,8 +3953,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 109,
-   "next": 80,
+   "rank": 98,
+   "next": 81,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4421,7 +3993,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 110,
+   "rank": 99,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4450,6 +4022,18 @@
    "severity": "S2",
    "cards": [
     {
+     "id": "R-1315",
+     "status": "done",
+     "part": true,
+     "where": "live"
+    },
+    {
+     "id": "R-1320",
+     "status": "done",
+     "part": false,
+     "where": "release"
+    },
+    {
      "id": "R-850",
      "status": "active",
      "part": false,
@@ -4457,11 +4041,11 @@
     }
    ],
    "status": "Doing",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": true
   },
   {
-   "rank": 111,
+   "rank": 100,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -4490,6 +4074,12 @@
    "severity": "S2",
    "cards": [
     {
+     "id": "R-1367",
+     "status": "done",
+     "part": false,
+     "where": "release"
+    },
+    {
      "id": "R-842",
      "status": "active",
      "part": false,
@@ -4497,12 +4087,12 @@
     }
    ],
    "status": "Doing",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": true
   },
   {
-   "rank": 112,
-   "next": 81,
+   "rank": 101,
+   "next": 82,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4541,8 +4131,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 113,
-   "next": 82,
+   "rank": 102,
+   "next": 83,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4581,8 +4171,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 114,
-   "next": 83,
+   "rank": 103,
+   "next": 84,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4621,8 +4211,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 115,
-   "next": 84,
+   "rank": 104,
+   "next": 85,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4661,8 +4251,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 116,
-   "next": 85,
+   "rank": 105,
+   "next": 86,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4701,8 +4291,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 117,
-   "next": 86,
+   "rank": 106,
+   "next": 87,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4741,8 +4331,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 118,
-   "next": 87,
+   "rank": 107,
+   "next": 88,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4781,8 +4371,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 119,
-   "next": 88,
+   "rank": 108,
+   "next": 89,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4814,8 +4404,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 120,
-   "next": 89,
+   "rank": 109,
+   "next": 90,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4854,8 +4444,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 121,
-   "next": 90,
+   "rank": 110,
+   "next": 91,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4894,8 +4484,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 122,
-   "next": 91,
+   "rank": 111,
+   "next": 92,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4927,8 +4517,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 123,
-   "next": 92,
+   "rank": 112,
+   "next": 93,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -4960,8 +4550,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 124,
-   "next": 93,
+   "rank": 113,
+   "next": 94,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5006,40 +4596,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 125,
-   "next": 94,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "admin",
-   "screen_name": "Admin app",
-   "likelihood": "weekly",
-   "likelihood_name": "Weekly",
-   "likelihood_who": "most members, about once a week",
-   "likelihood_why": "searches",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "C-56",
-   "kind": "family",
-   "title": "Lists and searches stop at a fixed cap without saying so, because the cap is set per query with no shared 'and N more' pattern.",
-   "sources": [
-    "C-56"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 126,
+   "rank": 114,
    "next": 95,
    "section": 0,
    "section_name": "Problems members meet",
@@ -5072,7 +4629,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 127,
+   "rank": 115,
    "next": 96,
    "section": 0,
    "section_name": "Problems members meet",
@@ -5105,7 +4662,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 128,
+   "rank": 116,
    "next": 97,
    "section": 0,
    "section_name": "Problems members meet",
@@ -5138,7 +4695,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 129,
+   "rank": 117,
    "next": 98,
    "section": 0,
    "section_name": "Problems members meet",
@@ -5171,41 +4728,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 130,
+   "rank": 118,
    "next": 99,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "admin",
-   "screen_name": "Admin app",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "PIN",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "C-55",
-   "kind": "family",
-   "title": "PIN set, change and sign-in each carry their own rules and words, so a saved PIN can be followed by a wrong error and a change lock does not grow.",
-   "sources": [
-    "C-55"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 131,
-   "next": 100,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5237,8 +4761,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 132,
-   "next": 101,
+   "rank": 119,
+   "next": 100,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5270,8 +4794,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 133,
-   "next": 102,
+   "rank": 120,
+   "next": 101,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5303,8 +4827,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 134,
-   "next": 103,
+   "rank": 121,
+   "next": 102,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5336,7 +4860,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 135,
+   "rank": 122,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -5376,8 +4900,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 136,
-   "next": 104,
+   "rank": 123,
+   "next": 103,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5409,8 +4933,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 137,
-   "next": 105,
+   "rank": 124,
+   "next": 104,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5442,41 +4966,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 138,
-   "next": 106,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "admin-members",
-   "screen_name": "Admin: members and gym",
-   "likelihood": "unclear",
-   "likelihood_name": "Cannot tell",
-   "likelihood_who": "unclear from its words; placed after setup",
-   "likelihood_why": "",
-   "harm": "S2 (serious)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 4,
-   "tier_name": "Serious audit problems (S2)",
-   "group": "",
-   "key": "D-13",
-   "kind": "family",
-   "title": "'Stopped coming' counting ignores freezes, approved pauses, closed days and a new plan start, and is written by more than one rule.",
-   "sources": [
-    "D-13"
-   ],
-   "severity": "S2",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 139,
-   "next": 107,
+   "rank": 125,
+   "next": 105,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5508,8 +4999,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 140,
-   "next": 108,
+   "rank": 126,
+   "next": 106,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5541,8 +5032,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 141,
-   "next": 109,
+   "rank": 127,
+   "next": 107,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5574,8 +5065,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 142,
-   "next": 110,
+   "rank": 128,
+   "next": 108,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5614,48 +5105,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 143,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "hq",
-   "screen_name": "HQ dashboard",
-   "likelihood": "unclear",
-   "likelihood_name": "Cannot tell",
-   "likelihood_who": "unclear from its words; placed after setup",
-   "likelihood_why": "",
-   "harm": "a change card already open",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "work",
-   "key": "R-1196",
-   "kind": "card",
-   "title": "Mail to contact@mettleup.fit stands in HQ at once: saved first, passed on to Gmail, read by the owner in \"Needs you\"...",
-   "sources": [
-    "R-1196"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1196",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 144,
-   "next": 111,
+   "rank": 129,
+   "next": 109,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5687,8 +5138,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 145,
-   "next": 112,
+   "rank": 130,
+   "next": 110,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5720,8 +5171,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 146,
-   "next": 113,
+   "rank": 131,
+   "next": 111,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5753,8 +5204,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 147,
-   "next": 114,
+   "rank": 132,
+   "next": 112,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5786,8 +5237,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 148,
-   "next": 115,
+   "rank": 133,
+   "next": 113,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5819,8 +5270,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 149,
-   "next": 116,
+   "rank": 134,
+   "next": 114,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5852,8 +5303,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 150,
-   "next": 117,
+   "rank": 135,
+   "next": 115,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5885,8 +5336,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 151,
-   "next": 118,
+   "rank": 136,
+   "next": 116,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5918,8 +5369,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 152,
-   "next": 119,
+   "rank": 137,
+   "next": 117,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5951,8 +5402,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 153,
-   "next": 120,
+   "rank": 138,
+   "next": 118,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -5984,8 +5435,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 154,
-   "next": 121,
+   "rank": 139,
+   "next": 119,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6017,8 +5468,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 155,
-   "next": 122,
+   "rank": 140,
+   "next": 120,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6050,8 +5501,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 156,
-   "next": 123,
+   "rank": 141,
+   "next": 121,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6083,8 +5534,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 157,
-   "next": 124,
+   "rank": 142,
+   "next": 122,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6116,8 +5567,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 158,
-   "next": 125,
+   "rank": 143,
+   "next": 123,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6149,8 +5600,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 159,
-   "next": 126,
+   "rank": 144,
+   "next": 124,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6182,8 +5633,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 160,
-   "next": 127,
+   "rank": 145,
+   "next": 125,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6215,8 +5666,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 161,
-   "next": 128,
+   "rank": 146,
+   "next": 126,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6248,8 +5699,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 162,
-   "next": 129,
+   "rank": 147,
+   "next": 127,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6281,41 +5732,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 163,
-   "next": 130,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "hq",
-   "screen_name": "HQ dashboard",
-   "likelihood": "unclear",
-   "likelihood_name": "Cannot tell",
-   "likelihood_who": "unclear from its words; placed after setup",
-   "likelihood_why": "",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "D-58",
-   "kind": "family",
-   "title": "The owner's access list and the HQ log read a fixed list of actions, so new kinds of look or change are left out.",
-   "sources": [
-    "D-58"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 164,
-   "next": 131,
+   "rank": 148,
+   "next": 128,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6347,8 +5765,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 165,
-   "next": 132,
+   "rank": 149,
+   "next": 129,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6393,8 +5811,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 166,
-   "next": 133,
+   "rank": 150,
+   "next": 130,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6426,8 +5844,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 167,
-   "next": 134,
+   "rank": 151,
+   "next": 131,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6459,8 +5877,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 168,
-   "next": 135,
+   "rank": 152,
+   "next": 132,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6492,8 +5910,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 169,
-   "next": 136,
+   "rank": 153,
+   "next": 133,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6525,8 +5943,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 170,
-   "next": 137,
+   "rank": 154,
+   "next": 134,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6558,8 +5976,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 171,
-   "next": 138,
+   "rank": 155,
+   "next": 135,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6591,8 +6009,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 172,
-   "next": 139,
+   "rank": 156,
+   "next": 136,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6624,8 +6042,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 173,
-   "next": 140,
+   "rank": 157,
+   "next": 137,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6657,8 +6075,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 174,
-   "next": 141,
+   "rank": 158,
+   "next": 138,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6690,8 +6108,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 175,
-   "next": 142,
+   "rank": 159,
+   "next": 139,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6723,8 +6141,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 176,
-   "next": 143,
+   "rank": 160,
+   "next": 140,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "admin",
@@ -6763,7 +6181,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 177,
+   "rank": 161,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -6803,94 +6221,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 178,
-   "next": 144,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "weekly",
-   "likelihood_name": "Weekly",
-   "likelihood_who": "most members, about once a week",
-   "likelihood_why": "payment",
-   "harm": "S2 (serious)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 4,
-   "tier_name": "Serious audit problems (S2)",
-   "group": "",
-   "key": "C-10",
-   "kind": "family",
-   "title": "Events that need someone to act (a booking change, a payment decision, an unanswered question, a waiting join, a stopped copy) have no alert.",
-   "sources": [
-    "C-10"
-   ],
-   "severity": "S2",
-   "cards": [
-    {
-     "id": "R-1233",
-     "status": "done",
-     "part": true,
-     "where": "live"
-    },
-    {
-     "id": "R-1238",
-     "status": "done",
-     "part": true,
-     "where": "release"
-    }
-   ],
-   "status": "To do",
-   "part_done": true,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 179,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "weekly",
-   "likelihood_name": "Weekly",
-   "likelihood_who": "most members, about once a week",
-   "likelihood_why": "payments",
-   "harm": "a change card already open",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "work",
-   "key": "R-1254",
-   "kind": "card",
-   "title": "The web database is part of deleting a gym, and the gym's payments to MettleUp stay for tax",
-   "sources": [
-    "R-1254"
-   ],
-   "severity": "",
-   "cards": [
-    {
-     "id": "R-1254",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 180,
-   "next": 145,
+   "rank": 162,
+   "next": 141,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6922,8 +6254,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 181,
-   "next": 146,
+   "rank": 163,
+   "next": 142,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6955,8 +6287,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 182,
-   "next": 147,
+   "rank": 164,
+   "next": 143,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -6988,8 +6320,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 183,
-   "next": 148,
+   "rank": 165,
+   "next": 144,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7021,8 +6353,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 184,
-   "next": 149,
+   "rank": 166,
+   "next": 145,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7061,8 +6393,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 185,
-   "next": 150,
+   "rank": 167,
+   "next": 146,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7101,8 +6433,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 186,
-   "next": 151,
+   "rank": 168,
+   "next": 147,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7134,8 +6466,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 187,
-   "next": 152,
+   "rank": 169,
+   "next": 148,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7161,21 +6493,14 @@
     "C-93"
    ],
    "severity": "S4",
-   "cards": [
-    {
-     "id": "R-1249",
-     "status": "active",
-     "part": true,
-     "where": ""
-    }
-   ],
+   "cards": [],
    "status": "To do",
    "part_done": false,
    "waits_for_yes": true
   },
   {
-   "rank": 188,
-   "next": 153,
+   "rank": 170,
+   "next": null,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7190,7 +6515,7 @@
    "small": true,
    "iphone": "shared",
    "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
+   "state": "in progress",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -7201,54 +6526,21 @@
     "C-101"
    ],
    "severity": "S4",
-   "cards": [],
-   "status": "To do",
+   "cards": [
+    {
+     "id": "R-1258",
+     "status": "active",
+     "part": false,
+     "where": ""
+    }
+   ],
+   "status": "Doing",
    "part_done": false,
    "waits_for_yes": true
   },
   {
-   "rank": 189,
-   "next": 154,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "consent",
-   "harm": "S2 (serious)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 4,
-   "tier_name": "Serious audit problems (S2)",
-   "group": "",
-   "key": "C-13",
-   "kind": "family",
-   "title": "Emergency access to a gym's records was built without matching the owner-facing promise or telling the owner.",
-   "sources": [
-    "C-13"
-   ],
-   "severity": "S2",
-   "cards": [
-    {
-     "id": "R-1224",
-     "status": "done",
-     "part": true,
-     "where": "live"
-    }
-   ],
-   "status": "To do",
-   "part_done": true,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 190,
-   "next": 155,
+   "rank": 171,
+   "next": 149,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7280,12 +6572,6 @@
      "status": "done",
      "part": true,
      "where": "release"
-    },
-    {
-     "id": "R-1249",
-     "status": "active",
-     "part": true,
-     "where": ""
     }
    ],
    "status": "To do",
@@ -7293,8 +6579,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 191,
-   "next": 156,
+   "rank": 172,
+   "next": 150,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7326,8 +6612,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 192,
-   "next": 157,
+   "rank": 173,
+   "next": 151,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7359,48 +6645,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 193,
-   "next": null,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "unclear",
-   "likelihood_name": "Cannot tell",
-   "likelihood_who": "unclear from its words; placed after setup",
-   "likelihood_why": "",
-   "harm": "S2 (serious)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "in progress",
-   "tier": 4,
-   "tier_name": "Serious audit problems (S2)",
-   "group": "",
-   "key": "A-19",
-   "kind": "family",
-   "title": "The data agreement promises every look at a gym's records is recorded and shown, but direct database reads, master-key reads and reads past a cap...",
-   "sources": [
-    "A-19"
-   ],
-   "severity": "S2",
-   "cards": [
-    {
-     "id": "R-1250",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 194,
-   "next": 158,
+   "rank": 174,
+   "next": 152,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7432,7 +6678,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 195,
+   "rank": 175,
    "next": null,
    "section": 0,
    "section_name": "Problems members meet",
@@ -7478,8 +6724,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 196,
-   "next": 159,
+   "rank": 176,
+   "next": 153,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7511,8 +6757,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 197,
-   "next": 160,
+   "rank": 177,
+   "next": 154,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7544,41 +6790,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 198,
-   "next": 161,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "unclear",
-   "likelihood_name": "Cannot tell",
-   "likelihood_who": "unclear from its words; placed after setup",
-   "likelihood_why": "",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "D-37",
-   "kind": "family",
-   "title": "Database links and filters have no index and the database check never asks for index advice, so reads scan whole tables.",
-   "sources": [
-    "D-37"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 199,
-   "next": 162,
+   "rank": 178,
+   "next": 155,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7609,7 +6822,7 @@
      "id": "R-1236",
      "status": "done",
      "part": true,
-     "where": "release"
+     "where": "live"
     }
    ],
    "status": "To do",
@@ -7617,8 +6830,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 200,
-   "next": 163,
+   "rank": 179,
+   "next": 156,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7649,13 +6862,7 @@
      "id": "R-1235",
      "status": "done",
      "part": true,
-     "where": "release"
-    },
-    {
-     "id": "R-1249",
-     "status": "active",
-     "part": true,
-     "where": ""
+     "where": "live"
     }
    ],
    "status": "To do",
@@ -7663,8 +6870,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 201,
-   "next": 164,
+   "rank": 180,
+   "next": 157,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7696,8 +6903,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 202,
-   "next": 165,
+   "rank": 181,
+   "next": 158,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "server",
@@ -7728,7 +6935,7 @@
      "id": "R-1236",
      "status": "done",
      "part": true,
-     "where": "release"
+     "where": "live"
     }
    ],
    "status": "To do",
@@ -7736,81 +6943,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 203,
-   "next": 166,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "unclear",
-   "likelihood_name": "Cannot tell",
-   "likelihood_who": "unclear from its words; placed after setup",
-   "likelihood_why": "",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "C-75",
-   "kind": "family",
-   "title": "HQ writes the Log line before the change is checked and saved.",
-   "sources": [
-    "C-75"
-   ],
-   "severity": "S3",
-   "cards": [
-    {
-     "id": "R-1249",
-     "status": "active",
-     "part": true,
-     "where": ""
-    }
-   ],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 204,
-   "next": 167,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "web",
-   "surface_name": "Website and store listing",
-   "screen": "web",
-   "screen_name": "Website and store listing",
-   "likelihood": "every",
-   "likelihood_name": "Every workout",
-   "likelihood_who": "every member, every workout (admin: every desk shift)",
-   "likelihood_why": "ticking",
-   "harm": "your find, broken today",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 2,
-   "tier_name": "Your finds, broken today",
-   "group": "",
-   "key": "F331",
-   "kind": "fix",
-   "title": "Play listing draft still promises a ticking workout notification",
-   "sources": [
-    "F331"
-   ],
-   "severity": "",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 205,
-   "next": 168,
+   "rank": 182,
+   "next": 159,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7842,8 +6976,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 206,
-   "next": 169,
+   "rank": 183,
+   "next": 160,
    "section": 0,
    "section_name": "Problems members meet",
    "surface": "web",
@@ -7875,41 +7009,41 @@
    "waits_for_yes": false
   },
   {
-   "rank": 207,
-   "next": 170,
-   "section": 0,
-   "section_name": "Problems members meet",
-   "surface": "web",
-   "surface_name": "Website and store listing",
-   "screen": "web",
-   "screen_name": "Website and store listing",
-   "likelihood": "setup",
-   "likelihood_name": "Setup",
-   "likelihood_who": "every member, once (sign-in, first run, account)",
-   "likelihood_why": "QR",
+   "rank": 184,
+   "next": 161,
+   "section": 1,
+   "section_name": "Rare problems (an odd setting or moment)",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "profile",
+   "screen_name": "Profile, history and progress",
+   "likelihood": "rare",
+   "likelihood_name": "Rare",
+   "likelihood_who": "a few members, now and then (an odd setting or moment)",
+   "likelihood_why": "without internet",
    "harm": "your find, broken today",
    "small": false,
    "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
+   "iphone_why": "shared phone code: the iPhone gets the fix too",
    "state": "to fix",
    "tier": 2,
    "tier_name": "Your finds, broken today",
    "group": "",
-   "key": "F449",
+   "key": "F634",
    "kind": "fix",
-   "title": "The gym QR opens the join web page, not the app or Google Play",
+   "title": "Cash taken without internet always has a way to the records",
    "sources": [
-    "F449"
+    "F634"
    ],
    "severity": "",
    "cards": [],
    "status": "To do",
    "part_done": false,
-   "waits_for_yes": false
+   "waits_for_yes": true
   },
   {
-   "rank": 208,
-   "next": 171,
+   "rank": 185,
+   "next": 162,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -7941,8 +7075,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 209,
-   "next": 172,
+   "rank": 186,
+   "next": 163,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -7974,8 +7108,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 210,
-   "next": 173,
+   "rank": 187,
+   "next": 164,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8007,8 +7141,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 211,
-   "next": 174,
+   "rank": 188,
+   "next": 165,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8040,7 +7174,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 212,
+   "rank": 189,
    "next": null,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
@@ -8069,6 +7203,12 @@
    "severity": "S2",
    "cards": [
     {
+     "id": "R-1316",
+     "status": "done",
+     "part": false,
+     "where": "live"
+    },
+    {
      "id": "R-947",
      "status": "waiting",
      "part": false,
@@ -8076,12 +7216,12 @@
     }
    ],
    "status": "Waiting",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": true
   },
   {
-   "rank": 213,
-   "next": 175,
+   "rank": 190,
+   "next": 166,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8120,8 +7260,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 214,
-   "next": 176,
+   "rank": 191,
+   "next": 167,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8153,114 +7293,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 215,
-   "next": null,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "active",
-   "screen_name": "Active workout",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "too-big",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "C-50",
-   "kind": "family",
-   "title": "Number boxes set their own limits, so some silently drop a too-big number and others accept impossible values.",
-   "sources": [
-    "C-50"
-   ],
-   "severity": "S3",
-   "cards": [
-    {
-     "id": "R-1133",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 216,
-   "next": 177,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "many",
-   "screen_name": "Across the app",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "full store",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "D-30",
-   "kind": "family",
-   "title": "Screens pick their error words from one catch-all guess instead of the real kind of failure.",
-   "sources": [
-    "D-30"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 217,
-   "next": 178,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "many",
-   "screen_name": "Across the app",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "time limit",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "D-64",
-   "kind": "family",
-   "title": "Outside calls are made with no time limit, so a stalled line leaves screens waiting for ever.",
-   "sources": [
-    "D-64"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 218,
-   "next": 179,
+   "rank": 192,
+   "next": 168,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8292,8 +7326,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 219,
-   "next": 180,
+   "rank": 193,
+   "next": 169,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8325,8 +7359,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 220,
-   "next": 181,
+   "rank": 194,
+   "next": 170,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8358,8 +7392,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 221,
-   "next": 182,
+   "rank": 195,
+   "next": 171,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8404,8 +7438,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 222,
-   "next": 183,
+   "rank": 196,
+   "next": 172,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8450,8 +7484,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 223,
-   "next": 184,
+   "rank": 197,
+   "next": 173,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8502,48 +7536,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 224,
-   "next": null,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "phone",
-   "surface_name": "Phone app",
-   "screen": "many",
-   "screen_name": "Across the app",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "older phones",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "check",
-   "iphone_why": "mostly shared, but also touches Android-only apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "C-46",
-   "kind": "family",
-   "title": "Phone, watch, older phones and the server talk without telling each other their versions.",
-   "sources": [
-    "C-46"
-   ],
-   "severity": "S3",
-   "cards": [
-    {
-     "id": "R-1132",
-     "status": "active",
-     "part": false,
-     "where": ""
-    }
-   ],
-   "status": "Doing",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 225,
-   "next": null,
+   "rank": 198,
+   "next": 174,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8558,7 +7552,7 @@
    "small": false,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -8572,9 +7566,9 @@
    "cards": [
     {
      "id": "R-1132",
-     "status": "active",
+     "status": "done",
      "part": false,
-     "where": ""
+     "where": "release"
     },
     {
      "id": "R-1289",
@@ -8583,13 +7577,13 @@
      "where": "none"
     }
    ],
-   "status": "Doing",
-   "part_done": false,
+   "status": "To do",
+   "part_done": true,
    "waits_for_yes": true
   },
   {
-   "rank": 226,
-   "next": 185,
+   "rank": 199,
+   "next": 175,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8628,8 +7622,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 227,
-   "next": 186,
+   "rank": 200,
+   "next": 176,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8661,8 +7655,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 228,
-   "next": 187,
+   "rank": 201,
+   "next": 177,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8694,8 +7688,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 229,
-   "next": null,
+   "rank": 202,
+   "next": 178,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "phone",
@@ -8710,7 +7704,7 @@
    "small": true,
    "iphone": "shared",
    "iphone_why": "shared phone code: the iPhone gets the fix too",
-   "state": "in progress",
+   "state": "to fix",
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "polish",
@@ -8724,9 +7718,9 @@
    "cards": [
     {
      "id": "R-1132",
-     "status": "active",
+     "status": "done",
      "part": false,
-     "where": ""
+     "where": "release"
     },
     {
      "id": "R-1289",
@@ -8735,13 +7729,13 @@
      "where": "none"
     }
    ],
-   "status": "Doing",
-   "part_done": false,
+   "status": "To do",
+   "part_done": true,
    "waits_for_yes": false
   },
   {
-   "rank": 230,
-   "next": 188,
+   "rank": 203,
+   "next": 179,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "watch",
@@ -8773,54 +7767,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 231,
-   "next": null,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "watch",
-   "surface_name": "Watch app",
-   "screen": "watch",
-   "screen_name": "Watch workout",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "off-wrist",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "redo",
-   "iphone_why": "Wear OS watch app: the Apple Watch needs its own version",
-   "state": "in progress",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "C-80",
-   "kind": "family",
-   "title": "The watch keeps the last heart rate when the sensor says off-wrist.",
-   "sources": [
-    "C-80"
-   ],
-   "severity": "S3",
-   "cards": [
-    {
-     "id": "R-1178",
-     "status": "active",
-     "part": false,
-     "where": ""
-    },
-    {
-     "id": "R-636",
-     "status": "done",
-     "part": false,
-     "where": "live"
-    }
-   ],
-   "status": "Doing",
-   "part_done": true,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 232,
-   "next": 189,
+   "rank": 204,
+   "next": 180,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -8852,41 +7800,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 233,
-   "next": 190,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "admin-money",
-   "screen_name": "Admin: money and dues",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "without internet",
-   "harm": "S2 (serious)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 4,
-   "tier_name": "Serious audit problems (S2)",
-   "group": "",
-   "key": "A-18",
-   "kind": "family",
-   "title": "Cash taken on a desk without internet that the server later refuses (or never receives) has no proper state.",
-   "sources": [
-    "A-18"
-   ],
-   "severity": "S2",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 234,
-   "next": 191,
+   "rank": 205,
+   "next": 181,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -8925,8 +7840,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 235,
-   "next": 192,
+   "rank": 206,
+   "next": 182,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -8958,48 +7873,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 236,
-   "next": 193,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "admin",
-   "screen_name": "Admin app",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "double taps",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "A-34",
-   "kind": "family",
-   "title": "Saves have no request id, version check or single-step write, so double taps, dropped connections and two desks at once save twice or undo each other.",
-   "sources": [
-    "A-34"
-   ],
-   "severity": "S3",
-   "cards": [
-    {
-     "id": "R-1184",
-     "status": "done",
-     "part": true,
-     "where": "live"
-    }
-   ],
-   "status": "To do",
-   "part_done": true,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 237,
-   "next": 194,
+   "rank": 207,
+   "next": 183,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9031,8 +7906,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 238,
-   "next": 195,
+   "rank": 208,
+   "next": 184,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9064,8 +7939,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 239,
-   "next": 196,
+   "rank": 209,
+   "next": 185,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9097,8 +7972,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 240,
-   "next": 197,
+   "rank": 210,
+   "next": 186,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9130,8 +8005,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 241,
-   "next": 198,
+   "rank": 211,
+   "next": 187,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9163,8 +8038,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 242,
-   "next": 199,
+   "rank": 212,
+   "next": 188,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9196,8 +8071,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 243,
-   "next": 200,
+   "rank": 213,
+   "next": 189,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9229,8 +8104,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 244,
-   "next": 201,
+   "rank": 214,
+   "next": 190,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9262,8 +8137,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 245,
-   "next": 202,
+   "rank": 215,
+   "next": 191,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9295,8 +8170,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 246,
-   "next": 203,
+   "rank": 216,
+   "next": 192,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9341,8 +8216,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 247,
-   "next": 204,
+   "rank": 217,
+   "next": 193,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9374,8 +8249,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 248,
-   "next": 205,
+   "rank": 218,
+   "next": 194,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9407,8 +8282,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 249,
-   "next": 206,
+   "rank": 219,
+   "next": 195,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9440,8 +8315,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 250,
-   "next": 207,
+   "rank": 220,
+   "next": 196,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9473,8 +8348,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 251,
-   "next": 208,
+   "rank": 221,
+   "next": 197,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "admin",
@@ -9506,54 +8381,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 252,
-   "next": 209,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "cannot read",
-   "harm": "S2 (serious)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 4,
-   "tier_name": "Serious audit problems (S2)",
-   "group": "",
-   "key": "D-06",
-   "kind": "family",
-   "title": "Automatic jobs, senders and outside services have no heartbeat the outage alarm checks, and some health checks answer 'fine' when they cannot read.",
-   "sources": [
-    "D-06"
-   ],
-   "severity": "S2",
-   "cards": [
-    {
-     "id": "R-1232",
-     "status": "done",
-     "part": true,
-     "where": "live"
-    },
-    {
-     "id": "R-1234",
-     "status": "done",
-     "part": true,
-     "where": "live"
-    }
-   ],
-   "status": "To do",
-   "part_done": true,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 253,
-   "next": 210,
+   "rank": 222,
+   "next": 198,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "server",
@@ -9585,8 +8414,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 254,
-   "next": 211,
+   "rank": 223,
+   "next": 199,
    "section": 1,
    "section_name": "Rare problems (an odd setting or moment)",
    "surface": "server",
@@ -9618,40 +8447,7 @@
    "waits_for_yes": false
   },
   {
-   "rank": 255,
-   "next": 212,
-   "section": 1,
-   "section_name": "Rare problems (an odd setting or moment)",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "rare",
-   "likelihood_name": "Rare",
-   "likelihood_who": "a few members, now and then (an odd setting or moment)",
-   "likelihood_why": "time limit",
-   "harm": "S4 (smallest)",
-   "small": true,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "B-42",
-   "kind": "family",
-   "title": "The alerts key request to HQ has no time limit, so a slow HQ hangs it.",
-   "sources": [
-    "B-42"
-   ],
-   "severity": "S4",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 256,
+   "rank": 224,
    "next": null,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
@@ -9723,9 +8519,9 @@
     },
     {
      "id": "R-1075",
-     "status": "active",
+     "status": "done",
      "part": false,
-     "where": ""
+     "where": "release"
     },
     {
      "id": "R-1076",
@@ -9763,8 +8559,54 @@
    "waits_for_yes": true
   },
   {
-   "rank": 257,
-   "next": 213,
+   "rank": 225,
+   "next": 200,
+   "section": 2,
+   "section_name": "Behind the scenes (no member sees it directly)",
+   "surface": "phone",
+   "surface_name": "Phone app",
+   "screen": "signin",
+   "screen_name": "Sign-in and joining",
+   "likelihood": "behind",
+   "likelihood_name": "Behind the scenes",
+   "likelihood_who": "no member directly (tests, releases, records)",
+   "likelihood_why": "test",
+   "harm": "your find, broken today",
+   "small": false,
+   "iphone": "check",
+   "iphone_why": "mostly shared, but also touches Android-only apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt",
+   "state": "to fix",
+   "tier": 2,
+   "tier_name": "Your finds, broken today",
+   "group": "",
+   "key": "F474",
+   "kind": "fix",
+   "title": "A test member you reset sees \"Welcome back\" after a new install",
+   "sources": [
+    "F474"
+   ],
+   "severity": "",
+   "cards": [
+    {
+     "id": "R-1148",
+     "status": "done",
+     "part": false,
+     "where": "release"
+    },
+    {
+     "id": "R-1291",
+     "status": "parked",
+     "part": false,
+     "where": "none"
+    }
+   ],
+   "status": "To do",
+   "part_done": true,
+   "waits_for_yes": true
+  },
+  {
+   "rank": 226,
+   "next": 201,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9796,7 +8638,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 258,
+   "rank": 227,
    "next": null,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
@@ -9836,7 +8678,7 @@
    "waits_for_yes": true
   },
   {
-   "rank": 259,
+   "rank": 228,
    "next": null,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
@@ -9876,8 +8718,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 260,
-   "next": 214,
+   "rank": 229,
+   "next": 202,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9909,8 +8751,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 261,
-   "next": 215,
+   "rank": 230,
+   "next": 203,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9942,8 +8784,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 262,
-   "next": 216,
+   "rank": 231,
+   "next": 204,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -9975,8 +8817,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 263,
-   "next": 217,
+   "rank": 232,
+   "next": 205,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10008,8 +8850,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 264,
-   "next": 218,
+   "rank": 233,
+   "next": 206,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10041,8 +8883,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 265,
-   "next": 219,
+   "rank": 234,
+   "next": 207,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10074,8 +8916,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 266,
-   "next": 220,
+   "rank": 235,
+   "next": 208,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10107,8 +8949,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 267,
-   "next": 221,
+   "rank": 236,
+   "next": 209,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10140,8 +8982,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 268,
-   "next": 222,
+   "rank": 237,
+   "next": 210,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10173,8 +9015,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 269,
-   "next": 223,
+   "rank": 238,
+   "next": 211,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10206,8 +9048,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 270,
-   "next": 224,
+   "rank": 239,
+   "next": 212,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10239,8 +9081,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 271,
-   "next": 225,
+   "rank": 240,
+   "next": 213,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10272,8 +9114,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 272,
-   "next": 226,
+   "rank": 241,
+   "next": 214,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10305,8 +9147,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 273,
-   "next": 227,
+   "rank": 242,
+   "next": 215,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10338,8 +9180,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 274,
-   "next": 228,
+   "rank": 243,
+   "next": 216,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10371,8 +9213,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 275,
-   "next": 229,
+   "rank": 244,
+   "next": 217,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10404,8 +9246,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 276,
-   "next": 230,
+   "rank": 245,
+   "next": 218,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10437,8 +9279,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 277,
-   "next": 231,
+   "rank": 246,
+   "next": 219,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10470,8 +9312,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 278,
-   "next": 232,
+   "rank": 247,
+   "next": 220,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10503,8 +9345,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 279,
-   "next": 233,
+   "rank": 248,
+   "next": 221,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10536,8 +9378,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 280,
-   "next": 234,
+   "rank": 249,
+   "next": 222,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10569,8 +9411,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 281,
-   "next": 235,
+   "rank": 250,
+   "next": 223,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "phone",
@@ -10602,8 +9444,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 282,
-   "next": 236,
+   "rank": 251,
+   "next": 224,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "watch",
@@ -10635,8 +9477,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 283,
-   "next": 237,
+   "rank": 252,
+   "next": 225,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10668,8 +9510,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 284,
-   "next": 238,
+   "rank": 253,
+   "next": 226,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10701,8 +9543,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 285,
-   "next": 239,
+   "rank": 254,
+   "next": 227,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10734,8 +9576,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 286,
-   "next": 240,
+   "rank": 255,
+   "next": 228,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10774,8 +9616,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 287,
-   "next": 241,
+   "rank": 256,
+   "next": 229,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10807,8 +9649,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 288,
-   "next": 242,
+   "rank": 257,
+   "next": 230,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10840,8 +9682,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 289,
-   "next": 243,
+   "rank": 258,
+   "next": 231,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10873,8 +9715,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 290,
-   "next": 244,
+   "rank": 259,
+   "next": 232,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10906,8 +9748,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 291,
-   "next": 245,
+   "rank": 260,
+   "next": 233,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10939,8 +9781,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 292,
-   "next": 246,
+   "rank": 261,
+   "next": 234,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "admin",
@@ -10972,8 +9814,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 293,
-   "next": 247,
+   "rank": 262,
+   "next": 235,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11005,8 +9847,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 294,
-   "next": 248,
+   "rank": 263,
+   "next": 236,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11038,8 +9880,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 295,
-   "next": 249,
+   "rank": 264,
+   "next": 237,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11071,8 +9913,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 296,
-   "next": 250,
+   "rank": 265,
+   "next": 238,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11104,8 +9946,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 297,
-   "next": 251,
+   "rank": 266,
+   "next": 239,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11137,8 +9979,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 298,
-   "next": 252,
+   "rank": 267,
+   "next": 240,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11170,74 +10012,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 299,
-   "next": 253,
-   "section": 2,
-   "section_name": "Behind the scenes (no member sees it directly)",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "behind",
-   "likelihood_name": "Behind the scenes",
-   "likelihood_who": "no member directly (tests, releases, records)",
-   "likelihood_why": "tested",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "B-31",
-   "kind": "family",
-   "title": "Nightly clean-ups, scheduled runs and automatic starts are tested, if at all, on one row and only when every step works.",
-   "sources": [
-    "B-31"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 300,
-   "next": 254,
-   "section": 2,
-   "section_name": "Behind the scenes (no member sees it directly)",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "behind",
-   "likelihood_name": "Behind the scenes",
-   "likelihood_who": "no member directly (tests, releases, records)",
-   "likelihood_why": "tested",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "B-32",
-   "kind": "family",
-   "title": "The public gym-server addresses and relay pass-through are tested only for their main page, not headers, unknown addresses or upgrades.",
-   "sources": [
-    "B-32"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 301,
-   "next": 255,
+   "rank": 268,
+   "next": 241,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11269,8 +10045,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 302,
-   "next": 256,
+   "rank": 269,
+   "next": 242,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11302,41 +10078,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 303,
-   "next": 257,
-   "section": 2,
-   "section_name": "Behind the scenes (no member sees it directly)",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "behind",
-   "likelihood_name": "Behind the scenes",
-   "likelihood_who": "no member directly (tests, releases, records)",
-   "likelihood_why": "CI",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "D-49",
-   "kind": "family",
-   "title": "CI checks can show green while testing nothing (skipped, warn-only, re-run, never triggered).",
-   "sources": [
-    "D-49"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 304,
-   "next": 258,
+   "rank": 270,
+   "next": 243,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11368,15 +10111,21 @@
      "status": "active",
      "part": true,
      "where": ""
+    },
+    {
+     "id": "R-1377",
+     "status": "done",
+     "part": false,
+     "where": "release"
     }
    ],
    "status": "To do",
-   "part_done": false,
+   "part_done": true,
    "waits_for_yes": false
   },
   {
-   "rank": 305,
-   "next": 259,
+   "rank": 271,
+   "next": 244,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11408,41 +10157,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 306,
-   "next": 260,
-   "section": 2,
-   "section_name": "Behind the scenes (no member sees it directly)",
-   "surface": "server",
-   "surface_name": "Server",
-   "screen": "server",
-   "screen_name": "Server",
-   "likelihood": "behind",
-   "likelihood_name": "Behind the scenes",
-   "likelihood_who": "no member directly (tests, releases, records)",
-   "likelihood_why": "log rows",
-   "harm": "S3 (smaller)",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "polish",
-   "key": "B-29",
-   "kind": "family",
-   "title": "Privileged actions write log rows but tests never read them back, and one action writes none.",
-   "sources": [
-    "B-29"
-   ],
-   "severity": "S3",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": false
-  },
-  {
-   "rank": 307,
-   "next": 261,
+   "rank": 272,
+   "next": 245,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11474,8 +10190,8 @@
    "waits_for_yes": false
   },
   {
-   "rank": 308,
-   "next": 262,
+   "rank": 273,
+   "next": 246,
    "section": 2,
    "section_name": "Behind the scenes (no member sees it directly)",
    "surface": "server",
@@ -11507,8 +10223,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 309,
-   "next": 263,
+   "rank": 274,
+   "next": 247,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11541,8 +10257,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 310,
-   "next": 264,
+   "rank": 275,
+   "next": 248,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11575,8 +10291,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 311,
-   "next": 265,
+   "rank": 276,
+   "next": 249,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11609,8 +10325,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 312,
-   "next": 266,
+   "rank": 277,
+   "next": 250,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11643,8 +10359,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 313,
-   "next": 267,
+   "rank": 278,
+   "next": 251,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11677,8 +10393,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 314,
-   "next": 268,
+   "rank": 279,
+   "next": 252,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11711,8 +10427,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 315,
-   "next": 269,
+   "rank": 280,
+   "next": 253,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11745,8 +10461,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 316,
-   "next": 270,
+   "rank": 281,
+   "next": 254,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11779,8 +10495,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 317,
-   "next": 271,
+   "rank": 282,
+   "next": 255,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "phone",
@@ -11799,11 +10515,10 @@
    "tier": 5,
    "tier_name": "Other work, features, ideas, then smaller audit problems",
    "group": "feature",
-   "key": "F268",
+   "key": "O-23",
    "kind": "owner",
-   "title": "Member profile shows if the member uses the app",
+   "title": "Member profile: show whether the member is active in the app, or has installed it.",
    "sources": [
-    "F268",
     "O-23"
    ],
    "severity": "",
@@ -11813,8 +10528,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 318,
-   "next": 272,
+   "rank": 283,
+   "next": 256,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -11847,42 +10562,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 319,
-   "next": 273,
-   "section": 3,
-   "section_name": "Your features and ideas (not problems)",
-   "surface": "admin",
-   "surface_name": "Admin app and HQ",
-   "screen": "admin-members",
-   "screen_name": "Admin: members and gym",
-   "likelihood": "weekly",
-   "likelihood_name": "Weekly",
-   "likelihood_who": "most members, about once a week",
-   "likelihood_why": "search",
-   "harm": "feature",
-   "small": false,
-   "iphone": "shared",
-   "iphone_why": "not phone code: both phones get it",
-   "state": "to fix",
-   "tier": 5,
-   "tier_name": "Other work, features, ideas, then smaller audit problems",
-   "group": "feature",
-   "key": "F266",
-   "kind": "owner",
-   "title": "Member search in the admin panel",
-   "sources": [
-    "F266",
-    "O-21"
-   ],
-   "severity": "",
-   "cards": [],
-   "status": "To do",
-   "part_done": false,
-   "waits_for_yes": true
-  },
-  {
-   "rank": 320,
-   "next": 274,
+   "rank": 284,
+   "next": 257,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -11915,8 +10596,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 321,
-   "next": 275,
+   "rank": 285,
+   "next": 258,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -11949,8 +10630,41 @@
    "waits_for_yes": true
   },
   {
-   "rank": 322,
-   "next": 276,
+   "rank": 286,
+   "next": 259,
+   "section": 3,
+   "section_name": "Your features and ideas (not problems)",
+   "surface": "admin",
+   "surface_name": "Admin app and HQ",
+   "screen": "admin-members",
+   "screen_name": "Admin: members and gym",
+   "likelihood": "weekly",
+   "likelihood_name": "Weekly",
+   "likelihood_who": "most members, about once a week",
+   "likelihood_why": "search",
+   "harm": "feature",
+   "small": false,
+   "iphone": "shared",
+   "iphone_why": "not phone code: both phones get it",
+   "state": "to fix",
+   "tier": 5,
+   "tier_name": "Other work, features, ideas, then smaller audit problems",
+   "group": "feature",
+   "key": "O-21",
+   "kind": "owner",
+   "title": "Member search in the admin panel.",
+   "sources": [
+    "O-21"
+   ],
+   "severity": "",
+   "cards": [],
+   "status": "To do",
+   "part_done": false,
+   "waits_for_yes": true
+  },
+  {
+   "rank": 287,
+   "next": 260,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "admin",
@@ -11983,8 +10697,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 323,
-   "next": 277,
+   "rank": 288,
+   "next": 261,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "server",
@@ -12017,8 +10731,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 324,
-   "next": 278,
+   "rank": 289,
+   "next": 262,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "web",
@@ -12051,8 +10765,8 @@
    "waits_for_yes": true
   },
   {
-   "rank": 325,
-   "next": 279,
+   "rank": 290,
+   "next": 263,
    "section": 3,
    "section_name": "Your features and ideas (not problems)",
    "surface": "web",
@@ -12088,18 +10802,18 @@
  "closed": [
   {
    "key": "A-01",
-   "why": "closed by card R-631 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
+   "why": "closed by card R-631 (not live yet: 0102 (database change))",
+   "where": "release"
   },
   {
    "key": "A-02",
-   "why": "closed by card R-653 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-653 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "A-03",
-   "why": "closed by card R-861 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
+   "why": "closed by card R-1265 (not live yet: admin panel), R-861 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
+   "where": "release"
   },
   {
    "key": "A-05",
@@ -12113,27 +10827,27 @@
   },
   {
    "key": "A-07",
-   "why": "closed by card R-631 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
+   "why": "closed by card R-631 (not live yet: 0102 (database change))",
+   "where": "release"
   },
   {
    "key": "A-08",
-   "why": "closed by card R-944 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-944 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "A-12",
-   "why": "closed by card R-631 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
+   "why": "closed by card R-631 (not live yet: 0102 (database change))",
+   "where": "release"
   },
   {
    "key": "A-14",
-   "why": "closed by card R-1227 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z)",
+   "why": "closed by card R-1227 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z)",
    "where": "live"
   },
   {
    "key": "A-16",
-   "why": "closed by card R-1227 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z)",
+   "why": "closed by card R-1227 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z)",
    "where": "live"
   },
   {
@@ -12142,13 +10856,23 @@
    "where": "live"
   },
   {
+   "key": "A-18",
+   "why": "closed by card R-1363 (not live yet: admin panel)",
+   "where": "release"
+  },
+  {
+   "key": "A-19",
+   "why": "closed by card R-1250 (not live yet: admin panel, phone app)",
+   "where": "release"
+  },
+  {
    "key": "A-20",
-   "why": "closed by card R-630 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-630 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "A-21",
-   "why": "closed by card R-861 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-861 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
@@ -12157,13 +10881,18 @@
    "where": "live"
   },
   {
+   "key": "A-34",
+   "why": "closed by card R-1367 (not live yet: 0220 (database change), admin panel)",
+   "where": "release"
+  },
+  {
    "key": "A-35",
    "why": "closed by card R-632 (live: phone app v0.86.0)",
    "where": "live"
   },
   {
    "key": "A-37",
-   "why": "closed by card R-795 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-795 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
@@ -12173,17 +10902,22 @@
   },
   {
    "key": "A-51",
-   "why": "closed by card R-1228 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied)",
+   "why": "closed by card R-1228 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied)",
    "where": "live"
   },
   {
+   "key": "A-58",
+   "why": "closed by card R-1160 (not live yet: phone app)",
+   "where": "release"
+  },
+  {
    "key": "A-62",
-   "why": "closed by card R-765 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-765 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
    "key": "A-63",
-   "why": "closed by card R-1000 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-1000 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
@@ -12193,8 +10927,8 @@
   },
   {
    "key": "B-03",
-   "why": "closed by card R-631 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
+   "why": "closed by card R-631 (not live yet: 0102 (database change))",
+   "where": "release"
   },
   {
    "key": "B-06",
@@ -12208,12 +10942,27 @@
   },
   {
    "key": "B-08",
-   "why": "closed by card R-861 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-861 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "B-27",
    "why": "closed by card R-1141 (not live yet: phone app)",
+   "where": "release"
+  },
+  {
+   "key": "B-29",
+   "why": "closed by card R-1375 (not live yet: HQ, admin panel)",
+   "where": "release"
+  },
+  {
+   "key": "B-31",
+   "why": "closed by card R-1374 (not live yet: HQ, admin panel)",
+   "where": "release"
+  },
+  {
+   "key": "B-32",
+   "why": "closed by card R-1374 (not live yet: HQ, admin panel)",
    "where": "release"
   },
   {
@@ -12227,13 +10976,18 @@
    "where": "live"
   },
   {
+   "key": "B-42",
+   "why": "closed by card R-1372 (not live yet: HQ, admin panel)",
+   "where": "release"
+  },
+  {
    "key": "C-01",
-   "why": "closed by card R-653 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-653 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "C-02",
-   "why": "closed by card R-634 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
@@ -12243,12 +10997,22 @@
   },
   {
    "key": "C-07",
-   "why": "closed by card R-631 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
+   "why": "closed by card R-631 (not live yet: 0102 (database change))",
+   "where": "release"
   },
   {
    "key": "C-09",
    "why": "closed by card R-632 (live: phone app v0.86.0)",
+   "where": "live"
+  },
+  {
+   "key": "C-10",
+   "why": "closed by card R-1267 (not live yet: phone app)",
+   "where": "release"
+  },
+  {
+   "key": "C-13",
+   "why": "closed by card R-1224 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied)",
    "where": "live"
   },
   {
@@ -12258,13 +11022,23 @@
   },
   {
    "key": "C-25",
-   "why": "closed by card R-634 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
    "key": "C-28",
-   "why": "closed by card R-634 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
+  },
+  {
+   "key": "C-46",
+   "why": "closed by card R-1132 (not live yet: phone app)",
+   "where": "release"
+  },
+  {
+   "key": "C-50",
+   "why": "closed by card R-1133 (not live yet: phone app)",
+   "where": "release"
   },
   {
    "key": "C-54",
@@ -12272,8 +11046,18 @@
    "where": "live"
   },
   {
+   "key": "C-55",
+   "why": "closed by card R-1366 (not live yet: 0219 (database change), admin panel)",
+   "where": "release"
+  },
+  {
+   "key": "C-56",
+   "why": "closed by card R-1366 (not live yet: 0219 (database change), admin panel)",
+   "where": "release"
+  },
+  {
    "key": "C-63",
-   "why": "closed by card R-702 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0), R-708 (live: phone app v0.86.0)",
+   "why": "closed by card R-702 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0), R-708 (live: phone app v0.86.0)",
    "where": "live"
   },
   {
@@ -12283,13 +11067,23 @@
   },
   {
    "key": "C-66",
-   "why": "closed by card R-1236 (not live yet: HQ, admin panel)",
-   "where": "release"
+   "why": "closed by card R-1236 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z)",
+   "where": "live"
   },
   {
    "key": "C-74",
-   "why": "closed by card R-631 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
+   "why": "closed by card R-631 (not live yet: 0102 (database change))",
+   "where": "release"
+  },
+  {
+   "key": "C-75",
+   "why": "closed by card R-1249 (not live yet: phone app)",
+   "where": "release"
+  },
+  {
+   "key": "C-80",
+   "why": "closed by card R-1178 (not live yet: phone app), R-636 (live: phone app v0.86.0, watch app v0.87.0)",
+   "where": "release"
   },
   {
    "key": "C-81",
@@ -12303,12 +11097,12 @@
   },
   {
    "key": "C-84",
-   "why": "closed by card R-846 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-846 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
    "key": "C-85",
-   "why": "closed by card R-845 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-845 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
@@ -12318,13 +11112,13 @@
   },
   {
    "key": "C-89",
-   "why": "closed by card R-1001 (live: HQ deploy-hq-20261225T164619Z)",
+   "why": "closed by card R-1001 (live: HQ deploy-hq-20261227T142351Z)",
    "where": "live"
   },
   {
    "key": "C-100",
-   "why": "closed by card R-1162 (not live yet: watch app)",
-   "where": "release"
+   "why": "closed by card R-1162 (live: watch app v0.87.0)",
+   "where": "live"
   },
   {
    "key": "D-01",
@@ -12333,17 +11127,17 @@
   },
   {
    "key": "D-02",
-   "why": "closed by card R-630 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-630 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "D-03",
-   "why": "closed by card R-634 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
    "key": "D-04",
-   "why": "closed by card R-634 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
@@ -12352,8 +11146,13 @@
    "where": "live"
   },
   {
+   "key": "D-06",
+   "why": "closed by card R-1263 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied)",
+   "where": "live"
+  },
+  {
    "key": "D-08",
-   "why": "closed by card R-634 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-634 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
@@ -12362,19 +11161,24 @@
    "where": "release"
   },
   {
+   "key": "D-13",
+   "why": "closed by card R-1364 (not live yet: admin panel)",
+   "where": "release"
+  },
+  {
    "key": "D-17",
-   "why": "closed by card R-808 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-808 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "D-19",
-   "why": "closed by card R-844 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-844 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "D-21",
-   "why": "closed by card R-631 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
+   "why": "closed by card R-631 (not live yet: 0102 (database change))",
+   "where": "release"
   },
   {
    "key": "D-24",
@@ -12382,18 +11186,48 @@
    "where": "live"
   },
   {
+   "key": "D-30",
+   "why": "closed by card R-1374 (not live yet: HQ, admin panel)",
+   "where": "release"
+  },
+  {
+   "key": "D-37",
+   "why": "closed by card R-1268 (not live yet: admin panel)",
+   "where": "release"
+  },
+  {
    "key": "D-46",
    "why": "closed by card R-764 (not live yet: phone app)",
    "where": "release"
   },
   {
+   "key": "D-49",
+   "why": "closed by card R-1376 (not live yet: HQ, admin panel)",
+   "where": "release"
+  },
+  {
+   "key": "D-54",
+   "why": "closed by card R-1161 (not live yet: phone app)",
+   "where": "release"
+  },
+  {
+   "key": "D-58",
+   "why": "closed by card R-1368 (not live yet: 0220 (database change), 0221 (database change), HQ, admin panel)",
+   "where": "release"
+  },
+  {
+   "key": "D-64",
+   "why": "closed by card R-1374 (not live yet: HQ, admin panel)",
+   "where": "release"
+  },
+  {
    "key": "D-65",
-   "why": "closed by card R-630 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-630 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied)",
    "where": "live"
   },
   {
    "key": "D-66",
-   "why": "closed by card R-775 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, watch app v0.81.0)",
+   "why": "closed by card R-775 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, watch app v0.87.0)",
    "where": "live"
   },
   {
@@ -12403,7 +11237,7 @@
   },
   {
    "key": "D-75",
-   "why": "closed by card R-1251 (not live yet: phone app)",
+   "why": "closed by card R-1251 (not live yet: admin panel, phone app)",
    "where": "release"
   },
   {
@@ -12423,108 +11257,23 @@
   },
   {
    "key": "D-92",
-   "why": "closed by card R-1230 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied)",
-   "where": "live"
-  },
-  {
-   "key": "F350",
-   "why": "closed by card R-951 (live: phone app v0.86.0), R-961 (live: phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F397",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F399",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F400",
-   "why": "closed by card R-1082 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
+   "why": "closed by card R-1230 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied)",
    "where": "live"
   },
   {
    "key": "F401",
-   "why": "closed by card R-1206 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied)",
-   "where": "live"
-  },
-  {
-   "key": "F402",
-   "why": "closed by card R-1206 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied)",
+   "why": "closed by card R-1206 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied)",
    "where": "live"
   },
   {
    "key": "F403",
-   "why": "closed by card R-1206 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied)",
-   "where": "live"
-  },
-  {
-   "key": "F405",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F421",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F422",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F423",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F427",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-1206 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied)",
    "where": "live"
   },
   {
    "key": "F431",
-   "why": "closed by card R-1113 (live: admin panel deploy-panel-20261225T165424Z)",
+   "why": "closed by card R-1113 (live: admin panel deploy-panel-20261227T140207Z)",
    "where": "live"
-  },
-  {
-   "key": "F433",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F434",
-   "why": "closed by card R-1082 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
-  },
-  {
-   "key": "F436",
-   "why": "closed by card R-1082 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
-  },
-  {
-   "key": "F437",
-   "why": "closed by card R-1081 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
-   "where": "live"
-  },
-  {
-   "key": "F445",
-   "why": "closed by card R-1082 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
-  },
-  {
-   "key": "F446",
-   "why": "closed by card R-1082 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied)",
-   "where": "live"
-  },
-  {
-   "key": "F580",
-   "why": "closed by card R-1134 (not live yet: phone app)",
-   "where": "release"
   },
   {
    "key": "F599",
@@ -12533,7 +11282,7 @@
   },
   {
    "key": "O-02",
-   "why": "closed by card R-674 (live: phone app v0.86.0, watch app v0.81.0), R-689 (live: phone app v0.86.0, watch app v0.81.0)",
+   "why": "closed by card R-674 (live: phone app v0.86.0, watch app v0.87.0), R-689 (live: phone app v0.86.0, watch app v0.87.0)",
    "where": "live"
   },
   {
@@ -12568,7 +11317,7 @@
   },
   {
    "key": "O-11",
-   "why": "closed by card R-791 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-791 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
@@ -12583,7 +11332,7 @@
   },
   {
    "key": "O-22",
-   "why": "closed by card R-692 (live: admin panel deploy-panel-20261225T165424Z)",
+   "why": "closed by card R-692 (live: admin panel deploy-panel-20261227T140207Z)",
    "where": "live"
   },
   {
@@ -12593,12 +11342,12 @@
   },
   {
    "key": "O-36",
-   "why": "closed by card R-637 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0)",
+   "why": "closed by card R-637 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0)",
    "where": "live"
   },
   {
    "key": "O-40",
-   "why": "closed by card R-636 (live: phone app v0.86.0, watch app v0.81.0)",
+   "why": "closed by card R-636 (live: phone app v0.86.0, watch app v0.87.0)",
    "where": "live"
   },
   {
@@ -12608,7 +11357,7 @@
   },
   {
    "key": "R-638",
-   "why": "card R-638 (not live yet: 0103 (database change), watch app): Add drop set from the exercise card menu; no rest before a drop set (owner 28 Nov)",
+   "why": "card R-638 (not live yet: 0103 (database change)): Add drop set from the exercise card menu; no rest before a drop set (owner 28 Nov)",
    "where": "release"
   },
   {
@@ -12623,17 +11372,17 @@
   },
   {
    "key": "R-657",
-   "why": "card R-657 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): A new member does not get a pile of old gym messages: only fresh news from before joining shows, with no red dot and...",
+   "why": "card R-657 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): A new member does not get a pile of old gym messages: only fresh news from before joining shows, with no red dot and...",
    "where": "live"
   },
   {
    "key": "R-658",
-   "why": "card R-658 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): Back from WhatsApp, the check screen says \"Checking...\" at once and the big Open WhatsApp button goes away; only...",
+   "why": "card R-658 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): Back from WhatsApp, the check screen says \"Checking...\" at once and the big Open WhatsApp button goes away; only...",
    "where": "live"
   },
   {
    "key": "R-660",
-   "why": "card R-660 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Active workout target numbers a coach would give: realistic reps after a weight step, the routine's rep range, the...",
+   "why": "card R-660 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Active workout target numbers a coach would give: realistic reps after a weight step, the routine's rep range, the...",
    "where": "live"
   },
   {
@@ -12643,7 +11392,7 @@
   },
   {
    "key": "R-670",
-   "why": "card R-670 (live: admin panel deploy-panel-20261225T165424Z): Today's member news (a payment, a new member) leaves Today after the owner opens another page and comes straight...",
+   "why": "card R-670 (live: admin panel deploy-panel-20261227T140207Z): Today's member news (a payment, a new member) leaves Today after the owner opens another page and comes straight...",
    "where": "live"
   },
   {
@@ -12653,12 +11402,12 @@
   },
   {
    "key": "R-680",
-   "why": "card R-680 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, watch app v0.81.0, database changes applied): Erase never shows the app's own trouble; two plain choices (Start over on this phone / Delete my account); a sign-in...",
+   "why": "card R-680 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, watch app v0.87.0, database changes applied): Erase never shows the app's own trouble; two plain choices (Start over on this phone / Delete my account); a sign-in...",
    "where": "live"
   },
   {
    "key": "R-687",
-   "why": "card R-687 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, watch app v0.81.0): Admin app bell: every History card opens something you can see (F232, fix queue item 4)",
+   "why": "card R-687 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, watch app v0.87.0): Admin app bell: every History card opens something you can see (F232, fix queue item 4)",
    "where": "live"
   },
   {
@@ -12668,17 +11417,17 @@
   },
   {
    "key": "R-690",
-   "why": "card R-690 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Active workout: the KG and REPS boxes keep their size after the phone turns or comes back from a sideways app",
+   "why": "card R-690 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Active workout: the KG and REPS boxes keep their size after the phone turns or comes back from a sideways app",
    "where": "live"
   },
   {
    "key": "R-691",
-   "why": "card R-691 (live: phone app v0.86.0, watch app v0.81.0): When the app cannot read or save, it first tries again quietly; a member sees a calm message only if that fails too...",
+   "why": "card R-691 (live: phone app v0.86.0, watch app v0.87.0): When the app cannot read or save, it first tries again quietly; a member sees a calm message only if that fails too...",
    "where": "live"
   },
   {
    "key": "R-693",
-   "why": "card R-693 (live: admin panel deploy-panel-20261225T165424Z): Admin app Dues list on a phone: the age reads 'due for 70 days', not a bare '70 days'",
+   "why": "card R-693 (live: admin panel deploy-panel-20261227T140207Z): Admin app Dues list on a phone: the age reads 'due for 70 days', not a bare '70 days'",
    "where": "live"
   },
   {
@@ -12723,22 +11472,22 @@
   },
   {
    "key": "R-721",
-   "why": "card R-721 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): MettleUp Plus for gym members only (no buying, no prices), a 4-routine limit on Basic, a \"Connect your gym...",
+   "why": "card R-721 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): MettleUp Plus for gym members only (no buying, no prices), a 4-routine limit on Basic, a \"Connect your gym...",
    "where": "live"
   },
   {
    "key": "R-722",
-   "why": "card R-722 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, watch app v0.81.0): Release notes: up to 5 picked lines plus an optional 6th line \"Stability improvements.\" from a flag; every place...",
+   "why": "card R-722 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, watch app v0.87.0): Release notes: up to 5 picked lines plus an optional 6th line \"Stability improvements.\" from a flag; every place...",
    "where": "live"
   },
   {
    "key": "R-723",
-   "why": "card R-723 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, watch app v0.81.0): The watch says what is new after it updates: a one-time 'New on your watch' card (up to 2 lines, one tap closes it)...",
+   "why": "card R-723 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, watch app v0.87.0): The watch says what is new after it updates: a one-time 'New on your watch' card (up to 2 lines, one tap closes it)...",
    "where": "live"
   },
   {
    "key": "R-724",
-   "why": "card R-724 (live: phone app v0.86.0, watch app v0.81.0): Watch lock cloud test (test only, no app change): a phone on Basic starts a workout and the watch keeps it; the...",
+   "why": "card R-724 (live: phone app v0.86.0, watch app v0.87.0): Watch lock cloud test (test only, no app change): a phone on Basic starts a workout and the watch keeps it; the...",
    "where": "live"
   },
   {
@@ -12758,7 +11507,7 @@
   },
   {
    "key": "R-730",
-   "why": "card R-730 (live: phone app v0.86.0, watch app v0.81.0): The watch's \"needs MettleUp Plus\" screen shows its whole message on every watch size and text size, and the locked...",
+   "why": "card R-730 (live: phone app v0.86.0, watch app v0.87.0): The watch's \"needs MettleUp Plus\" screen shows its whole message on every watch size and text size, and the locked...",
    "where": "live"
   },
   {
@@ -12768,7 +11517,7 @@
   },
   {
    "key": "R-779",
-   "why": "card R-779 (live: admin panel deploy-panel-20261225T165424Z): Admin app Members: people who joined only in the app show in All members with an 'Only in the app' tag, and every...",
+   "why": "card R-779 (live: admin panel deploy-panel-20261227T140207Z): Admin app Members: people who joined only in the app show in All members with an 'Only in the app' tag, and every...",
    "where": "live"
   },
   {
@@ -12778,12 +11527,12 @@
   },
   {
    "key": "R-781",
-   "why": "card R-781 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): One gate QR: a member already in the gym who scans the join QR gets 'Check in now' (one tap checks them in)",
+   "why": "card R-781 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): One gate QR: a member already in the gym who scans the join QR gets 'Check in now' (one tap checks them in)",
    "where": "live"
   },
   {
    "key": "R-782",
-   "why": "card R-782 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Gate QR to unlocked app: poster benefits, Play keeps the gym code, ask name and phone once, connect-gym screen...",
+   "why": "card R-782 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Gate QR to unlocked app: poster benefits, Play keeps the gym code, ask name and phone once, connect-gym screen...",
    "where": "live"
   },
   {
@@ -12803,22 +11552,22 @@
   },
   {
    "key": "R-788",
-   "why": "card R-788 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Exercise search understands body areas: 'back' finds Lat Pulldown, 'legs' finds squats, 'core' finds planks (English...",
+   "why": "card R-788 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Exercise search understands body areas: 'back' finds Lat Pulldown, 'legs' finds squats, 'core' finds planks (English...",
    "where": "live"
   },
   {
    "key": "R-858",
-   "why": "card R-858 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): The workout share picture never shows a number that gives away the member's body weight (the '+N kg more than...",
+   "why": "card R-858 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): The workout share picture never shows a number that gives away the member's body weight (the '+N kg more than...",
    "where": "live"
   },
   {
    "key": "R-862",
-   "why": "card R-862 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Two Apple review fixes for the first iPhone release: gym mates no longer see each other's bio, and both help boxes...",
+   "why": "card R-862 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Two Apple review fixes for the first iPhone release: gym mates no longer see each other's bio, and both help boxes...",
    "where": "live"
   },
   {
    "key": "R-866",
-   "why": "card R-866 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): F302-F307 words (2 Dec list): 'check' becomes 'verify' on every WhatsApp verify screen (phone, panel, join page...",
+   "why": "card R-866 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): F302-F307 words (2 Dec list): 'check' becomes 'verify' on every WhatsApp verify screen (phone, panel, join page...",
    "where": "live"
   },
   {
@@ -12833,7 +11582,7 @@
   },
   {
    "key": "R-873",
-   "why": "card R-873 (not live yet: phone app, watch app): Watch: an extra 'Next exercise' screen needs a tap before the member can log the first set of a new exercise",
+   "why": "card R-873 (not live yet: phone app): Watch: an extra 'Next exercise' screen needs a tap before the member can log the first set of a new exercise",
    "where": "release"
   },
   {
@@ -12858,47 +11607,47 @@
   },
   {
    "key": "R-893",
-   "why": "card R-893 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): Sell membership: the desk types the discount with a reason and picks the day the rest is paid; that day drives the...",
+   "why": "card R-893 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): Sell membership: the desk types the discount with a reason and picks the day the rest is paid; that day drives the...",
    "where": "live"
   },
   {
    "key": "R-894",
-   "why": "card R-894 (live: admin panel deploy-panel-20261225T165424Z, database changes applied): Admin panel says '1 member', '1 day', '1 visit' (never '1 members'), and a member's renewal no longer adds a joining...",
+   "why": "card R-894 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): Admin panel says '1 member', '1 day', '1 visit' (never '1 members'), and a member's renewal no longer adds a joining...",
    "where": "live"
   },
   {
    "key": "R-903",
-   "why": "card R-903 (live: admin panel deploy-panel-20261225T165424Z): The privacy notice (mettleup.fit/privacy, English and Hindi) is true for the iPhone app too",
+   "why": "card R-903 (live: admin panel deploy-panel-20261227T140207Z): The privacy notice (mettleup.fit/privacy, English and Hindi) is true for the iPhone app too",
    "where": "live"
   },
   {
    "key": "R-908",
-   "why": "card R-908 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Terms changed sheet: one title, two boxes with Learn more (owner's minimal board), and Agree closes it for good (it...",
+   "why": "card R-908 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Terms changed sheet: one title, two boxes with Learn more (owner's minimal board), and Agree closes it for good (it...",
    "where": "live"
   },
   {
    "key": "R-910",
-   "why": "card R-910 (not live yet: watch app): Untrue privacy and deletion lines in the member app made true (owner-approved words), the target box line shortened...",
-   "where": "release"
+   "why": "card R-910 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, watch app v0.87.0): Untrue privacy and deletion lines in the member app made true (owner-approved words), the target box line shortened...",
+   "where": "live"
   },
   {
    "key": "R-912",
-   "why": "card R-912 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): After a Play install, the app keeps looking for the gym from Google Play past the welcome, and a restored backup...",
+   "why": "card R-912 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): After a Play install, the app keeps looking for the gym from Google Play past the welcome, and a restored backup...",
    "where": "live"
   },
   {
    "key": "R-914",
-   "why": "card R-914 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): Reinstalling the member app: the older of two same-name app entries shows 'Possible duplicate' with Remove older one...",
+   "why": "card R-914 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): Reinstalling the member app: the older of two same-name app entries shows 'Possible duplicate' with Remove older one...",
    "where": "live"
   },
   {
    "key": "R-916",
-   "why": "card R-916 (live: admin panel deploy-panel-20261225T165424Z): Members: an app member with no confirmed number can be added to the list (name filled in, the desk types the number)...",
+   "why": "card R-916 (live: admin panel deploy-panel-20261227T140207Z): Members: an app member with no confirmed number can be added to the list (name filled in, the desk types the number)...",
    "where": "live"
   },
   {
    "key": "R-917",
-   "why": "card R-917 (not live yet: 0133 (database change)): A new member who scans the gym's QR joins that gym first, verifies once with WhatsApp after joining, and is never...",
+   "why": "card R-917 (not live yet: phone app): A new member who scans the gym's QR joins that gym first, verifies once with WhatsApp after joining, and is never...",
    "where": "release"
   },
   {
@@ -12908,7 +11657,7 @@
   },
   {
    "key": "R-921",
-   "why": "card R-921 (live: admin panel deploy-panel-20261225T165424Z): Opening the quick-buttons sheet forgets the last arrow press, so a press from before Done never moves the wrong row...",
+   "why": "card R-921 (live: admin panel deploy-panel-20261227T140207Z): Opening the quick-buttons sheet forgets the last arrow press, so a press from before Done never moves the wrong row...",
    "where": "live"
   },
   {
@@ -12918,7 +11667,7 @@
   },
   {
    "key": "R-926",
-   "why": "card R-926 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): The gym's invite poster and WhatsApp invite promise 'See your membership' instead of 'Check in with your phone', a...",
+   "why": "card R-926 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): The gym's invite poster and WhatsApp invite promise 'See your membership' instead of 'Check in with your phone', a...",
    "where": "live"
   },
   {
@@ -12928,12 +11677,17 @@
   },
   {
    "key": "R-942",
-   "why": "card R-942 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): The backup never stops silently: waiting changes send after a sign-in, the status tells the true reason, the sign-in...",
+   "why": "card R-942 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): The backup never stops silently: waiting changes send after a sign-in, the status tells the true reason, the sign-in...",
    "where": "live"
   },
   {
    "key": "R-950",
-   "why": "card R-950 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): 'Not on the gym's list' offers Become a member / Renew your plan and Contact the front desk (WhatsApp, else a call)...",
+   "why": "card R-950 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): 'Not on the gym's list' offers Become a member / Renew your plan and Contact the front desk (WhatsApp, else a call)...",
+   "where": "live"
+  },
+  {
+   "key": "R-951",
+   "why": "card R-951 (live: phone app v0.86.0): Active workout: PREVIOUS uses your latest time when this routine's own record is over 8 weeks old (F350); the...",
    "where": "live"
   },
   {
@@ -12949,6 +11703,11 @@
   {
    "key": "R-957",
    "why": "card R-957 (live: phone app v0.86.0): Every per-exercise total says \"Total of all sets\": the box keeps its heading after the last set; See exercises, the...",
+   "where": "live"
+  },
+  {
+   "key": "R-961",
+   "why": "card R-961 (live: phone app v0.86.0): Card 96 split at his word: the 8-week PREVIOUS rule (F350) is switched off and goes back to the backlog; the...",
    "where": "live"
   },
   {
@@ -12968,57 +11727,57 @@
   },
   {
    "key": "R-978",
-   "why": "card R-978 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): Gym desk: one member form everywhere, Decline that asks first with a team-only reason, and the UPI ID the money went...",
+   "why": "card R-978 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): Gym desk: one member form everywhere, Decline that asks first with a team-only reason, and the UPI ID the money went...",
    "where": "live"
   },
   {
    "key": "R-985",
-   "why": "card R-985 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): At the largest text, page titles and tabs never split a word in the middle (\"Exerci / ses\", \"Summar / y\"): the word...",
+   "why": "card R-985 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): At the largest text, page titles and tabs never split a word in the middle (\"Exerci / ses\", \"Summar / y\"): the word...",
    "where": "live"
   },
   {
    "key": "R-995",
-   "why": "card R-995 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): R-978 slice 1b: the 10 smaller differences between the built member step form and the step design the owner approved...",
+   "why": "card R-995 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): R-978 slice 1b: the 10 smaller differences between the built member step form and the step design the owner approved...",
    "where": "live"
   },
   {
    "key": "R-998",
-   "why": "card R-998 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): A returning member on iPhone signs back in to their own workouts with no dead end (F335)",
+   "why": "card R-998 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): A returning member on iPhone signs back in to their own workouts with no dead end (F335)",
    "where": "live"
   },
   {
    "key": "R-999",
-   "why": "card R-999 (live: admin panel deploy-panel-20261225T165424Z, database changes applied): A gym's page, its AI helper, the join form, the renew list and the owner's assistant show every plan (up to 100) and...",
+   "why": "card R-999 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): A gym's page, its AI helper, the join form, the renew list and the owner's assistant show every plan (up to 100) and...",
    "where": "live"
   },
   {
    "key": "R-1003",
-   "why": "card R-1003 (live: admin panel deploy-panel-20261225T165424Z, database changes applied): \"Fees due today\" leaves the bell number once seen, as the admin app already shows it; a guard keeps the server and...",
+   "why": "card R-1003 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): \"Fees due today\" leaves the bell number once seen, as the admin app already shows it; a guard keeps the server and...",
    "where": "live"
   },
   {
    "key": "R-1007",
-   "why": "card R-1007 (live: admin panel deploy-panel-20261225T165424Z): The bell sorts every item into Do now, Today and History, with one-verb buttons and one count everywhere (Design A)",
+   "why": "card R-1007 (live: admin panel deploy-panel-20261227T140207Z): The bell sorts every item into Do now, Today and History, with one-verb buttons and one count everywhere (Design A)",
    "where": "live"
   },
   {
    "key": "R-1011",
-   "why": "card R-1011 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Sign in first on Android: the first screen is 'Sign in to join <gym>' (or 'Get stronger every week') with Continue...",
+   "why": "card R-1011 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Sign in first on Android: the first screen is 'Sign in to join <gym>' (or 'Get stronger every week') with Continue...",
    "where": "live"
   },
   {
    "key": "R-1013",
-   "why": "card R-1013 (live: admin panel deploy-panel-20261225T165424Z): The gym's QR and WhatsApp link open Google Play straight away on Android (no gym web page in between); the gym code...",
+   "why": "card R-1013 (live: admin panel deploy-panel-20261227T140207Z): The gym's QR and WhatsApp link open Google Play straight away on Android (no gym web page in between); the gym code...",
    "where": "live"
   },
   {
    "key": "R-1014",
-   "why": "card R-1014 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): Member app: a kind standard card when the gym declined the join request; \"No plan yet\" offers \"Become a member\" and...",
+   "why": "card R-1014 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): Member app: a kind standard card when the gym declined the join request; \"No plan yet\" offers \"Become a member\" and...",
    "where": "live"
   },
   {
    "key": "R-1023",
-   "why": "card R-1023 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Join your gym in one step on Android (signed in): the Quiet list join screen with 'Join and verify with WhatsApp'...",
+   "why": "card R-1023 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Join your gym in one step on Android (signed in): the Quiet list join screen with 'Join and verify with WhatsApp'...",
    "where": "live"
   },
   {
@@ -13038,7 +11797,7 @@
   },
   {
    "key": "R-1047",
-   "why": "card R-1047 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Approved exercise card layout for 0.85 (R-1020 card board O4/O5/O7): calmer top bar, card header, one-line totals...",
+   "why": "card R-1047 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Approved exercise card layout for 0.85 (R-1020 card board O4/O5/O7): calmer top bar, card header, one-line totals...",
    "where": "live"
   },
   {
@@ -13048,7 +11807,7 @@
   },
   {
    "key": "R-1053",
-   "why": "card R-1053 (live: admin panel deploy-panel-20261225T165424Z): The gym's front-desk QR poster gets a new, more attractive design with real member benefits",
+   "why": "card R-1053 (live: admin panel deploy-panel-20261227T140207Z): The gym's front-desk QR poster gets a new, more attractive design with real member benefits",
    "where": "live"
   },
   {
@@ -13058,27 +11817,27 @@
   },
   {
    "key": "R-1055",
-   "why": "card R-1055 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): Every onboarding path that leaves the app has a way back and a way on",
+   "why": "card R-1055 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): Every onboarding path that leaves the app has a way back and a way on",
    "where": "live"
   },
   {
    "key": "R-1057",
-   "why": "card R-1057 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): Sign in with Apple on both phones, and sign-in first on iPhone, as in the approved prototype",
+   "why": "card R-1057 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Sign in with Apple on both phones, and sign-in first on iPhone, as in the approved prototype",
    "where": "live"
   },
   {
    "key": "R-1058",
-   "why": "card R-1058 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0): The first screen: sign-in is required, no blank wait, and the gym link goes straight to the store",
+   "why": "card R-1058 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): The first screen: sign-in is required, no blank wait, and the gym link goes straight to the store",
    "where": "live"
   },
   {
    "key": "R-1059",
-   "why": "card R-1059 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): Joining a gym always checks the phone number first, on every path and both phones",
+   "why": "card R-1059 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): Joining a gym always checks the phone number first, on every path and both phones",
    "where": "live"
   },
   {
    "key": "R-1060",
-   "why": "card R-1060 (live: admin panel deploy-panel-20261225T165424Z, phone app v0.86.0, database changes applied): Find my gym finds members whose plan ended or starts later",
+   "why": "card R-1060 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): Find my gym finds members whose plan ended or starts later",
    "where": "live"
   },
   {
@@ -13097,18 +11856,33 @@
    "where": "live"
   },
   {
+   "key": "R-1065",
+   "why": "card R-1065 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): Member import never makes up dues: a price with no paid amount asks once, ended plans never owe, and the preview...",
+   "where": "live"
+  },
+  {
    "key": "R-1071",
    "why": "card R-1071 (live: phone app v0.86.0): MettleUp Preview test app for the owner's test phones",
    "where": "live"
   },
   {
    "key": "R-1072",
-   "why": "card R-1072 (live: admin panel deploy-panel-20261225T165424Z, database changes applied): Start as a new member on the test gym",
+   "why": "card R-1072 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): Start as a new member on the test gym",
+   "where": "live"
+  },
+  {
+   "key": "R-1081",
+   "why": "card R-1081 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0): Sign-up screens and the Gym tab fixed: Google name filled, verify heading, no WhatsApp flash, verify words, one join...",
+   "where": "live"
+  },
+  {
+   "key": "R-1082",
+   "why": "card R-1082 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): A member whose number is not on the gym's list can ask the desk to add her; the desk sees it on Today and adds...",
    "where": "live"
   },
   {
    "key": "R-1085",
-   "why": "card R-1085 (live: admin panel deploy-panel-20261225T165424Z): Panel server part of F396: the app-link files are served as data, so a gym link can open the installed app",
+   "why": "card R-1085 (live: admin panel deploy-panel-20261227T140207Z): Panel server part of F396: the app-link files are served as data, so a gym link can open the installed app",
    "where": "live"
   },
   {
@@ -13143,17 +11917,22 @@
   },
   {
    "key": "R-1122",
-   "why": "card R-1122 (live: HQ deploy-hq-20261225T164619Z, database changes applied): The nightly backup works again: its own 55 s limit, a one-pass copy, and the database's reason in the log (F463)",
+   "why": "card R-1122 (live: HQ deploy-hq-20261227T142351Z, database changes applied): The nightly backup works again: its own 55 s limit, a one-pass copy, and the database's reason in the log (F463)",
+   "where": "live"
+  },
+  {
+   "key": "R-1123",
+   "why": "card R-1123 (live: admin panel deploy-panel-20261227T140207Z, phone app v0.86.0, database changes applied): First-day fixes, wave 1: the 11th member on one gym Wi-Fi can verify with WhatsApp; help questions stay with each...",
    "where": "live"
   },
   {
    "key": "R-1124",
-   "why": "card R-1124 (live: admin panel deploy-panel-20261225T165424Z): \"See request\" in the bell opens that person's request",
+   "why": "card R-1124 (live: admin panel deploy-panel-20261227T140207Z): \"See request\" in the bell opens that person's request",
    "where": "live"
   },
   {
    "key": "R-1125",
-   "why": "card R-1125 (live: admin panel deploy-panel-20261225T165424Z): The WhatsApp receipt names the plan (F455); the receipt's paper is two cards, payment and membership (F470)",
+   "why": "card R-1125 (live: admin panel deploy-panel-20261227T140207Z): The WhatsApp receipt names the plan (F455); the receipt's paper is two cards, payment and membership (F470)",
    "where": "live"
   },
   {
@@ -13167,38 +11946,53 @@
    "where": "release"
   },
   {
+   "key": "R-1134",
+   "why": "card R-1134 (not live yet: phone app): The button \"Verify with WhatsApp\" answers where she tapped",
+   "where": "release"
+  },
+  {
    "key": "R-1146",
    "why": "card R-1146 (not live yet: phone app): Safer steps on 97 exercises: safety stops, locks, racks and help are named in the right order",
    "where": "release"
   },
   {
    "key": "R-1149",
-   "why": "card R-1149 (live: admin panel deploy-panel-20261225T165424Z): The exercise page shows the date of a workout of the same day, never \"Previous · Today\"",
+   "why": "card R-1149 (live: admin panel deploy-panel-20261227T140207Z): The exercise page shows the date of a workout of the same day, never \"Previous · Today\"",
    "where": "live"
   },
   {
+   "key": "R-1156",
+   "why": "card R-1156 (not live yet: phone app): The box you type in shows above the keyboard. This part: the gym code box and its \"Next\" button, Android and iPhone",
+   "where": "release"
+  },
+  {
    "key": "R-1164",
-   "why": "card R-1164 (not live yet: admin panel, phone app, watch app): The first set of a new exercise can be logged on the watch, and a watch set that the phone reads late is saved",
+   "why": "card R-1164 (not live yet: phone app): The first set of a new exercise can be logged on the watch, and a watch set that the phone reads late is saved",
    "where": "release"
   },
   {
    "key": "R-1171",
-   "why": "card R-1171 (not live yet: phone app, watch app): The watch asks its questions when no workout is open: never over a set, never in place of Workout saved, with a true...",
+   "why": "card R-1171 (not live yet: phone app): The watch asks its questions when no workout is open: never over a set, never in place of Workout saved, with a true...",
    "where": "release"
   },
   {
    "key": "R-1172",
-   "why": "card R-1172 (not live yet: phone app, watch app): The next set on the watch takes the weight they really used, also with the phone app closed; no older message wins",
+   "why": "card R-1172 (not live yet: phone app): The next set on the watch takes the weight they really used, also with the phone app closed; no older message wins",
+   "where": "release"
+  },
+  {
+   "key": "R-1177",
+   "why": "card R-1177 (not live yet: phone app): The Android watch no longer says \"Set x of y\"; with no rest after Done it says \"Saved\" for 2 seconds",
    "where": "release"
   },
   {
    "key": "R-1180",
-   "why": "card R-1180 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): Join answers, group A: safe test reset, a Needs you line opens the request, the instant \"someone joined\" alert",
+   "why": "card R-1180 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): Join answers, group A: safe test reset, a Needs you line opens the request, the instant \"someone joined\" alert",
    "where": "live"
   },
   {
    "key": "R-1181",
-   "why": "card R-1181 (not live yet: 0177 (database change), phone app): The member gets the real receipt on WhatsApp, by one private link",
+   "why": "card R-1181 (not live yet: phone app): The member gets the real receipt on WhatsApp, by one private link",
    "where": "release"
   },
   {
@@ -13208,27 +12002,27 @@
   },
   {
    "key": "R-1185",
-   "why": "card R-1185 (live: admin panel deploy-panel-20261225T165424Z): The WhatsApp message says what the code is for",
+   "why": "card R-1185 (live: admin panel deploy-panel-20261227T140207Z): The WhatsApp message says what the code is for",
    "where": "live"
   },
   {
    "key": "R-1187",
-   "why": "card R-1187 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): HQ: storage line",
+   "why": "card R-1187 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): HQ: storage line",
    "where": "live"
   },
   {
    "key": "R-1188",
-   "why": "card R-1188 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): Sign-in to the gym panel: known devices",
+   "why": "card R-1188 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): Sign-in to the gym panel: known devices",
    "where": "live"
   },
   {
    "key": "R-1189",
-   "why": "card R-1189 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): A tap on an alert opens that person, and a request to join starts at the step that still needs the desk",
+   "why": "card R-1189 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): A tap on an alert opens that person, and a request to join starts at the step that still needs the desk",
    "where": "live"
   },
   {
    "key": "R-1190",
-   "why": "card R-1190 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): Invite and QR poster button at the bottom right of every page of the gym panel (F586)",
+   "why": "card R-1190 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): Invite and QR poster button at the bottom right of every page of the gym panel (F586)",
    "where": "live"
   },
   {
@@ -13243,18 +12037,23 @@
   },
   {
    "key": "R-1193",
-   "why": "card R-1193 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): \"Invite members\" says how an iPhone member joins (TestFlight), and no longer \"coming soon\"",
+   "why": "card R-1193 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): \"Invite members\" says how an iPhone member joins (TestFlight), and no longer \"coming soon\"",
    "where": "live"
   },
   {
    "key": "R-1194",
-   "why": "card R-1194 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): \"Ask MettleUp to call me\" on the sign-in page, for an owner with no way in (late mail to contact@)",
+   "why": "card R-1194 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): \"Ask MettleUp to call me\" on the sign-in page, for an owner with no way in (late mail to contact@)",
    "where": "live"
   },
   {
    "key": "R-1195",
-   "why": "card R-1195 (live: admin panel deploy-panel-20261225T165424Z): Counts of forms, messages and codes are taken at one moment",
+   "why": "card R-1195 (live: admin panel deploy-panel-20261227T140207Z): Counts of forms, messages and codes are taken at one moment",
    "where": "live"
+  },
+  {
+   "key": "R-1196",
+   "why": "card R-1196 (not live yet: phone app): Mail to contact@mettleup.fit stands in HQ at once: saved first, passed on to Gmail, read by the owner in \"Needs you\"...",
+   "where": "release"
   },
   {
    "key": "R-1198",
@@ -13297,13 +12096,33 @@
    "where": "release"
   },
   {
+   "key": "R-1208",
+   "why": "card R-1208 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): Check-in by location: the gym server and the gym panel",
+   "where": "live"
+  },
+  {
+   "key": "R-1210",
+   "why": "card R-1210 (live: admin panel deploy-panel-20261227T140207Z): Small repairs at the desk, part 3",
+   "where": "live"
+  },
+  {
+   "key": "R-1211",
+   "why": "card R-1211 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): Quick buttons for the whole gym and pop-ups that count",
+   "where": "live"
+  },
+  {
+   "key": "R-1212",
+   "why": "card R-1212 (live: admin panel deploy-panel-20261227T140207Z): The gym panel shows two Hindi help videos that the desk can open or send to a member (panel part of R-1334)",
+   "where": "live"
+  },
+  {
    "key": "R-1220",
-   "why": "card R-1220 (live: admin panel deploy-panel-20261225T165424Z): The gym QR works on every phone, also when the phone's browser asks for computer pages (F480)",
+   "why": "card R-1220 (live: admin panel deploy-panel-20261227T140207Z): The gym QR works on every phone, also when the phone's browser asks for computer pages (F480)",
    "where": "live"
   },
   {
    "key": "R-1221",
-   "why": "card R-1221 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): Each gym counts by its own internet address, an unused sign-in ends after 30 days, and a planned plan change does...",
+   "why": "card R-1221 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): Each gym counts by its own internet address, an unused sign-in ends after 30 days, and a planned plan change does...",
    "where": "live"
   },
   {
@@ -13312,44 +12131,49 @@
    "where": "release"
   },
   {
-   "key": "R-1224",
-   "why": "card R-1224 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): The owner gets an alert when MettleUp opens the gym's records; the nightly copy holds no PIN and no sign-in code (F552)",
-   "where": "live"
-  },
-  {
    "key": "R-1225",
-   "why": "card R-1225 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z): Help saves every real message; only a script is stopped, and free AI answers have an end (F553)",
+   "why": "card R-1225 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z): Help saves every real message; only a script is stopped, and free AI answers have an end (F553)",
    "where": "live"
   },
   {
    "key": "R-1229",
-   "why": "card R-1229 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): The nightly copy of all gyms is made in small pieces, so it does not stop when the gyms grow (F560)",
+   "why": "card R-1229 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): The nightly copy of all gyms is made in small pieces, so it does not stop when the gyms grow (F560)",
    "where": "live"
   },
   {
    "key": "R-1231",
-   "why": "card R-1231 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): HQ: \"Sign out of all devices\" for a lost phone, and \"Needs you\" reads only open messages (F561, F554)",
+   "why": "card R-1231 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): HQ: \"Sign out of all devices\" for a lost phone, and \"Needs you\" reads only open messages (F561, F554)",
    "where": "live"
   },
   {
    "key": "R-1232",
-   "why": "card R-1232 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z, database changes applied): A push company that does not answer holds no other pop-up up (F562)",
+   "why": "card R-1232 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z, database changes applied): A push company that does not answer holds no other pop-up up (F562)",
    "where": "live"
   },
   {
    "key": "R-1239",
-   "why": "card R-1239 (not live yet: HQ, admin panel): The check-in poster shows an iPhone how to get the app",
-   "where": "release"
+   "why": "card R-1239 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z): The check-in poster shows an iPhone how to get the app",
+   "where": "live"
   },
   {
    "key": "R-1243",
-   "why": "card R-1243 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z): The new screens say the next step",
+   "why": "card R-1243 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z): The new screens say the next step",
    "where": "live"
   },
   {
    "key": "R-1245",
-   "why": "card R-1245 (live: HQ deploy-hq-20261225T164619Z, admin panel deploy-panel-20261225T165424Z): HQ rings the owner's phone through the MettleUp app",
+   "why": "card R-1245 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z): HQ rings the owner's phone through the MettleUp app",
    "where": "live"
+  },
+  {
+   "key": "R-1253",
+   "why": "card R-1253 (not live yet: admin panel, phone app): A message planned for a later day keeps its WhatsApp button after a reload",
+   "where": "release"
+  },
+  {
+   "key": "R-1254",
+   "why": "card R-1254 (not live yet: HQ, admin panel): The web database is part of deleting a gym, and the gym's payments to MettleUp stay for tax",
+   "where": "release"
   },
   {
    "key": "R-1255",
@@ -13359,6 +12183,126 @@
   {
    "key": "R-1256",
    "why": "card R-1256 (not live yet: phone app): When an alert rings, the open gym panel shows the new thing at once",
+   "where": "release"
+  },
+  {
+   "key": "R-1261",
+   "why": "card R-1261 (not live yet: admin panel): A stopped import is finished in one way only; a cancelled receipt waits for the internet and arrives",
+   "where": "release"
+  },
+  {
+   "key": "R-1262",
+   "why": "card R-1262 (not live yet: HQ): The server reads Supabase's log every 30 minutes",
+   "where": "release"
+  },
+  {
+   "key": "R-1269",
+   "why": "card R-1269 (live: admin panel deploy-panel-20261227T140207Z): The two Hindi help videos: one address for their links, a row on the gym link page, a help article (server part of...",
+   "where": "live"
+  },
+  {
+   "key": "R-1296",
+   "why": "card R-1296 (not live yet: phone app): Each refused sign-in on the welcome says what to do there, and shows the erase link",
+   "where": "release"
+  },
+  {
+   "key": "R-1298",
+   "why": "card R-1298 (not live yet: phone app): The join never shows a wrong step, a wrong reason or a page with no way on",
+   "where": "release"
+  },
+  {
+   "key": "R-1299",
+   "why": "card R-1299 (not live yet: phone app): After a sign-in with no workouts yet: the words name the right button, the workouts come in by themselves, and...",
+   "where": "release"
+  },
+  {
+   "key": "R-1310",
+   "why": "card R-1310 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): A new branch has its own MettleUp plan",
+   "where": "live"
+  },
+  {
+   "key": "R-1311",
+   "why": "card R-1311 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): Each row on Today says how it ends and stays away when it is done (F592)",
+   "where": "live"
+  },
+  {
+   "key": "R-1312",
+   "why": "card R-1312 (not live yet: 0210 (database change), HQ): The fee alert and the fee reminder count money that was paid online and has no receipt yet",
+   "where": "release"
+  },
+  {
+   "key": "R-1313",
+   "why": "card R-1313 (not live yet: phone app): An extra branch pays half price",
+   "where": "release"
+  },
+  {
+   "key": "R-1314",
+   "why": "card R-1314 (live: HQ deploy-hq-20261227T142351Z, admin panel deploy-panel-20261227T140207Z): A form with typed words asks before it closes, and no message names the price of a plan that is switched off",
+   "where": "live"
+  },
+  {
+   "key": "R-1317",
+   "why": "card R-1317 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): The desk's answer always reaches the phone of a person who waits in the app (database file 0212)",
+   "where": "live"
+  },
+  {
+   "key": "R-1322",
+   "why": "card R-1322 (live: admin panel deploy-panel-20261227T140207Z, database changes applied): When a gym's space on MettleUp is full, the desk says so, keeps the work and never takes money twice",
+   "where": "live"
+  },
+  {
+   "key": "R-1323",
+   "why": "card R-1323 (not live yet: admin panel): Small repairs of our replies in the gym panel and of the gym delete in HQ, after two reviews",
+   "where": "release"
+  },
+  {
+   "key": "R-1324",
+   "why": "card R-1324 (not live yet: admin panel): When a gym's space is full: undo of a waiting check-in, and what waits never stands in the way",
+   "where": "release"
+  },
+  {
+   "key": "R-1325",
+   "why": "card R-1325 (live: admin panel deploy-panel-20261227T140207Z): The gym join page: a good WhatsApp verification always counts, and the page says what is true",
+   "where": "live"
+  },
+  {
+   "key": "R-1328",
+   "why": "card R-1328 (not live yet: admin panel): Each way to the join page agrees with the join page, and the page says the true reason",
+   "where": "release"
+  },
+  {
+   "key": "R-1329",
+   "why": "card R-1329 (not live yet: HQ, admin panel): A WhatsApp verification that arrived in time still counts when the person comes back late",
+   "where": "release"
+  },
+  {
+   "key": "R-1334",
+   "why": "card R-1334 (not live yet: phone app): Two Hindi help videos: a row that opens YouTube where a new member stops, and both videos in Help and feedback",
+   "where": "release"
+  },
+  {
+   "key": "R-1350",
+   "why": "card R-1350 (not live yet: HQ, admin panel, phone app): The gym panel, HQ and notice part of app version 0.88.0 goes live before the app",
+   "where": "release"
+  },
+  {
+   "key": "R-1370",
+   "why": "card R-1370 (not live yet: HQ, admin panel): The join page says that a free plan has nothing to pay",
+   "where": "release"
+  },
+  {
+   "key": "R-1373",
+   "why": "card R-1373 (not live yet: admin panel): WhatsApp answers when a code comes from another number",
+   "where": "release"
+  },
+  {
+   "key": "R-1380",
+   "why": "card R-1380 (not live yet: 0091 (database change), 0223 (database change), admin panel): Challenges can count visits",
+   "where": "release"
+  },
+  {
+   "key": "R-1381",
+   "why": "card R-1381 (not live yet: admin panel): Online money is told right",
    "where": "release"
   }
  ],
@@ -13386,11 +12330,6 @@
   {
    "key": "R-1056",
    "title": "Each release goes to Play internal testing only by itself; closed, open testing and production go only when he says where",
-   "why": "a card that matches no source item and changes no app code (touches none, or its files are all scripts and docs): audit or tool work, not a fix"
-  },
-  {
-   "key": "R-1249",
-   "title": "Six small server repairs: the reply pop-up, the Log of HQ, speech that is refused, true words, the Razorpay check, short log lines",
    "why": "a card that matches no source item and changes no app code (touches none, or its files are all scripts and docs): audit or tool work, not a fix"
   },
   {
@@ -13511,7 +12450,14 @@
   "F453": 199,
   "F458": 200,
   "R-902": 201,
-  "R-906": 202
+  "R-906": 202,
+  "F643": 203,
+  "F639": 204,
+  "F640": 205,
+  "F638": 206,
+  "F635": 207,
+  "F637": 208,
+  "F644": 209
  },
  "history": [
   {
@@ -13570,6 +12516,13 @@
    "finished": 254,
    "groups": 309,
    "groups_finished": 68
+  },
+  {
+   "at": "2026-12-28",
+   "found": 590,
+   "finished": 300,
+   "groups": 309,
+   "groups_finished": 92
   }
  ]
 }

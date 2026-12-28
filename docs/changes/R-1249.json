@@ -4,7 +4,8 @@
   "lane": "standard",
   "family": "a result is written down, counted or forgotten before it is known",
   "findings": [
-    "openspec/changes/archive/2026-12-27-server-small-repairs"
+    "openspec/changes/archive/2026-12-27-server-small-repairs",
+    "C-75"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
   "status": "active",
