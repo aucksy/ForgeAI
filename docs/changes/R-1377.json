@@ -1,6 +1,6 @@
 {
   "id": "R-1377",
-  "title": "A new exercise also reaches the phones that update, and the watch signing is always rehearsed",
+  "title": "A new exercise also reaches the phones that update, and the watch signing is rehearsed after each change of the watch on main",
   "lane": "standard",
   "family": "the release checks prove only one path",
   "findings": [
@@ -39,8 +39,8 @@
       "evidence": "catalogVersion.test.ts; wear-build.yml. Today is right: since version 2 only the steps of 97 exercises changed, and steps are read from the app"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "the same fresh reader, 28 Dec 2026, 07:50 IST, of fcf3d678a: PASS, no serious find, no app file changes, 3 small finds, all 402 exercises compared since version 2 (only the steps of 97 changed). Known limits: who changes the fingerprint and not the number passes the test (the comment says to raise it); a real new name of an old exercise does not reach old phones by the number alone; the rehearsal runs after a push to main for the listed watch files",
       "feel_findings": []
     },
     "G6_proven": {

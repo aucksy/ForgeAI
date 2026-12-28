@@ -18,11 +18,12 @@
 import { AppState } from 'react-native';
 
 import { getRoutine } from '../db/routineRepo';
+import { keptAfterSetUp, keptWithDemo } from './gymChoicesKept';
 import { removeWorkoutFromHealth, retryOwedHealth, sendWorkoutToHealth } from './healthConnect';
 import { readHealthWeights } from './healthRead';
 import { phoneNative } from './native';
 import { setLiveWorkout, type LiveWorkout } from './liveWorkout';
-import { usePhonePrefs } from './phonePrefs';
+import { usePhonePrefs, type PhonePrefsState } from './phonePrefs';
 import { refreshReminders } from './reminders';
 import { clearShortcuts, refreshWidgets } from './widgets';
 
@@ -131,9 +132,30 @@ export async function phoneWorkoutLive(w: { name: string | null; routineId: stri
   await refreshReminders().catch(() => undefined);
 }
 
-/** Erase all data: reminders off and cancelled, Health Connect sending off, widgets blank. */
-export async function phoneAfterErase(): Promise<void> {
-  usePhonePrefs.getState().reset();
+/** R-1278: why the phone is cleaned: an erase, the end of the set-up, or the demo load. */
+export type CleanWhy = 'erase' | 'set-up' | 'demo';
+
+/** R-1278: the gym settings that stay (gymChoicesKept.ts). An erase keeps none. A gym that cannot be read counts as no gym. */
+async function gymSettingsKept(why: CleanWhy): Promise<Partial<PhonePrefsState>> {
+  if (why === 'erase') return {};
+  try {
+    const { useGymShop } = await import('@/shop/gymStore');
+    if (!useGymShop.persist.hasHydrated()) await useGymShop.persist.rehydrate();
+    if (!usePhonePrefs.persist.hasHydrated()) await usePhonePrefs.persist.rehydrate();
+    const inGym = useGymShop.getState().link != null;
+    return (why === 'demo' ? keptWithDemo : keptAfterSetUp)(usePhonePrefs.getState(), inGym);
+  } catch (e) {
+    console.warn('[ForgeErr] clean-up: the gym settings could not be read', e);
+    return {};
+  }
+}
+
+/**
+ * Erase all data, the end of the set-up and the demo load: reminders off and cancelled, Health Connect sending off,
+ * widgets blank. The gym settings: gymSettingsKept.
+ */
+export async function phoneAfterErase(why: CleanWhy = 'erase'): Promise<void> {
+  usePhonePrefs.getState().reset(await gymSettingsKept(why));
   setLiveWorkout(null);
   await refreshReminders().catch(() => undefined);
   try {
