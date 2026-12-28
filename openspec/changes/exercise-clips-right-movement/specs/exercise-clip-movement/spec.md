@@ -91,3 +91,26 @@ A change for one clip SHALL not change another clip.
 #### Scenario: Usage of the week reaches 80 percent
 - **WHEN** the weekly usage is at 80 percent or more
 - **THEN** no new group starts, the group in work is saved in STATE.md, and at 90 percent the work stops
+
+### Requirement: Films come from the free 3D set
+From 28 Dec 2026 the exercise films SHALL be recorded from the MIT set "talktofit-3d-exercises", and one light look SHALL be enough for a film. Where this differs from the requirements above, this one counts.
+
+#### Scenario: A film from the 3D set
+- **WHEN** an exercise of the set is recorded
+- **THEN** the film is square and white, shows one full movement that repeats without a jump, has no words, buttons, name or logo, shows the working muscles in our orange, and nothing of the body or the equipment is cut off
+
+#### Scenario: First look
+- **WHEN** the 12 first films are ready
+- **THEN** they are in one folder with one page that plays them all, and no more films are made before his look
+
+#### Scenario: One exercise, one film
+- **WHEN** one of our 402 exercises gets a film
+- **THEN** the film shows the same exercise with the same equipment; when the set has no such exercise, ours is marked as missing and gets no film of another exercise
+
+#### Scenario: A clear fault
+- **WHEN** the light look finds a weight that goes through the body, the wrong exercise or a dangerous back
+- **THEN** only that film waits and all others go on
+
+#### Scenario: Licence before members
+- **WHEN** a film of the set goes to members
+- **THEN** the licence texts of the set and of gym3d are on our licences page first
