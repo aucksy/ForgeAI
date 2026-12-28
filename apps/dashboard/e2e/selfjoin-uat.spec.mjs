@@ -263,6 +263,19 @@ for (const [size, scheme, lang] of [
   });
 }
 
+test('F590 page, phone: a message from another number, then the number is changed: the red line goes with the old number', async ({ page }) => {
+  await servePage(page, GYM, { checks: ['wrong_number'] });
+  await page.goto('https://app.mettleup.fit/m/QA0002');
+  await page.locator('#first').fill('Ravi');
+  await page.locator('#last').fill('Kumar');
+  await page.locator('#phone').fill('90000 77001');
+  await page.locator('#verify').click();
+  await expect(page.locator('#phone-err')).toContainText('Your message came from another WhatsApp number.', { timeout: 15_000 });
+  await page.locator('#phone').fill('90000 77002');
+  await expect(page.locator('#phone-err')).toBeHidden();
+  await expect(page.locator('#verify')).toBeVisible();
+});
+
 test('R-513 page, phone: the WhatsApp check not done, a message from the wrong number, then under 18', async ({ page }) => {
   const checks = ['waiting', 'wrong_number'];
   const { sent } = await servePage(page, GYM, { checks });
@@ -280,7 +293,7 @@ test('R-513 page, phone: the WhatsApp check not done, a message from the wrong n
   await shot(page, 'selfjoin-page-uat-whatsapp-not-done-phone');
   // The message came from another WhatsApp number: said plainly, still waiting; then the right one.
   await page.locator('#verify').click();
-  await expect(page.locator('#phone-err')).toHaveText('That message came from a different WhatsApp number. Send it from the WhatsApp on +91 90000 77001.', { timeout: 15_000 });
+  await expect(page.locator('#phone-err')).toHaveText('Your message came from another WhatsApp number. Send it from the WhatsApp on +91 90000 77001, or change the number above and verify again.', { timeout: 15_000 });
   await expect(page.locator('#wa-open')).toHaveText('Open WhatsApp again');
   await shot(page, 'selfjoin-page-uat-wrong-number-phone');
   checks.push('verified');

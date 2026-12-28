@@ -156,6 +156,19 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: '“MettleUp access” now says exactly which looks at your records it lists, and which it does not.',
         go: { label: 'Open Help and feedback', path: '/feedback' },
       },
+      {
+        // R-1157 (leaderboard-kg-you-lift): this deploy ships the hint; the app part comes with 0.88.0.
+        text: 'From app version 0.88.0, "Kg lifted" counts only the added weight for pull-ups and dips. A member\'s number can go down when they update the app.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+      {
+        text: 'Older app versions still count body weight. So in a running kg challenge, a member who updates the app can drop below the goal. The owner can then add the free days for that member by hand.',
+      },
+      {
+        // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the data
+        // agreement promises. It tells of a new company, not of something that works now, so it needs no phone proof.
+        text: 'After 12 January 2027, Apple will carry your messages, offers and replies to Apple phones with the newest app, as Google does for Android phones. Your data agreement names Apple too. You do not need to do anything.',
+      },
     ],
   },
   {
@@ -1265,6 +1278,19 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
         go: { label: 'Open Settings', path: '/settings' },
         feature: true,
+      },
+    ],
+  },
+  {
+    // F444 iphone-gym-alerts (tasks.md 3.3, 6.6; design "Words", member-words final): plan id 'iphone-gym-alerts',
+    // named 'pending-iphone-gym-alerts' because waiting ids are /^pending-[a-z-]+$/. Moves to the top of ADMIN_NEWS, with
+    // `id` = the deploy day, in the commit of the first panel deploy after the iPhone app is out for members (design D13 step 5).
+    // R-765: the line names iPhones, so it shows only once deviceFix.proof records the real iPhone test.
+    id: 'pending-iphone-gym-alerts',
+    lines: [
+      {
+        text: 'Your replies, offers and other messages now pop up on members’ iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications.',
+        deviceFix: { on: 'iPhone' },
       },
     ],
   },
