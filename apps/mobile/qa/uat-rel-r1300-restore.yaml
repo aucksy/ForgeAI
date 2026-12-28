@@ -82,6 +82,7 @@ appId: com.mettleup.app
     env:
       FIND: '^In this backup$'
 - assertNotVisible: "^Your workout reminders are silent$"
+# below: the "Restore" button sits under the summary of what is in the file
 - runFlow:
     file: sub-find.yaml
     env:
