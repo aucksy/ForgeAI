@@ -255,7 +255,7 @@ export function OffersSection() {
             key &&
             void act(`mode:${o.id}`, async () => {
               await api.saveOffer(key, { id: o.id, autoGive: auto });
-              return auto ? 'The days are now given by themselves.' : 'The desk now gives the days with one tap.';
+              return auto ? 'MettleUp now gives the days when a member qualifies.' : 'The desk now gives the days with one tap.';
             })
           }
           onStop={() => {
@@ -279,7 +279,7 @@ export function OffersSection() {
               });
               return;
             }
-            if (!key || !window.confirm(`Take back the ${m.givenDays ?? o.rewardDays} reward days from ${name}? Their plan's last day goes back.`)) return;
+            if (!key || !window.confirm(`Take back ${countOf(m.givenDays ?? o.rewardDays, 'reward day')} from ${name}? Their plan's last day goes back.`)) return;
             void act(`undo:${m.rosterId}`, async () => {
               const r = await api.undoReward(key, o.id, m.rosterId);
               return `Reward taken back. Last day: ${formatDay(r.endsOn)}.`;
@@ -398,7 +398,7 @@ function StartOfferForm({
       <div style={{ marginTop: space.md, fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>How the days are given</div>
       <div role="group" aria-label="How the days are given" style={{ display: 'grid', gridTemplateColumns: compact ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: space.sm }}>
         <Choice label="I give them (the desk gives with one tap)" pressed={!draft.autoGive} onClick={() => set({ autoGive: false })} />
-        <Choice label="Give the days by themselves when a member qualifies" pressed={draft.autoGive} onClick={() => set({ autoGive: true })} />
+        <Choice label="MettleUp gives them when a member qualifies" pressed={draft.autoGive} onClick={() => set({ autoGive: true })} />
       </div>
       <p style={{ ...quiet, marginTop: space.sm }}>
         {draft.autoGive

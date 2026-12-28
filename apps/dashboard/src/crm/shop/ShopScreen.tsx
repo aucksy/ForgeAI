@@ -60,6 +60,7 @@ import { ProductPicture } from './ProductArt';
 import { PhotoError, uploadProductPhoto } from './photoUpload';
 import { useRole } from '../auth/AuthProvider';
 import { shopTabFor, shopTabs } from '../auth/permissions';
+import { SHOP_ORDERS_MAX } from '../logic/expenses';
 import { ProductSheet } from './ProductSheet';
 import { usePoll, useShop } from './ShopProvider';
 import { CollectOnline } from '../pay/CollectOnline';
@@ -216,6 +217,12 @@ function OrdersSection() {
             <OrderCard key={o.orderId} order={o} now={now} onCancel={() => setCancelling(o)} onNotCollected={() => setNotCollected(o)} />
           ))}
         </Grid>
+      )}
+      {/* R-1395: without this line an older order looks lost. */}
+      {orders.length >= SHOP_ORDERS_MAX && (
+        <p data-testid="orders-newest" style={{ margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {`This page shows all open orders and your newest ${SHOP_ORDERS_MAX} orders.`}
+        </p>
       )}
 
       {cancelling && <CancelSheet order={cancelling} onClose={closeCancel} />}

@@ -316,7 +316,7 @@ for (const look of LOOKS) {
       const asha = server.rows('member').find((m) => m.fullName === 'Asha Verma').id;
 
       // No spot and no visit by location: the form and a running offer say nothing about location.
-      const auto = page.getByRole('button', { name: 'Give the days by themselves when a member qualifies' });
+      const auto = page.getByRole('button', { name: 'MettleUp gives them when a member qualifies' });
       const waits = main(page).getByText('When a workout was checked in by location only, the member waits under “Ready for reward” for your tap.');
       server.spotServer = true;
       let before = server.calls.length;
@@ -331,7 +331,7 @@ for (const look of LOOKS) {
       await expect(main(page).getByRole('button', { name: 'Desk, QR poster and location', exact: true })).toHaveCount(0);
       await shot(page, look, '21-offer-form-no-spot', auto);
       putOffer(server, true);
-      const oldWords = main(page).getByText('The days are given by themselves when a member qualifies. Desk and QR poster check-ins count.', { exact: true });
+      const oldWords = main(page).getByText('MettleUp gives the days when a member qualifies. Desk and QR poster check-ins count.', { exact: true });
       before = server.calls.length;
       await fresh(page, look, '/messages/offer', oldWords);
       await expect.poll(spotRead, { timeout: 15_000 }).toBe(true);
@@ -373,7 +373,7 @@ for (const look of LOOKS) {
       // The offer gives by itself: these members wait for a tap, and the days are then given as always.
       server.offers[0].autoGive = true;
       await fresh(page, look, '/messages/offer', row);
-      await expect(main(page)).toContainText('The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.');
+      await expect(main(page)).toContainText('MettleUp gives the days when a member qualifies. When a workout was checked in by location only, you give the days with one tap.');
       await expect(row).toContainText('5 of the 12 workouts were checked in by location only.');
       await expect(row).toContainText('Please look, then tap Give.');
       await expect(page.getByText('Please look, then tap Give.')).toHaveCount(2);

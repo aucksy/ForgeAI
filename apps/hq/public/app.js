@@ -912,6 +912,8 @@ async function feedbackPage(filter = '') {
     h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.'
       : filter === 'mail' ? 'Emails to contact@mettleup.fit. “Answer” opens your mail program. Then tap “Done”.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
     d.more ? h('p', { class: 'muted' }, 'Showing the first 500 emails.') : null,
+    // R-1395: the server sends the newest 200; without this line the older ones look lost.
+    filter !== 'mail' && d.rows.length >= 200 ? h('p', { class: 'muted' }, `Showing the newest 200.${filter ? '' : ' Pick one kind under “Show” to see older ones.'}`) : null,
     d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.source === 'email' ? mailCard(r) : r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
       : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : filter === 'mail' ? 'No emails here.' : 'Nothing here.'),
   );
@@ -1464,6 +1466,7 @@ async function leadsPage() {
   show(
     h('h1', {}, 'Leads'),
     h('p', { class: 'lead' }, 'Gyms that asked for a free demo on the website. Kept 12 months unless they become a customer.'),
+    d.rows.length >= 300 ? h('p', { class: 'muted' }, 'Showing the newest 300 leads.') : null,
     // F184: leads a member brought in (the "Recommend MettleUp to your gym" link on mettleup.fit).
     d.rows.length ? h('p', {}, `From members’ shared links: ${d.rows.filter((r) => r.source === 'member-referral').length} of ${d.rows.length}. From pamphlets: ${d.rows.filter((r) => ['paper-en', 'paper-hi'].includes(r.source)).length} of ${d.rows.length}.`) : null,
     d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => {

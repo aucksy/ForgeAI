@@ -2612,8 +2612,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Please look, then tap Give.': 'Pehle dekh lein, phir Give par tap karein.',
   'When a workout was checked in by location only, the member waits under “Ready for reward” for your tap.':
     'Agar kisi workout ka check-in sirf location se hua, to member “Ready for reward” mein aapke tap ka intezaar karega.',
-  'The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.':
-    'Member ka target poora hone par din apne aap mil jaate hain. Agar kisi workout ka check-in sirf location se hua, to aap ek tap se din dete hain.',
+  'MettleUp gives the days when a member qualifies. When a workout was checked in by location only, you give the days with one tap.':
+    'Member ka target poora hone par MettleUp din de deta hai. Agar kisi workout ka check-in sirf location se hua, to aap ek tap se din dete hain.',
   'Desk, QR poster and location': 'Desk, QR poster aur location',
   'Desk, QR poster and location check-ins count.': 'Desk, QR poster aur location ke check-in gine jaate hain.',
 

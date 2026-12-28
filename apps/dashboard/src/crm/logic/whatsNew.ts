@@ -1293,6 +1293,10 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         text: 'Before you send a WhatsApp message, the box now says when the member’s MettleUp app sends them the same reminder by itself. So you do not have to tell them twice.',
       },
       {
+        // R-1395 (small-lists-and-words).
+        text: 'Members: when you add a batch for a member, “+ New batch” is now the first choice, so it is always on your screen.',
+      },
+      {
         text: 'On weak internet, the admin app opens after 6 seconds with the copy that is on your device. Before, the screen could stay white for much longer.',
       },
       {

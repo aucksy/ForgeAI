@@ -1250,8 +1250,8 @@ const NEW_BATCH = '\u0000new';
 const NONE = '\u0000none';
 
 /**
- * The member's batch: chips of the batches already in use (most used first), "None", and
- * "+ New batch" which opens a text box. A gym with no batches yet gets the text box alone. On a
+ * The member's batch: "+ New batch" which opens a text box (first, R-1395: at the end it stood outside a phone's
+ * screen in a gym with many batches), chips of the batches already in use (most used first), and "None". A gym with no batches yet gets the text box alone. On a
  * phone the chips are one row that scrolls sideways, so the form grows by one line, not a grid.
  */
 function BatchField({
@@ -1304,9 +1304,9 @@ function BatchField({
           }
         }}
         options={[
+          { value: NEW_BATCH, label: t('+ New batch') },
           ...batches.map((b) => ({ value: b.key, label: b.name, count: b.countN })),
           { value: NONE, label: t('None') },
-          { value: NEW_BATCH, label: t('+ New batch') },
         ]}
       />
       {typing ? (

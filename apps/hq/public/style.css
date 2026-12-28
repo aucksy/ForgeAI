@@ -344,6 +344,9 @@ details > summary { cursor: pointer; font-weight: 650; padding: 8px 0; }
   .gym-table tr { margin: 0 0 10px; padding: 6px 0 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
   .gym-table td { border: 0; padding: 4px 14px; display: flex; gap: 12px; justify-content: space-between; text-align: right; font-size: 14.5px; }
   .gym-table td > .cell { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  /* R-1395: a long label goes on two lines; it stood over the card's edge. The list keeps a gap from the button above it. */
+  .gym-table .flag { white-space: normal; text-align: left; }
+  .table-wrap:has(.gym-table) { margin-top: 14px; }
   .gym-table td::before { content: attr(data-label); color: var(--muted); font-size: 13.5px; text-align: left; flex: none; max-width: 48%; }
   .gym-table td:first-child { display: block; text-align: left; padding: 10px 14px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
   .gym-table td:first-child > .cell { text-align: left; }
