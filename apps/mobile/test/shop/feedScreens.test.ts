@@ -13,13 +13,12 @@ async function phonePart(): Promise<Record<string, unknown>> {
   return nativePart({
     FlatList: (p: List) => el('View', null, p.ListHeaderComponent as never, ...p.data.map((d) => el('View', { key: d.key } as object, p.renderItem({ item: d }) as never)), p.ListFooterComponent as never),
     RefreshControl: () => null,
+    Image: (p: { source: { uri: string }; onError: () => void }) => el('Image', { testID: `photo:${p.source.uri}`, onPress: p.onError } as object),
   });
 }
 vi.mock('react-native', () => phonePart());
-vi.mock('expo-image', async () => {
-  const { createElement: el } = await import('react');
-  return { Image: (p: { source: { uri: string }; onError: () => void }) => el('Image', { testID: `photo:${p.source.uri}`, onPress: p.onError } as object) };
-});
+// The same part: vitest.config.ts sends both names to one stand-in file (TF-192).
+vi.mock('expo-image', () => phonePart());
 vi.mock('@/lib/haptics', () => ({ tap: () => undefined }));
 vi.mock('@/components/BubbleRoom', () => ({ BubbleRoom: () => null }));
 vi.mock('@/components/ui/InlineError', async () => {
