@@ -88,7 +88,7 @@ jobs:
 
   films3d:
     needs: films3d_plan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright 1.55 does not know ubuntu-latest (26.04)
     timeout-minutes: 90
     permissions:
       contents: read
@@ -113,7 +113,7 @@ jobs:
           git -C "$W/set" checkout -q "$C"
           cd "$W" && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund --silent three@0.188.0 esbuild@0.25.12 playwright@1.55.0
           bash "$GITHUB_WORKSPACE/scripts/ci/install_playwright.sh" > pw.log 2>&1 || { tail -20 pw.log; exit 1; }
-          pip install -q numpy pillow imageio-ffmpeg
+          pip install -q --break-system-packages numpy pillow imageio-ffmpeg
       - name: Films
         env:
           KEYS: ${{ inputs.keys }}
