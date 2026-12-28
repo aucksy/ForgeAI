@@ -2,19 +2,26 @@ import { describe, expect, it } from 'vitest';
 
 import { GYM_SECTION_LABELS, gymSectionShown, gymSections } from '../../src/shop/gymTab';
 
-describe('the Gym tab has its own tabs (R-225)', () => {
-  it('Shop first and opened first when the shop is on, then My gym, then Ranking', () => {
-    expect(gymSections(true).map((s) => GYM_SECTION_LABELS[s])).toEqual(['Shop', 'My gym', 'Ranking']);
-    expect(gymSectionShown(null, true)).toBe('shop');
+describe('the parts of the Gym tab (F153)', () => {
+  it('Feed, My gym, Shop, in this order; no "Ranking"', () => {
+    expect(gymSections(true, 'tab').map((s) => GYM_SECTION_LABELS[s])).toEqual(['Feed', 'My gym', 'Shop']);
+    expect(gymSections(false, 'on')).toEqual(['feed', 'gym']);
   });
-  it('no shop: My gym opens first and Shop is not offered', () => {
-    expect(gymSections(false)).toEqual(['gym', 'board']);
+  it('a gym without a feed: "My gym" alone, or with the shop', () => {
+    expect(gymSections(false)).toEqual(['gym']);
+    expect(gymSections(true, 'none')).toEqual(['gym', 'shop']);
+  });
+  it('Feed opens first for a member who shares, "My gym" for all others, also with a shop', () => {
+    expect(gymSectionShown(null, true, 'on')).toBe('feed');
+    expect(gymSectionShown(null, true, 'tab')).toBe('gym');
+    expect(gymSectionShown(null, true)).toBe('gym');
     expect(gymSectionShown(null, false)).toBe('gym');
-    expect(gymSectionShown('shop', false)).toBe('gym');
   });
-  it("the member's pick holds", () => {
-    expect(gymSectionShown('board', true)).toBe('board');
-    expect(gymSectionShown('gym', false)).toBe('gym');
+  it("the member's pick holds while that part is there", () => {
+    expect(gymSectionShown('gym', true, 'on')).toBe('gym');
+    expect(gymSectionShown('shop', true, 'on')).toBe('shop');
+    expect(gymSectionShown('shop', false, 'on')).toBe('feed');
+    expect(gymSectionShown('feed', false, 'none')).toBe('gym');
   });
 });
 
@@ -26,7 +33,8 @@ describe('a reminder or a What\'s new button opens one part of the Gym tab', () 
     requestGymSection('gym');
     expect(useGymSectionRequest.getState()).toEqual({ want: 'gym', n: n + 2 });
     requestGymSection('board');
-    expect(useGymSectionRequest.getState().want).toBe('board');
+    // The leaderboard is gone: an old request for it opens "My gym".
+    expect(useGymSectionRequest.getState().want).toBe('gym');
   });
 
   it('every What\'s new button to a gym page names its part; the plain "Open the Gym tab" news does not', async () => {

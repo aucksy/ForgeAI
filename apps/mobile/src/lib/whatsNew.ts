@@ -16,7 +16,7 @@
 import { getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 
-import type { GymSection } from '@/shop/gymTab';
+import type { GymSectionAsk } from '@/shop/gymTab';
 
 import { isNewer } from './appUpdate';
 
@@ -26,7 +26,7 @@ import { isNewer } from './appUpdate';
  */
 export interface WhatsNewLine {
   text: string;
-  go?: { label: string; href: WhatsNewTab | `/settings/${string}`; section?: GymSection };
+  go?: { label: string; href: WhatsNewTab | `/settings/${string}`; section?: GymSectionAsk };
   /**
    * F198 (R-389/R-390, 7 Nov 2026): a NEW feature (never a fix) with a `go` place. Small dots then lead the
    * member to it from the tab, Settings and the row (lib/newDots.ts derives the trail from `go`), for 30 days

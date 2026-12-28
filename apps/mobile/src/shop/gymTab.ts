@@ -6,6 +6,8 @@
  * The route stays `shop`, so `/shop` links from notifications, What's new and older builds still open it.
  * PURE.
  */
+import { FEED_WORDS } from './feed/feedWords';
+
 export const GYM_TAB_LABEL = 'Gym';
 
 /** The shop part of the Gym tab shows once the gym lists at least one product. PURE. */
@@ -14,19 +16,23 @@ export function gymShopOn(joined: boolean, productCount: number): boolean {
 }
 
 /**
- * The Gym tab's own tabs (owner, 30 Oct 2026, R-225): "Shop" first and opened first when the gym's
- * shop is on, then "My gym" (plan, hours, check in, diet, offer), then "Ranking". PURE.
- * UAT A-02 (30 Oct 2026): "Leaderboard" broke mid-word at large text; "Ranking" fits.
+ * The Gym tab's own tabs (F153, 28 Dec 2026): "Feed" (what gym mates train), "My gym" (plan, hours, check in, diet, offer,
+ * challenge), "Shop" once the gym's shop is on. "Ranking" (R-225) is gone. `feed`: no Feed part, a part, or `on` = the
+ * member shares, and it opens first. PURE.
  */
-export type GymSection = 'shop' | 'gym' | 'board';
-export const GYM_SECTION_LABELS: Record<GymSection, string> = { shop: 'Shop', gym: 'My gym', board: 'Ranking' };
+export type GymSection = 'feed' | 'gym' | 'shop';
+/** What an older line or notification may still ask for: 'board' was the leaderboard. */
+export type GymSectionAsk = GymSection | 'board';
+export const GYM_SECTION_LABELS: Record<GymSection, string> = FEED_WORDS.tabs;
 
-export function gymSections(shopOn: boolean): GymSection[] {
-  return shopOn ? ['shop', 'gym', 'board'] : ['gym', 'board'];
+export type FeedTabState = 'none' | 'tab' | 'on';
+
+export function gymSections(shopOn: boolean, feed: FeedTabState = 'none'): GymSection[] {
+  return [...(feed === 'none' ? [] : (['feed'] as const)), 'gym', ...(shopOn ? (['shop'] as const) : [])];
 }
 
-/** The tab to show: the member's pick while it exists, else the first. PURE. */
-export function gymSectionShown(picked: GymSection | null, shopOn: boolean): GymSection {
-  const all = gymSections(shopOn);
-  return picked && all.includes(picked) ? picked : all[0];
+/** The tab to show: the member's pick while it exists, else the feed of a member who shares, else "My gym". PURE. */
+export function gymSectionShown(picked: GymSection | null, shopOn: boolean, feed: FeedTabState = 'none'): GymSection {
+  if (picked && gymSections(shopOn, feed).includes(picked)) return picked;
+  return feed === 'on' ? 'feed' : 'gym';
 }

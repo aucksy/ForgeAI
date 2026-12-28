@@ -17,13 +17,13 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
 import { todayISO } from '@/lib/date';
-import type { UnitSystem } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
 import { color, radius, space, type } from '@/theme/tokens';
 import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
-import { BOARD_WORDS, challengeLine, kgNoteInChallenge, kgTabLabel, rankText, valueText, youLine } from './boardWords';
-import { challengeFill, type Board, type BoardChallenge, type BoardList, type BoardMeasure } from './leaderboard';
+import { BOARD_WORDS, kgNoteInChallenge, kgTabLabel, rankText, valueText, youLine } from './boardWords';
+import { ChallengeBlock } from './ChallengeCard';
+import { type Board, type BoardList, type BoardMeasure } from './leaderboard';
 import { peekBoard, pushBoard, readBoard, type BoardRead } from './leaderboardSync';
 import { MATE_WORDS, profileFor, type MateBoard } from './mateProfile';
 import { readMateBoard } from './mateSync';
@@ -80,7 +80,7 @@ export function LeaderboardCard({ link, emptyText }: { link: GymLink; emptyText?
 
   return (
     <Card style={{ gap: space.sm, marginTop: space.md }}>
-      {board.challenge ? <ChallengeBlock c={board.challenge} today={today} units={units} /> : null}
+      {board.challenge ? <ChallengeBlock c={board.challenge} today={today} units={units} line /> : null}
       <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
         {BOARD_WORDS.title}
       </Text>
@@ -134,25 +134,5 @@ export function LeaderboardCard({ link, emptyText }: { link: GymLink; emptyText?
       ) : null}
       {!list.me && list.top.length > 0 ? <Text style={{ ...textStyle(), marginTop: space.xs }}>{tab === 'kg' ? BOARD_WORDS.kgNotListed : BOARD_WORDS.notListed}</Text> : null}
     </Card>
-  );
-}
-
-function ChallengeBlock({ c, today, units }: { c: BoardChallenge; today: string; units: UnitSystem }) {
-  const line = challengeLine(c, today, units);
-  const says = kgNoteInChallenge(c, today);
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${c.title}. ${line}.${says ? ` ${BOARD_WORDS.kgNote}` : ''}${c.hit ? ` ${BOARD_WORDS.hit(c.prizeDays)}` : ''}`}
-      style={{ gap: space.xs, paddingBottom: space.md, marginBottom: space.xs, borderBottomWidth: 1, borderBottomColor: color.border }}
-    >
-      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{c.title}</Text>
-      <Text style={textStyle()}>{line}</Text>
-      {says ? <Text style={textStyle()}>{BOARD_WORDS.kgNote}</Text> : null}
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: color.surfaceSunken, overflow: 'hidden' }}>
-        <View style={{ width: `${Math.round(challengeFill(c) * 100)}%`, height: 8, borderRadius: 4, backgroundColor: c.hit ? color.accentBright : color.accent }} />
-      </View>
-      {c.hit ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.accentBright }}>{BOARD_WORDS.hit(c.prizeDays)}</Text> : null}
-    </View>
   );
 }

@@ -5,12 +5,13 @@
  */
 import { create } from 'zustand';
 
-import type { GymSection } from './gymTab';
+import type { GymSection, GymSectionAsk } from './gymTab';
 
 type GymSectionRequest = { want: GymSection | null; n: number };
 
 export const useGymSectionRequest = create<GymSectionRequest>(() => ({ want: null, n: 0 }));
 
-export function requestGymSection(section: GymSection): void {
-  useGymSectionRequest.setState((s) => ({ want: section, n: s.n + 1 }));
+export function requestGymSection(section: GymSectionAsk): void {
+  // F153: the leaderboard is gone; an old request for it opens "My gym".
+  useGymSectionRequest.setState((s) => ({ want: section === 'board' ? 'gym' : section, n: s.n + 1 }));
 }
