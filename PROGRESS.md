@@ -63,7 +63,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   gives the app a new folder (an app update, or a new iPhone set up from an iCloud Backup). iPhone trial not done yet.
   What's new draft: "Your photos now stay in place after an app update, and on a new iPhone set up from your iCloud Backup."
 - R-1278 (openspec/changes/gym-choices-stay; Android and iPhone; for 0.88.0): gym settings after set-up. The switches of the
-  join page stay when the set-up ends. Phone run not done yet. What's new: in "Small fixes".
+  join page stay when the set-up ends. Phone run green (52257286184). What's new: in "Small fixes".
 - R-1340 (openspec/changes/new-phone-keeps-units-and-gym; Android and iPhone; first in the version after 0.87.0): on a new
   phone the app keeps kg or lb, and the gym that the member is in now. Phone runs not done yet.
   What's new draft: "When you sign in on a new phone, the app keeps your kg or lb."

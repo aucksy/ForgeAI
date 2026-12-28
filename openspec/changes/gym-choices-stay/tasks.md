@@ -9,7 +9,7 @@ Card R-1278. Read design.md first. Folder `D:/Apps/ForgeAI/wt-watch-small`, bran
 
 ## 3. Proof and papers
 - [x] 3.1 One whole run of ci.yml on the check branch. Proof: green (52218117799 on 357a72c56; quick check 52217300833)
-- [ ] 3.2 The phone test apps/mobile/qa/uat-rel-r1278-choices.yaml in part u1023 of apps/mobile/qa/run-device-qa.sh (C1). Proof: run id, picture read
+- [x] 3.2 The phone test apps/mobile/qa/uat-rel-r1278-choices.yaml in part u1023 of apps/mobile/qa/run-device-qa.sh (C1). Proof: green (52257286184, 0.88.0), picture rel-r1278-01-trainers-still-on read
 - [ ] 3.3 The card docs/changes/R-1278.json, docs/system-map/features.json, the member's What's new (draft in PROGRESS.md). Proof: card_check.py says ok
 - [ ] 3.4 `land/`, then verify.md with one row for each scenario, by its exact title
 

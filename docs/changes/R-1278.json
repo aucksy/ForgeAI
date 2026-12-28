@@ -67,9 +67,22 @@
    "evidence": "27cb66245 and 622a0c01c; run 52218117799 on 357a72c56, jobs mobile and mobile-zones: 12,124 tests and the type check green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "28 Dec 2026: the picture rel-r1278-01-trainers-still-on of run 52257286184 was read (0.88.0, the owner's phone size). The code was read by the main manager's chat (review.md).",
+   "feel_findings": [
+    {
+     "screen": "What my gym can see",
+     "what": "The trainers switch stands on after the set-up, as it was chosen at the join. The gym mates switch is off.",
+     "status": "not_a_problem",
+     "why": "No join page asks about gym mates, so that switch starts off (design part 2)."
+    },
+    {
+     "screen": "What my gym can see",
+     "what": "The trainers row is cut at the bottom of the picture.",
+     "status": "not_a_problem",
+     "why": "The page scrolls, and the test stopped at the row. This change moves nothing on the page."
+    }
+   ]
   },
   "G6_proven": {
    "done": false,
