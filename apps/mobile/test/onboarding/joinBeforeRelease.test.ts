@@ -98,7 +98,7 @@ describe('after the plan critic (26 Dec 2026)', () => {
   it('M1: the phone number page keeps the proof of a failed search for her next tap', () => {
     const p = src('onboarding/components/WelcomePhone.tsx');
     expect(p).toMatch(/if \(!a\.ok\) \{[^}]*afterFailedSearch\(proof, mobile10\(typedPhone\.current\), a\.problem\);/);
-    const go = p.slice(p.indexOf('const kept = proofForSearch(mobile);'), p.indexOf('const r = await startCheck(mobile);'));
+    const go = p.slice(p.indexOf('const kept = proofForSearch(mobile);'), p.indexOf('const r = await startCheck(mobile, '));
     expect(go).toMatch(/await backUp\(kept, first\);\s*if \(backupOnly\) return onSetUp\(name\.trim\(\)\);\s*await search\(kept, first\);\s*return;/);
   });
   it('negative: no account yet, or another person\'s phone: as before', () => {

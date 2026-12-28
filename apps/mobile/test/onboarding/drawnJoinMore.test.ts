@@ -11,11 +11,12 @@
  *  - "Try again" with no internet (the welcome page).
  * And of openspec/changes/found-member-gets-linked (gym-link-kept): a tap needs no second message.
  * And of openspec/changes/join-lost-answer-says-so (R-1341): a lost list answer, and a lost good answer.
+ * And of openspec/changes/desk-types-the-code (R-1403): the waiting page while WhatsApp is down.
  */
 import { createElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CheckStatus } from '@/shop/findGym';
+import type { CheckStatus, DownWords } from '@/shop/findGym';
 import { dropTrack } from '@/onboarding/waCheckTrack';
 import type { SignInOutcome } from '@/store/accountStore';
 
@@ -29,6 +30,9 @@ const srv = vi.hoisted(() => ({
   went: [] as string[],
   /** The numbers that WhatsApp was asked for. */
   checks: [] as string[],
+  /** R-1403: the page that each try started on, and what the server says more with the code. */
+  from: [] as string[],
+  said: {} as object,
   status: { state: 'waiting' } as unknown,
   /** The answers of the two gym searches, and the proof of each search. */
   answers: [] as unknown[],
@@ -176,10 +180,11 @@ vi.mock('@/shop/gymApi', () => {
 });
 vi.mock('@/shop/findGymApi', async (orig) => ({
   ...(await orig<typeof import('@/shop/findGymApi')>()),
-  startCheck: async (mobile: string) => {
+  startCheck: async (mobile: string, from?: string) => {
     srv.checks.push(mobile);
+    srv.from.push(from ?? '');
     const n = srv.checks.length;
-    return { ok: true, start: { id: `0a1b2c3d-0000-4000-8000-00000000000${n}`, code: `12345${n}`, waNumber: '919999999999', waText: `MettleUp code 12345${n}.`, expiresAt: Date.now() + 10 * 60_000 } };
+    return { ok: true, start: { id: `0a1b2c3d-0000-4000-8000-00000000000${n}`, code: `12345${n}`, waNumber: '919999999999', waText: `MettleUp code 12345${n}.`, expiresAt: Date.now() + 10 * 60_000, ...srv.said } };
   },
   checkStatus: async () => srv.status,
 }));
@@ -203,12 +208,14 @@ import FindGymScreen from '@/app/find-gym';
 import VerifyGymScreen from '@/app/verify-gym';
 import { ACCOUNT_KEY } from '@/cloud/accountMeta';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
+import { PhoneBackup } from '@/components/settings/PhoneBackup';
 import { WelcomePhone } from '@/onboarding/components/WelcomePhone';
 import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { forgetGymFirst } from '@/onboarding/gymFirstApi';
 import { joinPathAtStart, type JoinAtStart } from '@/onboarding/joinAtStart';
 import { SIGN_FIRST_WORDS } from '@/onboarding/signFirst';
+import { WA_CHECK_WORDS as W } from '@/onboarding/waCheckPhase';
 import { forgetFound } from '@/shop/findGymApi';
 import { COME_BACK_WORDS } from '@/shop/comeBack';
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
@@ -280,6 +287,8 @@ beforeEach(() => {
     segments: ['(tabs)', 'workout'],
     went: [],
     checks: [],
+    from: [],
+    said: {},
     status: { state: 'waiting' },
     answers: [],
     searches: [],
@@ -604,6 +613,188 @@ describe('still works: a check on the join verify page and on the phone number p
     expect(p.value(box)).toBe('');
     expect(srv.checks).toEqual([ME]);
     expect(phone.opened).toHaveLength(1);
+  });
+});
+
+describe('R-1403: WhatsApp is down while a page waits for the message', () => {
+  const NUMBER: DownWords = { down: 'number' };
+  const NUMBER_DESK: DownWords = { down: 'number', desk: true };
+  const SILENT: DownWords = { down: 'silent' };
+  const SILENT_DESK: DownWords = { down: 'silent', desk: true };
+  const JOIN = ['the join verify page', 'verify-membership', 'verify-membership-number', 'join'] as const;
+  const OTHERS = [
+    ['the phone number page', 'welcome-phone', 'welcome-phone-number', 'signin'],
+    ['Find my gym', 'find-gym', 'find-gym-phone', 'find'],
+    ['the backup in Settings', 'phone-backup', 'phone-backup-number', 'backup'],
+  ] as const;
+  const DESK = /front desk/;
+  /** Her number is typed and the button is tapped; the server says these words with the code and with each status. */
+  const tapped = async (id: string, box: string, said: DownWords): Promise<Drawn> => {
+    srv.said = said;
+    says({ state: 'waiting', ...said });
+    if (id === 'verify-membership') inGym();
+    const p = await (id === 'verify-membership'
+      ? open(createElement(VerifyGymScreen))
+      : id === 'find-gym'
+        ? open(createElement(FindGymScreen))
+        : id === 'phone-backup'
+          ? open(createElement(PhoneBackup))
+          : openPhonePage());
+    await p.type(box, ME);
+    await p.tap(`${id}-go`);
+    return p;
+  };
+  const join = (said: DownWords): Promise<Drawn> => tapped(JOIN[1], JOIN[2], said);
+
+  it('number, door open: WhatsApp does not open; the code in big figures, and the ways on', async () => {
+    const p = await join(NUMBER_DESK);
+    expect(phone.opened).toEqual([]);
+    expect(p.has('wa-check-down')).toBe(true);
+    expect(p.words()).toEqual(expect.arrayContaining([W.downTitle, W.downDesk, '123 451', W.downNotHere]));
+    expect(p.text()).not.toMatch(/Please try again later|Send the message|It takes one WhatsApp message/);
+    expect(p.byId('wa-check-waiting-open').accessibilityLabel).toBe('Try WhatsApp');
+    await later(p, 30_000);
+    expect(p.words()).toContain('123 451');
+    await p.tap('wa-check-waiting-open');
+    expect(phone.opened).toHaveLength(1);
+    // Back from WhatsApp: the same page, and the code never went.
+    await toWhatsAppAndBack(p);
+    expect(p.words()).toEqual(expect.arrayContaining([W.downTitle, '123 451']));
+    expect(srv.checks).toEqual([ME]);
+  });
+
+  it('number, door open: "Start again" opens the form', async () => {
+    const p = await join(NUMBER_DESK);
+    await p.tap('wa-check-down-start-again');
+    expect(p.has('verify-membership-number')).toBe(true);
+    expect(p.has('wa-check-down')).toBe(false);
+  });
+
+  it('number, door open: "Verify later" leaves the page', async () => {
+    const p = await join(NUMBER_DESK);
+    await p.tap('wa-check-down-later');
+    expect(srv.went).toHaveLength(1);
+    expect(phone.opened).toEqual([]);
+  });
+
+  it('number, door closed: "Please try again later", never the front desk', async () => {
+    const p = await join(NUMBER);
+    expect(phone.opened).toEqual([]);
+    expect(p.words()).toEqual(expect.arrayContaining([W.downTitle, W.downClosed]));
+    expect(p.has('wa-check-down-later')).toBe(true);
+    expect(p.has('wa-check-desk-code')).toBe(false);
+    expect(p.text()).not.toMatch(DESK);
+  });
+
+  it('silent, door open: WhatsApp opens, and the code with its line stays, also in the 20 seconds after she is back', async () => {
+    const p = await join(SILENT_DESK);
+    expect(phone.opened).toHaveLength(1);
+    await toWhatsAppAndBack(p);
+    expect(p.words()).toEqual(expect.arrayContaining(['Verifying your number…', W.silentDesk]));
+    expect(p.text()).toContain('MettleUp code 123451');
+    await later(p, 21_000);
+    expect(p.words()).toEqual(expect.arrayContaining(['We have not got your message yet', W.silentDesk]));
+    expect(p.text()).toContain('MettleUp code 123451');
+    expect(p.has('wa-check-down')).toBe(false);
+  });
+
+  it.each([
+    ['silent, door closed', SILENT],
+    ['no word', {}],
+  ] as const)('%s: each step is the page of today', async (_n, said) => {
+    const p = await join(said);
+    expect(phone.opened).toHaveLength(1);
+    await toWhatsAppAndBack(p);
+    expect(p.words()).toContain('Verifying your number…');
+    expect(p.text()).not.toMatch(/123451|front desk|not working right now/);
+    await later(p, 21_000);
+    expect(p.words()).toContain('We have not got your message yet');
+    expect(p.text()).toContain('MettleUp code 123451');
+    expect(p.text()).not.toMatch(/front desk|not working right now|Verify later/);
+  });
+
+  it('WhatsApp stops while she waits, and comes back: the same code, and the page of today by itself', async () => {
+    const p = await join({});
+    await toWhatsAppAndBack(p);
+    says({ state: 'waiting', ...NUMBER_DESK });
+    await later(p, 3_100);
+    expect(p.words()).toEqual(expect.arrayContaining([W.downTitle, '123 451']));
+    says({ state: 'waiting' });
+    await later(p, 3_100);
+    expect(p.has('wa-check-down')).toBe(false);
+    expect(p.words()).toContain('Verifying your number…');
+    expect(srv.checks).toEqual([ME]);
+  });
+
+  it('WhatsApp comes back and it was never open: "Open WhatsApp", also when the phone was locked meanwhile', async () => {
+    const p = await join(NUMBER_DESK);
+    await toWhatsAppAndBack(p);
+    await later(p, 3_100);
+    says({ state: 'waiting' });
+    await later(p, 3_100);
+    expect(p.has('wa-check-down')).toBe(false);
+    expect(p.text()).not.toMatch(/We have not got your message yet|Verifying your number/);
+    expect(p.byId('wa-check-waiting-open').accessibilityLabel).toBe('Open WhatsApp');
+    expect(p.text()).toContain('MettleUp code 123451');
+    expect(phone.opened).toEqual([]);
+  });
+
+  it('no internet: the line about the internet, not the one about WhatsApp; the code stays; then down again', async () => {
+    const p = await join(NUMBER_DESK);
+    srv.status = null;
+    await later(p, 3_100);
+    expect(p.words()).toEqual(expect.arrayContaining([W.offlineBody, '123 451']));
+    expect(p.words()).not.toContain(W.downTitle);
+    says({ state: 'waiting', ...NUMBER_DESK });
+    await later(p, 3_100);
+    expect(p.words()).toContain(W.downTitle);
+    expect(p.words()).not.toContain(W.offlineBody);
+  });
+
+  it('no internet at silent: the page of today, without the line about WhatsApp', async () => {
+    const p = await join(SILENT_DESK);
+    await toWhatsAppAndBack(p);
+    srv.status = null;
+    await later(p, 21_000);
+    expect(p.words()).toContain(W.offlineBody);
+    expect(p.words()).not.toContain(W.silentDesk);
+    expect(p.text()).toContain('MettleUp code 123451');
+  });
+
+  it('the code ended: only "Start again"', async () => {
+    const p = await join(NUMBER_DESK);
+    says({ state: 'expired' });
+    await later(p, 3_100);
+    expect(p.has('wa-check-ended-start-again')).toBe(true);
+    expect(p.has('wa-check-down')).toBe(false);
+    expect(p.text()).not.toMatch(/123 451/);
+  });
+
+  it.each([JOIN, ...OTHERS])('%s tells the server where the try starts', async (_n, id, box, from) => {
+    await tapped(id, box, {});
+    expect(srv.from).toEqual([from]);
+    expect(phone.opened).toHaveLength(1);
+  });
+
+  it.each(OTHERS)('%s: number says it, with no front desk and no "Verify later", also when the server says `desk`', async (_n, id, box) => {
+    const p = await tapped(id, box, NUMBER_DESK);
+    expect(phone.opened).toEqual([]);
+    expect(p.words()).toEqual(expect.arrayContaining([W.downTitle, W.downNoLater]));
+    expect(p.text()).not.toMatch(/front desk|Verify later/);
+    expect(p.has('wa-check-desk-code')).toBe(false);
+    says({ state: 'waiting' });
+    await later(p, 3_100);
+    expect(p.has('wa-check-down')).toBe(false);
+    expect(p.byId('wa-check-waiting-open').accessibilityLabel).toBe('Open WhatsApp');
+  });
+
+  it.each(OTHERS)('%s: silent never shows the line of the desk', async (_n, id, box) => {
+    const p = await tapped(id, box, SILENT_DESK);
+    expect(phone.opened).toHaveLength(1);
+    await toWhatsAppAndBack(p);
+    await later(p, 21_000);
+    expect(p.words()).toContain('We have not got your message yet');
+    expect(p.text()).not.toMatch(DESK);
   });
 });
 

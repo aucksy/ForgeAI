@@ -54,7 +54,7 @@ vi.mock('react-native', async () => {
 
 import { applyQaFindLink } from '@/onboarding/gymFirstApi';
 import { setQaJoinProofBuild, setQaPlanBuild } from '@/plan/memberPlanStore';
-import { setQaSlow, startCheck } from '@/shop/findGymApi';
+import { checkStatus, setQaSlow, setQaWa, startCheck } from '@/shop/findGymApi';
 
 const ME = '9876543210';
 const realFetch = globalThis.fetch;
@@ -82,6 +82,52 @@ afterEach(() => {
   setQaSlow('off');
   setQaJoinProofBuild(false);
   globalThis.fetch = realFetch;
+});
+
+describe('R-1403, test builds only: mettleup://qa-plan?wa=... shows the waiting page while WhatsApp is down', () => {
+  afterEach(() => {
+    setQaJoinProofBuild(true);
+    setQaWa('off');
+  });
+  const link = (wa: string): void => void expect(applyQaFindLink(`mettleup://qa-plan?wa=${wa}`)).toBe(true);
+
+  it.each([
+    ['down', { down: 'number' }],
+    ['down-desk', { down: 'number', desk: true }],
+    ['silent', { down: 'silent' }],
+    ['silent-desk', { down: 'silent', desk: true }],
+    ['well', {}],
+  ])('wa=%s: a made-up code and these words on both answers; the server is not asked', async (wa, words) => {
+    link(wa);
+    const r = await startCheck(ME, 'join');
+    if (!r.ok) throw new Error('no start');
+    expect(r.start).toMatchObject({ code: '123456', ...words });
+    expect(await checkStatus(r.start.id)).toStrictEqual({ state: 'waiting', ...words });
+    expect('down' in r.start).toBe('down' in words);
+    expect(asked).toBe(0);
+  });
+  it('as the server: `desk` only on the page that joins a gym', async () => {
+    link('down-desk');
+    for (const page of ['signin', 'backup', 'find'] as const) expect(await startCheck(ME, page)).toMatchObject({ ok: true, start: { down: 'number' } });
+    const r = await startCheck(ME, 'find');
+    expect(r.ok && 'desk' in r.start).toBe(false);
+  });
+  it('wa=lost: no answer comes; wa=off: the server is asked again', async () => {
+    link('down-desk');
+    link('lost');
+    expect(await checkStatus('any')).toBeNull();
+    expect(asked).toBe(0);
+    link('off');
+    await startCheck(ME);
+    expect(asked).toBe(1);
+  });
+  it('a store build ignores it', async () => {
+    setQaJoinProofBuild(false);
+    expect(applyQaFindLink('mettleup://qa-plan?wa=down')).toBe(false);
+    setQaWa('down');
+    await startCheck(ME);
+    expect(asked).toBe(1);
+  });
 });
 
 describe('task 2.1, test builds only: mettleup://qa-plan?slow=<ms> makes the answer come later', () => {

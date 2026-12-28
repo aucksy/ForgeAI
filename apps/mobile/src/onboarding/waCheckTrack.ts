@@ -8,6 +8,8 @@
  */
 import { AppState } from 'react-native';
 
+import type { CheckStatus, DownWords, WaDown } from '@/shop/findGym';
+
 import { awayAfter, NOT_AWAY, waCheckPhase, type Away, type WaCheckPhase } from './waCheckPhase';
 
 export type CheckTrack = {
@@ -19,6 +21,10 @@ export type CheckTrack = {
   lineAt: number | null;
   /** F590: WhatsApp was opened again after that line. */
   again?: boolean;
+  /** R-1403: what the server last said about WhatsApp (findGym.DownWords), and `lost` = its newest answer did not come. */
+  down?: WaDown;
+  desk?: true;
+  lost?: boolean;
 };
 
 const tracks = new Map<string, CheckTrack>();
@@ -72,6 +78,34 @@ export function openedAgain(id: string): void {
   if (!t.again) put({ ...t, again: true });
 }
 
+/**
+ * R-1403: the newest answer of the server for this check; null = none came. Kept only while WhatsApp is down: with no such
+ * word, now or before, the record stays as it is. An answer that ends the check says nothing about WhatsApp.
+ */
+export function serverSaid(id: string, a: (DownWords & Partial<Pick<CheckStatus, 'state'>>) | null): void {
+  const known = tracks.get(id);
+  if (a === null) {
+    if (known?.down && !known.lost) put({ ...known, lost: true });
+    return;
+  }
+  if (a.state !== undefined && a.state !== 'waiting' && a.state !== 'wrong_number') return;
+  if (!a.down && !known?.down) return;
+  const t = trackFor(id);
+  if (t.down === a.down && t.desk === a.desk && !t.lost) return;
+  put({ ...t, down: a.down, desk: a.desk, lost: false });
+}
+
+/** R-1403: the words that came with the code. Not when the check runs already: a later answer is newer. */
+export function startSaid(id: string, a: DownWords): void {
+  if (!tracks.has(id)) serverSaid(id, a);
+}
+
+/** R-1403: she was away, but the app had not opened WhatsApp: that is no return from WhatsApp. */
+export function notFromWhatsApp(id: string): void {
+  const t = trackFor(id);
+  if (t.away.backAt !== null) put({ ...t, away: { ...t.away, backAt: null } });
+}
+
 /** The check ended ("Start again", the proof came): a later one with the same id (test builds) starts new. */
 export function dropTrack(id: string): void {
   tracks.delete(id);
@@ -92,6 +126,7 @@ export function subscribe(f: () => void): () => void {
  * seconds after she is back the line shows again: it never blames the message that she sent a moment ago.
  */
 export function checkView(t: CheckTrack | null, now: number, problem: boolean, openedAt: number | null, other = false): { phase: WaCheckPhase; here: boolean } {
+  if (t?.down === 'number') return { phase: waCheckPhase(null, now, problem, openedAt, false, t.down, t.lost), here: false };
   if (t && other && sentAgain(t, openedAt)) {
     const phase = waCheckPhase(backSince(t, openedAt), now, false, openedAt, t.away.away);
     return { phase: phase === 'slow' ? 'send' : phase, here: false };

@@ -336,7 +336,7 @@ describe('WelcomePhone: the form stays until the app has left', () => {
     const go = p.slice(p.indexOf('const goOnce = async'), p.indexOf('const go = ()'));
     expect(go.indexOf('setOpens(false);')).toBeGreaterThan(go.indexOf('SIGN_IN_NAME_ERROR'));
     expect(go.indexOf('setOpens(true);')).toBeGreaterThan(go.indexOf('await agreement.check()'));
-    expect(go).toMatch(/setOpens\(true\);\s*const r = await startCheck\(mobile\);/);
+    expect(go).toMatch(/setOpens\(true\);\s*const r = await startCheck\(mobile, '(signin|find)'\);/);
   });
 });
 
@@ -350,7 +350,7 @@ describe('Find my gym: the form stays until the app has left', () => {
     const go = p.slice(p.indexOf('const goOnce = async'), p.indexOf('const go = ()'));
     expect(go.indexOf('setOpens(false);')).toBeGreaterThan(go.indexOf('FIND_NAME_ERROR'));
     expect(go.indexOf('setOpens(true);')).toBeGreaterThan(go.indexOf('noteQaProof(mobile);'));
-    expect(go).toMatch(/setOpens\(true\);\s*const r = await startCheck\(mobile\);/);
+    expect(go).toMatch(/setOpens\(true\);\s*const r = await startCheck\(mobile, '(signin|find)'\);/);
   });
 });
 
@@ -362,7 +362,7 @@ describe('Phone backup in Settings: the form stays until the app has left', () =
     expect(p).toMatch(/if \(start && !here\) \{\s*return \(\s*<WaCheckWaiting/);
   });
   it('the spinner before the 18+ tick is read, inside the try that clears it; "Opening WhatsApp…" only after the tick', () => {
-    const at = ['SIGN_IN_PHONE_ERROR', 'setOpens(false);', 'setStarting(true);', 'try {', 'await before()', 'if (!stillHere()) return;', 'setOpens(true);', 'await startCheck(mobile)', 'finally {', 'setStarting(false);'].map((x) => go.indexOf(x));
+    const at = ['SIGN_IN_PHONE_ERROR', 'setOpens(false);', 'setStarting(true);', 'try {', 'await before()', 'if (!stillHere()) return;', 'setOpens(true);', 'await startCheck(mobile, ', 'finally {', 'setStarting(false);'].map((x) => go.indexOf(x));
     expect(at.every((x) => x > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });

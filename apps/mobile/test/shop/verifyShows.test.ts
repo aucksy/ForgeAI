@@ -50,7 +50,7 @@ describe('the line "It takes one WhatsApp message"', () => {
     expect(verifySaysWhatsApp('saving', false)).toBe(false);
     expect(verifySaysWhatsApp('found', false)).toBe(false);
     expect(verifySaysWhatsApp('notOnList', true)).toBe(false);
-    expect(page).toContain('const subLine = verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : title ? null : gymName;');
+    expect(page).toContain('const subLine = !shut && verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : title ? null : gymName;');
     // "Join <gym>" names the gym already, so the name does not stand under it a second time.
     expect(page).toContain('{subLine ? <Text ');
   });

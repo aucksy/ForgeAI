@@ -19,6 +19,7 @@ import {
   firstNameOf,
   showWaNumber,
   isOtherNumber,
+  opensByItself,
   stateWords,
   whatsAppLink,
 } from '@/shop/findGym';
@@ -38,6 +39,30 @@ describe('the WhatsApp check', () => {
     expect(checkStatusFrom({ state: 'party' })).toEqual({ state: 'waiting' });
     expect(checkStatusFrom({ state: 'waiting', hint: 'no_code' })).toEqual({ state: 'waiting', hint: 'no_code' });
     expect(checkStatusFrom('x')).toEqual({ state: 'waiting' });
+  });
+  it('R-1403: `down` and `desk` are read on a start and on a status; nothing is added when the server does not say them', () => {
+    const s = { id: ID, code: '482913', waNumber: '919000099999', waText: 'MettleUp code 482913.', expiresAt: 1 };
+    for (const [said, read] of [
+      [{ down: 'number', desk: true }, { down: 'number', desk: true }],
+      [{ down: 'number' }, { down: 'number' }],
+      [{ down: 'silent', desk: true }, { down: 'silent', desk: true }],
+      [{ down: 'silent' }, { down: 'silent' }],
+      // The door stays open for a while after WhatsApp is back: that alone changes no screen.
+      [{ desk: true }, {}],
+      // A word that this app does not know.
+      [{ down: 'party', desk: true }, {}],
+      [{ down: true }, {}],
+      [{ down: 'number', desk: 'yes' }, { down: 'number' }],
+      [{}, {}],
+    ] as const) {
+      expect(checkStartFrom({ ...s, ...said })).toStrictEqual({ ...s, ...read });
+      expect(checkStatusFrom({ state: 'waiting', ...said })).toStrictEqual({ state: 'waiting', ...read });
+    }
+  });
+  it('R-1403: WhatsApp opens by itself unless no message can arrive', () => {
+    expect(opensByItself({})).toBe(true);
+    expect(opensByItself({ down: 'silent', desk: true })).toBe(true);
+    expect(opensByItself({ down: 'number' })).toBe(false);
   });
   it('a Worker without the member check (400 BAD_REQUEST, 404, NOT_AVAILABLE) is "not open yet"', () => {
     expect(checkProblemFrom(400, { error: 'BAD_REQUEST' })).toBe('NOT_AVAILABLE');

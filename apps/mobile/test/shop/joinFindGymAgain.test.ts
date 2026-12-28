@@ -145,13 +145,13 @@ describe('the page (source check)', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   };
   it('K1: a kept proof searches at once, before the page says "Opening WhatsApp…"', () => {
-    order(go, ['noteQaProof(mobile);', 'const kept = proofForSearch(mobile);', 'await search(kept, first, mobile);', 'setOpens(true);', 'await startCheck(mobile)']);
+    order(go, ['noteQaProof(mobile);', 'const kept = proofForSearch(mobile);', 'await search(kept, first, mobile);', 'setOpens(true);', 'await startCheck(mobile, ']);
   });
   it('K1: each way the search fails says what happens to the proof', () => {
     for (const why of ["'taken'", "'no-answer'", 'a.problem']) expect(search).toContain(`afterFailedSearch(proof, mobile, ${why});`);
   });
   it('J2: saved before WhatsApp opens, and gone before the proof is used', () => {
-    order(go, ['await startCheck(mobile)', 'await saveFindCheck(', 'openWa(r.start);']);
+    order(go, ['await startCheck(mobile, ', 'await saveFindCheck(', 'openWa(r.start);']);
     order(page, ['live = false;\n          void dropFindCheck();', 'await search(s.proof, firstNameOf(name), mobile10(phone));']);
   });
   it('J2: Start again, an ended check and leaving the page remove it', () => {

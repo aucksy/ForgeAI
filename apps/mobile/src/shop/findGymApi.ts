@@ -18,7 +18,7 @@ import { whyNoAnswer } from '@/lib/noAnswer';
 import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
-import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FindAnswer, type FoundGym } from './findGym';
+import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckPage, type CheckProblem, type CheckStart, type CheckStatus, type DownWords, type FindAnswer, type FoundGym } from './findGym';
 import { dropFindCheck } from './findGymCheck';
 import { forgetOwed, oweWithProof, owedRun, setQaLateClaim, tryLink } from './gymLinkOwed';
 import type { GymLink } from './types';
@@ -45,10 +45,11 @@ async function fetchJson(url: string, init?: RequestInit): Promise<{ status: num
 /** Which MettleUp gyms list the proven number (gymApi.apiFindGyms, 0068). */
 export const findGyms: typeof apiFindGyms = (...a) => apiFindGyms(...a);
 
-/** Start the WhatsApp check for this 10-digit number. */
-export async function startCheck(mobile10: string): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
+/** Start the WhatsApp check for this 10-digit number. `page` (R-1403): where she starts it. */
+export async function startCheck(mobile10: string, page?: CheckPage): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
   if (qaSlowMs > 0 && isQaJoinProofBuild()) await new Promise<void>((done) => setTimeout(done, qaSlowMs));
-  const r = await fetchJson(`${CHECK_BASE}/start`, { method: 'POST', body: JSON.stringify({ phone: mobile10, purpose: 'member', website: '' }) });
+  if (qaWa && isQaJoinProofBuild()) return { ok: true, start: qaWaStart(qaWa.words, page) };
+  const r = await fetchJson(`${CHECK_BASE}/start`, { method: 'POST', body: JSON.stringify({ phone: mobile10, purpose: 'member', website: '', page }) });
   if (!r) return { ok: false, problem: (await whyNoAnswer()) === 'offline' ? 'OFFLINE' : 'SLOW' };
   const start = r.status >= 200 && r.status < 300 ? checkStartFrom(r.body) : null;
   if (start) return { ok: true, start };
@@ -60,6 +61,7 @@ export async function startCheck(mobile10: string): Promise<{ ok: true; start: C
 /** Has the member's message arrived? null = no answer (offline); try again later. */
 export async function checkStatus(id: string): Promise<CheckStatus | null> {
   if (qaOther && isQaJoinProofBuild()) return { state: 'wrong_number' };
+  if (qaWa && isQaJoinProofBuild()) return qaWa.lost ? null : { state: 'waiting', ...qaWa.words };
   const asked = Date.now();
   const r = await fetchJson(`${CHECK_BASE}/status?id=${encodeURIComponent(id)}`);
   const refused = r !== null && (r.status < 200 || r.status >= 300);
@@ -342,6 +344,35 @@ export function setQaSlow(slow: string | undefined): number {
   if (slow === 'off') qaSlowMs = 0;
   else if (slow && /^\d+$/.test(slow)) qaSlowMs = Math.min(Number(slow), 15000);
   return qaSlowMs;
+}
+
+/** R-1403, QA builds only: the made-up server while WhatsApp is down; null = the real one. */
+let qaWa: { words: DownWords; lost: boolean } | null = null;
+
+const QA_WA: Record<string, DownWords> = {
+  down: { down: 'number' },
+  'down-desk': { down: 'number', desk: true },
+  silent: { down: 'silent' },
+  'silent-desk': { down: 'silent', desk: true },
+  well: {},
+};
+
+/**
+ * R-1403, QA builds only (mettleup://qa-plan?wa=down|down-desk|silent|silent-desk|well|lost|off): each check gets a made-up
+ * code (123456) and waits, and the server says this about WhatsApp, at the start and to a page that waits already. well = no
+ * word (all is well again); lost = no answer comes; off = the real server again. No server is asked, so no limit counts.
+ */
+export function setQaWa(wa: string | undefined): void {
+  if (!wa || !isQaJoinProofBuild()) return;
+  if (wa === 'off') qaWa = null;
+  else if (wa === 'lost') qaWa = { words: qaWa?.words ?? {}, lost: true };
+  else if (QA_WA[wa]) qaWa = { words: QA_WA[wa], lost: false };
+}
+
+function qaWaStart(words: DownWords, page?: CheckPage): CheckStart {
+  const said: DownWords = words.desk && page !== undefined && page !== 'join' ? { down: words.down } : words;
+  const waText = 'MettleUp code 123456. After you send this, go back to the MettleUp app.';
+  return { id: '0a1b2c3d-1403-4000-8000-000000000000', code: '123456', waNumber: '919000099999', waText, expiresAt: Date.now() + 10 * 60_000, ...said };
 }
 
 /** The made-up answer, when a QA link set one (never in a store build: qa-plan applies only in QA builds). */

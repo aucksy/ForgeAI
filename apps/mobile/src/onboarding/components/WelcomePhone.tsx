@@ -31,7 +31,7 @@ import { ACCOUNT_WORDS, welcomeRefusal } from '@/cloud/accountWords';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useMemberAccess } from '@/plan/memberPlanStore';
-import { firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
+import { firstNameOf, mobile10, opensByItself, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
 import { afterFailedSearch, checkStatus, dropLooseProof, proofForSearch, startCheck } from '@/shop/findGymApi';
 import { gymInitial } from '@/shop/gym';
 import { JoinAgreement } from '@/shop/JoinAgreement';
@@ -68,6 +68,7 @@ import { findMe, goStraightIn, notePicked, qaSignInAccount, qaSignInAnswer, qaSi
 import { EraseForAnother } from './EraseForAnother';
 import { TextLink } from './WelcomeParts';
 import { useOnboarding } from '../store/onboardingStore';
+import { serverSaid, startSaid } from '../waCheckTrack';
 import { VerifyTapButton } from './VerifyTapButton';
 import { useWaCheck, WaCheckWaiting } from './WaCheckWaiting';
 import { WithPadDone } from '@/components/NumberPadDone';
@@ -322,11 +323,15 @@ export function WelcomePhone({
         return;
       }
       setOpens(true);
-      const r = await startCheck(mobile);
+      const r = await startCheck(mobile, 'signin');
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
       if (!stillHere()) return;
       if (!r.ok) return setError(signInProblemWords(r.problem));
+      setNoAnswer(false);
+      startSaid(r.start.id, r.start);
       setStep({ kind: 'waiting', start: r.start });
+      // R-1403: no message can arrive: WhatsApp stays closed, and the card says so.
+      if (!opensByItself(r.start)) return setOpenedAt(null);
       openWa(r.start);
     } finally {
       setBusy(false);
@@ -365,6 +370,7 @@ export function WelcomePhone({
       try {
         const s = await checkStatus(waiting.id);
         if (!live) return;
+        serverSaid(waiting.id, s);
         // R-658: no answer at all (no internet) is said calmly at the 20 seconds, never "check that it was sent".
         setNoAnswer(!s);
         if (!s) return;

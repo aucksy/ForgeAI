@@ -82,7 +82,7 @@ export function VerifyMembership({
   const error = useGymFirst((s) => s.error);
   const openedAt = useGymFirst((s) => s.openedAt);
   useBackOnline(error, () => useGymFirst.setState({ error: null }));
-  const { phase, here } = useWaCheck(step === 'waiting' ? start : null, error, openedAt);
+  const { phase, here, desk } = useWaCheck(step === 'waiting' ? start : null, error, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp. Only for what is drawn.
   const shownStep = here ? 'form' : step;
   // join-one-journey B2: what this step draws; a join with a kept number has no WhatsApp message (`start` is null).
@@ -153,8 +153,10 @@ export function VerifyMembership({
   }, []);
 
   const signsInToo = configured && signInAfterVerify({ signedIn, under18 });
+  // R-1403: WhatsApp is down, so "It takes one WhatsApp message." does not stand over the card that says it.
+  const shut = step === 'waiting' && (phase === 'down' || phase === 'offline');
   // A title such as "Join <gym>" names the gym already: the name does not stand there two times.
-  const subLine = verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : title ? null : gymName;
+  const subLine = !shut && verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : title ? null : gymName;
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   const label = { fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
@@ -255,6 +257,8 @@ export function VerifyMembership({
           onStartAgain={restartVerify}
           typedNumber={mobile10(number)}
           onUseAnother={askAnotherNumber}
+          desk={desk}
+          onLater={onLater}
           busyLine={step === 'saving' || step === 'checking' ? GYM_FIRST_WORDS.checking : null}
           testID="verify-membership-waiting"
         />

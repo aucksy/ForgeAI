@@ -28,6 +28,7 @@ import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiti
 import { getMemberPhone } from '@/onboarding/db/dataActions';
 import { backPickList } from '@/onboarding/backPick';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
+import { serverSaid, startSaid } from '@/onboarding/waCheckTrack';
 import {
   checkProblemWords,
   FIND_GYM,
@@ -38,6 +39,7 @@ import {
   firstNameOf,
   showMobile,
   mobile10,
+  opensByItself,
   stateWords,
   whatsAppLink,
   type CheckStart,
@@ -197,6 +199,7 @@ export default function FindGymScreen() {
       setPhone(c.mobile);
       setName(c.first);
       setError(null);
+      startSaid(c.start.id, c.start);
       setStep({ kind: 'waiting', start: c.start });
     });
     return () => {
@@ -285,14 +288,18 @@ export default function FindGymScreen() {
         return;
       }
       setOpens(true);
-      const r = await startCheck(mobile);
+      const r = await startCheck(mobile, 'find');
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
       if (!stillHere()) return;
       if (!r.ok) return setError(checkProblemWords(r.problem));
       // J2: saved before WhatsApp opens: the phone may close the app the moment that WhatsApp is in front.
       await saveFindCheck({ start: r.start, mobile, first, person: useAccount.getState().account?.userId ?? null });
       if (!stillHere()) return void dropFindCheck();
+      setNoAnswer(false);
+      startSaid(r.start.id, r.start);
       setStep({ kind: 'waiting', start: r.start });
+      // R-1403: no message can arrive: WhatsApp stays closed, and the card says so.
+      if (!opensByItself(r.start)) return setOpenedAt(null);
       openWa(r.start);
     } finally {
       setBusy(false);
@@ -330,6 +337,7 @@ export default function FindGymScreen() {
       try {
         const s = await checkStatus(waiting.id);
         if (!live) return;
+        serverSaid(waiting.id, s);
         // R-658: no answer at all (no internet) is said calmly at the 20 seconds.
         setNoAnswer(!s);
         if (!s) return;

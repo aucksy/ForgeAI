@@ -14,7 +14,21 @@
 
 // ------------------------------------------------------------------ the WhatsApp check (the panel Worker)
 
-export interface CheckStart {
+/**
+ * R-1403: what the server says more while WhatsApp is down. `number` = no message can reach MettleUp, so WhatsApp does not
+ * open; `silent` = messages do not come, but only a message can end that, so WhatsApp opens as always. `desk` = the front
+ * desk can type the code now. Nothing is said (and nothing on the screens changes) while all is well, and by an older server.
+ */
+export type WaDown = 'number' | 'silent';
+export interface DownWords {
+  down?: WaDown;
+  desk?: true;
+}
+
+/** The page that a try starts on; the server lets the desk type only a code of 'join'. */
+export type CheckPage = 'join' | 'signin' | 'backup' | 'find';
+
+export interface CheckStart extends DownWords {
   id: string;
   code: string;
   /** The business number, digits with the country code ("91..."). */
@@ -25,7 +39,7 @@ export interface CheckStart {
 }
 
 export type CheckState = 'waiting' | 'verified' | 'wrong_number' | 'expired' | 'too_many';
-export interface CheckStatus {
+export interface CheckStatus extends DownWords {
   state: CheckState;
   proof?: string;
   hint?: 'no_code';
@@ -40,6 +54,17 @@ export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' |
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** The words about WhatsApp in an answer, checked: a word that this app does not know counts as none, and `desk` alone too. PURE. */
+function downWordsFrom(r: Record<string, unknown>): DownWords {
+  if (r.down !== 'number' && r.down !== 'silent') return {};
+  return r.desk === true ? { down: r.down, desk: true } : { down: r.down };
+}
+
+/** Does WhatsApp open by itself for this check? Not while no message can arrive. PURE. */
+export function opensByItself(start: DownWords): boolean {
+  return start.down !== 'number';
+}
+
 /** The Worker's start answer, checked (null = not usable). PURE. */
 export function checkStartFrom(raw: unknown): CheckStart | null {
   if (!isObj(raw)) return null;
@@ -51,7 +76,7 @@ export function checkStartFrom(raw: unknown): CheckStart | null {
     /^\d{8,15}$/.test(raw.waNumber) &&
     typeof raw.waText === 'string' &&
     typeof raw.expiresAt === 'number';
-  return ok ? { id: raw.id as string, code: raw.code as string, waNumber: raw.waNumber as string, waText: raw.waText as string, expiresAt: raw.expiresAt as number } : null;
+  return ok ? { id: raw.id as string, code: raw.code as string, waNumber: raw.waNumber as string, waText: raw.waText as string, expiresAt: raw.expiresAt as number, ...downWordsFrom(raw) } : null;
 }
 
 const STATES: readonly CheckState[] = ['waiting', 'verified', 'wrong_number', 'expired', 'too_many'];
@@ -60,7 +85,7 @@ const STATES: readonly CheckState[] = ['waiting', 'verified', 'wrong_number', 'e
 export function checkStatusFrom(raw: unknown): CheckStatus {
   const r = isObj(raw) ? raw : {};
   const state = (STATES as readonly unknown[]).includes(r.state) ? (r.state as CheckState) : 'waiting';
-  const out: CheckStatus = { state };
+  const out: CheckStatus = { state, ...downWordsFrom(r) };
   if (typeof r.proof === 'string' && r.proof.length > 10) out.proof = r.proof;
   if (r.hint === 'no_code') out.hint = 'no_code';
   return out;

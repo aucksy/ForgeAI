@@ -189,8 +189,8 @@ describe('every screen that starts a WhatsApp check goes through the latch', () 
     expect(text).toMatch(/const tap = useOneAtATime\(\);/);
     expect(text).toMatch(/const go = \(\): Promise<void> => tap\.go\(goOnce\);/);
     const body = text.slice(text.indexOf('const goOnce = async (stillHere'), text.indexOf('const go = (): Promise<void> => tap.go(goOnce);'));
-    expect(body).toContain('await startCheck(mobile);');
-    const afterStart = body.slice(body.indexOf('await startCheck(mobile);'));
+    expect(body).toContain('await startCheck(mobile, ');
+    const afterStart = body.slice(body.indexOf('await startCheck(mobile, '));
     expect(afterStart.indexOf('if (!stillHere()) return;')).toBeGreaterThan(-1);
     // R-1081 1.3: the screens open WhatsApp through openWa (it notes the time for the 'Opening WhatsApp…' state).
     const opens = afterStart.search(/\bopenWa\(|\bopenWhatsApp\(/);

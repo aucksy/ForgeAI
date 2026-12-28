@@ -15,7 +15,8 @@ import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
 import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { success, warn } from '@/lib/haptics';
 import { SIGN_IN, SIGN_IN_PHONE_ERROR } from '@/onboarding/phoneSignIn';
-import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
+import { serverSaid, startSaid } from '@/onboarding/waCheckTrack';
+import { checkProblemWords, firstNameOf, mobile10, opensByItself, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { useBackOnline } from '@/shop/useBackOnline';
 import { useAccount } from '@/store/accountStore';
@@ -62,14 +63,18 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       if (before && !(await before())) return;
       if (!stillHere()) return;
       setOpens(true);
-      const r = await startCheck(mobile);
+      const r = await startCheck(mobile, 'backup');
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
       if (!stillHere()) return;
       if (!r.ok) {
         warn();
         return setError(checkProblemWords(r.problem, false));
       }
+      setNoAnswer(false);
+      startSaid(r.start.id, r.start);
       setStart(r.start);
+      // R-1403: no message can arrive: WhatsApp stays closed, and the card says so.
+      if (!opensByItself(r.start)) return setOpenedAt(null);
       openWa(r.start);
     } finally {
       setStarting(false);
@@ -107,6 +112,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       try {
         const s = await checkStatus(start.id);
         if (!live) return;
+        serverSaid(start.id, s);
         // R-658: no answer at all (no internet) is said calmly at the 20 seconds.
         setNoAnswer(!s);
         if (!s) return;

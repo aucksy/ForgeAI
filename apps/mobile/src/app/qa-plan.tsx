@@ -2,7 +2,7 @@
  * F56 MettleUp Plus device UAT link (R-461), QA builds only (the 'memberPlan' stand-in written into app.json by
  * qa-device.yml): mettleup://qa-plan?gate=1&day=26 turns the plan on for this phone and makes today day 26 of
  * the free month. Also: bought=monthly|yearly|lifetime|none, staff=<gym>, gym=<gym>&ends=YYYY-MM-DD&lock=1|0,
- * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|other|off (&findGym, &findCode) for "Find my gym" (other = F590, the message came from another number); slow=<ms>|off (R-1134: "Verify with WhatsApp" gets its real answer later); near=, nearanswer=, nearwait=, nearphone=, nearday= in a link of their own (R-1208: check-in by location, shop/nearCheckInQa.ts), with nearshow=1 the page stays open with the test line and "Measure now". Store and GitHub release builds ignore it. Goes straight
+ * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|other|off (&findGym, &findCode) for "Find my gym" (other = F590, the message came from another number); slow=<ms>|off (R-1134: "Verify with WhatsApp" gets its real answer later); wa=down|down-desk|silent|silent-desk|well|lost|off (R-1403: what the server says about WhatsApp while a check waits, findGymApi.setQaWa); near=, nearanswer=, nearwait=, nearphone=, nearday= in a link of their own (R-1208: check-in by location, shop/nearCheckInQa.ts), with nearshow=1 the page stays open with the test line and "Measure now". Store and GitHub release builds ignore it. Goes straight
  * back to where the member was (a Redirect stacks a second copy of the tabs, R-336).
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -13,7 +13,7 @@ import { applyQaCoach } from '@/ai/qaCoach';
 import { PrimaryButton, Screen } from '@/components/ui';
 import { applyQaPlan, isQaJoinProofBuild, isQaPlanBuild } from '@/plan/memberPlanStore';
 import { useChat } from '@/store/chatStore';
-import { setQaFind, setQaSlow } from '@/shop/findGymApi';
+import { setQaFind, setQaSlow, setQaWa } from '@/shop/findGymApi';
 import { setQaDesk, setQaMembership } from '@/shop/membershipQa';
 import { qaNearLine, setQaNear } from '@/shop/nearCheckInQa';
 import { measureNearQa, nearGymAsked } from '@/shop/nearCheckInRun';
@@ -81,6 +81,8 @@ export default function QaPlan() {
     }
     // R-1134: a slow answer for the pictures between the tap and WhatsApp (0 outside a QA build).
     if (p.slow) console.log(`[QA] slow answer: ${setQaSlow(p.slow)} ms`);
+    // R-1403: the made-up server while WhatsApp is down (nothing outside a QA build).
+    setQaWa(p.wa);
     goBack();
     // `key` stands for params.
     // eslint-disable-next-line react-hooks/exhaustive-deps

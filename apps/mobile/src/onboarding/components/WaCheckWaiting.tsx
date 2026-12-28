@@ -12,6 +12,10 @@
  *                the message, the big "Open WhatsApp again", "Start again";
  *  - another number (F590, R-1138): the message came from a number that is not the typed one: the page says so, shows the
  *                typed number, and offers to send again or to use another number;
+ *  - 'down':     R-1403: no message can reach MettleUp: the page says so and WhatsApp stays closed ("Try WhatsApp" opens it).
+ *                Where she joins a gym and the desk can type it (`desk`): the code in big figures. 'offline': the same page,
+ *                but the server gave no answer: the line about the internet takes the place of the one about WhatsApp;
+ *  - `desk` with every other phase (messages do not come): the code stays, with one line more under it;
  *  - ended (row 8): the code is dead (checkEnded.ts): only the line that says so, and the big "Start again".
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -23,19 +27,20 @@ import { useAnnounce } from '@/components/ui/useAnnounce';
 import { checkEnded } from '@/shop/checkEnded';
 import { isOtherNumber, showWaNumber, type CheckStart } from '@/shop/findGym';
 import { shownNumber } from '@/shop/verifyMembership';
-import { color, space, type } from '@/theme/tokens';
+import { color, radius, space, type } from '@/theme/tokens';
 
 import { useGymFirst } from '../gymFirstApi';
-import { CHECK_MS, OPENING_MS, WA_CHECK_WORDS, type WaCheckPhase } from '../waCheckPhase';
-import { backSince, cardShown, checkView, dropTrack, openedAgain, otherNumberShown, sentAgain, subscribe, trackFor } from '../waCheckTrack';
+import { GYM_FIRST_WORDS } from '../gymFirst';
+import { CHECK_MS, codeInTwo, OPENING_MS, WA_CHECK_WORDS, type WaCheckPhase } from '../waCheckPhase';
+import { backSince, cardShown, checkView, dropTrack, notFromWhatsApp, openedAgain, otherNumberShown, sentAgain, subscribe, trackFor } from '../waCheckTrack';
 
 /**
  * verify-tap-answers (design D2): the phase of the running check, and `here` = the page with the button stays, because
  * WhatsApp is opening and the app has not left yet. `start`: the check that waits for the message; null = none. Every
  * page reads the same record (waCheckTrack.ts). `error`: the line of the page (any line is a problem; F590's line has its own
- * way). `openedAt`: as waCheckPhase.
+ * way). `openedAt`: as waCheckPhase. `desk` (R-1403): WhatsApp is down and the front desk can type the code now.
  */
-export function useWaCheck(start: CheckStart | null, error: string | null, openedAt: number | null): { phase: WaCheckPhase; here: boolean } {
+export function useWaCheck(start: CheckStart | null, error: string | null, openedAt: number | null): { phase: WaCheckPhase; here: boolean; desk: boolean } {
   const id = start?.id ?? null;
   const read = useCallback(() => (id === null ? null : trackFor(id)), [id]);
   const track = useSyncExternalStore(subscribe, read, read);
@@ -71,12 +76,17 @@ export function useWaCheck(start: CheckStart | null, error: string | null, opene
   useEffect(() => {
     if (again && id !== null) openedAgain(id);
   }, [again, id]);
+  // R-1403: she was away while the page said "down", and WhatsApp was never open: no "Verifying your number…" after it.
+  const early = track?.down === 'number' && opened === null && track.away.backAt !== null;
+  useEffect(() => {
+    if (early && id !== null) notFromWhatsApp(id);
+  }, [early, id]);
   // The card was on the screen: it stays, also when "Open WhatsApp" on it is tapped.
   const card = id !== null && view.phase !== 'opening';
   useEffect(() => {
     if (card && id !== null) cardShown(id);
   }, [card, id]);
-  return view;
+  return { ...view, desk: track?.down !== undefined && track.desk === true };
 }
 
 /** `here` for the pages of the join store (the welcome, the join page, "Verify your gym membership"). */
@@ -108,6 +118,10 @@ type Props = {
   accountCheck?: boolean;
   /** F590: "Use another number": the page with the number box, empty, with the cursor in it. */
   onUseAnother: () => void;
+  /** R-1403: she joins a gym here, and its front desk can type the code now. Never on a page with no gym. */
+  desk?: boolean;
+  /** R-1403: "Verify later" of the page, drawn while WhatsApp is down; the words name it only then. */
+  onLater?: () => void;
   /** 'card' on the welcome and Find my gym screens; 'plain' inside Settings. */
   frame?: 'card' | 'plain';
   testID?: string;
@@ -125,7 +139,7 @@ function CopyLine({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function WaCheckWaiting({ phase, start, title, body, error, openLabel, startAgainLabel, onOpen, onStartAgain, noAnswer, busyLine, typedNumber, accountCheck, onUseAnother, frame = 'card', testID }: Props) {
+export function WaCheckWaiting({ phase, start, title, body, error, openLabel, startAgainLabel, onOpen, onStartAgain, noAnswer, busyLine, typedNumber, accountCheck, onUseAnother, desk = false, onLater, frame = 'card', testID }: Props) {
   const heading = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink } as const;
   const line = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
@@ -134,6 +148,17 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
   const other = !busyLine && phase === 'send' && isOtherNumber(error);
   const otherWords = other && trackFor(start.id).again === true ? WA_CHECK_WORDS.otherStill : WA_CHECK_WORDS.otherTitle;
   useAnnounce(other ? otherWords : null);
+  // R-1403: no message can reach MettleUp.
+  const down = !busyLine && !ended && (phase === 'down' || phase === 'offline');
+  useAnnounce(down ? (phase === 'down' ? WA_CHECK_WORDS.downTitle : WA_CHECK_WORDS.offlineBody) : null);
+  const codeLine = <Text style={small}>{`To ${showWaNumber(start.waNumber)}: MettleUp code ${start.code}`}</Text>;
+  // Under the code. Not with no internet: then the app cannot hear the desk's yes either.
+  const deskLine =
+    desk && !noAnswer ? (
+      <Text style={{ ...line, color: color.ink }} testID="wa-check-desk-line">
+        {WA_CHECK_WORDS.silentDesk}
+      </Text>
+    ) : null;
   const inside = busyLine ? (
     <View testID="wa-check-saving" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
       <ActivityIndicator color={color.accent} />
@@ -143,6 +168,44 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
       <>
         <InlineError message={error} />
         <PrimaryButton label={startAgainLabel} onPress={onStartAgain} testID="wa-check-ended-start-again" />
+      </>
+  ) : down ? (
+      <>
+        {phase === 'down' ? (
+          <>
+            <Text accessibilityRole="header" style={heading} testID="wa-check-down">
+              {WA_CHECK_WORDS.downTitle}
+            </Text>
+            <Text style={line}>{desk ? WA_CHECK_WORDS.downDesk : onLater ? WA_CHECK_WORDS.downClosed : WA_CHECK_WORDS.downNoLater}</Text>
+          </>
+        ) : (
+          <Text style={{ ...line, color: color.ink }} testID="wa-check-down-offline">
+            {WA_CHECK_WORDS.offlineBody}
+          </Text>
+        )}
+        {desk ? (
+          <>
+            {/* The desk's card in the panel says that the 6 digits stand after "MettleUp code". */}
+            <View style={{ alignItems: 'center', backgroundColor: color.surfaceSunken, borderRadius: radius.md, padding: space.md, gap: space.xs }}>
+              <Text style={line}>MettleUp code</Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                accessibilityLabel={start.code.split('').join(' ')}
+                testID="wa-check-desk-code"
+                style={{ fontFamily: type.monoBold, fontSize: type.size.hero, lineHeight: 48, color: color.ink }}
+              >
+                {codeInTwo(start.code)}
+              </Text>
+            </View>
+            {onLater ? <Text style={line}>{WA_CHECK_WORDS.downNotHere}</Text> : null}
+          </>
+        ) : (
+          codeLine
+        )}
+        <PrimaryButton label={WA_CHECK_WORDS.tryWhatsApp} onPress={onOpen} testID="wa-check-waiting-open" />
+        <GhostButton label={startAgainLabel} onPress={onStartAgain} testID="wa-check-down-start-again" />
+        {onLater ? <GhostButton label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="wa-check-down-later" /> : null}
       </>
   ) : other ? (
       <>
@@ -165,6 +228,8 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
           <ActivityIndicator color={color.accent} />
           <Text style={{ ...heading, flex: 1 }}>{WA_CHECK_WORDS.opening}</Text>
         </View>
+        {desk ? codeLine : null}
+        {deskLine}
         <GhostButton label={startAgainLabel} onPress={onStartAgain} testID="wa-check-opening-start-again" />
       </>
     ) : phase === 'checking' ? (
@@ -176,6 +241,8 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
             <Text style={line}>{WA_CHECK_WORDS.checkingBody}</Text>
           </View>
         </View>
+        {desk ? codeLine : null}
+        {deskLine}
         <GhostButton label={startAgainLabel} onPress={onStartAgain} />
       </>
     ) : (
@@ -190,7 +257,8 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
             <Text style={small}>{WA_CHECK_WORDS.stillChecking}</Text>
           </View>
         ) : null}
-        <Text style={small}>{`To ${showWaNumber(start.waNumber)}: MettleUp code ${start.code}`}</Text>
+        {codeLine}
+        {deskLine}
         <InlineError message={error} />
         <PrimaryButton label={phase === 'slow' ? WA_CHECK_WORDS.openAgain : openLabel} onPress={onOpen} testID="wa-check-waiting-open" />
         <GhostButton label={startAgainLabel} onPress={onStartAgain} />

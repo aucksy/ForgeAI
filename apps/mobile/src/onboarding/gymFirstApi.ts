@@ -19,7 +19,7 @@ import { lookForDeadAccount } from '@/cloud/deadAccountLook';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
-import { checkProblemWords, findProblemWords, firstNameOf, QA_PROOF, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
+import { checkProblemWords, findProblemWords, firstNameOf, opensByItself, QA_PROOF, stateWords, whatsAppLink, type CheckPage, type CheckStart, type DownWords, type FoundGym } from '@/shop/findGym';
 import {
   afterFailedSearch,
   askWhoIsSignedIn,
@@ -40,6 +40,7 @@ import {
   qaFindAnswer,
   setQaFind,
   setQaSlow,
+  setQaWa,
   startCheck,
   takeProofFor,
   takeQaListLost,
@@ -70,6 +71,7 @@ import { showLaterNote } from './laterNote';
 import { numberCheckNow } from './numberTakenApi';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
 import { switchJoin } from './switchJoin';
+import { serverSaid, startSaid } from './waCheckTrack';
 import { backFindRoute, type BackFindRoute } from './welcomeBack';
 import { dropBackPick, holdBackPick } from './backPick';
 import { dropHiddenMachines, finishStraightIn, useStraightIn } from './phoneSignInApi';
@@ -503,6 +505,7 @@ export async function resumeCheck(host: VerifyHost, code: string): Promise<boole
     }
     const s = useGymFirst.getState();
     if (s.step !== 'form' || s.start || s.joined?.code.toUpperCase() !== code.toUpperCase()) return false;
+    startSaid(c.start.id, c.start);
     useGymFirst.setState({ step: 'waiting', start: c.start, number: c.mobile, triedNumber: c.mobile, attempt: c.attempt, error: null, noAnswer: false });
     startPoll(c.start.id);
     return true;
@@ -933,6 +936,17 @@ export async function startVerify(): Promise<void> {
   }
 }
 
+/** R-1403: the page of this check. Welcome back with no gym code only looks for her gym: no gym is known, so no desk. */
+function checkPage(): CheckPage {
+  const s = useGymFirst.getState();
+  return s.backFind && !s.held ? 'find' : 'join';
+}
+
+/** R-1403: what the server says about WhatsApp, without the desk on a page that joins no gym. */
+function ownWords<T extends DownWords>(a: T): T {
+  return a.desk && checkPage() !== 'join' ? { ...a, desk: undefined } : a;
+}
+
 async function startChecked(mobile: string, mine: number): Promise<void> {
   useGymFirst.setState({ error: null, saveFailed: false, triedNumber: mobile });
   // QA builds only (mettleup://qa-plan?find=found|none): the made-up answer, at once, no server (said on screen).
@@ -965,13 +979,14 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     }
     return;
   }
-  const r = await startCheck(mobile);
+  const r = await startCheck(mobile, checkPage());
   // R-972: the screen was reset while the server answered (Start again, Verify later, Erase, Leave gym): drop it.
   if (mine !== verifyRun) return;
   if (!r.ok) {
     useGymFirst.setState({ error: checkProblemWords(r.problem) });
     return;
   }
+  startSaid(r.start.id, ownWords(r.start));
   // R-1081 F422: WhatsApp opens on its own in a moment (after the save below): "Opening WhatsApp…", never the send look.
   useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });
   const now = useGymFirst.getState();
@@ -988,6 +1003,8 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     useGymFirst.setState({ saveFailed: true, openedAt: null });
     return;
   }
+  // R-1403: no message can arrive: WhatsApp stays closed, and the card says so.
+  if (!opensByItself(r.start)) return void useGymFirst.setState({ openedAt: null });
   openWhatsApp(r.start);
 }
 
@@ -1074,6 +1091,7 @@ async function look(id: string): Promise<void> {
   try {
     const s = await checkStatus(id);
     if (pollId !== id) return;
+    serverSaid(id, s && ownWords(s));
     useGymFirst.setState({ noAnswer: !s });
     if (!s) return;
     if (s.state === 'verified' && s.proof) {
@@ -1727,6 +1745,7 @@ export function applyQaFindLink(url: string | null | undefined): boolean {
     // R-1059: the 'joinProof' stand-in reads only the made-up answer ('memberPlan' also the plan's test switch).
     const planBuild = applyQaPlan(p);
     if ((planBuild || isQaJoinProofBuild()) && p.find) setQaFind(p);
+    setQaWa(p.wa); // R-1403: the made-up server while WhatsApp is down; it ignores the link outside a QA build.
     if (p.slow) setQaSlow(p.slow); // R-1134: a slow answer; setQaSlow ignores it outside a QA build.
     // R-1103 lab proof (run 50458427235): desk=sent reached the welcome here, not app/qa-plan.tsx, so the made-up
     // "Request sent" was never set and the live server said NO_PROOF. Same gate as qa-plan.tsx (a 'memberPlan' QA build).

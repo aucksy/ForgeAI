@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
-import { CHECK_MS, OPENING_MS, WA_CHECK_WORDS, awayAfter, waCheckPhase } from '@/onboarding/waCheckPhase';
+import { CHECK_MS, OPENING_MS, WA_CHECK_WORDS, awayAfter, codeInTwo, waCheckPhase } from '@/onboarding/waCheckPhase';
 
 const read = (p: string) => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
 
@@ -182,5 +182,48 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
   it('the new lines pass the banned-words list', () => {
     const all = Object.values(WA_CHECK_WORDS).map((w) => (typeof w === 'function' ? `${w('98765 00171')} | ${w(null)}` : w)).join(' | ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
+  });
+});
+
+describe("R-1403: 'down' while no message can reach MettleUp", () => {
+  const t0 = 5_000_000;
+  /** Each moment of a check: before she leaves, WhatsApp opens, just back, long back, a problem from the server. */
+  const MOMENTS: [string, Parameters<typeof waCheckPhase>][] = [
+    ['before she leaves', [null, t0, false]],
+    ['WhatsApp opens', [null, t0 + 100, false, t0]],
+    ['the iPhone question', [null, t0 + 6_000, false, t0, true]],
+    ['just back', [t0, t0 + 1_000, false, t0 - 5_000]],
+    ['long back', [t0, t0 + 60_000, false, t0 - 5_000]],
+    ['a problem', [t0, t0 + 1_000, true, t0 - 5_000]],
+  ];
+  const at = (m: Parameters<typeof waCheckPhase>, ...more: unknown[]) => {
+    const [backAt, now, problem, openedAt = null, away = false] = m;
+    return (waCheckPhase as (...a: unknown[]) => string)(backAt, now, problem, openedAt, away, ...more);
+  };
+
+  it.each(MOMENTS)('number, %s: down comes before every other phase', (_n, m) => {
+    expect(at(m, 'number', false)).toBe('down');
+  });
+  it.each(MOMENTS)('number and no answer from the server, %s: offline comes before down', (_n, m) => {
+    expect(at(m, 'number', true)).toBe('offline');
+  });
+  it.each(MOMENTS)('no word, and silent, %s: the phase of before, with an answer or without', (_n, m) => {
+    const before = waCheckPhase(...m);
+    expect(['down', 'offline']).not.toContain(before);
+    for (const word of [null, 'silent']) for (const lost of [false, true]) expect(at(m, word, lost)).toBe(before);
+  });
+
+  it('the words of the design', () => {
+    expect(WA_CHECK_WORDS.downTitle).toBe('WhatsApp is not working right now');
+    expect(WA_CHECK_WORDS.downDesk).toBe('Show this code to the front desk. They verify your number, and you go on here.');
+    expect(WA_CHECK_WORDS.downNotHere).toBe('Not at the gym? Tap “Verify later” and start training.');
+    expect(WA_CHECK_WORDS.downClosed).toBe('Please try again later. You can tap “Verify later” and start training now.');
+    expect(WA_CHECK_WORDS.downNoLater).toBe('Please try again later.');
+    expect(WA_CHECK_WORDS.silentDesk).toBe('No answer from WhatsApp? Show this code to the front desk.');
+    expect(WA_CHECK_WORDS.tryWhatsApp).toBe('Try WhatsApp');
+  });
+  it('the code in two groups, as the desk reads it', () => {
+    expect(codeInTwo('123456')).toBe('123 456');
+    expect(codeInTwo('12345')).toBe('12345');
   });
 });
