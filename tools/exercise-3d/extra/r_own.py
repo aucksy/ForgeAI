@@ -5,7 +5,7 @@ from lib import *
 from flow import skin_part
 from gear import FRAME, STEEL, PAD, DARK, RUBBER, WOOD, BLUE
 from sets import a_squat as A, b_lunge as B, c_legs as CL, d_hinge as D, e_glutes as E, f_bench as F, g_push as P, h_press as H, i_raise as R, j_arms as J, k_rows as K, l_pulls as L, m_core as M, n_power as N, r_cardio as W
-smith, bench_seat = A.smith, R.bench_seat; U, c, two_ = J.U, J.c, J.two_; IN = (-1, 0, 0); SW = R.SW; BI = 'bi fa.5'; HM = 'bi.9 fa.8'; FIRST = len(ALL)
+smith, bench_seat, SIDES_ = A.smith, R.bench_seat, A.SIDES_; U, c, two_ = J.U, J.c, J.two_; IN = (-1, 0, 0); SW = R.SW; BI = 'bi fa.5'; HM = 'bi.9 fa.8'; FIRST = len(ALL)
 HELD['plate-small'] = G('plate', np.eye(3) * .6)      # 27 cm, about 5 kg
 ARMS = {'u', 'el', 'eb', 'tw', 'wr', 'h', 'th', 'sh'}
 left = lambda k: {(n + 'L' if n in ARMS else n): v for n, v in k.items()}
@@ -96,6 +96,7 @@ def plate_grip(palms, mesh='plate-front'):
     g_ = None; return gear
 J.curl('Plate Curl', keys=c((-.02, -1, .10), (-.02, -1, .20), (.15, 0, -1), (.15, 0, -1), tw=(88, 88), eb=(12, 112)), prop=None, gear=plate_grip(.03)); PR = lambda eb: dict(h=(-.128, -.288 - .315 * np.cos(np.radians(6 + eb)), .03 + .315 * np.sin(np.radians(6 + eb))))
 ex('Plate Reverse Curl', 'fa bi.7', [PR(12), PR(62), PR(118), PR(62)], 3.4, [0, .25, .5, .75], {**SW, 'th': IN, 'el': (1, -.4, -.4)}, arm='ik', flow=True, rig='grip', gear=plate_grip(.118, 'plate-small'))
+J.curl('Rope Cable Curl', keys=c((-.04, -1, .06), (.06, -1, .16), (.10, 0, -1), (-.10, 0, -1), tw=(90, 24), eb=(12, 124)), prop=None, gear=J.FT(lambda g, p: g.cable(p, g.rope(p, .11))), camera=J.CAM)   # the palms turn up, the ends go apart
 J.curl('Seated Hammer Curl', HM, base=R.SEATB, root='fix', gear=bench_seat, keys=c((.16, -1, .0), (.12, -1, .12), tw=(88, 88)), **two_); J.curl('Alternating Dumbbell Curl', keys=J.alternate(*c(tw=(70, 4))), sec=5.2, times=ALT, **two_)
 ex('Waiter Curl', BI, J.GC, 3.4, [0, .26, .5, .76], {**SW, 'th': (0, 1, .1), 'el': (.35, -1, -.5)}, prop='goblet-dumbbell', arm='ik', flow=True)
 SIDEV = (-1, .24, .55); J.curl('Single-Arm Cable Hammer Curl', HM, [left(k) for k in c(tw=(88, 88))], base=R.one_arm, prop=None, gear=tower1(.70, .18, at=rope1), camera=SIDEV); J.curl('Single-Arm Cable Curl', keys=[left(k) for k in c(tw=(20, 4))], base=R.one_arm, prop=None, gear=tower1(.70, .18), camera=SIDEV)
@@ -105,9 +106,19 @@ HC = [dict(u=(1, .04, .10), el=(0, -1, -.1), eb=12, tw=4), dict(u=(1, .10, .10),
 ex('Overhead Cable Curl', BI, HC, 3.2, REP, SW, rig='grip', gear=H.two(1.75, 1.35, .05), camera=(.3, .2, 1)); ex('Single-Arm High Cable Curl', BI, [left(k) for k in HC], 3.2, REP, {**SW, 'uR': HIPS['u'], 'elR': HIPS['el'], 'ebR': 92, 'twR': 120}, rig='grip', gear=H.one(1.75, 'L', 1.35, .05), camera=(.3, .2, 1))
 con = next(e for e in ALL if e['name'] == 'Dumbbell Concentration Curl'); ex('Cable Concentration Curl', BI, con['spec']['keys'], 3.2, REP, con['spec']['base'], root='fix', rig='grip', gear=lambda g: (bench_seat(g), tower1(1.05, .18, -.12)(g)), camera=(-1, .24, .35))
 ex('Lying Cable Curl', BI, [dict(eb=10), dict(eb=122)], 3.2, REP, {**lying(0), **F.on_floor(), 'u': (.03, -1, -.02), 'el': (0, 0, -1), 'tw': 2}, rig='grip', gear=lambda g: (g.mat(-1.15, .30), J.straight(g, g.tower(.95, .18, back=1))), **{**LIE(), 'camera': (1, .3, .5)})
+def shrug_levers(g):
+    """Two loaded levers with a grip beside each leg, the pivots behind the body."""
+    e = {}
+    for s, k in SIDES_:
+        x = g.grip(k, 0)[0] + s * .06; p = V(x, .60 * g.S, -.80); f = lambda i, k=k, p=p: p + (g.grip(k, i) * V(0, 1, 1) + V(p[0], 0, 0) - p) * 1.30; g.handle(k, .075)
+        for q in (-.07, .07): g.rod(lambda i, k=k, q=q: g.grip(k, i) + g.across(k, i) * q, lambda i, k=k, q=q, x=x: (g.grip(k, i) + g.across(k, i) * q) * V(0, 1, 1) + V(x, 0, 0), .012)
+        g.move(1, .045, .06, FRAME, lambda i, p=p: p, f); g.rod(f, lambda i, f=f, s=s: f(i) + X * s * .15, .014); g.move(0, .38, .38, RUBBER, lambda i, f=f, s=s: f(i) + X * s * .035, lambda i, f=f, s=s: f(i) + X * s * .08)
+        g.beam([x, .03, p[2]], p + Y * .06, .07); g.beam([x, .03, p[2] - .10], [x, .03, .50], .06); e[k] = p
+    for y in (0, .03 - .60 * g.S): g.beam(e['L'] + Y * y, e['R'] + Y * y, .06)
+R.shrug('Machine Shrug', HANG, gear=shrug_levers)
 # --- triceps
 J.push('Single-Arm Cable Pushdown', None, tower1(.56, 1.98), keys=[dict(ebL=100), dict(ebL=8)], base={**H.REST, 'twL': 172}); J.push('Single-Arm Reverse-Grip Pushdown', None, tower1(.56, 1.98), keys=[dict(ebL=100), dict(ebL=8)], base={**H.REST, 'twL': 4})
-ex('Cross-Body Cable Extension', 'tr', [dict(uL=(.30, -.22, .90), elL=(1, -.1, -.3), ebL=118, twL=96), dict(uL=(.80, -.34, .48), elL=(.5, 0, -1), ebL=8, twL=96)], 3.2, REP, {**SW, 'lean': 2, 'uR': HIPS['u'], 'elR': HIPS['el'], 'ebR': 92, 'twR': 120}, rig='grip', gear=lambda g: (lambda p: g.cable(p, g.d_handle('L', p)))(g.side_tower(1.12, 1.45, g.at('shoulderR')[2] + .34)), camera=(-.7, .24, 1))   # one arm, pulley at shoulder height, the far hand
+ex('Cross-Body Cable Extension', 'tr', [dict(uL=(.30, -.22, .90), elL=(1, -.1, -.3), ebL=118, twL=96), dict(uL=(.88, -.26, .36), elL=(.5, 0, -1), ebL=8, twL=96)], 3.2, REP, {**SW, 'lean': 2, 'uR': HIPS['u'], 'elR': HIPS['el'], 'ebR': 92, 'twR': 120}, rig='grip', gear=lambda g: (lambda p: g.cable(p, g.d_handle('L', p)))(g.side_tower(1.12, 1.45, g.at('shoulderR')[2] + .34)), camera=(.15, .22, 1))   # one arm, pulley at shoulder height, the far hand
 for e in ALL[-2:]: e['spec']['base'].pop('tw', None); e['spec']['base'].update(twR=80); e['camera'] = (-1, .24, .6)
 ex('Kneeling Cable Triceps Extension', 'tr', [dict(eb=112), dict(eb=10)], 3.2, REP, {**K.KN, 'lean': 26, **J.OEB, 'u': (-.06, 1, .34), 'nod': 6}, rig='overhead', gear=lambda g: (g.mat(-.65, .30), J.ROPEP(g, g.tower(g.at('hips')[2] - .95, 1.05))), camera=(1, .24, .5), **K.KNEEL)
 def skull_cable(name, a, tw, at, u=(0, .25, 1)): ex(name, 'tr', [dict(eb=8), dict(eb=104)], 3.4, F.PRESS, {**lying(a), 'u': u, 'el': (.10, -1, .1), 'tw': tw}, rig='grip', gear=lambda g: (g.bench(False), at(g, g.tower(g.at('shoulderL')[2] - 1.05, .30))), **LIE(a))
@@ -121,6 +132,7 @@ one_side('Dumbbell Skullcrusher', 'Single-Arm Lying Dumbbell Extension', rest=di
 OV = {'u': (.02, 1, .06), 'el': (.12, .3, 1), 'tw': 172, 'nod': 4}; TRI = [dict(eb=118), dict(eb=8)]
 ex('Standing Barbell Overhead Extension', 'tr', TRI, 3.2, REP, {**SW, **OV}, prop='bar-light', rig='overhead', root='bal', camera=(1, .24, .5)); ex('Seated Barbell Overhead Extension', 'tr', TRI, 3.2, REP, {**SITTING, 'hip': (0, .55, -.25), 'lean': -4, **OV}, prop='bar-light', rig='overhead', root='fix', gear=lambda g: H.seat_back(g, high=.50), camera=(1, .24, .5))
 so = next(e for e in ALL if e['name'] == 'Dumbbell Seated Overhead Tricep Extension'); ex('Overhead Triceps Extension', 'tr', so['spec']['keys'], 3.2, [0, .24, .5, .76], {**SW, 'th': IN, 'el': (.45, .5, 1)}, flow=True, prop='goblet-dumbbell', arm='ik', rig='overhead', root='bal', camera=(1, .24, .5))
+ro = next(e for e in ALL if e['name'] == 'Dumbbell Single Arm Row')['spec']['base']; ex('Dumbbell Triceps Kickback', 'tr rd.3', [dict(ebL=94), dict(ebL=6)], 3.0, REP, {**{k: v for k, v in ro.items() if k not in ('hL', 'thL', 'elL')}, 'uL': (.10, .02, -1), 'elL': (0, 1, -.1), 'twL': 90}, prop='dumbbell', held='L', legR='fk', lf='w', armL='fk', armR='ik', hand='w', root='fix', gear=K.knee_bench, camera=(-1, .24, .6))   # one arm, the other hand and one knee on the bench
 # --- forearms
 J.curl('EZ Bar Reverse Curl', 'fa bi.7', c(*U, (0, 0, -1), (0, 0, -1), tw=(164, 164), eb=(9, 122)), prop='ez'); J.curl('Dumbbell Reverse Curl', 'fa bi.7', c(tw=(176, 176), eb=(9, 122)), **two_)
 J.wrist('Reverse Barbell Wrist Curl', 'fa', 176, 'bar-empty', None, keys=[dict(wr=42), dict(wr=-40)]); J.wrist('Single-Arm Dumbbell Wrist Curl', 'fa', 2, 'dumbbell', 'L', keys=[dict(wrL=-42), dict(wrL=44)], base={'uR': (.10, -1, .16), 'twR': 150})
