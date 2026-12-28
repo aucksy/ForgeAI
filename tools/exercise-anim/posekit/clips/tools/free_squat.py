@@ -57,7 +57,7 @@ def add(CH,C_,LEG,NECK):
     for k_,n_,w_ in(("sissy_squat","Sissy Squat",False),("weighted_sissy_squat","Weighted Sissy Squat",True)):
         R_=(lambda u:dict(holdR=[.09,.198,-.215],handle_tR=[1,0,.3],poleR=[1,-.5,-.6])) if w_ else (lambda u:dict(armR=dict(up=14,fwd=10,bend=14),handleR=[0,-1,0],poleR=[.4,-.9,0]))
         def pl(q,I): return {"a":inT(q,I,.152,-.155),"b":inT(q,I,.175,-.158)}
-        CH[k_]=C_(n_,"quads","",80,6,U(2.6,.2,1.6,.4),J(9),{f"p{i}":si(3+42*i/8,2+30*i/8,40+12*i/8,bones={"neck01":[1,0,0],"head":[2,0,0]},**R_(i/8)) for i in range(9)},at={"start":0,"end":1},env=LEG,place="free",hand="bar",**(dict(track=pl) if w_ else {}),machine=PT+([rod("plate",P("a"),P("b"),.115,"iron",held=True)] if w_ else []))
+        CH[k_]=C_(n_,"quads","",-72,6,U(2.6,.2,1.6,.4),J(9),{f"p{i}":si(3+42*i/8,2+30*i/8,40+12*i/8,bones={"neck01":[1,0,0],"head":[2,0,0]},**R_(i/8)) for i in range(9)},at={"start":0,"end":1},env=LEG,place="free",hand="bar",**(dict(track=pl) if w_ else {}),machine=PT+([rod("plate",P("a"),P("b"),.115,"iron",held=True)] if w_ else []))
     # ---- curtsy lunge: the free foot goes back and across, hips stay square
     def cu(u):
         w=sm(0,1,u); hy=.03+.325*w; hz=.985-.468*w; l=2+11*w; x=-.11+.38*u**1.35; y=.66*(.45*u+.55*w); pt=62*sm(0,.85,u); z=.074+.128*sm(0,.85,u)+.05*math.sin(math.pi*sm(0,.95,u)); return dict(root=root(hy,hz,l),lean=l,turn=5*w,footL=[.11,0,.074,0,0,6,0],kneeL=[.12,-1,0],footR=[-.11*(1-w)+(x+.11*(1-w)),y,z,pt,0,-4-8*w,-pt*sm(.55,.95,u)],kneeR=[-.05+.35*w,-1,-.55*w],**HANG,bones=NECK)
