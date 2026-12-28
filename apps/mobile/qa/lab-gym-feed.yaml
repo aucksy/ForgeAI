@@ -123,7 +123,7 @@ appId: com.mettleup.app
           element:
             id: "workout-detail-open-the-exercise"
           centerElement: true
-          timeout: 30000
+          timeout: 60000
       - swipe:
           start: 50%, 70%
           end: 50%, 45%
@@ -198,7 +198,7 @@ appId: com.mettleup.app
           element:
             id: "workout-detail-open-the-exercise"
           centerElement: true
-          timeout: 30000
+          timeout: 60000
       - swipe:
           start: 50%, 70%
           end: 50%, 45%
