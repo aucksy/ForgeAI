@@ -63,7 +63,7 @@ begin
 end $$;
 revoke all on function public._desk_proof(text) from public, anon, authenticated;
 
--- Is this number in use in the app already? At this gym: verified with WhatsApp. Else: the look of member_number_taken (0171).
+-- Is this number in use in the app already?
 create or replace function public._desk_in_use(p_gym uuid, p_phone10 text) returns boolean
   language plpgsql volatile security definer set search_path = public, extensions as $$
 declare k text; v_code text;
