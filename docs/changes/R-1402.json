@@ -29,6 +29,7 @@
     "apps/mobile/src/tracker/components/BodyMap.tsx",
     "apps/mobile/src/tracker/components/SegmentedTabs.tsx",
     "apps/mobile/test/shop/feedAnswer.test.ts",
+    "apps/mobile/test/shop/feedLook.test.ts",
     "apps/mobile/test/shop/feedScreens.test.ts",
     "apps/mobile/test/shop/feedText.test.ts",
     "apps/mobile/test/shop/feedWords.test.ts",
@@ -49,7 +50,8 @@
     "apps/mobile/src/tracker/components/WorkoutDetail.tsx",
     "apps/mobile/src/tracker/components/profile/FeedCard.tsx",
     "apps/mobile/src/tracker/components/profile/HistoryChartCard.tsx",
-    "apps/mobile/src/tracker/components/profile/ProfileParts.tsx"
+    "apps/mobile/src/tracker/components/profile/ProfileParts.tsx",
+    "apps/mobile/src/tracker/services/feedCard.ts"
   ],
   "screens": [
     "Gym tab: Feed",

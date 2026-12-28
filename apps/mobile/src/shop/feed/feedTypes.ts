@@ -2,6 +2,7 @@
  * F153 Gym feed: the shapes that feedText, feedAnswer, feedWords and the screens share.
  * Types and limits only (openspec/changes/gym-feed/design.md, D1.2, D1.4, D2.1).
  */
+import type { ChartBar } from '@/tracker/engine/historyChart';
 import type { LoadMode, LogType } from '@/tracker/engine/logTypes';
 import type { Muscle, MuscleMap } from '@/tracker/catalog/muscles';
 
@@ -265,6 +266,16 @@ export interface FeedWeek {
   minutes: number;
   /** false = a week before the switch: drawn as an empty outline, never as zero hours. */
   shared: boolean;
+}
+
+/** The numbers and the chart of a gym mate's page, read from the text `sum` of their newest post (`sumFrom`). */
+export interface FeedSum {
+  workouts: number;
+  /** Weeks in a row; 0 when the newest week with a workout is older than the week before this one. */
+  streak: number;
+  records: number;
+  /** The weeks of "Last 3 months", as on the own Profile. */
+  bars: ChartBar[];
 }
 
 /** The numbers of a profile. */

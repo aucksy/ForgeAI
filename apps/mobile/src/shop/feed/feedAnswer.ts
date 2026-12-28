@@ -4,6 +4,7 @@
  * photo is left out.
  */
 import { addDays, weekStartISO } from '@/lib/date';
+import { chartBuckets } from '@/tracker/engine/historyChart';
 
 import {
   FEED_PAGE,
@@ -23,6 +24,7 @@ import {
   type FeedPostText,
   type FeedSendDone,
   type FeedSendResult,
+  type FeedSum,
   type FeedWeek,
   type FeedWeeks,
 } from './feedTypes';
@@ -280,6 +282,38 @@ export function feedRows(posts: readonly FeedPost[]): FeedRow[] {
     out.push({ kind: 'post', key: `post-${post.id}`, post });
   }
   return out;
+}
+
+// ------------------------------------------------------------------ the numbers of a gym mate's page
+
+const SUM_MAX = 500;
+const SUM_WEEKS = 14;
+const SUM_HEAD = /^\d{1,6},\d{1,5},\d{1,6}$/;
+const SUM_WEEK = /^\d{1,3},\d{1,6},\d{1,8}(\.\d{1,2})?,\d{1,7}$/;
+
+/**
+ * The text `sum` of a post: "<workouts>,<weeks in a row>,<records>;<first Monday>;<workouts>,<minutes>,<kg>,<reps>;...",
+ * at most 14 weeks, one after the other. The bars are the weeks of `today`, filled by their Monday: an old text moves to
+ * the left, and a week that is not in it is 0. null for no text or a broken one. PURE.
+ */
+export function sumFrom(sum: string | null, today: string): FeedSum | null {
+  if (!sum || sum.length > SUM_MAX) return null;
+  const [head, first, ...weeks] = sum.split(';');
+  if (!head || !first || !SUM_HEAD.test(head) || !ISO_DAY.test(first) || weekStartISO(first) !== first) return null;
+  // An empty week may be written as nothing at all.
+  if (weeks.length > SUM_WEEKS || weeks.some((w) => w !== '' && !SUM_WEEK.test(w))) return null;
+  const [workouts = 0, streak = 0, records = 0] = head.split(',').map(Number);
+  const bars = chartBuckets('weeks', today, null);
+  const at = new Map(bars.map((b) => [b.start, b]));
+  let newest = '';
+  weeks.forEach((w, i) => {
+    const [n = 0, minutes = 0, kg = 0, reps = 0] = w.split(',').map(Number);
+    const monday = addDays(first, 7 * i);
+    if (n > 0) newest = monday;
+    const bar = at.get(monday);
+    if (bar) Object.assign(bar, { workouts: n, durationSec: minutes * 60, volumeKg: kg, reps });
+  });
+  return { workouts, streak: newest >= addDays(weekStartISO(today), -7) ? streak : 0, records, bars };
 }
 
 // ------------------------------------------------------------------ the 12 weeks of a profile
