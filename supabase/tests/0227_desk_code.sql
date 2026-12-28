@@ -1,6 +1,6 @@
 -- 0227 (R-1403): the front desk verifies a number with the code on the member's own phone. Runs in CI after every
 -- migration; it ALWAYS ends in an error, so nothing stays: "RESULT PASS (n checks)" or "RESULT FAIL: label:what came back".
--- Fake numbers only (90000 227xx); the secret here is a test value.
+-- A part that stops is named, and the next parts still run. Fake numbers only (90000 227xx); the secret here is a test value.
 create or replace function pg_temp.t227_is(p_label text, p_got text, p_want text) returns text language sql as $$
   select case when p_got is not distinct from p_want then '' else ' ' || p_label || ':' || coalesce(p_got, 'null') end
 $$;
@@ -94,7 +94,9 @@ begin
     (gp, 'member', 'p-paused', '{"fullName":"Paused Person","phone":"9000022711"}', 1);
   insert into public.crm_records(gym_id, kind, id, data, version)
     select gd, 'member', 'd-' || i2, jsonb_build_object('fullName', 'Day ' || i2, 'phone', '90000228' || to_char(i2, 'FM00'), 'createdAt', ms_now), 1 from generate_series(1, 41) i2;
+  perform set_config('forgeai.hq', 'on', true);
   update public.gyms set status = 'suspended' where gym_id = gp;
+  perform set_config('forgeai.hq', 'off', true);
   insert into public.gym_members(gym_id, name, key_hash) values (ga, 'Priya', public._hash_key('t227-app-priya')) returning member_id into a1;
   insert into public.gym_members(gym_id, name, key_hash) values (gb, 'Priya', public._hash_key('t227-app-priya-b')) returning member_id into b1;
   insert into public.gym_members(gym_id, name, key_hash) values (ga, 'K', public._hash_key('t227-app-son')) returning member_id into a2;
@@ -106,6 +108,7 @@ begin
            (u2, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 't227-me@example.com', '{}', now(), now());
 
   -- ---------------------------------------------------------------- 1. who asks
+  begin
   checks := checks + 10;
   fails := fails || pg_temp.t227_is('1owner', pg_temp.t227_who('t227-owner')->>'gymId', ga::text);
   fails := fails || pg_temp.t227_is('1staff', pg_temp.t227_who('t227-meera')->>'gymId', ga::text);
@@ -117,8 +120,11 @@ begin
   fails := fails || pg_temp.t227_is('1late', pg_temp.t227_who('t227-owner', 400)->>'error', 'BAD_SIG');
   fails := fails || pg_temp.t227_is('1unsigned', pg_temp.t227_word(format('public.desk_code_who(%L, %s, %L)', 't227-owner', extract(epoch from now())::bigint, repeat('0', 64))), 'BAD_SIG');
   fails := fails || pg_temp.t227_is('1unsigned yes', pg_temp.t227_word(format('public.desk_confirm_number(%L, %L, null, %L, %s, %L)', 't227-owner', '9000022701', n1, extract(epoch from now())::bigint, repeat('0', 64))), 'BAD_SIG');
+  exception when others then fails := fails || ' part 1 stopped:' || sqlerrm;
+  end;
 
   -- ---------------------------------------------------------------- 2. every answer
+  begin
   checks := checks + 14;
   fails := fails || pg_temp.t227_is('2nobody', pg_temp.t227_yes('t227-nobody', '9000022701', null, n1)->>'error', 'SIGN_IN');
   fails := fails || pg_temp.t227_is('2old key', pg_temp.t227_yes('t227-oldkey', '9000022701', null, n1)->>'error', 'SIGN_IN');
@@ -136,8 +142,11 @@ begin
   fails := fails || pg_temp.t227_is('2nothing kept', (select count(*) from public.desk_numbers)::text, '0');
   fails := fails || pg_temp.t227_is('2one of two has a plan', pg_temp.t227_yes('t227-meera', '9000022708', null, repeat('a8', 16))->>'name', 'Rahul Now');
   fails := fails || pg_temp.t227_is('2new on the list', pg_temp.t227_yes('t227-tarun', '9000022706', null, repeat('a6', 16))->>'name', 'Neha Shah');
+  exception when others then fails := fails || ' part 2 stopped:' || sqlerrm;
+  end;
 
   -- ---------------------------------------------------------------- 3. the yes, and the same question again
+  begin
   r := pg_temp.t227_yes('t227-meera', '9000022701', null, n1);
   r2 := pg_temp.t227_yes('t227-owner', '9000022701', null, n1);
   checks := checks + 7;
@@ -149,8 +158,11 @@ begin
   r := pg_temp.t227_yes('t227-meera', '9000022702', 'p-son', n2);
   fails := fails || pg_temp.t227_is('3person', (r->>'ok') || ' ' || (r->>'name'), 'true Kabir Rao');
   fails := fails || pg_temp.t227_is('3person again', pg_temp.t227_yes('t227-owner', '9000022702', null, n2)->>'name', 'Kabir Rao');
+  exception when others then fails := fails || ' part 3 stopped:' || sqlerrm;
+  end;
 
   -- ---------------------------------------------------------------- 4. the desk's yes counts for that gym only
+  begin
   p := pg_temp.t227_proof('desk', '9000022701', n1);
   checks := checks + 21;
   for t in select * from (values
@@ -183,8 +195,11 @@ begin
   fails := fails || pg_temp.t227_is('4no row', public.member_claim_phone('t227-app-priya', pg_temp.t227_proof('desk', '9000022701', n4))->>'error', 'BAD_PROOF');
   fails := fails || pg_temp.t227_is('4other number', public.member_claim_phone('t227-app-priya', pg_temp.t227_proof('desk', '9000022706', n1))->>'error', 'BAD_PROOF');
   fails := fails || pg_temp.t227_is('4still nobody', (select count(*) from public.gym_members where member_id in (a1, b1) and (roster_id is not null or checkin_phone is not null))::text, '0');
+  exception when others then fails := fails || ' part 4 stopped:' || sqlerrm;
+  end;
 
   -- ---------------------------------------------------------------- 5. her app goes on
+  begin
   -- A request from the poster waits: it closes with this yes.
   insert into public.gym_phone_links(gym_id, app_member, roster_id, phone) values (ga, a1, 'p-priya', '+919000022701');
   r := public.member_claim_phone('t227-app-priya', p);
@@ -221,8 +236,11 @@ begin
   perform pg_temp.t227_yes('t227-meera', '9000022712', null, repeat('b3', 16));
   update public.gym_members set phone_checked_at = now() where member_id = a5;
   fails := fails || pg_temp.t227_is('5in use now', public.member_claim_phone('t227-app-gita', pg_temp.t227_proof('desk', '9000022712', repeat('b3', 16)))->>'error', 'BAD_PROOF');
+  exception when others then fails := fails || ' part 5 stopped:' || sqlerrm;
+  end;
 
   -- ---------------------------------------------------------------- 6. as before: a number verified with WhatsApp
+  begin
   w := pg_temp.t227_proof('member', '9000022701', repeat('c1', 16));
   checks := checks + 8;
   fails := fails || pg_temp.t227_is('6find', jsonb_array_length(public.member_find_gyms(w, 'Priya')->'gyms')::text, '2');
@@ -236,8 +254,11 @@ begin
   fails := fails || pg_temp.t227_is('6row', (select concat_ws(' ', roster_id, phone_checked_at is not null) from public.gym_members where member_id = a1), 'p-priya t');
   fails := fails || pg_temp.t227_is('6owner reads', (select coalesce(confirmed_by, 'empty') from public.owner_app_members('t227-owner') x where x.member_id = a1), 'empty');
   fails := fails || pg_temp.t227_is('6claim twice', public.member_claim_phone('t227-app-priya', w)::text, '{"error": "BAD_PROOF", "gymName": "T227 Alpha"}');
+  exception when others then fails := fails || ' part 6 stopped:' || sqlerrm;
+  end;
 
   -- ---------------------------------------------------------------- 7. how often
+  begin
   checks := checks + 4;
   for i in 1..3 loop r := pg_temp.t227_yes('t227-meera', '9000022710', null, repeat('d' || i, 16)); end loop;
   fails := fails || pg_temp.t227_is('7third in the hour', r->>'ok', 'true');
@@ -245,8 +266,11 @@ begin
   for i in 1..40 loop r := pg_temp.t227_yes('t227-dev', '90000228' || to_char(i, 'FM00'), null, md5('t227-' || i)); end loop;
   fails := fails || pg_temp.t227_is('7fortieth of the day', r->>'ok', 'true');
   fails := fails || pg_temp.t227_is('7next of the day', pg_temp.t227_yes('t227-dev', '9000022841', null, md5('t227-41'))->>'error', 'LATER');
+  exception when others then fails := fails || ' part 7 stopped:' || sqlerrm;
+  end;
 
   -- ---------------------------------------------------------------- 8. how long, and the deletes
+  begin
   checks := checks + 7;
   update public.desk_numbers set at = now() - interval '49 hours' where nonce = md5('t227-1');
   update public.desk_numbers set at = now() - interval '47 hours' where nonce = md5('t227-2');
@@ -270,14 +294,19 @@ begin
   begin r := public.hq_delete_gym('t227@mettleup.fit', req, 'T227DD', true); err := r->>'deleted'; exception when others then err := sqlerrm; end;
   fails := fails || pg_temp.t227_is('8gym', err, 'true');
   fails := fails || pg_temp.t227_is('8gym rows', (select count(*) from public.desk_numbers where gym_id = gd)::text, '0');
+  exception when others then fails := fails || ' part 8 stopped:' || sqlerrm;
+  end;
 
   -- ---------------------------------------------------------------- 9. rights
+  begin
   checks := checks + 4;
   fails := fails || pg_temp.t227_is('9table', (select relrowsecurity from pg_class where oid = 'public.desk_numbers'::regclass)::text, 'true');
   fails := fails || pg_temp.t227_is('9table read', (has_table_privilege('anon', 'public.desk_numbers', 'select') or has_table_privilege('authenticated', 'public.desk_numbers', 'select'))::text, 'false');
   fails := fails || pg_temp.t227_is('9inner', (select string_agg(p2.proname, ' ' order by p2.proname) from pg_proc p2 join pg_namespace n on n.oid = p2.pronamespace
      where n.nspname = 'public' and p2.proname in ('_desk_proof', '_desk_in_use', '_member_claim_desk') and has_function_privilege('anon', p2.oid, 'execute')), null);
   fails := fails || pg_temp.t227_is('9list', (has_function_privilege('anon', 'public.owner_app_members(text)', 'execute') and has_function_privilege('authenticated', 'public.owner_app_members(text)', 'execute'))::text, 'true');
+  exception when others then fails := fails || ' part 9 stopped:' || sqlerrm;
+  end;
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;
