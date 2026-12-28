@@ -19,7 +19,7 @@ on:
         type: boolean
         default: true
       mode:
-        description: 'films3d = films of the free 3D set (tools/exercise-3d; keys = their names, "all", "own" or "own:name,name" = our own from extra/, change = bodies "male,female"; "male,stills" = only the start and end picture), nothing published; pose = pose tests without Blender, the list is in "change" (posekit/pose_cloud.py), nothing published; lever = stills of a rigid-lever machine + numbers on every frame + close-ups + a muscle picture; clip = moving clip; stills = start/end exercise pictures (transparent PNG + QA views, artifact only, never published)'
+        description: 'films3d = films of the free 3D set (tools/exercise-3d; keys = their names, "all", "own" or "own:name,name" = our own from extra/, change = bodies "male,female"; "male,stills" = only the start and end picture; "male,sides" = seen from 8 sides), nothing published; pose = pose tests without Blender, the list is in "change" (posekit/pose_cloud.py), nothing published; lever = stills of a rigid-lever machine + numbers on every frame + close-ups + a muscle picture; clip = moving clip; stills = start/end exercise pictures (transparent PNG + QA views, artifact only, never published)'
         type: choice
         options: [clip, stills, lever, pose, films3d]
         default: clip
@@ -84,7 +84,8 @@ jobs:
       - id: m
         env:
           KEYS: ${{ inputs.keys }}
-        run: python3 -c "import os,json,math; k=os.environ['KEYS']; n=48 if k=='all' else 20 if k=='own' else min(20,math.ceil(len(k.split(','))/2)); print('parts='+json.dumps([[i,n] for i in range(n)]))" >> "$GITHUB_OUTPUT"
+          BODIES: ${{ inputs.change }}
+        run: python3 -c "import os,json,math; k=os.environ['KEYS']; n=48 if k=='all' else 20 if k=='own' else min(20,math.ceil(len(k.split(','))/(20 if 'sides' in os.environ['BODIES'] else 2))); print('parts='+json.dumps([[i,n] for i in range(n)]))" >> "$GITHUB_OUTPUT"
 
   films3d:
     needs: films3d_plan

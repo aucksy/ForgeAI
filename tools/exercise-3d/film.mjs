@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const [work, part, parts, keys, change] = process.argv.slice(2)
-const bodies = change.split(',').filter((s) => s !== 'stills'), only = change.split(',').includes('stills') // "male,stills" = only the start and end picture
+const bodies = change.split(',').filter((s) => s !== 'stills' && s !== 'sides'), only = change.split(',').includes('stills') // "male,stills" = only the start and end picture
+const sides = change.split(',').includes('sides') // "male,sides" = start and end seen from 8 sides on one sheet, to choose a turn for views.json
 const SIDE = 960, SHARP = 1.5   // points, pixels for each point
 
 await build({ entryPoints: [join(HERE, 'page.ts')], bundle: true, format: 'esm', outfile: join(work, 'page.js'), logLevel: 'warning' })
@@ -45,7 +46,13 @@ async function worker(n) {
     const { e, sex } = job, name = `${e.id}.${sex}`, dir = join(work, 'frames', name), t0 = Date.now()
     try {
       mkdirSync(dir, { recursive: true })
-      const info = await page.evaluate(([id, s, share, turn]) => window.film.open(id, s, share, turn), [e.id, sex, e.muscles.map((m) => m.share), views[e.id] ?? null])
+      const info = await page.evaluate(([id, s, share, turn]) => window.film.open(id, s, share, turn), [e.id, sex, e.muscles.map((m) => m.share), sides ? 0 : views[e.id] ?? null])
+      if (sides) {
+        mkdirSync(join(work, 'out'), { recursive: true })
+        writeFileSync(join(work, 'out', `${e.id}.sides.jpg`), Buffer.from(await page.evaluate(() => window.film.sides()), 'base64'))
+        console.log(name, 'sides', ((Date.now() - t0) / 1000).toFixed(0), 's')
+        continue
+      }
       const pick = ends[e.id] ? ends[e.id].map((s) => Math.round(s * (info.frames - 1))) : [0, await page.evaluate(() => window.film.far())]
       for (const [n, i] of pick.entries()) writeFileSync(join(dir, `s${n}.png`), Buffer.from(await page.evaluate((k) => window.film.still(k), i), 'base64'))
       console.log(execFileSync('python3', [join(HERE, 'still.py'), dir, join(work, 'out'), name], { encoding: 'utf8' }).trim(), 'frames', pick.join(' '), 'of', info.frames)

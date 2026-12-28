@@ -111,6 +111,24 @@ const whole = (frames: number) => {
     }
     return best
   },
+  /** start (above) and end (below) seen from 8 sides: 0, 45 ... 315 degrees from left to right */
+  sides() {
+    const c = document.createElement('canvas'), end = this.far(), q = 240
+    c.width = 8 * q; c.height = 2 * q
+    const g = c.getContext('2d')!
+    p.renderer.setSize(q, q, false)
+    for (let k = 0; k < 8; k++) {
+      const view = turned(45 * k)
+      p.look({ ...view, distance: view.distance * 1.2 })
+      for (const [row, i] of [0, end].entries()) {
+        p.seek(i)
+        p.renderer.render(p.scene, p.camera)
+        g.drawImage(canvas, k * q, row * q, q, q)
+      }
+    }
+    p.renderer.setSize(side, side, false)
+    return c.toDataURL('image/jpeg', 0.88).slice(23)
+  },
   /** one picture with a clear background */
   still(i: number) {
     const white = p.scene.background
