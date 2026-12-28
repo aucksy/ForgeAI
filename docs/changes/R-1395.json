@@ -1,0 +1,77 @@
+{
+  "id": "R-1395",
+  "title": "The demo gym shows what the gym panel has now",
+  "lane": "standard",
+  "family": "A second copy of the product (the demo's pretend server) that no plan names (F646)",
+  "findings": [
+    "FN-A8-panel-logic-2-4-02"
+  ],
+  "approved_by": "Owner, 28 Dec 2026 about 09:18 IST (chat a7b63c0c): \"So have an subagent analyze everything and update the demo gym to show all the latest features accurately.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/demo/showcase.ts",
+    "apps/dashboard/src/crm/demo/demoLinks.ts",
+    "apps/dashboard/src/crm/demo/demoMode.tsx",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/shop/alertsApi.ts",
+    "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/main.tsx",
+    "apps/dashboard/test/crm/demoOneKind.test.ts",
+    "apps/dashboard/test/crm/demoLinks.test.ts",
+    "apps/dashboard/test/crm/demoBell.test.ts",
+    "apps/dashboard/e2e/demo.spec.mjs",
+    "apps/dashboard/e2e/demo-showcase-uat.spec.mjs",
+    "docs/demo/DEMO-SCRIPT.md",
+    "docs/changes/R-1395.json",
+    "openspec/changes/demo-gym-shows-today"
+  ],
+  "screens": [
+    "Demo: the bell",
+    "Demo: Today",
+    "Demo: the demo bar"
+  ],
+  "neighbour_screens": [
+    "Demo: Shop",
+    "Demo: Enquiries",
+    "Demo: Member messages"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/demo-gym-shows-today/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design: the panel's own bell and cards; design.md of the change"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
