@@ -11,7 +11,7 @@
 
 ## 3. Check and land
 - [x] 3.1 A fresh reader of this plan, openspec/changes/gym-money-out-of-hq/review.md. Proof: each point answered there.
-- [ ] 3.2 Whole cloud run together with R-1392, openspec/changes/gym-money-out-of-hq/verify.md. Proof: run ids there.
+- [x] 3.2 Whole cloud run together with R-1392, openspec/changes/gym-money-out-of-hq/verify.md. Proof: run ids there. Done: run 52248669621, green (28 Dec 2026).
 - [x] 3.3 The question to Aakash names the removal and the order (HQ first, then the panel), D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
 
 ## Open from build

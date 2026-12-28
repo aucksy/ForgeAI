@@ -101,8 +101,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/kept-words/verify.md; the whole run 52248669621 on ccd35fdf8, every job green (28 Dec 2026)"
     },
     "G7_delivered": {
       "done": false,

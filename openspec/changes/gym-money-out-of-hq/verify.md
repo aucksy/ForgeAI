@@ -5,7 +5,7 @@
 | Laptop, 28 Dec 2026 | deploy/hq/hq.test.mjs, the new test on the old server file | Red, as it must be |
 | Laptop, 28 Dec 2026 | deploy/hq/hq.test.mjs, all 94 tests on the new file | Green |
 | 52220537930 (try-out, 14e330a7d, 28 Dec 2026) | hq-gym-money and hq-pay-uat with 6 other files: 39 browser tests; 4,850 unit tests | 39 of 39 browser tests pass. 1 unit test red, and it is right: the new words of the agreement stood before the Apple line. Order changed, repaired |
-| Whole run | Every job, with R-1392 | WAITS |
+| 52248669621 (whole run, ccd35fdf8, 28 Dec 2026) | Every job, with R-1392 | Green |
 
 ## Pictures read (28 Dec 2026; skills impeccable and ui-ux-pro-max)
 

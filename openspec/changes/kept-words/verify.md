@@ -7,6 +7,7 @@
 | 52135029436 (try-out 2, 8ff078557, with main fc8549a89) | kept-words, assistant-uat, pass, small-true-numbers: 25 browser tests; the panel's unit tests, types and build | Green |
 | 52138158991 (whole run, 74f59836d, with R-1390) | Every job: unit tests, panel, browser journeys, database, phone app | Green |
 | 52146368849 (small run after the second reader, the code of ff2dfe2ad) | kept-words, assistant-uat, small-true-numbers, onelink-uat, ai-questions-uat: 40 browser tests; 4,885 unit tests; types and build; the database tests | Green. The whole run comes again when this joins the newest main |
+| 52248669621 (whole run, ccd35fdf8, 28 Dec 2026, with R-1360 and R-1390 to R-1396) | Every job | Green |
 
 ## Pictures read (27 Dec 2026, try-out 1)
 

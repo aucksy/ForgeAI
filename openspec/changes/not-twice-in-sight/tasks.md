@@ -27,7 +27,7 @@ Paths under apps/dashboard/ unless named. All words stand in design.md.
 
 ## 7. Landing
 - [x] 7.1 src/crm/lang/hinglish.ts and src/crm/logic/whatsNew.ts (pending lines). No help line: the articles are full (47,000 letters), and the box itself says it. Proof: test/crm/hinglish.test.ts, test/crm/whatsNew.test.ts.
-- [ ] 7.2 docs/changes/R-1392.json and openspec/changes/not-twice-in-sight/verify.md: try-out, whole run, pictures read. Proof: the run numbers in verify.md.
+- [x] 7.2 docs/changes/R-1392.json and openspec/changes/not-twice-in-sight/verify.md: try-out, whole run, pictures read. Proof: the run numbers in verify.md. Done: run 52248669621, green (28 Dec 2026).
 
 ## Open from build
 - The free-questions line stands above the ask box, so the words inside the box are the normal ones again (they were cut on a phone). Answer: done in AssistantHome.tsx, tested in e2e/not-twice-in-sight.spec.mjs.

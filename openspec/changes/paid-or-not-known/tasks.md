@@ -24,7 +24,7 @@ Read design.md first; all words stand there. Nothing heavy on the laptop. Not cl
 ## 4. News, help, landing
 - [x] 4.1 src/crm/logic/whatsNew.ts, pending list: "Joined online: before you make someone a member, the panel now checks if they already paid online." It goes to the news on the day that online payments go on. Proof: test/crm/whatsNew.test.ts (the exact list of waiting lines).
 - [x] 4.2 deploy/panel/helpArticles.js: one line in the article join-pay-online-admin (shown only while JOIN_PAY is live); the limits stay. Proof: deploy/panel/help.test.mjs.
-- [ ] 4.3 docs/changes/R-1360.json (G4 to G6) and openspec/changes/paid-or-not-known/verify.md: whole run, pictures read with impeccable and ui-ux-pro-max, a fresh reader of the code (money), card G3 to G6, READY line. Proof: the run number and the pictures `paid-known-*.png` in verify.md.
+- [x] 4.3 docs/changes/R-1360.json (G4 to G6) and openspec/changes/paid-or-not-known/verify.md: whole run, pictures read with impeccable and ui-ux-pro-max, a fresh reader of the code (money), card G3 to G6, READY line. Proof: the run number and the pictures `paid-known-*.png` in verify.md. Done: run 52248669621, green (28 Dec 2026).
 - [ ] 4.4 openspec/changes/paid-or-not-known/verify.md, after the deploy: a dated live look at Today and Enquiries of Crispy Curves (both open, no new words while payments at joining are held). Proof: a picture of each page with its date.
 
 ## Open from build

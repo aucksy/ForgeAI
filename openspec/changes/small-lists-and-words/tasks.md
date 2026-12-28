@@ -6,6 +6,6 @@
 - [x] 2.2 apps/hq/public/app.js, apps/hq/public/style.css. Proof: 1.1.
 - [x] 3.1 The pictures read, openspec/changes/small-lists-and-words/tasks.md. Proof: the line "Pictures" here.
   Pictures (28 Dec 2026, runs 52226689719 and 52227852631, read with impeccable and ui-ux-pro-max): Edit member, Shop, Add product, Branding, HQ Gyms, Feedback and Leads on a phone (360 wide, dark); the same without Edit member on a computer. Each new line can be read, nothing is cut. One fault found by the test on a computer: the HQ list 1 pixel under its button. Repaired in 00d1d6531 and seen in the new picture.
-- [ ] 3.2 Whole cloud run together with R-1394, openspec/changes/small-lists-and-words/tasks.md. Proof: the run id here.
+- [x] 3.2 Whole cloud run together with R-1394, openspec/changes/small-lists-and-words/tasks.md. Proof: the run id here. Done: run 52248669621, green (28 Dec 2026).
 
 ## Open from build

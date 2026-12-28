@@ -4,7 +4,7 @@
 
 - Run A: GitHub run 52160482649, a try-out, commit a809c2c20, 28 Dec 01:04. 188 of 192 browser tests green. The 4 reds were 2 new tests on both sizes, and both were faults of the test (a wrong button name, a trial with a wrong date).
 - Run B: GitHub run 52165525448, a try-out, commit a25e27e4e (all repairs C1 to C11 and main 0628aa872 inside). 45 of 45 browser tests and 4,772 of 4,772 panel unit tests are green. Its quick check was red on 2 real points, repaired in a9c2dfe94: a help article was too long, and a name in the code read like a busy sign.
-- Run C: the whole set. (See the end of this page.)
+- Run C: the whole set, together with R-1390 to R-1396. GitHub run 52248669621, commit ccd35fdf8, 28 Dec 2026, 13:29: every job green.
 
 "known" = apps/dashboard/e2e/paid-or-not-known.spec.mjs, each test on a phone (360 wide) and a computer. "server" = deploy/panel/payNoAnswer.test.mjs. "step" = apps/dashboard/test/crm/joinMoneyStep.test.ts. Pictures: paid-known-*.png of run B.
 

@@ -8,7 +8,7 @@
 - Run D: GitHub run 52198383579, the whole set, together with R-1360, R-1390 and R-1391 and joined with a824396b4 (commit 0a2d8468a): red in one test of 1. r1196-contact-mail-uat asked for the HQ sound, and its pretend sound maker could not wake up, which each browser can (TF-531, a fault of the test). All other jobs green, 418 other browser tests of that part too. While reading the code for it I found one small real fault of R-1392: with no tap on the page yet, the browser holds the sound and plays it at the first tap. Repaired in task 6.2.
 - Run E: GitHub run 52203524426, a try-out, commit df759e1ec (05deabbca plus the try-out file): 47 of 47 browser tests (the new file, r1196-contact-mail, hq-system) and 4,849 of 4,849 unit tests green.
 - Run E2: GitHub run 52204122567, red on purpose, commit 1fc709b24 (the HQ code of before the repair, all tests of run E): only the new test "on, no tap yet" is red, 46 of 47 green. So the test finds the fault.
-- Run F: the whole set again. Its number comes here when it ends.
+- Run F: the whole set again, with R-1360, R-1390 to R-1396 and main 0af0495b0 inside. GitHub run 52248669621, commit ccd35fdf8, 28 Dec 2026, 13:29: every job green.
 
 "new" = apps/dashboard/e2e/not-twice-in-sight.spec.mjs, each test on a phone (360 dark) and a computer (light). UNIT = apps/dashboard/test/crm. Pictures: r1392-*.png.
 
@@ -30,7 +30,7 @@
 | 14 | Still works: no internet at all | PASS | UNIT swKeeps; new "a request cannot be answered without internet", picture 9 |
 | 15 | Still works: approve of a pause or renewal | PASS | desk-request-parts, desk-day-fixes, run A |
 | 18 | HQ: alerts on, nobody tapped yet: the pop-up comes, and the first tap does not play the old sound | PASS | new "HQ, alerts on, no tap yet", run E |
-| 16 | Still works: the bell's "Read the reply" | PASS | r1320-replies-uat, run D |
+| 16 | Still works: the bell's "Read the reply" | PASS | r1320-replies-uat, run F |
 | 17 | HQ makes a sound only where alerts are on | PASS | new "HQ, alerts on" and "HQ, alerts not turned on"; hq-system-uat, run A |
 
 ## Pictures

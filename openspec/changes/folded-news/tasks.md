@@ -12,6 +12,6 @@
 ## 3. Check and land
 - [x] 3.1 A fresh reader of this plan, openspec/changes/folded-news/review.md. Proof: each point answered there.
 - [x] 3.2 Pictures before and after, read with the skills impeccable and ui-ux-pro-max, openspec/changes/folded-news/verify.md. Proof: the list there.
-- [ ] 3.3 Whole cloud run together with R-1392, openspec/changes/folded-news/verify.md. Proof: run ids there.
+- [x] 3.3 Whole cloud run together with R-1392, openspec/changes/folded-news/verify.md. Proof: run ids there. Done: run 52248669621, green (28 Dec 2026).
 
 ## Open from build
