@@ -23,6 +23,8 @@ R-1075 (27 Dec 2026): the panel's built files (apps/dashboard/dist) are not in g
 them: one evening the new server part went up with the visible part of the day before, live for 3 minutes. The cloud
 build now writes dist/build-of.txt (the key of the code it was built from, built_key) and a panel deploy stops when
 that key is not the key of the commit that goes up, or when a plain file of apps/dashboard/public is another one.
+R-1378 (owner, 28 Dec 2026, question 48): the stamp also lists every built file with its sum (sha256), and the deploy
+stops when one file is changed, missing or extra: the files that go up are exactly the files the cloud built.
      (A gate pass means every card up to here was judged, so a deploy that then fails loses nothing.)
 
 Run: python scripts/ci/deploy_gate.py panel|hq|gate|mail      (exit 0 = deploy may go on)
@@ -118,14 +120,41 @@ def built_key(tree: str, prefixes: list[str]) -> str:
     return hashlib.sha256("\n".join(sorted(keep)).encode()).hexdigest()
 
 
-def build_problems(want: str, stamp: str | None, public: dict[str, bytes], dist: dict[str, bytes | None]) -> list[str]:
+def built_files(folder: Path) -> dict[str, bytes]:
+    """Every file of the built folder but the stamp itself: name (with /) -> bytes."""
+    return {n: p.read_bytes() for p in sorted(folder.rglob("*"))
+            if p.is_file() and (n := p.relative_to(folder).as_posix()) != STAMP}
+
+
+def stamp_text(key: str, files: dict[str, bytes]) -> str:
+    """PURE. The key on line 1, then one line for each built file: its sum, two spaces, its name."""
+    return "\n".join([key, *(f"{hashlib.sha256(files[n]).hexdigest()}  {n}" for n in sorted(files))]) + "\n"
+
+
+def file_problems(stamp: str, files: dict[str, bytes]) -> list[str]:
+    """PURE. R-1378: what is in the folder against the list the cloud wrote."""
+    want = {n: s for s, _, n in (line.partition("  ") for line in stamp.splitlines()[1:]) if n}
+    if not want:
+        return [f"the built panel ({DIST}) does not list its files: {GET_BUILD}"]
+    wrong = [f"changed: {n}" for n in sorted(want) if n in files and hashlib.sha256(files[n]).hexdigest() != want[n]]
+    wrong += [f"missing: {n}" for n in sorted(want) if n not in files]
+    wrong += [f"extra: {n}" for n in sorted(files) if n not in want]
+    return [f"{len(wrong)} file(s) in {DIST} are not the ones the cloud built ({', '.join(wrong[:5])}): "
+            f"{GET_BUILD}"] if wrong else []
+
+
+def build_problems(want: str, stamp: str | None, public: dict[str, bytes], dist: dict[str, bytes | None],
+                   files: dict[str, bytes]) -> list[str]:
     """PURE. want: built_key of the commit that goes up. stamp: the text of dist/build-of.txt, None when it is not
-    there. public: name -> bytes in the commit; dist: name -> bytes in the built folder, None when it is not there."""
+    there. public: name -> bytes in the commit; dist: name -> bytes in the built folder, None when it is not there.
+    files: every file of the built folder."""
     out = []
     if stamp is None:
         out.append(f"the built panel ({DIST}) does not say which code it was built from: {GET_BUILD}")
-    elif stamp.strip() != want:
-        out.append(f"the built panel ({DIST}) was built from other code than this commit: {GET_BUILD}")
+    else:
+        if stamp.partition("\n")[0].strip() != want:
+            out.append(f"the built panel ({DIST}) was built from other code than this commit: {GET_BUILD}")
+        out += file_problems(stamp, files)
     other = [n for n in sorted(public)
              if dist.get(n) is None or dist[n].replace(b"\r", b"") != public[n].replace(b"\r", b"")]
     if other:
@@ -143,7 +172,8 @@ def read_build(head: str, prefixes: list[str]) -> list[str]:
     stamp = data(ROOT / DIST / STAMP)
     # The tree is clean here (tree_problems), so the files on disk are the files of the commit.
     return build_problems(built_key(tree, prefixes), None if stamp is None else stamp.decode("utf-8", "replace"),
-                          {n: data(ROOT / PUBLIC / n) or b"" for n in names}, {n: data(ROOT / DIST / n) for n in names})
+                          {n: data(ROOT / PUBLIC / n) or b"" for n in names}, {n: data(ROOT / DIST / n) for n in names},
+                          built_files(ROOT / DIST))
 
 
 def _plain(text: str) -> str:
@@ -179,8 +209,9 @@ def main(argv: list[str]) -> int:
             print(f"FAIL: no built panel in {DIST}, or deploy/panel/wrangler.jsonc cannot be read")
             return 1
         key = built_key(git("ls-tree", "-r", head)[1], prefixes)
-        (ROOT / DIST / STAMP).write_text(key + "\n", encoding="utf-8")
-        print(f"built panel stamped for {head[:12]}: {key[:16]}")
+        files = built_files(ROOT / DIST)
+        (ROOT / DIST / STAMP).write_bytes(stamp_text(key, files).encode("utf-8"))
+        print(f"built panel stamped for {head[:12]}: {key[:16]}, {len(files)} files")
         return 0
     rehearse = len(argv) in (3, 4) and argv[1] == "--rehearse" and argv[2] in NAMES
     day = argv[3] if rehearse and len(argv) == 4 else None

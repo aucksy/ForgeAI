@@ -58,6 +58,11 @@ class BuiltPanel(unittest.TestCase):
             "100644 blob ccc\tdeploy/panel/worker.js\n100644 blob ddd\tdocs/x.md\n100644 blob eee\tapps/mobile/app.json")
     PRE = ["apps/dashboard/", "deploy/panel/"]
 
+    FILES = {"index.html": b"i", "main.js": b"new"}
+
+    def stamp(self, key="k"):
+        return G.stamp_text(key, self.FILES)
+
     def key(self, *change):
         return G.built_key(self.TREE.replace(*change) if change else self.TREE, self.PRE)
 
@@ -69,16 +74,47 @@ class BuiltPanel(unittest.TestCase):
 
     def test_the_build_of_this_commit_passes(self):
         """Windows line ends in the work folder are no difference."""
-        self.assertEqual(G.build_problems("k", "k\n", {"_headers": b"a\r\nb"}, {"_headers": b"a\nb"}), [])
+        self.assertEqual(G.build_problems("k", self.stamp(), {"_headers": b"a\r\nb"}, {"_headers": b"a\nb"}, self.FILES), [])
 
     def test_an_old_build_stops_the_deploy(self):
-        self.assertIn("other code", G.build_problems("k", "old\n", {}, {})[0])
-        self.assertIn("does not say", G.build_problems("k", None, {}, {})[0])
+        self.assertIn("other code", G.build_problems("k", self.stamp("old"), {}, {}, self.FILES)[0])
+        self.assertIn("does not say", G.build_problems("k", None, {}, {}, self.FILES)[0])
+
+    def files(self, **change):
+        """The built folder after a change: name -> new content, or None = the file is gone."""
+        out = {**self.FILES, **{n.replace("_", "."): v for n, v in change.items()}}
+        return {n: v for n, v in out.items() if v is not None}
+
+    def test_each_built_file_must_be_the_one_the_cloud_built(self):
+        """R-1378 (owner, 28 Dec 2026, question 48): the machine compares, no person has to."""
+        for word, folder in (("changed: main.js", self.files(main_js=b"old")), ("missing: main.js", self.files(main_js=None)),
+                             ("extra: stray.js", self.files(stray_js=b"x"))):
+            out = G.build_problems("k", self.stamp(), {}, {}, folder)
+            self.assertEqual(len(out), 1, word)
+            self.assertIn(word, out[0])
+            self.assertIn("gh run download", out[0], "the stop says the way out")
+
+    def test_a_stamp_without_the_list_stops_the_deploy(self):
+        out = G.build_problems("k", "k\n", {}, {}, self.FILES)
+        self.assertEqual(len(out), 1)
+        self.assertIn("does not list its files", out[0])
+
+    def test_the_stamp_of_a_real_folder_reads_back_and_never_lists_itself(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "assets").mkdir()
+            (Path(d) / "assets" / "main-1.js").write_bytes(b"new\r\n")
+            (Path(d) / "index.html").write_bytes(b"i")
+            (Path(d) / G.STAMP).write_text("old stamp", encoding="utf-8")
+            files = G.built_files(Path(d))
+            self.assertEqual(sorted(files), ["assets/main-1.js", "index.html"])
+            self.assertEqual(G.build_problems("k", G.stamp_text("k", files), {}, {}, files), [])
 
     def test_the_evening_of_27_december_is_stopped_by_the_plain_files_too(self):
         """The old build let no location through; the commit did. A file that is not there counts too."""
-        out = G.build_problems("k", "k", {"_headers": b"geolocation=(self)", "join.html": b"x", "sw.js": b"s"},
-                               {"_headers": b"geolocation=()", "join.html": None, "sw.js": b"s"})
+        out = G.build_problems("k", self.stamp(), {"_headers": b"geolocation=(self)", "join.html": b"x", "sw.js": b"s"},
+                               {"_headers": b"geolocation=()", "join.html": None, "sw.js": b"s"}, self.FILES)
         self.assertEqual(len(out), 1)
         self.assertIn("2 plain file(s)", out[0])
         self.assertIn("_headers, join.html", out[0])
