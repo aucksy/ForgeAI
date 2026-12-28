@@ -23,6 +23,8 @@ Paths under apps/dashboard/ unless named. All words stand in design.md.
 ## 6. HQ
 - [x] 6.1 apps/hq/public/app.js. Proof: apps/dashboard/e2e/not-twice-in-sight.spec.mjs, the HQ page with alerts not allowed and allowed.
 
+- [x] 6.2 apps/hq/public/app.js, beep(): a sound that the browser held back for more than 3 seconds is dropped. apps/dashboard/e2e/r1196-contact-mail-uat.spec.mjs: its pretend sound maker can wake up and sleep, as each browser can. Proof: apps/dashboard/e2e/not-twice-in-sight.spec.mjs, "on, no tap yet", and r1196-contact-mail-uat.spec.mjs.
+
 ## 7. Landing
 - [x] 7.1 src/crm/lang/hinglish.ts and src/crm/logic/whatsNew.ts (pending lines). No help line: the articles are full (47,000 letters), and the box itself says it. Proof: test/crm/hinglish.test.ts, test/crm/whatsNew.test.ts.
 - [ ] 7.2 docs/changes/R-1392.json and openspec/changes/not-twice-in-sight/verify.md: try-out, whole run, pictures read. Proof: the run numbers in verify.md.

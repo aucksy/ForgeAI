@@ -5,7 +5,9 @@
 - Run A: GitHub run 52162527700, a try-out, commit 7da57e3c2: 226 of 234 browser tests and 4,826 of 4,827 unit tests green. The reds: the new file had 3 faults of its own; money and r534-training looked for the old place or the old words of a line; one count needed its reason in the list of pluralGuard.test.ts. No fault of the panel.
 - Run B: GitHub run 52166304572, a try-out, commit 2e73b4841 (main 0628aa872 inside): 54 of 58 browser tests and 4,828 of 4,828 unit tests green. The 4 reds were 2 steps of the new file on both sizes (the button is called "Skip Asha Verma"; a pause request has the kind "freeze").
 - Run C: GitHub run 52171642267, a try-out, commit 45cd99d11 (the joined branch with R-1360, R-1390, R-1391): 12 of 12 browser tests of the new file and 4,844 of 4,844 unit tests green. Before it, run 52170732412 on the same code: 63 of 65 green with paid-or-not-known, today-rows-end, desk-small-3 and feedback; the 2 reds were one step of the new file (the pretend server still answered with no internet).
-- Run D: the whole set, together with R-1360, R-1390 and R-1391. Its number comes here when it ends.
+- Run D: GitHub run 52198383579, the whole set, together with R-1360, R-1390 and R-1391 and joined with a824396b4 (commit 0a2d8468a): red in one test of 1. r1196-contact-mail-uat asked for the HQ sound, and its pretend sound maker could not wake up, which each browser can (TF-531, a fault of the test). All other jobs green, 418 other browser tests of that part too. While reading the code for it I found one small real fault of R-1392: with no tap on the page yet, the browser holds the sound and plays it at the first tap. Repaired in task 6.2.
+- Run E: the small try-out of the repair. Its number comes here when it ends.
+- Run F: the whole set again. Its number comes here when it ends.
 
 "new" = apps/dashboard/e2e/not-twice-in-sight.spec.mjs, each test on a phone (360 dark) and a computer (light). UNIT = apps/dashboard/test/crm. Pictures: r1392-*.png.
 
@@ -26,6 +28,7 @@
 | 13 | Still works: a good line | PASS | UNIT swKeeps "our site answers in time" |
 | 14 | Still works: no internet at all | PASS | UNIT swKeeps; new "a request cannot be answered without internet", picture 9 |
 | 15 | Still works: approve of a pause or renewal | PASS | desk-request-parts, desk-day-fixes, run A |
+| 18 | HQ: alerts on, nobody tapped yet: the pop-up comes, and the first tap does not play the old sound | OPEN until run E | new "HQ, alerts on, no tap yet" |
 | 16 | Still works: the bell's "Read the reply" | PASS | r1320-replies-uat, run D |
 | 17 | HQ makes a sound only where alerts are on | PASS | new "HQ, alerts on" and "HQ, alerts not turned on"; hq-system-uat, run A |
 

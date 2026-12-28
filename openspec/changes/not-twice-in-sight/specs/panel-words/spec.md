@@ -75,3 +75,10 @@ Before the desk writes a ready message on WhatsApp, the panel SHALL say when the
 #### Scenario: still works: the bell's "Read the reply"
 - WHEN MettleUp answered a question and the owner taps "Read the reply"
 - THEN Help and feedback opens at that reply
+
+### Requirement: HQ rings only when it can ring in time
+HQ SHALL play its alert sound only where alerts are on, and only at the moment of the new thing.
+
+#### Scenario: Nobody has tapped the page yet
+- **WHEN** alerts are on, something new comes, and nobody has tapped HQ since it opened
+- **THEN** the pop-up comes, and the first tap later does not play the sound of before; the next new thing rings

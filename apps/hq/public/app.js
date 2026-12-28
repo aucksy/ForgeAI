@@ -1103,7 +1103,10 @@ async function beep() {
   try {
     const ctx = wakeSound();
     if (!ctx) return;
+    // No tap yet: the browser holds this until the first tap, maybe an hour later. A sound that late would ring for nothing.
+    const asked = Date.now();
     await ctx.resume();
+    if (Date.now() - asked > 3000) return;
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = 880;

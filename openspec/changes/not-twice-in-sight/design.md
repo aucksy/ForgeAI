@@ -40,7 +40,7 @@ Paths: apps/dashboard/src/crm/ unless named.
 - ui/PlanRequestsCard.tsx: Approve, Decline and the two buttons of a request's question get `needsInternet`.
 
 ## D6 HQ sound
-- apps/hq/public/app.js: `alertNew` asks for the permission before `beep()`. One AudioContext, made and resumed at the first pointerdown or key, used by each beep.
+- apps/hq/public/app.js: `alertNew` asks for the permission before `beep()`. One AudioContext, made and resumed at the first pointerdown or key, used by each beep. (28 Dec, after run D: before the first tap the browser holds the wake-up. If it answers more than 3 seconds late, the sound is dropped: it would ring at the first tap, for an old thing.)
 
 ## Words
 | | English | Hinglish |

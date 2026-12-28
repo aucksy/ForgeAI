@@ -297,11 +297,19 @@ const HQ = 'http://hq.test';
 const PUBLIC = new URL('../../hq/public/', import.meta.url);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
-for (const permission of ['default', 'granted']) {
-  test(`R-1392 HQ, alerts ${permission === 'granted' ? 'on: a sound and a pop-up' : 'not turned on: no sound'}`, async ({ page }) => {
+// kind: 'default' = alerts not turned on; 'granted' = on; 'asleep' = on, but nobody has tapped the page yet
+for (const [kind, words] of [
+  ['default', 'not turned on: no sound'],
+  ['granted', 'on: a sound and a pop-up'],
+  ['asleep', 'on, no tap yet: the pop-up comes, and the first tap later does not play the old sound'],
+]) {
+  test(`R-1392 HQ, alerts ${words}`, async ({ page }) => {
     await fixClock(page, NOW);
     let leads = 0;
-    await page.addInitScript((allowed) => {
+    await page.addInitScript((how) => {
+      const allowed = how === 'default' ? 'default' : 'granted';
+      window.__awake = how !== 'asleep';
+      window.__held = [];
       window.__heard = 0;
       window.__shown = [];
       window.Notification = class {
@@ -312,13 +320,14 @@ for (const permission of ['default', 'granted']) {
       const node = { connect: (n) => n, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, frequency: {} };
       window.AudioContext = class {
         constructor() { this.currentTime = 0; this.destination = node; }
-        async resume() {}
+        // As a browser: before the first tap the answer waits.
+        resume() { return window.__awake ? Promise.resolve() : new Promise((ok) => window.__held.push(ok)); }
         async suspend() {}
         createGain() { return node; }
         createOscillator() { return { ...node, start: () => { window.__heard += 1; }, stop() {} }; }
       };
       Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: undefined });
-    }, permission);
+    }, kind);
     await page.route(`${HQ}/**`, async (route) => {
       const { pathname } = new URL(route.request().url());
       if (pathname.startsWith('/api/')) {
@@ -344,11 +353,25 @@ for (const permission of ['default', 'granted']) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${HQ}/#needs`);
     await see(page.getByRole('heading', { name: 'Alerts', exact: true }), { timeout: 15_000 });
-    leads = 1;
-    await expect(async () => {
-      await runClock(page, 61_000);
-      await expect(page).toHaveTitle(/\(1\)/, { timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
-    await expect.poll(() => page.evaluate(() => [window.__heard, window.__shown.length])).toEqual(permission === 'granted' ? [1, 1] : [0, 0]);
+    const comes = async (n) => {
+      leads = n;
+      await expect(async () => {
+        await runClock(page, 61_000);
+        await expect(page).toHaveTitle(new RegExp(`\\(${n}\\)`), { timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
+    };
+    const got = () => page.evaluate(() => [window.__heard, window.__shown.length]);
+    await comes(1);
+    await expect.poll(got).toEqual({ default: [0, 0], granted: [1, 1], asleep: [0, 1] }[kind]);
+    if (kind !== 'asleep') return;
+    // 10 seconds later the person taps. The sound of before does not play; the next new thing rings as always.
+    await runClock(page, 10_000);
+    await page.evaluate(() => {
+      window.__awake = true;
+      for (const ok of window.__held.splice(0)) ok();
+    });
+    await page.getByRole('heading', { name: 'Alerts', exact: true }).click();
+    await comes(2);
+    await expect.poll(got).toEqual([1, 2]);
   });
 }
