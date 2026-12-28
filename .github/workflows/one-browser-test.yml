@@ -1,0 +1,79 @@
+name: One browser test (try-out)
+
+# Only on a check/try/ branch, never landed: the changed test files on their own, before a whole run (TF-461).
+on:
+  push:
+    branches: ['check/try/demo-gym-0b']
+
+permissions:
+  contents: read
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        id: build
+        working-directory: apps/dashboard
+        run: npm run build
+      - name: The unit tests of the panel
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npx vitest run test/crm
+      - name: The browser files of this change
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test practice-gym /messages.spec /numbers.spec demo-showcase-uat /demo.spec /online.spec whatsapp-verify-uat
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-gym-0b-pictures
+          path: apps/dashboard/e2e/.results/uat/r1400-*
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: demo-gym-0b-results
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+  # The new tests on the panel of before this change: they must fail there. Green = all three failed.
+  before:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: The panel of before
+        run: |
+          git fetch --depth 1 origin 0af0495b0c3ed12a92a040151b5a17c44c4a5bda
+          git checkout FETCH_HEAD -- apps/dashboard/src
+          rm apps/dashboard/src/crm/demo/PracticeGymLinks.tsx
+      - working-directory: apps/dashboard
+        run: npm run build
+      - working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test practice-gym --retries=0 2>&1 | tee before.txt || true
+          grep -qE '^ +3 failed' before.txt
