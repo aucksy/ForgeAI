@@ -92,37 +92,13 @@ A change for one clip SHALL not change another clip.
 - **WHEN** the weekly usage is at 80 percent or more
 - **THEN** no new group starts, the group in work is saved in STATE.md, and at 90 percent the work stops
 
-### Requirement: Films come from the free 3D set
-From 28 Dec 2026 the exercise films SHALL be recorded from the MIT set "talktofit-3d-exercises", and one light look SHALL be enough for a film. Where this differs from the requirements above, this one counts.
+### Requirement: One look for all exercises
+All exercise films and pictures SHALL be our own drawing (white, black lines, orange muscles). From 28 Dec 2026, 20:59, nothing of the free 3D set is used.
 
-#### Scenario: A film from the 3D set
-- **WHEN** an exercise of the set is recorded
-- **THEN** the film is square and white, shows one full movement that repeats without a jump, has no words, buttons, name or logo, shows the working muscles in our orange, and nothing of the body or the equipment is cut off
-
-#### Scenario: First look
-- **WHEN** the 12 first films are ready
-- **THEN** they are in one folder with one page that plays them all; the other films may be made at the same time (MAIN, 28 Dec 2026, 13:47), and no member sees any film before he saw the 12
+#### Scenario: A picture of the other look is still in the app
+- **WHEN** a version of the app holds pictures of the 3D set (the 13 of 0.88.0)
+- **THEN** the next version has our own picture for each of them, with the same name
 
 #### Scenario: One exercise, one film
 - **WHEN** one of our 402 exercises gets a film
-- **THEN** the film shows the same exercise with the same equipment; when the set has no such exercise, ours is marked as missing and gets no film of another exercise
-
-#### Scenario: The main muscle is clear in a list
-- **WHEN** the list picture of a film is shown at 120 px
-- **THEN** it is the moment that shows most of the main muscle, the main muscle has the full orange and the helpers less than half of it; when their view hides the main muscle, the camera takes the smallest turn that shows clearly more
-
-#### Scenario: Old workouts stay right
-- **WHEN** new exercises of the set come into the library
-- **THEN** they are only added: no exercise of ours changes its name or its key; stretches go into the stretch group and never into a planned strength workout; an exercise with the mark "not for beginners" is never proposed by the app
-
-#### Scenario: No doubles in the library
-- **WHEN** an exercise of the set is not one of our 402 by name
-- **THEN** it is listed as "real new" only when none of ours has the same movement with the same equipment; else it is "same as ours" and only its name is used, as a search word
-
-#### Scenario: A clear fault
-- **WHEN** the light look finds a weight that goes through the body, the wrong exercise or a dangerous back
-- **THEN** only that film waits and all others go on
-
-#### Scenario: Licence before members
-- **WHEN** a film of the set goes to members
-- **THEN** the licence texts of the set and of gym3d are on our licences page first
+- **THEN** the film shows the same exercise with the same equipment as the steps in the app

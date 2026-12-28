@@ -1,18 +1,13 @@
 # Proposal: every exercise clip teaches the right movement (F598)
 
-## Decision of 28 Dec 2026, 12:54: the films come from a free 3D set (this replaces the drawing below)
-- **His words** (typed in the MAIN chat, 28 Dec 2026, 12:54:06): "instead of creating all those 400+ exercise animations which is not even that great of a quality...lets just these superior quality 600+ animations I am tried of your extra scrutiny with this".
-- **Stopped:** our own drawing, the independent movement reader, all waiting cloud runs of our clips. Nothing is deleted.
-- **New way:** the free set "talktofit-3d-exercises" (680 exercises, a male and a female body, MIT licence, version 2 of 24 Dec 2026). A small cloud job opens their player and records each exercise as a film: white, square, no words, no buttons, muscles in our orange. It runs without secrets and puts nothing in public.
-- **More exercises (F648):** his words, 28 Dec 2026, MAIN chat: "Also see if these animations have some exercises we dont...and lets add them". This plan makes only the list. Mobile adds them to the app in its own plan, with film and pictures.
-- **First look:** 12 films for him. The other films are made at the same time (MAIN, 28 Dec 2026, 13:47). No member sees a film before he saw the 12.
-- **The check is light, as he wants:** one look at each film for a clear fault (weight through the body, wrong exercise, dangerous back). Only a film with a clear fault waits.
-- **Licences:** the MIT text of the set and the MIT text of its machines (gym3d) go on our licences page before a film goes to members. The TalktoFit name and logo are not used.
-- **Known risk:** the maker says that the two bodies were made with a paid AI model service (Tripo). We cannot prove that ourselves. We keep a full copy of the set with its licence and its page about the sources.
-- **What members see:** nothing yet. The app part has its own plan, its own critic look and its own yes.
-- **Not read by a critic:** this new part is a try-out on the lab branch. The critic reads the plan of the app part.
+## Decision of 28 Dec 2026, 20:59: back to our own drawing (this counts now)
+- **His words** (typed in this chat, 28 Dec 2026, 20:59:31): "The new ones have a lot of the exercises which have very poor animations, but the ones that you have made have been consistently good when it comes to the exercise movements ... Discard everything that is new, like just put it in some folder and forget about it. Continue what you were making ... Let's stick to the previous approach."
+- **What goes on:** our own clips, exactly as in the owner summary below: the missing films, the repairs, one look by somebody who did not draw the clip.
+- **What is put away:** all films, pictures and code of the free 3D set. They are in "D:/Apps/Exercise Animations/PARKED - new 3D set (28 Dec 2026)". Nothing of it goes to members. The list of 361 more exercises (F648) waits too, because its films were in that set.
+- **Between 12:54 and 20:59** the films came from that set. His words then (MAIN chat, 12:54:06): "instead of creating all those 400+ exercise animations which is not even that great of a quality...lets just these superior quality 600+ animations". He compared both on one page and took ours. Example of a fault in the set: in its bench dips the hands go through the bench.
+- **Still open for the app:** 13 still pictures of the set are in version 0.88.0 (R-1351). Our own pictures replace them in the version after it.
 
-## Owner summary (old way, stopped on 28 Dec 2026)
+## Owner summary
 - **You asked:** "Someone needs to review all to correct the exercise movements...this is serious because some new comer can do things wrongly...we are responsible here". And: "I want that work to continue, and we need to keep creating these animations and complete them."
 - **Where we are:** the app has 402 exercises (not 422, that was a wrong sum). 199 clips are drawn. 125 passed the first check, 5 are in check, 69 must be repaired, 203 are not drawn. 14 of the 69 can hurt a beginner. About 10 of the 125 get a second look, because a reviewer had a doubt; until then they are "in check".
 - **What changes:** first the 14 unsafe clips are repaired, then the other 55, then the 203 missing clips are drawn. The 47 missing clips that our ready-made programs use come first.
@@ -74,6 +69,6 @@ Only `tools/exercise-anim` on the branch lab/tbar-machine, and the drawing tools
 - Chat: 5941b765-8f44-4485-880c-198f7f342089
 - Critic review: goldfish-critic, two rounds on 27 Dec 2026 (20:25 and 20:33). Round 1: 16 finds. Round 2: "pass after the changes"; all its changes are in the text (review.md)
 - Owner yes: "Someone needs to review all to correct the exercise movements...this is serious because some new comer can do things wrongly...we are responsible here" (27 Dec 2026, 19:14, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217). These words and lock point 1 order this work. He has not read this page. They are no yes to show a clip to members or to put an address live.
-- Owner yes (new way): "instead of creating all those 400+ exercise animations which is not even that great of a quality...lets just these superior quality 600+ animations" (28 Dec 2026, 12:54, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217). It covers making the films. It is no yes to show them to members.
+- Owner yes (back to our own drawing): "Discard everything that is new, like just put it in some folder and forget about it. Continue what you were making ... Let's stick to the previous approach." (28 Dec 2026, 20:59, chat 5941b765-8f44-4485-880c-198f7f342089). It covers making the clips. It is no yes to show them to members.
 - No new design: the look of the clips has his yes (24 and 25 Dec 2026), and no screen of the app changes
 - Preview: no: nothing in the app changes; the app part has its own plan and its own preview
