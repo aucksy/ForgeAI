@@ -1,4 +1,4 @@
--- 0226 (the Gym feed, tasks 1.1 to 1.6). Runs in CI after every migration; it ALWAYS ends in an error, so nothing stays:
+-- 0226 (the Gym feed, tasks 1.1 to 1.12). Runs in CI after every migration; it ALWAYS ends in an error, so nothing stays:
 -- "RESULT PASS (n checks)" or "RESULT FAIL: label:what came back". Each block catches its own error, so one run shows all faults.
 begin;
 create temp table t226(fails text, checks int) on commit drop;
@@ -253,7 +253,7 @@ begin
   fails := fails || pg_temp.f_is('switch all off, off', public.member_feed_off('t226-s-b')::text, '{"off": true}');
   execute d;
   perform pg_temp.f_send('s-a', pg_temp.f_item('put', 'a9', 0));
-  update public.gyms set status = 'suspended' where gym_id = g;
+  perform set_config('forgeai.hq', 'on', true); update public.gyms set status = 'suspended' where gym_id = g; perform set_config('forgeai.hq', 'off', true);
   fails := fails || pg_temp.f_is('switch hold', pg_temp.f_state('s-a') || pg_temp.f_try('select pg_temp.f_send(''s-a'', pg_temp.f_item(''put'', ''a8'', 0))'), 'holdCLOSED');
   fails := fails || pg_temp.f_is('switch hold keep', pg_temp.f_send('s-a', pg_temp.f_item('keep', 'a9', 0)), 'ok 2');
   fails := fails || pg_temp.f_is('switch hold off', public.member_feed_off('t226-s-a')::text, '{"off": true}');
@@ -263,7 +263,7 @@ end $$;
 
 -- ------------------------------------------------------------------ posts (1.5)
 do $$
-declare fails text := ''; g uuid; a uuid; b uuid; r jsonb; s0 timestamptz; x record;
+declare fails text := ''; g uuid; a uuid; b uuid; r jsonb; s0 timestamptz; x record; got text;
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T226 Posts', 'T226PO', 1) returning gym_id into g;
   a := pg_temp.f_person(g, 'p-a', 'Asha Rao', '9829022631'); b := pg_temp.f_person(g, 'p-b', 'Bala Iyer', '9829022632');
@@ -281,9 +281,12 @@ begin
   fails := fails || pg_temp.f_is('posts other member', pg_temp.f_send('p-b', pg_temp.f_item('drop', 'w1', 0)) || (select count(*) from public.gym_feed_posts where member_id = a), 'none1');
   -- Keep: empty, no likes, no edit brings it back; show brings it back at its day with a new time.
   insert into public.gym_feed_likes(post_id, member_id) select post_id, b from public.gym_feed_posts where member_id = a;
-  fails := fails || pg_temp.f_is('posts keep', pg_temp.f_send('p-a', pg_temp.f_item('keep', 'w1', 0)) || (select name || body || (select count(*) from public.gym_feed_likes where member_id = b) from public.gym_feed_posts where member_id = a), 'ok 40');
+  -- The answer and the row in two steps: one statement would read the row as it was before the call.
+  got := pg_temp.f_send('p-a', pg_temp.f_item('keep', 'w1', 0));
+  fails := fails || pg_temp.f_is('posts keep', got || (select name || body || (select count(*) from public.gym_feed_likes where member_id = b) from public.gym_feed_posts where member_id = a), 'ok 40');
   fails := fails || pg_temp.f_is('posts edit after keep', pg_temp.f_send('p-a', pg_temp.f_item('edit', 'w1', 0)) || pg_temp.f_send('p-a', pg_temp.f_item('put', 'w1', 0)), 'kept 4kept 4');
-  fails := fails || pg_temp.f_is('posts show', pg_temp.f_send('p-a', pg_temp.f_item('show', 'w1', 0)) || (select name || (kept_at is null)::text || (show_at = public._feed_show_at(now()))::text from public.gym_feed_posts where member_id = a), 'ok 5Push 1truetrue');
+  got := pg_temp.f_send('p-a', pg_temp.f_item('show', 'w1', 0));
+  fails := fails || pg_temp.f_is('posts show', got || (select name || (kept_at is null)::text || (show_at = public._feed_show_at(now()))::text from public.gym_feed_posts where member_id = a), 'ok 5Push 1truetrue');
   fails := fails || pg_temp.f_is('posts keep first', pg_temp.f_send('p-a', pg_temp.f_item('keep', 'w0', 2)) || pg_temp.f_send('p-a', pg_temp.f_item('put', 'w0', 2)), 'ok 1kept 1');
   fails := fails || pg_temp.f_is('posts drop', pg_temp.f_send('p-a', pg_temp.f_item('drop', 'w0', 0)) || pg_temp.f_send('p-a', pg_temp.f_item('drop', 'w0', 0)), 'oknone');
   -- Days.
@@ -405,7 +408,8 @@ begin
     (select public._feed_sees_post(p, p1)::text from public.gym_feed_people p where p.member_id = a), (select public._feed_sees_post(p, p1)::text from public.gym_feed_people p where p.roster_id = 'k-1')), 'Day 4/Day 2/false/true');
   -- The older page gives no line about seen likes, the first page does; the notice comes one time.
   update public.gym_feed_people set notice = '[{"k":"removed","by":"gym","name":"Day 9","day":"2026-12-01"}]', likes_seen_at = now() - interval '1 day' where member_id = a;
-  fails := fails || pg_temp.f_is('read notice', concat_ws('/', public.member_feed('t226-r-a')->'notice'->0->>'k', public.member_feed('t226-r-a')->'notice', (select (likes_seen_at = now())::text from public.gym_feed_people where member_id = a)), 'removed/[]/true');
+  t := concat_ws('/', public.member_feed('t226-r-a')->'notice'->0->>'k', public.member_feed('t226-r-a')->'notice');
+  fails := fails || pg_temp.f_is('read notice', concat_ws('/', t, (select (likes_seen_at = now())::text from public.gym_feed_people where member_id = a)), 'removed/[]/true');
 
   -- A block, in both directions, by entry and by number. An old screen says "closed".
   insert into public.gym_feed_blocks(by_gym, by_roster, of_gym, of_roster) values (g, 'r-b', g, 'r-a');
@@ -432,12 +436,484 @@ begin
 exception when others then insert into t226 values (fails || ' READ STOPPED:' || sqlerrm, 0);
 end $$;
 
--- [1.7 to 1.12: the next blocks go here: likes, safety, team, deletes, challenge, speed]
+-- ------------------------------------------------------------------ helpers of the next blocks
+-- A post that gym mates see by now; the answer is its id.
+create or replace function pg_temp.f_post(p_who text, p_id text, p_back int default 0, p_more jsonb default '{}') returns bigint language plpgsql as $$
+declare r jsonb;
+begin
+  r := public.member_feed_send('t226-' || p_who, jsonb_build_array(pg_temp.f_item('put', p_id, p_back, p_more)));
+  update public.gym_feed_posts set show_at = now() - interval '1 minute' where post_id = (r->'done'->0->>2)::bigint;
+  return (r->'done'->0->>2)::bigint;
+end $$;
+create or replace function pg_temp.f_like(p_who text, p_post bigint, p_yes boolean default true) returns text language sql as $$
+  select public.member_feed_like('t226-' || p_who, jsonb_build_array(jsonb_build_array(p_post, p_yes)))->>'gone' $$;
+-- The line of the waiting pop-up, or "-".
+create or replace function pg_temp.f_note(p_member uuid) returns text language sql as $$
+  select coalesce((select string_agg(line, '|') from public.member_push_notes where member_id = p_member and kind = 'feed_like' and done_at is null), '-') $$;
+create or replace function pg_temp.f_person_id(p_member uuid) returns bigint language sql as $$ select person_id from public.gym_feed_people where member_id = p_member $$;
+create or replace function pg_temp.f_report(p_who text, p_what text, p_id bigint, p_why text default 'rude') returns text language sql as $$
+  select public.member_feed_report('t226-' || p_who, jsonb_build_object(p_what, p_id, 'reason', p_why))::text $$;
+-- Does this member have the post in the feed?
+create or replace function pg_temp.f_has(p_member uuid, p_post bigint) returns text language sql as $$
+  select exists (select 1 from public.gym_feed_people me, lateral public._feed_page(me, null, null, null, 200) q where me.member_id = p_member and q.post_id = p_post)::text $$;
+create or replace function pg_temp.f_staff(p_gym uuid, p_name text, p_phone text, p_role text, p_key text, p_trainer boolean default false) returns uuid language plpgsql as $$
+declare id uuid;
+begin
+  insert into public.gym_staff(gym_id, name, phone, role) values (p_gym, p_name, p_phone, p_role) returning staff_id into id;
+  insert into public.gym_sessions(staff_id, key_hash) values (id, public._hash_key(p_key));
+  if p_trainer then insert into public.gym_trainers(staff_id, gym_id) values (id, p_gym); end if;
+  return id;
+end $$;
+create or replace function pg_temp.f_hold(p_gym uuid, p_status text) returns void language plpgsql as $$
+begin
+  perform set_config('forgeai.hq', 'on', true);
+  update public.gyms set status = p_status where gym_id = p_gym;
+  perform set_config('forgeai.hq', 'off', true);
+end $$;
+-- people/posts/likes/blocks/stops/reports/gyms of one gym
+create or replace function pg_temp.f_counts(p_gym uuid) returns text language sql as $$
+  select concat_ws('/', (select count(*) from public.gym_feed_people where gym_id = p_gym), (select count(*) from public.gym_feed_posts where gym_id = p_gym),
+    (select count(*) from public.gym_feed_likes l join public.gym_feed_posts q on q.post_id = l.post_id where q.gym_id = p_gym),
+    (select count(*) from public.gym_feed_blocks where by_gym = p_gym or of_gym = p_gym), (select count(*) from public.gym_feed_stops where gym_id = p_gym),
+    (select count(*) from public.gym_feed_reports where gym_id = p_gym), (select count(*) from public.gym_feed_gyms where gym_id = p_gym)) $$;
+
+-- ------------------------------------------------------------------ likes and the pop-up (1.7)
+do $$
+declare fails text := ''; g uuid; g3 uuid; a uuid; b uuid; c uuid; d uuid; p bigint; p2 bigint; po bigint; x record; got text; n int;
+begin
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Likes', 'T226LK', 1) returning gym_id into g;
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Likes other', 'T226LO', 1) returning gym_id into g3;
+  a := pg_temp.f_person(g, 'k-a', 'Asha Rao', '9829022651'); b := pg_temp.f_person(g, 'k-b', 'Bala Iyer', '9829022652');
+  c := pg_temp.f_person(g, 'k-c', 'Chitra Sen', '9829022653'); d := pg_temp.f_person(g, 'k-d', 'Deepa Nair', '9829022654'); perform pg_temp.f_person(g3, 'k-o', 'Om Puri', '9829022655');
+  perform pg_temp.f_on('k-a'); perform pg_temp.f_on('k-b'); perform pg_temp.f_on('k-c'); perform pg_temp.f_on('k-d'); perform pg_temp.f_on('k-o');
+  update public.gym_feed_people set likes_seen_at = now() - interval '1 day' where member_id = a;
+  p := pg_temp.f_post('k-a', 'l1'); p2 := pg_temp.f_post('k-a', 'l2'); po := pg_temp.f_post('k-o', 'l3');
+  for x in select * from (values ('2026-12-28 10:00', '2026-12-28 19:00'), ('2026-12-28 18:59', '2026-12-28 19:00'), ('2026-12-28 19:00', '2026-12-29 19:00'),
+      ('2026-12-28 19:30', '2026-12-29 19:00'), ('2026-12-28 00:10', '2026-12-28 19:00')) v(made, want) loop
+    fails := fails || pg_temp.f_is('likes hour ' || x.made, to_char(public._feed_note_at((x.made || ' Asia/Kolkata')::timestamptz) at time zone 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI'), x.want);
+  end loop;
+  got := pg_temp.f_like('k-b', p) || pg_temp.f_like('k-b', p);
+  fails := fails || pg_temp.f_is('likes twice', got || (select count(*) from public.gym_feed_likes where post_id = p), '[][]1');
+  fails := fails || pg_temp.f_is('likes note', (select concat_ws('|', count(*), max(line), max(route), bool_and(created_at = public._feed_note_at(now()))::text, bool_and(ref_id = a)::text) from public.member_push_notes where member_id = a),
+    '1|Bala I. liked your workout|/shop/feed|true|true');
+  perform pg_temp.f_like('k-c', p2); perform pg_temp.f_like('k-d', p);
+  update public.gym_feed_likes set at = now() - case member_id when b then interval '1 minute' when c then interval '2 minutes' else interval '3 minutes' end where post_id in (p, p2);
+  perform public._feed_like_note(a);
+  fails := fails || pg_temp.f_is('likes three', pg_temp.f_note(a), 'Bala I. and 2 others liked your workout');
+  perform pg_temp.f_like('k-d', p, false);
+  fails := fails || pg_temp.f_is('likes two', pg_temp.f_note(a), 'Bala I. and Chitra S. liked your workout');
+  -- The liker switches off: the number, the name and the line go.
+  perform public.member_feed_off('t226-k-b');
+  fails := fails || pg_temp.f_is('likes liker off', pg_temp.f_note(a) || (select count(*) from public.gym_feed_likes where post_id = p), 'Chitra S. liked your workout0');
+  got := pg_temp.f_like('k-c', p2, false);
+  fails := fails || pg_temp.f_is('likes all back', got || pg_temp.f_note(a), '[]-');
+  -- Read in the feed: no pop-up, also not after the next call.
+  perform pg_temp.f_like('k-c', p2); got := pg_temp.f_note(a); perform pg_temp.f_state('k-a'); got := got || '/' || pg_temp.f_note(a); perform public._feed_like_note(a);
+  fails := fails || pg_temp.f_is('likes read', got || '/' || pg_temp.f_note(a), 'Chitra S. liked your workout/-/-');
+  -- The switch "Likes in the Gym feed".
+  update public.gym_feed_people set likes_seen_at = now() - interval '1 day' where member_id = a;
+  perform public._feed_like_note(a); got := pg_temp.f_note(a);
+  perform public.member_feed_me('t226-k-a', '{"likesPush":false}'); got := got || '/' || pg_temp.f_note(a);
+  perform pg_temp.f_like('k-d', p); got := got || '/' || pg_temp.f_note(a);
+  fails := fails || pg_temp.f_is('likes switch', got, 'Chitra S. liked your workout/-/-');
+  perform public.member_feed_me('t226-k-a', '{"likesPush":true}');
+  -- What a pop-up has told is not told again; only the new like is in the next one.
+  update public.member_push_notes set created_at = now() - interval '1 hour', done_at = now() - interval '1 hour', why_done = 'sent', tag = 'feed_like:told:' || a where member_id = a;
+  update public.gym_feed_likes set at = now() - interval '2 hours' where post_id in (p, p2);
+  perform public._feed_like_note(a); got := pg_temp.f_note(a);
+  perform pg_temp.f_like('k-d', p2);
+  fails := fails || pg_temp.f_is('likes told', got || '/' || pg_temp.f_note(a), '-/Deepa N. liked your workout');
+  -- What cannot be liked: the own post, another gym, no such post, not shown yet, hidden, removed, kept.
+  fails := fails || pg_temp.f_is('likes own', pg_temp.f_like('k-a', p), '[' || p || ']');
+  fails := fails || pg_temp.f_is('likes strange', pg_temp.f_like('k-c', po) || pg_temp.f_like('k-c', 12345), '[' || po || '][12345]');
+  delete from public.gym_feed_likes where member_id = c;
+  update public.gym_feed_posts set show_at = now() + interval '1 minute' where post_id = p; got := pg_temp.f_like('k-c', p);
+  update public.gym_feed_posts set show_at = now() - interval '1 minute', hidden_at = now() where post_id = p; got := got || pg_temp.f_like('k-c', p);
+  update public.gym_feed_posts set hidden_at = null, removed_at = now() where post_id = p; got := got || pg_temp.f_like('k-c', p);
+  update public.gym_feed_posts set removed_at = null where post_id = p; perform pg_temp.f_send('k-a', pg_temp.f_item('keep', 'l1', 0)); got := got || pg_temp.f_like('k-c', p);
+  fails := fails || pg_temp.f_is('likes gone', replace(got, p::text, 'p') || (select count(*) from public.gym_feed_likes where member_id = c), '[p][p][p][p]0');
+  fails := fails || pg_temp.f_is('likes closed', pg_temp.f_try(format('select pg_temp.f_like(''k-b'', %s)', p2)), 'CLOSED');
+  fails := fails || pg_temp.f_is('likes wrong calls', pg_temp.f_try('select public.member_feed_like(''t226-k-c'', ''[]'')') || pg_temp.f_try('select public.member_feed_like(''t226-k-c'', ''[[1,"x"]]'')')
+    || pg_temp.f_try('select public.member_feed_like(''t226-k-c'', ''[{"a":1}]'')') || pg_temp.f_try('select public.member_feed_like(''nobody'', ''[[1,true]]'')'), 'INVALIDINVALIDINVALIDBAD_KEY');
+  insert into public.gym_feed_posts(gym_id, member_id, workout_id, day, show_at) select g, a, 'many' || i, pg_temp.f_day(2)::date, now() from generate_series(1, 300) i;
+  insert into public.gym_feed_likes(post_id, member_id) select post_id, c from public.gym_feed_posts where workout_id like 'many%' and member_id = a;
+  fails := fails || pg_temp.f_is('likes too many', pg_temp.f_try(format('select pg_temp.f_like(''k-c'', %s)', p2)), 'SLOW_DOWN');
+  insert into t226 values (fails, 0);
+exception when others then insert into t226 values (fails || ' LIKES STOPPED:' || sqlerrm, 0);
+end $$;
+
+-- ------------------------------------------------------------------ report and block (1.8)
+do $$
+declare fails text := ''; grp uuid; g uuid; g2 uuid; g3 uuid; a uuid; b uuid; c uuid; d uuid; e uuid; s uuid; o uuid; h uuid; b2 uuid; b3 uuid; tr uuid; dk uuid; ow uuid;
+  p bigint; po bigint; pb bigint; r public.gym_feed_reports; al public.gym_alerts; got text; j jsonb; jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 100), 'UTF8');
+begin
+  insert into public.gym_groups(name) values ('T226 Safe') returning group_id into grp;
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Safe', 'T226SA', 1) returning gym_id into g;
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Safe two', 'T226SB', 1) returning gym_id into g2;
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Safe other', 'T226SC', 1) returning gym_id into g3;
+  update public.gyms set group_id = grp, branch_no = case when gym_id = g then 1 else 2 end where gym_id in (g, g2);
+  a := pg_temp.f_person(g, 'f-a', 'Asha Rao', '9829022661'); b := pg_temp.f_person(g, 'f-b', 'Bala Iyer', '9829022662'); c := pg_temp.f_person(g, 'f-c', 'Chitra Sen', '9829022663');
+  d := pg_temp.f_person(g, 'f-d', 'Deepa Nair', '9829022664'); e := pg_temp.f_person(g2, 'f-e', 'Esha Pal', '9829022665'); s := pg_temp.f_person(g, 'f-s', 'Sam Trainer', '9829022666');
+  o := pg_temp.f_person(g3, 'f-o', 'Om Puri', '9829022667'); h := pg_temp.f_person(g, 'f-h', 'Hari Om', '9829022668');
+  perform pg_temp.f_on('f-a'); perform pg_temp.f_on('f-b'); perform pg_temp.f_on('f-c'); perform pg_temp.f_on('f-d'); perform pg_temp.f_on('f-e'); perform pg_temp.f_on('f-s'); perform pg_temp.f_on('f-o'); perform pg_temp.f_on('f-h');
+  ow := pg_temp.f_staff(g, 'Olga Owner', '9829022691', 'owner', 't226-f-own'); dk := pg_temp.f_staff(g, 'Dinesh Desk', '9829022692', 'staff', 't226-f-desk');
+  tr := pg_temp.f_staff(g, 'Sam Trainer', '9829022666', 'staff', 't226-f-train', true);
+  p := pg_temp.f_post('f-b', 'r1'); po := pg_temp.f_post('f-o', 'r2');
+  update public.gym_feed_people set photo = jpg, photo_v = 1, line = 'Slow and steady' where member_id in (b, s);
+
+  -- A report hides the post for the one who reported, and for nobody else.
+  got := pg_temp.f_report('f-a', 'post', p);
+  fails := fails || pg_temp.f_is('safety report', got || pg_temp.f_has(a, p) || pg_temp.f_has(c, p), '{"saved": true}falsetrue');
+  select * into r from public.gym_feed_reports where post_id = p;
+  fails := fails || pg_temp.f_is('safety report row', concat_ws('/', r.gym_id = g, r.target_roster, r.reporter_ref = g || ':f-a', r.only_hq, r.copy->>'name', r.copy->>'workout', r.copy->'ex', r.copy_photo is null), 't/f-b/t/f/Bala I./Push 1/["My plank"]/t');
+  select * into al from public.gym_alerts where kind = 'feed_report' and ref_id = r.report_id::text;
+  fails := fails || pg_temp.f_is('safety bell', concat_ws('/', al.gym_id = g, al.line, al.route, al.audience, al.urgent, public._alert_needs(al.kind, al.route)), 't/A member reported a post in the Gym feed//feed/all/t/action');
+  fails := fails || pg_temp.f_is('safety bell who', concat_ws('/', public._alert_visible(public._alert_viewer(g, ow), al), public._alert_visible(public._alert_viewer(g, null), al), public._alert_visible(public._alert_viewer(g, dk), al), public._alert_visible(public._alert_viewer(g, tr), al)), 't/t/t/f');
+  got := pg_temp.f_report('f-a', 'post', p);
+  fails := fails || pg_temp.f_is('safety same again', got || (select count(*) from public.gym_feed_reports where post_id = p) || pg_temp.f_has(c, p), '{"already": true}1true');
+  -- The second person: hidden from all.
+  got := pg_temp.f_report('f-c', 'post', p);
+  fails := fails || pg_temp.f_is('safety two', got || pg_temp.f_has(d, p) || pg_temp.f_has(e, p), '{"saved": true}falsefalse');
+  fails := fails || pg_temp.f_is('safety silent', (public.member_feed('t226-f-b')::text ~* 'report|hidden|blocked|Asha')::text, 'false');
+  -- "Keep it": back for all but the two; both bells done; two new reports on the same text hide nothing.
+  got := public.owner_feed_report('t226-f-desk', r.report_id, false)->'report'->>'decision';
+  fails := fails || pg_temp.f_is('safety kept', concat_ws('/', got, pg_temp.f_has(d, p), pg_temp.f_has(a, p), (select count(*) from public.gym_alerts where gym_id = g and kind = 'feed_report' and handled_at is null),
+    (select string_agg(decision || decided_by || decided_name, ',') from public.gym_feed_reports where post_id = p)), 'kept/true/false/0/keptgymDinesh Desk,keptgymDinesh Desk');
+  got := pg_temp.f_report('f-d', 'post', p) || pg_temp.f_report('f-e', 'post', p);
+  fails := fails || pg_temp.f_is('safety after kept', got || pg_temp.f_has(h, p) || jsonb_array_length(public.owner_feed('t226-f-own')->'reports'), '{"saved": true}{"saved": true}true2');
+  -- The text is another one now: the next report counts with the open ones.
+  perform pg_temp.f_send('f-b', pg_temp.f_item('edit', 'r1', 0, '{"name":"Push 2"}')); got := pg_temp.f_report('f-h', 'post', p);
+  fails := fails || pg_temp.f_is('safety after edit', got || (select (hidden_at is not null)::text from public.gym_feed_posts where post_id = p), '{"saved": true}true');
+  -- A person: the copy of that moment. About the gym's own team: only HQ.
+  got := pg_temp.f_report('f-a', 'person', pg_temp.f_person_id(b), 'photo');
+  select * into r from public.gym_feed_reports where kind = 'person' and target_member = b;
+  fails := fails || pg_temp.f_is('safety person', concat_ws('/', got, r.copy->>'name', r.copy->>'line', r.copy_photo = jpg, r.only_hq), '{"saved": true}/Bala I./Slow and steady/t/f');
+  got := pg_temp.f_report('f-a', 'person', pg_temp.f_person_id(s));
+  select * into r from public.gym_feed_reports where kind = 'person' and target_member = s;
+  j := public.owner_feed('t226-f-own');
+  fails := fails || pg_temp.f_is('safety team', concat_ws('/', got, r.only_hq, (select count(*) from public.gym_alerts where kind = 'feed_report' and ref_id = r.report_id::text), (select count(*) from jsonb_array_elements(j->'reports') x where x->>'roster' = 'f-s'),
+    public.owner_feed_report('t226-f-own', r.report_id, true)), '{"saved": true}/t/0/0/{"report": null}');
+  -- Strangers: the same answer as for an id that does not exist, and no row.
+  got := pg_temp.f_report('f-a', 'post', po) || pg_temp.f_report('f-a', 'person', pg_temp.f_person_id(o)) || pg_temp.f_report('f-a', 'post', 12345) || public.member_feed_block('t226-f-a', pg_temp.f_person_id(o)) || public.member_feed_block('t226-f-a', 12345);
+  fails := fails || pg_temp.f_is('safety stranger', replace(got, '{"gone": true}', 'g') || (select count(*) from public.gym_feed_reports where gym_id = g3) || (select count(*) from public.gym_feed_blocks where of_gym = g3), 'ggggg00');
+  fails := fails || pg_temp.f_is('safety wrong calls', pg_temp.f_try('select public.member_feed_report(''t226-f-a'', ''{"post":1}'')') || pg_temp.f_try('select public.member_feed_report(''t226-f-a'', ''{"post":1,"person":1,"reason":"rude"}'')')
+    || pg_temp.f_try('select public.member_feed_report(''t226-f-a'', null)') || pg_temp.f_try('select public.member_feed_report(''nobody'', ''{"post":1,"reason":"rude"}'')'), 'INVALIDINVALIDINVALIDBAD_KEY');
+  -- The 11th of a day.
+  insert into public.gym_feed_reports(gym_id, kind, target_roster, reporter_ref, reporter, reason) select g, 'person', 'x' || i, g || ':f-c', c, 'other' from generate_series(1, 9) i;
+  fails := fails || pg_temp.f_is('safety 11th', pg_temp.f_report('f-c', 'person', pg_temp.f_person_id(d)) || (select count(*) from public.gym_feed_reports where target_roster = 'f-d'), '{"already": true}0');
+
+  -- Block: in both directions, in the likes too, without a word.
+  pb := pg_temp.f_post('f-d', 'r5'); perform pg_temp.f_like('f-b', pb); perform pg_temp.f_like('f-c', pb);
+  got := public.member_feed_block('t226-f-a', pg_temp.f_person_id(b))->'blocked'->0->>1;
+  select x into j from jsonb_array_elements(public.member_feed('t226-f-a')->'list') x where x->>0 = pb::text;
+  fails := fails || pg_temp.f_is('safety block', concat_ws('/', got, pg_temp.f_sees(a, b), pg_temp.f_sees(b, a), j->>2, pg_temp.f_sees(c, b)), 'Bala I./false/false/1/true');
+  fails := fails || pg_temp.f_is('safety block again', jsonb_array_length(public.member_feed_block('t226-f-a', pg_temp.f_person_id(b))->'blocked')::text, '1');
+  fails := fails || pg_temp.f_is('safety block silent', public.member_feed_person('t226-f-b', pg_temp.f_person_id(a))::text || public.member_feed_unblock('t226-f-b')::text, '{"state": "closed"}{"blocked": []}');
+  -- The blocked person leaves and joins again; joins the other branch; gets a new entry with the same number.
+  update public.gym_members set left_at = now() where member_id = b;
+  insert into public.gym_members(gym_id, name, phone, checkin_phone, phone_checked_at, key_hash, roster_id) values (g, 'Bala', '+919829022662', '+919829022662', now(), public._hash_key('t226-f-b2'), 'f-b') returning member_id into b2;
+  perform pg_temp.f_on('f-b2');
+  b3 := pg_temp.f_person(g2, 'f-b3', 'Bala Iyer', '9829022662'); perform pg_temp.f_on('f-b3');
+  got := pg_temp.f_sees(a, b2) || pg_temp.f_sees(b2, a) || pg_temp.f_sees(a, b3) || pg_temp.f_sees(c, b3);
+  fails := fails || pg_temp.f_is('safety block stays', got, 'falsefalsefalsetrue');
+  -- Back: only by the one who blocked, and never for a number that is not proven.
+  update public.gym_members set phone_checked_at = null where member_id = a;
+  got := public.member_feed_unblock('t226-f-a')::text; update public.gym_members set phone_checked_at = now() where member_id = a;
+  fails := fails || pg_temp.f_is('safety unblock unproven', got, '{"blocked": []}');
+  j := public.member_feed_unblock('t226-f-a'); got := public.member_feed_unblock('t226-f-c', (j->'blocked'->0->>0)::bigint)::text || pg_temp.f_sees(a, b2);
+  got := got || public.member_feed_unblock('t226-f-a', (j->'blocked'->0->>0)::bigint)::text;
+  fails := fails || pg_temp.f_is('safety unblock', got || pg_temp.f_sees(a, b2) || pg_temp.f_sees(b2, a) || pg_temp.f_sees(a, b3), '{"blocked": []}false{"blocked": []}truetruetrue');
+  insert into public.gym_feed_blocks(by_gym, by_roster, of_gym, of_roster) select g, 'f-a', g, 'x' || i from generate_series(1, 100) i;
+  fails := fails || pg_temp.f_is('safety full', pg_temp.f_try(format('select public.member_feed_block(''t226-f-a'', %s)', pg_temp.f_person_id(c))), 'FULL');
+  insert into t226 values (fails, 0);
+exception when others then insert into t226 values (fails || ' SAFETY STOPPED:' || sqlerrm, 0);
+end $$;
+
+-- ------------------------------------------------------------------ the gym's team and HQ (1.9)
+do $$
+declare fails text := ''; grp uuid; g uuid; g2 uuid; g3 uuid; a uuid; a2 uuid; b uuid; c uuid; d uuid; pa bigint; pa2 bigint; pb bigint; pc bigint; rid bigint; r jsonb; j jsonb; got text; i int; k text;
+  jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 100), 'UTF8');
+begin
+  insert into public.gym_groups(name) values ('T226 Team') returning group_id into grp;
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Team', 'T226TA', 1) returning gym_id into g;
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Team two', 'T226TB', 1) returning gym_id into g2;
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Team other', 'T226TC', 1) returning gym_id into g3;
+  update public.gyms set group_id = grp, branch_no = case when gym_id = g then 1 else 2 end where gym_id in (g, g2);
+  perform pg_temp.f_staff(g, 'Olga Owner', '9829022693', 'owner', 't226-t-own'); perform pg_temp.f_staff(g, 'Dinesh Desk', '9829022694', 'staff', 't226-t-desk');
+  perform pg_temp.f_staff(g, 'Tara Trainer', '9829022695', 'staff', 't226-t-train', true); perform pg_temp.f_staff(g3, 'Zed Owner', '9829022696', 'owner', 't226-t-zed');
+  insert into public.gym_owner_keys(gym_id, key_hash) values (g, public._hash_key('t226-t-old'));
+  a := pg_temp.f_person(g, 't-a', 'Asha Rao', '9829022671'); b := pg_temp.f_person(g2, 't-b', 'Bala Iyer', '9829022672'); c := pg_temp.f_person(g, 't-c', 'Chitra Sen', '9829022673'); d := pg_temp.f_person(g, 't-d', 'Deepa Nair', '9829022674');
+  a2 := pg_temp.f_person(g2, 't-a2', 'Asha Rao', '9829022671');
+  perform pg_temp.f_on('t-a'); perform pg_temp.f_on('t-b'); perform pg_temp.f_on('t-c'); perform pg_temp.f_on('t-d'); perform pg_temp.f_on('t-a2');
+  update public.gym_feed_people set photo = jpg, photo_v = 1, line = 'Hello' where member_id = a;
+  pa := pg_temp.f_post('t-a', 'g1', 1); pa2 := pg_temp.f_post('t-a', 'g2', 2); pb := pg_temp.f_post('t-b', 'g3', 3);
+  perform pg_temp.f_send('t-c', pg_temp.f_item('put', 'g4', 0));   -- not shown yet: also not in the panel
+  perform pg_temp.f_like('t-c', pa);
+
+  r := public.owner_feed('t226-t-own');
+  fails := fails || pg_temp.f_is('team owner', concat_ws('/', r->>'canStop', r->>'on', coalesce(r->>'offAt', '-'), r->>'sharing', r->>'members', jsonb_array_length(r->'posts'), r->>'more', r->'posts'->0->>'name', r->'posts'->0->>'likes', r->'posts'->0->>'branch', r->'posts'->2->>'branch', jsonb_array_length(r->'photos'), jsonb_array_length(r->'stopped')),
+    'true/true/-/5/5/3/false/Asha Rao/1/T226 Team/T226 Team two/1/0');
+  fails := fails || pg_temp.f_is('team no hour', (r::text ~ '[0-9]{2}:[0-9]{2}' or r::text ~ '98290226')::text, 'false');
+  fails := fails || pg_temp.f_is('team older', (select string_agg(x->>'day', ',') from jsonb_array_elements(public.owner_feed('t226-t-own', jsonb_build_array(pg_temp.f_day(2), pa2))->'posts') x), pg_temp.f_day(3));
+  r := public.owner_feed('t226-t-desk');
+  fails := fails || pg_temp.f_is('team desk', concat_ws('/', r->>'canStop', r->>'sharing', jsonb_array_length(r->'posts'), public.owner_feed_post('t226-t-desk', pb, false)), 'false/3/2/{"post": null}');
+  fails := fails || pg_temp.f_is('team desk no stop', pg_temp.f_try(format('select public.owner_feed_stop(''t226-t-desk'', %L, ''t-a'', true, ''rude words'')', g)) || pg_temp.f_try('select public.owner_feed_switch(''t226-t-desk'', false)'), 'OWNER_ONLYOWNER_ONLY');
+  got := '';
+  foreach k in array array['owner_feed(%L)', 'owner_feed_post(%L, 1, false)', 'owner_feed_report(%L, 1, false)', 'owner_feed_stop(%L, null, ''x'', true, ''abc'')', 'owner_feed_switch(%L, false)'] loop
+    got := got || pg_temp.f_try('select public.' || format(k, 't226-t-train')) || pg_temp.f_try('select public.' || format(k, 't226-t-a')) || ' ';
+  end loop;
+  fails := fails || pg_temp.f_is('team trainer and member', got, repeat('NOT_ALLOWEDBAD_KEY ', 5));
+  r := public.owner_feed('t226-t-zed');
+  fails := fails || pg_temp.f_is('team other business', concat_ws('/', r->>'sharing', r->>'members', jsonb_array_length(r->'posts'), public.owner_feed_post('t226-t-zed', pa, false), public.owner_feed_stop('t226-t-zed', g, 't-a', true, 'abc')), '0/0/0/{"post": null}/{"stopped": null}');
+  fails := fails || pg_temp.f_is('team old key', public.owner_feed('t226-t-old')->>'sharing', '5');
+
+  -- Remove, the line for the member, put back; not after 30 days, not what HQ removed.
+  got := public.owner_feed_post('t226-t-desk', pa, false)::text || pg_temp.f_has(c, pa);
+  r := public.owner_feed('t226-t-desk'); j := public.member_feed('t226-t-a');
+  fails := fails || pg_temp.f_is('team remove', concat_ws('/', got, r->'removed'->0->>'by', r->'removed'->0->>'who', r->'removed'->0->>'workout', jsonb_array_length(r->'posts'), j->'notice'), '{"post": {"by": "gym", "id": ' || pa || ', "removed": true}}false/gym/Dinesh Desk/Push 1/1/[{"k": "removed", "by": "gym", "day": "' || pg_temp.f_day(1) || '", "name": "Push 1"}]');
+  perform public.owner_feed_post('t226-t-own', pa, true);
+  fails := fails || pg_temp.f_is('team put back', pg_temp.f_has(c, pa) || (select count(*) from public.gym_feed_likes where post_id = pa), 'true1');
+  perform public.owner_feed_post('t226-t-own', pa, false); perform public.owner_feed_post('t226-t-own', pa, true);
+  fails := fails || pg_temp.f_is('team unread line goes', (select coalesce(notice::text, '-') from public.gym_feed_people where member_id = a), '-');
+  perform public.owner_feed_post('t226-t-own', pa2, false);
+  update public.gym_feed_posts set removed_at = now() - interval '31 days' where post_id = pa2;
+  fails := fails || pg_temp.f_is('team too late', pg_temp.f_try(format('select public.owner_feed_post(''t226-t-own'', %s, true)', pa2)), 'TOO_LATE');
+  -- 12 removals: at most 10 lines and 1,000 bytes.
+  for i in 1 .. 12 loop perform public._feed_notice(a, 'gym', repeat('ल', 40), current_date); end loop;
+  fails := fails || pg_temp.f_is('team lines', (select (jsonb_array_length(notice) between 2 and 10 and octet_length(notice::text) <= 1000)::text from public.gym_feed_people where member_id = a), 'true');
+  update public.gym_feed_people set notice = null where member_id = a;
+
+  -- HQ answers, also for a gym on hold; the gym cannot turn it round.
+  perform pg_temp.f_report('t-c', 'post', pb);
+  select report_id into rid from public.gym_feed_reports where post_id = pb;
+  r := public.hq_feed_reports(false);
+  fails := fails || pg_temp.f_is('team hq list', concat_ws('/', r->>'open', (r->>'oldest' ~ '^20.*Z$')::text, (select concat_ws(',', x->>'gym', x->>'reason', x->>'name', x->>'reporter', x->'copy'->>'workout', x->>'onlyHq') from jsonb_array_elements(r->'reports') x where x->>'id' = rid::text)),
+    (select count(*) from public.gym_feed_reports where decided_at is null) || '/true/T226 Team two,rude,Bala I.,Chitra S.,Push 1,false');
+  perform pg_temp.f_hold(g2, 'suspended');
+  j := public.hq_feed_decide('hq@example.com', rid, true);
+  fails := fails || pg_temp.f_is('team hq removes on hold', concat_ws('/', j->'report'->>'decision', j->'report'->>'decidedBy', (select removed_by from public.gym_feed_posts where post_id = pb), current_setting('forgeai.hq', true),
+    (select detail->>'remove' from public.hq_audit where action = 'feed_report' and gym_id = g2)), 'removed/hq/hq/off/true');
+  perform pg_temp.f_hold(g2, 'active');
+  r := public.owner_feed('t226-t-own');
+  fails := fails || pg_temp.f_is('team by mettleup', pg_temp.f_try(format('select public.owner_feed_post(''t226-t-own'', %s, true)', pb)) || (select concat_ws(',', x->>'by', coalesce(x->>'who', '-')) from jsonb_array_elements(r->'removed') x where x->>'id' = pb::text)
+    || (select concat_ws(',', x->>'state', x->>'decision') from jsonb_array_elements(r->'reports') x where x->>'id' = rid::text), 'BY_METTLEUPhq,-hq,removed');
+  fails := fails || pg_temp.f_is('team hq notice', (select notice->0->>'by' from public.gym_feed_people where member_id = b), 'hq');
+  -- The gym first: HQ's entry closes. A second answer of the gym is refused; HQ may answer again.
+  perform pg_temp.f_report('t-c', 'person', pg_temp.f_person_id(a), 'photo'); perform pg_temp.f_report('t-d', 'person', pg_temp.f_person_id(a), 'photo');
+  select min(report_id) into rid from public.gym_feed_reports where kind = 'person' and target_member = a;
+  got := pg_temp.f_sees(c, a) || (public.hq_feed_photo(rid)->>'photo' is not null)::text;
+  perform public.owner_feed_report('t226-t-desk', rid, true);
+  fails := fails || pg_temp.f_is('team person removed', got || pg_temp.f_sees(c, a) || (select concat_ws('/', photo is null, line is null, photo_v, notice is null) from public.gym_feed_people where member_id = a)
+    || (select count(*) from public.gym_feed_reports where target_member = a and decided_at is null), 'falsetruetruet/t/2/t0');
+  fails := fails || pg_temp.f_is('team decided', pg_temp.f_try(format('select public.owner_feed_report(''t226-t-own'', %s, false)', rid)) || (public.hq_feed_decide('hq@example.com', rid, false)->'report'->>'decidedBy'), 'DECIDEDhq');
+  fails := fails || pg_temp.f_is('team hq actor', pg_temp.f_try(format('select public.hq_feed_decide(''x'', %s, false)', rid)) || (public.hq_feed_decide('hq@example.com', 999999999, false))::text, 'NO_ACTOR{"report": null}');
+
+  -- Stop: in every branch, also after leaving and joining again. Allow: all as before.
+  fails := fails || pg_temp.f_is('team stop reason', pg_temp.f_try(format('select public.owner_feed_stop(''t226-t-own'', %L, ''t-a'', true, '' a '')', g)), 'INVALID');
+  r := public.owner_feed_stop('t226-t-own', g, 't-a', true, 'Rude  words');
+  fails := fails || pg_temp.f_is('team stop', concat_ws('/', r->'stopped'->0->>'name', r->'stopped'->0->>'reason', r->'stopped'->0->>'by', r->'stopped'->0->>'who', pg_temp.f_state('t-a'), pg_temp.f_state('t-a2'), pg_temp.f_sees(c, a), pg_temp.f_sees(c, a2)), 'Asha Rao/Rude words/gym/Olga Owner/stopped/stopped/false/false');
+  perform public.owner_feed_stop('t226-t-own', g, 't-a', false, null);
+  fails := fails || pg_temp.f_is('team allow', concat_ws('/', pg_temp.f_state('t-a'), pg_temp.f_state('t-a2'), pg_temp.f_sees(c, a), pg_temp.f_has(c, pa)), 'on/on/true/true');
+  perform public.owner_feed_stop('t226-t-own', g, 't-a', true, 'Rude words');
+  update public.gym_members set left_at = now() where member_id = a;
+  insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash, roster_id) values (g, 'Asha', '+919829022671', now(), public._hash_key('t226-t-again'), 't-a');
+  fails := fails || pg_temp.f_is('team stop stays', pg_temp.f_state('t-again'), 'stopped');
+  -- HQ's stop stands above the gym.
+  perform public.hq_feed_decide('hq@example.com', rid, true, true);
+  fails := fails || pg_temp.f_is('team hq stop', pg_temp.f_try(format('select public.owner_feed_stop(''t226-t-own'', %L, ''t-a'', false, null)', g)) || (select by_side from public.gym_feed_stops where gym_id = g and roster_id = 't-a'), 'BY_METTLEUPhq');
+
+  -- Blocked by 3 people: in HQ, not in the panel.
+  insert into public.gym_feed_blocks(by_gym, by_roster, of_gym, of_roster) values (g, 't-a', g2, 't-b'), (g, 't-c', g2, 't-b'), (g, 't-d', g2, 't-b'), (g, 't-a', g, 't-c'), (g, 't-d', g, 't-c');
+  fails := fails || pg_temp.f_is('team many blocks', (select string_agg((x->>'name') || (x->>'count'), ',') from jsonb_array_elements(public.hq_feed_reports(false)->'many') x where (x->>'gymId')::uuid in (g, g2)) || (public.owner_feed('t226-t-own')::text ~* 'block|report(er|ed)')::text, 'Bala I.3false');
+  delete from public.gym_feed_blocks where by_gym = g;
+
+  -- The feed off for the gym, in all branches; on again: all as before.
+  perform pg_temp.f_like('t-c', pg_temp.f_post('t-d', 'g8', 1)); update public.gym_feed_likes set at = now() + interval '1 second' where member_id = c; perform public._feed_like_note(d); got := pg_temp.f_note(d);
+  perform public.owner_feed_switch('t226-t-own', false);
+  r := public.owner_feed('t226-t-own');
+  fails := fails || pg_temp.f_is('team off', concat_ws('/', got, pg_temp.f_note(d), pg_temp.f_state('t-c'), pg_temp.f_state('t-b'), r->>'on', (r->>'offAt' = pg_temp.f_day(0))::text), 'Chitra S. liked your workout/-/gym_off/gym_off/false/true');
+  update public.gym_feed_gyms set off_at = now() - interval '29 days' where gym_id in (g, g2);
+  perform public.owner_feed_switch('t226-t-own', false); perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('team off twice', (select (off_at < now() - interval '28 days')::text from public.gym_feed_gyms where gym_id = g), 'true');
+  perform public.owner_feed_switch('t226-t-own', true);
+  fails := fails || pg_temp.f_is('team on again', concat_ws('/', pg_temp.f_state('t-c'), pg_temp.f_state('t-b'), pg_temp.f_sees(c, d), (select count(*) from public.gym_feed_posts where member_id = d)), 'on/on/true/1');
+  fails := fails || pg_temp.f_is('team hq rights', (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^hq_feed_'
+    and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute') or not has_function_privilege('service_role', p.oid, 'execute'))), null);
+  insert into t226 values (fails, 0);
+exception when others then insert into t226 values (fails || ' TEAM STOPPED:' || sqlerrm, 0);
+end $$;
+
+-- ------------------------------------------------------------------ deletes (1.10)
+do $$
+declare fails text := ''; g uuid; a uuid; b uuid; c uuid; d uuid; e uuid; f uuid; n uuid; u uuid := gen_random_uuid(); rid bigint; got text; pa bigint; pb bigint; n0 bigint; had bigint;
+begin
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Deletes', 'T226DE', 1) returning gym_id into g;
+  a := pg_temp.f_person(g, 'd-a', 'Asha Rao', '9829022681'); b := pg_temp.f_person(g, 'd-b', 'Bala Iyer', '9829022682'); c := pg_temp.f_person(g, 'd-c', 'Chitra Sen', '9829022683'); d := pg_temp.f_person(g, 'd-d', 'Deepa Nair', '9829022684');
+  e := pg_temp.f_person(g, 'd-e', 'Esha Pal', '9829022685'); f := pg_temp.f_person(g, 'd-f', 'Farah Ali', '9829022686');
+  had := public._try_out_used(g, 'app');
+  perform pg_temp.f_on('d-a'); perform pg_temp.f_on('d-b'); perform pg_temp.f_on('d-c'); perform pg_temp.f_on('d-d'); perform pg_temp.f_on('d-e'); perform pg_temp.f_on('d-f');
+  pa := pg_temp.f_post('d-a', 'e1'); pb := pg_temp.f_post('d-b', 'e2'); perform pg_temp.f_post('d-c', 'e3'); perform pg_temp.f_post('d-d', 'e4'); perform pg_temp.f_post('d-e', 'e5'); perform pg_temp.f_post('d-f', 'e6');
+  -- 6 people (300 each) and 6 posts (300 each and the text).
+  fails := fails || pg_temp.f_is('deletes size', (public._try_out_used(g, 'app') - had between 3600 and 6000)::text, 'true');
+  perform pg_temp.f_like('d-a', pb); perform pg_temp.f_like('d-b', pa); perform pg_temp.f_report('d-a', 'post', pb); perform pg_temp.f_report('d-b', 'person', pg_temp.f_person_id(a));
+  perform public.member_feed_block('t226-d-a', pg_temp.f_person_id(c)); perform public.member_feed_block('t226-d-d', pg_temp.f_person_id(a)); perform public.member_feed_block('t226-d-b', pg_temp.f_person_id(c)); perform public.member_feed_block('t226-d-c', pg_temp.f_person_id(e));
+  insert into public.gym_feed_stops(gym_id, roster_id, by_side, reason) values (g, 'd-x', 'gym', 'test');
+  fails := fails || pg_temp.f_is('deletes start', pg_temp.f_counts(g), '6/6/2/4/1/2/0');
+  -- Under 18 by the member: post, like, own block, the report made and the one about the person. The block of another stays.
+  perform public.gym_member_under18_delete('t226-d-a');
+  fails := fails || pg_temp.f_is('deletes under 18', pg_temp.f_counts(g) || (select count(*) from public.gym_feed_blocks where of_roster = 'd-a'), '5/5/0/3/1/0/01');
+  -- The birthday on the list: closed at once, deleted the same night.
+  perform pg_temp.f_list(g, 'd-b', jsonb_build_object('dateOfBirth', pg_temp.f_day(3650))); got := pg_temp.f_counts(g); perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('deletes minor', got || ' ' || pg_temp.f_counts(g), '5/5/0/3/1/0/0 4/4/0/3/1/0/0');
+  -- The account: also when it is "kept"; the own blocks go, those of others stay.
+  insert into auth.users(instance_id, id, aud, role, email) values ('00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated', 't226-' || u || '@example.invalid');
+  insert into public.gym_member_signins(member_id, user_id, gym_id) values (c, u, g);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true); perform set_config('request.jwt.claim.sub', u::text, true);
+  got := public.member_account_delete()->>'account';
+  perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  fails := fails || pg_temp.f_is('deletes account', got || ' ' || pg_temp.f_counts(g) || (select count(*) from public.gym_feed_people where member_id = c), 'deleted 3/3/0/2/1/0/00');
+  -- Off the list: hidden at once, deleted after 30 days.
+  perform pg_temp.f_list(g, 'd-d', '{"archived":true}'); update public.gym_feed_people set off_list_at = now() - interval '29 days' where member_id = d; perform public._feed_tidy(g); got := pg_temp.f_counts(g);
+  update public.gym_feed_people set off_list_at = now() - interval '31 days' where member_id = d; perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('deletes off list', got || ' ' || pg_temp.f_counts(g), '3/3/0/2/1/0/0 2/2/0/2/1/0/0');
+  -- The plan over for 105 days, then 106.
+  perform pg_temp.f_plan(g, 'd-e', jsonb_build_object('startsOn', pg_temp.f_day(200), 'endsOn', pg_temp.f_day(105))); perform public._feed_tidy(g); got := pg_temp.f_counts(g) || pg_temp.f_state('d-e');
+  perform pg_temp.f_plan(g, 'd-e', jsonb_build_object('endsOn', pg_temp.f_day(106))); perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('deletes plan over', got || ' ' || pg_temp.f_counts(g), '2/2/0/2/1/0/0ended 1/1/0/2/1/0/0');
+  -- No plan at all: 105 days from the day the last one went.
+  perform pg_temp.f_plan(g, 'd-f', '{"cancelled":true}'); perform public._feed_tidy(g); got := pg_temp.f_counts(g);
+  update public.gym_feed_people set off_list_at = now() - interval '106 days' where member_id = f; perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('deletes no plan', got || ' ' || pg_temp.f_counts(g), '1/1/0/2/1/0/0 0/0/0/2/1/0/0');
+  -- A block: archived stays; deleted with the number on another entry stays; deleted with no such number goes.
+  insert into public.gym_feed_blocks(by_gym, by_roster, of_gym, of_roster, by_phone, of_phone) values (g, 'd-e', g, 'd-d', '9829022685', '9829022684'); delete from public.gym_feed_blocks where of_roster <> 'd-d';
+  perform public._feed_tidy(g); got := pg_temp.f_counts(g);
+  update public.crm_records set deleted = true where gym_id = g and id = 'd-d';
+  insert into public.crm_records(gym_id, kind, id, data, version) values (g, 'member', 'd-d2', '{"fullName":"Deepa Nair","phone":"9829022684"}', 1); perform public._feed_tidy(g); got := got || ' ' || pg_temp.f_counts(g);
+  update public.crm_records set deleted = true where gym_id = g and id = 'd-d2'; perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('deletes block', got || ' ' || pg_temp.f_counts(g), '0/0/0/1/1/0/0 0/0/0/1/1/0/0 0/0/0/0/1/0/0');
+
+  -- A new phone: the posts of both sides are with the new entry, one each; the own row of the new one wins.
+  a := pg_temp.f_person(g, 'd-g', 'Gita Bose', '9829022687'); perform pg_temp.f_on('d-g');
+  insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash, roster_id) values (g, 'Gita Bose', '+919829022687', now(), public._hash_key('t226-d-g2'), 'd-g') returning member_id into n;
+  perform pg_temp.f_post('d-g', 'j1'); perform pg_temp.f_post('d-g', 'j2');
+  perform public._member_join_into(a, n);
+  fails := fails || pg_temp.f_is('deletes new phone', concat_ws('/', pg_temp.f_state('d-g2'), (select count(*) from public.gym_feed_posts where member_id = n), (select count(*) from public.gym_feed_people where gym_id = g), pg_temp.f_try('select pg_temp.f_state(''d-g'')')), 'on/2/1/BAD_KEY');
+  b := pg_temp.f_person(g, 'd-h', 'Hema Jha', '9829022688'); perform pg_temp.f_on('d-h'); perform pg_temp.f_post('d-h', 'j1'); perform pg_temp.f_post('d-h', 'j2');
+  insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash, roster_id) values (g, 'Hema Jha', '+919829022688', now(), public._hash_key('t226-d-h2'), 'd-h') returning member_id into n;
+  perform pg_temp.f_on('d-h2'); perform pg_temp.f_post('d-h2', 'j2'); perform pg_temp.f_post('d-h2', 'j3');
+  perform public._member_join_into(b, n);
+  fails := fails || pg_temp.f_is('deletes both sides', (select string_agg(workout_id, ',' order by workout_id) from public.gym_feed_posts where member_id = n) || (select count(*) from public.gym_feed_posts where member_id = b), 'j1,j2,j30');
+
+  -- Removed for 30 days; the report after 180 days with its copy, and what it hid shows again; the feed off for 30 days.
+  update public.gym_feed_posts set removed_at = now() - interval '31 days', removed_by = 'gym' where member_id = n and workout_id = 'j1';
+  select post_id into pa from public.gym_feed_posts where member_id = n and workout_id = 'j3';
+  insert into public.gym_feed_reports(gym_id, kind, post_id, target_roster, reporter_ref, reason, made_at) values (g, 'post', pa, 'd-h', g || ':d-g', 'rude', now() - interval '181 days'), (g, 'post', pa, 'd-h', g || ':d-z', 'rude', now() - interval '179 days');
+  update public.gym_feed_posts set hidden_at = now() where post_id = pa;
+  perform public.hq_keep_rules_run(now()); got := pg_temp.f_counts(g) || (select (hidden_at is null)::text from public.gym_feed_posts where post_id = pa);
+  delete from public.gym_feed_reports where gym_id = g; perform public._feed_tidy(g); got := got || (select (hidden_at is null)::text from public.gym_feed_posts where post_id = pa);
+  fails := fails || pg_temp.f_is('deletes old report', got, '2/4/0/0/1/1/0falsetrue');
+  insert into public.gym_feed_gyms(gym_id, off_at) values (g, now() - interval '29 days'); perform public._feed_tidy(g); got := pg_temp.f_counts(g);
+  update public.gym_feed_gyms set off_at = now() - interval '31 days' where gym_id = g; perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('deletes feed off', got || ' ' || pg_temp.f_counts(g), '2/4/0/0/1/0/1 0/0/0/0/1/0/1');
+  fails := fails || pg_temp.f_is('deletes no fault', (select string_agg(distinct s.fn || ' ' || s.state, ',') from public.server_faults s where s.fn like '%feed%' and s.fn <> '_feed_list_changed'), null);
+  insert into t226 values (fails, 0);
+exception when others then insert into t226 values (fails || ' DELETES STOPPED:' || sqlerrm, 0);
+end $$;
+
+-- ------------------------------------------------------------------ the monthly challenge (1.11)
+do $$
+declare fails text := ''; g uuid; g2 uuid; a uuid; x record; r jsonb; ch uuid; got text; n0 int; k text; today date := public._feed_today();
+begin
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Challenge', 'T226CH', 1) returning gym_id into g;
+  a := pg_temp.f_person(g, 'c-a', 'Asha Rao', '9829022697'); update public.gym_members set phone_checked_at = null where member_id = a;   -- not verified, no feed
+  fails := fails || pg_temp.f_is('challenge none', public.member_challenge('t226-c-a')::text, '{"challenge": null}');
+  foreach k in array array['workouts', 'kg', 'checkins'] loop
+    delete from public.gym_challenges where gym_id = g;
+    insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g, 'December', k, 5, today - 3, today + 10, 3);
+    insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (g, a, today - 1, 1, 2000) on conflict do nothing;
+    r := public.member_challenge('t226-c-a');
+    fails := fails || pg_temp.f_is('challenge ' || k, concat_ws('/', r->'challenge'->>'measure', (r->'challenge' = public.member_board('t226-c-a')->'challenge')::text), k || '/true');
+  end loop;
+  -- from and to in days from now, the measure, cancelled, with a result; the ranges that are asked for, and cleared.
+  for x in select * from (values
+      ('runs', -3, 10, 'workouts', false, false, 1, false), ('starts in 7', 7, 20, 'kg', false, false, 1, false), ('starts in 8', 8, 20, 'kg', false, false, 0, true),
+      ('ended 1', -20, -1, 'kg', false, true, 1, false), ('ended 7', -20, -7, 'kg', false, true, 1, false), ('ended 8 with a result', -20, -8, 'kg', false, true, 0, true),
+      ('ended 8 without', -20, -8, 'kg', false, false, 1, false), ('ended 32 without', -50, -32, 'kg', false, false, 0, false),
+      ('cancelled', -3, 10, 'kg', true, false, 0, true), ('visits', -3, 10, 'checkins', false, false, 0, true)) v(what, a1, b1, ms, gone, res, want, clr) loop
+    delete from public.gym_challenges where gym_id = g;
+    insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days, cancelled_at, results_at)
+      values (g, 'Test', x.ms, 5, today + x.a1, today + x.b1, 0, case when x.gone then now() end, case when x.res then now() end) returning id into ch;
+    insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (g, a, today - 1, 1, 2000) on conflict do nothing;
+    insert into public.gym_member_board(gym_id, member_id) values (g, a) on conflict do nothing;
+    r := public.member_challenge_days('t226-c-a');
+    fails := fails || pg_temp.f_is('challenge days ' || x.what, concat_ws('/', r->'send', r->>'cleared', (select count(*) from public.gym_member_days where member_id = a) + (select count(*) from public.gym_member_board where member_id = a), (select (results_at is not null) = x.res from public.gym_challenges where id = ch)),
+      concat_ws('/', case when x.want = 1 then jsonb_build_array(jsonb_build_array(to_char(today + x.a1, 'YYYY-MM-DD'), to_char(today + x.b1, 'YYYY-MM-DD'))) else '[]'::jsonb end, x.clr::text, case when x.clr then 0 else 2 end, 't'));
+  end loop;
+  delete from public.gym_challenges where gym_id = g;
+  insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g, 'One', 'kg', 5, today - 10, today - 2, 0), (g, 'Two', 'workouts', 5, today - 1, today + 9, 0);
+  fails := fails || pg_temp.f_is('challenge two', jsonb_array_length(public.member_challenge_days('t226-c-a')->'send')::text, '2');
+  delete from public.gym_challenges where gym_id = g;
+  insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (g, a, today - 1, 1, 2000) on conflict do nothing;
+  perform pg_temp.f_hold(g, 'suspended'); r := public.member_challenge_days('t226-c-a');
+  fails := fails || pg_temp.f_is('challenge hold', r::text || (select count(*) from public.gym_member_days where member_id = a), '{"send": [], "cleared": false}1');
+  perform pg_temp.f_hold(g, 'active');
+  update public.gym_members set left_at = now() where member_id = a;
+  fails := fails || pg_temp.f_is('challenge left', pg_temp.f_try('select public.member_challenge(''t226-c-a'')') || pg_temp.f_try('select public.member_challenge_days(''t226-c-a'')'), 'BAD_KEYBAD_KEY');
+  insert into t226 values (fails, 0);
+exception when others then insert into t226 values (fails || ' CHALLENGE STOPPED:' || sqlerrm, 0);
+end $$;
+
+-- ------------------------------------------------------------------ speed (1.12)
+do $$
+declare fails text := ''; g uuid; go uuid; t0 timestamptz; ms_off numeric; ms_on numeric; ms_upd numeric; reads numeric[]; md numeric; r jsonb; jpg bytea := '\xffd8ff'::bytea || convert_to(repeat('x', 12000), 'UTF8');
+begin
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Speed', 'T226SP', 1) returning gym_id into g;
+  insert into public.gyms(name, join_code, crm_version) values ('T226 Speed off', 'T226SQ', 1) returning gym_id into go;
+  -- One small import first, so that neither of the two measured ones pays for a cold start.
+  insert into public.crm_records(gym_id, kind, id, data, version) select go, 'membership', 'warm' || i, jsonb_build_object('memberId', 'warm' || i, 'startsOn', pg_temp.f_day(1), 'endsOn', pg_temp.f_day(-9)), 1 from generate_series(1, 200) i;
+  execute 'alter table public.crm_records disable trigger crm_records_feed_ins'; execute 'alter table public.crm_records disable trigger crm_records_feed_upd';
+  t0 := clock_timestamp();
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    select go, 'member', 'm' || i, jsonb_build_object('fullName', 'Person ' || i, 'phone', '97' || to_char(i, 'FM00000000')), 1 from generate_series(1, 2000) i
+    union all select go, 'membership', 'p' || i, jsonb_build_object('memberId', 'm' || i, 'startsOn', pg_temp.f_day(20), 'endsOn', pg_temp.f_day(-20)), 1 from generate_series(1, 2000) i;
+  ms_off := round(extract(epoch from clock_timestamp() - t0) * 1000);
+  execute 'alter table public.crm_records enable trigger crm_records_feed_ins'; execute 'alter table public.crm_records enable trigger crm_records_feed_upd';
+  t0 := clock_timestamp();
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    select g, 'member', 'm' || i, jsonb_build_object('fullName', 'Person ' || i, 'phone', '96' || to_char(i, 'FM00000000')), 1 from generate_series(1, 2000) i
+    union all select g, 'membership', 'p' || i, jsonb_build_object('memberId', 'm' || i, 'startsOn', pg_temp.f_day(20), 'endsOn', pg_temp.f_day(-20)), 1 from generate_series(1, 2000) i;
+  ms_on := round(extract(epoch from clock_timestamp() - t0) * 1000);
+  insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash, roster_id)
+    select g, 'Person ' || i, '+9196' || to_char(i, 'FM00000000'), now(), public._hash_key('t226-v-' || i), 'm' || i from generate_series(1, 300) i;
+  insert into public.gym_feed_people(member_id, gym_id, roster_id, name, phone, on_list, starts_on, ends_on, terms_version, photo, photo_v)
+    select m.member_id, g, m.roster_id, 'Person P.', public._norm_phone(m.checkin_phone), true, current_date - 20, current_date + 20, 'T1', jpg, 1 from public.gym_members m where m.gym_id = g;
+  insert into public.gym_feed_posts(gym_id, member_id, workout_id, day, minutes, kg, name, body, show_at)
+    select g, p.member_id, 'w' || i, public._feed_today() - (i * 2), 50, 4000, 'Push', repeat(E'Bench Press (Barbell)\tbench_press\tw\t40x10,80x8,80x8\n', 8), now() - interval '1 hour'
+      from public.gym_feed_people p, generate_series(1, 34) i where p.gym_id = g limit 10000;
+  insert into public.gym_feed_likes(post_id, member_id)
+    select q.post_id, p.member_id from (select post_id from public.gym_feed_posts where gym_id = g order by day desc, post_id desc limit 400) q, (select member_id from public.gym_feed_people where gym_id = g limit 30) p;
+  execute 'analyze public.gym_feed_people'; execute 'analyze public.gym_feed_posts'; execute 'analyze public.gym_feed_likes';
+  for i in 1 .. 5 loop
+    t0 := clock_timestamp(); r := public.member_feed('t226-v-7'); reads := reads || round(extract(epoch from clock_timestamp() - t0) * 1000, 1);
+  end loop;
+  select percentile_disc(0.5) within group (order by x) into md from unnest(reads) x;
+  -- Only for the log: the desk's import changes all 2,000 plans, 300 of them of people who share.
+  t0 := clock_timestamp();
+  update public.crm_records set data = data || jsonb_build_object('endsOn', pg_temp.f_day(-40)) where gym_id = g and kind = 'membership';
+  ms_upd := round(extract(epoch from clock_timestamp() - t0) * 1000);
+  fails := fails || pg_temp.f_is('speed whole', concat_ws('/', r->>'state', r->>'count', jsonb_array_length(r->'posts'), jsonb_array_length(r->'photos'), (select count(*) from public.gym_feed_posts where gym_id = g),
+    (select count(*) from public.gym_feed_people where gym_id = g and ends_on = public._feed_today() + 40)), 'on/300/40/20/10000/300');
+  fails := fails || pg_temp.f_is('speed import', case when ms_on - ms_off <= 1000 then 'ok' else ms_off || ' to ' || ms_on || ' ms' end, 'ok');
+  fails := fails || pg_temp.f_is('speed read', case when md <= 150 then 'ok' else md || ' ms' end, 'ok');
+  perform set_config('t226.times', format('import of 2,000 people and plans: triggers off %s ms, on %s ms; change of 2,000 plans with 300 sharing %s ms; member_feed %s ms (middle of %s)', ms_off, ms_on, ms_upd, md, array_to_string(reads, ', ')), false);
+  insert into t226 values (fails, 0);
+exception when others then insert into t226 values (fails || ' SPEED STOPPED:' || sqlerrm, 0);
+end $$;
 
 do $$
-declare f text; n text := current_setting('t226.n', true);
+declare f text; n text := current_setting('t226.n', true); ms text := coalesce(current_setting('t226.times', true), 'no times');
 begin
   select string_agg(fails, '') into f from t226;
-  if (select count(*) from t226) <> 6 then raise exception 'RESULT FAIL: % blocks ran, 6 are expected', (select count(*) from t226); end if;
-  if f = '' then raise exception 'RESULT PASS (% checks)', n; else raise exception 'RESULT FAIL:%', f; end if;
+  if (select count(*) from t226) <> 12 then raise exception 'RESULT FAIL: % blocks ran, 12 are expected', (select count(*) from t226); end if;
+  if f = '' then raise exception 'RESULT PASS (% checks). Times: %', n, ms; else raise exception 'RESULT FAIL:% Times: %', f, ms; end if;
 end $$;

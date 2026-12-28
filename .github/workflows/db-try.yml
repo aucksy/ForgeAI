@@ -14,10 +14,23 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.0.0
+      - name: Put the feed's file aside
+        run: mv supabase/migrations/0226_gym_feed.sql /tmp/feed.sql
       - name: Start a local Supabase
-        id: up
         shell: bash
         run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      # When the file stops, each of its statements runs by itself: one round shows all faults, and the tests run all the same.
+      - name: The feed's file
+        id: up
+        run: |
+          cp /tmp/feed.sql supabase/migrations/0226_gym_feed.sql
+          DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          if ! psql $DB -X -q -v ON_ERROR_STOP=1 -f /tmp/feed.sql; then
+            echo "ONE BY ONE"
+            sed 's/^begin;$//;s/^commit;$//;s/^set local lock_timeout.*$//;s/^lock table.*$//' /tmp/feed.sql > /tmp/feed1.sql
+            psql $DB -X -q -f /tmp/feed1.sql 2>&1 | grep -A6 ERROR || true
+            echo "FEED FILE RED"
+          fi
       - name: The feed test
         if: ${{ !cancelled() && steps.up.outcome == 'success' }}
         run: |
