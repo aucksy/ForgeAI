@@ -145,7 +145,7 @@ ex('Seated Barbell Calf Raise', 'ca', [dict(fp=-16, fy=.06, h=(.17, .10, .36)), 
 ex('Clamshell', 'ab g.9', [dict(knR=(.02, 0, 1), pside=90), dict(knR=(.95, 0, .42), pside=87)], 3.0, None, {**SIDELIE, 'floor': .019, 'ft': (.05, -.59, .02), 'kn': (0, 0, 1), 'fp': 40}, **{**E.SIDE, 'gear': E.sidemat}, leg='ikp')
 ex('Banded Lateral Walk', 'ab g.9 q.5', [dict(fw=.08), dict(fwL=.08, fwR=.20, hip=(.109, 0, 0)), dict(fwL=-.04, fwR=.20, hip=(.218, 0, 0))], 4.0, [(0, 0), (.02, 0), (.23, 1), (.26, 1), (.48, 2), (.52, 2), (.73, 1), (.76, 1), (.98, 0), (1, 0)], {**CHEST, 'fo': 6, 'kn': (.3, 0, 1), 'drop': .10, 'lean': 26}, root='high', gear=lambda g: E.loop(g, 'shin', .10, .085, .04), camera=(.4, .2, 1))
 # --- core
-HO = dict(lean=-108, bend=42)
+HO = dict(lean=-108, bend=38)
 CT = [(0, 0), (.06, 0), (.46, 1), (.56, 1), (.96, 0), (1, 0)]
 M.floor('Weighted Crunch', 'co ob.3', [dict(bend=0), dict(bend=40, lean=-86, nod=12)], 2.8, REP, {**M.FEET, 'h': (-.130, -.12, .20), 'th': (.1, 1, .15), 'el': (.6, -1, -.1)}, prop='goblet-dumbbell', arm='ik')
 M.floor('Cross-Body Crunch', 'ob co.9', alt(dict(bend=0), dict(bend=36, lean=-83, twist=26, nod=12, fyL=.26, fzL=-.14)), 5.0, ALT, {**M.FEET, **HEAD})
@@ -160,7 +160,7 @@ M.eplank('Knee Plank', 'co fd.4 g.3', [dict(lean=76.4, hf=0, kb=15, ap=55, **M.f
 def wheel(g): g.move(0, .18, .18, DARK, lambda i: g.mid(i) - X * .022, lambda i: g.mid(i) + X * .022); g.bar(.04); g.mat(-.6, 1.5)
 def rollout(name, m, y, z0, z1, x, **kw): ex(name, m, [dict(lean=78, hf=78, kb=90, bend=8, h=(x, y, z0)), dict(lean=88, hf=22, kb=24, bend=-2, h=(x, y, z1))], 4.2, LOWER, {'pin': (0, .056, 0), 'ha': 3, 'ap': 58, 'th': IN, 'el': (.5, .3, -1), 'nod': -8}, root='pin', at='knees', leg='fk', arm='ik', hand='w', rig='grip', camera=(1, .22, .5), **kw)
 rollout('Ab Wheel Rollout', 'co la.6 fd.4', .09, .72, 1.40, .10, gear=wheel); rollout('Barbell Rollout', 'co la.6 fd.4', .225, .86, 1.42, .20, prop='bar-heavy', gear=lambda g: g.mat(-.6, .35))
-M.floor('Hollow Hold', 'co hf.6', [dict(HO, hf=132), dict(HO, hf=133.5)], 4.0, HOLD, {'kb': 4, 'ha': 1, 'ap': 28, 'nod': 10, 'u': (.10, 1, .24), 'el': (1, 0, .2), 'eb': 8, 'tw': 90}, **M.LEGF)
+M.floor('Hollow Hold', 'co hf.6', [dict(HO, hf=118), dict(HO, hf=119.5)], 4.0, HOLD, {'kb': 4, 'ha': 1, 'ap': 28, 'nod': 10, 'u': (.10, 1, .24), 'el': (1, 0, .2), 'eb': 8, 'tw': 90}, **M.LEGF)
 M.floor('Flutter Kicks', 'co hf.9', [dict(hfL=120, hfR=101), dict(hfL=101, hfR=120)], 1.1, [0, .5], dict(kb=5, ha=1, ap=26, bend=10, nod=10, **M.SIDEARM), flow=True, **M.LEGF)
 M.floor('Toe Touch Crunch', 'co ob.3', [dict(bend=0, u=(0, -.05, 1)), dict(bend=40, lean=-80, nod=12, u=(-.02, .22, 1))], 2.8, REP, dict(hf=178, kb=6, ha=1, ap=6, el=(1, -.1, 0), eb=6, tw=120), **M.LEGF)
 M.floor('Heel Touch', 'ob co.8', [dict(side=17), dict(side=-17)], 2.4, CT, {**M.FEET, 'fw': .085, 'bend': 26, 'lean': -86, 'nod': 12, 'u': (.24, -1, .05), 'el': (1, 0, -.2), 'eb': 6, 'tw': 150})
