@@ -38,6 +38,20 @@ appId: com.mettleup.app
       true: ${MODE != 'still'}
     commands:
       - launchApp
+      # A phone with no account sees the sign-in page one time when the app opens again (R-1058), with "Not now".
+      # in-view: the tab bar is pinned at the bottom; "Not now" stands under the sign-in buttons of a page that does not scroll
+      - extendedWaitUntil:
+          visible: "^Profile$|^Not now$"
+          timeout: 90000
+      - runFlow:
+          when:
+            visible: "^Not now$"
+            notVisible: "Put .* on your home screen"
+          commands:
+            # in-view: seen right above
+            - tapOn:
+                text: "^Not now$"
+                index: 0
 # in-view: the tab bar is pinned at the bottom of every tab
 - extendedWaitUntil:
     visible: "^Profile$"

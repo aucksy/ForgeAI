@@ -21,7 +21,14 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: ios-r1295-${MODE}-figure-${PICK}
-# in-view: the back button is pinned at the top of the page
+# below: the title and its back button scroll with this page, and the choice stands far down
+- scrollUntilVisible:
+    element: "^Go back$"
+    direction: UP
+    timeout: 40000
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: the scroll above ends with the back button on the screen
 - tapOn:
     text: "^Go back$"
     index: 0
