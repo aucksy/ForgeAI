@@ -71,6 +71,18 @@ appId: com.mettleup.app
     when:
       true: ${STAGE == 'own'}
     commands:
+      # A gym mate's page has the title "Profile" too, and sub-back-to-tabs.yaml takes that word for the tab bar. Leave it first.
+      # in-view: the list of that page fills the screen
+      - runFlow:
+          when:
+            visible:
+              id: "feed-profile"
+          commands:
+            - back
+            - extendedWaitUntil:
+                notVisible:
+                  id: "feed-profile"
+                timeout: 15000
       - runFlow: sub-back-to-tabs.yaml
       # in-view: the tab bar at the foot of the screen
       - tapOn:

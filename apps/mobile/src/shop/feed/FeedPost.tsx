@@ -207,7 +207,7 @@ function LikeButton({ liked, word, onPress, testID }: { liked: boolean; word: bo
       accessibilityRole="button"
       accessibilityState={{ selected: liked }}
       accessibilityLabel={liked ? FEED_WORDS.post.liked : FEED_WORDS.post.like}
-      style={{ minWidth: 48, minHeight: 48, marginRight: word ? 0 : -space.md, flexDirection: 'row', alignItems: 'center', gap: space.md }}
+      style={{ minWidth: 48, minHeight: 48, marginLeft: -space.md, paddingLeft: space.md, marginRight: word ? 0 : -space.md, flexDirection: 'row', alignItems: 'center', gap: space.md }}
       testID={testID}
     >
       <Icon name="thumbs-up" size={24} color={liked ? color.accent : color.ink} filled={liked} />
