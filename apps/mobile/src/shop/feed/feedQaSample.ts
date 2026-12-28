@@ -108,7 +108,8 @@ function person(id: number, today: string, now: number, since: string, line: str
   return feedPersonFrom({
     state: 'on',
     person: { person: id, name: id === ME ? ME_RAW.name : row?.[1], branch: null, photoV: 1, since, line },
-    weeks: weeksOf(today, each), list: LIST.filter((l) => mine.some((p) => p.id === l[0])), posts: mine, people: PEOPLE(today), photos: [], more: false,
+    // The posts of this sample count too, so the bars and the posts agree.
+    weeks: [...mine.map((p): [string, number] => [p.day, p.m]), ...weeksOf(today, each)], list: LIST.filter((l) => mine.some((p) => p.id === l[0])), posts: mine, people: PEOPLE(today), photos: [], more: false,
   });
 }
 
@@ -120,7 +121,7 @@ export function feedSample(name: string, today: string, now: number): FeedNow | 
   const me = on?.kind === 'on' ? on.list.me : null;
   const mine = posts(today, now)[0]!;
   const list = [{ id: 11, v: 1, likes: 0, likers: [] }];
-  const persons = { [ME]: person(ME, today, now, addDays(today, -200), ME_RAW.line, [2, 3, 3, 2, 4, 3, 0, 3, 2, 3, 3, 1]), [ASHA]: person(ASHA, today, now, addDays(today, -200), 'Mornings are for lifting. Say hello at the rack.', [1, 3, 3, 4, 2, 3, 0, 3, 4, 3, 2, 3]), [RAHUL]: person(RAHUL, today, now, addDays(weekStartISO(today), -7), null, [1, 3]) };
+  const persons = { [ME]: person(ME, today, now, addDays(today, -200), ME_RAW.line, [0, 3, 3, 2, 4, 3, 0, 3, 2, 3, 3, 1]), [ASHA]: person(ASHA, today, now, addDays(today, -200), 'Mornings are for lifting. Say hello at the rack.', [0, 3, 3, 4, 2, 3, 0, 3, 4, 3, 2, 3]), [RAHUL]: person(RAHUL, today, now, addDays(weekStartISO(today), -7), null, [0, 2]) };
   const base: FeedNow = {
     ...NO_FEED,
     me,
@@ -128,7 +129,7 @@ export function feedSample(name: string, today: string, now: number): FeedNow | 
     visited: true,
     now,
     persons: Object.fromEntries(Object.entries(persons).flatMap(([k, v]) => (v ? [[k, v]] : []))),
-    challenge: { id: 'qa', title: '12 workouts in December', measure: 'workouts', goal: 12, startsOn: `${today.slice(0, 7)}-01`, endsOn: addDays(today, 5), prizeDays: 7, myValue: 9, hit: false },
+    challenge: { id: 'qa', title: '12 workouts in December', measure: 'workouts', goal: 12, startsOn: `${today.slice(0, 7)}-01`, endsOn: addDays(`${addDays(`${today.slice(0, 7)}-28`, 4).slice(0, 7)}-01`, -1), prizeDays: 7, myValue: 9, hit: false },
   };
   const own = feedPersonFrom({ state: 'on', person: { person: ME, name: 'Kabir D.' }, weeks: [], list: list.map((l) => [l.id, l.v, 0, []]), posts: [{ ...mine, w: null }], people: [] });
   const preview = own?.state === 'on' ? (postsOf([], own)[0] ?? null) : null;

@@ -1,6 +1,7 @@
 /**
  * F153 Gym feed: the feed is not open for this member, or it could not be read (design D2.5). One heading, one line, the
- * way on. The body of the posts stands over it with no muscle lit.
+ * way on. The body of the posts stands over it with no muscle
+ * lit, small enough that the buttons are in view on a phone of 800 dp.
  */
 import { Text, View } from 'react-native';
 
@@ -32,8 +33,8 @@ export function FeedNote({ title, body, figure, buttons = [] }: FeedNoteProps) {
   return (
     <View style={{ alignItems: 'center', paddingTop: space.lg, paddingHorizontal: space.sm }}>
       {figure ? (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ marginBottom: space.xxl }}>
-          <BodyMap levels={UNLIT} figure={figure} height={168} labels={false} />
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ marginBottom: space.lg }}>
+          <BodyMap levels={UNLIT} figure={figure} height={104} labels={false} />
         </View>
       ) : null}
       <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h2, lineHeight: 30, color: color.ink, textAlign: 'center' }}>

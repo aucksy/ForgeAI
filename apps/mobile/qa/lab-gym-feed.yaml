@@ -53,6 +53,39 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-03b-feed-more
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Liked$"
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-03c-feed-liked
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^You have seen the workouts of the past 90 days[.]$"
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-03d-feed-end
+- runFlow:
+    when:
+      true: ${STAGE == 'likers'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Liked by Rahul S[.] and 2 others$"
+      - tapOn: "^Liked by Rahul S[.] and 2 others$"
+      # in-view: the title of the sheet
+      - extendedWaitUntil:
+          visible: "^Liked by$"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-05c-likers
+      # Back closes the sheet.
+      - back
 - runFlow:
     when:
       true: ${STAGE == 'empty'}
@@ -139,6 +172,9 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Report this post$"
           timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-09a-menu
       # in-view: a row of the sheet that is open
       - tapOn: "^Report this post$"
       # in-view: the title of the sheet

@@ -286,6 +286,7 @@ export const FEED_WORDS = {
   profile: {
     workouts: 'Workouts in 12 weeks',
     hours: 'Hours each week',
+    longest: 'Longest week:',
     notShared: 'Not shared yet',
     none: 'No workouts yet',
     closed: 'This member is not in the feed right now.',

@@ -136,6 +136,7 @@ describe('the feed with posts', () => {
     expect(w).toContain('Triceps Pushdown (Cable)');
     expect(w.filter((x) => x === 'Warm-up')).toHaveLength(2);
     expect(w).toContain('Drop set');
+    expect(w).toContain('Monday, 28 December');
     expect(w).toContain('27.5 kg × 10');
     expect(p.has('body-both-4')).toBe(true);
   });
@@ -301,6 +302,7 @@ describe('the profile and the finished workout', () => {
     const short = profile(3);
     expect(short).toContain('Shares since 21 Dec');
     expect(short).toContain('Not shared yet');
+    expect(short).toMatch(/Longest week: /);
   });
 
   it('the finished workout: when mates see it, and "Keep this workout to myself"', async () => {

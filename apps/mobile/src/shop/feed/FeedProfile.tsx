@@ -93,11 +93,11 @@ export function FeedHours({ weeks }: { weeks: FeedWeeks }) {
   const small = { fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted } as const;
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: space.md }}>
         <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
           {FEED_WORDS.profile.hours}
         </Text>
-        <Text style={{ ...small, fontFamily: type.mono }}>{fmtTotalTime(max * 60)}</Text>
+        <Text style={small}>{`${FEED_WORDS.profile.longest} ${fmtTotalTime(max * 60)}`}</Text>
       </View>
       <View style={{ height: BAR_ROOM, flexDirection: 'row', alignItems: 'flex-end', gap: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.border }}>
         {w.map((x) => (

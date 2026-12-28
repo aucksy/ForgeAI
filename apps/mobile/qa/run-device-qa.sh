@@ -4314,7 +4314,7 @@ part_u1208d() {
 # feed once at his own text size (1.3): labgf-01 .. 16 (copied into uat-release), one flow run for each picture
 # (lab-gym-feed.yaml), so a red one does not stop the others. The gym is a real test gym; the people, the posts and the
 # gym's logo are stand-ins of the QA build (shop/feed/feedQaSample.ts). Runs alone with only=ulabfeed (one try).
-ULABFEED_PICS="01-first-page 01b-first-page-end 02-first-page-no-workout 03-feed 03b-feed-more 04-empty 05-post 05b-post-sets 06-profile-12-weeks 07-profile-2-weeks 08-own-page 08b-own-page-end 09-report 10-verify 11-not-on-list 12-ended 13-stopped 14-my-gym 15-finished 16-feed-his-text-size"
+ULABFEED_PICS="01-first-page 01b-first-page-end 02-first-page-no-workout 03-feed 03b-feed-more 03c-feed-liked 03d-feed-end 04-empty 05-post 05b-post-sets 05c-likers 06-profile-12-weeks 07-profile-2-weeks 08-own-page 08b-own-page-end 09a-menu 09-report 10-verify 11-not-on-list 12-ended 13-stopped 14-my-gym 15-finished 16-feed-his-text-size"
 part_ulabfeed() {
   local rc=0 was dpi font tz s missing="" QA_ONE_TRY_PART=ulabfeed  # one try (NO_RETRY): maestro() reads it (R-1069)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
@@ -4328,7 +4328,7 @@ part_ulabfeed() {
   sleep 3
   mkdir -p "$OUT/uat-release"
   if qa_gym shop && uat_flow ulabfeed_join uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=ulabfeedj; then
-    for s in first first-none feed empty post person2 person3 me report verify not_on_list ended stopped gym finish; do
+    for s in first first-none feed likers empty post person2 person3 me report verify not_on_list ended stopped gym finish; do
       uat_flow "ulabfeed_$s" lab-gym-feed.yaml -e STAGE="$s" || rc=1
     done
     adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true

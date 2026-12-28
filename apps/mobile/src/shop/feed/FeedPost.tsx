@@ -18,7 +18,7 @@ import { litLevels, postSide } from './feedBody';
 import { FeedFace } from './FeedFace';
 import { readBody, readMuscles } from './feedText';
 import type { FeedExercise, FeedMe, FeedPerson, FeedPost as Post } from './feedTypes';
-import { FEED_WORDS, likedBy, postLines, postStats, seeAll, seenFrom, setMark, setText } from './feedWords';
+import { dayHeading, FEED_WORDS, likedBy, postLines, postStats, seeAll, seenFrom, setMark, setText } from './feedWords';
 
 /** What a post needs from the feed around it. */
 export interface FeedAround {
@@ -120,7 +120,10 @@ export const FeedPost = memo(function FeedPost({ post, around, act, open = false
 
       {open ? (
         <>
-          {title}
+          <View style={{ gap: space.xs }}>
+            {title}
+            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{dayHeading(post.day)}</Text>
+          </View>
           {numbers}
           <View style={{ paddingVertical: space.lg }}>{body()}</View>
           <View style={{ gap: space.xl }}>
@@ -143,10 +146,10 @@ export const FeedPost = memo(function FeedPost({ post, around, act, open = false
             {numbers}
             <View style={{ gap: space.xs }}>
               {lines.map((l, i) => (
-                <Text key={`${i}-${l.name}`} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>
-                  <Text style={{ color: color.inkMuted }}>{l.sets}</Text>
-                  {`  ${l.name}`}
-                </Text>
+                <View key={`${i}-${l.name}`} style={{ flexDirection: 'row', gap: space.sm }}>
+                  <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkMuted }}>{l.sets}</Text>
+                  <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}>{l.name}</Text>
+                </View>
               ))}
             </View>
             {more && act ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{more}</Text> : null}
