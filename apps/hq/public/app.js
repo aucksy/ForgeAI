@@ -847,7 +847,9 @@ function plusLifeCard(first) {
         draw((await api('/api/plus-life', { on: !p.on })).plusLife);
       } catch (e) {
         console.warn('[hq] Plus for life not saved', e);
-        draw(await readAgain(), 'Not saved. Try again.');
+        // The answer can get lost after a good save: then the fresh read already shows the new state.
+        const now = await readAgain();
+        draw(now, now && now.on === !p.on ? null : 'Not saved. Try again.');
       }
     };
     const ask = () => {

@@ -116,8 +116,9 @@ The server SHALL give one gift for each account and each verified phone number.
 - **THEN** it has Plus for life, no new place is taken, and the celebration does not show again
 
 #### Scenario: a changed or recycled number
-- **WHEN** a gift member changes the phone number and another person gets the old number
+- **WHEN** a gift member changes the phone number in the app and another person gets the old number
 - **THEN** the member keeps the gift and the other person does not get it
+- **AND** when the member never changed the number in the app, the next owner of that number also gets the gift, and no place is taken (accepted, 29 Dec 2026)
 
 #### Scenario: another account with another number
 - **WHEN** an account with another number asks with 1 workout
