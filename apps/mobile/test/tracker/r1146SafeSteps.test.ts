@@ -102,4 +102,41 @@ describe('R-1146: safe exercise steps', () => {
     expect(bad(belt, (e) => /back onto the box|feet on the steps/i.test(e.steps[e.steps.length - 1]))).toEqual([]);
     expect(bad(CATALOG, (e) => !/between your feet/i.test(all(e)) || !/box/i.test(all(e)))).toEqual([]);
   });
+
+  it('R-1348: hands at the head: a step says not to pull on the neck', () => {
+    const AT_HEAD = /\b(hands|fingertips)\b (beside|behind|by) your (head|ears)/i;
+    const list = CATALOG.filter((e) => AT_HEAD.test(all(e)));
+    expect(missing(list, ['back_extension', 'bicycle_crunch', 'crunch', 'cross_body_crunch', 'decline_crunch', 'decline_sit_up', 'sit_up', 'stability_ball_back_extension'])).toEqual([]);
+    expect(bad(list, (e) => /(not|never) pull (on )?your neck/i.test(all(e)))).toEqual([]);
+  });
+
+  it('R-1348: the steps say what the film of the exercise shows (22 exercises whose words said another form)', () => {
+    const SHOWS: Record<string, RegExp> = {
+      arnold_press: /stand or sit/i,
+      back_extension: /hands beside your head/i,
+      bodyweight_calf_raise: /hold a post or a wall/i,
+      bodyweight_lunge: /arms at your sides/i,
+      cable_fly: /pulleys at chest height.*forward and together/i,
+      cable_front_raise: /short bar or a rope/i,
+      cable_hip_abduction: /hands on your hips, or hold the machine/i,
+      cable_hip_adduction: /hands on your hips, or hold the machine/i,
+      decline_crunch: /hands beside your head/i,
+      decline_sit_up: /hands beside your head/i,
+      dumbbell_side_bend: /other hand behind your head/i,
+      hip_thrust_machine: /padded bar or belt/i,
+      lateral_lunge: /reach your arms forward/i,
+      plate_pinch: /both together/i,
+      single_arm_dumbbell_curl: /other arm hang/i,
+      single_arm_dumbbell_lateral_raise: /other arm hang/i,
+      single_arm_dumbbell_shoulder_press: /other arm hang/i,
+      single_arm_dumbbell_upright_row: /other arm hang/i,
+      single_arm_dumbbell_wrist_curl: /forearm on your thigh/i,
+      sit_up: /hands beside your head/i,
+      svend_press: /squeeze a plate/i,
+      weighted_back_extension: /dumbbell or a plate/i,
+    };
+    expect(Object.keys(SHOWS)).toHaveLength(22);
+    expect(CATALOG.filter((e) => SHOWS[e.key]).length).toBe(22);
+    expect(bad(CATALOG.filter((e) => SHOWS[e.key]), (e) => SHOWS[e.key].test(all(e)))).toEqual([]);
+  });
 });

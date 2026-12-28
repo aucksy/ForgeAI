@@ -23,6 +23,9 @@ Build at medium effort. No decision is open. Order: 1, then 2; 3 needs 2.1; the 
 - [x] 3.3 `services/workoutSounds.ts`: decision 12. Test: the mode is set again before the second sound.
 - [x] 3.4 Each other use of `useVideoPlayer` under `apps/mobile/src` gets the settings of 3.2 (on 25 Dec 2026 there is only `LoopingVideo` in `ExerciseDemoSheet.tsx`). Test: `exerciseClips.test.ts` fails when a file outside these two calls `useVideoPlayer`.
 
+- [x] 3.5 Animations compared every film with our steps (28 Dec 2026). `docs/exercise-library/part_A.json` to `part_E.json`: 22 exercises say what the film shows; a safer way of ours that is also right stays beside it ("or hold the machine"). Each step with the hands at the head says "Do not pull on your neck" (two neighbours repaired: `cross_body_crunch`, `stability_ball_back_extension`). `apps/mobile/src/tracker/catalog/catalogData.ts` is made by `scripts/build-exercise-catalog.py`. Test: two new cases in `apps/mobile/test/tracker/r1146SafeSteps.test.ts`, red, then green.
+- [x] 3.6 `apps/mobile/assets/exercise-pictures-own/cross_body_cable_extension__*.webp`: the one-arm picture (one pulley at shoulder height, far hand), as the steps say. Test: `exercisePictures.test.ts` in the cloud.
+
 ## 4. Tests on phones (the site is live)
 - [ ] 4.1 Android `apps/mobile/qa/gate-clip.yaml`: Lateral Raise and Deadlift with a clip (still picture, film, flight mode, "Remove animations"), one exercise outside the list as "no clip" (today's lines 71-92 and 104-117 use Incline Dumbbell Press and Dumbbell Front Raise: change them).
 - [ ] 4.2 iPhone: new flow `apps/mobile/qa/ios-r1295-clips.yaml` with the same steps as 4.1, called in the workout group of `.github/workflows/ios.yml`; its pictures are read.
