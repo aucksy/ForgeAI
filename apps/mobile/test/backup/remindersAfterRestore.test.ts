@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   on: true,
   status: 'ready',
   answer: false,
+  opens: true,
   asked: [] as { title: string; body?: string; confirmLabel: string; cancelLabel?: string }[],
 }));
 vi.mock('@/tracker/phone/reminders', () => ({
@@ -25,6 +26,12 @@ vi.mock('@/tracker/phone/reminders', () => ({
   refreshReminders: async () => void h.steps.push('reminders set'),
 }));
 vi.mock('@/tracker/services/workoutAlerts', () => ({ ensureAlertPermission: async () => void h.steps.push('phone asks') }));
+vi.mock('@/tracker/services/restCard', () => ({
+  openChannelSettings: (id: string) => {
+    h.steps.push(`opens the switch ${id}`);
+    return h.opens;
+  },
+}));
 vi.mock('@/tracker/services/restAlertAccess', () => ({ openFixFor: (s: string) => void h.steps.push(`opens ${s}`) }));
 vi.mock('@/tracker/phone/phonePrefs', () => ({ usePhonePrefs: { getState: () => ({ remindersOn: h.on }) } }));
 vi.mock('@/onboarding/store/onboardingStore', () => ({ useOnboarding: { getState: () => ({ status: h.status }) } }));
@@ -41,7 +48,7 @@ const ON = { 'forgeai-phone-prefs': { remindersOn: true } };
 const OFF = { 'forgeai-phone-prefs': { remindersOn: false } };
 
 beforeEach(async () => {
-  Object.assign(h, { blocked: [null], fail: false, on: true, status: 'ready', answer: false });
+  Object.assign(h, { blocked: [null], fail: false, on: true, status: 'ready', answer: false, opens: true });
   await askAboutRestoredReminders(); // takes a note that an earlier test left
   h.steps.length = 0;
   h.asked.length = 0;
@@ -63,13 +70,28 @@ describe('G2b, G2c: the reminders stay silent', () => {
     ]);
   });
 
-  it('only "Workout reminders" is off: the notice names it, the phone asks nothing, and the button opens the settings', async () => {
+  it('"Open settings" opens the page where pop-ups are allowed', async () => {
+    h.blocked = ['all'];
+    h.answer = true;
+    noteRestoredReminders(ON);
+    await askAboutRestoredReminders();
+    expect(h.steps).toEqual(['phone asks', 'opens off']);
+  });
+
+  it('only "Workout reminders" is off: the notice names it, the phone asks nothing, and the button opens that switch', async () => {
     h.blocked = ['kind'];
     h.answer = true;
     noteRestoredReminders(ON);
     await askAboutRestoredReminders();
-    expect(h.steps).toEqual(['opens off']);
+    expect(h.steps).toEqual(['opens the switch workout-reminders']);
     expect(h.asked[0]?.body).toBe('They were on in your backup, but “Workout reminders” is off in this phone’s settings. Turn it on to get your reminders.');
+  });
+
+  it('a phone that cannot open that switch opens the page above it', async () => {
+    Object.assign(h, { blocked: ['kind'], answer: true, opens: false });
+    noteRestoredReminders(ON);
+    await askAboutRestoredReminders();
+    expect(h.steps).toEqual(['opens the switch workout-reminders', 'opens off']);
   });
 
   it('speaks once for one restore', async () => {

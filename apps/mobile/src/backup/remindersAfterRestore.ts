@@ -3,7 +3,7 @@
  * After such a restore, and only once the app is open on the restored data, the member hears when the phone keeps the
  * reminders silent. Android only: reminders.ts knows no block on an iPhone.
  */
-import type { SettingsBlob } from './backupSettings';
+import type { SettingsBlob } from './backupFormat';
 
 /** backupSettings.ts apply, for a backup's own settings (never for an Undo): were the reminders on in that file? */
 export function noteRestoredReminders(blob: SettingsBlob): void {
