@@ -25,7 +25,7 @@ def one(j):
         json.dump(s, open(p, "w", newline="\n"), indent=1)
     if "old" in j:   # the same clip measured with the checks of an older commit: the new file may only add lines
         subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", j["old"]], cwd=EA, check=True); s = subprocess.run(["git", "show", j["old"] + ":tools/exercise-anim/pipeline/forgeanim/bar_gaps.py"], cwd=EA, check=True, capture_output=True, text=True).stdout
-        s += "".join(f"\n\ndef {n}(*a, **k):\n    return {r}\n" for n, r in (("back_line", "{}"), ("camera_checks", "[]")) if f"def {n}(" not in s); open(f"{root}/{WT}pipeline/forgeanim/bar_gaps.py", "w").write(s)
+        s += "".join(f"\n\ndef {n}(*a, **k):\n    return {r}\n" for n, r in (("back_line", "{}"), ("camera_checks", "[]")) if f"def {n}(" not in s) + ("" if "\nSPINE = " in s else '\nSPINE = ("spine05", "spine04", "spine03", "spine02", "spine01", "neck01")\n'); open(f"{root}/{WT}pipeline/forgeanim/bar_gaps.py", "w").write(s)
     was = files(root); env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONUTF8": "1"}; txt = ""
     for c in j["run"]:
         r = subprocess.run([sys.executable, f"{CL}clips-2026-12-25/tools/{c[0]}.py", *map(str, c[1:])], cwd=root, env=env, capture_output=True, text=True)

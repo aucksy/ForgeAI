@@ -49,7 +49,7 @@ CH.update({
    x=(.315,.315),by=(-.05,-.05),lean=50,knee=(6,102.75),knee_at=50,front=(.02,.03),toe=10,kneeout=10),
  "trap_bar_shrug":dict(base="dumbbell_shrug",name="Trap Bar Shrug",move="shrug_trap",trap=True,x=(.315,.315)),
  "dumbbell_squat":dict(base="dumbbell_deadlift",name="Dumbbell Squat",move="db_squat",primary=["quads"],secondary=["glutes","adductors"],env=dict(FA_LEG="1",FA_HEM="0.15",FA_MIN_STROKE="9"),yaw=40,pitch=10,
-   x=(.358,.412),by=(-.04,-.06),lean=37,knee=(6,121),knee_at=37,front=(.02,.0),foot=[.175,0,.074],toe=17,kneeout=18,neck=(-10,-6),keys=[[0,"start"],[1.6,"end"],[1.7,"end"],[2.9,"start"],[3.0,"start"]]),
+   x=(.358,.412),by=(-.038,-.053),lean=38,knee=(6,123),knee_at=38,flat=True,bones={"spine03":[-2,0,0],"spine02":[-3,0,0],"clavicle.L":[-7,0,0]},front=(.02,.0),foot=[.175,0,.074],toe=17,kneeout=18,neck=(-10,-6),keys=[[0,"start"],[1.6,"end"],[1.7,"end"],[2.9,"start"],[3.0,"start"]]),
 })
 CH.update({
  "dumbbell_split_squat":dict(name="Dumbbell Split Squat",kind="split",move="split_squat",db=True,gx=.3,primary=["quads"],secondary=["glutes","adductors"],env=dict(FA_LEG="1",FA_HEM="0.15",FA_MIN_STROKE="9"),yaw=50,pitch=10,
@@ -79,7 +79,7 @@ HIPS=json.load(open(HERE+"squats/hipfit.json"))   # hands on the hips: hipfit.py
 CH.update({
  "bodyweight_lunge":dict(base="dumbbell_lunge",name="Bodyweight Lunge",move="lunge_free",bare="waist",pole=HIPS["pole"]),
  "good_morning":dict(base="romanian_deadlift",name="Good Morning",move="good_morning",**{**BACK,"neck":(-10,-7)},lean0=7,lean=75,knee=(12,22),line=(-.065,-.135),keys=[[0,"start"],[1.8,"end"],[2.0,"end"],[3.3,"start"],[3.5,"start"]]),
- "air_squat":dict(base="dumbbell_squat",name="Air Squat",move="air_squat",bare="front",level=True),
+ "air_squat":dict(base="dumbbell_squat",name="Air Squat",move="air_squat",bare="front",level=True,flat=True,by=(-.04,-.06),lean=37,knee=(6,121),knee_at=37,bones={"spine03":[-2,0,0],"spine02":[-3,0,0],"clavicle.L":[0,0,0]}),
 })
 CH.update({   # Smith machine: the bar on the back goes straight up and down (one lean, one place); smith.py adds the frame
  "smith_machine_good_morning":dict(base="good_morning",name="Smith Machine Good Morning",line=(-.075,-.075),lean=68,knee=(12,19)),
