@@ -263,7 +263,24 @@
   }
  },
  "machine": {
-  "parts": []
+  "parts": [
+   {
+    "name": "mat",
+    "shape": "box",
+    "size": [
+     1.0,
+     1.3,
+     0.012
+    ],
+    "at": [
+     0,
+     0.38,
+     -0.007
+    ],
+    "mat": "pad",
+    "check": false
+   }
+  ]
  },
  "env": {
   "FA_TINT": "orange",

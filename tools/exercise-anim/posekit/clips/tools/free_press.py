@@ -19,7 +19,7 @@ def add(CH,C_,LEG,NECK):
         machine=[box("backrest",[.30,.76,.07],[0,*pc.round(4).tolist()],90-AR,"pad"),box("seat",[.32,.40,.07],[0,float(low[0])-.24,.415],0,"pad"),box("rail",[.08,.95,.06],[0,float(low[0])+.02,.33]),box("post",[.07,.07,.30],[0,float(low[0])-.32,.15]),box("rear post",[.07,.07,.30],[0,float(low[0])+.40,.15]),rod("strut",[0,float(low[0])+.36,.34],[0,*(pc+nb*.04).round(4).tolist()],.020),box("front foot",[.50,.08,.05],[0,float(low[0])-.32,.025]),box("rear foot",[.18,.08,.05],[0,float(low[0])+.40,.025])])
     # ---- waiter curl: the palms are a tray under the top end of the dumbbell
     def wa(u):
-        a=10+3.4*u; b=29+94.4*u; e=S1+np.array([-.022,0])+.264*d_(a); w=e+.2515*d_(a+b); return dict(ST,flat=dict(at="room",p=[.074,float(w[0])-.068,float(w[1])+.030],n=[0,0,1],f=[-.12,-1,0]),pole=[1.25-.65*u,-.8,-.6],bones={**NECK,"clavicle.L":[0,-12,0]})
+        a=10+3.1*u; b=29+94.4*u; e=S1+np.array([-.022,0])+.264*d_(a); w=e+.2515*d_(a+b); return dict(ST,flat=dict(at="room",p=[.074,float(w[0])-.068,float(w[1])+.030],n=[0,0,1],f=[-.12,-1,0]),pole=[1.25-.65*u,-.8,-.6],bones={**NECK,"clavicle.L":[0,-12,0]})
     def wt(q,I): a,b=W(q,"L")[0],W(q,"R")[0]; m=(a+b)/2; g=lambda k:(m+[0,0,k]).tolist(); return {"a":g(.026),"b":g(.088),"c":g(-.115),"d":g(-.177)}
     CH["waiter_curl"]=C_("Waiter Curl","biceps","forearms",35,8,U(1.1,.8,2.1,.2),J(7),G(wa,7),at=AT,env={"FA_BIC":"1"},track=wt,place="free",hand="flat",machine=[rod("top end",P("a"),P("b"),.086,"iron"),rod("handle",P("a"),P("c"),.016,"chrome"),rod("low end",P("c"),P("d"),.074,"iron")])
     # ---- plates held by their sides: the plate stays in one line with the forearms
@@ -50,7 +50,7 @@ def add(CH,C_,LEG,NECK):
     # ---- landmine press with the left arm, left foot back
     BL=1.94; ls=lambda u:11+2.5*u; hp=lambda u:(.06-.090*u,.955+.029*u); S0=shs(*hp(0),ls(0)); h0=np.array([S0[0]-.205,S0[1]-.125]); PV=np.array([0.,.055]); a0=math.asin((h0[1]-PV[1])/BL); PV[0]=h0[0]-BL*math.cos(a0); S1_=shs(*hp(1),ls(1))
     a1=a0
-    while float(np.hypot(*(PV+BL*np.array([math.cos(a1),math.sin(a1)])-S1_)))<.656: a1+=.0005   # the bar goes up until the arm is long
+    while float(np.hypot(*(PV+BL*np.array([math.cos(a1),math.sin(a1)])-S1_)))<.667: a1+=.0005   # the bar goes up until the arm is long
     LEN_=lambda a:PV+BL*np.array([math.cos(a),math.sin(a)])
     def lm(u):
         a=a0+(a1-a0)*u; h=LEN_(a); return dict(root=root(*hp(u),ls(u)),lean=ls(u),footR=[-.12,-.165,.074,0,0,-6,0],kneeR=[-.10,-1,0],footL=heel(26+4*u,6,.13,0.,.47),kneeL=[.10,-1,-.2],handL=[.22-.04*u,*h.tolist()],handleL=[0,math.cos(a),math.sin(a)],poleL=[.35,-.5+.3*u,-1],armR=dict(up=10,fwd=8,bend=16),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={**NECK,"clavicle.L":[0,-8*u,15*u]})

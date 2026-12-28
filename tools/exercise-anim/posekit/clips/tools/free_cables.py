@@ -16,9 +16,9 @@ def deep_(s,p): return [rod("handle "+s,P("a"+s),P("b"+s),.0155,"chrome",hold=s)
 def bar_(q,p,L=.07):
     a,b=W(q,"L")[0],W(q,"R")[0]; m=(a+b)/2; return {"m":m.tolist(),"k":(m+un(np.array(p)-m)*L).tolist()}
 def barp(p,half,r=.014): return [rod("bar",P("m",-half,0,0),P("m",half,0,0),r,"chrome",held=True),rod("eye",P("m"),P("k"),.009,"iron"),rod("cable",list(map(float,p)),P("k"),.006,"iron")]
-def rope_(q,p,L=.20,kn=1):
+def rope_(q,p,L=.20,kn=1,up=(0,0,0)):
     """the rope hangs on the cable at k; kn = 1: the knobs stand at the far end of the grips"""
-    (a,da),(b,db)=W(q,"L"),W(q,"R"); m=(a+b)/2; k=m+un(np.array(p)-m)*L; o={"k":k.tolist()}
+    (a,da),(b,db)=W(q,"L"),W(q,"R"); m=(a+b)/2; k=m+un(np.array(p)-m)*L+np.array(up); o={"k":k.tolist()}
     for n,h,d in(("l",a,da),("r",b,db)): d=d if d@(k-h)>0 else -d; o[n+"t"]=(h+d*.055).tolist(); o[n+"e"]=(h-d*.060).tolist(); o[n+"f"]=(h-d*.080).tolist()
     return o
 def ropep(p): return [rod("cable",list(map(float,p)),P("k"),.006,"iron")]+[r for a,b in(("L","l"),("R","r")) for r in(rod("rope "+a,P("k"),P(b+"t"),.012,"iron",hold=True),rod("rope end "+a,P(b+"t"),P(b+"e"),.014,"iron",hold=True),rod("knob "+a,P(b+"e"),P(b+"f"),.021,"iron",hold=True))]
@@ -42,7 +42,7 @@ def add(CH,C_,LEG,NECK):
     # ---- glute kickback: hold the column, the straight left leg goes back
     pk_=[.10,-.70,.12]; HK=.985
     def gk(u):
-        f=31-46*u; k=14-7*u+41*math.sin(math.pi*u); return dict(root=root(0,HK,20),lean=20,legL=dict(flex=f,out=1,turn=8,knee=k,ankle=-8-4*u),footR=[-.105,.0,.074,0,0,-8,0],kneeR=[-.07,-1,0],hand=[.17,-.705,1.17],handle=[-1,0,0],pole=[.6,-.5,-.7],bones=B(-4,-6))
+        f=31-46*u+120*u*(1-u)**3; v=u+.9*u*(1-u)**2; k=14-7*u+41*math.sin(math.pi*v); return dict(root=root(0,HK,20),lean=20,legL=dict(flex=f,out=1,turn=8,knee=k,ankle=-8-4*u),footR=[-.105,.0,.074,0,0,-8,0],kneeR=[-.07,-1,0],hand=[.17,-.705,1.17],handle=[-1,0,0],pole=[.6,-.5,-.7],bones=B(-4,-6))
     CH["cable_glute_kickback"]=C_("Cable Glute Kickback","glutes","hamstrings",80,8,U(1.1,1.0,2.4,.2),J(9),G(gk,9),at=AT,env={**LEG,"FA_HAM":"1"},track=lambda q,I:cuff(I,"L",pk_),**FR,
         machine=tower("",pk_,(0,-1))+cuffp(pk_)+[rod("grip bar",[-.27,-.705,1.17],[.27,-.705,1.17],.0155,"chrome",hold=True),rod("grip arm 1",[.07,-.87,1.17],[.07,-.705,1.17],.014,"chrome",hold=True),rod("grip arm 2",[.13,-.87,1.17],[.13,-.705,1.17],.014,"chrome",hold=True)])
     # ---- leg out, leg in: beside a low pulley, one hand on a pole
@@ -56,11 +56,11 @@ def add(CH,C_,LEG,NECK):
     CH["cable_hip_adduction"]=C_("Cable Hip Adduction","adductors","",-35,8,U(1.1,1.0,2.4,.2),J(7),G(hd,7),at=AT,env={**LEG,"FA_HEM":".125"},track=lambda q,I:cuff(I,"L",pd),**FR,
         machine=tower("",pd,(1,0))+cuffp(pd)+[rod("hand pole",[.52,-.32,.05],[.52,-.32,1.60],.0155,"chrome",hold="L"),box("pole foot",[.09,.50,.05],[.52,-.42,.025]),box("pole arm",[.60,.04,.04],[.83,-.32,1.60]),box("pole link",[.05,.26,.04],[1.15,-.20,1.60])])
     # ---- woodchop: from over the left shoulder to the outside of the right knee; the ribs turn, the arms follow
-    pw=[1.12,-.215,2.02]
+    pw=[1.12,-.50,1.95]
     def wc(u):
         w=u; r=44-90*w; rt=16-44*w; tw=r-rt; hz=.9767-.0122*w; l=3+15*w; a=134-88*w; hy=.02+.07*w; bo={"spine05":[0,.10*tw,0],"spine04":[0,.22*tw,0],"spine03":[0,.26*tw,0],"spine02":[0,.24*tw,0],"spine01":[0,.18*tw,0],"neck01":[0,0,0],"head":[0,0,0],"clavicle.L":[0,-8,4-4*w]}
-        rr=root(hy,hz,l); return dict(root=[.05-.12*w,*rr[1:]],lean=l,turn=rt,footL=heel(28*w,14-34*w,.27,0.),kneeL=[.10-.35*w,-1,0],footR=[-.27,0,.074,0,0,-14,0],kneeR=[-.22,-1,0],hold=[.045,.620*math.sin(rad(a)),-.620*math.cos(rad(a))],handle_t=[0,math.cos(rad(a)),math.sin(rad(a))],square=True,pole=[1,-.2,-.4],bones={**NECK,**bo})
-    CH["cable_woodchop"]=C_("Cable Woodchop","obliques","abs front_delts",8,8,U(1.6,.5,2.6,.3),J(9),G(wc,9),at=AT,env=LEG,track=lambda q,I:rope_(q,pw,.17),**FR,machine=tower("",pw,(1,0),2.2)+ropep(pw))
+        rr=root(hy,hz,l); return dict(root=[.05-.124*w,*rr[1:]],lean=l,turn=rt,footL=heel(28*w,14-34*w,.27,0.),kneeL=[.10-.35*w,-1,0],footR=[-.27,0,.074,0,0,-14,0],kneeR=[-.22,-1,0],hold=[.045,.620*math.sin(rad(a)),-.620*math.cos(rad(a))],handle_t=[0,math.cos(rad(a)),math.sin(rad(a))],square=True,pole=[1,-.2,-.4],bones={**NECK,**bo})
+    CH["cable_woodchop"]=C_("Cable Woodchop","obliques","abs front_delts",8,8,U(1.6,.5,2.6,.3),J(9),G(wc,9),at=AT,env=LEG,track=lambda q,I:rope_(q,pw,.17,up=(-.006,-.028,.018)),**FR,machine=tower("",pw,(1,0),2.2)+ropep(pw))
     # ---- Pallof press: the cable pulls from the right side, only the hands move
     HP_=.974; SP=shs(.0,HP_,1); pp=[-1.12,float(SP[0])-.36,1.30]
     def pl(u): y=float(SP[0])-.185-.414*u; return dict(root=root(0,HP_,1),lean=1,foot=[.27,0,.074,0,0,14,0],knee=[.22,-1,0],handL=[.0,y,1.347+.104*u],handR=[.0,y,1.264+.104*u],handle=[0,0,1],square=False,pole=[1,-.05,-.75],bones={**NECK,"clavicle.L":[0,0,0],"clavicle.R":[0,-6*u,0]})
