@@ -1,8 +1,8 @@
 // R-1403 (28 Dec 2026): may the front desk type the code of a new member now? Only while WhatsApp is down.
 // Setting DESK_CODE (wrangler.jsonc): "off" (as built; every other word too), "auto", "on" (open always, for a test).
 //
-// "auto" is open while our own watch (whatsappStatus.js) says 'number' or 'silent', or Meta refuses our key and somebody
-// waited 10 minutes; and 30 minutes after the last time that one of them was true (D1 desk_door, one row).
+// "auto" is open while our own watch (whatsappStatus.js) says 'number', or 'silent' with people on 3 networks, or Meta refuses
+// our key and somebody waited 10 minutes; and 30 minutes after the last time that one of them was true (D1 desk_door, one row).
 // 'setup' keeps it closed: no phone gets a code then. 'database' changes nothing: what stood in the cache still counts.
 
 import { whatsappNow } from './whatsappStatus.js';
@@ -23,7 +23,7 @@ export async function deskDoor(env, { now = Date.now(), fetcher = fetch, cache =
   if (off && !tell) return CLOSED;
   const w = await whatsappNow(env, { now, fetcher, cache, log });
   let down = null;
-  if (w.down === 'number' || w.down === 'silent') down = w.down;
+  if (w.down === 'number' || (w.down === 'silent' && w.spread)) down = w.down;
   else if (w.on && !w.down && w.replies === 'token' && w.waited) down = 'silent';
   if (off) return { open: false, down };
   if (setting === 'on') return { open: true, down };

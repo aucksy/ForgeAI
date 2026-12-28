@@ -25,7 +25,7 @@ The server SHALL take a code from the desk only while `DESK_CODE` is `on`, or is
 - THEN no card shows, the route answers OFF, and the app gets no word about the desk; when WhatsApp is really down, the app still hears that it is down
 
 #### Scenario: WhatsApp stops
-- WHEN `DESK_CODE` is `auto` and one of these is true: Meta says that our number is not connected; 5 people waited 10 minutes and no message came; Meta refuses our key and 1 person waited 10 minutes
+- WHEN `DESK_CODE` is `auto` and one of these is true: Meta says that our number is not connected; 5 people on at least 3 networks waited 10 minutes and no message came; Meta refuses our key and 1 person waited 10 minutes
 - THEN the card shows when the desk next opens the panel or Today, or taps "Refresh"; on a panel that nobody touches it shows within 75 minutes
 
 #### Scenario: a desk's yes is not a WhatsApp message

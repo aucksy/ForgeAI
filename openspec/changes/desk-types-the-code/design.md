@@ -26,7 +26,7 @@ Setting `DESK_CODE` in `deploy/panel/wrangler.jsonc`: `off` (as built), `auto`, 
 
 `auto` is open when one of these is true (`whatsappStatus.js`, its fetch part made into one function that both use):
 - `number`: Meta says that our number is not connected;
-- `silent`: 5 people started and waited 10 minutes, and no message came;
+- `silent`: 5 people on at least 3 networks started and waited 10 minutes, and no message came (silence on one Wi-Fi is a fault of that Wi-Fi; the owner's alarm still counts 5 people only);
 - `replies: 'token'` (Meta refuses our key) **and** at least 1 person waited 10 minutes with no message since.
 
 Not in `auto`: `setup` (then no phone gets a code at all) and `database` (then the door stays as it was).

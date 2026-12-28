@@ -33,6 +33,8 @@ export const SILENT_PEOPLE = 5;
  * not wait for it. An old branch still makes such rows: read the live count before this day (task 2.5).
  */
 export const COUNT_FROM = Date.UTC(2026, 11, 28, 0, 30);
+/** The door of the front desk and the words on a phone also need this many networks: one Wi-Fi with a fault is not WhatsApp. */
+export const SILENT_NETS = 3;
 /** Somebody who started a moment ago may still be typing. */
 const WAIT_MS = 10 * 60 * 1000;
 /** HQ waits 6 seconds for the whole answer. */
@@ -49,18 +51,26 @@ function answer(status, body) {
   });
 }
 
-/** What the rows say: { heardAt, silent, tried, waited }. Throws when D1 cannot be read. */
+/** What the rows say: { heardAt, silent, spread, tried, waited }. Throws when D1 cannot be read. */
 async function fromRows(env, now) {
   // The "heard" row has verified_at too, so the newest of all is the last message, also before the first "heard" row.
   // R-1403: a try that a front desk confirmed (desk_gym) is no message. Below it still counts as a person who waited.
   const last = await env.WEB.prepare('SELECT MAX(verified_at) AS at FROM phone_inbound WHERE desk_gym IS NULL').first();
   const heardAt = last?.at == null ? null : Number(last.at);
+  const from = Math.max(heardAt ?? 0, COUNT_FROM - 1);
   // The first try after it of each of the first SILENT_PEOPLE people, oldest first.
   const { results } = await env.WEB.prepare("SELECT phone_key, MIN(created_at) AS first_at FROM phone_inbound WHERE state <> 'heard' AND phone_key NOT LIKE 'robot-%' AND created_at > ? GROUP BY phone_key ORDER BY first_at LIMIT ?")
-    .bind(Math.max(heardAt ?? 0, COUNT_FROM - 1), SILENT_PEOPLE)
+    .bind(from, SILENT_PEOPLE)
     .all();
   const waited = results.filter((r) => Number(r.first_at) <= now - WAIT_MS);
-  return { heardAt, silent: waited.length >= SILENT_PEOPLE, tried: results.length > 0, waited: waited.length > 0 };
+  const silent = waited.length >= SILENT_PEOPLE;
+  // A try and its line in the limits (phoneInbound.js) have the same time. That line holds the network, as a code that nobody can read back.
+  const nets = silent
+    ? await env.WEB.prepare("SELECT COUNT(DISTINCT a.ip_key) AS n FROM phone_inbound p JOIN phone_code_asks a ON a.at = p.created_at WHERE p.state <> 'heard' AND p.purpose IN ('member', 'join', 'desk') AND p.phone_key NOT LIKE 'robot-%' AND p.created_at > ? AND p.created_at <= ?")
+        .bind(from, now - WAIT_MS)
+        .first()
+    : null;
+  return { heardAt, silent, spread: Number(nets?.n ?? 0) >= SILENT_NETS, tried: results.length > 0, waited: waited.length > 0 };
 }
 
 /**
@@ -124,8 +134,9 @@ async function metaWord(env, { fetcher, cache, log }) {
 }
 
 /**
- * How WhatsApp is now: the answer above and `waited` (at least one person waited 10 minutes and no message came since), for the
- * route and for the door of the front desk (deskDoor.js). `now` in ms. Never throws.
+ * How WhatsApp is now: the answer above, `waited` (at least one person waited 10 minutes and no message came since) and `spread`
+ * (those who waited came from SILENT_NETS networks), for the route and for the door of the front desk (deskDoor.js). `now` in
+ * ms. Never throws.
  */
 export async function whatsappNow(env, { now = Date.now(), fetcher = fetch, cache = globalThis.caches?.default, log = console } = {}) {
   if (env.PHONE_CODES === 'off') return { on: false };
@@ -146,12 +157,12 @@ export async function whatsappNow(env, { now = Date.now(), fetcher = fetch, cach
   else if (meta.dead) down = 'number';
   const heardAt = rows ? rows.heardAt : null;
   const sure = meta.read && Boolean(rows && (rows.tried || heardAt !== null));
-  return { on: true, down, replies: meta.token ? 'token' : null, sure, keyOk: meta.keyOk, heardAt, waited: Boolean(rows?.waited) };
+  return { on: true, down, replies: meta.token ? 'token' : null, sure, keyOk: meta.keyOk, heardAt, waited: Boolean(rows?.waited), spread: Boolean(rows?.spread) };
 }
 
 /** GET /api/whatsapp/status. */
 export async function handleWhatsAppStatus(request, env, opts = {}) {
   if (request.method !== 'GET') return answer(405, { error: 'BAD_REQUEST' });
-  const { waited, ...body } = await whatsappNow(env, opts); // `waited` is for the desk only
+  const { waited, spread, ...body } = await whatsappNow(env, opts); // these two are for the desk only
   return answer(200, body);
 }

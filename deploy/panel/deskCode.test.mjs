@@ -11,6 +11,7 @@ import { deskNonce, handleDeskCode } from './deskCode.js';
 import { handleInbound, inboundMessages } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { switchesAnswer } from './switches.js';
+import { whatsappNow } from './whatsappStatus.js';
 
 const SECRET = 'test-secret-0123456789abcdef0123456789abcdef';
 const T0 = Date.UTC(2027, 0, 2, 6, 0, 0);
@@ -90,13 +91,13 @@ async function kept(s, fn) {
   }
 }
 
-const inbound = (s, path, body, now = s.clock.now) => {
+const inbound = (s, path, body, now = s.clock.now, net = '10.0.0.1') => {
   s.clock.now = now;
   const url = new URL(`https://app.mettleup.fit/api/phone-code/inbound/${path}`);
-  const req = new Request(url, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'CF-Connecting-IP': '10.0.0.1' } } : {});
+  const req = new Request(url, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'CF-Connecting-IP': net } } : {});
   return kept(s, async () => (await handleInbound(req, s.env, url.pathname, url, s.opts())).json());
 };
-const begin = (s, phone = PRIYA, more = {}, now) => inbound(s, 'start', { phone, purpose: 'member', website: '', ...more }, now);
+const begin = (s, phone = PRIYA, more = {}, now, net) => inbound(s, 'start', { phone, purpose: 'member', website: '', ...more }, now, net);
 const status = (s, id, now) => inbound(s, `status?id=${id}`, undefined, now);
 
 async function desk(s, body, { now = s.clock.now, method = 'POST' } = {}) {
@@ -189,7 +190,7 @@ test('auto: open when Meta says that the number is not connected, and 30 minutes
 
 test('auto: open when 5 people waited 10 minutes; it stays open after a desk\'s yes', async () => {
   const s = setup({ DESK_CODE: 'auto' });
-  for (let i = 1; i <= 4; i++) await begin(s, person(i));
+  for (let i = 1; i <= 4; i++) await begin(s, person(i), {}, T0 + i, `10.0.0.${i}`);
   assert.equal((await door(s, T0 + 11 * MIN)).open, false);
   await begin(s, person(5), {}, T0 + 12 * MIN);
   const at = T0 + 23 * MIN;
@@ -197,6 +198,19 @@ test('auto: open when 5 people waited 10 minutes; it stays open after a desk\'s 
   const t = await begin(s, PRIYA, {}, at);
   assert.equal((await desk(s, yes(t.code))).name, 'Priya Nair');
   assert.deepEqual(await door(s, at + 60 * MIN), { open: true, down: 'silent' });
+});
+
+test('auto: silence on 1 or 2 networks is a fault of those networks, so it opens nothing and no phone reads that WhatsApp is down', async () => {
+  const s = setup({ DESK_CODE: 'auto' });
+  for (let i = 1; i <= 6; i++) await begin(s, person(i), {}, T0 + i, `10.0.0.${1 + (i % 2)}`);
+  assert.deepEqual(await door(s, T0 + 12 * MIN), { open: false, down: null });
+  const t = await begin(s, person(7), {}, T0 + 12 * MIN + 1);
+  assert.equal('down' in t, false);
+  // The owner of MettleUp still hears of it: the watch itself did not change.
+  assert.equal((await kept(s, () => whatsappNow(s.env, s.opts()))).down, 'silent');
+  // A third network, and 10 minutes later the door opens.
+  await begin(s, person(8), {}, T0 + 13 * MIN, '10.0.0.3');
+  assert.deepEqual(await door(s, T0 + 24 * MIN), { open: true, down: 'silent' });
 });
 
 test('auto: open when Meta refuses our key and one person waited; not with nobody waiting', async () => {
