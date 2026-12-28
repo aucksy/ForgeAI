@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 6
       matrix:
         part: ${{ fromJson(needs.pose_plan.outputs.parts) }}
     steps:
@@ -162,7 +162,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 6   # 28 Dec 2026: other work needs the machines too (12 after midnight)
       matrix:
         key: ${{ fromJson(needs.plan.outputs.keys) }}
     steps:

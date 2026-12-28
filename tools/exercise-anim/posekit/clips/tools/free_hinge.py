@@ -23,7 +23,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     # ---- cable pull-through: hips back, the rope draws the straight arms between the legs
     PL=np.array([0,1.22,.17])
     def pt(u):
-        tb,sh=21*u+2.5,1.5-1.5*u; l=68*u; hy,hz=hips(tb,sh,.219); th=25-63*u; return dict(root=root(hy,hz,l),lean=l,foot=[.37,0,.074,0,0,26,0],knee=[.74,-.72,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,-.45,0],bones={**NECK,"clavicle.L":[0,-9-4*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
+        tb,sh=21*u+2.5,1.5-1.5*u; l=68*u; hy,hz=hips(tb,sh,.219); th=25-54*u; return dict(root=root(hy,hz,l),lean=l,foot=[.338,0,.074,0,0,23,0],knee=[.57,-.84,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,-.45,0],bones={**NECK,"clavicle.L":[0,-9-4*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
     def rope(q,I):
         o={}; l,r=(np.array(q["hand."+s][:3])*[m,1,1] for s,m in(("L",1),("R",-1))); m=(l+r)/2; k=m+un(PL-m)*.24; o["k"]=k.tolist()
         for s,h,m_ in(("l",l,1),("r",r,-1)):
