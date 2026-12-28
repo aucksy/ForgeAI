@@ -229,6 +229,38 @@ test('Owner on a phone: the bell keeps what is not done, news until opened, X wi
   await shot(page, 'bell-6-phone-week-later');
 });
 
+// R-1400: the demo gym never offers "Turn on alerts" (demo-showcase-uat.spec.mjs); a real gym still does.
+test('a real gym still offers Turn on alerts', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Notification = class {
+      static permission = 'default';
+      static requestPermission() {
+        window.__asked = (window.__asked ?? 0) + 1;
+        return Promise.resolve('default');
+      }
+      close() {}
+    };
+  });
+  const server = await openApp(page);
+  const { qs, talk, box } = gymServer(server);
+  await startOnlineGym(page);
+  const t = await pageNow(page);
+  talk.threads.push({
+    id: 'c1', kind: 'question', anonymous: false, memberId: null, name: 'Asha Verma', phone: '98290 11111',
+    lines: [{ id: 'c1-0', fromGym: false, who: null, text: 'Is the gym open on Diwali?', at: t - 10 * MIN }],
+  });
+  qs.list.push({ id: 'q1', name: 'Ravi Kumar', question: 'Is the 6 am batch full tomorrow?', askedAt: t - 20 * MIN });
+  box.list.push(
+    { id: 'a1', kind: 'member_question', ref: 'c1', line: 'Asha sent your gym a question. Open Member messages to reply.', route: '/member-messages', at: t - 10 * MIN },
+    { id: 'a2', kind: 'trainer_question', ref: 'q1', line: 'Ravi asked a trainer a question. Open Questions to reply.', route: '/questions', at: t - 20 * MIN },
+  );
+  await page.reload();
+  await expect(bellOf(page)).toHaveAttribute('aria-label', 'Notifications, 2 waiting for you', { timeout: 15_000 });
+  await see(page.getByRole('main').getByRole('button', { name: 'Turn on alerts', exact: true }));
+  // The browser is asked only after a tap on the button.
+  expect(await page.evaluate(() => window.__asked ?? null)).toBeNull();
+});
+
 test('Desk at 360 and a trainer: each their own bell; the X never marks done; the trainer’s answer is done for all', async ({ page, browser }) => {
   const server = await openApp(page);
   const { qs, talk, box } = gymServer(server);

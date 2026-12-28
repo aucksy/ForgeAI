@@ -4,10 +4,12 @@
  *
  * Until 0075 is on the server, the first call answers PGRST202 ("no such function"): this page then remembers
  * "not here" for the life of the page, and Needs you keeps working from the lists it reads itself (as
- * questionsApi.ts does for 0053). Any other failure is not remembered. The demo gym never calls.
+ * questionsApi.ts does for 0053). Any other failure is not remembered. In the demo gym its pretend server answers
+ * (crm/demo/demoServer.ts, R-1400); nothing leaves the page.
  */
 
 import { isDemoLocked } from '../../lib/demoLock';
+import { demoServer } from '../../lib/demoServerSlot';
 import { alertInboxFrom, type AlertInbox } from '../logic/alertInbox';
 import { gymAlertsFrom, type GymAlert } from '../logic/gymAlerts';
 import { isNoSuchFunction } from '../logic/workoutOffer';
@@ -15,9 +17,9 @@ import { call } from './api';
 
 let missing = false;
 
-/** True once the server said it has no 0075 (or in the demo gym). */
+/** True once the server said it has no 0075 (or in a demo with no pretend server). */
 export function alertsMissing(): boolean {
-  return missing || isDemoLocked();
+  return missing || (isDemoLocked() && !demoServer());
 }
 
 /** The alerts of the last 3 days this key may see, newest first. 'missing': no 0075. */
@@ -41,9 +43,9 @@ export async function getAlerts(key: string): Promise<GymAlert[] | 'missing'> {
 
 let inboxMissing = false;
 
-/** True once the server said it has no 0098 (or in the demo gym): the panel then works as before 0098. */
+/** True once the server said it has no 0098 (or in a demo with no pretend server): the panel then works as before 0098. */
 export function inboxMissingNow(): boolean {
-  return inboxMissing || isDemoLocked();
+  return inboxMissing || (isDemoLocked() && !demoServer());
 }
 
 function noInbox(e: unknown): boolean {

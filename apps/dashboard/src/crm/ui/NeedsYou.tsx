@@ -29,6 +29,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { useAuth, useRole } from '../auth/AuthProvider';
 import { canOpen } from '../auth/permissions';
+import { useDemo } from '../demo/demoMode';
 import { alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts, latestTitle, type GymAlert, type GymAlertKind } from '../logic/gymAlerts';
 import { alertState as handledState, handledHow, type AlertFacts, type AlertState as HandledState, type CountRead, type Read, type RequestFact } from '../logic/alertHandled';
 import { alertFactsVersion, markInfoShown, questionsFor, seenInfoFor, setTodayVisit, subscribeAlertFacts, talkFor } from '../shop/alertFacts';
@@ -287,9 +288,11 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   );
 
   // R-1200: did this person turn alerts off on this device? Read anew at each ring: a tap in Settings tells nobody.
+  // R-1400: never in the demo gym, also when this device has alerts on for a real gym.
+  const demo = useDemo() !== null;
   const gymHere = session?.gymId ?? null;
   const offHere = useRef<() => boolean>(() => false);
-  offHere.current = () => (key && gymHere ? alertsOffHere(gymHere, key) : false);
+  offHere.current = () => demo || (key && gymHere ? alertsOffHere(gymHere, key) : false);
 
   // R-1200: which devices get alerts, in one state, so the card never shows a mix of two readings.
   const [told, setTold] = useState<{ devices: number | null; elsewhere: boolean }>({ devices: null, elsewhere: false });
@@ -644,7 +647,9 @@ export function NeedsYouCard() {
   const role = useRole();
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
-  const [alerts, setAlerts] = useState<AlertState>(alertState);
+  // R-1400: a visitor of the demo gym is never asked to turn on alerts.
+  const demo = useDemo() !== null;
+  const [alerts, setAlerts] = useState<AlertState>(() => (demo ? 'none' : alertState()));
   // R-1097 1b (E23): a device where this sign-in turned alerts on, now blocked or failing to save (logic/pushKeepAlive).
   const lost = usePushLost(key, session?.gymId ?? null);
   const [lostBusy, setLostBusy] = useState(false);

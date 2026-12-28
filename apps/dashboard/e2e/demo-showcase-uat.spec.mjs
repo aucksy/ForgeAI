@@ -5,13 +5,14 @@
 // and on a computer (1280 x 800), as the owner and (/demo?as=desk) as the front desk. Pictures go to
 // e2e/.results/uat (CI uploads them as "dashboard-uat-pictures"). For each screen:
 //   - it shows the sample gym's rows, never "This works in your own gym" (except the pages that still need a real gym);
+//   - R-1400: the bell has the gym's open jobs, one less for each job that is done, and no MettleUp news;
 //   - the page throws nothing, fits the phone, and NOTHING goes to the gym server or the Worker's API.
 // The demo uses the browser's real date: everything in it is made relative to the day it opens.
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone, sheet } from './support.mjs';
+import { expectFitsPhone, see, sheet } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -56,6 +57,52 @@ async function linksOpenNobody(page, where) {
   const links = await page.locator('a[href]').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
   onlyTexts(links.filter((h) => /^whatsapp:|\/\/(wa\.me|(api|web)\.whatsapp\.com)(\/|$)/.test(h)));
   expect(links.filter((h) => /^(tel|sms):./.test(h)), `call links on ${where}`).toEqual([]);
+}
+
+// ---------------------------------------------------------------- R-1400: the bell
+const bellOf = (page) => page.getByTestId('bell-button');
+const panelOf = (page) => page.getByRole('dialog', { name: 'Notifications' });
+const cardsOf = (page) => panelOf(page).getByTestId('bell-gym-alerts').locator('li');
+const waiting = (page, n, timeout = 15_000) => expect(bellOf(page)).toHaveAttribute('aria-label', `Notifications, ${n} waiting for you`, { timeout });
+
+/** The browser's alerts, as a device that has this answer; what the page asks and shows is counted. */
+function fakeAlerts(page, permission) {
+  return page.addInitScript((answer) => {
+    window.Notification = class {
+      static permission = answer;
+      static requestPermission() {
+        window.__asked = (window.__asked ?? 0) + 1;
+        return Promise.resolve(answer);
+      }
+      constructor() {
+        window.__popped = (window.__popped ?? 0) + 1;
+      }
+      close() {}
+    };
+  }, permission);
+}
+
+/** The open bell: its groups in their order, History, and nothing from MettleUp. */
+async function onlyTheGym(page, cards) {
+  const panel = panelOf(page);
+  await expect(cardsOf(page)).toHaveCount(cards);
+  for (const words of ['Do now', 'Do today', 'For your info']) await see(panel.getByText(words, { exact: true }));
+  expect(await panel.locator('[data-band]').evaluateAll((all) => all.map((x) => x.getAttribute('data-band')))).toEqual(['now', 'today', 'info']);
+  await see(panel.getByRole('button', { name: /^History/ }));
+  await expect(panel.getByText("What's new")).toHaveCount(0);
+  await expect(panel.getByText('From MettleUp')).toHaveCount(0);
+  await expect(panel.getByText('Turn on alerts')).toHaveCount(0);
+}
+
+/** The X on the first card, and Undo: the same card is back at its place. */
+async function awayAndBack(page, cards) {
+  const first = cardsOf(page).first();
+  const id = await first.locator('[data-remove]').getAttribute('data-remove');
+  await first.locator('[data-remove]').click();
+  await expect(cardsOf(page)).toHaveCount(cards - 1);
+  await page.getByRole('button', { name: /^Undo: put back / }).click();
+  await expect(cardsOf(page)).toHaveCount(cards);
+  await expect(cardsOf(page).first().locator('[data-remove]')).toHaveAttribute('data-remove', id);
 }
 
 /** The screens a gym visit walks through, in the order of docs/demo/DEMO-SCRIPT.md, and a word each must show. */
@@ -110,10 +157,31 @@ test.describe('the sales demo, as the owner', () => {
         return null;
       };
     });
+    await fakeAlerts(page, 'default');
     await page.goto('./demo');
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('head meta[name="format-detection"]')).toHaveAttribute('content', /telephone=no/);
     await expect(page.getByRole('region', { name: 'Demo gym' })).toContainText('Demo gym: made-up data. Nothing you do here is saved.');
+
+    // R-1400: the news from members on Today, no question about alerts, and the bell.
+    await waiting(page, 13);
+    await expect(page.getByTestId('latest-alerts').locator('> li')).toHaveCount(5);
+    await expect(page.getByRole('button', { name: 'Turn on alerts' })).toHaveCount(0);
+    expect(await page.evaluate(() => window.__asked ?? null), 'the demo asks nothing about alerts').toBeNull();
+    await shot(page, 'r1400-phone-today');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await bellOf(page).tap();
+    await onlyTheGym(page, 13);
+    await expectFitsPhone(page, 'with the bell open in the demo');
+    await shot(page, 'r1400-phone-bell', false);
+    await awayAndBack(page, 13);
+    await cardsOf(page).last().scrollIntoViewIfNeeded();
+    await shot(page, 'r1400-phone-bell-end', false);
+    await bellOf(page).tap();
+    await expect(panelOf(page)).toHaveCount(0);
+    // The news line was seen, so only the jobs count.
+    await waiting(page, 12);
+
     await walk(page, 'phone', { phone: true });
 
     // One member's training: the strongest story's chart and the member's own page (plans, payments, progress).
@@ -156,7 +224,17 @@ test.describe('the sales demo, as the owner', () => {
 
     // A tap that works in memory: the shop's new order is marked ready.
     await go(page, '/shop');
+    await main.getByRole('button', { name: /^Mark ready, order / }).first().tap();
+    await waiting(page, 11, 10_000);
     await shot(page, 'r540-phone-25-shop-orders');
+    // The finished order stands in the bell's History.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await bellOf(page).tap();
+    await panelOf(page).getByRole('button', { name: /^History/ }).tap();
+    await expect(panelOf(page).getByTestId('bell-history-list').locator('li').first()).toContainText(/Shop order #\d+ from \S+ is ready for pickup\./);
+    await shot(page, 'r1400-phone-history', false);
+    await bellOf(page).tap();
+    await expect(panelOf(page)).toHaveCount(0);
 
     // A page that still needs a real gym says so.
     await go(page, '/settings/branding');
@@ -170,6 +248,8 @@ test.describe('the sales demo, as the owner', () => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 800 });
     const seen = watch(page);
+    // R-1400: this device allows alerts for a real gym; the demo must still show none.
+    await fakeAlerts(page, 'granted');
     await page.goto('./demo');
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
     // One number per thing on every screen (coordinator, 14 Nov 2026): Today's active members are Your growth's
@@ -206,6 +286,24 @@ test.describe('the sales demo, as the owner', () => {
     await shot(page, 'r540-computer-23-members-empty-filter', false);
     await main.getByRole('button', { name: 'Show all members' }).click();
     await expect(main.getByText('Nobody on the list fits this filter right now.')).toHaveCount(0);
+
+    // R-1400: the bell on a computer; a job done and a card put away and back make no pop-up on this device.
+    await go(page, '/');
+    await waiting(page, 13);
+    await bellOf(page).click();
+    await onlyTheGym(page, 13);
+    await shot(page, 'r1400-computer-bell', false);
+    await bellOf(page).click();
+    await expect(panelOf(page)).toHaveCount(0);
+    await go(page, '/shop');
+    await main.getByRole('button', { name: /^Mark ready, order / }).first().click();
+    await waiting(page, 11, 10_000);
+    await bellOf(page).click();
+    await awayAndBack(page, 12);
+    await bellOf(page).click();
+    await expect(panelOf(page)).toHaveCount(0);
+    await waiting(page, 11);
+    expect(await page.evaluate(() => window.__popped ?? null), 'the demo shows no pop-up').toBeNull();
     expect(seen.errors, 'no screen may throw').toEqual([]);
     expect(seen.calls, 'the demo must never call the gym server').toEqual([]);
   });
@@ -218,6 +316,16 @@ test('the sales demo, as the front desk (/demo?as=desk): the desk’s own menu, 
   await page.goto('./demo?as=desk');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   await shot(page, 'r540-desk-01-today');
+  // R-1400: the desk's own bell: no complaint and no workout question.
+  await waiting(page, 10);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await bellOf(page).tap();
+  await onlyTheGym(page, 10);
+  await expect(panelOf(page).getByText(/complaint|workout question/)).toHaveCount(0);
+  await shot(page, 'r1400-desk-bell', false);
+  await bellOf(page).tap();
+  await expect(panelOf(page)).toHaveCount(0);
+  await waiting(page, 9);
   const main = page.getByRole('main');
   for (const [name, path] of [['02-members', '/members'], ['03-enquiries', '/enquiries'], ['04-shop', '/shop'], ['05-member-messages', '/member-messages'], ['06-more', '/more']]) {
     await go(page, path);
