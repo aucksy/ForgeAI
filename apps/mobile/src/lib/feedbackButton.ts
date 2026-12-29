@@ -70,7 +70,7 @@ export const DEFAULT_SPOT: ButtonSpot = { side: 'right', y: 1 };
  */
 // UAT A-01: and the workout-complete screen, whose main buttons sit where the tab would.
 // (R-782's connect-your-gym page was on this list; R-1060 removed the page: its route now redirects to the Gym tab.)
-const HIDDEN_ON = new Set(['/session/active', '/session/finish', '/settings/feedback', '/calendar']);
+const HIDDEN_ON = new Set(['/session/active', '/session/finish', '/plus-for-life', '/settings/feedback', '/calendar']);
 
 /**
  * R-908 (owner, 5 Dec 2026 ~15:15 IST, "Yes, hide it"): consent and join screens have no round button. On the
@@ -153,16 +153,57 @@ export function routeNamePath(routeName: string): string | null {
  * never shows. It follows the setting, not a team reply that brings the button back for a while (R-452), so a page
  * never jumps on its own. PURE.
  */
-export function screenStrip(p: { routeName: string; enabled: boolean; keyboardOpen: boolean; insetBottom: number }): number {
-  if (!p.enabled || p.keyboardOpen) return 0;
-  const path = routeNamePath(p.routeName);
-  if (path === null || hiddenOn(path)) return 0;
+export function screenStrip(p: { routeName: string; enabled: boolean; keyboardOpen: boolean; insetBottom: number; fills?: boolean }): number {
+  if (p.keyboardOpen || p.fills || !buttonRestsOn(p)) return 0;
   return BUTTON_STRIP + Math.max(0, p.insetBottom);
 }
 
-/** R-872: the spacer the tab bar draws on top of itself while the button is on (the tab screens' strip). PURE. */
-export function tabSpacer(p: { enabled: boolean }): number {
-  return p.enabled ? BUTTON_STRIP : 0;
+/** Does the round button rest on this root Stack screen (switched on, and not a screen where it never shows)? PURE. */
+export function buttonRestsOn(p: { routeName: string; enabled: boolean }): boolean {
+  if (!p.enabled) return false;
+  const path = routeNamePath(p.routeName);
+  return path !== null && !hiddenOn(path);
+}
+
+/**
+ * R-1410 (owner, 29 Dec 2026: "a persistent black bar right above the navigation bar"): R-872's strip cut every page 64 dp
+ * short, all the time. Now a page that scrolls runs down to the tab bar (or the phone's edge) and keeps that room at the
+ * END of its own list (listEndRoom), so the end of a page looks as before and nothing is cut in the middle. The button
+ * floats over the page and steps aside while the member scrolls down (buttonAfterScroll). The strip stays only under a
+ * page that does not say it fills (components/ui/PageFill.tsx): a page with a pinned bottom bar, a chat, an exercise picker.
+ *
+ * The spacer the tab bar draws on top of itself: only for a tab page that does not fill (Coach, switched off). PURE.
+ */
+const TABS_THAT_DO_NOT_FILL: ReadonlySet<string> = new Set(['coach']);
+export function tabFills(tab: string | undefined): boolean {
+  return tab !== undefined && !TABS_THAT_DO_NOT_FILL.has(tab);
+}
+export function tabSpacer(p: { enabled: boolean; tab: string | undefined }): number {
+  return p.enabled && !tabFills(p.tab) ? BUTTON_STRIP : 0;
+}
+
+/** R-1410: what the button remembers of a page's scroll: where it was, and the point where the direction last turned. */
+export interface ScrollTrack {
+  y: number;
+  turn: number;
+  down: boolean;
+}
+export const SCROLL_START: ScrollTrack = { y: 0, turn: 0, down: false };
+/** A scroll shorter than this (dp) in one direction does not move the button. */
+export const STEP_ASIDE_AFTER = 8;
+/**
+ * R-1410: after a scroll, does the button step aside? Down (the member reads on): yes, so it never covers the row she wants
+ * to tap. Up, at the very top, and at the very end (the list keeps room for it there): no. null = as it was. A bounce past
+ * an edge counts as that edge. PURE.
+ */
+export function buttonAfterScroll(was: ScrollTrack, at: { y: number; viewHeight: number; contentHeight: number }): { track: ScrollTrack; aside: boolean | null } {
+  const max = Math.max(0, at.contentHeight - at.viewHeight);
+  const y = Number.isFinite(at.y) ? Math.min(max, Math.max(0, at.y)) : was.y;
+  if (y <= 1 || y >= max - 1) return { track: { y, turn: y, down: y > was.y }, aside: false };
+  if (y === was.y) return { track: was, aside: null };
+  const down = y > was.y;
+  const turn = down === was.down ? was.turn : was.y;
+  return { track: { y, turn, down }, aside: Math.abs(y - turn) >= STEP_ASIDE_AFTER ? down : null };
 }
 
 /** R-704 escape: the gap kept between the last row of a list, scrolled to its end, and the round button. */
@@ -180,13 +221,13 @@ export const TAB_BAR_HEIGHT = 58;
  * taken off), any other screen's list runs to the bottom of the phone (so the bottom inset is added). The room is
  * kept even when the member switched the button off: a reply from the team brings it back (R-452), and the end of
  * a list does not jump when the setting changes. Screens where the button never shows keep none. PURE.
- * R-872 (6 Dec 2026): the strip at the bottom of every screen (screenStrip, tabSpacer) now keeps the last row clear
- * of the resting button, so no list keeps extra room at its end. Kept as the one value every screen reads.
+ * R-872 (6 Dec 2026): the strip at the bottom of every screen kept the last row clear, so this was 0 everywhere.
+ * R-1410 (29 Dec 2026): a page that fills to the bottom has no strip under it, so its list keeps exactly the strip's room
+ * at its end (`rests`: the button rests on this page; `fills`: no strip is drawn under it). 0 where the strip is drawn.
+ * It follows the setting, as the strip did. The phone's bottom inset is added by the page itself (R-934).
  */
-export function listEndRoom(pathname: string, insetBottom: number): number {
-  void pathname;
-  void insetBottom;
-  return 0;
+export function listEndRoom(p: { rests: boolean; fills: boolean }): number {
+  return p.rests && p.fills ? BUTTON_STRIP : 0;
 }
 
 /** The top and bottom limits for the button's top edge. A tiny screen still gets one spot. */

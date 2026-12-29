@@ -16,6 +16,7 @@ import { KG_PER_LB, kgToShown, stepFor, weightUnitOf, type UnitSystem } from '@/
 
 import { hasDistance, hasReps, hasTime, hasWeight, type LogType } from '../engine/logTypes';
 import { memberStepKg } from '../lib/memberStep';
+import type { GymPlates } from './plateMath';
 import type { DraftExercise, DraftSet, SetFill } from '../store/activeWorkoutStore';
 
 /** Which box of a set has the cursor. */
@@ -323,7 +324,7 @@ export interface EntryBarModel {
   canCopy: boolean;
 }
 
-/** PURE: what the bar shows for the focused box, or null when it has nothing to offer. `machineStep`: Settings (R-1143). */
+/** PURE: what the bar shows for the focused box, or null when it has nothing to offer. `machineStep`: Settings (R-1143); `gym`: the plates that are on (R-1414). */
 export function entryBarModel(
   ex: DraftExercise | undefined,
   setKey: string,
@@ -331,12 +332,13 @@ export function entryBarModel(
   fill: SetFill | null,
   units: UnitSystem,
   machineStep: unknown = null,
+  gym: GymPlates | null = null,
 ): EntryBarModel | null {
   const row: DraftSet | undefined = ex?.sets.find((s) => s.key === setKey);
   if (!ex || !row) return null;
   const lt = ex.logType ?? 'weight_reps';
   if (!fieldOf(lt, field)) return null;
-  const stepKg = memberStepKg(ex, machineStep);
+  const stepKg = memberStepKg(ex, machineStep, gym);
   const ctx = { logType: lt, incrementKg: stepKg, units };
   const labels = stepLabels(field, stepKg, units);
   const steps = labels

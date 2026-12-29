@@ -100,6 +100,7 @@ import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/en
 import { REP_RANGE_CHOICES } from '@/tracker/services/targetChoices';
 import { tell } from '@/lib/tell';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
@@ -109,6 +110,7 @@ const RETRY_SHOWN_MS = 400;
 export default function RoutineEditorScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const typing = useTypingRoom(scrollRef);
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = typeof params.id === 'string' ? params.id : params.id?.[0];
@@ -734,6 +736,11 @@ export default function RoutineEditorScreen() {
           ref={scrollRef}
           // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
           {...typing}
+          onScroll={(e) => {
+            typing.onScroll?.(e);
+            pageFill.onScroll(e);
+          }}
+          scrollEventThrottle={pageFill.scrollEventThrottle}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ gap: space.lg, paddingBottom: space.xxl }}

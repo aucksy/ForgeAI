@@ -27,18 +27,36 @@ appId: com.mettleup.app
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-chest"
+# below: this tile sits lower now, under the plan card (R-1406); centred, so the tab bar never covers it
+- scrollUntilVisible:
+    element:
+      id: "body-part-chest"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-chest"
 - runFlow:
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-arm"
+# below: this tile sits lower now, under the plan card (R-1406); centred, so the tab bar never covers it
+- scrollUntilVisible:
+    element:
+      id: "body-part-arm"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-arm"
 - runFlow:
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-next"
+# below: "Next" sits under the tiles; the iPhone tree cannot show that the tab bar hides it (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "body-part-next"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-next"
 # in-view: the title is the top of the page just opened
@@ -259,12 +277,24 @@ appId: com.mettleup.app
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-chest"
+# below: this tile sits lower now, under the plan card (R-1406); centred, so the tab bar never covers it
+- scrollUntilVisible:
+    element:
+      id: "body-part-chest"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-chest"
 - runFlow:
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-next"
+# below: "Next" sits under the tiles; the iPhone tree cannot show that the tab bar hides it (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "body-part-next"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-next"
 # in-view: the title is the top of the page just opened
@@ -382,7 +412,7 @@ appId: com.mettleup.app
     element:
       id: "workout-not-saved-again"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: f438b-f2-tab-not-saved-card
 - tapOn:
     id: "workout-not-saved-again"
@@ -474,7 +504,7 @@ appId: com.mettleup.app
     element:
       id: "workout-not-saved-save"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "workout-not-saved-save"
 - extendedWaitUntil:

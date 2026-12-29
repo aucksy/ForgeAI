@@ -284,6 +284,25 @@ class TickUnderBar(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn(":3:", found[0])
 
+    # TF-562 (run 52368243190): the only tick of the flow, tapped by its test name after a look down for another box.
+    LOOK = "- runFlow:\n    file: sub-find.yaml\n    env:\n      FIND: '^Incline for set 1$'\n"
+    UP = ("- scrollUntilVisible:\n    element:\n      id: 'set-tick-Treadmill Run-set 1'\n    direction: UP\n"
+          "    centerElement: true\n")
+    BY_ID = "- tapOn: '^Incline for set 1$'\n- inputText: '4'\n- tapOn:\n    id: 'set-tick-Treadmill Run-set 1'\n"
+
+    def test_the_first_tick_after_a_look_down_fails(self):
+        found = F.flow_faults(self.LOOK + self.BY_ID, "ios-f420-save-routine.yaml")
+        self.assertEqual(len([x for x in found if "tick-under-bar" in x]), 1, found)
+        found = F.flow_faults(self.LOOK.replace("^Incline for set 1$", "Mark .* set 1 complete") + FIRST_TICK, "ios-rest-alert.yaml")
+        self.assertEqual(len([x for x in found if "tick-under-bar" in x]), 1, found)
+
+    def test_a_centring_up_before_it_passes(self):
+        found = F.flow_faults(self.LOOK + self.UP + self.BY_ID, "ios-f420-save-routine.yaml")
+        self.assertEqual([x for x in found if "tick-under-bar" in x], [])
+        weak = self.UP.replace("    centerElement: true\n", "")
+        found = F.flow_faults(self.LOOK + weak + self.BY_ID, "ios-f420-save-routine.yaml")
+        self.assertEqual(len([x for x in found if "tick-under-bar" in x]), 1)
+
     def test_a_reason_or_an_android_flow_passes(self):
         said = OLD_STORE_C.replace("      - tapOn", "      # tick-ok: one row, the page does not scroll\n      - tapOn")
         self.assertEqual(F.flow_faults(said, "ios-store-c.yaml"), [])
