@@ -34,7 +34,11 @@
     "openspec/changes/hq-says-what-stopped",
     "docs/OWNER-INBOX.md",
     "deploy/panel/pay.js",
-    "deploy/hq/billing.test.mjs"
+    "deploy/hq/billing.test.mjs",
+    "scripts/ci/changed_words_guard.py",
+    "scripts/ci/test_changed_words_guard.py",
+    "docs/qa/test-faults.jsonl",
+    "docs/TIME-LOST/time-lost-to-faulty-tests.md"
   ],
   "screens": [
     "HQ Needs you",
