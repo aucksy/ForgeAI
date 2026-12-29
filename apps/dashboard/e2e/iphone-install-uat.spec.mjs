@@ -141,7 +141,7 @@ test.describe('iPhone Safari', () => {
     await card.screenshot({ path: `${DIR}/r446-iphone-today-banner-before.png` });
     await shot(page, 'iphone-today-before');
 
-    await card.getByRole('button', { name: 'Show me how' }).tap();
+    await card.getByTestId('install-app').tap();
     await expectSteps(card, SAFARI_STEPS);
     // The button that opened them goes (it would do nothing more); "Not now" stays to close the banner.
     await expect(card.getByRole('button')).toHaveText(['Not now']);
@@ -157,7 +157,7 @@ test.describe('iPhone Safari', () => {
     await card.screenshot({ path: `${DIR}/r446-iphone-today-banner-375-large-text.png` });
 
     // "Not now": gone, also after a reload (interruption).
-    await card.getByRole('button', { name: 'Not now' }).tap();
+    await card.getByTestId('install-not-now').tap();
     await expect(page.getByTestId('today-fold-install')).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
