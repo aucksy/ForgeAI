@@ -760,13 +760,16 @@ test('R-1408 /get-app: nobody is sent on, and each device sees its own first lin
     assert.equal(p.els.shot.src, '/member-site/shot-last-time.webp');
     assert.deepEqual(p.els.ios.before, [p.els['plus-iphone'], p.els['ios-now']], 'the gift card goes inside the iPhone part, above "What you can do now"');
     assert.equal(p.els.play.href, PLAY);
+    assert.ok(p.els['appstore-soon'].classes.has('quiet'), '"Coming soon" is no button: it is grey on an iPhone too');
   }
   const pc = openPage('get-app.html', '/get-app', { ...WINDOWS_PC, app: forAll({ device: 'other' }) });
   assert.deepEqual(pc.went, []);
   assert.deepEqual([pc.shown('computer'), pc.shown('pc-card'), pc.shown('play'), pc.shown('appstore-soon'), pc.shown('ios')], [true, true, true, true, false]);
   assert.equal(pc.els.addr.textContent, 'app.mettleup.fit/get-app');
+  assert.equal(pc.shown('pc-lead'), true, 'a computer also says what the app does');
   assert.ok(pc.els.play.classes.has('first') && pc.els['appstore-soon'].classes.has('quiet'), 'Google Play is the strong button');
   assert.ok(!openPage('get-app.html', '/app', { ...WINDOWS_PC, app: { device: 'other', play: PLAY } }).els.play.classes.has('first'), '/app keeps its look');
+  assert.equal(openPage('get-app.html', '/app', { ...WINDOWS_PC, app: { device: 'other', play: PLAY } }).shown('pc-lead'), false, '/app keeps its look');
 });
 
 test('R-1408 /get-app with the App Store set: an iPhone gets the button and still no jump', () => {

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Get the MettleUp app</title>
-<meta name="description" content="The free MettleUp app tracks your workouts and connects you with your gym. On Android phones now. The iPhone app is coming soon.">
+<meta name="description" content="The free MettleUp app tracks your workouts, with or without a gym. On Android phones now. The iPhone app is coming soon.">
 <meta property="og:title" content="Get the MettleUp app">
-<meta property="og:description" content="The free MettleUp app tracks your workouts and connects you with your gym. On Android phones now. The iPhone app is coming soon.">
+<meta property="og:description" content="The free MettleUp app tracks your workouts, with or without a gym. On Android phones now. The iPhone app is coming soon.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MettleUp">
 <meta property="og:image" content="https://mettleup.fit/brand/og-1200x630.png">
@@ -87,6 +87,7 @@
     main.wide .mark { margin-left:0; }
     main.wide h1, main.wide .lead { text-align:left; }
     main.wide h1 { margin-bottom:20px; }
+    main.wide #pc-lead { margin-top:-8px; }
     /* Both cards on one screen: the second one is only its line, so the same headline never stands there twice. */
     main.wide #plus-android:not(.hide) ~ #plus-iphone { background:none; border:0; padding:0 0 4px; }
     main.wide #plus-android:not(.hide) ~ #plus-iphone > :not(p) { display:none; }
@@ -103,7 +104,7 @@
   <!-- Everyone without the page's script (a link preview): the app and both stores, in English. -->
   <section id="plain">
     <h1 data-t="plainTitle">Get the MettleUp app</h1>
-    <p class="lead" data-t="plainLead">The free MettleUp app tracks your workouts and connects you with your gym.</p>
+    <p class="lead" data-t="plainLead">The free MettleUp app tracks your workouts, with or without a gym.</p>
   </section>
 
   <!-- An iPhone or iPad while APP_STORE_URL is empty. -->
@@ -120,6 +121,7 @@
   <!-- A computer (or anything that is not a phone). -->
   <section id="computer" class="hide">
     <h1 data-t="pcTitle"></h1>
+    <p class="lead hide" id="pc-lead" data-t="plainLead"></p>
     <div class="card" id="pc-card">
       <h2 data-t="pcScan"></h2>
       <div class="qr" id="qr" role="img" aria-label=""></div>
@@ -163,14 +165,14 @@
     en: {
       langBtn: 'Hinglish', langAria: 'Show in Hinglish',
       plainTitle: 'Get the MettleUp app',
-      plainLead: 'The free MettleUp app tracks your workouts and connects you with your gym.',
+      plainLead: 'The free MettleUp app tracks your workouts, with or without a gym.',
       byHand: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then ask the gym\'s front desk for the gym code, so you can join your gym in the app.',
       oldPhone: 'If Google Play says the MettleUp app does not work on your phone, ask the gym\'s front desk to add you as a member.',
       iosTitle: 'iPhone app coming soon',
       iosLead: 'When the iPhone app is out, this link will open it in the App Store.',
-      everyIosLead: 'We are working on the iPhone app. When it is ready, you can get it from this page.',
+      everyIosLead: 'MettleUp is a free app that tracks your workouts, with or without a gym. We are working on the iPhone app. When it is ready, you can get it from this page.',
       nowTitle: 'What you can do now',
-      now1: 'If you go to a gym, its front desk can add you as a member without the app.',
+      now1: 'Does your gym use MettleUp? Ask the front desk to add you now. You do not need the app for that.',
       now2: 'If you also have an Android phone, open this link on that phone to get the app.',
       pcTitle: 'Get the MettleUp app on your phone',
       pcScan: "Scan this QR code with your phone's camera to get the app.",
@@ -186,14 +188,14 @@
     hinglish: {
       langBtn: 'English', langAria: 'Show in English',
       plainTitle: 'MettleUp app download karein',
-      plainLead: 'MettleUp ek free app hai jo aapke workouts track karta hai aur aapko aapke gym se jodta hai.',
+      plainLead: 'MettleUp ek free app hai jo aapke workouts track karta hai, chahe aap gym jaate hon ya nahi.',
       byHand: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir gym ke front desk se gym code maangein aur app mein apna gym join karein.',
       oldPhone: 'Agar Google Play kahe ki MettleUp app aapke phone par nahi chalega, to gym ke front desk se kahein ki woh aapko member bana dein.',
       iosTitle: 'iPhone app jald aa raha hai',
       iosLead: 'Jab iPhone app aa jayega, tab yahi link use App Store mein kholega.',
-      everyIosLead: 'Hum iPhone app bana rahe hain. Jab woh ready hoga, aap use isi page se download kar payenge.',
+      everyIosLead: 'MettleUp ek free app hai jo aapke workouts track karta hai, chahe aap gym jaate hon ya nahi. Hum iPhone app bana rahe hain. Jab woh ready hoga, aap use isi page se download kar payenge.',
       nowTitle: 'Abhi aap kya kar sakte hain',
-      now1: 'Agar aap kisi gym mein jaate hain, to wahan ka front desk bina app ke aapko member bana sakta hai.',
+      now1: 'Kya aapka gym MettleUp use karta hai? Front desk se kahein ki woh aapko abhi member bana dein. Iske liye app ki zaroorat nahi hai.',
       now2: 'Agar aapke paas Android phone bhi hai, to app download karne ke liye yeh link us phone par kholein.',
       pcTitle: 'Apne phone par MettleUp app download karein',
       pcScan: 'App download karne ke liye apne phone ke camera se yeh QR code scan karein.',
@@ -374,13 +376,14 @@
     $('shot').src = '/member-site/shot-last-time.webp';
     $('stores').parentNode.insertBefore($('pc-card'), $('by-hand')); // a computer: the buttons first, then the QR code
     show('pc-card', kind === 'computer');
+    show('pc-lead', true);
+    $('appstore-soon').classList.add('quiet');
     if (kind === 'ios') {
       $('stores').appendChild($('play')); // an iPhone: its own line first
       $('ios').insertBefore($('plus-iphone'), $('ios-now'));
       if (STORE) $('appstore').classList.add('first');
     } else {
       $('play').classList.add('first');
-      $('appstore-soon').classList.add('quiet');
     }
   }
   // R-1408: the campaign code that the Worker put into the store address also goes to the Google Play app.
