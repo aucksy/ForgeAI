@@ -504,7 +504,37 @@ begin
     ('gym settings', 'U (gyms row)', 'table gyms (RLS 0001)', null,
      $q$update public.gyms set name = 'UAT hacked' where gym_id = {GA}$q$,
      $q$(select name from public.gyms where gym_id = {GA}) = 'UAT hacked'$q$,
-     'pOwnerA=deny:none|deny:PERM pMemberA=deny:none pOwnerB=deny:none signedIn=deny:none anon=deny:none|deny:PERM')
+     'pOwnerA=deny:none|deny:PERM pMemberA=deny:none pOwnerB=deny:none signedIn=deny:none anon=deny:none|deny:PERM'),
+    -- ======================================================== MettleUp Plus for life (0228)
+    ('plus for life', 'R (ask for my own gift)', 'member_plus_life_ask',
+     $q$update auth.users set created_at = now() where email like 'uat-am-%@example.invalid'$q$,
+     $q$select set_config('uat.out', (public.member_plus_life_ask('[]'::jsonb, false))::text, true)$q$,
+     $q$current_setting('uat.out')::jsonb->>'ok' = 'true'$q$,
+     'anon=deny:PERM signedIn=allow pMemberA=allow pOwnerA=allow'),
+    ('plus for life', 'R (codes of a number)', '_plus_life_codes', null,
+     $q$select set_config('uat.out', (public._plus_life_codes({PMA}))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (gift of the same number)', '_plus_life_twin', null,
+     $q$select set_config('uat.out', (public._plus_life_twin({PMA}))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (count)', '_plus_life_counted', null,
+     $q$select set_config('uat.out', (public._plus_life_counted('[]'::jsonb, current_date))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (answer)', '_plus_life_given', null,
+     $q$select set_config('uat.out', (public._plus_life_given(null))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (HQ totals)', 'hq_plus_life', null,
+     $q$select set_config('uat.out', (public.hq_plus_life())::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'U (HQ switch)', 'hq_plus_life_set', null,
+     $q$select public.hq_plus_life_set(true, 'uat@example.invalid')$q$,
+     $q$(select is_on from public.plus_life_offer where id)$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM')
     ) as t(entity, action, path, pre, stmt, effect, expect)
     union all
     -- ======================================================== every table, directly (no function)
@@ -564,7 +594,16 @@ begin
         ('gym settings', 'gym_creator_ips', $q$gym_id = {GA}$q$, $q$ip = 'UAT hacked'$q$,
          $q$insert into public.gym_creator_ips(gym_id, ip) values ({GB}, '198.51.100.77')$q$,
          $q$exists (select 1 from public.gym_creator_ips where ip = '198.51.100.77')$q$,
-         $q$exists (select 1 from public.gym_creator_ips where ip = 'UAT hacked')$q$)
+         $q$exists (select 1 from public.gym_creator_ips where ip = 'UAT hacked')$q$),
+        -- 0228: MettleUp Plus for life: the offer and the gifts.
+        ('plus for life', 'plus_life_offer', $q$id$q$, $q$is_on = true$q$,
+         $q$insert into public.plus_life_offer(id, places) values (true, 100000)$q$,
+         $q$exists (select 1 from public.plus_life_offer where places = 100000)$q$,
+         $q$exists (select 1 from public.plus_life_offer where is_on)$q$),
+        ('plus for life', 'member_plus_life', $q$user_id = {PMA}$q$, $q$shown_at = null$q$,
+         $q$insert into public.member_plus_life(user_id, via) values ({PMA}, 'count')$q$,
+         $q$exists (select 1 from public.member_plus_life where user_id = {PMA})$q$,
+         $q$false$q$)
       ) as tb(entity, tname, cond, upd, ins, ins_eff, upd_eff)
       cross join (values ('C'), ('R'), ('U'), ('D')) as x(op)
   loop
