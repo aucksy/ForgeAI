@@ -115,7 +115,7 @@ describe('R-870: a purchase is kept first, then Google is told', () => {
   it('Apple: the moment a person bought goes along; a renewal and a Google purchase have none', async () => {
     await open();
     const at = Date.UTC(2026, 11, 1, 8, 0, 0);
-    for (const [transactionReason, purchaseDate, want] of [['PURCHASE', at, '2026-12-01T08:00:00.000Z'], [undefined, at, '2026-12-01T08:00:00.000Z'], ['RENEWAL', at, null], ['PURCHASE', 'x', null], ['PURCHASE', 1e300, null]] as const) {
+    for (const [transactionReason, purchaseDate, want] of [['PURCHASE', at, '2026-12-01T08:00:00.000Z'], [undefined, at, null], ['RENEWAL', at, null], ['PURCHASE', 'x', null], ['PURCHASE', 1e300, null]] as const) {
       await post(w, '', { tokens: [appleRow({ transactionReason, purchaseDate })] }, 'ann');
       expect(saves().at(-1)).toMatchObject({ p_store: 'apple', p_bought_at: want });
     }
@@ -125,15 +125,26 @@ describe('R-870: a purchase is kept first, then Google is told', () => {
 
   it("Apple's extra days, with no key of Apple: the kept row counts, not the older copy of the phone, now and a day later", async () => {
     const row = { token: String(appleRow().jws), kind: 'subscription', product: 'mettleup_plus_monthly', base_plan: 'monthly', state: 'active', expires_at: inDays(9), last_checked: new Date().toISOString(), test: false, store: 'apple', store_ref: '2000000812345678' };
-    await open({ rpc: { plus_purchase_save: () => ({ data: { user_id: ANN, state: 'active', newer: true } }), plus_account_best: () => ({ data: [row] }) } });
+    await open({ rpc: { plus_purchase_save: () => ({ data: { user_id: ANN, state: 'active', newer: true, runs: Date.parse(row.expires_at) > Date.now() } }), plus_account_best: () => ({ data: [row] }) } });
     const over = appleRow({ expiresDate: Date.now() - 86_400_000 });
     expect((await post(w, '', { tokens: [over] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly', store: 'apple' });
     row.last_checked = inDays(-3);
+    row.token = String(over.jws);
     expect((await post(w, '', { tokens: [over] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly' });
     expect((await post(w, '', { tokens: [] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly' });
     row.expires_at = inDays(-1); // the extra days are over too
-    row.token = String(over.jws);
     expect((await post(w, '', { tokens: [over] }, 'ann')).body).toMatchObject({ ok: true, owned: null });
+  });
+
+  it("the same extra days on another account's row, or on a row of nobody: told, or \"unclear\", never \"owns nothing\"", async () => {
+    const over = appleRow({ expiresDate: Date.now() - 86_400_000 });
+    let kept: Record<string, unknown> = { user_id: ANN, state: 'active', newer: true, runs: true };
+    await open({ rpc: { plus_purchase_save: () => ({ data: kept }) } });
+    expect((await post(w, '', { tokens: [over] }, 'ben')).body).toMatchObject({ ok: true, owned: null, other: true });
+    kept = { ...kept, user_id: null };
+    expect((await post(w, '', { tokens: [over] })).body).toEqual({ error: 'UNCLEAR' });
+    kept = { user_id: ANN, state: 'active', newer: true, runs: false }; // the kept row is over too
+    expect((await post(w, '', { tokens: [over] }, 'ben')).body.other).toBeUndefined();
   });
 
   it('one purchase is good and another one is not kept: Plus is open, and the phone is told to confirm nothing new', async () => {

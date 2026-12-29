@@ -83,7 +83,7 @@ Rule 3 stands before rule 4, so a purchase that the team moved by hand stays mov
 **The exception for Apple.** Apple keeps one number (`originalTransactionId`) when somebody subscribes again, so we keep one row for
 it. The row changes its account only when all of this is true: the kept row is over (state ended or refunded, or its end is past), the new
 transaction is active and signed later. Then the moment of the purchase decides (`p_bought_at` = Apple's `purchaseDate`; null when
-`transactionReason` says RENEWAL):
+`transactionReason` is not PURCHASE):
 - **Bought after the kept row was signed** = a person paid anew (also when a plan starts again): the account of the fresh code, else the
   account that asks. Nobody asks and there is no known code: the row has no account until the next account asks. A move by hand counts no
   more, because somebody paid anew.
@@ -91,9 +91,12 @@ transaction is active and signed later. Then the moment of the purchase decides 
   first month again, and that one says PURCHASE for good; so the word alone is not enough, and the moment is compared. A row that the team
   moved stays. Else the account of the fresh code, else the present one. The account that asks gets nothing.
 
-A refund of an older month (its end is before the end of the plan that runs now) changes nothing: the plan goes on.
+Apple's word about an older month (its end is before the kept end) changes nothing while the kept row runs: neither a refund, nor a
+phone's copy that says "ended" because it does not know the extra days. The refund of a month that is over never makes a payment look
+old that was signed before the refund: the row keeps its `signed_at`.
 
-Without Apple's key the kept row counts, not the older copy of a phone, as long as the kept row is paid up (a notice brought extra days).
+The database says with `runs` if the kept row opens Plus now. When it runs and the phone's copy does not, the kept row answers: Plus for
+its account, "another account" for another one, and "unclear" when the row has no account (the phone then uses its store's own answer).
 A Google plan that starts again has a new purchase token, so it has a new row and needs no exception.
 
 A code of a deleted account is not in the table any more, so the next rule decides. The person can start again.

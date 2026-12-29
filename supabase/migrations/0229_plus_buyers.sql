@@ -26,7 +26,7 @@
 --   later signed, active transaction comes. Bought after the kept row was signed = a person paid again: the row goes to the
 --   account of that transaction's code, or to the account that asks. Else Apple renewed it, gave extra days or took a refund
 --   back: nobody paid anew, so the account that asks gets nothing and a row that was moved by hand stays.
--- Apple's refund of an older month never closes the plan that runs now.
+-- Apple's word about an older month (its refund, or a phone's copy that says "ended") never closes the plan that runs now.
 -- A notice (nobody asks) with the code of a deleted account saves nothing: a deleted account stays deleted.
 
 set lock_timeout = '3s';
@@ -75,7 +75,7 @@ create or replace function public.plus_purchase_save(p_token text, p_kind text, 
   p_store text, p_store_ref text, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid, p_bought_at timestamptz)
   returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
 declare h text; h_old text; v_user uuid; v_state text; v_signed timestamptz; st text := coalesce(p_store, 'google');
-        v_buyer uuid; v_owner uuid; v_paid uuid; kept public.plus_purchases;
+        v_buyer uuid; v_owner uuid; v_paid uuid; v_until timestamptz; kept public.plus_purchases;
 begin
   if st not in ('google', 'apple') then raise exception 'BAD_STORE'; end if;
   if st = 'google' then
@@ -103,10 +103,13 @@ begin
     if p_user is null and v_owner is null and p_buyer_tag is not null then
       return jsonb_build_object('ok', true, 'user_id', null, 'state', p_state, 'newer', false);
     end if;
-  -- A refund of an older month (its end is before the end of the plan that runs now): the plan goes on.
-  elsif st = 'apple' and p_kind = 'subscription' and p_state = 'refunded' and kept.state = 'active'
-     and kept.expires_at > now() and p_expires_at < kept.expires_at then
-    return jsonb_build_object('ok', true, 'user_id', kept.user_id, 'state', kept.state, 'newer', true);
+  -- A refund of an older month, or a copy that does not know Apple's extra days (its end is before the kept end): the kept
+  -- row stands. "Ended" counts again when the kept end is past.
+  elsif st = 'apple' and p_kind = 'subscription' and kept.state = 'active' and p_expires_at < kept.expires_at
+     and (p_state = 'refunded' or (p_state = 'ended' and kept.expires_at > now())) then
+    update public.plus_purchases set user_id = coalesce(user_id, v_owner), last_checked = now() where token_hash = h
+      returning user_id into v_user;
+    return jsonb_build_object('ok', true, 'user_id', v_user, 'state', kept.state, 'newer', true, 'runs', kept.expires_at > now());
   -- Apple keeps one number for good. A plan that was over and is paid again belongs to the account that pays now.
   -- p_bought_at = the moment a person bought (null = Apple renewed it by itself). Apple sends the first month again, signed
   -- later, for extra days or a refund that was taken back: bought BEFORE the kept row was signed = nobody paid anew.
@@ -141,20 +144,25 @@ begin
     acknowledged = p.acknowledged or excluded.acknowledged,
     test = excluded.test,
     user_id = coalesce(p.user_id, excluded.user_id),
-    signed_at = coalesce(greatest(p.signed_at, excluded.signed_at), p.signed_at, excluded.signed_at),
+    -- The refund of a month that is over never makes a payment that was signed before it look old.
+    signed_at = case when excluded.state = 'refunded' and excluded.kind = 'subscription' and excluded.expires_at <= now() and p.signed_at is not null
+                     then p.signed_at
+                     else coalesce(greatest(p.signed_at, excluded.signed_at), p.signed_at, excluded.signed_at) end,
     last_checked = now()
   where p.store = 'google'
      or p.signed_at is null or excluded.signed_at is null or excluded.signed_at >= p.signed_at;
   -- An older Apple copy changed nothing above: still note the check and tie the row to its account if it had none.
   update public.plus_purchases set user_id = coalesce(user_id, v_owner), last_checked = now() where token_hash = h;
-  select user_id, state, signed_at into v_user, v_state, v_signed from public.plus_purchases where token_hash = h;
+  select user_id, state, signed_at, expires_at into v_user, v_state, v_signed, v_until from public.plus_purchases where token_hash = h;
   -- Only a paid purchase closes the one it replaces: a change of plan that waits or was cancelled leaves the old plan alone.
   if h_old is not null and p_state = 'active' then
     update public.plus_purchases set state = 'replaced', last_checked = now()
      where token_hash = h_old and state <> 'refunded';
   end if;
   -- newer = the kept row came from a LATER signed transaction than this one (its state stands, not this one's).
+  -- runs = the kept row opens Plus now.
   return jsonb_build_object('ok', true, 'user_id', v_user, 'state', v_state,
+                            'runs', v_state = 'active' and (p_kind = 'lifetime' or coalesce(v_until > now(), false)),
                             'newer', st = 'apple' and p_signed_at is not null and v_signed > p_signed_at);
 end $$;
 

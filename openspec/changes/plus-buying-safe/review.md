@@ -83,3 +83,13 @@ A fourth fresh reader went through all scenarios. 7 finds, all right.
 | 7 | iPhone, extra days without Apple's key: Plus closed too early | The kept row counts; test in r870-server |
 
 Found while repairing: a refund of an older month closed the plan that runs. Repaired; tests 6oldrefund, 6refund.
+
+The same reader checked these repairs (29 Dec 2026, 22:55 IST): right, with 5 cases they missed. All 5 repaired.
+
+| # | Case | Answer |
+|---|---|---|
+| 1 | A phone's copy signed after the notice took the extra days away | It changes nothing; test 6extra |
+| 2 | Extra days on the row of another account, or of nobody, read as "owns nothing" | "Another account" or "unclear"; test in r870-server |
+| 3 | A refund that arrives before the next payment made that payment look old | The row keeps its moment; tests 6lastrefund, 6latepay |
+| 4 | A transaction without Apple's word counted as bought | Only PURCHASE counts |
+| 5 | No test for the kept row a few days later without Apple's key | The test uses an ended transaction now; the broken line is caught |

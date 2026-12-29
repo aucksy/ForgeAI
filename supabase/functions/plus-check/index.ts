@@ -101,7 +101,7 @@ type Checked = {
 };
 // (For an Apple row, `google` means the same for Apple: false = Apple could not be asked; appleRef = Apple's
 // originalTransactionId of the purchase checked.)
-/** keptCounts: a later transaction is kept and still active (extra days, a newer month): the kept row answers, not this copy. */
+/** keptCounts: the kept row knows more and opens Plus now (extra days, a newer month): it answers, not this copy. */
 type CheckedApple = Checked & { appleRef?: string | null; keptCounts?: boolean };
 
 // ------------------------------------------------------------------ outside calls
@@ -289,7 +289,7 @@ type SaveRow = {
   /** Apple only: when a person bought it; null = Apple renewed it by itself. */
   p_bought_at: string | null;
 };
-type Kept = { user_id?: unknown; state?: unknown; newer?: unknown };
+type Kept = { user_id?: unknown; state?: unknown; newer?: unknown; runs?: unknown };
 
 /** Keep one purchase with the code of who paid (0229). null = it could not be kept: the caller answers "could not ask". */
 async function savePurchase(admin: Admin, row: SaveRow, tag: BuyerTag): Promise<Kept | null> {
@@ -609,7 +609,7 @@ async function saveApple(admin: Admin, s: AppleSigned, verdict0: Verdict, user: 
     const kept = (['pending', 'ended', 'refunded'] as const).find((x) => x === row.state) ?? 'ended';
     return { verdict: { ...verdict, owned: null, known: false, state: kept }, google: true, owner, appleRef: ref, hash };
   }
-  return { verdict, google: true, owner, appleRef: ref, hash, keptCounts: row.newer === true && !verdict.owned };
+  return { verdict, google: true, owner, appleRef: ref, hash, keptCounts: row.newer === true && row.runs === true && !verdict.owned };
 }
 
 /** A phone's Apple row: Apple's signed transaction checked here; with the API key, Apple's latest word wins. */
@@ -745,9 +745,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const appleRefsChecked = new Set<string>();
   for (const a of asks) {
     let c: Checked;
+    let keptRuns = false;
     if (a.store === 'apple') {
       const ca = await checkApple(admin, a.jws, user);
       if (ca.appleRef && !ca.keptCounts) appleRefsChecked.add(ca.appleRef);
+      keptRuns = ca.keptCounts === true;
+      if (keptRuns && !ca.owner) googleTrouble = true; // nobody's row that runs: the phone uses its store's own answer
       c = ca;
     } else if (sa && storeReady('play', keys)) {
       c = await checkOne(sa, admin, a, user);
@@ -758,7 +761,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const whose = purchaseFor(c.owner ?? null, user);
     if (whose === 'unclear') googleTrouble = true;
     if (whose !== 'yours') console.log('[plus-check] a purchase tied to another account; it opens nothing here');
-    if (whose === 'notYours' && c.verdict?.owned) others = (c.hash ?? '').slice(0, 8) || others;
+    if (whose === 'notYours' && (c.verdict?.owned || keptRuns)) others = (c.hash ?? '').slice(0, 8) || others;
     verdicts.push(whose === 'yours' ? c.verdict : null);
   }
 

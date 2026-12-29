@@ -159,8 +159,17 @@ begin
   r := public.plus_purchase_save('a.13.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'refunded', past, true, true, null, null, 'apple', '2000000870000001', now() - interval '3 minutes', null, null, null);
   select count(*) into n from public.plus_account_best(a) x where x.store_ref = '2000000870000001';
   checks := checks + 1; if r->>'state' is distinct from 'active' or n <> 1 then fails := fails || ' 6oldrefund:' || r::text; end if;
+  -- A phone's copy of that month says "ended" and knows nothing of the extra days: they stay. When they are over, it counts.
+  r := public.plus_purchase_save('a.15.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'ended', past, true, true, a, null, 'apple', '2000000870000001', now() - interval '170 seconds', null, null, null);
+  checks := checks + 1; if r->>'state' is distinct from 'active' or not (r->>'runs')::boolean or not (r->>'newer')::boolean then fails := fails || ' 6extra:' || r::text; end if;
   r := public.plus_purchase_save('a.14.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'refunded', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '2 minutes', null, null, null);
   checks := checks + 1; if r->>'state' is distinct from 'refunded' then fails := fails || ' 6refund:' || r::text; end if;
+  -- The plan is over, and A gets the money of that month back. B paid just before that; that payment comes later: B's, and open.
+  update public.plus_purchases set state = 'active', expires_at = past, moved_at = null, signed_at = now() - interval '100 seconds' where store_ref = '2000000870000001';
+  r := public.plus_purchase_save('a.16.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'refunded', past, true, true, null, null, 'apple', '2000000870000001', now() - interval '60 seconds', null, null, null);
+  checks := checks + 1; if r->>'state' is distinct from 'refunded' then fails := fails || ' 6lastrefund:' || r::text; end if;
+  r := public.plus_purchase_save('a.17.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '80 seconds', tb, null, now() - interval '81 seconds');
+  checks := checks + 1; if (r->>'user_id')::uuid is distinct from b or r->>'state' is distinct from 'active' or not (r->>'runs')::boolean then fails := fails || ' 6latepay:' || r::text; end if;
 
   -- 7. The older calls (the function that is live today) go on.
   r := public.plus_purchase_save('r870-old10', 'subscription', 'mettleup_plus', 'monthly', 'active', soon, true, false, b, null);
