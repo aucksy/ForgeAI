@@ -1,0 +1,43 @@
+// F658 (R-1415): pictures of the Today page for the owner: a busy day, a quiet day, a new gym and a gym that writes down
+// no visits, on a phone (360 wide) and on a computer (1280), dark and light. They go to e2e/.results/uat/calm-*.png.
+import { mkdirSync } from 'node:fs';
+
+import { test } from '@playwright/test';
+
+import { expectFitsPhone } from './support.mjs';
+import { calmGym, show } from './today-calm.seed.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+test.describe.configure({ timeout: 240_000 });
+test.use({ serviceWorkers: 'block' });
+
+const PHONE = { width: 360, height: 800 };
+const COMPUTER = { width: 1280, height: 900 };
+
+async function shots(page, name) {
+  await page.waitForTimeout(1_500);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expectFitsPhone(page, `(${name})`);
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+  console.log(`TALL ${name} ${tall}px`);
+  await page.screenshot({ path: `${DIR}/calm-${name}-top.png`, animations: 'disabled' });
+  await page.screenshot({ path: `${DIR}/calm-${name}-whole.png`, animations: 'disabled', fullPage: true });
+}
+
+for (const kind of ['busy', 'quiet', 'new', 'no-visits']) {
+  test(`pictures of Today: ${kind}`, async ({ page }) => {
+    await calmGym(page, kind);
+    await show(page, { ...PHONE, theme: 'dark' });
+    await shots(page, `${kind}-phone-dark`);
+    await show(page, { ...COMPUTER, theme: kind === 'busy' ? 'dark' : 'light' });
+    await shots(page, `${kind}-computer-${kind === 'busy' ? 'dark' : 'light'}`);
+    if (kind !== 'busy') return;
+    await show(page, { ...PHONE, theme: 'light' });
+    await shots(page, `${kind}-phone-light`);
+    await show(page, { ...COMPUTER, theme: 'light' });
+    await shots(page, `${kind}-computer-light`);
+    await show(page, { ...PHONE, theme: 'dark', lang: 'hinglish' });
+    await shots(page, `${kind}-phone-hinglish`);
+  });
+}
