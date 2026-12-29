@@ -5,14 +5,14 @@
 # resumed). Part u1414 (only=u1414), in the fence until 2 clean runs. Pictures rel-r1414-*.png.
 appId: com.mettleup.app
 ---
-# Flow a left the saved routine open: start it (the part moved the clock one day on).
+# Flow a left the saved routine open on its page "Edit routine": start it (the part moved the clock one day on).
 - scrollUntilVisible:
     element:
-      id: "view-start-routine"
+      id: "routines-start-routine"
     centerElement: true
     timeout: 40000
 - tapOn:
-    id: "view-start-routine"
+    id: "routines-start-routine"
 - tapOn:
     text: "(?i)^allow$"
     optional: true
