@@ -83,5 +83,18 @@
   }
  },
  "escapes": [],
- "commits": []
+ "commits": [],
+ "run_faults": [
+  {
+   "run": "52637934685",
+   "flow": "small-desk-repairs.spec.mjs",
+   "fault": "test",
+   "why": "The step looked for the switches of a computer's top bar at phone width (TF-601)"
+  }
+ ],
+ "test_fault_gate": {
+  "family_fix": "The step opens the menu that a phone has. All 197 browser test files were read by the new check: no other one does this",
+  "gate_file": "scripts/ci/e2e_lint.py",
+  "gate_proof": "test_e2e_lint.py TopBar.test_the_old_mistake_fails: the line of ecea060d1 fails, pickInTopBar passes"
+ }
 }
