@@ -1,0 +1,53 @@
+# Tasks: buying MettleUp Plus is safe
+
+Files (the lock of this change): apps/mobile/src/plan/{playBilling,plusServer,planWords}.ts, apps/mobile/src/app/plus.tsx,
+apps/mobile/modules/forge-billing/{android,ios}, supabase/functions/plus-check/{index,verdict,buyer,push}.ts,
+supabase/migrations/0229_plus_buyers.sql, supabase/tests/{0229_plus_buyers,security,uat_access_matrix}.sql,
+apps/mobile/test/plan/r870-*.test.ts, docs/legal/data-flows.json, docs/system-map/features.json, docs/designs/R-633.md,
+docs/changes/R-870.json. Nothing here turns a switch on. No push to land/ before the release of 0.89.0 is tagged.
+
+## 1. Server rules, pure files (supabase)
+
+- [ ] 1.1 New `supabase/functions/plus-check/buyer.ts` (no imports). `buyerTag(kind, answer)`: for 'subscription' the text at `externalAccountIdentifiers.obfuscatedExternalAccountId`, else at `outOfAppPurchaseContext.expiredExternalAccountIdentifiers.obfuscatedExternalAccountId`; for 'lifetime' the text at `obfuscatedExternalAccountId`; `appleBuyerTag(tx)`: `tx.appAccountToken`. Each returns the text in small letters when it is a uuid (`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`), else null. Serves: Google's notice comes before the app asks; A plan started again in the Play Store. Proof: test 4.1.
+- [ ] 1.2 New `supabase/functions/plus-check/push.ts` (no imports; `crypto.subtle` only). `verifyPush(header, o)` with `o = { nowMs, audience, email, keys }` (`keys` = the `keys` list of Google's JWK answer) returns `{ ok: true }` or `{ ok: false, reason }` with reason 'token' (no Bearer, over 4,096 characters, not 3 parts, not JSON, alg not RS256), 'key' (the key number is not in `keys`), 'signature', 'issuer', 'audience', 'sender' (email differs or `email_verified` is not true) or 'time' (`exp` + 60 s is past, or `iat` − 300 s is in the future). Serves: A notice from Google; A notice from somebody else. Proof: test 4.2.
+- [ ] 1.3 `verdict.ts`: new pure function `plusAnswer(o)` with `o = { verdicts, trouble, others, tag, today }`: `UNCLEAR` when nothing is owned and `trouble`; else `{ ok: true, owned, known, until, today }`, with `other: true` when nothing is owned and `others`, and with `tag` when there is one. `index.ts` uses it for its answer. Serves: Another account opens the Plan page; Both accounts have a purchase; The answer names nobody. Proof: test 4.3.
+
+## 2. Server function and database (supabase)
+
+- [ ] 2.1 `supabase/migrations/0229_plus_buyers.sql` as design.md "Database file 0229", D3, D5 and D6 say. `plus_check_start(p_user uuid) returns jsonb`: `p_user` null = the one row of `plus_open_checks`, limit 3,000, `tag` null; else insert the `plus_buyers` row when missing, limit 60, and return its `tag`. A new clock hour sets the number to 1. Rights: only `service_role`. Head of the file: what, order, undo, "NOT APPLIED". Serves: all of "Plus goes to the account that paid", "An unpaid change of plan", "A limit for checks", still works: the older calls. Proof: 2.2.
+- [ ] 2.2 `supabase/tests/0229_plus_buyers.sql` in the form of 0128's test (made-up accounts, always ends in RESULT PASS or RESULT FAIL): one check for each row of the table in design D3; a waiting change, then a cancelled one: the old row stays active and `plus_account_best` returns it; a paid change: replaced; the 61st ask of an account and the 3,001st open ask are refused, and a new hour allows again; delete of the account; delete that keeps the sign-in (the trigger); the 10- and 13-argument calls; `anon` and `authenticated` are refused on both tables and the function.
+- [ ] 2.3 `supabase/tests/security.sql` and `supabase/tests/uat_access_matrix.sql`: add the 2 tables and the function in the same lists and form as `member_plus_life` and `plus_life_offer` have. Serves: still works: the lists of the server. Proof: the database job.
+- [ ] 2.4 `index.ts`, checks of a phone: call `plus_check_start` after the sign-in is read and before any call to a store; `allowed` false = answer `{ error: 'BUSY' }` (status 200); an error of the call = log and go on with no tag. Pass `p_buyer_tag` in both saves (the 14-argument call, also for Google rows: `p_store` 'google', `p_store_ref` null, `p_signed_at` null). A save error returns `{ verdict: null, google: false }` in `checkOne`, and the same with `appleRef` in `saveApple`. `others` = true when a purchase with an owned verdict is 'notYours'. Serves: The database is away while a purchase is checked; Too many checks of one account; The limit itself fails. Proof: test 4.4.
+- [ ] 2.5 `index.ts`, notices: the branch opens on `?google=` (not on `?rtdn=`), with the answers of design D7 in that order; `handleNotice` returns true when Google answered and the save worked, else false; `readNotice` stays. Remove `sameSecret` and `RTDN_SECRET`. Update the head text of the file. Serves: all of "Only Google can send a notice". Proof: test 4.4.
+
+## 3. Member app (apps/mobile)
+
+- [ ] 3.1 `plusServer.ts`: no change of its calls. `playBilling.ts`: new pure `buyerTagOf(a)` (the `tag` of a good answer when it is a uuid, else null) and a memory-only `buyer: { by: string; tag: string } | null`, set in `runCheck` after the second look at the sign-in, when `userId` is known. `serverOwned` returns `'other'` for `ok: true`, nothing owned and `other: true`.
+- [ ] 3.2 `playBilling.ts` `runCheck`: the table of design D1. `const silent = isStore(kind) && !play`. For `'none'` with `silent`: after the line of `keepsUnknown`, a record with `by` null stays, a record with `by` equal to `userId` goes away, and the check returns 'unknown'. For `'other'`: after the line of `keepsUnknown`, `noteBought(null)` and return 'other'. `OwnedCheck` and `BuyResult` get 'other'. Serves: all of "Store answer and server answer together". Proof: test 4.5.
+- [ ] 3.3 `playBilling.ts`: `buyOutcome(raw, ownsNow, other = false)`: 'owned' with `other` is 'other'; nothing else changes. `buy()` reads `currentUserId()` and passes `buyer.tag` as a fifth text to the native `buy` when `buyer.by` is that account, else ''. `restore()` can return 'other'. Serves: The code is of the signed-in account only; Google refuses a second purchase; "I already paid" with the other account's purchase. Proof: test 4.6.
+- [ ] 3.4 `ForgeBillingModule.kt` `buy`: a fifth argument `account: String`; when it is a uuid, `BillingFlowParams.newBuilder().setObfuscatedAccountId(account)`. `ForgeBillingModule.swift` `buy`: a fifth argument; `UUID(uuidString:)` gives the option `.appAccountToken(uuid)` in both `purchase` calls; a text that is no uuid gives no option. Update the comment of both files. Proof: test 4.6 reads both files; the Android build and the iPhone build of 5.3.
+- [ ] 3.5 `planWords.ts`: `PLUS_WORDS.otherAccount` = "This Google account's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or write to us from Settings > Help."; `PLUS_WORDS.writeToUs` = "Write to us". `APPLE_PLUS_WORDS.otherAccount` keeps its words. `otherAccount` leaves `AppleOnlyWords`.
+- [ ] 3.6 `plus.tsx`: `check === 'other'` draws `<Text testID="plus-other-account">` in the style of `plus-waiting`, then `NamedGhost` testID "plus-write-to-us" with `W.writeToUs`, which opens `/settings/feedback`. It stands after the 'pending' part, so no price and no buy button shows. `onBuy`: 'other' sets the check to 'other' and tells `W.otherAccount`. `onRestore`: the same. Serves: all of "A purchase of another account" on the page. Proof: test 4.7.
+
+## 4. Tests first (each is red before its part is built)
+
+- [ ] 4.1 `apps/mobile/test/plan/r870-buyer.test.ts`: `buyerTag` and `appleBuyerTag` with Google's and Apple's written forms, no code, a mail address in place of a code (null), capital letters.
+- [ ] 4.2 `apps/mobile/test/plan/r870-push.test.ts`: a key pair made in the test signs the tokens; one good token; one bad token for each reason of 1.2.
+- [ ] 4.3 `apps/mobile/test/plan/r870-answer.test.ts`: `plusAnswer` for each row of "Who sees what"; the answer has no key other than ok, error, owned, known, until, today, other, tag.
+- [ ] 4.4 `apps/mobile/test/plan/r870-server.test.ts`: runs the real `index.ts` with a made-up `Deno`, a made-up database client (the import `jsr:@supabase/supabase-js@2` is sent to it by an alias in `apps/mobile/vitest.config.ts`) and a made-up `fetch`. Cases: save error; limit reached; limit error; each answer number of design D7; the old address; Google away in a notice; the owner of each case of D3 is what the database says.
+- [ ] 4.5 `apps/mobile/test/plan/r870-check.test.ts`: one test for each box of the table in design D1, for Android and iPhone, in the form of `f462PlusStays.test.ts`; the silent store is an answer that never comes with the clock moved 8 seconds.
+- [ ] 4.6 `apps/mobile/test/plan/r870-buy.test.ts`: which text goes as the fifth argument (same account, other account, no code, nobody signed in); `buyOutcome`; `restore`; the made-up store of test builds gets no code; both native files read their fifth argument.
+- [ ] 4.7 `apps/mobile/test/plan/r870-page.test.ts`: draws the Plan page with `test/helpers/draw.ts`, buying on, for Android and iPhone: the line, the button and no buy button; the tap opens `/settings/feedback`; with buying off nothing of it shows and no store or server call is made.
+- [ ] 4.8 `apps/mobile/test/plan/r870-switches.test.ts`: design D8.
+- [ ] 4.9 Existing tests that must stay green with no changed expectation: r633-*, r899-*, f462PlusStays, memberPlan, plusPagesOpen, plusForLife*.
+
+## 5. Papers and proof
+
+- [ ] 5.1 `docs/legal/data-flows.json`: row plus-purchases and plus-purchases-apple: the table `plus_buyers` and "a random code that stands for the MettleUp account goes to the store with the purchase"; the row for buying in Google Play and Apple: the same words. `docs/system-map/features.json`: name plusServer.ts, buyer.ts, push.ts, index.ts, verdict.ts and ForgeBillingModule.swift in F-phone-1703 and F-phone-1232. `docs/designs/R-633.md`: one line at A1, A2, A8 and A17 that names this change.
+- [ ] 5.2 Quick check of the branch, then the whole code check (ci.yml) on build/plus-buying-safe: green, with the database job.
+- [ ] 5.3 After TAG DONE of 0.89.0: the affected Android parts (uat-rel-r461-plus) and the iPhone flows plus-sub-buy, plus-monthly, plus-yearly, plus-lifetime, plus-restore on the branch.
+- [ ] 5.4 A fresh reader (high) reads the code against this folder. Repair each true find.
+- [ ] 5.5 A fresh agent writes verify.md: one row for each scenario, with its proof.
+- [ ] 5.6 Card R-870: gates with their proof. Then land/ after TAG DONE, then archive.
+
+## Open from build
