@@ -90,7 +90,7 @@ declare
   fails text := ''; checks int := 0; c jsonb; gid uuid; n int := 0; got jsonb; bad int := 0;
   ga uuid; gb uuid; gc uuid; gd uuid; ge uuid; gf uuid; big uuid; s_owner uuid; s_desk uuid;
   ko text := 't230-owner-session'; kd text := 't230-desk-session';
-  mon date := date '2026-12-28'; d date; t0 timestamptz; took numeric; r public.gym_stopped_runs; a public.gym_alerts;
+  mon date := date '2026-12-28'; d date; t0 timestamptz; took numeric; took2 numeric; r public.gym_stopped_runs; a public.gym_alerts;
   td date := (now() at time zone 'Asia/Kolkata')::date; v_from date;
 begin
   -- 1. ONE RULE: the database names the same members as the admin app, gym by gym.
@@ -367,12 +367,15 @@ begin
       from generate_series(1, 2000) k, generate_series(0, 59) v;
   alter table public.crm_records enable trigger user;
   t0 := clock_timestamp();
+  perform count(*) from public._stopped_members(big, mon);
+  took2 := extract(epoch from clock_timestamp() - t0);
+  t0 := clock_timestamp();
   n := public.stopped_alerts_run(pg_temp.t230_at(mon));
   took := extract(epoch from clock_timestamp() - t0);
   checks := checks + 2;
   fails := fails || pg_temp.t230_is('11alert', n || pg_temp.t230_line(big), '11 600 members are on');
-  if took >= 5 then fails := fails || format(' 11:it took %s seconds', round(took, 1)); end if;
+  if took >= 5 then fails := fails || format(' 11:it took %s seconds, the list alone %s', round(took, 1), round(took2, 1)); end if;
 
-  if fails = '' then raise exception 'RESULT PASS (% checks, the big gym in % s)', checks, round(took, 1);
+  if fails = '' then raise exception 'RESULT PASS (% checks, the big gym in % s, its list in % s)', checks, round(took, 1), round(took2, 1);
   else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;

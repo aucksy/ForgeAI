@@ -158,8 +158,10 @@ begin
 end $$;
 
 -- atRiskList: the record ids of the members on the list "Stopped coming" of this gym on this day.
+-- nestloop off: the database guesses how long the lists are, and after a wrong guess it compares each member with each member
+-- (2,000 members: 7 seconds, not 2). jit off belongs to it: the switch makes small steps look dear, and jit would start for them.
 create or replace function public._stopped_members(p_gym uuid, p_day date) returns setof text
-  language plpgsql stable security definer set search_path = public as $$
+  language plpgsql stable security definer set search_path = public set enable_nestloop = off set jit = off as $$
 declare
   w0 date := p_day - 55;                                   -- RHYTHM_WINDOW_DAYS 56
   v_mid text[]; v_on date[]; v_away boolean[];             -- every visit
