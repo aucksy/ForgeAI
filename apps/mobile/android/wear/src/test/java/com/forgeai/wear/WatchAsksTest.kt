@@ -283,6 +283,21 @@ class WatchAsksTest {
     assertTrue("nothing is left", prefs().all.isEmpty())
   }
 
+  /** R-1412 (F655): what the rest screen offers. Red when it offers an answered thing, or one that this watch cannot give. */
+  @Test
+  fun theRestOffersOneThingThatWasNeverAnswered() {
+    fun offer(heartLeft: Boolean, stepsLeft: Boolean, sensor: Boolean = true, can: Boolean? = true) =
+      WatchAsks.restOffer(heartLeft = heartLeft, heartSensor = sensor, stepsLeft = stepsLeft, stepsCan = can)
+    assertEquals("his watch: heart rate is on, steps never answered", steps, offer(heartLeft = false, stepsLeft = true))
+    assertEquals("a new watch: heart rate first", heartRate, offer(heartLeft = true, stepsLeft = true))
+    assertEquals("steps are answered", heartRate, offer(heartLeft = true, stepsLeft = false))
+    assertNull("both are answered", offer(heartLeft = false, stepsLeft = false))
+    assertEquals("a watch with no heart sensor", steps, offer(heartLeft = true, stepsLeft = true, sensor = false))
+    assertNull("this watch cannot count steps", offer(heartLeft = false, stepsLeft = true, can = false))
+    assertNull("no word yet whether it can", offer(heartLeft = false, stepsLeft = true, can = null))
+    assertEquals("heart rate does not wait for that word", heartRate, offer(heartLeft = true, stepsLeft = true, can = null))
+  }
+
   /** V2 and V3: the answer of the watch's own box, and the page after it. The tests run on Android 14. */
   @Test
   fun whenAndroidShowsNoBoxAnyMoreThePageLeadsToTheSettings() {

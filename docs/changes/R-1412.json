@@ -1,0 +1,91 @@
+{
+ "id": "R-1412",
+ "framework": 3,
+ "title": "The watch's rest screen offers heart rate and steps when they are off",
+ "lane": "full",
+ "family": "A question comes at a moment that this member never sees, so the thing stays off without a word (QUESTION-AT-A-MOMENT-NOBODY-SEES)",
+ "findings": [
+  "openspec/changes/watch-rest-offers"
+ ],
+ "touches": [
+  "watch",
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Only the Wear OS watch app changes. The Apple Watch app is not in the stores; its heart rate and steps come with R-1168, which has its own page for them.",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "approved_by": "\"Keep working till 99% / Tell all\" (29 Dec 2026, 20:24 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217); the row: \"No heart rate showing on watch... Not urgent\" (29 Dec 2026, 12:11 IST, the same chat)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member starts and ends each workout on the phone. The watch never got an answer about steps, so the rest screen shows the heart rate alone and says nothing about steps. With the change a small button \"Turn on\" stands at the place of the steps; one tap opens the watch's own question, and the steps show in the same rest.",
+ "screens": [
+  "Watch: rest screen"
+ ],
+ "neighbour_screens": [
+  "Watch: set page",
+  "Watch: Rest over",
+  "Watch: How hard was it",
+  "Watch: calm page",
+  "Watch: question about steps",
+  "Watch: question about heart rate"
+ ],
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchAsks.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
+  "scripts/ci/watch_feel.sh",
+  "openspec/changes/watch-rest-offers/",
+  "docs/system-map/features.json",
+  "docs/ios/PARITY.yaml",
+  "docs/OWNER-INBOX.md",
+  "PROGRESS.md",
+  "deploy/panel/helpArticles.js",
+  "docs/changes/R-1412.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-rest-offers/proposal.md (root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-rest-offers/design.md; no new design: one button in the outline style that the calm page has already"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-rest-offers/review.md (goldfish-critic, 29 Dec 2026: 15 finds, 6 major, all answered in the plan)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

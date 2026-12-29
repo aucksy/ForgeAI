@@ -269,6 +269,9 @@ internal fun WatchScreen(
   stepsCan: Boolean = false,
   /** F378: the real time at a draw, for the first second of the rest's orange line ([now] can be a second old). */
   wallClock: () -> Long = { now },
+  /** R-1412: what the rest screen offers at the place of its number ([WatchAsks.restOffer]; null = no button). */
+  restOffer: WatchAsks.Offer? = null,
+  onRestOffer: (WatchAsks.Offer) -> Unit = {},
   /** R-1274: the one thing that is off, for the button on the calm page ([WatchAsks.offer]; null = no button). */
   offer: WatchAsks.Offer? = null,
   /** R-1274: that button may be drawn ([WatchAsks.offerReady]); before that only its place is kept. */
