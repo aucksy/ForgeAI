@@ -65,7 +65,7 @@ def add(CH,C_,LEG,NECK):
     # ---- curtsy lunge: the free foot goes back and across, hips stay square
     def cu(u):
         w=sm(0,1,u); hy=.03+.325*w; hz=.985-.468*w; l=2+11*w; x=-.11+.38*u**1.35; y=.66*(.45*u+.55*w); pt=62*sm(0,.85,u); z=.074+.128*sm(0,.85,u)+.05*math.sin(math.pi*sm(0,.95,u)); return dict(root=root(hy,hz,l),lean=l,turn=5*w,footL=[.11,0,.074,0,0,6,0],kneeL=[.12,-1,0],footR=[-.11*(1-w)+(x+.11*(1-w)),y,z,pt,0,-4-8*w,-pt*sm(.55,.95,u)],kneeR=[-.05+.35*w,-1,-.55*w],**HANG,bones=NECK)
-    CH["curtsy_lunge"]=C_("Curtsy Lunge","glutes","quads abductors",56,8,U(2.0,.4,1.55,.3),SE,{},fn=cu,parts=5,knots=49,at={"start":0,"end":1},env=LEG,props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},draw="db",place="free",hand="bar")
+    CH["curtsy_lunge"]=C_("Curtsy Lunge","glutes","quads abductors",122,8,U(2.0,.4,1.55,.3),SE,{},fn=cu,parts=5,knots=49,at={"start":0,"end":1},env=LEG,props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},draw="db",place="free",hand="bar")
 
     # ---- box jump: dip, jump, land soft, stand tall, step down one foot at a time
     BH=.45; HB_=[box("box",[.62,.56,BH],[0,-.735,BH/2]),box("box top",[.62,.56,.025],[0,-.735,BH-.0125],0,"pad")]   # near edge y -.455
