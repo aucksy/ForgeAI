@@ -34,7 +34,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   - A member who still has "Include photos in my backup" on gets its card on "Backup and restore". The demo stays out of the history
     file, the gym's report and the text for an AI. The gym widget opens what its words say. A plan's folder takes the trainer's new
     name. A shared routine carries the rep ranges that the member sees. "Build a plan" leaves out hidden exercises.
-  - The help article "What your gym can see" names app version 0.90.0 (0.89.0 holds only the Plus gift and "Make my plan"): when the release has another number, change it there first.
+  - The help article "What your gym can see" names no app version for this change. Not in 0.89.0 (Plus gift and "Make my plan" only).
   What's new drafts (his pick at release): "You can now always turn off what you share with your gym, even with no internet." with
   `go: { label: 'What my gym can see', href: '/settings/gym-sees' }`; "When your trainer renames your plan, you see the new name.";
   "The plan builder no longer picks exercises that you have hidden."; and with `androidOnly: true`: "Settings tells you when your watch
