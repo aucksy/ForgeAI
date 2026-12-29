@@ -178,3 +178,30 @@ export function bestVerdict(vs: readonly (Verdict | null | undefined)[]): Verdic
   }
   return best;
 }
+
+/**
+ * R-870 (openspec/changes/plus-buying-safe, design D4): what the phone is told.
+ *  - `trouble`: a store or our database gave no clear answer. With nothing owned that is "unclear", never "owns nothing".
+ *  - `others`: a purchase that opens Plus is tied to another account (the first 8 letters of its token_hash), else null.
+ *  - `tag`: the asking account's own code; the phone gives it to the store at a purchase (./buyer.ts).
+ * The answer never holds an account id, a name, a number, a mail or a purchase token; `help` is for the MettleUp team.
+ */
+export function plusAnswer(o: {
+  verdicts: readonly (Verdict | null | undefined)[];
+  trouble: boolean;
+  others: string | null;
+  tag: string | null;
+  today: string;
+}): Record<string, unknown> {
+  const best = bestVerdict(o.verdicts);
+  if (!best && o.trouble) return { error: 'UNCLEAR' }; // the phone keeps its store's own answer
+  return {
+    ok: true,
+    owned: best?.owned ?? null,
+    known: best?.known ?? false,
+    until: best?.until ?? null,
+    today: o.today,
+    ...(o.tag ? { tag: o.tag } : {}),
+    ...(!best && o.others ? { other: true, ...(o.tag ? { help: `${o.tag.slice(0, 8)}-${o.others}` } : {}) } : {}),
+  };
+}
