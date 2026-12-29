@@ -18,7 +18,7 @@
 import Constants from 'expo-constants';
 import { usePathname } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AiPrivacyLine, FeedbackComposer } from '@/components/feedback/FeedbackComposer';
@@ -26,6 +26,7 @@ import { useWatchLog, WatchLogSwitch } from '@/components/feedback/WatchLogSwitc
 import { sendWatchLog, WATCH_LOG_WORDS } from '@/lib/watchDiag';
 import { useKeyboardFrame } from '@/components/KeyboardRoom';
 import { GhostButton, Icon, PrimaryButton, Sheet } from '@/components/ui';
+import { useReduceMotion } from '@/components/ui/useReduceMotion';
 import { FEEDBACK_WORDS, quickAnswer, senderId, sendFeedback, type HelpReply as HelpReplyData } from '@/lib/feedback';
 import { HelpConversation } from '@/components/feedback/HelpConversation';
 import { HelpReply } from '@/components/feedback/HelpReply';
@@ -48,6 +49,25 @@ import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { useUndoBarsShowing } from '@/lib/undoBarsShowing';
 import { useGymShop } from '@/shop/gymStore';
 import { color, radius, shadow, space, type } from '@/theme/tokens';
+
+/** Is TalkBack or VoiceOver on? Follows the phone's switch while the app is open. */
+function useScreenReaderOn(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((v) => {
+        if (live) setOn(v);
+      })
+      .catch((e: unknown) => console.warn('[feedback] the phone did not say if a screen reader is on', e));
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+  return on;
+}
 
 /** The floating button + the one feedback sheet. */
 export function FeedbackButtonHost() {
@@ -91,12 +111,18 @@ export function FeedbackButtonHost() {
     return () => sub.remove();
   }, []);
 
-  // R-872: on a tab screen the button rests inside the spacer the tab bar draws on top of itself, so it waits for the
+  // R-1410: the button steps aside while the member scrolls down (ui/PageFill.tsx); every page starts with it in place.
+  // Never with a screen reader on: reading down a page scrolls it, and the button would be gone for her.
+  const reader = useScreenReaderOn();
+  const aside = useFeedbackButton((s) => s.aside) && !reader;
+  useEffect(() => useFeedbackButton.getState().setAside(false), [pathname]);
+
+  // R-872: on a tab screen the button rests just above the tab bar (since R-1410 over the page's own end), so it waits for the
   // tab bar's measured height (one frame) instead of showing at a guess and jumping.
   const tabBarHeight = useFeedbackButton((s) => s.tabBarHeight);
   const onTab = isTabPath(pathname);
   const room: ScreenRoom = useMemo(
-    // R-872: a Stack screen rests inside its bottom strip; a tab screen inside the tab bar's spacer.
+    // R-872: a Stack screen rests just above the phone's bottom bar; a tab screen just above the tab bar.
     () => ({
       width,
       height,
@@ -119,7 +145,7 @@ export function FeedbackButtonHost() {
         }}
       />
       {shows ? (
-        <FloatingButton room={room} spot={spot} unread={unread} onTap={() => useFeedbackButton.getState().open(feedbackScreenName(pathname))} />
+        <FloatingButton room={room} spot={spot} unread={unread} aside={aside} onTap={() => useFeedbackButton.getState().open(feedbackScreenName(pathname))} />
       ) : null}
       <FeedbackSheet screen={sheetFor} onClose={() => useFeedbackButton.getState().close()} />
     </>
@@ -166,11 +192,14 @@ function FloatingButton({
   room,
   spot,
   unread,
+  aside,
   onTap,
 }: {
   room: ScreenRoom;
   spot: ReturnType<typeof useFeedbackButton.getState>['spot'];
   unread: number;
+  /** R-1410: out of the way while the member scrolls down: not seen, not tapped, not read aloud. */
+  aside: boolean;
   onTap: () => void;
 }) {
   const at = spotToXY(spot, room);
@@ -181,6 +210,15 @@ function FloatingButton({
     pos.setValue(at);
     start.current = at;
   }, [at.x, at.y]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // R-1410: it fades and sinks a little, and comes back the same way. With "Remove animations" it only goes and comes.
+  const reduced = useReduceMotion();
+  const gone = useRef(new Animated.Value(aside ? 1 : 0)).current;
+  useEffect(() => {
+    const move = Animated.timing(gone, { toValue: aside ? 1 : 0, duration: reduced ? 0 : 160, useNativeDriver: true });
+    move.start();
+    return () => move.stop();
+  }, [aside, reduced, gone]);
 
   const roomRef = useRef(room);
   roomRef.current = room;
@@ -210,8 +248,17 @@ function FloatingButton({
   return (
     <Animated.View
       {...responder.panHandlers}
+      pointerEvents={aside ? 'none' : 'auto'}
+      accessibilityElementsHidden={aside}
+      importantForAccessibility={aside ? 'no-hide-descendants' : 'auto'}
       style={{ position: 'absolute', left: 0, top: 0, transform: pos.getTranslateTransform(), zIndex: 50, elevation: 8 }}
     >
+      <Animated.View
+        style={{
+          opacity: gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+          transform: [{ translateY: gone.interpolate({ inputRange: [0, 1], outputRange: [0, 16] }) }],
+        }}
+      >
       <Pressable
         onPress={onTap}
         accessibilityRole="button"
@@ -238,6 +285,7 @@ function FloatingButton({
         {/* R-704: the dot sits on the top corner away from the edge, where the whole button shows. */}
         <UnreadDot count={unread} at={spot.side === 'left' ? { right: -4, top: -4 } : { left: -4, top: -4 }} />
       </Pressable>
+      </Animated.View>
     </Animated.View>
   );
 }

@@ -32,6 +32,9 @@ interface FeedbackButtonState {
   /** R-872: the tab bar's measured height without its spacer (dp); null until it has drawn. Not saved. */
   tabBarHeight: number | null;
   setTabBarHeight: (h: number) => void;
+  /** R-1410: the round button has stepped aside (the member scrolls down). Not saved; every page starts with false. */
+  aside: boolean;
+  setAside: (aside: boolean) => void;
   load: () => Promise<void>;
   setEnabled: (on: boolean) => void;
   setSpot: (spot: ButtonSpot) => void;
@@ -56,6 +59,10 @@ export const useFeedbackButton = create<FeedbackButtonState>((set, get) => ({
   tabBarHeight: null,
   setTabBarHeight: (h) => {
     if (h > 0 && Math.round(h) !== get().tabBarHeight) set({ tabBarHeight: Math.round(h) });
+  },
+  aside: false,
+  setAside: (aside) => {
+    if (aside !== get().aside) set({ aside });
   },
   load: async () => {
     if (get().loaded) return;

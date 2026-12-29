@@ -3,10 +3,14 @@
  */
 import { getDb } from '@/db';
 
-/** The routine each of the newest finished workouts started from ('' or null = none), newest first. */
+/**
+ * The routine each of the newest finished workouts started from ('' or null = none), newest first.
+ * F649: with no routine left on the phone nobody starts from one, so each is null then (a deleted plan leaves its ids on
+ * the finished workouts; without this the member got the slim row and no plan card).
+ */
 export async function recentRoutineIds(limit = 3): Promise<(string | null)[]> {
   const rows = await getDb().getAllAsync<{ routine_id: string | null }>(
-    'SELECT routine_id FROM workout_sessions ORDER BY date_iso DESC, started_at DESC LIMIT ?',
+    'SELECT CASE WHEN EXISTS (SELECT 1 FROM plan_days) THEN routine_id END AS routine_id FROM workout_sessions ORDER BY date_iso DESC, started_at DESC LIMIT ?',
     [limit],
   );
   return rows.map((r) => r.routine_id ?? null);
@@ -19,6 +23,11 @@ export async function hasGymPlanRoutines(): Promise<boolean> {
       WHERE wp.settings LIKE '%"fromGym"%' LIMIT 1`,
   );
   return row != null;
+}
+
+/** False right after "Erase all data", until the first screens made a Profile: a read of it then fails with no fault. */
+export async function profileIsThere(): Promise<boolean> {
+  return (await getDb().getFirstAsync<{ n: number }>('SELECT 1 AS n FROM user_profile LIMIT 1')) != null;
 }
 
 /** F438 part B (task 4.1): which of these routines were started and finished at least once. Read-only. */
