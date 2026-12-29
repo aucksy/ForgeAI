@@ -22,6 +22,8 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 import { Card, GhostButton, Icon, PrimaryButton } from '@/components/ui';
 import { tinyDateWithYear } from '@/lib/date';
 import { success, warn } from '@/lib/haptics';
@@ -138,9 +140,11 @@ interface StepsProps {
 export function RoutineImportSteps(props: StepsProps) {
   const out = { key: '' };
   const body = useStepsBody(props, out);
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   if (body == null) return null;
   return (
     <ScrollView
+      {...pageFill}
       key={out.key}
       style={{ flex: 1 }}
       contentContainerStyle={{ paddingBottom: space.xxl }}
@@ -148,6 +152,7 @@ export function RoutineImportSteps(props: StepsProps) {
       showsVerticalScrollIndicator={false}
     >
       {body}
+      <BubbleRoom />
     </ScrollView>
   );
 }

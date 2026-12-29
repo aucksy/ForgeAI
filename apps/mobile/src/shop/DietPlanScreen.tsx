@@ -21,8 +21,10 @@ import { GymOnly } from './GymOnly';
 import { useGymShop } from './gymStore';
 import { QuietLine, leave } from './ShopParts';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 export function DietPlanScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   return (
     <GymOnly>
       <GymDiet />
@@ -76,6 +78,7 @@ function GymDiet() {
   return (
     <Screen title="Diet plan" onBack={() => leave(router, '/shop')} scroll={false} noPad>
       <ScrollView
+        {...pageFill}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl, gap: space.md }}

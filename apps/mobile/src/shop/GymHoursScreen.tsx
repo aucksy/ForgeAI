@@ -20,11 +20,13 @@ import type { GymHoursCopy } from './gymTimings';
 import { readGymHours, syncGymHours } from './gymTimingsSync';
 import { leave } from './ShopParts';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 /** Special days listed on the page: the next 60 days. */
 const SPECIAL_LIST_DAYS = 60;
 
 export function GymHoursScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   return (
     <GymOnly>
       <GymHours />
@@ -68,6 +70,7 @@ function GymHours() {
   return (
     <Screen title="Gym timings" onBack={() => leave(router, '/shop')} scroll={false} noPad>
       <ScrollView
+        {...pageFill}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl, gap: space.md }}

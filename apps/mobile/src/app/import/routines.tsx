@@ -181,7 +181,7 @@ export default function ImportRoutinesScreen() {
           </Card>
         </View>
       )}
-      <BubbleRoom />
+      {phase.kind !== 'steps' ? <BubbleRoom /> : null}
     </Screen>
   );
 }

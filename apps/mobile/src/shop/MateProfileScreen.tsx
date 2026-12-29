@@ -25,10 +25,12 @@ import { MATE_WORDS, exerciseLine, initialsOf, type MateProfile, type MateWorkou
 import { readMateProfile } from './mateSync';
 import { leave } from './ShopParts';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 const THUMB = 40;
 
 export function MateProfileScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   return (
     <GymOnly>
       <MateProfilePage />
@@ -74,6 +76,7 @@ function MateProfilePage() {
   return (
     <Screen title={name} onBack={() => leave(router, '/shop')} scroll={false} noPad>
       <ScrollView
+        {...pageFill}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl, gap: space.md }}

@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1410look"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4406,6 +4406,40 @@ part_u1405look() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1410 (29 Dec 2026): the pictures of the pages without the black bar above the tabs, for the owner: dark, 360 x 800 dp, at text
+# 1.0 and 1.3 (u1410-look.yaml). Runs alone with only=u1410look (one try); the last line names every picture that is missing.
+U1410_PICS="01-workout-rest 02-workout-down 03-workout-end 04-profile-rest 05-profile-down 06-profile-up 07-gym-rest 08-gym-end 09-settings-rest 10-settings-down 11-settings-end 12-new-exercise"
+part_u1410look() {
+  local rc=0 was dpi font t p missing="" QA_ONE_TRY_PART=u1410look  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if gate_flow u1410look_seed gate-demo.yaml; then
+    for t in 1.0 1.3; do
+      adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
+      uat_flow "u1410look_${t#1.}" u1410-look.yaml -e TAG="$t" || rc=1
+    done
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1410-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1410-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for p in $U1410_PICS; do
+    for t in 1.0 1.3; do
+      [ -s "$OUT/uat-release/u1410-$p-$t.png" ] || missing="$missing $p-$t"
+    done
+  done
+  if [ -n "$missing" ]; then log "U1410LOOK MISSING PICTURES:$missing"; rc=1; else log "U1410LOOK: all 24 pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-1405 (plus-for-life, task 6.2): 4 workouts with the line 3, 2, 1 and then the celebration; no internet at the finish; all
 # places taken, once, told by an answer that comes while the finish page is open; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
 # In the fence (ALONE_PARTS, only=u1405) until 2 clean runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1405-*.png.
@@ -6605,7 +6639,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look uf649look"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6750,6 +6784,7 @@ qa_runs uf649look && ! qa_runs uat && { upart uf649look part_uf649look; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
+qa_runs u1410look && ! qa_runs uat && { upart u1410look part_u1410look; }
 qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }
 qa_runs u1405real && ! qa_runs uat && { upart u1405real part_u1405real; }

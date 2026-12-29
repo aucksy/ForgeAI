@@ -23,8 +23,9 @@ import { ConfirmHost } from '@/components/ui';
 import { NearCheckInHost } from '@/shop/NearCheckInHost';
 import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
-import { screenStrip } from '@/lib/feedbackButton';
+import { buttonRestsOn, screenStrip } from '@/lib/feedbackButton';
 import { bottomHeldBelow } from '@/lib/screenBottom';
+import { PageFillContext, usePageFillState } from '@/components/ui/PageFill';
 import { PageFront } from '@/components/ui/PageFront';
 import { ScreenBottomHeld } from '@/components/ui/Screen';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
@@ -374,13 +375,17 @@ function ButtonStrip({ routeName, children }: { routeName: string; children: Rea
   const insets = useSafeAreaInsets();
   const enabled = useFeedbackButton((s) => s.loaded && s.enabled);
   const keyboardOpen = useKeyboardFrame() != null;
-  const strip = screenStrip({ routeName, enabled, keyboardOpen, insetBottom: insets.bottom });
+  // R-1410: a page that scrolls to the bottom has no strip under it; its own list keeps the room at its end.
+  const fill = usePageFillState(buttonRestsOn({ routeName, enabled }));
+  const strip = screenStrip({ routeName, enabled, keyboardOpen, insetBottom: insets.bottom, fills: fill.fills });
   // R-934: the screen's page frame learns whether the strip (or the tab bar) already holds the phone's bottom bar, so
   // its last row clears the bar exactly once. The wrapper never changes shape; only the value flips.
   return (
     <ScreenBottomHeld.Provider value={bottomHeldBelow({ strip, routeName })}>
       <View style={{ flex: 1, backgroundColor: color.bg }}>
-        <View style={{ flex: 1 }}>{children}</View>
+        <View style={{ flex: 1 }}>
+          <PageFillContext.Provider value={fill}>{children}</PageFillContext.Provider>
+        </View>
         {strip > 0 ? <View testID="feedback-strip" pointerEvents="none" style={{ height: strip }} /> : null}
       </View>
     </ScreenBottomHeld.Provider>

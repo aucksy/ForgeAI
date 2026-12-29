@@ -70,6 +70,7 @@ import { useGymHydrated } from './shopSource';
 import { peekCodeBoxAsk } from './scanPoster';
 import type { GymLink, Product, ShopCategory } from './types';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 type Filter = 'all' | ShopCategory;
 
@@ -228,6 +229,7 @@ function GymShop({ link }: { link: GymLink }) {
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
   const typing = useTypingRoom(scrollRef);
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const renewAsked = useRenewRequest((s) => s.at);
   useEffect(() => {
     if (renewAsked != null) scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -331,6 +333,11 @@ function GymShop({ link }: { link: GymLink }) {
         keyboardShouldPersistTaps="handled"
         // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
         {...typing}
+        onScroll={(e) => {
+          typing.onScroll?.(e);
+          pageFill.onScroll(e);
+        }}
+        scrollEventThrottle={pageFill.scrollEventThrottle}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
@@ -446,6 +453,7 @@ function GymShop({ link }: { link: GymLink }) {
             ) : null}
           </>
         ) : null}
+        <BubbleRoom />
       </ScrollView>
     </Screen>
   );

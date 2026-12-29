@@ -11,6 +11,11 @@
  * - Tab screens: the tab bar draws the strip as a spacer on top of itself and reports its own height; the button
  *   rests 8 dp inside the spacer, with or without the minimised-workout bar and the demo strip.
  * - No strip where the button never shows, when the member switched it off, or while the keyboard is open.
+ *
+ * R-1410 (29 Dec 2026, owner, with a picture of Profile: "a persistent black bar right above the navigation bar which does
+ * not go away"): the strip stays only under a page that does not fill to the bottom (a fixed bottom bar, a chat, an exercise
+ * picker). Every page that scrolls runs down to the tab bar or the phone's edge, keeps the same room at the END of its own
+ * list, and the button steps aside while the member scrolls down, so it still never holds back a tap on a row.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -67,8 +72,19 @@ describe('R-872 the strip rule', () => {
     for (const routeName of ['session/active', 'session/finish', 'plus-for-life', 'settings/feedback', 'calendar', 'terms-changed', 'j/[code]', 'verify-gym']) {
       expect(lib.screenStrip({ ...on, routeName }), routeName).toBe(0);
     }
-    expect(lib.tabSpacer({ enabled: true })).toBe(lib.BUTTON_STRIP);
-    expect(lib.tabSpacer({ enabled: false })).toBe(0);
+  });
+
+  it('R-1410: no strip under a page that fills to the bottom, and none above the tab bar on Workout, Gym and Profile', () => {
+    const on = { enabled: true, keyboardOpen: false, insetBottom: 24 };
+    for (const routeName of STACK_ROUTES) expect(lib.screenStrip({ ...on, routeName, fills: true }), routeName).toBe(0);
+    for (const tab of ['workout', 'shop', 'profile']) {
+      expect(lib.tabFills(tab), tab).toBe(true);
+      expect(lib.tabSpacer({ enabled: true, tab }), tab).toBe(0);
+    }
+    // Coach (switched off) is a chat with its text box at the bottom: it keeps the strip.
+    expect(lib.tabSpacer({ enabled: true, tab: 'coach' })).toBe(lib.BUTTON_STRIP);
+    expect(lib.tabSpacer({ enabled: false, tab: 'coach' })).toBe(0);
+    expect(lib.tabFills(undefined)).toBe(false);
   });
 
   for (const phone of PHONES) {
@@ -84,21 +100,58 @@ describe('R-872 the strip rule', () => {
       }
     });
 
-    it(`${phone.name}: on a tab screen the resting button sits wholly inside the tab bar's spacer`, () => {
+    it(`${phone.name}: R-1410: at the end of a page that fills, the last row ends above the resting button`, () => {
+      const endRoom = lib.listEndRoom({ rests: true, fills: true });
+      for (const routeName of STACK_ROUTES) {
+        const at = b.spotToXY(b.DEFAULT_SPOT, { ...phone, bottomClear: b.bottomClearFor(lib.routeNamePath(routeName)) });
+        // The page itself adds the phone's bottom inset (R-934: nothing under it holds the bar any more).
+        expect(phone.height - phone.insetBottom - endRoom + lib.STRIP_GAP, routeName).toBeLessThanOrEqual(at.y);
+      }
       for (const path of TAB_PATHS) {
         for (const tabBarHeight of TAB_BARS(phone.insetBottom)) {
-          const spacerTop = phone.height - tabBarHeight - lib.tabSpacer({ enabled: true });
-          const room = { ...phone, bottomClear: b.bottomClearFor(path, { tabBarHeight, insetBottom: phone.insetBottom }) };
-          const at = b.spotToXY(b.DEFAULT_SPOT, room);
-          expect(at.y, `${path} ${tabBarHeight}`).toBeGreaterThanOrEqual(spacerTop + lib.STRIP_GAP);
+          const at = b.spotToXY(b.DEFAULT_SPOT, { ...phone, bottomClear: b.bottomClearFor(path, { tabBarHeight, insetBottom: phone.insetBottom }) });
+          expect(phone.height - tabBarHeight - endRoom + lib.STRIP_GAP, `${path} ${tabBarHeight}`).toBeLessThanOrEqual(at.y);
           expect(at.y + b.FEEDBACK_BUTTON_SIZE, `${path} ${tabBarHeight}`).toBeLessThanOrEqual(phone.height - tabBarHeight - lib.STRIP_GAP);
         }
       }
     });
   }
+});
 
-  it('the end-of-list room is no longer needed: the strip keeps every last row clear', () => {
-    for (const path of ['/workout', '/profile', '/settings', '/history']) expect(b.listEndRoom(path, 24), path).toBe(0);
+describe('R-1410 the button steps aside', () => {
+  const page = { viewHeight: 600, contentHeight: 2000 };
+  /** Scroll through these places, one after another; what the button is told at each. */
+  const through = (...ys: number[]) => {
+    let track = b.SCROLL_START;
+    return ys.map((y) => {
+      const r = b.buttonAfterScroll(track, { ...page, y });
+      track = r.track;
+      return r.aside;
+    });
+  };
+  it('down by 8 dp or more: away; a smaller move: as it was', () => {
+    expect(through(5, 9)).toEqual([null, true]);
+    expect(through(300)).toEqual([true]);
+  });
+  it('up by 8 dp or more: back; a smaller move up: as it was', () => {
+    expect(through(300, 296, 291)).toEqual([true, null, false]);
+  });
+  it('a slow scroll in small steps counts as one: measured from where the direction turned', () => {
+    expect(through(3, 6, 9, 12)).toEqual([null, null, true, true]);
+    expect(through(300, 297, 294, 291)).toEqual([true, null, null, false]);
+  });
+  it('the very top and the very end: always back (the list keeps the room there), also when a bounce goes past them', () => {
+    expect(through(300, 0)).toEqual([true, false]);
+    expect(through(300, -40)).toEqual([true, false]);
+    expect(through(300, 1400)).toEqual([true, false]);
+    expect(through(300, 1450, 1420)).toEqual([true, false, false]);
+  });
+  it('a page shorter than the screen never sends the button away', () => {
+    expect(b.buttonAfterScroll(b.SCROLL_START, { y: 30, viewHeight: 600, contentHeight: 400 }).aside).toBe(false);
+  });
+  it('an odd number from the phone changes nothing', () => {
+    const was = { y: 300, turn: 100, down: true };
+    expect(b.buttonAfterScroll(was, { ...page, y: Number.NaN })).toEqual({ track: was, aside: null });
   });
 });
 
@@ -112,6 +165,26 @@ describe('R-872 the strip is wired once, for every screen', () => {
     const strip = root.slice(root.indexOf('function ButtonStrip'), root.indexOf('const screenLayout'));
     expect(strip).not.toMatch(/return children/);
     expect(root).not.toMatch(/SafeAreaInsetsContext/);
+  });
+
+  it('R-1410: both navigators tell the page whether it fills, and the wrapper never changes shape', () => {
+    const root = read('app/_layout.tsx');
+    expect(root).toMatch(/usePageFillState\(buttonRestsOn\(\{ routeName, enabled \}\)\)/);
+    expect(root).toMatch(/<PageFillContext\.Provider value=\{fill\}>\{children\}<\/PageFillContext\.Provider>/);
+    expect(read('app/(tabs)/_layout.tsx')).toMatch(/<TabFill tab=\{route\.name\}>\{children\}<\/TabFill>/);
+  });
+
+  it('R-1410: away means no touch and not read aloud, and every new page starts with the button in place', () => {
+    const host = read('components/feedback/FeedbackButton.tsx');
+    expect(host).toMatch(/pointerEvents=\{aside \? 'none' : 'auto'\}/);
+    expect(host).toMatch(/accessibilityElementsHidden=\{aside\}/);
+    expect(host).toMatch(/importantForAccessibility=\{aside \? 'no-hide-descendants' : 'auto'\}/);
+    expect(host).toMatch(/setAside\(false\), \[pathname\]\)/);
+    expect(host).toMatch(/duration: reduced \? 0 : 160/);
+    // Critic, 29 Dec 2026: with a screen reader on it never steps aside; and no scroll event may be dropped.
+    expect(host).toMatch(/s\.aside\) && !reader/);
+    expect(read('components/ui/PageFill.tsx')).toMatch(/scrollEventThrottle: 16 \}/);
+    expect(read('components/ui/Screen.tsx')).toMatch(/scrollEventThrottle=\{fill\.scrollEventThrottle\}/);
   });
 
   it('the tab bar draws the spacer and reports its own height to the button', () => {

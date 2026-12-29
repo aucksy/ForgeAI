@@ -27,6 +27,7 @@ import { PAY_UNKNOWN, mergePayAnswer, shopRequestsFor, withPayRequest, type Memb
 import { OrderPay } from './PayPanel';
 import type { GymOrder, Order, OrderLine } from './types';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 const STATUS_TONE: Record<Order['status'], 'accent' | 'good' | 'neutral'> = {
   ordered: 'accent',
@@ -43,6 +44,7 @@ const PAY_POLL_MS = 30000;
 
 /** R-77: only with a gym joined (GymOnly): no gym, no orders page (the sample shop is gone). */
 export function OrdersScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   return (
     <GymOnly>
       <GymOrders />
@@ -179,6 +181,7 @@ function GymOrders() {
   return (
     <Screen title="My orders" onBack={() => leave(router, '/shop')} scroll={false} noPad>
       <ScrollView
+        {...pageFill}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl, gap: space.md }}
