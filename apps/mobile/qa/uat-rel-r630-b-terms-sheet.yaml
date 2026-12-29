@@ -89,6 +89,13 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^The app reminds you of the day a gym fee is due, and never the amount\\. You can switch these reminders off\\.$"
+# TF-566: the list of changes grew, and on the short phone the 15 s look of sub-see ended in the middle of it (run
+# 52368239039, first try). This look goes down for up to 40 s; sub-see then checks the same words.
+- scrollUntilVisible:
+    element: "^If you go back without agreeing, we ask you again next time you open the app\\. Until you agree, the optional features above are paused\\. Your gym still sees your name, check-ins, payments and leaderboard numbers\\.$"
+    direction: DOWN
+    timeout: 40000
+    visibilityPercentage: 10
 - runFlow:
     file: sub-see.yaml
     env:
