@@ -53,6 +53,18 @@ class RequestClose(unittest.TestCase):
         self.assertEqual(el.request_close_problems("a.spec.mjs", ok), [])
 
 
+class TopBar(unittest.TestCase):
+    def test_the_old_mistake_fails(self):
+        # e2e/small-desk-repairs.spec.mjs as it was on ecea060d1 (try-out run 52637934685)
+        old = "    const colours = page.locator('[data-top-bar]').getByRole('radiogroup', { name: 'Screen colours' });"
+        self.assertEqual(len(el.top_bar_problems("a.spec.mjs", old)), 1)
+
+    def test_the_door_and_a_computer_pass(self):
+        self.assertEqual(el.top_bar_problems("a.spec.mjs", "  await pickInTopBar(page, 'Dark');"), [])
+        self.assertEqual(el.top_bar_problems("a.spec.mjs", "  page.locator('[data-top-bar]').getByRole('radio'); // computer"), [])
+        self.assertEqual(el.top_bar_problems("a.spec.mjs", "  await see(page.locator('[data-top-bar]'));"), [])
+
+
 class LogoLink(unittest.TestCase):
     def test_the_old_mistake_fails(self):
         # e2e/f470-receipt.spec.mjs as it was on 651761cd4 (try-out run 50986095466)

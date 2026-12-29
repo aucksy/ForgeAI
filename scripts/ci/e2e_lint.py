@@ -22,6 +22,9 @@
 5. R-1125: a gym's logo in a test sits in our own picture store (.../storage/v1/object/public/gym-logos/...). The panel
    drops a logo from any other address (LOGO_URL_RE, and img-src in public/_headers), so the picture never shows (try-out
    run 50986095466: the receipt without its logo, read as a fault that was not there).
+6. TF-601: on a phone, Dark | Light and English | Hinglish are behind the button "Screen and language", so a radio inside
+   [data-top-bar] never comes there (try-out 52637934685: 90 s). Use pickInTopBar(page, 'Dark') from support.mjs, or
+   open that menu; a line marked `// computer` is allowed (a test that runs only at computer width).
 
   python3 scripts/ci/e2e_lint.py            check (ci.yml)
   python3 scripts/ci/e2e_lint.py --write    rewrite the baseline to today's counts (only ever lower it by hand)
@@ -114,6 +117,18 @@ def logo_link_problems(name, text):
             for _, url in LOGO_LINK.findall(line) if "/storage/v1/object/public/gym-logos/" not in url]
 
 
+TOP_BAR_RADIO = re.compile(r"data-top-bar.*'radio(?:group)?'")
+
+
+def top_bar_problems(name, text):
+    """A switch of the computer's top bar, which a phone does not have. PURE."""
+    if name in (DOOR, "r561-uat.spec.mjs", "r573-uat.spec.mjs"):  # these two set a computer width themselves
+        return []
+    return [f"{name}:{i}: a phone has no switches in its top bar; use pickInTopBar (support.mjs), or mark // computer"
+            for i, line in enumerate(text.splitlines(), 1)
+            if TOP_BAR_RADIO.search(line) and "// computer" not in line and not COMMENT.match(line)]
+
+
 def pin_server_problems(name, text):
     """TF-461: "Set your own PIN" comes only from a gym server with the PIN part, and the pretend server has it off."""
     if "'Set your own PIN'" in text and "pinServer" not in text:
@@ -157,6 +172,7 @@ def main(argv):
                 + [p for n, t in files.items() for p in reconnect_problems(n, t)]
                 + [p for n, t in files.items() for p in request_close_problems(n, t)]
                 + [p for n, t in files.items() for p in logo_link_problems(n, t)]
+                + [p for n, t in files.items() for p in top_bar_problems(n, t)]
                 + [p for n, t in files.items() for p in pin_server_problems(n, t)])
     for p in problems:
         print(f"::error::{p}")

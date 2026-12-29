@@ -73,8 +73,9 @@ test.describe('the gym panel', () => {
     await search.fill(number === '1111 1111' ? '2222 2222' : '1111 1111');
     await expect(main.getByText('Asha Verma', { exact: true })).toHaveCount(0);
 
-    // R-1397: Dark | Light is one choice, so an arrow key goes to the other one.
-    const colours = page.locator('[data-top-bar]').getByRole('radiogroup', { name: 'Screen colours' });
+    // R-1397: Dark | Light is one choice, so an arrow key goes to the other one. On a phone it is behind a button.
+    await page.getByRole('button', { name: 'Screen and language' }).click();
+    const colours = page.getByRole('group', { name: 'Screen and language' }).getByRole('radiogroup', { name: 'Screen colours' });
     const [dark, light] = ['Dark', 'Light'].map((name) => colours.getByRole('radio', { name }));
     await dark.click();
     await page.keyboard.press('ArrowRight');
