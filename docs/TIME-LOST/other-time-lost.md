@@ -4,6 +4,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 29 Dec 2026 (16:55 to 17:38 IST): the next gym panel landed later, Admin and HQ chat
+- Faulty test, 30 machine minutes on 1 phone, and about 40 minutes of waiting: TF-582, in time-lost-to-faulty-tests.md.
+- REAL BUG: none that stops the desk. Rows of the page More move when the server answers; that is a small thing for later.
+- No release was late: this panel is not in the step of this evening.
+
 ## 29 Dec 2026 (15:26 to 15:56 IST): a slow download server stopped one part of the browser tests of the gym panel, Websites chat
 - Run 52495125385 (main 3cf56f6f1): "journeys (1 of 4)" was stopped after 30 minutes. 264 tests were green, the last 20 had no time. No test failed (TF-580).
 - CLOUD, 30 machine minutes and about 20 minutes of waiting. Only the two red parts ran again. The live step of the evening was not late.
