@@ -5,7 +5,7 @@ import { create } from 'zustand';
 
 import type { SettingsBlob } from '@/backup/backupFormat';
 import { deviceBackupIo } from '@/backup/backupIo';
-import { openBackup, type OpenedBackup } from '@/backup/backupOpen';
+import { driveBackupWords, openBackup, type OpenedBackup } from '@/backup/backupOpen';
 import { addedByRun, forgetAddedByRun, putBackRefilled, restoreBackup, restoreRoomShort, stopIfRestoring, type RefilledPhoto } from '@/backup/backupRestore';
 import { saveBackupZip } from '@/backup/backupSave';
 import { deviceSettingsIo } from '@/backup/backupSettings';
@@ -445,7 +445,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
       if (late()) return { found: false };
       if (!opened.ok) {
         deviceBackupIo.remove(got.uri);
-        throw new PlainError(opened.why);
+        throw new PlainError(driveBackupWords(opened.why));
       }
       const f = opened.backup.file;
       set({

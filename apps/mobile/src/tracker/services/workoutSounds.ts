@@ -1,5 +1,5 @@
 /**
- * Workout sounds (Phase 1): a bell when rest is over, a rising chime on a new
+ * Workout sounds (Phase 1): the picked sound when rest is over, a rising chime on a new
  * record. One switch in Profile → Workout ("Workout sounds", on by default).
  *
  * Sounds DUCK the member's music rather than stopping it — a gym phone is usually

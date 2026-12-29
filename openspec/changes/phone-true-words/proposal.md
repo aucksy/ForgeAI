@@ -5,7 +5,7 @@
 
 | Moment | Before | After |
 |---|---|---|
-| A member taps "Renew my plan" and the gym takes money only at the desk | The list shows "Gold, 3 months". No price | "Gold, 3 months · ₹4,500": the gym's own plan price |
+| A member taps "Renew my plan" and the gym takes money only at the desk | The list shows "Gold, 3 months". No price | "Gold, 3 months · ₹4,500": the gym's own plan price, and "The desk sets it up and tells you the total." |
 | Someone with no plan yet taps "Become a member" at such a gym | No price | The price, and the line "The desk may add a joining fee." |
 | "Download my data", and the member closes the phone's save window without saving | "Saved mettleup-backup..." | "Your file is ready: ... If you did not choose where to keep it, tap "Save the backup file" again." |
 | A backup is damaged and cannot be restored | "Make a new backup with Back up now" (there is no such button) or "Save a new backup" (a new phone has nothing to save) | "Nothing was changed. For help, write to contact@mettleup.fit." |
@@ -26,7 +26,7 @@
 ## Mentor view
 - **Right problem?** Yes for the price: to ask the desk for a plan without its price is to sign without reading.
 - **Is it safe to show the price?** The phone gets this price from the gym already, and shows it at a gym that takes money online. At a gym with online joining, the join page shows it to strangers too. A price the gym left empty shows nothing.
-- **Could it promise too much?** The desk can give a discount or add a joining fee. A joining fee comes only on a first plan, so only that list says it.
+- **Could it promise too much?** The desk can give a discount or add a joining fee. A first plan can get a joining fee, so that list says it. After a day pass or a personal training pack the desk can add one too, so for all others the list says "tells you the total".
 - **A member with a lower price of their own** sees the list price first. The desk still sells at its own price. The owner reads in the help and in the news that members see this price.
 - **Risk:** low. Words, and one condition that goes away.
 

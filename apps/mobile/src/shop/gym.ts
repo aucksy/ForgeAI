@@ -1023,7 +1023,7 @@ export function unknownCodeWords(code: string | null): { title: string; body: st
   // R-1301: `help`, under the buttons: whom to tell when the poster or the code should work.
   return {
     title: "We couldn't find this gym",
-    help: '',
+    help: code ? 'If you are sure the code is right, write to contact@mettleup.fit.' : 'If the poster does not work, write to contact@mettleup.fit.',
     body: code
       ? `No gym has the code ${code}, so scan the poster at your gym or type your gym's code again.`
       : "Scan the poster at your gym, or type your gym's code.",

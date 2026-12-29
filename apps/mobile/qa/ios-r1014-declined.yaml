@@ -171,7 +171,9 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: ".*Monthly \\(test plan\\).*"
+      FIND: ".*Monthly \\(test plan\\), 1 month · ₹1,500.*"
+# in-view: the sheet's own first line, above the plans (R-1301: a first plan can get a joining fee at the desk)
+- assertVisible: "^Pick a plan and pay at the desk\\. The desk may add a joining fee\\.$"
 # NEGATIVE: the app's own plan choice, not the gym's join web page.
 - assertNotVisible: ".*Join online.*"
 - takeScreenshot: ios-r1014-${TAG}-06-choose

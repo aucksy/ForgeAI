@@ -64,7 +64,11 @@
   "deploy/panel/helpArticles.js",
   "docs/system-map/features.json",
   "PROGRESS.md",
-  "docs/changes/R-1301.json"
+  "docs/changes/R-1301.json",
+  "apps/mobile/src/backup/backupOpen.ts",
+  "apps/mobile/src/tracker/services/workoutSounds.ts",
+  "apps/mobile/src/tracker/components/RoutineSaveCard.tsx",
+  "apps/mobile/test/tracker/r1141ProfileMenu.test.ts"
  ],
  "gates": {
   "G0_family": {

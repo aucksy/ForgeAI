@@ -28,7 +28,7 @@ export const SCREEN_CRASH_BODY = 'Your workout is safe.';
 export const SCREEN_CRASH_UNSAVED = 'Your newest sets may not be saved yet. Tap "Try again" and keep the app open.';
 
 /** R-1301: under the buttons, for a screen that crashes again. An address: the crash can be in the layout, with no page to open. */
-export const SCREEN_CRASH_HELP: string = '';
+export const SCREEN_CRASH_HELP = 'If this happens again, write to contact@mettleup.fit.';
 
 /** The line under the title, from the save state (saveProblemStore.ts). PURE. */
 export function screenCrashBody(s: { message: string | null }): string {
@@ -89,6 +89,9 @@ export function ScreenCrashFallback({ onRetry, onLeave, noNavigation }: ScreenCr
           {back ? <GhostButton label="Go back" onPress={leave(() => router.back())} /> : null}
           {noNavigation ? null : <GhostButton label="Go to Workout" onPress={leave(() => router.replace('/workout'))} />}
         </View>
+        <Text selectable style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, lineHeight: 18, marginTop: space.lg }}>
+          {SCREEN_CRASH_HELP}
+        </Text>
       </Card>
     </Screen>
   );

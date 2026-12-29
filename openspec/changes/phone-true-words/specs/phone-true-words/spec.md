@@ -5,7 +5,7 @@ The member app SHALL show the gym's own price on each plan of "Renew my plan" an
 
 #### Scenario: renew at a gym that takes money at the desk
 - **WHEN** a member with a plan opens "Renew my plan" and Gold costs ₹4,500 for 3 months
-- **THEN** the row reads "3 months · ₹4,500", the text says "Pick a plan. The desk sets it up, and you pay at the desk." and the button says "Send to the desk"
+- **THEN** the row reads "3 months · ₹4,500", the text says "Pick a plan. The desk sets it up and tells you the total. You pay at the desk." and the button says "Send to the desk"
 
 #### Scenario: a first plan at the same gym
 - **WHEN** a person who never had a plan opens "Choose a plan"
@@ -13,7 +13,7 @@ The member app SHALL show the gym's own price on each plan of "Renew my plan" an
 
 #### Scenario: a plan with no price
 - **WHEN** the gym left the price empty or made it ₹0, or an old server sends none
-- **THEN** the row shows only the length, and with no price in the whole list the joining fee line is not there
+- **THEN** the row shows only the length, and with no price in the whole list the text is as before: "Pick a plan. The desk sets it up, and you pay at the desk."
 
 #### Scenario: still works: renew online, pause, take back a request
 - **WHEN** the gym takes money online, or the member pauses or takes a request back

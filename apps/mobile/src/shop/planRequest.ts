@@ -6,8 +6,9 @@
  * member's choice before it is sent, and picks every word; MembershipCard.tsx lays them out.
  * R-950 (owner approved the design on 9 Dec 2026): when the gym can take money online, the renew sheet
  * shows each plan's price (the gym's own plan price, 0149; the same one its public join page shows)
- * and "How you pay": pay now (the panel Worker's /api/pay/renew, renewPay.ts) or at the desk. With no
- * online way, the sheet is as before and shows no price. Never a joining fee.
+ * and "How you pay": pay now (the panel Worker's /api/pay/renew, renewPay.ts) or at the desk. Online is never
+ * a joining fee. R-1301: with no online way the plans show their price too, and she pays at the desk; a first
+ * plan can get a joining fee there, so that list says it.
  * Member words: never "volume", "PR" or "session".
  */
 import { addDays, daysBetween, tinyDateWithYear } from '@/lib/date';
@@ -171,6 +172,10 @@ export const PLAN_REQUEST_WORDS = {
   pauseHelp: 'Tap the first day you will be away, then the last day. The desk adds those days to the end of your plan.', // member-words
   renewTitle: 'Renew my plan', // member-words
   renewHelp: 'Pick a plan. The desk sets it up, and you pay at the desk.', // member-words
+  // R-1301: the desk list with prices. The desk can give a discount, or add a joining fee after a day pass or a PT pack.
+  renewHelpPriced: 'Pick a plan. The desk sets it up and tells you the total. You pay at the desk.', // member-words
+  // R-1301: the same list for a first plan. Short: the sheet cuts this line after 3 rows.
+  renewHelpFirst: 'Pick a plan and pay at the desk. The desk may add a joining fee.', // member-words
   noPlans: 'Your gym has no plans to pick here yet. Ask the desk.', // member-words
   send: 'Send to the desk', // member-words
   sent: 'Request sent. The desk will confirm.', // member-words
@@ -206,24 +211,28 @@ export function renewSheetOnline(online: { online: boolean } | null, plans: read
   return Boolean(online && online.online) && plans.some((p) => p.priceP != null);
 }
 
-/** A plan row's right side: "3 months · ₹4,500" when the sheet is online, else as before ("3 months"). PURE. */
-export function renewPlanValue(p: RenewChoice, sheetOnline = false): string | undefined {
-  const parts = [p.length, sheetOnline && p.priceP != null ? rupees(p.priceP) : ''].filter(Boolean);
+/** A plan row's right side: "3 months · ₹4,500"; a plan with no price shows only its length. PURE. */
+export function renewPlanValue(p: RenewChoice): string | undefined {
+  const parts = [p.length, p.priceP != null ? rupees(p.priceP) : ''].filter(Boolean);
   return parts.length ? parts.join(' · ') : undefined;
 }
 
 /**
  * The renew sheet's words. `how` = what the gym takes online; `payNow` = the member picked "Pay now" (only counted
- * when the picked plan has a price). PURE.
+ * when the picked plan has a price). `list`: she never had a plan, and a plan in the list shows a price (R-1301). PURE.
  */
 export function renewSheetWords(
   sheetOnline: boolean,
   how: 'link' | 'upi' | null,
   plan: RenewChoice | null,
   payNow: boolean,
-  _list: { noPlanYet: boolean; anyPrice: boolean } = { noPlanYet: false, anyPrice: false },
+  list: { noPlanYet: boolean; anyPrice: boolean } = { noPlanYet: false, anyPrice: false },
 ): { help: string; payNowLabel: string | null; button: string; paying: boolean } {
-  if (!sheetOnline || !how) return { help: PLAN_REQUEST_WORDS.renewHelp, payNowLabel: null, button: PLAN_REQUEST_WORDS.send, paying: false };
+  if (!sheetOnline || !how) {
+    const priced = list.noPlanYet ? PLAN_REQUEST_WORDS.renewHelpFirst : PLAN_REQUEST_WORDS.renewHelpPriced;
+    const help = list.anyPrice ? priced : PLAN_REQUEST_WORDS.renewHelp;
+    return { help, payNowLabel: null, button: PLAN_REQUEST_WORDS.send, paying: false };
+  }
   const priced = plan == null || plan.priceP != null;
   const paying = payNow && plan != null && plan.priceP != null;
   return {

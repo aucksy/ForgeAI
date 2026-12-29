@@ -24,6 +24,17 @@ export type OpenResult = { ok: true; backup: OpenedBackup } | { ok: false; why: 
 export const REPACKED_BACKUP =
   'This backup was packed again by another app, so MettleUp can’t read it. Use the file exactly as MettleUp saved it. Nothing was changed.';
 
+const CANNOT_OPEN = 'MettleUp couldn’t open that file. Pick it again, or save it to your phone first.';
+
+/**
+ * R-1301: the same problem on the Drive page, where the app picked the file by itself: no line there asks the member to
+ * pick or save a file. PURE.
+ */
+export function driveBackupWords(why: string): string {
+  if (why === NOT_A_BACKUP) return DAMAGED_BACKUP;
+  return why === CANNOT_OPEN ? 'MettleUp couldn’t open your backup. Nothing was changed. Try again.' : why;
+}
+
 /** A bare backup.json bigger than this is not one MettleUp wrote. */
 const MAX_JSON_BYTES = 64 * 1024 * 1024;
 
@@ -39,7 +50,7 @@ export async function openBackup(io: BackupIo, uri: string): Promise<OpenResult>
     h = io.openRead(uri);
   } catch (e) {
     console.warn('[backup] the picked file could not be opened', e);
-    return { ok: false, why: 'MettleUp couldn’t open that file. Pick it again, or save it to your phone first.' };
+    return { ok: false, why: CANNOT_OPEN };
   }
   try {
     const src: ZipSource = { size: h.size, readAt: (o, n) => h.readAt(o, n) };

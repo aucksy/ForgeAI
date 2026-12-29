@@ -7,7 +7,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { DAMAGED_BACKUP as fileWords } from '@/backup/backupFormat';
+import { DAMAGED_BACKUP as fileWords, NOT_A_BACKUP } from '@/backup/backupFormat';
+import { driveBackupWords } from '@/backup/backupOpen';
 import { savedText } from '@/backup/backupText';
 import { DAMAGED_BACKUP } from '@/cloud/backupWords';
 import { settingsGroups } from '@/components/settings/settingsLines';
@@ -42,7 +43,12 @@ describe('words name only what is there', () => {
 
   it('a damaged backup, from Drive or from a file, says one thing; the Drive page never asks to pick a file', () => {
     expect(fileWords).toBe(DAMAGED_BACKUP);
-    expect(src('store/backupStore.ts')).toContain('throw new PlainError(opened.why === NOT_A_BACKUP ? DAMAGED_BACKUP : opened.why);');
+    expect(src('store/backupStore.ts')).toContain('throw new PlainError(driveBackupWords(opened.why));');
+    expect(driveBackupWords(NOT_A_BACKUP)).toBe(DAMAGED_BACKUP);
+    const cannotOpen = src('backup/backupOpen.ts').match(/CANNOT_OPEN = '([^']+)'/)?.[1] ?? '';
+    expect(cannotOpen).toContain('Pick it again');
+    expect(driveBackupWords(cannotOpen)).toBe('MettleUp couldn’t open your backup. Nothing was changed. Try again.');
+    expect(driveBackupWords('This backup was made by a newer MettleUp.')).toBe('This backup was made by a newer MettleUp.');
   });
 
   it('kilograms or pounds: the row is in Settings', () => {

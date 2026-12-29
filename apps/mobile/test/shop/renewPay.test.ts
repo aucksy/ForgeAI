@@ -95,12 +95,13 @@ describe('the renew sheet', () => {
     expect(W.noJoiningFee).toBe('No joining fee.');
   });
 
-  it('R-1301: only a first plan with a price at the desk says that a joining fee can come', () => {
-    const first = 'Pick a plan. The desk sets it up, and you pay at the desk. The desk may add a joining fee.';
+  it('R-1301: a list with prices at the desk: a first plan says a joining fee can come, else the desk tells the total', () => {
+    const first = 'Pick a plan and pay at the desk. The desk may add a joining fee.';
     const help = (sheetOnline: boolean, how: 'link' | null, first_: { noPlanYet: boolean; anyPrice: boolean }) =>
       renewSheetWords(sheetOnline, how, null, false, first_).help;
     expect(help(false, null, { noPlanYet: true, anyPrice: true })).toBe(first);
-    expect(help(false, null, { noPlanYet: false, anyPrice: true }), 'she had a plan before').toBe(W.renewHelp);
+    expect(help(false, null, { noPlanYet: false, anyPrice: true }), 'she had a plan before').toBe('Pick a plan. The desk sets it up and tells you the total. You pay at the desk.');
+    expect(help(false, null, { noPlanYet: false, anyPrice: false }), 'no price in the list').toBe(W.renewHelp);
     expect(help(false, null, { noPlanYet: true, anyPrice: false }), 'no price in the list').toBe(W.renewHelp);
     expect(help(true, 'link', { noPlanYet: true, anyPrice: true }), 'the online list is as before').toBe(W.renewHelpPay);
     const panel = readFileSync(resolve(__dirname, '../../src/shop/PlanRequestPanel.tsx'), 'utf8');
