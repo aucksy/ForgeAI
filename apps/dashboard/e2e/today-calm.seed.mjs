@@ -109,6 +109,9 @@ function lists(server, { busy, number }) {
       const sold = server.records.get(`membership:${args.p_membership}`)?.d;
       return { ...decide(requests, args.p_request, { status: args.p_decision, membershipId: args.p_membership ?? null, startsOn: sold?.startsOn ?? null, endsOn: sold?.endsOn ?? null }) };
     }
+    // A gym with no messages and no questions: the real server says 0, not nothing.
+    if (fn === 'owner_talk_count') return { ok: true, waiting: 0 };
+    if (fn === 'owner_question_count') return { ok: true, open: 0 };
     if (fn === 'owner_phone_links') return links.map((r) => ({ ...r }));
     if (fn === 'owner_decide_phone_link') {
       decide(links, args.p_link, { status: args.p_decision });
