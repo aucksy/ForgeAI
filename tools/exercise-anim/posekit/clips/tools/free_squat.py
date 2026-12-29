@@ -22,7 +22,7 @@ def add(CH,C_,LEG,NECK):
 
     # ---- overhead squat: a stick or an empty bar over the middle of the foot, arms locked, shoulders push up
     ov=lambda u:dict(hold=[.50,-.543*math.sin(rad(1+24*u)),.543*math.cos(rad(1+24*u))],handle=[-1,0,0],pole=[1,-.3,0],bones={**NECK,"clavicle.L":[0,0,14]})
-    CH["overhead_squat"]=C_("Overhead Squat","quads","glutes front_delts upper_back",55,8,U(2.4,.3,1.5,.3),J(5),squat(5,.215,18,.984,.450,1,25,lambda l:-.062,arms=ov),at={"start":0,"end":1},env={**LEG,"FA_BACK":"1"} if False else {**LEG,"FA_ONE_SIDE":"B","FA_SIDES":"front:L"},place="free",hand="bar",track=lambda q,I:{"w":[0,*q["hand.L"][1:3]]},machine=[rod("stick",P("w",-.80,0,0),P("w",.80,0,0),.0145,"chrome",hold=True)])
+    CH["overhead_squat"]=C_("Overhead Squat","quads","glutes front_delts upper_back",38,8,U(2.4,.3,1.5,.3),J(5),squat(5,.215,18,.984,.450,1,25,lambda l:-.062,arms=ov),at={"start":0,"end":1},env=dict(LEG),place="free",hand="bar",track=lambda q,I:{"w":[0,*q["hand.L"][1:3]]},machine=[rod("stick",P("w",-.80,0,0),P("w",.80,0,0),.0145,"chrome",hold=True)])
     # ---- landmine squat: the bar turns round a joint on the floor; its end stays on the breastbone, so the body follows that circle
     LB,PY,PZ=2.15,-2.153,.03; FX,UX=.165,-.125
     def lm(n):
@@ -123,14 +123,14 @@ def add(CH,C_,LEG,NECK):
           +two(lambda s,m:rod("handle post "+s,[m*.42,HYB-.02,.05],[m*.42,HYB,HZB],.021))+[rod("handle bar",[-.42,HYB,HZB],[.42,HYB,HZB],.0155,"chrome",hold=True),box("front beam",[.91,.08,.05],[0,AX[0],.025]),box("axle block",[.14,.10,.13],[0,AX[0],.085]),rod("axle",[-.11,*AX],[.11,*AX],.02,"chrome"),rod("lever",[0,*AX],P("e"),.024),rod("lever end",P("e"),P("h"),.024),rod("plate horn",P("h",-.16,0,0),P("h",.16,0,0),.016,"chrome"),*two(lambda s,m:rod("plate "+s,P("h",m*.035,0,0),P("h",m*.115,0,0),.17,"iron")),rod("chain",P("b0",0,-.012,-.02),P("e"),.007,"chrome")]
           +[rod(f"belt {i}{s or 'L'}",P(f"b{i}"+s),P(f"b{i+1}"+s),.016,"pad",role="belt",check=False) for i in range(8) for s in("","R")])
     # ---- reverse hack squat: chest to the pad, shoulders under the pads; everything is the squat of the card seen from rails that stand 55 degrees steep
-    ST=35.; d_=np.array([0,-math.sin(rad(ST)),math.cos(rad(ST))]); n_=np.array([0,math.cos(rad(ST)),math.sin(rad(ST))]); A_=np.array([0,.55,.34]); SN=.055   # d_ up the rails, n_ away from the pad, A_ the ankles, SN = the shoulders from the ankles, off the rails
+    ST=35.; d_=np.array([0,-math.sin(rad(ST)),math.cos(rad(ST))]); n_=np.array([0,math.cos(rad(ST)),math.sin(rad(ST))]); A_=np.array([0,.55,.34]); SN=.03   # d_ up the rails, n_ away from the pad, A_ the ankles, SN = the shoulders from the ankles, off the rails
     at_=lambda t,n,x=0:[round(float(v),4) for v in (A_+d_*t+n_*n+[x,0,0])]
     def rh(u):
-        l=-1.5+33.2*math.sin(rad(90*u))**1.0; k=4+99*(1-math.cos(rad(90*u)))**.95; hn=SN+.471*math.sin(rad(l))+.025*math.cos(rad(l)); c2=.4705**2+.4486**2+2*.4705*.4486*math.cos(rad(k)); ht=math.sqrt(c2-hn*hn-.09**2); h=at_(ht,hn); t_=ht+.471*math.cos(rad(l))-.025*math.sin(rad(l))
+        l=-1.5+43.5*math.sin(rad(90*u)); k=4+88*(1-math.cos(rad(90*u)))**.95; hn=SN+.471*math.sin(rad(l))+.025*math.cos(rad(l)); c2=.4705**2+.4486**2+2*.4705*.4486*math.cos(rad(k)); ht=math.sqrt(c2-hn*hn-.09**2); h=at_(ht,hn); t_=ht+.471*math.cos(rad(l))-.025*math.sin(rad(l))
         return dict(root=root(h[1],h[2],ST+l),lean=ST+l,foot=[.21,*A_[1:].tolist(),ST,0,18,0],knee=[.34,-.80,-.55],hand=at_(t_-.12,SN-.30,.30),handle=d_.tolist(),pole=[.75,.35,-1],bones=NECK)
     def ct(q,I): s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2; return {"c":at_(float(np.dot(s-A_,d_)),SN)}
     on_=lambda t,n,x=0:P("c",x,*(d_*t+n_*n)[1:].round(4).tolist())
-    CH["reverse_hack_squat"]=C_("Reverse Hack Squat","glutes","quads hamstrings",98,8,U(2.6,.4,1.2,.3),J(7),{f"p{i}":rh(i/6) for i in range(7)},at={"start":0,"end":1},env={**LEG,"FA_HAM":"1"},place="free",hand="bar",track=ct,
-        machine=[box("chest pad",[.28,.60,.07],on_(-.33,-.20),-55,"pad"),box("carriage",[.26,.80,.05],on_(-.40,-.262),-55),box("platform",[.64,.50,.04],at_(-.1015,-.06),35,"iron"),box("platform post",[.10,.10,.20],[0,.60,.10]),box("floor beam",[.10,1.40,.05],[0,.02,.025]),box("rear foot",[.70,.09,.05],[0,.68,.025]),box("front foot",[.75,.09,.05],[0,-.64,.025]),box("front post",[.10,.09,1.42],[0,-.64,.71]),box("rail head",[.40,.07,.07],at_(1.62,-.312))]
+    CH["reverse_hack_squat"]=C_("Reverse Hack Squat","glutes","quads hamstrings",90,8,U(2.6,.4,1.2,.3),J(7),{f"p{i}":rh(i/6) for i in range(7)},at={"start":0,"end":1},env={**LEG,"FA_HAM":"1"},place="free",hand="bar",track=ct,
+        machine=[box("chest pad",[.32,.60,.06],on_(-.33,-.215),-55,"pad"),box("carriage",[.26,.80,.05],on_(-.40,-.262),-55),box("platform",[.64,.50,.04],at_(-.1015,-.06),35,"iron"),box("platform post",[.10,.10,.20],[0,.60,.10]),box("floor beam",[.10,1.40,.05],[0,.02,.025]),box("rear foot",[.70,.09,.05],[0,.68,.025]),box("front foot",[.75,.09,.05],[0,-.64,.025]),box("front post",[.10,.09,1.42],[0,-.64,.71]),box("rail head",[.40,.07,.07],at_(1.62,-.312))]
           +two(lambda s,m:box("shoulder pad "+s,[.10,.17,.13],on_(.155,-.01,m*.175),35,"pad"))+two(lambda s,m:rod("shoulder arm "+s,on_(.16,-.05,m*.20),on_(.02,-.25,m*.12),.02))+two(lambda s,m:rod("handle "+s,on_(-.22,-.30,m*.30),on_(-.02,-.30,m*.30),.0155,"chrome",hold=True))+two(lambda s,m:rod("handle arm "+s,on_(-.22,-.30,m*.30),on_(-.22,-.262,m*.10),.0155))
           +two(lambda s,m:rod("rail "+s,at_(.02,-.312,m*.16),at_(1.62,-.312,m*.16),.02,"chrome")))

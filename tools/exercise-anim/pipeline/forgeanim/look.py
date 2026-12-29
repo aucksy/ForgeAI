@@ -381,6 +381,7 @@ ONE_SIDE = os.environ.get("FA_ONE_SIDE", "")   # "L": only the left half of the 
 
 
 SIDES = dict(x.split(":") for x in os.environ.get("FA_SIDES", "").split(",") if x)   # "fore:L,arm:L" with FA_ONE_SIDE: these charts show their muscles on another half (suitcase carry: waist right, forearm and trap left; 29 Dec 2026)
+assert set(SIDES) <= {"trunk", "arm", "leg", "fore", "calf"}, f"FA_SIDES: no such picture layer {SIDES}"   # a wrong name did nothing and said nothing (overhead squat, 29 Dec 2026)
 
 
 def mark_sides(*obs):
