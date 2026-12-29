@@ -77,12 +77,12 @@
       "evidence": "apps/mobile/test/plan/r870-server, r870-answer, r870-check, r870-buy, r870-page and r870-switches; supabase/tests/0229_plus_buyers.sql. The server test found that a plan whose first payment waits was never kept"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole code check 52589455769 on c542316a3, 30 Dec 2026: 11 of 11 parts green with the database job; quick check 52583437112 green; database tests alone 52579356829 green (58 checks, way back, first-checks race, backup drill)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh agent that built nothing, 29 Dec 2026: three rounds over 85 scenarios; its finds of rounds 1 and 2 are repaired, round 3 has no serious find. 83 PASS, 0 FAIL, 2 wait for the phones (openspec/changes/plus-buying-safe/verify.md)"
     },
     "G6_proven": {
       "done": false,
