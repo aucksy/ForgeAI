@@ -104,7 +104,7 @@ The Today page SHALL show up to 3 members who stopped coming, with their days aw
 
 #### Scenario: nobody stopped
 - WHEN nobody is on the list
-- THEN the title stays and the line says "Nobody stopped coming." and where to look for plans that end in the next 7 days
+- THEN the title stays and the line says "Nobody stopped coming.", and it sends the reader to "Plans to renew" only when that row is on the page
 
 ### Requirement: The rest stands in closed rows that tell their number
 The Today page SHALL keep every tile, list and card of the older page in closed rows.

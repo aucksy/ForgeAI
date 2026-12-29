@@ -25,7 +25,7 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   await expect(page.getByTestId('needs-lines').locator('li:visible > button')).toHaveText([/^Om Prakash asks to be added.*Add$/, /^Neha Singh wants to join.*3 Months · ₹6,000.*Review$/, /^2 requests to answer.*Answer$/]);
   await see(page.getByTestId('needs-show-more'));
   // What stands behind it has names: a job must not hide behind a number.
-  await expect(page.getByTestId('needs-behind')).toContainText('came in');
+  await expect(page.getByTestId('needs-behind')).toContainText('3 members came in with an ended plan or fees due');
 
   // Three people, each with days away and habit; the first is on the first screen of a phone.
   const rows = page.getByTestId('stopped-row');
@@ -99,6 +99,9 @@ test('a quiet day says so; no internet and no answer never say it', async ({ pag
   await see(page.getByTestId('needs-nobody-waits'));
   await expect(page.getByTestId('needs-nobody-waits')).toContainText('Nobody is waiting for you');
   await expect(page.getByTestId('stopped-coming')).toContainText('Nobody stopped coming.');
+  // No plan ends soon, so the row "Plans to renew" is not on the page and no words send anybody to it.
+  await expect(page.getByTestId('today-fold-renew-button')).toHaveCount(0);
+  await expect(page.getByTestId('stopped-coming')).not.toContainText('Plans to renew');
   await expect(page.getByTestId('stopped-see-all')).toHaveCount(0);
 
   server.disconnect();
@@ -136,6 +139,26 @@ test('a quiet day says so; no internet and no answer never say it', async ({ pag
   server.answer = answer;
   await page.getByTestId('needs-look-again').click();
   await see(page.getByTestId('needs-nobody-waits'), { timeout: 15_000 });
+});
+
+test('a quiet day with a plan that ends soon: the words name the row, and the row is there', async ({ page }) => {
+  await calmGym(page, 'ending');
+  await show(page, PHONE);
+  await expect(page.getByTestId('stopped-coming')).toContainText('Nobody stopped coming. If a plan ends in the next 7 days, look in “Plans to renew”.');
+  await see(page.getByTestId('today-fold-renew-button'));
+});
+
+test('a computer: the 4 quick buttons stand on one line, fill it, and each name is on one line', async ({ page }) => {
+  await calmGym(page, 'quiet');
+  await show(page, { width: 1440, height: 900, theme: 'dark' });
+  const grid = page.getByTestId('quick-buttons');
+  await expect(grid.getByRole('link')).toHaveCount(4);
+  const boxes = await grid.getByRole('link').evaluateAll((all) => all.map((a) => a.getBoundingClientRect()).map((r) => ({ y: Math.round(r.top), right: Math.round(r.right), high: Math.round(r.height) })));
+  expect(new Set(boxes.map((b) => b.y)).size, 'one line').toBe(1);
+  // 36 for the picture and 8 above and below: a name on two lines is higher.
+  for (const b of boxes) expect(b.high).toBeLessThanOrEqual(58);
+  const all = await page.getByRole('navigation', { name: 'Quick actions' }).boundingBox();
+  expect(Math.abs(all.x + all.width - boxes[3].right), 'no empty place after the last button').toBeLessThanOrEqual(2);
 });
 
 test('a join request for a later day waits for nobody: a quiet line, and it opens Enquiries, where the person is', async ({ page }) => {

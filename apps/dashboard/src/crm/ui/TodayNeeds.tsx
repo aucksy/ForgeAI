@@ -12,7 +12,7 @@ import { getsAutoWish } from '../assistant/answer';
 import { t } from '../lang/lang';
 import { atRiskList, FEW_CHECKED_IN_BODY, fewAreCheckedIn, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
 import { APP_SENDS_WORDS } from '../logic/appSends';
-import { endingSoon } from '../logic/audience';
+import { endingSoon, hasPlansToRenew } from '../logic/audience';
 import { cameInWithProblem, type CameInRow } from '../logic/cameInToday';
 import { formatDay } from '../logic/dates';
 import { enquiriesPath } from '../logic/enquiries';
@@ -172,6 +172,8 @@ interface Job {
   id: string;
   text: string;
   small?: string | null;
+  /** The words under "Show 3 more", when `text` alone does not say why the line is there. */
+  closed?: string;
   /** The one member of this line: a payment of theirs that is not saved is said here too (R-1183). */
   memberId?: string;
   action: string;
@@ -308,7 +310,7 @@ function PersonLine({ view, detail, tone, isNew = false, line = false, onMessage
 // ---------------------------------------------------------------- the members who stopped coming
 
 function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
-  const { snapshot, allMemberViews, today } = useCrm();
+  const { snapshot, memberViews, allMemberViews, today } = useCrm();
   const written = useWrittenOrder();
   const { markOf } = useMessageMarks();
   const all = useMemo(
@@ -355,7 +357,12 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
   } else if (fewSeen) {
     body = <p style={{ ...small, margin: 0 }}>{t(FEW_CHECKED_IN_BODY)}</p>;
   } else {
-    body = <p style={{ ...small, margin: 0 }}>{t('Nobody stopped coming. If a plan ends in the next 7 days, look in “Plans to renew”.')}</p>;
+    // The row is named only when it is on the page.
+    body = (
+      <p style={{ ...small, margin: 0 }}>
+        {hasPlansToRenew(memberViews, today) ? t('Nobody stopped coming. If a plan ends in the next 7 days, look in “Plans to renew”.') : t('Nobody stopped coming.')}
+      </p>
+    );
   }
   return (
     <section data-testid="stopped-coming" aria-labelledby="stopped-coming" style={{ ...rowLine, padding: `${space.xs}px 0 ${rows.length > 0 ? 0 : space.lg}px` }}>
@@ -497,9 +504,10 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   const jobs: Job[] = [...jobOf('desk-ask'), ...jobOf('online-join'), ...jobOf('plan-request')];
   if (came.length === 1) {
     const r = came[0];
-    jobs.push({ id: 'came-in', text: t('{name} came in today', { name: r.view.member.fullName }), small: cameInDetail(r), memberId: r.view.member.id, action: t('Open'), go: () => navigate(`/members/${r.view.member.id}`), testid: 'needs-you-came-in' });
+    const text = t('{name} came in today', { name: r.view.member.fullName });
+    jobs.push({ id: 'came-in', text, small: cameInDetail(r), closed: `${text}: ${cameInDetail(r)}`, memberId: r.view.member.id, action: t('Open'), go: () => navigate(`/members/${r.view.member.id}`), testid: 'needs-you-came-in' });
   } else if (came.length > 1) {
-    jobs.push({ id: 'came-in', text: t('{n} members came in today', { n: came.length }), small: t('Their plan ended or their fees are due'), action: t('See who'), go: () => toggle('came-in'), testid: 'needs-you-came-in' });
+    jobs.push({ id: 'came-in', text: t('{n} members came in today', { n: came.length }), small: t('Their plan ended or their fees are due'), closed: t('{n} members came in with an ended plan or fees due', { n: came.length }), action: t('See who'), go: () => toggle('came-in'), testid: 'needs-you-came-in' });
   }
   if (fees.total > 0) {
     const one = fees.total === 1 ? fees.rows[0] : undefined;
@@ -555,7 +563,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
 
   const { shown, more } = firstLines(jobs, all, open);
   /** What stands behind "Show 3 more": a complaint must not hide behind a number. */
-  const behind = more > 0 ? jobs.filter((j) => !shown.includes(j)).slice(0, 2).map((j) => j.text).join(' · ') : '';
+  const behind = more > 0 ? jobs.filter((j) => !shown.includes(j)).slice(0, 2).map((j) => j.closed ?? j.text).join(' · ') : '';
   const slots: Record<SlotKind, ReactNode> = {
     'phone-link': <PhoneLinksCard />,
     'plan-request': <PlanRequestsCard />,
