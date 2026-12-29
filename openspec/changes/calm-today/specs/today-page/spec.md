@@ -7,6 +7,22 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 - WHEN more than 5 kinds of jobs wait
 - THEN 3 lines show with one button each, then "Show N more", and "Stopped coming" stands under them
 
+#### Scenario: a new person stands first
+- WHEN a person wants to join, another asks to be added, 2 members ask for a pause and a renewal, and a member typed a number at the poster
+- THEN the lines stand in this order: join, add, the 2 requests; the number is the last line of the list
+
+#### Scenario: one request starts with the name and its button does the next step
+- WHEN one person wants to join
+- THEN the line says "Neha Singh wants to join" with the plan and the price, and "Review" opens the join form, filled in
+- WHEN one person asks to be added and nobody on the list has the same name
+- THEN the line says "Om Prakash asks to be added", and "Add" opens the Add member form, filled in
+- WHEN somebody on the list has the same name
+- THEN the button says "Review" and no form opens by itself
+
+#### Scenario: the job is done
+- WHEN the desk finishes the job that a line opened
+- THEN the line is gone
+
 #### Scenario: a quiet day
 - WHEN no job waits and the server has answered
 - THEN the card says "Nobody is waiting for you" and "New requests show here by themselves."

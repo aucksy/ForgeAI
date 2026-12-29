@@ -27,6 +27,7 @@ import {
   installQuestions,
   openApp,
   openMember,
+  openRequests,
   secondPhone,
   see,
   sell,
@@ -300,6 +301,7 @@ async function freshToday(page) {
   await page.setViewportSize(PHONE);
   await go(page, '/');
   await page.reload();
+  await openRequests(page, 'plan-request');
   await see(row(page), { timeout: 15_000 });
 }
 
@@ -526,6 +528,7 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: { wi
     await page.reload();
 
     // Waiting: her line, and no line for Asha, who owes nothing, or for the declined request.
+    await openRequests(page, 'plan-request');
     const r = rowOf(page, MEENA);
     await see(r, { timeout: 15_000 });
     await expect(r).toContainText('Paid ₹1,500 online', { timeout: 15_000 });
@@ -558,6 +561,7 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: { wi
       ...starter, id: 'older-plan', requestId: null, planName: 'Morning', priceP: 80000, listPriceP: 80000, startsOn: plusDays(TODAY, -62), endsOn: plusDays(TODAY, -33), createdAt: MONTH_AGO, updatedAt: MONTH_AGO,
     });
     await page.reload();
+    await openRequests(page, 'plan-request');
     await expect(oldDue(page, MEENA)).toHaveText('They still owe ₹1,800 on 2 other plans.', { timeout: 15_000 });
     await see(oldDue(page, MEENA));
     await shot(page, `${size.name}-old-due-two-plans`);
@@ -615,6 +619,7 @@ test('R-1203 part: phone: the front desk and a trainer read the same line, and n
     const other = await secondPhone(browser, server);
     await other.setViewportSize(PHONE);
     await signIn(other, person.phone, SIGN_IN_CODE);
+    await openRequests(other, 'plan-request');
     await see(row(other), { timeout: 15_000 });
     await expect(oldDue(other, REQ)).toHaveText('They still owe ₹1,000 on Starter.', { timeout: 15_000 });
     // The only amount in the row is hers.

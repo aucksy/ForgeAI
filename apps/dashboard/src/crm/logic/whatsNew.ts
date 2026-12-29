@@ -1306,6 +1306,21 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1415 (calm-today, F658): moves to ADMIN_NEWS at the first admin panel deploy with it.
+    id: 'pending-calm-today',
+    lines: [
+      {
+        text: 'Today is shorter now. “Needs you” starts with the most usual jobs: people who want to join, people to add, and pause or renewal requests. Each line has one button, and the button starts the job.',
+      },
+      {
+        text: 'Today now has the list “Stopped coming”. It names members who stay away longer than is usual for them, so you can send a message before they leave.',
+      },
+      {
+        text: 'Nothing is gone from Today. The other parts are closed rows now. Tap a row to open it.',
+      },
+    ],
+  },
+  {
     // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
     id: 'pending-paid-or-not-known',
     lines: [

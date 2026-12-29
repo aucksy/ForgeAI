@@ -105,7 +105,7 @@ for (const size of SIZES) {
     // The desk sees which order is paid; that card asks for no money. A fresh page reads the orders.
     await go(page, '/');
     await page.reload();
-    await expect(page.getByTestId('needs-you-shop-money')).toHaveText('2 shop orders have online money to give back', { timeout: 20_000 });
+    await expect(page.getByTestId('needs-you-shop-money')).toContainText('2 shop orders have online money to give back', { timeout: 20_000 });
     await page.getByTestId('needs-you-shop-money').scrollIntoViewIfNeeded();
     await shot(page, `${size.name}-0-today`, false);
     await page.getByTestId('needs-you-shop-money').click();

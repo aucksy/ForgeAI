@@ -11,6 +11,7 @@
 - [ ] 2.5 apps/dashboard/src/crm/lang/hinglish.ts: each new word. Proof: apps/dashboard/test/crm/hinglish.test.ts.
 - [ ] 2.6 deploy/panel/helpArticles.js, deploy/panel/assistCatalogue.js, apps/dashboard/src/crm/logic/whatsNew.ts: the new names and one news entry. Proof: deploy/panel/helpArticles.test.mjs, apps/dashboard/test/crm/whatsNew.test.ts.
 - [ ] 2.7 Old journeys that name a moved place, apps/dashboard/e2e/launch-uat.spec.mjs and the others that a narrow search finds: they open the row first. Proof: a try-out run of these files alone, then the whole run.
+- [ ] 2.8 apps/dashboard/src/crm/logic/needsYou.ts, apps/dashboard/src/crm/ui/TodayNeeds.tsx: the real jobs, the most usual first, one request by name (D2). Proof: apps/dashboard/test/crm/needsYou.test.ts and apps/dashboard/e2e/today-jobs.spec.mjs (each job from its line to the end).
 
 ## 3. Check and land
 - [ ] 3.1 A fresh critic of this plan, openspec/changes/calm-today/review.md. Proof: each point answered there.

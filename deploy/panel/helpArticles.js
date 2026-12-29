@@ -76,7 +76,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See what is waiting for you (Needs you)',
     text:
-      'In the admin app, the Today menu item shows a red number when something waits for you: plan pause or renew requests from the app, requests to join online, check-in numbers to confirm, and new shop orders. Member questions have their own Questions menu item with its own number. ' +
+      'In the admin app, the Today menu item shows a red number when something waits for you: people who want to join or ask to be added, plan pause or renew requests, and new shop orders. Member questions have their own Questions menu item with its own number. ' +
       // R-1180 (F478, join-answer-fixes 3.6): a line opens its one request. The alert words moved to the next article.
       'At the top of Today, the "Needs you" card lists what waits. A tap on a line opens that person\'s request. If several people wait, it shows their list. ' +
       'For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. ' +

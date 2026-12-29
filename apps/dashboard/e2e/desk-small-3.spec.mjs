@@ -9,7 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import * as XLSX from 'xlsx';
 
-import { NOW, Refusal, TODAY, addPlan, expectFitsPhone, formNext, keepPhotos, noPlanNow, openApp, requestOpensAt, see, sheet, startOnlineGym, tile, toCheck, wait } from './support.mjs';
+import { NOW, Refusal, TODAY, addPlan, expectFitsPhone, formNext, keepPhotos, noPlanNow, openApp, requestOpensAt, see, sheet, startOnlineGym, tile, toCheck, wait, openRequests } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -328,6 +328,7 @@ async function requestGym(page, { known = true } = {}) {
 
 /** Today -> the request's own button -> the form, at this step. */
 async function openRequest(page, step) {
+  await openRequests(page, 'online-join');
   const button = page.locator(`[data-testid="join-row"][data-request-row="${JOIN}"]`).getByRole('button').first();
   await see(button, { timeout: 20_000 });
   await button.click();

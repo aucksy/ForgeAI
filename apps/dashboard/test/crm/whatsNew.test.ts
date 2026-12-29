@@ -169,6 +169,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // R-1390: waits for the database step 0224 and the panel deploy after it.
       'pending-true-numbers',
+      // R-1415 (F658): the calm Today page; waits for its panel deploy.
+      'pending-calm-today',
       // R-1360: waits for JOIN_PAY.
       'pending-paid-or-not-known',
       // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.

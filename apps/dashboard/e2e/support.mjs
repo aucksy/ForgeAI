@@ -2165,6 +2165,22 @@ export async function openTodayRow(page, id) {
   return page.getByTestId(`today-fold-${id}`);
 }
 
+/**
+ * F658 (R-1415): the requests of one kind stand under their line of "Needs you" ('online-join', 'desk-ask', 'plan-request',
+ * 'phone-link'). This opens the line, as the desk does, and leaves the rows on the screen. A tap on the line of ONE request
+ * opens its form too, but only while the desk does nothing else: the key right after the tap is the desk doing something.
+ */
+export async function openRequests(page, kind) {
+  const line = page.locator(`[data-job="${kind}"] > button`);
+  await expect(line).toHaveCount(1, { timeout: 20_000 });
+  if (!(await line.isVisible())) await page.getByTestId('needs-show-more').click();
+  if ((await line.getAttribute('aria-expanded')) !== 'true') {
+    await line.click();
+    await page.keyboard.press('Shift');
+  }
+  await expect(line).toHaveAttribute('aria-expanded', 'true');
+}
+
 /** Members -> Import from Excel -> Choose file. Ends on the review ("Check the list"). */
 export async function chooseFile(page, path) {
   await open(page, 'Members');

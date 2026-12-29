@@ -103,6 +103,7 @@ export function quietJoins(enquiries: readonly Enquiry[] | null | undefined, tod
   let trials = 0;
   let later = 0;
   for (const { enquiry, join } of waitingOnlineJoins(enquiries)) {
+    if (join.paid) continue; // counted: joinsToReviewIds
     const trial = trialState(join, today);
     if (trial && trial.kind !== 'ended') trials += 1;
     else if (typeof enquiry.followUpOn === 'string' && enquiry.followUpOn > today) later += 1;

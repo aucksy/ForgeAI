@@ -24,6 +24,7 @@ import {
   fixClock,
   open,
   openApp,
+  openRequests,
   secondPhone,
   see,
   sell,
@@ -403,6 +404,7 @@ test.describe('back on the list', () => {
     const { server, id } = await gymWithAsha(page);
     const reqs = renewRequest(server, id, { hoursAgo: 1 });
     await fresh(page, 'computer', '/');
+    await openRequests(page, 'plan-request');
     await see(requestRow(page).getByTestId('plan-request-approve'), { timeout: 15_000 });
     await requestRow(page).getByTestId('plan-request-approve').click();
     await expect(requestRow(page)).toContainText(`Renewed by ${OWNER.name}: 21 Oct 2026 - 20 Nov 2026.`, { timeout: 15_000 });
@@ -534,6 +536,7 @@ test.describe('back on the list', () => {
     renewRequest(server, id, { hoursAgo: 1, gone: true });
     const no = refuse(server, 'INVALID', (r) => r.k === 'member');
     await fresh(page, 'phone', '/');
+    await openRequests(page, 'plan-request');
     await see(requestRow(page).getByTestId('plan-request-approve'), { timeout: 15_000 });
     await requestRow(page).getByTestId('plan-request-approve').click();
     // No request is left, and the card stays for this line.
@@ -598,6 +601,7 @@ test.describe('back on the list', () => {
 
 /** Today -> Approve -> the question about the plan sold by hand -> "Yes, close the request". */
 async function closeByHand(page) {
+  await openRequests(page, 'plan-request');
   await see(requestRow(page).getByTestId('plan-request-approve'), { timeout: 15_000 });
   await requestRow(page).getByTestId('plan-request-approve').click();
   const ask = requestRow(page).getByTestId('plan-request-ask');

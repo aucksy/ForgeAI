@@ -18,11 +18,13 @@ import { formatDay } from '../logic/dates';
 import { feeDueRows } from '../logic/feeDue';
 import { freshAt, subscribeFresh } from '../logic/freshness';
 import { gymHasRecords, inTile, isBirthdayToday } from '../logic/homeTiles';
+import { deskAskOf, sameNameOthers } from '../logic/deskAsk';
 import { validateE164 } from '../logic/members';
 import { writtenLast, wroteAbout } from '../logic/messageMarks';
 import { formatINR } from '../logic/money';
-import { callLine, callsToday, moneyBackLine, needsLines, NEEDS_ACTION, NEEDS_WORDS as W, type NeedsLine } from '../logic/needsYou';
+import { callLine, callsToday, joinChosen, moneyBackLine, needsLines, NEEDS_ACTION, NEEDS_WORDS as W, type NeedsLine } from '../logic/needsYou';
 import { firstLines, isSlot, namesLine, planAskers, quietJoins, SLOT_ANCHOR, SLOTS, STOPPED_FIRST, stoppedWords, type Say, type SlotKind } from '../logic/todayCalm';
+import { deskOpenStep } from '../logic/openRequest';
 import { rewardsToGive } from '../logic/workoutOffer';
 import { mustGoBack, orderMoney, useShopPaid } from '../pay/shopPaid';
 import { useAppSends, useAutoWish } from '../shop/birthdayAuto';
@@ -395,8 +397,20 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   const ends = useMemo(() => memberViews.filter((v) => inTile(v, 'exp-today', today)), [memberViews, today]);
   const quietJoin = useMemo(() => quietJoins(snapshot.enquiries, today), [snapshot.enquiries, today]);
 
+  const askers = useMemo(
+    () => [
+      ...(snapshot.enquiries ?? []).map((e) => ({ id: e.id, name: e.name })),
+      ...(linkRows ?? []).map((r) => ({ id: r.id, name: r.memberName })),
+      ...orders.map((o) => ({ id: o.orderId, name: o.memberName })),
+    ],
+    [snapshot.enquiries, linkRows, orders],
+  );
+  const planAsks = useMemo(() => {
+    const never = new Set(allMemberViews.filter((v) => v.state === 'never').map((v) => v.member.id));
+    return (planRows ?? []).map((r) => ({ ...r, first: never.has(r.rosterId) }));
+  }, [planRows, allMemberViews]);
   const lines = [
-    ...needsLines(items, planRows ?? []),
+    ...needsLines(items, planAsks, askers),
     ...[canOpen(role, '/shop') ? moneyBackLine(backN) : null, canOpen(role, '/enquiries') ? callLine(callsToday(snapshot.enquiries, today)) : null].filter((l): l is NeedsLine => l !== null),
   ];
 
@@ -409,7 +423,22 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
     if (opening && l.one) askRow(l.kind, l.one);
     return undefined;
   };
+  const enquiry = (id: string | null) => (id ? (snapshot.enquiries ?? []).find((e) => e.id === id) : undefined);
+  /** The small line: for one request what they want, for several who they are. */
   const people = (l: NeedsLine): string | null => {
+    if (l.one) {
+      const e = enquiry(l.one);
+      if (l.kind === 'online-join') {
+        const chose = e ? joinChosen(e, today) : null;
+        return chose ? t(chose.key, chose.vars) : null;
+      }
+      if (l.kind === 'desk-ask') return t('Their number is not on your list');
+      if (l.kind === 'phone-link') return t('They typed it at the check-in poster');
+      const r = (planRows ?? []).find((x) => x.id === l.one);
+      if (!r) return null;
+      if (r.kind === 'renew') return r.planName;
+      return r.from && r.to ? (r.from === r.to ? formatDay(r.from) : t('{from} to {to}', { from: formatDay(r.from), to: formatDay(r.to) })) : null;
+    }
     const ids = new Set(items.filter((i) => i.kind === l.kind).map((i) => i.id));
     let names: string[] = [];
     if (l.kind === 'online-join' || l.kind === 'desk-ask') names = (snapshot.enquiries ?? []).filter((e) => ids.has(e.id)).map((e) => e.name);
@@ -418,6 +447,14 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
     const w = namesLine(names);
     return w ? say(w) : null;
   };
+  /** The button says what the tap does. Somebody on the list has the same name, or an old record: the desk decides first. */
+  const verb = (l: NeedsLine): string => {
+    const e = l.kind === 'desk-ask' ? enquiry(l.one) : undefined;
+    if (!e) return t(NEEDS_ACTION[l.kind][l.count === 1 ? 0 : 1]);
+    const old = deskAskOf(e)?.oldRecord;
+    const adds = deskOpenStep({ showAdd: !old || !snapshot.members.some((m) => m.id === old), sameName: sameNameOthers(snapshot.members, e).length > 0, offline });
+    return t(NEEDS_ACTION['desk-ask'][adds === 'add' ? 0 : 1]);
+  };
   const jobOf = (kind: NeedsLine['kind']): Job[] =>
     lines
       .filter((l) => l.kind === kind)
@@ -425,51 +462,53 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
         id: l.kind,
         text: l.say ? t(l.say.key, l.say.vars) : t(l.text),
         small: people(l),
-        action: t(NEEDS_ACTION[l.kind][l.count === 1 ? 0 : 1]),
+        action: verb(l),
         go: () => openLine(l),
         testid: `needs-you-${l.kind}`,
       }));
 
-  // Who stands here, then who asked and waits, then what ends today, then what can wait an hour.
-  const jobs: Job[] = [...jobOf('phone-link')];
+  // Owner, 29 Dec 2026: the jobs a gym gets most stand first: a new person, then a member's request, then who is here with
+  // money to pay, then who wrote, the shop, and what can wait an hour. A number typed at the poster is the last one.
+  const jobs: Job[] = [...jobOf('online-join'), ...jobOf('desk-ask'), ...jobOf('plan-request')];
   if (came.length === 1) {
     const r = came[0];
     jobs.push({ id: 'came-in', text: t('{name} came in today', { name: r.view.member.fullName }), small: cameInDetail(r), action: t('Open'), go: () => navigate(`/members/${r.view.member.id}`), testid: 'needs-you-came-in' });
   } else if (came.length > 1) {
     jobs.push({ id: 'came-in', text: t('{n} members came in today', { n: came.length }), small: t('Their plan ended or their fees are due'), action: t('See who'), go: () => toggle('came-in'), testid: 'needs-you-came-in' });
   }
-  jobs.push(...jobOf('plan-request'), ...jobOf('online-join'), ...jobOf('desk-ask'), ...jobOf('member-message'), ...jobOf('trainer-question'), ...jobOf('shop-order'));
   if (fees.total > 0) {
     const one = fees.total === 1 ? fees.rows[0] : undefined;
     const names = fees.rows.length === fees.total ? namesLine(fees.rows.map((r) => r.name)) : null;
     jobs.push({
       id: 'fees-today',
-      text: fees.total === 1 ? t('Fees due today: 1 member') : t('Fees due today: {n} members', { n: fees.total }),
-      small: names ? say(names) : null,
+      text: one ? t('{name}: fees due today', { name: one.name }) : t('Fees due today: {n} members', { n: fees.total }),
+      small: names && !one ? say(names) : null,
       action: one ? t('Collect') : t('See who'),
       go: () => navigate(one ? `/members/${one.memberId}` : '/money/dues'),
       testid: 'fees-due-today',
     });
   }
-  if (ends.length > 0) {
-    const one = ends.length === 1 ? ends[0] : null;
-    const names = namesLine(ends.map((v) => v.member.fullName));
-    jobs.push({
-      id: 'ends-today',
-      text: one ? t('1 plan ends today') : t('{n} plans end today', { n: ends.length }),
-      small: names ? say(names) : null,
-      action: one ? t('Message') : t('See who'),
-      go: () => (one ? setMessage({ view: one, kind: 'ending' }) : navigate('/members/f/exp-today')),
-      testid: 'needs-you-ends-today',
-    });
-  }
-  jobs.push(...jobOf('shop-money'), ...jobOf('call-today'));
+  jobs.push(...jobOf('member-message'), ...jobOf('trainer-question'), ...jobOf('shop-order'), ...jobOf('shop-money'), ...jobOf('call-today'));
   if (rewards > 0) {
     jobs.push({ id: 'rewards', text: rewards === 1 ? t('1 reward to give') : t('{n} rewards to give', { n: rewards }), small: t('Workout offer'), action: t('Give'), go: () => navigate('/messages/offer'), testid: 'needs-you-rewards' });
   }
   if (nudges.birthdays) {
     jobs.push({ id: 'birthdays', text: nudges.birthdays.text, small: nudges.birthdays.names ? say(nudges.birthdays.names) : null, action: t('Send wishes'), go: () => navigate('/messages/birthday'), testid: 'needs-you-birthdays' });
   }
+  if (ends.length > 0) {
+    const one = ends.length === 1 ? ends[0] : null;
+    const names = namesLine(ends.map((v) => v.member.fullName));
+    jobs.push({
+      id: 'ends-today',
+      text: one ? t('{name}: plan ends today', { name: one.member.fullName }) : t('{n} plans end today', { n: ends.length }),
+      small: names && !one ? say(names) : null,
+      action: one ? t('Message') : t('See who'),
+      go: () => (one ? setMessage({ view: one, kind: 'ending' }) : navigate('/members/f/exp-today')),
+      testid: 'needs-you-ends-today',
+    });
+  }
+  // Only somebody who joined with an old app and never verified the number still types it at the poster.
+  jobs.push(...jobOf('phone-link'));
   /** So many lines wait for somebody. The quiet ones after them do not, but the desk must be able to find them. */
   const waiting = jobs.length;
   // R-950: an answered request stays readable here, and a renewal said paid by UPI is saved in this card.

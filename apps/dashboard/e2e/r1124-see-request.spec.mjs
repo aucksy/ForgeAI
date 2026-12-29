@@ -193,7 +193,7 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL(/#\/$/);
     await shot(page, '4-phone-from-push');
     await page.reload();
-    await expect(page.getByRole('button', { name: '1 online join request to review' })).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Neha Singh wants to join' })).toHaveCount(1, { timeout: 15_000 });
     await expect(form).toBeHidden();
     await expect(card).toHaveCount(0);
 

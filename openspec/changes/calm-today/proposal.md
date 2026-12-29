@@ -56,7 +56,7 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 - Lane: Standard
 - Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
 - Source: his own request
-- Owner yes: waits for the pictures. His order for the plan: "So let's plan that build ... rebuild the today section to make it look less intimidating and show only what's important at the time, and we'll go from there." (29 Dec 2026, about 13:33 IST, main chat)
+- Owner yes: "Yes - But what you have drawn in the design, these functionality about one check-in number to confirm, is that a thing? I don't think we have that anymore. Primarily, the latest actions that the user will be doing is like approving a member or adding someone to the database, and just check the latest actions that they will be doing, and then only ensure that you build it correct. If it's just a design, then I'm fine with the design, yes. But I'm hoping that the actual actions will be different." (29 Dec 2026, about 16:27 IST, main chat). So: the look is approved; the jobs were read again in the code and put in the order of a real gym day (design D2). His order for the plan: "So let's plan that build ... rebuild the today section to make it look less intimidating and show only what's important at the time, and we'll go from there." (29 Dec 2026, about 13:33 IST, main chat)
 - Preview: no: it changes the gym panel, not the Android app
 - Design board: real pictures of the built page, before and after, in Handoffs/2026-12-23-new-setup/today-calm
 - Needs his own yes later: the page itself (after the pictures) and the panel deploy

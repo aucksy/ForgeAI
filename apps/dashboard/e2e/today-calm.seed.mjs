@@ -96,12 +96,24 @@ function lists(server, { busy }) {
   const base = server.answer.bind(server);
   const asked = NOW.getTime() - HOUR;
   const request = (id, rosterId, memberName, o) => ({ id, kind: 'renew', from: null, to: null, planId: server.rows('plan')[0].id, planName: server.rows('plan')[0].name, status: 'pending', createdAt: asked, decidedAt: null, rosterId, memberName, decidedBy: null, membershipId: null, startsOn: null, endsOn: null, ...o });
+  const requests = busy ? [request('req-1', 'reg-5', 'Priya Menon', { kind: 'freeze', from: day(3), to: day(9), planId: null, planName: null }), request('req-2', 'asha', 'Asha Verma', {})] : [];
+  const links = busy ? [{ id: 'link-1', rosterId: 'reg-9', phone: mobile(9), status: 'pending', memberName: 'Ritika Jain', appName: 'Ritika', createdAt: asked, decidedAt: null, decidedBy: null }] : [];
+  const decide = (list, id, more) => {
+    const r = list.find((x) => x.id === id);
+    if (!r) throw new Refusal('GONE');
+    return Object.assign(r, { decidedAt: NOW.getTime() + 60_000, decidedBy: 'Ramesh Sharma' }, more);
+  };
   server.answer = (fn, args) => {
-    if (fn === 'owner_plan_requests') {
-      return busy ? [request('req-1', 'reg-5', 'Priya Menon', { kind: 'freeze', from: day(3), to: day(9), planId: null, planName: null }), request('req-2', 'asha', 'Asha Verma', {})] : [];
+    if (fn === 'owner_plan_requests') return requests.map((r) => ({ ...r }));
+    if (fn === 'owner_decide_plan_request') {
+      const sold = server.records.get(`membership:${args.p_membership}`)?.d;
+      return { ...decide(requests, args.p_request, { status: args.p_decision, membershipId: args.p_membership ?? null, startsOn: sold?.startsOn ?? null, endsOn: sold?.endsOn ?? null }) };
     }
-    if (fn === 'owner_decide_plan_request') throw new Refusal('GONE');
-    if (fn === 'owner_phone_links') return busy ? [{ id: 'link-1', rosterId: 'reg-9', phone: mobile(9), status: 'pending', memberName: 'Ritika Jain', appName: 'Ritika', createdAt: asked, decidedAt: null, decidedBy: null }] : [];
+    if (fn === 'owner_phone_links') return links.map((r) => ({ ...r }));
+    if (fn === 'owner_decide_phone_link') {
+      decide(links, args.p_link, { status: args.p_decision });
+      return { ok: true };
+    }
     if (fn !== 'owner_ai_wallet') return base(fn, args);
     server.anyone(args.p_key);
     return { ok: true, balance: 84, free_left: 34, monthly_free: 100, plan: 'pro', billing: 'yearly', trial: false, month: '2026-10', low_at: 5, packs: [{ credits: 50, inr: 149 }], recent: [] };

@@ -75,7 +75,7 @@ for (const [size, width, height] of SIZES) {
     await today(page);
     const neha = row(page, 'join-neha');
     await see(neha, { timeout: 15_000 });
-    await expect(page.getByTestId('needs-you-online-join')).toHaveText('2 online join requests to review');
+    await expect(page.getByTestId('needs-you-online-join')).toContainText('2 people want to join');
     await shot(page, '1-rows', neha);
 
     // No internet: both buttons are off, as "Make member" is.
@@ -105,7 +105,7 @@ for (const [size, width, height] of SIZES) {
     await see(bar);
     await expect.poll(() => kept(server, 'join-neha').followUpOn).toBe('2026-10-20');
     await expect(row(page, 'join-ravi')).toHaveCount(1); // only hers
-    await expect(page.getByTestId('needs-you-online-join')).toHaveText('1 online join request to review');
+    await expect(page.getByTestId('needs-you-online-join')).toContainText('Ravi Kumar wants to join');
     await bar.getByRole('button', { name: 'Undo' }).click(); // it stays 8 seconds
     await see(neha);
     await expect.poll(() => kept(server, 'join-neha').followUpOn).toBe(TODAY);
@@ -138,7 +138,7 @@ for (const [size, width, height] of SIZES) {
     await expect(neha).toHaveCount(0);
     await clockTo(page, '2026-10-18T09:00:00+05:30');
     await see(neha, { timeout: 15_000 });
-    await expect(page.getByTestId('needs-you-online-join')).toHaveText('2 online join requests to review', { timeout: 15_000 });
+    await expect(page.getByTestId('needs-you-online-join')).toContainText('2 people want to join', { timeout: 15_000 });
 
     await row(page, 'join-ravi').getByRole('button', { name: 'Decline Ravi Kumar’s request' }).click();
     const no = sheet(page, 'Decline Ravi’s request?');
@@ -305,7 +305,7 @@ for (const [size, width, height] of SIZES) {
     put(server, 'enq-later', { name: 'Dev Mehta', phone: '+919876543203', followUpOn: '2026-10-22' });
     await wait(page, 61_000);
     await see(line(page), { timeout: 15_000 });
-    await expect(line(page)).toHaveText('2 people to call today');
+    await expect(line(page)).toContainText('2 people to call today');
     await settle(page);
     expect(await told(), 'people to call are in no count and ring nobody').toEqual(quiet);
     // A new join request does ring, so this page can be heard.
@@ -314,8 +314,8 @@ for (const [size, width, height] of SIZES) {
     await wait(page, 61_000);
     await expect.poll(async () => (await told()).sounds, { timeout: 15_000 }).toEqual([660, 880]);
     await see(page.getByTestId('needs-you-online-join'), { timeout: 15_000 });
-    await expect(page.getByTestId('needs-you-online-join')).toHaveText('1 online join request to review');
-    await expect(line(page)).toHaveText('2 people to call today');
+    await expect(page.getByTestId('needs-you-online-join')).toContainText('Neha Singh wants to join');
+    await expect(line(page)).toContainText('2 people to call today');
     await see(line(page));
     await shot(page, '6-call-today', line(page));
 
@@ -330,7 +330,7 @@ for (const [size, width, height] of SIZES) {
       const desk = await secondPhone(browser, server);
       await signIn(desk, DESK.phone, SIGN_IN_CODE);
       await see(line(desk), { timeout: 20_000 });
-      await expect(line(desk)).toHaveText('2 people to call today');
+      await expect(line(desk)).toContainText('2 people to call today');
     }
   });
 }

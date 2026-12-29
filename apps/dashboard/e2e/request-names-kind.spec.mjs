@@ -110,7 +110,8 @@ for (const { name: size, box } of SIZES) {
     reqs.rows = [pause(server, REQ, RAVI)];
     await freshToday(page, box);
     await see(row(page, REQ), { timeout: 15_000 });
-    await expect(needsLine(page)).toContainText('Pause request from Ravi Kumar');
+    await expect(needsLine(page)).toContainText('Ravi Kumar asks to pause their plan');
+    await expect(needsLine(page)).toContainText('20 Oct 2026 to 26 Oct 2026');
     await expect(row(page, REQ)).toContainText('Pause request from Ravi Kumar');
     await expect(row(page, REQ).getByTestId('plan-request-name')).toHaveText(RAVI);
     await expect(row(page, REQ)).toContainText('Pause 20 Oct 2026 - 26 Oct 2026 (7 days)');
@@ -119,7 +120,7 @@ for (const { name: size, box } of SIZES) {
     reqs.rows = [renewal(server, REQ2, ASHA)];
     await freshToday(page, box);
     await see(row(page, REQ2), { timeout: 15_000 });
-    await expect(needsLine(page)).toContainText('Renewal request from Asha Rao');
+    await expect(needsLine(page)).toContainText('Asha Rao asks to renew their plan');
     await expect(row(page, REQ2)).toContainText('Renewal request from Asha Rao');
     await expect(row(page, REQ2)).toContainText('Renew: Monthly');
     await shot(page, `${size}-2-one-renewal`);

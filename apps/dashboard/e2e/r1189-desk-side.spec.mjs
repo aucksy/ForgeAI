@@ -33,6 +33,7 @@ import {
   keepPhotos,
   open,
   openApp,
+  openRequests,
   pickFirstPlan,
   pickInTopBar,
   requestOpensAt,
@@ -782,6 +783,7 @@ test.describe('slice 1b: the next person, and what an answer did', () => {
       asksDesk(server, box, { n: 1, id: 'ask-asha', name: 'Asha Rao', phone: '+919876543210', at: t - 20 * MIN });
       await ready(page, server, { size, n: 1 });
       const card = page.getByTestId('desk-ask-card');
+      await openRequests(page, 'desk-ask');
       const result = page.getByTestId('desk-ask-result');
 
       await row(page, 'ask-asha').getByTestId('desk-ask-update-number').click();
@@ -799,6 +801,7 @@ test.describe('slice 1b: the next person, and what an answer did', () => {
       asksDesk(server, box, { n: 2, id: 'ask-ravi', name: 'Ravi Kumar', phone: '+919876543211', at: t - 10 * MIN });
       await page.reload();
       const close = sheet(page, 'Close as not a member');
+      await openRequests(page, 'desk-ask');
       const ravi = row(page, 'ask-ravi');
       await see(ravi, { timeout: 20_000 });
 
@@ -837,6 +840,7 @@ test.describe('slice 1b: a slow phone', () => {
     const { server, box, t } = await gym(page);
     asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
     const saves = await ready(page, server, { size: 'phone', n: 1 });
+    await openRequests(page, 'online-join');
     await see(row(page, 'join-neha'));
     const form = sheet(page, 'Membership request');
 
@@ -851,6 +855,7 @@ test.describe('slice 1b: a slow phone', () => {
     await requestOpensAt(form, 'payment', { name: 'Neha Singh' });
     // Loaded new, so the ring of the first tap is gone.
     await ready(page, server, { size: 'phone', n: 1 });
+    await openRequests(page, 'online-join');
     await see(row(page, 'join-neha'));
 
     slow = await slowServer(page);
@@ -877,6 +882,7 @@ test.describe('slice 1b: a slow phone', () => {
     server.answer = (fn, args) => (fn === 'owner_phone_links' ? links : base(fn, args));
     box.list.push({ id: uuid(1), kind: 'phone_link', ref: 'l1', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', urgent: true, at });
     await ready(page, server, { size: 'phone', n: 1 });
+    await openRequests(page, 'phone-link');
     await see(row(page, 'l1'));
 
     const slow = await slowServer(page);
@@ -981,6 +987,7 @@ test('R-1256 computer, owner: an alert comes in, and the open page shows the new
   await closeForm(add, { typed: true });
   await expect(page.getByTestId('bell-button').and(page.getByRole('button', { name: /^Notifications, 2 waiting/ }))).toHaveCount(1, { timeout: 8_000 });
   await goTo(page, '/');
+  await openRequests(page, 'online-join');
   await see(row(page, 'join-ravi'));
   await shot(page, 'computer-owner-r1256-new-at-once');
 });

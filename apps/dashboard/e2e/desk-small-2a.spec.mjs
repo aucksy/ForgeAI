@@ -10,7 +10,7 @@ import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import { BranchNetwork } from './branchNet.mjs';
-import { NOW, Refusal, TODAY, addPlan, expectFitsPhone, fixClock, formNext, noPlanNow, open, openApp, requestOpensAt, see, sheet, startOnlineGym, toCheck } from './support.mjs';
+import { NOW, Refusal, TODAY, addPlan, expectFitsPhone, fixClock, formNext, noPlanNow, open, openRequests, openApp, requestOpensAt, see, sheet, startOnlineGym, toCheck } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -124,6 +124,7 @@ async function gym(page) {
 
 /** Today -> the request's own button -> the form at the number, which is on the list. */
 async function openRequest(page) {
+  await openRequests(page, 'online-join');
   const button = page.locator(`[data-testid="join-row"][data-request-row="${JOIN}"]`).getByRole('button').first();
   await see(button, { timeout: 20_000 });
   await button.click();
@@ -292,6 +293,7 @@ for (const look of LOOKS) {
     const server = await gym(page);
     putJoin(server);
     await fresh(page, look, '/');
+    await openRequests(page, 'online-join');
     const approve = page.getByTestId('join-approve');
     await see(approve, { timeout: 20_000 });
     const form = await openRequest(page);

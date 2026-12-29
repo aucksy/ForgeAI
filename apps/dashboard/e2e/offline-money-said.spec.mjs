@@ -30,6 +30,7 @@ import {
   expectFitsPhone,
   installAlertInbox,
   openApp,
+  openRequests,
   openSettings,
   secondPhone,
   see,
@@ -541,6 +542,7 @@ test('R-1183 phone: a renewal request on Today and the payment and renewal cards
   await go(page, '/');
   await page.reload();
   const row = (id) => page.locator(`[data-request-row^="${id}"]`);
+  await openRequests(page, 'plan-request');
   await see(row('1a2b3c4d'), { timeout: 15_000 });
   await expect(row('1a2b3c4d')).toContainText('Asha Verma');
   await expect(line(page)).toHaveCount(0); // nothing was refused yet
@@ -554,6 +556,7 @@ test('R-1183 phone: a renewal request on Today and the payment and renewal cards
 
   // Today: the line on her request, beside Approve; none on his.
   await go(page, '/');
+  await openRequests(page, 'plan-request');
   await see(row('1a2b3c4d').getByTestId('plan-request-approve'), { timeout: 15_000 });
   await expect(line(row('1a2b3c4d'))).toHaveText(LINE + OWNER_END);
   await see(row('2b3c4d5e').getByTestId('plan-request-approve'));

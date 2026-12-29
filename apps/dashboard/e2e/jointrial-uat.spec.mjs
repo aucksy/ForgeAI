@@ -18,6 +18,7 @@ import {
   addPlan,
   expectFitsPhone,
   openApp,
+  openRequests,
   sheet,
   startOnlineGym,
   formNext,
@@ -159,6 +160,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Joined online', { timeout: 15_000 });
     await expect(card).toContainText('People on a free trial may visit until the day shown. Make them members when they join.');
     await expect(card).toContainText('Free trial, 3 days · 17 Oct to 19 Oct 2026');
@@ -175,6 +177,7 @@ test.describe('the gym side', () => {
     // Hinglish.
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
     await page.reload();
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Free trial, 3 din · 17 Oct se 19 Oct 2026 tak', { timeout: 15_000 });
     await expect(card).toContainText('19 Oct 2026 tak andar aane do · Kuch pay nahi kiya');
     await expect(card).toContainText('Trial 16 Oct 2026 ko khatam hua · Abhi member nahi hain');
@@ -182,6 +185,7 @@ test.describe('the gym side', () => {
     await shot(page, 'phone-jointrial-3b-today-card-hinglish');
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'en'));
     await page.reload();
+    await openRequests(page, 'online-join');
 
     // Enquiries shows the same request with its trial line (not the server's older copy).
     await page.evaluate(() => {
@@ -249,6 +253,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Free trial, 7 days · 17 Oct to 23 Oct 2026', { timeout: 15_000 });
     await card.scrollIntoViewIfNeeded();
     await shot(page, 'computer-jointrial-2-today-card-dark');
