@@ -1515,6 +1515,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   "You have used today's {n} AI questions. Your credits are safe. Ask again tomorrow.": 'Aaj ke {n} AI sawaal ho gaye. Aapke credits safe hain. Kal phir poochhiye.',
   "You have used today's AI questions. Your credits are safe. Ask again tomorrow.": 'Aaj ke AI sawaal ho gaye. Aapke credits safe hain. Kal phir poochhiye.',
   'Your gym has no AI credits left. Tap your credits at the top to get more.': 'Aapke gym ke AI credits khatam ho gaye. Aur lene ke liye upar credits par tap karo.',
+  'Something went wrong on our side. Please try again in a minute.': 'Humari taraf kuch gadbad ho gayi. Ek minute baad phir try karo.',
   'AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.': 'Aapke gym ke AI jawab abhi band hain. Phir chalu karwane ke liye Help aur feedback se MettleUp ko likho.',
   'What uses credits': 'Credits kismein lagte hain',
   'Questions, voice, drafts': 'Sawaal, voice, drafts',

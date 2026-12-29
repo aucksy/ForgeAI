@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { deleteOldCrashes } from './crash.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { takeOne } from './aiMatch.js';
-import { ALL_PER_DAY, GROQ_URL, MAX_BYTES, PER_ADDRESS_PER_DAY, PER_INSTALL_PER_DAY, cleanText, deleteOldVoiceCounts, handleVoice, indiaDay, takeClip } from './voice.js';
+import { ALL_PER_DAY, ALL_WORDS, GROQ_URL, MAX_BYTES, PER_ADDRESS_PER_DAY, PER_INSTALL_PER_DAY, cleanText, deleteOldVoiceCounts, handleVoice, indiaDay, takeClip } from './voice.js';
 
 const ENV = (db) => ({ WEB: db, FEEDBACK_SALT: 'salt', GROQ_API_KEY: 'gsk_test' });
 const NOW = new Date('2026-10-30T10:00:00Z');
@@ -170,4 +170,25 @@ test('the daily clean-up deletes spoken-feedback counts older than 7 days, and n
   assert.equal(await deleteOldVoiceCounts(db, now), 2);
   const left = db.sqlite.prepare('SELECT gym_id FROM ai_usage ORDER BY gym_id').all().map((r) => r.gym_id);
   assert.deepEqual(left, ['gym-1', 'v:new']);
+});
+
+/** R-1418: our small database stops answering for each request whose text has `word`. */
+const lost = (db, word) => ({ ...db, sqlite: db.sqlite, prepare: (sql) => { if (sql.includes(word)) throw new Error('D1_ERROR: Network connection lost.'); return db.prepare(sql); } });
+
+test('R-1418: our small database is away for a moment: "try again", never "not switched on yet"', async () => {
+  const g = groq();
+  const res = await handleVoice(clip(), ENV(lost(sqliteD1(), 'ai_usage')), { now: NOW, fetchImpl: g.fetchImpl });
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { reason: 'busy', error: 'Something went wrong on our side. Try again in a minute, or type your message.' });
+  assert.equal(g.calls.length, 0);
+});
+
+test('R-1418: the clips of everybody together are used up: the words do not say that this member spoke a lot', async () => {
+  const db = sqliteD1();
+  const g = groq();
+  db.sqlite.prepare("INSERT INTO ai_usage (day, gym_id, kind, calls) VALUES (?, 'v:others', 'voice', ?)").run(indiaDay(NOW), ALL_PER_DAY);
+  const res = await handleVoice(clip(), ENV(db), { now: NOW, fetchImpl: g.fetchImpl });
+  assert.equal(res.status, 429);
+  assert.deepEqual(await res.json(), { reason: 'limit', error: ALL_WORDS });
+  assert.equal(g.calls.length, 0);
 });

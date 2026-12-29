@@ -1,0 +1,85 @@
+{
+  "id": "R-1418",
+  "title": "A short fault of our server says \"try again\"; a full day does not blame one person; limits get a test at their edge",
+  "lane": "standard",
+  "family": "one answer for two cases: never set up, or away for a moment; your limit, or the limit of everybody",
+  "findings": [
+    "F661"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/usageHiccup.js",
+    "deploy/panel/usageHiccup.test.mjs",
+    "deploy/panel/assist.js",
+    "deploy/panel/assist.test.mjs",
+    "deploy/panel/aiMatch.js",
+    "deploy/panel/voice.js",
+    "deploy/panel/voice.test.mjs",
+    "deploy/panel/leads.js",
+    "deploy/panel/leads.test.mjs",
+    "apps/dashboard/public/home/home.js",
+    "apps/dashboard/src/crm/assistant/api.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/e2e/landing-lead.spec.mjs",
+    "apps/dashboard/e2e/not-twice-in-sight.spec.mjs",
+    "supabase/tests/uat_limits_at_the_edge.sql",
+    "docs/changes/R-1418.json",
+    "openspec/changes/server-gives-the-right-reason",
+    "docs/OWNER-INBOX.md"
+  ],
+  "screens": [
+    "AI Assistant (panel)",
+    "Gym website, demo form"
+  ],
+  "neighbour_screens": [
+    "Import members (AI matching)",
+    "Give feedback in the member app"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server, panel and website only; the member app shows the words that the server sends",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, Root cause: each place that answered \"off\" for a fault (5), and each limit of everybody together with \"you\" in its words (3)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; words in lines that exist"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "30 Dec 2026: leads.test.mjs \"limits\" is red on the old code; the R-1418 tests of assist and voice ask for words that the old code does not have"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "usageHiccup.js, assist.js, aiMatch.js, voice.js, leads.js, home.js, api.ts"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

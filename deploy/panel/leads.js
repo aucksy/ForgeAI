@@ -21,6 +21,8 @@ import { limitNet, took } from './oneStep.js';
 export const PER_DAY = 5;
 export const ALL_PER_DAY = 300;
 const TOO_MANY = 'You have sent too many demo requests today. Please try again tomorrow.';
+/** R-1418: 300 requests of all people together: not this person's own doing, so another way to reach us. */
+const FULL = 'This form is full for today. Please write to contact@mettleup.fit, or try again tomorrow.';
 const SIZES = ['Under 100', '100-300', '300-600', 'Over 600'];
 // 'ggms' stays accepted for forms sent before 24 Oct 2026; the page now offers 'software' (R-118).
 const TODAY = ['register', 'excel', 'software', 'other', 'ggms'];
@@ -72,9 +74,9 @@ function answer(status, body) {
 }
 
 /** A refusal the sender is told about, logged with its reason (never the number or the address). */
-function refused(status, words, why) {
+function refused(status, words, why, reason) {
   console.warn(`[lead] refused ${status}: ${why}`);
-  return answer(status, { error: words });
+  return answer(status, reason ? { error: words, reason } : { error: words });
 }
 
 /**
@@ -144,9 +146,8 @@ export async function handleLead(request, env, now = new Date()) {
         if (noSource(e)) return null;
         throw e;
       });
-    if (row && (row.n >= ALL_PER_DAY || row.ip >= PER_DAY)) {
-      return refused(429, TOO_MANY, row.n >= ALL_PER_DAY ? `${ALL_PER_DAY} a day in all reached` : `${PER_DAY} a day from one address reached`);
-    }
+    if (row?.ip >= PER_DAY) return refused(429, TOO_MANY, `${PER_DAY} a day from one address reached`);
+    if (row?.n >= ALL_PER_DAY) return refused(429, FULL, `${ALL_PER_DAY} a day in all reached`, 'full');
     if (!(await saveLead(env.WEB, at, v, ipHash, dayAgo))) return refused(429, TOO_MANY, 'another request took the place in the same moment');
   } catch (e) {
     console.error('[lead] could not save', e);

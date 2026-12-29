@@ -48,6 +48,7 @@ import { SUPABASE } from './proxy.js';
 import { giveBack, takeQuestion } from './questionCredits.js';
 import { noteService } from './aiService.js';
 import { clearLimit, noteLimit } from './jobWatch.js';
+import { TRY_OR_TYPE, hiccup } from './usageHiccup.js';
 import { GROQ_MODEL, GROQ_URL, aiFault, cleanText, errorCode, takeClip } from './voice.js';
 
 /** Claude Haiku 5.5: $0.10 in / $0.50 out per million tokens (help.js, aiMatch.js). */
@@ -103,6 +104,9 @@ export const LIMIT_WORDS = "You have used today's free questions. Your credits a
 export const NO_CREDIT_WORDS = 'Your gym has no AI credits left. Tap your credits at the top to get more.';
 export const PAUSED_WORDS = 'AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.';
 export const Q_LIMIT_WORDS = "You have used today's AI questions. Your credits are safe. Ask again tomorrow.";
+const VOICE_OFF_WORDS = 'Speaking is not switched on yet. Type instead.';
+/** R-1418: the seconds of all gyms together are used up, not this owner's own. */
+export const VOICE_ALL_WORDS = 'Speaking is resting for today. Type your request, or speak again tomorrow.';
 export const VOICE_LIMIT_WORDS = "You have used today's speaking time. Type your request, or speak again tomorrow.";
 
 function answer(status, body) {
@@ -668,7 +672,7 @@ async function monthlyRefusal(env, { gymId, phone }, month, paid) {
     return { ownerRow: '' };
   } catch (e) {
     console.error('[assist] assist_usage not readable (migration 0015 not applied?)', scrub(e, env));
-    return { refused: answer(503, { reason: 'off', error: OFF }) };
+    return { refused: answer(503, hiccup(e, OFF)) };
   }
 }
 
@@ -695,7 +699,7 @@ async function ownerAndAllowance(key, env, now, fetchImpl) {
   } catch (e) {
     console.error('[assist] usage table not readable', scrub(e, env));
     await giveBack(credit.questionId, { fetchImpl });
-    return { refused: answer(503, { reason: 'off', error: OFF }) };
+    return { refused: answer(503, hiccup(e, OFF)) };
   }
   if (used === null) {
     await giveBack(credit.questionId, { fetchImpl }); // the AI is not asked, so the question does not count
@@ -736,7 +740,7 @@ async function noteCall(env, g, failed, tokensIn, tokensOut, fetchImpl = fetch) 
  *   200 { actions: [{ tool, input }] (1-3, tools of assistCatalogue.js), note, left (asks left today), masked }
  *   400 bad body · 401 not signed in · 403 not the owner / demo · 405 not POST · 413 too long
  *   402 { reason: 'no_credits' } (F209) · 429 { reason: 'limit' | 'q_limit' } · 502 { reason: 'failed' }
- *   503 { reason: 'off' | 'unreachable' | 'cap' | 'paused' }
+ *   503 { reason: 'off' | 'busy' | 'unreachable' | 'cap' | 'paused' }
  */
 export async function handleAssist(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = TIMEOUT_MS, later = () => {} } = {}) {
   const g0 = await guard(request, env);
@@ -928,7 +932,7 @@ async function transcribe(provider, env, audio, fetchImpl, timeoutMs) {
 export async function handleAssistVoice(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = VOICE_TIMEOUT_MS, sarvamInNotice = SARVAM_IN_NOTICE } = {}) {
   if (request.method !== 'POST') return answer(405, { error: 'Use POST.' });
   const providers = voiceProviders(env, sarvamInNotice);
-  if (!providers.length || !env.WEB) return answer(503, { reason: 'off', error: 'Speaking is not switched on yet. Type instead.' });
+  if (!providers.length || !env.WEB) return answer(503, { reason: 'off', error: VOICE_OFF_WORDS });
   const key = request.headers.get('X-Forge-Key') || '';
   if (key.length < 16 || key.length > 300 || /\s/.test(key)) return answer(401, { error: 'Sign in first.' });
   if (Number(request.headers.get('Content-Length') || 0) > MAX_CLIP_BYTES + 20_000) return answer(413, { error: 'Too long. Keep it under 30 seconds.' });
@@ -970,16 +974,24 @@ export async function handleAssistVoice(request, env, { now = new Date(), fetchI
 /** The gym's requests and spoken seconds of the day, then the voice service. -> Response */
 async function hearClip(env, { gymId, paid, day, secs, audio, providers }, fetchImpl, timeoutMs) {
   let used;
+  let why = VOICE_LIMIT_WORDS;
   try {
     const allowed = await gymAllowance(env.WEB, gymId, paid ? ASSIST_PER_DAY : TRIAL_PER_DAY);
     const asks = await env.WEB.prepare("SELECT calls FROM ai_usage WHERE day = ? AND gym_id = ? AND kind = 'assist'").bind(day, gymId).first();
     if ((Number(asks?.calls) || 0) >= allowed.perDay) return answer(429, { reason: 'limit', error: LIMIT_WORDS, perDay: allowed.perDay });
     used = allowed.voiceSeconds > 0 ? await takeSeconds(env.WEB, gymId, day, secs, allowed.voiceSeconds) : null;
+    if (used === null) {
+      const own = await env.WEB.prepare("SELECT calls FROM ai_usage WHERE day = ? AND gym_id = ? AND kind = 'assist-voice'").bind(day, gymId).first();
+      if ((Number(own?.calls) || 0) + secs <= allowed.voiceSeconds) {
+        why = VOICE_ALL_WORDS;
+        console.error('[assist] the speaking time of all gyms together is used up for today');
+      }
+    }
   } catch (e) {
     console.error('[assist] usage table not readable', scrub(e, env));
-    return answer(503, { reason: 'off', error: 'Speaking is not switched on yet. Type instead.' });
+    return answer(503, hiccup(e, VOICE_OFF_WORDS, TRY_OR_TYPE));
   }
-  if (used === null) return answer(429, { reason: 'limit', error: VOICE_LIMIT_WORDS });
+  if (used === null) return answer(429, { reason: 'limit', error: why });
 
   let badClip = false;
   for (const provider of providers) {

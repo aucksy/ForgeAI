@@ -1,0 +1,18 @@
+# Tasks: server-gives-the-right-reason (R-1418)
+
+## 1. deploy/panel
+- [x] 1.1 usageHiccup.js, assist.js, aiMatch.js, voice.js (D1, D2). Proof: usageHiccup.test.mjs, assist.test.mjs and voice.test.mjs "R-1418".
+- [x] 1.2 leads.js (D3). Proof: leads.test.mjs "limits".
+
+## 2. apps/dashboard
+- [x] 2.1 public/home/home.js (D3). Proof: e2e/landing-lead.spec.mjs L5b.
+- [x] 2.2 assistant/api.ts, lang/hinglish.ts (D4). Proof: e2e/not-twice-in-sight.spec.mjs, the question test.
+
+## 3. supabase/tests
+- [x] 3.1 uat_limits_at_the_edge.sql (D5). Proof: a database run.
+
+## 4. Check and land
+- [ ] 4.1 A fresh helper reads the plan and the code. Proof: review.md.
+- [ ] 4.2 check/ run green, then land/. Proof: run ids.
+- [ ] 4.3 Live with a panel deploy after his yes. Proof: dated look.
+- [ ] 4.4 verify.md by a fresh agent, archive.

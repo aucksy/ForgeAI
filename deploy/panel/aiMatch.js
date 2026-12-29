@@ -32,6 +32,7 @@ import { UNTRUSTED_RULE, cleanUntrusted, fence } from '../../packages/theme/src/
 import { guardAiRequest } from '../../packages/theme/src/aiPrivacy.ts';
 
 import { SUPABASE } from './proxy.js';
+import { hiccup } from './usageHiccup.js';
 import { aiFault, codeIn, errorCode } from './voice.js';
 
 /**
@@ -829,7 +830,7 @@ function answer(status, body) {
  * POST /api/ai/match-columns  (header X-Forge-Key: the panel's sign-in key)
  *   200 { columns: [{ column, target, confidence }], provider, left }
  *   400 bad body · 401 not signed in · 403 not the owner · 405 not POST · 413 too big
- *   429 { reason: 'limit' } · 502 { reason: 'failed' } · 503 { reason: 'off' | 'unreachable' }
+ *   429 { reason: 'limit' } · 502 { reason: 'failed' } · 503 { reason: 'off' | 'busy' | 'unreachable' }
  * The admin app falls back to matching by hand on every answer but 200.
  */
 export async function handleMatchColumns(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = TIMEOUT_MS, log = console.warn, pauseMs = GEMINI_RETRY_PAUSE_MS } = {}) {
@@ -869,7 +870,7 @@ export async function handleMatchColumns(request, env, { now = new Date(), fetch
     used = await takeOne(env.WEB, who.gymId, day, perDay);
   } catch (e) {
     console.error('[ai-match] usage table not readable', e);
-    return answer(503, { reason: 'off', error: 'AI matching is not switched on yet.' });
+    return answer(503, hiccup(e, 'AI matching is not switched on yet.'));
   }
   if (used === null) return answer(429, { reason: 'limit', error: 'Today’s AI matches are used up. Match the columns yourself, or try tomorrow.' });
 

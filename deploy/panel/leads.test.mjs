@@ -85,10 +85,15 @@ test('saved once; a filled hidden box (a bot) is answered 201 and never kept', a
 test(`limits: ${PER_DAY} a day per address, ${ALL_PER_DAY} in all`, async () => {
   const WEB = fakeD1();
   for (let i = 0; i < PER_DAY; i++) assert.equal((await handleLead(post(good), env(WEB))).status, 201);
-  assert.equal((await handleLead(post(good), env(WEB))).status, 429);
+  const mine = await handleLead(post(good), env(WEB));
+  assert.deepEqual([mine.status, await mine.json()], [429, { error: 'You have sent too many demo requests today. Please try again tomorrow.' }]);
   assert.equal((await handleLead(post(good, '2.2.2.2'), env(WEB))).status, 201);
   while (WEB.rows.length < ALL_PER_DAY) WEB.rows.push({ at: WEB.rows[0].at, ip_hash: 'x' });
-  assert.equal((await handleLead(post(good, '3.3.3.3'), env(WEB))).status, 429);
+  // R-1418: the day is full for everybody. This person did not do that, so the words give another way.
+  const all = await handleLead(post(good, '3.3.3.3'), env(WEB));
+  assert.deepEqual([all.status, await all.json()], [429, { error: 'This form is full for today. Please write to contact@mettleup.fit, or try again tomorrow.', reason: 'full' }]);
+  const both = await handleLead(post(good), env(WEB));
+  assert.equal((await both.json()).reason, undefined, 'his own five are said first');
 });
 
 test('wrong method, not set up, too long', async () => {

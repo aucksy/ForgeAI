@@ -199,8 +199,10 @@ for (const look of LOOKS) {
     const base = server.answer.bind(server);
     server.answer = (fn, args) => (fn === 'owner_ai_wallet' ? { ok: true, balance: 84, free_left: 34, monthly_free: 100, plan: 'pro', billing: 'yearly', trial: false, month: '2026-10', low_at: 5, packs: [], recent: [] } : base(fn, args));
     let limit = false;
+    let away = false;
+    let asked = 0;
     const json = (status, body) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    await page.route('**/api/assist', (route) => route.fulfill(limit ? json(429, { reason: 'limit', error: "You have used today's free questions. Your credits are safe. Ask again tomorrow.", perDay: 40 }) : json(200, { actions: [{ tool: 'how_to', input: { question: 'How do I add a branch?' } }], note: '', left: 40, masked: 0 })));
+    await page.route('**/api/assist', (route) => (asked += 1, route.fulfill(away ? json(503, { reason: 'busy', error: 'Something went wrong on our side. Please try again in a minute.' }) : limit ? json(429, { reason: 'limit', error: "You have used today's free questions. Your credits are safe. Ask again tomorrow.", perDay: 40 }) : json(200, { actions: [{ tool: 'how_to', input: { question: 'How do I add a branch?' } }], note: '', left: 40, masked: 0 }))));
     // Today first: an address opened before the first answer about the credits goes back to Today.
     await fresh(page, look, '/');
     await go(page, '/assistant');
@@ -221,14 +223,29 @@ for (const look of LOOKS) {
     await go(page, '/feedback');
     await expect(box).toHaveValue('', { timeout: 15_000 });
 
-    // The free questions of the day are used up: a whole line says so.
-    limit = true;
+    // R-1418: a short fault on our side. It says "try again", his words stay in the box, and the assistant is still there.
+    away = true;
     await go(page, '/assistant');
+    await ask().fill('Who joined this week?');
+    await main(page).getByRole('button', { name: 'Ask the AI Assistant' }).click();
+    const fault = main(page).getByText('Something went wrong on our side. Please try again in a minute.', { exact: true });
+    await see(fault.last(), { timeout: 15_000 });
+    await expect(ask()).toHaveValue('Who joined this week?');
+    await see(main(page).getByRole('heading', { level: 1, name: 'AI Assistant' }));
+    await expect(main(page).getByRole('button', { name: 'Ask the AI Assistant' })).toBeEnabled();
+    away = false;
+
+    // The free questions of the day are used up: a whole line says so, the box is locked, and nobody is asked.
+    limit = true;
     await ask().fill('Who are my members?');
     await main(page).getByRole('button', { name: 'Ask the AI Assistant' }).click();
     const full = main(page).getByTestId('assistant-full');
     await expect(full).toHaveText('No more free questions today. Ask again tomorrow.', { timeout: 15_000 });
     await inView(full);
+    const before = asked;
+    await expect(ask()).toBeDisabled();
+    await expect(main(page).getByRole('button', { name: 'Ask the AI Assistant' })).toBeDisabled();
+    expect(asked).toBe(before);
     await shot(page, look, '8-no-more-questions', full);
   });
 

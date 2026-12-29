@@ -411,8 +411,8 @@
   // a number box. It sends the number with whatever gym name is typed in the coloured box, or none
   // (deploy/panel/leads.js takes a lead without one), and every message is scrolled into view.
   var WORDS = {
-    en: { phone: 'Type a 10-digit mobile number.', gym2: 'Type your gym’s name.', sending: 'Sending…', ok: 'Thank you! We will call you soon.', many: 'You have sent too many demo requests today. Please try again tomorrow.', fail: 'Could not send. Check your internet and try again.' },
-    hi: { phone: '10 डिजिट का मोबाइल नंबर टाइप करें।', gym2: 'अपने जिम का नाम टाइप करें।', sending: 'भेज रहे हैं…', ok: 'थैंक यू! हम जल्दी आपको कॉल करेंगे।', many: 'आपने आज बहुत बार डेमो रिक्वेस्ट भेजी है। प्लीज़ कल फिर ट्राई करें।', fail: 'भेज नहीं पाए। इंटरनेट चेक करके फिर ट्राई करें।' },
+    en: { phone: 'Type a 10-digit mobile number.', gym2: 'Type your gym’s name.', sending: 'Sending…', ok: 'Thank you! We will call you soon.', many: 'You have sent too many demo requests today. Please try again tomorrow.', full: 'This form is full for today. Please write to contact@mettleup.fit, or try again tomorrow.', fail: 'Could not send. Check your internet and try again.' },
+    hi: { phone: '10 डिजिट का मोबाइल नंबर टाइप करें।', gym2: 'अपने जिम का नाम टाइप करें।', sending: 'भेज रहे हैं…', ok: 'थैंक यू! हम जल्दी आपको कॉल करेंगे।', many: 'आपने आज बहुत बार डेमो रिक्वेस्ट भेजी है। प्लीज़ कल फिर ट्राई करें।', full: 'यह फ़ॉर्म आज के लिए भर गया है। प्लीज़ contact@mettleup.fit पर लिखें, या कल फिर ट्राई करें।', fail: 'भेज नहीं पाए। इंटरनेट चेक करके फिर ट्राई करें।' },
   };
   function w() { return WORDS[root.lang === 'hi' ? 'hi' : 'en']; }
   // F184 (R-242): a member shared this page with their gym owner (mettleup.fit's "Recommend MettleUp to
@@ -513,7 +513,7 @@
           return r.json().catch(function () { return {}; }).then(function (b) {
             if (r.status === 201) { f.phone.value = ''; say(w().ok, 'ok'); return; }
             console.warn('[lead] answered', r.status, b && b.error);
-            say(r.status === 429 ? w().many : r.status === 400 ? w().phone : w().fail, 'err');
+            say(r.status === 429 ? (b && b.reason === 'full' ? w().full : w().many) : r.status === 400 ? w().phone : w().fail, 'err');
           });
         })
         .catch(function (err) { console.warn('[lead] could not send', err); say(w().fail, 'err'); })

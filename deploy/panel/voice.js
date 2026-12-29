@@ -15,6 +15,7 @@
 // under them: PER_INSTALL_PER_DAY each, ALL_PER_DAY together, MAX_BYTES a clip (~2 min at 32 kbps).
 
 import { limitNet } from './oneStep.js';
+import { TRY_OR_TYPE, hiccup } from './usageHiccup.js';
 
 export const GROQ_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 // whisper-large-v3 (not -turbo): the better one for Hindi and mixed Hindi-English. Override: var GROQ_MODEL.
@@ -26,6 +27,7 @@ export const ALL_PER_DAY = 1000;
 // Wi-Fi shares one address, so this is higher than one member's.
 export const PER_ADDRESS_PER_DAY = 60;
 export const TIMEOUT_MS = 30_000;
+export const ALL_WORDS = 'Speaking is resting for today. Type your message, or try tomorrow.';
 const TYPES = /^audio\/(mp4|m4a|x-m4a|aac|mpeg|mp3|ogg|webm|wav|x-wav|flac|3gpp)$/;
 // A hint for Whisper: what the clip is about and the words it may hear.
 const PROMPT = 'Feedback about a gym workout app. Hindi or English. Sets, reps, kg, rest timer, workout.';
@@ -116,7 +118,7 @@ export async function takeClip(db, who, day, perDay = PER_INSTALL_PER_DAY, all =
 /**
  * POST /api/feedback/voice  multipart: `audio` (the clip), `sender` (the install's random id, optional)
  *   200 { text } · 400 bad clip · 405 not POST · 413 too long · 422 { reason: 'empty' } nothing heard
- *   429 { reason: 'limit' | 'busy' } · 502 { reason: 'failed' } · 503 { reason: 'off' }
+ *   429 { reason: 'limit' | 'busy' } · 502 { reason: 'failed' } · 503 { reason: 'off' | 'busy' }
  * The app keeps the clip on every answer but 200, so the member can try again or type.
  */
 export async function handleVoice(request, env, { now = new Date(), fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
@@ -144,15 +146,23 @@ export async function handleVoice(request, env, { now = new Date(), fetchImpl = 
   const ipWho = `v:ip:${await hashIp(limitNet(request.headers.get('CF-Connecting-IP') || 'unknown'), env.FEEDBACK_SALT, day)}`;
   const who = /^[A-Za-z0-9-]{8,64}$/.test(sender) ? `v:${sender}` : ipWho;
   let used;
+  let mine = true; // R-1418: false = the clips of everybody together are used up, not this member's own
   try {
     // The address first (its rows never count toward the all-together cap), then the clip itself.
     const fromAddress = await takeClip(env.WEB, ipWho, day, PER_ADDRESS_PER_DAY, Number.MAX_SAFE_INTEGER, 'voice-ip');
     used = fromAddress === null ? null : await takeClip(env.WEB, who, day);
+    if (used === null && fromAddress !== null) {
+      const own = await env.WEB.prepare("SELECT calls FROM ai_usage WHERE day = ? AND gym_id = ? AND kind = 'voice'").bind(day, who).first();
+      mine = (Number(own?.calls) || 0) >= PER_INSTALL_PER_DAY;
+    }
   } catch (e) {
     console.error('[voice] usage table not readable', e);
-    return answer(503, { reason: 'off', error: 'Speaking is not switched on yet. Type your message instead.' });
+    return answer(503, hiccup(e, 'Speaking is not switched on yet. Type your message instead.', TRY_OR_TYPE));
   }
-  if (used === null) return answer(429, { reason: 'limit', error: 'You have spoken a lot today. Type your message, or try tomorrow.' });
+  if (used === null) {
+    if (!mine) console.error('[voice] the clips of everybody together are used up for today');
+    return answer(429, { reason: 'limit', error: mine ? 'You have spoken a lot today. Type your message, or try tomorrow.' : ALL_WORDS });
+  }
 
   const out = new FormData();
   out.append('file', audio, audio.name || 'feedback.m4a');

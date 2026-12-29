@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-import { handleLead } from '../../../deploy/panel/leads.js';
+import { ALL_PER_DAY, handleLead } from '../../../deploy/panel/leads.js';
 import { sqliteD1 } from '../../../deploy/panel/sqliteD1.mjs';
 import { listLeads } from '../../../deploy/hq/web.js';
 
@@ -114,6 +114,23 @@ test('L5 the sixth try in a day from one address is told to come back tomorrow (
   }
   await expect(top.getByRole('status')).toHaveText('You have sent too many demo requests today. Please try again tomorrow.');
   expect(await site.hq()).toHaveLength(5);
+});
+
+test('L5b R-1418: the form is full for everybody: the page says so and gives the mail address, in English and Hindi', async ({ page }) => {
+  const site = await openSite(page);
+  const add = site.WEB.sqlite.prepare("INSERT INTO leads (at, phone, gym, city, ip_hash) VALUES (?, '9829012345', '', '', ?)");
+  for (let i = 0; i < ALL_PER_DAY; i++) add.run(new Date().toISOString(), `other-${i}`);
+  const top = page.locator('form.callme');
+  const send = async () => {
+    await top.locator('input[name="phone"]').fill('9829012399');
+    await top.locator('button[type="submit"]').tap();
+  };
+  await send();
+  await expect(top.getByRole('status')).toHaveText('This form is full for today. Please write to contact@mettleup.fit, or try again tomorrow.');
+  await expect(top.locator('input[name="phone"]')).toHaveValue('9829012399');
+  await page.evaluate(() => { document.documentElement.lang = 'hi'; });
+  await send();
+  await expect(top.getByRole('status')).toHaveText('यह फ़ॉर्म आज के लिए भर गया है। प्लीज़ contact@mettleup.fit पर लिखें, या कल फिर ट्राई करें।');
 });
 
 test('L6 R-1248: a demo request says which pamphlet brought it; an unknown word says nothing', async ({ page }) => {

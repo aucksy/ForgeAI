@@ -6,7 +6,9 @@ import { test } from 'node:test';
 import {
   ASSIST_PER_DAY,
   LIMIT_WORDS,
+  VOICE_ALL_WORDS,
   VOICE_LIMIT_WORDS,
+  VOICE_SECONDS_ALL_PER_DAY,
   TRIAL_PER_DAY,
   MAX_ACTIONS,
   TRIAL_CAP_USD,
@@ -540,4 +542,35 @@ test("the owner's assistant: 40 plans all reach the AI; 101 -> 100 and the AI is
   // The browser already cut and says so.
   const told = cleanCtx({ plans: [{ name: 'Gold', months: 3, price: 4500 }], morePlans: true }, NOW);
   assert.equal(told.morePlans, true);
+});
+
+/** R-1418: our small database stops answering for each request whose text has `word`. */
+const lost = (db, word) => ({ ...db, sqlite: db.sqlite, prepare: (sql) => { if (sql.includes(word)) throw new Error('D1_ERROR: Network connection lost.'); return db.prepare(sql); } });
+
+test('R-1418: our small database is away for a moment: "try again", and the assistant is not hidden', async () => {
+  for (const word of ['assist_usage', 'INSERT INTO ai_usage']) {
+    const net = fakeNet();
+    const WEB = lost(sqliteD1(), word);
+    const { result } = await logsOf(() => handleAssist(ask({ text: 'Gym ka haal batao', ctx: CTX }), env({ WEB }), { now: NOW, fetchImpl: net.fetchImpl }));
+    assert.equal(result.status, 503, word);
+    assert.deepEqual(await result.json(), { reason: 'busy', error: 'Something went wrong on our side. Please try again in a minute.' }, word);
+    assert.equal(net.to('claude').length, 0, word);
+  }
+  const net = fakeNet();
+  const { result } = await logsOf(() => handleAssistVoice(clip(7), venv({ WEB: lost(sqliteD1(), 'assist-voice') }), { now: NOW, fetchImpl: net.fetchImpl }));
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { reason: 'busy', error: 'Something went wrong on our side. Try again in a minute, or type your message.' });
+  assert.equal(net.to('groq').length, 0);
+});
+
+test('R-1418: the speaking time of all gyms together is used up: the words do not blame this owner', async () => {
+  const e = venv();
+  const go = () => logsOf(() => handleAssistVoice(clip(7), e, { now: NOW, fetchImpl: fakeNet().fetchImpl }));
+  assert.equal((await go()).result.status, 200);
+  const day = e.WEB.sqlite.prepare("SELECT day FROM ai_usage WHERE kind = 'assist-voice'").get().day;
+  e.WEB.sqlite.prepare("INSERT INTO ai_usage (day, gym_id, kind, calls) VALUES (?, 'gym-other', 'assist-voice', ?)").run(day, VOICE_SECONDS_ALL_PER_DAY - 7);
+  const { result, lines } = await go();
+  assert.equal(result.status, 429);
+  assert.deepEqual(await result.json(), { reason: 'limit', error: VOICE_ALL_WORDS });
+  assert.ok(lines.includes('all gyms together'), 'and the log has it');
 });
