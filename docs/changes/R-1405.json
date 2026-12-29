@@ -52,6 +52,7 @@
     "apps/mobile/test/plan/plusForLife.test.ts",
     "apps/mobile/test/plan/plusForLifeAsk.test.ts",
     "apps/mobile/test/plan/plusForLifeRead.test.ts",
+    "apps/mobile/test/plan/plusLifeHostDrawn.test.ts",
     "apps/mobile/qa/run-device-qa.sh",
     "apps/mobile/qa/u1405-look.yaml",
     "apps/mobile/qa/u1405-real.yaml",
