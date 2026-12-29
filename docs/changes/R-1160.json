@@ -15,7 +15,7 @@
   "workout_flow"
  ],
  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
- "status": "active",
+ "status": "done",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "dark": false,
  "file_boundary": [
@@ -79,8 +79,8 @@
    "evidence": "openspec/changes/watch-and-phone-agree/verify.md: the rows of this card PASS (L1, L2, D1 to D8, D10, D11, D13). Still open, 1 row: D12, the set goes to the phone when the wrist goes down during the effort question. The tests show that the watch asks to stay awake for this and lets go after 6 seconds; a cloud watch does not sleep, so only a real watch can show the rest. On main with c095b8d58 (25 Dec 2026): ci 51752900248, wear-build 51750222977 (1,312 watch tests, 3 cloud watches), watch-feel 51757874884 and Android phone rounds 51752991829 and 51752994415, all green. ACCEPTED BY THE OWNER: \"Release to Google Play (phone and watch) and TestFlight.\" (26 Dec 2026, 09:19 IST), the answer to a question that said: with these words you accept the 14 open cards. This card stood in that list by name, with what is missing."
   },
   "G7_delivered": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "In 0.87.0 (tag v0.87.0 holds its commits). Google approved it: phone and watch live for all users since 29 Dec 2026, 15:01 (read in Play Console by the main manager's chat)."
   }
  },
  "escapes": []
