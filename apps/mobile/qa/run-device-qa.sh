@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4366,7 +4366,7 @@ part_u1208d() {
 # text 1.0 and once at text 1.3 (his phone), one flow for each group of pictures (u1405-look.yaml), so a red one does not stop
 # the others; the last line names every picture that is missing. The server's answers are made up (qa-plan?life=). Runs alone
 # with only=u1405look (one try). The order counts: "one" needs fewer than 4 finished workouts.
-U1405_PICS="01-promise 02-taken 03-finish-four 04-celebration 05-what-you-get 06-workout-pill 07-settings 08-plan-page 09-celebration-gym"
+U1405_PICS="01-promise 02-taken 03-finish-four 04-celebration 05-what-you-get 06-workout-pill 07-settings 08-plan-page 09-celebration-gym 10-plan-page-gym"
 part_u1405look() {
   local rc=0 was dpi font s t p missing="" QA_ONE_TRY_PART=u1405look  # one try (NO_RETRY): maestro() reads it (R-1069)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
@@ -4399,7 +4399,7 @@ part_u1405look() {
       [ -s "$OUT/uat-release/u1405-$p-$t.png" ] || missing="$missing $p-$t"
     done
   done
-  if [ -n "$missing" ]; then log "U1405LOOK MISSING PICTURES:$missing"; rc=1; else log "U1405LOOK: all 18 pictures"; fi
+  if [ -n "$missing" ]; then log "U1405LOOK MISSING PICTURES:$missing"; rc=1; else log "U1405LOOK: all 20 pictures"; fi
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
   adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
@@ -4407,7 +4407,7 @@ part_u1405look() {
   return $rc
 }
 # R-1405 (plus-for-life, task 6.2): 4 workouts with the line 3, 2, 1 and then the celebration; no internet at the finish; all
-# places taken, once; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
+# places taken, once, told by an answer that comes while the finish page is open; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
 # In the fence (ALONE_PARTS, only=u1405) until 2 clean runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1405-*.png.
 part_u1405() {
   local rc=0 s line more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
@@ -4443,6 +4443,47 @@ part_u1405logo() {
     log "u1405logo: no brand gym"; rc=1
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1405: the app and the REAL function member_plus_life_ask together, with no made-up answer. ONLY on the phone's own small
+# server (start it with own_server=true): life_server.py refuses every other one, so the live offer is never touched. Robot 1:
+# the offer is on, 4 workouts with the line 3, 2, 1, then the celebration; one gift row and one place taken; the same number
+# on a fresh phone has the gift, no second celebration and no second place. Robot 2: the offer is off, 4 workouts, no line,
+# no page, no gift. In the fence (only=u1405real) until 2 clean runs in a row. Pictures rel-r1405-*.png.
+life_server() {
+  local out rc=0
+  out=$(python3 "$QA_DIR/life_server.py" "$@" 2>&1) || rc=1
+  echo "$out" | sed 's/^TOKEN=.*/TOKEN=(hidden)/;s/^/[u1405real server] /' | tee -a "$OUT/timeline.txt"
+  LIFE_TOKEN=$(echo "$out" | sed -n 's/^TOKEN=//p' | tail -1)
+  [ "$rc" = 0 ] || log "U1405REAL: the server step failed: $1"
+  return $rc
+}
+life_real_in() {  # $1 = flow name, $2 = STAGE, $3 = the robot's number: a fresh phone, signed in with this number
+  life_server sign-in "$3" "QA" || return 1
+  uat_flow "$1" u1405-real.yaml -e STAGE="$2" -e TOKEN="$LIFE_TOKEN" -e END="${3#98765001}" || return 1
+  life_server signed-in "$3"
+}
+part_u1405real() {
+  local rc=0 one=9876500141 two=9876500142 more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+  mkdir -p "$OUT/uat-release"
+  { life_server ready && life_server reset && life_server offer on \
+    && life_real_in u1405real_in1 setup "$one" \
+    && uat_flow u1405real_r1 uat-rel-r1405-life.yaml -e STAGE=r1 -e LINE="^3 more workouts $more" \
+    && uat_flow u1405real_r2 uat-rel-r1405-life.yaml -e STAGE=r2 -e LINE="^2 more workouts $more" \
+    && uat_flow u1405real_r3 uat-rel-r1405-life.yaml -e STAGE=r3 -e LINE="^1 more workout $more" \
+    && uat_flow u1405real_r4 uat-rel-r1405-life.yaml -e STAGE=r4 -e LINE=none \
+    && life_server gift "$one" count 1 \
+    && life_real_in u1405real_back back "$one" \
+    && life_server gift "$one" count 1 \
+    && life_server offer off \
+    && life_real_in u1405real_in2 setup "$two" \
+    && uat_flow u1405real_off1 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
+    && uat_flow u1405real_off2 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
+    && uat_flow u1405real_off3 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
+    && uat_flow u1405real_off4 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
+    && life_server gift "$two" none 1; } || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6711,6 +6752,7 @@ qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
 qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }
+qa_runs u1405real && ! qa_runs uat && { upart u1405real part_u1405real; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

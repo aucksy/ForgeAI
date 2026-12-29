@@ -4,8 +4,10 @@
 #  w1 w2 w3   LINE = the promise line on the finish page, "Done" goes to the Workout tab, no celebration
 #  w4         no line, "Done" -> the celebration, "What you get" opens and closes, its "Done" -> the Workout tab, no second time
 #  offline    no answer at the finish: no celebration; then an answer and the app to the front: the celebration over the tab
-#  taken      a member who saw the promise: "All 200 places ... are taken." once        after  the next workout: no line
+#  taken      a member who saw the promise: no answer yet at the finish, so no line; the answer comes while the finish page is
+#             open and the page draws "All 200 places ... are taken." once        after  the next workout: no line
 #  full       a member who never saw the promise: no line
+#  r1 to r4   as w1 to w4 but without any link: part u1405real asks the real server      roff  the offer is off: no line, no page
 #  history    "View history" -> the celebration -> its "Done" -> the Profile tab
 # Pictures rel-r1405-*.png. No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -26,7 +28,7 @@ appId: com.mettleup.app
     when:
       true: ${STAGE == 'taken'}
     commands:
-      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=full&seen=1"
+      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=offline&seen=1"
 - runFlow:
     when:
       true: ${STAGE == 'full'}
@@ -55,10 +57,30 @@ appId: com.mettleup.app
       KG: "10"
       REPS: "10"
 - runFlow: sub-uat-r358-finish.yaml
+# ---------------------------------------------------------------- the server's answer comes after the finish page was drawn
+- runFlow:
+    when:
+      true: ${STAGE == 'taken'}
+    commands:
+      # The line sits right under the orange card, so the card is brought into view first.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: ".* done$"
+      # in-view: the orange card above it is on the screen
+      - assertNotVisible:
+          id: "life-line"
+      - takeScreenshot: rel-r1405-no-line-yet
+      # The link's own page closes at once and the finish page, which stayed open under it, is in front again.
+      - openLink: "mettleup://qa-plan?life=full"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "Workout complete"
 # ---------------------------------------------------------------- the finish page: the right line, or none
 - runFlow:
     when:
-      true: ${STAGE == 'w1' || STAGE == 'w2' || STAGE == 'w3' || STAGE == 'taken'}
+      true: ${STAGE == 'w1' || STAGE == 'w2' || STAGE == 'w3' || STAGE == 'r1' || STAGE == 'r2' || STAGE == 'r3' || STAGE == 'taken'}
     commands:
       - runFlow:
           file: sub-see-id.yaml
@@ -71,7 +93,7 @@ appId: com.mettleup.app
       - takeScreenshot: rel-r1405-line-${STAGE}
 - runFlow:
     when:
-      true: ${STAGE == 'w4' || STAGE == 'offline' || STAGE == 'after' || STAGE == 'full' || STAGE == 'history'}
+      true: ${STAGE == 'w4' || STAGE == 'r4' || STAGE == 'roff' || STAGE == 'offline' || STAGE == 'after' || STAGE == 'full' || STAGE == 'history'}
     commands:
       # The line sits right under the orange card, so the card is brought into view first, and a late answer gets its time.
       - runFlow:
@@ -114,7 +136,7 @@ appId: com.mettleup.app
           id: "finish-done"
 - runFlow:
     when:
-      true: ${STAGE == 'w4' || STAGE == 'history'}
+      true: ${STAGE == 'w4' || STAGE == 'r4' || STAGE == 'history'}
     commands:
       # in-view: a page that fits the screen
       - extendedWaitUntil:
@@ -155,7 +177,7 @@ appId: com.mettleup.app
           timeout: 10000
 - runFlow:
     when:
-      true: ${STAGE == 'w4' || STAGE == 'history'}
+      true: ${STAGE == 'w4' || STAGE == 'r4' || STAGE == 'history'}
     commands:
       # in-view: fixed at the bottom of the page
       - tapOn:

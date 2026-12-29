@@ -4,7 +4,8 @@
 #         uat-lab-1b-icon.yaml, and finishes one more: our made-up server gives the gift at that finish. "Done" -> the
 #         celebration alone, its "Done" -> the gym logo offer alone, "Not now" -> nothing more opens
 #  join   a fresh demo member with the gift joins the run's shop gym by its link: the Gym tab, the sign-in page and the join
-#         page never say "MettleUp Plus"; the join page says "Verify your gym membership"; the join lands
+#         page never say "MettleUp Plus"; the join page says "Verify your gym membership"; the join lands; then the page
+#         "Your plan" of a member with the gift and a gym has no card "Link your membership"
 # GYM and CODE = the name and code of the stage's gym (-e). The WhatsApp and Google answers are made up (test builds only).
 # Pictures u1405-g<number>-<word>.png. No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -35,6 +36,7 @@ appId: com.mettleup.app
             FIND: "^If your gym uses MettleUp gym software, verify your membership[.]$"
       - assertNotVisible: ".*MettleUp Plus.*"
       - assertNotVisible: ".*while your gym plan is active.*"
+      - assertNotVisible: "^Link your membership.*"
       - takeScreenshot: u1405-g04-gymtab
 # ---------------------------------------------------------------- the gym's link, with the made-up answers set first
 - openLink: "mettleup://qa-google?answer=ok&first=QA&last=Member"
@@ -107,6 +109,34 @@ appId: com.mettleup.app
       - assertNotVisible:
           id: "life-page"
       - takeScreenshot: u1405-g08-joined
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow: sub-settings-open.yaml
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^MettleUp Plus(, free for life| from .*)$"
+      - tapOn: "^MettleUp Plus(, free for life| from .*)$"
+      # in-view: the top of the page just opened
+      - extendedWaitUntil:
+          visible:
+            id: "plus-screen"
+          timeout: 20000
+      # below: a card with a way to Plus stands under both plans, at the end of the page
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "plan-plus"
+      - swipe:
+          direction: UP
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - assertNotVisible: "^Link your membership.*"
+      # in-view: the end of the page, brought up just above
+      - assertNotVisible:
+          id: "plus-gym-card"
+      - assertNotVisible: ".*₹.*"
+      - takeScreenshot: u1405-g09-planpage
+      - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- logo: one workout with one set; the gift comes at its finish
 - runFlow:
     when:

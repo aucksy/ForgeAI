@@ -2,15 +2,19 @@
 # (run-device-qa.sh) runs this file three times with STEP, after gate-demo:
 #  STEP=main     Settings, "Remove demo data" (an empty app = a new member), the welcome with no account (Build muscle,
 #                Intermediate), then:
+#                (the demo first: no plan card)
 #                (a) the card, its line, and "Or pick the body parts to train" under it
 #                (b) "How many days a week?" with no hint and no chosen row; the phone's Back leaves to the card
 #                (c) 3 days, "Where do you train?"; the page's Back shows 3 days as chosen
 #                (d) Gym: "Your plan is ready"; Back; Gym again; workout 2 opened in place
-#                (e) "Start workout 1": Full Body A opens; a set, "Finish workout"
+#                (e) "Start workout 1": Full Body A opens; minimised, the tab has "Resume workout" and no plan card;
+#                opened again; a set, "Finish workout"
 #                (f) the tab names Full Body B; no plan card, the body parts are one slim row
-#  STEP=later    "Erase all data", the welcome; (h) Chest and "Next" open "Pick exercises"; (i) 6 days at home with no
+#  STEP=later    "Erase all data", the welcome; (g2) "Empty workout" opens, no plan card while it is open, discarded: the
+#                card is back; (h) Chest and "Next" open "Pick exercises"; (i) 6 days at home with no
 #                equipment make 3 workouts; (j) "Save, start later": a picture at once, then "Up next: Full Body A"
-#  STEP=change   "Erase all data", the welcome; (k) 5 days, Gym, "Change my answers": the full plan maker with the
+#  STEP=change   "Erase all data", the welcome; (k0) the finished plan, the app stopped and opened: the card, no routine;
+#                (k) 5 days, Gym, "Change my answers": the full plan maker with the
 #                answers in it; Close keeps the card; (l) Basic (day 31): 2, 3 and 4 days only
 # Words as the app has them (src/app/plan/make.tsx, src/tracker/components/MakePlanCard.tsx, BodyPartCard.tsx). The
 # exercises are those of buildPlan for these answers (test/tracker/makePlanPage.test.ts uses the same maker).
@@ -23,6 +27,33 @@ appId: com.mettleup.app
     when:
       true: ${STEP == 'main'}
     commands:
+      # ---------------------------------------------------------------- the demo: no plan card (its member follows a plan)
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # The demo's own card on top: the tab has read its routines, so the plan card had its chance.
+      - extendedWaitUntil:
+          visible: '(Up next|Done): .*'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '(Up next|Done): .*'
+      # NEGATIVE: neither the button nor the words of the plan card.
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - takeScreenshot: rel-f649-00-demo-tab
+      # The place where the card would stand: right above the body-part row.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Pick body parts for a different workout$'
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
       # ---------------------------------------------------------------- an empty app: remove the demo
       - runFlow: sub-back-to-tabs.yaml
       - runFlow:
@@ -299,6 +330,40 @@ appId: com.mettleup.app
           env:
             FIND: 'Barbell Squat set 1 weight, .*'
       - takeScreenshot: rel-f649-09-workout-1
+      # The workout is open but out of the way: "Resume workout" on the tab, no plan card and no body-part row.
+      # in-view: the button stands in the workout's fixed top bar
+      - tapOn:
+          id: "active-minimise-workout-it-keeps-running"
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Resume workout$'
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - assertNotVisible:
+          id: "body-part-slim"
+      - assertNotVisible:
+          id: "body-part-next"
+      - takeScreenshot: rel-f649-09b-tab-workout-open
+      - scrollUntilVisible:
+          element: '^Resume workout$'
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn: '^Resume workout$'
+      # in-view: the workout page's own top bar
+      - extendedWaitUntil:
+          visible: "Minimise workout. It keeps running."
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Barbell Squat set 1 weight, .*'
       - runFlow:
           file: sub-type.yaml
           env:
@@ -412,6 +477,92 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: '^We make your workout plan$'
+      # ---------------------------------------------------------------- (g2) "Empty workout" under the plan card
+      # Before the Chest tick of (h), so that tick still stands when STEP=change erases it.
+      # below: the 2 buttons are the last row of the body-part card, under the plan card
+      - scrollUntilVisible:
+          element:
+            id: "body-part-start-empty"
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "body-part-start-empty"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      # in-view: the workout page's own top bar
+      - extendedWaitUntil:
+          visible: "Minimise workout. It keeps running."
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Add exercise$'
+      # NEGATIVE: an empty workout has no exercise in it.
+      - assertNotVisible: '.* set 1 weight, .*'
+      - takeScreenshot: rel-f649-11b-empty-workout
+      # This member has no plan, so only the open workout keeps the plan card and the body parts away.
+      # in-view: the button stands in the workout's fixed top bar
+      - tapOn:
+          id: "active-minimise-workout-it-keeps-running"
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Resume workout$'
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - assertNotVisible:
+          id: "body-part-slim"
+      - assertNotVisible:
+          id: "body-part-next"
+      - takeScreenshot: rel-f649-11c-tab-empty-workout-open
+      # The rest of the tab, down to the routines: still neither card.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "workout-new-routine"
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - assertNotVisible:
+          id: "body-part-slim"
+      - assertNotVisible:
+          id: "body-part-next"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Discard workout$'
+      - scrollUntilVisible:
+          element: '^Discard workout$'
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn: '^Discard workout$'
+      # in-view: a confirm pop-up over the page; it does not scroll
+      - extendedWaitUntil:
+          visible: 'Discard workout\?'
+          timeout: 10000
+      # The pop-up's own button (the link behind it says "Discard workout").
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Discard$'
+      - tapOn: '^Discard$'
+      # in-view: the pop-up closes and the tab draws anew
+      - extendedWaitUntil:
+          notVisible: '^Resume workout$'
+          timeout: 15000
+      # Nothing was finished, so the plan card is back.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - takeScreenshot: rel-f649-11d-card-after-discard
       # ---------------------------------------------------------------- (h) the body parts under the card still open "Pick exercises"
       # below: the body parts sit under the plan card
       - scrollUntilVisible:
@@ -578,6 +729,85 @@ appId: com.mettleup.app
       - assertVisible:
           id: "body-part-chest"
           checked: false
+      # ---------------------------------------------------------------- (k0) the app is stopped on the finished plan
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-card-open"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-card-open"
+      # in-view: the question is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^How many days a week\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-3"
+      - tapOn:
+          id: "make-plan-answer-3"
+      # in-view: the next question is the top of the page
+      - extendedWaitUntil:
+          visible: '^Where do you train\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-gym"
+      - tapOn:
+          id: "make-plan-answer-gym"
+      # in-view: the title is the top of the finished plan
+      - extendedWaitUntil:
+          visible: '^Your plan is ready$'
+          timeout: 20000
+      - launchApp:
+          stopApp: true
+          clearState: false
+      # A member with no account can get the one-time sign-in question at the next start (R-1058), with "Not now".
+      # in-view: the first screen of a start; the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$|^Not now$"
+          timeout: 60000
+      # in-view: that question fills the page, and nothing scrolls it
+      - runFlow:
+          when:
+            visible:
+              id: "sign-first-not-now"
+          commands:
+            # in-view: the button just seen
+            - tapOn:
+                id: "sign-first-not-now"
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 60000
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # in-view: the card is the top of the Workout tab just opened (the page may still be loading)
+      - extendedWaitUntil:
+          visible: '^We make your workout plan$'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^We make your workout plan$'
+      - takeScreenshot: rel-f649-16b-card-after-app-stop
+      # Nothing was saved: the tab has no routine.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^No routines yet\. Make your own, or explore ready programs\.$'
+      - assertNotVisible: 'Full Body A.*'
+      - takeScreenshot: rel-f649-16c-no-routine-after-app-stop
+      # ---------------------------------------------------------------- 5 days, gym
       - runFlow:
           file: sub-see-id.yaml
           env:

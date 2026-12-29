@@ -8,6 +8,8 @@ import type { LifeAnswer, LifeRow } from '@/plan/plusForLife';
 
 const h = vi.hoisted(() => ({
   extra: {} as Record<string, unknown>,
+  url: 'https://live.example',
+  iphone: false,
   account: { userId: 'me' } as { userId: string } | null,
   session: { user: { id: 'me' } } as { user: { id: string } } | null,
   rpc: null as unknown as ReturnType<typeof import('vitest').vi.fn>,
@@ -25,9 +27,9 @@ const fakeRN = vi.hoisted(() => ({
 vi.mock('expo-constants', () => ({ default: { get expoConfig() { return { extra: h.extra }; } } }));
 vi.mock('react-native', () => fakeRN);
 vi.mock('@react-native-async-storage/async-storage', () => fakeRN);
-vi.mock('@/lib/onIphone', () => ({ onIphone: () => false }));
+vi.mock('@/lib/onIphone', () => ({ onIphone: () => h.iphone }));
 vi.mock('@/db', () => ({ initDb: async () => undefined }));
-vi.mock('@/cloud/config', () => ({ isCloudConfigured: () => true }));
+vi.mock('@/cloud/config', () => ({ isCloudConfigured: () => true, get SUPABASE_URL() { return h.url; } }));
 vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => h.account }));
 vi.mock('@/cloud/session', () => ({ isCloudActive: async () => h.account != null }));
 vi.mock('@/cloud/client', () => ({
@@ -62,6 +64,8 @@ beforeEach(async () => {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ['Date'], now: T0 });
   h.extra = {};
+  h.url = 'https://live.example';
+  h.iphone = false;
   h.account = { userId: 'me' };
   h.session = { user: { id: 'me' } };
   h.rpc = vi.fn();
@@ -107,6 +111,29 @@ describe('the call', () => {
   });
 });
 
+describe('a test build on its own small server (part u1405real)', () => {
+  const row = { i: 'w1', s: 1, e: 2 };
+  beforeEach(() => {
+    h.url = 'http://10.0.2.2:54321';
+    store.setQaPlanBuild(true);
+    h.reply.data = { ok: true, state: 'given', givenOn: '2027-01-06', show: true };
+  });
+  it('asks the real function as the account that is signed in', async () => {
+    expect(await server.lifeUserId()).toBe('me');
+    expect(await server.askPlusLife([row], false)).toMatchObject({ state: 'given' });
+    expect(h.rpc).toHaveBeenCalledTimes(1);
+  });
+  it('a link with a made-up answer still wins, and nobody signed in is "could not tell"', async () => {
+    h.account = null;
+    h.session = null;
+    expect(await server.lifeUserId()).toBeUndefined();
+    store.applyQaPlan({ life: 'open' });
+    expect(await server.lifeUserId()).toBe('qa');
+    expect(await server.askPlusLife([row], false)).toMatchObject({ state: 'open' });
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe('the ask', () => {
   const open = (since = '2026-12-01'): LifeAnswer => ({ state: 'open', since, promise: true });
   const given: LifeAnswer = { state: 'given', givenOn: '2026-12-28', show: true };
@@ -130,6 +157,19 @@ describe('the ask', () => {
     await sync.followPlusLife('start');
     expect(sent).toEqual([[0, false], [4, false]]);
     expect(kept()).toMatchObject({ gift: { by: 'me', givenOn: '2026-12-28' }, giftShow: true });
+  });
+  it('the 4th workout on iPhone: the server is asked and the gift is kept, and nothing about it is shown', async () => {
+    h.iphone = true;
+    h.rows = rows(4);
+    store.noteLifeAnswer(open(), 'me');
+    answers((n) => (n >= 4 ? given : open()));
+    await sync.followPlusLife('finish');
+    expect(sent).toEqual([[4, false]]);
+    expect(kept()).toMatchObject({ gift: { by: 'me', givenOn: '2026-12-28' }, giftShow: true });
+    expect(store.memberAccessNow().why).toBe('off');
+    expect(store.lifePageDue()).toBe(false);
+    h.iphone = false; // the same kept gift on Android: the page is due
+    expect(store.lifePageDue()).toBe(true);
   });
   it('an earlier first day asks again', async () => {
     h.rows = [...rows(3, '2026-11-05'), ...rows(4).slice(3)];
