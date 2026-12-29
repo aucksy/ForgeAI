@@ -34,20 +34,23 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "on build/train-3"
+      "evidence": "on build/train-3 | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "picture rel-r1131-6b of the Android round 52311252438: the title is whole; r1057SignIn.test.ts green in 52422886292; the same part is green in 52368239039"
     },
     "G7_delivered": {
       "done": false,
       "evidence": ""
     }
-  }
+  },
+  "screens": [
+    "Erase this phone: the question"
+  ]
 }
