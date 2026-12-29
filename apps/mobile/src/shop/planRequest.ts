@@ -212,9 +212,16 @@ export function renewSheetOnline(online: { online: boolean } | null, plans: read
   return Boolean(online && online.online) && plans.some((p) => p.priceP != null);
 }
 
-/** R-1303: does the app know that this member pays no joining fee any more? PURE. */
-export function joiningFeeDone(_m: { current: { startsOn: string; endsOn: string; ptSessions: number | null } | null; next: { startsOn: string; endsOn: string } | null }): boolean {
-  return true; // tests first: as today, the line always shows
+/** The desk charges the joining fee on a first gym plan of this many days or more (dashboard logic/selling.ts, firstPlanDone). */
+const FIRST_PLAN_DAYS = 7;
+
+/**
+ * R-1303: does the app know that this member pays no joining fee any more? Only a running gym plan says so: a day pass
+ * or a PT pack is no first plan, and of an ended or a later plan the app does not know enough. PURE.
+ */
+export function joiningFeeDone(m: { current: { startsOn: string; endsOn: string; ptSessions: number | null } | null; next: { startsOn: string; endsOn: string } | null }): boolean {
+  const p = m.current;
+  return p != null && p.ptSessions == null && daysBetween(p.startsOn, p.endsOn) + 1 >= FIRST_PLAN_DAYS;
 }
 
 /** A plan row's right side: "3 months · ₹4,500"; a plan with no price shows only its length. PURE. */

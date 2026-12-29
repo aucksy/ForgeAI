@@ -292,7 +292,7 @@ object Widgets {
     val time: String
     if (word.isEmpty() || at <= 0L) {
       word2 = "Not known yet"
-      line2 = "Open the Gym tab in MettleUp to see how busy it is"
+      line2 = "It shows here as soon as we know"
       time = ""
     } else if (age in 0L..GYM_FRESH_MS) {
       word2 = word
@@ -300,8 +300,8 @@ object Widgets {
       time = "as of " + clockOf(ctx, at)
     } else {
       // Never claim "now" with an old reading.
-      word2 = "Check again"
-      line2 = "Open MettleUp to see how busy it is now"
+      word2 = "Not known now"
+      line2 = "The Gym tab in MettleUp shows how busy it is now"
       time = "Last checked " + GymReading.whenWords(at, System.currentTimeMillis(), clockOf(ctx, at), TimeZone.getDefault())
     }
     v.setTextViewText(R.id.forge_gym_name, name)

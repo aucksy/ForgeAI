@@ -62,7 +62,8 @@ function NamedRow({ testID, ...rest }: ComponentProps<typeof SheetRow> & { testI
   );
 }
 
-export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { link: GymLink; hasCurrentPlan: boolean; noPlanYet?: boolean }) {
+/** `feeDone`: planRequest.ts joiningFeeDone (R-1303). */
+export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false, feeDone }: { link: GymLink; hasCurrentPlan: boolean; noPlanYet?: boolean; feeDone: boolean }) {
   const renew = renewWords(noPlanYet);
   const [answer, setAnswer] = useState<PlanRequestsAnswer | null>(null);
   const [open, setOpen] = useState<'pause' | 'renew' | null>(null);
@@ -428,7 +429,8 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>{W.howYouPay}</Text>
             <NamedRow testID="plan-request-panel-pay-now" label={renewSay.payNowLabel} selected={payNow} onPress={() => setPayNow(true)} />
             <NamedRow testID="plan-request-panel-pay-at-desk" label={W.payAtDesk} selected={!payNow} onPress={() => setPayNow(false)} />
-            <Text style={small}>{W.noJoiningFee}</Text>
+            {feeDone ? <Text style={small}>{W.noJoiningFee}</Text> : null}
+            {noPlanYet ? <Text style={small}>{W.feeMayCome}</Text> : null}
           </View>
         ) : null}
         {problem ? <Text style={{ ...small, color: color.criticalText }}>{problem}</Text> : null}

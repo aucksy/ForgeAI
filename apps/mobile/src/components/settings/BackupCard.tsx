@@ -15,6 +15,7 @@ import { renewPhotoCopies } from '@/backup/renewPhotoCopies';
 import { RestoredUntidyError, shownBackupError } from '@/cloud/backupWords';
 import { askConfirm, Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { useAnnounce } from '@/components/ui/useAnnounce';
 import { clockTime, tinyDateWithYear, toISO } from '@/lib/date';
 import { success, warn } from '@/lib/haptics';
 import { undoRestoreBody, useBackup } from '@/store/backupStore';
@@ -121,6 +122,7 @@ export function SaveHistoryCard() {
   const units = useSettings((s) => s.unitSystem);
   const [saving, setSaving] = useState(false);
   const [saveNote, setSaveNote] = useState<{ text: string; tone: 'muted' | 'error' } | null>(null);
+  useAnnounce(saveNote?.text);
 
   const onSave = async (): Promise<void> => {
     if (saving) return;
@@ -159,6 +161,7 @@ export function SaveMeasurementsCard() {
   const units = useSettings((s) => s.unitSystem);
   const [saving, setSaving] = useState(false);
   const [saveNote, setSaveNote] = useState<{ text: string; tone: 'muted' | 'error' } | null>(null);
+  useAnnounce(saveNote?.text);
 
   const onSave = async (): Promise<void> => {
     if (saving) return;
@@ -208,6 +211,8 @@ export function DriveRestoreCard() {
 
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  useAnnounce(note);
+  useAnnounce(error);
   // D7 (0.77.0 adversarial review, 11 Nov 2026): this button opens Google's sign-in too, so the same
   // 18+ / terms box as "Continue with Google" sits above it until it has been ticked once on this phone.
   const agreement = useTermsAgreement();

@@ -41,7 +41,7 @@ export function StraightInNoteCard({ hidden = false, onWant, onDone }: NoticeSlo
   };
   const open = (): void => {
     close();
-    navigateOnce(busy, () => router.push('/profile' as Href));
+    navigateOnce(busy, () => router.push('/edit-profile' as Href));
   };
   const link = { minHeight: 48, minWidth: 48, justifyContent: 'center' as const };
   return (
