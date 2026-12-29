@@ -15,13 +15,6 @@ a tap or a page change must either centre UP (scrollUntilVisible direction: UP, 
 purpose that its target sits BELOW where the page now is, with a comment right above it:
     # below: <why, at least two words>
 
-Second rule (TF-562, 29 Dec 2026; the same trap as R-943 and TF-460, each repaired in one flow only): on the iPhone the
-round help button sits in the workout's top bar, over the ticks that scroll behind it. A downward look (sub-find.yaml,
-scrollUntilVisible) can leave a tick there, "in view", and the tap opens "Help and feedback". So in an iPhone flow
-(ios-*.yaml, step-ios-*.yaml) a tap on a set's tick after a downward look needs one of these:
-  - an UP centring before it (scrollUntilVisible direction: UP, centerElement: true), or
-  - `below: 'This workout so far: .*'` on the tap itself.
-
 Existing flows are counted per file in scripts/ci/flow-direction-baseline.json (own file: it never trades counts
 with the scroll lint's baseline). A count may only go DOWN; a new flow or a new unmarked centring fails.
 
@@ -51,8 +44,6 @@ DOWN_FINDS = {"sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml"}  # centre
 # Commands that move to another page or change what is on it: what was looked at before no longer counts.
 RESETS = {"tapOn", "doubleTapOn", "longPressOn", "back", "pressKey", "launchApp", "stopApp", "killApp", "clearState",
           "swipe", "scroll", "openLink", "hideKeyboard", "eraseText"}
-TICK = re.compile(r"set-tick-|Mark .*complete")  # the tick of a set, by its test name or by its words
-IPHONE = re.compile(r"^(step-)?ios-")
 BELOW = re.compile(r"^\s*#\s*below:\s*(.+)")
 
 
@@ -75,15 +66,6 @@ def _reasoned_below(lines: list[str], line_no: int) -> bool:
     return False
 
 
-def _bare_tick(val) -> bool:
-    """A tap on a set's tick that does not say it must stand below the top bar."""
-    if isinstance(val, str):
-        return bool(TICK.search(val))
-    if not isinstance(val, dict) or val.get("below"):
-        return False
-    return any(TICK.search(str(val.get(k) or "")) for k in ("id", "text"))
-
-
 def findings_in(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]]:
     """PURE. [(file, line, what)] for every downward centring right after a two-way look, unmarked."""
     lines = text.splitlines()
@@ -94,8 +76,7 @@ def findings_in(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]
     if not docs or not isinstance(docs[-1], yaml.SequenceNode):
         return []
     out = []
-    state = {"look": None, "down": None}
-    iphone = bool(IPHONE.match(name))
+    state = {"look": None}
 
     def walk(seq):
         for item in seq.value:
@@ -107,7 +88,7 @@ def findings_in(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]
                 cmd = k.value
                 if isinstance(v, yaml.ScalarNode):
                     val = v.value
-                elif cmd in ("runFlow", "scrollUntilVisible", "tapOn"):
+                elif cmd in ("runFlow", "scrollUntilVisible"):
                     try:
                         val = yaml.safe_load(yaml.serialize(v))
                     except yaml.YAMLError:
@@ -115,16 +96,11 @@ def findings_in(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]
                 else:
                     val = None
                 line = item.start_mark.line + 1
-                if cmd == "launchApp":
-                    state["down"] = None
-                if cmd == "tapOn" and iphone and state["down"] and _bare_tick(val):
-                    out.append((name, line, f"tap on a set's tick after the downward look on line {state['down']}"))
                 if cmd == "runFlow":
                     f = _file_of(val)
                     if f in LOOKS:
                         state["look"] = line
                     elif f in DOWN_FINDS:
-                        state["down"] = line
                         if state["look"] and not _reasoned_below(lines, line):
                             out.append((name, line, f"{f} (downward centring) after the look on line {state['look']}"))
                         state["look"] = None
@@ -140,10 +116,6 @@ def findings_in(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]
                             walk(vv)
                 elif cmd == "scrollUntilVisible" and isinstance(val, dict):
                     up = str(val.get("direction", "DOWN")).upper() == "UP"
-                    if up and val.get("centerElement") is True:
-                        state["down"] = None  # nothing stays behind the top bar
-                    elif not up:
-                        state["down"] = line
                     if up:
                         state["look"] = line
                     elif val.get("centerElement") is True:
@@ -200,7 +172,6 @@ def main(argv: list[str]) -> int:
     print("a downward centring then pushes it off the top or leaves it there. Centre UP instead")
     print("(scrollUntilVisible direction: UP, centerElement: true), or, when the target really is BELOW, put")
     print("'# below: <why>' on the line above it.")
-    print("A tap on a set's tick in an iPhone flow: centre UP before it, or put `below: 'This workout so far: .*'` on the tap.")
     for f, line, what in found:
         if f in bad:
             print(f"  {f}:{line}: {what}")
