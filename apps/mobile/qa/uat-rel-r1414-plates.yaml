@@ -7,7 +7,8 @@ appId: com.mettleup.app
 ---
 # Flow a left the saved routine open: start it (the part moved the clock one day on).
 - scrollUntilVisible:
-    element: "^Start routine$"
+    element:
+      id: "view-start-routine"
     centerElement: true
     timeout: 40000
 - tapOn:
