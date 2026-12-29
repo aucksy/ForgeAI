@@ -9,6 +9,7 @@ import { useState } from 'react';
 
 import { savedTheme, setTheme, type ThemeMode } from '../../theme';
 import { color, font, radius, TOUCH } from './kit';
+import { radioKeys } from './radioKeys';
 
 const OPTIONS: { mode: ThemeMode; label: string }[] = [
   { mode: 'dark', label: 'Dark' },
@@ -21,6 +22,7 @@ export function ThemeToggle({ compact = false, icons = false }: { compact?: bool
     <div
       role="radiogroup"
       aria-label="Screen colours"
+      onKeyDown={radioKeys}
       style={{
         display: 'inline-flex',
         border: `1px solid ${color.borderStrong}`,

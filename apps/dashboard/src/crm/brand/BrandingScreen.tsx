@@ -25,6 +25,7 @@ import { useCrm } from '../store';
 import { tickGetStarted } from '../ui/GetStartedCard';
 import { AppReachLine } from '../ui/AppReachLine';
 import { Button, Card, ErrorBanner, PageHeader, SectionTitle, Sheet, Toast, color, font, radius, space, useIsCompact } from '../ui/kit';
+import { radioKeys } from '../ui/radioKeys';
 import { navigate } from '../ui/router';
 import { ownBrand } from '../logic/ownForms';
 import { forgetTyped, useUnsavedWork } from '../ui/unsavedWork';
@@ -792,7 +793,7 @@ function LogoChoicePanel({
           Your logo looks better on the app’s dark screens without a box around it. Pick the one you want, then tap “Upload this logo”.
         </p>
       </div>
-      <div role="radiogroup" aria-label="Which logo to use" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: space.sm }}>
+      <div role="radiogroup" aria-label="Which logo to use" onKeyDown={radioKeys} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: space.sm }}>
         {options.map((o) => {
           const on = choice.pick === o.pick;
           return (

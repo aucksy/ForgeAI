@@ -71,6 +71,16 @@ test.describe('the gym panel', () => {
     await see(main.getByText('Asha Verma', { exact: true }).first());
     await search.fill(number === '1111 1111' ? '2222 2222' : '1111 1111');
     await expect(main.getByText('Asha Verma', { exact: true })).toHaveCount(0);
+
+    // R-1397: Dark | Light is one choice, so an arrow key goes to the other one.
+    const colours = page.locator('[data-top-bar]').getByRole('radiogroup', { name: 'Screen colours' });
+    const [dark, light] = ['Dark', 'Light'].map((name) => colours.getByRole('radio', { name }));
+    await dark.click();
+    await page.keyboard.press('ArrowRight');
+    await expect(light).toHaveAttribute('aria-checked', 'true');
+    await expect(light).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(dark).toHaveAttribute('aria-checked', 'true');
   });
 });
 
@@ -81,42 +91,81 @@ test.describe('HQ', () => {
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
   const NEEDS = { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, paymentsToCheck: null };
 
-  test('R-1398 HQ: the sign-in ends while a message is typed: the look by itself and the send keep the words', async ({ page }) => {
-    let signedIn = true;
-    let looks = 0;
-    const logins = [];
+  /** The real files of HQ and a pretend server. `state`: { signedIn, looks, logins, mark, api }. */
+  async function pretendHq(page, state) {
     await page.route(`${HQ}/**`, async (route) => {
       const { pathname } = new URL(route.request().url());
       if (pathname === '/auth/login') {
-        logins.push(route.request().url());
+        state.logins.push(route.request().url());
         return route.fulfill({ status: 200, contentType: 'text/html', body: 'the sign-in page' });
       }
       if (pathname.startsWith('/api/')) {
-        if (pathname === '/api/needs') looks += 1;
+        if (pathname === '/api/needs') state.looks += 1;
         const json = { '/api/me': { email: 'hq@test.example' }, '/api/needs': NEEDS, '/api/messages': { rows: [] } }[pathname];
-        const [status, body] = signedIn ? [json ? 200 : 404, json ?? { error: 'NOT_FOUND' }] : [401, { error: 'SIGN_IN' }];
+        const [status, body] = state.signedIn ? [json ? 200 : 404, json ?? { error: 'NOT_FOUND' }] : [401, { error: 'SIGN_IN' }];
         return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
       }
       const file = pathname === '/' ? 'index.html' : pathname.slice(1);
       try {
-        return await route.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? 'application/octet-stream', body: readFileSync(new URL(file, PUBLIC)) });
+        return await route.fulfill({ status: 200, headers: { ETag: `"${state.mark}"` }, contentType: TYPES[extname(file)] ?? 'application/octet-stream', body: readFileSync(new URL(file, PUBLIC)) });
       } catch {
         return route.fulfill({ status: 404, body: '' });
       }
     });
-    page.on('dialog', (d) => d.accept());
     await fixClock(page, new Date('2026-12-28T06:45:00Z'));
     await page.goto(`${HQ}/#messages`);
+  }
+
+  test('R-1397 HQ: a page that stays open says that HQ was updated, once there is another version, and keeps the typed words', async ({ page }) => {
+    const state = { signedIn: true, looks: 0, logins: [], mark: 'v1' };
+    await pretendHq(page, state);
+    const words = page.locator('#main textarea').first();
+    await see(words);
+    const line = page.locator('#main').getByText('HQ was updated. Finish what you are typing, then reload this page.');
+    // The same version, 16 minutes later: nothing.
+    await runClock(page, 16 * 60_000);
+    await expect(line).toHaveCount(0);
+
+    await words.fill('Gym timings can be set for each day now.');
+    state.mark = 'v2';
+    await runClock(page, 16 * 60_000);
+    await expect(line).toHaveCount(1);
+    await expect(words).toHaveValue('Gym timings can be set for each day now.');
+    const reload = page.locator('#main').getByRole('button', { name: 'Reload', exact: true });
+    await reload.scrollIntoViewIfNeeded();
+    await expectFitsPhone(page, 'R-1397 HQ was updated');
+    await page.screenshot({ path: `${DIR}/r1397-phone-hq-updated.png`, animations: 'disabled' });
+
+    // Typed words: it asks first. "Cancel" keeps them, "OK" reloads, and the line is gone.
+    let asked = '';
+    page.once('dialog', (d) => {
+      asked = d.message();
+      void d.dismiss();
+    });
+    await reload.click();
+    expect(asked).toBe('Something on this page is not sent. Reload now? It will be lost.');
+    await expect(words).toHaveValue('Gym timings can be set for each day now.');
+    page.once('dialog', (d) => void d.accept());
+    await reload.click();
+    await expect(words).toHaveValue('');
+    await expect(line).toHaveCount(0);
+  });
+
+  test('R-1398 HQ: the sign-in ends while a message is typed: the look by itself and the send keep the words', async ({ page }) => {
+    const state = { signedIn: true, looks: 0, logins: [], mark: 'v1' };
+    const { logins } = state;
+    page.on('dialog', (d) => d.accept());
+    await pretendHq(page, state);
     const words = page.locator('#main textarea').first();
     await see(words);
     await words.fill('Gym timings can be set for each day now.');
 
-    signedIn = false;
-    const before = looks;
+    state.signedIn = false;
+    const before = state.looks;
     // Two looks by itself, one each minute.
     await runClock(page, 61_000);
     await runClock(page, 60_000);
-    await expect.poll(() => looks, { timeout: 15_000 }).toBeGreaterThan(before + 1);
+    await expect.poll(() => state.looks, { timeout: 15_000 }).toBeGreaterThan(before + 1);
     expect(logins).toEqual([]);
     await expect(words).toHaveValue('Gym timings can be set for each day now.');
     // The top of the page says it by itself.

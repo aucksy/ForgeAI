@@ -38,6 +38,8 @@ import {
   challengeErrorWords,
   challengePayload,
   confirmedWords,
+  forEachWinner,
+  notAllDoneWords,
   countedWords,
   draftFromChallenge,
   giveAllLabel,
@@ -521,14 +523,12 @@ function Winners({
     setBusy(one ?? 'all');
     let last = '';
     try {
-      for (const h of who) {
-        const r = await challengesApi.confirmChallengeReward(ownerKey, c.id, h.memberId, give);
-        last = confirmedWords(h.name, r);
-      }
-      flash(who.length === 1 ? last : t('Done for {n} winners. Each line says what happened.', { n: who.length }));
-    } catch (e) {
-      console.warn('[ForgeErr] challenges: giving free days', e);
-      flash(failWords(e));
+      const { failed, fault } = await forEachWinner(who, async (h) => {
+        last = confirmedWords(h.name, await challengesApi.confirmChallengeReward(ownerKey, c.id, h.memberId, give));
+      });
+      if (failed.length > 0) console.warn('[ForgeErr] challenges: giving free days', failed.length, fault);
+      if (failed.length === 0) flash(who.length === 1 ? last : t('Done for {n} winners. Each line says what happened.', { n: who.length }));
+      else flash(who.length === 1 ? failWords(fault) : notAllDoneWords(who.length, failed.map((h) => h.name), failWords(fault)));
     } finally {
       await reload();
       setBusy(null);

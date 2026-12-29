@@ -53,6 +53,7 @@ import {
   removedOwnerLine,
   rupees,
   rupeesExact,
+  versionOf,
 } from '../public/logic.js';
 
 const NOW = Date.parse('2026-10-23T09:00:00Z');
@@ -883,4 +884,12 @@ test('R-1405: the card "Plus for life" says the places, the state and the questi
   for (const words of ['Saving...', 'Not saved. Try again.', 'HQ could not read this. Try again.', 'Try again']) assert.ok(page.includes(`'${words}'`), words);
   // After "Gym server storage", and still works: that card.
   assert.match(page, /'Gym server storage'[\s\S]*?roomSystemLines\(d\.room\)[^\n]*\n\s*plusLifeCard\(d\.plusLife\),/);
+});
+
+test('R-1397 versionOf: another script is another version; how it was packed, or a missing mark, is not', () => {
+  assert.equal(versionOf(['"a1"', '"b1"']), 'a1 b1');
+  assert.equal(versionOf(['W/"a1"', '"b1-gzip"']), 'a1 b1');
+  assert.equal(versionOf(['W/"a1-br"', 'W/"b1:zstd"']), 'a1 b1');
+  assert.notEqual(versionOf(['"a1"', '"b2"']), 'a1 b1');
+  for (const none of [[null, '"b1"'], ['"a1"', ''], ['""', '"b1"'], []]) assert.equal(versionOf(none), null);
 });

@@ -93,6 +93,7 @@ import {
   when,
   cleanMobile,
   keepMobile,
+  versionOf,
 } from './logic.js';
 
 const main = document.getElementById('main');
@@ -234,7 +235,42 @@ banner.hidden = true;
 function renderBanner(d) {
   const lines = [...outageLines(d && d.outage), ...whatsappLines(d && d.whatsapp), ...aiLines(d && d.ai), ...readLogLines(d && d.readLog)];
   banner.replaceChildren(...lines.map((l) => (l.tone === 'muted' ? h('p', { class: 'muted' }, l.words) : note(l.words, l.tone))));
-  banner.hidden = lines.length === 0;
+  if (newerLive) {
+    banner.append(h('div', { class: 'note warn', role: 'status' }, 'HQ was updated. Finish what you are typing, then reload this page. ',
+      h('button', { class: 'button', type: 'button', onclick: () => {
+        if (!typedHere() || window.confirm('Something on this page is not sent. Reload now? It will be lost.')) location.reload();
+      } }, 'Reload')));
+  }
+  banner.hidden = lines.length === 0 && !newerLive;
+}
+
+/** Is something typed on this page that is not sent? */
+const typedHere = () => [...main.querySelectorAll('textarea, input')].some((x) => x.type !== 'checkbox' && x.value !== x.defaultValue);
+
+// R-1397: a page of HQ that stays open keeps its old version after an update. Every 15 minutes it asks our own site for the
+// marks (ETag) of its two scripts; other marks than the first time are an update. Nothing reloads by itself.
+const VERSION_GAP_MS = 15 * 60_000;
+let ownVersion = null;
+let newerLive = false;
+let versionAskedAt = 0;
+async function lookForUpdate() {
+  if (newerLive || Date.now() - versionAskedAt < VERSION_GAP_MS) return;
+  versionAskedAt = Date.now();
+  try {
+    const marks = await Promise.all(['/app.js', '/logic.js'].map(async (path) => {
+      const res = await fetch(path, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' });
+      return res.ok && /javascript/i.test(res.headers.get('Content-Type') || '') ? res.headers.get('ETag') : null;
+    }));
+    const now = versionOf(marks);
+    if (!now) return;
+    if (ownVersion === null) ownVersion = now;
+    else if (now !== ownVersion) {
+      newerLive = true;
+      renderBanner(needsData);
+    }
+  } catch (e) {
+    console.warn('[hq] could not look for an update', e);
+  }
 }
 
 /** The page's content (null and false are skipped, so optional parts can be written inline). */
@@ -1229,6 +1265,7 @@ async function refreshNeeds() {
   void alertNew(needsRose(needsData, d));
   needsData = d;
   renderBanner(d);
+  void lookForUpdate();
   const n = needsTotal(d);
   document.title = titleWithCount(BASE_TITLE, n);
   for (const badge of document.querySelectorAll('[data-needs-badge]')) {
@@ -1906,8 +1943,7 @@ async function start() {
   window.addEventListener('hashchange', () => void route());
   // R-1238: a tap on an alert. Words that are half typed here stay: then only this window comes to the front.
   navigator.serviceWorker?.addEventListener?.('message', (e) => {
-    const typed = [...main.querySelectorAll('textarea, input')].some((x) => x.type !== 'checkbox' && x.value !== x.defaultValue);
-    if (/^#[a-z/-]+$/.test(e.data?.open || '') && !typed) location.hash = e.data.open;
+    if (/^#[a-z/-]+$/.test(e.data?.open || '') && !typedHere()) location.hash = e.data.open;
   });
   document.querySelector('a[href="/auth/logout"]')?.addEventListener('click', async (e) => {
     e.preventDefault();

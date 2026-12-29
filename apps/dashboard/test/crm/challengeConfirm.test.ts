@@ -15,10 +15,12 @@ import {
   challengeErrorWords,
   challengesFromAnswer,
   confirmedWords,
+  forEachWinner,
   giveAllLabel,
   giveLabel,
   needsConfirm,
   needsHand,
+  notAllDoneWords,
   pastSummary,
   prizeNote,
   rewardFrom,
@@ -162,5 +164,31 @@ describe('R-1369: the mark of a prize that was given by hand', () => {
       ['owner_challenge_prize_by_hand', { p_key: 'k', p_challenge: 'c1', p_member: 'u1', p_undo: false }],
       ['owner_challenge_prize_by_hand', { p_key: 'k', p_challenge: 'c1', p_member: 'u1', p_undo: true }],
     ]);
+  });
+});
+
+describe('R-1397: free days for many winners', () => {
+  it('one that fails never stops the others; 4 at a time, and the names in the order of the list', async () => {
+    let now = 0;
+    let most = 0;
+    const asked: number[] = [];
+    const r = await forEachWinner([1, 2, 3, 4, 5, 6, 7], async (n) => {
+      asked.push(n);
+      now += 1;
+      most = Math.max(most, now);
+      await Promise.resolve();
+      now -= 1;
+      if (n === 5 || n === 2) throw new Error(`fault ${n}`);
+    });
+    expect(asked).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(most).toBe(4);
+    expect(r.failed).toEqual([2, 5]);
+    expect((r.fault as Error).message).toBe('fault 2');
+    expect(await forEachWinner([1], async () => {})).toEqual({ failed: [], fault: null });
+  });
+
+  it('says how many are done, and who is not', () => {
+    expect(notAllDoneWords(7, ['Asha', 'Ravi'], 'No internet. Try again.')).toBe('Done for 5 of 7 winners. Not done: Asha, Ravi. No internet. Try again.');
+    expect(notAllDoneWords(7, ['A', 'B', 'C', 'D', 'E', 'F', 'G'], 'Try again.')).toBe('Done for 0 of 7 winners. Not done: A, B, C, D, E +2. Try again.');
   });
 });

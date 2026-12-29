@@ -94,8 +94,17 @@ test('J80 add a branch, sell there with its own receipt numbers, switch, and see
   await page.getByRole('main').getByPlaceholder('Name or mobile number').fill('asha');
   await expect(page.getByRole('main')).toContainText('Shakti Gym · +91 98290 11111');
 
-  // Back to the first branch with the switch: its own members again.
-  await branchPick(page).selectOption({ label: 'Shakti Gym' });
+  // R-1397: with the keyboard the arrow only names a branch; Escape takes it back, and Enter opens it.
+  await branchPick(page).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(branchPick(page)).toHaveValue('g-online');
+  await expect(page.getByText('Press Enter to open this branch.', { exact: true })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'All branches', exact: true })).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(branchPick(page)).toHaveValue('__all');
+  await expect(page.getByText('Press Enter to open this branch.', { exact: true })).toHaveCount(0);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(branchPick(page)).toHaveValue('g-online');
   await open(page, 'Members');

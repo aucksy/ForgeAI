@@ -4,7 +4,7 @@
  * branch; a branch makes it the open one (every screen is then that branch's).
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { color, font, radius, space } from '../ui/kit';
 import { navigate, replace, useRoute } from '../ui/router';
@@ -17,12 +17,19 @@ export const ALL_BRANCHES = '__all';
 /** Things saved on this device are still being sent: another branch opens once they are. */
 export const WAIT_FIRST_WORDS = 'Another branch opens when everything saved on this device is sent.';
 
+/** R-1397: with the keyboard a branch is only named while the arrow keys move; Enter opens it. */
+export const OPEN_WITH_ENTER_WORDS = 'Press Enter to open this branch.';
+
 export function BranchSwitch({ gymName, compact = false }: { gymName: string; compact?: boolean }) {
   const { branches, multi, canOpenOthers, currentGymId } = useBranches();
   const { switchTo } = useBranchActions();
   const route = useRoute();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // R-1397: a closed list changes with each arrow key (and letter). The branch then waits here for Enter.
+  const lastKey = useRef<string | null>(null);
+  const waiting = useRef<string | null>(null);
+  const [named, setNamed] = useState<string | null>(null);
   // Offline front desk, step 3: another branch opens only online (this device keeps one branch's copy).
   const desk = useOffline();
   const { offline } = desk;
@@ -47,6 +54,17 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
   const onAll = route.segments[0] === 'branches';
   const value = onAll ? ALL_BRANCHES : currentGymId;
 
+  const wait = (id: string | null) => {
+    waiting.current = id;
+    setNamed(id);
+  };
+  const choose = (id: string) => {
+    const key = lastKey.current;
+    if (key !== null && !['Enter', ' ', 'Tab'].includes(key)) return wait(id === value ? null : id);
+    wait(null);
+    void pick(id);
+  };
+
   const pick = async (id: string) => {
     setError(null);
     if (id === ALL_BRANCHES) return navigate('/branches');
@@ -68,10 +86,26 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
         <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Branch</span>
         <select
           aria-label="Branch"
-          value={value}
+          value={named ?? value}
           disabled={busy || blocked}
+          onPointerDown={() => {
+            lastKey.current = null;
+          }}
+          onKeyDown={(e) => {
+            lastKey.current = e.key;
+            const id = waiting.current;
+            if (e.key === 'Escape') wait(null);
+            if (e.key !== 'Enter' || id === null) return;
+            e.preventDefault();
+            wait(null);
+            void pick(id);
+          }}
+          onBlur={() => {
+            lastKey.current = null;
+            wait(null);
+          }}
           aria-description={offline ? NEEDS_INTERNET_WORDS : blocked ? WAIT_FIRST_WORDS : undefined}
-          onChange={(e) => void pick(e.target.value)}
+          onChange={(e) => choose(e.target.value)}
           style={{
             width: '100%',
             maxWidth: compact ? '100%' : 210,
@@ -94,6 +128,11 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
           ))}
         </select>
       </label>
+      {named !== null && (
+        <div role="status" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 4 }}>
+          {OPEN_WITH_ENTER_WORDS}
+        </div>
+      )}
       {/* "All branches" says it itself, under its title (R-1202). */}
       {!offline && blocked && !onAll && (
         <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 4 }}>{WAIT_FIRST_WORDS}</div>

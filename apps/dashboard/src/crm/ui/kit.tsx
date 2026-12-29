@@ -436,6 +436,7 @@ export function Button({
   ariaLabel,
   wrap,
   needsInternet,
+  expanded,
   'data-testid': testId,
 }: {
   children: ReactNode;
@@ -465,6 +466,8 @@ export function Button({
    * be reached the button is greyed out with "Needs internet" under it.
    */
   needsInternet?: boolean;
+  /** For a button that opens a part under it: a screen reader says if that part is open. */
+  expanded?: boolean;
 }) {
   const offline = useOffline().offline && needsInternet === true;
   disabled = disabled || offline;
@@ -514,6 +517,7 @@ export function Button({
       onClick={onClick ? () => runClick(onClick) : undefined}
       disabled={disabled}
       aria-label={ariaLabel}
+      aria-expanded={expanded}
       aria-description={offline ? NEEDS_INTERNET_WORDS : undefined}
       data-testid={testId}
       style={{ ...base, ...skin }}

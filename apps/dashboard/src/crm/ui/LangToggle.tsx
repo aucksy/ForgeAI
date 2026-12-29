@@ -8,6 +8,7 @@
 
 import { setLang, t, useLang, type Lang } from '../lang/lang';
 import { color, font, radius, TOUCH } from './kit';
+import { radioKeys } from './radioKeys';
 
 /** Each option is written in its own language, so it can be found whichever is on. */
 const OPTIONS: { lang: Lang; label: string; short: string }[] = [
@@ -21,6 +22,7 @@ export function LangToggle({ compact = false, short = false }: { compact?: boole
     <div
       role="radiogroup"
       aria-label={t('Language')}
+      onKeyDown={radioKeys}
       style={{
         display: 'inline-flex',
         border: `1px solid ${color.borderStrong}`,

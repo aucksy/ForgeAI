@@ -1481,3 +1481,9 @@ export function leadFrom(source) {
   const words = { 'member-referral': ' · from a member’s shared link', 'paper-en': ' · from the English pamphlet', 'paper-hi': ' · from the Hinglish pamphlet' };
   return Object.hasOwn(words, source) ? words[source] : '';
 }
+
+/** R-1397: one word for the marks (ETag) of HQ's scripts; null when one is missing. How the file was packed (W/, -gzip, -br) is no new version. PURE. */
+export function versionOf(marks) {
+  const clean = marks.map((m) => String(m || '').replace(/^W\//, '').replace(/^"|"$/g, '').replace(/[-:;](gzip|br|zstd)$/, ''));
+  return clean.length > 0 && clean.every(Boolean) ? clean.join(' ') : null;
+}

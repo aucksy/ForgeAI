@@ -108,7 +108,7 @@ function OtherWaysToggle({ disabled, startPhone }: { disabled?: boolean; startPh
   const [open, setOpen] = useState(false);
   return (
     <div style={{ marginTop: space.sm }}>
-      <Button variant="quiet" full wrap disabled={disabled} onClick={() => setOpen((v) => !v)}>
+      <Button variant="quiet" full wrap disabled={disabled} expanded={open} data-testid="other-ways-in" onClick={() => setOpen((v) => !v)}>
         {t('Can’t use WhatsApp? Other ways back in')}
       </Button>
       {open && <OtherWaysIn startPhone={startPhone} />}

@@ -11,6 +11,7 @@ import { t } from '../../lang/lang';
 import { formatINR } from '../../logic/money';
 import { initials } from '../../logic/members';
 import { color, font, space } from '../kit';
+import { radioKeys } from '../radioKeys';
 import type { Sale } from './SellMembershipSheet';
 
 export type StepKey = 'number' | 'name' | 'plan' | 'payment' | 'check';
@@ -335,7 +336,7 @@ export function ChoiceTiles({
   min?: number;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: space.sm, marginTop: space.xs }}>
+    <div role="radiogroup" aria-label={label} onKeyDown={radioKeys} style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: space.sm, marginTop: space.xs }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
