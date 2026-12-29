@@ -93,7 +93,9 @@ describe('still works: every other plan', () => {
     { name: 'Basic', has: {}, line: 'Basic', page: 'Your free month has ended, so you are on Basic. Nothing you logged was deleted.', all: false, pill: false, card: true, wins: false },
     { name: 'Basic after a gym plan', has: gym({ endsOn: '2026-11-20' }), line: 'Basic, your plan at Iron Temple has ended', page: 'Your plan at Iron Temple has ended, so you are on Basic. Renew there to get every feature free again.', all: false, pill: false, card: true, wins: false },
   ];
-  const set = (has: Partial<PlanBlob>): void => useMemberPlan.setState({ ...EMPTY_PLAN, trialStartedOn: '2026-10-01', seenEnded: '2026-10-30', ...has });
+  const set = (has: Partial<PlanBlob>): void => {
+    useMemberPlan.setState({ ...EMPTY_PLAN, trialStartedOn: '2026-10-01', seenEnded: '2026-10-30', ...has });
+  };
   /** What this member reads and may do: the words, the locks, the limits, the pill, the gym card and the watch. */
   const facts = (): object => {
     const a = memberAccessNow();
