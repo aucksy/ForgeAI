@@ -15,6 +15,9 @@
  * picture). A link with no `room` starts the copy again.
  * R-1330: count=1 brings one made-up workout back from a stand-in account, as on a new phone (oldCopyOnNewPhone), and
  * opens "Your workouts" of its day. Only on a phone without demo data and without an account.
+ * R-1405: token=<one-time sign-in> (and end=<2 digits>) signs in for real with a phone number, only in a build on its own
+ * small server (cloud/ownServer.ts). The token is what the Edge Function phone-account answers; qa/life_server.py makes it
+ * with the same database function, because that machine has no WhatsApp and no Edge Functions. The rest is the app's own.
  * R-1208: member=1 only stores the stand-in account when none is stored, for pages that need a signed-in member.
  */
 import Constants from 'expo-constants';
@@ -24,14 +27,17 @@ import { useEffect } from 'react';
 
 import { getStoredAccount, markSignIn, setStoredAccount } from '@/cloud/accountMeta';
 import { BACKUP_STOPPED_HIDE_KEY } from '@/cloud/backupStopped';
+import { getSupabase } from '@/cloud/client';
 import { clearCopyTables } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
 import { bringBackCopy, haltCopyAndWait, noteScanFailure, scanFailure, setCopyApi, setCopyPaused } from '@/cloud/copySync';
+import { onOwnServer } from '@/cloud/ownServer';
 import { COUNTING_ID, packCounting, packWorkout } from '@/cloud/pack';
 import { setMeta } from '@/db';
 import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { RESTORE_MARK_KEY } from '@/onboarding/restoreGate';
+import { useAccount } from '@/store/accountStore';
 
 /** The stand-in account's id: only this link writes or clears it. */
 const QA_USER = 'qa-lost-sign-in';
@@ -100,9 +106,26 @@ export async function oldCopyOnNewPhone(): Promise<string | null> {
   }
 }
 
+/** R-1405: the app's own phone sign-in; only the answer of the Edge Function comes from the link. */
+async function signInOnOwnServer(token: string, end: string): Promise<void> {
+  const server = getSupabase();
+  Object.defineProperty(server, 'functions', {
+    configurable: true,
+    value: { invoke: async () => ({ data: { ok: true, token_hash: token, fresh: false }, error: null }) },
+  });
+  try {
+    const r = await useAccount.getState().signIn({ phone: { proof: 'own-server', firstName: 'QA', mobile10: `98765001${end}` } });
+    console.log(`[QA] sign-in on the own server: ${r.kind}`);
+  } finally {
+    Reflect.deleteProperty(server, 'functions');
+  }
+}
+
 export default function QaBackup() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ lost?: string; reinstall?: string; room?: string; after?: string; count?: string; member?: string }>();
+  const params = useLocalSearchParams<{ lost?: string; reinstall?: string; room?: string; after?: string; count?: string; member?: string; token?: string; end?: string }>();
+  const token = Array.isArray(params.token) ? params.token[0] : params.token;
+  const end = Array.isArray(params.end) ? params.end[0] : params.end;
   const lost = Array.isArray(params.lost) ? params.lost[0] : params.lost;
   const reinstall = Array.isArray(params.reinstall) ? params.reinstall[0] : params.reinstall;
   const room = Array.isArray(params.room) ? params.room[0] : params.room;
@@ -111,7 +134,10 @@ export default function QaBackup() {
   const member = Array.isArray(params.member) ? params.member[0] : params.member;
   useEffect(() => {
     void (async () => {
-      if (hasBackupStandIn() && member === '1') {
+      if (hasBackupStandIn() && onOwnServer() && token) {
+        // Not waited for: the sign-in goes on over the tabs, as from Settings.
+        void signInOnOwnServer(token, end ?? '00').catch((e: unknown) => console.warn('[QA] the sign-in on the own server failed', e));
+      } else if (hasBackupStandIn() && member === '1') {
         try {
           await enqueueWrite(async () => {
             if ((await getStoredAccount()) == null) await setStoredAccount({ userId: QA_USER, email: null, name: null, since: Date.now(), phoneEnd: '43' });
@@ -178,6 +204,6 @@ export default function QaBackup() {
       if (router.canGoBack()) router.back();
       else router.replace('/workout');
     })();
-  }, [router, lost, reinstall, room, after, count, member]);
+  }, [router, lost, reinstall, room, after, count, member, token, end]);
   return null;
 }

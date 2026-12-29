@@ -13,6 +13,7 @@
 import Constants from 'expo-constants';
 
 import { isCloudConfigured } from '@/cloud/config';
+import { onOwnServer } from '@/cloud/ownServer';
 import { todayISO } from '@/lib/date';
 import { isPreviewBuild } from '@/lib/installSource';
 
@@ -146,14 +147,21 @@ export async function askPlanDay(trialStart: string | null): Promise<{ today: st
   }
 }
 
-/** R-1405 (design D16): a test build and the preview app use made-up answers and never ask the live server. */
+/**
+ * R-1405 (design D16): a test build and the preview app use made-up answers and never ask the live server. A test build on
+ * its own small server (part u1405real) asks the real function there, unless a link set a made-up answer.
+ */
 function lifeIsMadeUp(): boolean {
   return isQaPlanBuild() || isPreviewBuild(Constants.expoConfig?.extra);
 }
 
 /** R-1405: who is signed in, as currentUserId; a test build has its made-up account once a link gave an answer. */
 export async function lifeUserId(): Promise<string | null | undefined> {
-  if (lifeIsMadeUp()) return qaLifeSet() ? QA_LIFE_BY : undefined;
+  if (lifeIsMadeUp()) {
+    if (qaLifeSet()) return QA_LIFE_BY;
+    // Nobody signed in = "could not tell", as in every test build: the made-up gift of another part is never dropped.
+    return onOwnServer() ? ((await currentUserId()) ?? undefined) : undefined;
+  }
   return currentUserId();
 }
 
@@ -163,7 +171,7 @@ export async function lifeUserId(): Promise<string | null | undefined> {
  */
 export async function askPlusLife(rows: readonly { i: string; s: number; e: number }[], shown: boolean): Promise<LifeAnswer | null> {
   try {
-    if (lifeIsMadeUp()) return qaLifeAnswer(rows.length, shown, todayISO());
+    if (lifeIsMadeUp() && (qaLifeSet() || !onOwnServer())) return qaLifeAnswer(rows.length, shown, todayISO());
     if ((await mayAsk()) !== true) return null;
     const { getSupabase } = await import('@/cloud/client');
     const ac = new AbortController();
