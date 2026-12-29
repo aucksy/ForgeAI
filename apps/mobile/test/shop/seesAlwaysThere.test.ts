@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { draw, phone, type Drawn } from '../helpers/draw';
 
 const LINK = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: 'Iron Den', joinCode: 'ABC123', name: 'Asha', brand: null };
-const NO_ANSWER = 'We could not reach your gym. The app keeps what you change here and sends it the next time you open the app.';
+const NO_ANSWER = "We could not load your gym's settings. The app keeps what you change here and sends it when it reaches your gym.";
 const NAME = "Show my name on my gym's leaderboard";
 const MATES = 'Let my gym mates see my workouts';
 const MACHINES = 'Share which machines I use';
@@ -19,8 +19,11 @@ const TRAINERS = 'Share my workouts with my trainers';
 /** What the gym answers. 'waits' = its first question has not ended yet. */
 const h = vi.hoisted(() => ({
   link: null as object | null,
-  board: 'keep' as 'waits' | 'keep' | 'hidden' | 'board',
+  board: 'keep' as 'waits' | 'keep' | 'gone' | 'hidden' | 'board',
+  matesLive: null as boolean | null,
   machines: null as { on: boolean; keys: string[] } | null,
+  /** A question named here waits until its gate opens. */
+  gates: {} as Record<string, Promise<void> | undefined>,
   trainer: null as { trainer: string | null } | null,
   went: [] as string[],
   pushed: [] as string[],
@@ -90,18 +93,18 @@ vi.mock('@/tracker/phone/phonePrefs', async () => {
 vi.mock('@/shop/leaderboardSync', () => ({
   boardIsLive: () => h.board === 'board',
   onBoardLiveChange: () => () => undefined,
-  ensureBoardRead: (): Promise<{ kind: string }> => (h.board === 'waits' ? new Promise(() => undefined) : Promise.resolve({ kind: h.board })),
+  ensureBoardRead: (): Promise<{ kind: string }> => (h.board === 'waits' ? new Promise(() => undefined) : Promise.resolve(h.board === 'gone' ? { kind: 'keep', keyGone: true } : { kind: h.board })),
   pushBoard: async () => void h.pushed.push('name'),
 }));
 vi.mock('@/shop/mateSync', () => ({
-  matesAreLive: () => h.board === 'board',
+  matesAreLive: () => h.matesLive ?? h.board === 'board',
   onMatesLiveChange: () => () => undefined,
-  readMateBoard: async () => null,
+  readMateBoard: async () => (await h.gates.mates, null),
   shareWithMates: async () => void h.pushed.push('mates'),
 }));
-vi.mock('@/shop/machineBusySync', () => ({ syncMachines: async () => h.machines }));
+vi.mock('@/shop/machineBusySync', () => ({ syncMachines: async () => (await h.gates.machines, h.machines) }));
 vi.mock('@/shop/trainerSync', () => ({
-  readTrainerStatus: async () => h.trainer,
+  readTrainerStatus: async () => (await h.gates.trainer, h.trainer),
   readAskChoices: async () => null,
   shareWithTrainers: async () => void h.pushed.push('trainers'),
   askTrainerForHelp: async () => 'sent',
@@ -127,7 +130,7 @@ async function sees(choices: Record<string, unknown> = {}): Promise<Drawn> {
 
 beforeEach(async () => {
   phone.reset();
-  Object.assign(h, { link: LINK, board: 'keep', machines: null, trainer: null, went: [], pushed: [] });
+  Object.assign(h, { link: LINK, board: 'keep', matesLive: null, gates: {}, machines: null, trainer: null, went: [], pushed: [] });
   (await prefs()).setState({
     showNameOnBoard: false, boardNamePending: false, shareWorkoutsWithGym: false, mateSharePending: false,
     shareMachineUse: true, shareWithTrainers: false, trainerSharePending: false,
@@ -170,7 +173,21 @@ describe('the page with no answer from the gym', () => {
     const p = await sees();
     expect(p.has(NAME)).toBe(true);
     expect(p.has(MACHINES)).toBe(false);
-    expect(p.text()).not.toContain('We could not reach your gym');
+    expect(p.text()).not.toContain("We could not load your gym's settings");
+  });
+
+  it('a gym that does not know this member any more: no promise that the app sends a change', async () => {
+    h.board = 'gone';
+    const p = await sees();
+    expect(p.has(NAME)).toBe(true);
+    expect(p.text()).not.toContain("We could not load your gym's settings");
+  });
+
+  it('the leaderboard answered but the machines did not: the machine switch is there', async () => {
+    h.board = 'board';
+    const p = await sees();
+    expect(p.has(MACHINES)).toBe(true);
+    expect(p.text()).not.toContain("We could not load your gym's settings");
   });
 
   it('a member who shares with trainers can stop it: the change is kept, and the switch stays under the finger', async () => {
@@ -194,6 +211,14 @@ describe('the page with no answer from the gym', () => {
     expect(p.byId(TRAINERS).value).toBe(false);
   });
 
+  it('a stop for gym mates that the gym has not heard yet: the switch is there, and stays after the gym heard it', async () => {
+    const p = await sees({ mateSharePending: true });
+    expect(p.byId(MATES).value).toBe(false);
+    (await prefs()).setState({ mateSharePending: false });
+    await p.settle();
+    expect(p.has(MATES)).toBe(true);
+  });
+
   it('a member who shares with gym mates can stop it, and the switch stays', async () => {
     const p = await sees({ shareWorkoutsWithGym: true });
     await p.tap(MATES);
@@ -202,13 +227,40 @@ describe('the page with no answer from the gym', () => {
   });
 });
 
+describe('the answers come one after another', () => {
+  const ALL = [NAME, MATES, MACHINES, TRAINERS];
+  /** Which switches are on the page, from the top down. */
+  const switches = (p: Drawn): string[] => ALL.filter((s) => p.has(s)).sort((a, b) => p.text().indexOf(a) - p.text().indexOf(b));
+
+  for (const last of ['mates', 'machines', 'trainer'] as const) {
+    it(`no switch comes between two others: all come in one step, after the slowest answer (${last})`, async () => {
+      let open = (): void => undefined;
+      h.gates[last] = new Promise<void>((done) => (open = done));
+      Object.assign(h, { board: 'keep', matesLive: false, machines: { on: true, keys: ['smith'] }, trainer: { trainer: 'Ravi' } });
+      const p = await sees({ shareWorkoutsWithGym: true, shareWithTrainers: true });
+      // The rows of the first moment keep their places: the name, and gym mates right under it.
+      expect(switches(p)).toEqual([NAME, MATES]);
+      expect(p.text()).not.toContain("We could not load your gym's settings");
+      expect(p.text()).not.toContain('Busy machines');
+      open();
+      await vi.dynamicImportSettled();
+      await p.settle();
+      expect(switches(p)).toEqual(ALL);
+      // Each new line stands under the first card, so it pushes no switch of the first moment down.
+      const text = p.text();
+      expect(text.indexOf(MATES)).toBeLessThan(text.indexOf('If your gym turns on Busy machines'));
+      expect(text.indexOf(MATES)).toBeLessThan(text.indexOf(NO_ANSWER));
+    });
+  }
+});
+
 describe('still works: the page with an answer', () => {
   it('a gym with everything: all switches, the trainer, and no line about the gym', async () => {
     Object.assign(h, { board: 'board', machines: { on: true, keys: ['smith'] }, trainer: { trainer: 'Ravi' } });
     const p = await sees({ shareWithTrainers: true });
     for (const s of [NAME, MATES, MACHINES, TRAINERS]) expect(p.has(s), s).toBe(true);
     expect(p.text()).toContain('Your trainer: Ravi');
-    expect(p.text()).not.toContain('We could not reach your gym');
+    expect(p.text()).not.toContain("We could not load your gym's settings");
     await p.tap(NAME);
     expect(p.byId(NAME).value).toBe(true);
   });
@@ -224,6 +276,6 @@ describe('still works: the page with an answer', () => {
     h.board = 'hidden';
     const p = await sees();
     expect(p.has(NAME)).toBe(true);
-    expect(p.text()).not.toContain('We could not reach your gym');
+    expect(p.text()).not.toContain("We could not load your gym's settings");
   });
 });

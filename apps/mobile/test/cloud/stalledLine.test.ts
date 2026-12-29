@@ -65,7 +65,7 @@ const session = (n: number, endsInS: number) => ({
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const CHECKED_IN = { ok: true, alreadyIn: false, gymName: 'QA Gym', memberName: 'Asha', day: '2026-12-24', checkedInAt: 1_798_000_000_000, planOk: true };
 
-type Line = 'silent' | 'good' | 'none' | 'half answer' | 'slow';
+type Line = 'silent' | 'good' | 'none' | 'half answer' | 'slow' | 'sign-in fault';
 let line: Line;
 /** The server refuses the renewal (the sign-in was ended). */
 let refuseRenewal: boolean;
@@ -88,6 +88,7 @@ async function fakeFetch(input: unknown, init?: RequestInit): Promise<Response> 
   if (line === 'half answer') return new Response(new ReadableStream({ start: () => undefined }), { status: 200, headers: { 'content-type': 'application/json' } });
   // Expo's fetch says this when a call is stopped; its name is not AbortError.
   if (line === 'silent') return new Promise<Response>((_done, fail) => init?.signal?.addEventListener('abort', () => fail(new Error('Fetch request has been canceled'))));
+  if (line === 'sign-in fault' && url.includes(RENEWAL)) return json({ msg: 'Service Unavailable' }, 503);
   if (line === 'slow') await new Promise<void>((done) => setTimeout(done, 12_000));
   return answerTo(url, auth);
 }
@@ -341,6 +342,23 @@ describe('the cloud copy after a renewal that got no answer', () => {
     expect((await ends(drainCopy())).answer).toMatchObject({ sent: 0, failure: 'offline' });
     expect(asked('member_copy_')).toEqual([]);
     expect(await getMeta(NEEDS_SIGN_IN_KEY)).not.toBe('1');
+  });
+
+  // R-1302: the library tries the renewal again for longer than a read of the copy waits.
+  it('our server answers each renewal with an error: a fault of our server, also when the read stops first; a silent line after it is "no internet" again', async () => {
+    oldSignIn();
+    line = 'sign-in fault';
+    const { apiCopyGet } = await import('@/cloud/copyApi');
+    startClock();
+    const from = Date.now();
+    const first = await ends(apiCopyGet('', '', 10));
+    expect(first.answer).toEqual({ ok: false, failure: 'server' });
+    expect(first.ms).toBeLessThanOrEqual(20_250);
+    expect(asked(RENEWAL).length).toBeGreaterThan(1);
+    expect(asked('member_copy_')).toEqual([]);
+    await clockTo(from, 120_000);
+    line = 'silent';
+    expect((await ends(apiCopyGet('', '', 10))).answer).toEqual({ ok: false, failure: 'offline' });
   });
 
   it('negative: the server refuses the renewal: "signed out", as before', async () => {

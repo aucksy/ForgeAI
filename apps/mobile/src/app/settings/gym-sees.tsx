@@ -6,6 +6,9 @@
  * R-1302: a member can always stop the sharing. With no answer from the gym the page has the name switch, the machine
  * switch, and the switch of each sharing that is on, and one line says what the app does with a change. Before, it only
  * said that the leaderboard was not switched on yet. A switch that was on stays until the page closes.
+ * No switch moves under a finger: the page asks the gym 4 questions, and what depends on the answers comes in one step,
+ * when all 4 have ended. Until then it has the name switch, and gym mates in its place right under it. The lines stand
+ * under the first card.
  *
  * R-164: a second, separate switch, "Let my gym mates see my workouts", off by default, shown only
  * once the gym's server can hold shared workouts (0040 live). On: the phone shares (R-862: no bio) its
@@ -33,7 +36,7 @@ import { useGymShop } from '@/shop/gymStore';
 import { MATE_WORDS } from '@/shop/mateProfile';
 import { useGymHydrated } from '@/shop/shopSource';
 import { useBoardAnswer } from '@/shop/useBoardLive';
-import { useMatesLive } from '@/shop/useMatesLive';
+import { useMatesAnswer } from '@/shop/useMatesLive';
 import { ASK_WORDS } from '@/shop/askTrainer';
 import { TRAINER_WORDS, type TrainerStatus } from '@/shop/trainerShare';
 import type { HelpOutcome } from '@/shop/trainerSync';
@@ -44,13 +47,15 @@ export default function GymSeesPage() {
   const router = useRouter();
   const hydrated = useGymHydrated();
   const link = useGymShop((s) => s.link);
-  const { noAnswer } = useBoardAnswer(link);
-  const matesLive = useMatesLive(link);
+  const board = useBoardAnswer(link);
+  const mates = useMatesAnswer(link);
   const on = usePhonePrefs((s) => s.showNameOnBoard);
   const sharing = usePhonePrefs((s) => s.shareWorkoutsWithGym);
+  const matesPending = usePhonePrefs((s) => s.mateSharePending);
   const machinesShared = usePhonePrefs((s) => s.shareMachineUse);
-  // F137: does the gym have Busy machines on? Asked once per open (kept 30 minutes by machineBusySync). null: no answer.
-  const [machinesOn, setMachinesOn] = useState<boolean | null>(null);
+  // F137: does the gym have Busy machines on? Asked once per open (kept 30 minutes by machineBusySync). null: no answer;
+  // undefined: the question still runs.
+  const [machinesOn, setMachinesOn] = useState<boolean | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
     if (link)
@@ -59,21 +64,26 @@ export default function GymSeesPage() {
         .then((a) => {
           if (alive) setMachinesOn(a ? a.on === true : null);
         })
-        .catch((e: unknown) => console.warn('[machines] could not read the gym switch', e));
+        .catch((e: unknown) => {
+          console.warn('[machines] could not read the gym switch', e);
+          if (alive) setMachinesOn(null);
+        });
     return () => {
       alive = false;
     };
   }, [link]);
   // F109: does the gym's server have the trainer view (0050)? null: no, or not known (offline): only the switch, for a
-  // member who shares (R-1302).
+  // member who shares (R-1302); undefined: the question still runs.
   const trainersShared = usePhonePrefs((s) => s.shareWithTrainers);
   const trainersPending = usePhonePrefs((s) => s.trainerSharePending);
-  // R-1302: a switch that was on in this visit stays on the page after the tap that switches it off.
-  const [wasOn, setWasOn] = useState({ mates: false, trainers: false });
+  // R-1302: a switch that was on in this visit, or whose stop still waited for the gym, stays until the page closes.
+  const matesHere = sharing || matesPending;
+  const trainersHere = trainersShared || trainersPending;
+  const [stays, setStays] = useState({ mates: false, trainers: false });
   useEffect(() => {
-    if (sharing || trainersShared) setWasOn((w) => ({ mates: w.mates || sharing, trainers: w.trainers || trainersShared }));
-  }, [sharing, trainersShared]);
-  const [trainer, setTrainer] = useState<TrainerStatus | null>(null);
+    if (matesHere || trainersHere) setStays((s) => ({ mates: s.mates || matesHere, trainers: s.trainers || trainersHere }));
+  }, [matesHere, trainersHere]);
+  const [trainer, setTrainer] = useState<TrainerStatus | null | undefined>(undefined);
   const [help, setHelp] = useState<HelpOutcome | 'busy' | null>(null);
   // R-319 (0053): with "Ask a trainer" and recent workouts live, the caption says what trainers now see, and
   // the help button opens "Ask a trainer" instead of the old one-tap request.
@@ -93,7 +103,10 @@ export default function GymSeesPage() {
           setAskLive(choices !== null);
           setAskShown(access?.kind === 'open');
         })
-        .catch((e: unknown) => console.warn('[trainer] could not read the status', e));
+        .catch((e: unknown) => {
+          console.warn('[trainer] could not read the status', e);
+          if (alive) setTrainer(null);
+        });
     return () => {
       alive = false;
     };
@@ -145,17 +158,17 @@ export default function GymSeesPage() {
       .catch((e: unknown) => console.warn('[mates] share switch', e));
   };
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
-  // R-1302: with no answer the switch is there, in case the gym has Busy machines on. Its line says "if".
-  const machinesShown = machinesOn ?? noAnswer;
+  // R-1302: all 4 questions ended. Each has its own time limit, so this comes also with no internet.
+  const ready = board.ended && mates.ended && machinesOn !== undefined && trainer !== undefined;
+  // With no answer the switch is there, in case the gym has Busy machines on. Its line says "if".
+  const machinesShown = ready && (machinesOn ?? true);
   return (
     <SettingsPage title={BOARD_WORDS.seesTitle}>
       {/* R-910 (owner approved, 5 Dec 2026): one true paragraph whatever the gym has switched on. */}
       <Text style={body}>{BOARD_WORDS.seesIntro}</Text>
-      {machinesShown ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
-      {noAnswer ? <Text style={body}>{BOARD_WORDS.notLive}</Text> : null}
       <GlassCard style={{ backgroundColor: color.surface }}>
         <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} />
-        {matesLive || sharing || wasOn.mates ? (
+        {mates.live || matesHere || stays.mates ? (
           <ToggleRow icon="person" title={MATE_WORDS.shareSwitch} caption={MATE_WORDS.shareCaption} value={sharing} onChange={flipShare} divider />
         ) : null}
         {machinesShown ? (
@@ -169,8 +182,10 @@ export default function GymSeesPage() {
           />
         ) : null}
       </GlassCard>
+      {machinesShown ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
       {sharing && !on ? <Text style={body}>{MATE_WORDS.needsName}</Text> : null}
-      {trainer || trainersShared || trainersPending || wasOn.trainers ? (
+      {ready && board.noAnswer ? <Text style={body}>{BOARD_WORDS.notLive}</Text> : null}
+      {ready && (trainer || trainersHere || stays.trainers) ? (
         <>
           <GlassCard style={{ backgroundColor: color.surface }}>
             <ToggleRow

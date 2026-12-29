@@ -4,27 +4,35 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-import { boardIsLive, ensureBoardRead, onBoardLiveChange } from './leaderboardSync';
+import { boardIsLive, ensureBoardRead, onBoardLiveChange, type BoardRead } from './leaderboardSync';
 import type { GymLink } from './types';
 
-/** `noAnswer` (R-1302): this ask ended and the gym was not reached. False while it still runs, and for a gym that said it has no leaderboard. */
-export function useBoardAnswer(link: GymLink | null): { live: boolean; noAnswer: boolean } {
+/**
+ * R-1302. `ended`: the question to the gym ended, with or without an answer; it stays true.
+ * `noAnswer`: it ended with no answer that the app can use (no internet, a slow server, a server error). False while it
+ * still runs, when the gym has no leaderboard (or its plan has none: then nobody was asked), and when the gym does not
+ * know this member any more.
+ */
+export function useBoardAnswer(link: GymLink | null): { live: boolean; noAnswer: boolean; ended: boolean } {
   const live = useSyncExternalStore(onBoardLiveChange, boardIsLive, boardIsLive);
-  const [failed, setFailed] = useState(false);
+  // undefined: the question still runs. A new question keeps the last end, so nothing on the page moves meanwhile.
+  const [end, setEnd] = useState<BoardRead | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    setFailed(false);
     if (link)
       void ensureBoardRead(link)
-        .then((r) => {
-          if (alive) setFailed(r?.kind === 'keep');
+        .catch((e: unknown): BoardRead => {
+          console.warn('[board] first read', e);
+          return { kind: 'keep' };
         })
-        .catch((e: unknown) => console.warn('[board] first read', e));
+        .then((r) => {
+          if (alive) setEnd(r);
+        });
     return () => {
       alive = false;
     };
   }, [link]);
-  return { live, noAnswer: failed && !live };
+  return { live, noAnswer: !live && end?.kind === 'keep' && !end.keyGone, ended: end !== undefined };
 }
 
 export function useBoardLive(link: GymLink | null): boolean {

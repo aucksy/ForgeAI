@@ -149,7 +149,7 @@ describe('member words', () => {
   });
 
   it('the line for no answer from the gym and the Leave row line', () => {
-    expect(BOARD_WORDS.notLive).toBe('We could not reach your gym. The app keeps what you change here and sends it the next time you open the app.');
+    expect(BOARD_WORDS.notLive).toBe("We could not load your gym's settings. The app keeps what you change here and sends it when it reaches your gym.");
     expect(BOARD_WORDS.leaveSub).toBe(
       'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',
     );

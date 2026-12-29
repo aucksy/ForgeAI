@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
 import { endsSignIn, routedFetch, sessionKey } from '@/cloud/address';
+import { noteRenewal } from '@/cloud/renewal';
 import { closableStorage } from '@/cloud/sessionStore';
 import { SUPABASE_KEY, SUPABASE_PROXY_URLS, SUPABASE_URL, isCloudConfigured } from '@/cloud/config';
 import { fetchWithTimeout, stoppedError } from '@/lib/fetchTimeout';
@@ -23,7 +24,15 @@ async function limited(input: string | URL | Request, init?: RequestInit): Promi
   if (signal?.aborted) throw stoppedError();
   if (signal) return fetch(input as string, init);
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  return fetchWithTimeout(url, init, url.includes(RENEW_ADDRESS) ? RENEW_MS : NO_SIGNAL_MS);
+  if (!url.includes(RENEW_ADDRESS)) return fetchWithTimeout(url, init, NO_SIGNAL_MS);
+  try {
+    const answer = await fetchWithTimeout(url, init, RENEW_MS);
+    noteRenewal(answer.status);
+    return answer;
+  } catch (e) {
+    noteRenewal(null);
+    throw e;
+  }
 }
 // React Native's and the browser's `fetch` types differ (a URL or not), as in address.ts.
 const limitedFetch = limited as unknown as typeof fetch;

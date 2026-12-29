@@ -27,8 +27,12 @@ The member app SHALL show "What my gym can see" to each member of a gym, and on 
 
 #### Scenario: no answer from the gym
 - **WHEN** a member of a gym opens Settings with no internet, and the gym's leaderboard has not answered since the app started
-- **THEN** the row "What my gym can see" is there, the page shows the name switch, the machine switch, the trainer switch when they share, and "We could not reach your gym. The app keeps what you change here and sends it the next time you open the app."; a switch that they turn off stays on the page
+- **THEN** the row "What my gym can see" is there, the page shows the name switch, the machine switch, the trainer switch when they share, and "We could not load your gym's settings. The app keeps what you change here and sends it when it reaches your gym."; a switch that they turn off stays on the page
+
+#### Scenario: the answers come one after another
+- **WHEN** the gym answers the questions of the page at different moments
+- **THEN** the page has the name switch, and gym mates under it when the member shares with them; all other switches and lines come in one step after the slowest answer or its time limit, below those that were there
 
 #### Scenario: still works: a change with no signal, and a page with an answer
 - **WHEN** a member switches sharing off with no signal, or opens the page after the gym answered
-- **THEN** the change is kept and sent when the gym can be reached, and with an answer the page looks as before
+- **THEN** the change is kept and sent when the gym can be reached, and with an answer the page has the same switches as before, with the line about Busy machines under them

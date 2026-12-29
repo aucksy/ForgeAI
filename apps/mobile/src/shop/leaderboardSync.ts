@@ -80,7 +80,8 @@ export function pushBoardAfterWorkout(): void {
 
 // ------------------------------------------------------------------ reading the board
 
-export type BoardRead = { kind: 'board'; board: Board } | { kind: 'hidden' } | { kind: 'keep' };
+/** `keyGone` (R-1302): the gym answered that it does not know this member any more. */
+export type BoardRead = { kind: 'board'; board: Board } | { kind: 'hidden' } | { kind: 'keep'; keyGone?: true };
 
 let boardMissing = false;
 let boardLive = false;
@@ -148,7 +149,7 @@ export async function readBoard(link: GymLink): Promise<BoardRead> {
       return { kind: 'hidden' };
     }
     if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[board] could not read the board', r.error.kind);
-    return { kind: 'keep' };
+    return r.error.kind === 'BAD_KEY' ? { kind: 'keep', keyGone: true } : { kind: 'keep' };
   } catch (e) {
     console.warn('[board] reading the board failed', e);
     return { kind: 'keep' };
