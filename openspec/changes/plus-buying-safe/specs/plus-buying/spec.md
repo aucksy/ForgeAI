@@ -368,7 +368,7 @@ This change SHALL not turn buying on.
 
 #### Scenario: still works: the iPhone words
 - **WHEN** the iPhone Plan page shows its words
-- **THEN** each word of today is the same, and the only new words are "Write to us", "Try again" and "We could not check if you already have MettleUp Plus. …"
+- **THEN** each word of today is the same, and the only new words are "Write to us", "Try again", "We could not check if you already have MettleUp Plus. …" and "A payment for MettleUp Plus is still waiting. …"
 
 #### Scenario: still works: the older calls
 - **WHEN** the server function that is live today saves a purchase after the new database file ran
