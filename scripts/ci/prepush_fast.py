@@ -316,6 +316,22 @@ def needs_app(files):
     return any(APP.match(f) for f in files)
 
 
+# His yes, 29 Dec 2026 (question 81: change the tests so that they save time, with the same quality). In December about 40
+# big checks of 8 to 47 minutes went red on ONE unit test of the member app, most of them an old test that nobody had
+# opened. So the whole set (12,400 tests, 4 to 5 minutes) runs beside the quick checks, on a machine of its own. About 250 of these
+# tests read a file outside the app (the privacy notice, the panel's shell, a workflow): a change of such a file starts it.
+APP_TEST = re.compile(r"^apps/mobile/(?!android/|ios/).+\.(?:test|spec)\.[cm]?tsx?$")
+
+
+def needs_app_tests(files, texts):
+    """PURE. True when these changed files can turn a unit test of the member app red. texts: what those tests say."""
+    if needs_app(files):
+        return True
+    listed = [t for t in texts if "readdir" in t]
+    return any(f.rsplit("/", 1)[-1] in t for f in files for t in texts) \
+        or any("/".join(f.split("/")[-3:-1]) in t for f in files if f.count("/") > 1 for t in listed)
+
+
 # TF-504 (27 Dec 2026): an old server test wanted the old answer; only the whole run found it, after 25 minutes. All tests
 # of the panel's and HQ's servers take 25 seconds, so they run here whenever a file they read can have changed.
 SERVER = re.compile(r"^(?:deploy/|apps/hq/|scripts/(?:watch|backup)/)")
@@ -1090,6 +1106,15 @@ def main(argv=None):
         base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
         files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
         print("true" if needs_app(files) else "false")
+        return 0
+    if "--cloud-app-tests" in argv:
+        base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
+        files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
+        texts = []
+        for f in filter(APP_TEST.match, must_git("ls-files", "apps/mobile").splitlines()):
+            with open(os.path.join(ROOT, f), encoding="utf-8", errors="replace") as fh:
+                texts.append(fh.read())
+        print("true" if needs_app_tests(files, texts) else "false")
         return 0
     if "--cloud" in argv:
         return cloud_push(argv[argv.index("--cloud") + 1], python, find_node())
