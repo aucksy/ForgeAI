@@ -212,7 +212,7 @@
   "FA_MIN_STROKE": "9",
   "FA_EQ_STROKE": "5",
   "FA_FORE": "1",
-  "FA_FORE_TOP": "flat"
+  "FA_FORE_TOP": "low"
  },
  "leg_solver": "direct",
  "check": {

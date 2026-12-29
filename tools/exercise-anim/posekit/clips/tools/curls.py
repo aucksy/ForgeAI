@@ -11,6 +11,7 @@ T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup
 NEW={"leg_solver":"direct","env.FA_MIN_STROKE":"9"}   # every recipe made after 25 Dec 2026, 18:00
 PSET={**NEW,"defaults.root.loc":[0,.05,.56],"defaults.root.rot":[29,0,0],"defaults.bones.clavicle.L":[15,0,0],"defaults.feet.L.at":[.25,-.36,.074],"defaults.knees.L":[.36,-1.4,.6],"defaults.bones.neck01":[-12,0,0],"env.FA_FORE_TOP":"flat"}   # sits at the preacher bench
 PSET2={**PSET,"defaults.root.rot":[24,0,0],"defaults.bones.clavicle.L":[13,0,0],"defaults.bones.neck01":[-9,0,0]}   # hands closer together: the upper arms would press 4 cm into the chest with the long lean
+LOW={"env.FA_FORE_TOP":"low"}   # the forearm colour begins lower: no zigzag line under the biceps (29 Dec 2026)
 CH={
  "barbell_curl":dict(name="Barbell Curl",kind="bar",primary=["biceps"],secondary=["forearms"],gx=.28,yaw=25,pitch=8,start=dict(fwd=2,out=7,ang=25),end=dict(fwd=12,out=7,ang=133)),
  "barbell_21s":dict(base="barbell_curl",name="Barbell 21s",more=("mid",),start=dict(fwd=2,out=7,ang=25),mid=dict(fwd=7,out=7,ang=82),end=dict(fwd=12,out=7,ang=133),
@@ -47,13 +48,13 @@ CH={
  "ez_bar_reverse_curl":dict(base="ez_bar_curl",name="EZ Bar Reverse Curl",primary=["forearms"],secondary=["biceps"],palms="back",palm=158,slope=-22,ez={"over":True,"up":.084,"low":.062},start=dict(fwd=7,out=8,ang=22),end=dict(fwd=15,out=8,ang=130)),
  # a preacher bench (27 Dec 2026): seat="preacher", fwd = upper arm forward of hanging in the room (it lies on the pad)
  "barbell_preacher_curl":dict(base="barbell_curl",name="Barbell Preacher Curl",kind2="preacher",seat="preacher",pad=dict(notch=.32),turns=False,gx=.245,yaw=48,pitch=14,start=dict(fwd=43,out=6,ang=59),end=dict(fwd=43,out=6,ang=156),
-   set=PSET),
+   set={**PSET,**LOW}),
  "dumbbell_spider_curl":dict(base="dumbbell_curl",name="Dumbbell Spider Curl",kind2="spider",seat="prone",turns=False,yaw=40,pitch=8,start=dict(fwd=2,out=5,ang=16,x=.25,palm=0),end=dict(fwd=4,out=5,ang=128,x=.24,palm=0),set=NEW),   # chest down on the sloped bench, the arms hang
  "barbell_spider_curl":dict(base="barbell_curl",name="Barbell Spider Curl",kind2="spider",seat="prone",turns=False,yaw=40,pitch=8,gx=.225,start=dict(fwd=2,out=5,ang=16),end=dict(fwd=4,out=5,ang=130),set=NEW),
  "ez_bar_spider_curl":dict(base="ez_bar_curl",name="EZ Bar Spider Curl",kind2="spider",seat="prone",turns=False,yaw=40,pitch=8,start=dict(fwd=2,out=5,ang=16),end=dict(fwd=4,out=5,ang=130),set=NEW),
- "ez_bar_preacher_curl":dict(base="ez_bar_curl",name="EZ Bar Preacher Curl",kind2="preacher",seat="preacher",pad=dict(notch=.32),turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=6,ang=59),end=dict(fwd=43,out=6,ang=162),set=PSET),
+ "ez_bar_preacher_curl":dict(base="ez_bar_curl",name="EZ Bar Preacher Curl",kind2="preacher",seat="preacher",pad=dict(notch=.32),turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=6,ang=59),end=dict(fwd=43,out=6,ang=162),set={**PSET,**LOW}),
  "reverse_preacher_curl":dict(base="ez_bar_reverse_curl",name="Reverse Preacher Curl",kind2="preacher",seat="preacher",pad=dict(notch=.32),turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=7,ang=59),end=dict(fwd=43,out=7,ang=150),set=PSET2),
- "dumbbell_preacher_curl":dict(base="dumbbell_curl",name="Dumbbell Preacher Curl",kind2="preacher",seat="preacher",pad=dict(notch=.32),turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=6,ang=59,x=.27,palm=0),end=dict(fwd=43,out=6,ang=159,x=.26,palm=0),set=PSET2),
+ "dumbbell_preacher_curl":dict(base="dumbbell_curl",name="Dumbbell Preacher Curl",kind2="preacher",seat="preacher",pad=dict(notch=.32),turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=6,ang=59,x=.27,palm=0),end=dict(fwd=43,out=6,ang=159,x=.26,palm=0),set={**PSET2,**LOW}),
  "single_arm_dumbbell_preacher_curl":dict(base="dumbbell_preacher_curl",name="Single-Arm Dumbbell Preacher Curl",one=True,other="hang",pad=dict(width=.26,off=.325,long=.35,notch=None),set={**PSET,"defaults.root.rot":[18,0,0],"defaults.root.loc":[0,.06,.56],"defaults.bones.neck01":[-6,0,0]}),
  "preacher_hammer_curl":dict(base="hammer_curl",name="Preacher Hammer Curl",kind2="preacher",seat="preacher",pad=dict(notch=.32),turns=False,yaw=48,pitch=14,start=dict(fwd=43,out=8,ang=59,x=.27,palm=90),end=dict(fwd=43,out=8,ang=160,x=.26,palm=90),set=PSET2),
 }

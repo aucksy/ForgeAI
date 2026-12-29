@@ -95,8 +95,10 @@ SHAPES = {
     "lower_back": ("trunk", [(.006, 1.125), (.030, 1.122), (.052, 1.130), (.060, 1.170), (.058, 1.220), (.050, 1.270), (.036, 1.315), (.020, 1.335), (.008, 1.315), (.006, 1.22)],
                    [[(.026, 1.145), (.032, 1.215), (.024, 1.300)], [(.045, 1.150), (.046, 1.210), (.038, 1.270)]]),
 }
-if os.environ.get("FA_FORE_TOP") == "flat":   # no V of the forearm in the hollow of the elbow: seen near by, the end of the biceps and that V made a black zigzag (29 Dec 2026, preacher curls)
+if os.environ.get("FA_FORE_TOP") in ("flat", "low"):   # no V of the forearm in the hollow of the elbow: seen near by, the end of the biceps and that V made a black zigzag (29 Dec 2026, preacher curls)
     _f = {("p", .15, 0): ("p", .175, 0), ("p", .08, 38): ("p", .165, 38), ("p", .06, 78): ("p", .13, 78), ("p", .08, -36): ("p", .155, -36), ("p", .02, -84): ("p", .06, -84)}
+    if os.environ["FA_FORE_TOP"] == "low":   # still lower, for the curls whose biceps ends right above it
+        _f = {("p", .15, 0): ("p", .25, 0), ("p", .08, 38): ("p", .24, 38), ("p", .06, 78): ("p", .19, 78), ("p", .12, 108): ("p", .17, 108), ("p", .08, -36): ("p", .24, -36), ("p", .02, -84): ("p", .16, -84), ("p", .03, -124): ("p", .08, -124)}
     SHAPES["forearms"] = ("fore", [_f.get(q, q) for q in SHAPES["forearms"][1]], SHAPES["forearms"][2])
 if SIDE:   # ("p", share of the upper arm, degrees round it, 90 = outward and up); ("f", x, z) on the skin seen from the front; ("t", x, y) seen from above
     _E = [("p", -.02, 68), ("p", .10, 66), ("p", .24, 68), ("p", .38, 75)]   # the border both heads share
