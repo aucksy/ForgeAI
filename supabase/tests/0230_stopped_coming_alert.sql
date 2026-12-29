@@ -352,6 +352,15 @@ begin
   fails := fails || pg_temp.t230_is('12lock', (select (position('pg_try_advisory_xact_lock' in prosrc) between 1 and position('for g in' in prosrc))::text
     from pg_proc where proname = 'stopped_alerts_run'), 'true');
 
+  -- 13. THE SUMMARY of the other alerts never counts this alert: the urgent push of the same minute takes it first.
+  update public.gym_alerts set created_at = now() - interval '10 minutes' where gym_id = gf and kind = 'stopped_coming';
+  insert into public.gym_alert_settings(gym_id, mode) values (gf, 'daily') on conflict (gym_id) do update set mode = 'daily', last_digest_at = null;
+  perform public.hq_panel_push_instant(40);
+  perform public.hq_panel_digest_claim(gf, floor(extract(epoch from now()) * 1000)::bigint, 40);
+  checks := checks + 1;
+  fails := fails || pg_temp.t230_is('13summary', (select string_agg((sent_at is not null)::text || ' ' || (sent_how = 'digest')::text, ', ')
+    from public.gym_alerts where gym_id = gf and kind = 'stopped_coming'), 'true false');
+
   -- 11. A BIG GYM: 2,000 members with 60 visits each, in less than 5 seconds.
   update public.gym_stopped_runs set last_on = date '9999-01-01';
   insert into public.gyms(name, join_code) values ('T230 big', 'T230BG') returning gym_id into big;
