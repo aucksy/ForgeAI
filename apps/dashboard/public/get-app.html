@@ -22,6 +22,9 @@
   both stores), and link previews (WhatsApp, Facebook: the og: lines above). The Worker writes window.__APP__ in:
   {device, play, appStore, iphone, inApp}. The page checks the phone itself too: an iPad asking for the computer site says
   "Macintosh", and an in-app browser the Worker took for a preview still gets to the right store.
+  R-1408 (F651, owner, 29 Dec 2026): the member website, ads and reels open this page at /get-app (APP.everyone). There every
+  device sees it and nobody is sent on without a tap: Google Play first, "iPhone: coming soon", and on an iPhone that block first. No word about
+  TestFlight there. The two lines about MettleUp Plus wait for their switches (appLink.js PLUS_FOR_LIFE).
   F480 (R-1220, 23 Dec 2026): an Android phone in computer mode, an old Chrome and a scanner's own view see "Get the MettleUp app" with one
   button, Google Play. It opens the Google Play app; when nothing opens, it becomes the web address and the page says how to
   install by hand.
@@ -58,7 +61,13 @@
   .bar { display:flex; justify-content:flex-end; margin-bottom:20px; }
   .pill { min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
   .pill:focus-visible, .store:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  /* R-1408: at /get-app the visitor's own store is the one strong button; "Coming soon" is quiet next to it. */
+  .store.first { background:var(--accent); border-color:var(--accent); color:var(--on-accent); min-height:68px; }
+  .store.first small { opacity:1; font-weight:600; }
+  .store.first b { font-size:20px; }
+  .store.quiet .tag { background:var(--surface); color:var(--ink2); }
   .store.busy { opacity:.6; }
+  .plus { margin:0 0 4px; font-size:15px; line-height:1.45; color:var(--ink2); text-align:center; }
   .hide { display:none !important; }
   @media (min-width:900px) { main { max-width:520px; padding-top:56px; } }
 </style>
@@ -88,7 +97,7 @@
   <!-- A computer (or anything that is not a phone). -->
   <section id="computer" class="hide">
     <h1 data-t="pcTitle"></h1>
-    <div class="card">
+    <div class="card" id="pc-card">
       <h2 data-t="pcScan"></h2>
       <div class="qr" id="qr" role="img" aria-label=""></div>
       <p class="addr" id="addr">app.mettleup.fit/app</p>
@@ -96,6 +105,8 @@
   </section>
 
   <div class="stores" id="stores">
+    <!-- R-1408: hidden until the offer runs. -->
+    <p class="plus hide" id="plus-android" data-t="plusAndroid"></p>
     <a class="store" id="play" href="https://play.google.com/store/apps/details?id=com.mettleup.app">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L21 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6Z" fill="currentColor"/></svg>
       <span><small>GET IT ON</small><b>Google Play</b></span>
@@ -109,6 +120,7 @@
       <span><small>iPhone</small><b>App Store</b></span>
       <span class="tag" data-t="storeSoon">Coming soon</span>
     </div>
+    <p class="plus hide" id="plus-iphone" data-t="plusIphone"></p>
   </div>
   <!-- F480: an Android phone on which the button opened nothing. -->
   <p class="lead hide" id="by-hand" data-t="byHand"></p>
@@ -131,11 +143,15 @@
       oldPhone: 'If Google Play says the MettleUp app does not work on your phone, ask the gym\'s front desk to add you as a member.',
       iosTitle: 'iPhone app coming soon',
       iosLead: 'When the iPhone app is out, this link will open it in the App Store.',
+      everyIosLead: 'We are working on the iPhone app. When it is ready, you can get it from this page.',
       nowTitle: 'What you can do now',
       now1: 'If you go to a gym, its front desk can add you as a member without the app.',
       now2: 'If you also have an Android phone, open this link on that phone to get the app.',
       pcTitle: 'Get the MettleUp app on your phone',
       pcScan: "Scan this QR code with your phone's camera to get the app.",
+      everyScan: "Or scan this QR code with your phone's camera to open this page on your phone.",
+      plusAndroid: 'The first 200 members who finish 4 workouts get MettleUp Plus free for life.',
+      plusIphone: 'iPhone members get their own 200 places for MettleUp Plus, free for life.',
       qrAria: 'QR code for the MettleUp app link',
       storeSoon: 'Coming soon'
     },
@@ -147,11 +163,15 @@
       oldPhone: 'Agar Google Play kahe ki MettleUp app aapke phone par nahi chalega, to gym ke front desk se kahein ki woh aapko member bana dein.',
       iosTitle: 'iPhone app jald aa raha hai',
       iosLead: 'Jab iPhone app aa jayega, tab yahi link use App Store mein kholega.',
+      everyIosLead: 'Hum iPhone app bana rahe hain. Jab woh ready hoga, aap use isi page se download kar payenge.',
       nowTitle: 'Abhi aap kya kar sakte hain',
       now1: 'Agar aap kisi gym mein jaate hain, to wahan ka front desk bina app ke aapko member bana sakta hai.',
       now2: 'Agar aapke paas Android phone bhi hai, to app download karne ke liye yeh link us phone par kholein.',
       pcTitle: 'Apne phone par MettleUp app download karein',
       pcScan: 'App download karne ke liye apne phone ke camera se yeh QR code scan karein.',
+      everyScan: 'Ya apne phone ke camera se yeh QR code scan karein, yahi page aapke phone par khulega.',
+      plusAndroid: 'Jo pehle 200 members 4 workouts poore karenge, unhe MettleUp Plus hamesha ke liye free milega.',
+      plusIphone: 'iPhone members ke liye MettleUp Plus ki alag 200 jagah hain, hamesha ke liye free.',
       qrAria: 'MettleUp app link ka QR code',
       storeSoon: 'Jald aa raha hai'
     }
@@ -303,9 +323,31 @@
   var IPHONE = typeof APP.iphone === 'string' && /^https:\/\/(apps\.apple\.com\/|testflight\.apple\.com\/join\/)/.test(APP.iphone) ? APP.iphone : '';
   // A phone that the Worker took for something else: straight to Google Play. When the Worker itself says 'android', it gave
   // the page on purpose (an old Chrome opens Google Play as a web page without a tap, appLink.js SKIP_FROM_CHROME).
-  if (kind === 'android' && /Android/i.test(ua) && !inApp && APP.device !== 'android') { location.replace(PLAY); return; }
-  if (kind === 'ios' && IPHONE) { location.replace(IPHONE); return; }
-  if (kind === 'ios' && STORE) { location.replace(STORE); return; }
+  // R-1408: at /get-app nobody is sent on: the page has the buttons.
+  var EVERYONE = APP.everyone === true;
+  if (!EVERYONE) {
+    if (kind === 'android' && /Android/i.test(ua) && !inApp && APP.device !== 'android') { location.replace(PLAY); return; }
+    if (kind === 'ios' && IPHONE) { location.replace(IPHONE); return; }
+    if (kind === 'ios' && STORE) { location.replace(STORE); return; }
+  } else {
+    WORDS.en.iosLead = WORDS.en.everyIosLead; WORDS.hinglish.iosLead = WORDS.hinglish.everyIosLead;
+    WORDS.en.pcScan = WORDS.en.everyScan; WORDS.hinglish.pcScan = WORDS.hinglish.everyScan;
+    var PLUS = APP.plus || {};
+    show('plus-android', PLUS.android === true && kind !== 'ios');
+    show('plus-iphone', PLUS.iphone === true && kind !== 'android');
+    $('stores').parentNode.insertBefore($('pc-card'), $('by-hand')); // a computer: the buttons first, then the QR code
+    show('pc-card', kind === 'computer');
+    if (kind === 'ios') {
+      $('stores').appendChild($('play')); // an iPhone: its own line first
+      if (STORE) $('appstore').classList.add('first');
+    } else {
+      $('play').classList.add('first');
+      $('appstore-soon').classList.add('quiet');
+    }
+  }
+  // R-1408: the campaign code that the Worker put into the store address also goes to the Google Play app.
+  var REF = (/&referrer=[^&]*$/.exec(PLAY) || [''])[0];
+  function withRef(address) { return address.replace('details?id=com.mettleup.app', function (m) { return m + REF; }); }
   function changeLang() {
     lang = lang === 'hinglish' ? 'en' : 'hinglish';
     try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
@@ -313,7 +355,7 @@
   }
   // F480: every other Android phone: one button that opens the Google Play app (a browser needs a tap for that).
   function playApp(fallback) {
-    return playAppLinks('')[0].replace(/;end$/, ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end');
+    return withRef(playAppLinks('')[0]).replace(/;end$/, ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end');
   }
   if (kind === 'android') {
     var busy = function (on) {
@@ -333,20 +375,20 @@
     var cameBack = function () { if (tap.on && tap.left && document.visibilityState === 'visible') busy(false); };
     document.addEventListener('visibilitychange', cameBack);
     window.addEventListener('pageshow', cameBack);
-    $('play').href = inApp ? playAppLinks('')[0] : playApp(PLAY);
+    $('play').href = inApp ? withRef(playAppLinks('')[0]) : playApp(PLAY);
     $('play').addEventListener('click', function (e) {
       if (failed) return;
       busy(true);
       if (inApp) {
         e.preventDefault();
-        var play = playAppLinks('');
+        var play = playAppLinks('').map(withRef);
         openInApp([[play[0], 0], [play[1], 600]], 2000, tapFailed);
         return;
       }
       newTap();
       afterTap(2000, tapFailed);
     });
-    show('appstore-soon', false);
+    show('appstore-soon', EVERYONE && !STORE);
     show('lang', true);
     drawWords();
     $('lang').addEventListener('click', changeLang);
@@ -359,14 +401,16 @@
   drawWords();
   $('lang').addEventListener('click', changeLang);
   if (kind === 'ios') {
-    show('ios', true);
-    // On an iPhone, Google Play is no use; the App Store line says "coming soon".
-    show('play', false);
+    show(STORE ? 'plain' : 'ios', true); // with a store address, only /get-app comes here
+    // On an iPhone, Google Play is no use; the App Store line says "coming soon". /get-app shows both, for everyone.
+    show('play', EVERYONE);
     return;
   }
   show('computer', true);
-  var link = location.origin + '/app';
-  $('addr').textContent = location.host + '/app';
+  var path = EVERYONE ? '/get-app' : '/app';
+  $('addr').textContent = location.host + path;
+  // The code of an ad or a reel goes along to the phone.
+  var link = location.origin + path + (EVERYONE && REF ? '?' + decodeURIComponent(REF.slice(10)) : '');
   // The QR drawer (public/vendor, MIT) is fetched only here, on a computer: phones never wait for it.
   var s = document.createElement('script');
   s.src = '/vendor/qrcode-generator-2.0.4.js';

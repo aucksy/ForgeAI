@@ -1,7 +1,9 @@
 // R-579 (15 Nov 2026): ONE smart app link. The owner: "configuring a link that basically redirects the user to the correct
 // Play Store. If you know they are on Android, it goes to the Android Play Store. If the user is on iPhone, when the iPhone
 // app is built, it goes to the iPhone." Two forms, the same device rules (worker.js):
-//   /app          no gym known (the member website, help, posters without a gym).
+//   /app          no gym known (a gym's WhatsApp message, the check-in page, posters without a gym): straight to the store.
+//   /get-app      R-1408 (F651): the member website, ads and reels. The same page for EVERY device; nobody is sent on without
+//                 a tap. A link from a gym never leads here, so a member never meets one page more.
 //   /j/<CODE>     a gym known: the gym's invite link, already out in the world. It stays the link with a gym because Android
 //                 opens it straight in an installed MettleUp app (an App Link: assetlinks.json + the app's intent filter);
 //                 a redirect from another address would not.
@@ -44,6 +46,26 @@ export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mettl
 export function playForGym(code) {
   return `${PLAY_URL}&referrer=${encodeURIComponent(`gym=${code}`)}`;
 }
+
+/** R-1408: the campaign fields that Google Play's own report reads. */
+const CAMPAIGN = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+/**
+ * R-1408: the campaign code of an address (from an ad or a reel) as an install referrer: "&referrer=<encoded>", or ''. Only
+ * the five utm fields with plain values; nothing else of the address goes on. The app looks for "gym=" there and finds none
+ * (apps/mobile/src/shop/installReferrer.ts). PURE.
+ */
+export function campaignRef(search) {
+  const q = new URLSearchParams(search ?? '');
+  const parts = CAMPAIGN.filter((k) => /^[\w.-]{1,60}$/.test(q.get(k) ?? '')).map((k) => `${k}=${q.get(k)}`);
+  return parts.length ? `&referrer=${encodeURIComponent(parts.join('&'))}` : '';
+}
+
+/**
+ * R-1408: may /get-app name MettleUp Plus free for life? `android`: true from the day the owner starts the offer in HQ.
+ * `iphone`: true only when the iPhone has its own 200 places (F652). A stopped or full offer: false again, with a deploy.
+ */
+export const PLUS_FOR_LIFE = { android: false, iphone: false };
 
 /** R-911: the gym link's Join button: the MettleUp app's "Join <gym>" screen; without the app, `fallback`. PURE. */
 export function joinIntent(code, fallback) {
@@ -143,10 +165,10 @@ export function iphoneTarget(env) {
 /**
  * What the pages get written into them (window.__APP__): the visitor's kind as the Worker saw it, and the stores. F480:
  * `iphone` = where every iPhone goes (for an iPhone that calls itself a computer; `appStore` never holds the TestFlight
- * link, so a computer never shows it as "App Store"); `inApp` = an app's own view (ownView). PURE.
+ * link, so a computer never shows it as "App Store"); `inApp` = an app's own view (ownView). `more` = other values. PURE.
  */
-export function appBoot(env, device, inApp = false) {
-  const json = JSON.stringify({ device, play: PLAY_URL, appStore: appStoreUrl(env), iphone: iphoneTarget(env), inApp }).replace(/</g, '\\u003c');
+export function appBoot(env, device, inApp = false, more = {}) {
+  const json = JSON.stringify({ device, play: PLAY_URL, appStore: appStoreUrl(env), iphone: iphoneTarget(env), inApp, ...more }).replace(/</g, '\\u003c');
   return `<script>window.__APP__=${json};</script>`;
 }
 
@@ -176,14 +198,30 @@ export async function handleAppLink(request, env) {
   const device = deviceOf(userAgent);
   const inApp = ownView(userAgent);
   const needsTap = oldChrome(userAgent) && !inAppBrowser(userAgent);
-  if (device === 'android' && !inApp && !needsTap) return goTo(PLAY_URL);
+  const play = PLAY_URL + campaignRef(new URL(request.url).search);
+  if (device === 'android' && !inApp && !needsTap) return goTo(play);
   const iphone = iphoneTarget(env);
   if (device === 'ios' && iphone) return goTo(iphone);
+  return appPage(request, env, appBoot(env, device, inApp, { play }), play);
+}
+
+/**
+ * GET /get-app (R-1408): the page for everyone. `everyone` tells the page to send nobody on by itself. `iphone` stays empty:
+ * this page never names TestFlight.
+ */
+export async function handleGetApp(request, env) {
+  const userAgent = request.headers.get('User-Agent');
+  const play = PLAY_URL + campaignRef(new URL(request.url).search);
+  return appPage(request, env, appBoot(env, deviceOf(userAgent), ownView(userAgent), { play, iphone: '', everyone: true, plus: PLUS_FOR_LIFE }), play);
+}
+
+/** public/get-app.html with `boot` written in; when the page is missing, Google Play. */
+async function appPage(request, env, boot, play) {
   // html_handling serves /get-app.html at /get-app. Never a "not modified": the page differs by phone.
   const ask = new Request(new URL('/get-app', request.url), { headers: { Accept: 'text/html' } });
   const page = await env.ASSETS.fetch(ask);
-  if (!page.ok) return goTo(PLAY_URL);
-  const html = (await page.text()).replace('</head>', `${appBoot(env, device, inApp)}</head>`);
+  if (!page.ok) return goTo(play);
+  const html = (await page.text()).replace('</head>', () => `${boot}</head>`);
   return new Response(html, {
     status: 200,
     headers: {

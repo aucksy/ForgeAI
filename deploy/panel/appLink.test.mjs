@@ -186,6 +186,65 @@ test('/app: a missing page falls back to Google Play, and the old address and me
   assert.equal(site.headers.get('Location'), 'https://app.mettleup.fit/app');
 });
 
+// ---------------------------------------------------------------- R-1408: /get-app, the page for everyone, and campaign codes
+
+const TEST_LINK = 'https://testflight.apple.com/join/g6kf32E3';
+
+test('R-1408 /get-app: every device gets the page, nobody is sent on, and the page is never told the TestFlight link', async () => {
+  for (const vars of [{ IPHONE_TEST_URL: TEST_LINK }, { APP_STORE_URL: STORE, IPHONE_TEST_URL: TEST_LINK }]) {
+    const { env } = fakeEnv(vars);
+    for (const [k, device] of [['androidChrome', 'android'], ['samsung', 'android'], ['facebookInApp', 'android'], ['instagram', 'android'], ['iphoneSafari', 'ios'], ['ipad', 'ios'], ['windows', 'other'], ['mac', 'other'], ['whatsappAndroid', 'bot']]) {
+      for (const p of ['/get-app', '/get-app/']) {
+        const res = await ask(env, p, UA[k]);
+        assert.equal(res.status, 200, `${k} ${p}`);
+        assert.equal(res.headers.get('Cache-Control'), 'no-store');
+        assert.equal(res.headers.get('Vary'), 'User-Agent');
+        const html = await res.text();
+        const app = JSON.parse(/window\.__APP__=(\{.*?\});<\/script><\/head>/.exec(html)[1]);
+        assert.deepEqual(app, { device, play: PLAY_URL, appStore: vars.APP_STORE_URL ?? '', iphone: '', inApp: false, everyone: true, plus: { android: false, iphone: false } }, k);
+        assert.ok(!html.includes(TEST_LINK), `${k}: no TestFlight link`);
+      }
+    }
+  }
+});
+
+test('R-1408 a campaign code goes to Google Play, on both addresses; nothing else of the address does', async () => {
+  const REEL = `${PLAY_URL}&referrer=utm_source%3Dinstagram%26utm_campaign%3Dreel-1`;
+  const { env } = fakeEnv({ IPHONE_TEST_URL: TEST_LINK });
+  for (const [q, to] of [
+    ['?utm_source=instagram&utm_campaign=reel-1', REEL],
+    ['?utm_campaign=reel-1&phone=9800000000&utm_source=instagram&gym=QA0002', REEL],
+    ['?utm_source=a%26gym%3DQA0002', PLAY_URL],
+    ['?utm_source=%3C/script%3E', PLAY_URL],
+    [`?utm_source=${'x'.repeat(61)}`, PLAY_URL],
+    ['?gym=QA0002', PLAY_URL],
+    ['', PLAY_URL],
+  ]) {
+    assert.equal((await ask(env, `/app${q}`, UA.androidChrome)).headers.get('Location'), to, q);
+    const html = await (await ask(env, `/get-app${q}`, UA.androidChrome)).text();
+    assert.equal(JSON.parse(/window\.__APP__=(\{.*?\});<\/script><\/head>/.exec(html)[1]).play, to, q);
+  }
+  // Still works: an iPhone on /app goes to TestFlight as before, with or without a code.
+  assert.equal((await ask(env, '/app?utm_source=instagram', UA.iphoneSafari)).headers.get('Location'), TEST_LINK);
+  // mettleup.fit/get-app reaches the page with its code.
+  const site = await worker.fetch(new Request('https://mettleup.fit/get-app?utm_source=instagram', { headers: { 'User-Agent': UA.androidChrome } }), env, ctx);
+  assert.equal(site.headers.get('Location'), 'https://app.mettleup.fit/get-app?utm_source=instagram');
+  // The page is missing: Google Play, with the code.
+  const gone = { ASSETS: { fetch: async () => new Response('Not found', { status: 404 }) } };
+  assert.equal((await ask(gone, '/get-app?utm_source=instagram&utm_campaign=reel-1', UA.windows)).headers.get('Location'), REEL);
+});
+
+test('R-1408 the member website: "Get the app" opens the page for everyone, "Get it on Google Play" and TestFlight keep /app', () => {
+  const site = readFileSync(new URL('../../apps/dashboard/public/member-site/index.html', import.meta.url), 'utf8');
+  const links = [...site.matchAll(/<a class="btn[^"]*" href="(https:\/\/app\.mettleup\.fit\/[^"]*)" data-dl[^>]*>(?:<svg.*?<\/svg>)?(?:<span[^>]*>)?([^<]*)/g)].map((m) => [m[2], m[1]]);
+  assert.deepEqual(links, [
+    ['Get the app, free', 'https://app.mettleup.fit/get-app'],
+    ['Get it on Google Play', 'https://app.mettleup.fit/app'],
+    ['Get the app', 'https://app.mettleup.fit/get-app'],
+  ]);
+  assert.equal((site.match(/<a href="https:\/\/app\.mettleup\.fit\/app">Get it with TestFlight<\/a>/g) || []).length, 2);
+});
+
 // ---------------------------------------------------------------- the Worker, /j/<CODE> (the smart link with a gym)
 
 /** The Workers runtime's HTMLRewriter and cache, just enough for joinPage: head handlers get an element that records appends. */
