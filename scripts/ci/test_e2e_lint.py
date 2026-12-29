@@ -19,6 +19,12 @@ class Clock(unittest.TestCase):
         self.assertEqual(el.clock_problems("a.spec.mjs", "// the page's clock.fastForward( is in support"), [])
         self.assertEqual(el.clock_problems("a.spec.mjs", "await wait(page, 61_000); // the page's clock"), [])
 
+    def test_no_own_timer_under_the_test_clock(self):
+        # small-desk-repairs.spec.mjs as it was on 4e244469d (TF-596): the look of every minute never came
+        self.assertEqual(len(el.clock_problems("a.spec.mjs", "    window.setInterval = (fn, ms) => real(fn, ms / 60);")), 1)
+        self.assertEqual(el.clock_problems("a.spec.mjs", "    if (window.setTimeout === real) return;"), [])
+        self.assertEqual(el.clock_problems("a.spec.mjs", "  await runClock(page, 61_000);"), [])
+
     def test_no_day_by_its_place_on_the_real_day(self):
         # e2e/demo.spec.mjs as it was until 26 Dec 2026 (TF-465): red on a Saturday night and on a Sunday
         pick = "  await book.getByLabel('Day').selectOption({ index: 1 });\n"

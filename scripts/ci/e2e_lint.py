@@ -6,6 +6,8 @@
    left the panel's 60-second refresh unarmed and failed today-handled-uat.spec.mjs:137 by chance (CI run
    47206564886, 3 Dec 2026). Any other page.clock call fails here. TF-465: a test on the real day never takes a day by
    its place in the "Day" list: on a Sunday the week has one day left. Tap "Next week" first, or use fixClock.
+   TF-596: a test never puts its own timer in place of setInterval or setTimeout: the test clock has put its own there,
+   so the new one never runs (quick check 52627168685). Move the test clock with runClock.
 2. Scroll before you check (the browser twin of scripts/ci/flow_scroll_lint.py). The number of bare
    `toBeVisible(` / `toBeInViewport(` checks per file may only go down (apps/dashboard/e2e/scroll-baseline.json);
    new checks use see(locator) from support.mjs, which scrolls the thing into view first (parts that load only near
@@ -38,6 +40,7 @@ BASELINE = os.path.join(E2E, "scroll-baseline.json")
 DOOR = "support.mjs"
 
 CLOCK = re.compile(r"\.clock\s*\.\s*\w+\s*\(")
+OWN_TIMER = re.compile(r"\b(?:window|globalThis|self)\.set(?:Interval|Timeout)\s*=(?!=)")
 DAY_BY_PLACE = re.compile(r"getByLabel\(\s*'Day'.*selectOption\(\s*\{\s*index:\s*[1-9]")
 BARE = re.compile(r"\.(toBeVisible|toBeInViewport)\s*\(")
 COMMENT = re.compile(r"^\s*(//|\*|/\*)")
@@ -50,6 +53,8 @@ def clock_problems(name, text):
     lines = text.splitlines()
     out = [f"{name}:{i}: page.clock outside support.mjs; use fixClock / wait / clockTo / runClock / setClock"
            for i, line in enumerate(lines, 1) if CLOCK.search(line) and not COMMENT.match(line)]
+    out += [f"{name}:{i}: an own timer never runs under the test clock; move the clock with runClock"
+            for i, line in enumerate(lines, 1) if OWN_TIMER.search(line) and not COMMENT.match(line)]
     if "fixClock(" not in text:
         out += [f"{name}:{i}: on a Sunday the \"Day\" list has one day; tap 'Next week' first, or use fixClock"
                 for i, line in enumerate(lines, 1) if DAY_BY_PLACE.search(line) and not COMMENT.match(line)
