@@ -232,6 +232,7 @@ test('demo requests, one place left in the day: 10 addresses at once, one is sav
   const out = await atOnce(door.WEB, 10, (i) => door.go(i, OWN(i)));
   assert.equal(count(out, 201), 1);
   assert.equal(count(out, 429), 9);
+  for (const r of out.filter((x) => x.status === 429)) assert.equal(r.body.reason, 'full', 'R-1418: the last place of the day was taken, nobody of them asked too often');
   assert.equal(rows(door.WEB, 'leads'), LEADS_ALL_PER_DAY);
 }));
 

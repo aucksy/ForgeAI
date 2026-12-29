@@ -667,6 +667,14 @@ test('a limit set in HQ replaces the normal one for that gym only; 0 switches it
   assert.equal(off.status, 429);
 });
 
+test('R-1418: our small database is away for a moment: "busy", not "off", and no AI is asked', async () => {
+  const net = fakeNet();
+  const WEB = { prepare: () => { throw new Error('D1_ERROR: Network connection lost.'); } };
+  const res = await handleMatchColumns(post({ columns: COLUMNS }), bothKeys(WEB), { fetchImpl: net.fetchImpl, log: quiet });
+  assert.deepEqual([res.status, await res.json()], [503, { reason: 'busy', error: 'Something went wrong on our side. Please try again in a minute.' }]);
+  assert.ok(net.calls.every((c) => !/anthropic|googleapis/.test(String(c.url ?? c))), 'only the gym server was asked who this is');
+});
+
 test('before the limits table exists, the normal limit applies (and it says so in the log)', async () => {
   const warned = [];
   const was = console.warn;

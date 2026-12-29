@@ -105,6 +105,8 @@ export const NO_CREDIT_WORDS = 'Your gym has no AI credits left. Tap your credit
 export const PAUSED_WORDS = 'AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.';
 export const Q_LIMIT_WORDS = "You have used today's AI questions. Your credits are safe. Ask again tomorrow.";
 const VOICE_OFF_WORDS = 'Speaking is not switched on yet. Type instead.';
+/** HQ set this gym's speaking time to 0: tomorrow is the same, so it is not a limit of the day. */
+export const VOICE_NONE_WORDS = 'Speaking is off for your gym. Type your request.';
 /** R-1418: the seconds of all gyms together are used up, not this owner's own. */
 export const VOICE_ALL_WORDS = 'Speaking is resting for today. Type your request, or speak again tomorrow.';
 export const VOICE_LIMIT_WORDS = "You have used today's speaking time. Type your request, or speak again tomorrow.";
@@ -979,7 +981,8 @@ async function hearClip(env, { gymId, paid, day, secs, audio, providers }, fetch
     const allowed = await gymAllowance(env.WEB, gymId, paid ? ASSIST_PER_DAY : TRIAL_PER_DAY);
     const asks = await env.WEB.prepare("SELECT calls FROM ai_usage WHERE day = ? AND gym_id = ? AND kind = 'assist'").bind(day, gymId).first();
     if ((Number(asks?.calls) || 0) >= allowed.perDay) return answer(429, { reason: 'limit', error: LIMIT_WORDS, perDay: allowed.perDay });
-    used = allowed.voiceSeconds > 0 ? await takeSeconds(env.WEB, gymId, day, secs, allowed.voiceSeconds) : null;
+    if (allowed.voiceSeconds <= 0) return answer(429, { reason: 'voice_off', error: VOICE_NONE_WORDS });
+    used = await takeSeconds(env.WEB, gymId, day, secs, allowed.voiceSeconds);
     if (used === null) {
       const own = await env.WEB.prepare("SELECT calls FROM ai_usage WHERE day = ? AND gym_id = ? AND kind = 'assist-voice'").bind(day, gymId).first();
       if ((Number(own?.calls) || 0) + secs <= allowed.voiceSeconds) {

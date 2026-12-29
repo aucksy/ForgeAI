@@ -216,3 +216,6 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   clip go back to the day's speaking time, for at most 20 clips a day; a clip that is not sound keeps its seconds used. The credits are the same.
 - 28 Dec 2026, R-1392: a how-to question goes along to Help and feedback: the box there starts with it, and nothing is sent by itself. When the free
   questions of the day are used up, a whole line above the ask box says so. The AI's tools and the credits are the same. No new data goes to any AI.
+- 30 Dec 2026, R-1418: a short fault of our small database says "try again in a minute", and the assistant stays on the screen (before: "not switched
+  on yet", and it was hidden). When the speaking time of all gyms together is used up, or HQ set it to 0 for a gym, the words say so. The limits,
+  the AI's tools and the credits are the same. No new data goes to any AI.

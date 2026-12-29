@@ -139,16 +139,21 @@ export async function handleLead(request, env, now = new Date()) {
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   try {
     // null = the table has no source column yet: saveLead has the limits too.
-    const row = await env.WEB.prepare("SELECT COUNT(*) AS n, SUM(ip_hash = ?1) AS ip FROM leads WHERE at > ?2 AND (source = 'member-app') = ?3")
+    const counts = () => env.WEB.prepare("SELECT COUNT(*) AS n, SUM(ip_hash = ?1) AS ip FROM leads WHERE at > ?2 AND (source = 'member-app') = ?3")
       .bind(ipHash, dayAgo, isApp(v))
       .first()
       .catch((e) => {
         if (noSource(e)) return null;
         throw e;
       });
+    const row = await counts();
     if (row?.ip >= PER_DAY) return refused(429, TOO_MANY, `${PER_DAY} a day from one address reached`);
     if (row?.n >= ALL_PER_DAY) return refused(429, FULL, `${ALL_PER_DAY} a day in all reached`, 'full');
-    if (!(await saveLead(env.WEB, at, v, ipHash, dayAgo))) return refused(429, TOO_MANY, 'another request took the place in the same moment');
+    if (!(await saveLead(env.WEB, at, v, ipHash, dayAgo))) {
+      const now2 = await counts(); // whose limit was it: this address, or the last place of the day?
+      const full = now2?.n >= ALL_PER_DAY && !(now2.ip >= PER_DAY);
+      return refused(429, full ? FULL : TOO_MANY, 'another request took the place in the same moment', full ? 'full' : undefined);
+    }
   } catch (e) {
     console.error('[lead] could not save', e);
     return answer(503, { error: 'Could not save. Try again.' });

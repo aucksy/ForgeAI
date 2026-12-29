@@ -123,6 +123,16 @@ describe('api', () => {
     expect(warn).toHaveBeenCalled();
   });
 
+  it('R-1418: a short fault of our server: a spoken clip says that typing works meanwhile, a typed question does not', async () => {
+    const busy = vi.fn(async () => new Response(JSON.stringify({ reason: 'busy', error: 'The words of the server.' }), { status: 503 })) as unknown as typeof fetch;
+    expect(await transcribe('k', new Blob(['x'], { type: 'audio/webm' }), 3, busy)).toMatchObject({
+      ok: false, reason: 'busy', words: { text: 'Something went wrong on our side. Try again in a minute, or type your message.' },
+    });
+    expect(await askAssistant('k', { text: 'hi', spoken: false, lang: 'en', ctx }, busy)).toMatchObject({
+      ok: false, reason: 'busy', words: { text: 'Something went wrong on our side. Please try again in a minute.' },
+    });
+  });
+
   it('voice: the clip goes as a form; nothing heard is a calm line', async () => {
     const box: { form?: FormData } = {};
     const ok = vi.fn(async (_u: unknown, init: RequestInit) => {

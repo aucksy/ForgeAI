@@ -1,7 +1,7 @@
 {
   "id": "R-1418",
   "title": "A short fault of our server says \"try again\"; a full day does not blame one person; limits get a test at their edge",
-  "lane": "standard",
+  "lane": "full",
   "family": "one answer for two cases: never set up, or away for a moment; your limit, or the limit of everybody",
   "findings": [
     "F661"
@@ -30,7 +30,13 @@
     "supabase/tests/uat_limits_at_the_edge.sql",
     "docs/changes/R-1418.json",
     "openspec/changes/server-gives-the-right-reason",
-    "docs/OWNER-INBOX.md"
+    "docs/OWNER-INBOX.md",
+    "deploy/panel/pay.js",
+    "deploy/panel/aiMatch.test.mjs",
+    "deploy/panel/limitsAtOnce.test.mjs",
+    "apps/dashboard/test/crm/feeAsks.test.ts",
+    "apps/dashboard/test/crm/assistant/todayApiVoice.test.ts",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md"
   ],
   "screens": [
     "AI Assistant (panel)",
@@ -51,27 +57,27 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "proposal.md, Root cause: each place that answered \"off\" for a fault (5), and each limit of everybody together with \"you\" in its words (3)"
+      "evidence": "proposal.md, Root cause: each place that answered \"off\" for a fault (5, and the desk payments), and each limit with \"you\" in its words that was not the person's own (5). joinPay.js and renewPay.js are left out with the reason"
     },
     "G1_design": {
       "done": true,
       "evidence": "design.md; words in lines that exist"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "review.md, 30 Dec 2026: a fresh reader, no serious find, 10 points, all repaired"
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "30 Dec 2026: leads.test.mjs \"limits\" is red on the old code; the R-1418 tests of assist and voice ask for words that the old code does not have"
+      "evidence": "30 Dec 2026: leads.test.mjs \"limits\" is red on the old code; the R-1418 tests of assist and voice ask for words that the old code does not have; pay.test.mjs and feeAsks.test.ts \"R-1418\": the old code answers NOT_READY"
     },
     "G4_build": {
       "done": true,
-      "evidence": "usageHiccup.js, assist.js, aiMatch.js, voice.js, leads.js, home.js, api.ts"
+      "evidence": "usageHiccup.js, assist.js, aiMatch.js, voice.js, leads.js, home.js, api.ts, pay.js"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "review.md, 30 Dec 2026: the same fresh reader read the code; words in lines that exist, no new screen",
       "feel_findings": []
     },
     "G6_proven": {

@@ -8,6 +8,7 @@ import {
   LIMIT_WORDS,
   VOICE_ALL_WORDS,
   VOICE_LIMIT_WORDS,
+  VOICE_NONE_WORDS,
   VOICE_SECONDS_ALL_PER_DAY,
   TRIAL_PER_DAY,
   MAX_ACTIONS,
@@ -560,6 +561,15 @@ test('R-1418: our small database is away for a moment: "try again", and the assi
   const { result } = await logsOf(() => handleAssistVoice(clip(7), venv({ WEB: lost(sqliteD1(), 'assist-voice') }), { now: NOW, fetchImpl: net.fetchImpl }));
   assert.equal(result.status, 503);
   assert.deepEqual(await result.json(), { reason: 'busy', error: 'Something went wrong on our side. Try again in a minute, or type your message.' });
+  assert.equal(net.to('groq').length, 0);
+});
+
+test('R-1418: HQ set the speaking time of a gym to 0: the words do not promise tomorrow, and the assistant is not hidden', async () => {
+  const e = venv();
+  const net = fakeNet();
+  e.WEB.sqlite.prepare("INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('gym-a', 50, 0, 'x')").run();
+  const res = await handleAssistVoice(clip(7), e, { now: NOW, fetchImpl: net.fetchImpl });
+  assert.deepEqual([res.status, await res.json()], [429, { reason: 'voice_off', error: VOICE_NONE_WORDS }]);
   assert.equal(net.to('groq').length, 0);
 });
 

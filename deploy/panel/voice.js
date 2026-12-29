@@ -27,6 +27,8 @@ export const ALL_PER_DAY = 1000;
 // Wi-Fi shares one address, so this is higher than one member's.
 export const PER_ADDRESS_PER_DAY = 60;
 export const TIMEOUT_MS = 30_000;
+/** One Wi-Fi of a gym is one address: its limit is not this member's own. */
+export const NETWORK_WORDS = 'Many voice messages came from this internet connection today. Type your message, or try tomorrow.';
 export const ALL_WORDS = 'Speaking is resting for today. Type your message, or try tomorrow.';
 const TYPES = /^audio\/(mp4|m4a|x-m4a|aac|mpeg|mp3|ogg|webm|wav|x-wav|flac|3gpp)$/;
 // A hint for Whisper: what the clip is about and the words it may hear.
@@ -146,23 +148,25 @@ export async function handleVoice(request, env, { now = new Date(), fetchImpl = 
   const ipWho = `v:ip:${await hashIp(limitNet(request.headers.get('CF-Connecting-IP') || 'unknown'), env.FEEDBACK_SALT, day)}`;
   const who = /^[A-Za-z0-9-]{8,64}$/.test(sender) ? `v:${sender}` : ipWho;
   let used;
-  let mine = true; // R-1418: false = the clips of everybody together are used up, not this member's own
+  let words = 'You have spoken a lot today. Type your message, or try tomorrow.';
   try {
     // The address first (its rows never count toward the all-together cap), then the clip itself.
     const fromAddress = await takeClip(env.WEB, ipWho, day, PER_ADDRESS_PER_DAY, Number.MAX_SAFE_INTEGER, 'voice-ip');
     used = fromAddress === null ? null : await takeClip(env.WEB, who, day);
-    if (used === null && fromAddress !== null) {
+    if (fromAddress === null) words = NETWORK_WORDS;
+    else if (used === null) {
+      // R-1418: whose limit is it: this member's own, or that of everybody together?
       const own = await env.WEB.prepare("SELECT calls FROM ai_usage WHERE day = ? AND gym_id = ? AND kind = 'voice'").bind(day, who).first();
-      mine = (Number(own?.calls) || 0) >= PER_INSTALL_PER_DAY;
+      if ((Number(own?.calls) || 0) < PER_INSTALL_PER_DAY) {
+        words = ALL_WORDS;
+        console.error('[voice] the clips of everybody together are used up for today');
+      }
     }
   } catch (e) {
     console.error('[voice] usage table not readable', e);
     return answer(503, hiccup(e, 'Speaking is not switched on yet. Type your message instead.', TRY_OR_TYPE));
   }
-  if (used === null) {
-    if (!mine) console.error('[voice] the clips of everybody together are used up for today');
-    return answer(429, { reason: 'limit', error: mine ? 'You have spoken a lot today. Type your message, or try tomorrow.' : ALL_WORDS });
-  }
+  if (used === null) return answer(429, { reason: 'limit', error: words });
 
   const out = new FormData();
   out.append('file', audio, audio.name || 'feedback.m4a');

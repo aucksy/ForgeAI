@@ -5,7 +5,10 @@
 export const TRY_AGAIN = 'Something went wrong on our side. Please try again in a minute.';
 export const TRY_OR_TYPE = 'Something went wrong on our side. Try again in a minute, or type your message.';
 
+/** True = the table was never made (a migration is missing); false = a fault that passes. PURE. */
+export const neverMade = (e) => /no such table/i.test(String(e?.message ?? e));
+
 /** The body of the 503: { reason: 'off' } with `offWords` when the table was never made, else { reason: 'busy' }. PURE. */
 export function hiccup(e, offWords, again = TRY_AGAIN) {
-  return /no such table/i.test(String(e?.message ?? e)) ? { reason: 'off', error: offWords } : { reason: 'busy', error: again };
+  return neverMade(e) ? { reason: 'off', error: offWords } : { reason: 'busy', error: again };
 }

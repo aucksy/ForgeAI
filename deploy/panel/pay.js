@@ -22,6 +22,7 @@ import { answer } from './feedback.js';
 import { hasMasterKey, hmac256, lastFour, randomId, sameText, seal, toHex, unseal } from './payCrypto.js';
 import { OFFERED, PROVIDERS, PROVIDER_ORDER, PayError, requestIdOf } from './payProviders.js';
 import { markSaid, saidAt, saveSwitches, switchesOf, switchesReady } from './paySwitches.js';
+import { neverMade } from './usageHiccup.js';
 import { removeTestPayments } from './removeTestMember.js';
 import { renewCharge, renewOffer, renewView, requestIdOf as planRequestIdOf } from './renewPay.js';
 import { joinPayOpen } from './switches.js';
@@ -245,16 +246,18 @@ export async function memberWho(env, key, f = fetch) {
 
 // ------------------------------------------------------------------------------------ the database
 
-export async function tablesReady(db) {
-  if (!db) return false;
+/** 'ready' | 'none' (never made) | 'away' (R-1418: our small database did not answer; that passes by itself). */
+async function tablesState(db) {
+  if (!db) return 'none';
   try {
     // One query (review round 4, R-554: every query counts against the free plan's 50): fails when either is missing.
     await db.prepare('SELECT (SELECT 1 FROM pay_requests LIMIT 1) AS a, (SELECT 1 FROM pay_gyms LIMIT 1) AS b').all();
-    return true;
-  } catch {
-    return false;
+    return 'ready';
+  } catch (e) {
+    return neverMade(e) ? 'none' : 'away';
   }
 }
+export const tablesReady = async (db) => (await tablesState(db)) === 'ready';
 
 const connOf = (db, gymId, provider) => db.prepare('SELECT * FROM pay_connections WHERE gym_id = ? AND provider = ?').bind(gymId, provider).first();
 const requestOf = (db, id) => db.prepare('SELECT * FROM pay_requests WHERE id = ?').bind(id).first();
@@ -786,7 +789,13 @@ export async function handlePay(request, env, url, deps = {}) {
   const back = /^\/api\/pay\/oauth\/(razorpay|cashfree)\/back$/.exec(path);
   if (back) return oauthBack(env, db, back[1], url, f, now);
 
-  if (!(await tablesReady(db))) {
+  // R-1418: "not switched on" makes the panel forget that a payment link must still be closed. A short fault must not say it.
+  const tables = await tablesState(db);
+  if (tables === 'away') {
+    console.error('[pay] our small database did not answer');
+    return no(503, 'TRY_AGAIN');
+  }
+  if (tables === 'none') {
     if (request.method === 'POST') return ok({ on: false, why: 'NOT_READY' });
     return no(404, 'Not found');
   }

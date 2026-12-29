@@ -16,12 +16,28 @@ When our small database does not answer, the server SHALL say that something wen
 - WHEN no AI key is set, or the table was never made
 - THEN the answer is "off" and the panel hides the assistant, as before
 
+#### Scenario: the desk closes a payment link while our small database is away
+- WHEN a member paid at the desk, and the server cannot read its payment tables for a moment
+- THEN the server answers 503 TRY_AGAIN, and the panel keeps the note and closes the link later
+
+#### Scenario: still works: online payments were never set up
+- WHEN the payment tables do not exist
+- THEN the answer is NOT_READY, and the panel forgets the note, as before
+
 ### Requirement: A limit of everybody together does not blame one person
 The server SHALL say "you" only when this person or gym is at the own limit.
 
 #### Scenario: the speaking time of all gyms, or the clips of all members, are used up
 - WHEN this gym or member still has own time or clips left
 - THEN the words are "Speaking is resting for today." with the way to type
+
+#### Scenario: many people speak on one Wi-Fi
+- WHEN 60 clips came from one internet address in a day, and this member spoke for the first time
+- THEN the words name the internet connection, not the member
+
+#### Scenario: HQ set the speaking time of a gym to 0
+- WHEN the owner speaks
+- THEN the words are "Speaking is off for your gym. Type your request.", and the assistant stays on the screen
 
 #### Scenario: the demo form is full
 - WHEN 300 requests came in 24 hours, and this address sent fewer than 5

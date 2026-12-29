@@ -36,6 +36,8 @@ const SLOW = 'The AI took too long. Try again.';
 export const NO_CREDIT_WORDS = 'Your gym has no AI credits left. Tap your credits at the top to get more.';
 /** R-1418: a short fault on our side (deploy/panel/usageHiccup.js). */
 export const BUSY_WORDS = 'Something went wrong on our side. Please try again in a minute.';
+/** The same after a spoken clip: typing works meanwhile. */
+export const BUSY_VOICE_WORDS = 'Something went wrong on our side. Try again in a minute, or type your message.';
 export const PAUSED_WORDS = 'AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.';
 
 /** The owner's line for a refused or failed answer: the server's own words when it sent some. */
@@ -48,7 +50,7 @@ function failOf(status: number, body: unknown, tag: string): AssistFail {
   if (isDayLimit(reason) && typeof b.perDay === 'number') return { ok: false, words: fullLine(b.perDay), reason, status };
   // F209: no AI credit for the question, or the gym's AI paused by MettleUp: the screen's own words (translated).
   if (reason === 'no_credits' && status === 402) return { ok: false, words: line(NO_CREDIT_WORDS), reason, status };
-  if (reason === 'busy') return { ok: false, words: line(BUSY_WORDS), reason, status };
+  if (reason === 'busy') return { ok: false, words: line(tag === 'voice' ? BUSY_VOICE_WORDS : BUSY_WORDS), reason, status };
   if (reason === 'paused') return { ok: false, words: line(PAUSED_WORDS), reason, status };
   return { ok: false, words: line(said), reason, status };
 }

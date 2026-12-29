@@ -190,6 +190,16 @@ test('a request makes a Razorpay link (paise, reference, no SMS); the desk check
   assert.equal((await call(e, '/api/pay/recorded', { key: DESK_KEY, id: made.id, token: c1.token, receiptNo: 'other' }, n)).body.request.receiptNo, '2026-27/0042');
 });
 
+test('R-1418: our small database is away for a moment: "try again", never "not switched on" (the panel would forget to close a link)', async () => {
+  const n = net();
+  for (const said of ['D1_ERROR: Network connection lost.', 'D1_ERROR: database is locked']) {
+    const e = env({ WEB: { prepare: () => ({ bind: () => ({}), all: async () => { throw new Error(said); } }) } });
+    for (const path of ['/api/pay/desk', '/api/pay/settle', '/api/pay/connect'])
+      assert.deepEqual(await call(e, path, { key: OWNER_KEY, kind: 'fee', ref: 'ms-1' }, n), { status: 503, body: { error: 'TRY_AGAIN' } }, `${path} ${said}`);
+  }
+  assert.equal(n.calls.length, 0);
+});
+
 test('R-1418 (audit B-17): an amount of nothing, under ₹1, over ₹10 lakh or no number is refused; the two edges are taken', async () => {
   const state = {};
   const n = net(rzpRoutes(state));

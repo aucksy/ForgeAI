@@ -202,7 +202,7 @@ for (const look of LOOKS) {
     let away = false;
     let asked = 0;
     const json = (status, body) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    await page.route('**/api/assist', (route) => (asked += 1, route.fulfill(away ? json(503, { reason: 'busy', error: 'Something went wrong on our side. Please try again in a minute.' }) : limit ? json(429, { reason: 'limit', error: "You have used today's free questions. Your credits are safe. Ask again tomorrow.", perDay: 40 }) : json(200, { actions: [{ tool: 'how_to', input: { question: 'How do I add a branch?' } }], note: '', left: 40, masked: 0 }))));
+    await page.route('**/api/assist', (route) => (asked += 1, route.fulfill(away ? json(503, { reason: 'busy', error: 'The words of the server.' }) : limit ? json(429, { reason: 'limit', error: "You have used today's free questions. Your credits are safe. Ask again tomorrow.", perDay: 40 }) : json(200, { actions: [{ tool: 'how_to', input: { question: 'How do I add a branch?' } }], note: '', left: 40, masked: 0 }))));
     // Today first: an address opened before the first answer about the credits goes back to Today.
     await fresh(page, look, '/');
     await go(page, '/assistant');
@@ -245,6 +245,7 @@ for (const look of LOOKS) {
     const before = asked;
     await expect(ask()).toBeDisabled();
     await expect(main(page).getByRole('button', { name: 'Ask the AI Assistant' })).toBeDisabled();
+    await ask().evaluate((el) => { el.form.requestSubmit(); return new Promise((done) => { setTimeout(done, 500); }); });
     expect(asked).toBe(before);
     await shot(page, look, '8-no-more-questions', full);
   });

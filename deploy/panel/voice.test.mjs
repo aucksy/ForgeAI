@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { deleteOldCrashes } from './crash.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { takeOne } from './aiMatch.js';
-import { ALL_PER_DAY, ALL_WORDS, GROQ_URL, MAX_BYTES, PER_ADDRESS_PER_DAY, PER_INSTALL_PER_DAY, cleanText, deleteOldVoiceCounts, handleVoice, indiaDay, takeClip } from './voice.js';
+import { ALL_PER_DAY, ALL_WORDS, GROQ_URL, MAX_BYTES, NETWORK_WORDS, PER_ADDRESS_PER_DAY, PER_INSTALL_PER_DAY, cleanText, deleteOldVoiceCounts, handleVoice, indiaDay, takeClip } from './voice.js';
 
 const ENV = (db) => ({ WEB: db, FEEDBACK_SALT: 'salt', GROQ_API_KEY: 'gsk_test' });
 const NOW = new Date('2026-10-30T10:00:00Z');
@@ -83,7 +83,7 @@ test('daily limits: per install, then all together', async () => {
   for (let i = 0; i < PER_INSTALL_PER_DAY; i++) await takeClip(used, 'v:install-1234', indiaDay(NOW));
   const res = await handleVoice(clip(), ENV(used), { now: NOW, fetchImpl: g.fetchImpl });
   assert.equal(res.status, 429);
-  assert.equal((await res.json()).reason, 'limit');
+  assert.deepEqual(await res.json(), { reason: 'limit', error: 'You have spoken a lot today. Type your message, or try tomorrow.' });
   assert.equal(g.calls.length, 0);
 });
 
@@ -112,7 +112,8 @@ test('one IPv6 network is one address: a new address of it for each clip stops a
     return handleVoice(r, ENV(db), { now: NOW, fetchImpl: g.fetchImpl });
   };
   for (let i = 0; i < PER_ADDRESS_PER_DAY; i++) assert.equal((await from(i)).status, 200);
-  assert.equal((await from(PER_ADDRESS_PER_DAY)).status, 429);
+  const over = await from(PER_ADDRESS_PER_DAY);
+  assert.deepEqual([over.status, await over.json()], [429, { reason: 'limit', error: NETWORK_WORDS }], 'this member spoke for the first time');
   assert.equal(g.calls.length, PER_ADDRESS_PER_DAY);
 });
 

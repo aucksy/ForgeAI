@@ -13,8 +13,10 @@
 
 - [x] 3.2 pay.test.mjs (amounts that are refused, and the two edges) and hosts.test.mjs (a demo request while the website is hidden). Proof: both green at home, 30 Dec 2026.
 
+- [x] 3.3 The 10 points of the reader (D6 to D8, the voice words, Hinglish, the tests). Proof: review.md; pay.test.mjs, feeAsks.test.ts, voice.test.mjs, assist.test.mjs, aiMatch.test.mjs, limitsAtOnce.test.mjs, todayApiVoice.test.ts "R-1418", 30 Dec 2026.
+
 ## 4. Check and land
-- [ ] 4.1 A fresh helper reads the plan and the code. Proof: review.md.
+- [x] 4.1 A fresh helper reads the plan and the code. Proof: review.md.
 - [ ] 4.2 check/ run green, then land/. Proof: run ids.
 - [ ] 4.3 Live with a panel deploy after his yes. Proof: dated look.
 - [ ] 4.4 verify.md by a fresh agent, archive.

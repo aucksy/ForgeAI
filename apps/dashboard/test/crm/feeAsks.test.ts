@@ -232,6 +232,15 @@ describe('the later try', () => {
     }
   });
 
+  it('R-1418: the server says "try again" (our small database is away): no note is forgotten; "not set up" forgets, as before', async () => {
+    answer(() => json({ error: 'TRY_AGAIN' }, 503));
+    await round(bothReady);
+    expect(readFeeAsks(store, 'g1')).toHaveLength(2);
+    answer(() => json({ on: false, why: 'NOT_READY' }));
+    await round(bothReady);
+    expect(readFeeAsks(store, 'g1')).toHaveLength(0);
+  });
+
   it('another error for one plan: that note is kept, and the round goes on with the next plan', async () => {
     answer(() => (calls[calls.length - 1].ref === 'ms2' ? json({ error: 'FAILED' }, 500) : json({ paidOnline: null, closed: 1 })));
     await round(bothReady);
