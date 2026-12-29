@@ -73,7 +73,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Quick check 52039606276 (10 minutes): a new hidden name without a test, and one old fixed date. The check did its job; I had not run its two small parts on the laptop before the push.
 
 ## 27 Dec 2026 (00:00 to 06:00 IST): the Watch landing and the slow live server, Websites chat
-- WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, cause open), and that part ran again for about 95 minutes.
+- WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, CLOUD: our crowd of cloud phones on the small free server; the evening's database steps did not do it, run 52046384504; the test tool now asks one more time, 305d74873), and that part ran again for about 95 minutes.
 - WAIT: at 03:29 the store robot put one paper commit on main. It had no green code check of its own, and the check that we started for it went red on a test that cannot pass on a Sunday (52015133783, TF-476). So the robot joined main and ran the code check once more, about 80 minutes. The iPhone part ran beside it until 05:35, so this check held nobody up.
 - PROCESS, 2 min: the card of R-1329 was not written before the first push to a test branch (51992887113, TF-468).
 - PROCESS, about 8 min: the papers of this chat needed four tries to reach main. The laptop guard sees plan files that are not .md as code, and main still had the old red mark; one run stood in two fault rows.
@@ -84,7 +84,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 ## 27 Dec 2026 (00:00 to 05:55 IST): the last landing of 0.87.0 and the exercise clips, Watch Apps chat
 - The landing went in at 05:35 (f26f5749c). Its last iPhone part 51992192626 was green to the end, with no second try. No app bug found.
 - PROCESS, mine, 23 min: I started the code check of main (52015133783), so that the robot could land at once. It went red on the Sunday test J-DEMO-d (TF-465). I did not read that the check before it was already red on the same test.
-- WAIT: one owner-phone part (51992190618) was red on a slow live server and needed a second try, 95 min (TF-471). The Websites chat looks for the cause.
+- WAIT: one owner-phone part (51992190618) was red on a slow live server and needed a second try, 95 min (TF-471, CLOUD). The cause is in the block of the Websites chat above.
 - PROCESS, no minutes known: the automatic night round started late, at 05:05, on the old main beside the last landing part. The main manager stopped its 6 runs at 05:12.
 - PROCESS, 4 min: one exercise clip job was red (52028400466, not an app test). "sumo" was the name of two exercises in my check tool, so the deadlift got the rules of the squat.
 - PROCESS, 1 min: a push was refused, because the branch did not hold the newest main. No run was started. I had already written "UP" on the board; corrected at once.
