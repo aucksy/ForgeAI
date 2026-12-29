@@ -159,6 +159,14 @@ async function ready(page, server, { size, n, at = '/' }) {
   return deskSaves(server);
 }
 
+/** F658: opens the line of one request, and takes its ring away again: a ring seen later is the ring of the alert. */
+async function openedAndQuiet(page, kind, id) {
+  await openRequests(page, kind);
+  await expect(row(page, id)).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+  await page.keyboard.press('Shift');
+  await expect(row(page, id)).not.toHaveAttribute('data-found-ring', '');
+}
+
 /** The front desk, signed in on her own device. */
 async function deskSignedIn(browser, server, joins = []) {
   const desk = await secondPhone(browser, server);
@@ -840,7 +848,7 @@ test.describe('slice 1b: a slow phone', () => {
     const { server, box, t } = await gym(page);
     asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
     const saves = await ready(page, server, { size: 'phone', n: 1 });
-    await openRequests(page, 'online-join');
+    await openedAndQuiet(page, 'online-join', 'join-neha');
     await see(row(page, 'join-neha'));
     const form = sheet(page, 'Membership request');
 
@@ -855,7 +863,7 @@ test.describe('slice 1b: a slow phone', () => {
     await requestOpensAt(form, 'payment', { name: 'Neha Singh' });
     // Loaded new, so the ring of the first tap is gone.
     await ready(page, server, { size: 'phone', n: 1 });
-    await openRequests(page, 'online-join');
+    await openedAndQuiet(page, 'online-join', 'join-neha');
     await see(row(page, 'join-neha'));
 
     slow = await slowServer(page);
@@ -882,7 +890,7 @@ test.describe('slice 1b: a slow phone', () => {
     server.answer = (fn, args) => (fn === 'owner_phone_links' ? links : base(fn, args));
     box.list.push({ id: uuid(1), kind: 'phone_link', ref: 'l1', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', urgent: true, at });
     await ready(page, server, { size: 'phone', n: 1 });
-    await openRequests(page, 'phone-link');
+    await openedAndQuiet(page, 'phone-link', 'l1');
     await see(row(page, 'l1'));
 
     const slow = await slowServer(page);

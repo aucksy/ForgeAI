@@ -198,6 +198,7 @@ test.describe('the gym side', () => {
     await page.evaluate(() => {
       window.location.hash = '/';
     });
+    await openRequests(page, 'online-join');
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
     // R-978: the one member form, on the gym's plan and today's date: the desk picks; nothing is collected by itself.
     const add = sheet(page, 'Membership request');

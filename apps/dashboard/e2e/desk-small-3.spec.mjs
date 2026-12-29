@@ -9,7 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import * as XLSX from 'xlsx';
 
-import { NOW, Refusal, TODAY, addPlan, expectFitsPhone, formNext, keepPhotos, noPlanNow, openApp, requestOpensAt, see, sheet, startOnlineGym, tile, toCheck, wait, openRequests } from './support.mjs';
+import { NOW, Refusal, TODAY, addPlan, expectFitsPhone, formNext, keepPhotos, noPlanNow, openApp, requestOpensAt, see, sheet, startOnlineGym, tile, toCheck, wait, openRequests, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -100,6 +100,7 @@ for (const look of LOOKS) {
     await shot(page, look, 'owed-empty', chart);
 
     await fresh(page, look, '/');
+    await openTodayRow(page, 'trends');
     const small = trend(page.getByRole('region', { name: 'Your numbers' }), /^Trend: ₹0 on /);
     await see(small, { timeout: 15_000 });
     await expect(small.locator('path')).toHaveCount(0);

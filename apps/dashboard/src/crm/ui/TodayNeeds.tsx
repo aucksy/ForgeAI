@@ -15,6 +15,7 @@ import { APP_SENDS_WORDS } from '../logic/appSends';
 import { endingSoon } from '../logic/audience';
 import { cameInWithProblem, type CameInRow } from '../logic/cameInToday';
 import { formatDay } from '../logic/dates';
+import { enquiriesPath } from '../logic/enquiries';
 import { feeDueRows } from '../logic/feeDue';
 import { freshAt, lastLookFailed, subscribeFresh } from '../logic/freshness';
 import { gymHasRecords, inTile, isBirthdayToday } from '../logic/homeTiles';
@@ -549,7 +550,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   }
   // Their rows are not on Today until that day (waitsOnToday), so the line goes to Enquiries.
   if (later > 0) {
-    jobs.push({ id: 'join-later', text: later === 1 ? t('1 join request for a later day') : t('{n} join requests for a later day', { n: later }), action: t('See who'), go: () => navigate('/enquiries'), testid: 'needs-you-join-later' });
+    jobs.push({ id: 'join-later', text: later === 1 ? t('1 join request for a later day') : t('{n} join requests for a later day', { n: later }), action: t('See who'), go: () => navigate(enquiriesPath('later')), testid: 'needs-you-join-later' });
   }
 
   const { shown, more } = firstLines(jobs, all, open);
@@ -615,7 +616,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
         })}
       </ul>
       {more > 0 || all ? (
-        <button type="button" data-testid="needs-show-more" aria-expanded={all} onClick={() => setAll(!all)} style={{ ...rowLine, width: '100%', minHeight: TOUCH, padding: 0, borderWidth: '1px 0 0', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.accentBright }}>
+        <button type="button" data-testid="needs-show-more" aria-expanded={all} onClick={() => setAll(!all)} style={{ ...rowLine, width: '100%', minHeight: TOUCH, padding: behind ? `${space.sm}px 0 0` : 0, borderWidth: '1px 0 0', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.accentBright }}>
           {all ? t('Show less') : t('Show {n} more', { n: more })}
           {behind ? <span data-testid="needs-behind" style={{ ...small, display: 'block', fontWeight: 400, paddingBottom: space.sm, overflowWrap: 'anywhere' }}>{behind}</span> : null}
         </button>

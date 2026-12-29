@@ -7,7 +7,7 @@
 // Made-up people only. Pictures go to e2e/.results/uat/rows-end-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { DESK, NOW, SIGN_IN_CODE, TODAY, addDeskPerson, addPlan, clockTo, expectFitsPhone, installAlertInbox, openApp, secondPhone, see, settle, sheet, signIn, startOnlineGym, wait } from './support.mjs';
+import { DESK, NOW, SIGN_IN_CODE, TODAY, addDeskPerson, addPlan, clockTo, expectFitsPhone, installAlertInbox, openApp, openRequests, secondPhone, see, settle, sheet, signIn, startOnlineGym, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -61,6 +61,12 @@ async function today(page, lang = 'en') {
   await page.reload();
 }
 
+/** F658: the requests stand under their line of "Needs you": Today, with that line open. */
+async function todayOpen(page, lang) {
+  await today(page, lang);
+  await openRequests(page, 'online-join');
+}
+
 for (const [size, width, height] of SIZES) {
   const shot = async (page, name, at) => {
     if (at) await see(at);
@@ -72,7 +78,7 @@ for (const [size, width, height] of SIZES) {
     const { server } = await gym(page, width, height);
     asksToJoin(server, 'join-neha', 'Neha Singh', '+919000077005');
     asksToJoin(server, 'join-ravi', 'Ravi Kumar', '+919000077006');
-    await today(page);
+    await todayOpen(page);
     const neha = row(page, 'join-neha');
     await see(neha, { timeout: 15_000 });
     await expect(page.getByTestId('needs-you-online-join')).toContainText('2 people want to join');
@@ -134,6 +140,7 @@ for (const [size, width, height] of SIZES) {
     await day('2026-10-18', '2026-10-21');
     await day('2026-10-21', '2026-10-18');
     await page.evaluate(() => (window.location.hash = '/'));
+    await openRequests(page, 'online-join');
     await see(row(page, 'join-ravi'), { timeout: 15_000 });
     await expect(neha).toHaveCount(0);
     await clockTo(page, '2026-10-18T09:00:00+05:30');
@@ -172,7 +179,7 @@ for (const [size, width, height] of SIZES) {
     asksToJoin(server, 'join-later', 'Leena Das', '+919000077004', { followUpOn: later });
     const alert = '0c9d1d2e-5790-4222-8333-000000000001';
     box.list.push({ id: alert, kind: 'online_join', ref: 'join-later', line: 'Leena asked to join your gym online (Monthly, from 17 Oct). Make them a member on Today.', route: '/', urgent: true, at: NOW.getTime() - 48 * HOUR });
-    await today(page);
+    await todayOpen(page);
     await see(row(page, 'join-tina'), { timeout: 15_000 });
     await expect(row(page, 'join-tina').getByTestId('join-later')).toHaveCount(0);
     await expect(row(page, 'join-tina').getByTestId('join-decline')).toHaveCount(0);
@@ -218,14 +225,14 @@ for (const [size, width, height] of SIZES) {
     });
 
     // The payments cannot be read: nobody knows who paid, so both rows show, and "Decline" does not go on.
-    await today(page);
+    await todayOpen(page);
     await see(row(page, 'join-later'), { timeout: 20_000 });
     await expect(row(page, 'join-said')).toHaveCount(1);
     await row(page, 'join-said').getByTestId('join-decline').click();
     await see(card(page).getByText('Could not check their online payment. Check your internet and try again.'));
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await shot(page, '8-payments-not-read', card(page));
-    await today(page);
+    await todayOpen(page);
     await see(row(page, 'join-said').getByTestId('join-later'), { timeout: 20_000 });
     await row(page, 'join-said').getByTestId('join-later').click(); // "Call later" says the same and opens nothing
     await see(card(page).getByText('Could not check their online payment. Check your internet and try again.'));
@@ -239,7 +246,7 @@ for (const [size, width, height] of SIZES) {
     await expect(row(page, 'join-said')).toHaveCount(0); // her day is later, and no money came in
     await page.evaluate(() => (window.location.hash = '/enquiries'));
     put(server, 'join-said', { ...kept(server, 'join-said'), followUpOn: TODAY });
-    await today(page);
+    await todayOpen(page);
     await see(row(page, 'join-said').getByTestId('join-decline'), { timeout: 20_000 });
     await row(page, 'join-said').getByTestId('join-decline').click();
     const no = sheet(page, 'Decline Pooja’s request?');
@@ -253,7 +260,7 @@ for (const [size, width, height] of SIZES) {
     put(server, 'join-said', { ...kept(server, 'join-said'), followUpOn: later });
 
     // They are read: the person who says that they paid stays, with "Approve"; the other one waits for her day.
-    await today(page);
+    await todayOpen(page);
     await see(row(page, 'join-said').getByTestId('join-approve'), { timeout: 20_000 });
     await expect(row(page, 'join-said').getByTestId('join-later')).toHaveCount(0);
     await expect(row(page, 'join-later')).toHaveCount(0);
@@ -338,7 +345,7 @@ for (const [size, width, height] of SIZES) {
 test('F592 phone, Hinglish: the row, the day box and the bar', async ({ page }) => {
   const { server } = await gym(page, 360, 780);
   asksToJoin(server, 'join-neha', 'Neha Singh', '+919000077005');
-  await today(page, 'hinglish');
+  await todayOpen(page, 'hinglish');
   const neha = row(page, 'join-neha');
   await see(neha.getByTestId('join-later'), { timeout: 15_000 });
   await expect(neha.getByTestId('join-later')).toHaveText('Baad mein call karo');

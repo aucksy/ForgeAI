@@ -140,7 +140,8 @@ test.describe('on a phone', () => {
     expect(enquiryOf(server, 'join-neha').status).toBe('open');
 
     // "Needs you" at the top counts them; nothing covers Today now.
-    await see(page.getByRole('button', { name: '2 online join requests to review' }));
+    await see(page.getByTestId('needs-you-online-join'));
+    await expect(page.getByTestId('needs-you-online-join')).toContainText('2 people want to join');
     await expectFitsPhone(page, 'on Today after See request');
     await expect(page.getByTestId('request-card')).toHaveCount(0);
     await shot(page, '2-phone-needs-you');

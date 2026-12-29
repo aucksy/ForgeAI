@@ -104,6 +104,7 @@ test('J-N1 owner: five numbers with lines; a tile opens its people; days change;
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await openTodayRow(page, 'trends'); // the demo gym is a new gym after a reload, so its rows are closed again
   await page.getByRole('region', { name: 'Your numbers' }).scrollIntoViewIfNeeded();
   await shoot(page, testInfo, 'numbers-desktop.png');
   await page.goto('./#/numbers/stopped/90');

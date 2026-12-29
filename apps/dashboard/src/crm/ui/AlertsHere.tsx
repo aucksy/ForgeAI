@@ -157,8 +157,9 @@ export function AlertsRow({ here }: { here: AlertsHere }) {
         </p>
       ) : null}
       {words !== null ? (
-        <div data-push-lost={here.nobody || !here.lost ? undefined : here.lost} style={{ display: 'flex', alignItems: 'center', gap: space.md }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
+        <div data-push-lost={here.nobody || !here.lost ? undefined : here.lost} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: `0 ${space.md}px` }}>
+          {/* On a very narrow phone the button goes under the words. */}
+          <div style={{ flex: '1 1 110px', minWidth: 0 }}>
             <p style={small}>{words}</p>
             {again && here.note ? <p style={small}>{here.note}</p> : null}
           </div>

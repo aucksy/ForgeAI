@@ -274,6 +274,7 @@ for (const size of SIZES) {
     const desk = await secondPhone(browser, server, WEDNESDAY);
     await signIn(desk, DESK.phone, SIGN_IN_CODE);
     await desk.setViewportSize(size.box);
+    await openTodayRow(desk, 'numbers');
     await see(tile(desk, 'Active members'), { timeout: 15_000 });
     await expect(tile(desk, 'Active members')).toHaveText(/^2Active/); // the records are here
     await expect(main(desk).getByText('Fees due', { exact: true })).toHaveCount(0);

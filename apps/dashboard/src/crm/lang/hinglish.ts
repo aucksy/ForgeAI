@@ -2042,7 +2042,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Internet nahi hai, isliye yeh request nahi khul sakti. Internet se judo, phir "Phir se try karo" dabao.',
   'Open Enquiries': 'Enquiries kholo',
   Reply: 'Jawab do',
-  Review: 'Dekho aur faisla karo',
+  Review: 'Review karo',
   'Confirm number': 'Number confirm karo',
   'Fees were due on {day}. Open Dues on Money to see who still has to pay.': '{day} ko fees due thi. Kaun abhi baaki hai, Money ke Dues mein dekho.',
   'Check staff': 'Staff check karo',

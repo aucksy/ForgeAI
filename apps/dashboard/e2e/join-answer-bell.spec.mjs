@@ -245,14 +245,14 @@ for (const size of Object.keys(SIZES)) {
       await shot(page, size, '6-same-name');
       expect(savedSoFar(server)).toEqual(before);
 
-      // Three wait: their list has the ring, no row has it, and no form opens.
+      // Three wait: their list opens under the line, no row has the ring, and no form opens.
       asksDesk(server, box, { n: 3, id: 'ask-neha', name: 'Neha Singh', phone: '+919000088002', at: t - 30 * MIN });
       asksDesk(server, box, { n: 4, id: 'ask-kiran', name: 'Kiran Rao', phone: '+919000088003', at: t - 20 * MIN, words: OLD_WORDS });
       await today(page, size);
       before = savedSoFar(server);
       await tapLine(page, '3 people ask to be added');
       const list = page.locator('#needs-desk-asks');
-      await expect(list).toHaveAttribute('data-found-ring', '');
+      await expect(page.getByTestId('needs-you-desk-ask')).toHaveAttribute('aria-expanded', 'true');
       await expect(list).toBeInViewport(); // in-view: the tap lands here
       await expect(ringedRows(page)).toHaveCount(0);
       await noForm(page);

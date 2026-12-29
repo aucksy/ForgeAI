@@ -84,8 +84,8 @@ test('a half-filled form stays when an alert of another job is tapped; closed, t
   await expect(line(page, 'desk-ask')).toHaveAttribute('aria-expanded', 'true');
   await page.waitForTimeout(3000); // the lander looks again every moment
   await expect(add.getByLabel('Full name')).toHaveValue('Om Prakash Rao');
-  page.once('dialog', (d) => void d.accept());
   await add.getByRole('button', { name: 'Close', exact: true }).click();
+  await add.getByRole('button', { name: 'Close form' }).click(); // "What you typed and did not save will be lost."
   await expect(add).toBeHidden();
   await expect(line(page, 'plan-request')).toHaveAttribute('aria-expanded', 'true', { timeout: 15_000 });
   await see(page.locator('[data-request-row="req-1"]'));

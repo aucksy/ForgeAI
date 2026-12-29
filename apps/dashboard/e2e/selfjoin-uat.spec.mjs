@@ -1105,6 +1105,7 @@ test.describe('the gym side', () => {
     await page.evaluate(() => {
       window.location.hash = '/';
     });
+    await openRequests(page, 'online-join');
     await card.getByRole('button', { name: 'Make Ravi Kumar a member' }).click({ timeout: 15_000 });
     const add = sheet(page, 'Membership request');
     await expect(add.getByTestId('r978-step-name')).toContainText('Ravi Kumar');

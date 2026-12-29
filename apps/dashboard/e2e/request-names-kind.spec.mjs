@@ -120,7 +120,8 @@ for (const { name: size, box } of SIZES) {
     reqs.rows = [renewal(server, REQ2, ASHA)];
     await freshToday(page, box);
     await see(row(page, REQ2), { timeout: 15_000 });
-    await expect(needsLine(page)).toContainText('Asha Rao asks to renew their plan');
+    await expect(needsLine(page)).toContainText('Asha Rao asks for a plan'); // F658: she never had one
+    await expect(needsLine(page)).toContainText('Monthly');
     await expect(row(page, REQ2)).toContainText('Renewal request from Asha Rao');
     await expect(row(page, REQ2)).toContainText('Renew: Monthly');
     await shot(page, `${size}-2-one-renewal`);

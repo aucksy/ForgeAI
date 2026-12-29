@@ -4,7 +4,7 @@
  * button a line and the members who stopped coming (ui/TodayNeeds.tsx), then closed rows that already tell their number
  * (ui/Fold.tsx). Nothing of the older, longer page is gone: every tile, list and card is in one of those rows.
  */
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import { useAuth, useCan, useRole } from '../../auth/AuthProvider';
 import { TodayAiCard } from '../../assistant/ui/TodayAiCard';
@@ -36,7 +36,7 @@ import { NobodyToldStrip, useAlertsHere } from '../AlertsHere';
 import { RenewReminder, useRenewWords } from '../BillingOnline';
 import { Fold, useFolds } from '../Fold';
 import { InstallCard, useInstallRow } from '../InstallCard';
-import { Avatar, Button, Card, Grid, PageHeader, Row, SectionTitle, StatTile, TOUCH, color, font, space, useIsCompact, useMediaQuery } from '../kit';
+import { Avatar, Button, Card, Grid, PageHeader, Row, SectionTitle, StatTile, TOUCH, color, font, space, useIsCompact } from '../kit';
 import { LapseBanner, useLapseWords } from '../LapseBanner';
 import { MessagedMark } from '../MessagedMark';
 import { LatestAlertsCard, useLatestRow } from '../NeedsYou';
@@ -49,8 +49,27 @@ import { Link, navigate } from '../router';
 import { TodayNeeds, useNudges } from '../TodayNeeds';
 import { TrialBanner, useGymTrial } from '../TrialBanner';
 
-/** From this width two columns stand side by side: who needs you on the left, the closed rows on the right. */
-const TWO_COLUMNS = '(min-width: 1180px)';
+/**
+ * From this width of the page's own box two columns stand side by side: who needs you on the left, the closed rows on the
+ * right. Not the width of the window: the open side panel of the AI Assistant takes a part of it.
+ */
+const TWO_COLUMNS = 820;
+
+/** True while the box is at least `min` pixels wide; it is measured before the first paint. */
+function useWiderThan(box: { current: HTMLElement | null }, min: number): boolean {
+  const [wider, setWider] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const measure = () => setWider(el.getBoundingClientRect().width >= min);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const seen = new ResizeObserver(measure);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [box, min]);
+  return wider;
+}
 
 /** `request`: the alert id of the address `/request/<id>` (R-1124), a push alert that names one request. */
 export function TodayScreen({ request }: { request?: string } = {}) {
@@ -65,7 +84,8 @@ export function TodayScreen({ request }: { request?: string } = {}) {
   const openSlot = (slot: SlotKind) => setLine(slot);
   const { snapshot, today, desk } = useCrm();
   const compact = useIsCompact();
-  const wide = useMediaQuery(TWO_COLUMNS);
+  const box = useRef<HTMLDivElement>(null);
+  const wide = useWiderThan(box, TWO_COLUMNS);
   const owner = useCan()('eraseOrDemo');
   const here = useAlertsHere();
   // Billing step 1 (R-384): grace / basic mode / read-only, only once PLAN_GATE_ON is on.
@@ -113,7 +133,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
       <RequestLander request={request} onShow={setJoinToShow} onJoin={setJoinToOpen} onDesk={setDeskToOpen} onPlace={openSlot} />
 
       {/* One tree for both widths: a form that is open stays open when the window grows or the phone turns. */}
-      <div style={{ display: 'grid', gridTemplateColumns: wide ? 'minmax(0, 1fr) 368px' : 'minmax(0, 1fr)', gap: wide ? space.lg : 0, alignItems: 'start' }}>
+      <div ref={box} style={{ display: 'grid', gridTemplateColumns: wide ? 'minmax(0, 1fr) 368px' : 'minmax(0, 1fr)', gap: wide ? space.lg : 0, alignItems: 'start' }}>
         <div style={{ minWidth: 0 }}>{needs}</div>
         <div style={{ minWidth: 0 }}>
           <Folds hasRecords={hasRecords} narrow={wide} />
