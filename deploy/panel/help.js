@@ -52,6 +52,7 @@ import { pagesAnswer, whyLine } from './helpPages.js';
 import { withNewApp } from './switches.js';
 import { giveBack, keyOf, takeQuestion } from './questionCredits.js';
 import { noteService } from './aiService.js';
+import { noteLimit } from './jobWatch.js';
 import { whoIsAsking } from './aiMatch.js';
 import { hmacHex } from './phoneCode.js';
 import { aiFault } from './voice.js';
@@ -210,6 +211,7 @@ export async function answerFor(env, v, now, { fetchImpl = fetch, timeoutMs = TI
     const spent = await spentInr(env.WEB, month);
     if (spent >= MONTHLY_CAP_INR) {
       console.warn('[help] monthly cap reached, no AI answer', month, spent.toFixed(2));
+      later(noteLimit(env.WEB, 'help', month, now.getTime())); // R-1416: HQ says so
       return null;
     }
   } catch (e) {

@@ -1,0 +1,58 @@
+name: Library look (weekly)
+
+# R-1416 (audit A-38): once a week, do we use a library with a known security hole? scripts/ci/library_look.py asks the public list
+# api.osv.dev about every name and version in package-lock.json and the Gradle files. No build, no install, about one minute.
+# When something needs a look: one GitHub issue (label "libraries"; GitHub emails the owner) and a red run. This repository is public, so
+# both say only how many; "python scripts/ci/library_look.py" at home prints the names. The issue closes by itself when the look is clean.
+# A push that changes the script runs only its self-tests.
+on:
+  schedule:
+    - cron: '50 1 * * 1' # Monday 07:20 India time
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/ci/library_look.py
+      - scripts/ci/test_library_look.py
+      - docs/release/library-accepted.json
+      - .github/workflows/library-look.yml
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: library-look-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Self-tests
+        run: python3 -m unittest discover -s scripts/ci -p 'test_library_look.py' -v
+      - name: Ask the list
+        if: ${{ github.event_name != 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The list can be busy for a moment: up to 3 tries.
+          for wait in 0 60 180; do
+            sleep "$wait"
+            set +e; python3 scripts/ci/library_look.py --count | tee look.txt; rc=${PIPESTATUS[0]}; set -e
+            [ "$rc" = 2 ] || break
+          done
+          cat look.txt >> "$GITHUB_STEP_SUMMARY"
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --label libraries --state open --json number --jq '.[0].number // empty')
+          if [ "$rc" = 0 ]; then
+            [ -z "$open" ] || gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "The weekly look is clean."
+            exit 0
+          fi
+          if [ -z "$open" ]; then
+            gh label create libraries -R "$GITHUB_REPOSITORY" --color d93f0b --description "Weekly library look" --force
+            gh issue create -R "$GITHUB_REPOSITORY" --label libraries --title "Weekly library look: it needs a look" \
+              --body "$(cat look.txt) Tell Claude: library look. (Run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+          fi
+          exit 1

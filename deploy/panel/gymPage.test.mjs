@@ -114,6 +114,9 @@ test('money words: rupees from paise, per month only when it helps', () => {
   assert.equal(rupees(150000), '₹1,500');
   assert.equal(rupees(1200000), '₹12,000');
   assert.equal(rupees(10000000), '₹1,00,000');
+  // R-1416 (A-32): the same price as on the join page, also with paise.
+  assert.deepEqual([149950, 5, 99999].map(rupees), ['₹1,499.50', '₹0.05', '₹999.99']);
+  assert.equal(perMonthWords({ durationUnit: 'month', durationCount: 3, priceP: 449850 }), 'about ₹1,500 a month', 'an "about" price has no paise');
   assert.equal(lengthWords('month', 1), '1 month');
   assert.equal(lengthWords('day', 15), '15 days');
   assert.equal(perMonthWords({ durationUnit: 'month', durationCount: 12, priceP: 1200000 }), '₹1,000 a month');

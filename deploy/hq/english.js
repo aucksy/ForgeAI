@@ -332,14 +332,15 @@ export async function rewrite(env, input, { fetchImpl = fetch, now = new Date(),
       data = null; // quiet: logged below as an empty answer
     }
     const text = putBack(replyText(data), safe.map);
-    if (!text) {
-      log(`[hq-english] ${model} gave no usable text (finish ${data?.candidates?.[0]?.finishReason || 'none'}), trying the next`);
-      continue;
-    }
-    const u = data.usageMetadata ?? {};
+    const u = data?.usageMetadata ?? {};
     const tokensIn = Number(u.promptTokenCount) || 0;
     const tokensOut = (Number(u.candidatesTokenCount) || 0) + (Number(u.thoughtsTokenCount) || 0);
     const rupees = costRupees(model, tokensIn, tokensOut);
+    if (!text) {
+      log(`[hq-english] ${model} gave no usable text (finish ${data?.candidates?.[0]?.finishReason || 'none'}), trying the next`);
+      if (rupees > 0) await addUse(env, now, { tokensIn, tokensOut, rupees }); // R-1416 (D-60): Google counts it, so the month's cost does too
+      continue;
+    }
     if (model !== chain[0]) log(`[hq-english] answered by the backup model ${model} (wanted ${chain[0]})`);
     const month = await addUse(env, now, { tokensIn, tokensOut, rupees });
     return { text, model, fellBack: model !== chain[0], tokensIn, tokensOut, rupees, month };

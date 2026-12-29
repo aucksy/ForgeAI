@@ -81,6 +81,7 @@ import { handleWebKey } from './webKey.js';
 import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
 import { deleteOldInbound, emptyGivenProofs } from './phoneInbound.js';
 import { deleteOldOnceKeys } from './once.js';
+import { notePayCheck } from './jobWatch.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
@@ -215,10 +216,18 @@ export default {
     // F79: every 10 minutes, open payment links are checked with each gym's payment company (pay.js).
     if (controller && controller.cron === PAY_CRON) {
       ctx.waitUntil(
-        scheduledPay(env).then(
-          (n) => n && console.log('[pay] scheduled check: payments found', n),
-          (e) => console.error('[pay] scheduled check failed', e instanceof Error ? e.message : 'error'),
-        ),
+        scheduledPay(env)
+          .then(
+            (n) => {
+              if (n) console.log('[pay] scheduled check: payments found', n);
+              return true;
+            },
+            (e) => {
+              console.error('[pay] scheduled check failed', e instanceof Error ? e.message : 'error');
+              return false;
+            },
+          )
+          .then((ok) => notePayCheck(env.WEB, ok)), // R-1416: HQ says so when it had no good end for an hour
       );
       // R-1325: a proof that was given stays 2 minutes for a lost answer; here the ones nobody asked for again are emptied.
       if (env.WEB) {

@@ -126,10 +126,11 @@ export function whatsappShare(gymName, pageUrl) {
   return `https://wa.me/?text=${encodeURIComponent(`See the fees, timings and photos of ${gymName}: ${pageUrl}`)}`;
 }
 
-/** Indian rupees from paise: 150000 -> "₹1,500". PURE. */
+/** Indian rupees from paise: 150000 -> "₹1,500", 149950 -> "₹1,499.50", as the join page shows them (R-1416, A-32). PURE. */
 export function rupees(paise) {
-  const r = Math.round(Number(paise) / 100);
-  return `₹${r.toLocaleString('en-IN')}`;
+  const n = Math.round(Number(paise));
+  const part = n % 100;
+  return `₹${Math.floor(n / 100).toLocaleString('en-IN')}${part ? `.${String(part).padStart(2, '0')}` : ''}`;
 }
 
 /** "1 month", "3 months", "1 day", "15 days". PURE. */
@@ -144,7 +145,7 @@ export function perMonthWords(plan) {
   if (plan.durationUnit !== 'month' || !(plan.durationCount > 1)) return null;
   const each = plan.priceP / plan.durationCount;
   const exact = Number.isInteger(each / 100);
-  return `${exact ? '' : 'about '}${rupees(each)} a month`;
+  return `${exact ? '' : 'about '}${rupees(Math.round(each / 100) * 100)} a month`;
 }
 
 /** Black or white letters on the gym's colour, whichever reads better (the same rule as join.html). PURE. */

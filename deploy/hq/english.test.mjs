@@ -278,6 +278,26 @@ test('the probe moves past a retired Pro model too; Google busy everywhere = try
   }
 });
 
+test('R-1416 (D-60): an answer without usable text costs money too: it is in the month, and the good answer after it as well', async () => {
+  clearEnglishMemo();
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    let asked = 0;
+    const net = fakeNet((model, body) => {
+      if (isProbe(body)) return res(200, answer('OK'));
+      asked += 1;
+      return res(200, asked === 1 ? answer('cut', { candidates: [{ content: { parts: [{ text: 'cut' }] }, finishReason: 'MAX_TOKENS' }] }) : answer('Good words.'));
+    });
+    const out = await call('POST', '/api/english/rewrite', { id: 1, draft: 'hello there' }, env(), net);
+    assert.equal(out.status, 200);
+    assert.equal(asked, 2);
+    assert.deepEqual([out.body.month.calls, out.body.month.tokensIn, out.body.month.tokensOut], [2, 12000, 400]);
+  } finally {
+    console.warn = warn;
+  }
+});
+
 test('refusals before Google: empty draft, unknown message, a bad id', async () => {
   clearEnglishMemo();
   const net = fakeNet(() => {

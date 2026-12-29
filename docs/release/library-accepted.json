@@ -1,0 +1,34 @@
+{
+  "GHSA-4r6h-8v6p-xvw6": {
+    "why": "Our copy comes from the maker itself and is version 0.20.3. The repair is in 0.19.3 and later. The public list only knows the old place.",
+    "until": "2027-06-30"
+  },
+  "GHSA-5pgg-2g8v-p4x9": {
+    "why": "Our copy comes from the maker itself and is version 0.20.3. The repair is in 0.20.2 and later. The public list only knows the old place.",
+    "until": "2027-06-30"
+  },
+  "GHSA-42h4-gpjh-8xhf": {
+    "why": "It reads only the pictures that we made ourselves.",
+    "until": "2027-06-30"
+  },
+  "GHSA-67qx-9g9r-35qr": {
+    "why": "It reads only the pictures that we made ourselves.",
+    "until": "2027-06-30"
+  },
+  "GHSA-28wg-ghj8-5hjv": {
+    "why": "It only makes names of screens, always with its own fixed length.",
+    "until": "2027-06-30"
+  },
+  "GHSA-2v37-7h3g-55p8": {
+    "why": "It only makes names of screens, always with its own fixed length.",
+    "until": "2027-06-30"
+  },
+  "GHSA-37g9-w4hg-h9qr": {
+    "why": "It is only used while we build. On a phone the connection comes from the phone itself.",
+    "until": "2027-06-30"
+  },
+  "GHSA-xxph-c9ww-hj94": {
+    "why": "The watch app never reads saved Java objects from outside.",
+    "until": "2027-06-30"
+  }
+}

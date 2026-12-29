@@ -38,6 +38,7 @@
 //
 // Nothing here logs a key, a secret, a signature or an owner key.
 
+import { noteBilling } from './panelWatch.js';
 import { hmac256, sameText, toB64, toHex } from '../panel/payCrypto.js';
 import { DbError, rpc } from './db.js';
 
@@ -415,7 +416,7 @@ export function sendRenewalMessage(env, item) {
 
 /**
  * F550 (0178): the planned plan changes whose day has come (a Starter bought while Pro was still paid for).
- * Before 0178 is live: 0, quietly. Any other fault is logged and answers 0. Never throws. -> how many gyms moved
+ * Before 0178 is live: 0, quietly. Any other fault is logged and answers null. Never throws. -> how many gyms moved
  */
 async function planChangesDue(env, { fetchImpl, call }) {
   try {
@@ -425,8 +426,9 @@ async function planChangesDue(env, { fetchImpl, call }) {
     return moved;
   } catch (e) {
     const code = e instanceof DbError ? e.code : 'UNKNOWN';
-    if (code !== 'NOT_READY') console.error('[billing-cron] plan changes failed', code);
-    return 0;
+    if (code === 'NOT_READY') return 0;
+    console.error('[billing-cron] plan changes failed', code);
+    return null;
   }
 }
 
@@ -434,8 +436,16 @@ async function planChangesDue(env, { fetchImpl, call }) {
  * The nightly billing job: due plan changes, always (they do not wait for online buying); then, only with online
  * buying on, the 7/3/1-day reminders. Never throws.
  */
-export async function runBillingDaily(env, { fetchImpl = fetch, call = rpc } = {}) {
-  const moved = await planChangesDue(env, { fetchImpl, call });
+export async function runBillingDaily(env, { fetchImpl = fetch, call = rpc, now = new Date() } = {}) {
+  const done = await planChangesDue(env, { fetchImpl, call });
+  const moved = done ?? 0;
+  const out = await remindersDue(env, moved, { fetchImpl, call });
+  // R-1416: "Needs you" says it when a part did not work (panelWatch.js).
+  await noteBilling(env, 'daily', [...(done === null ? ['plans'] : []), ...(out.error ? ['reminders'] : [])], now);
+  return out;
+}
+
+async function remindersDue(env, moved, { fetchImpl, call }) {
   if (!billingSettings(env).on) return { skipped: 'not set up', moved };
   try {
     const out = await call(env, 'hq_billing_daily', {}, { fetchImpl });
@@ -472,9 +482,16 @@ export function reconcileLimit(env, provider) {
  * stored as expired, so it is never asked about again. Before 0138 the marking fails quietly.
  * -> {asked, paid, applied, duplicate, kept, unpaid, gone, failed} | {skipped} | {error}
  */
-export async function runBillingReconcile(env, { fetchImpl = fetch, call = rpc } = {}) {
+export async function runBillingReconcile(env, { fetchImpl = fetch, call = rpc, now = new Date() } = {}) {
+  if (!billingSettings(env).on) return { skipped: 'not set up' };
+  const out = await askOpenLinks(env, { fetchImpl, call });
+  // R-1416: the links were not read, or the payment company answered for none of them.
+  await noteBilling(env, 'links', out.error || (out.failed > 0 && out.failed === out.asked) ? ['links'] : [], now);
+  return out;
+}
+
+async function askOpenLinks(env, { fetchImpl, call }) {
   const s = billingSettings(env);
-  if (!s.on) return { skipped: 'not set up' };
   let rows;
   try {
     rows = await call(env, 'hq_billing_open_links', { p_provider: s.provider, p_hours: 168 }, { fetchImpl });

@@ -12,7 +12,8 @@
 //      switches that connection off as "bad keys" instead of falling over.
 //
 // Safety: TEST MODE ONLY. It refuses to run unless the Key ID starts with rzp_test_, and payments here are never live
-// (PAY_LIVE is not set). It never prints a key. No keys at all (a fork, a pull request): it says so and passes.
+// (PAY_LIVE is not set). It never prints a key. No keys at all: a fork or a pull request
+// says so and passes; our own branches and a hand start end red (R-1416, C-24), so lost keys are seen.
 // Run: node deploy/panel/razorpayTestMode.check.mjs   (not a *.test.mjs file, so the normal test run never calls out)
 
 import { scheduledPay } from './pay.js';
@@ -24,6 +25,10 @@ const keyId = String(process.env.RAZORPAY_TEST_KEY_ID || '').trim();
 const keySecret = String(process.env.RAZORPAY_TEST_KEY_SECRET || '').trim();
 
 if (!keyId || !keySecret) {
+  if (['push', 'workflow_dispatch', 'schedule', 'workflow_run'].includes(process.env.GITHUB_EVENT_NAME) && process.env.GITHUB_REPOSITORY === 'aucksy/ForgeAI') {
+    console.error('FAIL  the Razorpay TEST keys are gone (GitHub secrets RAZORPAY_TEST_KEY_ID and RAZORPAY_TEST_KEY_SECRET). Nothing was asked.');
+    process.exit(1);
+  }
   console.log('SKIPPED: no Razorpay test keys here (a fork or a pull request). Nothing was asked.');
   process.exit(0);
 }

@@ -51,10 +51,12 @@ function keepMobile(input) {
 // <<< R-580 mobile rule
 export { cleanMobile, mobileInput, keepMobile };
 
-/** ₹ with Indian grouping, from paise: 12345600 -> "₹1,23,456". */
+/** ₹ with Indian grouping, from paise: 12345600 -> "₹1,23,456", 50 -> "₹0.50": the paise only when there are some (R-1416, A-32). */
 export function rupees(paise) {
-  const n = Math.round((Number(paise) || 0) / 100);
-  return `₹${n.toLocaleString('en-IN')}`;
+  const n = Math.round(Number(paise) || 0);
+  const all = Math.abs(n);
+  const part = all % 100;
+  return `${n < 0 ? '-' : ''}₹${Math.floor(all / 100).toLocaleString('en-IN')}${part ? `.${String(part).padStart(2, '0')}` : ''}`;
 }
 
 /** ₹ from rupees with paise shown when small: 0.4 -> "₹0.40", 1234.5 -> "₹1,235". */
@@ -931,7 +933,7 @@ export function needsLines(d, now = Date.now()) {
   const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href, tone, subject]) => ({ key, n: Number(n), words: words(Number(n)), href, ...(tone ? { tone } : {}), ...(subject ? { subject: subject(Number(n)) } : {}) }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
-  return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...aiLines(d && d.ai), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
+  return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...aiLines(d && d.ai), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup), ...watchLines(d)];
 }
 
 /** R-1245: an alert that the push company took longer ago than this says nothing about this browser any more. */
@@ -1266,6 +1268,71 @@ export function cleanupLines(c) {
   }];
 }
 
+// R-1416 (audit C-24, D-60): the lines of deploy/hq/panelWatch.js. PURE, all of them.
+
+/** From /api/needs payCheck: { since }. */
+export function payCheckLines(p) {
+  const since = when(p && p.since);
+  return since ? [{
+    key: 'pay-look',
+    n: 1,
+    tone: 'bad',
+    words: `The 10-minute look at online payments has not worked since ${since}. A member can have paid, and the gym does not see it yet. Tell Claude: payment look, stopped.`,
+    href: '#needs',
+  }] : [];
+}
+
+const AI_LIMIT_WORDS = {
+  help: 'In Help, people get no AI answer until the new month starts.',
+  trial: 'The AI Assistant rests for all trial gyms until the new month starts.',
+};
+
+/** From /api/needs aiLimit: { parts: ['help', 'trial'], since }. */
+export function aiLimitLines(a) {
+  const since = when(a && a.since);
+  const parts = a && Array.isArray(a.parts) ? a.parts.filter((p) => Object.hasOwn(AI_LIMIT_WORDS, p)) : [];
+  return parts.length && since ? [{
+    key: 'ai-limit',
+    n: 1,
+    tone: 'warn',
+    words: `The AI money for this month is used up since ${since}. ${parts.map((p) => AI_LIMIT_WORDS[p]).join(' ')} To raise the limit, tell Claude: AI limit, ${parts.join(', ')}.`,
+    href: '#system',
+  }] : [];
+}
+
+const BILLING_WORDS_UNDONE = {
+  plans: 'planned plan changes of gyms',
+  reminders: 'plan-end reminders',
+  links: 'the look at payments to MettleUp that no message told us about',
+};
+
+/** From /api/needs billing: { failed, nights, since } or { silentSince }. */
+export function billingNightLines(b) {
+  const silent = when(b && b.silentSince);
+  const line = (words) => [{ key: 'billing-night', n: 1, tone: 'warn', words, href: '#payments' }];
+  if (silent) return line(`The nightly billing job has not run since ${silent}. A gym can stay on an old plan. Tell Claude: nightly billing, stopped.`);
+  const parts = b && Array.isArray(b.failed) ? b.failed.filter((p) => Object.hasOwn(BILLING_WORDS_UNDONE, p)) : [];
+  const nights = Number(b && b.nights);
+  if (!parts.length || !when(b.since) || !(nights > 0)) return [];
+  return line(`The nightly billing job did not finish${nights > 1 ? ` for ${nights} nights in a row` : ''} (since ${when(b.since)}). Not done: ${parts.map((p) => BILLING_WORDS_UNDONE[p]).join('; ')}. It tries again each night. `
+    + `If this line is still here tomorrow, tell Claude: nightly billing, ${parts.join(', ')}.`);
+}
+
+/** From /api/needs aiMonth: { rupees, limit }. */
+export function aiMonthLines(a) {
+  const [rs, limit] = [Number(a && a.rupees), Number(a && a.limit)];
+  return rs > 0 && limit > 0 ? [{
+    key: 'ai-month',
+    n: 1,
+    tone: 'warn',
+    words: `The AI has cost about ${rupeesExact(rs)} this month. That is more than ${rupeesExact(limit)}, the amount where HQ tells you. Nothing stopped. System shows the cost of each part.`,
+    href: '#system',
+  }] : [];
+}
+
+/** All of them, for the list, the red number and the sound. */
+const watchLines = (d) => (d ? [...payCheckLines(d.payCheck), ...billingNightLines(d.billing), ...aiLimitLines(d.aiLimit), ...aiMonthLines(d.aiMonth)] : []);
+
 const AI_COST_PARTS = [
   ['assist', 'AI Assistant', 'request'],
   ['columns', 'Matching the columns of member lists', 'read'],
@@ -1313,7 +1380,7 @@ export function roomSystemLines(record) {
 export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
   return [d.callsWaiting, d.mailsWaiting, d.mailFull, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
-    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, aiLines(d.ai).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
+    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, aiLines(d.ai).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, watchLines(d).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
 /** "(3) MettleUp HQ" - the number first in the browser tab, nothing when 0. PURE. */
@@ -1328,7 +1395,7 @@ export function needsRose(before, now) {
   if (!before || !now) return [];
   // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
   const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
-  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'ai', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'ai', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'pay-look', 'billing-night', 'ai-limit', 'ai-month', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
     : Number(before[{ calls: 'callsWaiting', mails: 'mailsWaiting', 'mail-full': 'mailFull', help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.key !== 'mail-quiet' && l.n > was(l.key));
 }

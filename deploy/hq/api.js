@@ -11,7 +11,7 @@ import { isFresh, SESSION_COOKIE, signOutEverywhere } from './auth.js';
 import { DbError, rpc } from './db.js';
 import { releases, removeFiles } from './outside.js';
 import { fcmHelpReplyMessage, sendOne } from './push.js';
-import { keyOn as englishKeyOn, monthUse as englishMonth, monthUseOrThrow as englishCost, rewrite as englishRewrite } from './english.js';
+import { keyOn as englishKeyOn, monthUse as englishMonth, rewrite as englishRewrite } from './english.js';
 import { newGymsToCheck } from '../../apps/hq/public/logic.js';
 import { cleanMobile } from '../../packages/theme/src/indianMobile.ts';
 import { lastCheck as usageLastCheck, usageAlert, usageToday } from './usage.js';
@@ -23,13 +23,13 @@ import { outageState } from './outageAlarm.js';
 import { roomAlert, roomRecord } from './room.js';
 import { pushDown } from './pushHealth.js';
 import { cleanupAlert } from './cleanupWatch.js';
+import { aiMonthAlert, aiMonthCost, billingAlert, panelWatch } from './panelWatch.js';
 import {
   AI_LIMIT_MAX,
   aiLimits,
   aiUsageByGym,
   aiUsageDays,
   addMessage,
-  assistTotal,
   assistUsage,
   assistLimit,
   assistNormal,
@@ -42,7 +42,6 @@ import {
   deleteRequestsInFeedback,
   FEEDBACK_STATUS,
   getHelpQuestion,
-  helpTotal,
   getLead,
   gymsWithRows,
   indiaDay,
@@ -317,13 +316,7 @@ export async function handleApi(request, env, who, deps = {}) {
       const sys = await db('hq_system', {});
       const web = env.WEB ? await webPart('totals', () => webTotals(env.WEB, now)) : null;
       // R-1236: every AI cost of the month, not only the column matching.
-      const from = monthStart(now);
-      const aiCost = {
-        columns: web ? web.aiThisMonth : null,
-        assist: env.WEB ? await webPart('AI Assistant cost', () => assistTotal(env.WEB, from)) : null,
-        help: env.WEB ? await webPart('help answers cost', () => helpTotal(env.WEB, from.slice(0, 7))) : null,
-        english: env.BACKUP ? await webPart('English helper cost', () => englishCost(env, now)) : null,
-      };
+      const aiCost = await aiMonthCost(env, now);
       const rel = await releases(env, { fetchImpl, nowMs: now.getTime() });
       // R-519: the last weekly Cloudflare free-limit check (usage.js), or null before the first one.
       const usage = await usageLastCheck(env);
@@ -411,6 +404,11 @@ export async function handleApi(request, env, who, deps = {}) {
         pushDown: (await pushDown(env)) || undefined,
         // R-1236: the clean-up of old records failed two nights in a row or more { failed, nights, since }, or did not come to its end { silentSince } (cleanupWatch.js).
         cleanup: (await cleanupAlert(env, now)) || undefined,
+        // R-1416 (panelWatch.js): the 10-minute payment check { since }, the AI's money of this month used up { parts, since }, the billing night
+        // { failed, nights, since } or { silentSince }, and what all AI of this month costs when it is over the mark { rupees, limit }.
+        ...(await panelWatch(env, now)),
+        billing: (await billingAlert(env, now)) || undefined,
+        aiMonth: (await aiMonthAlert(env, now)) || undefined,
       });
     }
 
