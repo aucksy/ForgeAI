@@ -910,6 +910,35 @@ def ci_before(ref, remote_sha, merge_base, parent, forced=False):
     return parent
 
 
+def quick_look(p, python):
+    """The two checks that need a few seconds and no program of the app, before a push to check/ (29 Dec 2026: two chats
+    waited for a red cloud check because of a fault row with a wrong cause, a third because of a fixed date in its own new
+    test). None, or what is wrong. A look that cannot answer says nothing: the cloud check still reads all of it."""
+    import test_faults as tf
+    sha = p["sha"]
+    said = []
+    try:
+        base = git("merge-base", "refs/remotes/origin/main", sha)
+        files = git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if base else []
+        if FAULT_LOG in files:
+            # as a push to the branch it stands for: the cloud check reads it that way
+            ref = quick_check.HEADS + (quick_check.pushed_as(p["ref"][len(quick_check.HEADS):]) or "")
+            try:
+                rows = tf.load(must_git("show", f"{sha}:{FAULT_LOG}"))
+            except ValueError as e:
+                rows, said = [], [f"{FAULT_LOG} cannot be read: {e}"]
+            said += [x for x in (bad_rows(ref, rows, files),) if x]
+        if base and git("rev-parse", "HEAD") == sha and not git("status", "--porcelain", "--untracked-files=no"):
+            r = subprocess.run([python, "-X", "utf8", os.path.join(HERE, "fixed_dates_guard.py"), "--base", base],
+                               cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               env=clean_env(), timeout=40)
+            if r.returncode == 1 and "fixed-date" in r.stdout:
+                said.append(r.stdout.strip()[-1500:])
+    except Exception as e:  # noqa: BLE001 a look that breaks never holds a push to check/
+        print(f"  (the look before the push could not finish: {type(e).__name__})", flush=True)
+    return "\n".join(said) or None
+
+
 def check_push(p, python, node, fetch=True, cloud=False):
     """0 = push, 1 = a check failed, 2 = refused push to main. cloud=True (F614, --cloud): the same checks on the cloud
     machine, where nothing is skipped or guessed. p["where"] says where the checks ran (the upload log reads it)."""
@@ -918,6 +947,11 @@ def check_push(p, python, node, fetch=True, cloud=False):
     print(f"prepush_fast (R-993): {ref[len('refs/heads/'):]} at {sha[:12]}", flush=True)
     if ref.startswith(quick_check.HEADS + quick_check.CHECK) and not cloud:
         p["where"] = "cloud"
+        said = quick_look(p, python)
+        if said:
+            print(f"prepush_fast (R-1050): the push is stopped after a look of a few seconds; the cloud check would go "
+                  f"red on this:\n{said}")
+            return 1
         print("  the quick checks run in the cloud (F614); nothing lands from check/", flush=True)
         return 0
     if fetch and not os.environ.get("MU_MAIN_FETCHED"):  # F614: the shared hook fetched main seconds ago

@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
 """
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -579,6 +580,71 @@ class NothingIsLeftInTemp(unittest.TestCase):
             os.utime(d, (t, t))
         self.run_it()
         self.assertEqual(os.listdir(self.t.name), [pf.OWN_TEMP + "new"])
+
+
+class ALookBeforeTheCloudCheck(unittest.TestCase):
+    # 29 Dec 2026: check/plus-gift-two-pools and check/get-the-app-page went red on a fault row with a cause nobody knows
+    # (runs 52577629242, 52577726310), check/build/plus-buying-safe on a fixed date in its own new test (52579761956).
+    # Each chat waited about 5 minutes for words that this laptop says in 5 seconds.
+    SHA, BASE = "a" * 40, "b" * 40
+    GOOD = None
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(HERE, "..", "..", "docs", "qa", "test-faults.jsonl"), encoding="utf-8") as f:
+            cls.GOOD = f.read().strip().splitlines()[-1]
+
+    def look(self, ref="check/x", rows=None, guard=(0, ""), head=None, dirty="", git=None):
+        def fake(*a, **k):
+            return {"merge-base": self.BASE, "rev-parse": head or self.SHA, "status": dirty,
+                    "diff": pf.FAULT_LOG if rows is not None else "apps/mobile/x.ts", "show": rows}[a[0]]
+        self.ran = []
+
+        def run(cmd, **k):
+            self.ran.append(cmd)
+            return types.SimpleNamespace(returncode=guard[0], stdout=guard[1], stderr="")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.multiple(pf, git=git or fake, must_git=git or fake), \
+                mock.patch.object(pf.subprocess, "run", run):
+            code = pf.check_push({"sha": self.SHA, "ref": "refs/heads/" + ref, "remote_sha": ZERO}, sys.executable, "",
+                                 fetch=False)
+        return code, out.getvalue()
+
+    def test_a_row_with_a_cause_nobody_knows_stops_here(self):
+        row = json.loads(self.GOOD)
+        self.assertEqual(self.look(rows=self.GOOD)[0], 0)
+        code, said = self.look(rows=json.dumps({**row, "cause": "a story, not a key"}))
+        self.assertEqual(code, 1, said)
+        self.assertIn(row["id"], said)
+        self.assertIn("cause must be a key", said)
+
+    def test_a_try_branch_is_not_held_for_a_row(self):  # the cloud check does not hold it either
+        row = json.dumps({**json.loads(self.GOOD), "cause": "a story, not a key"})
+        self.assertEqual(self.look(ref="check/try/x", rows=row)[0], 0)
+
+    def test_a_fixed_date_in_a_new_test_stops_here(self):
+        code, said = self.look(guard=(1, "fixed-dates guard: 1 new fixed-date risk(s)\n  r870-server.test.ts: line 117"))
+        self.assertEqual(code, 1, said)
+        self.assertIn("r870-server.test.ts", said)
+        self.assertIn(self.BASE, self.ran[0])
+
+    def test_a_clean_push_goes_to_the_cloud(self):
+        code, said = self.look()
+        self.assertEqual(code, 0, said)
+        self.assertIn("run in the cloud", said)
+
+    def test_other_files_in_the_folder_are_not_judged(self):  # the guard reads the folder, not the commit
+        for kw in ({"head": "c" * 40}, {"dirty": " M x"}):
+            code, said = self.look(guard=(1, "1 new fixed-date risk(s)"), **kw)
+            self.assertEqual((code, self.ran), (0, []), said)
+
+    def test_a_look_that_breaks_never_holds_the_push(self):
+        def boom(*a, **k):
+            raise subprocess.TimeoutExpired("git", 60)
+        code, said = self.look(git=boom)
+        self.assertEqual(code, 0, said)
+        self.assertIn("could not finish", said)
+        self.assertEqual(self.look(guard=(2, "fixed-dates guard: base commit not found"))[0], 0)
 
 
 class ACrashNeverMeansYes(unittest.TestCase):
