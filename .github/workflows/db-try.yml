@@ -1,0 +1,68 @@
+name: Database tests (try-out)
+# Only on this branch, never landed: every migration, then the database tests. First without the newest file (red), then with
+# it, then the way back, then with it again.
+on:
+  push:
+    branches: ['try/plus-buyers-db']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Put the newest file aside
+        run: mv supabase/migrations/0229_plus_buyers.sql /tmp/0229.sql
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The test is red without the newest file
+        shell: bash
+        run: |
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/0229_plus_buyers.sql > /tmp/red.txt 2>&1 || true
+          head -c 600 /tmp/red.txt
+          if grep -q "RESULT PASS" /tmp/red.txt; then exit 1; fi
+      - name: Apply it twice
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/0229.sql
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/0229.sql
+      - name: Broken function bodies
+        if: ${{ !cancelled() }}
+        run: supabase db lint --level error --fail-on error
+      - name: Every database test
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: DB_URL="$DB" bash scripts/ci/db_checks.sh
+      - name: Two phones for one place
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: DB_URL="$DB" bash scripts/ci/plus_life_race.sh
+      - name: The way back, the older tests, then the file again
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f scripts/ci/0229_undo.sql
+          bad=0
+          for t in 0124_plus_purchases 0128_plus_purchases_apple 0228_plus_for_life; do
+            psql "$DB" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/$t.sql > /tmp/u.txt 2>&1 || true
+            echo "$t: $(grep -o 'RESULT .*' /tmp/u.txt | head -1)"; grep -q "RESULT PASS" /tmp/u.txt || { tail -20 /tmp/u.txt; bad=1; }
+          done
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/0229.sql
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/0229_plus_buyers.sql > /tmp/u.txt 2>&1 || true
+          grep -o 'RESULT .*' /tmp/u.txt | head -1; grep -q "RESULT PASS" /tmp/u.txt || bad=1
+          exit $bad
+      - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 22
+      - name: Backup restore drill
+        if: ${{ !cancelled() }}
+        run: bash scripts/backup/ci_drill.sh
