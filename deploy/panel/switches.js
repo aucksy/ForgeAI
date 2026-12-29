@@ -20,6 +20,9 @@
 // hides the owner's "AI helper on your page" switch and the chat inside an enquiry. The gym server's 0094 is not live
 // either (it needs the owner's yes).
 //
+// LOCATION_APP_OUT = "live": app 0.89.0 is on Google Play for everyone, so the live help has the 2 articles about check-in
+// by location (helpArticles.js). Only the help reads it; the app and the gym server do not.
+//
 // AI_CREDITS_CHARGE = "on" (questionCredits.js; its own value, older than this file): members' AI answers are taken
 // from the gym's AI credits. The admin app shows the credits sheet's "AI answers for members" and the question counts
 // only while it is on (aiCharge below): with it off nothing is charged, so nothing is shown about charging.

@@ -126,6 +126,7 @@ test('wrangler.jsonc names every switch with its value today, and has no keep_va
   assert.equal(vars.JOIN_PAY, 'off', 'R-1113 (21 Dec 2026 19:40 IST, "Yes, desk only"): join payments off until F429-F432 ship (was live since R-625)');
   assert.equal(vars.GYM_PAGES, 'off');
   assert.equal(vars.PAGE_AI, 'off', 'F208: the AI helper chat waits for the owner');
+  assert.equal(vars.LOCATION_APP_OUT, 'off', 'until app 0.89.0 is on Google Play for everyone');
   assert.equal(vars.PAY_LIVE, 'off');
   assert.equal(vars.PAY_OAUTH_RAZORPAY, 'off');
   assert.equal(vars.PAY_OAUTH_CASHFREE, 'off');
@@ -181,4 +182,14 @@ test('the help article "Make your free gym web page" is in the live help only wh
   assert.deepEqual(live.filter((a) => a !== article && !a.onlyVideos), HELP_ARTICLES, 'nothing else changes'); // onlyVideos: R-1334
   // An unreleased article stays out whatever the switches say.
   for (const a of ALL_HELP_ARTICLES.filter((x) => x.unreleased)) assert.ok(!live.includes(a), a.id);
+});
+
+test('the 2 help articles about check-in by location are in the live help only while LOCATION_APP_OUT is live', () => {
+  for (const id of ['check-in-by-location', 'your-gym-visit-and-your-workout']) {
+    const a = ALL_HELP_ARTICLES.find((x) => x.id === id);
+    assert.equal(a.onlyWhen, 'LOCATION_APP_OUT', id);
+    for (const env of [...OFF, { LOCATION_APP_OUT: 'off' }, { LOCATION_APP_OUT: 'on' }]) assert.ok(!helpArticlesFor(env).includes(a), id);
+    assert.ok(helpArticlesFor({ LOCATION_APP_OUT: 'live' }).includes(a), id);
+    assert.ok(!helpSystem(helpArticlesFor({})).includes(a.title), id);
+  }
 });

@@ -108,7 +108,7 @@ test('F221: check-in by location says what counts, and no live help names it bef
     assert.ok(a.text.includes(w), `the article misses ${w}`);
   }
   assert.ok(!/challenge/i.test(a.text), 'challenges that count visits are not live');
-  if (a.unreleased) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
+  if (a.unreleased || a.onlyWhen) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
 });
 
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {
