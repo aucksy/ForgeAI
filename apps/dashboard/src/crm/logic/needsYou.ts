@@ -115,6 +115,19 @@ export const NEEDS_WORDS = {
   noticeTitle: 'MettleUp: needs you',
 } as const;
 
+/** The word on the button of each line: one waits, several wait. Each has its Hinglish (needsYou.test.ts). */
+export const NEEDS_ACTION: Readonly<Record<NeedsLine['kind'], readonly [one: string, many: string]>> = {
+  'phone-link': ['Confirm', 'Confirm'],
+  'plan-request': ['Answer', 'Answer'],
+  'online-join': ['See request', 'See requests'],
+  'desk-ask': ['See request', 'See requests'],
+  'member-message': ['Reply', 'Reply'],
+  'trainer-question': ['Reply', 'Reply'],
+  'shop-order': ['Open', 'Open'],
+  'shop-money': ['Open', 'Open'],
+  'call-today': ['See who', 'See who'],
+};
+
 /** Every waiting item, one list. PURE. */
 export function needsItems(input: NeedsInput): NeedsItem[] {
   return [
@@ -140,21 +153,17 @@ export function countIds(prefix: string, n: number): string[] {
 type AskedPlan = Pick<PlanRequestRow, 'id' | 'kind' | 'memberName'>;
 
 /**
- * F402: what waits, by name: "Pause request from Ravi Kumar" for one, "3 pause requests from the app to answer" for more
- * (F658: of two kinds "3 requests ...", short on a phone; the names stand under it). An id that is not in `plans` (not
- * read yet): the general words. PURE.
+ * F402: what waits, by name: "Pause request from Ravi Kumar" for one. F658: "3 requests to answer" for more, with "Ravi:
+ * pause. Asha: renewal. 1 more." under it (todayCalm.ts planAskers). An id that is not in `plans` (not read yet): the
+ * number alone. PURE.
  */
 function planLine(ids: readonly string[], plans: readonly AskedPlan[]): Pick<NeedsLine, 'count' | 'text' | 'say'> {
   const rows = ids.map((id) => plans.find((p) => p.id === id)).filter((p): p is AskedPlan => p !== undefined);
-  const n = ids.length;
-  if (rows.length < n) return counted(n, '{n} plan request from the app to approve', '{n} plan requests from the app to approve');
-  if (rows.length === 1) {
+  if (ids.length === 1 && rows.length === 1) {
     const [r] = rows;
     return { count: 1, text: requestTitle(r), say: { key: r.kind === 'freeze' ? 'Pause request from {name}' : 'Renewal request from {name}', vars: { name: requestName(r) } } };
   }
-  const pauses = rows.filter((r) => r.kind === 'freeze').length;
-  const many = pauses === n ? '{n} pause requests from the app to answer' : pauses === 0 ? '{n} renewal requests from the app to answer' : '{n} requests from the app to answer';
-  return counted(n, many, many);
+  return counted(ids.length, '{n} request to answer', '{n} requests to answer');
 }
 
 /** The lines at the top of Today, only the kinds that have something. `plans`: the plan requests as read. PURE. */

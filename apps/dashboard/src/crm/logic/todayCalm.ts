@@ -34,17 +34,17 @@ export function slotOfAnchor(anchor: string): SlotKind | null {
   return SLOTS.find((k) => SLOT_ANCHOR[k] === anchor) ?? null;
 }
 
-/** So many lines stand before "Show 3 more": the members who stopped coming must still be on a phone's first screen. */
+/** At most so many lines stand before "Show 3 more": the members who stopped coming must still be on a phone's first screen. */
 export const LINES_FIRST = 3;
 /** So many people who stopped coming stand on Today; the rest are one tap away. */
 export const STOPPED_FIRST = 3;
 
 /**
- * The lines that show. One more than LINES_FIRST shows them all ("Show 1 more" costs as much room as the line itself).
+ * The lines that show.
  * A line whose card is open always shows, also from behind "Show more". PURE.
  */
 export function firstLines<T extends { id: string }>(lines: readonly T[], all: boolean, open: string | null): { shown: T[]; more: number } {
-  if (all || lines.length <= LINES_FIRST + 1) return { shown: [...lines], more: 0 };
+  if (all || lines.length <= LINES_FIRST) return { shown: [...lines], more: 0 };
   const shown = lines.filter((l, i) => i < LINES_FIRST || l.id === open);
   return { shown, more: lines.length - shown.length };
 }
@@ -64,6 +64,13 @@ export function namesLine(names: readonly (string | null | undefined)[]): Say | 
   const [a, b] = shortNames(known);
   if (known.length === 2) return { key: '{a} and {b}', vars: { a, b } };
   return { key: '{names} and {n} more', vars: { names: `${a}, ${b}`, n: known.length - 2 } };
+}
+
+/** Under "2 requests to answer": who asks for what, "Priya: pause." "Asha: renewal.", the first two and how many more. PURE. */
+export function planAskers(rows: readonly { kind: 'freeze' | 'renew'; memberName: string }[]): Say[] {
+  const names = shortNames(rows.map((r) => r.memberName));
+  const said = rows.slice(0, 2).map((r, i): Say => ({ key: r.kind === 'freeze' ? '{name}: pause.' : '{name}: renewal.', vars: { name: names[i] } }));
+  return rows.length > 2 ? [...said, { key: '{n} more.', vars: { n: rows.length - 2 } }] : said;
 }
 
 const days = (n: number, one: Say, many: Say): Say => (n === 1 ? one : many);

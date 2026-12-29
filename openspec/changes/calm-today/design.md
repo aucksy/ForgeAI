@@ -26,7 +26,11 @@ The designer's note (layouts A and B, words, states) is in Handoffs/2026-12-23-n
 
 **D12. First look.** Until the server answered once, the card says "Looking for new requests…"; after 10 seconds without an answer "Could not look for new requests." with "Try again". Without internet it never says that nobody waits.
 
-**D13. A phone's two corner buttons on Today.** One above the other they stood on the buttons of two lines. On this page, on a phone, they are both small and round, side by side, 68 points up; so "Message" of the first member who stopped coming is free. Every other page and the computer stay as they are (F586). The owner sees it in the pictures and says yes or no to it.
+**D13. A phone's two corner buttons on Today.** They stood on the buttons of two lines. On this page, on a phone, both are gone: the page has a row for each ("AI Assistant" and "Gym code & QR poster"). Every other page keeps them (F586), and so does Today on a computer, where they cover nothing. Decided by the main chat, 29 Dec 2026 15:47; it is named to the owner with the pictures.
+
+**D14. The number on the menu.** It counts what waits for an answer (each request), as the bell and the tab title do. Lines like "3 members came in today" and "Stopped coming" are not in it.
+
+**D15. "Put the admin app on your phone"** is the last closed row of "Your gym", also for a new gym. Set-up cards no longer take turns on Today, so ui/SetupSlot.tsx and logic/setupCards.ts are gone.
 
 ## Who sees what
 

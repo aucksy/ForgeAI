@@ -14,7 +14,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, addMember, expectFitsPhone, expectNothingPastScreen, openApp, pickInTopBar, secondPhone, see, signIn, startDemo, startOnlineGym, themeByEvents } from './support.mjs';
+import { DESK, addDeskPerson, addMember, expectFitsPhone, expectNothingPastScreen, openApp, openTodayRow, pickInTopBar, secondPhone, see, signIn, startDemo, startOnlineGym, themeByEvents } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -95,9 +95,17 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   const invite = inviteOf(page);
   const ai = aiOf(page);
 
-  // 1. No AI Assistant: the button stands in its place, above the bottom bar. The tap comes from far down the page.
+  // F658: a phone's Today page has no corner button (it stood on the buttons of the list); its row opens the same page.
   await go(page, '/');
   await see(heading(page, 'Today'));
+  await expect(invite).toHaveCount(0);
+  await openTodayRow(page, 'code');
+  await page.getByRole('button', { name: 'Invite & QR poster', exact: true }).click();
+  await see(heading(page, 'Invite members'));
+
+  // 1. No AI Assistant: the button stands in its place, above the bottom bar. The tap comes from far down the page.
+  await go(page, '/more');
+  await see(heading(page, 'More'));
   await expect(ai).toHaveCount(0);
   await expect(invite).toBeVisible(); // in-view: it floats over the page
   await expect(invite).toHaveText('');
@@ -105,19 +113,21 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   let box = await invite.boundingBox();
   expect([Math.round(box.width), Math.round(box.height)], 'small and round, 48 by 48').toEqual([48, 48]);
   expect(Math.round(PHONE_SIZE.width - (box.x + box.width)), 'from the right edge').toBe(16);
-  expect(Math.round(PHONE_SIZE.height - (box.y + box.height)), 'above the bottom bar of Today').toBe(68);
-  await expectOnTop(invite, 'on Today');
-  await expectFitsPhone(page, 'on Today with the invite button');
-  await expectNothingPastScreen(page, 'on Today with the invite button');
-  await shot(page, 'phone-today-no-ai');
+  expect(Math.round(PHONE_SIZE.height - (box.y + box.height)), 'above the bottom bar').toBe(90);
+  await expectOnTop(invite, 'on More');
+  await expectFitsPhone(page, 'on More with the invite button');
+  await expectNothingPastScreen(page, 'on More with the invite button');
+  await shot(page, 'phone-more-no-ai');
   await page.evaluate(() => window.scrollTo(0, 900));
   await invite.click();
   await expect(heading(page, 'Invite members')).toBeInViewport(); // in-view: the page opens at its top
   await expect(invite).toHaveCount(0);
   await shot(page, 'phone-invite-page');
   await page.goBack();
-  await see(heading(page, 'Today'));
+  await see(heading(page, 'More'));
   await expect(invite).toBeVisible(); // in-view: it floats
+  await go(page, '/');
+  await see(heading(page, 'Today'));
   // The quick button on Today still opens the same page: put it on Today, then tap it.
   await page.getByRole('button', { name: 'Change buttons' }).click();
   const quick = page.getByRole('dialog', { name: 'Quick buttons' });
@@ -131,26 +141,30 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await go(page, '/');
   await see(heading(page, 'Today'));
 
-  // 2. The AI Assistant on: on Today the two stand side by side (F658), on every other page one above the other; 12 px apart.
+  // 2. The AI Assistant on: the invite button stands above it, 12 px apart.
   wallet.on = true;
   await page.reload();
   await see(heading(page, 'Today'), { timeout: 15_000 });
+  await see(page.getByTestId('today-fold-ai-button'));
+  await expect(ai).toHaveCount(0);
+  await expect(invite).toHaveCount(0);
+  await go(page, '/more');
+  await see(heading(page, 'More'));
   await expect(ai).toBeVisible(); // in-view: it floats over the page
   await expect(ai).toHaveAttribute('data-testid', 'assistant-fab');
   await expect(invite).toBeVisible(); // in-view: it floats over the page
   box = await invite.boundingBox();
   const aiBox = await ai.boundingBox();
-  expect(Math.round(aiBox.x - (box.x + box.width)), 'the gap between the two').toBe(12);
-  expect(Math.round(aiBox.y), 'on one line').toBe(Math.round(box.y));
-  expect(Math.round(aiBox.width), 'the AI button is round').toBe(48);
-  await expectOnTop(invite, 'beside the AI Assistant');
-  await expectOnTop(ai, 'beside the invite button');
-  await shot(page, 'phone-today-ai');
+  expect(Math.round(aiBox.y - (box.y + box.height)), 'the gap between the two').toBe(12);
+  expect(Math.round(aiBox.x + aiBox.width), 'the same right edge').toBe(Math.round(box.x + box.width));
+  await expectOnTop(invite, 'above the AI Assistant');
+  await expectOnTop(ai, 'under the invite button');
+  await shot(page, 'phone-more-ai');
   await pickInTopBar(page, 'Hinglish');
   await expect(invite).toHaveText('');
   await expect(invite).toHaveAccessibleName('Invite poster');
-  await expectNothingPastScreen(page, 'on Today in Hinglish');
-  await shot(page, 'phone-today-ai-hinglish');
+  await expectNothingPastScreen(page, 'on More in Hinglish');
+  await shot(page, 'phone-more-ai-hinglish');
   await pickInTopBar(page, 'English');
 
   // 3. Every other page has it, and the end of the page stays free.
@@ -158,10 +172,6 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
     await go(page, path);
     await see(heading(page, title));
     await expect(invite, title).toBeVisible(); // in-view: it floats over the page
-    box = await invite.boundingBox();
-    const under = await ai.boundingBox();
-    expect(Math.round(under.y - (box.y + box.height)), `${title}: above the AI Assistant`).toBe(12);
-    expect(Math.round(under.x + under.width), `${title}: the same right edge`).toBe(Math.round(box.x + box.width));
     await expectEndFree(page, `on ${title}`);
   }
   await go(page, '/more');
@@ -218,10 +228,12 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await addDeskPerson(page);
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone);
+  await go(desk, '/members');
+  await see(heading(desk, 'Members'));
   await expect(aiOf(desk)).toHaveCount(0);
   await expect(inviteOf(desk)).toBeVisible(); // in-view: it floats over the page
   const deskBox = await inviteOf(desk).boundingBox();
-  expect(Math.round(844 - (deskBox.y + deskBox.height)), 'no empty gap at the front desk').toBe(68);
+  expect(Math.round(844 - (deskBox.y + deskBox.height)), 'no empty gap at the front desk').toBe(90);
   await shot(desk, 'phone-desk');
   await inviteOf(desk).click();
   await see(heading(desk, 'Invite members'));
@@ -260,5 +272,7 @@ test('R-1190 the demo gym has no invite button: it has no real link to give', as
   await openApp(page);
   await startDemo(page);
   await see(heading(page, 'Today'));
+  await go(page, '/members');
+  await see(heading(page, 'Members'));
   await expect(inviteOf(page)).toHaveCount(0);
 });

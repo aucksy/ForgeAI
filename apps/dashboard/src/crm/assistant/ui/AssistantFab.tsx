@@ -4,8 +4,8 @@
  * - Computer: bottom right (28 px in). A tap opens the 420 px side panel; the page behind stays usable (no dimming,
  *   the page moves left so nothing is under the panel).
  * - Phone: bottom right, just above the bottom bar (90 px up). A tap opens /assistant full screen. While the page
- *   scrolls down it shrinks to a round sparkle; scrolling up brings the words back. On Today it is always round (F658).
- * - Hidden: for desk staff and trainers, until the server's wallet answers (useAssistant), on /assistant, while a
+ *   scrolls down it shrinks to a round sparkle; scrolling up brings the words back.
+ * - Hidden: on a phone's Today page (F658: it stood on the buttons of the list; the row "AI Assistant" is there), for desk staff and trainers, until the server's wallet answers (useAssistant), on /assistant, while a
  *   sheet, a toast or the undo bar shows, and on a phone while the keyboard is up.
  * - It sets --assist-fab-space (and --assist-panel-space when the panel is open), which AppShell adds to the page's
  *   bottom (right) padding, so the last row is never hidden.
@@ -14,7 +14,7 @@ import { useEffect } from 'react';
 
 import { t } from '../../lang/lang';
 import { useOverlayShowing, useScrollingDown, useTyping } from '../../ui/cornerHooks';
-import { TODAY_BOTTOM } from '../../ui/InviteFab';
+import { isToday } from '../../ui/InviteFab';
 import { color, font, useIsCompact } from '../../ui/kit';
 import { navigate, useRoute } from '../../ui/router';
 import { useAssistant } from '../useAssistant';
@@ -28,7 +28,7 @@ export function AssistantFab() {
   const compact = useIsCompact();
   const route = useRoute();
   const { panel } = useOpener();
-  const onPage = route.segments[0] === 'assistant';
+  const onPage = route.segments[0] === 'assistant' || (compact && isToday(route.segments));
   const overlay = useOverlayShowing(on);
   const typing = useTyping(on && compact);
   const down = useScrollingDown(on && compact);
@@ -53,9 +53,7 @@ export function AssistantFab() {
 
   if (!on || !key || !wallet) return null;
 
-  // F658: on a phone's Today page it is round from the start, so it covers no button of "Needs you".
-  const onToday = route.segments.length === 0;
-  const round = compact && (down || onToday);
+  const round = compact && down;
   return (
     <>
       {showButton ? (
@@ -68,7 +66,7 @@ export function AssistantFab() {
           style={{
             position: 'fixed',
             right: compact ? 16 : 28,
-            bottom: compact ? (onToday ? TODAY_BOTTOM : 'calc(90px + env(safe-area-inset-bottom))') : 28,
+            bottom: compact ? 'calc(90px + env(safe-area-inset-bottom))' : 28,
             zIndex: 35,
             display: 'flex',
             alignItems: 'center',

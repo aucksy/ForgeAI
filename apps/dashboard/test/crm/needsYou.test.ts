@@ -1,7 +1,8 @@
 /** R-319 item 8a: "Needs you" on the gym admin panel (logic/needsYou.ts). */
 import { describe, expect, it } from 'vitest';
 
-import { arrivalLine, callLine, callsToday, countIds, itemKeys, needsItems, needsLines, newArrivals, NEEDS_WORDS, titleWithCount } from '../../src/crm/logic/needsYou';
+import { arrivalLine, callLine, callsToday, countIds, itemKeys, needsItems, moneyBackLine, needsLines, newArrivals, NEEDS_ACTION, NEEDS_WORDS, titleWithCount } from '../../src/crm/logic/needsYou';
+import { HINGLISH } from '../../src/crm/lang/hinglish';
 import type { Enquiry } from '../../src/crm/types';
 
 describe('Needs you', () => {
@@ -10,7 +11,7 @@ describe('Needs you', () => {
   it('one count, one line per kind that has something, each opening its place', () => {
     expect(items).toHaveLength(4);
     expect(needsLines(items)).toMatchObject([
-      { kind: 'plan-request', count: 2, text: '2 plan requests from the app to approve', to: '#needs-plan-requests', one: null },
+      { kind: 'plan-request', count: 2, text: '2 requests to answer', to: '#needs-plan-requests', one: null },
       { kind: 'phone-link', count: 1, text: '1 check-in number to confirm', to: '#needs-phone-links', one: 'l1' },
       { kind: 'shop-order', count: 1, text: '1 new shop order to get ready', to: '/shop', one: null },
     ]);
@@ -31,6 +32,21 @@ describe('Needs you', () => {
     expect(countIds('q', 0)).toEqual([]);
     expect(countIds('q', Number.NaN)).toEqual([]);
     expect(countIds('q', 9999)).toHaveLength(500);
+  });
+
+  it('F658: no line and no button stands in English in the Hinglish panel, for one and for several', () => {
+    const plans = [{ id: 'p1', kind: 'freeze' as const, memberName: 'Ravi Kumar' }, { id: 'p2', kind: 'renew' as const, memberName: 'Asha Rao' }];
+    for (const n of [1, 2]) {
+      const two = (p: string) => countIds(p, n);
+      const input = { planRequests: ['p1', 'p2'].slice(0, n), onlineJoins: two('e'), phoneLinks: two('l'), deskAsks: two('d'), shopOrders: two('o'), questions: two('q'), messages: two('m') };
+      const all = [...needsLines(needsItems(input), plans), ...needsLines(needsItems({ planRequests: ['p2'], phoneLinks: [], shopOrders: [] }), plans), callLine(n), moneyBackLine(n)];
+      expect(all).toHaveLength(10);
+      for (const l of all) {
+        expect(HINGLISH[l!.say?.key ?? l!.text], l!.text).toBeTruthy();
+        expect(HINGLISH[l!.say?.key ?? l!.text], l!.text).not.toBe(l!.say?.key ?? l!.text);
+        expect(HINGLISH[NEEDS_ACTION[l!.kind][n - 1]], `the button of: ${l!.text}`).toBeTruthy();
+      }
+    }
   });
 
   // F478 (join-answer-fixes D5): a tap on a line opens the request when exactly one waits.
@@ -62,19 +78,19 @@ describe('Needs you', () => {
     const kabir = row('p4', 'freeze', 'Kabir Shah');
     expect(text(['p1'], [ravi, asha])).toEqual(['Pause request from Ravi Kumar']);
     expect(text(['p2'], [ravi, asha])).toEqual(['Renewal request from Asha Rao']);
-    expect(text(['p1', 'p2', 'p3'], [ravi, asha, meena])).toEqual(['3 requests from the app to answer']);
-    expect(text(['p1', 'p3', 'p4'], [ravi, meena, kabir])).toEqual(['3 pause requests from the app to answer']);
-    expect(text(['p2', 'p5'], [asha, row('p5', 'renew', 'Ravi Kumar')])).toEqual(['2 renewal requests from the app to answer']);
+    expect(text(['p1', 'p2', 'p3'], [ravi, asha, meena])).toEqual(['3 requests to answer']);
+    expect(text(['p1', 'p3', 'p4'], [ravi, meena, kabir])).toEqual(['3 requests to answer']);
+    expect(text(['p2', 'p5'], [asha, row('p5', 'renew', 'Ravi Kumar')])).toEqual(['2 requests to answer']);
     // Not in the list that was read: the general words, with no guess.
-    expect(text(['p9'], [ravi])).toEqual(['1 plan request from the app to approve']);
-    expect(text(['p1', 'p9'], [ravi])).toEqual(['2 plan requests from the app to approve']);
-    expect(text(['p1'])).toEqual(['1 plan request from the app to approve']);
+    expect(text(['p9'], [ravi])).toEqual(['1 request to answer']);
+    expect(text(['p1', 'p9'], [ravi])).toEqual(['2 requests to answer']);
+    expect(text(['p1'])).toEqual(['1 request to answer']);
     // The gym's list has no name for the member.
     expect(text(['p1'], [row('p1', 'freeze', 'A member')])).toEqual(['Pause request from a member']);
     // F658: the words for the panel in Hindi, with the name or the number apart.
     const say = (ids: string[]) => needsLines(needsItems({ planRequests: ids, phoneLinks: [], shopOrders: [] }), [ravi, asha, meena])[0].say;
     expect(say(['p1'])).toEqual({ key: 'Pause request from {name}', vars: { name: 'Ravi Kumar' } });
-    expect(say(['p1', 'p3'])).toEqual({ key: '{n} pause requests from the app to answer', vars: { n: 2 } });
+    expect(say(['p1', 'p3'])).toEqual({ key: '{n} requests to answer', vars: { n: 2 } });
     // The place and the one request stay as they were.
     expect(needsLines(needsItems({ planRequests: ['p1'], phoneLinks: [], shopOrders: [] }), [ravi])[0]).toMatchObject({ count: 1, to: '#needs-plan-requests', one: 'p1' });
   });

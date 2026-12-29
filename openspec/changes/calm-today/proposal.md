@@ -43,7 +43,7 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 | F588: news on Today has an X and Undo | "Latest from your members" | Kept, in a closed row |
 | R-1199, F592: who opened WhatsApp for whom | each person | Kept |
 | Staff never see money totals | all rows | Kept: closed rows show people, not rupees |
-| F586 (23 Dec 2026): the poster button above the AI Assistant button on every page | bottom right corner | Kept on every page and on the computer. On a phone's Today page it stands beside it, because above it both covered the buttons of the list. The owner decides with the picture |
+| F586 (23 Dec 2026): the poster button above the AI Assistant button on every page | bottom right corner | Kept on every other page and on the computer. On a phone's Today page both are gone, because they covered the buttons of the list; the rows "Gym code & QR poster" and "AI Assistant" are there. Named to the owner with the picture |
 | "Buttons first, details folded" (his normal rule, 28 Dec 2026) | the whole page | This change is that rule |
 
 ## Present page of each screen

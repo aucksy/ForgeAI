@@ -6,11 +6,11 @@
  *   gym without it), this button stands in its place, so no empty gap shows.
  * - Computer: always with its words. Phone: always the small round button with the QR sign (R-1210): it covers as little
  *   as it can and never changes its form.
- * - Hidden: on Invite members itself, on the check-in poster's page, on the AI Assistant's page, beside the open side panel, while a sheet, a toast or
+ * - Hidden: on a phone's Today page (F658, MAIN 29 Dec 2026: both corner buttons stood on the buttons of the list; the row
+ *   "Gym code & QR poster" is there), on Invite members itself, on the check-in poster's page, on the AI Assistant's page, beside the open side panel, while a sheet, a toast or
  *   the undo bar shows, on a phone while the keyboard is up, and in a gym with no real link to give: the demo gym, and
  *   a gym that is kept only in this browser.
  * - It sets --invite-fab-space, which AppShell adds to the page's bottom padding, so the last row is never hidden.
- * - On a phone's Today page it stands beside the AI Assistant's button, not above it (F658, R-1415).
  * - The quieter look (no fill in the gym panel's orange) keeps one loud button in the corner.
  */
 import { useEffect } from 'react';
@@ -27,28 +27,24 @@ import { navigate, useRoute } from './router';
 
 const INVITE_PATH = '/settings/invite';
 
-/**
- * F658: on a phone's Today page the two corner buttons are small, round and side by side just above the bottom bar: one
- * above the other they stood on the buttons of two lines of "Needs you", also on the first member who stopped coming.
- */
-export const TODAY_BOTTOM = 'calc(68px + env(safe-area-inset-bottom))';
-
 /** Where the button stands: above the AI Assistant's (its height and a 12 px gap), or in its place. PURE. */
-export function inviteBottom(compact: boolean, aboveAssistant: boolean, onToday = false): string {
-  if (compact && onToday) return TODAY_BOTTOM;
+export function inviteBottom(compact: boolean, aboveAssistant: boolean): string {
   const base = compact ? 90 : 28;
   const up = aboveAssistant ? (compact ? 48 : 52) + 12 : 0;
   return compact ? `calc(${base + up}px + env(safe-area-inset-bottom))` : `${base + up}px`;
 }
 
-/** On a phone's Today page it stands left of the AI Assistant's (48 px and a 12 px gap); else at the right edge. PURE. */
-export function inviteRight(compact: boolean, besideAssistant: boolean, onToday: boolean): number {
-  if (!compact) return 28;
-  return onToday && besideAssistant ? 16 + 48 + 12 : 16;
+/** Today, also when an alert opened it for one request ("/request/<id>"). PURE. */
+export function isToday(segments: readonly string[]): boolean {
+  return segments.length === 0 || segments[0] === 'request';
 }
 
-/** The pages with no button: the page it opens, the AI Assistant's page, and the check-in poster (another QR). PURE. */
-export function inviteHiddenOn(segments: readonly string[]): boolean {
+/**
+ * The pages with no button: the page it opens, the AI Assistant's page, the check-in poster (another QR), and on a phone
+ * Today, where it stood on the buttons of "Needs you". PURE.
+ */
+export function inviteHiddenOn(segments: readonly string[], compact = false): boolean {
+  if (compact && isToday(segments)) return true;
   if (segments[0] === 'assistant') return true;
   return (segments[0] === 'settings' && segments[1] === 'invite') || (segments[0] === 'attendance' && segments[1] === 'qr');
 }
@@ -57,12 +53,11 @@ export function InviteFab() {
   const { on: assistantOn } = useAssistant();
   const compact = useIsCompact();
   const { segments } = useRoute();
-  const onToday = segments.length === 0;
   const { panel } = useOpener();
   const demo = useDemo() !== null;
   // The demo that starts on the Welcome page is such a gym too: it lives in this browser and has no link.
   const online = useAuth().session?.online === true;
-  const hiddenHere = demo || !online || inviteHiddenOn(segments);
+  const hiddenHere = demo || !online || inviteHiddenOn(segments, compact);
   const overlay = useOverlayShowing(!hiddenHere);
   const typing = useTyping(compact && !hiddenHere);
   const panelOpen = assistantOn && panel && !compact;
@@ -92,8 +87,8 @@ export function InviteFab() {
       aria-label={words}
       style={{
         position: 'fixed',
-        right: inviteRight(compact, assistantOn, onToday),
-        bottom: inviteBottom(compact, assistantOn, onToday),
+        right: compact ? 16 : 28,
+        bottom: inviteBottom(compact, assistantOn),
         zIndex: 34,
         display: 'flex',
         alignItems: 'center',

@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { bottomBar, expectFitsPhone, openApp, openSettings, startOnlineGym } from './support.mjs';
+import { bottomBar, expectFitsPhone, openApp, openSettings, openTodayRow, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -34,6 +34,11 @@ const ANDROID_STEPS = ['In Chrome, tap ⋮ at the top right.', 'Tap “Add to Ho
 const NOTE =
   'Welcome to the admin app. Please sign in once more here. iPhone keeps this app apart from Safari. After this, you stay signed in.' +
   'Owner and forgot your PIN? Open MettleUp in Safari, where you are still signed in. Go to More → Staff & sign-in, tap “Make sign-in code” and type that code here.';
+/** F658: on Today it is the last closed row of "Your gym". */
+const installRow = async (page) => {
+  await openTodayRow(page, 'install');
+  return page.getByTestId('install-row');
+};
 const PHONE_LINE = 'It sits on your home screen and opens full screen, in one tap.';
 
 async function shot(page, name, fullPage = false) {
@@ -124,12 +129,10 @@ test.describe('iPhone Safari', () => {
     await card.screenshot({ path: `${DIR}/r446-iphone-settings-card-375-large-text.png` });
   });
 
-  test('R446-b the Today banner: "Show me how" opens the steps; "Not now" stays; then it closes for good', async ({ page }) => {
+  test('R446-b the row on Today: "Show me how" opens the steps; "Not now" stays; then it closes for good', async ({ page }) => {
     await openApp(page);
     await startOnlineGym(page);
-    // R-526: Get started has its own page now; one set-up card on Today at a time (the alerts offer, when there is one,
-    // goes first; this pretend server has no alerts, so the banner is first).
-    const card = installCard(page);
+    const card = await installRow(page);
     await card.scrollIntoViewIfNeeded();
     await expect(card).toContainText(PHONE_LINE);
     await expect(stepsList(card)).toHaveCount(0);
@@ -155,10 +158,10 @@ test.describe('iPhone Safari', () => {
 
     // "Not now": gone, also after a reload (interruption).
     await card.getByRole('button', { name: 'Not now' }).tap();
-    await expect(page.getByRole('heading', { name: 'Put the admin app on your phone', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('today-fold-install')).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: 'Put the admin app on your phone', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('today-fold-install')).toHaveCount(0);
   });
 
   test('R446-c the home-screen app: sign-in says why once more; Settings says the app is installed', async ({ page }) => {
@@ -246,8 +249,7 @@ test.describe('Android Chrome', () => {
     // The Today banner on Android: the same button, and "Not now".
     await bottomBar(page).getByRole('link', { name: /^Today/ }).tap();
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-    // R-526: Get started has its own page (Set up your gym), so nothing waits in front of the banner on Today.
-    const banner = installCard(page);
+    const banner = await installRow(page);
     await expect(banner).toBeVisible();
     await banner.scrollIntoViewIfNeeded();
     await expect(banner.getByRole('button')).toHaveText(['Show me how', 'Not now']);

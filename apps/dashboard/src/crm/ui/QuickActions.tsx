@@ -202,9 +202,9 @@ export function QuickActions({ changeAt }: { changeAt?: HTMLElement | null } = {
   return (
     <nav aria-label={t('Quick actions')} style={{ marginBottom: space.lg }}>
       {buttons.length > 0 ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: space.sm }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gridAutoRows: '1fr', gap: space.sm }}>
           {buttons.map((b) => (
-            <Link key={b.id} to={b.path}>
+            <Link key={b.id} to={b.path} style={{ display: 'grid' }}>
               <span
                 style={{
                   display: 'flex',

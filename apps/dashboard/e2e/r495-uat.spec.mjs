@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, OWNER, addDeskPerson, expectFitsPhone, openApp, pickInTopBar, secondPhone, signIn, startOnlineGym } from './support.mjs';
+import { DESK, OWNER, addDeskPerson, expectFitsPhone, openApp, pickInTopBar, secondPhone, see, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -192,8 +192,9 @@ test('R495-a the owner saves a logo: it shows top-left at once on a phone and a 
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await expectNeatLogo(page, 'phone, Today');
   // Fresh eyes (14 Nov 2026): the first card on a phone said "Install the admin app on this computer". R-526: Get started
-  // has its own page now, so the install banner shows on Today at once.
-  await expect(page.getByRole('heading', { name: 'Put the admin app on your phone', exact: true })).toBeVisible();
+  // has its own page now. F658: it is the last closed row of "Your gym".
+  await see(page.getByTestId('today-fold-install-button'));
+  await expect(page.getByTestId('today-fold-install-button')).toContainText('Put the admin app on your phone');
   await expect(page.getByText(/this computer/)).toHaveCount(0);
   await shot(page, 'phone-today');
   await page.goto('./#/members');

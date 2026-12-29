@@ -102,8 +102,17 @@ The Today page SHALL keep every tile, list and card of the older page in closed 
 - THEN the line "Could not save" with "Try again" shows as before
 
 #### Scenario: still works: the two corner buttons on every other page
-- WHEN the owner opens Members, Money or More on a phone
+- WHEN the owner opens Members, Money or More on a phone, or any page on a computer
 - THEN the poster button stands above the AI Assistant button, as before
+- AND on a phone's Today page neither stands over the list; the rows "Gym code & QR poster" and "AI Assistant" open the same
+
+#### Scenario: the number on the menu
+- WHEN 1 number, 2 plan requests, 1 join request and 1 "add me" request wait, 3 members came in and 7 stopped coming
+- THEN the number on "Today" and in the tab title is 5
+
+#### Scenario: the panel in Hinglish
+- WHEN the owner reads "Needs you" in Hinglish
+- THEN no line and no button of the card is in English
 
 #### Scenario: still works: the message sheet and the queue in Messages
 - WHEN the owner opens "Haven't seen you" in Messages

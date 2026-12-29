@@ -27,6 +27,11 @@ async function shots(page, name) {
 
 for (const kind of ['busy', 'quiet', 'new', 'no-visits']) {
   test(`pictures of Today: ${kind}`, async ({ page }) => {
+    // A phone's window says it is a phone (the install row names the device).
+    await page.addInitScript(() => {
+      const real = navigator.userAgent;
+      Object.defineProperty(navigator, 'userAgent', { get: () => (window.innerWidth < 600 ? real.replace(/\(.*?\)/, '(Linux; Android 16; Pixel 9)') : real) });
+    });
     await calmGym(page, kind);
     await show(page, { ...PHONE, theme: 'dark' });
     await shots(page, `${kind}-phone-dark`);

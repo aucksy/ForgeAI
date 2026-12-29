@@ -1,17 +1,18 @@
 /** F658 (R-1415): the rules of the calm Today page (src/crm/logic/todayCalm.ts). */
 import { describe, expect, it } from 'vitest';
 
-import { firstLines, namesLine, quietJoins, slotOfAnchor, SLOT_ANCHOR, SLOTS, stoppedWords } from '../../src/crm/logic/todayCalm';
+import { firstLines, namesLine, planAskers, quietJoins, slotOfAnchor, SLOT_ANCHOR, SLOTS, stoppedWords } from '../../src/crm/logic/todayCalm';
 import type { AttendanceProfile, RiskBand } from '../../src/crm/logic/attendance';
 
 const lines = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `l${i + 1}` }));
 const ids = (x: { shown: { id: string }[] }) => x.shown.map((l) => l.id);
 
 describe('firstLines: 3 lines first, so "Stopped coming" is on the first phone screen', () => {
-  it('shows all when there are 4 or fewer: "Show 1 more" would cost the room of the line', () => {
-    expect(firstLines(lines(4), false, null)).toMatchObject({ more: 0 });
-    expect(ids(firstLines(lines(4), false, null))).toHaveLength(4);
-    expect(ids(firstLines(lines(5), false, null))).toHaveLength(3);
+  it('never more than 3: with 4 it says "Show 1 more"', () => {
+    expect(firstLines(lines(3), false, null)).toMatchObject({ more: 0 });
+    expect(ids(firstLines(lines(3), false, null))).toHaveLength(3);
+    expect(firstLines(lines(4), false, null)).toMatchObject({ more: 1 });
+    expect(ids(firstLines(lines(4), false, null))).toHaveLength(3);
   });
   it('shows 3 of 7, and says how many more', () => {
     const r = firstLines(lines(7), false, null);
@@ -41,6 +42,18 @@ describe('namesLine: the people behind a line', () => {
     expect(namesLine(['Asha', ''])).toBeNull();
     expect(namesLine(['Asha', null])).toBeNull();
   });
+});
+
+describe('planAskers: who asks for what, under "2 requests to answer"', () => {
+  const ask = (kind: 'freeze' | 'renew', memberName: string) => ({ kind, memberName });
+  it('Priya: pause. Asha: renewal.', () =>
+    expect(planAskers([ask('freeze', 'Priya Menon'), ask('renew', 'Asha Verma')])).toEqual([
+      { key: '{name}: pause.', vars: { name: 'Priya' } },
+      { key: '{name}: renewal.', vars: { name: 'Asha' } },
+    ]));
+  it('more than two: two names and how many more', () =>
+    expect(planAskers([ask('freeze', 'Priya Menon'), ask('renew', 'Asha Verma'), ask('freeze', 'Om Rao'), ask('freeze', 'Ravi K')])[2]).toEqual({ key: '{n} more.', vars: { n: 2 } }));
+  it('full names where two share a first name', () => expect(planAskers([ask('freeze', 'Asha Rao'), ask('renew', 'Asha Verma')])[0].vars).toEqual({ name: 'Asha Rao' }));
 });
 
 const profile = (p: Partial<AttendanceProfile>): AttendanceProfile =>

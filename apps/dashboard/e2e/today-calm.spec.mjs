@@ -28,8 +28,18 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   await expect(rows).toHaveCount(3);
   await page.evaluate(() => window.scrollTo(0, 0));
   const first = await rows.first().boundingBox();
-  const corner = await page.locator('[data-invite-fab], [data-assistant-fab]').evaluateAll((all) => Math.min(...all.map((b) => b.getBoundingClientRect().top)));
-  expect(first.y + first.height, 'the first member stands above the corner buttons, so "Message" is free').toBeLessThanOrEqual(corner);
+  const bar = await page.getByRole('navigation', { name: 'Main' }).last().boundingBox();
+  expect(first.y + first.height, 'the first member and "Message" stand above the bottom bar, with no scroll').toBeLessThanOrEqual(bar.y);
+  // On a phone no corner button covers the list: Today has a row for each. Members keeps both.
+  await expect(page.getByTestId('invite-fab')).toHaveCount(0);
+  await expect(page.getByTestId('assistant-fab')).toHaveCount(0);
+  await see(page.getByTestId('today-fold-ai-button'));
+  await see(page.getByTestId('today-fold-code-button'));
+  // The number on the menu counts only what waits for an answer: 1 number, 2 plan requests, 1 join, 1 "add me".
+  await expect(page).toHaveTitle(/^\(5\) /);
+  // The quick buttons are all as high as each other.
+  const highs = await page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link').evaluateAll((all) => all.map((a) => Math.round(a.firstElementChild.getBoundingClientRect().height)));
+  expect(new Set(highs).size, `heights ${highs}`).toBe(1);
   await expect(page.getByTestId('stopped-coming')).toContainText('Meera Nair');
   await expect(page.getByTestId('stopped-coming')).toContainText('8 days away. Usually comes every 2 days.');
   // A member who comes once a week and was here 5 days ago is not on the list.
@@ -53,8 +63,10 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   await page.getByTestId('needs-you-came-in').click();
   await expect(page.getByTestId('came-in-rows')).toHaveCount(0);
 
-  // Two plan requests: the card opens under its line, "Close" shuts it.
+  // Two plan requests: who asks for what; the card opens under its line, "Close" shuts it.
   const plans = page.getByTestId('needs-you-plan-request');
+  await expect(plans).toContainText('2 requests to answer');
+  await expect(plans).toContainText('Priya: pause. Asha: renewal.');
   await plans.click();
   await expect(plans).toHaveAttribute('aria-expanded', 'true');
   await see(page.locator('#needs-plan-requests').getByText('Priya Menon').first());
@@ -65,6 +77,8 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   await expect(page.getByTestId('today-fold-numbers-closed')).toContainText('₹');
   await page.getByTestId('today-fold-numbers-button').click();
   for (const id of TILES) await see(page.getByTestId(id));
+  const tiles = await Promise.all(TILES.slice(1, 3).map((id) => page.getByTestId(id).boundingBox()));
+  expect(Math.round(tiles[0].width), 'two tiles in a row on a phone').toBeLessThan(170);
   await page.getByTestId('stopped-see-all').click();
   await expect.poll(() => hash(page)).toContain('/attendance/risk');
   for (const name of ['Meera Nair', 'Arjun Reddy', 'Kavita Singh', 'Nisha Gill']) await see(page.getByText(name).first());

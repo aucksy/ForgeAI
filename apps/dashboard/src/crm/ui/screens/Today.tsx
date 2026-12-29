@@ -35,7 +35,7 @@ import type { Member } from '../../types';
 import { NobodyToldStrip, useAlertsHere } from '../AlertsHere';
 import { RenewReminder, useRenewWords } from '../BillingOnline';
 import { Fold, useFolds } from '../Fold';
-import { InstallCard } from '../InstallCard';
+import { InstallCard, useInstallRow } from '../InstallCard';
 import { Avatar, Button, Card, Grid, PageHeader, Row, SectionTitle, StatTile, TOUCH, color, font, space, useIsCompact, useMediaQuery } from '../kit';
 import { LapseBanner, useLapseWords } from '../LapseBanner';
 import { MessagedMark } from '../MessagedMark';
@@ -46,7 +46,6 @@ import { NumbersSection } from '../OwnerNumbers';
 import { QuickActions } from '../QuickActions';
 import { RequestLander } from '../RequestLander';
 import { Link, navigate } from '../router';
-import { SetupSlotProvider } from '../SetupSlot';
 import { TodayNeeds, useNudges } from '../TodayNeeds';
 import { TrialBanner, useGymTrial } from '../TrialBanner';
 
@@ -90,8 +89,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
   );
 
   return (
-    // Fresh eyes (14 Nov 2026): the alerts offer and the install banner take turns (one at a time).
-    <SetupSlotProvider>
+    <>
       <PageHeader
         // The gym's name is already in the sidebar (and the phone's top bar); a
         // second copy as the page title said nothing about which page this is.
@@ -122,11 +120,9 @@ export function TodayScreen({ request }: { request?: string } = {}) {
         </div>
       </div>
 
-      {/* Phones only, until installed or closed: "Phone par app lagao". It can wait, so it stands at the end. */}
-      <InstallCard variant="banner" />
       {calmTrial ? <TrialBanner words={calmTrial} /> : null}
       {compact ? changeSpot : null}
-    </SetupSlotProvider>
+    </>
   );
 }
 
@@ -171,6 +167,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
   const { on: aiOn, wallet } = useAssistant();
   const { cloud } = useShop();
   const nudges = useNudges();
+  const install = useInstallRow();
 
   const stats = useMemo(() => {
     const expired = memberViews.filter((v) => v.state === 'expired');
@@ -403,7 +400,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
       </Fold>
     ) : null,
     // A gym with no records yet sees its code at once: it is how the first members get into the app.
-    <Fold key="code" {...(hasRecords ? row('code') : { id: 'code', open: !folds.isOpen('code-closed'), onToggle: () => folds.toggle('code-closed') })} icon="invite" name={t('Gym code')} closed={cloud ? cloud.joinCode : t('Not turned on yet')} keepTitles>
+    <Fold key="code" {...(hasRecords ? row('code') : { id: 'code', open: !folds.isOpen('code-closed'), onToggle: () => folds.toggle('code-closed') })} icon="invite" name={t('Gym code & QR poster')} closed={cloud ? cloud.joinCode : t('Not turned on yet')} keepTitles>
       <JoinCodeCard compact flush />
       {hasRecords ? null : (
         <div style={{ marginTop: space.lg }}>
@@ -411,6 +408,13 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
         </div>
       )}
     </Fold>,
+    install.shown ? (
+      <Fold key="install" {...row('install')} icon="setup" name={install.name} closed={t('It opens from your home screen, in one tap.')}>
+        <div data-testid="install-row">
+          <InstallCard variant="row" onClose={install.close} />
+        </div>
+      </Fold>
+    ) : null,
   ].filter((x) => x !== null);
 
   return (

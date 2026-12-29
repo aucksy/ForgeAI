@@ -21,8 +21,8 @@ import { gymHasRecords, inTile, isBirthdayToday } from '../logic/homeTiles';
 import { validateE164 } from '../logic/members';
 import { writtenLast, wroteAbout } from '../logic/messageMarks';
 import { formatINR } from '../logic/money';
-import { callLine, callsToday, moneyBackLine, needsLines, NEEDS_WORDS as W, type NeedsLine } from '../logic/needsYou';
-import { firstLines, isSlot, namesLine, quietJoins, SLOT_ANCHOR, SLOTS, STOPPED_FIRST, stoppedWords, type Say, type SlotKind } from '../logic/todayCalm';
+import { callLine, callsToday, moneyBackLine, needsLines, NEEDS_ACTION, NEEDS_WORDS as W, type NeedsLine } from '../logic/needsYou';
+import { firstLines, isSlot, namesLine, planAskers, quietJoins, SLOT_ANCHOR, SLOTS, STOPPED_FIRST, stoppedWords, type Say, type SlotKind } from '../logic/todayCalm';
 import { rewardsToGive } from '../logic/workoutOffer';
 import { mustGoBack, orderMoney, useShopPaid } from '../pay/shopPaid';
 import { useAppSends, useAutoWish } from '../shop/birthdayAuto';
@@ -260,17 +260,19 @@ const moreLink: CSSProperties = {
 };
 
 /** One person: the name opens their page, "Message" opens the ready message. */
-function PersonLine({ view, detail, tone, isNew = false, onMessage, testid }: {
+function PersonLine({ view, detail, tone, isNew = false, line = false, onMessage, testid }: {
   view: MemberView;
   detail: string;
   tone: string;
   isNew?: boolean;
+  /** The same thin line above it as between the lines of the card. */
+  line?: boolean;
   onMessage: () => void;
   testid?: string;
 }) {
   const { id, fullName } = view.member;
   return (
-    <div data-testid={testid} style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH + 12, padding: `${space.xs}px 0` }}>
+    <div data-testid={testid} style={{ ...(line ? rowLine : {}), display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH + 12, padding: `${space.sm}px 0` }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <Link to={`/members/${id}`}>
           <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: TOUCH }}>
@@ -315,7 +317,7 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
       const view = views.get(r.member.id);
       if (!view) return null;
       const w = stoppedWords(r);
-      return <PersonLine key={r.member.id} testid="stopped-row" view={view} detail={say(w.say)} isNew={w.isNew} tone={w.isNew ? color.inkSecondary : color.warning} onMessage={() => onMessage(view)} />;
+      return <PersonLine key={r.member.id} testid="stopped-row" line view={view} detail={say(w.say)} isNew={w.isNew} tone={w.isNew ? color.inkSecondary : color.warning} onMessage={() => onMessage(view)} />;
     });
   } else if (all.length > 0) {
     body = <p style={{ ...small, margin: 0 }}>{t('You wrote to all of them in the last 3 days.')}</p>;
@@ -340,7 +342,7 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
     body = <p style={{ ...small, margin: 0 }}>{t('Every member with a running plan is coming as usual, or is on a freeze.')}</p>;
   }
   return (
-    <section data-testid="stopped-coming" aria-labelledby="stopped-coming" style={{ ...rowLine, padding: `${space.xs}px 0 ${space.sm}px` }}>
+    <section data-testid="stopped-coming" aria-labelledby="stopped-coming" style={{ ...rowLine, padding: `${space.xs}px 0 ${rows.length > 0 ? 0 : space.lg}px` }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: TOUCH }}>
         <h3 id="stopped-coming" style={{ margin: 0, fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink }}>
           {t('Stopped coming')}
@@ -358,18 +360,6 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
 }
 
 // ---------------------------------------------------------------- the card
-
-const ACTION: Readonly<Record<NeedsLine['kind'], [one: string, many: string]>> = {
-  'phone-link': ['Confirm', 'Confirm'],
-  'plan-request': ['Answer', 'Answer'],
-  'online-join': ['See request', 'See requests'],
-  'desk-ask': ['See request', 'See requests'],
-  'member-message': ['Reply', 'Reply'],
-  'trainer-question': ['Reply', 'Reply'],
-  'shop-order': ['Open', 'Open'],
-  'shop-money': ['Open', 'Open'],
-  'call-today': ['See who', 'See who'],
-};
 
 export interface OpenRequests {
   /** The join request whose form opens by itself (R-1124), and the one that is only shown (F592). */
@@ -424,7 +414,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
     let names: string[] = [];
     if (l.kind === 'online-join' || l.kind === 'desk-ask') names = (snapshot.enquiries ?? []).filter((e) => ids.has(e.id)).map((e) => e.name);
     else if (l.kind === 'phone-link') names = (linkRows ?? []).filter((r) => ids.has(r.id)).map((r) => r.memberName);
-    else if (l.kind === 'plan-request' && l.count > 1) names = (planRows ?? []).filter((r) => ids.has(r.id)).map((r) => r.memberName);
+    else if (l.kind === 'plan-request' && l.count > 1) return planAskers((planRows ?? []).filter((r) => ids.has(r.id))).map(say).join(' ') || null;
     const w = namesLine(names);
     return w ? say(w) : null;
   };
@@ -435,7 +425,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
         id: l.kind,
         text: l.say ? t(l.say.key, l.say.vars) : t(l.text),
         small: people(l),
-        action: t(ACTION[l.kind][l.count === 1 ? 0 : 1]),
+        action: t(NEEDS_ACTION[l.kind][l.count === 1 ? 0 : 1]),
         go: () => openLine(l),
         testid: `needs-you-${l.kind}`,
       }));
