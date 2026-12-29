@@ -236,10 +236,10 @@ Undo stands in the file (it puts the 0228 body back). Order at go-live: the data
 | `runCheck` (playBilling.ts) | the app comes to the front | still works: a refund | f462PlusStays.test.ts (the app comes to the front and asks again), r870-check.test.ts |
 | `runCheck` (playBilling.ts) | the Plan page opens | still works: a waiting payment | r633-review.test.ts, r870-page.test.ts |
 | `restore` (playBilling.ts) | "I already paid" and "Restore purchases" | Never paid, the store is silent | r870-buy.test.ts, iPhone flow plus-restore |
-| `checkOwned` (playBilling.ts) | the repeats of planSync | No answer after a purchase is asked again | r870-check.test.ts, f462PlusStays.test.ts (stops after 5 times in a row) |
-| `ownedTokens` (Android) | the confirming of a purchase | A plan started again in the Play Store | r870-buy.test.ts (each check ends with acknowledgeOwned) |
+| `checkOwned` (playBilling.ts) | the repeats of planSync | No answer after a purchase is asked again | r870-check.test.ts, f462PlusStays.test.ts (the repeats of planSync stop after 5 times in a row) |
+| `ownedTokens` (Android) | the confirming of a purchase | A plan started again in the Play Store | r870-buy.test.ts (the confirming of a purchase: each check ends with acknowledgeOwned) |
 | feedback.tsx | the Help and feedback page of everybody | still works: the feedback page | r870-page.test.ts (opened without the word: the box is empty) |
-| `deleteAccountBody` (accountWords.ts) | iPhone and Plus for life | still works: the delete question | r899-words.test.ts, r870-page.test.ts |
+| `deleteAccountBody` (accountWords.ts) | iPhone and Plus for life | still works: the delete question | r899-words.test.ts, r870-page.test.ts (the delete question on iPhone, and for Plus for life) |
 | `buy` (playBilling.ts) | the made-up store of test builds | still works: test builds | uat-rel-r461-plus.yaml, r870-buy.test.ts |
 | native `buy`, Android and iPhone | the same call on the other phone | still works: buying on iPhone | iPhone flows plus-sub-buy, plus-monthly, plus-yearly, plus-lifetime, plus-restore |
 | plus.tsx | the free month pop-ups | still works: the Plan page with buying off | plusPagesOpen.test.ts, uat-rel-r461-plus.yaml (free month pop-ups) |
