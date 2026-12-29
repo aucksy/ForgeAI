@@ -1,0 +1,48 @@
+name: The daily alert (try-out)
+
+# Only on try/stopped-alert, never landed: the new alert of the gym panel. Unit tests, database tests, browser tests, pictures.
+on:
+  push:
+    branches: ['try/stopped-alert']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stopped-alert
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npm run typecheck
+      - name: The unit tests of the panel
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npm test
+      - name: The panel server and HQ
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test deploy/panel/*.test.mjs deploy/hq/*.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stopped-coming-cases
+          path: apps/dashboard/test/.out/stopped-coming-cases.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3
+
