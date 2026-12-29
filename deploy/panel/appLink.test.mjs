@@ -252,7 +252,7 @@ test('R-1408 a campaign code goes to Google Play, on both addresses; nothing els
   assert.equal((await ask(gone, '/get-app?utm_source=instagram&utm_campaign=reel-1', UA.windows)).headers.get('Location'), REEL);
 });
 
-test('R-1408 the member website: "Get the app" opens the page for everyone, "Get it on Google Play" and TestFlight keep /app', () => {
+test('R-1408 the member website: "Get the app" opens the page for everyone, "Get it on Google Play" keeps /app; no word about TestFlight', () => {
   const site = readFileSync(new URL('../../apps/dashboard/public/member-site/index.html', import.meta.url), 'utf8');
   const links = [...site.matchAll(/<a class="btn[^"]*" href="(https:\/\/app\.mettleup\.fit\/[^"]*)" data-dl[^>]*>(?:<svg.*?<\/svg>)?(?:<span[^>]*>)?([^<]*)/g)].map((m) => [m[2], m[1]]);
   assert.deepEqual(links, [
@@ -260,7 +260,7 @@ test('R-1408 the member website: "Get the app" opens the page for everyone, "Get
     ['Get it on Google Play', 'https://app.mettleup.fit/app'],
     ['Get the app', 'https://app.mettleup.fit/get-app'],
   ]);
-  assert.equal((site.match(/<a href="https:\/\/app\.mettleup\.fit\/app">Get it with TestFlight<\/a>/g) || []).length, 2);
+  assert.ok(!site.includes('TestFlight'));
 });
 
 // ---------------------------------------------------------------- the Worker, /j/<CODE> (the smart link with a gym)

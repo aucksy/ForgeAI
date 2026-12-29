@@ -3,7 +3,7 @@
 - [x] 1.2 `apps/dashboard/public/get-app.html`: the page for everyone; new words in English and Hinglish.
 - [x] 1.3 `apps/dashboard/public/member-site`: the two buttons "Get the app", and the campaign code goes with them.
 - [x] 1.5 The app's picture; the card about MettleUp Plus follows HQ (`deploy/hq/plusLifeStatus.js`).
-- [ ] 1.6 Own commit: the two TestFlight notes of the member website go away (question 79, needs the owner's yes).
+- [x] 1.6 Own commit: the member website names TestFlight no more (2 notes and 1 line, iPhone only; question 79, live only with the owner's yes).
 - [x] 1.4 Tests: `appLink.test.mjs`, `linkPages.test.mjs`, `apps/dashboard/e2e/r1408-app-page.spec.mjs`.
 ## 2. Proof
 - [ ] 2.1 The tests are red on the old code and green on the new code.

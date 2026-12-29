@@ -39,7 +39,7 @@ One address, /app, serves two kinds of people: a visitor of the website, and a m
 |---|---|---|
 | 2 buttons "Get the app" | member website, member-site/index.html | the new page |
 | "Get it on Google Play" (not on an iPhone) | member website | /app, no change |
-| "Get it with TestFlight" (2 notes, iPhone only) | member website | /app, no change |
+| "Get it with TestFlight" (2 notes and 1 line, iPhone only) | member website | taken away in an own commit (question 79); the second note leads to the new page. /app keeps working |
 | The gym's WhatsApp message to a member | invite.ts, APP_LINK | /app, no change |
 | Google Play button of the check-in page | checkin.html, #download | /app only as a spare address, no change |
 | Gym link and QR posters | /j/<CODE>, /c/<CODE> | never used /app |
