@@ -1,0 +1,37 @@
+name: Database tests (try-out)
+# Only on this branch, never landed: the way back of 0224 puts every function and trigger back as it was.
+on:
+  push:
+    branches: ['try/undo-0224-db']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Put 0224 and the newer files aside
+        run: mkdir /tmp/later && mv supabase/migrations/0224_*.sql supabase/migrations/0228_*.sql supabase/migrations/0231_*.sql /tmp/later/ && ls supabase/migrations | tail -3
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: 0224, its test, undo twice, 0224 again
+        shell: bash
+        run: |
+          set -euo pipefail
+          run() { psql "$DB" -X -q -v ON_ERROR_STOP=1 "$@"; }
+          shot() { run -At -c "select 'f ' || p.oid::regprocedure || ' ' || md5(pg_get_functiondef(p.oid)) || ' ' || coalesce(p.proacl::text, '-') from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and not exists (select 1 from pg_depend x where x.objid = p.oid and x.deptype = 'e') union all select 't ' || tgrelid::regclass || ' ' || tgname || ' ' || md5(pg_get_triggerdef(oid)) from pg_trigger where not tgisinternal order by 1" > "/tmp/$1"; wc -l < "/tmp/$1"; }
+          t224() { run -f supabase/tests/0224_small_true_numbers.sql > /tmp/t 2>&1 || true; grep -o "RESULT .*" /tmp/t | head -1 || true; }
+          shot before; t224
+          run -f /tmp/later/0224_small_true_numbers.sql; shot after; t224; t224 | grep -q "RESULT PASS"
+          echo "changed by 0224:"; diff /tmp/before /tmp/after | cut -c1-120 || true
+          run -f undo0224.sql; shot undone; cmp /tmp/before /tmp/undone && echo "UNDO GOOD: the same as before 0224"
+          run -f undo0224.sql; shot undone2; cmp /tmp/before /tmp/undone2 && echo "UNDO TWICE GOOD"
+          run -f /tmp/later/0224_small_true_numbers.sql; shot again; cmp /tmp/after /tmp/again && echo "0224 AGAIN GOOD"
+          t224 | tee /tmp/last; grep -q "RESULT PASS" /tmp/last
