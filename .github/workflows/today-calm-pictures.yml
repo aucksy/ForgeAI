@@ -1,0 +1,60 @@
+name: Pictures of the Today page (try-out)
+
+# Only on try/today-calm, never landed: the browser tests of the whole gym panel in two halves, its types and unit tests.
+on:
+  push:
+    branches: ['try/today-calm']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: today-calm
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        id: build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: Types
+        if: ${{ !cancelled() && matrix.half == 1 && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npm run typecheck
+      - name: The unit tests of the panel
+        if: ${{ !cancelled() && matrix.half == 1 && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npx vitest run test/crm
+      - name: The browser files
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test --retries=0 today-calm today-calm-pics quickactions gym-quick-buttons alerts-uat disconnect-shop today-handled
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: today-calm-${{ matrix.half }}
+          path: |
+            apps/dashboard/e2e/.results/**/*.png
+            apps/dashboard/e2e/.results/**/*.md
+          retention-days: 7
+          if-no-files-found: ignore
+          include-hidden-files: true
