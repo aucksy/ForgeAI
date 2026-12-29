@@ -24,10 +24,10 @@ No news entry for gym owners: nothing changes on their screens.
 ## 5. Proof and going live
 - [x] 5.1 Run `node --test deploy/hq/hq.test.mjs` with the old `web.js`, `api.js` and `logic.js` (the new tests are red), then with the new ones (all green). 25 Dec, 00:25: with the old files the 8 tests of R-1254 are red, with the new files all 8 are green.
 - [x] 5.2 A fresh critic reads this folder and the code. The answers go into `review.md`.
-- [ ] 5.3 Push to a land/ branch and read the GitHub Actions result. (The private run of 25 Dec, 00:08, is green: 0201 25 of 25, all database tests, the backup drill, the HQ server and the data list. The push to a land/ branch comes after 0201 is live.)
-- [ ] 5.4 With the owner's yes naming the file: apply 0201 live, before the HQ Worker goes live.
+- [x] 5.3 Push to a land/ branch and read the GitHub Actions result. (The private run of 25 Dec, 00:08, is green: 0201 25 of 25, all database tests, the backup drill, the HQ server and the data list. The push to a land/ branch comes after 0201 is live.) Landed; run 51992107200 on 1858c43ed: all test jobs green, no server test skipped.
+- [x] 5.4 With the owner's yes naming the file: apply 0201 live, before the HQ Worker goes live. Live since 25 Dec 2026, 22:11 IST (docs/qa/live-db-changes.txt).
 - [ ] 5.5 After the deploy: a live read of "Delete requests" in HQ with the date and time. Then delete one of our own test gyms and read that the card "Not finished" does not appear.
-- [ ] 5.6 A fresh agent runs openspec-verify-change and writes `verify.md`, one row per scenario.
+- [x] 5.6 A fresh agent runs openspec-verify-change and writes `verify.md`, one row per scenario.
 
 ## 6. Before a switch goes on (not part of this build; design, part 6)
 - [ ] 6.1 Before `PAY_LIVE`, `PAY_OAUTH_RAZORPAY` or `PAY_OAUTH_CASHFREE` goes on: the gym delete closes the open links at the payment company and signs out there. In the same change: a server test for the two marks of a payment request that have none today ("I have paid" and the short hold of a link), so a late mark cannot bring back a row of a deleted gym.

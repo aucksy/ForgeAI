@@ -4,6 +4,13 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 29 Dec 2026 (15:26 to 15:56 IST): a slow download server stopped one part of the browser tests of the gym panel, Websites chat
+- Run 52495125385 (main 3cf56f6f1): "journeys (1 of 4)" was stopped after 30 minutes. 264 tests were green, the last 20 had no time. No test failed (TF-580).
+- CLOUD, 30 machine minutes and about 20 minutes of waiting. Only the two red parts ran again. The live step of the evening was not late.
+- Cause: the download server for Ubuntu system parts gave 30 kB per second, so the install of the browser took 14 minutes. The install script knew a server that does not answer, but not one that answers slowly.
+- My first line on the board said "a slow machine". That was a guess; the clock times in the log showed the real cause one minute later.
+- Fix: each way of the install has a limit of 3 minutes, then the next way runs (574fb567d, with a self-test).
+
 ## 28 Dec 2026 (09:50 to 11:45 IST): the first tries of the iPhone member reset proof, Mobile chat
 - No release and no landing was held up. The whole check of 0.88.0 went on beside it.
 - PROCESS, about 40 minutes of waiting, no phone and no Mac: (1) the push check on the laptop refused my new flows two times (they stood in no list, and a test had no step); (2) my commit had the mark [skip ci], so the quick check in the cloud never began; (3) the quick check 52226757601 was red, because the three flows were missing in the map IOS_TRIAL.

@@ -22,7 +22,7 @@
   "real_iphone": []
  },
  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
- "status": "active",
+ "status": "done",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "also_sessions": [],
  "dark": false,
@@ -109,8 +109,8 @@
    "evidence": "openspec/changes/watch-kept-sets/verify.md: 16 scenarios, 16 PASS. Checked by fresh helpers on the built app; the landing runs stand in that file"
   },
   "G7_delivered": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "In 0.87.0 (tag v0.87.0 holds its commits). Google approved it: phone and watch live for all users since 29 Dec 2026, 15:01 (read in Play Console by the main manager's chat)."
   }
  },
  "escapes": []
