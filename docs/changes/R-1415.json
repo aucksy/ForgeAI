@@ -46,6 +46,7 @@
     "apps/dashboard/test/crm/deskAskBell.test.ts",
     "apps/dashboard/test/crm/deskMoneyTrue.test.ts",
     "apps/dashboard/test/crm/freezeDays.test.ts",
+    "apps/dashboard/test/crm/launchFixes.test.ts",
     "apps/dashboard/test/crm/needsYou.test.ts",
     "apps/dashboard/test/crm/offlineMoneySaid.test.ts",
     "apps/dashboard/test/crm/openRequest.test.ts",

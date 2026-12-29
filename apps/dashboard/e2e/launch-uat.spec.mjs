@@ -2,10 +2,10 @@
 // phone (390 x 844) and on a computer (1280 x 900). Every step taps the real screen; pictures of each
 // screen go to e2e/.results/uat (CI uploads them as "dashboard-uat-pictures" so a person can read them).
 //
-//  1. Today on a phone: the gym code card is gone once members use the app; "Talk to these members"
-//     and "Money to collect" come right under the tiles; on a Monday, last week's summary for WhatsApp.
+//  1. Today on a phone (R-1415): "Needs you" with "Stopped coming" first, the rest in closed rows; the gym code card is
+//     closed once members use the app; on a Monday, last week's summary for WhatsApp.
 //  2. Settings: Gym UPI ID (checked), and fee / renewal / receipt messages carry it with a pay link.
-//  3. Today: "Came in today with an ended plan or fees due", with the ready WhatsApp message.
+//  3. Today: the members who came in with an ended plan or fees due, with the ready WhatsApp message.
 //  4. Enquiries: where they heard about us, why they did not join, joined out of asked per source.
 //  5. Settings -> Sign-in & data: "Download a backup" (R-447; was "Keep a copy of your data") on its own, with the last download day.
 //  6. The sign-in screen: MettleUp's support email.
@@ -25,6 +25,7 @@ import {
   sell,
   setClock,
   sheet,
+  see,
   startDemo,
 } from './support.mjs';
 
@@ -159,7 +160,8 @@ test('U2 phone: UPI ID in Settings; fee, renewal and receipt messages carry the 
     await expect(page.getByText(new RegExp(`${who} \\w+ checked in\\.`)).first()).toBeVisible();
   }
   await open(page, 'Today');
-  const card = page.getByRole('heading', { name: 'Came in today with an ended plan or fees due' }).locator('xpath=../..');
+  await page.getByTestId('needs-you-came-in').tap();
+  const card = page.getByTestId('came-in-rows');
   await expect(card).toContainText('Asha Verma');
   await expect(card).toContainText('Plan ended 16 Nov 2026');
   await expect(card).toContainText('Bharat Singh');
