@@ -67,17 +67,17 @@
       "evidence": "apps/mobile/test/db/exclusiveWrite.test.ts with two real links to one file: the setup tests are red without the repair (database is locked) and green with it"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the repair alone: whole code check 52384728804 green, first attempt | in version 0.89.0: 52436917062 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "a fresh helper read the plan and the code, 29 Dec 2026, 7 finds answered: openspec/changes/setup-waits-its-turn/review.md. The join pictures of u1208d in 52390558153 were read: the app opens on Workout with the verified line, no question page and no error line",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. The join part u1208d with the repair is green at the first attempt in 52390558153. exclusiveWrite.test.ts makes the fault with two real links and is green in 52436917062. The fault itself came seldom on a phone, so one green join is no full proof; the whole round of version 0.89.0 and verify.md follow"
     },
     "G7_delivered": {
       "done": false,

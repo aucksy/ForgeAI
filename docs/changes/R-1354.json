@@ -97,8 +97,8 @@
       "evidence": "phase0RestLateCredits.test.ts: the new test is red while credits.ts names the 3D set"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "38 picture files, the credit lines and step 1 of one exercise | whole code check of version 0.89.0 52436917062 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -113,8 +113,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. An independent reader opened all 13 pictures and said OK for each movement, 29 Dec 2026. exercisePictures.test.ts and phase0RestLateCredits.test.ts are green in 52436917062, first attempt. The pages on a phone come with the whole round of version 0.89.0"
     },
     "G7_delivered": {
       "done": false,
