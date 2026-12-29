@@ -209,6 +209,10 @@ test('Worker: member page at mettleup.fit, gym page at gyms.mettleup.fit, redire
     assert.equal(hidden.headers.get('Location'), `${APP_ORIGIN}/`, host);
   }
   assert.equal((await worker.fetch(new Request('https://app.mettleup.fit/member-site/'), env, ctx)).status, 404);
+  // R-1418 (audit B-17): and a demo request that is still sent then is refused, not kept and not thanked.
+  const lead = (LANDING) => worker.fetch(new Request('https://gyms.mettleup.fit/api/lead', { method: 'POST', body: JSON.stringify({ phone: '9829012345' }) }), fakeEnv({ LANDING }).env, ctx);
+  assert.equal((await lead('off')).status, 404);
+  assert.equal((await lead('live')).status, 503, 'the form itself answers when the page is live (no database in this test)');
 });
 
 test('wrangler: every address is a custom domain, the old one kept; the Worker runs first except for plain files', () => {

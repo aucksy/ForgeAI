@@ -20,6 +20,8 @@
     "deploy/panel/voice.test.mjs",
     "deploy/panel/leads.js",
     "deploy/panel/leads.test.mjs",
+    "deploy/panel/pay.test.mjs",
+    "deploy/panel/hosts.test.mjs",
     "apps/dashboard/public/home/home.js",
     "apps/dashboard/src/crm/assistant/api.ts",
     "apps/dashboard/src/crm/lang/hinglish.ts",

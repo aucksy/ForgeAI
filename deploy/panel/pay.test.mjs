@@ -190,6 +190,25 @@ test('a request makes a Razorpay link (paise, reference, no SMS); the desk check
   assert.equal((await call(e, '/api/pay/recorded', { key: DESK_KEY, id: made.id, token: c1.token, receiptNo: 'other' }, n)).body.request.receiptNo, '2026-27/0042');
 });
 
+test('R-1418 (audit B-17): an amount of nothing, under ₹1, over ₹10 lakh or no number is refused; the two edges are taken', async () => {
+  const state = {};
+  const n = net(rzpRoutes(state));
+  const e = env();
+  await connectRazorpay(e, n);
+  const ask = (amountP, ref) => call(e, '/api/pay/request', { key: DESK_KEY, kind: 'fee', memberId: 'm-1', ref, amountP, label: 'Monthly plan' }, n);
+  const before = n.calls.length;
+  for (const bad of [0, -100, 1, 99, 99.4, 1_000_000_01, 1e15, 'abc', '', null, undefined, [], {}]) {
+    const r = await ask(bad, 'ms-bad');
+    assert.deepEqual([r.status, r.body.error], [400, 'BAD_AMOUNT'], String(bad));
+  }
+  assert.ok(n.calls.slice(before).every((c) => !/razorpay/.test(c.url)), 'the company is never asked');
+  assert.equal(e.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM pay_requests').get().n, 0, 'and nothing is kept');
+  for (const [good, ref] of [[100, 'ms-1'], [10_00_000_00, 'ms-2']]) {
+    assert.equal((await ask(good, ref)).status, 200, String(good));
+    assert.equal(state.made.amount, good);
+  }
+});
+
 test('failed try keeps the link open; a payment after a cancel is still recorded (late)', async () => {
   const state = {};
   const n = net(rzpRoutes(state));

@@ -59,7 +59,7 @@ Read in the code of 30 Dec 2026 (052b42e47). Nothing live was read. Source: the 
 
 - Uses `reason: 'off'`: useConversation.ts, VoiceSheet.tsx (hide), aiImport.ts (own matching stands). 'busy' goes the way of any other failure in all three.
 - Uses the words of /api/feedback/voice: feedbackVoice.ts of the member app shows the words of a 429 or 503. No app release is needed.
-- Uses /api/lead: home.js of the website. The member app's "Tell my gym" uses the web page.
+- Uses /api/lead: home.js of the website only (the member app does not send to it any more).
 
 ## Gate
 

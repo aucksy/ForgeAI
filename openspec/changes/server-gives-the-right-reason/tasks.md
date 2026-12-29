@@ -11,6 +11,8 @@
 ## 3. supabase/tests
 - [x] 3.1 uat_limits_at_the_edge.sql (D5). Proof: a database run.
 
+- [x] 3.2 pay.test.mjs (amounts that are refused, and the two edges) and hosts.test.mjs (a demo request while the website is hidden). Proof: both green at home, 30 Dec 2026.
+
 ## 4. Check and land
 - [ ] 4.1 A fresh helper reads the plan and the code. Proof: review.md.
 - [ ] 4.2 check/ run green, then land/. Proof: run ids.
