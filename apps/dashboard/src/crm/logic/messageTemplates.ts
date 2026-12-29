@@ -18,7 +18,7 @@
  * both when they fit in 60 letters together, else the English (the Hindi body says it all).
  */
 
-import { audiencePlans, type AudienceType } from './audience';
+import { audiencePlans, paidMonthly, type AudienceType } from './audience';
 import { formatINR, readTypedRupees, type Paise } from './money';
 import { daysWords, dayMonth, letterCount, timeWords, weekdayDayMonth, type MessageLang } from './messageWords';
 import { planWord, type MessageKind as WhatsAppKind } from './whatsapp';
@@ -488,19 +488,23 @@ export function missingSlots(t: BroadcastTemplate, values: SlotValues): Slot[] {
 /**
  * R-1399: "Longer plan saves money" never promises more than the gym's own prices give. The sum: the months times the price
  * of the one-month plan (the one in "Who gets it", else the dearest), less the offer's price. A lower saving is the owner's
- * choice. With no one-month plan there is nothing to compare. `words`: the message as it goes out; a saving that the owner
- * took out by hand is not checked. The line to show, or null. PURE.
+ * choice. With no one-month plan there is nothing to compare. `words`: the message as it goes out. `byHand`: the owner wrote
+ * in it; then `values` are the boxes of that moment, and the amount after "save" counts, not only the box. When his words no
+ * longer hold the months and the price, there is nothing to work with. The line to show, or null. PURE.
  */
-export function savingProblem(t: BroadcastTemplate, values: SlotValues, plans: readonly Plan[], planId: string | null, words: Words): string | null {
+export function savingProblem(t: BroadcastTemplate, values: SlotValues, plans: readonly Plan[], planId: string | null, words: Words, byHand = false): string | null {
   if (t.id !== 'longer-plan') return null;
   const months = wholeIn(values.months, 1, 120);
   const price = offerRupees(values.price ?? '');
-  const saving = offerRupees(values.saving ?? '');
-  if (months === null || price === null || saving === null) return null;
-  // "₹500" is not in "₹500.50", and not in "₹5,000".
-  const said = `${words.title} ${words.body}`.split(formatINR(saving)).slice(1);
-  if (!said.some((after) => !/^(\d|[.,]\d)/.test(after))) return null;
-  const monthly = audiencePlans(plans).filter((p) => p.durationUnit === 'month' && p.durationCount === 1);
+  if (months === null || price === null) return null;
+  const all = `${words.title} ${words.body}`;
+  if (byHand && !(holdsAmount(all, price) && new RegExp(`(^|\\D)${months}(\\D|$)`).test(all))) return null;
+  const box = offerRupees(values.saving ?? '');
+  const claims = byHand ? savingsSaid(all) : [];
+  if (box !== null && holdsAmount(all, box) && !(byHand && box === price)) claims.push(box);
+  if (claims.length === 0) return null;
+  const saving = Math.max(...claims);
+  const monthly = audiencePlans(plans).filter(paidMonthly);
   const plan = monthly.find((p) => p.id === planId) ?? monthly.reduce<Plan | null>((top, p) => (top === null || p.priceP > top.priceP ? p : top), null);
   if (!plan) return null;
   const usual = months * plan.priceP;
@@ -508,7 +512,21 @@ export function savingProblem(t: BroadcastTemplate, values: SlotValues, plans: r
   const cost = `${months === 1 ? '1 month' : `${months} months`} of “${plan.name}” ${months === 1 ? 'costs' : 'cost'} ${formatINR(usual)}`;
   return price >= usual
     ? `${cost}, so a price of ${formatINR(price)} saves nothing. Change the price or the months.`
-    : `${cost}. For ${formatINR(price)} a member saves ${formatINR(usual - price)}, not ${formatINR(saving)}. Change the saving.`;
+    : `${cost}. For ${formatINR(price)} a member saves ${formatINR(usual - price)}, not ${formatINR(saving)}. ${byHand ? 'Change it in the message.' : 'Change the saving.'}`;
+}
+
+/** Is this amount in the words? "₹500" is not in "₹500.50", and not in "₹5,000". */
+function holdsAmount(words: string, amount: number): boolean {
+  return words.split(formatINR(amount)).slice(1).some((after) => !/^(\d|[.,]\d)/.test(after));
+}
+
+/** The amounts that these words promise as a saving: "save ₹900", "saves Rs 900", "₹900 की बचत". */
+function savingsSaid(words: string): number[] {
+  const found = [
+    ...words.matchAll(/\bsav(?:e|es|ing|ings)\b(?: of| up to)?\s*(?:₹|rs\.?)\s*(\d+(?:,\d+)*(?:\.\d{1,2})?)/gi),
+    ...words.matchAll(/(?:₹|rs\.?)\s*(\d+(?:,\d+)*(?:\.\d{1,2})?)\s*की बचत/gi),
+  ];
+  return found.map((m) => offerRupees(m[1]!)).filter((p): p is NonNullable<typeof p> => p !== null);
 }
 
 const SEGMENT = /<<([^<>]*)>>/g;

@@ -61,6 +61,14 @@ export function connectProblem(code: string, words: string | null, name: string)
   return t('Could not connect. Try again.');
 }
 
+/** Plain words for a payment link that could not be made: no internet, not on, or a fault (R-1398, D-30). PURE. */
+export function linkProblem(e: unknown): string {
+  const code = e instanceof Error ? ('code' in e && typeof e.code === 'string' ? e.code : e.message) : '';
+  if (code === 'OFFLINE') return t('No internet. Try again.');
+  if (code === 'NO_MASTER_KEY' || code === 'NOT_READY') return t('Online payments are not switched on yet.');
+  return t('Could not make the payment link. Try again.');
+}
+
 /** What the desk sees about a payment link while the member pays. PURE. */
 export function requestLine(r: PayRequest): string {
   if (r.status === 'paid') {

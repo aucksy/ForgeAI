@@ -137,6 +137,8 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   const [values, setValues] = useState<Record<string, string>>({});
   /** Words the owner changed by hand (a ready message), or wrote (their own). */
   const [manual, setManual] = useState<Words | null>(null);
+  /** R-1399: the boxes as they were when the owner began to write in the ready words (later boxes no longer change them). */
+  const [boxesThen, setBoxesThen] = useState<Record<string, string>>({});
   const [customKind, setCustomKind] = useState<MessageKind>('announcement');
   const [audience, setAudience] = useState<Audience>(() => startingAudience(opening?.audience ?? 'everyone', snapshot.plans));
   const [scopeChoice, setScopeChoice] = useState<Scope | null>(null);
@@ -187,7 +189,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   const draft: MessageDraft = { kind, title: words.title, body: words.body };
   const missing = broadcast && !manual ? missingSlots(broadcast, values) : [];
   // R-1399: the saving in "Longer plan saves money" against the gym's own one-month plan.
-  const untrueSaving = broadcast ? savingProblem(broadcast, values, snapshot.plans, audience.planId ?? null, words) : null;
+  const untrueSaving = broadcast ? savingProblem(broadcast, manual ? boxesThen : values, snapshot.plans, audience.planId ?? null, words, manual !== null) : null;
   // Personal messages are each member's own words (logic/whatsapp.ts): nothing to fill in.
   const problem = personal ? null : missing.length > 0 ? `Fill in: ${missing.map((s) => s.label).join(', ')}.` : (untrueSaving ?? draftProblem(draft));
   const later = groups && when === 'later' ? sendAtFromLocal(laterText, now) : null;
@@ -312,12 +314,13 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   };
 
   const editWords = (part: 'title' | 'body', v: string) => {
+    if (!manual) setBoxesThen(values);
     setManual({ ...words, [part]: part === 'title' ? v.slice(0, TITLE_MAX + 20) : v.slice(0, BODY_MAX + 60) });
     setConfirming(false);
   };
 
   const send = async () => {
-    if (!key) return;
+    if (!key || problem) return;
     setBusy(true);
     setError(null);
     try {
@@ -655,7 +658,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                                   ? `Goes to all ${countOf(appCount ?? 0, 'member')} in the app, not only this group. Send now?`
                                   : `Goes to ${countOf(appCount ?? 0, 'member')} in the app. Send now?`}
                       </span>
-                      <Button disabled={busy} onClick={() => void send()}>
+                      <Button disabled={busy || problem !== null} onClick={() => void send()}>
                         {busy ? 'Sending…' : 'Yes, send'}
                       </Button>
                       <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>

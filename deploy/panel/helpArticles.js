@@ -646,7 +646,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Let staff sign in, and set your PIN',
     text:
       '1. Open More, then "Staff & sign-in". On a computer: Settings, the "Sign-in & data" tab, then "Staff & sign-in". ' +
-      '2. Tap "Add a person". Type the name and mobile number, and pick "What can they do?": Owner or Staff. Staff can add members, collect fees and check people in. ' +
+      '2. Tap "Add a person". Type the name and mobile number, and answer "What is their job?". Staff and trainers can add members, collect fees and check people in. ' +
       '3. Tap "Make sign-in code", then "Copy the code" or "Send on WhatsApp". The code works once, for a few minutes. ' +
       'The same code lets you use a new phone. ' +
       '"Set my PIN" lets you sign in with your mobile number and a PIN. "Sign out other devices" signs you out elsewhere. ' +
@@ -684,7 +684,7 @@ export const ALL_HELP_ARTICLES = [
       'Your growth shows the gym month by month since it started on MettleUp. Only the owner sees it. ' +
       '1. Open "Your growth" (on a phone, under More). ' +
       '2. Read the "Summary", then "Month by month". ' +
-      '3. To compare with before MettleUp, use "Add old records" to type your old numbers. ' +
+      '3. To compare with before MettleUp, tap "Add old records" and import your old Excel or CSV file. ' +
       '4. Tap "Print or save as PDF" for a one-page report, or "Share this report". "Download Excel file" saves the numbers.',
   },
 

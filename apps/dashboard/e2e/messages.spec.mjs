@@ -331,4 +331,16 @@ test('R-1399: "Longer plan saves money" waits while the saving is higher than th
   await expect(line).toHaveCount(0);
   await expect(app).toBeEnabled();
   await expect(whatsApp).toBeEnabled();
+
+  // Words changed by hand: a higher saving there is held too, and a new number in the box does not take the line away.
+  const message = page.getByLabel('Message', { exact: true });
+  const right = await message.inputValue();
+  await message.fill(right.replace('₹300', '₹900'));
+  await expect(line).toHaveText('3 months of “Monthly” cost ₹3,600. For ₹3,300 a member saves ₹300, not ₹900. Change it in the message.');
+  await saving.fill('200');
+  await expect(line).toHaveCount(1);
+  await expect(app).toBeDisabled();
+  await message.fill(right);
+  await expect(line).toHaveCount(0);
+  await expect(app).toBeEnabled();
 });

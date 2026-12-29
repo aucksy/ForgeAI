@@ -125,7 +125,7 @@ export const QUESTION_WORDS = {
   waiting: 'Waiting for your reply',
   noneWaiting: 'No questions are waiting.',
   done: 'Answered and closed',
-  noneYet: 'No questions yet. Members find "Ask about your workout" on the Gym tab of their app.',
+  noneYet: 'No questions yet. Members tap "Message your gym" on the Gym tab of their app and pick "A trainer".',
   replyLabel: 'Your reply',
   replyHint: 'Short and clear. The member cannot reply back; they can ask a new question.',
   send: 'Send reply',

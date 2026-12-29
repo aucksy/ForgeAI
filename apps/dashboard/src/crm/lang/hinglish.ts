@@ -1188,6 +1188,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Online payments are not switched on yet.': 'Online payments abhi chalu nahi hue hain.',
   'Online payments are not switched on yet. Until then, members can pay by the UPI QR above.':
     'Online payments abhi chalu nahi hue hain. Tab tak members upar wale UPI QR se pay kar sakte hain.',
+  'Could not reach MettleUp. Check the internet, then tap “Try again”.': 'MettleUp tak pahunch nahi paaye. Internet check karo, phir “Phir se try karo” dabao.',
+  'Could not read your online payments just now. Tap “Try again”.': 'Aapke online payments abhi khul nahi paaye. “Phir se try karo” dabao.',
   'Turn on the member app and sign in to connect a payment company.': 'Payment company jodne ke liye member app chalu karo aur sign in karo.',
   'Loading…': 'Load ho raha hai…',
   'Connected. Members can now pay you online.': 'Jud gaya. Ab members aapko online pay kar sakte hain.',

@@ -1,0 +1,38 @@
+## ADDED Requirements
+
+### Requirement: A fault says that it is a fault
+The panel SHALL NOT say that a part is switched off, or that there is no internet, when the server answered with a fault.
+
+#### Scenario: S1 Payments cannot be read
+- **WHEN** the owner opens Settings, Payments and the server answers with a fault
+- **THEN** the page says "Could not read your online payments just now" with "Try again", and a tap reads it again
+
+#### Scenario: S2 payments are off
+- **WHEN** the server says that payments are not on
+- **THEN** the page says "not switched on yet", with no "Try again"
+
+#### Scenario: S3 a payment link fails
+- **WHEN** the server refuses a payment link
+- **THEN** the desk reads "Could not make the payment link. Try again."
+
+### Requirement: The card number finds the member
+The search SHALL find a member by the whole number on the member card.
+
+#### Scenario: S4 the desk types the card number
+- **WHEN** the desk types "4821 0937" or "48210937" in the search
+- **THEN** that member shows; another number of 8 digits does not bring this member
+
+### Requirement: HQ keeps typed text
+HQ SHALL keep what is typed on a page when the sign-in has ended.
+
+#### Scenario: S5 the look of every minute
+- **WHEN** the sign-in ends while a message is typed
+- **THEN** the page and the text stay
+
+#### Scenario: S6 a save after that
+- **WHEN** "Send to every gym" is tapped
+- **THEN** a line says that the sign-in has ended, with a button to the sign-in page in a new tab, and the text stays
+
+#### Scenario: S7 a page is opened after that
+- **WHEN** another HQ page is opened
+- **THEN** the sign-in page opens, as before

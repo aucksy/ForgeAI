@@ -27,10 +27,23 @@ import { PayRefused, connectKeys, disconnect, oauthStart, saveSwitches, type Des
 import { KEYS_HELP, connectProblem, connectionLine, shownProviders } from './payWords';
 import { setDeskPay, useDeskPay } from './useDeskPay';
 
-/** What the screen says when the server part is not on. PURE. UAT 5 Nov 2026: with the next step. */
-export function offWords(state: DeskPay | null): string | null {
+/** Did the reading fail (a server fault, or no answer)? Then nobody knows if payments are on, and "Try again" helps. PURE. */
+export function readFailed(state: DeskPay | null, signedIn: boolean): boolean {
+  return state !== null && !state.on && (state.why === 'FAILED' || (state.why === 'OFFLINE' && signedIn));
+}
+
+/**
+ * What the screen says when the server part is not on. PURE. UAT 5 Nov 2026: with the next step. R-1398 (D-30): a fault is
+ * not "not switched on yet", and no answer is not "turn on the member app" (`signedIn`: this gym has its member app on).
+ */
+export function offWords(state: DeskPay | null, signedIn = false): string | null {
   if (!state) return null;
   const notYet = t('Online payments are not switched on yet. Until then, members can pay by the UPI QR above.');
+  if (readFailed(state, signedIn)) {
+    return state.on === false && state.why === 'OFFLINE'
+      ? t('Could not reach MettleUp. Check the internet, then tap “Try again”.')
+      : t('Could not read your online payments just now. Tap “Try again”.');
+  }
   if (!state.on) return state.why === 'OFFLINE' ? t('Turn on the member app and sign in to connect a payment company.') : notYet;
   if (!state.connectOn) return notYet;
   return null;
@@ -68,7 +81,7 @@ export function PaymentsScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const off = offWords(state);
+  const off = offWords(state, key !== null);
   const live = state?.on === true ? state : null;
   const canManage = ownerCan && (live?.canManage ?? false);
 
@@ -122,6 +135,13 @@ export function PaymentsScreen() {
           <p role="status" style={{ ...para, fontWeight: 700 }}>
             {off}
           </p>
+        )}
+        {readFailed(state, key !== null) && (
+          <div style={{ marginTop: space.md }}>
+            <Button variant="ghost" onClick={reload}>
+              {t('Try again')}
+            </Button>
+          </div>
         )}
         {!state && <p style={muted}>{t('Loading…')}</p>}
       </Card>

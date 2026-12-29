@@ -31,9 +31,9 @@ import { Button, ErrorBanner, Pill, Row, color, font, space } from '../ui/kit';
 import { navigate } from '../ui/router';
 import { PayQr } from './PayQr';
 import { CLAIM_MS, sweepSoon } from './paidOnlineJob';
-import { PayRefused, checkRequest, claimReceipt, makeRequest, markRecorded, tenDigits, type PayRequest } from './payApi';
+import { checkRequest, claimReceipt, makeRequest, markRecorded, tenDigits, type PayRequest } from './payApi';
 import { SendToApp, type SentReach } from './SendToApp';
-import { payCaption, requestLine } from './payWords';
+import { linkProblem, payCaption, requestLine } from './payWords';
 import { addShopPaid, shopPaidOf } from './shopPaid';
 import { activeProvider, forgetFeeAsk, useDeskPay } from './useDeskPay';
 
@@ -194,7 +194,7 @@ export function CollectOnline(p: CollectOnlineProps) {
       }
       if (made.request.status === 'paid' && !made.request.recorded) void record(made.request);
     } catch (e) {
-      setError(e instanceof PayRefused || (e instanceof Error && e.message === 'OFFLINE') ? t('No internet. Try again.') : t('Could not make the payment link. Try again.'));
+      setError(linkProblem(e));
     } finally {
       setBusy(false);
     }

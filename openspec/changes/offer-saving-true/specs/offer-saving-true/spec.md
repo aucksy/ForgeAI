@@ -20,5 +20,5 @@ The panel SHALL hold both send buttons, and say the right sum, when the typed sa
 - **THEN** nothing is said and the message can be sent
 
 #### Scenario: S5 the words were changed by hand
-- **WHEN** the owner rewrote the message and the too high saving still stands in it
-- **THEN** the line stays; without that number in the message it goes away
+- **WHEN** the owner rewrote the message and a too high saving stands in it, from the box or written by hand
+- **THEN** the line stays, also when he changes the box, and says "Change it in the message."; with a true number, or none, it goes away

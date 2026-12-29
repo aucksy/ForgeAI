@@ -132,7 +132,13 @@ class HqError extends Error {
   }
 }
 
-async function api(path, body) {
+const signInHref = (fresh = false) => `/auth/login?${fresh ? 'fresh=1&' : ''}back=${encodeURIComponent(`/${location.hash}`)}`;
+
+/**
+ * R-1398 (D-93): when the sign-in has ended, only opening a page goes to the sign-in page. A save (`body`) says it beside
+ * the button (`fail`), and a look by itself (`quiet`) says nothing: what is typed on the page stays.
+ */
+async function api(path, body, { quiet = false } = {}) {
   const init = body === undefined
     ? { credentials: 'same-origin' }
     : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
@@ -150,7 +156,7 @@ async function api(path, body) {
     console.warn('[hq] answer was not JSON', path, res.status, e);
   }
   if (res.status === 401 && data && data.error === 'SIGN_IN') {
-    location.href = `/auth/login?back=${encodeURIComponent(`/${location.hash}`)}`;
+    if (!quiet && body === undefined) location.href = signInHref();
     throw new HqError('SIGN_IN');
   }
   if (!res.ok) throw new HqError((data && data.error) || 'UNKNOWN');
@@ -166,7 +172,10 @@ function fail(box, e) {
   if (!(e instanceof HqError)) console.error('[hq]', e);
   box.replaceChildren(note(errorWords(code)));
   if (code === 'FRESH') {
-    box.append(h('p', {}, h('a', { class: 'button', href: `/auth/login?fresh=1&back=${encodeURIComponent(`/${location.hash}`)}` }, 'Sign in again')));
+    box.append(h('p', {}, h('a', { class: 'button', href: signInHref(true) }, 'Sign in again')));
+  }
+  if (code === 'SIGN_IN') {
+    box.append(h('p', {}, h('a', { class: 'button', href: signInHref(), target: '_blank', rel: 'noopener' }, 'Open the sign-in page'), ' It opens in a new tab. Then come back here and tap your button again.'));
   }
 }
 
@@ -185,6 +194,7 @@ function action(label, run, { tone = '', out, sure } = {}) {
       await run();
     } catch (e) {
       if (out) fail(out, e);
+      else if (e instanceof HqError && e.code === 'SIGN_IN') location.href = signInHref();
       else console.error('[hq] action failed', e);
     } finally {
       b.disabled = false;
@@ -582,7 +592,7 @@ async function gymPage(id, flash = '', ownerBack = null) {
   }
   if (g.status !== 'suspended') {
     const why = h('input', { placeholder: 'Why (the gym owner is told this by you)', maxlength: '300' });
-    statusActions.push(h('p', { class: 'muted' }, 'Pausing makes the gym read-only: staff can sign in, look and download, but cannot add or change anything. Members keep their app.'));
+    statusActions.push(h('p', { class: 'muted' }, 'Pausing makes the gym read-only: staff can sign in, look and download, but cannot add or change anything. Members keep their app, but they cannot check in or order until you un-pause the gym.'));
     statusActions.push(h('div', { class: 'row' }, why, action('Pause the gym', async () => {
       await api('/api/gym/status', { gymId: id, status: 'suspended', reason: why.value });
       await gymPage(id, 'The gym is paused.');
@@ -1206,7 +1216,7 @@ async function alertNew(lines) {
 async function refreshNeeds() {
   let d;
   try {
-    d = await api('/api/needs');
+    d = await api('/api/needs', undefined, { quiet: needsData !== null });
   } catch (e) {
     console.warn('[hq] needs you not read', e);
     return;
@@ -1663,7 +1673,7 @@ async function messagesPage() {
   const removed = d.rows.filter((r) => r.removed_at);
   show(
     h('h1', {}, 'Messages'),
-    h('p', { class: 'lead' }, 'A message here goes to every gym. It shows in the bell at the top right of their admin app, within a minute. Never write one gym’s or one member’s details.'),
+    h('p', { class: 'lead' }, 'A message here goes to every gym. It shows in the bell at the top right of their admin app, within 15 minutes. Never write one gym’s or one member’s details.'),
     h('div', { class: 'card' }, h('h2', {}, 'New message to every gym'),
       field('Title', title),
       field('Message', body, 'Up to 500 letters. Plain words: the gym owner reads it on a phone.'),

@@ -19,6 +19,7 @@ import {
   validateMember,
   type MemberFormDraft,
 } from '../../src/crm/logic/members';
+import { memberNumber } from '../../src/crm/logic/memberNumber';
 import { makeMember } from './fixtures';
 
 const TODAY = '2026-07-26';
@@ -300,6 +301,13 @@ describe('matchesQuery', () => {
     expect(matchesQuery(riya, '98765 43210')).toBe(true);
     expect(matchesQuery(riya, '+91 98765')).toBe(true);
     expect(matchesQuery(riya, '0000')).toBe(false);
+  });
+
+  it('R-1398: the whole number of the member card finds the member', () => {
+    const card = memberNumber(riya.id);
+    expect(matchesQuery(riya, card)).toBe(true);
+    expect(matchesQuery(riya, card.replace(' ', ''))).toBe(true);
+    expect(matchesQuery(riya, card === '1111 1111' ? '2222 2222' : '1111 1111')).toBe(false);
   });
 
   it('needs at least three digits before treating a query as a number', () => {

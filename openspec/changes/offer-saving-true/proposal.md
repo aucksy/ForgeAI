@@ -21,7 +21,7 @@
 | Owner of a gym with no 1-month plan, or only a personal training one | Nothing new | Send as today |
 | Front desk and trainer | Nothing: only the owner sends messages | Nothing |
 | Visitor of the demo gym | The same line | The same |
-| Member | A message with a true saving | As today |
+| Member | A message with a true saving for the plan it was made for | As today |
 
 ### Other side
 | When this happens | Who must know | How | How fast |

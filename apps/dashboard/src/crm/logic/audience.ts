@@ -95,6 +95,12 @@ export function audiencePlans(plans: readonly Plan[]): Plan[] {
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
 }
 
+/** A plan paid by the month: one month, or 28 to 31 days, with a price (a free plan is nothing to compare with). PURE. */
+export function paidMonthly(p: Plan): boolean {
+  if (p.priceP <= 0) return false;
+  return p.durationUnit === 'month' ? p.durationCount === 1 : p.durationUnit === 'day' && p.durationCount >= 28 && p.durationCount <= 31;
+}
+
 /**
  * A ready message's own group, ready to use: "on one plan" starts on the gym's one-month plan (the
  * "longer plan saves money" offer is for monthly payers), else its first plan, else everyone.
@@ -102,7 +108,7 @@ export function audiencePlans(plans: readonly Plan[]): Plan[] {
 export function startingAudience(type: AudienceType, plans: readonly Plan[]): Audience {
   if (type === 'plan') {
     const list = audiencePlans(plans);
-    const monthly = list.find((p) => p.durationUnit === 'month' && p.durationCount === 1) ?? list[0];
+    const monthly = list.find(paidMonthly) ?? list[0];
     return monthly ? { type: 'plan', planId: monthly.id } : { type: 'everyone' };
   }
   return { type };

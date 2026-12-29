@@ -11,9 +11,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { upiBalanceNote, upiPayLink, validUpiId } from '../../src/crm/logic/upiPay';
 import { paidDay, stuckWhy, sweepPaid, type SweepApi } from '../../src/crm/pay/PaidOnline';
 import { qrPath } from '../../src/crm/pay/PayQr';
-import { offWords, oauthBackWords } from '../../src/crm/pay/PaymentsScreen';
-import { deskPay, settleForDesk, tenDigits, type PayConnection, type PayRequest } from '../../src/crm/pay/payApi';
-import { OFFERED_PROVIDERS, connectProblem, connectionLine, justPaidOnline, onlineReference, payCaption, receiptMethod, requestLine, shownProviders, upiPlanNote } from '../../src/crm/pay/payWords';
+import { offWords, oauthBackWords, readFailed } from '../../src/crm/pay/PaymentsScreen';
+import { PayRefused, deskPay, settleForDesk, tenDigits, type PayConnection, type PayRequest } from '../../src/crm/pay/payApi';
+import { OFFERED_PROVIDERS, connectProblem, connectionLine, justPaidOnline, linkProblem, onlineReference, payCaption, receiptMethod, requestLine, shownProviders, upiPlanNote } from '../../src/crm/pay/payWords';
 import { activeProvider } from '../../src/crm/pay/useDeskPay';
 
 const req = (o: Partial<PayRequest> = {}): PayRequest => ({
@@ -157,6 +157,19 @@ describe('Settings -> Payments words', () => {
     expect(offWords({ on: true, connectOn: false, testMode: true, canManage: true, providers: [] })).toBe(notYet);
     expect(offWords({ on: true, connectOn: true, testMode: true, canManage: true, providers: [] })).toBeNull();
     expect(offWords(null)).toBeNull();
+  });
+
+  it('R-1398: a fault or no answer is never "not switched on yet"', () => {
+    const fault = { on: false as const, why: 'FAILED' as const };
+    const noAnswer = { on: false as const, why: 'OFFLINE' as const };
+    expect(offWords(fault, true)).toBe('Could not read your online payments just now. Tap “Try again”.');
+    expect(offWords(noAnswer, true)).toBe('Could not reach MettleUp. Check the internet, then tap “Try again”.');
+    expect(offWords(noAnswer, false)).toBe('Turn on the member app and sign in to connect a payment company.');
+    expect([readFailed(fault, true), readFailed(noAnswer, true), readFailed(noAnswer, false), readFailed({ on: false, why: 'NOT_READY' }, true), readFailed(null, true)]).toEqual([true, true, false, false, false]);
+
+    expect(linkProblem(new Error('OFFLINE'))).toBe('No internet. Try again.');
+    expect(linkProblem(new PayRefused('NOT_READY'))).toBe('Online payments are not switched on yet.');
+    for (const e of [new PayRefused('HTTP_500'), new PayRefused('BAD_KEY'), new Error('x'), 'x']) expect(linkProblem(e)).toBe('Could not make the payment link. Try again.');
   });
 
   it('the sign-in-with-the-company page coming back', () => {

@@ -10,6 +10,7 @@ vi.mock('../../src/lib/demoLock', () => ({ isDemoLocked: () => false }));
 // call() times out with window.setTimeout; this lane runs in Node.
 vi.stubGlobal('window', globalThis);
 
+import { startingAudience } from '../../src/crm/logic/audience';
 import { sendMessage } from '../../src/crm/shop/api';
 import {
   BROADCAST_TEMPLATES,
@@ -281,10 +282,34 @@ describe('filling the boxes', () => {
     });
 
     it('S5: words changed by hand: checked while the number stands in them', () => {
-      const by = (body: string) => savingProblem(longer, v('900'), plans, 'm', { title: 'Save now', body });
-      expect(by('Take 3 months and save ₹900!')).toMatch(/not ₹900/);
-      expect(by('Take 3 months and save ₹500!')).toBeNull();
-      expect(by('Take 3 months. It costs ₹9,000 or ₹900.50.')).toBeNull();
+      const by = (body: string, values = v('900'), list = plans) => savingProblem(longer, values, list, 'm', { title: 'Hi', body }, true);
+      const offer = 'Take 3 months for ₹4,000';
+      expect(by(`${offer} and save ₹900!`)).toMatch(/not ₹900\. Change it in the message\.$/);
+      expect(by(`${offer}: ₹900 less!`)).toMatch(/not ₹900/);
+      expect(by(`${offer} and save ₹500!`)).toBeNull();
+      expect(by(`${offer}!`)).toBeNull();
+      // A saving that he wrote in the message, with a true or an empty box.
+      for (const said of ['save ₹900', 'Save Rs 900', 'saves ₹ 900', 'a saving of ₹900', '₹900 की बचत', 'save ₹1,900, today only']) {
+        expect(by(`${offer}, ${said}`, v('500')), said).toMatch(/not ₹1?,?900/);
+        expect(by(`${offer}, ${said}`, v('')), said).toMatch(/not ₹1?,?900/);
+      }
+      // Other months or another price in his words: nothing to work with, so nothing is held.
+      expect(by('Take 6 months for ₹4,000 and save ₹900!')).toBeNull();
+      expect(by('Take 3 months for ₹3,500 and save ₹900!')).toBeNull();
+      // The price and the box saving are the same number: the price in the words is not a promise.
+      expect(by('Take 3 months for ₹2,000!', v('2000', { price: '2000' }), [plan('m', 'Monthly', 100_000)])).toBeNull();
+    });
+
+    it('₹5,000 in the words is not a saving of ₹5', () => {
+      expect(savingProblem(longer, v('5', { price: '5000' }), plans, 'm', { title: 'Hi', body: 'Take 3 months for ₹5,000' })).toBeNull();
+    });
+
+    it('a free plan is nothing to compare with; 30 days count as a month', () => {
+      const free = plan('f', 'Free', 0, { sortOrder: -1 });
+      expect(startingAudience('plan', [free, ...plans])).toEqual({ type: 'plan', planId: 'm' });
+      expect(line(v('900'), [free, ...plans], 'f')).toMatch(/“Monthly” cost ₹4,500/);
+      expect(line(v('900'), [plan('d', '30 days', 150_000, { durationUnit: 'day', durationCount: 30 })], 'd')).toMatch(/“30 days” cost ₹4,500/);
+      expect(line(v('900'), [plan('w', 'Week', 150_000, { durationUnit: 'day', durationCount: 7 })], 'w')).toBeNull();
     });
 
     it('a box that is empty or not read: "Fill in" speaks, not this line; other messages never', () => {

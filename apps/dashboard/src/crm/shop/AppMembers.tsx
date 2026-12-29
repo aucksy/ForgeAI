@@ -102,7 +102,7 @@ export function AppMembersSection({ find }: { find?: string } = {}) {
         <Card>
           <EmptyState
             title="Nobody has joined in the app yet"
-            body={`Ask members to open the MettleUp app and join with gym code ${cloud.joinCode}. They show up here at once.`}
+            body={`Ask members to open the MettleUp app and join with gym code ${cloud.joinCode}. They show up here within a minute.`}
           />
         </Card>
       ) : (

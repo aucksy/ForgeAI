@@ -223,7 +223,7 @@ export function brandErrorWords(err: unknown): string {
   if (/failed to fetch|networkerror|network request failed|load failed|fetch failed|timed? ?out/i.test(msg)) {
     return 'Can’t reach the internet. Check the connection and try again.';
   }
-  if (/too large|payload|exceeded|size/i.test(msg)) return 'That logo is over 1 MB. Pick a smaller one.';
+  if (/too large|payload|maximum allowed size/i.test(msg)) return 'That logo is over 1 MB. Pick a smaller one.';
   if (/mime|type/i.test(msg)) return 'That kind of file can’t be used. Pick a PNG or JPEG picture.';
   return 'That didn’t save. Please try again.';
 }

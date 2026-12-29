@@ -1,0 +1,130 @@
+// R-1398 (openspec small-desk-repairs): a fault is not called "not switched on yet", the card number finds the member, and
+// HQ keeps what is typed when the sign-in has ended. The real pages, a pretend server. Pictures: e2e/.results/uat/r1398-*.png.
+import { mkdirSync, readFileSync } from 'node:fs';
+import { extname } from 'node:path';
+
+import { expect, test } from '@playwright/test';
+
+import { addMember, addPlan, expectFitsPhone, fixClock, openApp, see, startOnlineGym } from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+test.describe.configure({ timeout: 90_000 });
+
+/** The card's number, the same sum as logic/memberNumber.ts. */
+function cardNumber(id) {
+  let h = 0x811c9dc5;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  const n = String(h % 100_000_000).padStart(8, '0');
+  return `${n.slice(0, 4)} ${n.slice(4)}`;
+}
+
+test.describe('the gym panel', () => {
+  test.use({ viewport: { width: 360, height: 800 }, hasTouch: true });
+
+  test('R-1398 Payments: a fault says so and "Try again" reads it again; the card number finds the member', async ({ page }) => {
+    let answer = [500, { error: 'SERVER' }];
+    const server = await openApp(page);
+    await page.route('**/api/pay/desk', (route) => route.fulfill({ status: answer[0], contentType: 'application/json', body: JSON.stringify(answer[1]) }));
+    await startOnlineGym(page);
+    await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+    await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+    const main = page.getByRole('main');
+    const go = (path) => page.evaluate((p) => {
+      window.location.hash = p;
+    }, path);
+
+    await go('/settings/payments');
+    const line = main.getByText('Could not read your online payments just now. Tap “Try again”.', { exact: true });
+    const again = main.getByRole('button', { name: 'Try again' });
+    await see(line, { timeout: 15_000 });
+    await expect(main).not.toContainText('not switched on yet');
+    await again.scrollIntoViewIfNeeded();
+    await expectFitsPhone(page, 'R-1398 Payments with a fault');
+    await page.screenshot({ path: `${DIR}/r1398-phone-payments-fault.png`, animations: 'disabled' });
+
+    answer = [200, { on: false, why: 'NOT_READY' }];
+    await again.tap();
+    await see(main.getByText('Online payments are not switched on yet. Until then, members can pay by the UPI QR above.', { exact: true }));
+    await expect(line).toHaveCount(0);
+    await expect(again).toHaveCount(0);
+
+    // The number on the member card: the whole number finds her, a wrong one does not.
+    const number = cardNumber(server.rows('member')[0].id);
+    await go('/members');
+    const search = page.getByPlaceholder(/Search/).first();
+    await search.fill(number);
+    await see(main.getByText('Asha Verma', { exact: true }).first());
+    await search.fill(number === '1111 1111' ? '2222 2222' : '1111 1111');
+    await expect(main.getByText('Asha Verma', { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe('HQ', () => {
+  test.use({ serviceWorkers: 'block', viewport: { width: 360, height: 800 } });
+  const HQ = 'http://hq.test';
+  const PUBLIC = new URL('../../hq/public/', import.meta.url);
+  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+  const NEEDS = { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, paymentsToCheck: null };
+
+  test('R-1398 HQ: the sign-in ends while a message is typed: the look by itself and the send keep the words', async ({ page }) => {
+    let signedIn = true;
+    let looks = 0;
+    const logins = [];
+    await page.route(`${HQ}/**`, async (route) => {
+      const { pathname } = new URL(route.request().url());
+      if (pathname === '/auth/login') {
+        logins.push(route.request().url());
+        return route.fulfill({ status: 200, contentType: 'text/html', body: 'the sign-in page' });
+      }
+      if (pathname.startsWith('/api/')) {
+        if (pathname === '/api/needs') looks += 1;
+        const json = { '/api/me': { email: 'hq@test.example' }, '/api/needs': NEEDS, '/api/messages': { rows: [] } }[pathname];
+        const [status, body] = signedIn ? [json ? 200 : 404, json ?? { error: 'NOT_FOUND' }] : [401, { error: 'SIGN_IN' }];
+        return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      }
+      const file = pathname === '/' ? 'index.html' : pathname.slice(1);
+      try {
+        return await route.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? 'application/octet-stream', body: readFileSync(new URL(file, PUBLIC)) });
+      } catch {
+        return route.fulfill({ status: 404, body: '' });
+      }
+    });
+    // The look of every minute comes each half second here.
+    await page.addInitScript(() => {
+      const real = window.setInterval.bind(window);
+      window.setInterval = (run, ms, ...rest) => real(run, ms === 60_000 ? 500 : ms, ...rest);
+    });
+    page.on('dialog', (d) => d.accept());
+    await fixClock(page, new Date('2026-12-28T06:45:00Z'));
+    await page.goto(`${HQ}/#messages`);
+    const words = page.locator('#main textarea').first();
+    await see(words);
+    await words.fill('Gym timings can be set for each day now.');
+
+    signedIn = false;
+    const before = looks;
+    await expect.poll(() => looks, { timeout: 15_000 }).toBeGreaterThan(before + 1);
+    expect(logins).toEqual([]);
+    await expect(words).toHaveValue('Gym timings can be set for each day now.');
+
+    await page.getByRole('button', { name: 'Send to every gym' }).click();
+    await see(page.locator('#main').getByText('You were signed out. Sign in again.'));
+    const link = page.locator('#main').getByRole('link', { name: 'Open the sign-in page' });
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(words).toHaveValue('Gym timings can be set for each day now.');
+    expect(logins).toEqual([]);
+    await link.scrollIntoViewIfNeeded();
+    await expectFitsPhone(page, 'R-1398 HQ signed out');
+    await page.screenshot({ path: `${DIR}/r1398-phone-hq-signed-out.png`, animations: 'disabled' });
+
+    // Still so: opening a page goes to the sign-in page.
+    await page.evaluate(() => {
+      window.location.hash = 'needs';
+    });
+    await page.evaluate(() => {
+      window.location.hash = 'messages';
+    }).catch(() => {});
+    await expect.poll(() => logins.length, { timeout: 15_000 }).toBeGreaterThan(0);
+  });
+});

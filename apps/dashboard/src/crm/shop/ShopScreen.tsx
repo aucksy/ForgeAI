@@ -207,7 +207,7 @@ function OrdersSection() {
             body={
               filter === 'ready'
                 ? 'Orders you mark ready wait here until the member collects and pays.'
-                : 'New orders show up here on their own in a few seconds.'
+                : 'New orders show up here on their own within a minute.'
             }
           />
         </Card>

@@ -11,6 +11,9 @@ import { checkEncodedPhoto, checkSourceFile, uploadErrorWords as photoErrorWords
 describe('C7-31: branding, photo and message words', () => {
   it('each error says what happened and what to do', () => {
     const pairs: [() => string | null, string][] = [
+      // R-1398: another limit than the size of the file is not "over 1 MB".
+      [() => brandErrorWords(new Error('The object exceeded the maximum allowed size')), 'That logo is over 1 MB. Pick a smaller one.'],
+      [() => brandErrorWords(new Error('storage quota exceeded')), 'That didn’t save. Please try again.'],
       [() => brandErrorWords(new Error('BUSY')), 'Too many uploads in the last few minutes. Wait a little and try again.'],
       [() => brandErrorWords(new Error('Failed to fetch')), 'Can’t reach the internet. Check the connection and try again.'],
       [() => brandErrorWords(new Error('x')), 'That didn’t save. Please try again.'],
