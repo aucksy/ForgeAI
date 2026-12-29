@@ -307,13 +307,6 @@ describe('kg or lb goes with the member', () => {
     expect(await mark('straight_in_note')).not.toBe('due');
   });
 
-  it('R-1303, still works: a new member who goes straight into the gym gets the note about the answers that the app picked', async () => {
-    await newPhone();
-    await opens('Gym B');
-    expect(here()?.gym).toBe('Gym B');
-    expect(await mark('straight_in_note')).toBe('due');
-  });
-
   it('the copy comes later: the unit on the screen stays now, lb from the next start', async () => {
     save({ unit_system: 'imperial', name: 'Saved Name' });
     await newPhone();

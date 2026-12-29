@@ -24,7 +24,7 @@ import { takeWelcomeDone } from './connectGym';
 import { validateOnboarding, type OnboardingInput } from './form';
 import { foundGymOf, hasPhoneSignInStandIn, isGymPerson, phoneSignInShown, qaSignInFromUrl, straightInDraft, type QaSignIn, type SignInMatch } from './phoneSignIn';
 import { useOnboarding } from './store/onboardingStore';
-import { markStraightInNote } from './straightInNote';
+import { markStraightInNote, readStraightInNote } from './straightInNote';
 import { saveWelcomeResume } from './welcomeResume';
 
 interface QaState {
@@ -192,6 +192,8 @@ export async function finishStraightIn(firstName: string, gymName: string): Prom
   // Before the save: the Workout tab may open before a later write lands (the note says what was picked).
   // R-1406: a saved profile that came back holds the member's own answers, so nothing was picked and nothing is said.
   if (!saved) await markStraightInNote('due');
+  // R-1303: a first try that failed at the save left its mark; it is not true for the saved profile.
+  else if (await readStraightInNote()) await markStraightInNote('done');
   await useOnboarding.getState().complete(input);
   // R-782: a member the gym already knows went straight in: no "connect your gym" screen.
   takeWelcomeDone();
