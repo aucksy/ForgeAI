@@ -700,12 +700,14 @@ def pin_hits(old: dict[str, str], now: dict[str, str], tests: dict[str, str]) ->
             if n in negative or JS_NEG.search(line) or line.lstrip().startswith(("//", "*", "it(", "test(", "describe(")):
                 continue
             for m in STR_LIT.finditer(line):
-                pin = next(g for g in m.groups() if g is not None)
-                if len(pin) < MIN_CODE_PIN or pin in named:
-                    continue
-                f = next((f for f in gone if pin in old[f]), None)
-                if f:
-                    out.append(f'{path}:{n} looks for "{pin[:90]}", which this change took out of {f}')
+                # TF-597: `a ${x} b` never stands in a file as it is written; only its fixed parts can be looked for.
+                parts = re.split(r"\$\{[^}]*\}", m.group(3)) if m.group(3) is not None else [m.group(1) or m.group(2) or ""]
+                for pin in parts:
+                    if len(pin) < MIN_CODE_PIN or pin in named:
+                        continue
+                    f = next((f for f in gone if pin in old[f]), None)
+                    if f:
+                        out.append(f'{path}:{n} looks for "{pin[:90]}", which this change took out of {f}')
     return out
 
 

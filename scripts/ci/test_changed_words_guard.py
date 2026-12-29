@@ -386,6 +386,14 @@ class ChangedFile(unittest.TestCase):
     def test_a_negative_check_over_two_lines_passes(self):
         self.assertEqual(self.hits(self.OLD.splitlines()[0] + "\nexpect(t).not.toContain(\n  'run: the watch tests of today',\n)"), [])
 
+    def test_tf597_only_the_fixed_parts_of_a_template_are_looked_for(self):
+        old = {"apps/hq/public/logic.js": "return `₹${n.toLocaleString('en-IN')}`; // the price line of the old page"}
+        name = "text('apps/hq/public/logic.js');\n"
+        now, t = {"apps/hq/public/logic.js": "nothing"}, "apps/dashboard/test/crm/pricesOneSource.test.ts"
+        self.assertEqual(G.pin_hits(old, now, {t: name + "const shown = (n) => `₹${n.toLocaleString('en-IN')}`;"}), [])
+        got = G.pin_hits(old, now, {t: name + "expect(js).toContain(`${x}the price line of the old page`);"})
+        self.assertEqual(len(got), 1, got)
+
     def test_a_test_of_another_file_passes(self):
         self.assertEqual(self.hits(self.OLD.replace("release-apk.yml", "other.yml")), [])
 
