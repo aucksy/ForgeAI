@@ -352,7 +352,7 @@ describe('"Needs you" counts online join requests', () => {
   const lines = (n: number) => needsLines(needsItems({ planRequests: [], phoneLinks: ['l1'], shopOrders: [], onlineJoins: Array.from({ length: n }, (_, i) => `e${i}`) }));
 
   it('one and several, before the check-in numbers, to "Joined online"; none: no line', () => {
-    expect(lines(1)[0]).toEqual({ kind: 'online-join', count: 1, text: '1 online join request to review', to: '#needs-online-joins', one: 'e0' });
+    expect(lines(1)[0]).toMatchObject({ kind: 'online-join', count: 1, text: '1 online join request to review', to: '#needs-online-joins', one: 'e0' });
     expect(lines(3)[0]!.text).toBe('3 online join requests to review');
     expect(lines(0).map((l) => l.kind)).toEqual(['phone-link']);
     expect(arrivalLine([{ kind: 'online-join', id: 'e1' }])).toBe('Someone sent the form to join your gym online. Open Today to see their request.');

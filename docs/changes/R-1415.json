@@ -39,6 +39,7 @@
     "apps/dashboard/src/crm/ui/screens/Today.tsx",
     "apps/dashboard/src/index.css",
     "apps/dashboard/test/crm/attendance.test.ts",
+    "apps/dashboard/test/crm/browserOnlyGymChoices.test.ts",
     "apps/dashboard/test/crm/deskAsk.test.ts",
     "apps/dashboard/test/crm/deskAskBell.test.ts",
     "apps/dashboard/test/crm/deskMoneyTrue.test.ts",

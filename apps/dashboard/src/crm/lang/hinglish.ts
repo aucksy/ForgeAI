@@ -520,8 +520,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Follow-ups due': 'Follow-up baaki hain',
   'See all': 'Sab dekho',
   'Talk to these members': 'In members se baat karo',
-  'Nobody to follow up': 'Kisi ko follow-up nahi karna',
-  'No plans are ending soon, and no plan ended in the last {days} days.': 'Koi plan jaldi khatam nahi ho raha, aur pichhle {days} din mein koi plan khatam nahi hua.',
   'No membership': 'Koi membership nahi',
   'Every member with a running plan is coming as usual, or is on a freeze.': 'Jinka plan chal raha hai, woh sab roz ki tarah aa rahe hain, ya unka freeze chal raha hai.',
   'Nobody is on this list now': 'Abhi is list mein koi nahi hai',
@@ -529,9 +527,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '{from} se {to} tak kisi ka check-in nahi hua. Yeh din gine nahi jaate. Agar members aaye the, toh unke visits add karo.',
   'Start checking members in': 'Members ka check-in shuru karo',
   'After a few days of check-ins, this fills in by itself.': 'Kuch din ke check-in ke baad yeh apne aap bhar jayega.',
-  'Money to collect': 'Lene wala paisa',
-  // Launch audit 3 Nov 2026: came in today with an ended plan or fees due; Monday's summary.
-  'Came in today with an ended plan or fees due': 'Aaj aaye: plan khatam ya fees baaki',
+  // Launch audit 3 Nov 2026: came in today with a problem; Monday's summary.
   'They checked in today. Ask them to renew or pay before they leave.':
     'Ye aaj gym aaye. Jaane se pehle renew ya payment ke liye bolo.',
   '{n} more in the register.': 'Register mein {n} aur hain.',
@@ -544,7 +540,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Share on WhatsApp': 'WhatsApp par bhejo',
   'Everyone has paid': 'Sabne paise de diye',
   'Nothing to collect now': 'Abhi kuch lena baaki nahi',
-  'No member has dues.': 'Kisi member ki fees baaki nahi hai.',
   '{amount} due': '{amount} baaki',
   'Messages to send': 'Bhejne wale messages',
   '1 birthday today': 'Aaj 1 birthday hai',
