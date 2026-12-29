@@ -1,5 +1,5 @@
-# Sub-flow of plus-gift-quiet.yaml (R-1405), iPhone; not a part of its own. Workout number N: an empty workout with Dips and
-# one set (the steps of ios-share-r858-a.yaml), finished; no line about MettleUp Plus on the finish page; "Done" goes to the
+# Sub-flow of plus-gift-quiet.yaml (R-1405), iPhone; not a part of its own. Workout number N: an empty workout with Chest Dip and
+# one set (the steps of ios-share-r858-a.yaml; a fresh phone has "Chest Dip", only the demo has "Dips", run 52420978283), finished; no line about MettleUp Plus on the finish page; "Done" goes to the
 # Workout tab and no celebration opens. Call it with the tab bar on screen. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -33,11 +33,34 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Add exercise"
     timeout: 30000
-- runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+# The steps of ios-sub-r858-add.yaml with the name that a fresh phone has.
+- tapOn: "Add exercise"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: "chest dip"
+- pressKey: Enter
+# in-view: the best match stands at the top of the short list, under the search box
+- extendedWaitUntil:
+    visible: "^Select Chest Dip$"
+    timeout: 15000
+- tapOn:
+    text: "^Select Chest Dip$"
+    index: 0
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "^Add 1$"
+- tapOn: "^Add 1$"
+# in-view: the only card of the workout, at its top
+- extendedWaitUntil:
+    visible: "More for Chest Dip"
+    timeout: 20000
 - runFlow:
     file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
     env:
-      EX: "Dips"
+      EX: "Chest Dip"
       N: "1"
       REPS: "8"
 - runFlow: ../../apps/mobile/qa/ios-sub-r858-finish.yaml
