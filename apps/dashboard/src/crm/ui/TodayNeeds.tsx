@@ -507,7 +507,9 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
     const text = t('{name} came in today', { name: r.view.member.fullName });
     jobs.push({ id: 'came-in', text, small: cameInDetail(r), closed: `${text}: ${cameInDetail(r)}`, memberId: r.view.member.id, action: t('Open'), go: () => navigate(`/members/${r.view.member.id}`), testid: 'needs-you-came-in' });
   } else if (came.length > 1) {
-    jobs.push({ id: 'came-in', text: t('{n} members came in today', { n: came.length }), small: t('Their plan ended or their fees are due'), closed: t('{n} members came in with an ended plan or fees due', { n: came.length }), action: t('See who'), go: () => toggle('came-in'), testid: 'needs-you-came-in' });
+    // The reason stands in the line itself: "10 came in" is another number of the same page.
+    const names = namesLine(came.map((r) => r.view.member.fullName));
+    jobs.push({ id: 'came-in', text: t('{n} members came in with an ended plan or fees due', { n: came.length }), small: names ? say(names) : null, action: t('See who'), go: () => toggle('came-in'), testid: 'needs-you-came-in' });
   }
   if (fees.total > 0) {
     const one = fees.total === 1 ? fees.rows[0] : undefined;

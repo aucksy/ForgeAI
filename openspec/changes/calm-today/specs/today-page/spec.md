@@ -102,6 +102,10 @@ The Today page SHALL show up to 3 members who stopped coming, with their days aw
 - WHEN the gym has no check-ins
 - THEN the page says "Check members in for a few days. Then you see here who stops coming." and never that everybody comes
 
+#### Scenario: a line is read alone
+- WHEN 10 members came in today and 3 of them have an ended plan or fees due
+- THEN the line says "3 members came in with an ended plan or fees due", also under "Show 5 more", so that it never looks like the number "10 came in"
+
 #### Scenario: nobody stopped
 - WHEN nobody is on the list
 - THEN the title stays and the line says "Nobody stopped coming.", and it sends the reader to "Plans to renew" only when that row is on the page

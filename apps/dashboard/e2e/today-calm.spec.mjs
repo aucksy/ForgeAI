@@ -62,7 +62,10 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   const order = await page.getByTestId('needs-lines').locator('li:visible > button').evaluateAll((all) => all.map((b) => b.dataset.testid));
   expect(order).toEqual(['needs-you-desk-ask', 'needs-you-online-join', 'needs-you-plan-request', 'needs-you-came-in', 'fees-due-today', 'needs-you-call-today', 'needs-you-birthdays', 'needs-you-ends-today', 'needs-you-phone-link']);
 
-  // Two members came in with a problem: their line opens their names in place.
+  // Members came in with a problem: the line itself says why ("10 came in" is another number of this page), and it opens
+  // their names in place.
+  await expect(page.getByTestId('needs-you-came-in')).toContainText('3 members came in with an ended plan or fees due');
+  await expect(page.getByTestId('needs-you-came-in')).not.toContainText('came in today');
   await page.getByTestId('needs-you-came-in').click();
   await expect(page.getByTestId('came-in-rows')).toContainText('Sunita Patil');
   await expect(page.getByTestId('came-in-rows')).toContainText('Rahul Nanda');
