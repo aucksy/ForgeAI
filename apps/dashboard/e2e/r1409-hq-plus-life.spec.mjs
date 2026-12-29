@@ -49,8 +49,8 @@ async function openCard(page, s) {
 }
 const fits = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'nothing is wider than the screen').toBe(true);
 const LINES = (most) => [
-  'Android: 37 of 200 places in use now, 163 free.',
-  'iPhone: 3 of 200 places in use now, 197 free.',
+  'Android: 37 of 200 places in use, 163 free.',
+  'iPhone: 3 of 200 places in use, 197 free.',
   '12 gifts are paused, because these members now have a gym plan. Their places are free for others.',
   `Gifts given in all: Android 49 of ${most}, iPhone 3 of ${most}.`,
 ];

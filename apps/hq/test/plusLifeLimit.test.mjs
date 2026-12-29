@@ -19,7 +19,7 @@ class El {
   focus() {}
   all() { return [this, ...this.kids.flatMap((k) => (k instanceof El ? k.all() : []))]; }
   querySelector(tag) { return this.all().find((e) => e !== this && e.tag === tag) ?? null; }
-  get text() { return this.kids.map((k) => (k instanceof El ? k.text : String(k))).join(' '); }
+  get text() { return this.kids.map((k) => (k instanceof El ? k.text : String(k))).join(' ').replaceAll('\u00a0', ' '); }
 }
 const h = (tag, props, ...kids) => new El(tag, props, kids);
 const note = (words) => h('p', {}, words);

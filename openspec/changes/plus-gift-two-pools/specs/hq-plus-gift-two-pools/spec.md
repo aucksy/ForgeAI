@@ -7,7 +7,7 @@ The card "Plus for life" SHALL show for each phone type the places in use, the f
 
 #### Scenario: the card
 - **WHEN** Aakash opens System with 49 Android gifts of which 12 sleep, and 3 iPhone gifts
-- **THEN** the card says first, in bold, if the offer is on or off, then "Android: 37 of 200 places in use now, 163 free.", "iPhone: 3 of 200 places in use now, 197 free.", "12 gifts are paused, because these members now have a gym plan. Their places are free for others." and "Gifts given in all: Android 49 of 400, iPhone 3 of 400."
+- **THEN** the card says first, in bold, if the offer is on or off, then "Android: 37 of 200 places in use, 163 free.", "iPhone: 3 of 200 places in use, 197 free.", "12 gifts are paused, because these members now have a gym plan. Their places are free for others." and "Gifts given in all: Android 49 of 400, iPhone 3 of 400."
 
 #### Scenario: no gift sleeps
 - **WHEN** no gift member has a running gym plan

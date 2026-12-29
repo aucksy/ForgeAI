@@ -1308,10 +1308,10 @@ const phoneName = (phone) => (phone === 'iphone' ? 'iPhone' : 'Android');
 function poolLines(pools) {
   const asleep = pools.reduce((n, x) => n + x.asleep, 0);
   return [
-    ...pools.map((x) => `${phoneName(x.phone)}: ${x.inUse} of ${x.places} places in use now, ${x.free} free.`),
+    ...pools.map((x) => `${phoneName(x.phone)}: ${x.inUse} of ${x.places} places in use, ${x.free} free.`),
     ...(asleep === 1 ? ['1 gift is paused, because this member now has a gym plan. The place is free for others.'] : []),
     ...(asleep > 1 ? [`${asleep} gifts are paused, because these members now have a gym plan. Their places are free for others.`] : []),
-    `Gifts given in all: ${pools.map((x) => `${phoneName(x.phone)} ${x.given}${Number.isInteger(x.most) ? ` of ${x.most}` : ''}`).join(', ')}.`,
+    `Gifts given in all: ${pools.map((x) => `${phoneName(x.phone)} ${x.given}${Number.isInteger(x.most) ? ` of ${x.most}` : ''}`.replaceAll(' ', '\u00a0')).join(', ')}.`, // one phone type never breaks over two lines
   ];
 }
 function limitWords(pools) {

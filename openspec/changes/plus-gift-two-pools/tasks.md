@@ -30,8 +30,8 @@ Part 1 needs nothing. Part 2 starts when R-1408 ("Get the app") and version 0.89
 
 - [x] 4.1 (29 Dec 2026, 23:33: scan read; every neighbour stands in the impact map of design.md, none is new) Run `python D:/Brain/tools/openspec/impact_scan.py` on the changed files again; a new neighbour goes into design.md and the specs.
 - [ ] 4.2 Push to a `land/` branch; read all jobs in GitHub Actions: database, HQ, panel, browser tests, the race test. No phone test is needed: the app does not change.
-- [ ] 4.2a The live step on a cloud database while the offer runs: gifts, some asleep, 0231, the undo, 0231 again; the totals stand in the log.
-- [ ] 4.3 Pictures of "Get the app" with both cards on an iPhone, an Android phone and a computer, and of the HQ card at phone width; a fresh `fresh-eyes-screens` helper reads them; each real find is fixed.
+- [x] 4.2a (run 52585972578, 29 Dec 2026: 60 gifts, 12 asleep = 48 in use; undo = 62 gifts; again = 63 gifts, 51 in use; also green in 52576523537) The live step on a cloud database while the offer runs: gifts, some asleep, 0231, the undo, 0231 again; the totals stand in the log.
+- [x] 4.3 (pictures of run 52583586743 read 30 Dec 2026, 00:05; fresh reader 29 Dec, 23:33, review.md; two bad line breaks of the HQ card repaired after it) Pictures of "Get the app" with both cards on an iPhone, an Android phone and a computer, and of the HQ card at phone width; a fresh `fresh-eyes-screens` helper reads them; each real find is fixed.
 - [x] 4.4 A fresh reader read 0231, the undo, HQ, page and papers (29 Dec 2026, 23:10): REPAIR, 11 finds, all repaired or named (review.md).
 - [x] 4.5a The name of an iPhone request on the live server, counts only: see D14. After the live step the first real iPhone is a second look.
 - [x] 4.5b (on the board for Mobile, 29 Dec 2026, 23:36, with the new words) The app lines "First 200 members only." and "All 200 places for MettleUp Plus for life are taken." (false when all 400 gifts are given and some sleep) stand on the list of words for the next app version; Marketing has the words "200 places" for the reel.

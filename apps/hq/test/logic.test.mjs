@@ -881,18 +881,22 @@ test('R-1405: the card "Plus for life" says the places, the state and the questi
 
 test('R-1409: the card says both phone types, the paused gifts and the limit', () => {
   const pool = (phone, given, asleep, most = 400) => ({ phone, places: 200, given, most, asleep, inUse: given - asleep, free: Math.max(0, Math.min(200 - given + asleep, (most ?? 1e9) - given)) });
-  const words = (a, b, on = false) => plusLifeWords({ places: 400, taken: a.inUse + b.inUse, on, changedAt: null, pools: [a, b] });
+  const words = (a, b, on = false) => {
+    const w = plusLifeWords({ places: 400, taken: a.inUse + b.inUse, on, changedAt: null, pools: [a, b] });
+    assert.match(w.lines.at(-1), /: Android\u00a0\S+, iPhone\u00a0\S+\.$/, 'one phone type stays on one line');
+    return { ...w, lines: w.lines.map((l) => l.replaceAll('\u00a0', ' ')) };
+  };
   const w = words(pool('android', 49, 12), pool('iphone', 3, 0));
   assert.deepEqual(w.lines, [
-    'Android: 37 of 200 places in use now, 163 free.',
-    'iPhone: 3 of 200 places in use now, 197 free.',
+    'Android: 37 of 200 places in use, 163 free.',
+    'iPhone: 3 of 200 places in use, 197 free.',
     '12 gifts are paused, because these members now have a gym plan. Their places are free for others.',
     'Gifts given in all: Android 49 of 400, iPhone 3 of 400.',
   ]);
   assert.equal(w.question, 'Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: 163 on Android, 197 on iPhone.');
   assert.equal(words(pool('android', 1, 0), pool('iphone', 0, 0), true).question, 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.');
   assert.deepEqual(words(pool('android', 1, 1), pool('iphone', 0, 0)).lines, [
-    'Android: 0 of 200 places in use now, 200 free.', 'iPhone: 0 of 200 places in use now, 200 free.',
+    'Android: 0 of 200 places in use, 200 free.', 'iPhone: 0 of 200 places in use, 200 free.',
     '1 gift is paused, because this member now has a gym plan. The place is free for others.',
     'Gifts given in all: Android 1 of 400, iPhone 0 of 400.',
   ]);

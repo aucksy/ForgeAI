@@ -50,8 +50,8 @@ The app line of 0.89.0 "First 200 members only." is true until the first gift sl
 
 **D9. The HQ card** (title "Plus for life", the switch and its colours stay):
 - First, in bold: "The offer is on." or "The offer is off."
-- "Android: 37 of 200 places in use now, 163 free."
-- "iPhone: 3 of 200 places in use now, 197 free."
+- "Android: 37 of 200 places in use, 163 free."
+- "iPhone: 3 of 200 places in use, 197 free."
 - Only when one or more sleep: "12 gifts are paused, because these members now have a gym plan. Their places are free for others."
 - "Gifts given in all: Android 49 of 400, iPhone 3 of 400."
 - New button "Change the gift limit": a number box "Most gifts in all, for each phone type", a line "The same number for Android and iPhone. The smallest number is 200.", "Save the limit" and "Cancel". A wrong number: "Type a whole number from 200 to 100,000." Nothing is sent then. A save that fails: "The limit is not saved. It is still 400. Try again." The terms say "at most 400 ... we can make this number bigger later".
