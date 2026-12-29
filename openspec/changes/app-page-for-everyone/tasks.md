@@ -2,9 +2,11 @@
 - [x] 1.1 `deploy/panel/appLink.js`: `campaignRef`, `handleGetApp`, the two switches; `/app` keeps the campaign code. `deploy/panel/worker.js`: the address /get-app.
 - [x] 1.2 `apps/dashboard/public/get-app.html`: the page for everyone; new words in English and Hinglish.
 - [x] 1.3 `apps/dashboard/public/member-site`: the two buttons "Get the app", and the campaign code goes with them.
+- [x] 1.5 The app's picture; the card about MettleUp Plus follows HQ (`deploy/hq/plusLifeStatus.js`).
+- [ ] 1.6 Own commit: the two TestFlight notes of the member website go away (question 79, needs the owner's yes).
 - [x] 1.4 Tests: `appLink.test.mjs`, `linkPages.test.mjs`, `apps/dashboard/e2e/r1408-app-page.spec.mjs`.
 ## 2. Proof
 - [ ] 2.1 The tests are red on the old code and green on the new code.
 - [ ] 2.2 Pictures of Android phone, iPhone and computer read, then sent to the owner.
 - [ ] 2.3 Still works: r579-uat, r911-uat, gyms-site-uat.
-- [ ] 2.4 Live with a gym panel deploy after the owner's yes; the live page read on the three devices.
+- [ ] 2.4 Live with an HQ deploy and then a gym panel deploy after the owner's yes; the live page read on the three devices.

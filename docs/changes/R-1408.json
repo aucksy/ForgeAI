@@ -14,6 +14,9 @@
     "deploy/panel/appLink.js",
     "deploy/panel/worker.js",
     "deploy/panel/appLink.test.mjs",
+    "deploy/hq/plusLifeStatus.js",
+    "deploy/hq/plusLifeStatus.test.mjs",
+    "deploy/hq/worker.js",
     "deploy/panel/linkPages.test.mjs",
     "apps/dashboard/public/get-app.html",
     "apps/dashboard/public/member-site",
@@ -59,7 +62,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "Seen by the builder on 29 Dec 2026 at 360, 390 and 1280 wide. 1 find, repaired: \"Coming soon\" was stronger than the Google Play button. The cloud pictures are still to come.",
+      "evidence": "Seen by the builder on 29 Dec 2026 at 360, 390 and 1280 wide, offer off and on. Repaired: \"Coming soon\" was stronger than Google Play; the empty lower half (now the app's picture); the gift line was weak (now a card); the iPhone page stopped halfway (a card in the wrong part). The cloud pictures are still to come.",
       "feel_findings": []
     },
     "G6_proven": {

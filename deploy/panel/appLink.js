@@ -61,11 +61,25 @@ export function campaignRef(search) {
   return parts.length ? `&referrer=${encodeURIComponent(parts.join('&'))}` : '';
 }
 
+/** R-1408: true only when the iPhone has its own 200 places (F652). Until then no page says that they exist. */
+export const PLUS_ON_IPHONE = false;
+const HQ_PLUS = 'https://hq.mettleup.fit/plus-life/status';
+const PLUS_WAIT_MS = 1_500;
+/** The label "New Year offer" goes away by itself on 1 February 2027 (India). */
+const NEW_YEAR_ENDS = Date.UTC(2027, 0, 31, 18, 30);
+
 /**
- * R-1408: may /get-app name MettleUp Plus free for life? `android`: true from the day the owner starts the offer in HQ.
- * `iphone`: true only when the iPhone has its own 200 places (F652). A stopped or full offer: false again, with a deploy.
+ * R-1408: may /get-app show the card "MettleUp Plus, free for life"? HQ says it (deploy/hq/plusLifeStatus.js: the switch in
+ * HQ, and 10 or more places left; HQ keeps its answer 10 minutes). No answer in 1.5 seconds = no card. Never throws.
  */
-export const PLUS_FOR_LIFE = { android: false, iphone: false };
+export async function plusCards(env, now = Date.now()) {
+  let android = false;
+  try {
+    const res = await env.HQ_PUSH.fetch(HQ_PLUS, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(PLUS_WAIT_MS) });
+    android = res.ok && (await res.json()).open === true;
+  } catch { /* quiet: no binding, an older HQ or a slow one: the page without the card */ }
+  return { android, iphone: PLUS_ON_IPHONE, newYear: now < NEW_YEAR_ENDS };
+}
 
 /** R-911: the gym link's Join button: the MettleUp app's "Join <gym>" screen; without the app, `fallback`. PURE. */
 export function joinIntent(code, fallback) {
@@ -212,7 +226,7 @@ export async function handleAppLink(request, env) {
 export async function handleGetApp(request, env) {
   const userAgent = request.headers.get('User-Agent');
   const play = PLAY_URL + campaignRef(new URL(request.url).search);
-  return appPage(request, env, appBoot(env, deviceOf(userAgent), ownView(userAgent), { play, iphone: '', everyone: true, plus: PLUS_FOR_LIFE }), play);
+  return appPage(request, env, appBoot(env, deviceOf(userAgent), ownView(userAgent), { play, iphone: '', everyone: true, plus: await plusCards(env) }), play);
 }
 
 /** public/get-app.html with `boot` written in; when the page is missing, Google Play. */

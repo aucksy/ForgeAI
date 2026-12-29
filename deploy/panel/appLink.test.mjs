@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { PLAY_URL, appBoot, appStoreUrl, deviceOf, inAppBrowser, iphoneTarget, iphoneTestUrl, joinPlayTarget, joinRedirect, joinSkipsPage, ownView, playForGym } from './appLink.js';
+import { PLAY_URL, appBoot, plusCards, appStoreUrl, deviceOf, inAppBrowser, iphoneTarget, iphoneTestUrl, joinPlayTarget, joinRedirect, joinSkipsPage, ownView, playForGym } from './appLink.js';
 import { LINKS, VISITORS } from './phoneVisitors.mjs';
 import worker from './worker.js';
 
@@ -201,11 +201,29 @@ test('R-1408 /get-app: every device gets the page, nobody is sent on, and the pa
         assert.equal(res.headers.get('Vary'), 'User-Agent');
         const html = await res.text();
         const app = JSON.parse(/window\.__APP__=(\{.*?\});<\/script><\/head>/.exec(html)[1]);
+        assert.equal(typeof app.plus.newYear, 'boolean');
+        delete app.plus.newYear;
         assert.deepEqual(app, { device, play: PLAY_URL, appStore: vars.APP_STORE_URL ?? '', iphone: '', inApp: false, everyone: true, plus: { android: false, iphone: false } }, k);
         assert.ok(!html.includes(TEST_LINK), `${k}: no TestFlight link`);
       }
     }
   }
+});
+
+test('R-1408 the card about MettleUp Plus follows the switch in HQ; no answer, a slow or an older HQ = no card', async () => {
+  const hq = (reply) => ({ HQ_PUSH: { fetch: async (url, init) => { assert.equal(url, 'https://hq.mettleup.fit/plus-life/status'); return reply(init); } } });
+  const json = (body, status = 200) => async () => new Response(JSON.stringify(body), { status });
+  const JAN = Date.UTC(2027, 0, 10);
+  assert.deepEqual(await plusCards(hq(json({ open: true })), JAN), { android: true, iphone: false, newYear: true });
+  assert.equal((await plusCards(hq(json({ open: true })), Date.UTC(2027, 1, 1))).newYear, false, 'the label "New Year offer" ends');
+  const slow = (init) => new Promise((_, no) => init.signal.addEventListener('abort', () => no(new Error('slow'))));
+  const alive = setInterval(() => {}, 100); // AbortSignal.timeout alone does not keep node running
+  for (const env of [{}, hq(json({ open: false })), hq(json({ open: 'true' })), hq(json({ open: true }, 500)), hq(async () => new Response('<html>')), hq(async () => new Response(null, { status: 302 })), hq(slow)]) {
+    assert.equal((await plusCards(env, JAN)).android, false);
+  }
+  clearInterval(alive);
+  const { env } = fakeEnv(hq(json({ open: true })));
+  assert.match(await (await ask(env, '/get-app', UA.androidChrome)).text(), /"plus":\{"android":true,"iphone":false,/);
 });
 
 test('R-1408 a campaign code goes to Google Play, on both addresses; nothing else of the address does', async () => {

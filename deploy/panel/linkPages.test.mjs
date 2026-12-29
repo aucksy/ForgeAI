@@ -141,7 +141,7 @@ function madeUpBrowser({ focus = true } = {}) {
     visibilityState: 'visible',
     hasFocus: () => w.focus,
     getElementById: () => null,
-    querySelector: () => ({ style: {} }),
+    querySelector: () => ({ style: {}, classList: { add() {} } }),
     querySelectorAll: () => [],
     createElement: () => ({ style: {}, setAttribute() {}, set src(a) { frames.push([w.now, a]); } }),
     documentElement: { clientWidth: 412, style: { setProperty() {} } },
@@ -207,6 +207,7 @@ function openPage(file, path, opts = {}) {
       removeAttribute(k) { delete this.attrs[k]; },
       addEventListener: (n, f) => n === 'click' && clicks.push(f),
       parentNode: { insertBefore() {} },
+      insertBefore(k, next) { this.before = [k, next]; },
       kids: [],
       appendChild(k) { this.kids.push(k); },
     };
@@ -743,7 +744,7 @@ test('R-1334 the Worker writes the link only into the gym link page, and only wh
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36';
 const WINDOWS_PC = { chrome: true, ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36', platform: 'Win32', touch: 0 };
-const forAll = (more = {}) => ({ play: PLAY, appStore: '', iphone: '', inApp: false, everyone: true, plus: { android: false, iphone: false }, ...more });
+const forAll = (more = {}) => ({ play: PLAY, appStore: '', iphone: '', inApp: false, everyone: true, plus: { android: false, iphone: false, newYear: true }, ...more });
 
 test('R-1408 /get-app: nobody is sent on, and each device sees its own first line and both stores', () => {
   for (const device of ['android', 'bot', 'other']) { // whatever the Worker took the phone for
@@ -756,6 +757,8 @@ test('R-1408 /get-app: nobody is sent on, and each device sees its own first lin
     assert.deepEqual(p.went, []);
     assert.deepEqual([p.shown('ios'), p.shown('play'), p.shown('appstore-soon'), p.shown('computer'), p.shown('plain')], [true, true, true, false, false]);
     assert.deepEqual(p.els.stores.kids, [p.els.play], 'Google Play goes under the iPhone line');
+    assert.equal(p.els.shot.src, '/member-site/shot-last-time.webp');
+    assert.deepEqual(p.els.ios.before, [p.els['plus-iphone'], p.els['ios-now']], 'the gift card goes inside the iPhone part, above "What you can do now"');
     assert.equal(p.els.play.href, PLAY);
   }
   const pc = openPage('get-app.html', '/get-app', { ...WINDOWS_PC, app: forAll({ device: 'other' }) });
@@ -808,5 +811,6 @@ test('R-1408 MettleUp Plus: no line while the offer is off; each line only on it
   assert.deepEqual(lines(iphone, { android: true, iphone: false }), [false, false], 'the 200 Android places are never told to an iPhone');
   // The same page at /app, where nobody asked for it.
   const old = openPage('get-app.html', '/app', { ...WINDOWS_PC, app: { device: 'other', play: PLAY } });
-  assert.deepEqual([old.shown('plus-android'), old.shown('plus-iphone')], [false, false]);
+  assert.deepEqual([old.shown('plus-android'), old.shown('plus-iphone'), old.shown('peek')], [false, false, false]);
+  assert.equal(old.els.shot.src, undefined, '/app never asks for the picture');
 });
