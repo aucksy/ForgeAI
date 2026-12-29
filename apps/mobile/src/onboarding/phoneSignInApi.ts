@@ -189,9 +189,9 @@ export async function finishStraightIn(firstName: string, gymName: string): Prom
     useSettings.getState().setUnitSystem('metric');
     input = v.value;
   }
-  // Before the save: the Workout tab may open before a later write lands (the note says what was picked). R-1303: a
-  // saved profile brought the member's own answers back, so nothing was picked for them (and the mark of a first try that failed goes).
-  await markStraightInNote(saved ? 'done' : 'due');
+  // Before the save: the Workout tab may open before a later write lands (the note says what was picked).
+  // R-1406: a saved profile that came back holds the member's own answers, so nothing was picked and nothing is said.
+  if (!saved) await markStraightInNote('due');
   await useOnboarding.getState().complete(input);
   // R-782: a member the gym already knows went straight in: no "connect your gym" screen.
   takeWelcomeDone();
