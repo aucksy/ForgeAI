@@ -83,8 +83,8 @@
    "evidence": "Whole code check 52488358445 on b1bf83d3b, 29 Dec 2026: 12 of 12 parts green. After it only a phone test file changed (f79612890)."
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Phone run 52501810809 (29 Dec 2026, 6 pictures read by the manager chat): small plates on = next weight 52.5 kg and total 1,890 kg (52.5 x 12 x 3); small plates off = 55 kg and 1,980 kg (55 x 12 x 3); the + and - buttons say 5; the line 'Most machines and cables go up 5 kg at a time, because your smaller plates are off' stands on Plates and bars; small plates on again = 52.5 kg.",
    "feel_findings": []
   },
   "G6_proven": {
