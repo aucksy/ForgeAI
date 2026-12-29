@@ -24,6 +24,7 @@ import { googleFinish, googleStart, isAllowed, makeSession, maskEmail, missingSe
 import { RING_CALLS } from './alarmPhones.js';
 import { handleApi, json } from './api.js';
 import { rpc } from './db.js';
+import { plusLifeStatus } from './plusLifeStatus.js';
 import { nightlyWeb } from './web.js';
 import { handlePushKick, runPush } from './push.js';
 import { notePushRun } from './pushHealth.js';
@@ -284,6 +285,8 @@ export default {
     if (url.pathname === '/readlog/status' && request.method === 'GET') return secure(await readLogStatus(env));
     // R-1187 HQ: storage line, no sign-in: two yes or no values (room.js). The watch workflow reads it.
     if (url.pathname === '/room/status' && request.method === 'GET') return secure(await roomStatus(env));
+    // R-1408: may the website name the Plus offer? One yes or no, no sign-in (plusLifeStatus.js); the gym panel's Worker asks.
+    if (url.pathname === '/plus-life/status' && request.method === 'GET') return secure(await plusLifeStatus(env));
     // Billing step 3 (billing.js, OFF until its settings exist): the owner's online purchase (forwarded by the
     // gym panel) and the payment company's webhook. No HQ sign-in: a signature or the owner's key proves them.
     if (url.pathname.startsWith('/billing/')) return secure(await handleBilling(request, env));
