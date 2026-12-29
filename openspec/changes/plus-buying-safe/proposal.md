@@ -12,6 +12,10 @@ decided? Monthly, yearly, and for life?" Prices: 149 rupees a month, 999 a year,
 
 **What changes for each role.** Nobody sees anything until you say "payments live". From that day:
 - Member who paid, with a slow Google Play: Plus stays open. Today Plus would close.
+- Member who paid on another phone, while our server is away: the page says "We could not check… Try again". Today it shows the 3
+  prices, and the member can pay two times.
+- Member with a payment that waits: "I already paid" says that it waits. Today the 3 prices come back.
+- Member who deletes the account with a running Google plan: the question says that Google goes on. Today only iPhone says it.
 - Second MettleUp account on the same Google account: the page says to whom Plus belongs and offers "Write to us". Today the
   page says "We are checking your payment" for ever.
 - Member who pays: Plus goes to the account that paid, always. Today the first account that asks can get it.
@@ -24,6 +28,8 @@ decided? Monthly, yearly, and for life?" Prices: 149 rupees a month, 999 a year,
 | --- | --- |
 | Paid, Google Play is slow | "You have MettleUp Plus", every feature open |
 | Signed in to another MettleUp account on the same Google account | The line below and "Write to us", no buy buttons |
+| We could not check | "We could not check if you already have MettleUp Plus…" and "Try again", no buy buttons |
+| A payment waits | "Your payment is still waiting at Google Play…", no buy buttons |
 | Never paid | The 3 prices, as built |
 
 **Other side** (full table in design.md).
@@ -36,6 +42,9 @@ decided? Monthly, yearly, and for life?" Prices: 149 rupees a month, 999 a year,
 
 **Words.** New on Android: "This Google account's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or
 write to us from Settings > Help." It is your approved iPhone line with "Google account" in it. New button: "Write to us".
+New on both phones: "We could not check if you already have MettleUp Plus. Try again before you buy, so you do not pay two times." with
+"Try again". New in the delete question on Android: "Deleting your account does not stop your Google Play subscription. Cancel it in
+Google Play, or Google keeps charging you." These words wait on your list for "payments live".
 
 **NOT in this plan: a link "Manage your plan in Google Play".** Google's guide says an app that sells a subscription should have
 it. A member whose gym starts to give Plus also needs a line that says to cancel the paid plan. Both are new on the page, so
@@ -93,6 +102,10 @@ R-870. Nobody can meet them today, because buying is off.
 4. **Unpaid change closes the old plan.** Stage: tests. The database test had only the paid change. Type: ONLY-THE-GOOD-WAY-TESTED.
 5. **Secret in the address, no limit.** Stage: design. Type: OPEN-DOOR-NOT-LISTED.
 
+6. **More ways to pay two times, and iPhone** (found by the critic of this plan, 29 Dec 2026). Stage: design of R-633. The page had
+   "no answer" and "waiting" only for its first check, not for each button. Type: STATE-NOT-ON-EACH-BUTTON. Repair: design D4 has one table
+   of all page states and who sets them, and each row has a test.
+
 No gap reached a member or Aakash: buying was never on.
 
 ## Agreed-behaviour lock
@@ -116,7 +129,7 @@ No gap reached a member or Aakash: buying was never on.
 - Lane: Full
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: card R-870 (second review of R-633, 3 Dec 2026)
-- Critic review: see review.md
+- Critic review: done 29 Dec 2026, 21:03 IST, 21 finds, all answered in review.md
 - Preview: no: buying is off, so no member sees or does anything new
 - No new design: one line of text stands where "Your payment is still waiting" stands, with one button of the present kind; it shows only with buying on
 - Away: 29 Dec 2026

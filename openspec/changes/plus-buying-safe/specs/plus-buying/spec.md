@@ -22,6 +22,10 @@ answer. A server that is away SHALL never close Plus of a paying member.
 - **WHEN** a payment waits at Google Play
 - **THEN** the Plan page says "Your payment is still waiting at Google Play. MettleUp Plus opens when it goes through." and shows no buy button
 
+#### Scenario: "I already paid" while a payment waits
+- **WHEN** a payment waits at Google Play and the member taps "I already paid"
+- **THEN** the page says the same words, shows no buy button, and never says "This Google account has no MettleUp Plus."
+
 #### Scenario: still works: sign-in not known
 - **WHEN** the sign-in ended and the phone is offline, or the phone's data does not open
 - **THEN** the kept Plus record stays as it is
@@ -57,9 +61,40 @@ A store that gives no answer SHALL never be read as "owns nothing".
 - **WHEN** the store stays silent for more than 35 days (180 days for the plan for life) after the last good check
 - **THEN** Plus closes
 
-#### Scenario: A phone with no store
-- **WHEN** a phone has no Google Play part and the server answers "owns nothing"
-- **THEN** the answer is "nothing", as today
+#### Scenario: A record known only from this phone ends after a week
+- **WHEN** a signed-in member's Plus record came only from this phone's store, and for more than 7 days the store is silent and the server answers "owns nothing"
+- **THEN** Plus closes
+
+#### Scenario: An Android phone without Google Play
+- **WHEN** a phone has no Google Play and the server answers "owns nothing"
+- **THEN** the page shows no buy button, and after 5 repeats the app asks at most one time an hour
+
+### Requirement: The page never sells while it does not know
+The Plan page SHALL show buy buttons only when the store and, for a signed-in account, our server answered that nothing is owned.
+
+#### Scenario: Our server is away and nothing is known
+- **WHEN** a signed-in member who paid on another phone opens the Plan page, this phone's store has no purchase, and our server gives no answer
+- **THEN** the page says "We could not check if you already have MettleUp Plus. Try again before you buy, so you do not pay two times.", shows "Try again", and shows no buy button
+
+#### Scenario: Try again gets an answer
+- **WHEN** the member taps "Try again" and the server answers
+- **THEN** the page shows Plus, the buy buttons, the waiting line or the line of the other account, by that answer
+
+#### Scenario: Nobody signed in can still buy
+- **WHEN** nobody is signed in and the store answers that nothing is owned
+- **THEN** the 3 buy buttons show, also when our server is away
+
+#### Scenario: A payment with no clear end
+- **WHEN** the store does not say how a payment ended
+- **THEN** the page says that we are checking the payment, shows "Try again" and no buy button, until a check gives an answer
+
+#### Scenario: No answer after a purchase is asked again
+- **WHEN** a check after a purchase, on the Plan page or after "I already paid" gets no answer
+- **THEN** the app asks again by itself after about 1 minute, at most 5 times
+
+#### Scenario: "I already paid" shows that it works
+- **WHEN** the member taps "I already paid" and the answer takes some seconds
+- **THEN** the button says that the app is checking, and a second tap does nothing
 
 ### Requirement: A failed save is no answer
 The server SHALL never tell a phone "you own Plus" for a purchase that it could not save.
@@ -67,6 +102,10 @@ The server SHALL never tell a phone "you own Plus" for a purchase that it could 
 #### Scenario: The database is away while a purchase is checked
 - **WHEN** Google says the purchase is paid and our database gives an error
 - **THEN** the server answers "unclear", the phone uses its store's own answer, and Plus is open
+
+#### Scenario: A purchase from Apple that cannot be kept
+- **WHEN** Apple's transaction has no number or is too long to keep
+- **THEN** the server answers "unclear", never "you own Plus"
 
 ### Requirement: Plus goes to the account that paid
 A purchase SHALL carry a random code of the signed-in account to the store, and the server SHALL give the purchase to the account of that
@@ -83,6 +122,26 @@ code.
 #### Scenario: A plan started again in the Play Store
 - **WHEN** A's plan ended, A starts it again in the Play Store app, and account B asks first
 - **THEN** the new purchase belongs to A
+
+#### Scenario: The save fails before the purchase is confirmed
+- **WHEN** a plan is started again in the Play Store and our database gives an error at the first check
+- **THEN** the server does not confirm the purchase at Google, so the next check still finds the account
+
+#### Scenario: A purchase that the team moved
+- **WHEN** the team moved a purchase from A to B, the plan ends, and it is started again in the Play Store
+- **THEN** the new purchase belongs to B
+
+#### Scenario: iPhone, another account buys after the old plan ended
+- **WHEN** A's plan on this Apple Account ended and account B, signed in, buys
+- **THEN** B has Plus, and the purchase belongs to B
+
+#### Scenario: iPhone, a running plan never changes its account
+- **WHEN** A's plan is paid up and a transaction with B's code comes
+- **THEN** the purchase stays with A
+
+#### Scenario: The payment window opens at once
+- **WHEN** a member taps a plan and the phone cannot read the sign-in
+- **THEN** the store's window opens after 1 second at most, and no code goes with the purchase
 
 #### Scenario: A changed plan stays with its account
 - **WHEN** a new purchase without a code replaces a purchase of account A, and account B asks first
@@ -121,7 +180,11 @@ The app SHALL say that a purchase belongs to another MettleUp account, and SHALL
 
 #### Scenario: "Write to us" opens the help page
 - **WHEN** a member taps "Write to us"
-- **THEN** the page "Help and feedback" opens, and Back returns to the Plan page
+- **THEN** the page "Help and feedback" opens with "My MettleUp Plus is on another MettleUp account. My code is …" in the box, the member can change it, and Back returns to the Plan page
+
+#### Scenario: still works: the feedback page
+- **WHEN** a member opens "Help and feedback" from Settings, or from a link with other words in it
+- **THEN** the box is empty, as today
 
 #### Scenario: Both accounts have a purchase
 - **WHEN** account B has its own paid Plus and this Google account also has a purchase of account A
@@ -133,7 +196,21 @@ The app SHALL say that a purchase belongs to another MettleUp account, and SHALL
 
 #### Scenario: The answer names nobody
 - **WHEN** the server says that a purchase belongs to another account
-- **THEN** the answer holds no account id, name, number, mail or purchase token
+- **THEN** the answer holds no account id, name, number, mail or purchase token, only the asker's own help code and 8 letters that stand for the purchase
+
+### Requirement: Deleting the account does not hide a running plan
+
+#### Scenario: Delete my account with a running Google plan
+- **WHEN** buying is on and a member with a monthly or yearly Google purchase on this phone taps "Delete my account"
+- **THEN** the question also says "Deleting your account does not stop your Google Play subscription. Cancel it in Google Play, or Google keeps charging you."
+
+#### Scenario: still works: the delete question
+- **WHEN** a member with no running plan, or any member while buying is off, taps "Delete my account"
+- **THEN** the question has the words of today
+
+#### Scenario: The database file runs too early
+- **WHEN** the new database file runs where the gift for life is not there
+- **THEN** the file stops with an error and changes nothing, so "Delete my account" goes on working
 
 ### Requirement: An unpaid change of plan changes nothing
 The server SHALL close the old purchase only when the new one is paid.
@@ -147,7 +224,7 @@ The server SHALL close the old purchase only when the new one is paid.
 - **THEN** the old purchase is closed and the new plan counts
 
 ### Requirement: A limit for checks
-The server SHALL stop asking the store for one account after 60 checks in one clock hour, and for all checks without a sign-in together after 3,000.
+The server SHALL stop asking the store for one account after 60 checks in one clock hour.
 
 #### Scenario: Too many checks of one account
 - **WHEN** one account asks for the 61st time in one hour
@@ -157,9 +234,13 @@ The server SHALL stop asking the store for one account after 60 checks in one cl
 - **WHEN** the count cannot be read or saved
 - **THEN** the check goes on
 
-#### Scenario: No phone address is kept
+#### Scenario: Two first checks at the same moment
+- **WHEN** two phones of a new account ask at the same moment
+- **THEN** both get the same code, and the account has one row
+
+#### Scenario: A phone with no sign-in
 - **WHEN** a phone with no sign-in asks
-- **THEN** the server keeps only one number for all of them together
+- **THEN** the check goes on as today, and the server keeps nothing about the phone
 
 ### Requirement: Only Google can send a notice
 The server SHALL take a notice only with Google's signed token for our own address and our own sender.
@@ -175,6 +256,10 @@ The server SHALL take a notice only with Google's signed token for our own addre
 #### Scenario: Google or our database is away during a notice
 - **WHEN** the check of a good notice gets no answer
 - **THEN** the server answers 503, so Google sends the notice again
+
+#### Scenario: A notice that no repeat can help
+- **WHEN** Google says that the question about the purchase is wrong, or gives a state that we do not know
+- **THEN** the server answers 200, writes a log line and changes nothing
 
 #### Scenario: The old secret address
 - **WHEN** a notice comes to the address with the old secret
@@ -203,7 +288,7 @@ This change SHALL not turn buying on.
 
 #### Scenario: still works: the iPhone words
 - **WHEN** the iPhone Plan page shows its words
-- **THEN** each word is the same as before, and the only new word is the button "Write to us"
+- **THEN** each word of today is the same, and the only new words are "Write to us", "Try again" and "We could not check if you already have MettleUp Plus. …"
 
 #### Scenario: still works: the older calls
 - **WHEN** the server function that is live today saves a purchase after the new database file ran
