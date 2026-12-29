@@ -26,6 +26,10 @@ def leg_(f,kd):
     b.turn("foot.L",euler(f[3:6])@FR0@b.M[b.i["foot.L"]][:3,:3].T); Z=euler((0,0,f[5]))@euler((f[3],0,0)); X=Z@euler((f[6],0,0))@Z.T
     if abs(f[6])>1e-6: [b.turn(f"toe{n}-1.L",X) for n in range(1,6)]
     return dict(hip=H,knee=K_,ankle=An,knee_bend=deg(math.acos(np.clip(un(K_-H)@un(An-K_),-1,1))),ankle_mm=float(np.linalg.norm(An-A))*1000)
+ROLL=[0]   # recipe field "roll" (29 Dec 2026): that share of the turn of the upper arm about its own length sits in its lower half, as animate.py does it; the skin of the shoulder turns only with the rest
+def roll_():
+    if ROLL[0]:
+        i=b.i["upperarm01.L"]; j=int(b.par[i]); m=(b.R[j][:3,:3].T@b.R[i][:3,:3]).T@(b.M[j][:3,:3].T@b.M[i][:3,:3]); t=(2*math.atan2(m[0,2]-m[2,0],1+np.trace(m))+math.pi)%(2*math.pi)-math.pi; al=un(b.M[i][:3,1]); s_=b.head("upperarm01.L"); b.turn("upperarm01.L",axang(al,-ROLL[0]*t),s_); b.turn("upperarm02.L",axang(al,ROLL[0]*t),s_)
 def arm_(h,aim=None,step=.6):
     g_,phi,hf=HFIT[0]
     for f,v in hf["angles"].items():
@@ -35,7 +39,7 @@ def arm_(h,aim=None,step=.6):
     off=un(S-g)*np.linalg.norm(g_[:3,3]); M0=b.M.copy(); Rx=euler((deg(-phi),0,0))
     for it in range(14):
         b.M=M0.copy(); E,Wr=bend(S,g+off,L1,L2,pv); b.turn("upperarm01.L",swing(b.head("lowerarm01.L")-S,E-S)); u=un(E-S); f=b.head("wrist.L")-E; f=un(f-u*(f@u)); fo=Wr-E; fo=fo-u*(fo@u); fo=un(fo) if np.linalg.norm(fo)>1e-6 else f
-        b.turn("upperarm01.L",axang(u,math.atan2(np.cross(f,fo)@u,f@fo))); b.turn("lowerarm01.L",swing(b.head("wrist.L")-E,Wr-E)); w=b.head("wrist.L")
+        b.turn("upperarm01.L",axang(u,math.atan2(np.cross(f,fo)@u,f@fo))); roll_(); b.turn("lowerarm01.L",swing(b.head("wrist.L")-E,Wr-E)); w=b.head("wrist.L")
         Gw=frame(ax,b.head("lowerarm01.L")-w)@Rx if aim is None else frame(ax,np.array(aim,float)); Wm=Gw@np.linalg.inv(g_[:3,:3]); rel=b.M[b.i["lowerarm02.L"]][:3,:3].T@Wm; rest=b.R[b.i["lowerarm02.L"]][:3,:3].T@b.R[b.i["wrist.L"]][:3,:3]; q_=rest.T@rel
         tw=(2*math.atan2(q_[0,2]-q_[2,0],1+np.trace(q_))+math.pi)%(2*math.pi)-math.pi; a_=un(b.tail("lowerarm02.L")-b.head("lowerarm02.L")); b.turn("lowerarm02.L",axang(a_,.85*tw)); b.turn("wrist.L",Wm@b.M[b.i["wrist.L"]][:3,:3].T,b.head("wrist.L")); err=g-(b.M[b.i["wrist.L"]]@g_)[:3,3]
         if np.linalg.norm(err)<2e-4: break

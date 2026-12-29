@@ -86,7 +86,7 @@ def params(u):
 NEAR={}
 def flat_aim(handle,palm):   # aim of a flat hand: its palm looks along `palm`, its handle axis lies along `handle`
     ax,pl=un(np.array(handle,float)),un(np.array(palm,float)); return un(GN[1]*pl-GN[2]*np.cross(ax,pl)).tolist()
-SOLVED={}
+FK.ROLL[0]=C.get("armroll",0); SOLVED={}
 def points(q):
     o={}
     for s in "LR":
@@ -202,7 +202,7 @@ N_=C.get("knots",24*max(1,len(PS)-1)+1) if len(PS)>1 else 2; FN=C.get("fn"); QS=
 from free_limits import effort_of
 q_at=lambda u:arc.flow(FLOW,u); K_=C["keys"]; hands=any(k.startswith("hand.") for k in QS[0])
 S={"key":KEY,"name":C["name"],"style":"muscle","primary":C["primary"],"secondary":C["secondary"],"grip_fit":{k:HF_[k] for k in("r","angles","c","axis")},"props":C.get("props") or {"hands":{"type":"free","lead":True}},"camera":{"yaw":C["yaw"],"pitch":C["pitch"],"lens":C.get("lens",50),"fill":C.get("fill",.9),"res":768,"still_res":1024,"samples":16,**({"offset":C["offset"]} if "offset" in C else {})},
- "timing":{"fps":30,"keys":K_},"effort":effort_of(KEY,C),"check":{"move":C.get("move",KEY)},"leg_solver":"direct","defaults":{"bones":{k[5:]:[0,0,0] for k,_ in NAMES if k.startswith("bone:")},"toes":{"L":0,"R":0},"feet":{s:{"at":QS[0]["foot."+s][:3],"rot":QS[0]["foot."+s][3:6]} for s in "LR"},**({"hands":{s:{"lever":True,"axis":[-1,0,0],**({"aim":QS[0]["aim."+s]} if "aim."+s in QS[0] else {})} for s in "LR"}} if hands else {})},
+ "timing":{"fps":30,"keys":K_},"effort":effort_of(KEY,C),"check":{"move":C.get("move",KEY)},"leg_solver":"direct",**({"roll":C["armroll"]} if "armroll" in C else {}),"defaults":{"bones":{k[5:]:[0,0,0] for k,_ in NAMES if k.startswith("bone:")},"toes":{"L":0,"R":0},"feet":{s:{"at":QS[0]["foot."+s][:3],"rot":QS[0]["foot."+s][3:6]} for s in "LR"},**({"hands":{s:{"lever":True,"axis":[-1,0,0],**({"aim":QS[0]["aim."+s]} if "aim."+s in QS[0] else {})} for s in "LR"}} if hands else {})},
  "poses":{n:{"flow":{"u":u},**({"lever":{"pole":[0,1,0]}} if hands else {})} for n,u in C.get("at",{"start":0,"end":1}).items()},"flow":FLOW,"machine":{"parts":C.get("machine",[])},"env":env}
 ease=lambda x:x*x*x*(x*(6*x-15)+10) if C.get("ease")=="smoother" else x*x*(3-2*x)
 EA=re.search(r"^def ease\(.*?(?=^\S)",open(WT+"pipeline/forgeanim/animate.py",encoding="utf8").read(),re.M|re.S)[0]; exec(EA,globals())
