@@ -202,7 +202,8 @@ export function QuickActions({ changeAt }: { changeAt?: HTMLElement | null } = {
   return (
     <nav aria-label={t('Quick actions')} style={{ marginBottom: space.lg }}>
       {buttons.length > 0 ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gridAutoRows: '1fr', gap: space.sm }}>
+        // On a computer the buttons fill the line and each name stands on one line; two in a row on a phone, as before.
+        <div data-testid="quick-buttons" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(172px, max(150px, calc(50% - 4px))), 1fr))', maxWidth: buttons.length * 320, gridAutoRows: '1fr', gap: space.sm }}>
           {buttons.map((b) => (
             <Link key={b.id} to={b.path} style={{ display: 'grid' }}>
               <span

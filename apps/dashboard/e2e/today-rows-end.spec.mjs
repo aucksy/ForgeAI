@@ -67,6 +67,16 @@ async function todayOpen(page, lang) {
   await openRequests(page, 'online-join');
 }
 
+/** The same for one row. While the online payments cannot be read there is no line, and the rows stand open by themselves. */
+async function todayAt(page, id) {
+  await today(page);
+  await expect(row(page, id)).toHaveCount(1, { timeout: 20_000 });
+  await expect(async () => {
+    if (!(await row(page, id).isVisible())) await openRequests(page, 'online-join');
+    await expect(row(page, id)).toBeVisible({ timeout: 1_000 }); // in-view: see() follows
+  }).toPass({ timeout: 45_000 });
+}
+
 for (const [size, width, height] of SIZES) {
   const shot = async (page, name, at) => {
     if (at) await see(at);
@@ -225,14 +235,14 @@ for (const [size, width, height] of SIZES) {
     });
 
     // The payments cannot be read: nobody knows who paid, so both rows show, and "Decline" does not go on.
-    await todayOpen(page);
+    await todayAt(page, 'join-later');
     await see(row(page, 'join-later'), { timeout: 20_000 });
     await expect(row(page, 'join-said')).toHaveCount(1);
     await row(page, 'join-said').getByTestId('join-decline').click();
     await see(card(page).getByText('Could not check their online payment. Check your internet and try again.'));
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await shot(page, '8-payments-not-read', card(page));
-    await todayOpen(page);
+    await todayAt(page, 'join-said');
     await see(row(page, 'join-said').getByTestId('join-later'), { timeout: 20_000 });
     await row(page, 'join-said').getByTestId('join-later').click(); // "Call later" says the same and opens nothing
     await see(card(page).getByText('Could not check their online payment. Check your internet and try again.'));
@@ -246,7 +256,7 @@ for (const [size, width, height] of SIZES) {
     await expect(row(page, 'join-said')).toHaveCount(0); // her day is later, and no money came in
     await page.evaluate(() => (window.location.hash = '/enquiries'));
     put(server, 'join-said', { ...kept(server, 'join-said'), followUpOn: TODAY });
-    await todayOpen(page);
+    await todayAt(page, 'join-said');
     await see(row(page, 'join-said').getByTestId('join-decline'), { timeout: 20_000 });
     await row(page, 'join-said').getByTestId('join-decline').click();
     const no = sheet(page, 'Decline Pooja’s request?');
@@ -260,7 +270,7 @@ for (const [size, width, height] of SIZES) {
     put(server, 'join-said', { ...kept(server, 'join-said'), followUpOn: later });
 
     // They are read: the person who says that they paid stays, with "Approve"; the other one waits for her day.
-    await todayOpen(page);
+    await todayAt(page, 'join-said');
     await see(row(page, 'join-said').getByTestId('join-approve'), { timeout: 20_000 });
     await expect(row(page, 'join-said').getByTestId('join-later')).toHaveCount(0);
     await expect(row(page, 'join-later')).toHaveCount(0);

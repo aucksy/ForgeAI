@@ -140,7 +140,7 @@ function laterJoin(server) {
   put(server, 'enquiry', 'join-neha', { ...neha, followUpOn: day(20) });
 }
 
-/** kind: 'busy' | 'quiet' | 'later' | 'new' | 'no-visits'. `number`: a number typed at the poster waits too. Gives back the fake server. */
+/** kind: 'busy' | 'quiet' | 'ending' (a quiet day, and one plan ends in 5 days) | 'later' | 'new' | 'no-visits'. `number`: a number typed at the poster waits too. Gives back the fake server. */
 export async function calmGym(page, kind, { number = true } = {}) {
   await page.setViewportSize({ width: 390, height: 844 });
   const server = await openApp(page);
@@ -154,6 +154,7 @@ export async function calmGym(page, kind, { number = true } = {}) {
     return server;
   }
   regulars(server);
+  if (kind === 'ending') person(server, 61, { id: 'imran', name: 'Imran Sheikh', starts: -85, ends: 5, came: every(-80, -1, 2) });
   if (kind === 'later') laterJoin(server);
   if (kind === 'busy') {
     stopped(server);
