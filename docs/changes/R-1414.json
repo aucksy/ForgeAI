@@ -79,8 +79,8 @@
    "evidence": "test/db/targetSettingsReal.test.ts, the reported case on the real test database: 22.5 instead of 25 before the repair (29 Dec 2026, 13:09), green after it (13:11)"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Whole code check 52488358445 on b1bf83d3b, 29 Dec 2026: 12 of 12 parts green. After it only a phone test file changed (f79612890)."
   },
   "G5_review": {
    "done": false,

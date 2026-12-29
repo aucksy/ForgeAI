@@ -105,12 +105,12 @@
    "evidence": "test/lib/bubbleListRoom.test.ts was red for the routine page (it still kept the strip) and green after the repair; test/lib/bubbleStrip.test.ts holds the rule of the button on 4 phones"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Whole code check 52474399771 (the branch alone) and 52488358445 on b1bf83d3b (the joined version), 29 Dec 2026: 12 of 12 parts green each."
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Fresh critic of the plan and the finished code, 29 Dec 2026: 10 finds, all answered (review.md). Picture part u1410look, run 52476143884: 24 pictures read by MAIN; the joined picture of Profile, Workout and Gym went to the owner on 29 Dec 2026, 13:57 IST.",
    "feel_findings": []
   },
   "G6_proven": {
