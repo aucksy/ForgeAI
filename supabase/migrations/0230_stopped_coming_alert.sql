@@ -171,9 +171,12 @@ declare
   v_hand date; v_to date; v_count date; v_back date; v_second date; v_last date; v_by boolean;
   v_running boolean; v_sample date[]; v_mid_gap numeric; v_usual numeric; v_limit int; v_expect int;
 begin
+  -- "materialized" here and below: each date is read one time and each list is made one time. A big gym needs this.
+  with x as materialized (
+    select r.data->>'memberId' as mid, public._iso_day(r.data->>'visitedOn') as d, coalesce(r.data->>'atGymId', '') <> '' as away
+      from public.crm_records r where r.gym_id = p_gym and r.kind = 'visit' and not r.deleted)
   select array_agg(x.mid), array_agg(x.d), array_agg(x.away) into v_mid, v_on, v_away
-    from (select r.data->>'memberId' as mid, public._iso_day(r.data->>'visitedOn') as d, coalesce(r.data->>'atGymId', '') <> '' as away
-            from public.crm_records r where r.gym_id = p_gym and r.kind = 'visit' and not r.deleted) x
+    from x
    where x.d is not null and x.mid is not null;
 
   -- isRegisterInUse: 5 days with a visit in the 56 days.
@@ -203,19 +206,21 @@ begin
   end if;
 
   -- fewAreCheckedIn: 10 or more paying members, and fewer than half of them were seen in the 56 days.
+  with cov as materialized (
+    select distinct p.data->>'memberId' as mid from public.crm_records p
+     where p.gym_id = p_gym and p.kind = 'membership' and not p.deleted and coalesce(p.data->>'cancelled', 'false') <> 'true'
+       and public._iso_day(p.data->>'startsOn') <= p_day and public._iso_day(p.data->>'endsOn') >= p_day),
+  seen as materialized (select distinct x.mid from unnest(v_mid, v_on) as x(mid, d) where x.d between w0 and p_day)
   select count(*) >= 10 and count(seen.mid) * 2 < count(*) into v_few
     from public.crm_records r
-    join (select distinct p.data->>'memberId' as mid from public.crm_records p
-           where p.gym_id = p_gym and p.kind = 'membership' and not p.deleted and coalesce(p.data->>'cancelled', 'false') <> 'true'
-             and public._iso_day(p.data->>'startsOn') <= p_day and public._iso_day(p.data->>'endsOn') >= p_day) cov on cov.mid = r.id
-    left join (select distinct x.mid from unnest(v_mid, v_on) as x(mid, d) where x.d between w0 and p_day) seen on seen.mid = r.id
+    join cov on cov.mid = r.id
+    left join seen on seen.mid = r.id
    where r.gym_id = p_gym and r.kind = 'member' and not r.deleted and coalesce(r.data->>'archived', 'false') <> 'true'
      and not (coalesce(jsonb_typeof(r.data->'passCompany'), '') = 'string' and r.data->>'passCompany' ~ '\S');
 
   for m in
-    select r.id, public._iso_day(r.data->>'joinedOn') as joined, coalesce(v.vd, '{}') as vd, p.st, p.en, p.pt, p.fz
-      from public.crm_records r
-      join (select q.mid, array_agg(q.s order by q.s, q.id) as st, array_agg(q.e order by q.s, q.id) as en,
+    with p as materialized (
+            select q.mid, array_agg(q.s order by q.s, q.id) as st, array_agg(q.e order by q.s, q.id) as en,
                    array_agg(q.pt order by q.s, q.id) as pt, array_agg(q.fz order by q.s, q.id) as fz
               from (select x.data->>'memberId' as mid, x.id, public._iso_day(x.data->>'startsOn') as s, public._iso_day(x.data->>'endsOn') as e,
                            case when jsonb_typeof(x.data->'ptSessions') = 'number' then (x.data->>'ptSessions')::numeric > 0 else false end as pt,
@@ -225,8 +230,12 @@ begin
                      where x.gym_id = p_gym and x.kind = 'membership' and not x.deleted and coalesce(x.data->>'cancelled', 'false') <> 'true') q
              where q.s is not null and q.e is not null
              group by q.mid
-            having bool_or(q.s <= p_day and q.e >= p_day)) p on p.mid = r.id
-      left join (select x.mid, array_agg(distinct x.d order by x.d desc) as vd from unnest(v_mid, v_on) as x(mid, d) group by x.mid) v on v.mid = r.id
+            having bool_or(q.s <= p_day and q.e >= p_day)),
+    v as materialized (select x.mid, array_agg(distinct x.d order by x.d desc) as vd from unnest(v_mid, v_on) as x(mid, d) group by x.mid)
+    select r.id, public._iso_day(r.data->>'joinedOn') as joined, coalesce(v.vd, '{}') as vd, p.st, p.en, p.pt, p.fz
+      from public.crm_records r
+      join p on p.mid = r.id
+      left join v on v.mid = r.id
      where r.gym_id = p_gym and r.kind = 'member' and not r.deleted and coalesce(r.data->>'archived', 'false') <> 'true'
        and not (coalesce(jsonb_typeof(r.data->'passCompany'), '') = 'string' and r.data->>'passCompany' ~ '\S')
   loop
@@ -362,10 +371,12 @@ begin
       end if;
 
       -- Too few check-ins at this branch: wait. A usual week = the 28 days before the last 7 (a register of 21 days or more).
+      with x as materialized (
+        select public._iso_day(r.data->>'visitedOn') as v from public.crm_records r
+         where r.gym_id = g.gym_id and r.kind = 'visit' and not r.deleted and coalesce(r.data->>'atGymId', '') = '')
       select count(*) filter (where x.v >= d - 2), count(*) filter (where x.v >= d - 7), count(*) filter (where x.v between d - 35 and d - 8), min(x.v)
         into n1, n2, n3, v_first
-        from (select public._iso_day(r.data->>'visitedOn') as v from public.crm_records r
-               where r.gym_id = g.gym_id and r.kind = 'visit' and not r.deleted and coalesce(r.data->>'atGymId', '') = '') x
+        from x
        where x.v < d;
       continue when n1 = 0 or (d - v_first >= 21 and n2 * 8 < n3);
 
@@ -394,8 +405,7 @@ begin
       update public.gym_stopped_runs set last_on = d, looked_on = d where gym_id = g.gym_id;
       if n1 > 0 then made := made + 1; end if;
     exception when others then
-      perform public._fault('stopped_alerts_run', sqlstate); -- 0191: HQ can read it
-      raise warning 'stopped_coming alert for % not made: %', g.gym_id, sqlerrm;
+      perform public._fault('stopped_alerts_run', sqlstate); raise warning 'stopped_coming alert for % not made: %', g.gym_id, sqlerrm;
       insert into public.gym_stopped_runs(gym_id, tried_at, fault, fault_at)
         values (g.gym_id, p_now, case when sqlerrm = 'ALERT_NOT_MADE' then sqlerrm else sqlstate end, p_now)
         on conflict (gym_id) do update set tried_at = excluded.tried_at, fault = excluded.fault, fault_at = excluded.fault_at;
