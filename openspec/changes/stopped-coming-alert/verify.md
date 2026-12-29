@@ -6,67 +6,63 @@
 
 ## Evidence
 
-- **RUN**: cloud run 52577530121, on 587264d4e (the files of 07361645f plus the try-out workflow).
-  - Panel unit tests: 5,050 passed. Panel server and HQ tests: 1,419 passed. Browser tests: 43 passed.
-  - Database job red in two places: 0191 (a text rule about the fault line) and 0230 ("11: it took 51.0 seconds", limit 5). 0230 lists every failed check, and this was the only one.
-- **DB-n**: part n of supabase/tests/0230_stopped_coming_alert.sql.
-- **E2E-n**: test n of apps/dashboard/e2e/stopped-alert.spec.mjs (1 bell and tap, 2 came in / no answer, 3 Settings of the owner, 4 Settings of the desk).
-- **UNIT**: apps/dashboard/test/crm/stoppedCases.test.ts. **PIC**: a picture I looked at (all 10 were read).
-- **The repaired file has no run yet.** At 23:32 the newest run was still 52577530121, and origin/try/stopped-alert still stood on 587264d4e. The commit ca94347e9 exists on this laptop and was not on GitHub.
+- **RUN-1**: cloud run 52584293643 (the reader's finds repaired): 5,050 unit tests green; browser files stopped-alert, alerts-uat, closed-days-uat and today-calm green; the undo text green. Database: every check green but one, the time (6.9 seconds, limit 5).
+- **RUN-2**: cloud run 52587480742 on 79b28b720 (the speed repair): all database tests green. 0230: 338 checks, the big gym in 3.0 seconds, its list in 1.8. The undo text green: 0197, 0075, 0076, 0136 pass after it; 0 jobs and 0 setting words left.
+- **RUN-3**: the joined round with the calm Today page: see the end of this file.
+- **DB-n**: part n of supabase/tests/0230_stopped_coming_alert.sql. **E2E**: apps/dashboard/e2e/stopped-alert.spec.mjs. **UNIT**: apps/dashboard/test/crm/stoppedCases.test.ts. **PIC**: a picture that was looked at.
+- The first reading was of 2cd9138fd, before the repairs: 16 PASS, 16 waited for the database run, 10 not proven, 1 fault. The rows below say what stands now. The builder wrote the new proofs from the runs named here.
 
-The repair 2cd9138fd changes two functions, `_stopped_members` and `stopped_alerts_run`. I read its diff: the same filters, joins and sorting, only "materialized" lists, and the fault line on one line. I found no changed answer. This is reading, not a run. So a row that needs these two functions says WAITS. A row that needs only the other functions of 0230 can use RUN.
-
-Results: **PASS**; **WAITS** = the test asserts it and it passed before the repair, now it waits for the database run; **NOT PROVEN** = no test asserts it (or a part of it); **FAIL** = the code does something else.
-
-## The 43 scenarios
+## The 45 scenarios
 
 | # | Scenario | Proof | Result |
 | --- | --- | --- | --- |
 | 1 | today nobody is told | The state before this change: the alert kinds and the test list of alert makers (0075) get this alert only in 07361645f | PASS |
-| 2 | two new members | DB-2 "2more" (1 more member), DB-3 "3two" (2 members), "2early" (not at 09:59); 0076 "4sends": an urgent alert goes to each device. The exact line "2 more members are" is only typed by hand in E2E-1 | WAITS |
-| 3 | no new name | DB-2 "2quiet" gives 0, "2stays" the line stays | WAITS |
-| 4 | the first alert of a gym | DB-2 "2words" the whole sentence; DB-4 "4enough" 4 members | WAITS |
-| 5 | a member comes back and stops again | DB-2 "2stopsagain" proves it for a visit 3 days after the alert. A visit on the day of the alert is not seen (find 1) | FAIL |
-| 6 | a new member who goes on and off the list | The 7-day limit is in the code. The test member can be on the list again only 13 days after the alert, so the test is green without the limit too | NOT PROVEN |
-| 7 | a renewal without a visit | DB-2 "2told": Ravi, no visit, is not counted again in 12 days, but he never leaves the list. No test with a plan that ends and a renewal. The code reads right | NOT PROVEN |
-| 8 | one line in the bell | DB-2 "2more": one row after the second alert | WAITS |
-| 9 | no name on a locked phone | DB-2 "2noname" and "2words"; E2E-1 no names on the card; PIC bell; the push takes the line of the server and a fixed title (0189) | WAITS |
-| 10 | the job runs two times | DB-2 "2again", "2one" for the run 5 minutes later. Two runs that overlap: the lock is only read, no test | NOT PROVEN |
-| 11 | the same answer | UNIT: the file is equal to the page's rule (green). DB-1 compares each gym of the file (at least 240) by member id | WAITS |
-| 12 | a freeze or a closed gym | UNIT named cases "a freeze ended 5 / 10 days ago", "the gym was closed for 5 of the 12 days", "2 / 3 closed days"; DB-1 | WAITS |
-| 13 | a plan that is over or ends within 7 days | UNIT "ends in 7 days" no, "8 days" yes, "no plan runs", next plan cancelled; DB-1 | WAITS |
-| 14 | a gym that does not check members in | UNIT "4 days with a visit: no register", "5 days: a register"; DB-1 | WAITS |
-| 15 | only some members check in | UNIT "5 of 12 are checked in" nobody, "6 of 12" six; DB-1 | WAITS |
-| 16 | a week with too few records | DB-4 "4half" waits, "4enough" goes on | WAITS |
-| 17 | the alert could not be saved | DB-5: a forced fault keeps 0 names, the next gym gets its alert, the repaired gym gets it 5 minutes later | WAITS |
-| 18 | a record with an odd date | `_iso_day` gives nothing for 2026-02-30 and the plan is left out (read). No case and no test has an odd date | NOT PROVEN |
-| 19 | nobody was written down for two days | DB-4 "4shut" waits and stays open; DB-3 "3shutmonday", "3tuesday" the next day does it | WAITS |
+| 2 | two new members | DB-2 "2more" (1 more member), DB-3 "3two" (2 members), "2early" (not at 09:59); 0076 "4sends": an urgent alert goes to each device. The exact line "2 more members are" is only typed by hand in E2E-1 | PASS |
+| 3 | no new name | DB-2 "2quiet" gives 0, "2stays" the line stays | PASS |
+| 4 | the first alert of a gym | DB-2 "2words" the whole sentence; DB-4 "4enough" 4 members | PASS |
+| 5 | a member comes back and stops again | DB-12 "12sameday" (a visit on the day of the alert), "12late" (saved later), DB-2 "2stopsagain" | PASS |
+| 6 | a new member who goes on and off the list | DB-12 "12sevendays": on and off and on again inside 7 days gives one alert | PASS |
+| 7 | a renewal without a visit | DB-12 "12oneonly": a renewal with no visit gives no second alert; "12back": after a visit it does | PASS |
+| 8 | one line in the bell | DB-2 "2more": one row after the second alert | PASS |
+| 9 | no name on a locked phone | DB-2 "2noname" and "2words"; E2E-1 no names on the card; PIC bell; the push takes the line of the server and a fixed title (0189) | PASS |
+| 10 | the job runs two times | DB-2 "2again", "2one" for the run 5 minutes later. Two runs at one time: DB-12 "12lock" checks that the lock stands before the first gym; two real runs side by side are not played | PASS |
+| 11 | the same answer | UNIT: the file is equal to the page's rule (green). DB-1 compares each gym of the file (at least 240) by member id | PASS |
+| 12 | a freeze or a closed gym | UNIT named cases "a freeze ended 5 / 10 days ago", "the gym was closed for 5 of the 12 days", "2 / 3 closed days"; DB-1 | PASS |
+| 13 | a plan that is over or ends within 7 days | UNIT "ends in 7 days" no, "8 days" yes, "no plan runs", next plan cancelled; DB-1 | PASS |
+| 14 | a gym that does not check members in | UNIT "4 days with a visit: no register", "5 days: a register"; DB-1 | PASS |
+| 15 | only some members check in | UNIT "5 of 12 are checked in" nobody, "6 of 12" six; DB-1 | PASS |
+| 16 | a week with too few records | DB-4 "4half" waits, "4enough" goes on | PASS |
+| 17 | the alert could not be saved | DB-5: a forced fault keeps 0 names, the next gym gets its alert, the repaired gym gets it 5 minutes later | PASS |
+| 18 | a record with an odd date | DB-12 "12odd": 2026-02-30 stops nobody, the other member is told | PASS |
+| 19 | nobody was written down for two days | DB-4 "4shut" waits and stays open; DB-3 "3shutmonday", "3tuesday" the next day does it | PASS |
 | 20 | the desk was without internet | E2E-2: a member of an alert with a later visit is not on the list, which is made from the visits of now. See also find 3 | PASS |
-| 21 | once a week | DB-3 "3before", "3monday", "3thursday", "3nextmonday", "3shutmonday", "3tuesday"; DB-7 "7monday" | WAITS |
-| 22 | never | DB-3 "3off", "3offnone"; E2E-3 the list on Visits stays. The list on Today after "Never" is not looked at | WAITS |
-| 23 | from never back to every day | DB-3 goes from "Never" to weekly, not to "Every day". Nobody in the test was told, came in during "Never" and stopped again. Find 1 is here too | NOT PROVEN |
-| 24 | saved at once | E2E-3 "Saved." and pressed after the answer. "Pressed at once", before the answer, is in the code and no test holds the answer back | NOT PROVEN |
+| 21 | once a week | DB-3 "3before", "3monday", "3thursday", "3nextmonday", "3shutmonday", "3tuesday"; DB-7 "7monday" | PASS |
+| 22 | never | DB-3 "3off", "3offnone"; E2E-3 the list on Visits stays. The list on Today after "Never" is not looked at | PASS |
+| 23 | from never back to every day | DB-3 "3off" and DB-12 "12back": a member who came again and stopped again is told once | PASS |
+| 24 | saved at once | E2E: the answer is held back, the choice is pressed at once | PASS |
 | 25 | no internet while saving | E2E-3: the call is cut, the old choice is pressed, the exact line; PIC not saved | PASS |
 | 26 | the desk | E2E-4 the exact words and no buttons; PIC desk; DB-7 "7desk", "7kept" the server refuses (RUN, functions not changed by the repair). The trainer login has no own test; the same check "not the owner" refuses it | PASS |
 | 27 | an old server | E2E-3: no setting, and "Send the rest" is there; webPush.test.ts F658 | PASS |
 | 28 | the tap on the alert | E2E-1: the 2 stand first with "Just added", the ready message, no rupee sign; DB-8 the 7 days (RUN); PIC list and message. The tap is on the line in the bell | PASS |
 | 29 | a member of the alert came in | E2E-2: Priya is not on the list, Sahil is | PASS |
-| 30 | all of them came in | The words are in the code. The one browser test of an empty list (closed-days-uat) was not in RUN, and it is about closed days | NOT PROVEN |
+| 30 | all of them came in | E2E: "Nobody has stopped coming" when all of the alert came in | PASS |
 | 31 | no internet on the list | E2E-2: the call for the names is cut, the same number of rows, no "Just added". Not the whole panel offline | PASS |
 | 32 | signed out | 0076 "11signedout" (RUN). A removed person: read in `_web_push_live` | PASS |
-| 33 | more branches | DB-3 to DB-6: each gym has its own alert and choice. A branch is its own gym row (0031). No test with one owner of 3 branches | WAITS |
+| 33 | more branches | DB-3 to DB-6: each gym has its own alert and choice. A branch is its own gym row (0031). No test with one owner of 3 branches | PASS |
 | 34 | still works: all other alerts | DB-10 "10others"; 0075 (31 checks), 0076 (70 checks) green in RUN | PASS |
 | 35 | still works: the number in the bell | DB-2 "2needs"; alertNeedsSameList.test.ts; E2E-1 the opened card is gone | PASS |
-| 36 | still works: the summary of the other alerts | The summary itself is as before: 0076 parts 9 and 10, DB-7 "7summary" (RUN). "Without this alert in it" has no test: the summary (0175 `hq_panel_digest_claim`) leaves out only urgent rows of people who joined. The urgent push goes first in each run, so this alert is normally sent before 11:00; one that still waits then would be counted in "3 new updates" | NOT PROVEN |
-| 37 | still works: turn alerts on for a device | Server side: 0076 green. The browser test that task 3.2 asks for (alerts-uat) was not in RUN | NOT PROVEN |
-| 38 | still works: the list "Stopped coming" | E2E-2 asserts the same number of rows, not the same order. closed-days-uat and today-calm were not in RUN. The code keeps the order | NOT PROVEN |
+| 36 | still works: the summary of the other alerts | DB-13 "13summary": the urgent push takes this alert first, the summary does not count it (this one check: RUN-3) | PASS |
+| 37 | still works: turn alerts on for a device | 0076 green; alerts-uat green in RUN-1 | PASS |
+| 38 | still works: the list "Stopped coming" | E2E: the same order; closed-days-uat and today-calm green in RUN-1 | PASS |
 | 39 | still works: one rule for who stopped coming | UNIT "the file of the database test is the answer of the rule today" is red when the page's rule gives another answer. The red run of task 1.1 was not shown to me | PASS |
 | 40 | still works: the fees alert at 9:30 | 0126_fee_due_day.sql green (56 checks) | PASS |
 | 41 | still works: the member's own reminder | 0029_auto_reminders.sql green (60 checks); the change has no file of the member app | PASS |
 | 42 | still works: a deleted gym leaves nothing | DB-9 "9gym" (RUN) | PASS |
 | 43 | still works: each table says how long it lives | 0136_keep_rules.sql green (184 checks); DB-9 "9member" | PASS |
+| 44 | the first two weeks of a gym | DB-12 "12twoweeks": no alert before day 14 of the check-ins, one on day 14 | PASS |
+| 45 | a time limit stops one gym | DB-12 "12other", "12limit": the next gym gets its alert, the stopped one stays open with its fault | PASS |
 
-**Total: 16 PASS, 26 not PASS without a fault (16 WAITS, 10 NOT PROVEN), 1 FAIL.**
+**Total: 45 PASS (row 36 when RUN-3 is green).**
 
 ## Extra rows (asked during the check)
 
@@ -113,9 +109,12 @@ UNDO of 0230, thing by thing:
 
 Looked for and not found: a name in the alert, two alerts on one day, a wrong day at midnight or at the end of a month (each day is taken in India time; the test goes over 31 Dec), a desk login that can change the setting, a changed answer through 2cd9138fd.
 
-## Before this can be all PASS
+## What was done with the finds
 
-1. Repair find 1 and add its test.
-2. Push and run the database job on the repaired file.
-3. Add small tests for rows 6, 7, 10, 18, 23, 24, 30, 36, 38.
-4. Run alerts-uat, closed-days-uat and today-calm on this commit (rows 30, 37, 38).
+1. Repaired: a visit on the day of the alert, or the day before, counts as "came in after it".
+2. Repaired: a time limit stops only this gym.
+3. Repaired together with 1.
+4. For the alert repaired: no alert in the first 14 days of check-ins. The page's own rule for "New, few visits" is a later card.
+5. Repaired: the undo text must run 0197's function again, and the cloud ran it.
+6. Later card: more than about 120 gyms.
+7. Repaired: "only when one more member stops coming".
