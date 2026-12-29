@@ -1,0 +1,47 @@
+name: The daily alert, the looks (try-out)
+
+# Only on try/stopped-looks, never landed: the new alert of the gym panel. The two look files and the way back.
+on:
+  push:
+    branches: ['try/stopped-looks']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stopped-looks
+  cancel-in-progress: true
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: 0230 waits outside, so that the database stands as before it
+        run: mkdir -p later && mv supabase/migrations/0230_stopped_coming_alert.sql later/
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase (applies every migration)
+        shell: bash
+        timeout-minutes: 16
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Look, 0230, look, morning, undo, look, 0230, look
+        run: |
+          U="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          q() { echo "=== $1"; psql "$U" -X -At -v ON_ERROR_STOP=1 -f "$2" | sed 's/^/LOOK /'; }
+          q before look-0230.sql
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f later/0230_stopped_coming_alert.sql
+          q after look-0230.sql
+          q morning morning-0230.sql
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f undo-0230.sql
+          q undone look-0230.sql
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f later/0230_stopped_coming_alert.sql
+          q again look-0230.sql
