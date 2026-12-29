@@ -64,16 +64,23 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "a9f21b0d8, joined by 9df1cfda4"
+      "evidence": "a9f21b0d8, joined by 9df1cfda4 | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "code review of 27 Dec 2026: SAVE yes, its finds are answered in review.md. Pictures not read yet",
-      "feel_findings": []
+      "done": true,
+      "evidence": "code review of 27 Dec 2026: its finds are answered in review.md. Pictures rel-r942-04 and 07 read by a fresh reader, 29 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "Settings: Backup and restore",
+          "what": "\"Backed up with your phone number\" stands over \"Your workouts will be saved on MettleUp in a moment.\"",
+          "status": "not_a_problem",
+          "why": "the first line names the way of the backup, the second says that the newest workouts go up now"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/small-true-repairs/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 20 PASS, 5 PARTLY, 0 OPEN. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

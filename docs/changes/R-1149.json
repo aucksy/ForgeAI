@@ -48,7 +48,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "commit 6d7e46381, on main b1ac9876a"
+      "evidence": "commit 6d7e46381, on main b1ac9876a | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -57,7 +57,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "Android 51690471644 (default) and 51690474456 (owner's phone settings), flow phase3-e, picture 63b; the iPhone shows the same shared line"
+      "evidence": "Android 51690471644 (default) and 51690474456 (owner's phone settings), flow phase3-e, picture 63b; the iPhone shows the same shared line | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

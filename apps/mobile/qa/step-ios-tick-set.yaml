@@ -18,6 +18,14 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "Mark ${EX} ${ROW} complete"
+# TF-562: the look above can end with the tick behind the top bar, where the round help button takes the tap. The page
+# comes down until the tick is near the middle.
+- scrollUntilVisible:
+    element:
+      id: "set-tick-${EX}-${ROW}"
+    direction: UP
+    centerElement: true
+    timeout: 40000
 - swipe:
     start: "50%, 45%"
     end: "50%, 53%"
