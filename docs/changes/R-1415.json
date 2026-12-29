@@ -45,6 +45,7 @@
     "apps/dashboard/src/crm/ui/TodayNeeds.tsx",
     "apps/dashboard/src/crm/ui/TrialBanner.tsx",
     "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
+    "apps/dashboard/src/crm/ui/cornerHooks.ts",
     "apps/dashboard/src/crm/ui/kit.tsx",
     "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
     "apps/dashboard/src/crm/ui/screens/Today.tsx",

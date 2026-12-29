@@ -2,7 +2,7 @@
 // a ready message, and closed rows for the rest. The made-up gyms are in today-calm.seed.mjs.
 import { expect, test } from '@playwright/test';
 
-import { see } from './support.mjs';
+import { Refusal, see } from './support.mjs';
 import { calmGym, show } from './today-calm.seed.mjs';
 
 test.describe.configure({ timeout: 180_000 });
@@ -103,14 +103,19 @@ test('a quiet day says so; no internet and no answer never say it', async ({ pag
   server.reconnect();
   await see(page.getByTestId('needs-nobody-waits'), { timeout: 30_000 });
 
-  // The server gives no answer: looking, then a way to try again.
-  server.disconnect();
+  // The server answers, but not with the lists: looking, then a way to try again.
+  const answer = server.answer;
+  const LISTS = ['owner_plan_requests', 'owner_phone_links', 'owner_alert_list', 'owner_alerts'];
+  server.answer = (fn, args) => {
+    if (LISTS.includes(fn)) throw new Refusal('TRY_LATER');
+    return answer.call(server, fn, args);
+  };
   await show(page, PHONE);
   await see(page.getByTestId('needs-looking'));
   await expect(page.getByTestId('needs-nobody-waits')).toHaveCount(0);
   await see(page.getByTestId('needs-look-again'), { timeout: 25_000 });
   await expect(page.getByTestId('needs-nobody-waits')).toHaveCount(0);
-  server.reconnect();
+  server.answer = answer;
   await page.getByTestId('needs-look-again').click();
   await see(page.getByTestId('needs-nobody-waits'), { timeout: 15_000 });
 });

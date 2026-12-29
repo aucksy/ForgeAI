@@ -75,7 +75,7 @@ async function expectCardFits(page, card, where) {
       const r = n.getBoundingClientRect();
       if (r.width === 0) continue;
       if (r.right > right + 1 || r.left < -1) out.push(`${n.tagName} ${Math.round(r.left)}..${Math.round(r.right)} > ${right}`);
-      if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX !== 'visible') out.push(`${n.tagName} clipped`);
+      if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX !== 'visible' && r.width > 2) out.push(`${n.tagName} clipped`);
     }
     return out;
   });

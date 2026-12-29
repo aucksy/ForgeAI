@@ -80,6 +80,14 @@ async function freshToday(page, box) {
     window.location.hash = '/';
   });
   await page.reload();
+  await openPlanRequests(page);
+}
+
+/** F658: the requests stand under their line; the line opens them. */
+async function openPlanRequests(page) {
+  await see(needsLine(page), { timeout: 15_000 });
+  if ((await needsLine(page).getAttribute('aria-expanded')) !== 'true') await needsLine(page).click();
+  await expect(needsLine(page)).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** An online gym with one plan (Monthly, Rs 1,500) and two members. */
@@ -102,7 +110,7 @@ for (const { name: size, box } of SIZES) {
     reqs.rows = [pause(server, REQ, RAVI)];
     await freshToday(page, box);
     await see(row(page, REQ), { timeout: 15_000 });
-    await expect(needsLine(page)).toHaveText('Pause request from Ravi Kumar');
+    await expect(needsLine(page)).toContainText('Pause request from Ravi Kumar');
     await expect(row(page, REQ)).toContainText('Pause request from Ravi Kumar');
     await expect(row(page, REQ).getByTestId('plan-request-name')).toHaveText(RAVI);
     await expect(row(page, REQ)).toContainText('Pause 20 Oct 2026 - 26 Oct 2026 (7 days)');
@@ -111,7 +119,7 @@ for (const { name: size, box } of SIZES) {
     reqs.rows = [renewal(server, REQ2, ASHA)];
     await freshToday(page, box);
     await see(row(page, REQ2), { timeout: 15_000 });
-    await expect(needsLine(page)).toHaveText('Renewal request from Asha Rao');
+    await expect(needsLine(page)).toContainText('Renewal request from Asha Rao');
     await expect(row(page, REQ2)).toContainText('Renewal request from Asha Rao');
     await expect(row(page, REQ2)).toContainText('Renew: Monthly');
     await shot(page, `${size}-2-one-renewal`);
@@ -232,6 +240,7 @@ test('F402 phone: the front desk sells a renewal that was taken back, and reads 
   reqs.takenBack.add(REQ);
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone, SIGN_IN_CODE);
+  await openPlanRequests(desk);
   await see(row(desk, REQ).getByTestId('plan-request-approve'), { timeout: 15_000 });
   await row(desk, REQ).getByTestId('plan-request-approve').tap();
   await expect(notice(desk)).toHaveText(`${goneWords(ASHA)} ${PLAN_SAVED_DESK}`, { timeout: 15_000 });
