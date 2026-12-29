@@ -73,6 +73,9 @@ export function driveStatusWords(status: number, body: string): string {
   return DRIVE_NO_INTERNET;
 }
 
+/** R-1301: a backup that cannot be read, from Drive or from a file; found before anything is written. */
+export const DAMAGED_BACKUP: string ='That backup file is damaged, so it can’t be restored. Make a new backup with Back up now.';
+
 /** A backup file this version can't read → words with a next step. PURE. */
 export function backupVersionWords(backupVersion: unknown, appVersion: number, os: 'android' | 'ios' = 'android'): string | null {
   if (typeof backupVersion !== 'number' || !Number.isFinite(backupVersion)) {

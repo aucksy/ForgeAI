@@ -20,6 +20,7 @@ vi.mock('expo-router', () => ({ router: { canGoBack: () => false, back: vi.fn(),
 
 import {
   SCREEN_CRASH_BODY,
+  SCREEN_CRASH_HELP,
   SCREEN_CRASH_TITLE,
   SCREEN_CRASH_UNSAVED,
   screenCrashBody,
@@ -47,6 +48,8 @@ describe('ScreenErrorBoundary', () => {
   it('says the calm words', () => {
     expect(SCREEN_CRASH_TITLE).toBe('Something went wrong on this screen.');
     expect(SCREEN_CRASH_BODY).toBe('Your workout is safe.');
+    expect(SCREEN_CRASH_HELP).toBe('If this happens again, write to contact@mettleup.fit.');
+    expect(readFileSync(resolve(__dirname, '../../src/components/ScreenErrorBoundary.tsx'), 'utf8')).toContain('{SCREEN_CRASH_HELP}');
   });
 
   it('R-1145: while a save fails it never says "safe"; after the save it does again', () => {

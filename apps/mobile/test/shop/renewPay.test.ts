@@ -1,4 +1,7 @@
 /** R-950: "Renew my plan" with "Pay now" - reading the Worker, the sheet's words, the plan card's line. */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
@@ -70,24 +73,38 @@ describe('the server answers', () => {
 
 describe('the renew sheet', () => {
   const online = { online: true };
-  it('with no online way the sheet is exactly as before: no price, "Send to the desk"', () => {
+  it('R-1301: with no online way each plan shows its price too, and the member pays at the desk', () => {
     expect(renewSheetOnline(null, [gold])).toBe(false);
     expect(renewSheetOnline({ online: false }, [gold])).toBe(false);
     expect(renewSheetOnline(online, [free]), 'no plan has a price').toBe(false);
-    expect(renewPlanValue(gold, false)).toBe('3 months');
+    expect(renewPlanValue(gold)).toBe('3 months · ₹4,500');
+    expect(renewPlanValue(free), 'a plan with no price shows only its length').toBe('1 week');
+    expect(renewPlanValue({ ...free, length: '' })).toBeUndefined();
     expect(renewSheetWords(false, null, gold, true)).toEqual({ help: W.renewHelp, payNowLabel: null, button: W.send, paying: false });
   });
 
   it('online: prices, "How you pay", the company or the UPI words, "Send and pay"', () => {
     expect(renewSheetOnline(online, [gold, free])).toBe(true);
-    expect(renewPlanValue(gold, true)).toBe('3 months · ₹4,500');
-    expect(renewPlanValue(free, true)).toBe('1 week');
+    expect(renewPlanValue(gold)).toBe('3 months · ₹4,500');
+    expect(renewPlanValue(free)).toBe('1 week');
     expect(renewSheetWords(true, 'link', gold, true)).toEqual({ help: 'Pick a plan and how you pay. The desk sets it up.', payNowLabel: 'Pay now (UPI or card)', button: 'Send and pay', paying: true });
     expect(renewSheetWords(true, 'upi', gold, true).payNowLabel).toBe('Pay now by UPI');
     expect(renewSheetWords(true, 'link', gold, false)).toMatchObject({ button: 'Send to the desk', paying: false });
     expect(renewSheetWords(true, 'link', null, true)).toMatchObject({ payNowLabel: 'Pay now (UPI or card)', button: 'Send to the desk', paying: false });
     expect(renewSheetWords(true, 'link', free, true), 'a plan with no price is paid at the desk').toMatchObject({ payNowLabel: null, button: 'Send to the desk', paying: false });
     expect(W.noJoiningFee).toBe('No joining fee.');
+  });
+
+  it('R-1301: only a first plan with a price at the desk says that a joining fee can come', () => {
+    const first = 'Pick a plan. The desk sets it up, and you pay at the desk. The desk may add a joining fee.';
+    const help = (sheetOnline: boolean, how: 'link' | null, first_: { noPlanYet: boolean; anyPrice: boolean }) =>
+      renewSheetWords(sheetOnline, how, null, false, first_).help;
+    expect(help(false, null, { noPlanYet: true, anyPrice: true })).toBe(first);
+    expect(help(false, null, { noPlanYet: false, anyPrice: true }), 'she had a plan before').toBe(W.renewHelp);
+    expect(help(false, null, { noPlanYet: true, anyPrice: false }), 'no price in the list').toBe(W.renewHelp);
+    expect(help(true, 'link', { noPlanYet: true, anyPrice: true }), 'the online list is as before').toBe(W.renewHelpPay);
+    const panel = readFileSync(resolve(__dirname, '../../src/shop/PlanRequestPanel.tsx'), 'utf8');
+    expect(panel).toContain('{ noPlanYet, anyPrice: answer.plans.some((p) => p.priceP != null) }');
   });
 });
 

@@ -42,3 +42,10 @@ export function folderChoices(folders: readonly { id: string; name: string; foll
   if (plan) out.push({ folderId: plan.id, label: plan.name, value: 'Your plan · Up next will include it', following: true });
   return out;
 }
+
+/** The line under "Saved as a routine": the folder the routine is in. No pick (null) = the first choice's own name. PURE. */
+export function savedRoutineLine(folders: Parameters<typeof folderChoices>[0], folderId: string | null): string {
+  const into = folderId ? folders.find((f) => f.id === folderId) : undefined;
+  if (into?.following) return `It is in ${into.name}, your plan — Up next will include it.`;
+  return `It is in ${into?.name ?? MY_ROUTINES}. Your plan has not changed.`;
+}

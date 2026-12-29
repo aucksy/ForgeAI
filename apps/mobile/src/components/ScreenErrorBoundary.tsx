@@ -27,6 +27,9 @@ export const SCREEN_CRASH_BODY = 'Your workout is safe.';
 /** R-1145: a save failed and its line is up, so "safe" is not known. */
 export const SCREEN_CRASH_UNSAVED = 'Your newest sets may not be saved yet. Tap "Try again" and keep the app open.';
 
+/** R-1301: under the buttons, for a screen that crashes again. An address: the crash can be in the layout, with no page to open. */
+export const SCREEN_CRASH_HELP: string = '';
+
 /** The line under the title, from the save state (saveProblemStore.ts). PURE. */
 export function screenCrashBody(s: { message: string | null }): string {
   return s.message !== null ? SCREEN_CRASH_UNSAVED : SCREEN_CRASH_BODY;

@@ -1,0 +1,106 @@
+{
+ "id": "R-1301",
+ "framework": 3,
+ "title": "True words in the phone app, and the price of each plan when you renew",
+ "lane": "full",
+ "family": "Words name a button, a page or a result that is not there, and no test reads the two together (WORDS-BEHIND-THE-CODE, STATE-NOT-LISTED, DEAD-END)",
+ "findings": [
+  "openspec/changes/phone-true-words"
+ ],
+ "touches": [
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Shared code: the price, the words and the help lines come to the iPhone with the same change. Workout reminders and Google Drive exist only on Android.",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member taps \"Renew my plan\" at a gym that takes money at the desk. The list shows each plan with its length and no price, so they ask for a plan without knowing what it costs. With the change each row shows the gym's own price.",
+ "screens": [
+  "Gym tab: Renew my plan",
+  "Download my data",
+  "First pages: Kilograms or pounds?",
+  "Settings: Rest timer and sounds",
+  "We couldn't find this gym",
+  "Something went wrong on this screen",
+  "Saved as a routine"
+ ],
+ "neighbour_screens": [
+  "Gym tab: Pause my plan",
+  "Restore from a backup",
+  "Workout complete",
+  "Help and feedback"
+ ],
+ "file_boundary": [
+  "apps/mobile/src/shop/planRequest.ts",
+  "apps/mobile/src/shop/PlanRequestPanel.tsx",
+  "apps/mobile/src/backup/backupText.ts",
+  "apps/mobile/src/cloud/backupWords.ts",
+  "apps/mobile/src/cloud/snapshot.ts",
+  "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+  "apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx",
+  "apps/mobile/src/tracker/phone/reminders.ts",
+  "apps/mobile/src/tracker/services/folderChoice.ts",
+  "apps/mobile/src/tracker/lib/useWorkoutActions.ts",
+  "apps/mobile/src/tracker/services/saveFirstRoutine.ts",
+  "apps/mobile/src/lib/feedback.ts",
+  "apps/mobile/src/shop/gym.ts",
+  "apps/mobile/src/shop/GymNotFoundCard.tsx",
+  "apps/mobile/src/components/ScreenErrorBoundary.tsx",
+  "apps/mobile/src/backup/backupFormat.ts",
+  "apps/mobile/src/store/backupStore.ts",
+  "apps/mobile/src/plan/planWords.ts",
+  "apps/mobile/test/",
+  "apps/mobile/qa/",
+  "openspec/changes/phone-true-words/",
+  "deploy/panel/helpArticles.js",
+  "docs/system-map/features.json",
+  "PROGRESS.md",
+  "docs/changes/R-1301.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/phone-true-words/proposal.md (root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/phone-true-words/design.md; no new design: words, and the price that the same row shows at other gyms"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/phone-true-words/review.md (goldfish-critic, 30 Dec 2026: 13 finds, 1 blocker and 4 major, all answered)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

@@ -137,7 +137,7 @@ describe('F438 part B: the summary save (task 3.1, design D12, D13)', () => {
   it('the new words are exactly as agreed', () => {
     expect(SAVE_FIRST_ROUTINE.ask).toBe('Will you do these exercises again?');
     expect(SAVE_FIRST_ROUTINE.savedTitle).toBe('Saved as a routine');
-    expect(SAVE_FIRST_ROUTINE.savedLine).toBe('Next time, find it in "My routines" on the Workout tab.');
+    expect(SAVE_FIRST_ROUTINE.savedLine).toBe('Next time, find it on the Workout tab.');
     expect(SAVE_FIRST_ROUTINE.notNow).toBe('Not now');
   });
 });

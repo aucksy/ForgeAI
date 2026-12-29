@@ -207,7 +207,7 @@ export function renewSheetOnline(online: { online: boolean } | null, plans: read
 }
 
 /** A plan row's right side: "3 months · ₹4,500" when the sheet is online, else as before ("3 months"). PURE. */
-export function renewPlanValue(p: RenewChoice, sheetOnline: boolean): string | undefined {
+export function renewPlanValue(p: RenewChoice, sheetOnline = false): string | undefined {
   const parts = [p.length, sheetOnline && p.priceP != null ? rupees(p.priceP) : ''].filter(Boolean);
   return parts.length ? parts.join(' · ') : undefined;
 }
@@ -221,6 +221,7 @@ export function renewSheetWords(
   how: 'link' | 'upi' | null,
   plan: RenewChoice | null,
   payNow: boolean,
+  _list: { noPlanYet: boolean; anyPrice: boolean } = { noPlanYet: false, anyPrice: false },
 ): { help: string; payNowLabel: string | null; button: string; paying: boolean } {
   if (!sheetOnline || !how) return { help: PLAN_REQUEST_WORDS.renewHelp, payNowLabel: null, button: PLAN_REQUEST_WORDS.send, paying: false };
   const priced = plan == null || plan.priceP != null;
