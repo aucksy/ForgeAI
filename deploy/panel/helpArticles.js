@@ -230,7 +230,7 @@ export const ALL_HELP_ARTICLES = [
       'The visit shows after the save, with a "Location" tag. An offer shows days by location only. ' +
       'A home next door can count as a visit: tap "Undo". ' +
       'A new spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
-    unreleased: 'app 0.88.0: F221, members need the app version that brings check-in by location, and database part 0208; delete this line in the panel deploy after both are out.',
+    unreleased: 'app 0.89.0: F221, members need the app version that brings check-in by location (0.88.0 went to testers only); delete this line in the panel deploy after 0.89.0 is out.',
   },
   {
     id: 'check-in-at-the-desk',
@@ -770,7 +770,7 @@ export const ALL_HELP_ARTICLES = [
       'No saved workout means no visit. ' +
       'Allow location when the app asks. Your gym sees only that you came, and when. ' +
       'To stop it, take the location away from MettleUp in your phone\'s settings.',
-    unreleased: 'app 0.88.0: R-1208, the app version that brings check-in by location; delete this line in the panel deploy after it is out.',
+    unreleased: 'app 0.89.0: R-1208, the app version that brings check-in by location (0.88.0 went to testers only); delete this line in the panel deploy after it is out.',
   },
   {
     id: 'gym-shop-order',

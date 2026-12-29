@@ -329,7 +329,9 @@ export async function handleApi(request, env, who, deps = {}) {
       const usage = await usageLastCheck(env);
       // R-1187 HQ: storage line: the last hourly check (room.js), or null before the first one.
       const room = await roomRecord(env);
-      return json(200, { system: sys, web, releases: rel, usage, room, aiCost });
+      // R-1405 (0228): the places of MettleUp Plus for life, totals only; null when they could not be read.
+      const plusLife = await webPart('Plus for life', () => rpc(env, 'hq_plus_life', {}, ctx));
+      return json(200, { system: sys, web, releases: rel, usage, room, aiCost, plusLife });
     }
 
     if (route === 'GET /api/feedback') {
@@ -548,6 +550,12 @@ export async function handleApi(request, env, who, deps = {}) {
         return added ? json(200, { state: 'on', lastAt: now.getTime() }) : refuse('GONE');
       }
       return refuse('BAD_REQUEST');
+    }
+
+    // R-1405: start or stop MettleUp Plus for life. The gym server writes the log line itself (0228).
+    if (route === 'POST /api/plus-life') {
+      if (typeof b.on !== 'boolean') return refuse('BAD_REQUEST');
+      return json(200, { plusLife: await db('hq_plus_life_set', { p_on: b.on }) });
     }
 
     // R-1231 F561: end HQ's sign-in on every device. The sign-out first: when the audit line cannot be written, it stands.

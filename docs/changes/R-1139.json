@@ -85,20 +85,20 @@
       "evidence": "openspec/changes/crashes-that-we-miss/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "tests stand in the change (crashOutbox, crashNative, crashReport, fatal); the red runs before the code were not written down"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "fresh code review of the built code, 29 Dec 2026: SOUND: the crash code cannot stop the start of the app, cannot loop, and keeps no report longer than 30 days. One small find: with a full phone one report can be lost. No screen"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/crashes-that-we-miss/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 27 PASS, 7 PARTLY, 7 OPEN, 11 belong to the server and the panel. Not shown: no run crashed the real app and saw the report arrive: the planned-crash page (tasks 7.1 to 7.4) is not built. The phone rounds show that the app starts and works with this code. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

@@ -35,6 +35,7 @@ import { noteReadLogRun, readLogStatus } from './readLogAlert.js';
 import { NEEDS_CALLS, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
 import { OUTAGE_CALLS, outageAlarmDue, outageAlarmOn, runOutageAlarm } from './outageAlarm.js';
 import { aiAlarmDue, aiAlarmOn, runAiAlarm } from './aiAlarm.js';
+import { PLUS_LIFE_CALLS, plusLifeDue, plusLifeOn, runPlusLifeAlarm } from './plusLifeAlarm.js';
 import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappAlarm.js';
 import { roomStatus, runRoom } from './room.js';
 import { failedParts, noteCleanup, panelLeftovers } from './cleanupWatch.js';
@@ -373,6 +374,9 @@ async function minuteJobs(env, deps, firstSpent) {
   // R-1263: every 10 minutes, does the AI still answer? (aiAlarm.js: it emails the owner). It asks no address; only an alarm needs calls.
   const ai = aiAlarmDue(feedDeps.now) && aiAlarmOn(env);
   if (ai) spent += ALARM_CALLS;
+  // R-1405: every 10 minutes, how many places of MettleUp Plus for life are given? (plusLifeAlarm.js: it tells the owner two times.)
+  const plusLife = plusLifeDue(feedDeps.now) && plusLifeOn(env);
+  if (plusLife) spent += PLUS_LIFE_CALLS + ALARM_CALLS;
   try {
     const run = await runPush(env, { ...deps, spent });
     // F568: before the email below, so it knows of this run too.
@@ -381,6 +385,7 @@ async function minuteJobs(env, deps, firstSpent) {
   } finally {
     if (needs) await runNeedsMail(env, feedDeps);
     if (ai) await runAiAlarm(env, feedDeps);
+    if (plusLife) await runPlusLifeAlarm(env, feedDeps);
     if (alarm) {
       try {
         await runWhatsappAlarm(env, feedDeps);

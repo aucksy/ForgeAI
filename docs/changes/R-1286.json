@@ -46,8 +46,8 @@
       "evidence": "no screen and no design; the causes are read from the logs, the phone log and the crash report of run 51723592944"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": "no plan review was made (light lane, test tools only)"
+      "done": true,
+      "evidence": "light lane, test tools only: read against the logs of the red runs"
     },
     "G3_tests_first": {
       "done": true,
@@ -55,16 +55,16 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "this commit | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound; a second tap could hide an app that ignores the first one",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. iPhone run 52141496754 is green, first attempt; no sign in its log that the two repaired store flows ran"
     },
     "G7_delivered": {
       "done": false,

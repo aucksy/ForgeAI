@@ -87,7 +87,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Quick check 52039606276 (10 minutes): a new hidden name without a test, and one old fixed date. The check did its job; I had not run its two small parts on the laptop before the push.
 
 ## 27 Dec 2026 (00:00 to 06:00 IST): the Watch landing and the slow live server, Websites chat
-- WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, cause open), and that part ran again for about 95 minutes.
+- WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, CLOUD: our crowd of cloud phones on the small free server; the evening's database steps did not do it, run 52046384504; the test tool now asks one more time, 305d74873), and that part ran again for about 95 minutes.
 - WAIT: at 03:29 the store robot put one paper commit on main. It had no green code check of its own, and the check that we started for it went red on a test that cannot pass on a Sunday (52015133783, TF-476). So the robot joined main and ran the code check once more, about 80 minutes. The iPhone part ran beside it until 05:35, so this check held nobody up.
 - PROCESS, 2 min: the card of R-1329 was not written before the first push to a test branch (51992887113, TF-468).
 - PROCESS, about 8 min: the papers of this chat needed four tries to reach main. The laptop guard sees plan files that are not .md as code, and main still had the old red mark; one run stood in two fault rows.
@@ -98,7 +98,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 ## 27 Dec 2026 (00:00 to 05:55 IST): the last landing of 0.87.0 and the exercise clips, Watch Apps chat
 - The landing went in at 05:35 (f26f5749c). Its last iPhone part 51992192626 was green to the end, with no second try. No app bug found.
 - PROCESS, mine, 23 min: I started the code check of main (52015133783), so that the robot could land at once. It went red on the Sunday test J-DEMO-d (TF-465). I did not read that the check before it was already red on the same test.
-- WAIT: one owner-phone part (51992190618) was red on a slow live server and needed a second try, 95 min (TF-471). The Websites chat looks for the cause.
+- WAIT: one owner-phone part (51992190618) was red on a slow live server and needed a second try, 95 min (TF-471, CLOUD). The cause is in the block of the Websites chat above.
 - PROCESS, no minutes known: the automatic night round started late, at 05:05, on the old main beside the last landing part. The main manager stopped its 6 runs at 05:12.
 - PROCESS, 4 min: one exercise clip job was red (52028400466, not an app test). "sumo" was the name of two exercises in my check tool, so the deadlift got the rules of the squat.
 - PROCESS, 1 min: a push was refused, because the branch did not hold the newest main. No run was started. I had already written "UP" on the board; corrected at once.
@@ -713,3 +713,19 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 
 - The chat asked for the cloud check of a build branch. A landing takes only a cloud check of its own kind (`check/<topic>`), so the laptop ran all checks itself, and 3 of them ran out of time.
 - Way round: the push script asks for the right kind first. Pushed again 15 minutes after the refusal.
+
+## 29 Dec 2026: a red iPhone part of the 0.88.0 landing was read 2 hours 35 minutes late (TF-562, no app fault)
+
+- Run 52368243190 has six parts. The part "workout" was red at 02:56; the last part ended at 06:28. The waiter looked at the whole run, so it saw nothing, and the board said "no red".
+- Way round: the waiter reads each part of each run. The repair of one phone test kept all green parts (R-1293), so only this part ran again.
+- The three small reds of the picture branch (runs 52367886960, 52367956364 and 52382368295) cost 28 minutes: a lint was run in a folder without the app code, and an exit code was not read.
+- TF-558, run 52367956364 (picture run of 0.88.0, 18 minutes): APP_BUG, a real fault of the app (two saves that hit each other at the join). The same run was also red for a wrong test, TF-557, which has no row of its own: the picture block of part UBK called a shell function that is defined further down. The block has its own short runner now (6caa42fad).
+- TF-567, run 52445215980 (first phone run of the real-server gift test, 11 minutes): CLOUD. The public server of Gradle's plugins gave no answer, so the app build stopped. No phone started. Started again as run 52446790424.
+- TF-568, runs 52449514199 (iPhone trial, 1 minute) and 52447757939 (quick check, 4 minutes): PROCESS. The iPhone trial was started with step names in place of the trial's name; a new test file had one wrong type word (repaired in d02e970fc). No app fault, no phone started.
+- TF-570, run 52466659847 (quick check of the black bar repair, 5 minutes): APP_BUG. Four gym pages had one new line in the wrong function and would not open. The type check found it before the join; repaired in ac7fe7976.
+- TF-573, run 52478317750 (quick check of the plates repair, 6 minutes): PROCESS. My new test mixed a written date with the real clock; the fixed-dates guard refused it. No app fault, no phone started. Repaired in 136561524.
+- TF-574, run 52480926429 (quick check of the Wednesday version, 6 minutes): PROCESS. Two work cards named a screen with other words than their own list. No app fault, all tests green. Repaired in 5640855f4.
+- TF-575, run 52483146932 (quick check of the Wednesday version, 7 minutes): PROCESS. A new phone test tapped a button by its words and not by its hidden name. The same line was red in the two rounds before; only the last red line was read. Repaired in ae27af2c9.
+- TF-576, run 52483217226 (whole code check of the Wednesday version, 20 minutes): PROCESS. The news of 0.89.0 had no last line "Stability improvements.", and one test wants it. No app fault, 12,376 tests green. Repaired in b1bf83d3b.
+- TF-572, run 52474146302 (check of the version commit of 0.88.0, 13:06): PROCESS. Two hidden help pages were due at version 0.88.0; the test can see that only on the version commit. The tag was not set again: 0.88.0 was stopped at 14:39 (TF-577). Before each tag, the tests that read app.json now run on the laptop with the new number.
+- TF-577, run 52474167050 (release build of the first tag of 0.88.0): PROCESS. The build stopped at its gate because the check of the tagged commit was red (TF-572). The repair touched a panel file, so the release check also wanted the journeys test (70 minutes); nobody had read the list of needed runs first. 0.88.0 was stopped; all of it is in 0.89.0. From now on the phone gate is read in the minute the release commit is up, not after the runs.
