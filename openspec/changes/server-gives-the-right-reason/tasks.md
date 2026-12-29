@@ -9,7 +9,7 @@
 - [x] 2.2 assistant/api.ts, lang/hinglish.ts (D4). Proof: e2e/not-twice-in-sight.spec.mjs, the question test.
 
 ## 3. supabase/tests
-- [x] 3.1 uat_limits_at_the_edge.sql (D5). Proof: a database run.
+- [x] 3.1 uat_limits_at_the_edge.sql (D5). Proof: the database run 52631454273, 30 Dec 2026: 21 of 21, and every older database test green.
 
 - [x] 3.2 pay.test.mjs (amounts that are refused, and the two edges) and hosts.test.mjs (a demo request while the website is hidden). Proof: both green at home, 30 Dec 2026.
 
