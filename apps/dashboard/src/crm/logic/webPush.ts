@@ -8,6 +8,8 @@
  */
 
 export type AlertMode = 'instant' | 'daily' | 'weekly';
+/** F658 (0230): how often the gym hears that a member stopped coming. */
+export type StoppedWhen = 'daily' | 'weekly' | 'off';
 
 export interface AlertSettings {
   mode: AlertMode;
@@ -19,6 +21,8 @@ export interface AlertSettings {
   canEdit: boolean;
   /** R-1200 (0197): how many phones and computers of the gym get alerts now. Absent: this gym server does not say. */
   devices?: number;
+  /** F658 (0230). Absent: this gym server has no such alert, and the panel shows no choice. */
+  stopped?: StoppedWhen;
 }
 
 export const DEFAULT_ALERT_SETTINGS: AlertSettings = { mode: 'daily', minute: 660, weekday: 1, canEdit: false };
@@ -37,7 +41,9 @@ export function alertSettingsFrom(raw: unknown): AlertSettings | null {
   if (!Number.isInteger(minute) || minute < 0 || minute > 1439 || !Number.isInteger(weekday) || weekday < 0 || weekday > 6) return null;
   const devices = raw.devices;
   const counted = typeof devices === 'number' && Number.isInteger(devices) && devices >= 0;
-  return { mode, minute, weekday, canEdit: raw.canEdit === true, ...(counted ? { devices } : {}) };
+  const stopped = raw.stopped;
+  const knows = stopped === 'daily' || stopped === 'weekly' || stopped === 'off';
+  return { mode, minute, weekday, canEdit: raw.canEdit === true, ...(counted ? { devices } : {}), ...(knows ? { stopped } : {}) };
 }
 
 /** "11:00 am", "12:30 pm", "12:00 am" (midnight). PURE. */
@@ -142,6 +148,19 @@ export const PUSH_WORDS = {
   // Today, right after "Turn on alerts on this device" worked and nothing else waits.
   onTitle: 'Alerts are on',
   onNow: 'This device now gets the alerts of your gym.',
+} as const;
+
+/** F658: the choice of the daily alert, and the same in words for the desk (drawn through t()). member-words. */
+export const STOPPED_ALERT_WORDS = {
+  title: 'Members who stopped coming',
+  daily: 'Every day',
+  weekly: 'Once a week, on Monday',
+  off: 'Never',
+  how: 'You get one alert in the morning, and only when a new member is on the list.',
+  none: 'You get no alert. The list on Today and Visits stays.',
+  deskDaily: 'Members who stopped coming: every day.',
+  deskWeekly: 'Members who stopped coming: once a week, on Monday.',
+  deskOff: 'Members who stopped coming: never.',
 } as const;
 
 // ---------------------------------------------------------------------------------------------- R-578 test alert

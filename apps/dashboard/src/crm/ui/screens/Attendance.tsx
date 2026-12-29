@@ -48,7 +48,7 @@ import { csvDocument, csvFilename } from '../../logic/csv';
 import { ALL_BATCHES, inBatch, listBatches, memberBatch } from '../../logic/batches';
 import { addDays, dateISOFromEpoch, formatDay, formatDayShort, hourOfEpoch, isValidDateISO, minuteOfEpoch, relativeDay } from '../../logic/dates';
 import { STATE_LABEL, stateTone } from '../../logic/membership';
-import { formatPhone, initials, matchesQuery, phoneDigits, phoneForExport } from '../../logic/members';
+import { formatPhone, initials, matchesQuery, phoneForExport } from '../../logic/members';
 import { formatINR } from '../../logic/money';
 import type { MemberView, Visit } from '../../types';
 import { downloadCsv } from '../download';
@@ -82,7 +82,9 @@ import { t } from '../../lang/lang';
 import { PassVisitsScreen } from './PassVisits';
 import { DayField } from '../DayField';
 import { MessagedMark } from '../MessagedMark';
-import { useMessageMarks } from '../../shop/messageMarks';
+import { WhatsAppSheet } from '../WhatsAppSheet';
+import { useAuth } from '../../auth/AuthProvider';
+import { stoppedJustAdded } from '../../shop/webPushApi';
 
 type Tab = 'register' | 'risk';
 
@@ -786,9 +788,11 @@ function HourBars({ hours }: { hours: { hour: number; countN: number }[] }) {
 // ---------------------------------------------------------------- at risk
 
 function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
-  const { snapshot, today } = useCrm();
-  // R-1199: this list reads who opened WhatsApp for whom; "Message" opens an empty chat, so it has no kind.
-  const { noteOpened } = useMessageMarks();
+  const { snapshot, allMemberViews, today } = useCrm();
+  // F658: "Message" opens the ready message, the same as on Today; the box writes down who opened WhatsApp (R-1199).
+  const [writeTo, setWriteTo] = useState<MemberView | null>(null);
+  const views = useMemo(() => new Map(allMemberViews.map((v) => [v.member.id, v] as const)), [allMemberViews]);
+  const justAdded = useJustAdded();
   const [band, setBand] = useState<RiskBand | 'all'>('all');
 
   const rows = useMemo(
@@ -813,7 +817,11 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
   }, [snapshot.visits, today]);
 
   const totals = useMemo(() => riskTotals(rows), [rows]);
-  const shown = useMemo(() => rows.filter((r) => band === 'all' || r.band === band), [rows, band]);
+  // F658: the members of this week's alerts stand first; the order below them stays.
+  const shown = useMemo(() => {
+    const some = rows.filter((r) => band === 'all' || r.band === band);
+    return [...some.filter((r) => justAdded.has(r.member.id)), ...some.filter((r) => !justAdded.has(r.member.id))];
+  }, [rows, band, justAdded]);
 
   const exportCsv = () => {
     // Exports exactly the rows on screen, like both Money exports. A file that
@@ -921,16 +929,37 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
         {shown.length === 0 ? (
           <EmptyState title="Nobody in this group" />
         ) : (
-          <div style={{ display: 'grid', gap: space.sm, marginTop: space.md }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm, marginTop: space.md }}>
             {shown.map((row) => (
-              <RiskCard key={row.member.id} row={row} today={today} onMessage={() => noteOpened(row.member.id, 'other')} />
+              <RiskCard key={row.member.id} row={row} today={today} justAdded={justAdded.has(row.member.id)} onMessage={() => setWriteTo(views.get(row.member.id) ?? null)} />
             ))}
           </div>
         )}
       </Card>
+
+      {writeTo && <WhatsAppSheet view={writeTo} startWith="away" onClose={() => setWriteTo(null)} />}
     </>
   );
 }
+
+/** F658: who came onto the list with an alert of the last 7 days. Nobody while it is not known. */
+function useJustAdded(): ReadonlySet<string> {
+  const { session } = useAuth();
+  const key = session?.online ? (session.ownerKey ?? null) : null;
+  const [ids, setIds] = useState<ReadonlySet<string>>(NOBODY);
+  useEffect(() => {
+    if (!key) return undefined;
+    let here = true;
+    void stoppedJustAdded(key).then((found) => {
+      if (here && found.size > 0) setIds(found);
+    });
+    return () => {
+      here = false;
+    };
+  }, [key]);
+  return ids;
+}
+const NOBODY: ReadonlySet<string> = new Set<string>();
 
 const BAND_SUB: Record<RiskBand, string> = {
   get settling_in() {
@@ -953,10 +982,11 @@ function tileTone(band: RiskBand): 'good' | 'warn' | 'critical' | undefined {
   return tone === 'muted' ? undefined : tone;
 }
 
-function RiskCard({ row, today, onMessage }: { row: AtRiskRow; today: string; onMessage: () => void }) {
+function RiskCard({ row, today, justAdded, onMessage }: { row: AtRiskRow; today: string; justAdded: boolean; onMessage: () => void }) {
   const { member, profile } = row;
   return (
     <div
+      data-testid="risk-row"
       style={{
         border: `1px solid ${color.border}`,
         borderRadius: radius.md,
@@ -972,45 +1002,30 @@ function RiskCard({ row, today, onMessage }: { row: AtRiskRow; today: string; on
               {member.fullName}
             </span>
           </Link>
-          <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-            {riskReason(row)}
-          </div>
-          <Row gap={space.xs}>
-            <Pill tone={BAND_TONE[row.band]}>{RISK_LABEL[row.band]}</Pill>
-            {profile.usualHour !== null && <Pill tone="muted">{`Usually ${hourLabel(profile.usualHour)}`}</Pill>}
-            {profile.lastVisitOn && (
-              // "Last visit 3 weeks ago", not "Last in 3 weeks ago" — `relativeDay`
-              // already carries the "ago".
-              <Pill tone="muted">
-                {`Last visit ${relativeDay(profile.lastVisitOn, today)}`}
-              </Pill>
-            )}
-          </Row>
-          <MessagedMark memberId={member.id} />
         </div>
-        <a
-          href={`https://wa.me/${phoneDigits(member.phone)}`}
-          target="_blank"
-          rel="noreferrer"
-          title={`WhatsApp ${formatPhone(member.phone)}`}
-          onClick={onMessage}
-          style={{
-            fontFamily: font.body,
-            fontSize: 12,
-            fontWeight: 700,
-            color: color.accentBright,
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-            minHeight: 44,
-            minWidth: 64,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          Message
-        </a>
+        <Button variant="ghost" onClick={onMessage} data-testid="risk-ready-message" ariaLabel={`${t('Message')}: ${member.fullName}`}>
+          {t('Message')}
+        </Button>
       </Row>
+      {/* Under the name and the button, over the whole width: on a phone the words get all the room there is. */}
+      <div style={{ marginTop: space.xs }}>
+        <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, marginBottom: space.xs }}>
+          {riskReason(row)}
+        </div>
+        <Row gap={space.xs}>
+          {justAdded && <Pill tone="accent">{t('Just added')}</Pill>}
+          <Pill tone={BAND_TONE[row.band]}>{RISK_LABEL[row.band]}</Pill>
+          {profile.usualHour !== null && <Pill tone="muted">{`Usually ${hourLabel(profile.usualHour)}`}</Pill>}
+          {profile.lastVisitOn && (
+            // "Last visit 3 weeks ago", not "Last in 3 weeks ago" — `relativeDay`
+            // already carries the "ago".
+            <Pill tone="muted">
+              {`Last visit ${relativeDay(profile.lastVisitOn, today)}`}
+            </Pill>
+          )}
+        </Row>
+        <MessagedMark memberId={member.id} />
+      </div>
     </div>
   );
 }

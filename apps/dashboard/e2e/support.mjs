@@ -57,7 +57,10 @@ export const KNOWN_DEVICE_FNS = ['staff_remember_browser', 'staff_ask_new_pin', 
 const TERMS_FNS = ['owner_terms', 'owner_accept_terms'];
 
 /** R-506 (0076): alerts with the admin app closed. */
-export const WEB_PUSH_FNS = ['owner_save_web_push', 'owner_clear_web_push', 'owner_web_push_on', 'owner_alert_settings', 'owner_save_alert_settings'];
+export const WEB_PUSH_FNS = [
+  'owner_save_web_push', 'owner_clear_web_push', 'owner_web_push_on', 'owner_alert_settings', 'owner_save_alert_settings',
+  'owner_save_stopped_alert', 'owner_stopped_new', // F658 (0230); stopped-alert.spec.mjs answers them
+];
 /** R-578 (0095): "Send a test alert". Not on the pretend server by default (like the live server today). */
 export const TEST_ALERT_FNS = ['owner_send_test_alert', 'owner_test_alert'];
 /** R-604: the bell's to-do list (0098); not on the live server yet, so a server without it is the default. */
@@ -2398,7 +2401,7 @@ export function installAlertInbox(server) {
   };
   // The server's news kinds, as the newest _alert_needs says (0156, R-1003). apps/dashboard/test/crm/alertNeedsSameList.test.ts
   // holds this list equal to the server's. A test may swap box.info to show an older server (R-1003 before pictures).
-  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'new_pin_ask', 'owner_back', 'plan_paid'];
+  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'new_pin_ask', 'owner_back', 'plan_paid', 'stopped_coming'];
   const DAY = 24 * 60 * 60 * 1000;
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');

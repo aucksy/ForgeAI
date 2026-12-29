@@ -171,6 +171,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-true-numbers',
       // R-1415 (F658): the calm Today page; waits for its panel deploy.
       'pending-calm-today',
+      // F658: the daily alert "stopped coming"; waits for its panel deploy and database part 0230.
+      'pending-stopped-alert',
       // R-1360: waits for JOIN_PAY.
       'pending-paid-or-not-known',
       // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.

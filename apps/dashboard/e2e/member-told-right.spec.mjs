@@ -582,6 +582,8 @@ const mark = (scope) => scope.getByTestId('messaged-mark');
 const rowOf = (page, name) => main(page).locator(`a[href="https://wa.me/${PHONES[name]}"]`).locator('xpath=..');
 /** F658: a person on Today who stopped coming. Their "Message" opens the ready message, not an empty chat. */
 const stoppedRow = (page, name) => main(page).getByTestId('stopped-row').filter({ hasText: name });
+/** F658: a person on Visits, "Stopped coming": the same ready message. */
+const riskRow = (page, name) => main(page).getByTestId('risk-row').filter({ hasText: name });
 const messageLink = (page, name) => rowOf(page, name).getByRole('link', { name: 'Message', exact: true });
 
 /**
@@ -712,9 +714,9 @@ for (const size of SIZES) {
       await shot(page, `${size}-line-today`);
 
       await goTo(page, '/attendance/risk');
-      await see(mark(rowOf(page, ASHA)), { timeout: 15_000 });
-      await expect(mark(rowOf(page, ASHA))).toHaveText(LINE);
-      await expect(mark(rowOf(page, RAVI))).toHaveCount(0);
+      await see(mark(riskRow(page, ASHA)), { timeout: 15_000 });
+      await expect(mark(riskRow(page, ASHA))).toHaveText(LINE);
+      await expect(mark(riskRow(page, RAVI))).toHaveCount(0);
       await shot(page, `${size}-line-visits`);
 
       await goTo(page, `/members/${asha}`);
@@ -730,17 +732,23 @@ for (const size of SIZES) {
 }
 
 test.describe('who opened WhatsApp', () => {
-  test('a plain "Message" tap on Today and on Visits', async ({ page }) => {
+  test('"Message": an empty chat for a plan that ends, the ready words on Visits', async ({ page }) => {
     const { marks } = await talkGym(page);
     await today(page, marks);
     await opensWhatsApp(page, messageLink(page, DEV));
     const plain = /^Ramesh Sharma opened WhatsApp \(today, 10:\d\d am\)$/; // an empty chat: no message is named
     await expect(mark(rowOf(page, DEV))).toHaveText(plain);
     await goTo(page, '/attendance/risk');
-    await opensWhatsApp(page, messageLink(page, RAVI));
-    await expect(mark(rowOf(page, RAVI))).toHaveText(plain);
-    await expect(mark(rowOf(page, ASHA))).toHaveCount(0);
-    await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind])).toEqual([['dev', 'other'], ['ravi', 'other']]);
+    await see(riskRow(page, RAVI));
+    await riskRow(page, RAVI).getByTestId('risk-ready-message').click();
+    const box = sheet(page, `WhatsApp ${RAVI}`);
+    await expect(box).toContainText('we haven’t seen you in 23 days');
+    expect(await opensWhatsApp(page, box.getByRole('link', { name: 'Send on WhatsApp' }))).toContain(PHONES[RAVI]);
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveCount(0);
+    await expect(mark(riskRow(page, RAVI))).toHaveText(/^Ramesh Sharma opened WhatsApp with “Haven’t seen you” \(today, 10:\d\d am\)$/);
+    await expect(mark(riskRow(page, ASHA))).toHaveCount(0);
+    await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind])).toEqual([['dev', 'other'], ['ravi', 'away']]);
     await shot(page, 'phone-line-plain-message');
   });
 
@@ -878,7 +886,11 @@ test.describe('who opened WhatsApp', () => {
     page.on('pageerror', (e) => errors.push(String(e)));
     await startDemo(page);
     await goTo(page, '/attendance/risk');
-    await opensWhatsApp(page, main(page).getByRole('link', { name: 'Message', exact: true }).first());
+    // F658: "Message" on this list opens the ready message first.
+    await main(page).getByTestId('risk-ready-message').first().click();
+    await opensWhatsApp(page, page.getByRole('dialog').getByRole('link', { name: 'Send on WhatsApp' }));
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await settle(page);
     await expect(mark(page)).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);

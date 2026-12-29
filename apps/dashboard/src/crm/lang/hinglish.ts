@@ -2806,4 +2806,14 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'How your gym is doing': 'Gym kaisa chal raha hai',
   'Not turned on yet': 'Abhi on nahi hai',
   'Nobody has stopped coming': 'Kisi ne aana band nahi kiya',
+  // F658: the daily alert "Members who stopped coming" (Settings, Alerts) and the list on Visits.
+  'Every day': 'Har din',
+  'Once a week, on Monday': 'Hafte mein ek baar, Monday ko',
+  'Never': 'Kabhi nahi',
+  'You get one alert in the morning, and only when a new member is on the list.': 'Subah ek hi alert aata hai, aur tabhi jab list mein koi naya member aata hai.',
+  'You get no alert. The list on Today and Visits stays.': 'Koi alert nahi aayega. Today aur Visits par list rahegi.',
+  'Members who stopped coming: every day.': 'Jin members ne aana band kiya: har din.',
+  'Members who stopped coming: once a week, on Monday.': 'Jin members ne aana band kiya: hafte mein ek baar, Monday ko.',
+  'Members who stopped coming: never.': 'Jin members ne aana band kiya: kabhi nahi.',
+  'Just added': 'Abhi list mein aaye',
 };

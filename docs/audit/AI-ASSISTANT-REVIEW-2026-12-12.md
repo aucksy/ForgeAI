@@ -219,3 +219,6 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 29 Dec 2026, R-1415: the page "Losing the habit" is named "Stopped coming" in the list of pages that the AI knows. That list now knows how often
   a member usually comes, and leaves out a freeze and closed days; it is worked out in the panel. On a phone, the page Today has a row "AI Assistant"
   in place of the corner button. The AI's tools and the credits are the same. No new data goes to any AI.
+- 29 Dec 2026, F658: a new help article tells the owner about the daily alert "Members who stopped coming" and how to change it, so the AI can answer
+  that question. The alert itself is made by a rule in the database, not by an AI. The AI's tools and the credits are the same. No new data goes to
+  any AI.

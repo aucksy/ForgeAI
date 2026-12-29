@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth, useRole } from '../auth/AuthProvider';
 import {
   PUSH_WORDS as W,
+  STOPPED_ALERT_WORDS as SW,
   TEST_SHOWN_MESSAGE,
   TEST_WORDS as TW,
   TIME_CHOICES,
@@ -30,6 +31,7 @@ import {
   timeLabel,
   type AlertMode,
   type AlertSettings,
+  type StoppedWhen,
   type TestAlertAnswer,
 } from '../logic/webPush';
 import { alertTimes, ownAlertTimes, type AlertTimes } from '../logic/ownForms';
@@ -39,6 +41,7 @@ import {
   pushIsOn,
   readTestAlert,
   saveAlertSettings,
+  saveStoppedAlert,
   sendTestAlert,
   turnOffPush,
   turnOnPush,
@@ -328,6 +331,60 @@ function TestAlertBox({ apiKey }: { apiKey: string }) {
   );
 }
 
+/**
+ * F658 (0230): how often the gym hears that a member stopped coming. A tap saves at once. Not saved: the old choice stands again
+ * and a line says so. The desk reads the choice in words.
+ */
+function StoppedAlertChoice({ apiKey, settings, setSettings }: { apiKey: string; settings: AlertSettings; setSettings: (s: AlertSettings) => void }) {
+  const [going, setGoing] = useState<StoppedWhen | null>(null);
+  const [note, setNote] = useState<'saved' | 'failed' | null>(null);
+  if (!settings.stopped) return null;
+  if (!settings.canEdit) {
+    return (
+      <p style={{ ...body, marginTop: space.sm }} data-testid="alerts-stopped-readonly">
+        {t(settings.stopped === 'daily' ? SW.deskDaily : settings.stopped === 'weekly' ? SW.deskWeekly : SW.deskOff)}
+      </p>
+    );
+  }
+  const shown = going ?? settings.stopped;
+  const pick = async (when: StoppedWhen) => {
+    if (going || when === settings.stopped) return;
+    setGoing(when);
+    setNote(null);
+    try {
+      setSettings(await saveStoppedAlert(apiKey, when));
+      setNote('saved');
+    } catch (e) {
+      console.warn('[ForgeErr] alerts: saving "Members who stopped coming"', e);
+      setNote('failed');
+    } finally {
+      setGoing(null);
+    }
+  };
+  return (
+    <div data-testid="alerts-stopped" style={{ marginTop: space.lg, paddingTop: space.lg, borderTop: `1px solid ${color.border}` }}>
+      <p style={{ ...body, color: color.ink, fontWeight: 600 }}>{t(SW.title)}</p>
+      <div style={{ marginTop: space.sm }}>
+        <ChipToggle
+          label={t(SW.title)}
+          value={shown}
+          onChange={(v) => void pick(v as StoppedWhen)}
+          options={[
+            { value: 'daily', label: t(SW.daily) },
+            { value: 'weekly', label: t(SW.weekly) },
+            { value: 'off', label: t(SW.off) },
+          ]}
+          wrap
+        />
+      </div>
+      <p style={{ ...body, marginTop: space.sm }}>{t(shown === 'off' ? SW.none : SW.how)}</p>
+      <p role="status" style={{ ...body, minHeight: 21, color: note === 'failed' ? color.criticalText : color.inkSecondary }}>
+        {note === 'saved' ? t('Saved.') : note === 'failed' ? t('Not saved. Check the internet and try again.') : ''}
+      </p>
+    </div>
+  );
+}
+
 /** Settings: this device, and when the rest come. */
 export function AlertsSettingsCard() {
   const { key, gymId, settings, setSettings, on, setOn, asked } = useAlertsState();
@@ -411,6 +468,7 @@ export function AlertsSettingsCard() {
           {restLine(settings)} {W.ownerOnly}
         </p>
       )}
+      <StoppedAlertChoice apiKey={key} settings={settings} setSettings={setSettings} />
     </Card>
   );
 }

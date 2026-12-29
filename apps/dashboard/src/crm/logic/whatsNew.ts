@@ -1321,6 +1321,23 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // F658 (stopped-coming-alert): moves to ADMIN_NEWS when the panel deploy with it is live and database part 0230 after it.
+    id: 'pending-stopped-alert',
+    lines: [
+      {
+        text: 'You now get an alert when members stop coming, so you can write to them before they leave. It comes at most once a day, between 10 am and 12 noon, and only when a new member is on the list.',
+        go: { label: 'Open the list', path: '/attendance/risk' },
+      },
+      {
+        text: 'You choose how often this alert comes. In Settings, under “Alerts from your members”, pick “Every day”, “Once a week, on Monday” or “Never”.',
+        go: { label: 'Open Settings', path: '/settings' },
+      },
+      {
+        text: 'Visits, “Stopped coming”: members from the alerts of the last 7 days stand first and say “Just added”. “Message” now opens a ready message, not an empty chat.',
+      },
+    ],
+  },
+  {
     // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
     id: 'pending-paid-or-not-known',
     lines: [

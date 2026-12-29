@@ -98,6 +98,8 @@ declare
     'owner_alert_list','owner_alerts_read','owner_alert_opened','owner_alert_remove',
     -- 0076: alerts with the admin app closed (each checks the key first; a browser is saved for that sign-in only; the OWNER changes when the rest come).
     'owner_save_web_push','owner_clear_web_push','owner_web_push_on','owner_alert_settings','owner_save_alert_settings',
+    -- 0230 (F658): the daily alert "a member stopped coming" (each checks the key first; the ids of the gym's own list only; the OWNER sets how often).
+    'owner_stopped_new','owner_save_stopped_alert',
     -- 0095: "Send a test alert". The two owner_ calls check the key first and act only on a browser saved with that very
     -- key (once a minute a browser, 20 an hour a gym). panel_test_alert_shown has no key (the service worker has none):
     -- it only stamps "shown" once on a TEST alert of the last day, found by its random id, and always answers {ok: true}.
