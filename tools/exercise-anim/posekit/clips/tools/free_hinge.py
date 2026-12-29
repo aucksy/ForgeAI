@@ -37,16 +37,17 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
         z=h0[1]+up*u; y=PV[0]-math.sqrt(R0*R0-(z-PV[1])**2); a=math.atan2(z-PV[1],PV[0]-y); return dict(root=root(hy,hz,LN),lean=LN,foot=[.23,0,.074,0,0,12,0],knee=[.21,-.98,0],hand=[.066,y,z],square=True,handle=[0,-math.cos(a),math.sin(a)],pole=[1.3,-.9,.8],bones={**NECK,"clavicle.L":[0,-12+24*u,0],"neck01":[-6,0,0],"head":[-8,0,0]})
     def tb_(q,I):
         h=np.asarray(q["hand.L"][:3],float)*[0,1,1]; p=np.array([0,*PV]); d=un(h-p); n=np.array([0,-d[2],d[1]]); n=n if n[2]>0 else -n; g=lambda k,m=-.030:(h+d*k+n*m).tolist(); return {"s":g(.075),"e":g(.31),"c":g(.110),"c2":g(.130),"p":g(.150),"q":g(.225),"u":g(0),"v1":(h+d*.055).tolist(),"v2":(h-d*.055).tolist()}
-    CH["t_bar_row"]=C_("T-Bar Row","upper_back","lats biceps rear_delts",118,10,U(1.0,.4,1.9,.2),J(5),{f"p{i}":tr_(i/4) for i in range(5)},at={"start":0,"end":1},env=LATS,track=tb_,place="free",hand="bar",fill=.92,
+    CH["t_bar_row"]=C_("T-Bar Row","upper_back","lats biceps rear_delts",62,26,U(1.0,.4,1.9,.2),J(5),{f"p{i}":tr_(i/4) for i in range(5)},at={"start":0,"end":1},env=LATS,track=tb_,place="free",hand="bar",fill=.92,
         machine=[rod("bar",[0,*PV],P("s"),.014,"chrome"),rod("sleeve",P("s"),P("e"),.0245,"chrome"),rod("collar",P("c"),P("c2"),.036,"chrome"),rod("plate",P("p"),P("q"),.100,"iron")]+two(lambda s,m:rod("grip "+s,P("v1",m*.066,0,0),P("v2",m*.066,0,0),.0155,"iron",hold=True))+[rod(f"grip link {s}{e}",P("v"+e,m*.066,0,0),P("u"),.011,"iron",hold=True) for s,m in(("L",1),("R",-1)) for e in "12"]+[box("floor joint",[.30,.34,.03],[0,PV[0]+.02,.015]),box("joint",[.07,.08,.06],[0,PV[0]+.02,.05])])
     # ---- Meadows row: side-on to the end of the bar, overhand on it, the right forearm on the right thigh; the bar turns round a joint far out to the left
-    LM=75.; FF,FB=np.array([-.10,-.214]),np.array([.10,.455]); hzm=.822; Sm=shs(0,hzm,LM); PX=2.36
+    LM=78.; FF,FB=np.array([-.10,-.214]),np.array([.10,.455]); hzm=.805; Sm=shs(0,hzm,LM); PX=2.36
     x0,z0=.225,float(Sm[1])-.651; RM=math.hypot(PX-x0,z0-.05)
+    import json,os; MR_=json.loads(os.environ.get("MRW","[8,-4,-12.5,0.12,-0.02,-1,-0.93,0.30,-0.16]"))
     def md(u):
-        z=z0+.355*u; x=PX-math.sqrt(RM*RM-(z-.05)**2); a=math.asin((z-.05)/RM); return dict(root=root(0,hzm,LM),lean=LM,footR=[-.115,FF[1],.074,0,0,-6,0],kneeR=[-.10,-1,0],footL=[.115,FB[1],.074+.0,0,0,14,0],kneeL=[.22,-1,0],handL=[x,float(Sm[0])+.02+.09*u,z],handleL=[-math.cos(a),0,math.sin(a)],poleL=[.8,-.6,.6],square=True,upperR=[.22,-.02,-1],foreR=[-.93,.30,-.16],handleR=[-.2,-.6,.7],poleR=[1,-.2,-.2],bones={**NECK,"clavicle.L":[0,-12+24*u,0],"clavicle.R":[0,4,0],"neck01":[-6,0,0],"head":[-8,0,0]})
+        z=z0+.355*u; x=PX-math.sqrt(RM*RM-(z-.05)**2); a=math.asin((z-.05)/RM); return dict(root=root(0,hzm,LM),lean=LM,footR=[-.115,FF[1],.074,0,0,-6,0],kneeR=[-.10,-1,0],footL=[.115,FB[1],.074+.0,0,0,14,0],kneeL=[.22,-1,0],handL=[x,float(Sm[0])+.02+.09*u,z],handleL=[-math.cos(a),0,math.sin(a)],poleL=[.8,-.6,.6],square=True,upperR=MR_[3:6],foreR=MR_[6:9],handleR=[-.2,-.6,.7],poleR=[1,-.2,-.2],bones={**NECK,"clavicle.L":[0,-12+24*u,0],"clavicle.R":MR_[:3],"neck01":[-6,0,0],"head":[-8,0,0]})
     def mt(q,I):
         h=np.asarray(q["hand.L"][:3],float); p=np.array([PX,h[1],.05]); d=un(p-h); g=lambda k:(h+d*k).tolist(); return {"e":g(-.06),"s":g(.36),"j":p.tolist(),"c":g(.085),"c2":g(.105),"p":g(.11),"q":g(.19)}
-    CH["meadows_row"]=C_("Meadows Row","upper_back","lats rear_delts biceps",135,24,U(1.0,.4,1.9,.2),J(5),{f"p{i}":md(i/4) for i in range(5)},at={"start":0,"end":1},env=LATS,track=mt,place="free",hand="bar",fill=.88,   # from behind and near: the long bar leaves the picture (29 Dec 2026)
+    CH["meadows_row"]=C_("Meadows Row","upper_back","lats rear_delts biceps",112,26,U(1.0,.4,1.9,.2),J(5),{f"p{i}":md(i/4) for i in range(5)},at={"start":0,"end":1},env=LATS,track=mt,place="free",hand="bar",fill=.88,   # from behind and near: the long bar leaves the picture (29 Dec 2026)
         machine=[rod("bar",P("s"),P("j"),.014,"chrome",in_view=False),rod("sleeve",P("e"),P("s"),.0245,"chrome",hold="L"),rod("collar",P("c"),P("c2"),.036,"chrome"),rod("plate",P("p"),P("q"),.145,"iron")])
     # ---- 45-degree back extension: pads under the front of the thighs, rollers behind the ankles; only the hips fold
     HB=np.array([-.02,1.02]); ax=np.array([.7071,-.7071]); nb=np.array([-.7071,-.7071]); AB=HB+ax*.9177   # ax = from the hips to the heels, nb = to the front of the body
@@ -57,10 +58,13 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     # the plate lies flat on the upper chest, the forearms lie folded over it, the left one higher; the fingers close round the far edges (29 Dec 2026: before, two open hands in the air under it)
     import json,os; FL_=json.load(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/flathand.json"))["angles"]; HC=np.array([0,.1645,-.040]); CU=json.loads(os.environ.get("HCU","[62,34,14]"))
     HUG=dict(flatL=dict(at="trunk",p=[-.060,.181,.000],n=[0,-1,0],f=[-.92,0,.39]),flatR=dict(at="trunk",p=[-.055,.181,-.090],n=[0,-1,0],f=[-.97,0,-.24]),poleL=[.8,.6,-.30],poleR=[.6,.4,-.75],bones={f"finger{k}-{j}.{s}":[FL_[k][j-1]+CU[j-1],0,0] for k in "2345" for j in(1,2,3) for s in "LR"})
-    hug=lambda q,I:(lambda c,n:{"a":(c-n*.0145).tolist(),"b":(c+n*.0145).tolist(),"c":(c-n*.0155).tolist(),"d":(c+n*.0155).tolist()})(np.array(q["hand.L"][:3])+I["T"]@(HC-np.array(HUG["flatL"]["p"])),I["T"][:,1])
+    TLT,DY_,DZ_=json.loads(os.environ.get("HUGT","[14,-0.018,0.035]")); RXT=np.array([[1,0,0],[0,math.cos(rad(TLT)),-math.sin(rad(TLT))],[0,math.sin(rad(TLT)),math.cos(rad(TLT))]]); HC2=HC+np.array([0,DY_,DZ_])   # the plate turns round its middle: the upper edge comes to the chest (29 Dec 2026: only the lower edge lay on the ribs)
+    for k in("flatL","flatR"): HUG[k]=dict(HUG[k],p=(HC2+RXT@(np.array(HUG[k]["p"])-HC)).tolist(),n=(RXT@np.array(HUG[k]["n"],float)).tolist(),f=(RXT@np.array(HUG[k]["f"],float)).tolist())
+    HC=HC2; NP2=RXT@np.array([0,1.,0])
+    hug=lambda q,I:(lambda c,n:{"a":(c-n*.0145).tolist(),"b":(c+n*.0145).tolist(),"c":(c-n*.0155).tolist(),"d":(c+n*.0155).tolist()})(np.array(q["hand.L"][:3])+I["T"]@(HC-np.array(HUG["flatL"]["p"])),I["T"]@NP2)
     HUGM=[{**PLATE["machine"][0],"size":[.125]},PLATE["machine"][1]]
     for k_,n_,arms,x_ in(("back_extension","Back Extension",{**CROSS,"flatL":dict(CROSS["flatL"],p=[-.125,.118,-.035],f=[-.80,-.30,.50]),"flatR":dict(CROSS["flatR"],p=[-.115,.145,-.10],f=[-.82,-.26,.48])},{}),("weighted_back_extension","Weighted Back Extension",HUG,dict(track=hug))):
-        CH[k_]=C_(n_,"lower_back","glutes hamstrings",116,16,U(1.2,.5,2.2,.2),J(5),{f"p{i}":bx(i/4,arms) for i in range(5)},at={"start":0,"end":1},env=HAM,place="free",hand="flat",**x_,machine=BEN+(HUGM if x_ else []))
+        CH[k_]=C_(n_,"lower_back","glutes hamstrings",102 if x_ else 116,16,U(1.2,.5,2.2,.2),J(5),{f"p{i}":bx(i/4,arms) for i in range(5)},at={"start":0,"end":1},env=HAM,place="free",hand="flat",**x_,machine=BEN+(HUGM if x_ else []))
     # ---- back extension on the big ball: toes on the floor, hips and belly on the ball
     RB=.25; TL=24.; al=np.array([-math.cos(rad(TL)),math.sin(rad(TL))]); nl=np.array([-math.sin(rad(TL)),-math.cos(rad(TL))]); A0=np.array([1.05,.182]); H0=A0+al*.915   # al = up the body, nl = to its front
     bc=H0+al*.13+nl*(.150+RB); bc[1]=RB

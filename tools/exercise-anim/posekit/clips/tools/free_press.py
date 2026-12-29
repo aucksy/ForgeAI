@@ -21,10 +21,11 @@ def add(CH,C_,LEG,NECK):
     CH["incline_bench_preacher_curl"]=C_("Incline Bench Preacher Curl","biceps","forearms",36,10,U(1.1,.8,2.8,.2),J(7),G(ib,7),at=AT,env={"FA_BIC":"1","FA_FORE":"1","FA_ONE_SIDE":"L"},props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL",**FR,
         machine=[(lambda p:{**p,**{k:[p[k][0]+XB,*p[k][1:]] for k in("at","a","b") if k in p}})(p) for p in [box("backrest",[.28,.86,.07],[0,*pc.round(4).tolist()],90-AR,"pad"),box("seat",[.32,.40,.07],[0,float(low[0])-.24,.415],0,"pad"),box("rail",[.08,.95,.06],[0,float(low[0])+.02,.33]),box("post",[.07,.07,.30],[0,float(low[0])-.32,.15]),box("rear post",[.07,.07,.30],[0,float(low[0])+.40,.15]),rod("strut",[0,float(low[0])+.36,.34],[0,*(pc+nb*.04).round(4).tolist()],.020),box("front foot",[.50,.08,.05],[0,float(low[0])-.32,.025]),box("rear foot",[.18,.08,.05],[0,float(low[0])+.40,.025])]])
     # ---- waiter curl: the palms are a tray under the top end of the dumbbell
+    TU={f"finger1-{j}.L":(x if isinstance(x,list) else [x,0,0]) for j,x in enumerate(__import__("json").load(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/thumbup.json"))["angles"]["1"],1)}   # the thumbs stand up against the sides of the top end (thumbup.py, 29 Dec 2026: before, they pointed out and held nothing)
     def wa(u):
-        a=10+3.1*u; b=29+94.4*u; e=S1+np.array([-.022,0])+.264*d_(a); w=e+.2515*d_(a+b); return dict(ST,flat=dict(at="room",p=[.074,float(w[0])-.068,float(w[1])+.030],n=[0,0,1],f=[-.12,-1,0]),pole=[1.25-.65*u,-.8,-.6],bones={**NECK,"clavicle.L":[0,-12,0]})
+        a=11+2.1*u; b=28+95.4*u; e=S1+np.array([-.022,0])+.264*d_(a); w=e+.2515*d_(a+b); return dict(ST,flat=dict(at="room",p=[.064,float(w[0])-.070,float(w[1])+.030],n=[0,0,1],f=[-.22,-1,0]),pole=[1.32-.66*u,-.8,-.6],bones={**NECK,"clavicle.L":[0,-14,0],**TU})
     def wt(q,I): a,b=W(q,"L")[0],W(q,"R")[0]; m=(a+b)/2; g=lambda k:(m+[0,0,k]).tolist(); return {"a":g(-.0005),"b":g(.0615),"c":g(-.1415),"d":g(-.2035)}   # the top end lies on the palms (29 Dec 2026: it floated 2.7 cm over them)
-    CH["waiter_curl"]=C_("Waiter Curl","biceps","forearms",35,8,U(1.1,.8,2.1,.2),J(7),G(wa,7),at=AT,env={"FA_BIC":"1"},track=wt,place="free",hand="flat",machine=[rod("top end",P("a"),P("b"),.086,"iron"),rod("handle",P("a"),P("c"),.016,"chrome"),rod("low end",P("c"),P("d"),.074,"iron")])
+    CH["waiter_curl"]=C_("Waiter Curl","biceps","forearms",35,8,U(1.1,.8,2.1,.2),J(7),G(wa,7),at=AT,env={"FA_BIC":"1","FA_FORE":"1","FA_FORE_TOP":"low"},track=wt,place="free",hand="flat",machine=[rod("top end",P("a"),P("b"),.0895,"iron"),rod("handle",P("a"),P("c"),.016,"chrome"),rod("low end",P("c"),P("d"),.074,"iron")])
     # ---- plates held by their sides: the plate stays in one line with the forearms
     def plate(R,far=0.,n_=0.,t=.017,tilt=0.,**kw):   # tilt = degrees the plate hangs to the palm side of the forearms
         def f(q,I):
@@ -34,7 +35,7 @@ def add(CH,C_,LEG,NECK):
         a=14+1*u; b=14+115*u; e=S1+.272*d_(a); h=e+(.3335+.0045*u)*d_(a+b); f=d_(a+b); return dict(ST,flat=dict(at="room",p=[.178,*h.tolist()],n=[-1,0,0],f=[0,*f.tolist()]),pole=[.23,-1,-.6],bones={**NECK,"clavicle.L":[0,-12,0]})
     CH["plate_curl"]=C_("Plate Curl","biceps","forearms",35,8,U(1.1,.8,2.1,.2),J(7),G(pc_,7),at=AT,env={"FA_BIC":"1"},place="free",hand="loose",**plate(.170,-.01))
     def pr_(u):
-        a=16+1*u; b=5+121*u; e=S1+.272*d_(a); f=d_(a+b); fp=d_(a+b-TL_); M,_=pin(fp,[-fp[1],fp[0]]); h=np.array([PX,*(e+(.2645-.0170*u)*f).tolist()])+M@HC_; return dict(ST,hand=h.tolist(),handle=(M@np.array([-.06744,.29604,.95279])).tolist(),fist_aim=(-un(M@HC_)).tolist(),pole=[.8-.4*u,-1,-.6],bones={**NECK,"clavicle.L":[0,-12,0],**{f"finger{k}-{j}.L":(x if isinstance(x,list) else [x,0,0]) for k,v in PN_["angles"].items() for j,x in enumerate(v,1)}})
+        a=16+1*u; b=5+121*u; e=S1+.272*d_(a); f=d_(a+b); fp=d_(a+b-TL_); M,_=pin(fp,[-fp[1],fp[0]]); h=np.array([PX,*(e+(.2645-.0170*u)*f).tolist()])+M@HC_; return dict(ST,hand=h.tolist(),handle=(M@np.array([-.06744,.29604,.95279])).tolist(),fist_aim=(-un(M@HC_)).tolist(),pole=[.86-.36*u,-1,-.6],bones={**NECK,"clavicle.L":[0,-12,0],**{f"finger{k}-{j}.L":(x if isinstance(x,list) else [x,0,0]) for k,v in PN_["angles"].items() for j,x in enumerate(v,1)}})
     # the plate is pinched near its top edge at 10 and 2 o'clock: fingers on the front face, thumbs behind (hinge/pinch.json, 28 Dec 2026: before, no thumb held it)
     import json; PN_=json.load(open("D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/"+os.environ.get("PNF","pinch14")+".json")); HC_=np.array([.03422,.10568,.00125]); PSI=15.; PX=.170; TL_=float(os.environ.get("PTL","8"))
     def pin(f,n):
@@ -42,17 +43,17 @@ def add(CH,C_,LEG,NECK):
     _,(tx_,tf_,tn_)=pin((0.,-1.),(1.,0.)); print("plate: tips at x",round(PX+float((_@HC_)[0])+tx_,3),"far",round(tf_,3),"n",round(tn_,3))
     CH["plate_reverse_curl"]=C_("Plate Reverse Curl","forearms","biceps",52,8,U(1.1,.8,2.1,.2),J(7),G(pr_,7),at=AT,env={"FA_BIC":"1","FA_FORE":"1"},place="free",hand="bar",**plate(.150,tf_+.033,-tn_,.0205,TL_,held=True))
     # a plate held at its two sides, 3 and 9 o'clock: the four fingers lie on the back face, the thumb on the front face (29 Dec 2026: before, two flat hands only pressed on the rim)
-    PSS=float(os.environ.get("PSS","42")); TX=float(os.environ.get("PTX",".114"))
+    PSS=float(os.environ.get("PSS","22")); TX=float(os.environ.get("PTX",".114"))
     def side(f,n):
         m,d=(np.array(PN_[k],float) for k in("m","d")); d=un(d-m*(m@d)); N=np.array([0,*n],float); D=un(np.array([-math.sin(rad(PSS)),*(math.cos(rad(PSS))*np.array(f,float))])); M=np.stack([N,D,np.cross(N,D)],1)@np.stack([m,d,np.cross(m,d)],1).T; v=M@(np.array(PN_["p"])-HC_); return M,(float(v[0]),float(v[1:]@np.array(f)),float(v[1:]@np.array(n)))
     def held(e,f,L):   # e = elbow, f = way of the forearm (y, z), L = elbow to wrist: the hand of a plate in one line with the forearm
         M,(tx,_,_)=side(f,[f[1],-f[0]]); w=np.array([TX-tx-float((M@HC_)[0]),*(e+L*f).tolist()]); h=w+M@HC_; return dict(hand=h.tolist(),handle=(M@np.array([-.06744,.29604,.95279])).tolist(),fist_aim=(-un(M@HC_)).tolist())
     PF_={f"finger{k}-{j}.L":(x if isinstance(x,list) else [x,0,0]) for k,v in PN_["angles"].items() for j,x in enumerate(v,1)}; _,(tx2,tf2,tn2)=side((0.,-1.),(-1.,0.)); print("plate side: wrist to tips",round(tx2,3),round(tf2,3),round(tn2,3))
-    def pc2_(u): a=13-4*u; b=9+119*u; e=S1+.272*d_(a); return dict(ST,**held(e,d_(a+b),.268-.008*u),pole=[.6-.3*u,-1,-.6],bones={**NECK,"clavicle.L":[0,-12,0],**PF_})
-    CH["plate_curl"]=C_("Plate Curl","biceps","forearms",35,8,U(1.1,.8,2.1,.2),J(7),G(pc2_,7),at=AT,env={"FA_BIC":"1"},place="free",hand="bar",**plate(.168,tf2-.030,tn2+.003,.0205,0.,held=True))
+    def pc2_(u): a=16-5*u; b=9+117*u; e=S1+.272*d_(a); return dict(ST,**held(e,d_(a+b),.265-.006*u),pole=[.86-.36*u,-1,-.6],bones={**NECK,"clavicle.L":[0,-12,0],**PF_})
+    CH["plate_curl"]=C_("Plate Curl","biceps","forearms",35,8,U(1.1,.8,2.1,.2),J(7),G(pc2_,7),at=AT,env={"FA_BIC":"1","FA_FORE":"1","FA_FORE_TOP":"low"},place="free",hand="bar",**plate(.168,tf2-.030,tn2+.003,.0205,0.,held=True))
     def fr_(u):
-        a=9+91*u; f=d_(a+14); e=S1+.272*d_(a); return dict(ST,**held(e,f,.2655+.0125*u),pole=[.5,-.6,-.6-.4*u],bones={**NECK,**PF_})
-    CH["plate_front_raise"]=C_("Plate Front Raise","front_delts","chest",55,8,U(1.1,.7,2.3,.2),J(7),G(fr_,7),at=AT,env={"FA_FRONT":"1"},place="free",hand="bar",**plate(.168,tf2-.030,tn2+.003,.0205,0.,held=True))
+        a=16+84*u; f=d_(a+14); e=S1+.272*d_(a); return dict(ST,**held(e,f,.261+.010*u),pole=[.60,-.6,-.6-.4*u],bones={**NECK,**PF_})
+    CH["plate_front_raise"]=C_("Plate Front Raise","front_delts","chest",34,34,U(1.1,.7,2.3,.2),J(7),G(fr_,7),at=AT,env={"FA_FRONT":"1"},place="free",hand="bar",**plate(.168,tf2-.030,tn2+.003,.0205,0.,held=True))
     # ---- on a flat bench
     LN={**NECK,"neck01":[-10,0,0],"head":[4,0,0]}; BF=.44; rF=[0,.0,BF+.105]; SB=np.array([.483-.0,rF[2]+.079]); LG=dict(foot=[.22,-.49,.074,0,0,10,0],knee=[.12,-.6,1])
     BN=[back(90,rF,1.10,.070,.30,.28),box("bench rail",[.08,1.0,.05],[0,.30,BF-.105])]+[p for n,y in(("front",-.12),("rear",.72)) for p in(box("bench post "+n,[.07,.07,BF-.13],[0,y,(BF-.13)/2]),box("bench foot "+n,[.46,.08,.04],[0,y,.02]))]

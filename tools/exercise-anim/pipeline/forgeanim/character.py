@@ -444,7 +444,9 @@ def _drawn_rest(body, rig, shorts, pos):
     nol.objects.link(eyes)
     shoes = None
     sp = os.path.join(MH, "clothes/shoes05/shoes05.mhclo")
-    if os.path.isfile(sp):
+    if os.environ.get("FA_BARE", "0") == "1":   # recipe env FA_BARE "1": bare feet (swimming, 29 Dec 2026)
+        print("[character] bare feet, no shoes")
+    elif os.path.isfile(sp):
         before = {m.name for m in body.modifiers}
         shoes = _add_asset(body, "clothes/shoes05/shoes05.mhclo", lambda: look.toon_material("FA_Shoes", *look.TOON["shoes"]))
         # MPFB hides the body up to mid-shin under the shoe (its sock); low trainers instead: trim the shoe at the

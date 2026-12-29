@@ -214,8 +214,8 @@ def near_parts(f,P):
     """every part of the machine to the skin, nearest (m, - = inside); a pad may press 25 mm in, a hard part 4 mm, a part in the hands ("hold") is not asked, a weight in the hands ("held") is asked without the skin of the hands"""
     q=q_at(u_at(f/30)); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; XA=P[isb]; XH=P[isb&~(M_["hand.L"]|M_["hand.R"])]; o={}
     for p in S["machine"]["parts"]:
-        if p.get("hold") or p.get("check") is False: continue
-        X=XH if p.get("held") else XA
+        if p.get("hold") and not p.get("head") or p.get("check") is False: continue
+        X=P[HEAD&isb] if p.get("head") else XH if p.get("held") else XA   # head = a rope in the hands that may not go through the head (29 Dec 2026)
         v=1e9
         for m in((1,-1) if p.get("mirror") else (1,)):
             if "a" in p:

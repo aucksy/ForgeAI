@@ -75,7 +75,7 @@ def add(CH,C_,LEG,NECK):
     ST=.567; CAR=Leg(2*ST,.6435,-.263,[(0,-13),(.1229,0),(.34,0),(.6435,50.4)],[(.3994,.1738,.2005,39.3),(.6666,-.1464,.1185,-1.3),(.8562,-.2754,.0959,-7.4)],heel=(.3124,2.898))
     def carry(u):
         AT["s"]=-2*ST*u; w=.5+.5*cos(T2*(u-.02)); o=dict(root=root(0,.96524+.01115*cos(2*T2*(u-.3052)),2),lean=2,**feet(CAR,u,.080),pole=[.4,-.9,0],square=True,bones=NECK,reachL=-.0155,upperL=[.16,.0,-1],foreL=[.03,-.05,-1],handleL=[0,-1,0]); o.update(side(arm(-13+26*w,24,.20),"R")); return o
-    cyc("suitcase_carry","Suitcase Carry","forearms traps abs",-22,6,1.40,carry,pri="obliques",env={"FA_ONE_SIDE":"R","FA_FORE":"1","FA_SIDES":"fore:L,arm:L"},track=lambda q,I:floor(6,ST),machine=LINES(6),props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL")
+    cyc("suitcase_carry","Suitcase Carry","forearms traps abs",-22,14,1.40,carry,pri="obliques",env={"FA_ONE_SIDE":"R","FA_FORE":"1","FA_SIDES":"fore:L,arm:L","FA_SIDE":"1"},track=lambda q,I:floor(6,ST),machine=LINES(6),props={"db_L":{"type":"dumbbell","lead":True}},draw="dbL")
     # ---- sled: pushed with a long low line, and pulled while walking backward
     def sled(y,poles=None,rope=None):   # y = the end near the athlete
         c=y-.50; M=[box("runner "+k,[.05,1.0,.06],[m*.29,c,.031],0) for m,k in((1,"L"),(-1,"R"))]+[box("cross "+k,[.60,.06,.05],[0,c+d,.075],0) for d,k in((-.40,"front"),(.0,"middle"),(.40,"near"))]+[rod("weight post",[0,c,.10],[0,c,.62],.022,"chrome"),rod("plate low",[0,c,.102],[0,c,.150],.225,"iron"),rod("plate up",[0,c,.154],[0,c,.202],.225,"iron")]
@@ -181,23 +181,24 @@ def add(CH,C_,LEG,NECK):
         return o
     cyc("elliptical","Elliptical","quads glutes",85,6,1.0,elli,env=LEG,track=elt,machine=[p for k,m in(("L",1),("R",-1)) for p in(box("pedal "+k,[.150,.36,.028],P("b"+k,0,-.055,0),0,"iron"),rod("pedal pin "+k,P("j"+k),P("i"+k),.014,"chrome",check=False),rod("pedal bar "+k,P("l"+k),P("e"+k),.019),rod("lever low "+k,[m*.265,*EP],P("l"+k),.018),rod("lever up "+k,[m*.265,*EP],P("m"+k),.0155),rod("handle "+k,P("m"+k),P("t"+k),.0165,"iron",hold=k),rod("crank "+k,[m*.045,*r4(EC)],P("n"+k),.020,"chrome"),rod("crank pin "+k,P("n"+k),P("e"+k),.014,"chrome"))]+[rod("lever axle",[-.29,*EP],[.29,*EP],.020,"chrome"),rod("wheel cover",[-.035,*r4(EC)],[.035,*r4(EC)],.285,"iron"),rod("wheel hub",[-.042,*r4(EC)],[.042,*r4(EC)],.060,"chrome"),box("floor beam",[.08,1.72,.06],[0,.02,.032]),box("front foot",[.60,.08,.05],[0,-.80,.025]),box("rear foot",[.60,.08,.05],[0,.84,.025]),rod("mast",[0,-.80,.06],[0,-.640,1.46],.032),box("mast arm",[.06,.18,.06],[0,-.590,1.10]),box("screen",[.26,.04,.18],[0,-.630,1.52],-18,"iron"),box("wheel post",[.06,.08,.26],[0,.78,.15])])
     # ==== stairs that come down: every step moves one place in half a turn
-    SH,SD=.190,.245; SN=.300; UP=Leg(1e-6,.58,0,[(0,0),(.58,0)],[(.5,0,.2,0)])
-    DU=.56; YL=-.235; ZL=SN+.074+2*.60*SH   # numbers of the way: smoothstairs.py (28 Dec 2026)
+    SH,SD=.190,.290; SN=.300; UP=Leg(1e-6,.58,0,[(0,0),(.58,0)],[(.5,0,.2,0)])
+    DU=.56; YL=-.250; ZL=SN+.074+2*.60*SH   # numbers of the way: smoothstairs.py (28 Dec 2026)
     def climb_(f):   # one foot: on its step while f < DU, then up over two steps
         f=f%1.
         if f>=DU: return None
-        p=24.8*max(0,(f-.387)/(DU-.387))**2.587; return YL+2*SD*f+.158*(cos(rad(p))-1)-.0456*sin(rad(p)),ZL-2*SH*f+.158*sin(rad(p))+.0456*(cos(rad(p))-1),p
+        p=21.72*max(0,(f-.3864)/(DU-.3864))**3; return YL+2*SD*f+.158*(cos(rad(p))-1)-.0456*sin(rad(p)),ZL-2*SH*f+.158*sin(rad(p))+.0456*(cos(rad(p))-1),p
     e_=1e-4; q0,q1=np.array(climb_(DU-1e-9)),np.array(climb_(DU-e_)); c0,c1=np.array(climb_(0)),np.array(climb_(e_)); k_=1-DU
-    SW=spline([0,.3091,.4848,.7632,1],[q0,[q0[0]-.0352,ZL+.0376,37.8],[q0[0]-.1328,ZL+.0875,9.],[q0[0]-.2457,ZL+.1381,-2.],c0],(q0-q1)/e_*k_,(c1-c0)/e_*k_)
+    SW=spline([0,.2959,.4929,.7654,1],[q0,[q0[0]-.0354,ZL+.0400,37.85],[q0[0]-.1756,ZL+.1047,6.81],[q0[0]-.3050,ZL+.1463,-.68],c0],(q0-q1)/e_*k_,(c1-c0)/e_*k_)
     foot_=lambda f:climb_(f) if f%1.<DU else tuple(SW((f%1.-DU)/(1-DU)))
     def stairs(u):
-        AT["st"]=u; o=dict(root=root(0,ZL+.7452+.0128*cos(2*T2*(u-.3409)),7),lean=7,pole=[.5,-.7,0],square=True,bones=TW(1.0*cos(T2*(u-.02))))
+        AT["st"]=u; o=dict(root=root(0,ZL+.7456+.0113*cos(2*T2*(u-.2993)),7),lean=7,pole=[.5,-.7,0],square=True,bones=TW(1.0*cos(T2*(u-.02))))
         for k,m,f in(("L",1,u),("R",-1,u+.5)): y,z,p=foot_(f); o["foot"+k]=[m*.100,float(y),float(z),float(p),0,m*4,-max(0,float(p))*(1 if f%1.<DU else 1-sm(DU,DU+.15,f%1.))]; o["knee"+k]=[m*.04,-1,0]; w=.5-.5*cos(T2*(u-.02))*m; o.update(side(arm(-16+30*w,70+6*w,.16,-.03),k))
         return o
     ED=YL-.158-.082   # front edge (riser) of the step under the foot that has just landed
     def moving(q,I):
         u=AT["st"]; h=(2*u)%1.; return {f"s{i}":[0,ED+SD/2-(i-h)*SD-.0,ZL-.074+(i-h)*SH] for i in range(-2,3)}
-    cyc("stair_climber","Stair Climber","glutes quads calves",75,14,2.1,stairs,env=ALL,track=moving,machine=[q_ for i in range(-2,3) for q_ in(box(f"step {i}",[.60,SD+.004,SH-.004],P(f"s{i}",0,0,-SH/2-.0005),0,"frame"),box(f"step edge {i}",[.604,.030,.034],P(f"s{i}",0,SD/2-.012,-.0180),0,"iron"))]+[p for m,k in((1,"L"),(-1,"R")) for p in(box("side "+k,[.045,.91,.20],[m*.345,-.26,.241],-math.degrees(math.atan2(SH,SD)),"pad"),box("base "+k,[.06,1.50,.07],[m*.345,-.04,-.135]),box("front post "+k,[.055,.09,2.12],[m*.345,-.66,.895]),rod("rail "+k,[m*.345,-.66,1.80],[m*.345,.12,1.46],.019,"chrome"),rod("rail post "+k,[m*.345,.12,1.46],[m*.345,.34,-.10],.019,"chrome"))]+[box("front cover",[.64,.46,1.25],[0,-.79,.455],0),box("rear cover",[.64,.74,.23],[0,.37,-.055],0),box("screen",[.70,.07,.34],[0,-.66,1.90],-15,"iron")])
+    cyc("stair_climber","Stair Climber","glutes quads calves",75,14,2.1,stairs,env=ALL,track=moving,machine=[q_ for i in range(-2,3) for q_ in(box(f"step {i}",[.60,SD+.004,SH-.004],P(f"s{i}",0,0,-SH/2-.0005),0,"iron"),box(f"step edge {i}",[.604,.030,.034],P(f"s{i}",0,SD/2-.012,-.0180),0,"chrome")   # dark steps: the white shoes stand out (29 Dec 2026)
+        )]+[p for m,k in((1,"L"),(-1,"R")) for p in(box("side "+k,[.045,.91,.20],[m*.345,-.26,.241],-math.degrees(math.atan2(SH,SD)),"pad"),box("base "+k,[.06,1.50,.07],[m*.345,-.04,-.135]),box("front post "+k,[.055,.09,2.12],[m*.345,-.66,.895]),rod("rail "+k,[m*.345,-.66,1.80],[m*.345,.12,1.46],.019,"chrome"),rod("rail post "+k,[m*.345,.12,1.46],[m*.345,.34,-.10],.019,"chrome"))]+[box("front cover",[.64,.53,1.25],[0,-.825,.455],0),box("rear cover",[.64,.74,.23],[0,.37,-.055],0),box("screen",[.70,.07,.34],[0,-.66,1.90],-15,"iron")])
     # ==== battle ropes: one hand up while the other goes down; a wave runs along each rope to the anchor
     RL=2.35; RP=26; RK=.80; BR=root(0,.927,22)
     def ropes(u):

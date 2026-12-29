@@ -35,10 +35,10 @@ def add(CH,C_,LEG,NECK):
     LN={**NECK,"neck01":[-10,0,0],"head":[4,0,0]}   # lying: the back of the head lies on the pad (29 Dec 2026: it was 4 cm over it)
     ff=lambda r,l,f,b,u,p,h,n:dict(root=r,lean=l,**n,arm=dict(up=u,fwd=f,bend=b),handle=h,pole=p,square=True,bones=LN if l==-90 else NECK)
     LG=dict(foot=[.22,-.435,.074,0,0,10,0],knee=[.12,-.6,1])
-    CH["flat_bench_cable_fly"]=C_("Flat-Bench Cable Fly","chest","front_delts",155,18,U(1.5,.8,2.5,.2),SE,{"start":ff(rF,-90,-1,32,82,[.1,-1,-.35],[0,1,0],LG),"end":ff(rF,-90,97,27,91,[1,0,-.35],[0,1,0],LG)},at=AT,env={"FA_FRONT":"1"},track=lambda q,I:fly(q,I,pf),**FR,
+    CH["flat_bench_cable_fly"]=C_("Flat-Bench Cable Fly","chest","front_delts",155,18,U(1.5,.8,2.5,.2),SE,{"start":ff(rF,-90,-1,32,82,[.1,-1,-.35],[0,1,0],LG),"end":ff(rF,-90,104,27,91,[1,0,-.35],[0,1,0],LG)},at=AT,env={"FA_FRONT":"1"},track=lambda q,I:fly(q,I,pf),**FR,
         machine=[back(90,rF,1.10,.070,.30,.28),box("bench rail",[.08,1.0,.05],[0,.30,BF-.105])]+[p for n,y in(("front",-.12),("rear",.72)) for p in(box("bench post "+n,[.07,.07,BF-.13],[0,y,(BF-.13)/2]),box("bench foot "+n,[.46,.08,.04],[0,y,.02]))]+flp(pf))
     RQ=[RT[0],RT[1],RT[2]-.03]; SI=dict(foot=[.19,-.40,.074,0,0,8,0],knee=[.12,-1,.2]); LI=-56; uI=[0,-math.sin(rad(LI)),math.cos(rad(LI))]
-    CH["incline_cable_fly"]=C_("Incline Cable Fly","chest","front_delts",20,20,U(1.5,.8,2.5,.2),SE,{"start":ff(RQ,LI,0,32,82,[.1,-1,-.35],uI,SI),"end":ff(RQ,LI,98,27,110,[1,0,-.35],uI,SI)},at=AT,env={"FA_FRONT":"1"},track=lambda q,I:fly(q,I,pi_),**FR,
+    CH["incline_cable_fly"]=C_("Incline Cable Fly","chest","front_delts",20,20,U(1.5,.8,2.5,.2),SE,{"start":ff(RQ,LI,0,32,82,[.1,-1,-.35],uI,SI),"end":ff(RQ,LI,104,27,110,[1,0,-.35],uI,SI)},at=AT,env={"FA_FRONT":"1"},track=lambda q,I:fly(q,I,pi_),**FR,
         machine=seat(Z-.03)+[back(-LI,RQ),box("rear post",[.08,.08,.62],[0,.50,.31]),box("rear foot",[.50,.09,.05],[0,.50,.025]),box("floor beam",[.08,.75,.05],[0,.15,.025])]+flp(pi_))
     # ---- glute kickback: hold the column, the straight left leg goes back
     pk_=[.10,-.70,.12]; HK=.992

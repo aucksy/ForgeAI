@@ -14,8 +14,8 @@ PSET2={**PSET,"defaults.root.rot":[24,0,0],"defaults.bones.clavicle.L":[13,0,0],
 LOW={"env.FA_FORE_TOP":"low"}   # the forearm colour begins lower: no zigzag line under the biceps (29 Dec 2026)
 CH={
  "barbell_curl":dict(name="Barbell Curl",kind="bar",primary=["biceps"],secondary=["forearms"],gx=.28,yaw=25,pitch=8,start=dict(fwd=2,out=7,ang=25),end=dict(fwd=12,out=7,ang=133)),
- "barbell_21s":dict(base="barbell_curl",name="Barbell 21s",more=("mid",),start=dict(fwd=2,out=7,ang=25),mid=dict(fwd=7,out=7,ang=82),end=dict(fwd=12,out=7,ang=133),
-   set={**NEW,"timing.keys":[[0,"start"],[.8,"mid"],[1.9,"start"],[3.1,"end"],[4.2,"mid"],[5.0,"end"],[6.7,"start"],[6.8,"start"]],"effort":{"start":0.,"mid":.7,"end":1.}}),   # one lower half, one upper half, one full curl
+ "barbell_21s":dict(base="barbell_curl",name="Barbell 21s",more=("mid",),start=dict(fwd=2,out=7,ang=25),mid=dict(fwd=6,out=7,ang=94),end=dict(fwd=12,out=7,ang=133),
+   set={**NEW,"timing.keys":[[0,"start"],[1.0,"mid"],[1.3,"mid"],[2.4,"start"],[3.4,"mid"],[3.7,"mid"],[4.5,"end"],[4.65,"end"],[5.6,"mid"],[5.9,"mid"],[7.0,"start"],[7.1,"start"],[8.5,"end"],[8.65,"end"],[10.2,"start"],[10.3,"start"]],"effort":{"start":0.,"mid":.7,"end":1.}}),   # one lower half (thighs to elbow height), one upper half (elbow height to the top and back), one full curl (29 Dec 2026: the stop was at 67 degrees, and the full curl was not seen as its own rep)
  "barbell_drag_curl":dict(base="barbell_curl",name="Barbell Drag Curl",kind2="drag",yaw=20,pitch=4,start=dict(bar=(.1485,.607),pole=(.17,-.1,-.98)),end=dict(bar=(.142,.225),pole=(.17,-.4,-1)),bow=[0,.006,0],set={**NEW,"grip_step":.6}),
  "dumbbell_curl":dict(name="Dumbbell Curl",kind="db",primary=["biceps"],secondary=["forearms"],yaw=25,pitch=8,start=dict(fwd=2,out=10,ang=23,x=.34,palm=0),end=dict(fwd=12,out=10,ang=133,x=.30,palm=0)),
  "reverse_barbell_curl":dict(base="barbell_curl",name="Reverse Barbell Curl",primary=["forearms"],secondary=["biceps"],palms="back",start=dict(fwd=7,out=10,ang=22),end=dict(fwd=15,out=10,ang=130)),
