@@ -192,11 +192,14 @@ test.describe('R448-2 Forgot your PIN: WhatsApp first, then the other ways', () 
     const forgot = page.getByRole('form', { name: 'Forgot your PIN?' });
     await expect(forgot.getByRole('button', { name: 'Verify with WhatsApp' })).toBeVisible();
     await expect(otherWays(page)).toHaveCount(0);
-    const toggle = forgot.getByRole('button', { name: 'Can’t use WhatsApp? Other ways back in' });
+    const toggle = forgot.getByTestId('other-ways-in');
+    await expect(toggle).toHaveText('Can’t use WhatsApp? Other ways back in');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // WhatsApp comes first: the toggle is under it.
     expect((await toggle.boundingBox()).y).toBeGreaterThan((await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).boundingBox()).y);
     await shot(page, 'phone-forgot-whatsapp', true);
     await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expectOtherWays(page);
     await otherWays(page).scrollIntoViewIfNeeded();
     await expectFitsPhone(page, 'on Forgot your PIN with the other ways open');

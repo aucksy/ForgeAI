@@ -46,7 +46,8 @@ test('J35c R-195: from the 3rd app message of the day a calm line shows above "S
 
   // Sending is still allowed; the Sent list marks it "No phone pop-up".
   await send.tap();
-  await page.getByRole('button', { name: 'Yes, send' }).tap();
+  await expect(page.getByTestId('message-send-yes')).toHaveText('Yes, send');
+  await page.getByTestId('message-send-yes').tap();
   await expect(page.getByText('Sent to 1 member in the app.')).toBeVisible();
   await expect(page.getByTestId('message-nudge')).toHaveCount(0);
   expect(server.messages[0].quiet).toBe(true);
@@ -177,7 +178,7 @@ test('J35 messages & offers: a ready message in English and Hindi, to a group, o
   await expect(page.getByRole('main')).toContainText(/In the app: \d+ members\. Not in the app: \d+\./);
   await page.getByRole('button', { name: 'Send in the app' }).tap();
   await expect(page.getByText('Goes to 2 members in the app. Send now?')).toBeVisible();
-  await page.getByRole('button', { name: 'Yes, send' }).tap();
+  await page.getByTestId('message-send-yes').tap();
   await expect(page.getByText('Sent to 2 members in the app.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send in the app' })).toBeHidden();
   // R-946: the Messages page sends its once-only id; this server (before 0025) has no such call, so the page resends
@@ -220,7 +221,7 @@ test('J35d R-1253: a message to a group keeps its WhatsApp button after a reload
   await write();
   await expect(page.getByRole('main')).toContainText('In the app: 1 member of this group.');
   await page.getByRole('button', { name: 'Send in the app' }).tap();
-  await page.getByRole('button', { name: 'Yes, send' }).tap();
+  await page.getByTestId('message-send-yes').tap();
   await see(page.getByText('Sent to 1 member in the app.'));
   // The live server marks an announcement to one app member "person" (0198), also when a group was picked.
   server.messages[0].apart = 'person';
@@ -293,7 +294,7 @@ test('the message "Couple and family" is not offered', async ({ page }) => {
   await kind.getByRole('button', { name: 'Write my own' }).tap();
   await title.fill('Water cooler fixed');
   await page.getByRole('button', { name: 'Send in the app' }).tap();
-  await page.getByRole('button', { name: 'Yes, send' }).tap();
+  await page.getByTestId('message-send-yes').tap();
   await expect(page.getByRole('status').filter({ hasText: 'Sent to 1 member in the app.' })).toHaveCount(1);
 });
 

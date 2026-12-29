@@ -48,6 +48,7 @@ const ALLOWED: readonly (readonly [file: string, text: string, why: string])[] =
   ['crm/data/local.ts', '${days} days', 'the stored note format "+N days (reason)", read back by extensionLine; the page shows it through historyLine'],
   ['crm/logic/challenges.ts', '{n} days', 'L.aheadMax, a fixed limit'],
   ['crm/logic/challenges.ts', '{max} days', 'L.daysMax, a fixed limit'],
+  ['crm/logic/challenges.ts', '{n} winners', 'notAllDoneWords is for 2 winners or more; one winner reads the words of the fault itself'],
   ['crm/logic/dates.ts', '${days} days', 'describeSpan: 2 to 13 days (0 and 1 are today/tomorrow/yesterday)'],
   ['crm/logic/dates.ts', '${Math.round(days / 7)} weeks', 'describeSpan: 14 to 59 days = 2 weeks or more'],
   ['crm/logic/dates.ts', '${Math.round(days / 30)} months', 'describeSpan: 60 days or more = 2 months or more'],

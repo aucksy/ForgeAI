@@ -83,9 +83,9 @@ export function PaymentsScreen() {
 
   const off = offWords(state, key !== null);
   const faulty = readFailed(state, key !== null);
-  // "Try again" shows that it reads; each answer, also the same fault again, is a new state.
-  const [asking, setAsking] = useState(false);
-  useEffect(() => setAsking(false), [state]);
+  // "Try again" shows that it reads until another answer than the one on the page comes; the same fault again is a new one.
+  const [askedAfter, setAskedAfter] = useState<typeof state>(null);
+  const asking = askedAfter !== null && askedAfter === state;
   const live = state?.on === true ? state : null;
   const canManage = ownerCan && (live?.canManage ?? false);
 
@@ -147,7 +147,7 @@ export function PaymentsScreen() {
               data-testid="payments-try-again"
               disabled={asking}
               onClick={() => {
-                setAsking(true);
+                setAskedAfter(state);
                 reload();
               }}
             >

@@ -43,8 +43,9 @@ test.describe('the gym panel', () => {
 
     await go('/settings/payments');
     const line = main.getByText('Could not read your online payments just now. Tap “Try again”.', { exact: true });
-    const again = main.getByRole('button', { name: 'Try again' });
+    const again = main.getByTestId('payments-try-again');
     await see(line, { timeout: 15_000 });
+    await expect(again).toHaveText('Try again');
     await expect(main).not.toContainText('not switched on yet');
     await expect(main.getByText('Where members can pay online', { exact: true })).toHaveCount(0);
     await again.scrollIntoViewIfNeeded();
