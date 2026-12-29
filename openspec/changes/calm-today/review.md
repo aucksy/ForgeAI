@@ -39,3 +39,9 @@ Nearly all looked for a card that now stands in a closed row; the tests open the
 | 16 | A gym with no records did not see the answer to "Get the alerts on this device" | Repaired. Test: alerts-uat.spec.mjs |
 | 17 | The line of ONE person ("came in today", "fees due today", "plan ends today") did not warn that a payment of theirs is not saved on this device (R-1183) | Repaired. Test: offline-money-said.spec.mjs |
 | 18 | The row "Latest from your members" kept this name while it held a line from MettleUp (R-1224, R-1235) | Repaired. Tests: r1003-uat.spec.mjs, pay-mettleup-uat.spec.mjs |
+
+## Found by the critic of the daily alert (29 Dec 2026)
+
+| # | Find | What was done |
+|---|---|---|
+| 19 | A gym where only some members scan the QR: from the 14th day on, each member who never scanned stood in "Stopped coming" (90 of 100, for a gym that began on 23 Dec: on 6 Jan) | Repaired in the one rule (attendance.ts `fewAreCheckedIn`): when fewer than half of 10 or more members with a running plan were checked in in 8 weeks, only a member with 4 visits or more is judged. The empty list says why. Test: attendance.test.ts |

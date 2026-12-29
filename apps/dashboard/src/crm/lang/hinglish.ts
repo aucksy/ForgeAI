@@ -523,6 +523,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No membership': 'Koi membership nahi',
   'Every member with a running plan is coming as usual, or is on a freeze.': 'Jinka plan chal raha hai, woh sab roz ki tarah aa rahe hain, ya unka freeze chal raha hai.',
   'Nobody is on this list now': 'Abhi is list mein koi nahi hai',
+  'Fewer than half of your members are checked in. So this list can show only members who come often. Check in more members to see who else stays away.':
+    'Aapke aadhe se kam members ka check-in hota hai. Isliye yeh list sirf unhe dikha sakti hai jo aksar aate hain. Zyada members ka check-in karein, tab dikhega aur kaun nahi aa raha.',
   'Nobody checked in from {from} to {to}. These days do not count as staying away. If members did come, add their visits.':
     '{from} se {to} tak kisi ka check-in nahi hua. Yeh din gine nahi jaate. Agar members aaye the, toh unke visits add karo.',
   'Start checking members in': 'Members ka check-in shuru karo',

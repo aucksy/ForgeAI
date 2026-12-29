@@ -348,6 +348,32 @@ export function isRegisterInUse(
   return false;
 }
 
+/** F658: with fewer paying members than this, "most of them are checked in" says nothing. */
+export const MIN_MEMBERS_TO_TELL = 10;
+
+/**
+ * F658: a gym that put up the QR poster, and only some members scan it. Nobody writes the others down, so "never checked
+ * in" and "came once" say nothing about them. True when fewer than half of the members with a running plan were checked in
+ * in the last 8 weeks. Then only a member with a habit (`MIN_VISITS_FOR_RHYTHM` visits) is judged. PURE.
+ */
+export function fewAreCheckedIn(
+  members: readonly Member[],
+  memberships: readonly Membership[],
+  visits: readonly Visit[],
+  today: DateISO,
+  windowDays: number = RHYTHM_WINDOW_DAYS,
+): boolean {
+  const from = addDays(today, -(windowDays - 1));
+  const seen = new Set(visits.filter((v) => v.visitedOn >= from && v.visitedOn <= today).map((v) => v.memberId));
+  const covered = new Set(memberships.filter((m) => !m.cancelled && m.startsOn <= today && m.endsOn >= today).map((m) => m.memberId));
+  const paying = members.filter((m) => !m.archived && !isPassMember(m) && covered.has(m.id));
+  return paying.length >= MIN_MEMBERS_TO_TELL && paying.filter((m) => seen.has(m.id)).length * 2 < paying.length;
+}
+
+/** The empty list then. Text for t(); the title is JUST_QUIET_TITLE. */
+export const FEW_CHECKED_IN_BODY =
+  'Fewer than half of your members are checked in. So this list can show only members who come often. Check in more members to see who else stays away.';
+
 /** R-1364: for one member alone, or a gym where every day counts. */
 export const NO_QUIET_DAYS: ReadonlySet<DateISO> = new Set<DateISO>();
 
@@ -816,6 +842,8 @@ export function atRiskList(
   const firstDay = visits.reduce<DateISO | null>((a, v) => (a === null || v.visitedOn < a ? v.visitedOn : a), null);
   const justBegan = firstDay !== null && diffDays(firstDay, today) < LATE_VISIT_DAYS;
 
+  const fewSeen = fewAreCheckedIn(members, memberships, visits, today, windowDays);
+
   const rows: AtRiskRow[] = [];
   for (const member of members) {
     if (member.archived) continue;
@@ -850,6 +878,7 @@ export function atRiskList(
     );
     const band = riskBandFor(profile);
     if (justBegan && band === 'gone_quiet' && profile.daysSinceVisit === null) continue;
+    if (fewSeen && profile.totalVisitsN < MIN_VISITS_FOR_RHYTHM) continue;
     if (band === 'ok') continue;
 
     rows.push({ member, profile, band });

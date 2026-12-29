@@ -78,6 +78,10 @@ The Today page SHALL show up to 3 members who stopped coming, with their days aw
 - WHEN a member usually comes once a week and is away for 8 days
 - THEN they are not on the list
 
+#### Scenario: a gym where few members check in
+- WHEN a gym has 10 or more members with a running plan, and fewer than half of them were checked in in the last 8 weeks
+- THEN only a member with 4 visits or more can be on the list, and an empty list says "Fewer than half of your members are checked in. So this list can show only members who come often. Check in more members to see who else stays away."
+
 #### Scenario: a member who comes two times a week
 - WHEN a member comes on Tuesday and Thursday and is away for 7 days
 - THEN they are not on the list before the 10th day

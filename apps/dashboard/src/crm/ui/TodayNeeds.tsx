@@ -10,7 +10,7 @@ import { canOpen } from '../auth/permissions';
 import { useAuth, useCan, useRole } from '../auth/AuthProvider';
 import { getsAutoWish } from '../assistant/answer';
 import { t } from '../lang/lang';
-import { atRiskList, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
+import { atRiskList, FEW_CHECKED_IN_BODY, fewAreCheckedIn, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
 import { APP_SENDS_WORDS } from '../logic/appSends';
 import { endingSoon } from '../logic/audience';
 import { cameInWithProblem, type CameInRow } from '../logic/cameInToday';
@@ -316,6 +316,10 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
   );
   const used = useMemo(() => isRegisterInUse(snapshot.visits, today), [snapshot.visits, today]);
   const quiet = useMemo(() => justQuiet(snapshot.visits, today), [snapshot.visits, today]);
+  const fewSeen = useMemo(
+    () => fewAreCheckedIn(snapshot.members, snapshot.memberships, snapshot.visits, today),
+    [snapshot.members, snapshot.memberships, snapshot.visits, today],
+  );
   const views = useMemo(() => new Map(allMemberViews.map((v) => [v.member.id, v] as const)), [allMemberViews]);
   // Somebody wrote to them in the last 3 days: the next one takes the place. The number stays, they are still away.
   const now = Date.now();
@@ -347,6 +351,8 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
         {t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })}
       </p>
     );
+  } else if (fewSeen) {
+    body = <p style={{ ...small, margin: 0 }}>{t(FEW_CHECKED_IN_BODY)}</p>;
   } else {
     body = <p style={{ ...small, margin: 0 }}>{t('Nobody stopped coming. If a plan ends in the next 7 days, look in “Plans to renew”.')}</p>;
   }

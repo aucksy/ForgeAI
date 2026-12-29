@@ -28,6 +28,8 @@ import {
   dailyVisitCounts,
   hourHistogram,
   hourLabel,
+  FEW_CHECKED_IN_BODY,
+  fewAreCheckedIn,
   isRegisterInUse,
   JUST_QUIET_BODY,
   JUST_QUIET_TITLE,
@@ -800,6 +802,10 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
     [snapshot.visits, today],
   );
   const quiet = useMemo(() => justQuiet(snapshot.visits, today), [snapshot.visits, today]);
+  const fewSeen = useMemo(
+    () => fewAreCheckedIn(snapshot.members, snapshot.memberships, snapshot.visits, today),
+    [snapshot.members, snapshot.memberships, snapshot.visits, today],
+  );
   // The same sentence and the same 8 weeks as the assistant's list (assistant/answer.ts).
   const notCounted = useMemo(() => {
     const from = addDays(today, -(RHYTHM_WINDOW_DAYS - 1));
@@ -839,11 +845,13 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
       <Card>
         {registerUsed ? (
           <EmptyState
-            title={quiet ? t(JUST_QUIET_TITLE) : 'Nobody has stopped coming'}
+            title={quiet || fewSeen ? t(JUST_QUIET_TITLE) : 'Nobody has stopped coming'}
             body={
               quiet
                 ? t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })
-                : 'Every member with a running plan is coming as usual, or is on a freeze.'
+                : fewSeen
+                  ? t(FEW_CHECKED_IN_BODY)
+                  : 'Every member with a running plan is coming as usual, or is on a freeze.'
             }
             action={<Button onClick={() => navigate('/attendance')}>Back to the register</Button>}
           />

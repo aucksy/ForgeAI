@@ -24,6 +24,7 @@ import {
   goneQuietThreshold,
   hourHistogram,
   hourLabel,
+  fewAreCheckedIn,
   isRegisterInUse,
   median,
   MIN_ABSENCE_DAYS,
@@ -681,9 +682,19 @@ describe('atRiskList', () => {
     expect(isRegisterInUse(someUse, TODAY)).toBe(true);
     // F658: 5 days of use: nobody looked before, so "never checked in" says nothing yet about a member of last year.
     expect(atRiskList(members, terms, someUse, TODAY)).toEqual([]);
-    // From the 14th day of the register on they are judged.
+    // After 14 days it still says nothing: 1 of 20 members is checked in, so nobody writes the others down.
     const twoWeeks = [...someUse, makeVisit({ memberId: members[0].id, visitedOn: addDays(TODAY, -14) })];
-    expect(atRiskList(members, terms, twoWeeks, TODAY)).toHaveLength(19);
+    expect(fewAreCheckedIn(members, terms, twoWeeks, TODAY)).toBe(true);
+    expect(atRiskList(members, terms, twoWeeks, TODAY)).toEqual([]);
+    // A gym that checks in half of its members or more: from the 14th day on, who never came is judged.
+    const half = members.slice(0, 10).map((m) => makeVisit({ memberId: m.id, visitedOn: addDays(TODAY, -1) }));
+    expect(fewAreCheckedIn(members, terms, [...twoWeeks, ...half], TODAY)).toBe(false);
+    expect(atRiskList(members, terms, [...twoWeeks, ...half], TODAY)).toHaveLength(10);
+    // 9 of 20: too few again. A member with a habit is judged all the same.
+    const nine = [...twoWeeks, ...half.slice(0, 9), ...[20, 22, 24, 27, 29].map((d) => makeVisit({ memberId: members[0].id, visitedOn: addDays(TODAY, -d) }))];
+    expect(atRiskList(members, terms, nine, TODAY)).toEqual([]);
+    const habit = [...half.slice(0, 8), ...someUse.map((v) => ({ ...v, memberId: members[1].id })), makeVisit({ memberId: members[1].id, visitedOn: addDays(TODAY, -14) }), ...[20, 22, 24, 27, 29].map((d) => makeVisit({ memberId: members[15].id, visitedOn: addDays(TODAY, -d) }))];
+    expect(atRiskList(members, terms, habit, TODAY).map((r) => r.member.id)).toEqual([members[15].id]);
   });
 
   it('counts DAYS of register use, not visits — one busy morning is not adoption', () => {
