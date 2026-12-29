@@ -75,6 +75,21 @@ function countItems(): ServerItem[] {
   ];
 }
 
+/** R-1405: the app's own phone sign-in; only the answer of the Edge Function comes from the link. */
+async function signInOnOwnServer(token: string, end: string): Promise<void> {
+  const server = getSupabase();
+  Object.defineProperty(server, 'functions', {
+    configurable: true,
+    value: { invoke: async () => ({ data: { ok: true, token_hash: token, fresh: false }, error: null }) },
+  });
+  try {
+    const r = await useAccount.getState().signIn({ phone: { proof: 'own-server', firstName: 'QA', mobile10: `98765001${end}` } });
+    console.log(`[QA] sign-in on the own server: ${r.kind}`);
+  } finally {
+    Reflect.deleteProperty(server, 'functions');
+  }
+}
+
 /**
  * R-1330: bring the stand-in account's workout back, then take the account and every copy record away again. The day to
  * look at, or null when it did not work (demo data, or an account is already on this phone). Exported for its test.
@@ -103,21 +118,6 @@ export async function oldCopyOnNewPhone(): Promise<string | null> {
     setCopyApi(null);
     await enqueueWrite(() => setStoredAccount(null));
     await clearCopyTables();
-  }
-}
-
-/** R-1405: the app's own phone sign-in; only the answer of the Edge Function comes from the link. */
-async function signInOnOwnServer(token: string, end: string): Promise<void> {
-  const server = getSupabase();
-  Object.defineProperty(server, 'functions', {
-    configurable: true,
-    value: { invoke: async () => ({ data: { ok: true, token_hash: token, fresh: false }, error: null }) },
-  });
-  try {
-    const r = await useAccount.getState().signIn({ phone: { proof: 'own-server', firstName: 'QA', mobile10: `98765001${end}` } });
-    console.log(`[QA] sign-in on the own server: ${r.kind}`);
-  } finally {
-    Reflect.deleteProperty(server, 'functions');
   }
 }
 
