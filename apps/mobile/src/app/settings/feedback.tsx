@@ -2,8 +2,11 @@
  * Settings → Help and feedback (launch H7): type, or tap Speak (R-206, FeedbackComposer), then Send.
  * R-319 item 10 / R-320: under it, "Your questions": every question from this phone with its answer and
  * the MettleUp team's reply (HelpQuestions). The answer shows there as soon as it comes.
+ * R-870: opened from the Plan page with `?plus=<help code>` the box starts with the member's question about a purchase of
+ * another account; any other word there leaves the box empty.
  */
 import Constants from 'expo-constants';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
 
@@ -20,11 +23,18 @@ import { HELP_HISTORY_WORDS } from '@/lib/helpHistory';
 import { FEEDBACK_BUTTON_WORDS } from '@/lib/feedbackButton';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { sendWatchLog, WATCH_LOG_WORDS } from '@/lib/watchDiag';
+import { helpCodeOf } from '@/plan/playBilling';
+import { otherAccountMessage } from '@/plan/planWords';
 import { useGymShop } from '@/shop/gymStore';
 import { color, type } from '@/theme/tokens';
 
 export default function FeedbackPage() {
-  const [text, setText] = useState('');
+  const params = useLocalSearchParams<{ plus?: string }>();
+  // Once, when the page opens: what the member types stays theirs.
+  const [text, setText] = useState(() => {
+    const code = helpCodeOf(params.plus);
+    return code ? otherAccountMessage(code) : '';
+  });
   const [sending, setSending] = useState(false);
   const [input, setInput] = useState<'voice' | 'typed'>('typed');
   const [note, setNote] = useState<{ ok: boolean; words: string } | null>(null);

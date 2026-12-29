@@ -15,6 +15,8 @@
  * "Apple's prices did not load" with "Try again"), never our own numbers, and for a signed-in member only after
  * the server answered (8 second limit). Above them the free-month line in the free month; under them the renewal
  * line, Terms of Use and Privacy policy, and "Restore purchases". Ask to Buy says it waits for approval.
+ * R-870 (openspec/changes/plus-buying-safe, D4): the Buy buttons show only when the check says "nothing is owned". No
+ * answer, a payment with no clear end and a purchase of another MettleUp account each have their own line and button.
  */
 import { MEMBER_PAYMENTS_LIVE, PLUS_OPTIONS, plusBuyShown, type PlusOption } from '@forgeai/theme';
 import { useRouter } from 'expo-router';
@@ -33,11 +35,14 @@ import {
   buy,
   buyingLiveHere,
   checkOwned,
+  helpCode,
+  onOwnedAnswer,
   OWNED_LIMIT_MS,
   playPrices,
   restore,
   shownPrices,
   storeKind,
+  waitsElsewhere,
   withTimeout,
   type OwnedCheck,
 } from '@/plan/playBilling';
@@ -93,6 +98,18 @@ function PlanCard({ title, lines, on, active, testID }: { title: string; lines: 
   );
 }
 
+/** R-870: why there is no Buy button, and the one thing the member can do now. */
+function NoBuying({ testID, words, button, buttonID, onPress }: { testID: string; words: string; button: string; buttonID: string; onPress: () => void }) {
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text testID={testID} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
+        {words}
+      </Text>
+      <NamedGhost testID={buttonID} label={button} onPress={onPress} />
+    </View>
+  );
+}
+
 /** R-899: a text link (Terms of Use, Privacy policy) that opens the page in the browser. */
 /** R-899: GhostButton (a frozen file) takes no test name, so the name sits on a wrapper the test taps. */
 function NamedGhost({ testID, ...rest }: GhostButtonProps & { testID: string }) {
@@ -141,7 +158,10 @@ function PlusScreen() {
   const [busy, setBusy] = useState<PlusOption | 'restore' | null>(null);
   const store = storeKind();
   // R-633: a real store only: 'asking' until the "already owned" check answers or its time runs out.
-  const [check, setCheck] = useState<OwnedCheck | 'asking'>(() => (buying && (store === 'play' || store === 'apple') ? 'asking' : 'unknown'));
+  // R-870: only 'none' sells. The made-up store of a test build owns nothing; 'unclear' = a payment with no clear end.
+  const [check, setCheck] = useState<OwnedCheck | 'asking' | 'unclear'>(() =>
+    store === 'standIn' ? 'none' : buying && (store === 'play' || store === 'apple') ? 'asking' : 'unknown',
+  );
   // The gym this phone joined with a code, if any: its membership may not be linked to the number yet.
   const gymName = useGymShop((s) => s.link?.gymName ?? null);
 
@@ -171,10 +191,14 @@ function PlusScreen() {
     if (!buying) return;
     let live = true;
     const stopPrices = loadPrices();
+    // R-870: a check in the background (a repeat after "no answer") changes the page with no tap.
+    const stopOwned = onOwnedAnswer((c) => {
+      if (live && c !== 'unknown') setCheck(c);
+    });
     if (store === 'play' || store === 'apple') {
       const real = checkOwned();
       void withTimeout(real, OWNED_LIMIT_MS, 'unknown' as const).then((c) => {
-        if (c === 'unknown') console.warn('[plan] the "already owned" check did not answer in time; showing the Buy buttons');
+        if (c === 'unknown') console.warn('[plan] the "already owned" check did not answer in time; no Buy buttons');
         if (live) setCheck((was) => (was === 'asking' ? c : was));
       });
       // A late answer still counts (a payment waiting hides the buttons again); "unknown" changes nothing.
@@ -185,6 +209,7 @@ function PlusScreen() {
     return () => {
       live = false;
       stopPrices();
+      stopOwned();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
@@ -203,6 +228,20 @@ function PlusScreen() {
         ? { title: PLAN_PAGE.linkTitle(gymName), body: PLAN_PAGE.linkBody, button: PLAN_PAGE.linkButton }
         : connectCardWords(access);
 
+  /** R-870: "Try again" under a line that says we could not check. */
+  const onCheckAgain = async (): Promise<void> => {
+    if (busy) return;
+    setCheck('asking');
+    const real = checkOwned(true);
+    // A late answer still counts: the page hears every check (onOwnedAnswer).
+    const c = await withTimeout(real, OWNED_LIMIT_MS, 'unknown' as const);
+    setCheck((was) => (was === 'asking' ? c : was));
+  };
+  const onWriteToUs = (): void => {
+    const code = helpCode();
+    router.push(code ? `/settings/feedback?plus=${code}` : '/settings/feedback');
+  };
+
   const onBuy = async (option: PlusOption): Promise<void> => {
     if (busy) return;
     setBusy(option);
@@ -210,13 +249,15 @@ function PlusScreen() {
       const r = await buy(option, () =>
         askConfirm({ title: buyLabel(option, prices[option] ?? null), body: W.testBuild, confirmLabel: W.testBuyButton, cancelLabel: 'Cancel' }),
       );
-      if (r === 'pending') setCheck('pending');
+      if (r === 'pending' || r === 'other') setCheck(r);
+      else if (r === 'checking') setCheck('unclear');
       // R-899 G5 feel review: Apple's answer is in, so the button stops spinning before the note shows (a spinner
       // behind "Nothing was charged" read as still paying). iPhone only: Android keeps its timing in R-899.
       if (iphone) setBusy(null);
       if (r === 'bought') await tell(W.thanks);
       else if (r === 'owned') await tell(W.owned);
       else if (r === 'checking') await tell(W.unclear);
+      else if (r === 'other') await tell(W.otherAccount);
       // R-899: on iPhone a waiting purchase is Ask to Buy (a parent approves in Family Sharing).
       else if (r === 'pending') await tell(W.askToBuy ?? W.pending);
       else if (r === 'failed') await tell(W.failed);
@@ -228,13 +269,17 @@ function PlusScreen() {
     }
   };
 
+  // R-870: the payment can wait on another phone; then it is not "waiting at" this phone's store.
+  const waitingLine = (): string => (waitsElsewhere() ? W.waitingElsewhere : iphone && W.askToBuy ? W.askToBuy : W.waiting);
+
   const onRestore = async (): Promise<void> => {
     if (busy) return;
     setBusy('restore');
     try {
       const r = await restore();
-      if (r !== 'unavailable') setCheck(r === 'found' ? 'owned' : 'none');
-      await tell(r === 'found' ? W.restoreFound : r === 'none' ? W.restoreNone : W.noStore);
+      if (r !== 'unavailable') setCheck(r === 'found' ? 'owned' : r);
+      else setCheck((was) => (was === 'none' ? 'unknown' : was)); // R-870: now nothing is known, so nothing is sold
+      await tell(r === 'found' ? W.restoreFound : r === 'pending' ? waitingLine() : r === 'other' ? W.otherAccount : r === 'none' ? W.restoreNone : W.noStore);
     } finally {
       setBusy(null);
     }
@@ -275,8 +320,18 @@ function PlusScreen() {
           </Text>
         ) : check === 'pending' ? (
           <Text testID="plus-waiting" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
-            {iphone && W.askToBuy ? W.askToBuy : W.waiting}
+            {waitingLine()}
           </Text>
+        ) : check === 'other' ? (
+          <NoBuying testID="plus-other-account" words={W.otherAccount} button={W.writeToUs} buttonID="plus-write-to-us" onPress={onWriteToUs} />
+        ) : check === 'unclear' || check === 'unknown' ? (
+          <NoBuying
+            testID={check === 'unclear' ? 'plus-unclear' : 'plus-not-checked'}
+            words={check === 'unclear' ? W.unclear : W.notChecked}
+            button={W.tryAgain}
+            buttonID="plus-check-again"
+            onPress={() => void onCheckAgain()}
+          />
         ) : iphone && applePrices === 'loading' ? (
           <Text testID="plus-prices-loading" style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
             {W.pricesLoading}
@@ -286,7 +341,7 @@ function PlusScreen() {
             <Text testID="plus-prices-failed" style={{ fontFamily: type.body, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
               {W.pricesFailed}
             </Text>
-            <NamedGhost testID="plus-prices-retry" label={W.tryAgain ?? 'Try again'} onPress={() => void loadPrices()} />
+            <NamedGhost testID="plus-prices-retry" label={W.tryAgain} onPress={() => void loadPrices()} />
           </View>
         ) : appleReady ? (
           <>
@@ -315,7 +370,7 @@ function PlusScreen() {
             <LinkText label={W.privacyLink} url={PRIVACY_URL} testID="plus-privacy" />
           </View>
         ) : null}
-        <NamedGhost testID="plus-restore" label={W.restore} onPress={() => void onRestore()} />
+        <NamedGhost testID="plus-restore" label={busy === 'restore' ? W.checking : W.restore} onPress={() => void onRestore()} />
       </View>
     ) : null;
 
