@@ -85,6 +85,8 @@ def _mats():
         "frame": look.flat_material("FA_Frame", P["frame"], roughness=0.35, metallic=0.15, spec=0.5, coat=0.3),
         "pad": look.flat_material("FA_Pad", P["pad"], roughness=0.5, spec=0.35, coat=0.15),
         "rubber": look.flat_material("FA_Rubber", "#2B2D31", roughness=0.75, spec=0.2),
+        "water": look.flat_material("FA_Water", "#D9EDF8", roughness=0.75, spec=0.0),
+        "waterline": look.flat_material("FA_WaterLine", "#5AAED8", roughness=0.75, spec=0.0),
     }
 
 
@@ -603,6 +605,14 @@ def part(name, shape, size, mat="frame", bevel=None, parent=None):
     rod: a cylinder of radius size[0] and length 1 along local Y (stretched between two points by scale)."""
     M = _mats()
     m = M.get(mat, M["frame"])
+    if shape == "box" and len(size) == 5:   # a pad with a cut-out for the chest: width, length, thickness, width and depth of the cut-out
+        w, l, t, nw, nl = size; w, l, nw = w / 2, l / 2, nw / 2; k = min(.03, nl / 2); bm = bmesh.new()
+        q = [(-w, -l), (w, -l), (w, l), (nw, l), (nw, l - nl + k), (nw - k, l - nl), (k - nw, l - nl), (-nw, l - nl + k), (-nw, l), (-w, l)]
+        f = bm.faces.new([bm.verts.new((x, y, -t / 2)) for x, y in q]); up = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, vec=(0, 0, t), verts=[v for v in up["geom"] if isinstance(v, bmesh.types.BMVert)])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(name, me)
+        for p in me.polygons: p.use_smooth = True
+        b = ob.modifiers.new("Bevel", "BEVEL"); b.width = .01 if bevel is None else bevel; b.segments = 1 if look.DRAWN else 4; b.limit_method = "NONE"; ob.modifiers.new("WN", "WEIGHTED_NORMAL").keep_sharp = False
+        me.materials.append(m); return _link(ob, parent)
     if shape == "box":
         return _box(name, tuple(size), mat=m, bevel=0.01 if bevel is None else bevel, parent=parent)
     if shape == "cyl":
@@ -611,6 +621,16 @@ def part(name, shape, size, mat="frame", bevel=None, parent=None):
         return _cyl(name, size[0], 1.0, verts=24, axis="Y", mat=m, parent=parent)
     if shape == "ball":   # a gym ball: size (radius,), 28 Dec 2026
         return _ball(name, size[0], (0, 0, 0), m, parent, 48)
+    if shape == "water":   # the pool behind a swimmer: a thin sheet across x with its own top line, no outline. size = (thickness, depth under the line, or the floor when it is below 0: -z, y0, z0, y1, z1, ..)
+        t, low = size[0], size[1]; top = [(size[i], size[i + 1]) for i in range(2, len(size), 2)]
+        bot = [(y, z - low) if low > 0 else (y, -low) for y, z in top]; bm = bmesh.new(); f = []
+        for x in (-t / 2, t / 2):
+            a = [bm.verts.new((x, y, z)) for y, z in top]; b = [bm.verts.new((x, y, z)) for y, z in bot]
+            for i in range(len(top) - 1): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(name, me); me.materials.append(m); _link(ob, parent)
+        nol = bpy.data.collections.get(look.NO_LINES) or bpy.data.collections.new(look.NO_LINES)
+        if nol.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(nol)
+        nol.objects.link(ob); ob["fa_no_line"] = 1; return ob
     raise ValueError("unknown part shape " + shape)
 
 

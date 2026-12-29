@@ -31,6 +31,8 @@ top=np.where(isb,nm,"").astype(str); M_=FC.masks(REST,top); SETS={s:BG.arm_sets(
 import rowpose as RP
 if C.get("hand","bar")!="bar":   # a flat or a loose hand (hinge/flathand.json)
     FL=json.load(open(HERE+"hinge/flathand.json")); HF_={**RP.HF,**{k:FL[k] for k in("angles","c","axis")}}; o_=RP.HF; RP.HF=HF_; FK.HFIT[0]=(*RP.grasp(),HF_); RP.HF=o_; b.reset(); GN=un(FK.HFIT[0][0][:3,:3].T@np.array(FL["n"]))
+elif C.get("fingers"):   # a grip with some fingers in another place: on a brake lever (29 Dec 2026)
+    HF_={**RP.HF,"angles":{**RP.HF["angles"],**C["fingers"]}}; o_=RP.HF; RP.HF=HF_; FK.HFIT[0]=(*RP.grasp(),HF_); RP.HF=o_; b.reset(); GN=None
 else: HF_=RP.HF; GN=None
 def cr(p,f):
     a,b_,c,d=p
@@ -217,7 +219,7 @@ def near_parts(f,P):
                 a,b_=(np.array(wh(p[k]),float)*[m,1,1] for k in "ab"); d=b_-a; l=max(1e-9,float(np.linalg.norm(d))); d=d/l; t=(X-a)@d; Y=np.stack([np.linalg.norm(X-a-t[:,None]*d,axis=1)-p["size"][0],np.abs(t-l/2)-l/2],1); v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
             else:
                 if p["shape"]=="ball": v=min(v,float(np.linalg.norm(XA-np.array(wh(p["at"]),float)*[m,1,1],axis=1).min())-p["size"][0]); continue
-                M=pk.M4(tuple(p.get("rot",(0,0,0))),np.array(wh(p["at"]),float)*[m,1,1]); Y=np.abs((X-M[:3,3])@M[:3,:3])-np.array(p["size"])/2; v=min(v,float((np.linalg.norm(np.maximum(Y,0),axis=1)+np.minimum(Y.max(1),0)).min()))
+                M=pk.M4(tuple(p.get("rot",(0,0,0))),np.array(wh(p["at"]),float)*[m,1,1]); v=min(v,float(BG.box(X,M,p["size"]).min()))
         o[p["name"]]=v
     H_=[(np.array(wh(p["a"]),float)*[m,1,1],np.array(wh(p["b"]),float)*[m,1,1],p["hold"]) for p in S["machine"]["parts"] if p.get("hold") and "a" in p for m in((1,-1) if p.get("mirror") else (1,))]
     for s in "LR":   # a fist is ON the bar it holds (28 Dec 2026: a bar stood 60 cm beside the hands and no number saw it)

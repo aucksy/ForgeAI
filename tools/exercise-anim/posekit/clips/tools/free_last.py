@@ -194,7 +194,7 @@ def add(CH,C_,LEG,NECK,QUAD):
     # ==== stomach vacuum on hands and knees: only the belly moves (flow name "belly", metres to the spine; - = it hangs), small breaths in the hold
     CH["stomach_vacuum"]=C_("Stomach Vacuum","abs obliques","",80,-12,[[0,"start"],[2.6,"end"],[3.6,"mid"],[4.6,"end"],[5.6,"mid"],[6.6,"end"],[8.0,"start"],[8.5,"start"]],["start","p1","p2","p3","mid","end"],{"start":dict(CH["bird_dog"]["poses"]["mid"],goal=[["knee.L",2,.055],["knee.L",1,0],["hip.L",1,0],["ankle.L",2,.08],["shs",2,.5722]],belly=-.025),**{k:dict(base="start",belly=v) for k,v in dict(p1=-.010,p2=.010,p3=.029,mid=.046,end=.052).items()}},at={"start":0,"mid":.8,"end":1},us=[0,.4,1],env=LEG,**QUAD)
     # ==== swimming, front crawl: one full cycle = two arm strokes, one breath to the left. The swimmer stays in the picture, the lane line behind goes by at the height of the water
-    WC=2.8; ZB=.95; ZW=ZB+.020   # seconds for a cycle (card 2.0-2.4: a little slower to see it), height of the hips, height of the water
+    WC=2.8; ZB=.95; ZW=ZB+.040   # seconds for a cycle (card 2.0-2.4: a little slower to see it), height of the hips, height of the water
     def ring(ts,vs):   # soft closed way through (time, value)
         n=len(ts); m=[(vs[(i+1)%n]-vs[i-1])/((ts[(i+1)%n]-ts[i-1])%1. or 1.) for i in range(n)]
         def f(t):
@@ -209,16 +209,21 @@ def add(CH,C_,LEG,NECK,QUAD):
         f0=[0,0,0,-.10,0,.05,.10,.05,0],f1=[-1,-1,-.35,-.10,.30,.85,.55,-.45,-.95],f2=[-.22,-.08,-1,-1,-1,-.50,-.85,-.90,-.35],n0=[0,0,0,0,-.2,-.7,-.6,-.25,0],n1=[-.1,.1,.95,1,.95,.35,.5,.80,.35],n2=[-1,-1,-.35,-.1,.2,.5,.2,-.5,-.95],
         p0=[.6,.6,.75,.85,.6,.35,.3,.35,.5],p1=[-.9,-.9,-.85,-.55,-.7,-1,-1,-1,-1],p2=[.1,.1,.35,.1,-.1,-.1,0,.1,.1]).items()}
     def swm(u):
-        rl=33*math.cos(2*math.pi*(u-.13)); l=85.5; hip=np.array([0,0,ZB+.008*math.cos(4*math.pi*u)]); R_=euler((l,rl,0)); ro=hip+R_@np.array([0,.054,-.012]); br=sm(.52,.70,u)*(1-sm(.86,1.02,u)) if u>.3 else 1-sm(.86,1.02,u+1); hd=72*br; nk=(hd*1.+rl)/2
+        rl=33*math.cos(2*math.pi*(u-.13)); l=85.5; hip=np.array([0,0,ZB+.008*math.cos(4*math.pi*u)]); R_=euler((l,rl,0)); ro=hip+R_@np.array([0,.054,-.012]); br=sm(.52,.70,u)*(1-sm(.86,1.02,u)) if u>.3 else 1-sm(.86,1.02,u+1); hd=94*br; nk=(hd*1.+rl)/2
         o=dict(root=ro.tolist(),lean=l,roll=rl,bones={"neck01":[-3,nk,0],"head":[-3,nk,0]})
         for s,m,x in(("L",1,u),("R",-1,(u+.5)%1)):
             S=hip+R_@np.array([m*.205,-.025,.471]); g=lambda k:SW[k](x); f=un([g("f0"),g("f1"),g("f2")]); n=np.array([g("n0"),g("n1"),g("n2")]); n=un(n-f*(n@f)); S_=S*[m,1,1]
             w=2*math.pi*3*x; reach=1-sm(.20,.32,x)+sm(.86,1,x); o["flat"+s]=dict(at="room",p=[float(S_[0]+g("ox")),float(S_[1]-g("fw")),float(S_[2]-g("dn"))],n=n.tolist(),f=f.tolist()); o["pole"+s]=[g("p0"),g("p1"),g("p2")]
-            o["bones"]["clavicle."+s]=[0,0,13*reach]; o["leg"+s]=dict(flex=6+9*math.sin(w),out=1,knee=14+9*math.cos(w+rad(50)),ankle=58+8*math.sin(w-rad(40)))
+            o["bones"]["clavicle."+s]=[0,0,13*reach]; o["leg"+s]=dict(flex=9+4.5*math.sin(w),out=1,knee=11+6*math.cos(w+rad(50)),ankle=58+8*math.sin(w-rad(40)))
         return o
     FL_=.24
-    def lane(q,I): d=AT_S["u"]*6*FL_; return {f"f{i}":[-.62,-1.80+FL_*i+d%(2*FL_),ZW] for i in range(14)}
+    def lane(q,I): d=AT_S["u"]*6*FL_; return {f"f{i}":[-.72,-1.80+FL_*i+d%(2*FL_),ZW] for i in range(14)}
+    # the pool: its top line stands at the height of the back; the head makes a wave, and behind that wave is a hollow with air for the mouth (29 Dec 2026)
+    WP=[(-1.62,1.022),(-1.15,1.022),(-1.02,1.030),(-.93,1.046),(-.87,1.044),(-.81,1.010),(-.76,.965),(-.71,.944),(-.65,.941),(-.59,.955),(-.52,.985),(-.44,1.010),(-.34,1.022),(1.62,1.022)]; WX=-.60; WD=round(-WX*math.sin(rad(3)),4); WT=[v for y,z in WP for v in(y,round(z-WD,4))]
+    POOL=[dict(name="water",shape="water",size=[.004,-.34,*WT],at=[WX,0,0],mat="water",check=False),dict(name="water top",shape="water",size=[.004,.010,*[v for y,z in WP for v in(y,round(z+.52*math.sin(rad(3)),4))]],at=[.52,0,0],mat="waterline",check=False)]   # the line runs in front of him: it shows which part of the face is in the air
     AT_S={"u":0.}; sw0=swm
     def swm2(u): AT_S["u"]=u; return sw0(u)
     CH["swimming"]=C_("Swimming","","lats front_delts triceps",84,3,[[0,"start"],[WC/2,"other","linear"],[WC,"end","linear"]],["start","end"],{},fn=swm2,parts=8,knots=121,us=[0,.125,.25,.375,.5,.625,.75,.875],at={"start":0,"other":.5,"end":1},env={"FA_LATS":"1","FA_FRONT":"1","FA_TRI":"1"},track=lane,place="free",hand="flat",
-        machine=[rod("line",[-.62,-1.60,ZW],[-.62,1.60,ZW],.006,"iron")]+[rod(f"float {i}",P(f"f{i}",0,-.085,0),P(f"f{i}",0,.085,0),.030,"pad" if i%2 else "frame") for i in range(14)])
+        machine=POOL+[rod("line",[-.72,-1.60,ZW],[-.72,1.60,ZW],.006,"iron")]+[rod(f"float {i}",P(f"f{i}",0,-.085,0),P(f"f{i}",0,.085,0),.030,"pad" if i%2 else "frame") for i in range(14)])
+    # ==== side bend: the free hand lies flat on the hip bone (29 Dec 2026: it was a fist in the air beside the hip)
+    hR,xR,aR=flat_on([.178,-.047,1.074],[-1,.45,-.20],[-.38,-.34,-.86]); D_=CH["dumbbell_side_bend"]; PS=D_["poses"]; PS["start"]={**PS["start"],"handR":hR,"handleR":xR,"fist_aimR":aR,"poleR":[1,.15,-.1],"bones":{**PS["start"].get("bones",{}),**flatf("R")}}; PS["end"]={**PS["end"],"handR":[hR[0]+.024,hR[1],hR[2]],"bones":{**PS["end"].get("bones",{}),**flatf("R")}}

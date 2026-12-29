@@ -143,7 +143,7 @@ drawn_clip = look.DRAWN and mode == "full"   # a drawn clip is framed, outlined 
 if look.DRAWN and mode in ("stills", "full"):   # the main set is drawn almost flat: a long lens, little perspective (look test r4)
     lens = max(lens, float(os.environ.get("FA_STILL_LENS", 90)))
 # frame the clothes too: the drawn look masks the feet inside the shoes away, so the body alone ends at the ankle
-frame_objs = objs + [ch[k] for k in ("shoes", "tank", "hair") if ch.get(k) is not None and ch[k].type == "MESH"]
+frame_objs = [o for o in objs if not o.get("fa_out")] + [ch[k] for k in ("shoes", "tank", "hair") if ch.get(k) is not None and ch[k].type == "MESH"]
 # a body that moves freely can reach farther out half way than at its start and end (donkey kick, 28 Dec 2026: the foot left the picture)
 frame_at = sorted({*key_frames, *range(0, n, max(1, n // 24))}) if spec.get("flow") and mode == "full" else key_frames
 center, d = RD.frame_camera(scene, cam, frame_objs, cam_spec.get("yaw", -30), pitch,
@@ -159,7 +159,7 @@ if mode == "stills":
     if look.DRAWN and os.environ.get("FA_HULL_ON", "1") == "1":   # solid dark outlines round equipment (not cables)
         nh = 0
         for o in objs[2:]:
-            if o.type == "MESH" and "CableLine" not in o.name and "StackCable" not in o.name:
+            if o.type == "MESH" and "CableLine" not in o.name and "StackCable" not in o.name and not o.get("fa_no_line"):
                 look.add_outline(o); nh += 1
         print(f"[still] outlines on {nh} equipment meshes")
     if not look.DRAWN:   # the drawn look has no lamps: export_pictures.py draws its floor ellipse instead
@@ -259,7 +259,7 @@ else:
     if drawn_clip:   # the same transparent, outlined picture as a still, for every frame; encode.py lays it on the card
         look.setup_world_and_render(scene, res=cam_spec.get("still_res", 768), samples=cam_spec.get("still_samples", 32), transparent=True)
         for o in objs[2:] if os.environ.get("FA_HULL_ON", "1") == "1" else []:   # the same switch as the stills
-            if o.type == "MESH" and "CableLine" not in o.name and "StackCable" not in o.name:
+            if o.type == "MESH" and "CableLine" not in o.name and "StackCable" not in o.name and not o.get("fa_no_line"):
                 look.add_outline(o)
     part, parts = (int(x) for x in os.environ.get("FA_PART", "0/1").split("/"))   # "1/3" = this Blender makes every 3rd frame from frame 1 (render_all.sh)
     RD.render_frames(scene, os.path.join(out, "frames"), n, step=parts, first=part)

@@ -1484,6 +1484,7 @@ class Clip:
         shape = pt["shape"]
         ob = P.part(name, shape, pt.get("size", [0.03]), pt.get("mat", "frame"), pt.get("bevel"))
         self.machine_objs.append(ob)
+        if pt.get("in_view") is False: ob["fa_out"] = 1   # a long bar may leave the picture: the camera is placed without it (29 Dec 2026, Meadows row)
         rot = pt.get("rot", [0, 0, 0]); rot = [rot[0], sx * rot[1], sx * rot[2]]
         Rm = Euler([math.radians(r) for r in rot], "XYZ").to_matrix().to_4x4()
         if shape == "rod":

@@ -74,7 +74,7 @@ def boxgap(P,mask,size,at,rot=(0,0,0)):
     Q=np.abs((P[mask]-np.array(at))@euler(rot))-np.array(size)/2; d=np.linalg.norm(np.maximum(Q,0),axis=1)+np.minimum(Q.max(1),0); return round(float(d.min())*1000,1)
 def cylgap(P,mask,c,r,x0,x1):
     Q=P[mask]; a=np.maximum(x0-np.abs(Q[:,0]),np.abs(Q[:,0])-x1); d=np.hypot(Q[:,1]-c[1],Q[:,2]-c[2])-r; return round(float(np.where((a>0)&(d>0),np.hypot(a,d),np.maximum(a,d)).min())*1000,1)
-COL=dict(frame=(205,210,216),pad=(70,75,84),chrome=(180,186,194),iron=(80,86,95),rubber=(50,54,60))
+COL=dict(frame=(205,210,216),pad=(70,75,84),chrome=(180,186,194),iron=(80,86,95),rubber=(50,54,60),water=(217,237,248),waterline=(90,174,216))
 def M4(rot,p): M=np.eye(4); M[:3,:3]=euler(rot); M[:3,3]=p; return M
 def barbell(c,r=.225,shaft=1.31):
     c=np.array(c); X=np.array([1.,0,0]); o=[(K.cyl(c-X*shaft/2,c+X*shaft/2,R,16),COL["chrome"])]
@@ -89,6 +89,12 @@ def draw_parts(parts):
             r=p.get("rot",(0,0,0)); M=M4((r[0],s*r[1],s*r[2]),np.array(p["at"],float)*[s,1,1])
             if p["shape"]=="ball":
                 r=p["size"][0]; g=lambda i,k:M[:3,3]+r*np.array([math.sin(math.pi*k/12)*math.cos(math.pi*i/12),math.sin(math.pi*k/12)*math.sin(math.pi*i/12),math.cos(math.pi*k/12)]); o.append((np.array([[g(i,k),g(i,k+1),g(i+1,k+1),g(i+1,k)] for i in range(24) for k in range(12)]),COL[p["mat"]])); continue
+            if p["shape"]=="water":   # the pool behind a swimmer: size = thickness, depth, y0, z0, y1, z1, .. (29 Dec 2026)
+                z=p["size"]; low=z[1]; T_=[(z[i],z[i+1]) for i in range(2,len(z),2)]; B_=[(y,h-low) if low>0 else (y,-low) for y,h in T_]; o.append((np.array([[M[:3,3]+[0,*T_[i]],M[:3,3]+[0,*T_[i+1]],M[:3,3]+[0,*B_[i+1]],M[:3,3]+[0,*B_[i]]] for i in range(len(T_)-1)]),COL[p["mat"]])); continue
+            if p["shape"]=="box" and len(p["size"])==5:   # a pad with a cut-out for the chest
+                import bar_gaps as BG_
+                for c_,s_ in BG_.notched(p["size"]): m_=M.copy(); m_[:3,3]=M[:3,:3]@np.array(c_)+M[:3,3]; o.append((K.box(s_,m_),COL[p["mat"]]))
+                continue
             if p["shape"]=="box": o.append((K.box(p["size"],M),COL[p["mat"]]))
             else: y=M[:3,1]*p["size"][1]/2; o.append((K.cyl(M[:3,3]-y,M[:3,3]+y,p["size"][0],20),COL[p["mat"]]))
     return o

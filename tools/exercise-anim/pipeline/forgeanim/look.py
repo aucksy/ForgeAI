@@ -78,7 +78,8 @@ if MUSCLE:
     PALETTE["bg"] = "#FFFFFF"
     TOON.update({"skin": ("#ECEAE7", "#CFCCCA"), "hair": ("#4B4A4C", "#363537"), "shorts": ("#4A4F57", "#363A41"),
                  "FA_Frame": ("#DDE1E6", "#BCC3CB"), "FA_Chrome": ("#E6E9ED", "#BAC1C9"), "FA_Pad": ("#4C525B", "#383D44"),
-                 "FA_Iron": ("#59606A", "#434951"), "FA_Rubber": ("#3A3F46", "#2A2E34")})
+                 "FA_Iron": ("#59606A", "#434951"), "FA_Rubber": ("#3A3F46", "#2A2E34"),
+                 "FA_Water": ("#D9EDF8", "#D9EDF8"), "FA_WaterLine": ("#5AAED8", "#5AAED8")})   # the pool behind a swimmer (29 Dec 2026)
     TOON.update({k: tuple(v) for k, v in json.loads(os.environ.get("FA_MTOON", "{}")).items()})
 LINE = os.environ.get("FA_LINE", "#1E2228")              # outline colour
 LINE_PX = float(os.environ.get("FA_LINE_PX", 3.0))        # outline width in pixels at the 768 px still
@@ -379,16 +380,19 @@ def _between(a, b, u):
 ONE_SIDE = os.environ.get("FA_ONE_SIDE", "")   # "L": only the left half of the body and of the shorts shows its muscles (one-legged hip lifts, 26 Dec 2026); off for every other recipe
 
 
+SIDES = dict(x.split(":") for x in os.environ.get("FA_SIDES", "").split(",") if x)   # "fore:L,arm:L" with FA_ONE_SIDE: these charts show their muscles on another half (suitcase carry: waist right, forearm and trap left; 29 Dec 2026)
+
+
 def mark_sides(*obs):
     """FA_ONE_SIDE: the point attribute "fa_right" (1 = right half, from the rest pose) on the body and the shorts; _overlay() reads it."""
     for ob in obs if ONE_SIDE else ():
         me = ob.data; a = me.attributes.get("fa_right") or me.attributes.new("fa_right", "FLOAT", "POINT"); a.data.foreach_set("value", [1.0 if (ob.matrix_world @ v.co).x < 0 else 0.0 for v in me.vertices])
 
 
-def _one_side(N, L, socks):
+def _one_side(N, L, socks, side=""):
     """The three channels of a muscle picture, set to nothing on the half that rests."""
     at = N.new("ShaderNodeAttribute"); at.attribute_name = "fa_right"
-    on = N.new("ShaderNodeMath"); on.operation = "LESS_THAN" if ONE_SIDE == "L" else "GREATER_THAN"; L.new(at.outputs["Fac"], on.inputs[0]); on.inputs[1].default_value = 0.5; o = []
+    on = N.new("ShaderNodeMath"); on.operation = "LESS_THAN" if (side or ONE_SIDE) == "L" else "GREATER_THAN"; L.new(at.outputs["Fac"], on.inputs[0]); on.inputs[1].default_value = 0.5; o = []
     for s in socks:
         m = N.new("ShaderNodeMath"); m.operation = "MULTIPLY"; L.new(s, m.inputs[0]); L.new(on.outputs[0], m.inputs[1]); o.append(m.outputs[0])
     return o
@@ -439,7 +443,7 @@ def _overlay(mat, layers):
     for uv, img in layers:
         u = N.new("ShaderNodeUVMap"); u.uv_map = uv
         t = N.new("ShaderNodeTexImage"); t.image = map_image(img); t.interpolation = "Linear"; t.extension = "EXTEND"
-        sp = N.new("ShaderNodeSeparateColor"); L.new(u.outputs[0], t.inputs[0]); L.new(t.outputs[0], sp.inputs[0]); ch.append(_one_side(N, L, list(sp.outputs)[:3]) if ONE_SIDE else sp.outputs)
+        sp = N.new("ShaderNodeSeparateColor"); L.new(u.outputs[0], t.inputs[0]); L.new(t.outputs[0], sp.inputs[0]); ch.append(_one_side(N, L, list(sp.outputs)[:3], SIDES.get(uv[3:], "")) if ONE_SIDE else sp.outputs)
     for sock, i in (("Lit", 0), ("Shade", 1)):
         cur = next((l.from_socket for l in L if l.to_socket == g.inputs[sock]), None)
         if cur is None:   # one plain colour (the shorts)

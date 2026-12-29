@@ -48,7 +48,7 @@ def prone(S):
     for p in parts: print("  ",p["name"],p["at"],p["size"])
     return parts
 
-def arm_pad(S,P,up,trunk,Sh,E,width=.64,long=.34,thick=.06,depth=.004,past=.12,off=.0,tilt=7):
+def arm_pad(S,P,up,trunk,Sh,E,width=.64,long=.34,thick=.06,depth=.004,past=.12,off=.0,tilt=7,notch=None,more=.09):
     """lays the sloped pad under both upper arms: its face along the back of the arm, `depth` pressed in; its upper edge comes up to the trunk. P = skin, up / trunk = which points"""
     import bar_gaps as BG; from pk import M4
     Ps=P if isinstance(P,(list,tuple)) else [P]
@@ -59,6 +59,12 @@ def arm_pad(S,P,up,trunk,Sh,E,width=.64,long=.34,thick=.06,depth=.004,past=.12,o
         h=float((q[(q@u>end-long)&(t<1.06)]@n).min())+depth; c=Sh*[0,1,1]+u*(end-long/2)+n*(h-thick/2); s=[width,round(long,4),thick]; at=[round(float(off),4),*(round(float(x),4) for x in c[1:])]; g=min(float(BG.box(p,M4((deg,0,0),at),s)[trunk].min()) for p in Ps)
         if g>-.003: break
         long-=.004
+    if notch:   # 29 Dec 2026: the upper arms need the pad up to the armpits, but the chest is in the way: a cut-out for the chest, the two sides go up `more`
+        l0=long; long=l0+more
+        while long>l0:
+            h=float((q[(q@u>end-long)&(t<1.06)]@n).min())+depth; c=Sh*[0,1,1]+u*(end-long/2)+n*(h-thick/2); s=[width,round(long,4),thick,notch,round(long-l0+.006,4)]; at=[round(float(off),4),*(round(float(x),4) for x in c[1:])]; g=min(float(BG.box(p,M4((deg,0,0),at),s)[trunk].min()) for p in Ps)
+            if g>-.006: break
+            long-=.004
     parts=S["machine"]["parts"]; b=c-n*(thick/2+.01); foot=.05; y=float(c[1]-.05); ys=next(p for p in parts if p["name"]=="seat post")["at"][1]; top=float(b[2])-.02-.05*np.tan(np.radians(deg)); y0,y1=y-.10,ys+.16
     parts+=[bx("arm pad",s,at,"pad",[deg,0,0],"arm"),bx("arm pad board",[round(width*.7,3),round(long*.55,4),.02],[at[0],*(round(float(x),4) for x in (b+u*long*.12)[1:])],rot=[deg,0,0]),bx("arm post",[.06,.06,round(top-foot,4)],[0.,round(y,4),round((top+foot)/2,4)]),
             bx("floor beam",[.07,round(y1-y0,4),.05],[0.,round((y0+y1)/2,4),.025]),*([bx("side arm",[round(off+.03,4),.05,.04],[round((off+.03)/2,4),round(y,4),round(top-.02,4)])] if off else []),bx("front foot",[.32,.07,.05],[0.,round(y0,4),.025]),bx("rear foot",[.42,.07,.05],[0.,round(y1,4),.025])]

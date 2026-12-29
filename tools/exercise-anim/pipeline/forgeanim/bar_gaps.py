@@ -18,7 +18,18 @@ def drum(P, c, x0, x1, r):
     return np.where((a > 0) & (d > 0), np.hypot(a, d), np.maximum(a, d))
 
 
+def notched(size):
+    """a pad with a cut-out in the middle of its upper edge (size = width, length, thickness, width and depth of the cut-out; 29 Dec 2026, preacher bench) as three plain boxes: [(middle, size)]"""
+    w, l, t, nw, nl = (float(v) for v in size); s = (w - nw) / 2
+    return [([(nw + s) / 2, 0, 0], [s, l, t]), ([-(nw + s) / 2, 0, 0], [s, l, t]), ([0, -nl / 2, 0], [nw, l - nl, t])]
+
+
 def box(P, M, size):
+    if len(size) == 5:
+        o = []
+        for c, s in notched(size):
+            m = np.array(M, float); m[:3, 3] = m[:3, :3] @ np.array(c) + m[:3, 3]; o.append(box(P, m, s))
+        return np.minimum.reduce(o)
     q = np.abs((P - M[:3, 3]) @ M[:3, :3]) - np.asarray(size, float) / 2
     return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0)
 
@@ -1388,7 +1399,7 @@ def thrust_checks(rows, start, end, jump, up, down, move):
 def solid_points(shape, M, size):
     """points all over a box or a cylinder (radius, length along its Y), about 2 cm apart"""
     if shape == "box":
-        h = np.asarray(size, float) / 2; ax = [np.linspace(-v, v, max(2, int(2 * v / .02) + 1)) for v in h]; o = []
+        h = np.asarray(size, float)[:3] / 2; ax = [np.linspace(-v, v, max(2, int(2 * v / .02) + 1)) for v in h]; o = []
         for i in range(3):
             j, k = [q for q in range(3) if q != i]; u, v = (q.ravel() for q in np.meshgrid(ax[j], ax[k]))
             for s in (-1, 1):

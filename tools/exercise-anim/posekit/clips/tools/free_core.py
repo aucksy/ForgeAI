@@ -1,3 +1,4 @@
+import json
 """free_core.py: stomach and hip clips on the floor and on a decline bench (28 Dec 2026), for free.py. Numbers: the app's own steps + the expert cards (REVIEW-2026-12-27/experts/new2.md).
 flat = a flat hand: at (room | trunk | head), p = its middle, n = where the palm looks, f = where the fingers point (left-hand values). Room: a body on its back has its head at +y and its feet at -y."""
 import numpy as np, math
@@ -38,7 +39,9 @@ def add(CH,C_,LEG,NECK,UP_,UPF,UPDN,PLATE,KN,QUAD,LIE,box,rod,P):
     # Russian twist without a weight: feet off the floor, hands together
     TW=lambda a:{"spine05":[0,.10*a,0],"spine04":[0,.2*a,0],"spine03":[0,.25*a,0],"spine02":[0,.25*a,0],"spine01":[0,.2*a,0],"neck01":[0,-.45*a,0],"head":[0,-.4*a,0]}
     HX=.040; CL=lambda x,y,z,h=(0,-.35,1):dict(handL=[x+HX,y,z],handR=[-x+HX,y,z],handleL=[h[0],h[1],h[2]],handleR=[-h[0],h[1],h[2]])   # the two fists touch each other (x, y, z = the place between them in the room)
-    CH["russian_twist"]=C_("Russian Twist","obliques","abs",40,12,[[0,"mid"],[.9,"a"],[1.2,"a"],[2.1,"mid"],[3.0,"b"],[3.3,"b"],[4.2,"mid"]],["a","am","mid","bm","b"],{"mid":dict(lean=-40,on=["seat"],leg=dict(flex=92,knee=72,ankle=10,out=2),**CL(0,-.08,.41),pole=[1,-.3,-.6]),"am":dict(base="mid",bones=TW(25),**CL(.17,-.10,.395)),"a":dict(base="mid",bones=TW(50),**CL(.285,-.015,.30)),"bm":dict(base="mid",bones=TW(-25),**CL(-.17,-.10,.395)),"b":dict(base="mid",bones=TW(-50),**CL(-.285,-.015,.30))},at={"a":0,"mid":.5,"b":1},place="lie",hand="bar")
+    RT_=lambda x,y,z,h=(0,-.35,1),px=(.55,.2,-1),w=1:dict(handL=[x+.020,y-.010*w,z],handR=[-x+.020,y+.010*w,z],handleL=[h[0],h[1],h[2]],handleR=[-h[0],h[1],h[2]],pole=list(px))   # clasped hands: palm on palm (29 Dec 2026: only the finger tips touched)
+    import os; T_=json.loads(os.environ.get("TWA","[0.362,-0.106,0.270,62,1,-1,1.0]")); ex,ey,ez,ew=T_[:4]; NP_=[1,.5,-.3]; FP_=T_[4:7] if len(T_)>4 else [.9,-1,.1]
+    CH["russian_twist"]=C_("Russian Twist","obliques","abs",24,24,[[0,"mid"],[.9,"a"],[1.2,"a"],[2.1,"mid"],[3.0,"b"],[3.3,"b"],[4.2,"mid"]],["a","am","mid","bm","b"],{"mid":dict(lean=-40,on=["seat"],leg=dict(flex=92,knee=72,ankle=10,out=2),**RT_(0,-.10,.42)),"am":dict(base="mid",bones=TW(ew/2),**{**RT_(ex*.6,ey*.4-.09,ez*.35+.42*.65+.055),"poleL":[.8,.3,-.7],"poleR":[(.55+FP_[0])/2,(.2+FP_[1])/2,(-1+FP_[2])/2]}),"a":dict(base="mid",bones=TW(ew),**{**RT_(ex,ey,ez),"poleL":NP_,"poleR":FP_}),"bm":dict(base="mid",bones=TW(-ew/2),**{**RT_(-ex*.6,ey*.4-.09,ez*.35+.42*.65+.055),"poleR":[.8,.3,-.7],"poleL":[(.55+FP_[0])/2,(.2+FP_[1])/2,(-1+FP_[2])/2]}),"b":dict(base="mid",bones=TW(-ew),**{**RT_(-ex,ey,ez,w=-1),"poleR":NP_,"poleL":FP_})},at={"a":0,"mid":.5,"b":1},place="lie",hand="bar")
     # ---- decline bench: head low, the feet held by two rollers
     T=20; H=.60; dn=np.array([0,math.cos(rad(T)),-math.sin(rad(T))]); nn=np.array([0,math.sin(rad(T)),math.cos(rad(T))])
     def pad(H,t,y0,y1,w=.30):
