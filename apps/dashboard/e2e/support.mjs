@@ -2156,6 +2156,15 @@ export async function see(locator, { timeout = 8_000 } = {}) {
   }).toPass({ timeout });
 }
 
+/** F658 (R-1415): opens a closed row of Today ('numbers', 'dues', 'renew', 'latest', 'trends', 'code', 'ai') and gives it back. */
+export async function openTodayRow(page, id) {
+  const button = page.getByTestId(`today-fold-${id}-button`);
+  await see(button, { timeout: 15_000 });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  return page.getByTestId(`today-fold-${id}`);
+}
+
 /** Members -> Import from Excel -> Choose file. Ends on the review ("Check the list"). */
 export async function chooseFile(page, path) {
   await open(page, 'Members');
