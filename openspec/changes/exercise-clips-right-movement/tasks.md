@@ -17,20 +17,31 @@ DATE: "I need all the exercise animations finished by January 11th, 3 p.m." (29 
 ## 2. Repairs, DANGER
 - [ ] 2.0 Second look at finished clips with an open doubt: dumbbell_squat, air_squat, box_squat, diamond_push_up, incline_dumbbell_skull_crusher (drawn 21 degrees too upright), barbell_preacher_curl, single_arm_cable_pushdown, dumbbell_upright_row, dumbbell_pullover, the 5 rows with a free or guided bar and dumbbells (barbell_row, reverse_grip_barbell_row, smith_machine_row, dumbbell_bent_over_row, pendlay_row; same trunk as the old deadlifts), and each passed clip that fails 1.1 to 1.3. LOOK lines in C/REVIEW-2026-12-27/again.jsonl first, so the folder shows them "In check now"; then an exact side view of the lowest point and an independent look. A clip that is not OK joins its group of section 3. Proof: lines in again.jsonl and side pictures. Scenario: A doubt about a finished clip
   - Proof so far (28 Dec 2026, run 52236179596): exact side pictures of the 7 clips with a doubt about the back show no round back. The wider check still said FAIL for the old air_squat and dumbbell_squat, so both get the straight trunk of the other repairs and a new film.
-- [ ] 2.1 Group A: T/hinge.py and T/smith.py, recipes A/specs/<key>.json of the 9 clips, numbers of design decisions 4 and 5. Proof: checks PASS, exact side picture of each at the bottom shows a straight back
-- [ ] 2.2 Group B: CAM_ in T/presses.py, turn values in T/smith.py, A/specs of the 6 clips, camera of design decision 6 (2 bar clips at 125/10, 2 dumbbell clips at 115/10, 2 skull crushers at 60/8). Proof: cloud pictures show the head under the hips and an orange chest, for the skull crushers an orange triceps
-- [ ] 2.3 Group C: T/pulleys.py (field lift0, limits table) and A/specs/cable_chest_press.json. Proof: checks PASS, both cables get longer in the picture
-- [ ] 2.4 Group M: T/pulleys.py and T/cables.py, A/specs of the 3 clips. Proof: check of 1.3 PASS and pictures from the front
+- [x] 2.1 Group A: T/hinge.py and T/smith.py, recipes A/specs/<key>.json of the 9 clips, numbers of design decisions 4 and 5. Proof: checks PASS, exact side picture of each at the bottom shows a straight back
+  - Proof (29 Dec 2026): group A, 9 of 9 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 2.2 Group B: CAM_ in T/presses.py, turn values in T/smith.py, A/specs of the 6 clips, camera of design decision 6 (2 bar clips at 125/10, 2 dumbbell clips at 115/10, 2 skull crushers at 60/8). Proof: cloud pictures show the head under the hips and an orange chest, for the skull crushers an orange triceps
+  - Proof (29 Dec 2026): group B, 6 of 6 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 2.3 Group C: T/pulleys.py (field lift0, limits table) and A/specs/cable_chest_press.json. Proof: checks PASS, both cables get longer in the picture
+  - Proof (29 Dec 2026): group C, 1 of 1 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 2.4 Group M: T/pulleys.py and T/cables.py, A/specs of the 3 clips. Proof: check of 1.3 PASS and pictures from the front
+  - Proof (29 Dec 2026): group M, 3 of 3 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
 
 ## 3. Repairs, FIX
-- [ ] 3.1 Group D: CAM_ in T/presses.py, turn values in T/smith.py, A/specs of the 9 clips, camera of design decision 6; T/relatives.py for wide_grip_bench_press, T/presses.py for the pose of dumbbell_floor_press. Proof: check of 1.2 PASS, cloud pictures show a level bench, elbow angle of A/pipeline/measure_press.py in the test output
-- [ ] 3.2 Group E: CAM_ in T/presses.py, turn values in T/smith.py, A/specs of the 5 clips, camera of design decision 6. Proof: check of 1.2 PASS and cloud pictures
-- [ ] 3.3 Group F: T/hipthrust.py, A/specs of the 4 clips; the place where the back touches the bench is measured first. Proof: test output "bench edge to shoulder blade" and pictures
-- [ ] 3.4 Group G: side picture first (design decision 9), then T/presses.py, T/shoulders.py, T/smith.py, A/specs of the 6 clips. Proof: test output elbow in front of the shoulder line and forearm off upright under 12 degrees, pictures
-- [ ] 3.5 Group H: T/pushups.py, A/specs of the 4 clips. Proof: test output chest lower than the face at the bottom, pictures
-- [ ] 3.6 Groups I and J: T/hinge.py, calf limits of the table, A/specs of the 6 clips. Proof: test output foot angles and place of the bar, pictures
+- [x] 3.1 Group D: CAM_ in T/presses.py, turn values in T/smith.py, A/specs of the 9 clips, camera of design decision 6; T/relatives.py for wide_grip_bench_press, T/presses.py for the pose of dumbbell_floor_press. Proof: check of 1.2 PASS, cloud pictures show a level bench, elbow angle of A/pipeline/measure_press.py in the test output
+  - Proof (29 Dec 2026): group D, 9 of 9 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 3.2 Group E: CAM_ in T/presses.py, turn values in T/smith.py, A/specs of the 5 clips, camera of design decision 6. Proof: check of 1.2 PASS and cloud pictures
+  - Proof (29 Dec 2026): group E, 5 of 5 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 3.3 Group F: T/hipthrust.py, A/specs of the 4 clips; the place where the back touches the bench is measured first. Proof: test output "bench edge to shoulder blade" and pictures
+  - Proof (29 Dec 2026): group F, 4 of 4 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 3.4 Group G: side picture first (design decision 9), then T/presses.py, T/shoulders.py, T/smith.py, A/specs of the 6 clips. Proof: test output elbow in front of the shoulder line and forearm off upright under 12 degrees, pictures
+  - Proof (29 Dec 2026): group G, 6 of 6 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 3.5 Group H: T/pushups.py, A/specs of the 4 clips. Proof: test output chest lower than the face at the bottom, pictures
+  - Proof (29 Dec 2026): group H, 4 of 4 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 3.6 Groups I and J: T/hinge.py, calf limits of the table, A/specs of the 6 clips. Proof: test output foot angles and place of the bar, pictures
+  - Proof (29 Dec 2026): group I and J, 6 of 6 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
 - [ ] 3.7 Groups K, N and O: T/pulleys.py, T/pullups.py, T/hinge.py, A/specs of the 8 clips. Proof: test output hands meet, trunk angle; pictures
-- [ ] 3.8 Group L: A/specs of the 8 clips, repair words in C/REVIEW-2026-12-27/expert-*.jsonl; pendlay_row with a side picture first (design decision 9). Proof: checks PASS and pictures
+- [x] 3.8 Group L: A/specs of the 8 clips, repair words in C/REVIEW-2026-12-27/expert-*.jsonl; pendlay_row with a side picture first (design decision 9). Proof: checks PASS and pictures
+  - Proof (29 Dec 2026): group L, 8 of 8 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
 - [ ] 3.9 The 5 clips in check now and the 14 recipes that exist without a film (stars in C/NOT-DRAWN.md; section 4 leaves them out). Proof: cards in C/REVIEW-2026-12-27/experts/new.md and pictures
 
 ## 4. Missing clips (list and numbers: C/NOT-DRAWN.md)
