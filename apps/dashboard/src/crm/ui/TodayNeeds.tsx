@@ -10,7 +10,7 @@ import { canOpen } from '../auth/permissions';
 import { useAuth, useCan, useRole } from '../auth/AuthProvider';
 import { getsAutoWish } from '../assistant/answer';
 import { t } from '../lang/lang';
-import { atRiskList, FEW_CHECKED_IN_BODY, fewAreCheckedIn, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
+import { atRiskList, FEW_CHECKED_IN_BODY, JUST_BEGAN_BODY, fewAreCheckedIn, isRegisterInUse, registerJustBegan, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
 import { APP_SENDS_WORDS } from '../logic/appSends';
 import { endingSoon, hasPlansToRenew } from '../logic/audience';
 import { cameInWithProblem, type CameInRow } from '../logic/cameInToday';
@@ -134,7 +134,10 @@ function useFirstLook(): { state: 'read' | 'looking' | 'failed'; again: () => vo
   const broke = useSyncExternalStore(subscribeFresh, () => lastLookFailed('needs'), () => false);
   const [round, setRound] = useState(0);
   const [late, setLate] = useState(-1);
-  const waits = online && at === null;
+  // The shop's orders have their own look (ShopProvider): a waiting order must not hide behind "nobody waits" either.
+  const { cloud, ordersLoaded, ordersError } = useShop();
+  const shop = online && cloud !== null;
+  const waits = online && (at === null || (shop && !ordersLoaded && ordersError === null));
   useEffect(() => {
     if (!waits) return undefined;
     const timer = window.setTimeout(() => setLate(round), FIRST_LOOK_MS);
@@ -145,7 +148,7 @@ function useFirstLook(): { state: 'read' | 'looking' | 'failed'; again: () => vo
     void refreshAll();
   };
   // Read before, and the newest look was not answered: what stands here may be old, so nobody says "nobody waits".
-  if (!waits) return { state: online && broke ? 'failed' : 'read', again };
+  if (!waits) return { state: (online && broke) || (shop && ordersError !== null) ? 'failed' : 'read', again };
   return { state: late === round ? 'failed' : 'looking', again };
 }
 
@@ -318,6 +321,7 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
     [snapshot.members, snapshot.memberships, snapshot.visits, today, written],
   );
   const used = useMemo(() => isRegisterInUse(snapshot.visits, today), [snapshot.visits, today]);
+  const began = useMemo(() => registerJustBegan(snapshot.visits, today), [snapshot.visits, today]);
   const quiet = useMemo(() => justQuiet(snapshot.visits, today), [snapshot.visits, today]);
   const fewSeen = useMemo(
     () => fewAreCheckedIn(snapshot.members, snapshot.memberships, snapshot.visits, today),
@@ -347,6 +351,8 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
         </Button>
       </div>
     );
+  } else if (began) {
+    body = <p style={{ ...small, margin: 0 }}>{t(JUST_BEGAN_BODY)}</p>;
   } else if (quiet) {
     body = (
       <p style={{ ...small, margin: 0 }}>

@@ -869,7 +869,7 @@ describe('6.3 E23: "Needs you" says when a device that was on is now off', () =>
     expect(ui).toMatch(/if \(words === null && !here\.soundBlocked\) return null;/);
     expect(ui).toMatch(/usePushLost\(key, session\?\.gymId \?\? null\)/);
     expect(ui).toMatch(/lost === 'blocked'\s*\?[\s\S]{0,200}PUSH_WORDS\.blocked/);
-    expect(ui).toMatch(/again = here\.lost === 'off';[\s\S]{0,400}again\s*\?\s*PUSH_WORDS\.off/);
+    expect(ui).toMatch(/again = here\.lost === 'off';[\s\S]{0,400}again\s*\?\s*t\(PUSH_WORDS\.off\)/);
     expect(ui).toMatch(/data-testid="needs-push-turn-on"[\s\S]{0,200}PUSH_WORDS\.turnOn/);
   });
 });

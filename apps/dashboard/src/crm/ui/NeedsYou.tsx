@@ -264,7 +264,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
             // R-593: a question line on Today and questions still open: which ones (no side effect on the server).
             if (n > 0 && questionLinesRef.current) await getQuestions(key);
           }
+          unread.current.delete('questions');
         } catch (e) {
+          unread.current.add('questions');
           console.warn('[ForgeErr] needs you: questions', e);
         }
       }
@@ -274,7 +276,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
           setMessages(typeof n === 'number' ? n : 0);
           publishMemberMessageCount(key, typeof n === 'number' ? n : null);
           if (typeof n === 'number') setTalkRead({ n, readAt: Date.now() });
+          unread.current.delete('messages');
         } catch (e) {
+          unread.current.add('messages');
           console.warn('[ForgeErr] needs you: member messages', e);
         }
       }

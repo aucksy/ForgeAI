@@ -185,7 +185,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
   const seeTotals = useCan()('seeTotals');
   const { count: latest, mettleup } = useLatestRow();
   const { on: aiOn, wallet } = useAssistant();
-  const { cloud } = useShop();
+  const { cloud, orders } = useShop();
   const nudges = useNudges();
   const install = useInstallRow();
 
@@ -422,7 +422,8 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
     // A gym with no records yet sees its code at once: it is how the first members get into the app.
     <Fold key="code" {...(hasRecords ? row('code') : { id: 'code', open: !folds.isOpen('code-closed'), onToggle: () => folds.toggle('code-closed') })} icon="invite" name={t('Gym code & QR poster')} closed={cloud ? cloud.joinCode : t('Not turned on yet')} keepTitles>
       <JoinCodeCard compact flush />
-      {hasRecords ? null : (
+      {/* No zeros for a new gym: the shop shows here only when somebody ordered. */}
+      {hasRecords || orders.length === 0 ? null : (
         <div style={{ marginTop: space.lg }}>
           <ShopTodayCard flush />
         </div>

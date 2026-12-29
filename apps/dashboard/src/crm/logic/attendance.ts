@@ -348,6 +348,15 @@ export function isRegisterInUse(
   return false;
 }
 
+/** F658: this gym began to check members in less than 14 days ago. False for a gym with no visits at all. PURE. */
+export function registerJustBegan(visits: readonly Visit[], today: DateISO): boolean {
+  const firstDay = visits.reduce<DateISO | null>((a, v) => (a === null || v.visitedOn < a ? v.visitedOn : a), null);
+  return firstDay !== null && diffDays(firstDay, today) < LATE_VISIT_DAYS;
+}
+
+/** F658: the empty list in those first days: nobody knows yet who stopped. */
+export const JUST_BEGAN_BODY = 'You began check-ins less than 2 weeks ago. After 2 weeks you see here who stops coming.';
+
 /** F658: with fewer paying members than this, "most of them are checked in" says nothing. */
 export const MIN_MEMBERS_TO_TELL = 10;
 
@@ -837,10 +846,9 @@ export function atRiskList(
   const membershipsByMember = groupBy(memberships, (m) => m.memberId);
   const visitsByMember = groupBy(visits, (v) => v.memberId);
   const quiet = quietDays(visits, today);
-  // F658: a gym that began to check members in some days ago: a member of last year with no visit did not stop, nobody
-  // looked before. They are judged from the 14th day on. Who came once, and new members, are judged as always.
-  const firstDay = visits.reduce<DateISO | null>((a, v) => (a === null || v.visitedOn < a ? v.visitedOn : a), null);
-  const justBegan = firstDay !== null && diffDays(firstDay, today) < LATE_VISIT_DAYS;
+  // F658: a member of last year with no visit did not stop, nobody looked before. They are judged from the 14th day on.
+  // Who came once, and new members, are judged as always.
+  const justBegan = registerJustBegan(visits, today);
 
   const fewSeen = fewAreCheckedIn(members, memberships, visits, today, windowDays);
 
