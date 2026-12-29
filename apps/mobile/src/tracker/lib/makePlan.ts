@@ -106,7 +106,7 @@ export function dayRows(room: number | null): number[] {
 }
 
 /** With no equipment a pull day has only 2 or 3 exercises, so 5 and 6 days repeat 3 full-body workouts. */
-export function splitForPlace(place: PlanPlace, days: number): SplitChoice {
+export function splitForPlace(place: PlanEquipment, days: number): SplitChoice {
   return place === 'none' && days >= 5 ? 'full' : 'auto';
 }
 

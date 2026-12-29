@@ -34,7 +34,6 @@ import {
   planLineOf,
   planQuestions,
   questionCount,
-  splitForPlace,
   tooSoon,
   type PlanPlace,
   type PlanQuestion,
@@ -145,7 +144,7 @@ export default function MakePlanScreen() {
       });
       const room = await routineRoom();
       if (!alive) return;
-      usePlanBuilder.getState().start({ goal: start.goal, level: start.level });
+      usePlanBuilder.getState().start({ goal: start.goal, level: start.level, splitFollows: true });
       setFrom({ askGoal: start.askGoal, room });
     })();
     return () => {
@@ -328,7 +327,7 @@ export default function MakePlanScreen() {
   };
   const onPlace = (place: PlanPlace): void =>
     answer(() => {
-      s.set({ equipment: place, split: splitForPlace(place, input.days) });
+      s.set({ equipment: place });
       s.build();
       // A new plan opens with only workout 1 unfolded.
       setOpen([]);

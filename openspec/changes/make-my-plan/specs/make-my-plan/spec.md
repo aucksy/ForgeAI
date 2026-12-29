@@ -161,6 +161,10 @@ follow" and "Save" there work as today. An asked goal and experience go into the
 - **THEN** "Build a plan" opens on "Step 1 of 5" with the goal chosen, 5 days is chosen on step 2 and "Full gym" on step 3
 - **AND** closing it opens the Workout tab with the plan card, and nothing is saved
 
+#### Scenario: a new place or new days after "Change my answers"
+- **WHEN** a member with 6 days and "Home, no equipment" taps "Change my answers", picks "Full gym" and makes the plan
+- **THEN** the plan has 6 workouts, not 3; a split that the member chose there stays
+
 #### Scenario: still works: Build a plan from Find a plan
 - **WHEN** a member opens "Find a plan" and then "Build a plan"
 - **THEN** it starts with the Profile's goal and experience, 3 days and "Full gym", as before
