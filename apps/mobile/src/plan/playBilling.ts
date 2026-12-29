@@ -16,6 +16,10 @@
  * the paid-up end and refunds); when it cannot answer, Google Play's own answer on the phone is kept (A4).
  * A purchase answer that is unclear (connection broke while paying) or "already owned" is checked again,
  * never shown as "failed, nothing charged" (FN-L5-phone-native-01). A waiting payment hides the Buy buttons (A10).
+ *
+ * R-870 (openspec/changes/plus-buying-safe, design D1 and D3): a store that gives no answer is never "owns nothing", no
+ * answer at all is asked again by itself (onOwnedAnswer, planSync.ts), a purchase of another MettleUp account is said as
+ * that, and each purchase carries the random code of the signed-in account, so Plus goes to the account that paid.
  */
 import {
   APPLE_PLUS_PRODUCTS,
@@ -26,6 +30,7 @@ import {
   PLAY_PLUS_SUBSCRIPTION,
   PLUS_OPTIONS,
   PLUS_PRICES,
+  planAddDays,
   planDay,
   planOnThisPhone,
   type PlusOption,
@@ -34,19 +39,25 @@ import {
 import { onIphone } from '@/lib/onIphone';
 
 import { iphonePaymentsLiveHere } from './memberPlan';
-import { isQaPlanBuild, noteBought, noteServerDay, useMemberPlan } from './memberPlanStore';
+import { isQaPlanBuild, noteBought, noteServerDay, planTodayNow, useMemberPlan } from './memberPlanStore';
 
-/** 'owned' = this account already has Plus; 'checking' = the answer was not clear, the app is checking. */
-export type BuyResult = 'bought' | 'owned' | 'checking' | 'cancelled' | 'pending' | 'failed' | 'unavailable' | 'notLive';
+/**
+ * 'owned' = this account already has Plus; 'checking' = the answer was not clear, the app is checking; 'other' = the
+ * store's purchase belongs to another MettleUp account (R-870).
+ */
+export type BuyResult = 'bought' | 'owned' | 'other' | 'checking' | 'cancelled' | 'pending' | 'failed' | 'unavailable' | 'notLive';
 
-/** What the "already owned" check found: Plus, a payment still waiting, nothing, or no answer at all. */
-export type OwnedCheck = 'owned' | 'pending' | 'none' | 'unknown';
+/**
+ * What the "already owned" check found: Plus, a payment still waiting, a purchase of another MettleUp account (R-870),
+ * nothing, or no clear answer.
+ */
+export type OwnedCheck = 'owned' | 'pending' | 'other' | 'none' | 'unknown';
 
 /**
  * The native module. R-899 iPhone (StoreKit 2) takes the same calls with Apple's product ids:
  *  - prices('', mettleup_plus_monthly, mettleup_plus_yearly, mettleup_plus_lifetime) -> the same JSON (Apple's
  *    displayPrice per option), "" when the App Store is not reachable;
- *  - buy(option, '', <the option's product id, '' for lifetime>, mettleup_plus_lifetime) -> the same answers;
+ *  - buy(option, '', <the option's product id, '' for lifetime>, mettleup_plus_lifetime, account) -> the same answers;
  *    'pending' = Ask to Buy (a parent must approve);
  *  - ownedTokens('', mettleup_plus_lifetime) -> JSON [{kind, product, token}] where token = the verified signed
  *    transaction (JWS, several thousand characters); only transactions StoreKit marks verified;
@@ -56,10 +67,19 @@ export type OwnedCheck = 'owned' | 'pending' | 'none' | 'unknown';
 interface NativeBilling {
   /** JSON {monthly?: "₹149.00", yearly?: ..., lifetime?: ...} or "" when Google Play is not reachable. */
   prices(sub: string, monthlyPlan: string, yearlyPlan: string, lifetime: string): Promise<string>;
-  /** 'bought' | 'owned' | 'unclear' | 'cancelled' | 'pending' | 'failed' | 'unavailable'. */
-  buy(option: string, sub: string, plan: string, lifetime: string): Promise<string>;
+  /**
+   * 'bought' | 'owned' | 'unclear' | 'cancelled' | 'pending' | 'failed' | 'unavailable'. R-870 `account`: the random code
+   * that stands for the MettleUp account ('' = none); the store sends it back to our server.
+   */
+  buy(option: string, sub: string, plan: string, lifetime: string, account: string): Promise<string>;
   /** R-633: JSON [{kind, product, token, state: "purchased" | "pending"}]; "" when Google Play could not be asked. */
   ownedTokens(sub: string, lifetime: string): Promise<string>;
+  /**
+   * R-870 (Android): confirm at Google Play the purchases that the newest ownedTokens listed (Google gives the money back
+   * after 3 days without it). `all` false = only those older than a day. After our server's answer, never before: Google
+   * takes the code of the plan before away at that moment.
+   */
+  acknowledgeOwned?(all: boolean): Promise<unknown>;
   /** R-633: a late purchase answer (a slow payment approved later). */
   addListener?(event: 'onPurchase', cb: (e: { state?: string }) => void): { remove: () => void };
   /** R-899 (iPhone): mark a transaction done once it is recorded, so StoreKit does not replay it at every launch. */
@@ -129,8 +149,17 @@ function appleProduct(option: PlusOption): string {
 
 const isOption = (v: unknown): v is PlusOption => (PLUS_OPTIONS as readonly unknown[]).includes(v);
 
-/** The phone's own "already owned" check never waits longer than this (A5); then the buttons show. */
+/** The phone's own "already owned" check never waits longer than this (A5); then the page says it could not check (R-870). */
 export const OWNED_LIMIT_MS = 8_000;
+
+/** R-870: how long a purchase waits for the sign-in before the store's window opens without the account's code. */
+const BUYER_LIMIT_MS = 1_000;
+
+/**
+ * R-870: a record known only from this phone's store stays at most this long after its last check, while that store gives
+ * no answer and our server finds nothing for the signed-in account.
+ */
+export const SILENT_STORE_DAYS = 7;
 
 // ------------------------------------------------------------------ pure answers (r633-billing.test.ts)
 
@@ -147,10 +176,11 @@ export function bestOwned(list: readonly unknown[], had: PlusOption | null): Plu
 /**
  * A purchase answer from the native module, once the app has checked again (`ownsNow`: the check found Plus).
  * "owned" never trusts the option tapped (the plan owned may be another); "unclear" means money may have moved,
- * so it is never "failed": it is "bought" when the check found it, else "checking". PURE.
+ * so it is never "failed": it is "bought" when the check found it, else "checking". R-870 `other`: the check found a
+ * purchase of another MettleUp account; "already owned" is then that one. PURE.
  */
-export function buyOutcome(raw: string, ownsNow: boolean): BuyResult {
-  if (raw === 'owned') return ownsNow ? 'owned' : 'checking';
+export function buyOutcome(raw: string, ownsNow: boolean, other = false): BuyResult {
+  if (raw === 'owned') return ownsNow ? 'owned' : other ? 'other' : 'checking';
   if (raw === 'unclear') return ownsNow ? 'bought' : 'checking';
   if (raw === 'bought' || raw === 'cancelled' || raw === 'pending' || raw === 'unavailable') return raw;
   return 'failed';
@@ -214,19 +244,37 @@ export interface ServerOwned {
   known: boolean;
   until: string | null;
   today: string | null;
+  /** R-870: the store that sold it, when the server names it. */
+  store?: 'google' | 'apple';
 }
 
 /**
  * plus-check's answer: the plan owned (with whether its type is known and its paid-up end), 'none' for "owns
- * nothing", or null when the server gave no usable answer (NOT_READY, UNCLEAR, an error, an odd plan). PURE.
+ * nothing", or null when the server gave no usable answer (NOT_READY, UNCLEAR, BUSY, an error, an odd plan). R-870:
+ * 'other' = the store's purchase belongs to another MettleUp account; 'waits' = a payment of this account still waits
+ * (maybe on another phone). PURE.
  */
-export function serverOwned(a: unknown): ServerOwned | 'none' | null {
+export function serverOwned(a: unknown): ServerOwned | 'none' | 'other' | 'waits' | null {
   if (!a || typeof a !== 'object') return null;
   const o = a as Record<string, unknown>;
   if (o.ok !== true) return null;
-  if (o.owned === null || o.owned === undefined) return 'none';
+  if (o.owned === null || o.owned === undefined) return o.other === true ? 'other' : o.waiting === true ? 'waits' : 'none';
   if (!isOption(o.owned)) return null;
-  return { option: o.owned, known: o.known === true, until: planDay(o.until), today: planDay(o.today) };
+  const store = o.store === 'google' || o.store === 'apple' ? { store: o.store as 'google' | 'apple' } : {};
+  return { option: o.owned, known: o.known === true, until: planDay(o.until), today: planDay(o.today), ...store };
+}
+
+/** R-870: the signed-in account's own random code in a good answer of plus-check, or null. PURE. */
+export function buyerTagOf(a: unknown): string | null {
+  if (!a || typeof a !== 'object' || (a as { ok?: unknown }).ok !== true) return null;
+  const t = (a as { tag?: unknown }).tag;
+  return typeof t === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(t) ? t : null;
+}
+
+const HELP_RE = /^[0-9a-f]{8}-[0-9a-f]{8}$/;
+/** R-870: a help code ("1a2b3c4d-9f8e7d6c"), or null for anything else. It names nobody; the MettleUp team can read it. PURE. */
+export function helpCodeOf(v: unknown): string | null {
+  return typeof v === 'string' && HELP_RE.test(v) ? v : null;
 }
 
 /** The server's India day in its answer (also when it owns nothing), or null. PURE. */
@@ -334,6 +382,33 @@ function finishApple(tokens: readonly PlayToken[]): void {
   }
 }
 
+/** R-870: the signed-in account and its random code, from the server's newest answer. Never kept on the phone. */
+let buyer: { by: string; tag: string } | null = null;
+
+let help: string | null = null;
+/** R-870: the code a member can send us when the purchase belongs to another account, or null. */
+export function helpCode(): string | null {
+  return help;
+}
+
+let elsewhere = false;
+/** R-870: the waiting payment of the newest check is not in this phone's own store (it waits on another phone). */
+export function waitsElsewhere(): boolean {
+  return elsewhere;
+}
+
+/** R-870: may a record known only from this phone's store stay while that store gives no answer? */
+function stillFresh(b: { checkedOn: string | null }): boolean {
+  return b.checkedOn != null && planTodayNow() <= planAddDays(b.checkedOn, SILENT_STORE_DAYS);
+}
+
+/** R-870 (Android): the purchases are confirmed after our server's answer (never throws, never waits). */
+function confirmOwned(all: boolean): void {
+  const n = N();
+  if (!n?.acknowledgeOwned) return;
+  void n.acknowledgeOwned(all).catch((e: unknown) => console.warn('[plan] the purchases were not confirmed at Google Play', e));
+}
+
 async function runCheck(): Promise<OwnedCheck> {
   const gen = purchaseGen;
   const kind = storeKind();
@@ -343,8 +418,10 @@ async function runCheck(): Promise<OwnedCheck> {
   // A phone with no store module still asks the server: a purchase on the account counts on any phone (A13).
   const store: 'play' | 'apple' = kind === 'apple' ? 'apple' : 'play';
   const play = await readPlay(isStore(kind) ? N() : null, store);
+  // R-870: the store was asked and gave no answer. That is never "owns nothing".
+  const silent = isStore(kind) && !play;
 
-  let server: ServerOwned | 'none' | null = null;
+  let server: ReturnType<typeof serverOwned> = null;
   let userId: string | null | undefined;
   try {
     const s = await import('./plusServer');
@@ -367,25 +444,42 @@ async function runCheck(): Promise<OwnedCheck> {
         console.log('[plan] the sign-in changed during the Plus check; its answer is dropped');
         return 'unknown';
       }
+      const tag = buyerTagOf(a);
+      if (userId && tag) buyer = { by: userId, tag };
+      help = server === 'other' ? helpCodeOf((a as { help?: unknown }).help) : null;
     }
   } catch (e) {
     console.warn('[plan] the Plus server check failed', e);
   }
   if (gen !== purchaseGen) return 'unknown';
+  if (store === 'play' && play) confirmOwned(server !== null);
 
   // R-899 (iPhone): once the server answered, or the phone keeps StoreKit's own answer below, each transaction is
   // finished, so StoreKit does not replay it at every launch.
   if (store === 'apple' && play && (server !== null || play.purchased.length > 0)) finishApple(play.tokens);
 
-  if (server && server !== 'none') {
-    noteBought(server.option, { known: server.known, until: server.until, by: userId ?? null, ...(store === 'apple' ? { store: 'apple' as const } : {}) });
+  if (server && typeof server === 'object') {
+    // R-870: the server names the store that sold it; without that, the phone's own store counts.
+    const sold = server.store ?? (store === 'apple' ? 'apple' : 'google');
+    noteBought(server.option, { known: server.known, until: server.until, by: userId ?? null, ...(sold === 'apple' ? { store: 'apple' as const } : {}) });
     return 'owned';
   }
-  if (server === 'none') {
+  if (server) {
+    const had = useMemberPlan.getState().bought;
     // R-1132 (F462): "owns nothing" was asked without knowing whose account it is.
-    if (keepsUnknown(useMemberPlan.getState().bought, userId)) return 'unknown';
-    noteBought(null);
-    return play?.pending ? 'pending' : 'none';
+    if (keepsUnknown(had, userId)) return 'unknown';
+    if (server === 'other') {
+      noteBought(null);
+      return 'other';
+    }
+    // R-870: the store gave no answer, so what is known only from it stays for some days. A record that the server
+    // checked for this account goes: the server knows this account's purchases.
+    if (!(silent && had && had.by == null && stillFresh(had))) noteBought(null);
+    if (play?.pending || server === 'waits') {
+      elsewhere = !play?.pending;
+      return 'pending';
+    }
+    return silent ? 'unknown' : 'none';
   }
   // The server gave no answer: Google Play's own answer on the phone counts (A4).
   if (play) {
@@ -393,7 +487,7 @@ async function runCheck(): Promise<OwnedCheck> {
     // R-899: Apple names the product, so the plan (month, year) is known from it, never guessed.
     const appleOption = store === 'apple' ? appleOwned(play.tokens) : null;
     if (appleOption) {
-      noteBought(appleOption, { known: true, until: null, by: null });
+      noteBought(appleOption, { known: true, until: null, by: null, store: 'apple' });
       return 'owned';
     }
     const best = bestOwned(play.purchased, had?.option ?? null);
@@ -407,9 +501,27 @@ async function runCheck(): Promise<OwnedCheck> {
     // R-1132 (F462): the same when the sign-in could not be told (it expired and the phone is offline).
     if (keepsUnknown(had, userId)) return 'unknown';
     noteBought(null);
-    return play.pending ? 'pending' : 'none';
+    if (play.pending) {
+      elsewhere = false;
+      return 'pending';
+    }
+    // R-870: somebody is signed in (or it is not known) and the server gave no answer: Plus may be paid on another phone,
+    // so this is "could not check", never "owns nothing". With nobody signed in the store's own answer is all there is.
+    return userId === null ? 'none' : 'unknown';
   }
   return 'unknown'; // nobody answered: keep what we knew (bounded by its paid-up end or check day)
+}
+
+const ownedListeners = new Set<(c: OwnedCheck) => void>();
+/**
+ * R-870: hear the answer of every check, whoever asked (the start, the Plan page, a purchase, a repeat). planSync.ts asks
+ * again by itself after 'unknown'; the Plan page follows a check in the background. Gives back the way to stop.
+ */
+export function onOwnedAnswer(cb: (c: OwnedCheck) => void): () => void {
+  ownedListeners.add(cb);
+  return () => {
+    ownedListeners.delete(cb);
+  };
 }
 
 let inFlight: Promise<OwnedCheck> | null = null;
@@ -425,6 +537,16 @@ export function checkOwned(fresh = false): Promise<OwnedCheck> {
       .catch((e: unknown) => {
         console.warn('[plan] the Plus check failed', e);
         return 'unknown' as const;
+      })
+      .then((c) => {
+        for (const cb of [...ownedListeners]) {
+          try {
+            cb(c);
+          } catch (e) {
+            console.warn('[plan] a listener of the Plus check failed', e);
+          }
+        }
+        return c;
       })
       .finally(() => {
         inFlight = null;
@@ -453,6 +575,22 @@ export function onLatePurchase(cb: (state: string) => void): (() => void) | null
 }
 
 /**
+ * R-870: the code that goes to the store with a purchase, or ''. Only while the account it stands for is signed in. The
+ * sign-in is read only when there is a code, and the store's window waits at most BUYER_LIMIT_MS for it.
+ */
+async function buyerCode(): Promise<string> {
+  const b = buyer;
+  if (!b) return '';
+  try {
+    const { currentUserId } = await import('./plusServer');
+    return (await withTimeout<string | null | undefined>(currentUserId(), BUYER_LIMIT_MS, undefined)) === b.by ? b.tag : '';
+  } catch (e) {
+    console.warn('[plan] the sign-in was not read before a purchase', e);
+    return '';
+  }
+}
+
+/**
  * Buy one option. The stand-in store (QA builds) asks first, then keeps it, with no money. Never throws.
  * `askStandIn` shows the test-build question and answers it (the screen's own pop-up).
  */
@@ -467,12 +605,13 @@ export async function buy(option: PlusOption, askStandIn: () => Promise<boolean>
   const n = N();
   if (!n) return 'unavailable';
   let r: string;
+  const code = await buyerCode();
   try {
     if (kind === 'apple') {
-      r = await n.buy(option, '', appleProduct(option), APPLE_PLUS_PRODUCTS.lifetime);
+      r = await n.buy(option, '', appleProduct(option), APPLE_PLUS_PRODUCTS.lifetime, code);
     } else {
       const plan = option === 'lifetime' ? '' : PLAY_PLUS_BASE_PLANS[option];
-      r = await n.buy(option, PLAY_PLUS_SUBSCRIPTION, plan, PLAY_PLUS_LIFETIME);
+      r = await n.buy(option, PLAY_PLUS_SUBSCRIPTION, plan, PLAY_PLUS_LIFETIME, code);
     }
   } catch (e) {
     // The call itself broke: money may have moved, so check again like an unclear answer.
@@ -481,13 +620,13 @@ export async function buy(option: PlusOption, askStandIn: () => Promise<boolean>
   }
   if (r === 'bought' || r === 'owned' || r === 'unclear' || r === 'pending') purchaseGen += 1;
   if (r === 'bought') {
-    noteBought(option, { known: true });
+    noteBought(option, { known: true, ...(kind === 'apple' ? { store: 'apple' as const } : {}) });
     void checkOwned(true); // the server learns the purchase and ties it to the account
     return 'bought';
   }
   if (r === 'owned' || r === 'unclear') {
     const c = await checkOwned(true);
-    return buyOutcome(r, c === 'owned');
+    return buyOutcome(r, c === 'owned', c === 'other');
   }
   if (r === 'pending') void checkOwned(true);
   return buyOutcome(r, false);
@@ -496,8 +635,9 @@ export async function buy(option: PlusOption, askStandIn: () => Promise<boolean>
 /**
  * "I already paid" (Android) / "Restore purchases" (iPhone, R-899): ask the store (and our server) again. On iPhone
  * Apple is asked first (AppStore.sync; it may ask for the Apple ID password). The stand-in store has nothing to find.
+ * R-870: a payment that waits and a purchase of another MettleUp account have their own answers, never "nothing found".
  */
-export async function restore(): Promise<'found' | 'none' | 'unavailable'> {
+export async function restore(): Promise<'found' | 'pending' | 'other' | 'none' | 'unavailable'> {
   const kind = storeKind();
   if (!isStore(kind)) return 'none';
   if (kind === 'apple') {
@@ -509,5 +649,5 @@ export async function restore(): Promise<'found' | 'none' | 'unavailable'> {
   }
   const c = await checkOwned(true);
   if (c === 'unknown') return 'unavailable';
-  return c === 'owned' ? 'found' : 'none';
+  return c === 'owned' ? 'found' : c;
 }
