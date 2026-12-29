@@ -32,6 +32,19 @@ describe('R-870: the answer to a phone', () => {
     expect(plusAnswer({ ...base, others: '9f8e7d6c' })).toEqual({ ok: true, owned: null, known: false, until: null, today: TODAY, other: true });
   });
 
+  it('names the store that sold the best purchase', () => {
+    const life: Verdict = { ...month, owned: 'lifetime', until: null, store: 'apple' };
+    expect(plusAnswer({ ...base, verdicts: [{ ...month, store: 'google' }, life] })).toMatchObject({ owned: 'lifetime', store: 'apple' });
+    expect(plusAnswer({ ...base, verdicts: [{ ...ended, store: 'google' }] })).not.toHaveProperty('store');
+  });
+
+  it('a payment waits: said only when nothing is owned and no other account owns the purchase', () => {
+    expect(plusAnswer({ ...base, waiting: true })).toEqual({ ok: true, owned: null, known: false, until: null, today: TODAY, waiting: true });
+    expect(plusAnswer({ ...base, waiting: true, verdicts: [month] })).not.toHaveProperty('waiting');
+    expect(plusAnswer({ ...base, waiting: true, others: '9f8e7d6c' })).not.toHaveProperty('waiting');
+    expect(plusAnswer({ ...base, waiting: true, trouble: true })).toEqual({ error: 'UNCLEAR' });
+  });
+
   it('both have a purchase: the own one counts and the other one is not told', () => {
     expect(plusAnswer({ ...base, verdicts: [month, null], others: '9f8e7d6c', tag: TAG })).toEqual({ ok: true, owned: 'monthly', known: true, until: '2027-01-29', today: TODAY, tag: TAG });
   });

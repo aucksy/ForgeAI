@@ -26,6 +26,8 @@ export type Verdict = {
   test: boolean;
   /** The older purchase token this one replaces (a plan change). */
   replaces: string | null;
+  /** R-870: which store sold it (index.ts sets it), so the app names the right store when an account is deleted. */
+  store?: 'google' | 'apple';
 };
 
 const IST_MS = 330 * 60 * 1000; // India is UTC+5:30 all year (no summer time)
@@ -99,7 +101,11 @@ export function subscriptionExpiry(g: unknown): string | null {
 export function subscriptionPlan(g: unknown): { productId: string | null; basePlan: string | null } {
   if (!isObj(g)) return { productId: null, basePlan: null };
   const l = lines(g)[0];
-  return { productId: l?.productId ?? null, basePlan: l?.basePlan ?? null };
+  if (l) return { productId: l.productId, basePlan: l.basePlan };
+  // R-870: a plan whose first payment still waits has no end yet; its product is named all the same.
+  const item = (Array.isArray(g.lineItems) ? g.lineItems : []).find((x) => isObj(x) && typeof x.productId === 'string') as Record<string, unknown> | undefined;
+  const offer = isObj(item?.offerDetails) ? item.offerDetails : {};
+  return { productId: (item?.productId as string | undefined) ?? null, basePlan: typeof offer.basePlanId === 'string' ? offer.basePlanId : null };
 }
 
 /** Google's subscriptionsv2 answer -> the verdict, judged at `nowMs` (the server's clock). */
@@ -190,6 +196,8 @@ export function plusAnswer(o: {
   verdicts: readonly (Verdict | null | undefined)[];
   trouble: boolean;
   others: string | null;
+  /** A payment of this account still waits (on any phone). */
+  waiting?: boolean;
   tag: string | null;
   today: string;
 }): Record<string, unknown> {
@@ -202,6 +210,8 @@ export function plusAnswer(o: {
     until: best?.until ?? null,
     today: o.today,
     ...(o.tag ? { tag: o.tag } : {}),
+    ...(best?.store ? { store: best.store } : {}),
+    ...(!best && !o.others && o.waiting ? { waiting: true } : {}),
     ...(!best && o.others ? { other: true, ...(o.tag ? { help: `${o.tag.slice(0, 8)}-${o.others}` } : {}) } : {}),
   };
 }

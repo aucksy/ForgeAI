@@ -4,24 +4,32 @@
 // (MEMBER_PAYMENTS_LIVE in @forgeai/theme stays false).
 //
 //   POST { tokens: [{ kind, product, token, state }] }
-//     -> { ok: true, owned, known, until, today }   owned: 'monthly' | 'yearly' | 'lifetime' | null
-//     |  { error: NOT_READY | UNCLEAR | BAD_REQUEST }
-//   POST ?rtdn=<secret>  (Google Play's real-time notices through Pub/Sub)  ->  200 { ok: true } | 400 | 404
+//     -> { ok: true, owned, known, until, today, tag?, store?, waiting?, other?, help? }
+//        owned: 'monthly' | 'yearly' | 'lifetime' | null
+//     |  { error: NOT_READY | UNCLEAR | BUSY | BAD_REQUEST }
+//   POST ?google=1  (Google Play's real-time notices through Pub/Sub, with Google's signed token)
+//     ->  200 { ok: true } | 401 | 404 (not set up) | 503 (Google sends it again)
 //
 // 1. Each purchase token the phone sends (at most 5, each at most 400 characters; odd rows are left out) is checked
 //    with Google Play (subscriptionsv2.get or products.get). The phone's own "state" is never trusted.
-// 2. The verdict (./verdict.ts, the same pure rules the app's tests run) decides; a purchase Google still waits on is
-//    acknowledged here (Google refunds it after 3 days otherwise); then plus_purchase_save (migration 0124) keeps it,
-//    tied to the FIRST account that checks it (A1). An 'unknown' verdict is never saved.
+// 2. The verdict (./verdict.ts, the same pure rules the app's tests run) decides; then plus_purchase_save (migration 0229)
+//    keeps it, tied to the account that PAID (R-870: the random code in the purchase, ./buyer.ts; without one the first
+//    account that asks, A1). Only then a purchase Google still waits on is acknowledged (Google refunds it after 3 days
+//    otherwise): Google takes the code of the plan before away at that moment. An 'unknown' verdict is never saved, and a
+//    purchase that could not be saved is "could not ask", never "owned".
 // 3. A signed-in caller (optional bearer token = the member's own sign-in) also gets the account's own paid-up
 //    purchases (plus_account_best, A13), so Plus works on any phone they sign in on; a row last checked over a day
 //    ago, or whose paid-up end has passed, is asked of Google again first.
 // 4. The answer names only the best option, its paid-up end (India day) and today's India day by the server's clock.
 //    It never carries a purchase token, an account id or another account's data.
-// A real-time notice (A8) is never believed: only its purchase token is used, and Google is asked again.
+// A real-time notice (A8) is never believed: only its purchase token is used, and Google is asked again. It must carry
+// Google's signed token for our address and our sender (R-870, ./push.ts).
+// 5. A signed-in account asks at most 60 times in one clock hour (plus_check_start, 0229); over it the answer is BUSY and
+//    no store is asked. A limit that cannot be read lets the check go on.
 //
 // Secrets (set by the owner at go-live, never in this repo): GOOGLE_PLAY_SA (the Play service account's JSON key),
-// PLAY_PACKAGE (default com.mettleup.app), RTDN_SECRET (the ?rtdn= value in the Pub/Sub push address).
+// PLAY_PACKAGE (default com.mettleup.app), RTDN_PUSH_EMAIL and RTDN_AUDIENCE (the sender and the address in the Pub/Sub
+// push subscription; without both, notices are not taken).
 // No GOOGLE_PLAY_SA -> every check answers NOT_READY (status 200) and the app keeps Google Play's answer on the phone.
 // Logs carry counts and outcomes only: never a purchase token, an account id or a key.
 //
@@ -39,13 +47,15 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { APPLE_BUNDLE_ID, appleOption, applePaidUpEnd, appleVerdict, readAppleNotice, verifyAppleJws } from './apple.ts';
-import { APPLE_JWS_MAX, PLAY_TOKEN_RE, PRODUCT_RE, readStoreAsks, recheckStore, storeReady, type StoreAsk } from './stores.ts';
+import { appleBuyerTag, buyerTag, oldPurchase, type BuyerTag } from './buyer.ts';
+import { verifyPush } from './push.ts';
+import { APPLE_JWS_MAX, PLAY_TOKEN_RE, PRODUCT_RE, readStoreAsks, recheckStore, storeReady, unreadAsks, type StoreAsk } from './stores.ts';
 
 import {
-  bestVerdict,
   isPlusProduct,
   isUnclear,
   istDay,
+  plusAnswer,
   productVerdict,
   purchaseFor,
   subscriptionExpiry,
@@ -80,7 +90,15 @@ type Ask = { kind: Kind; product: string | null; token: string };
  * One token checked: google = false when Google could not be asked (network, keys, server trouble); owner = the
  * account the kept purchase is tied to (null = none yet, or not known).
  */
-type Checked = { verdict: Verdict | null; google: boolean; owner?: string | null };
+type Checked = {
+  verdict: Verdict | null;
+  google: boolean;
+  owner?: string | null;
+  /** The key of the kept row (its first 8 letters go into the help code of "another account owns it"). */
+  hash?: string;
+  /** Google said the question itself is wrong (400): asking again cannot help. */
+  wrong?: boolean;
+};
 // (For an Apple row, `google` means the same for Apple: false = Apple could not be asked; appleRef = Apple's
 // originalTransactionId of the purchase checked.)
 type CheckedApple = Checked & { appleRef?: string | null };
@@ -155,7 +173,7 @@ async function googleToken(sa: ServiceAccount): Promise<string | null> {
 }
 
 /** GET one of Google's answers. null body + google true = Google says no such purchase (a made-up token). */
-async function googleGet(sa: ServiceAccount, path: string): Promise<{ body: unknown; google: boolean }> {
+async function googleGet(sa: ServiceAccount, path: string): Promise<{ body: unknown; google: boolean; wrong?: boolean }> {
   const t = await googleToken(sa);
   if (!t) return { body: null, google: false };
   try {
@@ -166,7 +184,7 @@ async function googleGet(sa: ServiceAccount, path: string): Promise<{ body: unkn
     if (r.status === 404 || r.status === 410) return { body: null, google: true };
     if (r.status === 401) cachedToken = null;
     console.error('[plus-check] google answered', r.status);
-    return { body: null, google: false };
+    return { body: null, google: false, wrong: r.status === 400 };
   } catch (e) {
     console.error('[plus-check] google not reached', e instanceof Error ? e.name : 'error');
     return { body: null, google: false };
@@ -200,11 +218,13 @@ async function checkOne(sa: ServiceAccount, admin: Admin, a: Ask, user: string |
   let basePlan: string | null = null;
   let expires: string | null = null;
   let ackPath: string | null = null;
+  let said: unknown = null; // Google's own answer: it also says who paid
 
   if (a.kind === 'subscription') {
     const g = await googleGet(sa, `purchases/subscriptionsv2/tokens/${tok}`);
-    if (!g.google) return { verdict: null, google: false };
+    if (!g.google) return { verdict: null, google: false, wrong: g.wrong };
     if (g.body === null) return { verdict: null, google: true };
+    said = g.body;
     verdict = subscriptionVerdict(g.body, Date.now());
     const plan = subscriptionPlan(g.body);
     if (plan.productId && PRODUCT_RE.test(plan.productId)) product = plan.productId;
@@ -215,38 +235,74 @@ async function checkOne(sa: ServiceAccount, admin: Admin, a: Ask, user: string |
   } else {
     if (!product || !isPlusProduct('lifetime', product)) return { verdict: null, google: true }; // not Plus
     const g = await googleGet(sa, `purchases/products/${encodeURIComponent(product)}/tokens/${tok}`);
-    if (!g.google) return { verdict: null, google: false };
+    if (!g.google) return { verdict: null, google: false, wrong: g.wrong };
     if (g.body === null) return { verdict: null, google: true };
+    said = g.body;
     verdict = productVerdict(g.body);
     ackPath = `purchases/products/${encodeURIComponent(product)}/tokens/${tok}`;
   }
 
   if (verdict.state === 'unknown') return { verdict, google: true };
-  let acknowledged = !verdict.needsAck;
-  if (verdict.owned !== null && verdict.needsAck && ackPath) acknowledged = await googleAck(sa, ackPath);
-
-  const { data: saved, error } = await admin.rpc('plus_purchase_save', {
+  verdict = { ...verdict, store: 'google' };
+  const replaces = verdict.replaces ?? oldPurchase(said);
+  const row: SaveRow = {
     p_token: a.token,
     p_kind: a.kind,
     p_product: product,
     p_base_plan: basePlan,
     p_state: verdict.state,
     p_expires_at: expires,
-    p_acknowledged: acknowledged,
+    p_acknowledged: !verdict.needsAck,
     p_test: verdict.test,
     p_user: user,
-    p_replaces: verdict.replaces && TOKEN_RE.test(verdict.replaces) ? verdict.replaces : null,
-  });
-  if (error) console.error('[plus-check] save failed', error.code ?? 'error');
-  const owner = (saved as { user_id?: unknown } | null)?.user_id;
-  return { verdict, google: true, owner: typeof owner === 'string' ? owner : null };
+    p_replaces: replaces && TOKEN_RE.test(replaces) ? replaces : null,
+    p_store: 'google',
+    p_store_ref: null,
+    p_signed_at: null,
+  };
+  // R-870: keep it first, then tell Google. Google takes the code of the plan before away once it is told, so a failed
+  // save must leave the purchase as it was: the next check still finds who paid.
+  const kept = await savePurchase(admin, row, buyerTag(a.kind, said));
+  if (!kept) return { verdict: null, google: false };
+  if (verdict.owned !== null && verdict.needsAck && ackPath && (await googleAck(sa, ackPath))) {
+    await savePurchase(admin, { ...row, p_acknowledged: true }, buyerTag(a.kind, said));
+  }
+  return { verdict, google: true, owner: ownerOf(kept), hash: await sha256Hex(a.token) };
 }
+
+type SaveRow = {
+  p_token: string;
+  p_kind: Kind;
+  p_product: string | null;
+  p_base_plan: string | null;
+  p_state: string;
+  p_expires_at: string | null;
+  p_acknowledged: boolean;
+  p_test: boolean;
+  p_user: string | null;
+  p_replaces: string | null;
+  p_store: 'google' | 'apple';
+  p_store_ref: string | null;
+  p_signed_at: string | null;
+};
+type Kept = { user_id?: unknown; state?: unknown; newer?: unknown };
+
+/** Keep one purchase with the code of who paid (0229). null = it could not be kept: the caller answers "could not ask". */
+async function savePurchase(admin: Admin, row: SaveRow, tag: BuyerTag): Promise<Kept | null> {
+  const { data, error } = await admin.rpc('plus_purchase_save', { ...row, p_buyer_tag: tag.fresh, p_old_tag: tag.old });
+  if (!error && data) return data as Kept;
+  console.error('[plus-check] save failed', row.p_store, error?.code ?? 'no answer');
+  return null;
+}
+
+const ownerOf = (kept: Kept): string | null => (typeof kept.user_id === 'string' ? kept.user_id : null);
 
 /** The verdict a kept, recently checked account row stands for (no Google call). */
 function rowVerdict(r: AccountRow): Verdict | null {
   if (r.state !== 'active') return null;
+  const store = recheckStore(r) === 'apple' ? 'apple' : 'google';
   if (r.kind === 'lifetime') {
-    return { owned: 'lifetime', known: true, until: null, state: 'active', needsAck: false, test: r.test, replaces: null };
+    return { owned: 'lifetime', known: true, until: null, state: 'active', needsAck: false, test: r.test, replaces: null, store };
   }
   const end = r.expires_at ? Date.parse(r.expires_at) : NaN;
   if (!Number.isFinite(end) || end <= Date.now()) return null;
@@ -259,6 +315,7 @@ function rowVerdict(r: AccountRow): Verdict | null {
     needsAck: false,
     test: r.test,
     replaces: null,
+    store,
   };
 }
 
@@ -289,14 +346,6 @@ async function signedInUser(admin: Admin, req: Request): Promise<string | null> 
 }
 
 // ------------------------------------------------------------------ Google Play's real-time notices (A8)
-function sameSecret(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0;
-}
-
 async function sha256Hex(s: string): Promise<string> {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
   return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -336,16 +385,78 @@ function readNotice(body: unknown): Ask | 'none' | null {
   return null;
 }
 
-async function handleNotice(sa: ServiceAccount | null, admin: Admin, a: Ask): Promise<void> {
-  if (!sa) return;
+/** 'kept' = done; 'useless' = no repeat can help (Google calls the question wrong, or gives a state we do not know). */
+async function handleNotice(sa: ServiceAccount, admin: Admin, a: Ask): Promise<'kept' | 'useless' | 'away'> {
   let ask = a;
   if (ask.kind === 'lifetime' && !ask.product) {
     const { data } = await admin.from('plus_purchases').select('product').eq('token_hash', await sha256Hex(ask.token)).maybeSingle();
     const kept = (data as { product?: unknown } | null)?.product;
     ask = { ...ask, product: typeof kept === 'string' && PRODUCT_RE.test(kept) ? kept : LIFETIME_PRODUCT };
   }
-  const c = await checkOne(sa, admin, ask, null); // p_user null: the account stays whoever checked it first
-  console.log('[plus-check] notice', ask.kind, c.google ? (c.verdict?.state ?? 'no purchase') : 'google not reached');
+  const c = await checkOne(sa, admin, ask, null); // p_user null: nobody asks; the code in the purchase says who paid
+  console.log('[plus-check] notice', ask.kind, c.google ? (c.verdict?.state ?? 'no purchase') : 'google or our database not reached');
+  if (c.wrong || isUnclear(c.verdict)) return 'useless';
+  return c.google ? 'kept' : 'away';
+}
+
+// Google's public keys (they change about every two weeks): kept for an hour; a key number we do not know asks again,
+// at most one time a minute.
+const GOOGLE_KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
+const KEYS_MS = 60 * 60 * 1000;
+const KEYS_AGAIN_MS = 60 * 1000;
+let cachedKeys: { keys: unknown[]; at: number } | null = null;
+
+async function googleKeys(maxAgeMs: number): Promise<unknown[] | null> {
+  if (cachedKeys && Date.now() - cachedKeys.at < maxAgeMs) return cachedKeys.keys;
+  try {
+    const r = await outside(GOOGLE_KEYS_URL);
+    const keys = r.ok ? ((await r.json()) as { keys?: unknown }).keys : null;
+    if (!Array.isArray(keys) || keys.length === 0) throw new Error('no keys');
+    cachedKeys = { keys, at: Date.now() };
+    return keys;
+  } catch {
+    console.error('[plus-check] google keys not read');
+    return cachedKeys?.keys ?? null;
+  }
+}
+
+/** A notice from Google Play through Pub/Sub (design D7). 503 = Google sends it again, so no notice is lost. */
+async function googleNotice(req: Request, url: string, key: string): Promise<Response> {
+  const audience = Deno.env.get('RTDN_AUDIENCE') ?? '';
+  const email = Deno.env.get('RTDN_PUSH_EMAIL') ?? '';
+  if (!audience || !email) return new Response('not found', { status: 404, headers: CORS });
+  const header = req.headers.get('authorization');
+  if (!header) return answer({ error: 'SIGN_IN' }, 401);
+  const check = (keys: unknown[]) => verifyPush(header, { nowMs: Date.now(), audience, email, keys });
+  let keys = await googleKeys(KEYS_MS);
+  if (!keys) return answer({ error: 'NOT_READY' }, 503);
+  let from = await check(keys);
+  if (!from.ok && from.reason === 'key') {
+    keys = await googleKeys(KEYS_AGAIN_MS);
+    if (keys) from = await check(keys);
+  }
+  if (!from.ok) {
+    console.error('[plus-check] notice refused:', from.reason);
+    return answer({ error: 'SIGN_IN' }, 401);
+  }
+  let ask: Ask | 'none' | null = null;
+  try {
+    ask = readNotice(await req.json());
+  } catch {
+    ask = null;
+  }
+  if (ask === null) console.error('[plus-check] notice not readable');
+  if (ask === null || ask === 'none') return answer({ ok: true }); // sending it again cannot help
+  const sa = readServiceAccount();
+  if (!sa || !url || !key) return answer({ error: 'NOT_READY' }, 503);
+  try {
+    const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const done = await handleNotice(sa, admin, ask);
+    return done === 'away' ? answer({ error: 'NOT_READY' }, 503) : answer({ ok: true });
+  } catch (e) {
+    console.error('[plus-check] notice failed', e instanceof Error ? e.name : 'error');
+    return answer({ error: 'NOT_READY' }, 503);
+  }
 }
 
 // ------------------------------------------------------------------ Apple (R-899)
@@ -450,41 +561,46 @@ const appleRef = (tx: Record<string, unknown>): string | null => {
   return APPLE_REF_RE.test(ref) ? ref : null;
 };
 
-/** Keep one verified Apple transaction (one row per original transaction id; migration 0128). */
-async function saveApple(admin: Admin, s: AppleSigned, verdict: Verdict, user: string | null): Promise<CheckedApple> {
+/** Keep one verified Apple transaction (one row per original transaction id; migrations 0128 and 0229). */
+async function saveApple(admin: Admin, s: AppleSigned, verdict0: Verdict, user: string | null): Promise<CheckedApple> {
   const ref = appleRef(s.tx);
-  if (!ref || verdict.state === 'unknown') return { verdict, google: true, appleRef: ref };
-  if (s.jws.length > APPLE_JWS_MAX) {
-    console.error('[plus-check] apple transaction too long to keep');
-    return { verdict, google: true, appleRef: ref };
+  const verdict: Verdict = { ...verdict0, store: 'apple' };
+  if (verdict.state === 'unknown') return { verdict, google: true, appleRef: ref };
+  // R-870: a purchase that cannot be kept is "could not ask", never "owned".
+  if (!ref || s.jws.length > APPLE_JWS_MAX) {
+    console.error('[plus-check] apple transaction cannot be kept', ref ? 'too long' : 'no number');
+    return { verdict: null, google: false, appleRef: ref };
   }
   const option = appleOption(s.tx.productId);
   const end = applePaidUpEnd(s.tx, s.renewal);
-  const signed = typeof s.tx.signedDate === 'number' ? new Date(s.tx.signedDate).toISOString() : null;
-  const { data: saved, error } = await admin.rpc('plus_purchase_save', {
-    p_token: s.jws,
-    p_kind: option === 'lifetime' ? 'lifetime' : 'subscription',
-    p_product: typeof s.tx.productId === 'string' ? s.tx.productId : null,
-    p_base_plan: option === 'lifetime' ? null : option,
-    p_state: verdict.state,
-    p_expires_at: option !== 'lifetime' && end !== null ? new Date(end).toISOString() : null,
-    p_acknowledged: true, // Apple needs no acknowledgement from us (StoreKit's finish() is the phone's)
-    p_test: verdict.test,
-    p_user: user,
-    p_replaces: null,
-    p_store: 'apple',
-    p_store_ref: ref,
-    p_signed_at: signed,
-  });
-  if (error) console.error('[plus-check] apple save failed', error.code ?? 'error');
-  const row = (saved ?? null) as { user_id?: unknown; state?: unknown; newer?: unknown } | null;
-  const owner = typeof row?.user_id === 'string' ? row.user_id : null;
+  const row = await savePurchase(
+    admin,
+    {
+      p_token: s.jws,
+      p_kind: option === 'lifetime' ? 'lifetime' : 'subscription',
+      p_product: typeof s.tx.productId === 'string' ? s.tx.productId : null,
+      p_base_plan: option === 'lifetime' ? null : option,
+      p_state: verdict.state,
+      p_expires_at: option !== 'lifetime' && end !== null ? new Date(end).toISOString() : null,
+      p_acknowledged: true, // Apple needs no acknowledgement from us (StoreKit's finish() is the phone's)
+      p_test: verdict.test,
+      p_user: user,
+      p_replaces: null,
+      p_store: 'apple',
+      p_store_ref: ref,
+      p_signed_at: typeof s.tx.signedDate === 'number' ? new Date(s.tx.signedDate).toISOString() : null,
+    },
+    { fresh: appleBuyerTag(s.tx), old: null },
+  );
+  if (!row) return { verdict: null, google: false, appleRef: ref };
+  const owner = ownerOf(row);
+  const hash = await sha256Hex(`apple:${ref}`);
   // A later signed transaction is already kept (a refund notice, then a phone's older copy): the kept state stands.
-  if (row?.newer === true && row.state !== 'active') {
+  if (row.newer === true && row.state !== 'active') {
     const kept = (['pending', 'ended', 'refunded'] as const).find((x) => x === row.state) ?? 'ended';
-    return { verdict: { ...verdict, owned: null, known: false, state: kept }, google: true, owner, appleRef: ref };
+    return { verdict: { ...verdict, owned: null, known: false, state: kept }, google: true, owner, appleRef: ref, hash };
   }
-  return { verdict, google: true, owner, appleRef: ref };
+  return { verdict, google: true, owner, appleRef: ref, hash };
 }
 
 /** A phone's Apple row: Apple's signed transaction checked here; with the API key, Apple's latest word wins. */
@@ -551,7 +667,11 @@ async function appleNotice(req: Request, url: string, key: string): Promise<Resp
   if (n.verdict && n.transaction && n.verdict.state !== 'unknown') {
     const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
     // The notice's own signed transaction is what is kept (it is Apple's word, checked above).
-    if (n.transactionJws) await saveApple(admin, { jws: n.transactionJws, tx: n.transaction, renewal: n.renewal ?? null }, n.verdict, null);
+    if (n.transactionJws) {
+      const c = await saveApple(admin, { jws: n.transactionJws, tx: n.transaction, renewal: n.renewal ?? null }, n.verdict, null);
+      // R-870: our database is away: Apple sends the notice again. A transaction that can never be kept is not asked again.
+      if (!c.google && c.appleRef && n.transactionJws.length <= APPLE_JWS_MAX) return answer({ error: 'NOT_READY' }, 503);
+    }
   }
   console.log('[plus-check] apple notice', n.type ?? '?', n.subtype ?? '', '->', n.verdict ? n.verdict.state : 'nothing to keep');
   return answer({ ok: true });
@@ -564,40 +684,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const url = Deno.env.get('SUPABASE_URL') ?? '';
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const rtdn = new URL(req.url).searchParams.get('rtdn');
+  const door = new URL(req.url).searchParams;
 
-  // A real-time notice from Google Play (through Pub/Sub). Wrong or missing secret: as if this address did not exist.
-  if (rtdn !== null) {
-    const secret = Deno.env.get('RTDN_SECRET') ?? '';
-    if (!secret || !sameSecret(rtdn, secret)) return new Response('not found', { status: 404, headers: CORS });
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return answer({ error: 'BAD_REQUEST' }, 400);
-    }
-    const ask = readNotice(body);
-    if (ask === null) return answer({ error: 'BAD_REQUEST' }, 400);
-    if (ask === 'none' || !url || !key) return answer({ ok: true });
-    const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-    const work = handleNotice(readServiceAccount(), admin, ask).catch((e) =>
-      console.error('[plus-check] notice failed', e instanceof Error ? e.name : 'error')
-    );
-    // Answer Pub/Sub at once; the check finishes in the background where the runtime allows it.
-    const rt = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
-    if (rt?.waitUntil) rt.waitUntil(work);
-    else await work;
-    return answer({ ok: true });
-  }
+  // R-870: a real-time notice from Google Play (through Pub/Sub).
+  if (door.has('google')) return googleNotice(req, url, key);
 
   // R-899: App Store Server Notifications V2 (the address set in App Store Connect carries ?apple=).
-  if (new URL(req.url).searchParams.has('apple')) return appleNotice(req, url, key);
+  if (door.has('apple')) return appleNotice(req, url, key);
 
   // A phone asking.
   let asks: StoreAsk[];
+  let unread: boolean;
   try {
     const b = (await req.json()) as { tokens?: unknown };
     asks = readStoreAsks(b?.tokens);
+    unread = unreadAsks(b?.tokens, asks);
   } catch {
     return answer({ error: 'BAD_REQUEST' }, 400);
   }
@@ -613,8 +714,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const user = await signedInUser(admin, req);
 
+  // R-870: how often this account asks, and its own code. A limit that cannot be read never stops a check.
+  let tag: string | null = null;
+  if (user) {
+    const { data, error } = await admin.rpc('plus_check_start', { p_user: user });
+    if (error) console.error('[plus-check] the limit was not read', error.code ?? 'error');
+    const start = (data ?? null) as { allowed?: unknown; tag?: unknown } | null;
+    if (!error && start?.allowed === false) {
+      console.log('[plus-check] busy: too many checks of one account this hour');
+      return answer({ error: 'BUSY' });
+    }
+    if (typeof start?.tag === 'string') tag = start.tag;
+  }
+
   const verdicts: (Verdict | null)[] = [];
-  let googleTrouble = false;
+  let googleTrouble = unread;
+  let others: string | null = null; // a purchase that opens Plus, tied to another account
   const appleRefsChecked = new Set<string>();
   for (const a of asks) {
     let c: Checked;
@@ -631,6 +746,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const whose = purchaseFor(c.owner ?? null, user);
     if (whose === 'unclear') googleTrouble = true;
     if (whose !== 'yours') console.log('[plus-check] a purchase tied to another account; it opens nothing here');
+    if (whose === 'notYours' && c.verdict?.owned) others = (c.hash ?? '').slice(0, 8) || others;
     verdicts.push(whose === 'yours' ? c.verdict : null);
   }
 
@@ -673,14 +789,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
   }
 
-  const best = bestVerdict(verdicts);
-  console.log('[plus-check] checked', asks.length, 'phone +', accountRows, 'account ->', best?.owned ?? 'none', googleTrouble ? '(store trouble)' : '');
-  if (!best && googleTrouble) return answer({ error: 'UNCLEAR' }); // the phone keeps its store's own answer
-  return answer({
-    ok: true,
-    owned: best?.owned ?? null,
-    known: best?.known ?? false,
-    until: best?.until ?? null,
-    today: istDay(Date.now()),
-  });
+  // R-870: a payment of this account that waits on another phone: never sold a second time.
+  const owns = verdicts.some((v) => v?.owned);
+  let waiting = false;
+  if (user && !owns && !googleTrouble) {
+    const { data, error } = await admin.rpc('plus_account_waits', { p_user: user });
+    if (error) {
+      console.error('[plus-check] waiting payments not read', error.code ?? 'error');
+      googleTrouble = true;
+    }
+    waiting = data === true;
+  }
+
+  console.log('[plus-check] checked', asks.length, 'phone +', accountRows, 'account ->', owns ? 'owned' : 'none', googleTrouble ? '(store trouble)' : '');
+  return answer(plusAnswer({ verdicts, trouble: googleTrouble, others, waiting, tag, today: istDay(Date.now()) }));
 });
