@@ -43,7 +43,8 @@ decided? Monthly, yearly, and for life?" Prices: 149 rupees a month, 999 a year,
 **Words.** New on Android: "This Google account's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or
 write to us from Settings > Help." It is your approved iPhone line with "Google account" in it. New button: "Write to us".
 New on both phones: "We could not check if you already have MettleUp Plus. Try again before you buy, so you do not pay two times." with
-"Try again". New in the delete question on Android: "Deleting your account does not stop your Google Play subscription. Cancel it in
+"Try again". New on both phones, when the payment waits on another phone: "A payment for MettleUp Plus is still waiting. Plus opens when
+it goes through." New in the delete question for a plan from Google: "Deleting your account does not stop your Google Play subscription. Cancel it in
 Google Play, or Google keeps charging you." These words wait on your list for "payments live".
 
 **NOT in this plan: a link "Manage your plan in Google Play".** Google's guide says an app that sells a subscription should have
@@ -122,6 +123,7 @@ No gap reached a member or Aakash: buying was never on.
 | L8 | Android and iPhone never read each other's switch | R-899; START step 2 | Each phone reads its own switch |
 | L9 | Buying stays off until his "payments live" | START step 9 | Buying stays off |
 | L10 | A record of an account stays when the sign-in is not known | R-1132, F462 | still works: sign-in not known |
+| L12 | CHANGED: "when the check runs out the buttons show" (R-633 A5, R-899) | Now: a signed-in member sees no buy button without an answer | The page never sells while it does not know |
 | L11 | The iPhone line about another account | Board of R-899 | A purchase of another account |
 
 ## Gate
@@ -129,7 +131,7 @@ No gap reached a member or Aakash: buying was never on.
 - Lane: Full
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: card R-870 (second review of R-633, 3 Dec 2026)
-- Critic review: done 29 Dec 2026, 21:03 IST, 21 finds, all answered in review.md
+- Critic review: done 29 Dec 2026, 21:03 IST, 21 finds; promise check 21:22 IST, 15 finds; all answered in review.md
 - Preview: no: buying is off, so no member sees or does anything new
 - No new design: one line of text stands where "Your payment is still waiting" stands, with one button of the present kind; it shows only with buying on
 - Away: 29 Dec 2026

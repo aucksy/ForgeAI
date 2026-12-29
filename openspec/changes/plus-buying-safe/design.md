@@ -29,9 +29,14 @@ nothing, belongs to another account, or no answer (away, unclear, too many asks)
 - A kept record with `by` null stays at most 7 days after its last check day while the server answers "owns nothing" to a signed-in
   account. Such a record is known only from this phone's store, and one good check ends the doubt. The present ends stay too:
   35 days for a plan with no known end, 180 days for life.
-- **"unknown" always asks again.** Today only `followOwned` starts the repeats. New: `checkOwned` tells a listener
-  (`onUnknownOwned(cb)`, set by planSync where `onLatePurchase` is set) each time its answer is 'unknown', and planSync starts
-  `retryOwnedLater`. So the repeats also start after a purchase, on the Plan page and after "I already paid".
+- **"unknown" always asks again.** Today only `followOwned` starts the repeats. New: `checkOwned` tells its listeners each answer
+  (`onOwnedAnswer(cb)`, gives back the way to stop). planSync listens (set where `onLatePurchase` is set) and starts `retryOwnedLater`
+  for 'unknown'. So the repeats also start after a purchase, on the Plan page and after "I already paid". The Plan page listens too, so
+  what it shows follows each check, also a repeat in the background.
+- The server says which store sold the best purchase (`store`: 'google' or 'apple'), and the phone keeps it in the record. Without it
+  (an older server) the phone's own store counts, as today.
+- A row of the phone that the server cannot read (a token too long, or more than 5 rows) counts as "store trouble": `UNCLEAR`, never
+  "owns nothing".
 - After 5 repeats with no answer the app waits the usual hour (today: 1 minute at each return to the app).
 - **The page never sells while it does not know.** `check === 'unknown'` shows `W.notChecked` and the button "Try again"
   (testID plus-check-again), and no buy button. Reason: a member who paid on another phone would pay a second time.
@@ -71,7 +76,9 @@ Rule 3 stands before rule 4, so a purchase that the team moved by hand stays mov
 
 **The exception for Apple.** Apple keeps one number (`originalTransactionId`) when somebody subscribes again, so we keep one row for
 it. The row changes its account only when all of this is true: the kept row is over (state ended or refunded, or its end is past), the new
-transaction is active and signed later, and it has a fresh code of another known account. Then the row goes to the account of the code.
+transaction is active and signed later, and the team did not move the row by hand (`moved_at` is empty). Then the row goes to the account
+of the fresh code. With no code, or a code that no account has, it goes to the account that asks. Apple's notice (nobody asks) with no
+known code changes nothing.
 A Google plan that starts again has a new purchase token, so it has a new row and needs no exception.
 
 A code of a deleted account is not in the table any more, so the next rule decides. The person can start again.
@@ -80,9 +87,12 @@ A code of a deleted account is not in the table any more, so the next rule decid
 acknowledge the subscription"). So:
 - the server saves first, then confirms, then saves "confirmed". When the save fails it does not confirm;
 - the phone does not confirm inside `ownedTokens` any more. The native part keeps the unconfirmed purchases of that answer, and a new
-  native call `acknowledgeOwned()` confirms them. `runCheck` calls it after the server answered or gave no answer. Google gives the money
-  back after 3 days without this, so the phone always confirms at the end of a check. The purchase window itself confirms as today,
-  because a purchase made in the app has its fresh code.
+  native call `acknowledgeOwned(all)` confirms them. `runCheck` calls it at the end of each check: `all` = true after a good answer of the
+  server, else false, and then only purchases older than 1 day are confirmed. Google gives the money back after 3 days without a
+  confirmation, so a server that is away for a day never costs a member the plan. The purchase window itself confirms as today, because a
+  purchase made in the app has its fresh code.
+- **A deleted account stays deleted.** When a notice comes (nobody asks), the purchase has a code that no account has, there is no kept row
+  and no known old purchase, then nothing is saved.
 - Why not a hash of the account id: the server could not find the account from the hash without a table, so the table is needed
   in both ways, and a random code gives nothing away.
 
@@ -94,7 +104,10 @@ acknowledge the subscription"). So:
 | A's plan is started again in the Play Store | who asks first | A |
 | A's purchase was moved to B by hand, and starts again in the Play Store | who asks first | B |
 | iPhone: A's plan ended, B buys on the same Apple Account | A (B paid) | B |
+| iPhone: A's plan ended, B pays with no code and asks | A (B paid) | B |
+| iPhone: the team moved A's plan to B, and it renews late with A's code | B | B |
 | iPhone: A's plan runs, an older copy with B's code comes | A | A |
+| A deleted the account, Google's notice of the running plan comes | a row with no account | no row |
 | Nobody signed in pays, then A signs in | A | A |
 | A deletes the account, B asks | B | B |
 
@@ -102,10 +115,16 @@ acknowledge the subscription"). So:
 
 `purchaseFor` stays. When a purchase that opens Plus is `notYours`, and nothing else is owned, the server answers
 `{ ok: true, owned: null, other: true, help: "1a2b3c4d-9f8e7d6c", … }`. `help` = the first 8 letters of the asking account's own code and
-the first 8 letters of the purchase's `token_hash`. Trouble with the store still answers `UNCLEAR` first. No account name, number or
-mail, no whole code and no purchase token goes out. Nobody signed in: `UNCLEAR`, as today.
+the first 8 letters of the purchase's `token_hash`. Trouble with the store still answers `UNCLEAR` first. Nothing about the other account
+goes out (no name, number, mail or code), and no purchase token. Nobody signed in: `UNCLEAR`, as today.
 
 The phone: `serverOwned` gives `'other'`; `OwnedCheck` and `BuyResult` get `'other'`; `helpCode()` gives the last `help`.
+
+**A payment that waits on another phone.** The server keeps a waiting purchase with its account. New function
+`plus_account_waits(p_user)`: true when this account has a row with state 'pending' that is at most 4 days old (Google gives a slow payment
+up to 3 days). With nothing owned the answer then has `waiting: true`, and the check answers 'pending'. When this phone's own store has no
+waiting payment, the page shows `W.waitingElsewhere`: "A payment for MettleUp Plus is still waiting. Plus opens when it goes through."
+
 `buyOutcome('owned', false, true)` = `'other'`. `'unclear'` with other stays `'checking'`: money may have moved.
 
 The page (`check`), with buying on and Plus not open. Only 'none' shows the buy buttons:
@@ -113,15 +132,15 @@ The page (`check`), with buying on and Plus not open. Only 'none' shows the buy 
 | check | Shows | Set by |
 |---|---|---|
 | asking | "Checking…" (as built) | the page opens |
-| pending | the waiting line (as built) | a check, a purchase, **"I already paid"** |
+| pending | the waiting line (as built), or `W.waitingElsewhere` | a check, a purchase, **"I already paid"** |
 | **unclear** | `W.unclear` ("We are checking your payment…") + "Try again" | a purchase that answers 'checking' |
 | **unknown** | `W.notChecked` + "Try again" | a check with no answer |
 | **other** | the line below + "Write to us" | a check, a purchase, "I already paid" |
 | none | the 3 buy buttons | a check |
 
 - `restore()` can return 'pending' and 'other'. Today a waiting payment comes back as "none", and the buttons show again.
-- While "I already paid" works, its button says `W.checking` and cannot be tapped again (at most about 25 seconds: the store 8, the
-  sign-in 8, the server 8).
+- While "I already paid" works, its button says `W.checking` and cannot be tapped again (usually 1 or 2 seconds; each wait has its
+  own end of 8 seconds, so about 1 minute at the very worst).
 - Android line for 'other': "This Google account's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or write
   to us from Settings > Help." The iPhone line is in the code since R-899 and is not changed.
 - New words, both phones, `W.notChecked`: "We could not check if you already have MettleUp Plus. Try again before you buy, so you do
@@ -131,11 +150,13 @@ The page (`check`), with buying on and Plus not open. Only 'none' shows the buy 
 
 **The team moves a purchase by hand** (rare; each move is a live change with Aakash's yes):
 1. Read the message. Its code names the asking account (first part) and the purchase (second part).
-2. Ask the member for Google's or Apple's receipt of the payment.
+2. Ask the member only for the order number and the day of the payment (never a picture of the receipt: it can show a name, a mail and how
+   the person paid). Look the order up in Play Console or App Store Connect: product and day must fit the row.
 3. Look: `select count(*) from plus_buyers where tag::text like '<first>%'` and
    `select count(*) from plus_purchases where token_hash like '<second>%'`. Both must say 1.
-4. `update plus_purchases set user_id = (select user_id from plus_buyers where tag::text like '<first>%') where token_hash like '<second>%'`.
-5. The member taps "Try again" or opens the app: Plus is open.
+4. `update plus_purchases set moved_at = now(), user_id = (select user_id from plus_buyers where tag::text like '<first>%') where token_hash like '<second>%'`.
+5. The member taps "Try again" or opens the app: Plus is open. The account before loses Plus at its next check, and reads the line for
+   "another account". Tell the member this before the move.
 
 ## D5. An unpaid change of plan
 
@@ -181,11 +202,12 @@ Today's code does this. A new test keeps it: `planOnThisPhone('ios', …)` gives
 and `planOnThisPhone('android', …)` for both values of the iPhone switch; the only files that read `MEMBER_PAYMENTS_LIVE` or
 `IPHONE_PAYMENTS_LIVE` are the ones listed in the test.
 
-## D9. "Delete my account" on Android says that Google goes on
+## D9. "Delete my account" says that the store goes on
 
-iPhone has this line since R-899. Android has none, so a member can delete the account and still pay each month. New words, in the same
-place and by the same rule (buying on, a monthly or yearly purchase on this phone): "Deleting your account does not stop your Google Play
-subscription. Cancel it in Google Play, or Google keeps charging you."
+iPhone has this line since R-899, but only in Settings, Backup and restore. New: both places that delete the account say it (AccountCard.tsx,
+and DataCard.tsx "Erase all data", "Delete my account"), on both phones, and the words follow the store that sold the plan, not the phone.
+Rule: buying is on, and the kept record is a monthly or yearly plan. New words for a plan from Google: "Deleting your account does not stop
+your Google Play subscription. Cancel it in Google Play, or Google keeps charging you." Apple's line stays as it is.
 
 ## Database file 0229 (not live before its own yes)
 
@@ -193,7 +215,8 @@ subscription. Cancel it in Google Play, or Google keeps charging you."
 - first line of work: the file stops with an error when the table `member_plus_life` is missing. Else "Delete my account" would fail
   for every member, because the new delete rule names that table;
 - table `plus_buyers` (RLS on, no rights for anybody but the server);
-- `plus_check_start(uuid)`;
+- a column `moved_at` on `plus_purchases` (empty; the team sets it when it moves a purchase by hand);
+- `plus_check_start(uuid)` and `plus_account_waits(uuid)`;
 - a 15-argument `plus_purchase_save` (`…, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid`); the 13-argument and the
   10-argument forms call it with null, so the function that is live today goes on;
 - `_plus_rows_go_with_copy`: the body of 0228 with one more delete (`plus_buyers`). The head of the file and one line in 0228 say: never
@@ -223,9 +246,11 @@ Undo stands in the file (it puts the 0228 body back). Order at go-live: the data
 | Action | Who must know | What their screen shows | How | How fast |
 |---|---|---|---|---|
 | A member pays | our server | no screen | the app's check and Google's notice | 10 seconds |
-| A member pays on phone 1 | the same member on phone 2 | Plus open | phone 2 asks the server | at app start, or 1 hour in use |
-| Google gives money back | the member | Plus closes, the free part stays | Google's notice, then the app's check | at app start, or 1 hour in use |
-| Second account taps "I already paid" | the member of that account | the line of D4 | at once in the app | about 25 seconds at most |
+| A member pays on phone 1 | the same member on phone 2 | Plus open | phone 2 asks the server | at app start, or when the app comes to the front (at most one time an hour) |
+| A payment waits on phone 1 | the same member on phone 2 | "A payment for MettleUp Plus is still waiting…", no buy buttons | phone 2 asks the server | when the Plan page opens |
+| The team moves a purchase by hand | the account before | Plus closes, "belongs to another MettleUp account" | its next check; the member was told before | at app start |
+| Google gives money back | the member | Plus closes, the free part stays | Google's notice, then the app's check | at app start, or when the app comes to the front (at most one time an hour) |
+| Second account taps "I already paid" | the member of that account | the line of D4 | at once in the app | 1 or 2 seconds, 1 minute at the very worst |
 | "Write to us" | the MettleUp team | the message in HQ, as every message | the present Help and feedback way | at once |
 
 ## Impact map
@@ -269,6 +294,16 @@ comes to the front (at most one time an hour), when the Plan page opens, after a
   `RTDN_PUSH_EMAIL` and `RTDN_AUDIENCE`, wait time 60 seconds. Step 6: database file 0229 (after 0228) before the function, and
   the function goes up with `verify_jwt` off, because Google's and Apple's notices carry no key of Supabase.
 - Websites, step 7: the privacy text says "Google Play and Apple get a random code that stands for your MettleUp account".
+- Websites, before "payments live", in the terms, both privacy notices (English and Hindi), the "What it gets" cells of Google and Apple,
+  the page delete-account.html and the help article about Plus:
+  - who owns a purchase: "the account that was signed in when you paid; if we do not know it, the first account that used it"
+    (today: "that first used it");
+  - what we keep for each account that asks: a random code, the hour of the last check and a number;
+  - "Delete my account does not stop a plan in Google Play or Apple";
+  - the article: how to buy, refunds, another account, and iPhone.
+- MAIN, before "payments live": the forms "Data safety" (Google) and "App privacy" (Apple): the code for the store; one real check of a
+  signed-in account must answer before the switch goes on (without Google's key no signed-in member can buy, because the page never sells
+  while it does not know); the gift for life needs a line for a member who also pays a plan (as for a gym that gives Plus).
 - MAIN: for Aakash's list "payments live": the new words of this change (the line for another account, "Write to us", "We could not
   check…", "Try again", the Google line in "Delete my account").
 - Admin: R-702 item 18b, 4 faults in pay links of gyms.

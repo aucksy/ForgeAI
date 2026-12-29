@@ -96,6 +96,14 @@ The Plan page SHALL show buy buttons only when the store and, for a signed-in ac
 - **WHEN** the member taps "I already paid" and the answer takes some seconds
 - **THEN** the button says that the app is checking, and a second tap does nothing
 
+#### Scenario: A payment waits on another phone
+- **WHEN** a payment of this account waits on phone 1 for at most 4 days, and the member opens the Plan page on phone 2
+- **THEN** the page says "A payment for MettleUp Plus is still waiting. Plus opens when it goes through." and shows no buy button
+
+#### Scenario: The page follows a check in the background
+- **WHEN** the page shows "We could not check…" and a repeat in the background gets an answer
+- **THEN** the page shows that answer with no tap
+
 ### Requirement: A failed save is no answer
 The server SHALL never tell a phone "you own Plus" for a purchase that it could not save.
 
@@ -104,7 +112,7 @@ The server SHALL never tell a phone "you own Plus" for a purchase that it could 
 - **THEN** the server answers "unclear", the phone uses its store's own answer, and Plus is open
 
 #### Scenario: A purchase from Apple that cannot be kept
-- **WHEN** Apple's transaction has no number or is too long to keep
+- **WHEN** Apple's transaction has no number, or a purchase of the phone is too long for the server to read
 - **THEN** the server answers "unclear", never "you own Plus"
 
 ### Requirement: Plus goes to the account that paid
@@ -125,7 +133,11 @@ code.
 
 #### Scenario: The save fails before the purchase is confirmed
 - **WHEN** a plan is started again in the Play Store and our database gives an error at the first check
-- **THEN** the server does not confirm the purchase at Google, so the next check still finds the account
+- **THEN** neither the server nor the phone confirms the purchase at Google, so the next check still finds the account
+
+#### Scenario: The server is away for a day
+- **WHEN** a purchase is not confirmed and is older than 1 day, and the server still gives no answer
+- **THEN** the phone confirms it, so Google does not give the money back
 
 #### Scenario: A purchase that the team moved
 - **WHEN** the team moved a purchase from A to B, the plan ends, and it is started again in the Play Store
@@ -134,6 +146,18 @@ code.
 #### Scenario: iPhone, another account buys after the old plan ended
 - **WHEN** A's plan on this Apple Account ended and account B, signed in, buys
 - **THEN** B has Plus, and the purchase belongs to B
+
+#### Scenario: iPhone, another account buys with no code
+- **WHEN** A's plan on this Apple Account ended, and somebody buys while no code was known, and account B asks
+- **THEN** the purchase belongs to B
+
+#### Scenario: iPhone, a purchase that the team moved
+- **WHEN** the team moved a purchase from A to B, and it renews after its end with A's code
+- **THEN** the purchase stays with B
+
+#### Scenario: A notice after the account was deleted
+- **WHEN** account A deleted itself, and Google's notice about its running plan comes
+- **THEN** the server saves nothing
 
 #### Scenario: iPhone, a running plan never changes its account
 - **WHEN** A's plan is paid up and a transaction with B's code comes
@@ -196,13 +220,21 @@ The app SHALL say that a purchase belongs to another MettleUp account, and SHALL
 
 #### Scenario: The answer names nobody
 - **WHEN** the server says that a purchase belongs to another account
-- **THEN** the answer holds no account id, name, number, mail or purchase token, only the asker's own help code and 8 letters that stand for the purchase
+- **THEN** the answer holds no account id, name, number, mail or purchase token, only the asker's own code and 8 letters that stand for the purchase
 
 ### Requirement: Deleting the account does not hide a running plan
 
 #### Scenario: Delete my account with a running Google plan
-- **WHEN** buying is on and a member with a monthly or yearly Google purchase on this phone taps "Delete my account"
+- **WHEN** buying is on and a member with a monthly or yearly plan from Google taps "Delete my account", in Backup and restore or in "Erase all data", on any phone
 - **THEN** the question also says "Deleting your account does not stop your Google Play subscription. Cancel it in Google Play, or Google keeps charging you."
+
+#### Scenario: Delete my account with a running Apple plan
+- **WHEN** the plan is from Apple, on any phone and in both places
+- **THEN** the question has Apple's line of today, and never names Google Play
+
+#### Scenario: "Start over on this phone" keeps the account
+- **WHEN** a member picks "Start over on this phone"
+- **THEN** the question says nothing about the plan, because the account and the plan stay
 
 #### Scenario: still works: the delete question
 - **WHEN** a member with no running plan, or any member while buying is off, taps "Delete my account"

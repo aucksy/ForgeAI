@@ -26,3 +26,25 @@ A fresh critic (goldfish-critic) read the plan, the code and the database files.
 | 19 | Data map not complete | Right. Task 5.1 names the 2 addresses |
 | 20 | His yes is older than the plan | His yes starts the work, and buying stays off. The new words are on his list for "payments live". The card's open question is answered (one purchase = one account, order of 29 Dec) |
 | 21 | The limit for people who are not signed in does harm | Right. Taken out, design D6 says why |
+
+# Promise check (29 Dec 2026, 21:22 IST)
+
+A second fresh reader (goldfish-promises) held the repaired plan against the terms, the notices, the app's words and each money path.
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | "Erase all data", "Delete my account" says nothing about a running plan, on both phones | Right. Design D9: both places. delete-account.html goes to Websites |
+| 2 | The question can name the wrong store | Right. The server names the store, the record keeps it; design D1 and D9 |
+| 3 | After a failed save the phone still confirms, and the old code is lost | Right. `acknowledgeOwned(all)`: without a good answer only purchases older than 1 day |
+| 4 | A payment that waits on another phone does not hide the buttons | Right. `plus_account_waits`, design D4, new scenario |
+| 5 | iPhone: a moved plan can go back; a payment with no code stays with the account before | Right. `moved_at`, and the account that asks; design D3, two scenarios |
+| 6 | Terms and notices say "the account that first used it" | Right. Handoff to Websites; data map in task 5.1 |
+| 7 | After "Delete my account" a notice brings a row back | Right. Nothing is saved then; new scenario |
+| 8 | The new row for each account is not in the notices and store forms | Right. In the handoffs |
+| 9 | A hand move cannot be checked; the account before is not told | Right. Order number and day only; the member is told before; "Other side" has the row |
+| 10 | A too long token reads as "owns nothing" | Right. `unreadAsks` counts as trouble |
+| 11 | Two older agreements change and were not listed | Right. L12 in the lock table; go-live step |
+| 12 | Gift for life while a paid plan runs | Right. On the list for "payments live" |
+| 13 | The help article does not know buying | Right. Handoff to Websites for go-live |
+| 14 | The page can stay on an old state | Right. The page listens to each check |
+| 15 | Four places where the plan did not agree with itself | Right. Repaired |
