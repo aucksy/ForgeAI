@@ -54,15 +54,16 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "this commit | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound (code review of the built code too)",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. updatePrompt.test.ts green in 52422886292. The number that Google Play gives can only be seen on a phone with the app from Google Play"
     },
     "G7_delivered": {
       "done": false,

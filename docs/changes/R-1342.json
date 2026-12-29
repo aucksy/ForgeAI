@@ -56,16 +56,23 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "a9f21b0d8, joined by 9df1cfda4"
+      "evidence": "a9f21b0d8, joined by 9df1cfda4 | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "code review of 27 Dec 2026: SAVE yes, its finds are answered in review.md. Pictures not read yet",
-      "feel_findings": []
+      "done": true,
+      "evidence": "code review of 27 Dec 2026: its finds are answered in review.md. Pictures uk-07 and uk-08 read by a fresh reader, 29 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "Shortcuts on the app icon: the page that opens",
+          "what": "\"Start Push Day A?\" stands with no word why it asks",
+          "status": "not_a_problem",
+          "why": "she tapped the shortcut with that name a moment before; the question stops a start by mistake"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/small-true-repairs/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 20 PASS, 5 PARTLY, 0 OPEN. Not shown: a link that opens a closed app on iPhone is not in this round. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

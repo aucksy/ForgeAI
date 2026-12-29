@@ -86,7 +86,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commits 18e3b57ac, 2a6e2a304, 79302142e, 6845706d8, 4f209ac26, 690855672, 0b37f4c66, fa6854869 and 778a914fa. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results."
+      "evidence": "Commits 18e3b57ac, 2a6e2a304, 79302142e, 6845706d8, 4f209ac26, 690855672, 0b37f4c66, fa6854869 and 778a914fa. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results. | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -114,7 +114,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "verify.md: all 17 scenarios PASS. The whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings), with the parts u420, u709 and u725. iPhone 51643216867 green (2d68d3cf2, the same app code). Limits: the body fat limit has no picture; the drag from a box on iPhone, and speed and level in History, have tests only."
+      "evidence": "verify.md: all 17 scenarios PASS. The whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings), with the parts u420, u709 and u725. iPhone 51643216867 green (2d68d3cf2, the same app code). Limits: the body fat limit has no picture; the drag from a box on iPhone, and speed and level in History, have tests only. | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

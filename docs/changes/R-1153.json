@@ -87,16 +87,17 @@
       "evidence": "openspec/changes/file-fills-photos/tasks.md, 1.2 and 1.3: 7 of 45 and 1 of 5 cases pass on the old code, 45 of 45 and 5 of 5 with the change"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "code review: review.md of file-fills-photos; pictures read by a fresh reader, 29 Dec 2026",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/file-fills-photos/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 36 PASS, 4 PARTLY, 0 OPEN. Not shown: the sentence for a phone with no room, and Back during a restore, are in no picture. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

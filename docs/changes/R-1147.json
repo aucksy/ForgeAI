@@ -99,15 +99,35 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "openspec/changes/names-and-numbers-agree/tasks.md, sections 2 to 5; build-notes.md"
+      "evidence": "openspec/changes/names-and-numbers-agree/tasks.md, sections 2 to 5; build-notes.md | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "fresh code review of the built code, 29 Dec 2026: SOUND. Pictures read by a fresh reader",
+      "feel_findings": [
+        {
+          "screen": "Workout",
+          "what": "an exercise that is new in the routine suggests 11 reps after 9, 8 and 7, with no word why",
+          "status": "not_a_problem",
+          "why": "it is the rule of the version before this one: the app asks again for the goal that was missed; this card did not change it"
+        },
+        {
+          "screen": "Body",
+          "what": "the label 77.6 of the newest point is written over the line",
+          "status": "not_a_problem",
+          "why": "the same number stands in the list of the page; this card changed the words of the number, not the chart"
+        },
+        {
+          "screen": "Share picture",
+          "what": "the words \"any app.\" touch the picture under them",
+          "status": "not_a_problem",
+          "why": "no letter is cut or covered"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/names-and-numbers-agree/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 38 PASS, 12 PARTLY, 3 OPEN. Not shown: a gym mate's body weight with one decimal, a month with one weigh-in, and a log too new for Statistics have no own test; the code for them did not change. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

@@ -68,16 +68,23 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "this commit | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "code review of 26 Dec 2026, 22:06: all finds answered: review.md. Pictures not read yet",
-      "feel_findings": []
+      "done": true,
+      "evidence": "code review of 26 Dec 2026: all finds answered: review.md. Pictures rel-r1131c-00 to 06 read by a fresh reader, 29 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "Join: \"Your number is not on the list\" card",
+          "what": "after a request to the desk with no answer the card does not say that the request was not sent",
+          "status": "not_a_problem",
+          "why": "the card says that the gym did not answer and that she must tap \"Try again\"; it nowhere says that the request was sent"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/join-lost-answer-says-so/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 19 PASS, 5 PARTLY, 0 OPEN. Not shown: \"Skip for now\" with a kept number has no own test. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

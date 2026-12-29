@@ -89,6 +89,10 @@ red, changed or unproven parts start; the robot's log names what is kept and wha
 - A change the phone tests cannot pass before it deploys (a new server function the journeys or gym flows call): put a
   line `Phones-skip: <the reason>` in the branch's newest commit message; the robot lands it without phone runs and
   writes the reason in its log. A `Fixes red:` line does the same for a fix of a red main.
+- The desk's money code (R-1378): `scripts/ci/money_files.py` names the files. A branch that changes one always runs
+  the desk-and-phone test (J1 to J8) and lands only when it is green, also with `Phones-skip:` or `Fixes red:`.
+  That test talks to the live server. Money code that needs a new server function goes in two steps: first land the
+  database file and put it live (it needs the owner's yes), then land the desk or phone part.
 - Do not start iPhone trials by hand on a land/ branch: ios.yml cancels an older trial with the same names on the
   same branch, so a hand trial and the robot's trial cancel each other.
 

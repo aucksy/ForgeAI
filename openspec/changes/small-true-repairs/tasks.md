@@ -32,6 +32,7 @@ Read design.md first. Paths start at the root of the repository. Nothing heavy o
 ## 4. Close
 - [x] 4.1 (DONE 27 Dec 2026) A fresh helper reviews the code against this plan; each real finding is repaired. Proof: `openspec/changes/small-true-repairs/review.md`.
 - [ ] 4.2 Push to `preview/small-true-repairs` with the other first rows of the next version; send the link with a "what to try" list; write his "Preview yes" line here. Proof: his words with date and time.
+  Preview skipped: owner order, 28 Dec 2026, 22:56:54 IST (chat d9120985-f3e5-4682-b7d8-0f0617e270ad): "we will put the app on internal as soon as possible so I can test the whole thing". He tries this on Google's internal test track; nothing goes to members before his next yes.
 - [ ] 4.3 Push to a `land/` branch; the whole phone set runs, because the Android start code changed: parts `uk` and `u942` on Android at the owner's phone size, and the trial `ios-r942` on iPhone. Proof: run ids, the commit, and the pictures, read.
 - [ ] 4.4 A fresh helper looks at the pictures of the Workout page and of "Backup and restore" (fresh-eyes-screens). Proof: its answer in review.md.
 - [ ] 4.5 A fresh helper that built nothing writes `openspec/changes/small-true-repairs/verify.md`, one row for each scenario with its exact title, the proof and PASS. Then archive. Proof: verify.md.

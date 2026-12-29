@@ -17,6 +17,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Cause: the list of tests grew, and the number of parts stayed 3. On the four runs before, a part took 18 to 25 of its 30 minutes. One slow machine was enough. Nobody looked at the minutes of a part that was green.
 - Fix: 4 parts in place of 3 (R-1068), the limit stays 30 minutes. A part then holds about 300 tests in place of 405. The part that joins the pictures reads the number of parts from their names, and a test refuses fewer than 4 parts.
 
+## 25 to 28 Dec 2026 - a small HQ fix waited for its push place, and its chat did not see that it had landed (AWS chat, R-1262)
+- No red run from this chat and no app bug. The fix was built on 24 Dec and reached main on 27 Dec at 21:05, inside a Websites landing.
+- PROCESS: the push line of 25 Dec was no longer used, but the chat still waited for it until 28 Dec 08:30. That is 11 hours after the landing.
+- Stops next time: a chat that waits looks at main for its own change too, not only at its place in a line.
+
 ## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
 - No release, and nothing went live. No landing was held up by a red run of this chat.
 - Faulty test, about 1 minute: the full check of main 0628aa872 (52163273694) was red on one panel test (TF-521). The test let two questions race. Only that one job ran again, and it was green. It is in time-lost-to-faulty-tests.md.
@@ -667,3 +672,37 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Run 52043386806. The test-fault row TF-482 named a commit that is only on another branch.
 - Cause: all work folders on the laptop share one store of commits, so the laptop check found the commit. The cloud copy did not.
 - Fix: the row says "owed by R-1363", the card that brings the commit to main. Before a row names a commit: `git merge-base --is-ancestor <commit> HEAD`.
+
+## 28 Dec 2026: three small try-out runs of the demo gym were red (14 minutes, TF-537 and TF-540, no panel fault)
+
+- Runs 52227752378 and 52238962211: a new test had no clock of its own, and a try-out branch did not carry the card file of its change.
+- Run 52242671529: the job that proves "red on the old code" put the old panel code back, but kept the new unit test files, so the build stopped.
+- Way round: before a push, run the date guard and the card check; a job with old code also takes the old test files.
+
+## 28 Dec 2026: a try-out run of the Gym feed screens was red (30 minutes, TF-541, no app fault)
+
+- Runs 52266013990 and 52266090638: a new card had a hidden name that no test used.
+- Way round: a new testID and the test that uses it go in the same commit; run the tap names check before the push (seconds).
+
+## 28 Dec 2026: the picture flow of the Gym feed was refused by the flow lint three times (35 minutes, TF-547, no app fault)
+
+- Runs 52320101513, 52320185559 and 52325620431: two waits of 30 s where the rule says 40 s or more (centre-hurry).
+- The first red quick check was there at 20:31 and was read at 21:05; two more pushes went up in between.
+- Way round: read the result of the last quick check before a new push; the flow lint runs on the laptop in one second.
+
+## 28 Dec 2026: cloud jobs waited 5 to 30 minutes for a machine in the evening (no fault of a test)
+
+- One exercise film run asks for up to 20 machines. With the 10 phones of the 0.88.0 round, that fills the 40 jobs of the plan.
+- Way round: at most 6 film machines at one time while a landing or a release round runs, 12 after midnight.
+
+## 29 Dec 2026: the push of 0.88.0 to the landing robot was refused, 47 minutes (no fault of a test)
+
+- The chat asked for the cloud check of a build branch. A landing takes only a cloud check of its own kind (`check/<topic>`), so the laptop ran all checks itself, and 3 of them ran out of time.
+- Way round: the push script asks for the right kind first. Pushed again 15 minutes after the refusal.
+
+## 29 Dec 2026: a red iPhone part of the 0.88.0 landing was read 2 hours 35 minutes late (TF-562, no app fault)
+
+- Run 52368243190 has six parts. The part "workout" was red at 02:56; the last part ended at 06:28. The waiter looked at the whole run, so it saw nothing, and the board said "no red".
+- Way round: the waiter reads each part of each run. The repair of one phone test kept all green parts (R-1293), so only this part ran again.
+- The three small reds of the picture branch (runs 52367886960, 52367956364 and 52382368295) cost 28 minutes: a lint was run in a folder without the app code, and an exit code was not read.
+- TF-558, run 52367956364 (picture run of 0.88.0, 18 minutes): APP_BUG, a real fault of the app (two saves that hit each other at the join). The same run was also red for a wrong test, TF-557, which has no row of its own: the picture block of part UBK called a shell function that is defined further down. The block has its own short runner now (6caa42fad).

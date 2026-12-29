@@ -94,6 +94,16 @@ jobs:
           npm run build
           bash ../../scripts/ci/install_playwright.sh
           npx playwright test $FILES
+      # R-1403, 28 Dec 2026: the pictures of these tests, so one picture of a panel card needs no whole run and no lab/ round
+      # (a lab/ round picks phone tests by the words of the screen).
+      - name: Pictures of the changed browser tests
+        if: ${{ !cancelled() && steps.range.outputs.browser != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-pictures
+          path: apps/dashboard/e2e/.results/uat/*.png
+          if-no-files-found: ignore
+          retention-days: 3
       # Also after a red typecheck, so one run shows every fault; the job stays red.
       - name: The quick checks
         if: ${{ !cancelled() && steps.range.outcome == 'success' }}
