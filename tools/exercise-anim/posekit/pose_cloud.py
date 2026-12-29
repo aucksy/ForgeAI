@@ -4,9 +4,11 @@ so two tests of one clip never touch each other. "set" = {"specs/x.json": {"came
 The tools use the paths of the laptop ("D:/Brain/..."): on Linux that is a folder with the name "D:" in the working folder. A first item {"files": zlib + base64 of {"path under tools/exercise-anim": text}} brings tools that are newer than the branch. Out: out/<id>/ with the log, the pictures and the recipes that changed."""
 import base64, json, os, shutil, subprocess, sys, time, zlib
 from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 HERE = os.path.dirname(os.path.abspath(__file__)); EA = os.path.dirname(HERE); OUT = os.path.join(EA, "out", "pose")
 CL = "D:/Brain/Projects/mettleup-exercise-clips/"; WT = "D:/Apps/ForgeAI/wt-tbar-clip/tools/exercise-anim/"
+GIT = Lock()   # two "old" jobs side by side: git refuses the second fetch while the first one runs (run 52634912348, 30 Dec 2026)
 
 
 def files(r):
@@ -24,7 +26,8 @@ def one(j):
             q = s; *a, l = k.split("."); [q := q[int(x)] if isinstance(q, list) else q[x] for x in a]; q[l] = v
         json.dump(s, open(p, "w", newline="\n"), indent=1)
     if "old" in j:   # the same clip measured with the checks of an older commit: the new file may only add lines
-        subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", j["old"]], cwd=EA, check=True); s = subprocess.run(["git", "show", j["old"] + ":tools/exercise-anim/pipeline/forgeanim/bar_gaps.py"], cwd=EA, check=True, capture_output=True, text=True).stdout
+        with GIT: subprocess.run(["git", "fetch", "-q", "--depth=1", "origin", j["old"]], cwd=EA, check=True)
+        s = subprocess.run(["git", "show", j["old"] + ":tools/exercise-anim/pipeline/forgeanim/bar_gaps.py"], cwd=EA, check=True, capture_output=True, text=True).stdout
         s += "".join(f"\n\ndef {n}(*a, **k):\n    return {r}\n" for n, r in (("back_line", "{}"), ("camera_checks", "[]")) if f"def {n}(" not in s) + ("" if "\nSPINE = " in s else '\nSPINE = ("spine05", "spine04", "spine03", "spine02", "spine01", "neck01")\n'); open(f"{root}/{WT}pipeline/forgeanim/bar_gaps.py", "w").write(s)
     was = files(root); env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONUTF8": "1"}; txt = ""
     for c in j["run"]:
