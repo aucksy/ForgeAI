@@ -4366,7 +4366,7 @@ part_u1208d() {
 # text 1.0 and once at text 1.3 (his phone), one flow for each group of pictures (u1405-look.yaml), so a red one does not stop
 # the others; the last line names every picture that is missing. The server's answers are made up (qa-plan?life=). Runs alone
 # with only=u1405look (one try). The order counts: "one" needs fewer than 4 finished workouts.
-U1405_PICS="01-promise 02-taken 03-finish-four 04-celebration 05-what-you-get 06-workout-pill 07-settings 08-plan-page 09-celebration-gym"
+U1405_PICS="01-promise 02-taken 03-finish-four 04-celebration 05-what-you-get 06-workout-pill 07-settings 08-plan-page 09-celebration-gym 10-plan-page-gym"
 part_u1405look() {
   local rc=0 was dpi font s t p missing="" QA_ONE_TRY_PART=u1405look  # one try (NO_RETRY): maestro() reads it (R-1069)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
@@ -4399,7 +4399,7 @@ part_u1405look() {
       [ -s "$OUT/uat-release/u1405-$p-$t.png" ] || missing="$missing $p-$t"
     done
   done
-  if [ -n "$missing" ]; then log "U1405LOOK MISSING PICTURES:$missing"; rc=1; else log "U1405LOOK: all 18 pictures"; fi
+  if [ -n "$missing" ]; then log "U1405LOOK MISSING PICTURES:$missing"; rc=1; else log "U1405LOOK: all 20 pictures"; fi
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
   adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
@@ -4407,7 +4407,7 @@ part_u1405look() {
   return $rc
 }
 # R-1405 (plus-for-life, task 6.2): 4 workouts with the line 3, 2, 1 and then the celebration; no internet at the finish; all
-# places taken, once; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
+# places taken, once, told by an answer that comes while the finish page is open; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
 # In the fence (ALONE_PARTS, only=u1405) until 2 clean runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1405-*.png.
 part_u1405() {
   local rc=0 s line more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"

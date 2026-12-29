@@ -4,7 +4,7 @@
 # mettleup://qa-plan?life=... (test builds only, src/plan/plusForLifeQa.ts); no place of the real offer is taken.
 #  one    01 the finish page with the promise line              taken  02 the finish page: all places are taken
 #  four   03 the finish page, 04 the celebration, 05 "What you get" open, 06 the PLUS pill, 07 Settings, 08 the Plan page
-#  gym    09 the celebration of a member with gym Plus
+#  gym    09 the celebration of a member with gym Plus, 10 the Plan page of that member: the gym's name, no card
 # The order counts: "one" and "taken" read the count of the workouts that this part itself finished. TAG = the text size.
 # Pictures u1405-<number>-<name>-<TAG>. No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -169,6 +169,31 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: u1405-08-plan-page-${TAG}
+      - assertNotVisible: ".*₹.*"
+      - runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the Plan page of a gym member who also has the gift
+- runFlow:
+    when:
+      true: ${STAGE == 'gym'}
+    commands:
+      - runFlow: sub-settings-open.yaml
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^MettleUp Plus from Iron Temple$"
+      - tapOn: "^MettleUp Plus from Iron Temple$"
+      # in-view: the top of the page just opened
+      - extendedWaitUntil:
+          visible:
+            id: "plus-screen"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Iron Temple gives you every feature free, because you are a member there[.]$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1405-10-plan-page-gym-${TAG}
       - assertNotVisible: ".*₹.*"
       - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- the made-up facts go
