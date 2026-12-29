@@ -536,6 +536,10 @@ begin
      $q$(select is_on from public.plus_life_offer where id)$q$,
      'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
     -- ======================================================== the buyer code of an account (0229)
+    ('plus buyer code', 'R (a payment waits)', 'plus_account_waits', null,
+     $q$select set_config('uat.out', (public.plus_account_waits({PMA}))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
     ('plus buyer code', 'R (count a check, read a code)', 'plus_check_start', null,
      $q$select set_config('uat.out', (public.plus_check_start({PMA}))::text, true)$q$,
      $q$current_setting('uat.out') <> ''$q$,

@@ -277,6 +277,7 @@ begin
   -- 4f. 0229: the buyer code of an account and the limit for Plus checks: for the server only.
   foreach x in array array['anon', 'authenticated'] loop
     if has_table_privilege(x, 'public.plus_buyers', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public.plus_account_waits(uuid)', 'execute')
        or has_function_privilege(x, 'public.plus_check_start(uuid)', 'execute') then
       fails := fails || ' 4f:' || x || ' can reach the buyer codes'; end if;
   end loop;

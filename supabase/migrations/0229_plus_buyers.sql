@@ -1,13 +1,14 @@
 -- NOT APPLIED. Needs the owner's yes before it goes live (R-870, openspec/changes/plus-buying-safe). Re-runnable. Apply after
 -- 0124 (plus_purchases), 0128 (Apple) and 0228 (member_plus_life, _plus_rows_go_with_copy), and BEFORE the function plus-check
--- that uses it. Additive: one new table and two new functions. Three present functions are replaced: the 13- and the
+-- that uses it. Additive: one new table, one new column (plus_purchases.moved_at) and three new functions. Three present functions are replaced: the 13- and the
 -- 10-argument plus_purchase_save (they now call the 15-argument form) and _plus_rows_go_with_copy (0228's body, one delete more).
 -- NEVER run 0228 or its undo after this file: the delete of plus_buyers would be gone again.
 -- Test: supabase/tests/0229_plus_buyers.sql (CI runs it after every migration; pasted into the SQL Editor it always ends in an
 -- error and so changes nothing).
 -- Undo: run _plus_rows_go_with_copy from 0228 and both forms of plus_purchase_save from 0128 again; drop function
 -- public.plus_purchase_save(text,text,text,text,text,timestamptz,boolean,boolean,uuid,text,text,text,timestamptz,uuid,uuid);
--- drop function public.plus_check_start(uuid); drop table public.plus_buyers;
+-- drop function public.plus_check_start(uuid); drop function public.plus_account_waits(uuid); drop table public.plus_buyers;
+-- alter table public.plus_purchases drop column moved_at;
 -- delete from public.keep_rules where table_name = 'plus_buyers'. (Put the older function plus-check back first.)
 --
 -- Plus goes to the account that paid. The server gives each account a random code; the app hands it to the store with a
@@ -15,12 +16,16 @@
 --
 -- plus_buyers: one row for each account that asked: its code, and how often it asked in this clock hour.
 --   plus_check_start(account or null)  service role only  ->  {allowed, tag}; at most 60 checks in one clock hour.
+--   plus_account_waits(account)        service role only  ->  true while a payment of this account waits (at most 4 days).
+-- plus_purchases.moved_at: set by the MettleUp team when it moves a purchase to another account by hand (design D4).
 --
 -- Whose purchase it is, in this order (design D3):
 --   1. the account already on the row;  2. the account of the purchase's own code (p_buyer_tag);  3. the account that owns
 --   the purchase it replaces (p_replaces);  4. the account of the code of the plan before (p_old_tag);  5. the account that asks.
---   One exception to 1, only for Apple, which keeps one number when somebody subscribes again: when the kept row is over and a
---   later signed, active transaction has the code of another account, that account paid, so the row becomes theirs.
+--   One exception to 1, only for Apple, which keeps one number when somebody subscribes again: when the kept row is over, was
+--   not moved by hand, and a later signed, active transaction comes, somebody paid again. The row goes to the account of that
+--   transaction's code, or to the account that asks when there is no code that an account has.
+-- A notice (nobody asks) with the code of a deleted account saves nothing: a deleted account stays deleted.
 
 set lock_timeout = '3s';
 
@@ -37,6 +42,8 @@ create table if not exists public.plus_buyers (
 alter table public.plus_buyers enable row level security;
 revoke all on public.plus_buyers from public, anon, authenticated;
 
+alter table public.plus_purchases add column if not exists moved_at timestamptz;
+
 create or replace function public.plus_check_start(p_user uuid) returns jsonb
   language plpgsql volatile security definer set search_path = public as $$
 declare v_tag uuid; v_asked integer;
@@ -50,6 +57,14 @@ begin
   return jsonb_build_object('allowed', v_asked <= 60, 'tag', v_tag);
 end $$;
 
+-- Google gives a slow payment up to 3 days, then says it was cancelled; a day more for a late notice.
+create or replace function public.plus_account_waits(p_user uuid) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.plus_purchases p
+                  where p_user is not null and p.user_id = p_user and p.state = 'pending'
+                    and p.first_seen > now() - interval '4 days');
+$$;
+
 -- ------------------------------------------------------------------ save one purchase (the Edge Function only)
 -- 0128's rules, and: who paid (above), and a purchase that is not paid (yet) never closes the one it would replace.
 -- Three forms with the same name and NO defaults, so a call by argument names always matches exactly one.
@@ -58,7 +73,7 @@ create or replace function public.plus_purchase_save(p_token text, p_kind text, 
   p_store text, p_store_ref text, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid)
   returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
 declare h text; h_old text; v_user uuid; v_state text; v_signed timestamptz; st text := coalesce(p_store, 'google');
-        v_buyer uuid; v_owner uuid; kept public.plus_purchases;
+        v_buyer uuid; v_owner uuid; v_paid uuid; kept public.plus_purchases;
 begin
   if st not in ('google', 'apple') then raise exception 'BAD_STORE'; end if;
   if st = 'google' then
@@ -82,10 +97,17 @@ begin
                       p_user);
 
   select * into kept from public.plus_purchases p where p.token_hash = h for update;
-  if found and st = 'apple' and v_buyer is not null and kept.user_id is not null and kept.user_id <> v_buyer
-     and p_state = 'active' and p_signed_at is not null and (kept.signed_at is null or p_signed_at > kept.signed_at)
+  if not found then
+    if p_user is null and v_owner is null and p_buyer_tag is not null then
+      return jsonb_build_object('ok', true, 'user_id', null, 'state', p_state, 'newer', false);
+    end if;
+  elsif st = 'apple' and p_state = 'active' and kept.user_id is not null and kept.moved_at is null
+     and p_signed_at is not null and (kept.signed_at is null or p_signed_at > kept.signed_at)
      and (kept.state in ('ended', 'refunded') or kept.expires_at <= now()) then
-    update public.plus_purchases set user_id = v_buyer where token_hash = h;
+    v_paid := coalesce(v_buyer, p_user);
+    if v_paid is not null and v_paid <> kept.user_id then
+      update public.plus_purchases set user_id = v_paid where token_hash = h;
+    end if;
   end if;
 
   insert into public.plus_purchases as p
@@ -162,6 +184,8 @@ on conflict (table_name) do update set kind = excluded.kind, notice_line = exclu
 
 revoke all on function public.plus_check_start(uuid) from public, anon, authenticated;
 grant execute on function public.plus_check_start(uuid) to service_role;
+revoke all on function public.plus_account_waits(uuid) from public, anon, authenticated;
+grant execute on function public.plus_account_waits(uuid) to service_role;
 revoke all on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid)
   from public, anon, authenticated;
 grant execute on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid)

@@ -85,6 +85,13 @@ begin
   checks := checks + 1; if v is distinct from 'active' then fails := fails || ' 5cancelled:' || coalesce(v, 'null'); end if;
   select count(*) into n from public.plus_account_best(c) x where x.token = 'r870-q1';
   checks := checks + 1; if n <> 1 then fails := fails || ' 5best:' || n; end if;
+  -- A payment that waits: the other phones of the account are told, for 4 days, and nobody else.
+  perform public.plus_purchase_save('r870-w1', 'subscription', 'mettleup_plus', 'monthly', 'pending', null, false, false, b, null, 'google', null, null, tb, null);
+  checks := checks + 1; if not public.plus_account_waits(b) or public.plus_account_waits(a) or public.plus_account_waits(c) or public.plus_account_waits(null) then fails := fails || ' 5told'; end if;
+  update public.plus_purchases set first_seen = now() - interval '5 days' where token = 'r870-w1';
+  checks := checks + 1; if public.plus_account_waits(b) then fails := fails || ' 5old'; end if;
+  update public.plus_purchases set first_seen = now(), state = 'active' where token = 'r870-w1';
+  checks := checks + 1; if public.plus_account_waits(b) then fails := fails || ' 5done'; end if;
   -- Paid after all: now the old one is closed. A refunded one stays refunded.
   perform public.plus_purchase_save('r870-q2', 'subscription', 'mettleup_plus', 'yearly', 'active', soon, false, false, c, 'r870-q1', 'google', null, null, tc, null);
   select state into v from public.plus_purchases where token = 'r870-q1';
@@ -99,17 +106,25 @@ begin
   perform public.plus_purchase_save('a.1.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, a, null, 'apple', '2000000870000001', now() - interval '3 hours', ta, null);
   r := public.plus_purchase_save('a.2.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '2 hours', tb, null);
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6runs:' || r::text; end if;
-  -- It ended. An older copy with B's code, or a later one with no code: still A's.
+  -- It ended. An older copy with B's code, or Apple's notice with no code (nobody asks): still A's.
   update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
   r := public.plus_purchase_save('a.0.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '5 hours', tb, null);
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6older:' || r::text; end if;
-  r := public.plus_purchase_save('a.3.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', past, true, true, b, null, 'apple', '2000000870000001', now() - interval '90 minutes', null, null);
-  checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6nocode:' || r::text; end if;
+  r := public.plus_purchase_save('a.3.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', past, true, true, null, null, 'apple', '2000000870000001', now() - interval '90 minutes', null, null);
+  checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6notice:' || r::text; end if;
   -- B buys: a later, active transaction with B's code. B paid, so it is B's, and A has it no more.
   r := public.plus_purchase_save('a.4.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '1 hour', tb, null);
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from b then fails := fails || ' 6buys:' || r::text; end if;
   select count(*) into n from public.plus_account_best(a) x where x.store_ref = '2000000870000001';
   checks := checks + 1; if n <> 0 then fails := fails || ' 6left:' || n; end if;
+  -- B's plan ended too, and somebody pays with no code: the account that asks has it.
+  update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
+  r := public.plus_purchase_save('a.5.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, c, null, 'apple', '2000000870000001', now() - interval '30 minutes', null, null);
+  checks := checks + 1; if (r->>'user_id')::uuid is distinct from c then fails := fails || ' 6nocode:' || r::text; end if;
+  -- The team moved it to A by hand. It ended, and renews late with B's code: it stays A's.
+  update public.plus_purchases set user_id = a, moved_at = now(), expires_at = past where store_ref = '2000000870000001';
+  r := public.plus_purchase_save('a.6.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '10 minutes', tb, null);
+  checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6moved:' || r::text; end if;
 
   -- 7. The older calls (the function that is live today) go on.
   r := public.plus_purchase_save('r870-old10', 'subscription', 'mettleup_plus', 'monthly', 'active', soon, true, false, b, null);
@@ -122,6 +137,7 @@ begin
     checks := checks + 1;
     if has_table_privilege(role_name, 'public.plus_buyers', 'select, insert, update, delete')
        or has_function_privilege(role_name, 'public.plus_check_start(uuid)', 'execute')
+       or has_function_privilege(role_name, 'public.plus_account_waits(uuid)', 'execute')
        or has_function_privilege(role_name, f15, 'execute')
        or has_function_privilege(role_name, 'public._plus_rows_go_with_copy()', 'execute') then
       fails := fails || ' 8' || role_name;
@@ -146,6 +162,10 @@ begin
   delete from auth.users where id = a;
   select (select count(*) from public.plus_buyers where user_id = a) + (select count(*) from public.plus_purchases where user_id = a) into n;
   checks := checks + 1; if n <> 0 then fails := fails || ' 9gone:' || n; end if;
+  -- Google's notice of A's running plan comes after that: nothing is saved. The old calls still save (they give no code).
+  r := public.plus_purchase_save('r870-p1', 'subscription', 'mettleup_plus', 'monthly', 'active', soon, true, false, null, null, 'google', null, null, ta, null);
+  select count(*) into n from public.plus_purchases where token = 'r870-p1';
+  checks := checks + 1; if n <> 0 or r->>'user_id' is not null then fails := fails || ' 9notice:' || n; end if;
   -- An account that asks later can get A's purchase (A's code is unknown now).
   r := public.plus_purchase_save('r870-p1', 'subscription', 'mettleup_plus', 'monthly', 'active', soon, true, false, c, null, 'google', null, null, ta, null);
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from c then fails := fails || ' 9next:' || r::text; end if;
