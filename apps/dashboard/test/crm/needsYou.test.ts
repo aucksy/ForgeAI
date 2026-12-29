@@ -9,15 +9,17 @@ describe('Needs you', () => {
 
   it('one count, one line per kind that has something, each opening its place', () => {
     expect(items).toHaveLength(4);
-    expect(needsLines(items)).toEqual([
+    expect(needsLines(items)).toMatchObject([
       { kind: 'plan-request', count: 2, text: '2 plan requests from the app to approve', to: '#needs-plan-requests', one: null },
       { kind: 'phone-link', count: 1, text: '1 check-in number to confirm', to: '#needs-phone-links', one: 'l1' },
       { kind: 'shop-order', count: 1, text: '1 new shop order to get ready', to: '/shop', one: null },
     ]);
+    // F658: the English line and its values, for the panel in Hindi.
+    expect(needsLines(items)[1].say).toEqual({ key: '{n} check-in number to confirm', vars: { n: 1 } });
     expect(needsLines([])).toEqual([]);
     // R-506: the questions (0053) and member messages (0069) waiting for a reply show and ring too.
     const talk = needsItems({ planRequests: [], phoneLinks: [], shopOrders: [], questions: countIds('q', 2), messages: countIds('m', 1) });
-    expect(needsLines(talk)).toEqual([
+    expect(needsLines(talk)).toMatchObject([
       { kind: 'trainer-question', count: 2, text: '2 member questions to answer', to: '/questions', one: null },
       { kind: 'member-message', count: 1, text: '1 member message to reply to', to: '/member-messages', one: null },
     ]);
@@ -101,7 +103,7 @@ describe('Needs you', () => {
     expect(callsToday(list, today)).toBe(2);
     expect(callsToday(null, today)).toBe(0);
     expect(callLine(0)).toBeNull();
-    expect(callLine(1)).toEqual({ kind: 'call-today', count: 1, text: '1 person to call today', to: '/enquiries', one: null });
+    expect(callLine(1)).toMatchObject({ kind: 'call-today', count: 1, text: '1 person to call today', to: '/enquiries', one: null });
     expect(callLine(2)!.text).toBe('2 people to call today');
     // Everything that can wait for the desk, all at once: the people to call are never one of the items, so they add nothing.
     expect(items.length).toBeGreaterThan(0);
