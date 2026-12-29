@@ -85,12 +85,30 @@ describe('the words', () => {
     ];
     for (const w of all) {
       expect(w).not.toMatch(/volume|\bPRs?\b|session/i);
-      expect(w.length).toBeLessThan(200);
+      // The question names all that is sent, so it is longer (R-1302); the member reads it one time, before a yes.
+      expect(w.length, w).toBeLessThan(w.includes('wants a copy of your workouts') ? 330 : 200);
     }
     expect(reportAskLine('Iron Den', '2026-03-10', '2026-03-20')).toContain('Iron Den wants a copy of your workouts');
     expect(reportAskLine('Iron Den', '2026-03-10', '2026-03-20')).toContain('10 Mar');
     expect(reportAskLine('  ', '2026-03-10', '2026-03-20')).toMatch(/^Your gym wants a copy/);
     expect(reportRefusedWords('SOMETHING_NEW')).toBe(GYM_REPORT_WORDS.failed);
+  });
+
+  it('R-1302: the question names each kind of data in the file, who can open it and for how long', async () => {
+    const { hevyColumns } = await import('@/tracker/services/historyExport');
+    const ask = reportAskLine('Iron Den', '2026-03-10', '2026-03-20');
+    // The word of the question for each column of the file. A new column with no word here is a red test: name it in the question first.
+    const said: Record<string, string> = {
+      title: 'their names', start_time: 'dates and times', end_time: 'dates and times', description: 'your notes', exercise_title: 'exercises',
+      superset_id: 'exercises', exercise_notes: 'your notes', set_index: 'each set', set_type: 'its type', weight_kg: 'weight', weight_lbs: 'weight', reps: 'reps',
+      distance_km: 'cardio', distance_miles: 'cardio', duration_seconds: 'time', rpe: 'effort', speed_kmh: 'cardio', speed_mph: 'cardio', incline_percent: 'cardio', level: 'cardio',
+    };
+    for (const column of [...hevyColumns('metric'), ...hevyColumns('imperial')]) {
+      expect(said[column], `the column "${column}" has no word in the question`).toBeTruthy();
+      expect(ask, column).toContain(said[column]);
+    }
+    expect(ask).toContain("The gym's owner and staff can open and download it for 30 days.");
+    expect(ask).toContain('Older workouts stay on your phone.');
   });
 
   it('the size limit matches the server', () => {

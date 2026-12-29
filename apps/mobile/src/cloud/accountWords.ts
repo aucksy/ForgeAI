@@ -108,7 +108,7 @@ export function welcomeRefusal(noWorkouts: boolean): string {
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
-  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null; scanFailed?: 'full' | 'other' | null } | null,
+  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'server' | 'soon' | null; scanFailed?: 'full' | 'other' | null } | null,
   when: (ms: number) => string,
 ): string {
   if (!s) return ACCOUNT_WORDS.notCopiedYet;

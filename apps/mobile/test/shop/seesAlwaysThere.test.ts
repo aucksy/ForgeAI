@@ -1,0 +1,229 @@
+/**
+ * R-1302: the switches that stop the sharing with a gym are there for each member of a gym, also when the gym gives no
+ * answer (no internet, a slow server). Before, the row "What my gym can see" and the switches on its page came only
+ * after the gym's leaderboard had answered. Both parts are drawn for real (test/helpers/draw.ts); the questions to the
+ * gym are stand-ins. Made-up gym and member.
+ */
+import { createElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { draw, phone, type Drawn } from '../helpers/draw';
+
+const LINK = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: 'Iron Den', joinCode: 'ABC123', name: 'Asha', brand: null };
+const NO_ANSWER = 'We could not reach your gym. The app keeps what you change here and sends it the next time you open the app.';
+const NAME = "Show my name on my gym's leaderboard";
+const MATES = 'Let my gym mates see my workouts';
+const MACHINES = 'Share which machines I use';
+const TRAINERS = 'Share my workouts with my trainers';
+
+/** What the gym answers. 'waits' = its first question has not ended yet. */
+const h = vi.hoisted(() => ({
+  link: null as object | null,
+  board: 'keep' as 'waits' | 'keep' | 'hidden' | 'board',
+  machines: null as { on: boolean; keys: string[] } | null,
+  trainer: null as { trainer: string | null } | null,
+  went: [] as string[],
+  pushed: [] as string[],
+}));
+
+vi.mock('react-native', async () => (await import('../helpers/draw')).nativePart());
+vi.mock('expo-router', () => {
+  const router = { push: (to: string) => void h.went.push(to), replace: () => undefined, back: () => undefined, canGoBack: () => true };
+  return { router, useRouter: () => router, Redirect: () => null };
+});
+vi.mock('@/components/ui', async () => {
+  const kit = (await import('../helpers/draw')).kitPart();
+  return { ...kit, GlassCard: kit.Card };
+});
+vi.mock('@/components/settings/SettingsPage', async () => ({ SettingsPage: (await import('../helpers/draw')).kitPart().Screen }));
+vi.mock('@/components/settings/SettingRow', async () => {
+  const react = await import('react');
+  type Row = { title: string; caption?: string; value: boolean; onChange: (v: boolean) => void };
+  return {
+    ToggleRow: (p: Row) =>
+      react.createElement('Pressable', { testID: p.title, accessibilityLabel: p.title, value: p.value, caption: p.caption, onPress: () => p.onChange(!p.value) } as object, react.createElement('Text', null, p.title)),
+  };
+});
+vi.mock('@/components/stats/parts', async () => {
+  const react = await import('react');
+  return { LinkRow: (p: { title: string; onPress: () => void }) => react.createElement('Pressable', { testID: p.title, onPress: p.onPress } as object, react.createElement('Text', null, p.title)) };
+});
+vi.mock('@/components/settings/AlertKindRow', () => ({ AlertKindRow: () => null }));
+vi.mock('@/components/ui/InlineError', () => ({ InlineError: () => null }));
+vi.mock('@/lib/onIphone', () => ({ onIphone: () => false }));
+vi.mock('@/shop/gymReminders', () => ({ cancelGymReminders: async () => undefined, refreshGymReminders: async () => undefined }));
+vi.mock('@/shop/gymShortcut', () => ({ canAddGymShortcut: () => false, addGymShortcut: async () => 'asked', confirmPinAsked: async () => 'ok', gymShortcutWords: () => '', markShortcutOffered: async () => undefined }));
+vi.mock('@/shop/leaveFlow', () => ({ askAndLeaveGym: async () => undefined }));
+vi.mock('@/shop/gymMessagesAsk', () => ({ askGymMessages: async () => undefined }));
+vi.mock('@/theme/gymTheme', () => ({ useGymTheme: (pick: (s: { look: null }) => unknown) => pick({ look: null }) }));
+vi.mock('@/tracker/services/workoutAlerts', () => ({
+  canAskForGymNotices: async () => false,
+  ensureAlertPermission: async () => true,
+  ensureGymNoticePermission: async () => true,
+  gymNoticesBlocked: async () => false,
+  notificationsGranted: async () => true,
+}));
+vi.mock('@/shop/shopSource', () => ({ useGymHydrated: () => true }));
+vi.mock('@/shop/gymStore', () => ({ useGymShop: (pick: (s: { link: object | null }) => unknown) => pick({ link: h.link }) }));
+vi.mock('@/tracker/phone/phonePrefs', async () => {
+  const { create } = await import('zustand');
+  return {
+    usePhonePrefs: create<Record<string, unknown>>()((set) => {
+      const to = (key: string) => (v: boolean) => set({ [key]: v });
+      return {
+        showNameOnBoard: false,
+        setShowNameOnBoard: to('showNameOnBoard'),
+        setBoardNamePending: to('boardNamePending'),
+        shareWorkoutsWithGym: false,
+        setShareWorkoutsWithGym: to('shareWorkoutsWithGym'),
+        setMateSharePending: to('mateSharePending'),
+        shareMachineUse: true,
+        setShareMachineUse: to('shareMachineUse'),
+        shareWithTrainers: false,
+        setShareWithTrainers: to('shareWithTrainers'),
+        trainerSharePending: false,
+        setTrainerSharePending: to('trainerSharePending'),
+      };
+    }),
+  };
+});
+vi.mock('@/shop/leaderboardSync', () => ({
+  boardIsLive: () => h.board === 'board',
+  onBoardLiveChange: () => () => undefined,
+  ensureBoardRead: (): Promise<{ kind: string }> => (h.board === 'waits' ? new Promise(() => undefined) : Promise.resolve({ kind: h.board })),
+  pushBoard: async () => void h.pushed.push('name'),
+}));
+vi.mock('@/shop/mateSync', () => ({
+  matesAreLive: () => h.board === 'board',
+  onMatesLiveChange: () => () => undefined,
+  readMateBoard: async () => null,
+  shareWithMates: async () => void h.pushed.push('mates'),
+}));
+vi.mock('@/shop/machineBusySync', () => ({ syncMachines: async () => h.machines }));
+vi.mock('@/shop/trainerSync', () => ({
+  readTrainerStatus: async () => h.trainer,
+  readAskChoices: async () => null,
+  shareWithTrainers: async () => void h.pushed.push('trainers'),
+  askTrainerForHelp: async () => 'sent',
+}));
+vi.mock('@/shop/askAccessRead', () => ({ readAskAccess: async () => null }));
+
+let page: Drawn | null = null;
+const prefs = async (): Promise<{ setState: (s: Record<string, unknown>) => void; getState: () => Record<string, unknown> }> =>
+  (await import('@/tracker/phone/phonePrefs')).usePhonePrefs as never;
+
+/** "What my gym can see", drawn for this member, after every answer that is ready has come. */
+async function sees(choices: Record<string, unknown> = {}): Promise<Drawn> {
+  (await prefs()).setState(choices);
+  const { default: GymSeesPage } = await import('@/app/settings/gym-sees');
+  const drawn = draw(createElement(GymSeesPage));
+  page = drawn;
+  await drawn.settle();
+  // The page loads the parts that ask the gym while it stands there.
+  await vi.dynamicImportSettled();
+  await drawn.settle();
+  return drawn;
+}
+
+beforeEach(async () => {
+  phone.reset();
+  Object.assign(h, { link: LINK, board: 'keep', machines: null, trainer: null, went: [], pushed: [] });
+  (await prefs()).setState({
+    showNameOnBoard: false, boardNamePending: false, shareWorkoutsWithGym: false, mateSharePending: false,
+    shareMachineUse: true, shareWithTrainers: false, trainerSharePending: false,
+  });
+});
+afterEach(() => {
+  page?.unmount();
+  page = null;
+});
+
+describe('the row "What my gym can see" in Settings', () => {
+  for (const board of ['waits', 'keep', 'hidden', 'board'] as const) {
+    it(`is there for a member of a gym and opens the page (the gym: ${board})`, async () => {
+      h.board = board;
+      const { JoinedGymRows } = await import('@/components/settings/GymSettings');
+      const drawn = draw(createElement(JoinedGymRows, { link: LINK as never }));
+      page = drawn;
+      await drawn.settle();
+      await drawn.tap('What my gym can see');
+      expect(h.went).toEqual(['/settings/gym-sees']);
+      expect(drawn.has('Leave Iron Den')).toBe(true);
+    });
+  }
+});
+
+describe('the page with no answer from the gym', () => {
+  it('has the name switch, the machine switch, and the line that says what the app does with a change', async () => {
+    const p = await sees();
+    expect(p.text()).toContain("Your gym's staff always see your name");
+    expect(p.text()).toContain(NO_ANSWER);
+    expect(p.has(NAME)).toBe(true);
+    expect(p.has(MACHINES)).toBe(true);
+    // This member never shared with trainers or gym mates: nothing to stop.
+    expect(p.has(TRAINERS)).toBe(false);
+    expect(p.has(MATES)).toBe(false);
+  });
+
+  it('while the first question still runs, no line says that the gym could not be reached', async () => {
+    h.board = 'waits';
+    const p = await sees();
+    expect(p.has(NAME)).toBe(true);
+    expect(p.has(MACHINES)).toBe(false);
+    expect(p.text()).not.toContain('We could not reach your gym');
+  });
+
+  it('a member who shares with trainers can stop it: the change is kept, and the switch stays under the finger', async () => {
+    const p = await sees({ shareWithTrainers: true });
+    expect(p.byId(TRAINERS).value).toBe(true);
+    // Not known which trainer, so no name and no button.
+    expect(p.text()).not.toContain('Your trainer');
+    expect(p.text()).not.toContain('Ask my trainer for help');
+    await p.tap(TRAINERS);
+    expect((await prefs()).getState()).toMatchObject({ shareWithTrainers: false, trainerSharePending: true });
+    await vi.dynamicImportSettled();
+    // The gym heard it: nothing waits any more, and the switch is still there until the page closes.
+    (await prefs()).setState({ trainerSharePending: false });
+    await p.settle();
+    expect(p.byId(TRAINERS).value).toBe(false);
+    expect(h.pushed).toEqual(['trainers']);
+  });
+
+  it('a stop that the gym has not heard yet: the switch is there, and off', async () => {
+    const p = await sees({ trainerSharePending: true });
+    expect(p.byId(TRAINERS).value).toBe(false);
+  });
+
+  it('a member who shares with gym mates can stop it, and the switch stays', async () => {
+    const p = await sees({ shareWorkoutsWithGym: true });
+    await p.tap(MATES);
+    expect(p.byId(MATES).value).toBe(false);
+    expect((await prefs()).getState()).toMatchObject({ shareWorkoutsWithGym: false, mateSharePending: true });
+  });
+});
+
+describe('still works: the page with an answer', () => {
+  it('a gym with everything: all switches, the trainer, and no line about the gym', async () => {
+    Object.assign(h, { board: 'board', machines: { on: true, keys: ['smith'] }, trainer: { trainer: 'Ravi' } });
+    const p = await sees({ shareWithTrainers: true });
+    for (const s of [NAME, MATES, MACHINES, TRAINERS]) expect(p.has(s), s).toBe(true);
+    expect(p.text()).toContain('Your trainer: Ravi');
+    expect(p.text()).not.toContain('We could not reach your gym');
+    await p.tap(NAME);
+    expect(p.byId(NAME).value).toBe(true);
+  });
+
+  it('a gym with no Busy machines: no machine switch and no machine line', async () => {
+    Object.assign(h, { board: 'board', machines: { on: false, keys: [] } });
+    const p = await sees();
+    expect(p.has(MACHINES)).toBe(false);
+    expect(p.text()).not.toContain('Busy machines');
+  });
+
+  it('a gym that answered that it has no leaderboard: the name switch, and no line that it could not be reached', async () => {
+    h.board = 'hidden';
+    const p = await sees();
+    expect(p.has(NAME)).toBe(true);
+    expect(p.text()).not.toContain('We could not reach your gym');
+  });
+});

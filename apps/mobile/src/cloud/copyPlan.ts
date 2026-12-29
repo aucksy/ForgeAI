@@ -280,8 +280,8 @@ export function nextTryAt(attempts: number, now: number): number {
   return now + Math.min(6 * 3600_000, 30_000 * 4 ** (n - 1));
 }
 
-/** How a failed call is handled. */
-export type SendFailure = 'offline' | 'signed-out' | 'not-ready' | 'full' | 'refused';
+/** How a failed call is handled. 'offline' = no answer came; 'server' = our server answered with an error the app does not know (R-1302). */
+export type SendFailure = 'offline' | 'server' | 'signed-out' | 'not-ready' | 'full' | 'refused';
 
 /**
  * Read a server or network error. `not-ready` = the server has not had 0032 yet (PostgREST

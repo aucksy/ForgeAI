@@ -1,0 +1,95 @@
+{
+ "id": "R-1302",
+ "framework": 3,
+ "title": "True words when our server has a problem, and sharing switches that are always there",
+ "lane": "full",
+ "family": "A state that no line and no door has (STATE-NOT-LISTED), and words written from the idea and not from the file that is sent (WORDS-BEHIND-THE-CODE)",
+ "findings": [
+  "openspec/changes/server-fault-words"
+ ],
+ "touches": [
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Shared code: the words, the row and the switches come to the iPhone with the same change.",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member of a gym opens Settings with no internet. They want to stop the sharing with their trainers. The row \"What my gym can see\" is not there, so they cannot find the switch. With the change the row and the switch are always there, and the app sends the change when it can reach the gym.",
+ "screens": [
+  "Settings: What my gym can see",
+  "The gym asks for a workout report",
+  "Settings: Your account, the line about saving"
+ ],
+ "neighbour_screens": [
+  "Settings: Your gym",
+  "Bring back my workouts",
+  "Delete my account",
+  "Gym tab: leaderboard"
+ ],
+ "file_boundary": [
+  "apps/mobile/src/cloud/copyPlan.ts",
+  "apps/mobile/src/cloud/copyApi.ts",
+  "apps/mobile/src/cloud/copyLocal.ts",
+  "apps/mobile/src/cloud/copySync.ts",
+  "apps/mobile/src/cloud/accountWords.ts",
+  "apps/mobile/src/shop/gymReport.ts",
+  "apps/mobile/src/components/settings/GymSettings.tsx",
+  "apps/mobile/src/app/settings/gym-sees.tsx",
+  "apps/mobile/src/shop/boardWords.ts",
+  "apps/mobile/src/shop/useBoardLive.ts",
+  "apps/mobile/src/shop/leaderboardSync.ts",
+  "apps/mobile/src/lib/newDotsStore.ts",
+  "apps/mobile/test/",
+  "apps/mobile/qa/",
+  "openspec/changes/server-fault-words/",
+  "docs/system-map/features.json",
+  "PROGRESS.md",
+  "docs/changes/R-1302.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/server-fault-words/proposal.md (root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/server-fault-words/design.md; no new design: words, and a row and switches that members see today"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/server-fault-words/review.md (goldfish-critic, 30 Dec 2026: 16 finds, 2 blockers and 9 major, all answered)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}
