@@ -172,7 +172,7 @@ jobs:
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/download_retry.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/download_retry.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ .maestro/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 -m unittest discover -s scripts/ci -p 'test_download_retry.py'
@@ -180,7 +180,8 @@ jobs:
           # R-994 (flow-scroll TF-033/TF-070): no downward centring right after a two-way look (own baseline)
           python3 -m unittest discover -s scripts/ci -p 'test_flow_direction_lint.py'
           python3 scripts/ci/flow_direction_lint.py
-          # R-994 (checker-reads-system-ui TF-001): every phone screen check skips Android's own bars
+          # R-994 (checker-reads-system-ui TF-001): every phone screen check skips Android's own bars (R-1098: no iPhone
+          # test looks at Apple's home screen, dock or banners, TF-195)
           python3 -m unittest discover -s scripts/ci -p 'test_qa_system_ui.py'
 
       # R-886 / R-891 (owner rule 4 Dec 2026, "a red test must mean a real bug"): five test mistakes that turned

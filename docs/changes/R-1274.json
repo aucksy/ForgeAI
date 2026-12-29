@@ -29,7 +29,7 @@
     "real_iphone": []
   },
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
-  "status": "active",
+  "status": "done",
   "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
   "also_sessions": [],
   "dark": false,
@@ -154,8 +154,8 @@
       "evidence": "openspec/changes/watch-small-faults-3/verify.md: 30 scenarios, 30 PASS (a fresh helper, 3 gaps repaired with tests after it). The whole phone round is the landing run itself. On main since 26 Dec 2026, 09:54 (9d3bb1607): ci 51879473041 green; Android phone parts br, inv, invf, uatc green on both phones (51879569360, 51879571183); the other Android parts and the iPhone tests were kept from earlier runs of this landing (51852235823, 51852237836 on bafd26af6) | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "In 0.87.0 (tag v0.87.0 holds its commits). Google approved it: phone and watch live for all users since 29 Dec 2026, 15:01 (read in Play Console by the main manager's chat)."
     }
   },
   "escapes": []

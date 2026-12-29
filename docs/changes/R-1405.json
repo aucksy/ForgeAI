@@ -116,11 +116,11 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Whole code check 52453288995 on 98f36af6f (29 Dec 2026): 12 of 12 parts green (app tests in 3 time zones, database, panel, HQ, 4 journeys, watch). Before it 52449118768 was red for one page that loaded the cloud client too early (TF-569), repaired in a11b5069c."
+      "evidence": "Whole code check 52453288995 on 98f36af6f (29 Dec 2026): 12 of 12 parts green (app tests in 3 time zones, database, panel, HQ, 4 journeys, watch). Before it 52449118768 was red for one page that loaded the cloud client too early (TF-569), repaired in a11b5069c. Server part: 1a968d4da (database file 0228, HQ card and alerts, terms and privacy of 29 Dec), on main with 3cf56f6f1."
     },
     "G5_review": {
       "done": true,
-      "evidence": "Plan: fresh critic, 13 finds, all answered (review.md). App part: a fresh reader of the finished code on 29 Dec 2026, 3 small finds repaired in 4a9683d14. The pages were then drawn with the real pop-ups: one serious find (the terms page could cover \"MettleUp Plus is yours.\"), repaired in 3eb8d3d02; MAIN read that repair again on 98f36af6f. All pictures (light, dark, the owner's phone size) read by MAIN.",
+      "evidence": "Plan: fresh critic, 13 finds, all answered (review.md). App part: a fresh reader of the finished code on 29 Dec 2026, 3 small finds repaired in 4a9683d14. The pages were then drawn with the real pop-ups: one serious find (the terms page could cover \"MettleUp Plus is yours.\"), repaired in 3eb8d3d02; MAIN read that repair again on 98f36af6f. All pictures (light, dark, the owner's phone size) read by MAIN. Server part: a fresh reader of the database file and of HQ, 29 Dec 2026, 00:35 IST: GO for both; the papers were repaired after it.",
       "feel_findings": [
         {
           "screen": "MettleUp Plus is yours (new)",
@@ -132,7 +132,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": "openspec/changes/plus-for-life/verify.md: 76 of 79 rows PASS (Android runs 52408843883, 52449420795, the real-server test, iPhone run 52450151754). 3 rows wait for the live step of 29 Dec 2026 after 20:00; MAIN fills them then."
+      "evidence": "openspec/changes/plus-for-life/verify.md: 76 of 79 rows PASS (Android runs 52408843883, 52449420795, the real-server test, iPhone run 52450151754). 3 rows wait for the live step of 29 Dec 2026 after 20:00; MAIN fills them then. Server part: database round 52369139144 green (96 checks of 0228, 482 cells of the access matrix, two phones that ask for the last place, restore drill); HQ and panel tests green in run 52432512749."
     },
     "G7_delivered": {
       "done": false,

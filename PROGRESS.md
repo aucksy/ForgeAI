@@ -14,6 +14,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- 0.88.0 STOPPED (29 Dec 2026, 14:39), nothing went to Google; all of it goes out in 0.89.0. The first tag v0.88.0 stood on a
+  commit with a red check (TF-572, TF-577) and is deleted: tag object 9f6e9b3be5862e994619856e18c8194199a22914, commit
+  3ff0ff03230dee9f46f7ea0aa0dd6b123c402bc2, no release and no file on it, only the failed build run 52474167050.
 - 0.88.0 (29 Dec 2026, 12:35): the release code is e63ed56ac. Whole check 52448584662, u1208d 52447851791 and 52447881204,
   unight 52447910284 and 52447946889, phone conditions 52447838989: all green at the first try. Two tries of release.py
   stopped (12:12 the check of its card commit still ran; 12:33 the pause file went off and on, so two commits had the same

@@ -5,7 +5,7 @@
  "lane": "full",
  "family": "A list of the copies that the phone keeps itself; nobody asked who else holds a copy (COPY-NOT-NAMED-IN-ERASE)",
  "findings": [
-  "openspec/changes/erase-clears-the-watch",
+  "openspec/changes/archive/2026-12-29-erase-clears-the-watch",
   "FN-L4-watch-app-01"
  ],
  "touches": [
@@ -58,7 +58,7 @@
   "apps/mobile/test/tracker/watchContract.test.ts",
   "apps/mobile/test/tracker/notifAudit.test.ts",
   "apps/mobile/test/onboarding/",
-  "openspec/changes/erase-clears-the-watch/",
+  "openspec/changes/archive/2026-12-29-erase-clears-the-watch/",
   "docs/ios/PARITY.yaml",
   "docs/system-map/features.json",
   "PROGRESS.md",
@@ -67,15 +67,15 @@
  "gates": {
   "G0_family": {
    "done": true,
-   "evidence": "openspec/changes/erase-clears-the-watch/proposal.md (root cause)"
+   "evidence": "openspec/changes/archive/2026-12-29-erase-clears-the-watch/proposal.md (root cause)"
   },
   "G1_design": {
    "done": true,
-   "evidence": "openspec/changes/erase-clears-the-watch/design.md; no new design: no screen and no word changes"
+   "evidence": "openspec/changes/archive/2026-12-29-erase-clears-the-watch/design.md; no new design: no screen and no word changes"
   },
   "G2_goldfish": {
    "done": true,
-   "evidence": "openspec/changes/erase-clears-the-watch/review.md (goldfish-critic two times, 25 Dec 2026: 10 finds, then 7 finds with no serious one; all answered in the plan)"
+   "evidence": "openspec/changes/archive/2026-12-29-erase-clears-the-watch/review.md (goldfish-critic two times, 25 Dec 2026: 10 finds, then 7 finds with no serious one; all answered in the plan)"
   },
   "G3_tests_first": {
    "done": true,
@@ -87,12 +87,12 @@
   },
   "G5_review": {
    "done": true,
-   "evidence": "openspec/changes/erase-clears-the-watch/code-review.md: 7 finds, no serious one, all answered. No picture review: no screen changes",
+   "evidence": "openspec/changes/archive/2026-12-29-erase-clears-the-watch/code-review.md: 7 finds, no serious one, all answered. No picture review: no screen changes",
    "feel_findings": []
   },
   "G6_proven": {
    "done": true,
-   "evidence": "openspec/changes/erase-clears-the-watch/verify.md: 11 scenarios, 11 PASS. The erase on a cloud phone: 52017411370, two times \"watch told to forget its copy\". Not shown by any cloud run: the way over Bluetooth to a real watch"
+   "evidence": "openspec/changes/archive/2026-12-29-erase-clears-the-watch/verify.md: 11 scenarios, 11 PASS. The erase on a cloud phone: 52017411370, two times \"watch told to forget its copy\". Not shown by any cloud run: the way over Bluetooth to a real watch"
   },
   "G7_delivered": {
    "done": false,
