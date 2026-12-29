@@ -254,6 +254,21 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Incline for set 1$"
+# TF-562 (run 52368243190, small iPhone): the look above ended with the box right under the top bar. The tick of the same
+# set, one row higher, was then behind the bar, and the tap on it opened "Help and feedback". The tick row comes to the
+# middle first, so the box and its tick are both free.
+- scrollUntilVisible:
+    element:
+      id: "set-tick-Treadmill Run-set 1"
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Incline for set 1$"
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn: "^Incline for set 1$"
 - inputText: "4"
 - runFlow: sub-r709-pause.yaml
