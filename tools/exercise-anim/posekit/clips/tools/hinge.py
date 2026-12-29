@@ -127,7 +127,7 @@ CH.update({
 FLAT=dict(flat=True,bones={"spine03":[-2,0,0],"spine02":[-3,0,0],"clavicle.L":[-18,0,0]},yaw=90,pitch=10)   # a flat back and the shoulder blades back, as in the good morning; seen from the side (experts, 27 Dec 2026)
 KEEP=dict(flat=False,yaw=130,pitch=12)
 FLOOR_={**FLAT["bones"],"clavicle.L":[-10,0,0]}   # the weight starts at the floor: with the blades at -18 the arms are 4 cm too short
-for k_,v_ in {"deadlift":dict(bones=FLOOR_,gx=.335,lean=[[.225,68],[.35,64],[.45,59],[.55,51.5],[.64,43]],yaw=100),"romanian_deadlift":dict(lean=79,yaw=100),"stiff_leg_deadlift":dict(lean=80,knee=(13,17)),"dumbbell_romanian_deadlift":dict(lean=76),"dumbbell_deadlift":dict(bones=FLOOR_,lean=54,knee=(6,94),knee_at=54,x=(.315,.345)),
+for k_,v_ in {"deadlift":dict(bones=FLOOR_,gx=.335,lean=[[.225,68],[.35,64],[.45,59],[.55,51.5],[.64,43]],yaw=100),"romanian_deadlift":dict(lean=79,yaw=100),"stiff_leg_deadlift":dict(lean=80,knee=(13,17),yaw=102),"dumbbell_romanian_deadlift":dict(lean=76),"dumbbell_deadlift":dict(bones=FLOOR_,lean=54,knee=(6,94),knee_at=54,x=(.315,.345)),
  "trap_bar_deadlift":dict(bones=FLOOR_,lean=52,knee=(6,108.8),knee_at=52),"sumo_deadlift":dict(bones={**FLOOR_,"clavicle.L":[-6,0,0]},gx=.19,lean=[[.225,54],[.33,51],[.42,47],[.50,41],[.57,35]],yaw=60),"rack_pull":dict(yaw=105,rest=(.5,.09,.18),lean=[[.412,59],[.48,55.5],[.55,49.5],[.62,42]])}.items(): CH[k_].update({**copy.deepcopy(FLAT),**v_})
 for k_ in ("good_morning","dumbbell_squat"): CH[k_].update({k:v for k,v in KEEP.items() if k not in CH[k_]})   # the relatives that stay as they were
 def merged(k):
