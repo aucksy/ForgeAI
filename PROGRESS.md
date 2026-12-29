@@ -30,6 +30,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   has another number, change it there first. Cloud and phone runs not done yet.
   What's new draft (his pick at release): "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before."
   with `go: { label: 'Open the leaderboard', href: '/shop', section: 'board' }`.
+- R-1410 (F653, openspec/changes/help-button-no-black-bar; Android and iPhone): no empty bar above the bottom tabs. Pages run
+  to the bottom; the round Help button rests over the page and goes away while you scroll down. iPhone pictures are owed before the next TestFlight.
 - R-1414 (F657, openspec/changes/plates-count-for-machines; Android and iPhone): plates that are off under Settings, "Plates and
   bars", count for machines and cables too. With no plate under 5 kg the next weight goes 20, 25, 30 kg, never 22.5. A Smith
   machine goes up by one plate on each side. The + and − buttons and the watch use the same step. A pick on "Machine and cable
