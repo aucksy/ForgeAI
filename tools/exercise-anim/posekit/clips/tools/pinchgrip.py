@@ -25,6 +25,7 @@ for i in np.argsort(q)[:8]:
         if cw<c: v,c=w,cw
         elif t%20==19: s*=.78
     if best is None or c<best[0]: best=(c,v)
-c,v=best; print("thumb",v.round(1).tolist(),round(c,2),cost(v)[1]); o["1"]=[[round(float(a),1) for a in v[:3]],round(float(v[3]),1),round(float(v[4]),1)]; put(o); print({f:[round(a,1) for a in o[f]] for f in "2345"})
+c,v=best; assert c<10,f"BAD FIT, cost {c:.1f}: nothing is written; change theta or thick"   # 29 Dec 2026: a fit with cost 71 was taken over unseen
+print("thumb",v.round(1).tolist(),round(c,2),cost(v)[1]); o["1"]=[[round(float(a),1) for a in v[:3]],round(float(v[3]),1),round(float(v[4]),1)]; put(o); print({f:[round(a,1) for a in o[f]] for f in "2345"})
 pt=tip-m*(tip@m)+m*(A+W_/2)   # p = beside the fingertips
 json.dump({"angles":o,"p":pt.round(5).tolist(),"m":m.round(5).tolist(),"d":d.round(5).tolist(),"z":z.round(5).tolist(),"thick":W_},open(HERE+"hinge/"+(sys.argv[3] if len(sys.argv)>3 else "pinch")+".json","w"),indent=1)

@@ -16,10 +16,10 @@ def deep_(s,p): return [rod("handle "+s,P("a"+s),P("b"+s),.0155,"chrome",hold=s)
 def bar_(q,p,L=.07):
     a,b=W(q,"L")[0],W(q,"R")[0]; m=(a+b)/2; return {"m":m.tolist(),"k":(m+un(np.array(p)-m)*L).tolist()}
 def barp(p,half,r=.014): return [rod("bar",P("m",-half,0,0),P("m",half,0,0),r,"chrome",held=True),rod("eye",P("m"),P("k"),.009,"iron"),rod("cable",list(map(float,p)),P("k"),.006,"iron")]
-def rope_(q,p,L=.20,kn=1,up=(0,0,0)):
-    """the rope hangs on the cable at k; kn = 1: the knobs stand at the far end of the grips"""
+def rope_(q,p,L=.20,kn=1,up=(0,0,0),sg=0):
+    """the rope hangs on the cable at k; kn = 1: the knobs stand at the far end of the grips; sg = 1 or -1: the rope comes in at this end of the hand axis for the whole movement (29 Dec 2026: with 0 the nearer end is taken in each step, and the rope turned over in the hands: flips.py)"""
     (a,da),(b,db)=W(q,"L"),W(q,"R"); m=(a+b)/2; k=m+un(np.array(p)-m)*L+np.array(up); o={"k":k.tolist()}
-    for n,h,d in(("l",a,da),("r",b,db)): d=d if d@(k-h)>0 else -d; o[n+"t"]=(h+d*.055).tolist(); o[n+"e"]=(h-d*.060).tolist(); o[n+"f"]=(h-d*.080).tolist()
+    for n,h,d in(("l",a,da),("r",b,db)): d=d*sg if sg else d if d@(k-h)>0 else -d; o[n+"t"]=(h+d*.055).tolist(); o[n+"e"]=(h-d*.060).tolist(); o[n+"f"]=(h-d*.080).tolist()
     return o
 def ropep(p): return [rod("cable",list(map(float,p)),P("k"),.006,"iron")]+[r for a,b in(("L","l"),("R","r")) for r in(rod("rope "+a,P("k"),P(b+"t"),.012,"iron",hold=True),rod("rope end "+a,P(b+"t"),P(b+"e"),.014,"iron",hold=True),rod("knob "+a,P(b+"e"),P(b+"f"),.021,"iron",hold=True))]
 def cuff(I,s,p,L=.05):   # ankle cuff with a ring
@@ -40,9 +40,9 @@ def add(CH,C_,LEG,NECK):
     CH["incline_cable_fly"]=C_("Incline Cable Fly","chest","front_delts",20,20,U(1.5,.8,2.5,.2),SE,{"start":ff(RQ,LI,0,32,82,[.1,-1,-.35],uI,SI),"end":ff(RQ,LI,98,27,110,[1,0,-.35],uI,SI)},at=AT,env={"FA_FRONT":"1"},track=lambda q,I:fly(q,I,pi_),**FR,
         machine=seat(Z-.03)+[back(-LI,RQ),box("rear post",[.08,.08,.62],[0,.50,.31]),box("rear foot",[.50,.09,.05],[0,.50,.025]),box("floor beam",[.08,.75,.05],[0,.15,.025])]+flp(pi_))
     # ---- glute kickback: hold the column, the straight left leg goes back
-    pk_=[.10,-.70,.12]; HK=.985
+    pk_=[.10,-.70,.12]; HK=.992
     def gk(u):
-        f=31-46*u+120*u*(1-u)**3; v=u+.9*u*(1-u)**2; k=14-7*u+41*math.sin(math.pi*v); return dict(root=root(0,HK,20),lean=20,legL=dict(flex=f,out=1,turn=8,knee=k,ankle=-8-4*u),footR=[-.105,.0,.074,0,0,-8,0],kneeR=[-.07,-1,0],hand=[.17,-.705,1.17],handle=[-1,0,0],pole=[.6,-.5,-.7],bones=B(-4,-6))
+        f=31-46*u; v=u**.8; k=14-7*u+12*math.sin(math.pi*v); return dict(root=root(0,HK,20),lean=20,legL=dict(flex=f,out=1,turn=8,knee=k,ankle=-8-4*u),footR=[-.105,.0,.074,0,0,-8,0],kneeR=[-.07,-1,0],hand=[.17,-.705,1.17],handle=[-1,0,0],pole=[.6,-.5,-.7],bones=B(-4,-6))
     CH["cable_glute_kickback"]=C_("Cable Glute Kickback","glutes","hamstrings",80,8,U(1.1,1.0,2.4,.2),J(9),G(gk,9),at=AT,env={**LEG,"FA_HAM":"1"},track=lambda q,I:cuff(I,"L",pk_),**FR,
         machine=tower("",pk_,(0,-1))+cuffp(pk_)+[rod("grip bar",[-.27,-.705,1.17],[.27,-.705,1.17],.0155,"chrome",hold=True),rod("grip arm 1",[.07,-.87,1.17],[.07,-.705,1.17],.014,"chrome",hold=True),rod("grip arm 2",[.13,-.87,1.17],[.13,-.705,1.17],.014,"chrome",hold=True)])
     # ---- leg out, leg in: beside a low pulley, one hand on a pole
@@ -60,7 +60,7 @@ def add(CH,C_,LEG,NECK):
     def wc(u):
         w=u; r=44-90*w; rt=16-44*w; tw=r-rt; hz=.9767-.0122*w; l=3+15*w; a=134-88*w; hy=.02+.07*w; bo={"spine05":[0,.10*tw,0],"spine04":[0,.22*tw,0],"spine03":[0,.26*tw,0],"spine02":[0,.24*tw,0],"spine01":[0,.18*tw,0],"neck01":[0,0,0],"head":[0,0,0],"clavicle.L":[0,-8,4-4*w]}
         rr=root(hy,hz,l); return dict(root=[.05-.124*w,*rr[1:]],lean=l,turn=rt,footL=heel(28*w,14-34*w,.27,0.),kneeL=[.10-.35*w,-1,0],footR=[-.27,0,.074,0,0,-14,0],kneeR=[-.22,-1,0],hold=[.045,.620*math.sin(rad(a)),-.620*math.cos(rad(a))],handle_t=[0,math.cos(rad(a)),math.sin(rad(a))],square=True,pole=[1,-.2,-.4],bones={**NECK,**bo})
-    CH["cable_woodchop"]=C_("Cable Woodchop","obliques","abs front_delts",8,8,U(1.6,.5,2.6,.3),J(9),G(wc,9),at=AT,env=LEG,track=lambda q,I:rope_(q,pw,.17,up=(-.006,-.028,.018)),**FR,machine=tower("",pw,(1,0),2.2)+ropep(pw))
+    CH["cable_woodchop"]=C_("Cable Woodchop","obliques","abs front_delts",8,8,U(1.6,.5,2.6,.3),J(9),G(wc,9),at=AT,env=LEG,track=lambda q,I:rope_(q,pw,.17,up=(-.006,-.028,.018),sg=1),**FR,machine=tower("",pw,(1,0),2.2)+ropep(pw))
     # ---- Pallof press: the cable pulls from the right side, only the hands move
     HP_=.974; SP=shs(.0,HP_,1); pp=[-1.12,float(SP[0])-.36,1.30]
     def pl(u): y=float(SP[0])-.185-.414*u; return dict(root=root(0,HP_,1),lean=1,foot=[.27,0,.074,0,0,14,0],knee=[.22,-1,0],handL=[.0,y,1.347+.104*u],handR=[.0,y,1.264+.104*u],handle=[0,0,1],square=False,pole=[1,-.05,-.75],bones={**NECK,"clavicle.L":[0,0,0],"clavicle.R":[0,-6*u,0]})
@@ -125,12 +125,12 @@ def add(CH,C_,LEG,NECK):
     pn=[0,.86,2.0]
     def kt(u): b=124-106*u; c=rad(60-b); return KN(35,**tri(60,b,-.10,-.10+.07*u),handle=[0,math.cos(c),math.sin(c)],square=True,bones={**B(-4,-6),**CLV})
     kx=lambda f:{**f,"leg":dict(flex=35,out=1,knee=90,ankle=60)}
-    CH["kneeling_cable_triceps_extension"]=C_("Kneeling Cable Triceps Extension","triceps","",80,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:kx(kt(u)),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pn,.22),**FR,machine=tower("",pn,(0,1),2.2)+ropep(pn)+[MAT])
+    CH["kneeling_cable_triceps_extension"]=C_("Kneeling Cable Triceps Extension","triceps","",80,8,U(1.1,.9,2.4,.2),J(7),G(lambda u:kx(kt(u)),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pn,.22,sg=1),**FR,machine=tower("",pn,(0,1),2.2)+ropep(pn)+[MAT])
     pm=[0,1.42,.14]; BKi=lambda l:seat(Z)+[back(-l,RT,l=.77,off=.079,at=.375)]
-    CH["incline_cable_triceps_extension"]=C_("Incline Cable Triceps Extension","triceps","",80,8,U(1.3,.8,2.4,.2),J(7),G(lambda u:dict(root=RT,lean=-45,**SEATED,**tri(-6+4*u,107-92*u,-.05,.0),handle=[-1,0,0],square=False,bones={**B(3,4),**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pm),**FR,
+    CH["incline_cable_triceps_extension"]=C_("Incline Cable Triceps Extension","triceps","",80,8,U(1.3,.8,2.4,.2),J(7),G(lambda u:dict(root=RT,lean=-45,**SEATED,exact=True,**tri(-6+4*u,107-95*u,-.05,.0),handle=[-1,0,0],square=False,bones={**B(3,4),**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pm),**FR,
         machine=BKi(-45)+[box("rear post",[.08,.08,.70],[0,.40,.35]),box("rear foot",[.50,.09,.05],[0,.40,.025]),box("floor beam",[.08,.65,.05],[0,.10,.025])]+tower("",pm,(0,1),1.7)+barp(pm,.23))
     pj=[0,1.62,.30]; BN=[back(90,rF,1.02,.070,.21,.28),box("bench rail",[.08,.90,.05],[0,.21,BF-.105])]+[p for n,y in(("front",-.14),("rear",.56)) for p in(box("bench post "+n,[.07,.07,BF-.13],[0,y,(BF-.13)/2]),box("bench foot "+n,[.46,.08,.04],[0,y,.02]))]
     D=[[0,"start"],[2.6,"end"],[2.8,"end"],[4.1,"start"],[4.5,"start"]]
-    CH["cable_skull_crusher"]=C_("Cable Skull Crusher","triceps","",80,8,D,J(7),G(lambda u:dict(root=rF,lean=-90,**LG,**tri(8,16+96*u,-.05),handle=[-1,0,0],square=False,bones={**NECK,**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pj),**FR,machine=BN+tower("",pj,(0,1),1.7)+barp(pj,.23))
+    CH["cable_skull_crusher"]=C_("Cable Skull Crusher","triceps","",80,8,D,J(7),G(lambda u:dict(root=rF,lean=-90,**LG,exact=True,**tri(8,12+100*u,-.05),handle=[-1,0,0],square=False,bones={**NECK,**CLV}),7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:bar_(q,pj),**FR,machine=BN+tower("",pj,(0,1),1.7)+barp(pj,.23))
     def lr(u): b=20+112*u; c=rad(-17-b); return dict(root=rF,lean=-90,**LG,**tri(-17,b,-.05,-.06+.02*u),handle=[0,math.cos(c),math.sin(c)],square=True,bones={**NECK,**CLV})
-    CH["lying_rope_triceps_extension"]=C_("Lying Rope Triceps Extension","triceps","",80,8,D,J(7),G(lr,7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pj,.22),**FR,machine=BN+tower("",pj,(0,1),1.7)+ropep(pj))
+    CH["lying_rope_triceps_extension"]=C_("Lying Rope Triceps Extension","triceps","",80,8,D,J(7),G(lr,7),at=AT,env={"FA_TRI":"1"},track=lambda q,I:rope_(q,pj,.22,sg=1),**FR,machine=BN+tower("",pj,(0,1),1.7)+ropep(pj))

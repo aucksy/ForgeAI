@@ -202,12 +202,12 @@ def add(CH,C_,LEG,NECK):
     RL=2.35; RP=26; RK=.80; BR=root(0,.927,22)
     def ropes(u):
         AT["w"]=u; o=dict(root=BR,lean=22,foot=[.205,-.075,.074,0,0,9,0],knee=[.22,-1,0],pole=[.6,.5,-.9],square=True,bones={**NECK,"neck01":[-5,0,0],"head":[-6,0,0]})
-        for s,m in(("L",1),("R",-1)): w=.5+.5*sin(T2*u)*m; a=-2+34*w; e=30+58*w; c=rad(a+e); o.update({"upper"+s:[.12,-sin(rad(a)),-cos(rad(a))],"fore"+s:[-.06,-sin(c),-cos(c)],"handle"+s:[0,-cos(c),sin(c)]})
+        for s,m in(("L",1),("R",-1)): w=.5+.5*sin(T2*u)*m; a=-2+26*w; e=30+48*w; c=rad(a+e); o.update({"upper"+s:[.12,-sin(rad(a)),-cos(rad(a))],"fore"+s:[-.06,-sin(c),-cos(c)],"handle"+s:[0,-cos(c),sin(c)]})
         return o
     def waves(q,I):
         u=AT["w"]; o={}
         for s,m in(("L",1),("R",-1)):
-            h=np.array(q["hand."+s][:3])*[m,1,1]; d=un(np.array(q["hand."+s][3:6])*[m,1,1]); d=d if d[1]<0 else -d; o["h"+s]=(h-d*.055).tolist(); A=h+d*.075; o[s+"0"]=A.tolist(); zm=.93
+            h=np.array(q["hand."+s][:3])*[m,1,1]; d=un(np.array(q["hand."+s][3:6])*[m,1,1]); o["h"+s]=(h-d*.055).tolist(); A=h+d*.075; o[s+"0"]=A.tolist(); zm=.93
             for i in range(1,RP+1):
                 x=i/RP; e=sm(0,.16,x); y=A[1]+(-RL-A[1])*x; base=.045+(zm-.045)*(1-x)**2.6; amp=.155*(1-x)**.75; ph=T2*(u-1.9*x)+(0 if m>0 else math.pi); z=base+amp*sin(ph)*sm(0,.10,x)*sm(1.0,.93,x) if False else base+amp*sin(ph)*e*(1-sm(.94,1,x)); z=z+(A[2]-.045-(zm-.045))*(1-e)*1.0; o[f"{s}{i}"]=[float(A[0]*(1-x)+m*.05*x),float(y),float(max(.021,z))]
         return o

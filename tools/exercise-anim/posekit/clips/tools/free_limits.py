@@ -198,7 +198,7 @@ LIMITS["machine_triceps_extension"]=dict(at=dict(start={"elbow":(106,124)},end={
 _T2=lambda a=(.8,1.6),b=(1.8,3.2):{"start>end":a,"end>start":b}
 LIMITS["flat_bench_cable_fly"]=dict(fixed=_F,at=dict(start={"arm":(68,92),"elbow":(13,27)},end={"arm":(80,102),"elbow":(5,20)}),all={"lean":(85,92),"hip":(-12,12),"bend":(80,108)},time=_T2((.9,2.1)),head=30,wrist=45)
 LIMITS["incline_cable_fly"]=dict(fixed=_F,at=dict(start={"arm":(68,92),"elbow":(13,27)},end={"arm":(98,122),"elbow":(5,20)}),all={"lean":(54,64),"hip":(24,48),"bend":(80,100)},time=_T2((.9,2.1)),head=35,wrist=45)
-LIMITS["cable_glute_kickback"]=dict(fixed=("foot.R","hand.L","hand.R"),at=dict(start={"hip.L":(24,37),"bend.L":(8,18)},end={"hip.L":(-16,-7),"bend.L":(3,12),"foot_z.L":(.10,.32)}),all={"lean":(14,26),"bend.R":(5,17),"elbow":(28,62)},time=_T2(),head=35,wrist=45)
+LIMITS["cable_glute_kickback"]=dict(fixed=("foot.R","hand.L","hand.R"),at=dict(start={"hip.L":(24,37),"bend.L":(8,18)},end={"hip.L":(-16,-7),"bend.L":(3,12),"foot_z.L":(.10,.32)}),all={"lean":(14,26),"bend.R":(4,17),"bend.L":(3,26),"elbow":(28,62)},time=_T2(),head=35,wrist=45)
 LIMITS["cable_hip_abduction"]=dict(fixed=("foot.R","hand.R"),at=dict(start={"out.L":(-12,-3),"bend.L":(0,8),"foot_z.L":(.012,.07)},end={"out.L":(28,38),"bend.L":(0,8)}),all={"lean":(-1,7),"bend.R":(3,13),"elbow.R":(52,86)},time=_T2(),head=25,wrist=60)
 LIMITS["cable_hip_adduction"]=dict(fixed=("foot.R","hand.L"),at=dict(start={"out.L":(18,27),"bend.L":(0,8),"foot_z.L":(.03,.14)},end={"out.L":(-18,-12),"bend.L":(0,8)}),all={"lean":(-1,7),"bend.R":(3,13)},time=_T2(),head=25,wrist=60)
 LIMITS["cable_woodchop"]=dict(at=dict(start={"arm":(120,144),"bend":(3,18)},end={"lean":(12,26),"bend":(20,40)}),all={"elbow":(2,18)},time=_T2(),head=50,wrist=60)

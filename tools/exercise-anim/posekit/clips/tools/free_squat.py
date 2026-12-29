@@ -14,11 +14,11 @@ def add(CH,C_,LEG,NECK):
     J=lambda n:[f"p{i}" for i in range(n)]
     BAR=lambda pl=(.225,.045),h=1.10:[rod("bar",P("w",-.66,0,0),P("w",.66,0,0),.014,"chrome",held=True),*two(lambda s,m:rod("sleeve "+s,P("w",m*.66,0,0),P("w",m*(.66+.30),0,0),.025,"chrome")),*two(lambda s,m:rod("collar "+s,P("w",m*.655,0,0),P("w",m*.68,0,0),.034,"chrome")),*(two(lambda s,m:rod("plate "+s,P("w",m*.68,0,0),P("w",m*(.68+pl[1]),0,0),pl[0],"iron")) if pl else [])]
     # ---- front squat: bar on the front of the shoulders, two or three fingers under it, elbows high
-    F_,U_=.110,.078
+    F_,U_=.115,.083
     def inT(q,I,f,up):   # a point of the trunk's frame (from the middle of the shoulders) in the room
         s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2; a=rad(q["root"][3]); return [0,float(s[1]-f*math.cos(a)-up*math.sin(a)),float(s[2]+up*math.cos(a)-f*math.sin(a))]
-    fr=lambda u:dict(flatL=dict(at="trunk",p=[-.150,.118,.089],n=[.04,.10,-1],f=[-.80,-.60,-.10]),flatR=dict(at="trunk",p=[-.165,.118,.089],n=[.04,.10,-1],f=[-.80,-.60,.02]),poleL=[.25,1,.32],poleR=[.35,1,-.75],bones={**NECK,"clavicle.L":[10,0,12]})   # arms crossed: each hand lies flat on top of the bar at the other shoulder, the left forearm over the right one
-    CH["front_squat"]=C_("Front Squat","quads","glutes adductors upper_back",60,8,U(2.0,.2,1.2,.3),J(5),squat(5,.215,20,.984,.450,2,20,lambda l:-.128+F_*math.cos(rad(l))+U_*math.sin(rad(l)),arms=fr),at={"start":0,"end":1},env=LEG,place="free",hand="flat",track=lambda q,I:{"w":inT(q,I,F_,U_)},machine=BAR())
+    fr=lambda u:dict(flatL=dict(at="trunk",p=[-.150,.122,.099],n=[.04,.10,-1],f=[-.80,-.60,-.10]),flatR=dict(at="trunk",p=[-.165,.122,.099],n=[.04,.10,-1],f=[-.80,-.60,.02]),poleL=[.25,1,.05],poleR=[.35,1,-.75],bones={**NECK,"clavicle.L":[10,0,12]})   # arms crossed: each hand lies flat on top of the bar at the other shoulder, the left forearm over the right one
+    CH["front_squat"]=C_("Front Squat","quads","glutes adductors upper_back",60,8,U(2.0,.2,1.2,.3),J(5),squat(5,.215,20,.984,.450,2,20,lambda l:-.135+F_*math.cos(rad(l))+U_*math.sin(rad(l)),arms=fr),at={"start":0,"end":1},env=LEG,place="free",hand="flat",track=lambda q,I:{"w":inT(q,I,F_,U_)},machine=BAR())
 
     # ---- overhead squat: a stick or an empty bar over the middle of the foot, arms locked, shoulders push up
     ov=lambda u:dict(hold=[.50,-.543*math.sin(rad(1+24*u)),.543*math.cos(rad(1+24*u))],handle=[-1,0,0],pole=[1,-.3,0],bones={**NECK,"clavicle.L":[0,0,14]})
@@ -65,7 +65,7 @@ def add(CH,C_,LEG,NECK):
     # ---- curtsy lunge: the free foot goes back and across, hips stay square
     def cu(u):
         w=sm(0,1,u); hy=.03+.325*w; hz=.985-.468*w; l=2+11*w; x=-.11+.38*u**1.35; y=.66*(.45*u+.55*w); pt=62*sm(0,.85,u); z=.074+.128*sm(0,.85,u)+.05*math.sin(math.pi*sm(0,.95,u)); return dict(root=root(hy,hz,l),lean=l,turn=5*w,footL=[.11,0,.074,0,0,6,0],kneeL=[.12,-1,0],footR=[-.11*(1-w)+(x+.11*(1-w)),y,z,pt,0,-4-8*w,-pt*sm(.55,.95,u)],kneeR=[-.05+.35*w,-1,-.55*w],**HANG,bones=NECK)
-    CH["curtsy_lunge"]=C_("Curtsy Lunge","glutes","quads abductors",32,8,U(2.0,.4,1.55,.3),SE,{},fn=cu,parts=5,knots=49,at={"start":0,"end":1},env=LEG,props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},draw="db",place="free",hand="bar")
+    CH["curtsy_lunge"]=C_("Curtsy Lunge","glutes","quads abductors",56,8,U(2.0,.4,1.55,.3),SE,{},fn=cu,parts=5,knots=49,at={"start":0,"end":1},env=LEG,props={"db_L":{"type":"dumbbell","lead":True},"db_R":{"type":"dumbbell","lead":True}},draw="db",place="free",hand="bar")
 
     # ---- box jump: dip, jump, land soft, stand tall, step down one foot at a time
     BH=.45; HB_=[box("box",[.62,.56,BH],[0,-.735,BH/2]),box("box top",[.62,.56,.025],[0,-.735,BH-.0125],0,"pad")]   # near edge y -.455
