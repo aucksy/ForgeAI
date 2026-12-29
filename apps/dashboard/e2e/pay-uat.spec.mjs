@@ -212,6 +212,11 @@ for (const size of ['phone', 'computer']) {
       // 4. A payment link; the company says paid. Live (computer run): the receipt is saved by itself. Test mode (phone
       // run): no receipt, ever (payment sweep R-542, matrix D-04: anyone can "pay" a test link with a test card).
       await c.getByRole('button', { name: 'Hide QR' }).tap();
+      // R-1398: our own server has a fault: the desk never reads "no internet", and tries again.
+      await page.route('**/api/pay/request', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"SERVER"}' }), { times: 1 });
+      await c.getByRole('button', { name: 'Make a payment link' }).tap();
+      await expect(c).toContainText('Could not make the payment link. Try again.');
+      await expect(c).not.toContainText('No internet');
       // R-1398: the company refuses the first time: the line says what to do, and both buttons stay for it.
       await c.getByRole('button', { name: 'Make a payment link' }).tap();
       await expect(c).toContainText('The payment link could not be made just now. Show the UPI QR instead, or try again.');

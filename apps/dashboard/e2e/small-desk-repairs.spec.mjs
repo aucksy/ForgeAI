@@ -84,6 +84,53 @@ test.describe('the gym panel', () => {
     await page.keyboard.press('ArrowRight');
     await expect(dark).toHaveAttribute('aria-checked', 'true');
   });
+
+  test('R-1397 Challenges: one winner that fails never stops the others, and the page keeps the name', async ({ page }) => {
+    await openApp(page);
+    await startOnlineGym(page);
+    const winner = (memberId, name) => ({ memberId, name, phone: null, value: 14, reward: { state: 'confirm', reason: null, days: 7, newEnd: null } });
+    const names = ['Asha', 'Bilal', 'Chitra', 'Dev', 'Esha', 'Farhan', 'Gita'];
+    const challenge = {
+      id: 'c-sept', title: 'September challenge', measure: 'workouts', goal: 12, startsOn: '2026-09-01', endsOn: '2026-09-30', prizeDays: 7,
+      createdByName: 'Ramesh Sharma', createdAt: 0, cancelledAt: null, status: 'ended', entrants: 9, hitters: names.map((n) => winner(`u-${n}`, n)),
+    };
+    const asked = [];
+    let refuse = 'u-Bilal';
+    const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    await page.route(/\/rest\/v1\/rpc\/owner_challenges/, (route) => json(route, 200, { canEdit: true, autoRewards: false, challenges: [challenge] }));
+    await page.route(/\/rest\/v1\/rpc\/owner_confirm_challenge_reward/, (route) => {
+      const { p_member: who, p_give: give } = route.request().postDataJSON();
+      asked.push([who, give]);
+      if (who === refuse) return json(route, 400, { code: 'P0001', message: 'BUSY', details: null, hint: null });
+      const h = challenge.hitters.find((x) => x.memberId === who);
+      h.reward = { state: 'added', reason: null, days: 7, newEnd: '2026-11-16' };
+      return json(route, 200, h.reward);
+    });
+    await page.evaluate(() => {
+      window.location.hash = '/challenges';
+    });
+    await page.reload();
+    const main = page.getByRole('main');
+    const all = main.getByRole('button', { name: 'Give all 7 their free days' });
+    // A past challenge may be folded: its own title opens it.
+    await see(main.getByText('September challenge').first(), { timeout: 15_000 });
+    if (!(await all.isVisible())) await main.getByText('September challenge').first().click();
+    await see(all);
+    await all.click();
+    const left = main.getByText(/^Done for 6 of 7 winners\. Each line says what happened\. Not done: Bilal\. /);
+    await see(left);
+    expect(asked.map(([who]) => who).sort()).toEqual(names.map((n) => `u-${n}`));
+    expect(asked.every(([, give]) => give)).toBe(true);
+    await left.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await expectFitsPhone(page, 'R-1397 one winner not done');
+    await page.screenshot({ path: `${DIR}/r1397-phone-one-winner-left.png`, animations: 'disabled' });
+
+    // The one that is left: the toast says what happened, and the line goes.
+    refuse = '';
+    await main.getByRole('button', { name: 'Give 7 free days: Bilal' }).click();
+    await see(page.getByText(/^7 free days added for Bilal\./));
+    await expect(left).toHaveCount(0);
+  });
 });
 
 test.describe('HQ', () => {
@@ -107,6 +154,7 @@ test.describe('HQ', () => {
         const [status, body] = state.signedIn ? [json ? 200 : 404, json ?? { error: 'NOT_FOUND' }] : [401, { error: 'SIGN_IN' }];
         return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
       }
+      if (state.down) return route.abort();
       const file = pathname === '/' ? 'index.html' : pathname.slice(1);
       try {
         return await route.fulfill({ status: 200, headers: { ETag: `"${state.mark}"` }, contentType: TYPES[extname(file)] ?? 'application/octet-stream', body: readFileSync(new URL(file, PUBLIC)) });
@@ -127,6 +175,12 @@ test.describe('HQ', () => {
     // The same version, 16 minutes later: nothing.
     await runClock(page, 16 * 60_000);
     await expect(line).toHaveCount(0);
+
+    // Our site does not answer for a while: nothing.
+    state.down = true;
+    await runClock(page, 16 * 60_000);
+    await expect(line).toHaveCount(0);
+    state.down = false;
 
     await words.fill('Gym timings can be set for each day now.');
     state.mark = 'v2';
@@ -179,6 +233,7 @@ test.describe('HQ', () => {
     await expect(said).toHaveCount(2);
     const link = page.locator('#main').getByRole('link', { name: 'Open the sign-in page' }).last();
     await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('href', /^\/auth\/login/);
     await expect(words).toHaveValue('Gym timings can be set for each day now.');
     expect(logins).toEqual([]);
     await link.evaluate((el) => el.scrollIntoView({ block: 'center' }));

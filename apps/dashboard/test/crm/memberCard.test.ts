@@ -45,6 +45,8 @@ describe('the member number', () => {
     const id = '3f2b9c1e-8a7d-4e21-9b10-5c6d7e8f9a0b';
     expect(memberNumber(id)).toMatch(/^\d{4} \d{4}$/);
     expect(memberNumber(id)).toBe(memberNumber(id));
+    // R-1398: the search finds this number, so it never changes for a member who has the card already.
+    expect(memberNumber(id)).toBe('7718 0182');
   });
 
   it('differs between members (no repeats across 2,000 ids)', () => {
@@ -84,6 +86,7 @@ describe('what the card says', () => {
       batch: 'Morning 6-8',
     });
     expect(cardRows(f).map(([l]) => l)).toEqual(['No.', 'Mobile', 'Plan', 'Valid till', 'Batch']);
+    expect(cardRows(f)[0]).toEqual(['No.', memberNumber(member.id)]);
   });
 
   it('says "No active plan" and leaves out Valid till when nothing covers today', () => {

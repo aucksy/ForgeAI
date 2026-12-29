@@ -27,7 +27,7 @@ A row of buttons that acts as one choice SHALL move with the arrow keys.
 
 #### Scenario: S5 one of seven fails
 - **WHEN** the second of seven winners fails
-- **THEN** the six others are done, and the line says "Done for 6 of 7 winners. Not done:" with the name
+- **THEN** the six others are done, and the line says "Done for 6 of 7 winners. Each line says what happened. Not done:" with the name
 
 ### Requirement: HQ says that it was updated
 A page of HQ that stays open SHALL say when another version is live, and SHALL keep what is typed.

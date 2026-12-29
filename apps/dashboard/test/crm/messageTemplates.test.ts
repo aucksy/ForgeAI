@@ -330,6 +330,9 @@ describe('filling the boxes', () => {
       expect(line(v('900', { price: '' }))).toBeNull();
       const student = templateById('student') as BroadcastTemplate;
       expect(savingProblem(student, { plan: 'Monthly', price: '9000' }, plans, 'm', { title: 'x', body: '₹9,000' })).toBeNull();
+      const others = BROADCAST_TEMPLATES.filter((t) => t.id !== 'longer-plan');
+      expect(others.length).toBeGreaterThan(5);
+      for (const t of others) expect(savingProblem(t, v('900'), plans, 'm', { title: 'x', body: '3 months for ₹4,000, save ₹900' }, true), t.id).toBeNull();
     });
   });
 
