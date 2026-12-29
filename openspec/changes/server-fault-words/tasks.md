@@ -5,9 +5,9 @@ Card R-1302. Read design.md first ("point 2" = its part 1, number 2). Folder `D:
 - [ ] 1.1 The tests T1 to T5. Files: apps/mobile/test/cloud/copyPlan.test.ts, apps/mobile/test/cloud/cloudCopy.test.ts, apps/mobile/test/cloud/accountWords.test.ts, apps/mobile/test/shop/gymReport.test.ts, apps/mobile/test/cloud/copyApi.test.ts, apps/mobile/test/lib/d46Outbox.test.ts, apps/mobile/test/shop/boardWords.test.ts, apps/mobile/test/shop/seesAlwaysThere.test.ts. One run of ci.yml on `red/server-fault-words`. Proof: run id, only these tests red
 
 ## 2. The repairs
-- [ ] 2.1 Point 1. Files: apps/mobile/src/cloud/copyPlan.ts, apps/mobile/src/cloud/copyApi.ts, apps/mobile/src/cloud/copyLocal.ts, apps/mobile/src/cloud/copySync.ts, apps/mobile/src/cloud/accountWords.ts. Proof: tests T1, T2 and T3 green
-- [ ] 2.2 Point 2. Files: apps/mobile/src/shop/gymReport.ts. Proof: test T4 green
-- [ ] 2.3 Point 3. Files: apps/mobile/src/components/settings/GymSettings.tsx, apps/mobile/src/app/settings/gym-sees.tsx, apps/mobile/src/shop/boardWords.ts, apps/mobile/src/shop/useBoardLive.ts, apps/mobile/src/shop/leaderboardSync.ts, apps/mobile/src/lib/newDotsStore.ts. Proof: test T5 green
+- [x] 2.1 Point 1. Files: apps/mobile/src/cloud/copyPlan.ts, apps/mobile/src/cloud/copyApi.ts, apps/mobile/src/cloud/copyLocal.ts, apps/mobile/src/cloud/copySync.ts, apps/mobile/src/cloud/accountWords.ts. Proof: tests T1, T2 and T3 green
+- [x] 2.2 Point 2. Files: apps/mobile/src/shop/gymReport.ts. Proof: test T4 green
+- [x] 2.3 Point 3. Files: apps/mobile/src/components/settings/GymSettings.tsx, apps/mobile/src/app/settings/gym-sees.tsx, apps/mobile/src/shop/boardWords.ts, apps/mobile/src/shop/useBoardLive.ts, apps/mobile/src/shop/leaderboardSync.ts, apps/mobile/src/lib/newDotsStore.ts. Proof: test T5 green
 
 ## 3. Proof and papers
 - [ ] 3.1 One whole run of ci.yml on `check/server-fault-words`. Proof: green, run id

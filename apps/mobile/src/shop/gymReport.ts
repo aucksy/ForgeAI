@@ -89,12 +89,12 @@ export const GYM_REPORT_WORDS = {
 } as const;
 
 /**
- * "Your gym wants a copy of your workouts from 1 Jun, the day you joined: exercises, sets, weights,
- * reps and your notes. The gym owner and desk can see it. Older workouts stay on your phone." PURE.
+ * The question before a member sends the report. R-1302: it names every kind of data in the file (the columns of
+ * hevyColumns, tracker/services/historyExport.ts; a test reads the two together), who can open it and for how long. PURE.
  */
 export function reportAskLine(gymName: string, fromDay: string, today: string): string {
   const gym = gymName.trim() || 'Your gym';
-  return `${gym} wants a copy of your workouts from ${tinyDateWithYear(fromDay, today)}, the day you joined: exercises, sets, weights, reps and your notes. The gym owner and desk can see it. Older workouts stay on your phone.`; // member-words
+  return `${gym} wants a copy of your workouts from ${tinyDateWithYear(fromDay, today)}, the day you joined: their names, dates and times, exercises, cardio, your notes, and each set with its type, weight, reps, time and effort. The gym's owner and staff can open and download it for 30 days. Older workouts stay on your phone.`; // member-words
 }
 
 /** The words for a refusal code from the server (0045), or the phone's own TOO_BIG. PURE. */

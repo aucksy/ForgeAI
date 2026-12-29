@@ -296,5 +296,6 @@ export function classifyCopyError(e: { code?: unknown; message?: unknown; status
   if (/SIGN_IN/.test(msg) || status === 401 || code === 'PGRST301' || code === '42501' || /JWT|permission denied/i.test(msg)) return 'signed-out';
   if (/COPY_FULL/.test(msg)) return 'full';
   if (/INVALID|TOO_BIG|TOO_MANY/.test(msg)) return 'refused';
-  return 'offline';
+  // R-1302: a status is an answer, so the internet works. It waits and tries again just as 'offline' does.
+  return status >= 100 ? 'server' : 'offline';
 }

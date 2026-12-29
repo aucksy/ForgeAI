@@ -37,8 +37,8 @@ import { color } from '@/theme/tokens';
 export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key: 'gymLogo' | 'gymSees' | 'gymLeave') => ReactNode }) {
   const router = useRouter();
   const showName = usePhonePrefs((s) => s.showNameOnBoard);
-  // R-133: shown once the gym's leaderboard has answered in this app session.
-  const boardLive = useBoardLive(link);
+  // R-133: asks the gym now, so the page behind the row "What my gym can see" is ready. The row does not wait for the answer.
+  useBoardLive(link);
   const [words, setWords] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   const look = useGymTheme((s) => s.look);
@@ -90,15 +90,13 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
           onPress={() => void Linking.openSettings().catch((e) => console.warn('[ForgeErr] gym icon: open settings', e))}
         />
       ) : null}
-      {/* R-133: what the gym's leaderboard shows of this member (one switch, off by default). */}
-      {boardLive ? (
-        <LinkRow
-          title={BOARD_WORDS.seesRow}
-          sub={showName ? BOARD_WORDS.seesRowSubOn : BOARD_WORDS.seesRowSub}
-          leading={leading?.('gymSees')}
-          onPress={() => router.push('/settings/gym-sees')}
-        />
-      ) : null}
+      {/* R-133: what the gym sees of this member. R-1302: always there; behind it are the switches that stop the sharing. */}
+      <LinkRow
+        title={BOARD_WORDS.seesRow}
+        sub={showName ? BOARD_WORDS.seesRowSubOn : BOARD_WORDS.seesRowSub}
+        leading={leading?.('gymSees')}
+        onPress={() => router.push('/settings/gym-sees')}
+      />
       <LinkRow title={`Leave ${link.gymName}`} sub={BOARD_WORDS.leaveSub} leading={leading?.('gymLeave')} onPress={() => void leave()} danger />
     </>
   );

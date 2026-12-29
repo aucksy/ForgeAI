@@ -95,8 +95,8 @@ function setLive(v: boolean): void {
 
 /**
  * True once the gym's server has answered `member_board` at least once in this app session; false
- * while it has no leaderboard (0037 not live) or has not been asked. Settings shows "What my gym can
- * see" only while this is true.
+ * while it has no leaderboard (0037 not live) or has not been asked. The row "What my gym can see" no longer
+ * waits for it (R-1302): a member can always find the switches that stop the sharing.
  */
 export function boardIsLive(): boolean {
   return boardLive;
@@ -156,12 +156,12 @@ export async function readBoard(link: GymLink): Promise<BoardRead> {
 }
 
 /**
- * Settings opened before the Gym tab: ask so the row can appear. Nothing when the server has
- * answered already, or is known to have no leaderboard (an offline try is made again next time).
+ * Settings opened before the Gym tab: ask, so the page "What my gym can see" knows the gym. Nothing (null) when the
+ * server has answered already, or is known to have no leaderboard (an offline try is made again next time).
  */
-export async function ensureBoardRead(link: GymLink): Promise<void> {
-  if (boardLive || boardMissing) return;
-  await readBoard(link);
+export async function ensureBoardRead(link: GymLink): Promise<BoardRead | null> {
+  if (boardLive || boardMissing) return null;
+  return readBoard(link);
 }
 
 /** Tests only. */

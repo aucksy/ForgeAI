@@ -419,8 +419,8 @@ async function notSent(rows: readonly QueuedRow[], why: SendFailure | 'older', n
 
 export type BringBack = { ok: true; result: ApplyResult & { keptLocal: number; onServer: number } } | { ok: false; failure: SendFailure | 'demo' };
 
-/** R-1132: the last read of the whole copy failed for no internet (this run only; Settings names it while a bring-back waits). */
-let readOffline = false;
+/** R-1132: why the last read of the whole copy failed: no internet, or a fault of our server (R-1302). This run only; Settings names it while a bring-back waits. */
+let readFailure: 'offline' | 'server' | null = null;
 
 /** The whole copy, a page at a time (paged on the rows the server sent, readable or not). */
 export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
@@ -431,7 +431,7 @@ export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
   for (let page = 0; page < 200; page++) {
     const r = await api.get(afterKind, afterId, PAGE);
     if (!r.ok) {
-      readOffline = r.failure === 'offline';
+      readFailure = r.failure === 'offline' || r.failure === 'server' ? r.failure : null;
       return r;
     }
     all.push(...r.data.items);
@@ -439,7 +439,7 @@ export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
     afterKind = r.data.last.kind;
     afterId = r.data.last.id;
   }
-  readOffline = false;
+  readFailure = null;
   return { ok: true, data: all };
 }
 
@@ -943,7 +943,7 @@ export interface CopyStatus {
   /** R-1132 D2: too long for the account, so on this phone only (null = none). */
   tooLong: TooLong | null;
   /** R-1132: the saved copy must come back before anything here is sent, so nothing says "saved" yet (null = no). */
-  mergePending: 'offline' | 'soon' | null;
+  mergePending: 'offline' | 'server' | 'soon' | null;
   /** R-1132 (D-14): the last look at this phone failed, so what changed is not known ('full': no storage left). */
   scanFailed: 'full' | 'other' | null;
 }
@@ -972,7 +972,7 @@ export async function copyStatus(): Promise<CopyStatus> {
     full: (await getMeta(COPY_FULL_KEY)) === '1',
     reason: await waitingReason(),
     tooLong: parseTooLong(await getMeta(COPY_TOO_LONG_KEY)),
-    mergePending: (await getMeta(MERGE_PENDING_KEY)) !== '1' ? null : readOffline ? 'offline' : 'soon',
+    mergePending: (await getMeta(MERGE_PENDING_KEY)) !== '1' ? null : (readFailure ?? 'soon'),
     scanFailed,
   };
 }

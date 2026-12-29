@@ -1,9 +1,11 @@
 /**
  * Settings → Your gym → What my gym can see (R-133). One switch: "Show my name on my gym's
  * leaderboard", off by default (other members then see "A member"). Flipping it tells the gym at
- * once; with no signal the change is kept and sent again (leaderboardPush.ts). Until the gym's
- * leaderboard has answered in this app session the page only says it is not switched on yet. No gym
- * joined: the Gym tab's join screen.
+ * once; with no signal the change is kept and sent again (leaderboardPush.ts). No gym joined: the Gym tab's join screen.
+ *
+ * R-1302: a member can always stop the sharing. With no answer from the gym the page has the name switch, the machine
+ * switch, and the switch of each sharing that is on, and one line says what the app does with a change. Before, it only
+ * said that the leaderboard was not switched on yet. A switch that was on stays until the page closes.
  *
  * R-164: a second, separate switch, "Let my gym mates see my workouts", off by default, shown only
  * once the gym's server can hold shared workouts (0040 live). On: the phone shares (R-862: no bio) its
@@ -17,7 +19,7 @@
  * F109 (OWNER-INBOX #46, DECIDED 24 Oct 2026, words still need the owner's yes): once the gym's server has the
  * trainer view (0050), a card "Share my workouts with my trainers" (on by default; off deletes the gym's copy at
  * once), "Your trainer: <first name>" when the owner picked one, and "Ask my trainer for help" while sharing.
- * Without 0050 nothing of it shows and the page is exactly as before.
+ * Without 0050, or with no answer, only a member who shares sees the switch (R-1302), and nothing else of it.
  */
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -30,7 +32,7 @@ import { BOARD_WORDS } from '@/shop/boardWords';
 import { useGymShop } from '@/shop/gymStore';
 import { MATE_WORDS } from '@/shop/mateProfile';
 import { useGymHydrated } from '@/shop/shopSource';
-import { useBoardLive } from '@/shop/useBoardLive';
+import { useBoardAnswer } from '@/shop/useBoardLive';
 import { useMatesLive } from '@/shop/useMatesLive';
 import { ASK_WORDS } from '@/shop/askTrainer';
 import { TRAINER_WORDS, type TrainerStatus } from '@/shop/trainerShare';
@@ -42,28 +44,35 @@ export default function GymSeesPage() {
   const router = useRouter();
   const hydrated = useGymHydrated();
   const link = useGymShop((s) => s.link);
-  const live = useBoardLive(link);
+  const { noAnswer } = useBoardAnswer(link);
   const matesLive = useMatesLive(link);
   const on = usePhonePrefs((s) => s.showNameOnBoard);
   const sharing = usePhonePrefs((s) => s.shareWorkoutsWithGym);
   const machinesShared = usePhonePrefs((s) => s.shareMachineUse);
-  // F137: does the gym have Busy machines on? Asked once per open (kept 30 minutes by machineBusySync).
-  const [machinesOn, setMachinesOn] = useState(false);
+  // F137: does the gym have Busy machines on? Asked once per open (kept 30 minutes by machineBusySync). null: no answer.
+  const [machinesOn, setMachinesOn] = useState<boolean | null>(null);
   useEffect(() => {
     let alive = true;
     if (link)
       void import('@/shop/machineBusySync')
         .then((m) => m.syncMachines(link, 'focus'))
         .then((a) => {
-          if (alive) setMachinesOn(a?.on === true);
+          if (alive) setMachinesOn(a ? a.on === true : null);
         })
         .catch((e: unknown) => console.warn('[machines] could not read the gym switch', e));
     return () => {
       alive = false;
     };
   }, [link]);
-  // F109: does the gym's server have the trainer view (0050)? null: no, or not known (offline): nothing shows.
+  // F109: does the gym's server have the trainer view (0050)? null: no, or not known (offline): only the switch, for a
+  // member who shares (R-1302).
   const trainersShared = usePhonePrefs((s) => s.shareWithTrainers);
+  const trainersPending = usePhonePrefs((s) => s.trainerSharePending);
+  // R-1302: a switch that was on in this visit stays on the page after the tap that switches it off.
+  const [wasOn, setWasOn] = useState({ mates: false, trainers: false });
+  useEffect(() => {
+    if (sharing || trainersShared) setWasOn((w) => ({ mates: w.mates || sharing, trainers: w.trainers || trainersShared }));
+  }, [sharing, trainersShared]);
   const [trainer, setTrainer] = useState<TrainerStatus | null>(null);
   const [help, setHelp] = useState<HelpOutcome | 'busy' | null>(null);
   // R-319 (0053): with "Ask a trainer" and recent workouts live, the caption says what trainers now see, and
@@ -136,47 +145,45 @@ export default function GymSeesPage() {
       .catch((e: unknown) => console.warn('[mates] share switch', e));
   };
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
+  // R-1302: with no answer the switch is there, in case the gym has Busy machines on. Its line says "if".
+  const machinesShown = machinesOn ?? noAnswer;
   return (
     <SettingsPage title={BOARD_WORDS.seesTitle}>
-      {live ? (
-        <>
-          {/* R-910 (owner approved, 5 Dec 2026): one true paragraph whatever the gym has switched on. */}
-          <Text style={body}>{BOARD_WORDS.seesIntro}</Text>
-          {machinesOn ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
-          <GlassCard style={{ backgroundColor: color.surface }}>
-            <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} />
-            {matesLive || sharing ? (
-              <ToggleRow icon="person" title={MATE_WORDS.shareSwitch} caption={MATE_WORDS.shareCaption} value={sharing} onChange={flipShare} divider />
-            ) : null}
-            {machinesOn ? (
-              <ToggleRow
-                icon="dumbbell"
-                title={BOARD_WORDS.machinesSwitch}
-                caption={BOARD_WORDS.machinesCaption}
-                value={machinesShared}
-                onChange={(v) => usePhonePrefs.getState().setShareMachineUse(v)}
-                divider
-              />
-            ) : null}
-          </GlassCard>
-          {sharing && !on ? <Text style={body}>{MATE_WORDS.needsName}</Text> : null}
-        </>
-      ) : (
-        <Text style={body}>{BOARD_WORDS.notLive}</Text>
-      )}
-      {trainer ? (
+      {/* R-910 (owner approved, 5 Dec 2026): one true paragraph whatever the gym has switched on. */}
+      <Text style={body}>{BOARD_WORDS.seesIntro}</Text>
+      {machinesShown ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
+      {noAnswer ? <Text style={body}>{BOARD_WORDS.notLive}</Text> : null}
+      <GlassCard style={{ backgroundColor: color.surface }}>
+        <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} />
+        {matesLive || sharing || wasOn.mates ? (
+          <ToggleRow icon="person" title={MATE_WORDS.shareSwitch} caption={MATE_WORDS.shareCaption} value={sharing} onChange={flipShare} divider />
+        ) : null}
+        {machinesShown ? (
+          <ToggleRow
+            icon="dumbbell"
+            title={BOARD_WORDS.machinesSwitch}
+            caption={BOARD_WORDS.machinesCaption}
+            value={machinesShared}
+            onChange={(v) => usePhonePrefs.getState().setShareMachineUse(v)}
+            divider
+          />
+        ) : null}
+      </GlassCard>
+      {sharing && !on ? <Text style={body}>{MATE_WORDS.needsName}</Text> : null}
+      {trainer || trainersShared || trainersPending || wasOn.trainers ? (
         <>
           <GlassCard style={{ backgroundColor: color.surface }}>
             <ToggleRow
               icon="trend"
               title={TRAINER_WORDS.shareSwitch}
-              caption={askLive ? TRAINER_WORDS.shareCaptionRecent : TRAINER_WORDS.shareCaption}
+              // No answer: the longer caption, so nothing that can be sent is left out.
+              caption={askLive || !trainer ? TRAINER_WORDS.shareCaptionRecent : TRAINER_WORDS.shareCaption}
               value={trainersShared}
               onChange={flipTrainers}
             />
           </GlassCard>
-          {trainersShared && trainer.trainer ? <Text style={body}>{TRAINER_WORDS.yourTrainer(trainer.trainer)}</Text> : null}
-          {askLive ? (
+          {trainersShared && trainer?.trainer ? <Text style={body}>{TRAINER_WORDS.yourTrainer(trainer.trainer)}</Text> : null}
+          {!trainer ? null : askLive ? (
             askShown ? <GhostButton label={ASK_WORDS.rowTitle} icon="chat" onPress={() => router.push('/shop/ask')} /> : null
           ) : trainersShared ? (
             <GhostButton label={TRAINER_WORDS.helpButton} icon="chat" onPress={askHelp} />
