@@ -306,7 +306,10 @@ describe('matchesQuery', () => {
   it('R-1398: the whole number of the member card finds the member', () => {
     const card = memberNumber(riya.id);
     expect(matchesQuery(riya, card)).toBe(true);
-    expect(matchesQuery(riya, card.replace(' ', ''))).toBe(true);
+    const [a, b] = card.split(' ') as [string, string];
+    const hindi = card.replace(/\d/g, (n) => String.fromCharCode(0x0966 + Number(n)));
+    for (const typed of [`${a}${b}`, `${a}-${b}`, `${a}  ${b}`, hindi]) expect(matchesQuery(riya, typed), typed).toBe(true);
+    expect(matchesQuery(riya, `x${card}`)).toBe(false);
     expect(matchesQuery(riya, card === '1111 1111' ? '2222 2222' : '1111 1111')).toBe(false);
   });
 

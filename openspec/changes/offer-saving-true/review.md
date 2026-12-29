@@ -11,3 +11,10 @@ A fresh reader (goldfish-critic, 30 December 2026) read the plan and the code. H
 8. **P3, price and saving are the same number.** Repaired for words changed by hand.
 9. **P3, a timed message is not checked again.** A known limit (D7).
 10. **P2, tests that a wrong code would pass.** Added: the box changed after a hand edit (unit and phone), other months or price by hand, the free plan, the 30 day plan, "₹5,000" against a saving of ₹5.
+
+## Second reader, of the repairs (30 December 2026)
+"Yes, send" waits, he says. Four points on words changed by hand, all repaired:
+1. **P2, empty boxes and all numbers typed in the message: no check.** The months and the price are now read from the words.
+2. **P2, a true offer for the dearer of two 1-month plans was held with wrong advice.** The line now names that plan and where to pick it.
+3. **P2, a true message with two offers was held.** Two numbers of months: no check.
+4. **P3, a wrong box, made right by hand, still counted.** The amount after "save" counts first.

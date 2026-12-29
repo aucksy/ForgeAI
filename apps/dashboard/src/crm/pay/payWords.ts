@@ -49,7 +49,14 @@ export function connectionLine(name: string, c: PayConnection | null): string {
   return t('Not connected.');
 }
 
-/** Plain words for a refused connect. PURE. */
+/** What went wrong with a call to the payments server: 'OFFLINE' only when no answer came; a fault of the server is 'SERVER'. PURE. */
+export function faultCode(e: unknown): string {
+  if (!(e instanceof Error)) return 'ERROR';
+  if ('code' in e && typeof e.code === 'string') return e.code === 'OFFLINE' ? 'SERVER' : e.code;
+  return e.message === 'OFFLINE' ? 'OFFLINE' : 'ERROR';
+}
+
+/** Plain words for a refused connect (`code`: faultCode). PURE. */
 export function connectProblem(code: string, words: string | null, name: string): string {
   if (code === 'CHECK' && words) return words;
   if (code === 'BAD_KEYS') return t('{name} did not accept these keys. Check them and try again.', { name });
@@ -61,12 +68,16 @@ export function connectProblem(code: string, words: string | null, name: string)
   return t('Could not connect. Try again.');
 }
 
-/** Plain words for a payment link that could not be made: no internet, not on, or a fault (R-1398, D-30). PURE. */
-export function linkProblem(e: unknown): string {
-  const code = e instanceof Error ? ('code' in e && typeof e.code === 'string' ? e.code : e.message) : '';
+/**
+ * Plain words for a payment link that could not be made, or a request that did not go to the member's app (`toApp`):
+ * no internet, not on, signed out, or a fault (R-1398, D-30). PURE.
+ */
+export function linkProblem(e: unknown, toApp = false): string {
+  const code = faultCode(e);
   if (code === 'OFFLINE') return t('No internet. Try again.');
   if (code === 'NO_MASTER_KEY' || code === 'NOT_READY') return t('Online payments are not switched on yet.');
-  return t('Could not make the payment link. Try again.');
+  if (code === 'BAD_KEY') return t('You have been signed out. Sign in again.');
+  return toApp ? t('Could not send it to their app. Try again.') : t('Could not make the payment link. Try again.');
 }
 
 /** What the desk sees about a payment link while the member pays. PURE. */

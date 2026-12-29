@@ -449,7 +449,7 @@ export function matchesQuery(member: Member, query: string): boolean {
 
   if (numberHit(member.phone, q)) return true;
   // R-1398 (D-26): the member card says "show it at the desk"; its whole number ("4821 0937") finds the member.
-  if (/^\d{4} ?\d{4}$/.test(q) && memberNumber(member.id).replace(' ', '') === q.replace(' ', '')) return true;
+  if (!/\p{L}|@/u.test(q) && onlyDigits(q).length === 8 && memberNumber(member.id).replace(' ', '') === onlyDigits(q)) return true;
 
   const name = member.fullName.toLowerCase();
   if (name.includes(q)) return true;

@@ -214,12 +214,13 @@ function text(err: unknown): string {
 export function brandErrorWords(err: unknown): string {
   const msg = text(err);
   if (isPicturesToday(msg)) return picturesTodayWords(); // before BUSY: that word stands beside it
-  if (/\bBAD_KEY\b/.test(msg)) return 'This demo gym is no longer available. Start a new demo gym.';
+  if (/\bBAD_KEY\b/.test(msg)) return 'You have been signed out. Sign in again.';
   if (/\bBAD_COLOUR\b/.test(msg)) return 'One of the colours isn’t a colour code. Pick it again.';
   if (/\bBAD_LOGO\b/.test(msg)) return 'That logo link can’t be used. Upload the logo again from this screen.';
   if (/\bBAD_HEADING\b/.test(msg)) return 'Pick a heading style again.';
   if (/\bBUSY\b/.test(msg)) return 'Too many uploads in the last few minutes. Wait a little and try again.';
   if (/could not find the function|PGRST202/i.test(msg)) return 'Branding isn’t ready for your gym yet. Write to MettleUp from Help and feedback to switch it on.';
+  if (/statement timeout/i.test(msg)) return 'That didn’t save. Please try again.'; // the server was slow, not the internet
   if (/failed to fetch|networkerror|network request failed|load failed|fetch failed|timed? ?out/i.test(msg)) {
     return 'Can’t reach the internet. Check the connection and try again.';
   }

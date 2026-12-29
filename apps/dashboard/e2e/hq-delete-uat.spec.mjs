@@ -148,6 +148,9 @@ test('R-1254 HQ signed in too long ago: the words ask for a new sign-in, the but
   const again = card(page).getByRole('link', { name: 'Sign in again' });
   await see(again);
   await expect(again).toHaveAttribute('href', `/auth/login?fresh=1&back=${encodeURIComponent('/#deletes')}`);
+  // R-1398: in a new tab, so what is typed here stays.
+  await expect(again).toHaveAttribute('target', '_blank');
+  await expect(card(page).getByPlaceholder('Type the gym code')).toHaveValue('TEST01');
   await expect(press(page)).toBeEnabled();
   await shot(page, '07-sign-in-again');
 });

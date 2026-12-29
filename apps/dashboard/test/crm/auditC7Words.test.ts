@@ -14,6 +14,11 @@ describe('C7-31: branding, photo and message words', () => {
       // R-1398: another limit than the size of the file is not "over 1 MB".
       [() => brandErrorWords(new Error('The object exceeded the maximum allowed size')), 'That logo is over 1 MB. Pick a smaller one.'],
       [() => brandErrorWords(new Error('storage quota exceeded')), 'That didn’t save. Please try again.'],
+      [() => brandErrorWords({ message: 'canceling statement due to statement timeout' }), 'That didn’t save. Please try again.'],
+      [() => photoErrorWords({ message: 'canceling statement due to statement timeout' }), 'The photo didn’t upload. Please try again.'],
+      [() => photoErrorWords(new Error('The object exceeded the maximum allowed size')), 'That photo is over 3 MB. Pick a smaller one.'],
+      [() => photoErrorWords(new Error('storage quota exceeded')), 'The photo didn’t upload. Please try again.'],
+      [() => photoErrorWords({ message: 'BAD_KEY' }), 'You have been signed out. Sign in again.'],
       [() => brandErrorWords(new Error('BUSY')), 'Too many uploads in the last few minutes. Wait a little and try again.'],
       [() => brandErrorWords(new Error('Failed to fetch')), 'Can’t reach the internet. Check the connection and try again.'],
       [() => brandErrorWords(new Error('x')), 'That didn’t save. Please try again.'],

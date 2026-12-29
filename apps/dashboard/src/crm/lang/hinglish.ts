@@ -1185,6 +1185,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Yeh switch abhi chalu nahi hua hai. Tab tak members app mein abhi jaise pay karte hain.',
   'Only the owner can change this.': 'Ise sirf owner badal sakte hain.',
   'Could not save. Check your internet and try again.': 'Save nahi hua. Internet check karo aur phir try karo.',
+  'Could not save. Try again.': 'Save nahi hua. Phir se try karo.',
   'Saved.': 'Save ho gaya.',
   'Online payments are not switched on yet.': 'Online payments abhi chalu nahi hue hain.',
   'Online payments are not switched on yet. Until then, members can pay by the UPI QR above.':
@@ -1242,6 +1243,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Payment link ke liye {name} ko member ka mobile number chahiye. Member mein number daalo, ya UPI QR dikhao.',
   'The payment link could not be made just now. Show the UPI QR instead, or try again.': 'Abhi payment link nahi ban paaya. UPI QR dikhao, ya phir se try karo.',
   'Could not make the payment link. Try again.': 'Payment link nahi ban paaya. Phir se try karo.',
+  'Could not send it to their app. Try again.': 'Unke app mein nahi bheja ja saka. Phir se try karo.',
+  'You have been signed out. Sign in again.': 'Aap sign out ho gaye hain. Phir se sign in karo.',
   '{payee}: please pay {amount} for {label}. Pay here: {url}': '{payee}: {label} ke liye {amount} pay kijiye. Yahan pay karein: {url}',
   'Show UPI QR for {amount}': '{amount} ka UPI QR dikhao',
   'Making the link…': 'Link ban raha hai…',

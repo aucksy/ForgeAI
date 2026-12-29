@@ -489,19 +489,25 @@ export function missingSlots(t: BroadcastTemplate, values: SlotValues): Slot[] {
  * R-1399: "Longer plan saves money" never promises more than the gym's own prices give. The sum: the months times the price
  * of the one-month plan (the one in "Who gets it", else the dearest), less the offer's price. A lower saving is the owner's
  * choice. With no one-month plan there is nothing to compare. `words`: the message as it goes out. `byHand`: the owner wrote
- * in it; then `values` are the boxes of that moment, and the amount after "save" counts, not only the box. When his words no
- * longer hold the months and the price, there is nothing to work with. The line to show, or null. PURE.
+ * in it; then `values` are the boxes of that moment, and what the words say counts first: the months, "for ₹…" and "save ₹…".
+ * Words with two numbers of months (two offers) or without a price give nothing to work with. The line to show, or null. PURE.
  */
 export function savingProblem(t: BroadcastTemplate, values: SlotValues, plans: readonly Plan[], planId: string | null, words: Words, byHand = false): string | null {
   if (t.id !== 'longer-plan') return null;
-  const months = wholeIn(values.months, 1, 120);
-  const price = offerRupees(values.price ?? '');
-  if (months === null || price === null) return null;
   const all = `${words.title} ${words.body}`;
-  if (byHand && !(holdsAmount(all, price) && new RegExp(`(^|\\D)${months}(\\D|$)`).test(all))) return null;
+  let months = wholeIn(values.months, 1, 120);
+  let price = offerRupees(values.price ?? '');
+  if (byHand) {
+    const said = [...new Set([...all.matchAll(/(\d{1,3})\s*-?\s*(?:months?\b|महीन)/gi)].map((m) => Number(m[1])))];
+    if (said.length > 1) return null;
+    if (said.length === 1) months = said[0]!;
+    else if (months !== null && !new RegExp(`(^|\\D)${months}(\\D|$)`).test(all)) return null;
+    if (price === null || !holdsAmount(all, price)) price = priceSaid(all);
+  }
+  if (!months || price === null) return null;
   const box = offerRupees(values.saving ?? '');
   const claims = byHand ? savingsSaid(all) : [];
-  if (box !== null && holdsAmount(all, box) && !(byHand && box === price)) claims.push(box);
+  if (claims.length === 0 && box !== null && holdsAmount(all, box) && !(byHand && box === price)) claims.push(box);
   if (claims.length === 0) return null;
   const saving = Math.max(...claims);
   const monthly = audiencePlans(plans).filter(paidMonthly);
@@ -510,9 +516,12 @@ export function savingProblem(t: BroadcastTemplate, values: SlotValues, plans: r
   const usual = months * plan.priceP;
   if (saving <= usual - price) return null;
   const cost = `${months === 1 ? '1 month' : `${months} months`} of “${plan.name}” ${months === 1 ? 'costs' : 'cost'} ${formatINR(usual)}`;
+  // Two one-month plans: the offer can be a true one for the other plan.
+  const other = monthly.find((p) => saving <= months * p.priceP - price);
+  const pick = other ? ` If the offer is for “${other.name}”, pick that plan under “Who gets it”.` : '';
   return price >= usual
-    ? `${cost}, so a price of ${formatINR(price)} saves nothing. Change the price or the months.`
-    : `${cost}. For ${formatINR(price)} a member saves ${formatINR(usual - price)}, not ${formatINR(saving)}. ${byHand ? 'Change it in the message.' : 'Change the saving.'}`;
+    ? `${cost}, so a price of ${formatINR(price)} saves nothing. Change the price or the months.${pick}`
+    : `${cost}. For ${formatINR(price)} a member saves ${formatINR(usual - price)}, not ${formatINR(saving)}. ${byHand ? 'Change it in the message.' : 'Change the saving.'}${pick}`;
 }
 
 /** Is this amount in the words? "₹500" is not in "₹500.50", and not in "₹5,000". */
@@ -520,13 +529,23 @@ function holdsAmount(words: string, amount: number): boolean {
   return words.split(formatINR(amount)).slice(1).some((after) => !/^(\d|[.,]\d)/.test(after));
 }
 
+/** The price of the offer in words written by hand: "for ₹4,000", "₹4,000 में". Two different ones: not known, null. */
+function priceSaid(words: string): Paise | null {
+  const found = amountsIn(words, /\bfor (?:only |just )?\s*(?:₹|rs\.?)\s*(\d+(?:,\d+)*(?:\.\d{1,2})?)/gi, /(?:₹|rs\.?)\s*(\d+(?:,\d+)*(?:\.\d{1,2})?)\s*में/gi);
+  return new Set(found).size === 1 ? found[0]! : null;
+}
+
+function amountsIn(words: string, ...patterns: RegExp[]): Paise[] {
+  return patterns.flatMap((p) => [...words.matchAll(p)].map((m) => offerRupees(m[1]!))).filter((p): p is Paise => p !== null);
+}
+
 /** The amounts that these words promise as a saving: "save ₹900", "saves Rs 900", "₹900 की बचत". */
-function savingsSaid(words: string): number[] {
-  const found = [
-    ...words.matchAll(/\bsav(?:e|es|ing|ings)\b(?: of| up to)?\s*(?:₹|rs\.?)\s*(\d+(?:,\d+)*(?:\.\d{1,2})?)/gi),
-    ...words.matchAll(/(?:₹|rs\.?)\s*(\d+(?:,\d+)*(?:\.\d{1,2})?)\s*की बचत/gi),
-  ];
-  return found.map((m) => offerRupees(m[1]!)).filter((p): p is NonNullable<typeof p> => p !== null);
+function savingsSaid(words: string): Paise[] {
+  return amountsIn(
+    words,
+    /\bsav(?:e|es|ing|ings)\b(?: of| up to)?\s*(?:₹|rs\.?)\s*(\d+(?:,\d+)*(?:\.\d{1,2})?)/gi,
+    /(?:₹|rs\.?)\s*(\d+(?:,\d+)*(?:\.\d{1,2})?)\s*की बचत/gi,
+  );
 }
 
 const SEGMENT = /<<([^<>]*)>>/g;

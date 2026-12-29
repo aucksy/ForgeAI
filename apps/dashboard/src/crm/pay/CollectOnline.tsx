@@ -179,8 +179,10 @@ export function CollectOnline(p: CollectOnlineProps) {
       setReq(made.request);
       if (!online || made.request.url) p.onAsked?.();
       if (online) {
-        setShown('link');
-        if (!made.request.url) {
+        // R-1398: no link, no link view: both buttons stay, as the line below says.
+        if (made.request.url) {
+          setShown('link');
+        } else {
           setError(
             made.linkError === 'NEEDS_PHONE'
               ? t('{name} needs the member’s mobile number for a payment link. Add it to the member, or show the UPI QR.', { name: provider?.name ?? '' })
@@ -194,7 +196,7 @@ export function CollectOnline(p: CollectOnlineProps) {
       }
       if (made.request.status === 'paid' && !made.request.recorded) void record(made.request);
     } catch (e) {
-      setError(linkProblem(e));
+      setError(linkProblem(e, !online));
     } finally {
       setBusy(false);
     }

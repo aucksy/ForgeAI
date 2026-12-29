@@ -136,7 +136,7 @@ const signInHref = (fresh = false) => `/auth/login?${fresh ? 'fresh=1&' : ''}bac
 
 /**
  * R-1398 (D-93): when the sign-in has ended, only opening a page goes to the sign-in page. A save (`body`) says it beside
- * the button (`fail`), and a look by itself (`quiet`) says nothing: what is typed on the page stays.
+ * the button (`fail`); a look by itself or from a button (`quiet`) says it too. What is typed on the page stays.
  */
 async function api(path, body, { quiet = false } = {}) {
   const init = body === undefined
@@ -171,13 +171,12 @@ function fail(box, e) {
   const code = e instanceof HqError ? e.code : 'UNKNOWN';
   if (!(e instanceof HqError)) console.error('[hq]', e);
   box.replaceChildren(note(errorWords(code)));
-  if (code === 'FRESH') {
-    box.append(h('p', {}, h('a', { class: 'button', href: signInHref(true) }, 'Sign in again')));
-  }
-  if (code === 'SIGN_IN') {
-    box.append(h('p', {}, h('a', { class: 'button', href: signInHref(), target: '_blank', rel: 'noopener' }, 'Open the sign-in page'), ' It opens in a new tab. Then come back here and tap your button again.'));
-  }
+  // A new tab: what is typed on this page stays.
+  if (code === 'FRESH' || code === 'SIGN_IN') box.append(signInLine(code === 'FRESH', ' Then come back here and tap your button again.'));
 }
+
+const signInLine = (fresh, then) =>
+  h('p', {}, h('a', { class: 'button', href: signInHref(fresh), target: '_blank', rel: 'noopener' }, fresh ? 'Sign in again' : 'Open the sign-in page'), ` It opens in a new tab.${then}`);
 
 /**
  * A button that runs an action once at a time, showing what happened in `out`. `sure`: a question
@@ -675,7 +674,7 @@ async function gymPage(id, flash = '', ownerBack = null) {
     h('div', { class: 'card' }, h('h2', {}, 'Sign-in history'),
       h('p', { class: 'muted' }, 'Sign-ins, sign-outs, wrong codes and saves in the admin app (kept 7 days; 1 year from 13 May 2027).'),
       action('Show sign-in history', async () => {
-        const r = await api(`/api/gym/access-log?id=${encodeURIComponent(id)}`);
+        const r = await api(`/api/gym/access-log?id=${encodeURIComponent(id)}`, undefined, { quiet: true });
         const counts = Object.entries(r.counts7Days || {}).map(([k, n]) => `${ACCESS_WORDS[k] || k}: ${n}`).join(' · ');
         historyBox.replaceChildren(
           h('p', { class: 'muted' }, r.detailed
@@ -790,7 +789,7 @@ function renderAccess(box, g, id) {
       h('h2', {}, 'Support access is open'),
       h('p', {}, `Opened by ${g.supportOpenedBy === 'gym' ? 'the gym' : 'MettleUp (emergency)'}, until ${when(g.supportUntil)}. Read-only. The gym owner sees every look.`),
       h('div', { class: 'row wrap' }, RECORD_KINDS.map(([kind, words]) => action(words, async () => {
-        const r = await api(`/api/access/records?id=${encodeURIComponent(id)}&kind=${kind}`);
+        const r = await api(`/api/access/records?id=${encodeURIComponent(id)}&kind=${kind}`, undefined, { quiet: true });
         view.replaceChildren(h('h3', {}, `${words} (${r.rows.length}${r.rows.length === 200 ? '+' : ''})`),
           r.rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'stack-table' }, h('tbody', {}, r.rows.map((row) => h('tr', {}, recordCells(kind, row).map(([label, value]) => h('td', {}, h('span', { class: 'muted' }, `${label}: `), value ?? ''))))))) : h('p', {}, 'None.'));
       }, { out }))),
@@ -1220,6 +1219,11 @@ async function refreshNeeds() {
     d = await api('/api/needs', undefined, { quiet: needsData !== null });
   } catch (e) {
     console.warn('[hq] needs you not read', e);
+    if (e instanceof HqError && e.code === 'SIGN_IN') {
+      // Else "All clear" stays on the page while nobody looks. The next good look takes this line away.
+      banner.replaceChildren(note(errorWords('SIGN_IN')), signInLine(false, ' Until then HQ shows old numbers.'));
+      banner.hidden = false;
+    }
     return;
   }
   void alertNew(needsRose(needsData, d));

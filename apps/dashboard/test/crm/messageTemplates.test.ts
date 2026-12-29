@@ -275,7 +275,9 @@ describe('filling the boxes', () => {
 
     it('two one-month plans: the one in "Who gets it"; another group: the dearest, so no true number is held', () => {
       const two = [plan('m', 'Monthly', 150_000), plan('g', 'Gold', 200_000)];
-      expect(line(v('900'), two, 'm')).toMatch(/“Monthly”.*saves ₹500/);
+      expect(line(v('900'), two, 'm')).toBe('3 months of “Monthly” cost ₹4,500. For ₹4,000 a member saves ₹500, not ₹900. Change the saving. If the offer is for “Gold”, pick that plan under “Who gets it”.');
+      expect(line(v('900', { price: '5000' }), two, 'm')).toMatch(/saves nothing\. Change the price or the months\. If the offer is for “Gold”, pick that plan under “Who gets it”\.$/);
+      expect(line(v('2100'), two, 'm')).not.toMatch(/Gold/);
       expect(line(v('900'), two, 'g')).toBeNull();
       expect(line(v('900'), two, null)).toBeNull();
       expect(line(v('2100'), two, null)).toMatch(/“Gold” cost ₹6,000\. For ₹4,000 a member saves ₹2,000/);
@@ -293,9 +295,19 @@ describe('filling the boxes', () => {
         expect(by(`${offer}, ${said}`, v('500')), said).toMatch(/not ₹1?,?900/);
         expect(by(`${offer}, ${said}`, v('')), said).toMatch(/not ₹1?,?900/);
       }
-      // Other months or another price in his words: nothing to work with, so nothing is held.
+      // Other months or another price in his words: the sum is made with his words, also when the boxes are empty.
       expect(by('Take 6 months for ₹4,000 and save ₹900!')).toBeNull();
       expect(by('Take 3 months for ₹3,500 and save ₹900!')).toBeNull();
+      const none = { months: '', price: '', saving: '', till: '' };
+      expect(by('Take the 3-month plan for ₹4,000 and save ₹900 over paying monthly.', none)).toMatch(/^3 months of “Monthly” cost ₹4,500\. For ₹4,000 a member saves ₹500, not ₹900/);
+      expect(by('Take the 3-month plan for ₹4,000 and save ₹500 over paying monthly.', none)).toBeNull();
+      expect(by('3 महीने का प्लान ₹4,000 में लें। ₹900 की बचत।', none)).toMatch(/saves ₹500, not ₹900/);
+      expect(by('Take 3 months for ₹3,500 and save ₹1,200!')).toMatch(/For ₹3,500 a member saves ₹1,000, not ₹1,200/);
+      // Two offers, or no price: nothing to work with, so nothing is held.
+      expect(by(`${offer} and save ₹500, or 6 months for ₹7,500 and save ₹1,500!`, v('500'))).toBeNull();
+      expect(by('Take 3 months and save ₹900!', none)).toBeNull();
+      // A wrong box, made right in the message: the new number counts, not the old one.
+      expect(by(`${offer} and save ₹500 over paying ₹1,500 each month.`, v('1500'))).toBeNull();
       // The price and the box saving are the same number: the price in the words is not a promise.
       expect(by('Take 3 months for ₹2,000!', v('2000', { price: '2000' }), [plan('m', 'Monthly', 100_000)])).toBeNull();
     });

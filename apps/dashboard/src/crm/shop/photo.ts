@@ -86,12 +86,13 @@ export function uploadErrorWords(err: unknown): string {
         ? String((err as { message: unknown }).message)
         : String(err ?? '');
   if (isPicturesToday(msg)) return picturesTodayWords(); // before BUSY: that word stands beside it
+  if (/statement timeout/i.test(msg)) return 'The photo didn’t upload. Please try again.'; // the server was slow, not the internet
   if (/failed to fetch|network|load failed|timed? ?out/i.test(msg)) {
     return 'Can’t reach the internet, so the photo didn’t upload. Check the connection and try again.';
   }
-  if (/too large|payload|exceeded|size/i.test(msg)) return 'That photo is over 3 MB. Pick a smaller one.';
+  if (/too large|payload|maximum allowed size/i.test(msg)) return 'That photo is over 3 MB. Pick a smaller one.';
   if (/mime|type/i.test(msg)) return 'That kind of file can’t be used. Pick a JPEG or PNG picture.';
   if (/\bBUSY\b/.test(msg)) return 'Too many photo uploads in the last few minutes. Wait a little and try again.';
-  if (/\bBAD_KEY\b/.test(msg)) return 'This demo gym is no longer available. Start a new demo gym.';
+  if (/\bBAD_KEY\b/.test(msg)) return 'You have been signed out. Sign in again.';
   return 'The photo didn’t upload. Please try again.';
 }

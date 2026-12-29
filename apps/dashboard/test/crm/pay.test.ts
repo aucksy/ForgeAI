@@ -13,7 +13,7 @@ import { paidDay, stuckWhy, sweepPaid, type SweepApi } from '../../src/crm/pay/P
 import { qrPath } from '../../src/crm/pay/PayQr';
 import { offWords, oauthBackWords, readFailed } from '../../src/crm/pay/PaymentsScreen';
 import { PayRefused, deskPay, settleForDesk, tenDigits, type PayConnection, type PayRequest } from '../../src/crm/pay/payApi';
-import { OFFERED_PROVIDERS, connectProblem, connectionLine, justPaidOnline, linkProblem, onlineReference, payCaption, receiptMethod, requestLine, shownProviders, upiPlanNote } from '../../src/crm/pay/payWords';
+import { OFFERED_PROVIDERS, connectProblem, connectionLine, faultCode, justPaidOnline, linkProblem, onlineReference, payCaption, receiptMethod, requestLine, shownProviders, upiPlanNote } from '../../src/crm/pay/payWords';
 import { activeProvider } from '../../src/crm/pay/useDeskPay';
 
 const req = (o: Partial<PayRequest> = {}): PayRequest => ({
@@ -169,7 +169,12 @@ describe('Settings -> Payments words', () => {
 
     expect(linkProblem(new Error('OFFLINE'))).toBe('No internet. Try again.');
     expect(linkProblem(new PayRefused('NOT_READY'))).toBe('Online payments are not switched on yet.');
-    for (const e of [new PayRefused('HTTP_500'), new PayRefused('BAD_KEY'), new Error('x'), 'x']) expect(linkProblem(e)).toBe('Could not make the payment link. Try again.');
+    // The server says OFFLINE itself when the gym's database does not answer: that is not the internet of the desk.
+    for (const e of [new PayRefused('HTTP_500'), new PayRefused('OFFLINE'), new Error('x'), 'x']) expect(linkProblem(e)).toBe('Could not make the payment link. Try again.');
+    expect(linkProblem(new PayRefused('OFFLINE'), true)).toBe('Could not send it to their app. Try again.');
+    expect(linkProblem(new PayRefused('BAD_KEY'))).toBe('You have been signed out. Sign in again.');
+    expect([new Error('OFFLINE'), new PayRefused('OFFLINE'), new PayRefused('CHECK'), new Error('x'), null].map(faultCode)).toEqual(['OFFLINE', 'SERVER', 'CHECK', 'ERROR', 'ERROR']);
+    expect(connectProblem(faultCode(new PayRefused('OFFLINE')), null, 'Razorpay')).toBe('Could not connect. Try again.');
   });
 
   it('the sign-in-with-the-company page coming back', () => {

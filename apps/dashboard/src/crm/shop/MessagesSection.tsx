@@ -658,7 +658,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                                   ? `Goes to all ${countOf(appCount ?? 0, 'member')} in the app, not only this group. Send now?`
                                   : `Goes to ${countOf(appCount ?? 0, 'member')} in the app. Send now?`}
                       </span>
-                      <Button disabled={busy || problem !== null} onClick={() => void send()}>
+                      <Button data-testid="message-send-yes" disabled={busy || problem !== null} onClick={() => void send()}>
                         {busy ? 'Sending…' : 'Yes, send'}
                       </Button>
                       <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>

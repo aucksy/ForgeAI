@@ -24,7 +24,7 @@ import { useCrm } from '../store';
 import { Button, Card, CheckField, ErrorBanner, PageHeader, Pill, Row, SectionTitle, TextField, Toast, color, font, space } from '../ui/kit';
 import { navigate } from '../ui/router';
 import { PayRefused, connectKeys, disconnect, oauthStart, saveSwitches, type DeskPay, type PayProvider } from './payApi';
-import { KEYS_HELP, connectProblem, connectionLine, shownProviders } from './payWords';
+import { KEYS_HELP, connectProblem, connectionLine, faultCode, shownProviders } from './payWords';
 import { setDeskPay, useDeskPay } from './useDeskPay';
 
 /** Did the reading fail (a server fault, or no answer)? Then nobody knows if payments are on, and "Try again" helps. PURE. */
@@ -82,6 +82,10 @@ export function PaymentsScreen() {
   }, []);
 
   const off = offWords(state, key !== null);
+  const faulty = readFailed(state, key !== null);
+  // "Try again" shows that it reads; each answer, also the same fault again, is a new state.
+  const [asking, setAsking] = useState(false);
+  useEffect(() => setAsking(false), [state]);
   const live = state?.on === true ? state : null;
   const canManage = ownerCan && (live?.canManage ?? false);
 
@@ -136,10 +140,18 @@ export function PaymentsScreen() {
             {off}
           </p>
         )}
-        {readFailed(state, key !== null) && (
+        {faulty && (
           <div style={{ marginTop: space.md }}>
-            <Button variant="ghost" onClick={reload}>
-              {t('Try again')}
+            <Button
+              variant="ghost"
+              data-testid="payments-try-again"
+              disabled={asking}
+              onClick={() => {
+                setAsking(true);
+                reload();
+              }}
+            >
+              {asking ? t('Loading…') : t('Try again')}
             </Button>
           </div>
         )}
@@ -161,7 +173,8 @@ export function PaymentsScreen() {
           />
         ))}
 
-      {state ? (
+      {/* Not after a fault: nobody knows then how the switches stand. */}
+      {state && !faulty ? (
         <SwitchesCard
           live={live}
           deskKey={key}
@@ -232,7 +245,7 @@ function SwitchesCard({
       onSaved(await saveSwitches(deskKey, patch));
     } catch (e) {
       console.warn('[pay] switches not saved', e instanceof Error ? e.message : e);
-      setProblem(t('Could not save. Check your internet and try again.'));
+      setProblem(faultCode(e) === 'OFFLINE' ? t('Could not save. Check your internet and try again.') : t('Could not save. Try again.'));
     } finally {
       setPending({});
       setBusy(false);
@@ -301,8 +314,7 @@ function ProviderCard({
       setOpen(false);
       onChanged({ ...provider, connection }, t('{name} connected. Payment links now use it.', { name: provider.name }));
     } catch (e) {
-      const code = e instanceof PayRefused ? e.code : e instanceof Error ? e.message : 'ERROR';
-      setProblem(connectProblem(code, e instanceof PayRefused ? e.words : null, provider.name));
+      setProblem(connectProblem(faultCode(e), e instanceof PayRefused ? e.words : null, provider.name));
     } finally {
       setBusy(false);
     }
@@ -317,7 +329,7 @@ function ProviderCard({
       const connection = await disconnect(deskKey, provider.id);
       onChanged({ ...provider, connection }, t('{name} disconnected.', { name: provider.name }));
     } catch (e) {
-      setProblem(connectProblem(e instanceof PayRefused ? e.code : 'ERROR', null, provider.name));
+      setProblem(connectProblem(faultCode(e), null, provider.name));
     } finally {
       setBusy(false);
     }
@@ -330,7 +342,7 @@ function ProviderCard({
     try {
       window.location.assign(await oauthStart(deskKey, provider.id));
     } catch (e) {
-      setProblem(connectProblem(e instanceof PayRefused ? e.code : 'ERROR', null, provider.name));
+      setProblem(connectProblem(faultCode(e), null, provider.name));
       setBusy(false);
     }
   };

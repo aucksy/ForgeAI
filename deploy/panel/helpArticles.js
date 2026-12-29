@@ -681,11 +681,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See if your gym is growing (Your growth)',
     text:
-      'Your growth shows the gym month by month since it started on MettleUp. Only the owner sees it. ' +
+      'Your growth shows the gym month by month since it joined MettleUp. Only the owner sees it. ' +
       '1. Open "Your growth" (on a phone, under More). ' +
       '2. Read the "Summary", then "Month by month". ' +
       '3. To compare with before MettleUp, tap "Add old records" and import your old Excel or CSV file. ' +
-      '4. Tap "Print or save as PDF" for a one-page report, or "Share this report". "Download Excel file" saves the numbers.',
+      '4. Tap "Share this report", then "Print or save as PDF" (one page). "Download Excel file" saves the numbers.',
   },
 
   // ------------------------------------------------------------------ members

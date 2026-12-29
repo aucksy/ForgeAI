@@ -22,6 +22,7 @@ import {
   expectFitsPhone,
   openApp,
   runClock,
+  see,
   sell,
   sheet,
   startOnlineGym,
@@ -96,6 +97,7 @@ async function payServer(page, { live = false } = {}) {
       return json({ connection: conn() });
     }
     if (path === 'request') {
+      state.asked = (state.asked ?? 0) + 1;
       state.request = {
         id: 'pr_0123456789abcdef0123',
         kind: 'fee',
@@ -110,13 +112,13 @@ async function payServer(page, { live = false } = {}) {
         providerName: 'Razorpay',
         // Payment sweep (R-542): a LIVE request (the computer run) becomes a receipt; a test one (the phone run) never.
         testMode: !live,
-        url: 'https://rzp.io/i/mettleuptest',
+        url: state.asked === 1 ? null : 'https://rzp.io/i/mettleuptest',
         failed: false,
         late: false,
         createdAt: '2026-11-04T10:00:00.000Z',
         expiresAt: null,
       };
-      return json({ request: view() });
+      return json({ request: view(), ...(state.asked === 1 ? { linkError: 'FAILED' } : {}) });
     }
     if (path === 'check') return json({ request: view() });
     if (path === 'claim') return json({ token: 'lease123', request: view() });
@@ -210,7 +212,12 @@ for (const size of ['phone', 'computer']) {
       // 4. A payment link; the company says paid. Live (computer run): the receipt is saved by itself. Test mode (phone
       // run): no receipt, ever (payment sweep R-542, matrix D-04: anyone can "pay" a test link with a test card).
       await c.getByRole('button', { name: 'Hide QR' }).tap();
+      // R-1398: the company refuses the first time: the line says what to do, and both buttons stay for it.
       await c.getByRole('button', { name: 'Make a payment link' }).tap();
+      await expect(c).toContainText('The payment link could not be made just now. Show the UPI QR instead, or try again.');
+      await see(c.getByRole('button', { name: 'Show UPI QR for ₹1,000' }));
+      await c.getByRole('button', { name: 'Make a payment link' }).tap();
+      await expect(c).not.toContainText('could not be made just now');
       await expect(c.getByRole('img', { name: 'QR code of the payment link for ₹1,000' })).toBeVisible();
       if (live) await expect(c).not.toContainText('Test mode: no real money moves.');
       else await expect(c).toContainText('Test mode: no real money moves.');

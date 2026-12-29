@@ -1,7 +1,7 @@
 # Design: small-desk-repairs
 
-- **D1 Three answers.** Payments can be on, off, or not read. "Not read" is a server fault (FAILED), or no answer while the gym has its member app on. Then the page has "Try again". An owner with no member app reads the old line.
-- **D2 The payment link.** No answer = "No internet. Try again."; payments off = "Online payments are not switched on yet."; all else = "Could not make the payment link. Try again."
-- **D3 The card number.** Only the whole number (8 digits, with or without the space) is compared, so a part of a mobile number never brings a wrong person. It is worked out from the member's id, as on the card. Two members can have one number about once in 200 gyms: then both show.
-- **D4 HQ.** Opening a page still goes to the sign-in page. A save stays and says "You were signed out" with a button that opens the sign-in page in a new tab. The look of every minute says nothing.
-- **D5 The logo.** Only words about the size of the file read as "over 1 MB".
+- **D1 Three answers.** Payments can be on, off, or not read. "Not read" is a server fault (FAILED), or no answer while the gym has its member app on. Then the page has "Try again" (it says "Loading…" while it reads), and the card with the switches does not show: nobody knows how they stand. An owner with no member app reads the old line.
+- **D2 The payment link.** No answer = "No internet. Try again."; payments off = "Online payments are not switched on yet."; signed out = "You have been signed out. Sign in again."; all else, also a server that says itself that it is offline = "Could not make the payment link. Try again." When the payment company refuses, both buttons stay.
+- **D3 The card number.** Only the whole number (8 digits, with a space, a dash or nothing between, in any digits) is compared, so a part of a mobile number never brings a wrong person. It is worked out from the member's id, as on the card. Two members can have one number about once in 200 gyms: then both show.
+- **D4 HQ.** Opening a page still goes to the sign-in page. A save stays and says "You were signed out" with a button that opens the sign-in page in a new tab. The look of every minute says it at the top of the page, so nobody trusts old numbers. "Sign in again" (asked for payment details) opens in a new tab too.
+- **D5 The logo and photos.** A slow server is not "no internet". Only words about the size of the file read as "over 1 MB".

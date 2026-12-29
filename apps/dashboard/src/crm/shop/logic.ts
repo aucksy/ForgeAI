@@ -859,7 +859,7 @@ const ERROR_WORDS: Record<ShopErrorCode, string> = {
     return gymFullWords();
   },
   get BAD_KEY() {
-    return 'This demo gym is no longer available. Start a new demo gym.';
+    return 'You have been signed out. Sign in again.';
   },
   get GONE() {
     return 'That was already removed or changed. We updated the list.';

@@ -5,7 +5,7 @@ import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, fixClock, openApp, see, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, fixClock, openApp, runClock, see, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -30,6 +30,13 @@ test.describe('the gym panel', () => {
     await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
     await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
     const main = page.getByRole('main');
+    // With a UPI ID the page can say more: after a fault nothing on it may say "not switched on yet" (review, 30 Dec).
+    await page.evaluate(() => {
+      window.location.hash = '/settings';
+    });
+    await page.getByLabel('Gym UPI ID (optional)').fill('shaktigym@okhdfc');
+    await page.getByRole('button', { name: 'Save details' }).tap();
+    await see(page.getByText('Saved.'));
     const go = (path) => page.evaluate((p) => {
       window.location.hash = p;
     }, path);
@@ -39,15 +46,22 @@ test.describe('the gym panel', () => {
     const again = main.getByRole('button', { name: 'Try again' });
     await see(line, { timeout: 15_000 });
     await expect(main).not.toContainText('not switched on yet');
+    await expect(main.getByText('Where members can pay online', { exact: true })).toHaveCount(0);
     await again.scrollIntoViewIfNeeded();
     await expectFitsPhone(page, 'R-1398 Payments with a fault');
     await page.screenshot({ path: `${DIR}/r1398-phone-payments-fault.png`, animations: 'disabled' });
+
+    // The same fault again: the button comes back.
+    await again.tap();
+    await see(line);
+    await expect(again).toBeEnabled();
 
     answer = [200, { on: false, why: 'NOT_READY' }];
     await again.tap();
     await see(main.getByText('Online payments are not switched on yet. Until then, members can pay by the UPI QR above.', { exact: true }));
     await expect(line).toHaveCount(0);
     await expect(again).toHaveCount(0);
+    await see(main.getByText('Where members can pay online', { exact: true }));
 
     // The number on the member card: the whole number finds her, a wrong one does not.
     const number = cardNumber(server.rows('member')[0].id);
@@ -90,11 +104,6 @@ test.describe('HQ', () => {
         return route.fulfill({ status: 404, body: '' });
       }
     });
-    // The look of every minute comes each half second here.
-    await page.addInitScript(() => {
-      const real = window.setInterval.bind(window);
-      window.setInterval = (run, ms, ...rest) => real(run, ms === 60_000 ? 500 : ms, ...rest);
-    });
     page.on('dialog', (d) => d.accept());
     await fixClock(page, new Date('2026-12-28T06:45:00Z'));
     await page.goto(`${HQ}/#messages`);
@@ -104,13 +113,20 @@ test.describe('HQ', () => {
 
     signedIn = false;
     const before = looks;
+    // Two looks by itself, one each minute.
+    await runClock(page, 61_000);
+    await runClock(page, 60_000);
     await expect.poll(() => looks, { timeout: 15_000 }).toBeGreaterThan(before + 1);
     expect(logins).toEqual([]);
     await expect(words).toHaveValue('Gym timings can be set for each day now.');
+    // The top of the page says it by itself.
+    const said = page.locator('#main').getByText('You were signed out. Sign in again.');
+    await expect(said).toHaveCount(1);
+    await see(page.locator('#main').getByText(/Until then HQ shows old numbers\./));
 
     await page.getByRole('button', { name: 'Send to every gym' }).click();
-    await see(page.locator('#main').getByText('You were signed out. Sign in again.'));
-    const link = page.locator('#main').getByRole('link', { name: 'Open the sign-in page' });
+    await expect(said).toHaveCount(2);
+    const link = page.locator('#main').getByRole('link', { name: 'Open the sign-in page' }).last();
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(words).toHaveValue('Gym timings can be set for each day now.');
     expect(logins).toEqual([]);
