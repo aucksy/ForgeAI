@@ -33,7 +33,7 @@ test('the row of the payment check: the last good end, the first bad one, and th
   assert.deepEqual(seen, [[1, 1, 10, 0], [2, 2, 10, 0], [3, 0, 10, 30], [4, 0, 10, 40], [5, 1, 50, 40], [6, 2, 50, 40], [7, 0, 50, 70]]);
 });
 
-test('the real 10-minute run writes it: good, then a broken table, then good again', async () => {
+test('the real 10-minute run writes it: good, then a broken table, then good again', async (t) => {
   const run = async (env) => {
     const jobs = [];
     await quietly(async () => {
@@ -41,12 +41,14 @@ test('the real 10-minute run writes it: good, then a broken table, then good aga
       await Promise.all(jobs);
     });
   };
+  const CLOCK = Date.UTC(2026, 11, 30, 4);
+  t.mock.timers.enable({ apis: ['Date'], now: CLOCK });
   const WEB = sqliteD1();
   const env = { WEB, PAYMENTS_MASTER_KEY: Buffer.alloc(32, 7).toString('base64') };
   await run(env);
   assert.equal(row(WEB, 'job:pay').failed, 0);
   const good = row(WEB, 'job:pay').tokens_out;
-  assert.ok(Date.now() - good < 60_000);
+  assert.equal(good, CLOCK, 'the time of the last good look');
   WEB.sqlite.exec('ALTER TABLE pay_requests RENAME COLUMN checked_at TO was_checked_at');
   await run(env);
   assert.equal(row(WEB, 'job:pay').failed, 1, 'a failed check is written, not only logged');

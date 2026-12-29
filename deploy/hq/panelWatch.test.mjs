@@ -1,7 +1,7 @@
 // node --test deploy/hq/panelWatch.test.mjs  (CI). R-1416: "Needs you" says when the payment look, the billing night or the AI's money stopped,
 // and what the AI costs. The panel's own writers fill the table, so both sides are proved together. Real SQLite, the panel's migrations.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 
 import { needsLines, needsRose, needsTotal, rupees } from '../../apps/hq/public/logic.js';
 import { clearLimit, noteLimit, notePayCheck } from '../panel/jobWatch.js';
@@ -11,6 +11,7 @@ import { DbError } from './db.js';
 import { AI_MONTH_TELL_INR, aiMonthAlert, billingAlert, noteBilling, panelWatch } from './panelWatch.js';
 
 const NOW = new Date('2026-12-30T06:00:00Z');
+mock.timers.enable({ apis: ['Date'], now: NOW }); // the code under test sees the same time
 const MIN = 60_000;
 const ago = (min) => NOW.getTime() - min * MIN;
 const kv = () => {
