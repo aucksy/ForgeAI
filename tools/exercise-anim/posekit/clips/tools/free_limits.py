@@ -281,4 +281,6 @@ LIMITS["stomach_vacuum"]=dict(fixed=("hand.L","hand.R","knee.L","knee.R","foot.L
 EFFORT["stomach_vacuum"]=dict(start=.15,mid=.9,end=1)
 LIMITS["swimming"]=dict(at=dict(start={"arm.L":(150,180),"elbow.L":(1,30)},other={"arm.R":(150,180),"elbow.R":(1,30)}),all={"lean":(80,96),"bend":(2,30),"hip":(-14,24)},time={"start>other":(.9,1.6)},head=90,wrist=60,jump=.06)
 EFFORT["swimming"]=dict(start=1,other=1,end=1)
+EFFORT["box_jump"]=dict(start=1,end=1)   # one way from start to end: the colour stays, else it jumps when the film starts again (30 Dec 2026)
+EFFORT["push_press"]=dict(start=.3,low=.6,top=1,end=.3)
 EFFORT["negative_pull_up"]=dict(start=1,low=.6,stand=.25,end=1)   # the slow way down is the work; on the way up the legs lift him

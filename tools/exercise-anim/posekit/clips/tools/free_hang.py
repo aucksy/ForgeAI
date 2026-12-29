@@ -34,7 +34,7 @@ def add(CH,C_,HB,HANG,PULLBAR,DP,BARS,ROLL):
         elif v>.88: w=sm_(.88,1,v); f=foot+(r+low+[0,.035]-foot)*w; pt=34+(22-34)*w
         else: f=foot
         q=pull(2,False,{})[ "p0"]; q=dict(q); [q.pop(k,None) for k in("vars","goal","leg")]
-        return dict(q,root=[0,*r.tolist()],lean=-5-8*u,pole=mix((.75,.25,-.6),(.72,.05,-.7),u),bones={**HD,"clavicle.L":mix((0,0,12),(-10,0,-10),u)},foot=[.11,*f.tolist(),pt,0,4,-pt if v>=.5 else 0],knee=[.10,-1,.15])
+        return dict(q,root=[0,*r.tolist()],lean=-5-8*u,pole=mix((.75,.25,-.6),(.72,.05,-.7),u),bones={**HD,"clavicle.L":mix((0,0,12),(-10,0,-10),u)},foot=[.11,*f.tolist(),pt,0,4,-pt*(1-sm_(.88,1,v)) if v>=.5 else 0],knee=[.10,-1,.15])
     CH["negative_pull_up"]=C_("Negative Pull-Up","lats","biceps upper_back",140,8,[[0,"start"],[.3,"start"],[4.3,"low"],[4.6,"low"],[6.4,"stand"],[7.0,"end"],[7.1,"end"]],SE,{},fn=npu,parts=6,knots=121,us=[0,.15,.3,.5,.62,.75,.88,.94],at={"start":0,"low":.5,"stand":.88,"end":1},place="free",hand="bar",env=LATS,machine=FRAME()+[box("box",[.60,.55,NZ],[0,NF-.06,NZ/2])])
     def band(u): return {"legL":dict(flex=30,knee=95,ankle=20),"legR":dict(flex=8,knee=24,ankle=32)}
     def bt(q,I): k=np.asarray(I["L"]["knee"],float); a=np.asarray(I["L"]["ankle"],float); c=k+(a-k)*.14; d=un(a-k); n=un(np.cross([1,0,0],d)); n=n if n[2]<0 else -n; b=c+n*.056; return {"l":(b+[.052,0,.0]).tolist(),"r":(b-[.052,0,.0]).tolist(),"l1":(c+[.066,-.03,.03]).tolist(),"r1":(c+[-.066,-.03,.03]).tolist()}
