@@ -83,17 +83,24 @@
       "evidence": "test/tracker/makePlan.test.ts red before the file, green after"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole code check 52453288995 on 98f36af6f (29 Dec 2026): 12 of 12 parts green. The branch alone: 52371648771 green on ba20281c6."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "Plan: fresh critic, 12 finds, all answered (review.md). App part: a fresh reader of the finished code on 29 Dec 2026, 8 finds, all repaired in ba20281c6. Pictures of runs 52364609762, 52425638505 and 52449448495 read by MAIN; owner yes to the look: \"I'm good with everything\" (29 Dec 2026, 08:18:06 IST, question 69 A).",
+      "feel_findings": [
+        {
+          "screen": "Workout tab after \"Erase all data\"",
+          "what": "A body part of the member before stayed ticked",
+          "status": "fixed",
+          "fix": "an erase clears the ticks (724a1fddc)"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/make-my-plan/verify.md: 44 of 44 rows PASS. Android runs 52364609762, 52425638505, 52449448495 (green), iPhone run 52450151754 (green, 29 Dec 2026), pictures read by MAIN; the rest by tests on the real database."
     },
     "G7_delivered": {
       "done": false,

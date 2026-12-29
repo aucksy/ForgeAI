@@ -146,6 +146,19 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('"Start workout 1"', () => {
+  // An iPhone picture of 29 Dec 2026 showed 4 rows for a plan of 3 sets (a tap of the test tool on "Allow" had also pressed "Add set").
+  it.each(['beginner', 'intermediate'] as const)('%s: every exercise opens with the number of sets that the plan shows', async (experience) => {
+    await (await import('@/db/repos/userRepo')).updateProfile({ goal: 'muscle', experience });
+    await makePlan('3', 'gym');
+    const shown = (await plan())!.routines[0].exercises.map((x) => `${x.name} ${x.sets}`);
+    await tap('make-plan-start');
+    const { useActiveWorkout } = await import('@/tracker/store/activeWorkoutStore');
+    await page.until(() => useActiveWorkout.getState().exercises.length > 0);
+    expect(useActiveWorkout.getState().exercises.map((x) => `${x.name} ${x.sets.length}`)).toEqual(shown);
+  });
+});
+
 describe('"Change my answers": the split follows a new place and new days', () => {
   it.each([5, 6])('home with no equipment and %s days, then "Full gym": as many workouts as days', async (days) => {
     await makePlan(String(days), 'none');
