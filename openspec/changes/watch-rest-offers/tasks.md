@@ -6,7 +6,7 @@ Card R-1412. Read design.md first. Folder `D:/Apps/ForgeAI/wt-watch-small`, bran
 
 ## 2. The change
 - [ ] 2.1 Design part 2, point 1 (O1, O3, O4). File: apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchAsks.kt. Proof: test T1 green
-- [ ] 2.2 Design part 2, points 3 to 6 (O1, O2, O5; still works: the orange line ends the rest; the places of heart rate and steps). Files: apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt, apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt. Proof: tests T2 and T3 green, and each old case of RestTapTest green and unchanged
+- [ ] 2.2 Design part 2, points 3 to 6 (O1, O2, O5; still works: the orange line ends the rest; the places of heart rate and steps). Files: apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt, apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt, apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt. Proof: tests T2 and T3 green, and each old case of RestTapTest green and unchanged
 - [ ] 2.3 Design part 2, point 2 (O2, O3, O6, O8, O9; still works: a workout closes the Allow box; the calm page and its questions). File: apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt. Proof: test T5 green, test T4 passes on a cloud watch
 
 ## 3. Proof and papers

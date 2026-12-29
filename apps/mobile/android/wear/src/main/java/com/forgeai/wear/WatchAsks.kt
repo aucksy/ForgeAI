@@ -119,7 +119,11 @@ object WatchAsks {
    * allowed, and never answered. [heartSensor]: this watch has a heart sensor. [stepsCan]: this watch can count steps
    * (null = no word yet: nothing is offered). PURE.
    */
-  fun restOffer(heartLeft: Boolean, heartSensor: Boolean, stepsLeft: Boolean, stepsCan: Boolean?): Offer? = null
+  fun restOffer(heartLeft: Boolean, heartSensor: Boolean, stepsLeft: Boolean, stepsCan: Boolean?): Offer? = when {
+    heartLeft && heartSensor -> Offer.HEART_RATE
+    stepsLeft && stepsCan == true -> Offer.STEPS
+    else -> null
+  }
 
   /** "Not now" on a page that they opened again: [what] waits for the next opening. Alerts take the alarms with them, as on the first day. PURE. */
   fun putOff(later: Set<Offer>, what: Offer): Set<Offer> = if (what == Offer.ALERTS) later + Offer.ALERTS + Offer.ALARMS else later + what

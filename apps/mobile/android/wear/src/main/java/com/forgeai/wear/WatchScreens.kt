@@ -310,6 +310,8 @@ internal fun WatchScreen(
         stepsCan = stepsCan,
         steps = steps,
         wallClock = wallClock,
+        restOffer = restOffer,
+        onRestOffer = onRestOffer,
       )
       return@Box
     }
