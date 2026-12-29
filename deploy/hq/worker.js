@@ -374,6 +374,9 @@ async function minuteJobs(env, deps, firstSpent) {
   // R-1263: every 10 minutes, does the AI still answer? (aiAlarm.js: it emails the owner). It asks no address; only an alarm needs calls.
   const ai = aiAlarmDue(feedDeps.now) && aiAlarmOn(env);
   if (ai) spent += ALARM_CALLS;
+  // R-1396: every 10 minutes, is today near Cloudflare's free limit? (usage.js: it emails the owner at 80%, at 95% and past it).
+  const dayLimit = dayLimitDue(feedDeps.now) && dayLimitOn(env);
+  if (dayLimit) spent += DAY_CALLS + ALARM_CALLS;
   // R-1405: every 10 minutes, how many places of MettleUp Plus for life are given? (plusLifeAlarm.js: it tells the owner two times.)
   const plusLife = plusLifeDue(feedDeps.now) && plusLifeOn(env);
   if (plusLife) spent += PLUS_LIFE_CALLS + ALARM_CALLS;
@@ -385,6 +388,7 @@ async function minuteJobs(env, deps, firstSpent) {
   } finally {
     if (needs) await runNeedsMail(env, feedDeps);
     if (ai) await runAiAlarm(env, feedDeps);
+    if (dayLimit) await runDayLimit(env, feedDeps);
     if (plusLife) await runPlusLifeAlarm(env, feedDeps);
     if (alarm) {
       try {

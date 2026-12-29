@@ -327,11 +327,13 @@ export async function handleApi(request, env, who, deps = {}) {
       const rel = await releases(env, { fetchImpl, nowMs: now.getTime() });
       // R-519: the last weekly Cloudflare free-limit check (usage.js), or null before the first one.
       const usage = await usageLastCheck(env);
+      // R-1396: today's count so far, or { blind, since } when HQ cannot read it.
+      const today = await usageToday(env, now);
       // R-1187 HQ: storage line: the last hourly check (room.js), or null before the first one.
       const room = await roomRecord(env);
       // R-1405 (0228): the places of MettleUp Plus for life, totals only; null when they could not be read.
       const plusLife = await webPart('Plus for life', () => rpc(env, 'hq_plus_life', {}, ctx));
-      return json(200, { system: sys, web, releases: rel, usage, room, aiCost, plusLife });
+      return json(200, { system: sys, web, releases: rel, usage, usageToday: today, room, aiCost, plusLife });
     }
 
     if (route === 'GET /api/feedback') {
