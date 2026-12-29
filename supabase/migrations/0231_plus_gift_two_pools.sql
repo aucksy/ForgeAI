@@ -1,15 +1,13 @@
 -- NOT APPLIED. Needs the owner's yes before it goes live (R-1409, F652). Re-runnable. Apply after 0055 (_checkin_plan_ok),
 -- 0104 (_member_roster_pick), 0121, 0143 (phone_backups), 0151 (gym_member_signins) and 0228 (plus_life_offer,
--- member_plus_life). Best before the offer starts. If 0228 ever runs again, run this file after it: 0228 knows one pool only.
--- Additive: three new columns on plus_life_offer, one on member_plus_life, four new functions. Three functions of 0228 get a
+-- member_plus_life). It may run while the offer is on: every gift that exists then belongs to the Android pool. HQ and the panel
+-- that read both answers go live before it. If 0228 ever runs again, run this file after it: 0228 knows one pool only.
+-- Additive: three new columns on plus_life_offer, one on member_plus_life, five new functions. Three functions of 0228 get a
 -- new body with the same names and arguments: member_plus_life_ask, hq_plus_life, hq_plus_life_set. The rule
 -- plus_life_never_over of 0228 is replaced by the rule plus_life_never_over_most.
 -- Test: supabase/tests/0231_plus_gift_two_pools.sql (CI runs it after every migration; it always ends in an error and so
 -- changes nothing), supabase/tests/0228_plus_for_life.sql and scripts/ci/plus_life_race.sh.
--- Undo: run the three functions from 0228 again; drop function public._plus_life_free(text);
--- drop function public._plus_life_asleep(text); drop function public._plus_life_gym_plan(public.gym_members);
--- drop function public._plus_life_phone(). Leave the columns and the new rule: they hold which phone type each gift belongs to.
--- After the undo each gift of the iPhone pool keeps working; only the count is one pool again.
+-- Undo: openspec/changes/plus-gift-two-pools/undo-0231.sql. Each member keeps the gift; both pools become one count again.
 --
 -- MettleUp Plus free for life: 200 places for Android and 200 for iPhone (openspec/changes/plus-gift-two-pools/design.md).
 --
@@ -186,6 +184,23 @@ begin
   return public.hq_plus_life();
 end $$;
 
+-- HQ: the most gifts that each pool ever gives. Never under the gifts that are given already.
+create or replace function public.hq_plus_life_most(p_most int, p_actor text) returns jsonb
+  language plpgsql volatile security definer set search_path = public as $$
+declare a text; o public.plus_life_offer;
+begin
+  perform public._hq_guard();
+  a := public._hq_actor(p_actor);
+  if p_most is null or p_most not between 1 and 100000 then raise exception 'BAD_VALUE'; end if;
+  select * into o from public.plus_life_offer where id for update;
+  if p_most < greatest(o.taken, o.iphone_taken) then raise exception 'BELOW_GIVEN'; end if;
+  if o.most is distinct from p_most then
+    update public.plus_life_offer set most = p_most, changed_at = now() where id;
+    perform public._hq_log(a, 'plus_life_limit', null, null, jsonb_build_object('from', o.most, 'to', p_most));
+  end if;
+  return public.hq_plus_life();
+end $$;
+
 revoke all on function public._plus_life_phone() from public, anon, authenticated;
 revoke all on function public._plus_life_gym_plan(public.gym_members) from public, anon, authenticated;
 revoke all on function public._plus_life_asleep(text) from public, anon, authenticated;
@@ -194,6 +209,8 @@ revoke all on function public.member_plus_life_ask(jsonb, boolean) from public, 
 grant execute on function public.member_plus_life_ask(jsonb, boolean) to authenticated;
 revoke all on function public.hq_plus_life() from public, anon, authenticated;
 revoke all on function public.hq_plus_life_set(boolean, text) from public, anon, authenticated;
+revoke all on function public.hq_plus_life_most(int, text) from public, anon, authenticated;
+grant execute on function public.hq_plus_life_most(int, text) to service_role;
 grant execute on function public.hq_plus_life() to service_role;
 grant execute on function public.hq_plus_life_set(boolean, text) to service_role;
 

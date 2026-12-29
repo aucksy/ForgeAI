@@ -214,8 +214,23 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t231_is('7log', (select detail::text from public.hq_audit where audit_id > line0), '{"taken": 37, "iphoneTaken": 3}');
   checks := checks + 1; fails := fails || pg_temp.t231_is('7off', pg_temp.t231_ask(pg_temp.t231_user('off'), 4), 'off false');
 
+  -- 7b. HQ changes the limit: for both pools, never under the given gifts, one log line for each change.
+  select coalesce(max(audit_id), 0) into line0 from public.hq_audit;
+  r := public.hq_plus_life_most(500, 'owner@example.test');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit', (r->'pools'->0->>'most') || ' ' || (r->'pools'->1->>'most'), '500 500');
+  perform public.hq_plus_life_most(500, 'owner@example.test');   -- the same number: no second line
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit log', (select string_agg(action || ' ' || detail::text, ',') from public.hq_audit where audit_id > line0), 'plus_life_limit {"to": 500, "from": 400}');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit = given', public.hq_plus_life_most(37, 'owner@example.test')->'pools'->0->>'free', '0');
+  foreach i in array array[36, 0, 100001, null] loop
+    e := 'no error';
+    begin perform public.hq_plus_life_most(i, 'owner@example.test'); exception when raise_exception then e := sqlerrm; end;
+    checks := checks + 1; fails := fails || pg_temp.t231_is('7limit ' || coalesce(i::text, 'none'), e, case when i = 36 then 'BELOW_GIVEN' else 'BAD_VALUE' end);
+  end loop;
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit kept', (select most::text from public.plus_life_offer where id), '37');
+  perform public.hq_plus_life_most(400, 'owner@example.test');
+
   -- 8. Nobody but the server reads the helpers.
-  foreach e in array array['public._plus_life_phone()', 'public._plus_life_gym_plan(public.gym_members)', 'public._plus_life_asleep(text)', 'public._plus_life_free(text)'] loop
+  foreach e in array array['public._plus_life_phone()', 'public._plus_life_gym_plan(public.gym_members)', 'public._plus_life_asleep(text)', 'public._plus_life_free(text)', 'public.hq_plus_life_most(int, text)'] loop
     checks := checks + 1; fails := fails || pg_temp.t231_is('8 ' || e, has_function_privilege('authenticated', e, 'execute')::text || has_function_privilege('anon', e, 'execute')::text, 'falsefalse');
   end loop;
 

@@ -550,6 +550,10 @@ begin
     ('plus for life', 'U (HQ switch)', 'hq_plus_life_set', null,
      $q$select public.hq_plus_life_set(true, 'uat@example.invalid')$q$,
      $q$(select is_on from public.plus_life_offer where id)$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'U (HQ limit)', 'hq_plus_life_most', null,
+     $q$select public.hq_plus_life_most(99999, 'uat@example.invalid')$q$,
+     $q$(select most = 99999 from public.plus_life_offer where id)$q$,
      'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM')
     ) as t(entity, action, path, pre, stmt, effect, expect)
     union all

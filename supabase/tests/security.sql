@@ -288,6 +288,7 @@ begin
        or has_function_privilege(x, 'public._plus_life_free(text)', 'execute')
        or has_function_privilege(x, 'public._plus_rows_go_with_copy()', 'execute')
        or has_function_privilege(x, 'public.hq_plus_life()', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life_most(int, text)', 'execute')
        or has_function_privilege(x, 'public.hq_plus_life_set(boolean, text)', 'execute') then
       fails := fails || ' 4e:' || x || ' can reach Plus for life'; end if;
   end loop;
