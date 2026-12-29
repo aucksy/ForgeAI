@@ -7,20 +7,21 @@ import type { AttendanceProfile, RiskBand } from '../../src/crm/logic/attendance
 const lines = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `l${i + 1}` }));
 const ids = (x: { shown: { id: string }[] }) => x.shown.map((l) => l.id);
 
-describe('firstLines: 4 lines first, so "Stopped coming" is on the first phone screen', () => {
-  it('shows all when there are 5 or fewer: "Show 1 more" would cost the room of the line', () => {
-    expect(firstLines(lines(5), false, null)).toMatchObject({ more: 0 });
-    expect(ids(firstLines(lines(5), false, null))).toHaveLength(5);
+describe('firstLines: 3 lines first, so "Stopped coming" is on the first phone screen', () => {
+  it('shows all when there are 4 or fewer: "Show 1 more" would cost the room of the line', () => {
+    expect(firstLines(lines(4), false, null)).toMatchObject({ more: 0 });
+    expect(ids(firstLines(lines(4), false, null))).toHaveLength(4);
+    expect(ids(firstLines(lines(5), false, null))).toHaveLength(3);
   });
-  it('shows 4 of 7, and says how many more', () => {
+  it('shows 3 of 7, and says how many more', () => {
     const r = firstLines(lines(7), false, null);
-    expect(ids(r)).toEqual(['l1', 'l2', 'l3', 'l4']);
-    expect(r.more).toBe(3);
+    expect(ids(r)).toEqual(['l1', 'l2', 'l3']);
+    expect(r.more).toBe(4);
   });
   it('a line that is open shows also from behind "Show more" (an alert opened it)', () => {
     const r = firstLines(lines(7), false, 'l6');
-    expect(ids(r)).toEqual(['l1', 'l2', 'l3', 'l4', 'l6']);
-    expect(r.more).toBe(2);
+    expect(ids(r)).toEqual(['l1', 'l2', 'l3', 'l6']);
+    expect(r.more).toBe(3);
   });
   it('"Show more" shows them all', () => {
     expect(firstLines(lines(7), true, null).more).toBe(0);

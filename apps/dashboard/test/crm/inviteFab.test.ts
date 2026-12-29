@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { inviteBottom, inviteHiddenOn } from '../../src/crm/ui/InviteFab';
+import { inviteBottom, inviteHiddenOn, inviteRight } from '../../src/crm/ui/InviteFab';
 
 describe('where the invite button stands', () => {
   it('is above the AI Assistant button with a 12 px gap, on a phone and on a computer', () => {
@@ -17,6 +17,17 @@ describe('where the invite button stands', () => {
   it('takes the AI Assistant button\'s place when there is none, so no empty gap shows', () => {
     expect(inviteBottom(true, false)).toBe('calc(90px + env(safe-area-inset-bottom))');
     expect(inviteBottom(false, false)).toBe('28px');
+  });
+
+  it('F658: on a phone\'s Today page it stands low, beside the AI Assistant button with a 12 px gap', () => {
+    expect(inviteBottom(true, true, true)).toBe('calc(68px + env(safe-area-inset-bottom))');
+    expect(inviteBottom(true, false, true)).toBe('calc(68px + env(safe-area-inset-bottom))');
+    expect(inviteRight(true, true, true)).toBe(76);
+    expect(inviteRight(true, false, true)).toBe(16);
+    // Every other page and every computer stay as they were.
+    expect(inviteRight(true, true, false)).toBe(16);
+    expect(inviteBottom(false, true, true)).toBe('92px');
+    expect(inviteRight(false, true, true)).toBe(28);
   });
 });
 

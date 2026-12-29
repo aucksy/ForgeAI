@@ -7,7 +7,7 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 - **Right problem: yes.** On a busy day the page is about 8 phone screens long (6,388 points at 360 wide), and the members who stopped coming stand near its end under a name that nobody searches for ("Losing the habit"). A reel that promises "we tell you before it is too late" sends an owner to a page where they do not find it.
 - **Simpler way:** put only a new "Stopped coming" card at the top. Not good: that makes the long page longer.
 - **What not to build:** a second "full" Today page. Two pages with one name are two pages to keep right.
-- **Where I push back:** a list with more than about 5 lines is again a wall. So 4 lines show first, and "Stopped coming" always stands on the first phone screen. "Show 3 more" opens the rest in place.
+- **Where I push back:** a list with more than about 5 lines is again a wall. So 3 lines show first, and "Stopped coming" always stands on the first phone screen. "Show 3 more" opens the rest in place.
 - **My recommendation:** one card that says who needs somebody now, one button on each line. All other parts are closed rows that already tell their number.
 
 ## Owner summary
@@ -43,6 +43,7 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 | F588: news on Today has an X and Undo | "Latest from your members" | Kept, in a closed row |
 | R-1199, F592: who opened WhatsApp for whom | each person | Kept |
 | Staff never see money totals | all rows | Kept: closed rows show people, not rupees |
+| F586 (23 Dec 2026): the poster button above the AI Assistant button on every page | bottom right corner | Kept on every page and on the computer. On a phone's Today page it stands beside it, because above it both covered the buttons of the list. The owner decides with the picture |
 | "Buttons first, details folded" (his normal rule, 28 Dec 2026) | the whole page | This change is that rule |
 
 ## Present page of each screen

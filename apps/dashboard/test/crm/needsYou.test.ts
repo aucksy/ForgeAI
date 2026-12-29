@@ -62,7 +62,7 @@ describe('Needs you', () => {
     const kabir = row('p4', 'freeze', 'Kabir Shah');
     expect(text(['p1'], [ravi, asha])).toEqual(['Pause request from Ravi Kumar']);
     expect(text(['p2'], [ravi, asha])).toEqual(['Renewal request from Asha Rao']);
-    expect(text(['p1', 'p2', 'p3'], [ravi, asha, meena])).toEqual(['2 pause requests and 1 renewal request from the app to answer']);
+    expect(text(['p1', 'p2', 'p3'], [ravi, asha, meena])).toEqual(['3 requests from the app to answer']);
     expect(text(['p1', 'p3', 'p4'], [ravi, meena, kabir])).toEqual(['3 pause requests from the app to answer']);
     expect(text(['p2', 'p5'], [asha, row('p5', 'renew', 'Ravi Kumar')])).toEqual(['2 renewal requests from the app to answer']);
     // Not in the list that was read: the general words, with no guess.
@@ -71,6 +71,10 @@ describe('Needs you', () => {
     expect(text(['p1'])).toEqual(['1 plan request from the app to approve']);
     // The gym's list has no name for the member.
     expect(text(['p1'], [row('p1', 'freeze', 'A member')])).toEqual(['Pause request from a member']);
+    // F658: the words for the panel in Hindi, with the name or the number apart.
+    const say = (ids: string[]) => needsLines(needsItems({ planRequests: ids, phoneLinks: [], shopOrders: [] }), [ravi, asha, meena])[0].say;
+    expect(say(['p1'])).toEqual({ key: 'Pause request from {name}', vars: { name: 'Ravi Kumar' } });
+    expect(say(['p1', 'p3'])).toEqual({ key: '{n} pause requests from the app to answer', vars: { n: 2 } });
     // The place and the one request stay as they were.
     expect(needsLines(needsItems({ planRequests: ['p1'], phoneLinks: [], shopOrders: [] }), [ravi])[0]).toMatchObject({ count: 1, to: '#needs-plan-requests', one: 'p1' });
   });

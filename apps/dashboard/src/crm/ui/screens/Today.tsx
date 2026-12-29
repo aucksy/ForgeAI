@@ -86,8 +86,6 @@ export function TodayScreen({ request }: { request?: string } = {}) {
     <>
       {!hasRecords ? <FirstMember owner={owner} /> : null}
       <TodayNeeds here={here} asked={{ join: joinToOpen, show: joinToShow, desk: deskToOpen }} open={line} onOpen={setLine} />
-      {/* Phones only, until installed or closed: "Phone par app lagao". */}
-      <InstallCard variant="banner" />
     </>
   );
 
@@ -99,6 +97,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
         // second copy as the page title said nothing about which page this is.
         title={t('Today')}
         subtitle={formatDay(today)}
+        beside
         actions={compact ? undefined : changeSpot}
       />
 
@@ -123,6 +122,8 @@ export function TodayScreen({ request }: { request?: string } = {}) {
         </div>
       </div>
 
+      {/* Phones only, until installed or closed: "Phone par app lagao". It can wait, so it stands at the end. */}
+      <InstallCard variant="banner" />
       {calmTrial ? <TrialBanner words={calmTrial} /> : null}
       {compact ? changeSpot : null}
     </SetupSlotProvider>
@@ -156,6 +157,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
   const { snapshot, memberViews, allMemberViews, today } = useCrm();
   const { session } = useAuth();
   const role = useRole();
+  const compact = useIsCompact();
   const folds = useFolds(String(session?.gymId ?? snapshot.gym.gymId), role);
   // R-1199: this page reads who opened WhatsApp for whom; a plain "Message" opens an empty chat, so it has no kind.
   const { noteOpened } = useMessageMarks();
@@ -211,7 +213,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
   const noDues = stats.bookedTotalP > 0 ? t('Nothing to collect now') : t('Everyone has paid');
   const duesClosed = stats.dues.length === 0 ? noDues : [people(stats.dues.length), seeTotals ? formatINR(stats.duesTotalP) : null].filter(Boolean).join(' · ');
   const cameIn = t('{n} came in', { n: stats.visitsToday });
-  const numbersClosed = seeTotals ? `${t('{amount} in', { amount: formatINR(collectedToday) })} · ${cameIn}` : cameIn;
+  const numbersClosed = seeTotals ? `${t('{amount} collected', { amount: formatINR(collectedToday) })} · ${cameIn}` : cameIn;
   const monday = seeTotals && isMonday(today);
 
   const later = [
@@ -294,7 +296,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
     hasRecords ? (
       <Fold key="numbers" {...row('numbers')} icon="today" name={t('Today in numbers')} closed={numbersClosed} keepTitles>
         {/* The owner's tiles of 15 Oct 2026 in their order; what each one counts: logic/homeTiles.ts. */}
-        <Grid min={narrow ? 140 : 200}>
+        <Grid min={narrow || compact ? 130 : 200}>
           {seeTotals && (
             <StatTile
               data-testid="today-tile-collection" label={t("Today's collection")}

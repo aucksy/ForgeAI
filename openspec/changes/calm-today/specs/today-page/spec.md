@@ -5,7 +5,7 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 
 #### Scenario: a busy day
 - WHEN more than 5 kinds of jobs wait
-- THEN 4 lines show with one button each, then "Show N more", and "Stopped coming" stands under them
+- THEN 3 lines show with one button each, then "Show N more", and "Stopped coming" stands under them
 
 #### Scenario: a quiet day
 - WHEN no job waits and the server has answered
@@ -100,6 +100,10 @@ The Today page SHALL keep every tile, list and card of the older page in closed 
 #### Scenario: still works: the owner's own choice and its "Try again"
 - WHEN the owner changes the quick buttons and the save fails
 - THEN the line "Could not save" with "Try again" shows as before
+
+#### Scenario: still works: the two corner buttons on every other page
+- WHEN the owner opens Members, Money or More on a phone
+- THEN the poster button stands above the AI Assistant button, as before
 
 #### Scenario: still works: the message sheet and the queue in Messages
 - WHEN the owner opens "Haven't seen you" in Messages

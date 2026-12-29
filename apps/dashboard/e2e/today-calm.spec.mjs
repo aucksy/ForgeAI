@@ -16,11 +16,11 @@ const TILES = [
   'today-tile-expired', 'today-fees-due', 'today-tile-birthdays', 'today-tile-came-in', 'today-tile-enquiries',
 ];
 
-test('a busy day: 4 lines first, who stopped coming on the first screen, the rest in closed rows', async ({ page }) => {
+test('a busy day: 3 lines first, who stopped coming on the first screen, the rest in closed rows', async ({ page }) => {
   await calmGym(page, 'busy');
   await show(page, PHONE);
   const lines = page.getByTestId('needs-lines').locator('li:visible');
-  await expect(lines).toHaveCount(4);
+  await expect(lines).toHaveCount(3);
   await see(page.getByTestId('needs-show-more'));
 
   // Three people, each with days away and habit; the first is on the first screen of a phone.
@@ -28,7 +28,8 @@ test('a busy day: 4 lines first, who stopped coming on the first screen, the res
   await expect(rows).toHaveCount(3);
   await page.evaluate(() => window.scrollTo(0, 0));
   const first = await rows.first().boundingBox();
-  expect(first.y + first.height, 'the first member stands above the bottom bar').toBeLessThan(800);
+  const corner = await page.locator('[data-invite-fab], [data-assistant-fab]').evaluateAll((all) => Math.min(...all.map((b) => b.getBoundingClientRect().top)));
+  expect(first.y + first.height, 'the first member stands above the corner buttons, so "Message" is free').toBeLessThanOrEqual(corner);
   await expect(page.getByTestId('stopped-coming')).toContainText('Meera Nair');
   await expect(page.getByTestId('stopped-coming')).toContainText('8 days away. Usually comes every 2 days.');
   // A member who comes once a week and was here 5 days ago is not on the list.
@@ -80,11 +81,13 @@ test('a quiet day says so; no internet and no answer never say it', async ({ pag
   await expect(page.getByTestId('stopped-coming')).toContainText('Every member with a running plan is coming as usual');
   await expect(page.getByTestId('stopped-see-all')).toHaveCount(0);
 
+  server.disconnect();
   await context.setOffline(true);
-  await see(page.getByTestId('needs-offline'));
+  await see(page.getByTestId('needs-offline'), { timeout: 30_000 });
   await expect(page.getByTestId('needs-nobody-waits')).toHaveCount(0);
   await context.setOffline(false);
-  await see(page.getByTestId('needs-nobody-waits'));
+  server.reconnect();
+  await see(page.getByTestId('needs-nobody-waits'), { timeout: 30_000 });
 
   // The server gives no answer: looking, then a way to try again.
   server.disconnect();

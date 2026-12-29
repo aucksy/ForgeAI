@@ -35,7 +35,7 @@ export function slotOfAnchor(anchor: string): SlotKind | null {
 }
 
 /** So many lines stand before "Show 3 more": the members who stopped coming must still be on a phone's first screen. */
-export const LINES_FIRST = 4;
+export const LINES_FIRST = 3;
 /** So many people who stopped coming stand on Today; the rest are one tap away. */
 export const STOPPED_FIRST = 3;
 

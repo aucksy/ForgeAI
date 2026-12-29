@@ -26,6 +26,8 @@ The designer's note (layouts A and B, words, states) is in Handoffs/2026-12-23-n
 
 **D12. First look.** Until the server answered once, the card says "Looking for new requests…"; after 10 seconds without an answer "Could not look for new requests." with "Try again". Without internet it never says that nobody waits.
 
+**D13. A phone's two corner buttons on Today.** One above the other they stood on the buttons of two lines. On this page, on a phone, they are both small and round, side by side, 68 points up; so "Message" of the first member who stopped coming is free. Every other page and the computer stay as they are (F586). The owner sees it in the pictures and says yes or no to it.
+
 ## Who sees what
 
 | Who | Sees | Can do |
@@ -62,5 +64,6 @@ The designer's note (layouts A and B, words, states) is in Handoffs/2026-12-23-n
 | Latest from your members | the X, Undo and "seen" of the news | still works: the X, Undo and "seen" of the news (apps/dashboard/e2e/today-rows-end.spec.mjs) |
 | The rule who stopped coming | Visits, Your numbers and the AI Assistant | still works: Visits, Your numbers and the AI Assistant (apps/dashboard/test/crm/attendance.test.ts, apps/dashboard/test/crm/ownerNumbers.test.ts) |
 | Card and SectionTitle in ui/kit.tsx | every other page of the panel | still works: every other page of the panel (apps/dashboard/e2e/launch-uat.spec.mjs) |
+| InviteFab.tsx and AssistantFab.tsx | the two corner buttons on every other page | still works: the two corner buttons on every other page (apps/dashboard/e2e/invite-button-uat.spec.mjs) |
 | Quick buttons | the owner's own choice and its "Try again" | still works: the owner's own choice and its "Try again" (apps/dashboard/e2e/quickactions.spec.mjs) |
 | The ready message "Haven't seen you" | the message sheet and the queue in Messages | still works: the message sheet and the queue in Messages (apps/dashboard/test/crm/whatsapp.test.ts) |

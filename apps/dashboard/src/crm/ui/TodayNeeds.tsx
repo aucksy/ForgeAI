@@ -270,7 +270,7 @@ function PersonLine({ view, detail, tone, isNew = false, onMessage, testid }: {
 }) {
   const { id, fullName } = view.member;
   return (
-    <div data-testid={testid} style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH + 12 }}>
+    <div data-testid={testid} style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH + 12, padding: `${space.xs}px 0` }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <Link to={`/members/${id}`}>
           <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: TOUCH }}>
@@ -340,7 +340,7 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
     body = <p style={{ ...small, margin: 0 }}>{t('Every member with a running plan is coming as usual, or is on a freeze.')}</p>;
   }
   return (
-    <section data-testid="stopped-coming" aria-labelledby="stopped-coming" style={{ ...rowLine, paddingTop: space.xs }}>
+    <section data-testid="stopped-coming" aria-labelledby="stopped-coming" style={{ ...rowLine, padding: `${space.xs}px 0 ${space.sm}px` }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: TOUCH }}>
         <h3 id="stopped-coming" style={{ margin: 0, fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink }}>
           {t('Stopped coming')}
@@ -596,7 +596,7 @@ const slotStyle: CSSProperties = { padding: `${space.xs}px 0 ${space.lg}px` };
  */
 function Slot({ kind, shown, children }: { kind: SlotKind; shown: boolean; children: ReactNode }) {
   return (
-    <div id={SLOT_ANCHOR[kind]} className={shown ? 'fold-in' : undefined} style={shown ? { scrollMarginTop: 80 } : { display: 'none' }}>
+    <div id={SLOT_ANCHOR[kind]} className={shown ? 'needs-slot fold-in' : 'needs-slot'} style={shown ? { scrollMarginTop: 80 } : { display: 'none' }}>
       <PlainCard>{children}</PlainCard>
     </div>
   );

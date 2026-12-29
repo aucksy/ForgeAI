@@ -147,14 +147,18 @@ export const PageMarkContext = createContext<ReactNode>(null);
 export function PageHeader({
   title,
   subtitle,
+  beside = false,
   actions,
 }: {
   title: string;
   subtitle?: string;
+  /** F658: on a phone the subtitle stands at the right of the title, so the page starts one line higher. */
+  beside?: boolean;
   actions?: ReactNode;
 }) {
   const compact = useIsCompact();
   const mark = useContext(PageMarkContext);
+  const oneLine = beside && compact;
   const heading = (
     <h1
       style={{
@@ -180,7 +184,7 @@ export function PageHeader({
         marginBottom: space.xl,
       }}
     >
-      <div style={{ minWidth: 0 }}>
+      <div style={oneLine ? { width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md } : { minWidth: 0 }}>
         {mark ? (
           // Beside the heading, outside the h1: the heading's name stays the page's name.
           <div style={{ display: 'flex', alignItems: 'center', gap: space.sm }}>
@@ -191,7 +195,7 @@ export function PageHeader({
           heading
         )}
         {subtitle && (
-          <p style={{ margin: '4px 0 0', color: color.inkSecondary, fontFamily: font.body, fontSize: 14 }}>
+          <p style={{ margin: oneLine ? 0 : '4px 0 0', color: color.inkSecondary, fontFamily: font.body, fontSize: 14, whiteSpace: oneLine ? 'nowrap' : undefined }}>
             {subtitle}
           </p>
         )}

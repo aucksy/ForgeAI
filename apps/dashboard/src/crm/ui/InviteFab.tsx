@@ -10,6 +10,7 @@
  *   the undo bar shows, on a phone while the keyboard is up, and in a gym with no real link to give: the demo gym, and
  *   a gym that is kept only in this browser.
  * - It sets --invite-fab-space, which AppShell adds to the page's bottom padding, so the last row is never hidden.
+ * - On a phone's Today page it stands beside the AI Assistant's button, not above it (F658, R-1415).
  * - The quieter look (no fill in the gym panel's orange) keeps one loud button in the corner.
  */
 import { useEffect } from 'react';
@@ -26,11 +27,24 @@ import { navigate, useRoute } from './router';
 
 const INVITE_PATH = '/settings/invite';
 
+/**
+ * F658: on a phone's Today page the two corner buttons are small, round and side by side just above the bottom bar: one
+ * above the other they stood on the buttons of two lines of "Needs you", also on the first member who stopped coming.
+ */
+export const TODAY_BOTTOM = 'calc(68px + env(safe-area-inset-bottom))';
+
 /** Where the button stands: above the AI Assistant's (its height and a 12 px gap), or in its place. PURE. */
-export function inviteBottom(compact: boolean, aboveAssistant: boolean): string {
+export function inviteBottom(compact: boolean, aboveAssistant: boolean, onToday = false): string {
+  if (compact && onToday) return TODAY_BOTTOM;
   const base = compact ? 90 : 28;
   const up = aboveAssistant ? (compact ? 48 : 52) + 12 : 0;
   return compact ? `calc(${base + up}px + env(safe-area-inset-bottom))` : `${base + up}px`;
+}
+
+/** On a phone's Today page it stands left of the AI Assistant's (48 px and a 12 px gap); else at the right edge. PURE. */
+export function inviteRight(compact: boolean, besideAssistant: boolean, onToday: boolean): number {
+  if (!compact) return 28;
+  return onToday && besideAssistant ? 16 + 48 + 12 : 16;
 }
 
 /** The pages with no button: the page it opens, the AI Assistant's page, and the check-in poster (another QR). PURE. */
@@ -43,6 +57,7 @@ export function InviteFab() {
   const { on: assistantOn } = useAssistant();
   const compact = useIsCompact();
   const { segments } = useRoute();
+  const onToday = segments.length === 0;
   const { panel } = useOpener();
   const demo = useDemo() !== null;
   // The demo that starts on the Welcome page is such a gym too: it lives in this browser and has no link.
@@ -77,8 +92,8 @@ export function InviteFab() {
       aria-label={words}
       style={{
         position: 'fixed',
-        right: compact ? 16 : 28,
-        bottom: inviteBottom(compact, assistantOn),
+        right: inviteRight(compact, assistantOn, onToday),
+        bottom: inviteBottom(compact, assistantOn, onToday),
         zIndex: 34,
         display: 'flex',
         alignItems: 'center',

@@ -275,6 +275,10 @@ table {
 .fold-in {
   animation: fold-in 150ms ease-out;
 }
+/* F658: a request card that is open under its line on Today: its last button keeps clear of the next line. */
+.needs-slot:not(:empty) {
+  padding-bottom: 16px;
+}
 @media (prefers-reduced-motion: reduce) {
   .fold-in {
     animation: none;

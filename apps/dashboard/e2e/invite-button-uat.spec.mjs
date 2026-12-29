@@ -105,7 +105,7 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   let box = await invite.boundingBox();
   expect([Math.round(box.width), Math.round(box.height)], 'small and round, 48 by 48').toEqual([48, 48]);
   expect(Math.round(PHONE_SIZE.width - (box.x + box.width)), 'from the right edge').toBe(16);
-  expect(Math.round(PHONE_SIZE.height - (box.y + box.height)), 'above the bottom bar').toBe(90);
+  expect(Math.round(PHONE_SIZE.height - (box.y + box.height)), 'above the bottom bar of Today').toBe(68);
   await expectOnTop(invite, 'on Today');
   await expectFitsPhone(page, 'on Today with the invite button');
   await expectNothingPastScreen(page, 'on Today with the invite button');
@@ -131,7 +131,7 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await go(page, '/');
   await see(heading(page, 'Today'));
 
-  // 2. The AI Assistant on: the invite button stands above it, 12 px apart.
+  // 2. The AI Assistant on: on Today the two stand side by side (F658), on every other page one above the other; 12 px apart.
   wallet.on = true;
   await page.reload();
   await see(heading(page, 'Today'), { timeout: 15_000 });
@@ -139,10 +139,11 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await expect(invite).toBeVisible(); // in-view: it floats over the page
   box = await invite.boundingBox();
   const aiBox = await ai.boundingBox();
-  expect(Math.round(aiBox.y - (box.y + box.height)), 'the gap between the two').toBe(12);
-  expect(Math.round(aiBox.x + aiBox.width), 'the same right edge').toBe(Math.round(box.x + box.width));
-  await expectOnTop(invite, 'above the AI Assistant');
-  await expectOnTop(ai, 'under the invite button');
+  expect(Math.round(aiBox.x - (box.x + box.width)), 'the gap between the two').toBe(12);
+  expect(Math.round(aiBox.y), 'on one line').toBe(Math.round(box.y));
+  expect(Math.round(aiBox.width), 'the AI button is round').toBe(48);
+  await expectOnTop(invite, 'beside the AI Assistant');
+  await expectOnTop(ai, 'beside the invite button');
   await shot(page, 'phone-today-ai');
   await pickInTopBar(page, 'Hinglish');
   await expect(invite).toHaveText('');
@@ -156,6 +157,10 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
     await go(page, path);
     await see(heading(page, title));
     await expect(invite, title).toBeVisible(); // in-view: it floats over the page
+    box = await invite.boundingBox();
+    const under = await ai.boundingBox();
+    expect(Math.round(under.y - (box.y + box.height)), `${title}: above the AI Assistant`).toBe(12);
+    expect(Math.round(under.x + under.width), `${title}: the same right edge`).toBe(Math.round(box.x + box.width));
     await expectEndFree(page, `on ${title}`);
   }
   await go(page, '/more');
@@ -215,7 +220,7 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await expect(aiOf(desk)).toHaveCount(0);
   await expect(inviteOf(desk)).toBeVisible(); // in-view: it floats over the page
   const deskBox = await inviteOf(desk).boundingBox();
-  expect(Math.round(844 - (deskBox.y + deskBox.height)), 'no empty gap at the front desk').toBe(90);
+  expect(Math.round(844 - (deskBox.y + deskBox.height)), 'no empty gap at the front desk').toBe(68);
   await shot(desk, 'phone-desk');
   await inviteOf(desk).click();
   await see(heading(desk, 'Invite members'));

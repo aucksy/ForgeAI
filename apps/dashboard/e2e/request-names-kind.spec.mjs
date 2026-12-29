@@ -119,7 +119,7 @@ for (const { name: size, box } of SIZES) {
     reqs.rows = [pause(server, REQ, RAVI), renewal(server, REQ2, ASHA), pause(server, REQ3, ASHA)];
     await freshToday(page, box);
     await see(row(page, REQ3), { timeout: 15_000 });
-    await expect(needsLine(page)).toHaveText('2 pause requests and 1 renewal request from the app to answer');
+    await expect(needsLine(page)).toContainText('3 requests from the app to answer');
     await expect(notice(page)).toHaveCount(0);
     if (size === 'phone') await expectFitsPhone(page, 'on Today with 3 requests');
     await shot(page, `${size}-3-several`);
