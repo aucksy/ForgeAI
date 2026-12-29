@@ -37,6 +37,7 @@ class LibraryLook(unittest.TestCase):
 
     def test_high_and_critical_count_until_somebody_read_them_and_again_after_the_day(self):
         self.assertEqual([len(look.open_ids([note(severity=s)], {}, '2026-12-30')) for s in ('HIGH', 'CRITICAL', 'MODERATE', '')], [1, 1, 0, 0])
+        self.assertEqual(len(look.open_ids([note(i='MAL-2025-1', severity='')], {}, '2026-12-30')), 1, 'a package that was taken over')
         self.assertEqual(look.open_ids([note(withdrawn=True)], {}, '2026-12-30'), [])
         ok = {'GHSA-1': {'why': 'read', 'until': '2026-12-30'}}
         self.assertEqual(look.open_ids([note()], ok, '2026-12-30'), [])

@@ -534,3 +534,22 @@ test('R-945: a link the company says expired is stored as final; every answered 
   assert.equal(readCashfreeLink({ link_status: 'EXPIRED' }, [], []).gone, true);
   assert.equal(readRazorpayLink({ status: 'created' }).gone, undefined);
 });
+
+test('R-1416: the look at open links is not done when the company cannot be reached; a link that it refuses is no fault of the job', async () => {
+  const kept = {};
+  const env = { ...ENV_CF, BACKUP: { get: async () => null, put: async (k, v) => { kept[k] = JSON.parse(v); } } };
+  const look = async (status) => {
+    const { error } = console;
+    console.error = () => {};
+    try {
+      return await runBillingReconcile(env, { fetchImpl: async () => new Response('{}', { status }), call: async (_env, fn) => (fn === 'hq_billing_open_links' ? [{ checkoutId: 'c1', linkId: 'mu_cf_link_1' }] : {}) });
+    } finally {
+      console.error = error;
+    }
+  };
+  const down = await look(503);
+  assert.deepEqual([down.asked, down.failed, 'noAnswer' in down], [1, 1, false]);
+  assert.deepEqual(Object.keys(kept['billing/links'].parts), ['links']);
+  assert.equal((await look(400)).failed, 1);
+  assert.deepEqual(kept['billing/links'].parts, {});
+});

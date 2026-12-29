@@ -485,9 +485,10 @@ export function reconcileLimit(env, provider) {
 export async function runBillingReconcile(env, { fetchImpl = fetch, call = rpc, now = new Date() } = {}) {
   if (!billingSettings(env).on) return { skipped: 'not set up' };
   const out = await askOpenLinks(env, { fetchImpl, call });
-  // R-1416: the links were not read, or the payment company answered for none of them.
-  await noteBilling(env, 'links', out.error || (out.failed > 0 && out.failed === out.asked) ? ['links'] : [], now);
-  return out;
+  const { noAnswer, ...told } = out;
+  // R-1416: the links were not read, or the payment company could not be reached for any of them. A link that it refuses is no fault of the job.
+  await noteBilling(env, 'links', out.error || (noAnswer > 0 && noAnswer === out.asked) ? ['links'] : [], now);
+  return told;
 }
 
 async function askOpenLinks(env, { fetchImpl, call }) {
@@ -502,7 +503,7 @@ async function askOpenLinks(env, { fetchImpl, call }) {
     return { error: code };
   }
   const list = (Array.isArray(rows) ? rows : []).filter((r) => r && str(r.linkId)).slice(0, reconcileLimit(env, s.provider));
-  const out = { asked: 0, paid: 0, applied: 0, duplicate: 0, kept: 0, unpaid: 0, gone: 0, failed: 0 };
+  const out = { asked: 0, paid: 0, applied: 0, duplicate: 0, kept: 0, unpaid: 0, gone: 0, failed: 0, noAnswer: 0 };
   let canMark = true;
   const seen = async (linkId, gone) => {
     if (!canMark) return;
@@ -524,6 +525,7 @@ async function askOpenLinks(env, { fetchImpl, call }) {
     }
     if (got.error) {
       out.failed += 1;
+      if (got.error === 'UNREACHABLE' || got.error === 'UNKNOWN') out.noAnswer += 1;
       continue;
     }
     if (!got.paid) {

@@ -29,6 +29,16 @@ export async function notePayCheck(db, ok, now = Date.now()) {
   }
 }
 
+/** A question passed the limit again (it was raised): the line in HQ goes. Writes only when there is a row. */
+export async function clearLimit(db, part, month) {
+  if (!db) return;
+  try {
+    await db.prepare('DELETE FROM assist_usage WHERE month = ?').bind(`limit:${part}:${month}`).run();
+  } catch (e) {
+    quiet(e);
+  }
+}
+
 /** A question got no AI answer, because the money of this month is used up. `part`: 'help' | 'trial'. */
 export async function noteLimit(db, part, month, now = Date.now()) {
   if (!db) return;

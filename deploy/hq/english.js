@@ -287,6 +287,8 @@ export async function rewrite(env, input, { fetchImpl = fetch, now = new Date(),
   });
   const base = safe.payload;
   const chain = modelChain(env);
+  // R-1416 (D-60): Google counts an answer without usable text too. One write at the end: the store takes about one a second for each key.
+  let lost = { tokensIn: 0, tokensOut: 0, rupees: 0 };
   let busy = false;
   for (const model of chain) {
     let r;
@@ -338,12 +340,13 @@ export async function rewrite(env, input, { fetchImpl = fetch, now = new Date(),
     const rupees = costRupees(model, tokensIn, tokensOut);
     if (!text) {
       log(`[hq-english] ${model} gave no usable text (finish ${data?.candidates?.[0]?.finishReason || 'none'}), trying the next`);
-      if (rupees > 0) await addUse(env, now, { tokensIn, tokensOut, rupees }); // R-1416 (D-60): Google counts it, so the month's cost does too
+      lost = { tokensIn: lost.tokensIn + tokensIn, tokensOut: lost.tokensOut + tokensOut, rupees: lost.rupees + rupees };
       continue;
     }
     if (model !== chain[0]) log(`[hq-english] answered by the backup model ${model} (wanted ${chain[0]})`);
-    const month = await addUse(env, now, { tokensIn, tokensOut, rupees });
+    const month = await addUse(env, now, { tokensIn: lost.tokensIn + tokensIn, tokensOut: lost.tokensOut + tokensOut, rupees: lost.rupees + rupees });
     return { text, model, fellBack: model !== chain[0], tokensIn, tokensOut, rupees, month };
   }
+  if (lost.rupees > 0) await addUse(env, now, lost);
   return { error: busy ? 'GEMINI_BUSY' : 'GEMINI_FAILED' };
 }

@@ -215,12 +215,13 @@ export default {
   async scheduled(controller, env, ctx) {
     // F79: every 10 minutes, open payment links are checked with each gym's payment company (pay.js).
     if (controller && controller.cron === PAY_CRON) {
+      const seen = {};
       ctx.waitUntil(
-        scheduledPay(env)
+        scheduledPay(env, { seen })
           .then(
             (n) => {
               if (n) console.log('[pay] scheduled check: payments found', n);
-              return true;
+              return !seen.notDone;
             },
             (e) => {
               console.error('[pay] scheduled check failed', e instanceof Error ? e.message : 'error');

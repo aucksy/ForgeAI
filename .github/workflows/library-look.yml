@@ -3,7 +3,7 @@ name: Library look (weekly)
 # R-1416 (audit A-38): once a week, do we use a library with a known security hole? scripts/ci/library_look.py asks the public list
 # api.osv.dev about every name and version in package-lock.json and the Gradle files. No build, no install, about one minute.
 # When something needs a look: one GitHub issue (label "libraries"; GitHub emails the owner) and a red run. This repository is public, so
-# both say only how many; "python scripts/ci/library_look.py" at home prints the names. The issue closes by itself when the look is clean.
+# both say only how many (library-accepted.json holds the ones that cannot reach a user); "python scripts/ci/library_look.py" at home prints the names. The issue closes by itself when the look is clean.
 # A push that changes the script runs only its self-tests.
 on:
   schedule:
@@ -50,9 +50,13 @@ jobs:
             [ -z "$open" ] || gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "The weekly look is clean."
             exit 0
           fi
+          # The list did not answer: red, but no issue, because nobody has to repair a library.
+          [ "$rc" = 3 ] || exit 1
           if [ -z "$open" ]; then
             gh label create libraries -R "$GITHUB_REPOSITORY" --color d93f0b --description "Weekly library look" --force
             gh issue create -R "$GITHUB_REPOSITORY" --label libraries --title "Weekly library look: it needs a look" \
               --body "$(cat look.txt) Tell Claude: library look. (Run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+          else
+            gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$(cat look.txt)"
           fi
           exit 1

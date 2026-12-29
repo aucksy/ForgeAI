@@ -47,7 +47,7 @@ import { countOf } from './plural.js';
 import { SUPABASE } from './proxy.js';
 import { giveBack, takeQuestion } from './questionCredits.js';
 import { noteService } from './aiService.js';
-import { noteLimit } from './jobWatch.js';
+import { clearLimit, noteLimit } from './jobWatch.js';
 import { GROQ_MODEL, GROQ_URL, aiFault, cleanText, errorCode, takeClip } from './voice.js';
 
 /** Claude Haiku 5.5: $0.10 in / $0.50 out per million tokens (help.js, aiMatch.js). */
@@ -654,6 +654,7 @@ async function monthlyRefusal(env, { gymId, phone }, month, paid) {
       await noteLimit(env.WEB, 'trial', month); // R-1416: HQ says so
       return { refused: answer(503, { reason: 'cap', error: CAP_WORDS }) };
     }
+    if (paid === false) await clearLimit(env.WEB, 'trial', month);
     // R-861 (A-03): one trial gym's own share of that pot (HQ's own allowance for a gym lifts it).
     if (paid === false && !(await hqAllowance(env.WEB, gymId))) {
       const ownerRow = await trialOwnerRow(env, phone, month);

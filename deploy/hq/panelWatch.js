@@ -22,10 +22,9 @@ const iso = (ms) => new Date(ms).toISOString();
 /** The India month of a moment, as the panel names its rows: "2026-12". PURE. */
 const indiaMonth = (now) => iso(now.getTime() + 5.5 * HOUR).slice(0, 7);
 
-/** { payCheck: { since } | null, aiLimit: { parts, since } | null }; both null when they cannot be read. */
+/** { payCheck?: { since }, aiLimit?: { parts, since } }: each is left out when there is nothing to say or it cannot be read. */
 export async function panelWatch(env, now = new Date()) {
-  const none = { payCheck: null, aiLimit: null };
-  if (!env.WEB) return none;
+  if (!env.WEB) return {};
   try {
     const month = indiaMonth(now);
     const { results } = await env.WEB
@@ -38,12 +37,12 @@ export async function panelWatch(env, now = new Date()) {
     const from = pay ? Number(pay.tokens_out) || Number(pay.tokens_in) : 0;
     const parts = ['help', 'trial'].filter((p) => row(`limit:${p}:${month}`));
     return {
-      payCheck: from && now.getTime() - from > PAY_QUIET_MS ? { since: iso(from) } : null,
-      aiLimit: parts.length ? { parts, since: iso(Math.min(...parts.map((p) => Number(row(`limit:${p}:${month}`).tokens_in)))) } : null,
+      ...(from && now.getTime() - from > PAY_QUIET_MS ? { payCheck: { since: iso(from) } } : {}),
+      ...(parts.length ? { aiLimit: { parts, since: iso(Math.min(...parts.map((p) => Number(row(`limit:${p}:${month}`).tokens_in)))) } } : {}),
     };
   } catch (e) {
     console.error('[hq-api] needs: the panel jobs could not be read', why(e));
-    return none;
+    return {};
   }
 }
 

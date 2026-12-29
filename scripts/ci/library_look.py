@@ -2,7 +2,7 @@
 """R-1416: the weekly look for libraries of ours with a known security hole.
 
 Reads package-lock.json (what the apps, the panel and HQ really use; developer packages and build tools are left out) and the Gradle files, and
-asks the public list api.osv.dev about each name and version. Only HIGH and CRITICAL count.
+asks the public list api.osv.dev about each name and version. HIGH and CRITICAL count, and a package that a stranger took over (MAL-...).
 
   python scripts/ci/library_look.py            at home: every name, its version and the repaired version
   python scripts/ci/library_look.py --count    in the cloud: only how many, because this repository is public
@@ -62,11 +62,11 @@ def gradle_packages(text):
 
 
 def open_ids(found, accepted, today):
-    """The holes that need a look: HIGH or CRITICAL, not withdrawn, and not accepted until a day that is still to come."""
+    """The holes that need a look: HIGH or CRITICAL (a package that was taken over has no such word), not withdrawn, and not accepted until a day that is still to come."""
     out = []
     for f in found:
         ok = accepted.get(f['id'])
-        if f['severity'] in BAD and not f['withdrawn'] and not (ok and ok.get('why') and ok.get('until', '') >= today):
+        if (f['severity'] in BAD or f['id'].startswith('MAL-')) and not f['withdrawn'] and not (ok and ok.get('why') and ok.get('until', '') >= today):
             out.append(f)
     return out
 

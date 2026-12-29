@@ -52,7 +52,7 @@ import { pagesAnswer, whyLine } from './helpPages.js';
 import { withNewApp } from './switches.js';
 import { giveBack, keyOf, takeQuestion } from './questionCredits.js';
 import { noteService } from './aiService.js';
-import { noteLimit } from './jobWatch.js';
+import { clearLimit, noteLimit } from './jobWatch.js';
 import { whoIsAsking } from './aiMatch.js';
 import { hmacHex } from './phoneCode.js';
 import { aiFault } from './voice.js';
@@ -218,6 +218,7 @@ export async function answerFor(env, v, now, { fetchImpl = fetch, timeoutMs = TI
     console.error('[help] could not read the month spend; no AI answer', e);
     return null;
   }
+  later(clearLimit(env.WEB, 'help', month));
   let r;
   try {
     r = await askClaude(env, v, fetchImpl, timeoutMs);

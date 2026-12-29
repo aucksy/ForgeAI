@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { needsLines, needsRose, needsTotal, rupees } from '../../apps/hq/public/logic.js';
-import { noteLimit, notePayCheck } from '../panel/jobWatch.js';
+import { clearLimit, noteLimit, notePayCheck } from '../panel/jobWatch.js';
 import { sqliteD1 } from '../panel/sqliteD1.mjs';
 import { runBillingDaily } from './billing.js';
 import { DbError } from './db.js';
@@ -31,11 +31,11 @@ const words = (d) => needsLines(d).map((l) => l.words);
 test('the payment look: no line while it works or before the first one; a line after an hour without a good end, failed or not started', async () => {
   const WEB = sqliteD1();
   const see = async () => (await panelWatch({ WEB }, NOW)).payCheck;
-  assert.equal(await see(), null);
+  assert.equal(await see(), undefined);
   await notePayCheck(WEB, true, ago(59));
-  assert.equal(await see(), null);
+  assert.equal(await see(), undefined);
   await notePayCheck(WEB, false, ago(5));
-  assert.equal(await see(), null, 'one bad one is made good by the next');
+  assert.equal(await see(), undefined, 'one bad one is made good by the next');
   await notePayCheck(WEB, true, ago(200));
   assert.deepEqual(await see(), { since: new Date(ago(200)).toISOString() });
   const never = sqliteD1();
@@ -49,7 +49,7 @@ test('the payment look: no line while it works or before the first one; a line a
 test('the AI money: only this month counts (India time), Help and the trial gyms apart', async () => {
   const WEB = sqliteD1();
   await noteLimit(WEB, 'help', '2026-11', ago(50_000));
-  assert.equal((await panelWatch({ WEB }, NOW)).aiLimit, null);
+  assert.deepEqual(await panelWatch({ WEB }, NOW), {});
   await noteLimit(WEB, 'trial', '2026-12', ago(90));
   await noteLimit(WEB, 'help', '2026-12', ago(30));
   const { aiLimit } = await panelWatch({ WEB }, NOW);
@@ -57,7 +57,9 @@ test('the AI money: only this month counts (India time), Help and the trial gyms
   assert.deepEqual(words({ aiLimit }), [
     'The AI money for this month is used up since 30 Dec 2026, 10:00. In Help, people get no AI answer until the new month starts. The AI Assistant rests for all trial gyms until the new month starts. To raise the limit, tell Claude: AI limit, help, trial.',
   ]);
-  assert.equal((await panelWatch({ WEB }, new Date('2026-12-31T19:00:00Z'))).aiLimit, null, '1 January in India: a new month');
+  assert.equal((await panelWatch({ WEB }, new Date('2026-12-31T19:00:00Z'))).aiLimit, undefined, '1 January in India: a new month');
+  await clearLimit(WEB, 'help', '2026-12');
+  assert.deepEqual((await panelWatch({ WEB }, NOW)).aiLimit.parts, ['trial'], 'the limit was raised: the first question that passes takes the line away');
 });
 
 test('the billing night: the real job writes it; a line after a bad night, gone after a good one, and one when it is silent', async () => {
@@ -100,11 +102,11 @@ test('the AI cost: a line only above the mark, and the mark can be changed', asy
 test('no line for an older server, a missing table or strange words; each line counts once and rings once', async () => {
   const down = { prepare: () => { throw new Error('down'); } };
   await quietly(async () => {
-    assert.deepEqual(await panelWatch({ WEB: down }, NOW), { payCheck: null, aiLimit: null });
+    assert.deepEqual(await panelWatch({ WEB: down }, NOW), {});
     assert.equal(await billingAlert({ BACKUP: { get: async () => { throw new Error('down'); } } }, NOW), null);
     assert.equal(await aiMonthAlert({ WEB: down }, NOW), null);
   });
-  for (const odd of [{}, { payCheck: null, aiLimit: null }, { payCheck: {} }, { aiLimit: { parts: ['x'], since: NOW.toISOString() } }, { billing: { failed: ['plans'], nights: 0, since: NOW.toISOString() } }, { aiMonth: { rupees: 'x' } }]) assert.deepEqual(needsLines(odd), []);
+  for (const odd of [{}, { payCheck: {} }, { aiLimit: { parts: ['x'], since: NOW.toISOString() } }, { billing: { failed: ['plans'], nights: 0, since: NOW.toISOString() } }, { aiMonth: { rupees: 'x' } }]) assert.deepEqual(needsLines(odd), []);
   const since = NOW.toISOString();
   const all = { payCheck: { since }, billing: { failed: ['plans'], nights: 1, since }, aiLimit: { parts: ['help'], since }, aiMonth: { rupees: 2500, limit: 2000 } };
   assert.equal(needsTotal(all), 4);

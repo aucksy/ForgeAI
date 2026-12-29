@@ -292,7 +292,7 @@ test('R-1416 (D-60): an answer without usable text costs money too: it is in the
     const out = await call('POST', '/api/english/rewrite', { id: 1, draft: 'hello there' }, env(), net);
     assert.equal(out.status, 200);
     assert.equal(asked, 2);
-    assert.deepEqual([out.body.month.calls, out.body.month.tokensIn, out.body.month.tokensOut], [2, 12000, 400]);
+    assert.deepEqual([out.body.month.calls, out.body.month.tokensIn, out.body.month.tokensOut], [1, 12000, 400]);
   } finally {
     console.warn = warn;
   }

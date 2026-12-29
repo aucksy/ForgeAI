@@ -32,7 +32,9 @@
     ".github/workflows/library-look.yml",
     "docs/changes/R-1416.json",
     "openspec/changes/hq-says-what-stopped",
-    "docs/OWNER-INBOX.md"
+    "docs/OWNER-INBOX.md",
+    "deploy/panel/pay.js",
+    "deploy/hq/billing.test.mjs"
   ],
   "screens": [
     "HQ Needs you",
@@ -61,8 +63,8 @@
       "evidence": "design.md; lines in the list that exists"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "A fresh helper read the plan and the code (review.md, 30 Dec 2026): 10 points, 9 repaired, 1 stays with its reason"
     },
     "G3_tests_first": {
       "done": true,
@@ -73,8 +75,8 @@
       "evidence": "panelWatch.js, jobWatch.js, logic.js, gymPage.js, library_look.py"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "review.md; the new lines are words in the list that exists",
       "feel_findings": []
     },
     "G6_proven": {

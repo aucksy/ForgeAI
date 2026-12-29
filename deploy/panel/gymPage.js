@@ -128,7 +128,7 @@ export function whatsappShare(gymName, pageUrl) {
 
 /** Indian rupees from paise: 150000 -> "₹1,500", 149950 -> "₹1,499.50", as the join page shows them (R-1416, A-32). PURE. */
 export function rupees(paise) {
-  const n = Math.round(Number(paise));
+  const n = Math.max(0, Math.round(Number(paise) || 0));
   const part = n % 100;
   return `₹${Math.floor(n / 100).toLocaleString('en-IN')}${part ? `.${String(part).padStart(2, '0')}` : ''}`;
 }

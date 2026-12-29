@@ -541,7 +541,10 @@ export async function checkWithCompany(env, db, row, { f = fetch, force = false,
   } catch (e) {
     // Only the connection's OWN keys failing switches it off; an old account's kept keys failing never does.
     if (e instanceof PayError && e.code === 'BAD_KEYS' && conn.status === 'on' && keys === creds) await turnOffCached(db, conn, 'bad_keys', now);
-    else console.warn('[pay] status check failed', row.provider, e instanceof PayError ? e.code : 'error');
+    else {
+      console.warn('[pay] status check failed', row.provider, e instanceof PayError ? e.code : 'error');
+      if (cache && (!(e instanceof PayError) || e.code === 'UNREACHABLE')) cache.noAnswer = (cache.noAnswer || 0) + 1;
+    }
     await noAnswer(true);
     return done(null);
   }
@@ -2051,13 +2054,22 @@ async function handleHook(request, env, db, provider, hookId, f, now) {
  * round 2, R-542) links WE closed that the company has not said are closed, not asked for 30 minutes. Then keys kept
  * after a disconnect that nothing needs any more are wiped.
  */
-export async function scheduledPay(env, { f: base = fetch, now = Date.now() } = {}) {
+export async function scheduledPay(env, { f: base = fetch, now = Date.now(), seen = {} } = {}) {
   // Review round 4 (R-554): one cron run is ONE invocation: at most 40 D1 queries and 40 outside calls (free plan: 50).
   const db = d1Meter(env && env.WEB);
   const f = countedFetch(base, runBudget(env));
-  if (!(await tablesReady(db)) || !hasMasterKey(env)) return 0;
+  // R-1416: `seen.notDone` = this run looked at nothing although it had to (worker.js tells HQ).
+  if (!(await tablesReady(db))) {
+    seen.notDone = Boolean(db);
+    return 0;
+  }
+  if (!hasMasterKey(env)) {
+    // A company can only be connected with the key, so a connection without the key = the key is lost.
+    seen.notDone = Boolean(await db.prepare("SELECT 1 AS x FROM pay_connections WHERE status = 'on' LIMIT 1").first());
+    return 0;
+  }
   try {
-    return await askDueLinks(env, db, f, now);
+    return await askDueLinks(env, db, f, now, seen);
   } finally {
     // Review round 4 (R-554): on EVERY run, whatever the links cost or however the run ended: the asks always leave
     // room for this one query, so keys settled in this very run are wiped in it.
@@ -2070,7 +2082,7 @@ export async function scheduledPay(env, { f: base = fetch, now = Date.now() } = 
 }
 
 /** The 10-minute check's asks (scheduledPay). -> how many found paid. */
-async function askDueLinks(env, db, f, now) {
+async function askDueLinks(env, db, f, now, seen) {
   // Review round 3 (R-550): longest-not-asked first, open or closed alike. Before, open links went first and every open
   // link was due on every run, so past 40 open links the closed-but-payable ones never got a turn.
   const rows =
@@ -2093,6 +2105,7 @@ async function askDueLinks(env, db, f, now) {
   const at = nowIso(now);
   await db.prepare(`UPDATE pay_requests SET checked_at = ? WHERE checked_at <> ? AND id IN (${rows.map(() => '?').join(', ')})`).bind(at, CHECK_DONE, ...rows.map((r) => r.id)).run();
   let paid = 0;
+  let asked = 0;
   const notAsked = [];
   for (const row of rows) {
     // Room for one more ask, the one write below that gives the links not asked their turn back, and the wipe.
@@ -2100,9 +2113,12 @@ async function askDueLinks(env, db, f, now) {
       notAsked.push(row);
       continue;
     }
+    asked += 1;
     const fresh = await checkWithCompany(env, db, row, { f, now, force: true, cache, marked: true, reread: false });
     if (fresh && fresh.status === 'paid') paid += 1;
   }
+  // R-1416: no company could be reached for any link, or our key no longer opens what it closed. A link that a company refuses is no fault of the run.
+  seen.notDone = asked > 0 && cache.noAnswer === asked;
   // Links this run had no room for keep their place at the front of the line (one write).
   if (notAsked.length) {
     await db.batch(notAsked.map((r) => db.prepare('UPDATE pay_requests SET checked_at = ? WHERE id = ? AND checked_at = ?').bind(r.checked_at, r.id, at)));
