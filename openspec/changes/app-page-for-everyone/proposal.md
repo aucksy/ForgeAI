@@ -51,4 +51,4 @@ Pages: get-app.html, the member website. Server: the address in the panel's Work
 ## Gate
 Lane: Light
 Source: new work
-Owner yes: open. He asked for the page; the live step waits for his yes to the 3 pictures.
+Owner yes: "Yes, both" (29 Dec 2026, 10:32 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217, question 79 with pictures PHONES.png and 3-computer.jpg). It covers: the page goes live, and the 3 places about TestFlight on mettleup.fit go away. It covers R-1408 only.

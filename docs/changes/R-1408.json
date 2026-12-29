@@ -6,7 +6,7 @@
   "findings": [
     "F651"
   ],
-  "approved_by": "\"And for the website where they go and click on get the free app, I feel like they should be redirected to a page which, gives them a button to go to Google Play Store, and for iPhone it says coming soon.\" (owner, 29 Dec 2026, 09:44:13 IST). The live step waits for his yes to the pictures.",
+  "approved_by": "\"And for the website where they go and click on get the free app, I feel like they should be redirected to a page which, gives them a button to go to Google Play Store, and for iPhone it says coming soon.\" (owner, 29 Dec 2026, 09:44:13 IST). Live step: \"Yes, both\" (owner, 29 Dec 2026, 10:32 IST, question 79: the page goes live, and the TestFlight words on mettleup.fit go away).",
   "status": "active",
   "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
   "dark": false,
@@ -22,7 +22,9 @@
     "apps/dashboard/public/member-site",
     "apps/dashboard/e2e/r1408-app-page.spec.mjs",
     "docs/changes/R-1408.json",
-    "openspec/changes/app-page-for-everyone"
+    "openspec/changes/app-page-for-everyone",
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+    "apps/dashboard/test/crm/accessWords.test.ts"
   ],
   "screens": [
     "Get the app page (web, /get-app)"
