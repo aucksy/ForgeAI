@@ -10,7 +10,37 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Tap Check in when you are at the gym\.'
-- tapOn: "^Check in$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "check-in"
+- waitForAnimationToEnd
+# in-view: sub-see-id.yaml just brought this button into view
+- tapOn:
+    id: "check-in"
+# The internet went off a moment ago. A phone can still wait on its old connection: after 30 seconds the page then says,
+# correctly, that the gym does not answer, and "Check in" stays there. One more tap must give the words for no internet.
+- extendedWaitUntil:
+    visible: '(Your phone is offline\.|We could not reach the gym\.).*'
+    timeout: 60000
+    optional: true  # why: the checks below decide
+- scrollUntilVisible:
+    element: 'We could not reach the gym\..*'
+    direction: DOWN
+    timeout: 8000
+    optional: true  # why: the page may say at once that the phone is offline
+- runFlow:
+    when:
+      visible: 'We could not reach the gym\..*'
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "check-in"
+      - waitForAnimationToEnd
+      # in-view: sub-see-id.yaml just brought this button into view
+      - tapOn:
+          id: "check-in"
 - extendedWaitUntil:
     visible: 'Your phone is offline\. Check in at the front desk, or tap Check in when you are back online\.'
     timeout: 60000
