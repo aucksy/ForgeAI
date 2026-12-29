@@ -949,7 +949,10 @@ class MainActivity : ComponentActivity() {
     val pausedNow = WatchCopy.paused(WatchState.setLine(this))
     // R-1171: read at each check, so the hold ends within RECHECK_MS after alerts were allowed. A diary line with aod=1
     // and hold=1 can only be this hold.
-    val mode = SelfDim.wanted(
+    // R-1412: MettleUp does not dim under the watch's own box ([dimNow]), so a box that nobody answers must not keep the
+    // screen fully bright: after BOX_HOLD_MS the watch's own timeout decides. [onResume] holds the screen again.
+    val boxLeft = boxOpen && SystemClock.elapsedRealtime() - boxAt > BOX_HOLD_MS
+    val mode = !boxLeft && SelfDim.wanted(
       workoutOpen = open, onScreen = onScreen, aodOn = aod, saverOn = saver, blackedOut = blacked,
       canPost = Bridging.canPost(this),
     )
@@ -1696,6 +1699,9 @@ class MainActivity : ComponentActivity() {
 
     /** F378, R-1171: how long no new touch counts after a question comes or goes. */
     private const val STEPS_NO_TOUCH_MS = 500L
+
+    /** R-1412: how long the watch's own box may stand open in a workout before MettleUp lets the screen go. */
+    private const val BOX_HOLD_MS = 120_000L
 
     /** The scheme of the link the phone opens this app with (AndroidManifest.xml, WearSync.WATCH_OPEN_URI). */
     internal const val LINK_SCHEME = "mettleup-watch"

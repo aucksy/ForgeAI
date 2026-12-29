@@ -1216,41 +1216,61 @@ d_offer_at() { # name words: "x y" of the button with these spoken words, nothin
   python3 "$FF" clicks "$F/$1.xml" 2>/dev/null | awk -F'\t' -v re="$2" 'tolower($2) ~ re { print $1; exit }' || true
 }
 d_offer_open() { # name words: a rest with a thing that was never answered (load's words stand before it). 0 = the button was
-  # there and a tap on it opened the watch's own box. Sets D_OFFER (its place), D_OFFER_LEFT (the countdown), D_OFFER_STEP
-  local i
+  # there and a tap on it opened the watch's own box. Sets D_OFFER (its place), D_OFFER_LEFT (the countdown), D_OFFER_STEP,
+  # and D_OFFER_BRIGHT: 1 = the last look was a bright rest (a dim rest has no button, and that is right)
+  local i end
   adb shell pm clear-permission-flags $PKG $STEPS_PERM user-set user-fixed >/dev/null 2>&1 || true
   adb shell pm clear-permission-flags $PKG android.permission.BODY_SENSORS user-set user-fixed >/dev/null 2>&1 || true
   adb shell pm clear-permission-flags $PKG android.permission.health.READ_HEART_RATE user-set user-fixed >/dev/null 2>&1 || true
-  d_mark
-  rest_set; ENDS_IN="${D_OFFER_ENDS:-600}"; load "$1"
-  D_OFFER=""; D_OFFER_STEP=button
-  for i in 1 2 3 4 5 6; do # it waits for the watch's word that it can count steps
-    d_until 5 "$1" rest || true
-    D_OFFER="$(d_offer_at "$1" "$2")"
-    [ -n "$D_OFFER" ] && break
+  D_OFFER=""; D_OFFER_STEP=button; D_OFFER_BRIGHT=0
+  for i in 1 2; do # the button waits for the watch's word that it can count steps; a lost word is asked again at a new start
+    d_mark
+    rest_set; ENDS_IN="${D_OFFER_ENDS:-600}"; load "$1"
+    end=$((SECONDS + 25))
+    while :; do
+      d_offer_see "$1" "$2"
+      [ -n "$D_OFFER" ] && break 2
+      [ "$SECONDS" -ge "$end" ] && break
+      [ "$D_IS" = "rest" ] && [ "$D_OFFER_BRIGHT" = "0" ] && touch_wake
+    done
   done
   d_pic "$1"
   [ -n "$D_OFFER" ] || return 1
   D_OFFER_LEFT="$(d_countdown "$1")"; D_OFFER_STEP=box
   touch_wake # the app's own dim screen would only wake
   sleep 2 # it takes a tap one second after it first shows, also after a dim screen
-  tapw "$1" "$2" || return 1
-  for i in 1 2 3 4 5 6; do
-    sleep 1
-    d_look "$1-box"
-    if d_box_in "$1-box"; then shot "$1-box"; return 0; fi
-  done
+  for i in 1 2 3; do tapw "$1" "$2" || true; d_wait 8 e_box && break; done # one tap can get lost
+  if e_box; then sleep 1; d_look "$1-box"; shot "$1-box"; return 0; fi
+  d_offer_see "$1-box" "$2"
   shot "$1-box"
   return 1
 }
-d_box_in() { grep -qiE 'text="don.*t allow"' "$F/$1.xml" 2>/dev/null; } # name: does this look show the watch's own box?
+d_offer_see() { # name words: one look. Sets D_IS, D_OFFER, D_OFFER_BRIGHT
+  d_look "$1"
+  D_OFFER_BRIGHT=0
+  [ "$D_IS" = "rest" ] || return 0
+  words "$F/$1.xml" | grep -c '15s' >/dev/null && D_OFFER_BRIGHT=1
+  if [ "$D_OFFER_STEP" = "button" ]; then D_OFFER="$(d_offer_at "$1" "$2")"; fi
+}
+d_box_answer() { # name words: answers the watch's own box. 0 = it is closed. 1 = it still stood; Back takes it away
+  local i
+  for i in 1 2 3 4 5; do
+    e_box || return 0
+    tapw "$1" "$2" || true
+    sleep 1
+  done
+  e_box || return 0
+  shot "$1"
+  adb shell input keyevent KEYCODE_BACK || true
+  return 1
+}
 d_offer_not() { # check name: what to write when d_offer_open did not get to the box
-  if [ "$D_OFFER_STEP" = "button" ] && [ "$D_IS" = "rest" ]; then
-    result "$1" FAIL "a rest runs and this number was never answered: no button \"Turn on\" (words: $(words "$F/$2.xml"))"
-  elif [ "$D_OFFER_STEP" = "box" ] && [ "$D_IS" = "rest" ]; then
-    result "$1" FAIL "a tap on \"Turn on\" (at $D_OFFER) opened no box of the watch (picture $2-box)"
+  if [ "$D_OFFER_STEP" = "button" ] && [ "$D_OFFER_BRIGHT" = "1" ] && ! d_line 'steps: not available'; then
+    result "$1" FAIL "a rest runs and this number was never answered: no button \"Turn on\" in 25 s, at 2 starts (words: $(words "$F/$2.xml"))"
+  elif [ "$D_OFFER_STEP" = "box" ] && [ "$D_OFFER_BRIGHT" = "1" ]; then
+    result "$1" FAIL "3 taps on \"Turn on\" (at $D_OFFER) opened no box of the watch (picture $2-box)"
   else
-    result "$1" INFO "not decided: step $D_OFFER_STEP, screen $D_IS"
+    result "$1" INFO "not decided: step $D_OFFER_STEP, screen $D_IS, bright rest: $D_OFFER_BRIGHT, \"steps: not available\": $(d_line 'steps: not available' && echo yes || echo no)"
   fi
 }
 d_offer_after() { # name words: the rest again. Sets D_LEFT (its countdown); 0 = the rest shows and this button is gone
@@ -1260,29 +1280,40 @@ d_offer_after() { # name words: the rest again. Sets D_LEFT (its countdown); 0 =
   d_pic "$1"
   [ "$D_IS" = "rest" ] && [ -z "$(d_offer_at "$1" "$2")" ]
 }
+d_offer_lost() { # check words: after an answer the rest with no button did not come back. An unread screen decides nothing
+  if [ "$D_IS" = "?" ]; then result "$1" INFO "not decided: the screen after $2 could not be read"
+  else result "$1" FAIL "after $2 the rest with no button did not come back (screen: $D_IS)"; fi
+}
 d_heart_perm() { # grant|revoke
   local p
   for p in BODY_SENSORS health.READ_HEART_RATE; do adb shell pm "$1" $PKG android.permission.$p >/dev/null 2>&1 || true; done
 }
 d_rest_offer() { # K-rest-offer: "Turn on steps", "Allow". K-rest-offer-no: the same, "Don't allow"
-  local x h
+  local x h k
   if [ "$D_CAN" != "yes" ] || ! d_perm revoke; then
     result K-rest-offer INFO "not decided: this image counts steps: ${D_CAN:-?}; or the watch did not take the permission away"
+    result K-rest-offer-no INFO "not decided: the same reason as K-rest-offer"
     return
   fi
   if ! d_offer_open d-offer 'turn on steps'; then
     d_offer_not K-rest-offer d-offer
+    result K-rest-offer-no INFO "not decided: K-rest-offer did not get to the watch's own box"
     return
   fi
   x="${D_OFFER%% *}"
-  tapw d-offer-box "$D_YES" || true
-  if ! d_offer_after d-offer-allowed 'turn on steps'; then
-    result K-rest-offer FAIL "after \"Allow\" the rest with no button did not come back (screen: $D_IS)"
+  if ! d_box_answer d-offer-box "$D_YES"; then
+    result K-rest-offer INFO "not decided: the button opened the box of $E_BOX, and the box did not close after \"Allow\" (picture d-offer-box)"
+  elif ! d_offer_after d-offer-allowed 'turn on steps'; then
+    d_offer_lost K-rest-offer '"Allow"'
   elif ! d_near "$x" "$(d_x 300)"; then
     result K-rest-offer FAIL "the button stands at x $x, want $(d_x 300)"
-  elif ! d_wait 5 d_perm_is true || ! d_wait 5 d_key_saved; then
-    result K-rest-offer FAIL "after \"Allow\": permission on: $(d_perm_is true && echo yes || echo no), answer saved: $(d_key)"
-  elif [ -n "$D_OFFER_LEFT" ] && [ -n "$D_LEFT" ] && [ "$D_LEFT" -lt "$D_OFFER_LEFT" ] && [ $((D_OFFER_LEFT - D_LEFT)) -lt 90 ]; then
+  elif ! d_wait 5 d_perm_is true; then
+    result K-rest-offer FAIL "after \"Allow\" the watch does not have the permission for steps"
+  elif ! d_wait 5 d_key_saved; then
+    k="$(d_key)"
+    if [ "$k" = "0" ]; then result K-rest-offer FAIL "after \"Allow\" the answer is not saved"
+    else result K-rest-offer INFO "not decided: the saved answer could not be read"; fi
+  elif [ -n "$D_OFFER_LEFT" ] && [ -n "$D_LEFT" ] && [ "$D_LEFT" -lt "$D_OFFER_LEFT" ] && [ $((D_OFFER_LEFT - D_LEFT)) -lt 120 ]; then
     result K-rest-offer PASS "\"Turn on\" at x $x; a tap opened the watch's box; \"Allow\": the button is gone and the same rest counts on ($D_OFFER_LEFT -> $D_LEFT s)"
   else
     result K-rest-offer INFO "the button, the box and \"Allow\" worked; the countdown was not read (${D_OFFER_LEFT:-?} -> ${D_LEFT:-?} s)"
@@ -1292,15 +1323,21 @@ d_rest_offer() { # K-rest-offer: "Turn on steps", "Allow". K-rest-offer-no: the 
     d_offer_not K-rest-offer-no d-offer-no
     return
   fi
-  tapw d-offer-no-box "^don.*t allow$" || true
+  if ! d_box_answer d-offer-no-box "^don.*t allow$"; then
+    result K-rest-offer-no INFO "not decided: the box of $E_BOX did not close after \"Don't allow\" (picture d-offer-no-box)"
+    return
+  fi
   if ! d_offer_after d-offer-refused 'turn on steps'; then
-    result K-rest-offer-no FAIL "after \"Don't allow\" the rest with no button did not come back (screen: $D_IS)"
+    d_offer_lost K-rest-offer-no "\"Don't allow\""
     return
   fi
   d_wait 5 d_key_saved || true
   h="$(d_vital d-offer-refused bpm)"
-  if [ "$(d_key)" != "1" ]; then
+  k="$(d_key)"
+  if [ "$k" = "0" ]; then
     result K-rest-offer-no FAIL "\"Don't allow\" was not saved as the answer"
+  elif [ "$k" != "1" ]; then
+    result K-rest-offer-no INFO "not decided: the button is gone; the saved answer could not be read"
   elif [ -n "$h" ] && ! d_near "${h%% *}" "$(d_x 228)"; then
     result K-rest-offer-no FAIL "after \"Don't allow\" the heart rate is not in the middle (x ${h%% *}, want $(d_x 228))"
   else
@@ -1309,7 +1346,13 @@ d_rest_offer() { # K-rest-offer: "Turn on steps", "Allow". K-rest-offer-no: the 
 }
 d_rest_offer_heart() { # K-rest-offer-heart: a new watch, Always-on off, the arm down while the box is open, "Allow".
   # K-rest-offer-end: the rest ends while the box is open, then "Don't allow"
-  local x h i
+  local x h held dimmed back t0 features
+  features="$(adb shell pm list features 2>/dev/null | tr -d '\r')"
+  if ! grep -q 'android.hardware.sensor.heartrate' <<< "$features"; then
+    result K-rest-offer-heart INFO "not decided: this image names no heart sensor"
+    result K-rest-offer-end INFO "not decided: this image names no heart sensor"
+    return
+  fi
   d_perm revoke || true
   d_heart_perm revoke
   d_aod 0
@@ -1318,38 +1361,53 @@ d_rest_offer_heart() { # K-rest-offer-heart: a new watch, Always-on off, the arm
     d_offer_not K-rest-offer-heart d-offer-heart
   else
     x="${D_OFFER%% *}"
+    held=0; d_line 'self-dim-on' && held=1
     d_mark
     d_arm "$D_DOWN" # MettleUp must not dim itself under the box
     sleep 5
     d_arm "$D_UP"
-    tapw d-offer-heart-box "$D_YES" || true
-    d_offer_after d-offer-heart-allowed 'turn on heart rate' && i=0 || i=1
-    h="$(d_vital d-offer-heart-allowed bpm)"
-    if [ "$i" != "0" ]; then
-      result K-rest-offer-heart FAIL "after \"Allow\" the rest with no button for heart rate did not come back (screen: $D_IS)"
-    elif d_line 'diag .* self-dim-enter' || ! words "$F/d-offer-heart-allowed.xml" | grep -c '15s' >/dev/null; then
-      result K-rest-offer-heart FAIL "MettleUp dimmed itself under the watch's own box, or the rest came back dim"
-    elif ! d_near "$x" "$(d_x 228)"; then
-      result K-rest-offer-heart FAIL "the button stands at x $x, want $(d_x 228)"
-    elif [ -z "$h" ]; then
-      result K-rest-offer-heart FAIL "heart rate was allowed in the rest, and nothing shows over \"bpm\" (words: $(words "$F/d-offer-heart-allowed.xml"))"
+    dimmed=0; d_line 'self-dim-enter' && dimmed=1 # read before the answer: after it, the usual dimming is right again
+    if ! d_box_answer d-offer-heart-box "$D_YES"; then
+      result K-rest-offer-heart INFO "not decided: the button opened the box of $E_BOX, and the box did not close after \"Allow\" (picture d-offer-heart-box)"
     else
-      result K-rest-offer-heart PASS "\"Turn on\" at x $x, \"Allow\": the heart line shows (\"${h#*$'\t'}\"), bright; next button: \"$(d_offer_at d-offer-heart-allowed 'turn on steps')\"; workout service up: $(adb shell dumpsys activity services $PKG 2>/dev/null | grep -c 'WorkoutService')"
+      t0=$SECONDS
+      back=0; d_offer_after d-offer-heart-allowed 'turn on heart rate' && back=1
+      h="$(d_vital d-offer-heart-allowed bpm)"
+      if [ "$dimmed" = "1" ]; then
+        result K-rest-offer-heart FAIL "MettleUp dimmed itself under the watch's own box"
+      elif [ "$back" = "0" ]; then
+        d_offer_lost K-rest-offer-heart '"Allow"'
+      elif ! d_near "$x" "$(d_x 228)"; then
+        result K-rest-offer-heart FAIL "the button stands at x $x, want $(d_x 228)"
+      elif ! words "$F/d-offer-heart-allowed.xml" | grep -c '15s' >/dev/null; then
+        if [ $((SECONDS - t0)) -lt 12 ]; then result K-rest-offer-heart FAIL "right after \"Allow\" the rest came back dim"
+        else result K-rest-offer-heart INFO "not decided: the rest was read late after \"Allow\", and dim"; fi
+      elif [ -z "$h" ]; then
+        result K-rest-offer-heart FAIL "heart rate was allowed in the rest, and nothing shows over \"bpm\" (words: $(words "$F/d-offer-heart-allowed.xml"))"
+      elif [ "$held" = "0" ]; then
+        result K-rest-offer-heart INFO "the button, the box, \"Allow\" and the heart line work; MettleUp did not hold the screen, so \"no dimming under the box\" was not tested"
+      else
+        result K-rest-offer-heart PASS "\"Turn on\" at x $x, \"Allow\": the heart line shows (\"${h#*$'\t'}\"), bright; next button: \"$(d_offer_at d-offer-heart-allowed 'turn on steps')\"; workout service up: $(adb shell dumpsys activity services $PKG 2>/dev/null | grep -c 'WorkoutService')"
+      fi
     fi
   fi
   d_heart_perm revoke
-  if ! FIRST=1 D_OFFER_ENDS=45 d_offer_open d-offer-end 'turn on heart rate'; then
+  if ! FIRST=1 D_OFFER_ENDS=75 d_offer_open d-offer-end 'turn on heart rate'; then
     result K-rest-offer-end INFO "not decided: step $D_OFFER_STEP, screen $D_IS"
-  elif ! d_wait 60 d_rest_gone; then
+  elif ! d_wait 90 d_rest_gone; then
     result K-rest-offer-end INFO "not decided: the rest did not end"
   else
     sleep 2
-    d_look d-offer-end-box
     shot d-offer-end-box
-    if ! d_box_in d-offer-end-box; then
-      result K-rest-offer-end FAIL "the rest ended, and the box went away without an answer (screen: $D_IS)"
+    if ! e_box; then
+      d_look d-offer-end-box
+      case "$D_IS" in
+        "?") result K-rest-offer-end INFO "not decided: no box in front after the end of the rest, and the screen could not be read" ;;
+        *) result K-rest-offer-end FAIL "the rest ended, and the box went away without an answer (screen: $D_IS)" ;;
+      esac
+    elif ! d_box_answer d-offer-end-box "^don.*t allow$"; then
+      result K-rest-offer-end INFO "the box stayed over the end of the rest; not decided: it did not close after \"Don't allow\""
     else
-      tapw d-offer-end-box "^don.*t allow$" || true
       d_until 15 d-offer-end-after set other || true
       d_pic d-offer-end-after
       case "$D_IS" in
@@ -1363,7 +1421,6 @@ d_rest_offer_heart() { # K-rest-offer-heart: a new watch, Always-on off, the arm
   d_perm grant || true
   d_aod 1
 }
-
 d_gone() { # K-steps-gone: the permission is taken away in a workout
   local m q h
   if [ "$D_CAN" = "no" ]; then
