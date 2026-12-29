@@ -1,5 +1,6 @@
--- NOT APPLIED. Needs the owner's yes before it goes live (R-1409, F652). Re-runnable. Apply after 0055 (_pass_company),
--- 0143 (phone_backups), 0196 (member_membership) and 0228 (plus_life_offer, member_plus_life). Best before the offer starts.
+-- NOT APPLIED. Needs the owner's yes before it goes live (R-1409, F652). Re-runnable. Apply after 0055 (_checkin_plan_ok),
+-- 0104 (_member_roster_pick), 0121, 0143 (phone_backups), 0151 (gym_member_signins) and 0228 (plus_life_offer,
+-- member_plus_life). Best before the offer starts. If 0228 ever runs again, run this file after it: 0228 knows one pool only.
 -- Additive: three new columns on plus_life_offer, one on member_plus_life, four new functions. Three functions of 0228 get a
 -- new body with the same names and arguments: member_plus_life_ask, hq_plus_life, hq_plus_life_set. The rule
 -- plus_life_never_over of 0228 is replaced by the rule plus_life_never_over_most.
@@ -44,46 +45,43 @@ begin
   return case when ua ~* '(cfnetwork|darwin|iphone|ipad)' then 'iphone' else 'android' end;
 end $$;
 
--- Has this gym member a running plan (or a pass)? The same conditions as member_membership (0055, 0196).
+-- Has this gym member a running plan (or a pass) today? The rule of "My membership" as it is live (0103, 0104, 0121): the
+-- number is proved, or the desk named the person; a shared number counts only for a person who is known. No name check.
 create or replace function public._plus_life_gym_plan(m public.gym_members) returns boolean
   language plpgsql stable security definer set search_path = public as $$
-declare
-  ph text := public._norm_phone(m.checkin_phone);
-  day text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD');
-  roster public.crm_records;
+declare ph text := public._norm_phone(m.checkin_phone); r public.crm_records;
 begin
-  if m.left_at is not null or m.phone_checked_at is null or ph is null then return false; end if;
-  roster := public._checkin_roster_member(m.gym_id, ph);
-  if roster.id is null then return false; end if;
-  if public._first_name_key(roster.data->>'fullName') is null
-     or public._first_name_key(roster.data->>'fullName') is distinct from public._first_name_key(m.name) then return false; end if;
-  if (select count(*) from public.crm_records r
-       where r.gym_id = m.gym_id and r.kind = 'member' and not r.deleted
-         and coalesce(r.data->>'archived', 'false') <> 'true'
-         and public._norm_phone(r.data->>'phone') = ph) > 1 then return false; end if;
-  if public._pass_company(roster.data) is not null then return true; end if;
-  return exists (select 1 from public.crm_records r
-                  where r.gym_id = m.gym_id and r.kind = 'membership' and not r.deleted
-                    and r.data->>'memberId' = roster.id
-                    and coalesce(r.data->>'cancelled', 'false') <> 'true'
-                    and r.data->>'startsOn' <= day and r.data->>'endsOn' >= day);
+  if m.left_at is not null or ph is null or (m.phone_checked_at is null and m.roster_id is null) then return false; end if;
+  r := public._member_roster_pick(m.member_id, m.gym_id, ph);
+  if r.id is null then return false; end if;
+  if r.id is distinct from m.roster_id
+     and (select count(*) from public.crm_records r2
+           where r2.gym_id = m.gym_id and r2.kind = 'member' and not r2.deleted
+             and coalesce(r2.data->>'archived', 'false') <> 'true'
+             and public._norm_phone(r2.data->>'phone') = ph) > 1 then return false; end if;
+  return public._checkin_plan_ok(m.gym_id, r.id, to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD'));
 end $$;
 
--- How many gifts of this pool sleep now. The bridge from an account to a gym member is the coded phone number (0143).
+-- How many gifts of this pool sleep now. Two bridges from an account to a gym member: the sign-in that the phone had when it
+-- joined or proved the number (0151, gym_member_signins), and the coded phone number (0143, phone_backups).
 create or replace function public._plus_life_asleep(p_phone text) returns int
   language sql stable security definer set search_path = public, extensions as $$
   with gifts as materialized (
-    select g.user_id, c.code
-      from public.member_plus_life g cross join lateral unnest(public._plus_life_codes(g.user_id)) as c(code)
-     where g.via = 'count' and g.phone = p_phone
+    select g.user_id from public.member_plus_life g where g.via = 'count' and g.phone = p_phone
+  ), coded as materialized (
+    select g.user_id, c.code from gifts g cross join lateral unnest(public._plus_life_codes(g.user_id)) as c(code)
   ), people as materialized (
     select m.member_id, substr(encode(hmac('account:' || public._norm_phone(m.checkin_phone), s.secret, 'sha256'), 'hex'), 1, 40) as code
       from public.gym_members m join public.phone_code_settings s on s.id
-     where m.left_at is null and m.phone_checked_at is not null and public._norm_phone(m.checkin_phone) is not null
-       and exists (select 1 from gifts)
+     where m.left_at is null and (m.phone_checked_at is not null or m.roster_id is not null)
+       and public._norm_phone(m.checkin_phone) is not null and exists (select 1 from coded)
+  ), pairs as (
+    select c.user_id, p.member_id from coded c join people p on p.code = c.code
+    union
+    select g.user_id, s.member_id from gifts g join public.gym_member_signins s on s.user_id = g.user_id
   )
   select count(distinct f.user_id)::int
-    from gifts f join people p on p.code = f.code join public.gym_members m on m.member_id = p.member_id
+    from pairs f join public.gym_members m on m.member_id = f.member_id
    where public._plus_life_gym_plan(m)
 $$;
 

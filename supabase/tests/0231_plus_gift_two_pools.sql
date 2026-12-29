@@ -66,8 +66,8 @@ $$;
 
 do $$
 declare
-  gym uuid; a uuid; b uuid; c uuid; g0 uuid; u uuid; r jsonb; e text; i int; t0 timestamptz; line0 bigint;
-  before_a int; before_i int; row1 public.gym_members; mm jsonb;
+  gym uuid; a uuid; b uuid; c uuid; g0 uuid; u uuid; r jsonb; e text; i int; ms int; t0 timestamptz; line0 bigint;
+  row1 public.gym_members; mm jsonb;
   fails text := ''; checks int := 0;
 begin
   if to_regprocedure('public._plus_life_asleep(text)') is null then raise exception 'RESULT FAIL: 0231 not there (_plus_life_asleep)'; end if;
@@ -112,7 +112,7 @@ begin
   insert into public.gyms(name, join_code, crm_version) values ('T231 gym', 'T231GA', 1) returning gym_id into gym;
   perform pg_temp.t231_offer(200, 0);
   delete from public.member_plus_life;
-  for i in 1..13 loop
+  for i in 1..15 loop
     insert into public.member_plus_life(user_id, via) values (pg_temp.t231_user('g' || i, i), 'count');
     if i <> 13 then perform pg_temp.t231_person(gym, i); end if;   -- 13: no gym
   end loop;
@@ -127,31 +127,46 @@ begin
   update public.gym_members set left_at = now() where key_hash = public._hash_key('t231-key-8');
   perform pg_temp.t231_sale(gym, 9, -5, 25);                     -- 9 the number was not proved: counts
   update public.gym_members set phone_checked_at = null where key_hash = public._hash_key('t231-key-9');
-  perform pg_temp.t231_sale(gym, 10, -5, 25);                    -- 10 another first name on the list: counts
+  perform pg_temp.t231_sale(gym, 10, -5, 25);                    -- 10 another first name on the list, the number is proved: sleeps
   update public.crm_records set data = data || '{"fullName": "Ravi Verma"}' where gym_id = gym and id = 't231-m10';
   perform pg_temp.t231_sale(gym, 11, -5, 25);                    -- 11 two people with one number on the list: counts
   insert into public.crm_records(gym_id, kind, id, data, version)
     values (gym, 'member', 't231-m11b', '{"fullName": "Asha Verma", "phone": "9000231011", "archived": false, "createdAt": 2}', 1);
   perform pg_temp.t231_sale(gym, 12, -5, 25);                    -- 12 archived on the list: counts
   update public.crm_records set data = data || '{"archived": true}' where gym_id = gym and id = 't231-m12';
-  for i in 1..12 loop
+  perform pg_temp.t231_sale(gym, 14, -5, 25);                    -- 14 the number was not proved, but the desk named the person: sleeps
+  update public.gym_members set phone_checked_at = null, roster_id = 't231-m14' where key_hash = public._hash_key('t231-key-14');
+  perform pg_temp.t231_sale(gym, 15, -5, 25);                    -- 15 two people with one number, and the desk named this one: sleeps
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    values (gym, 'member', 't231-m15b', '{"fullName": "Ravi Verma", "phone": "9000231015", "archived": false, "createdAt": 2}', 1);
+  update public.gym_members set roster_id = 't231-m15' where key_hash = public._hash_key('t231-key-15');
+  for i in 1..15 loop
+    continue when i = 13;
     select * into row1 from public.gym_members where key_hash = public._hash_key('t231-key-' || i);
-    checks := checks + 1; fails := fails || pg_temp.t231_is('4state ' || i, public._plus_life_gym_plan(row1)::text, (i in (1, 2, 3, 7))::text);
-    if i not in (8, 9) then   -- "My membership" has no answer for a member who left, and its own rule for an unproved number
+    checks := checks + 1; fails := fails || pg_temp.t231_is('4state ' || i, public._plus_life_gym_plan(row1)::text, (i in (1, 2, 3, 7, 10, 14, 15))::text);
+    if i <> 8 then   -- "My membership" has no answer for a member who left
       mm := public.member_membership('t231-key-' || i);
       checks := checks + 1; fails := fails || pg_temp.t231_is('4same as my membership ' || i,
-        (jsonb_typeof(mm->'current') = 'object' or mm->>'pass' is not null)::text, public._plus_life_gym_plan(row1)::text);
+        coalesce(jsonb_typeof(mm->'current') = 'object' or mm->>'pass' is not null, false)::text, public._plus_life_gym_plan(row1)::text);
     end if;
   end loop;
-  checks := checks + 1; fails := fails || pg_temp.t231_is('4asleep', public._plus_life_asleep('android') || ' ' || public._plus_life_asleep('iphone'), '4 0');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('4asleep', public._plus_life_asleep('android') || ' ' || public._plus_life_asleep('iphone'), '7 0');
+  -- 16: an account with no coded number (a Google sign-in). The gym knows it by the sign-in that joined.
+  u := pg_temp.t231_user('g16');
+  insert into public.member_plus_life(user_id, via) values (u, 'count');
+  perform pg_temp.t231_person(gym, 16); perform pg_temp.t231_sale(gym, 16, -5, 25);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('4no bridge yet', public._plus_life_asleep('android')::text, '7');
+  insert into public.gym_member_signins(member_id, user_id, gym_id) select m.member_id, u, gym from public.gym_members m where m.key_hash = public._hash_key('t231-key-16');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('4the sign-in that joined', public._plus_life_asleep('android')::text, '8');
   -- The same person in two gyms with a plan in both is one sleeping gift.
   insert into public.gyms(name, join_code, crm_version) values ('T231 gym B', 'T231GB', 1) returning gym_id into g0;
   insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash) values (g0, 'Asha', '9000231001', now(), public._hash_key('t231-key-b'));
   insert into public.crm_records(gym_id, kind, id, data, version) values (g0, 'member', 't231-m1', '{"fullName": "Asha", "phone": "9000231001"}', 1);
   perform pg_temp.t231_sale(g0, 1, -5, 25);
-  checks := checks + 1; fails := fails || pg_temp.t231_is('4two gyms', public._plus_life_asleep('android')::text, '4');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('4two gyms', public._plus_life_asleep('android')::text, '8');
   -- A gift that took no place (a test number, a second account) gives none back.
-  update public.member_plus_life set via = 'test' where user_id = (select id from auth.users where email = 't231-g2@example.test');
+  update public.member_plus_life set via = 'test' where user_id in (select id from auth.users where email in
+    ('t231-g2@example.test', 't231-g10@example.test', 't231-g14@example.test', 't231-g15@example.test', 't231-g16@example.test'));
   update public.member_plus_life set via = 'number' where user_id = (select id from auth.users where email = 't231-g3@example.test');
   checks := checks + 1; fails := fails || pg_temp.t231_is('4no place', public._plus_life_asleep('android')::text, '2');
 
@@ -165,7 +180,7 @@ begin
   u := (select id from auth.users where email = 't231-g1@example.test');
   checks := checks + 1; fails := fails || pg_temp.t231_is('5awake', pg_temp.t231_ask(u, 0), 'given');
   r := public.hq_plus_life();
-  checks := checks + 1; fails := fails || pg_temp.t231_is('5over', (r->'pools'->0) - 'phone' - 'places' - 'most', '{"free": 0, "given": 202, "inUse": 201, "asleep": 1}');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('5over', ((r->'pools'->0) - 'phone' - 'places' - 'most')::text, '{"free": 0, "given": 202, "inUse": 201, "asleep": 1}');
   checks := checks + 1; fails := fails || pg_temp.t231_is('5over full', pg_temp.t231_ask(c, 4), 'full false');
   -- One more joins a gym: 200 in use, still full. One more after that: a place is free.
   perform pg_temp.t231_sale(gym, 13, -5, 25); perform pg_temp.t231_person(gym, 13);
@@ -204,15 +219,20 @@ begin
     checks := checks + 1; fails := fails || pg_temp.t231_is('8 ' || e, has_function_privilege('authenticated', e, 'execute')::text || has_function_privilege('anon', e, 'execute')::text, 'falsefalse');
   end loop;
 
-  -- 9. With 10,000 gym members and 200 gifts the count stays quick (design D4).
+  -- 9. With 10,000 gym members and 200 gifts that all sleep, the count stays quick (design D4).
   insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash)
-    select gym, 'Asha', '80' || lpad(g::text, 8, '0'), now(), public._hash_key('t231-many-' || g) from generate_series(1, 10000) g;
+    select gym, 'Asha', case when g <= 200 then (9000232000 + g)::text else '80' || lpad(g::text, 8, '0') end, now(), public._hash_key('t231-many-' || g)
+      from generate_series(1, 10000) g;
+  insert into public.crm_records(gym_id, kind, id, data, version) select gym, 'member', 't231-m' || (1000 + g),
+      jsonb_build_object('fullName', 'Asha Verma', 'phone', (9000232000 + g)::text, 'archived', false, 'createdAt', 1), 1 from generate_series(1, 200) g;
+  perform pg_temp.t231_sale(gym, 1000 + g, -5, 25) from generate_series(1, 200) g;
   insert into public.member_plus_life(user_id, via) select pg_temp.t231_user('many' || g, 1000 + g), 'count' from generate_series(1, 200) g;
   t0 := clock_timestamp();
   i := public._plus_life_asleep('android');
-  checks := checks + 1; fails := fails || pg_temp.t231_is('9quick (ms ' || round(extract(epoch from clock_timestamp() - t0) * 1000) || ')',
-    (clock_timestamp() - t0 < interval '3 seconds')::text, 'true');
+  ms := round(extract(epoch from clock_timestamp() - t0) * 1000);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('9all found', i::text, '200');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('9quick (' || ms || ' ms)', (ms < 3000)::text, 'true');
 
-  if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
+  if fails = '' then raise exception 'RESULT PASS (% checks, 200 sleeping gifts counted in % ms)', checks, ms;
   else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;
