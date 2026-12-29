@@ -147,6 +147,12 @@
       "at": "apps/mobile/src/shop/iphoneGymAlerts.ts:15",
       "off": "OPEN = false",
       "note": "what this card adds runs on the iPhone path only, behind this switch; Android never asks this file and keeps its path of before (Android rounds 52368235456 and 52368239039 green)"
+    },
+    {
+      "platform": "web",
+      "at": "apps/mobile/src/shop/iphoneGymAlerts.ts:15",
+      "off": "OPEN = false",
+      "note": "The Apple sender of HQ (deploy/hq/apns.js) is live since before 28 Dec 2026 and is the same file now. It sends only to a saved iPhone address, and no normal build saves one while OPEN is false."
     }
   ]
 }
