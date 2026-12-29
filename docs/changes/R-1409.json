@@ -1,0 +1,26 @@
+{
+  "id": "R-1409",
+  "title": "MettleUp Plus for life: 200 places for Android and 200 for iPhone, and a place is free while the member has a gym plan (F652)",
+  "lane": "full",
+  "family": "who has MettleUp Plus for life, how many gifts there are, and every place that says it",
+  "findings": ["F652", "openspec/changes/plus-gift-two-pools"],
+  "approved_by": "Owner, 29 Dec 2026, 09:45:31 and 09:46:31 IST: \"separate pool for the first 200 users\", \"the spot for the Plus membership as part of the promotion gets free\". The live step needs his own yes.",
+  "status": "active",
+  "waits_for_him": "one question: at most 400 gifts for each phone type; later his yes for the live step",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [],
+  "screens": ["HQ, System, card Plus for life", "Get the app (iPhone card)"],
+  "neighbour_screens": ["MettleUp Plus is yours", "Plan page", "Terms", "Privacy notice"],
+  "gates": {
+    "G0_family": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/design.md, Impact map"},
+    "G1_design": {"done": true, "evidence": "No new design: three text lines on the present HQ card; the page's iPhone card is built and pictured in R-1408"},
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": false, "evidence": ""},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": "", "feel_findings": []},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}

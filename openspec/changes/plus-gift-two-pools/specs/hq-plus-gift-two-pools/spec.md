@@ -1,0 +1,80 @@
+# hq-plus-gift-two-pools
+
+## ADDED Requirements
+
+### Requirement: HQ shows both pools
+The card "Plus for life" SHALL show for each phone type the places in use, the free places and the given gifts, and one line for the sleeping gifts. One switch SHALL start and stop both pools.
+
+#### Scenario: the card
+- **WHEN** Aakash opens System with 49 Android gifts of which 12 sleep, and 3 iPhone gifts
+- **THEN** the card says "Android: 37 of 200 places in use, 163 free. 49 gifts given, at most 400.", "iPhone: 3 of 200 places in use, 197 free. 3 gifts given, at most 400." and "12 gifts sleep: these members have a running gym plan. Their places are free for others."
+
+#### Scenario: no gift sleeps
+- **WHEN** no gift member has a running gym plan
+- **THEN** the line about sleeping gifts does not show
+
+#### Scenario: starting the offer
+- **WHEN** he taps "Start the offer"
+- **THEN** the card asks "Start the offer? The next members with 4 workouts get MettleUp Plus for life: 200 places for Android and 200 for iPhone."
+
+#### Scenario: HQ cannot read the numbers
+- **WHEN** the gym server does not answer
+- **THEN** the card says "HQ could not read this. Try again." with a "Try again" button that reads fresh numbers
+
+#### Scenario: no names
+- **WHEN** HQ reads the offer
+- **THEN** the answer has numbers only, and nothing about a person
+
+#### Scenario: still works: the HQ of today with the new file
+- **WHEN** the new database file is live and the new HQ is not
+- **THEN** the card says "40 of 400 places given. 360 left." and the switch works
+
+#### Scenario: still works: the switch and its log line
+- **WHEN** he starts or stops the offer
+- **THEN** the HQ log has one line with his sign-in
+
+### Requirement: HQ rings for each phone type
+HQ SHALL ring Aakash's phone and send the email one time at 180 places in use, at 200, and when all 400 gifts are given; and when 30 places are free again after 200. Each alert SHALL name the phone type.
+
+#### Scenario: 180 Android places at day
+- **WHEN** the 180th Android place is in use at 15:00 India time
+- **THEN** within 10 minutes the alert says "Plus for life on Android: 180 of 200 places are in use"
+
+#### Scenario: 180 places at night
+- **WHEN** this happens at 23:30 India time
+- **THEN** the alert comes after 08:00
+
+#### Scenario: 200 places
+- **WHEN** no Android place is free
+- **THEN** within 10 minutes, also at night, the alert says "Plus for life on Android: all 200 places are in use"
+
+#### Scenario: places come back
+- **WHEN** he heard "all 200 places are in use" and 30 places are free later
+- **THEN** the alert says "Plus for life on Android: 30 places are free again", and the next 180 and 200 ring again
+
+#### Scenario: members come and go around 200
+- **WHEN** the free places go from 0 to 5 and back to 0
+- **THEN** no new alert comes
+
+#### Scenario: 400 gifts
+- **WHEN** the 400th Android gift is given
+- **THEN** the alert says "Plus for life on Android: all 400 gifts are given", and HQ says nothing more about this pool
+
+#### Scenario: the two pools do not disturb each other
+- **WHEN** the iPhone pool is full and the Android pool reaches 180
+- **THEN** both alerts come, each one time
+
+#### Scenario: still works: the other HQ alarms
+- **WHEN** the look at this offer fails or is slow
+- **THEN** the other alarms and the pop-ups go out as before
+
+### Requirement: Only the server reads the pools
+The database SHALL refuse each direct read, write or call of the pools and of the look at gym plans from a phone or a website.
+
+#### Scenario: a signed-in member calls the new functions
+- **WHEN** a signed-in or signed-out caller calls the look at the phone type, the gym plan, the sleeping gifts or the free places
+- **THEN** the database refuses
+
+#### Scenario: the public answer
+- **WHEN** a visitor reads the public answer that the page uses
+- **THEN** it holds two yes/no values and no number

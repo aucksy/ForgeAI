@@ -1,0 +1,203 @@
+-- NOT APPLIED. Needs the owner's yes before it goes live (R-1409, F652). Re-runnable. Apply after 0055 (_pass_company),
+-- 0143 (phone_backups), 0196 (member_membership) and 0228 (plus_life_offer, member_plus_life). Best before the offer starts.
+-- Additive: three new columns on plus_life_offer, one on member_plus_life, four new functions. Three functions of 0228 get a
+-- new body with the same names and arguments: member_plus_life_ask, hq_plus_life, hq_plus_life_set. The rule
+-- plus_life_never_over of 0228 is replaced by the rule plus_life_never_over_most.
+-- Test: supabase/tests/0231_plus_gift_two_pools.sql (CI runs it after every migration; it always ends in an error and so
+-- changes nothing), supabase/tests/0228_plus_for_life.sql and scripts/ci/plus_life_race.sh.
+-- Undo: run the three functions from 0228 again; drop function public._plus_life_free(text);
+-- drop function public._plus_life_asleep(text); drop function public._plus_life_gym_plan(public.gym_members);
+-- drop function public._plus_life_phone(). Leave the columns and the new rule: they hold which phone type each gift belongs to.
+-- After the undo each gift of the iPhone pool keeps working; only the count is one pool again.
+--
+-- MettleUp Plus free for life: 200 places for Android and 200 for iPhone (openspec/changes/plus-gift-two-pools/design.md).
+--
+-- plus_life_offer: places and taken are the Android pool, iphone_places and iphone_taken the iPhone pool. taken = the gifts
+--   that ever took a place; it never goes down. most: the most gifts that one pool ever gives; null = no limit.
+-- A gift sleeps while its member has a running gym plan: the place is free for another member. Nothing is kept about it; the
+--   sleeping gifts are counted at the moment of the ask. The gift itself never goes: it counts again when the plan ends.
+
+begin;
+set local lock_timeout = '3s';
+
+alter table public.plus_life_offer
+  add column if not exists iphone_places int not null default 200 check (iphone_places between 0 and 100000),
+  add column if not exists iphone_taken  int not null default 0 check (iphone_taken >= 0),
+  add column if not exists most          int default 400 check (most between 0 and 100000);
+alter table public.plus_life_offer drop constraint if exists plus_life_never_over_most;
+alter table public.plus_life_offer add constraint plus_life_never_over_most check (taken <= most and iphone_taken <= most);
+alter table public.plus_life_offer drop constraint if exists plus_life_never_over;
+
+alter table public.member_plus_life
+  add column if not exists phone text not null default 'android' check (phone in ('android', 'iphone'));
+
+-- The phone type of this call. The phone's own network part names itself: an iPhone says CFNetwork and Darwin.
+create or replace function public._plus_life_phone() returns text
+  language plpgsql stable set search_path = public as $$
+declare ua text;
+begin
+  begin
+    ua := nullif(current_setting('request.headers', true), '')::json->>'user-agent';
+  exception when others then
+    ua := null;  -- quiet: no request headers (SQL editor, tests)
+  end;
+  return case when ua ~* '(cfnetwork|darwin|iphone|ipad)' then 'iphone' else 'android' end;
+end $$;
+
+-- Has this gym member a running plan (or a pass)? The same conditions as member_membership (0055, 0196).
+create or replace function public._plus_life_gym_plan(m public.gym_members) returns boolean
+  language plpgsql stable security definer set search_path = public as $$
+declare
+  ph text := public._norm_phone(m.checkin_phone);
+  day text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD');
+  roster public.crm_records;
+begin
+  if m.left_at is not null or m.phone_checked_at is null or ph is null then return false; end if;
+  roster := public._checkin_roster_member(m.gym_id, ph);
+  if roster.id is null then return false; end if;
+  if public._first_name_key(roster.data->>'fullName') is null
+     or public._first_name_key(roster.data->>'fullName') is distinct from public._first_name_key(m.name) then return false; end if;
+  if (select count(*) from public.crm_records r
+       where r.gym_id = m.gym_id and r.kind = 'member' and not r.deleted
+         and coalesce(r.data->>'archived', 'false') <> 'true'
+         and public._norm_phone(r.data->>'phone') = ph) > 1 then return false; end if;
+  if public._pass_company(roster.data) is not null then return true; end if;
+  return exists (select 1 from public.crm_records r
+                  where r.gym_id = m.gym_id and r.kind = 'membership' and not r.deleted
+                    and r.data->>'memberId' = roster.id
+                    and coalesce(r.data->>'cancelled', 'false') <> 'true'
+                    and r.data->>'startsOn' <= day and r.data->>'endsOn' >= day);
+end $$;
+
+-- How many gifts of this pool sleep now. The bridge from an account to a gym member is the coded phone number (0143).
+create or replace function public._plus_life_asleep(p_phone text) returns int
+  language sql stable security definer set search_path = public, extensions as $$
+  with gifts as materialized (
+    select g.user_id, c.code
+      from public.member_plus_life g cross join lateral unnest(public._plus_life_codes(g.user_id)) as c(code)
+     where g.via = 'count' and g.phone = p_phone
+  ), people as materialized (
+    select m.member_id, substr(encode(hmac('account:' || public._norm_phone(m.checkin_phone), s.secret, 'sha256'), 'hex'), 1, 40) as code
+      from public.gym_members m join public.phone_code_settings s on s.id
+     where m.left_at is null and m.phone_checked_at is not null and public._norm_phone(m.checkin_phone) is not null
+       and exists (select 1 from gifts)
+  )
+  select count(distinct f.user_id)::int
+    from gifts f join people p on p.code = f.code join public.gym_members m on m.member_id = p.member_id
+   where public._plus_life_gym_plan(m)
+$$;
+
+-- Free places of this pool. The sleeping gifts are counted only when few places look free.
+create or replace function public._plus_life_free(p_phone text) returns int
+  language plpgsql stable security definer set search_path = public as $$
+declare o public.plus_life_offer; given int; room int;
+begin
+  select * into o from public.plus_life_offer where id;
+  given := case when p_phone = 'iphone' then o.iphone_taken else o.taken end;
+  room := case when p_phone = 'iphone' then o.iphone_places else o.places end - given;
+  if room < 10 then room := room + public._plus_life_asleep(p_phone); end if;
+  return greatest(0, least(room, o.most - given));  -- most null = no limit: least() leaves a null out
+end $$;
+
+-- 0228's ask. Changed (0231): the pool of this phone, and places that come back while a gift sleeps.
+create or replace function public.member_plus_life_ask(p_workouts jsonb default '[]'::jsonb, p_shown boolean default false)
+  returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  me uuid := auth.uid(); made date; trial date; since date; n int; way text; tester boolean;
+  kind text := public._plus_life_phone(); free int;
+  mine public.member_plus_life; twin public.member_plus_life; o public.plus_life_offer;
+begin
+  select (u.created_at at time zone 'Asia/Kolkata')::date into made from auth.users u where u.id = me;
+  if made is null then return jsonb_build_object('ok', false, 'error', 'SIGN_IN'); end if;
+
+  select * into mine from public.member_plus_life g where g.user_id = me;
+  if mine.user_id is not null then
+    if p_shown and mine.shown_at is null then
+      update public.member_plus_life set shown_at = now() where user_id = me returning * into mine;
+    end if;
+    return public._plus_life_given(mine);
+  end if;
+
+  select t.started_on into trial from public.member_plus_trials t where t.user_id = me;
+  since := least(made, coalesce(trial, made));
+  n := public._plus_life_counted(p_workouts, since);
+  tester := exists (select 1 from public.phone_code_settings s
+                     where s.id and s.owner_test_codes && public._plus_life_codes(me));
+  twin := public._plus_life_twin(me);
+  select * into o from public.plus_life_offer where id;
+  free := case when o.is_on then public._plus_life_free(kind) else 0 end;
+
+  if twin.user_id is not null or (n >= 4 and (tester or free > 0)) then
+    -- One at a time from here: two phones at the same moment can never take one place.
+    select * into o from public.plus_life_offer where id for update;
+    select * into mine from public.member_plus_life g where g.user_id = me;
+    if mine.user_id is not null then return public._plus_life_given(mine); end if;
+    twin := public._plus_life_twin(me);
+    free := case when o.is_on then public._plus_life_free(kind) else 0 end;
+    way := case when twin.user_id is not null then 'number'
+                when tester then 'test'
+                when free > 0 then 'count' end;
+    if way is not null then
+      if way = 'count' then
+        update public.plus_life_offer
+           set taken = taken + case when kind = 'iphone' then 0 else 1 end,
+               iphone_taken = iphone_taken + case when kind = 'iphone' then 1 else 0 end
+         where id;
+      end if;
+      insert into public.member_plus_life(user_id, via, phone, shown_at)
+      values (me, way, kind, case when way = 'number' then twin.shown_at end) returning * into mine;
+      return public._plus_life_given(mine);
+    end if;
+  end if;
+
+  return jsonb_build_object('ok', true, 'since', since,
+    'state', case when tester then 'open' when not o.is_on then 'off' when free < 1 then 'full' else 'open' end,
+    'promise', tester or (o.is_on and free >= 10));
+end $$;
+
+-- HQ: totals only. places and taken (= in use) are both pools together, for the HQ of 0228; pools has each one.
+create or replace function public.hq_plus_life() returns jsonb
+  language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public._hq_guard();
+  return (
+    with pool as (
+      select 1 as n, 'android' as phone, o.places, o.taken as given, o.most, public._plus_life_asleep('android') as asleep
+        from public.plus_life_offer o where o.id
+      union all
+      select 2, 'iphone', o.iphone_places, o.iphone_taken, o.most, public._plus_life_asleep('iphone')
+        from public.plus_life_offer o where o.id
+    )
+    select jsonb_build_object('places', sum(p.places), 'taken', sum(p.given - p.asleep), 'on', max(o.is_on::int) = 1, 'changedAt', max(o.changed_at),
+             'pools', jsonb_agg(jsonb_build_object('phone', p.phone, 'places', p.places, 'given', p.given, 'most', p.most, 'asleep', p.asleep,
+               'inUse', p.given - p.asleep, 'free', greatest(0, least(p.places - p.given + p.asleep, p.most - p.given))) order by p.n))
+      from pool p cross join public.plus_life_offer o where o.id);
+end $$;
+create or replace function public.hq_plus_life_set(p_on boolean, p_actor text) returns jsonb
+  language plpgsql volatile security definer set search_path = public as $$
+declare a text;
+begin
+  perform public._hq_guard();
+  a := public._hq_actor(p_actor);
+  if p_on is null then raise exception 'BAD_VALUE'; end if;
+  update public.plus_life_offer set is_on = p_on, changed_at = now() where id and is_on <> p_on;
+  if found then
+    perform public._hq_log(a, case when p_on then 'plus_life_start' else 'plus_life_stop' end, null, null,
+      (select jsonb_build_object('taken', o.taken, 'iphoneTaken', o.iphone_taken) from public.plus_life_offer o where o.id));
+  end if;
+  return public.hq_plus_life();
+end $$;
+
+revoke all on function public._plus_life_phone() from public, anon, authenticated;
+revoke all on function public._plus_life_gym_plan(public.gym_members) from public, anon, authenticated;
+revoke all on function public._plus_life_asleep(text) from public, anon, authenticated;
+revoke all on function public._plus_life_free(text) from public, anon, authenticated;
+revoke all on function public.member_plus_life_ask(jsonb, boolean) from public, anon;
+grant execute on function public.member_plus_life_ask(jsonb, boolean) to authenticated;
+revoke all on function public.hq_plus_life() from public, anon, authenticated;
+revoke all on function public.hq_plus_life_set(boolean, text) from public, anon, authenticated;
+grant execute on function public.hq_plus_life() to service_role;
+grant execute on function public.hq_plus_life_set(boolean, text) to service_role;
+
+notify pgrst, 'reload schema';
+commit;
