@@ -66,6 +66,7 @@ import {
   firstBranchDeleteWords,
   megabytes,
   planPickValue,
+  plusLifeWords,
   planWords,
   newPinLines,
   ownerBackWords,
@@ -814,6 +815,57 @@ function signInCard() {
     out);
 }
 
+/** R-1405: the places of MettleUp Plus for life, and the switch of the offer. It asks first, inside the card. */
+function plusLifeCard(first) {
+  const body = h('div');
+  const button = (label, onclick, tone = '') => h('button', { class: `button ${tone}`, type: 'button', onclick }, label);
+  const readAgain = async () => {
+    try {
+      return (await api('/api/system')).plusLife;
+    } catch (e) {
+      console.warn('[hq] Plus for life not read', e);
+      return null;
+    }
+  };
+  const draw = (p, problem = null) => {
+    const w = plusLifeWords(p);
+    const line = problem ? note(problem) : null;
+    if (!w) {
+      const again = button('Try again', async () => {
+        again.disabled = true;
+        draw(await readAgain());
+      });
+      body.replaceChildren(...[line, note('HQ could not read this. Try again.', 'warn'), again].filter(Boolean));
+      return;
+    }
+    const foot = h('div');
+    const rest = () => foot.replaceChildren(button(w.button, ask));
+    const save = async () => {
+      foot.replaceChildren(h('p', { class: 'muted', role: 'status' }, 'Saving...'));
+      try {
+        draw((await api('/api/plus-life', { on: !p.on })).plusLife);
+      } catch (e) {
+        console.warn('[hq] Plus for life not saved', e);
+        // The answer can get lost after a good save: then the fresh read already shows the new state.
+        const now = await readAgain();
+        draw(now, now && now.on === !p.on ? null : 'Not saved. Try again.');
+      }
+    };
+    const ask = () => {
+      const no = button(w.no, () => {
+        rest();
+        foot.querySelector('button').focus();
+      });
+      foot.replaceChildren(h('p', { role: 'status' }, w.question), h('div', { class: 'row wrap' }, button(w.button, save, p.on ? 'danger' : 'primary'), no));
+      no.focus();
+    };
+    rest();
+    body.replaceChildren(...[h('p', {}, w.places), h('p', { role: 'status' }, w.state), line, foot].filter(Boolean));
+  };
+  draw(first);
+  return h('div', { class: 'card' }, h('h2', {}, 'Plus for life'), body);
+}
+
 async function systemPage() {
   loading();
   let d;
@@ -835,6 +887,7 @@ async function systemPage() {
       h('div', { class: 'bar', role: 'img', 'aria-label': `${mb} of ${limitMb} MB used` }, h('span', { class: mb / limitMb > 0.8 ? 'bad' : '', style: null, 'data-pct': String(Math.min(100, Math.round((mb / limitMb) * 100))) })),
       // R-1187 HQ: storage line: when HQ last checked by itself (deploy/hq/room.js).
       roomSystemLines(d.room).map((words) => h('p', { class: 'muted' }, words))),
+    plusLifeCard(d.plusLife),
     // R-1234: only when there are any (deploy/hq/room.js, once an hour).
     faultRows(d.room).length
       ? h('div', { class: 'card' }, h('h2', {}, 'Small jobs that failed on the gym server'),

@@ -11,6 +11,7 @@ import {
   testWords,
   backupLine, STORAGE_CHECK_ACTOR, logRows, readLogLines, roomLines, roomSystemLines, webTotalWords, whatsappLines, when,
   actionWords,
+  plusLifeWords,
   ago,
   assistMonthWords,
   creditRowWords,
@@ -853,4 +854,27 @@ test('R-1390: the list of gyms with a trial or a paid plan that ended says both'
   const { FILTERS } = await import('../public/logic.js');
   assert.deepEqual(FILTERS.find(([f]) => f === 'ended'), ['ended', 'Trial or plan ended, not paid']);
   assert.ok(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').includes("tile('Trial or plan ended, not paid'"));
+});
+
+test('R-1405: the card "Plus for life" says the places, the state and the question', () => {
+  const at = (taken, on = true) => plusLifeWords({ places: 200, taken, on, changedAt: null });
+  assert.equal(at(0).places, '0 of 200 places given. 200 left.');
+  assert.equal(at(1).places, '1 of 200 places given. 199 left.');
+  assert.equal(at(37).places, '37 of 200 places given. 163 left.');
+  assert.equal(at(200).places, '200 of 200 places given. 0 left.');
+  assert.deepEqual(at(37), {
+    places: '37 of 200 places given. 163 left.', state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
+    question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.',
+  });
+  assert.deepEqual(at(0, false), {
+    places: '0 of 200 places given. 200 left.', state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
+    question: 'Start the offer? The next members with 4 workouts get MettleUp Plus for life, until 200 places are given.',
+  });
+  for (const bad of [null, undefined, {}, { places: 200, taken: 3 }]) assert.equal(plusLifeWords(bad), null);
+  assert.equal(actionWords('plus_life_start'), 'Started the offer “Plus for life”');
+  assert.equal(actionWords('plus_life_stop'), 'Stopped the offer “Plus for life”');
+  const page = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  for (const words of ['Saving...', 'Not saved. Try again.', 'HQ could not read this. Try again.', 'Try again']) assert.ok(page.includes(`'${words}'`), words);
+  // After "Gym server storage", and still works: that card.
+  assert.match(page, /'Gym server storage'[\s\S]*?roomSystemLines\(d\.room\)[^\n]*\n\s*plusLifeCard\(d\.plusLife\),/);
 });
