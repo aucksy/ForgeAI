@@ -14,6 +14,7 @@
 - [x] 3.2 pay.test.mjs (amounts that are refused, and the two edges) and hosts.test.mjs (a demo request while the website is hidden). Proof: both green at home, 30 Dec 2026.
 
 - [x] 3.3 The 10 points of the reader (D6 to D8, the voice words, Hinglish, the tests). Proof: review.md; pay.test.mjs, feeAsks.test.ts, voice.test.mjs, assist.test.mjs, aiMatch.test.mjs, limitsAtOnce.test.mjs, todayApiVoice.test.ts "R-1418", 30 Dec 2026.
+- [x] 3.4 Three more tests of the list: the headers of the gym server's answers (proxy.test.mjs), the app file and the Google Play file (hosts.test.mjs), the 5 minutes to make a receipt (pay.test.mjs). Proof: green at home, 30 Dec 2026.
 
 ## 4. Check and land
 - [x] 4.1 A fresh helper reads the plan and the code. Proof: review.md.

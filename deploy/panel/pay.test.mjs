@@ -190,6 +190,24 @@ test('a request makes a Razorpay link (paise, reference, no SMS); the desk check
   assert.equal((await call(e, '/api/pay/recorded', { key: DESK_KEY, id: made.id, token: c1.token, receiptNo: 'other' }, n)).body.request.receiptNo, '2026-27/0042');
 });
 
+test('audit B-05: a desk has 5 minutes to make the receipt; after that another desk can take over, and the first one cannot record any more', async () => {
+  const n = net(rzpRoutes({}));
+  const e = env();
+  await connectRazorpay(e, n);
+  const made = (await call(e, '/api/pay/request', { key: DESK_KEY, kind: 'fee', memberId: 'm-1', ref: 'ms-1', amountP: 150000, label: 'Monthly plan', name: 'Asha', phone: '9829012345' }, n)).body.request;
+  await markPaid(e.WEB, { provider: 'razorpay', requestId: made.id, paymentId: 'pay_A1', amountP: 150000, method: 'upi' });
+  const t0 = Date.now();
+  const claim = async (key, at) => (await call(e, '/api/pay/claim', { key, id: made.id }, n, at)).body;
+  const first = await claim(DESK_KEY, t0);
+  assert.ok(first.token);
+  assert.equal((await claim(OWNER_KEY, t0 + 5 * 60_000)).taken, true, 'exactly 5 minutes: still the first desk');
+  const second = await claim(OWNER_KEY, t0 + 5 * 60_000 + 1000);
+  assert.ok(second.token && second.token !== first.token);
+  const record = async (key, token) => (await call(e, '/api/pay/recorded', { key, id: made.id, token, receiptNo: '7' }, n, t0 + 6 * 60_000)).body;
+  assert.equal((await record(DESK_KEY, first.token)).error, 'NOT_CLAIMED');
+  assert.equal((await record(OWNER_KEY, second.token)).request.recorded, true);
+});
+
 test('R-1418: our small database is away for a moment: "try again", never "not switched on" (the panel would forget to close a link)', async () => {
   const n = net();
   for (const said of ['D1_ERROR: Network connection lost.', 'D1_ERROR: database is locked']) {

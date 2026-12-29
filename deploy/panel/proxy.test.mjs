@@ -52,6 +52,8 @@ test('a POST is passed on with its body, method and status; the answer comes bac
   assert.equal(res.status, 201);
   assert.equal(res.headers.get('x-test'), 'y');
   assert.equal(res.headers.get(STAMP), '1'); // a real answer from Supabase
+  // Audit B-32: an answer of the gym server never runs as a page on our own address.
+  assert.deepEqual([res.headers.get('x-content-type-options'), res.headers.get('content-security-policy')], ['nosniff', "sandbox; default-src 'none'"]);
   assert.equal(await res.text(), '{"ok":1}');
 });
 

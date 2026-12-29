@@ -215,6 +215,49 @@ test('Worker: member page at mettleup.fit, gym page at gyms.mettleup.fit, redire
   assert.equal((await lead('live')).status, 503, 'the form itself answers when the page is live (no database in this test)');
 });
 
+test('audit B-18: the app file: /app/apk leads to the newest release, and to the list of releases when GitHub does not say which one it is', async () => {
+  const real = [globalThis.fetch, globalThis.caches];
+  const kept = new Map();
+  const waits = [];
+  globalThis.caches = { default: { match: async (r) => kept.get(r.url)?.clone(), put: async (r, a) => void kept.set(r.url, a) } };
+  const apk = async (said) => {
+    globalThis.fetch = said;
+    const r = await worker.fetch(new Request('https://app.mettleup.fit/app/apk'), fakeEnv().env, { waitUntil: (p) => waits.push(p) });
+    await Promise.all(waits);
+    return [r.status, r.headers.get('Location'), r.headers.get('Cache-Control')];
+  };
+  const REPO = 'https://github.com/aucksy/ForgeAI/releases';
+  const down = async () => { throw new Error('no answer'); };
+  try {
+    assert.deepEqual(await apk(down), [302, `${REPO}/latest`, 'no-store']);
+    assert.deepEqual(await apk(async () => new Response(null, { status: 302, headers: { Location: `${REPO}/tag/v9.8.7` } })), [302, `${REPO}/download/v9.8.7/mettleup-v9.8.7.apk`, 'no-store']);
+    assert.deepEqual(await apk(down), [302, `${REPO}/download/v9.8.7/mettleup-v9.8.7.apk`, 'no-store'], 'the version is kept for 10 minutes');
+  } finally {
+    [globalThis.fetch, globalThis.caches] = real;
+  }
+});
+
+test('audit B-18: the file for Google Play: only the console page of Google may read it, only with GET, and a version that is not there says so', async () => {
+  const real = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (u) => (asked.push(String(u)), String(u).includes('v9.8.7') ? new Response('bundle', { headers: { 'Content-Length': '6' } }) : new Response('no', { status: 404 }));
+  const get = (path, method = 'GET') => worker.fetch(new Request(`https://app.mettleup.fit${path}`, { method }), fakeEnv().env, ctx);
+  try {
+    const ok = await get('/dl/v9.8.7.aab');
+    assert.deepEqual([ok.status, await ok.text(), ok.headers.get('Access-Control-Allow-Origin'), ok.headers.get('Content-Type')], [200, 'bundle', 'https://play.google.com', 'application/octet-stream']);
+    assert.equal((await get('/dl/v9.8.7/store-icon.png')).headers.get('Content-Type'), 'image/png');
+    assert.equal((await get('/dl/v1.0.0.aab')).status, 404);
+    assert.equal((await get('/dl/v9.8.7.aab', 'POST')).status, 405);
+    assert.equal((await get('/dl/v9.8.7.aab', 'OPTIONS')).status, 204);
+    const before = asked.length;
+    await get('/dl/v9.8.7/../../other.aab');
+    await get('/dl/v9.8.7/other-file.png');
+    assert.equal(asked.length, before, 'no other file of the release can be asked for');
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 test('wrangler: every address is a custom domain, the old one kept; the Worker runs first except for plain files', () => {
   const raw = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
   for (const h of ['forgeai.aakashpahuja.in', 'app.mettleup.fit', 'mettleup.fit', 'gyms.mettleup.fit', 'www.mettleup.fit', 'mettleup.in', 'www.mettleup.in']) {
