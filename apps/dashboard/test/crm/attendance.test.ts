@@ -26,6 +26,7 @@ import {
   hourLabel,
   fewAreCheckedIn,
   isRegisterInUse,
+  registerJustBegan,
   median,
   MIN_ABSENCE_DAYS,
   MIN_ABSENCE_DAYS_FREQUENT,
@@ -697,6 +698,12 @@ describe('atRiskList', () => {
     const daily = Array.from({ length: 30 }, (_, i) => makeVisit({ memberId: members[1].id, visitedOn: addDays(TODAY, -i) }));
     const habit = [...half.slice(0, 8), ...daily, ...[20, 22, 24, 27, 29].map((d) => makeVisit({ memberId: members[15].id, visitedOn: addDays(TODAY, -d) }))];
     expect(atRiskList(members, terms, habit, TODAY).map((r) => r.member.id)).toEqual([members[15].id]);
+  });
+
+  it('the first 14 days of a register: nobody knows yet who stopped', () => {
+    expect(registerJustBegan([], TODAY)).toBe(false);
+    expect(registerJustBegan([visitDaysAgo(13), visitDaysAgo(1)], TODAY)).toBe(true);
+    expect(registerJustBegan([visitDaysAgo(14), visitDaysAgo(1)], TODAY)).toBe(false);
   });
 
   it('counts DAYS of register use, not visits — one busy morning is not adoption', () => {

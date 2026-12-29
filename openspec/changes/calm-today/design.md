@@ -22,9 +22,9 @@ The designer's note (layouts A and B, words, states) is in Handoffs/2026-12-23-n
 
 **D10. The ready message.** "Haven't seen you" no longer names the plan's last day. A member in the first month gets "how is your training going?". After "Message" the member leaves the 3 places for 3 days; the number in the title stays.
 
-**D11. Two columns from 1180 points.** Left: "Needs you". Right (368 points): the closed rows. One tree for both, so an open form stays open when the window changes.
+**D11. Two columns when the page's own box is 820 points wide or more** (a window of about 1180 with the menu open). Left: "Needs you". Right (368 points): the closed rows. One tree for both, so an open form stays open when the window changes.
 
-**D12. First look, and a look that was not answered.** Until the server answered once, the card says "Looking for new requests…"; after 10 seconds without an answer "Could not look for new requests." with "Try again". Without internet, or when one of the lists was not answered at the newest look, it never says that nobody waits.
+**D12. First look, and a look that was not answered.** Until the server answered once, the card says "Looking for new requests…"; after 10 seconds without an answer "Could not look for new requests." with "Try again". Without internet, or when one of the lists (plan requests, poster numbers, trainers' questions, member messages, shop orders) was not answered at the newest look, it never says that nobody waits.
 
 **D13. A phone's two corner buttons on Today.** They stood on the buttons of two lines. On this page, on a phone, both are gone: the page has a row for each ("AI Assistant" and "Gym code & QR poster"). Every other page keeps them (F586), and so does Today on a computer, where they cover nothing. Decided by the main chat, 29 Dec 2026 15:47; it is named to the owner with the pictures.
 

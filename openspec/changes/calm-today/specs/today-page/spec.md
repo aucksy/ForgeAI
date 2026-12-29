@@ -88,7 +88,7 @@ The Today page SHALL show up to 3 members who stopped coming, with their days aw
 
 #### Scenario: the first days of a register
 - WHEN a gym began to check members in 5 days ago and a member of last year has no visit
-- THEN this member is not on the list before the 14th day of the register
+- THEN this member is not on the list before the 14th day of the register, and an empty list says "You began check-ins less than 2 weeks ago. After 2 weeks you see here who stops coming."
 
 #### Scenario: a freeze or closed days
 - WHEN a member is on a freeze, or nobody came to the gym on 3 or more days in a row

@@ -3,9 +3,9 @@
 import { NOW, Refusal, TODAY, addPlan, openApp, plusDays, see, startOnlineGym } from './support.mjs';
 
 const HOUR = 3_600_000;
-const day = (n) => plusDays(TODAY, n);
+export const day = (n) => plusDays(TODAY, n);
 /** The days from `from` to `to` (both days ago as minus numbers), counted back from `to` in steps. */
-const every = (from, to, step) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => to - i * step);
+export const every = (from, to, step) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => to - i * step);
 
 export function put(server, k, id, d) {
   server.version += 1;
@@ -15,7 +15,7 @@ export function put(server, k, id, d) {
 const mobile = (n) => `+9198290${String(20000 + n)}`;
 
 /** One member with one plan. `came`: days ago as minus numbers. `due`: rupees not paid. */
-function person(server, n, { id, name, starts = -90, ends = 200, came = [], due = 0, dueOn = null, birthday = false, paidToday = 0 }) {
+export function person(server, n, { id, name, starts = -90, ends = 200, came = [], due = 0, dueOn = null, birthday = false, paidToday = 0 }) {
   const at = NOW.getTime() - 40 * HOUR;
   put(server, 'member', id, {
     fullName: name, phone: mobile(n), email: null, gender: null, dateOfBirth: birthday ? `1996-${TODAY.slice(5)}` : null, address: null, emergencyName: null, emergencyPhone: null,
@@ -140,7 +140,7 @@ function laterJoin(server) {
   put(server, 'enquiry', 'join-neha', { ...neha, followUpOn: day(20) });
 }
 
-/** kind: 'busy' | 'quiet' | 'ending' (a quiet day, and one plan ends in 5 days) | 'later' | 'new' | 'no-visits'. `number`: a number typed at the poster waits too. Gives back the fake server. */
+/** kind: 'busy' | 'quiet' | 'ending' (a quiet day, and one plan ends in 5 days) | 'later' | 'new' | 'no-visits' | 'began' (check-ins since 6 days) | 'few' (2 of 14 are checked in). `number`: a number typed at the poster waits too. Gives back the fake server. */
 export async function calmGym(page, kind, { number = true } = {}) {
   await page.setViewportSize({ width: 390, height: 844 });
   const server = await openApp(page);
@@ -151,6 +151,16 @@ export async function calmGym(page, kind, { number = true } = {}) {
   lists(server, { busy: kind === 'busy', number });
   if (kind === 'no-visits') {
     REGULARS.slice(0, 12).forEach((name, i) => person(server, i + 1, { id: `reg-${i + 1}`, name, starts: -60, ends: 60 + i }));
+    return server;
+  }
+  if (kind === 'began') {
+    // The register began 6 days ago; 12 members came, and 2 of last year did not come yet.
+    REGULARS.slice(0, 14).forEach((name, i) => person(server, i + 1, { id: `reg-${i + 1}`, name, starts: -120, ends: 60 + i, came: i < 12 ? every(-6, -1, 1 + (i % 2)) : [] }));
+    return server;
+  }
+  if (kind === 'few') {
+    // 14 members, and only 2 of them are checked in.
+    REGULARS.slice(0, 14).forEach((name, i) => person(server, i + 1, { id: `reg-${i + 1}`, name, starts: -120, ends: 60 + i, came: i < 2 ? every(-80, -1, 2) : [] }));
     return server;
   }
   regulars(server);

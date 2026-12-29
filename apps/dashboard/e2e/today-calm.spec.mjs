@@ -2,8 +2,8 @@
 // a ready message, and closed rows for the rest. The made-up gyms are in today-calm.seed.mjs.
 import { expect, test } from '@playwright/test';
 
-import { Refusal, see } from './support.mjs';
-import { calmGym, show } from './today-calm.seed.mjs';
+import { DESK, NOW, Refusal, SIGN_IN_CODE, addDeskPerson, installAlertInbox, openTodayRow, secondPhone, see, signIn } from './support.mjs';
+import { calmGym, every, person, show } from './today-calm.seed.mjs';
 
 test.describe.configure({ timeout: 180_000 });
 test.use({ serviceWorkers: 'block' });
@@ -131,17 +131,133 @@ test('a quiet day says so; no internet and no answer never say it', async ({ pag
   await page.getByTestId('needs-look-again').click();
   await see(page.getByTestId('needs-nobody-waits'), { timeout: 15_000 });
 
-  // Only the plan requests are not answered: somebody may wait, so nobody says "nobody waits".
-  server.answer = (fn, args) => {
-    if (fn === 'owner_plan_requests') throw new Refusal('TRY_LATER');
-    return answer.call(server, fn, args);
-  };
+  // Only ONE list is not answered: somebody may wait in it, so nobody says "nobody waits". Each of them, one by one.
+  for (const list of ['owner_plan_requests', 'owner_phone_links', 'owner_question_count', 'owner_talk_count', 'owner_orders']) {
+    server.answer = (fn, args) => {
+      if (fn === list) throw new Refusal('TRY_LATER');
+      return answer.call(server, fn, args);
+    };
+    await show(page, PHONE);
+    await expect(page.getByTestId('needs-look-again'), list).toHaveCount(1, { timeout: 25_000 });
+    await expect(page.getByTestId('needs-nobody-waits'), list).toHaveCount(0);
+    server.answer = answer;
+    await page.getByTestId('needs-look-again').click();
+    await expect(page.getByTestId('needs-nobody-waits'), list).toHaveCount(1, { timeout: 15_000 });
+    await see(page.getByTestId('needs-nobody-waits'));
+  }
+});
+
+test('one member came in with an ended plan: the line says who and why, and "Open" opens their page', async ({ page }) => {
+  const server = await calmGym(page, 'quiet');
+  person(server, 64, { id: 'sunita', name: 'Sunita Patil', starts: -93, ends: -3, came: every(-60, 0, 3) });
   await show(page, PHONE);
-  await see(page.getByTestId('needs-look-again'), { timeout: 25_000 });
-  await expect(page.getByTestId('needs-nobody-waits')).toHaveCount(0);
-  server.answer = answer;
-  await page.getByTestId('needs-look-again').click();
-  await see(page.getByTestId('needs-nobody-waits'), { timeout: 15_000 });
+  const line = page.getByTestId('needs-you-came-in');
+  await expect(line).toContainText('Sunita Patil came in today');
+  await expect(line).toContainText('Plan ended 14 Oct');
+  await expect(line).toContainText('Open');
+  await line.click();
+  await expect.poll(() => hash(page)).toContain('/members/sunita');
+});
+
+test('an empty list of who stopped coming says what the gym knows: too few check-ins, or check-ins since 6 days', async ({ page }) => {
+  await calmGym(page, 'few');
+  await show(page, PHONE);
+  await expect(page.getByTestId('stopped-coming')).toContainText('Fewer than half of your members are checked in. So this list can show only members who come often.');
+  await expect(page.getByTestId('stopped-coming')).not.toContainText('Nobody stopped coming');
+});
+
+test('check-ins since 6 days: nobody is told that nobody stopped', async ({ page }) => {
+  await calmGym(page, 'began');
+  await show(page, PHONE);
+  await expect(page.getByTestId('stopped-coming')).toContainText('You began check-ins less than 2 weeks ago. After 2 weeks you see here who stops coming.');
+  await expect(page.getByTestId('stopped-coming')).not.toContainText('Nobody stopped coming');
+});
+
+test('somebody wrote to a member of the list: the next one takes the place, and the number stays', async ({ page }) => {
+  const server = await calmGym(page, 'busy');
+  const written = [];
+  const answer = server.answer;
+  server.answer = (fn, args) => (fn === 'desk_message_marks' ? written : answer.call(server, fn, args));
+  await show(page, PHONE);
+  const rows = page.getByTestId('stopped-row');
+  await expect(rows).toHaveCount(3);
+  const ids = () => rows.getByRole('link').evaluateAll((all) => all.map((a) => a.getAttribute('href').split('/members/')[1]));
+  const before = await ids();
+  const title = await page.getByTestId('stopped-coming').getByRole('heading').textContent();
+  expect(title).toMatch(/^Stopped coming · \d+$/);
+  written.push({ memberId: before[0], kind: 'away', at: NOW.getTime() - 24 * 3_600_000, byName: 'Ramesh Sharma' });
+  await show(page, PHONE);
+  await expect.poll(ids, { timeout: 15_000 }).toEqual([before[1], before[2], expect.any(String)]);
+  expect((await ids())[2]).not.toBe(before[0]);
+  await expect(page.getByTestId('stopped-coming').getByRole('heading')).toHaveText(title);
+});
+
+test('the front desk: no sum of money, a pause it can only look at, and its own open rows', async ({ page, browser }) => {
+  const server = await calmGym(page, 'busy');
+  await addDeskPerson(page);
+  await show(page, PHONE);
+  await openTodayRow(page, 'numbers');
+  await expect(page.getByTestId('today-tile-collection')).toContainText('₹');
+  const ownerRows = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('forgeai.todayFolds.v1.')));
+  expect(ownerRows).toHaveLength(1);
+  expect(ownerRows[0][0]).toMatch(/\.owner$/);
+
+  // Only Priya's pause waits.
+  const answer = server.answer;
+  server.answer = (fn, args) => {
+    const r = answer.call(server, fn, args);
+    return fn === 'owner_plan_requests' ? r.filter((x) => x.kind === 'freeze') : r;
+  };
+  const desk = await secondPhone(browser, server);
+  await signIn(desk, DESK.phone, SIGN_IN_CODE);
+  // The owner used this computer before: the rows that stay open for the owner stay closed for the desk.
+  await desk.evaluate(([[k, v]]) => localStorage.setItem(k, v), ownerRows);
+  await show(desk, PHONE);
+  const pause = desk.getByTestId('needs-you-plan-request');
+  await expect(pause).toContainText('Priya Menon asks to pause their plan', { timeout: 15_000 });
+  await expect(pause).toContainText('Only the owner can approve a pause.');
+  await expect(pause).toContainText('Open');
+  await expect(desk.getByTestId('today-fold-numbers-button')).toHaveAttribute('aria-expanded', 'false');
+  const closed = await desk.locator('[data-testid^="today-fold-"][data-testid$="-closed"]').allTextContents();
+  expect(closed.length).toBeGreaterThan(3);
+  expect(closed.join(' | ')).not.toContain('₹');
+  await openTodayRow(desk, 'numbers');
+  await see(desk.getByTestId('today-tile-active'));
+  await expect(desk.getByTestId('today-fold-numbers')).not.toContainText('₹');
+  await expect(desk.getByTestId('today-tile-collection')).toHaveCount(0);
+  await expect(desk.getByTestId('today-fees-due')).toHaveCount(0);
+});
+
+test('news stays new while its row is closed; it is seen when the row was open', async ({ page }) => {
+  const server = await calmGym(page, 'quiet');
+  const alerts = installAlertInbox(server);
+  alerts.on = true;
+  alerts.list.push({ id: 'n1', kind: 'member_joined', line: 'Vikram joined your gym in the MettleUp app. See them in Members using the app.', route: '/members/app', urgent: false, at: NOW.getTime() - 20 * 60_000 });
+  for (const visit of ['first', 'second']) {
+    await show(page, PHONE);
+    await expect(page.getByTestId('today-fold-latest-closed'), visit).toHaveText('1 new', { timeout: 15_000 });
+  }
+  await openTodayRow(page, 'latest');
+  await expect(page.getByTestId('latest-alert-line')).toContainText('Vikram joined your gym');
+  await show(page, PHONE);
+  await expect(page.getByTestId('today-fold-latest')).toContainText('Nothing new in the last 24 hours.', { timeout: 15_000 });
+});
+
+test('Hinglish: the line about alerts that are blocked is in Hinglish too', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Notification = class FakeNotification {
+      static permission = 'denied';
+
+      static requestPermission() {
+        return Promise.resolve('denied');
+      }
+    };
+  });
+  await calmGym(page, 'quiet');
+  await show(page, { ...PHONE, lang: 'hinglish' });
+  await expect(page.getByTestId('needs-alerts-row')).toContainText('Is browser mein alerts block hain.');
+  await openTodayRow(page, 'numbers');
+  await expect(page.getByTestId('today-fold-numbers')).toContainText('Aaj ki shop');
 });
 
 test('a quiet day with a plan that ends soon: the words name the row, and the row is there', async ({ page }) => {
@@ -181,6 +297,7 @@ test('a new gym: the first step and the gym code, no zeros', async ({ page }) =>
   await see(page.getByTestId('first-setup'));
   await expect(page.getByTestId('today-fold-code-button')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByTestId('today-fold-numbers')).toHaveCount(0);
+  await expect(page.getByText('Shop today')).toHaveCount(0);
   await expect(page.getByTestId('stopped-coming')).toHaveCount(0);
   await page.getByTestId('first-member').click();
   await expect.poll(() => hash(page)).toContain('/members/new');

@@ -98,11 +98,11 @@ export function NobodyToldStrip({ here }: { here: AlertsHere }) {
   const cannot = here.elsewhere
     ? t(PUSH_WORDS.elsewhere)
     : support === 'iphone-install'
-      ? PUSH_WORDS.iphone
+      ? t(PUSH_WORDS.iphone)
       : support === 'no'
-        ? PUSH_WORDS.noSupport
+        ? t(PUSH_WORDS.noSupport)
         : here.alerts === 'denied'
-          ? PUSH_WORDS.blocked
+          ? t(PUSH_WORDS.blocked)
           : null;
   return (
     <div
@@ -121,11 +121,11 @@ export function NobodyToldStrip({ here }: { here: AlertsHere }) {
     >
       <div style={{ flex: '1 1 240px', minWidth: 0, display: 'grid', gap: space.xs }}>
         <p style={{ ...small, fontSize: 14, color: color.ink }}>{here.elsewhere ? t(PUSH_WORDS.nobodyToldAt, { gym: here.gymName }) : t(PUSH_WORDS.nobodyTold)}</p>
-        {cannot !== null || here.note ? <p style={small}>{cannot ?? here.note}</p> : null}
+        {cannot !== null || here.note ? <p style={small}>{cannot ?? t(here.note ?? '')}</p> : null}
       </div>
       {cannot === null ? (
         <Button variant="ghost" data-testid="nobody-turn-on" disabled={here.busy} needsInternet onClick={() => here.turnOnAgain()}>
-          {PUSH_WORDS.turnOn}
+          {t(PUSH_WORDS.turnOn)}
         </Button>
       ) : null}
     </div>
@@ -138,15 +138,15 @@ export function AlertsRow({ here }: { here: AlertsHere }) {
   const words = here.nobody
     ? null
     : here.lost === 'blocked'
-      ? PUSH_WORDS.blocked
+      ? t(PUSH_WORDS.blocked)
       : again
-        ? PUSH_WORDS.off
+        ? t(PUSH_WORDS.off)
         : here.lostOn
-          ? PUSH_WORDS.on
+          ? t(PUSH_WORDS.on)
           : here.alerts === 'default'
             ? t('Alerts are off on this device.')
             : here.alerts === 'denied'
-              ? W.alertsBlocked
+              ? t(W.alertsBlocked)
               : null;
   if (words === null && !here.soundBlocked) return null;
   return (
@@ -161,11 +161,11 @@ export function AlertsRow({ here }: { here: AlertsHere }) {
           {/* On a very narrow phone the button goes under the words. */}
           <div style={{ flex: '1 1 110px', minWidth: 0 }}>
             <p style={small}>{words}</p>
-            {again && here.note ? <p style={small}>{here.note}</p> : null}
+            {again && here.note ? <p style={small}>{t(here.note)}</p> : null}
           </div>
           {again ? (
             <Button variant="ghost" data-testid="needs-push-turn-on" disabled={here.busy} needsInternet onClick={() => here.turnOnAgain()}>
-              {PUSH_WORDS.turnOn}
+              {t(PUSH_WORDS.turnOn)}
             </Button>
           ) : !here.lost && !here.lostOn && here.alerts === 'default' ? (
             <Button variant="quiet" data-testid="needs-alerts-turn-on" onClick={() => here.turnOn()}>
