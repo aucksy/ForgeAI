@@ -14,6 +14,7 @@ import {
   open,
   openApp,
   secondPhone,
+  see,
   sell,
   sheet,
   signIn,
@@ -65,11 +66,11 @@ test('J26 front desk: archives a member; cannot open Expenses by link; Collect r
   // 40 days back (7 Sep): refused, in plain words.
   await c.getByLabel('Received on').fill('2026-09-07');
   await c.getByRole('button', { name: 'Save payment' }).tap();
-  await expect(c.getByRole('alert')).toHaveText('The front desk can date a payment at most 31 days back. Ask the owner to enter older payments.');
+  await see(c.getByText('The front desk can date a payment at most 31 days back. Ask the owner to enter older payments.', { exact: true })); // R-1392: at the box
   // Tomorrow: refused (F-02).
   await c.getByLabel('Received on').fill('2026-10-18');
   await c.getByRole('button', { name: 'Save payment' }).tap();
-  await expect(c.getByRole('alert')).toHaveText('The payment date can’t be in the future.');
+  await see(c.getByText('The payment date can’t be in the future.', { exact: true }));
   expect(server.pushes.length).toBe(pushesBefore);
   expect(server.pushes.flat().some((r) => r.k === 'payment' && ['2026-09-07', '2026-10-18'].includes(r.d?.paidOn))).toBe(false);
 

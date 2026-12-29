@@ -34,6 +34,20 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - PROCESS: the push line of 25 Dec was no longer used, but the chat still waited for it until 28 Dec 08:30. That is 11 hours after the landing.
 - Stops next time: a chat that waits looks at main for its own change too, not only at its place in a line.
 
+## 28 Dec 2026, 20:47 IST: phone rounds that nobody needed, Admin Panel and HQ chat
+- PROCESS, about 6 minutes of cloud phones: the first try to land the next gym panel (CI 52323993451) had no line "Phones-skip:" in its newest commit. No app file changes in it. The robot started 9 phone rounds: 2 on Android, 1 cross-role and 6 on iPhone. They stood in the way of the phone round of 0.88.0.
+- The Websites chat saw it after some minutes and stopped them. No test failed and no app bug was found.
+- PROCESS, about 2 hours of waiting for this landing: the stopped cross-role round was needed, because the money code changed. Nothing starts a stopped round again, and this chat watched only the cloud check. MAIN started it again at 22:48.
+- Fix: this commit names the reason. The script that writes the message of a landing commit now writes that line itself. The waiter of this chat now watches the desk-and-phone test too, and the live tests are in the list of old tests to read.
+
+## 28 Dec 2026 (09:20 to 13:30 IST): the next gym panel, second part, Admin Panel and HQ chat
+- No landing went red because of this chat, and nothing went live or was released.
+- PROCESS, 13 min: one quick check was red (52243578058). A test of HQ used a fixed date and did not set its clock. Our date guard found it, but only in the cloud.
+- Faulty test: TF-535 (52232291227), a test asked for "12:09 pm" and HQ writes "12:09". It is in time-lost-to-faulty-tests.md.
+- REAL BUG, caught before main: on a computer an HQ list stood 1 pixel under its button (52226689719). Repaired.
+- The whole run 52248669621 was green the first time.
+- Stops next time: the date guard and the words guard run on the laptop before each push.
+
 ## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
 - No release, and nothing went live. No landing was held up by a red run of this chat.
 - Faulty test, about 1 minute: the full check of main 0628aa872 (52163273694) was red on one panel test (TF-521). The test let two questions race. Only that one job ran again, and it was green. It is in time-lost-to-faulty-tests.md.

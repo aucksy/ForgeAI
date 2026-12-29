@@ -266,7 +266,7 @@ export const CHEER_WORDS = {
   wellDone: 'Send: Well done',
   howGoing: 'Send: How’s it going?',
   sending: 'Sending…',
-  hint: 'Goes to their MettleUp app, with a notification on their phone.',
+  hint: 'Goes to their MettleUp app, with a notification if they allow it.',
   sent: 'Sent. It is in their app now.',
   // 0042: from the gym's 3rd message of an India day, members get it in the app with no phone pop-up.
   sentQuiet: 'Sent to their app. No phone notification this time: your gym already sent 2 messages today.',

@@ -111,10 +111,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'The bell: what is waiting for you',
     text:
-      'The bell at the top right of the admin app lists what waits for you. Its number counts messages, questions and requests nobody handled, and unseen news. ' +
+      'The bell at the top right lists what waits for you. Its number counts messages, questions and requests nobody handled, and unseen news. ' +
       'A message or request stays until someone handles it. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
-      'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page and on Today. Undo brings it back. ' +
-      '"History" keeps the last 7 days. Each person has their own list.',
+      'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page and on Today. ' +
+      '"History" keeps the last 7 days. A dot at "What\'s new" means an update. Each person has their own list.',
   },
   {
     // R-1235 (F569): "Pay MettleUp" is live since 7 Nov 2026 (0060) and had no help.
@@ -382,12 +382,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Let new people pay online when they join',
     text:
-      'Open Settings, then Payments. With your UPI ID added or a payment company connected, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
-      'People who join with your link can then pay there, straight to your account. ' +
-      'On Today, "Joined online" says "Paid online". Check the filled-in details, then tap "Approve and make member". ' +
-      'A payment straight to your UPI ID says "Check your bank before approving". ' +
-      'A failed or unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
-      'Member app switch off: they still see what they owe, with no Pay button.',
+      'Open Settings, then Payments. With a UPI ID or a payment company added, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
+      'People who join with your link can then pay straight to your account. ' +
+      'On Today, "Joined online" says "Paid online". Check the details, then tap "Approve and make member". ' +
+      'A payment to your UPI ID says "Check your bank before approving". ' +
+      'An unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
+      '"We could not check"? Look at the payment on their phone first. ' +
+      'Member app switch off: they see what they owe, with no Pay button.',
   },
   {
     id: 'ai-assistant',
@@ -543,9 +544,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Run a challenge and see the leaderboard',
     text:
-      'Everyone who reaches a challenge\'s goal wins. Only the owner can start or change one. Open Challenges (on a phone, under More) and tap "Turn on" on a ready-made challenge. "Change" picks its goal, days or free days. "Turn off" stops it. ' +
+      'Everyone who reaches a challenge\'s goal wins. Only the owner can start or change one. Open Challenges (on a phone, under More) and tap "Turn on". "Change" picks its goal, days or free days. ' +
       'For your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". Members see it in the app within 10 minutes. ' +
-      'Gave the free days by hand? Tap "Mark as given". "Copy this list" copies the leaderboard for WhatsApp. ' +
+      'With "Visits", each day at your gym counts once. Gave the free days by hand? Tap "Mark as given". "Copy this list" copies the leaderboard for WhatsApp. ' +
       '"Kg lifted" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
@@ -554,9 +555,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Handle shop orders and products',
     text:
-      'Orders: new orders show up by themselves in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. ' +
-      'Products: 1. Tap "+ Add product". 2. Type the "Name", "Category", "Price" and "Stock". 3. Tap "Add product". ' +
-      '"Hide from app" takes a product off the app without deleting it. "+10 stock" adds stock. Members pay at the desk.',
+      'Orders: new orders show up in a few seconds. 1. Get the item ready and tap "Mark ready". The member sees it in the app. 2. When they pay and collect it, tap "Collected (paid)". "Cancel order" puts the items back in stock. ' +
+      'By mistake? The owner taps "Mark as not collected" within 7 days. ' +
+      'Products: 1. Tap "+ Add product". 2. Type the name, category, price and stock. 3. Tap "Add product". ' +
+      '"Hide from app" takes a product off the app without deleting it.',
     screens: ['apps/dashboard/src/crm/shop/ShopScreen.tsx'],
   },
   {

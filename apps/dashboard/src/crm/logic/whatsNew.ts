@@ -1231,7 +1231,8 @@ export function readNews(store: NewsStore | null = browserStore(), log: readonly
       store.setItem(SEEN_KEY, current);
       return [];
     }
-    return newsToShow(seen, log);
+    // All of them: the notifications say how many updates came since the person looked (R-1393).
+    return newsToShow(seen, log, log.length);
   } catch (e) {
     console.warn('[whats new] could not read', e);
     return [];
@@ -1251,8 +1252,8 @@ export function markNewsSeen(store: NewsStore | null = browserStore(), log: read
 }
 
 /**
- * R-239: fired on the page when this browser marks the news seen, so the bell's count and the
- * Today card agree (open the bell: the card goes; "Got it" on the card: the count goes).
+ * R-239: fired on the page when this browser marks the news seen, so the bell's dot
+ * and the dot at its "What's new" line go together (the line or the What's new page was opened, R-1393).
  */
 export const NEWS_SEEN_EVENT = 'forgeai:admin-news-seen';
 
@@ -1269,6 +1270,50 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
+  {
+    // R-1390 (small-true-numbers): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0224.
+    id: 'pending-true-numbers',
+    lines: [
+      {
+        text: 'Shop: if an order was marked “Collected” by mistake, the owner can put it back within 7 days. In the Shop, choose “Collected”, then tap “Mark as not collected” on that order.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'When you cancel a plan that still had money to pay, “Fees due” in “Your numbers” now shows how much was written off.',
+      },
+      {
+        text: 'Messages: “Plans ended in the last 45 days” now counts the same members as Today. Before, it counted only the last 30 days.',
+      },
+      {
+        // R-1391 (kept-words).
+        text: 'AI Assistant: when you change the words of a message yourself, “Shorter”, “Hindi” and “Both” now work on your words. A request that you typed but did not send stays in the box when you close the AI Assistant.',
+      },
+      {
+        // R-1392 (not-twice-in-sight).
+        text: 'Before you send a WhatsApp message, the box now says when the member’s MettleUp app sends them the same reminder by itself. So you do not have to tell them twice.',
+      },
+      {
+        // R-1395 (small-lists-and-words).
+        text: 'Members: when you add a batch for a member, “+ New batch” is now the first choice, so it is always on your screen.',
+      },
+      {
+        text: 'On weak internet, the admin app opens after 6 seconds with the copy that is on your device. Before, the screen could stay white for much longer.',
+      },
+      {
+        // R-1393 (folded-news).
+        text: 'Notifications: “What’s new” is now one closed line. A small dot shows when there is something new.',
+      },
+    ],
+  },
+  {
+    // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
+    id: 'pending-paid-or-not-known',
+    lines: [
+      {
+        text: 'Joined online: before you make someone a member, the panel now checks if they already paid online, so nobody pays two times.',
+      },
+    ],
+  },
   {
     // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
     // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.

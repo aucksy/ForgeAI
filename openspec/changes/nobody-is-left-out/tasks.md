@@ -16,8 +16,8 @@
 ## 3. Check and land
 - [x] 3.1 Card docs/changes/R-1366.json, row F638 in docs/OWNER-INBOX.md, the waiting line in apps/dashboard/src/crm/logic/whatsNew.ts. Proof: scripts/ci/card_check.py, 0 problems.
 - [x] 3.2 A fresh reader of this plan and the code, openspec/changes/nobody-is-left-out/review.md. Proof: each point answered there.
-- [ ] 3.3 Cloud run, pictures read, then land/ together with R-1365, openspec/changes/nobody-is-left-out/verify.md. Proof: run ids there.
+- [x] 3.3 Cloud run, pictures read, then land/ together with R-1365, openspec/changes/nobody-is-left-out/verify.md. Proof: run ids there.
 - [x] 3.4 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md. Proof: the line.
-- [ ] 3.5 After the live step: docs/qa/live-db-changes.txt holds 0219, and the order list of Crispy Curves opens. Proof: a dated line.
+- [x] 3.5 After the live step: docs/qa/live-db-changes.txt holds 0219, and the order list of Crispy Curves opens. Proof: a dated line.
 
 ## Open from build

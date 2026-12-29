@@ -172,8 +172,8 @@ describe("each member's state", () => {
   });
 
   it('F221: an offer that gives by itself says when the owner has to tap, only where check-in by location is in use', () => {
-    expect(modeWords(true, true)).toBe('The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.');
-    expect(modeWords(true, false)).toBe('The days are given by themselves when a member qualifies.');
+    expect(modeWords(true, true)).toBe('MettleUp gives the days when a member qualifies. When a workout was checked in by location only, you give the days with one tap.');
+    expect(modeWords(true, false)).toBe('MettleUp gives the days when a member qualifies.');
     expect(modeWords(false, true)).toBe('The desk gives the days with one tap.');
     expect(modeWords(false, false)).toBe('The desk gives the days with one tap.');
   });

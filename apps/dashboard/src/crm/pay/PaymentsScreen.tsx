@@ -324,6 +324,7 @@ function ProviderCard({
       <p role="status" style={para}>
         {connectionLine(provider.name, c)}
       </p>
+      {c?.on && <p data-testid="pay-give-back-note" style={muted}>{t('If you give money back in {name}, also cancel its receipt here. MettleUp does not see money that you give back.', { name: provider.name })}</p>}
       {c?.on && otherOn && <p style={muted}>{t('Payment links use the first connected company in this list.')}</p>}
       {problem && <ErrorBanner>{problem}</ErrorBanner>}
 

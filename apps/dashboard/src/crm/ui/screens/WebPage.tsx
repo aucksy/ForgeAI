@@ -410,7 +410,7 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
         >
           Photos
         </SectionTitle>
-        <p style={small}>{`Up to ${LIMITS.photos} photos of your gym. The first one is the biggest on your page. Each photo is made smaller on this device, and its location data is taken out before it is sent.`}</p>
+        <p style={small}>{`Up to ${LIMITS.photos} photos of your gym. The first one is the biggest on your page. Use photos that you have the right to use, and ask people before you show their faces. Each photo is made smaller on this device, and its location data is taken out before it is sent.`}</p>
         {photoError && <p role="alert" style={{ ...small, color: color.criticalText, marginTop: space.sm }}>{photoError}</p>}
         {errors.photos && <p style={{ ...small, color: color.criticalText, marginTop: space.sm }}>{errors.photos}</p>}
         {uploading > 0 && <p aria-live="polite" style={{ ...small, marginTop: space.sm }}>{uploading === 1 ? 'Adding a photo…' : `Adding ${uploading} photos…`}</p>}

@@ -1039,8 +1039,11 @@ export function Sheet({
     panelRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // R-1392: from now on an error that comes is scrolled into view (ErrorBanner), not one that stood there at the opening.
+    const drawn = requestAnimationFrame(() => panelRef.current?.setAttribute('data-open', ''));
 
     return () => {
+      cancelAnimationFrame(drawn);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
       // Return the keyboard to where it came from, not to the top of the page.
@@ -1219,9 +1222,20 @@ export function CheckField({
 }
 
 /** Inline error banner for a failed action. */
+/** R-1392: in a sheet it comes into view, because the button is at the bottom and the words are at the top. Not on a page. */
 export function ErrorBanner({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useRef('');
+  useEffect(() => {
+    const el = box.current;
+    const words = el?.textContent ?? '';
+    if (!el || words === seen.current) return;
+    seen.current = words;
+    if (el.closest('[role="dialog"][data-open]')) el.scrollIntoView({ block: 'nearest' });
+  });
   return (
     <div
+      ref={box}
       role="alert"
       style={{
         background: 'rgba(208, 59, 59, 0.12)',

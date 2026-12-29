@@ -644,6 +644,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   Female: 'Mahila',
   Other: 'Anya',
   'Date of birth (optional)': 'Janam taarikh (zaroori nahi)',
+  'Needed for the birthday wish.': 'Birthday wish ke liye zaroori hai.',
   'Email (optional)': 'Email (zaroori nahi)',
   'Address (optional)': 'Pata (zaroori nahi)',
   'Emergency contact (optional)': 'Emergency mein kisko call karein (zaroori nahi)',
@@ -1004,6 +1005,14 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Log yeh link phone ya computer par kholkar aapke gym mein join karne ke liye pooch sakte hain. Woh plan chunte hain, WhatsApp se apna phone number verify karte hain aur request aapko bhejte hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
   'This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay at the desk, and you make them a member on Today.':
     'Yeh aapke gym ka ek hi link hai. Log ise phone ya computer par kholkar aapki fees, timings aur photos dekh sakte hain, aur join karne ke liye “Become a member” dabate hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
+  'People pick a plan on a phone or a computer and send it to you. They pay online or at the desk.':
+    'Log phone ya computer par plan chunte hain aur aapko bhejte hain. Paise woh online ya desk par dete hain.',
+  'People see your fees, timings and photos on a phone or a computer, and ask to join. They pay online or at the desk.':
+    'Log phone ya computer par aapki fees, timings aur photos dekhte hain, aur join karne ke liye poochte hain. Paise woh online ya desk par dete hain.',
+  'People can open this link on a phone or a computer to ask to join your gym. They pick a plan, verify their phone number with WhatsApp and send the request to you. They pay online or at the desk, and you make them a member on Today.':
+    'Log yeh link phone ya computer par kholkar aapke gym mein join karne ke liye pooch sakte hain. Woh plan chunte hain, WhatsApp se apna phone number verify karte hain aur request aapko bhejte hain. Paise woh online ya desk par dete hain, aur aap Today par unhe member banate hain.',
+  'This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay online or at the desk, and you make them a member on Today.':
+    'Yeh aapke gym ka ek hi link hai. Log ise phone ya computer par kholkar aapki fees, timings aur photos dekh sakte hain, aur join karne ke liye “Become a member” dabate hain. Paise woh online ya desk par dete hain, aur aap Today par unhe member banate hain.',
   'Put this link on your gym’s Google Maps listing. In Google Business Profile, open Edit profile and paste it as your website.':
     'Yeh link apne gym ki Google Maps listing par daalo. Google Business Profile mein Edit profile kholo aur ise website ki jagah paste karo.',
   'Make your free gym web page, and this card will share it instead. It shows your fees, timings and photos, and its “Become a member” button opens this same join form.':
@@ -1082,7 +1091,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Approve makes them a member, with their plan and receipt.': 'Approve karne par yeh member ban jaate hain, plan aur receipt ke saath.',
   Approve: 'Approve',
   'Approve {name}': '{name} ko approve karo',
-  'The plan they picked is no longer sold. Tap Make member and pick a plan.': 'Inka chuna hua plan ab nahi bikta. Member banao dabao aur plan chuno.',
+  'The plan they picked is no longer sold. Open Enquiries, tap Add as member and pick a plan.': 'Inka chuna hua plan ab nahi bikta. Enquiries kholo, Member banao dabao aur plan chuno.',
   'Someone else at the desk is approving this person now. Wait a minute and look again.':
     'Desk par koi aur abhi inhe approve kar raha hai. Ek minute ruko aur phir dekho.',
   'Their name or number could not be saved. Tap Make member to check them.': 'Inka naam ya number save nahi hua. Member banao dabakar check karo.',
@@ -1121,6 +1130,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No dues on a pass': 'Pass par koi dues nahi',
   'Comes with {company}. No plan and no dues: {company} pays your gym for each visit.':
     '{company} se aate hain. Na plan, na baaki paise: {company} har visit ke paise aapke gym ko deti hai.',
+  'Comes with {company}, so no plan is needed: {company} pays your gym for each visit. They still owe your gym {amount}.':
+    '{company} se aate hain, isliye plan zaroori nahi: {company} har visit ke paise aapke gym ko deti hai. Aapke gym ke {amount} abhi baaki hain.',
   '{company} visit': '{company} visit',
   'Pass visits': 'Pass visits',
   'Back to visits': 'Visits par wapas',
@@ -1387,6 +1398,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'More festive': 'Aur tyohaar jaisa',
   'Add Hindi': 'Hindi jodo',
   // R-501 (14 Nov 2026): Hindi or Both on a message the AI wrote in English. Words: owner checks at UAT.
+  'You changed only the English words. The Hindi words are still the old ones. Read them before you send.': 'Aapne sirf English ke shabd badle hain. Hindi ke shabd abhi purane hain. Bhejne se pehle unhe padh lijiye.',
+  'You changed only the Hindi words. The English words are still the old ones. Read them before you send.': 'Aapne sirf Hindi ke shabd badle hain. English ke shabd abhi purane hain. Bhejne se pehle unhe padh lijiye.',
   'To send it in Hindi, tap Hindi or Both. The AI writes the Hindi words first, for free.': 'Hindi mein bhejne ke liye Hindi ya Dono dabao. AI pehle Hindi mein likhega, free mein.',
   'Writing the Hindi words…': 'Hindi mein likh rahe hain…',
   // Fresh eyes (14 Nov 2026): the failure line says what Send does now, and "Try Hindi again" sits under it.
@@ -1618,6 +1631,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Members on your list': 'Aapki list ke members',
   'Members with a running plan': 'Chalte plan wale members',
   'Plans ending in the next {days} days': 'Agle {days} din mein khatam hone wale plans',
+  'These days have not come yet.': 'Yeh din abhi nahi aaye hain.',
   'Plans ending in the next 1 day': 'Agle 1 din mein khatam hone wale plans',
   'Send them a renewal reminder': 'Unhe renewal reminder bhejo',
   'Plans that ended in the last {days} days': 'Pichhle {days} din mein khatam hue plans',
@@ -1848,7 +1862,12 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send: Well done': 'Bhejo: Well done',
   'Send: How’s it going?': 'Bhejo: How’s it going?',
   'Sending…': 'Bhej rahe hain…',
-  'Goes to their MettleUp app, with a notification on their phone.': 'Unke MettleUp app mein jayega, phone par notification ke saath.',
+  'Goes to their MettleUp app, with a notification if they allow it.': 'Unke MettleUp app mein jayega, aur notification on hai to phone par bhi dikhega.',
+  // R-1392 (not-twice-in-sight)
+  'Today, or up to {n} days back.': 'Aaj, ya {n} din pehle tak.',
+  'Their MettleUp app sends them this too, if its notifications are on.': 'Unka MettleUp app bhi unhe ye bhejta hai, agar uske notifications on hain.',
+  '1 of them also gets a reminder from the MettleUp app, if its notifications are on.': 'Inme se 1 ko MettleUp app bhi reminder bhejta hai, agar uske notifications on hain.',
+  '{n} of them also get a reminder from the MettleUp app, if its notifications are on.': 'Inme se {n} ko MettleUp app bhi reminder bhejta hai, agar unke notifications on hain.',
   'Sent. It is in their app now.': 'Bhej diya. Ab yeh unke app mein hai.',
   'Sent to their app. No phone notification this time: your gym already sent 2 messages today.':
     'Unke app mein bhej diya. Is baar phone par notification nahi aayega: aapka gym aaj 2 messages bhej chuka hai.',
@@ -1907,6 +1926,26 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Pays at the desk {total}': 'Desk par {total} denge',
   'Paid online {total}': '{total} online pay kiya',
   'Says they paid {total} by UPI (check the bank)': 'Kehte hain {total} UPI se pay kiya (bank check karo)',
+  // R-1360: while nobody knows if they paid online, and the question before "Make member".
+  '{total} · Checking if they paid online…': '{total} · Online payment check ho raha hai…',
+  '{total} · We could not check if they paid online': '{total} · Online payment check nahi ho paya',
+  'Did {name} pay online?': 'Kya {name} ne online pay kiya hai?',
+  'We could not check. Ask them to show the payment on their phone. If they paid online, do not take the money again.':
+    'Hum check nahi kar paaye. Unse phone par payment dikhane ko kaho. Agar online pay kiya hai, to dobara paise mat lo.',
+  'We still could not check. Try again in a minute, or look at the payment on their phone.':
+    'Abhi bhi check nahi ho paya. Ek minute baad try karo, ya unke phone par payment dekho.',
+  '{name} already paid online': '{name} ne online pay kar diya hai',
+  '{name} paid online. Approve the request on Today, so that the money gets its receipt.':
+    '{name} ne online pay kiya hai. Today par request approve karo, taaki receipt ban jaye.',
+  '{name} says they paid by UPI. Look in your bank first. If the money is there, do not take it again.':
+    '{name} kehte hain ki UPI se pay kiya. Pehle apna bank dekho. Paisa aa gaya hai to dobara mat lo.',
+  '{name} says they paid by UPI. Look in your bank, then tap Approve.': '{name} kehte hain ki UPI se pay kiya. Apna bank dekho, phir Approve dabao.',
+  'Open Today': 'Today kholo',
+  'Check again': 'Phir se check karo',
+  '{name} paid {paid}. The plan is {total}. Approve saves {total} as paid. The other {extra} is not on the receipt: it can be the fee of the payment company.':
+    '{name} ne {paid} pay kiya. Plan {total} ka hai. Approve se {total} paid save hoga. Baaki {extra} receipt par nahi hoga: yeh payment company ki fee ho sakti hai.',
+  'If you give money back in {name}, also cancel its receipt here. MettleUp does not see money that you give back.':
+    '{name} mein paise wapas karo, to yahan uski receipt bhi cancel karo. Wapas kiye paise MettleUp ko nahi dikhte.',
   'This address shows on your receipts.':
     'Yeh address aapki receipts par dikhta hai.',
   'Fee reminders, renewal messages and receipts show this UPI ID with a link that opens the member’s UPI app with the amount already filled in.':
@@ -2573,8 +2612,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Please look, then tap Give.': 'Pehle dekh lein, phir Give par tap karein.',
   'When a workout was checked in by location only, the member waits under “Ready for reward” for your tap.':
     'Agar kisi workout ka check-in sirf location se hua, to member “Ready for reward” mein aapke tap ka intezaar karega.',
-  'The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap.':
-    'Member ka target poora hone par din apne aap mil jaate hain. Agar kisi workout ka check-in sirf location se hua, to aap ek tap se din dete hain.',
+  'MettleUp gives the days when a member qualifies. When a workout was checked in by location only, you give the days with one tap.':
+    'Member ka target poora hone par MettleUp din de deta hai. Agar kisi workout ka check-in sirf location se hua, to aap ek tap se din dete hain.',
   'Desk, QR poster and location': 'Desk, QR poster aur location',
   'Desk, QR poster and location check-ins count.': 'Desk, QR poster aur location ke check-in gine jaate hain.',
 

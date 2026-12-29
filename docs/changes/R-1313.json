@@ -117,8 +117,8 @@
       "evidence": "new-branch-own-plan.spec.mjs (3 green), hq-pay-uat (2) and hq-delete-uat (4) on the real screens, and the database test of 0211, in run 51966961749. Not live yet: 0211 goes first, then the panel and HQ. | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "gym panel version dc55780e from 1c86a77c7, live 27 Dec 2026, 19:50 IST, and database 0211 live 19:20. His yes: \"And for the question 30th, yes, my pick is A also.\" (27 Dec 2026, 09:25:29 IST)."
     }
   },
   "escapes": [],

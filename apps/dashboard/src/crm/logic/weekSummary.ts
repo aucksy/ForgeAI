@@ -59,7 +59,7 @@ export function weekNumbers(
     enquiries: (s.enquiries ?? []).filter((e) => e.createdAt > 0 && inRange(dateISOFromEpoch(e.createdAt), from, to)).length,
     duesP: sumPaise(dues.map((v) => v.dueNowP)),
     duesPeople: dues.length,
-    endingThisWeek: allViews.filter((v) => !v.member.archived && endingSoon(v)).length,
+    endingThisWeek: allViews.filter((v) => !v.member.archived && endingSoon(v, today)).length,
   };
 }
 

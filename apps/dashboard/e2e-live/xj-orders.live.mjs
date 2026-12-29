@@ -77,8 +77,9 @@ test('XJ1c owner hands the order over: Collected (paid)', async ({ page }, testI
   await expect(page.getByText(`Order ${n} collected. ₹600 taken.`)).toBeVisible();
   await orderFilter(page, 'Collected');
   await expect(card(page, n)).toContainText('Collected');
-  // A final order has no buttons left.
-  await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(0);
+  // R-1390: for 7 days a collected order keeps one button for the owner, and no other one.
+  await expect(page.getByRole('button', { name: `Mark as not collected, order ${n}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(1);
   await shot(page, testInfo, 'xj1c-collected');
 });
 

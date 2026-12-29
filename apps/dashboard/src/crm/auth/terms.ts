@@ -22,6 +22,8 @@ import { isMissingFunction } from '../branches/api';
  * 2026-12-12 (R-861, owner 12 Dec 2026: "Do it, I approve the wording"): the data agreement names Claude's
  * assistant and help uses and Groq, and the import's new hiding rule (0157).
  * 2026-12-24 (R-1252): the agreement names who can reach the records and what the download holds (0200).
+ * NOT changed on 28 Dec 2026 (R-1394): section 2 lost one example (how much money came in), because our support pages no
+ * longer show it. We see less and nothing else changes for the gym, so no owner is asked again.
  */
 export const TERMS_VERSION = '2026-12-24';
 

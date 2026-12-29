@@ -84,8 +84,8 @@
       "evidence": "On the built panel in run 52085870232. The proof of each scenario is in openspec/changes/closed-days-are-not-staying-away/verify.md; the unit and browser tests (Losing the habit, stopped coming, with closed days) are green in the same run. Not live yet."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "gym panel version 6ba77938 from a824396b4, live 28 Dec 2026, 19:30 IST. His yes: \"Yes to all three\" (28 Dec 2026, 08:29:39 IST, main chat, questions 42, 52 and 43). Live look on the test gym Crispy Curves, 28 Dec 2026, 19:43 to 19:45 IST: Today opens, \"Losing the habit\" shows its card."
     }
   },
   "escapes": [],

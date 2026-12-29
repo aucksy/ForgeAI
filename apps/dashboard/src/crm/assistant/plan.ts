@@ -285,20 +285,27 @@ export function withDayLine(body: string, kind: MessageKind, day: string, today:
   return body ? `${top}\n${body}` : top;
 }
 
-/**
- * R-514: the day changed on a card whose words he edited by hand: the old day line (or the old date inside his words)
- * becomes the new one, in both languages; with neither, the new line goes on top. PURE.
- */
-export function swapDay(body: string, kind: MessageKind, from: string, to: string, today: DateISO): string {
-  let out = body;
+/** R-1391: the old day line, or the old date inside the words, becomes the new one; with neither, the words stay. PURE. */
+export function swapDayIn(text: string, kind: MessageKind, from: string, to: string, today: DateISO): string {
+  let out = text;
   for (const lang of ['en', 'hi'] as const) {
     const oldLine = dayLine(kind, from, today, lang);
     const newLine = dayLine(kind, to, today, lang);
     const oldDate = isValidDateISO(from) ? dayMonth(from, lang) : null;
     const newDate = isValidDateISO(to) ? dayMonth(to, lang) : null;
     if (oldLine && out.includes(oldLine)) out = out.replace(oldLine, newLine ?? '').replace(/^\n/, '');
-    else if (oldDate && newDate && out.includes(oldDate)) out = out.split(oldDate).join(newDate);
+    // "5 Nov" is not in "15 Nov".
+    else if (oldDate && newDate) out = out.replace(new RegExp(`(^|[^0-9])${oldDate}`, 'g'), (_all, before: string) => before + newDate);
   }
+  return out;
+}
+
+/**
+ * R-514: the day changed on a card whose words he edited by hand: the old day line (or the old date inside his words)
+ * becomes the new one, in both languages; with neither, the new line goes on top. PURE.
+ */
+export function swapDay(body: string, kind: MessageKind, from: string, to: string, today: DateISO): string {
+  let out = swapDayIn(body, kind, from, to, today);
   if (out === body && isValidDateISO(to)) {
     const hasHindi = /[ऀ-ॿ]/.test(body);
     const hasLatin = /[A-Za-z]/.test(body);
