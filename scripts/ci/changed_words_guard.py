@@ -30,6 +30,7 @@ What it does:
   6. New words (owner yes 29 Dec 2026, TF-551: a new button "Mark as not collected, order 12" against an old test that
      says "no button for order 12 is left"): each text on an ADDED line is held against each "not there" check of an
      unchanged test that speaks about the same page (two or more texts near the check are in that app file).
+     Tried on the 125 newest changes of main with app files (Dec 2026): 4 of them give an alarm, one is TF-551.
   7. Unit tests that read a code file as text: a change may not add more of them than it takes out.
 
 Run:  python3 scripts/ci/changed_words_guard.py [--base <sha>]     exit 1 lists file:line and the old text
@@ -729,27 +730,71 @@ def words_near(lines: list[str], n: int, own: str, back: int = 40, ahead: int = 
     return out
 
 
+NOT_A_SCREEN = re.compile(r"/(?:whatsNew|hinglish\w*|backupCoverage|helpArticles|crashReport\w*)\.")
+A_WORD = re.compile(r"[A-Za-z]{2,}|\$\{[^}]*\}|\\d")
+
+
+OPEN_END = re.compile(r"^\^?\.[*+]|\.[*+]\$?$")  # ".*Apple.*": a part of a text, also when it takes all of it
+
+
+def same_product(test: str, source: str) -> bool:
+    """A test of the panel opens the panel, a test of the app opens the app. The packages belong to both."""
+    app = "apps/dashboard/" if test.startswith("apps/dashboard/") else "apps/mobile/"
+    return source.startswith(("packages/", app))
+
+
+def is_label(t: str) -> bool:
+    """A button, a heading, a short line. In a long sentence a part of a test's text stands by chance."""
+    return len(t) < 90 and len(t.split()) <= 8 and not t.startswith("[") and not re.search(r"[.?!](?:\s|$)", t)
+
+
+def breaks(src: str, rx, from_start: bool, t: str) -> bool:
+    """Would this new text make the "not there" check wrong? One word alone ("Shop") must be the whole text."""
+    t = norm_ws(t)
+    m = rx.match(t) if from_start else rx.search(t)
+    if not m:
+        return False
+    whole = m.start() == 0 and m.end() == len(t) and not OPEN_END.search(src)
+    return whole or (is_label(t) and len(A_WORD.findall(src)) > 1)
+
+
+def longest_part(t: str) -> str:
+    return max((norm(p) for p in t.split(HOLE)), key=len)
+
+
 def new_word_hits(added: dict[str, list[str]], source_now: dict[str, str], tests: dict[str, str],
-                  test_edits: dict[str, set[int]], same_page: int = 2) -> list[str]:
+                  test_edits: dict[str, set[int]], elsewhere=lambda f: "", same_page: int = 2) -> list[str]:
     """PURE. added: app file -> its new texts; source_now: app file -> its text now; test_edits: test -> its changed
-    lines. One line per "not there" check that a new text of the same page would break."""
-    out = []
-    pages = {f: norm(source_now.get(f, "")) for f, t in added.items() if t}
+    lines; elsewhere(app file): the text of the other app files of its product. One line per "not there" check that a
+    new text of the same page would break. A text that the product already has in another place is not new ("Cancel")."""
+    out, known = [], {}
+    pages = {f: norm(source_now.get(f, "")) for f, t in added.items() if t and not NOT_A_SCREEN.search("/" + f)}
     if not pages:
         return out
+
+    def new_here(f, t):
+        if (f, t) not in known:
+            known[f, t] = longest_part(t) not in elsewhere(f)
+        return known[f, t]
+
     for name, text in sorted(tests.items()):
         flow = name.endswith((".yaml", ".yml"))
         if not (re.search(r"assertNotVisible|notVisible", text) if flow else GONE_JS.search(text)):
             continue
+        mine = {f: page for f, page in pages.items() if same_product(name, f)}
         lines = None
-        for line, src, rx, from_start in (maestro_gone_checks(text) if flow else js_gone_checks(text)):
-            for f, page in pages.items():
-                t = next((t for t in added[f] if (rx.match if from_start else rx.search)(norm_ws(t))), None)
-                if t is None or any(abs(line - n) <= NEAR for n in test_edits.get(name, ())):
+        for line, src, rx, from_start in (maestro_gone_checks(text) if flow else js_gone_checks(text)) if mine else ():
+            if any(abs(line - n) <= NEAR for n in test_edits.get(name, ())):
+                continue
+            for f, page in mine.items():
+                able = [t for t in added[f] if breaks(src, rx, from_start, t)]
+                if not able:
                     continue
                 lines = lines if lines is not None else text.splitlines()
-                near = {w for w in words_near(lines, line, src) if w in page}
-                if len(near) < same_page:
+                if len({w for w in words_near(lines, line, src) if w in page}) < same_page:
+                    continue
+                t = next((t for t in able if new_here(f, t)), None)
+                if t is None:
                     continue
                 shown = t.replace(HOLE, "...")
                 out.append(f'{name}:{line}: says "{src[:80]}" is NOT there, and {f} now shows "{shown[:90]}"')
@@ -770,6 +815,12 @@ READS_FILE = re.compile(r"\breadFile(?:Sync)?\s*\(|\?raw['\"]")
 CODE_PATH = re.compile(r"['\"`/](?:[\w@.${}()\[\]-]+/)*[\w.${}()\[\]-]+\.(?:tsx?|jsx?|mjs|kt|swift|java)(?:\?raw)?['\"`]")
 
 
+# Written before the rule, on branches that wait for the main code (29 Dec 2026). They may land as they are; take a name
+# out of this list when its branch is on main.
+WRITTEN_BEFORE = {"apps/mobile/test/shop/feedScreens.test.ts", "apps/mobile/test/plan/r870-buy.test.ts",
+                  "apps/dashboard/test/crm/demoLinks.test.ts", "apps/dashboard/test/crm/practiceGymStays.test.ts"}
+
+
 def reads_code_text(path: str, text: str) -> bool:
     """PURE. A unit test (not a phone flow, not a browser test) that reads a code file as text."""
     if not TEST_NAME.search(path) or "/e2e" in path or not READS_FILE.search(text):
@@ -784,7 +835,7 @@ IMPORT_LINE = re.compile(r"^\s*(?:import\b|export\b.*\bfrom\b|\}\s*from\b|(?:vi|
 def more_text_readers(old: dict[str, str], now: dict[str, str]) -> list[str]:
     """PURE. old and now = {changed test file: its text}. The new readers of code text, when more came than went."""
     was = {p for p, t in old.items() if reads_code_text(p, t)}
-    new = {p for p, t in now.items() if reads_code_text(p, t)}
+    new = {p for p, t in now.items() if reads_code_text(p, t) and p not in WRITTEN_BEFORE - was}
     return sorted(new - was) if len(new) > len(was) else []
 
 
@@ -805,7 +856,14 @@ def run_new_words(root: Path, base: str) -> list[str]:
     edits = {t: changed_lines(git("diff", "-U0", "--no-color", base, "--", t, cwd=root))
              for t in git("diff", "--name-only", base, cwd=root).splitlines() if t in tests}
     now = {n: (root / n).read_text(encoding="utf-8", errors="replace") for n in names if added[n]}
-    return new_word_hits(added, now, tests, edits)
+
+    @functools.lru_cache(maxsize=None)
+    def product(d):  # the files of this change stay out: their old and new places of a text are not "elsewhere"
+        return corpus_now(root, (d, "packages/"), lambda rel: rel in added or bool(NOT_A_SCREEN.search("/" + rel)))
+
+    def elsewhere(f):
+        return product(next((d for d in SRC_DIRS[:2] if f.startswith(d)), "apps/mobile/src/"))
+    return new_word_hits(added, now, tests, edits, elsewhere)
 
 
 def default_base(root: Path) -> str:
@@ -821,16 +879,17 @@ def is_source(path: str) -> bool:
         and not TEST_NAME.search(path) and "/__tests__/" not in path
 
 
-def corpus_now(root: Path) -> str:
+def corpus_now(root: Path, dirs=SRC_DIRS, leave_out=lambda rel: False) -> str:
     parts = []
-    for d in SRC_DIRS:
+    for d in dirs:
         base = root / d
         if not base.is_dir():
             continue
         for dirpath, dirnames, files in os.walk(base):
             dirnames[:] = [x for x in dirnames if x not in ("node_modules", "__tests__")]
             for f in files:
-                if f.endswith(CODE_EXT) and not TEST_NAME.search(f):
+                if f.endswith(CODE_EXT) and not TEST_NAME.search(f) \
+                        and not leave_out((Path(dirpath) / f).relative_to(root).as_posix()):
                     try:
                         parts.append((Path(dirpath) / f).read_text(encoding="utf-8", errors="replace"))
                     except OSError:
@@ -981,7 +1040,8 @@ def main(argv=None) -> int:
         for h in fresh:
             print("  " + h)
         print("Read each one. The app is right: say in the test what is there now (count 1, or name the new text). "
-              "The test is right: the new text must not show there.")
+              "The test is right: the new text must not show there. The two never stand on one page: say so in a "
+              "comment at that line of the test, then it passes.")
     readers = run_readers(root, base)
     if readers:
         print(f"text-test check: this change adds more tests that read our code as text than it takes out "

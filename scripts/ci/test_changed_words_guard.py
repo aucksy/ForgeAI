@@ -412,9 +412,10 @@ class NewWordsAgainstNotThere(unittest.TestCase):
       await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(0);
     """
 
-    def hits(self, test, added=None, edits=None, name=None):
-        return G.new_word_hits({self.PAGE: G.added_texts(added or self.ADDED)}, {self.PAGE: self.NOW},
-                               {name or self.TEST: textwrap.dedent(test)}, edits or {})
+    def hits(self, test, added=None, edits=None, name=None, page=None, elsewhere=""):
+        f = page or self.PAGE
+        return G.new_word_hits({f: G.added_texts(added or self.ADDED)}, {f: self.NOW},
+                               {name or self.TEST: textwrap.dedent(test)}, edits or {}, lambda _: elsewhere)
 
     def test_tf551_the_new_button_is_held_against_the_old_nothing_left_check(self):
         h = self.hits(self.OLD_TEST)
@@ -456,8 +457,51 @@ class NewWordsAgainstNotThere(unittest.TestCase):
           - assertVisible: "Money taken at the desk"
           - assertNotVisible: "{0}"
         """
-        self.assertEqual(len(self.hits(flow.format("Mark as not .*"), name="apps/mobile/qa/a.yaml")), 1)
-        self.assertEqual(self.hits(flow.format("not collected"), name="apps/mobile/qa/a.yaml"), [])
+        app = {"name": "apps/mobile/qa/a.yaml", "page": "apps/mobile/src/app/orders.tsx"}
+        self.assertEqual(len(self.hits(flow.format("Mark as not .*"), **app)), 1)
+        self.assertEqual(self.hits(flow.format("not collected"), **app), [])
+
+    # The trial on 125 real changes of December (29 Dec 2026): 59 of them gave an alarm, nearly all false. The 5 rules:
+
+    def test_a_phone_flow_does_not_open_the_panel(self):
+        flow = """
+          - tapOn: "Collected"
+          - assertVisible: "Money taken at the desk"
+          - assertNotVisible: "Mark as not .*"
+        """
+        self.assertEqual(self.hits(flow, name="apps/mobile/qa/a.yaml"), [])
+        self.assertEqual(self.hits(flow, name=".maestro/a.yaml"), [])
+        self.assertEqual(len(self.hits(flow, name=".maestro/a.yaml", page="packages/ui/src/order.tsx")), 1)
+
+    def test_a_text_list_that_is_no_screen_passes(self):
+        for f in ("lang/hinglish.ts", "logic/whatsNew.ts", "logic/backupCoverage.ts"):
+            self.assertEqual(self.hits(self.OLD_TEST, page="apps/dashboard/src/crm/" + f), [], f)
+
+    def test_one_word_alone_must_be_the_whole_text(self):
+        t = "openTab(page, 'Collected');\nexpect(a).toHaveText('Money taken at the desk');\n" \
+            "await expect(page.getByText('Shop')).toHaveCount(0);\n"
+        add = "+++ b/x.tsx\n@@ -1,0 +2 @@\n+          <Text>{0}</Text>\n"
+        self.assertEqual(self.hits(t, added=add.format("Shop orders")), [])
+        self.assertEqual(len(self.hits(t, added=add.format("Shop"))), 1)
+
+    def test_a_part_of_a_long_sentence_passes(self):
+        t = "openTab(page, 'Collected');\nexpect(a).toHaveText('Money taken at the desk');\n" \
+            "await expect(page.getByText('not collected')).toHaveCount(0);\n"
+        add = "+++ b/x.tsx\n@@ -1,0 +2 @@\n+          <Text>{0}</Text>\n"
+        self.assertEqual(self.hits(t, added=add.format("The order is not collected. Call the member.")), [])
+        self.assertEqual(len(self.hits(t, added=add.format("Mark as not collected"))), 1)
+        flow = """
+          - tapOn: "Collected"
+          - assertVisible: "Money taken at the desk"
+          - assertNotVisible: ".*Apple.*"
+        """
+        app = {"name": "apps/mobile/qa/a.yaml", "page": "apps/mobile/src/onboarding/signFirst.tsx"}
+        self.assertEqual(self.hits(flow, added=add.format("You are signed in. Tap Continue with Apple."), **app), [])
+        self.assertEqual(self.hits(flow, added=add.format("Continue with Apple"), **app), [])
+
+    def test_a_text_the_product_already_has_in_another_place_passes(self):
+        self.assertEqual(self.hits(self.OLD_TEST, elsewhere='<Row label="Mark as not collected, order 7" />'.lower()), [])
+        self.assertEqual(len(self.hits(self.OLD_TEST, elsewhere='<Row label="Mark ready, order 7" />'.lower())), 1)
 
 
 class TestsThatReadCodeAsText(unittest.TestCase):
@@ -484,6 +528,11 @@ class TestsThatReadCodeAsText(unittest.TestCase):
 
     def test_an_edit_of_an_old_reader_passes(self):
         self.assertEqual(G.more_text_readers({self.A: self.READER}, {self.A: self.READER + "// more\n"}), [])
+
+    def test_a_test_written_before_the_rule_may_land_once(self):
+        old = sorted(G.WRITTEN_BEFORE)[0]
+        self.assertEqual(G.more_text_readers({}, {old: self.READER}), [])
+        self.assertEqual(G.more_text_readers({}, {old: self.READER, self.A: self.READER}), [self.A])
 
 
 class ByHandReadsTheWholeBranch(unittest.TestCase):
