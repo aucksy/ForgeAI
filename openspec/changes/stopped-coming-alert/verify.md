@@ -8,7 +8,7 @@
 
 - **RUN-1**: cloud run 52584293643 (the reader's finds repaired): 5,050 unit tests green; browser files stopped-alert, alerts-uat, closed-days-uat and today-calm green; the undo text green. Database: every check green but one, the time (6.9 seconds, limit 5).
 - **RUN-2**: cloud run 52587480742 on 79b28b720 (the speed repair): all database tests green. 0230: 338 checks, the big gym in 3.0 seconds, its list in 1.8. The undo text green: 0197, 0075, 0076, 0136 pass after it; 0 jobs and 0 setting words left.
-- **RUN-3**: the joined round with the calm Today page: see the end of this file.
+- **RUN-3**: cloud run 52594108315 on e62982c07 (joined with the calm Today page), all green: 5,051 unit tests, 24 browser tests (stopped-alert, alerts-uat, closed-days-uat, today-calm), all database tests. 0230: 339 checks, the big gym in 2.8 seconds. So the speed is proven two times.
 - **DB-n**: part n of supabase/tests/0230_stopped_coming_alert.sql. **E2E**: apps/dashboard/e2e/stopped-alert.spec.mjs. **UNIT**: apps/dashboard/test/crm/stoppedCases.test.ts. **PIC**: a picture that was looked at.
 - The first reading was of 2cd9138fd, before the repairs: 16 PASS, 16 waited for the database run, 10 not proven, 1 fault. The rows below say what stands now. The builder wrote the new proofs from the runs named here.
 
@@ -51,7 +51,7 @@
 | 33 | more branches | DB-3 to DB-6: each gym has its own alert and choice. A branch is its own gym row (0031). No test with one owner of 3 branches | PASS |
 | 34 | still works: all other alerts | DB-10 "10others"; 0075 (31 checks), 0076 (70 checks) green in RUN | PASS |
 | 35 | still works: the number in the bell | DB-2 "2needs"; alertNeedsSameList.test.ts; E2E-1 the opened card is gone | PASS |
-| 36 | still works: the summary of the other alerts | DB-13 "13summary": the urgent push takes this alert first, the summary does not count it (this one check: RUN-3) | PASS |
+| 36 | still works: the summary of the other alerts | DB-13 "13summary": the urgent push takes this alert first, the summary does not count it (RUN-3) | PASS |
 | 37 | still works: turn alerts on for a device | 0076 green; alerts-uat green in RUN-1 | PASS |
 | 38 | still works: the list "Stopped coming" | E2E: the same order; closed-days-uat and today-calm green in RUN-1 | PASS |
 | 39 | still works: one rule for who stopped coming | UNIT "the file of the database test is the answer of the rule today" is red when the page's rule gives another answer. The red run of task 1.1 was not shown to me | PASS |
@@ -62,7 +62,7 @@
 | 44 | the first two weeks of a gym | DB-12 "12twoweeks": no alert before day 14 of the check-ins, one on day 14 | PASS |
 | 45 | a time limit stops one gym | DB-12 "12other", "12limit": the next gym gets its alert, the stopped one stays open with its fault | PASS |
 
-**Total: 45 PASS (row 36 when RUN-3 is green).**
+**Total: 45 PASS.**
 
 ## Extra rows (asked during the check)
 
