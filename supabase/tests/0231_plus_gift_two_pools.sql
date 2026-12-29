@@ -43,11 +43,11 @@ begin
   return (v->>'state') || coalesce(' ' || (v->>'promise'), '');
 end $$;
 
--- The offer: on, with these given gifts.
+-- The offer: on, with these given gifts. (plpgsql: its columns are looked up when it runs, so the check for 0231 below comes first.)
 create or replace function pg_temp.t231_offer(p_android int, p_iphone int) returns void
-  language sql as $$ update public.plus_life_offer set is_on = true, places = 200, iphone_places = 200, most = 400, taken = p_android, iphone_taken = p_iphone where id $$;
+  language plpgsql as $$ begin update public.plus_life_offer set is_on = true, places = 200, iphone_places = 200, most = 400, taken = p_android, iphone_taken = p_iphone where id; end $$;
 create or replace function pg_temp.t231_taken() returns text
-  language sql as $$ select taken || ' ' || iphone_taken from public.plus_life_offer where id $$;
+  language plpgsql as $$ begin return (select taken || ' ' || iphone_taken from public.plus_life_offer where id); end $$;
 
 -- A person on the gym's list whose app proved the number 90002 31<n>. The app key is 't231-key-<n>'.
 create or replace function pg_temp.t231_person(p_gym uuid, p_n int) returns void
