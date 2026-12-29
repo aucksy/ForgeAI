@@ -115,7 +115,7 @@ def add(CH,C_,LEG,NECK):
             machine=seat(Z)+pad(AR,.50)+[rod("handle bar",P("eL"),P("eR"),.0155,"chrome",hold=True)]+two(lambda s,k,E=E:rod("lever "+s,[k*.31,*E.round(4).tolist()],P("e"+s),.018))+two(lambda s,k,E=E:rod("axle "+s,[k*.27,*E.round(4).tolist()],[k*.35,*E.round(4).tolist()],.032,"chrome"))+two(lambda s,k,E=E,py=py:rod("axle holder "+s,[k*.335,*E.round(4).tolist()],[k*.335,py-.02,.05],.018))+[box("holder foot",[.74,.08,.05],[0,py-.02,.025])])
     # ---- concentration curl with a low cable
     CC=CH["concentration_curl"]; pc=[.17,-1.02,.12]
-    CH["cable_concentration_curl"]=dict({k:v for k,v in CC.items() if k not in("draw","props")},name="Cable Concentration Curl",env={**CC["env"],"FA_ONE_SIDE":"L","FA_FORE":"1"},yaw=-24,pitch=11,keys=U(1.1,.8,2.2,.2),track=lambda q,I:dee(q,"L",pc),machine=CC["machine"]+tower("",pc,(0,-1),1.7)+deep_("L",pc))
+    CH["cable_concentration_curl"]=dict({k:v for k,v in CC.items() if k not in("draw","props")},name="Cable Concentration Curl",env={**CC["env"],"FA_ONE_SIDE":"L","FA_FORE":"1","FA_FORE_TOP":"low"},yaw=-24,pitch=11,keys=U(1.1,.8,2.2,.2),track=lambda q,I:dee(q,"L",pc),machine=CC["machine"]+tower("",pc,(0,-1),1.7)+deep_("L",pc))
     # ---- lying on the floor, curl from the low pulley
     zL=.105; rL=[0,.0,zL]; py_=[0,-1.30,.14]
     def lc(u):
