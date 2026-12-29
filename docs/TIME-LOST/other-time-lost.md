@@ -133,6 +133,11 @@ Counted on GitHub at 13:15: 79 red runs. 39 are quick checks (309 min together):
 - REAL BUGS found by a test today: none in the Saturday version.
 - Stops next time: (1) the quick check in the cloud runs before every push (land/quick-check-and-list); (2) idea for the weekly review: the fix-me list robot waits while a land/ branch is in its light check.
 
+## 25 Dec 2026 - a small HQ fix waited about 21 hours for its push place (AWS chat, R-1262)
+- No red run from this chat and no app bug. The fix was built on 24 Dec and was still waiting on 25 Dec at 13:15.
+- Cause: the laptop sends one push at a time and the Saturday batch and other landings went first. The chat's own waiting job also woke it about 5 extra times: it took any move of main for "Saturday landed".
+- Next time: quick checks in the cloud (F614) free the laptop; a waiting job waits for the named commit. Red runs of other chats today are not in this entry.
+
 ## 24 Dec 2026 - the slow words check stopped three good pushes (Watch chat, R-1174)
 - About 35 minutes: pushes of Watch (04:27) and Mobile (04:53, 05:11) were refused, because "Phone-test words still in the app (TF-031)" did not end in 600 seconds. No run went red; nothing was wrong in the pushes.
 - Cause: the step had grown from 3 lines to 27. One of its self-tests (test_tryout_results.py) needs 2 seconds in the cloud and 166 on this laptop: it started git about 230 times to make small repos. The lines ran one after another, beside 3 other checks. Gap type STEP-GROWS-UNMEASURED.
@@ -689,3 +694,15 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 
 - One exercise film run asks for up to 20 machines. With the 10 phones of the 0.88.0 round, that fills the 40 jobs of the plan.
 - Way round: at most 6 film machines at one time while a landing or a release round runs, 12 after midnight.
+
+## 29 Dec 2026: the push of 0.88.0 to the landing robot was refused, 47 minutes (no fault of a test)
+
+- The chat asked for the cloud check of a build branch. A landing takes only a cloud check of its own kind (`check/<topic>`), so the laptop ran all checks itself, and 3 of them ran out of time.
+- Way round: the push script asks for the right kind first. Pushed again 15 minutes after the refusal.
+
+## 29 Dec 2026: a red iPhone part of the 0.88.0 landing was read 2 hours 35 minutes late (TF-562, no app fault)
+
+- Run 52368243190 has six parts. The part "workout" was red at 02:56; the last part ended at 06:28. The waiter looked at the whole run, so it saw nothing, and the board said "no red".
+- Way round: the waiter reads each part of each run. The repair of one phone test kept all green parts (R-1293), so only this part ran again.
+- The three small reds of the picture branch (runs 52367886960, 52367956364 and 52382368295) cost 28 minutes: a lint was run in a folder without the app code, and an exit code was not read.
+- TF-558, run 52367956364 (picture run of 0.88.0, 18 minutes): APP_BUG, a real fault of the app (two saves that hit each other at the join). The same run was also red for a wrong test, TF-557, which has no row of its own: the picture block of part UBK called a shell function that is defined further down. The block has its own short runner now (6caa42fad).

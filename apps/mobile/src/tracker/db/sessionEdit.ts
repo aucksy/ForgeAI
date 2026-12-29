@@ -19,14 +19,14 @@
  *      — the same hole `deleteSessionAndReconcile` fixes after a delete.
  *
  * No frozen file is edited: `addSetsWithMeta` → frozen `addSets` keeps set
- * numbering and PR detection, and `reconcilePrsForExercises` is reused as-is.
+ * numbering and PR detection, and `rebuildRecordsSoon` works the other workouts' records out.
  */
 import { getDb } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import { rememberOriginalStart } from '@/tracker/db/importKeys';
 import { addSetsWithMeta } from '@/tracker/db/trackerSets';
 import type { RichSet } from '@/tracker/db/trackerSets';
-import { reconcilePrsForExercises } from '@/tracker/services/prRebuild';
+import { rebuildRecordsSoon, withRecordsNote } from '@/tracker/services/prRebuild';
 import type { DayType } from '@/types/models';
 
 export interface SessionEdits {
@@ -97,8 +97,8 @@ export async function saveSessionEditsUnqueued(
 
   // ONE transaction on the SHARED connection (non-exclusive, like hevyImport and
   // finish()) so the frozen repos join it: a failure rolls the whole edit back
-  // rather than leaving a session stripped of its sets.
-  await db.withTransactionAsync(async () => {
+  // rather than leaving a session stripped of its sets. The records note stands before it (R-1132).
+  const recordsDone = await withRecordsNote(() => db.withTransactionAsync(async () => {
     await db.runAsync(
       `UPDATE workout_sessions
          SET date_iso = ?, day_type = ?, notes = ?, started_at = ?, ended_at = ?
@@ -122,16 +122,14 @@ export async function saveSessionEditsUnqueued(
       [sessionId, sessionId],
     );
     if (opts.inTransaction) await opts.inTransaction();
-  });
+  }));
 
-  // Outside the transaction: reconciliation re-runs checkAndRecordPrs on OTHER
-  // sessions. It is idempotent, so a failure is recoverable — and it must NOT
-  // propagate, because the edit itself has already committed and the caller would
-  // otherwise tell the member their workout wasn't saved.
-  try {
-    await reconcilePrsForExercises(affected);
-  } catch {
-    return { reconciled: false };
-  }
-  return { reconciled: true };
+  // Outside the transaction: the records of OTHER sessions are worked out again. It never
+  // throws, because the edit itself has already committed and the caller would otherwise tell
+  // the member their workout wasn't saved; a failure or a close of the app is made good later
+  // (a note waits in the outbox). `(job) => job()`: this runs in a queued job already, and a
+  // second queue here would wait for ever.
+  const reconciled = await rebuildRecordsSoon(affected, (job) => job());
+  await recordsDone();
+  return { reconciled };
 }

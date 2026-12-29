@@ -8,7 +8,7 @@ Done 19 Nov 2026 in the simpleapps108@gmail.com Chrome window. The iPhone app it
 |---|---|
 | Apple account | simpleapps108@gmail.com, Individual, team "MettleUp Workout Tracker" (Akash Pahuja) |
 | Team ID | 6LR22K4WZ9 |
-| Bundle ID | com.mettleup.app (explicit). Capabilities: **Associated Domains** (R-716) and **Time Sensitive Notifications** (R-720, 30 Nov 2026: "Rest is over" breaks through a Focus when the member allows it; the app writes the `com.apple.developer.usernotifications.time-sensitive` entitlement, so the App ID and its profile must have it ticked or the signed build fails). Add HealthKit, push, Sign in with Apple when the app uses them. |
+| Bundle ID | com.mettleup.app (explicit). Capabilities: **Associated Domains** (R-716) and **Time Sensitive Notifications** (R-720, 30 Nov 2026: "Rest is over" breaks through a Focus when the member allows it; the app writes the `com.apple.developer.usernotifications.time-sensitive` entitlement, so the App ID and its profile must have it ticked or the signed build fails). **Push Notifications** (ON since 18 Dec 2026 for F444 iphone-gym-alerts: gym pop-ups through Apple's push service; APNs key "MettleUp push"; the key file and its ID are the HQ secrets APNS_KEY_P8 and APNS_KEY_ID). Add HealthKit and Sign in with Apple when the app uses them. |
 | App Store Connect record | Apple ID 6836681097, SKU mettleup-ios, primary language English (U.K.) |
 | Name (shown in search) | MettleUp - Workout Tracker (owner's choice, 19 Nov) |
 | Subtitle (draft) | Gym Log & Weight Lifting Plan |
@@ -37,6 +37,8 @@ Nothing is public. A listing goes live only after a build is submitted for revie
 ## Release path (draft)
 
 `.github/workflows/ios-release.yml`: started by hand only. It ends green with a notice until three repo secrets exist (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8). Then it builds a signed store build on GitHub's free Mac runner and uploads it to TestFlight. It never submits for review.
+
+The build number is the run number of the workflow. A re-run keeps that number, and Apple takes each number one time. So never re-run an upload: look in TestFlight for the build with that number, and when it is not there after 45 minutes, start a new run with `gh workflow run ios-release.yml --ref <tag>`.
 
 ## Only he can do
 

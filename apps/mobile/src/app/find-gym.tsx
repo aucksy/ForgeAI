@@ -22,6 +22,7 @@ import { ActivityIndicator, AppState, BackHandler, Linking, Share, Text, TextInp
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { getProfile } from '@/db/repos/userRepo';
+import { shareOnce } from '@/lib/shareOnce';
 import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
 import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { getMemberPhone } from '@/onboarding/db/dataActions';
@@ -309,10 +310,16 @@ export default function FindGymScreen() {
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const { phase, here } = useWaCheck(waiting, error !== null, openedAt);
+  const { phase, here } = useWaCheck(waiting, error, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
   // the one that she verifies: it is read again when the proof arrives.
   const formShown = step.kind === 'form' || here;
+  // F590: "Use another number" brings the box back empty, with the cursor in it.
+  const [askNumber, setAskNumber] = useState(0);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (askNumber > 0) numberBox.current?.focus();
+  }, [askNumber]);
   const wait = busy || here;
   useEffect(() => {
     if (!waiting) return;
@@ -379,7 +386,7 @@ export default function FindGymScreen() {
 
   // R-1060 (findNone): the member's own share menu, the same message as the Gym tab door's button.
   const recommend = (): void => {
-    Share.share({ message: recommendMessage() }).catch((e: unknown) => console.warn('[find-gym] share did not open', e));
+    shareOnce(() => Share.share({ message: recommendMessage() })).catch((e: unknown) => console.warn('[find-gym] share did not open', e));
   };
 
   // join-one-journey B1: the scanner takes the place of this page, so the old question never stays under the join.
@@ -429,6 +436,13 @@ export default function FindGymScreen() {
     });
 
   // Item 7: "Use another number" on the taken card: an empty number box (the taken number would only be refused again).
+  /** F590: "Use another number": the same page, with an empty number box and the cursor in it. */
+  const typeAnother = (): void => {
+    restart();
+    setPhone('');
+    setAskNumber((n) => n + 1);
+  };
+
   const anotherNumber = (): void => {
     setPhone('');
     setError(null);
@@ -458,6 +472,7 @@ export default function FindGymScreen() {
             <WithPadDone screen="find-gym" testID="pad-done-done-bar-find-gym">
               {(barId) => (
                 <TextInput
+                  ref={numberBox}
                   value={phone}
                   editable={!wait}
                   onChangeText={(t) => {
@@ -525,6 +540,8 @@ export default function FindGymScreen() {
             startAgainLabel={FIND_GYM.startAgain}
             onOpen={() => openWa(step.start)}
             onStartAgain={restart}
+            typedNumber={mobile10(phone)}
+            onUseAnother={typeAnother}
             testID="find-gym-waiting"
           />
         ) : null}

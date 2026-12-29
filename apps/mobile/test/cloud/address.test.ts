@@ -76,6 +76,23 @@ describe('R-55: the block-proof server address (member app)', () => {
     expect(usingDirect(t)).toBe(true);
   });
 
+  it('R-1142: a stopped call of Expo (another name than AbortError) counts as stopped by us too', async () => {
+    let t = 0;
+    const slow = (ms: number) => {
+      const ac = new AbortController();
+      const base = (async () => {
+        t += ms;
+        ac.abort();
+        throw new Error('Fetch request has been canceled');
+      }) as unknown as typeof fetch;
+      return routedFetch(PROXY, DIRECT, base, () => t)(`${PROXY}/rest/v1/a`, { signal: ac.signal });
+    };
+    await expect(slow(2_000)).rejects.toThrow('canceled');
+    expect(usingDirect(t)).toBe(false);
+    await expect(slow(HANG_MS)).rejects.toThrow('canceled');
+    expect(usingDirect(t)).toBe(true);
+  });
+
   it("a logo or shop photo saved with Supabase's address loads through ours; anything else is left alone", () => {
     const logo = `${DIRECT}/storage/v1/object/public/gym-logos/${'a'.repeat(48)}/logo.png`;
     expect(viaOurAddress(logo, DIRECT, PROXY)).toBe(`${PROXY}/storage/v1/object/public/gym-logos/${'a'.repeat(48)}/logo.png`);
@@ -109,17 +126,18 @@ describe('R-1298: the sign-in request has an end', () => {
 
   it('the answer came but its text hangs: it ends too, also for the WhatsApp sign-in; the name of Apple ends sooner', async () => {
     vi.useFakeTimers();
-    let signal: AbortSignal | null | undefined;
-    const base = (async (_: unknown, init?: RequestInit) => {
-      signal = init?.signal;
-      return served('half');
-    }) as unknown as typeof fetch;
+    // The text never ends, and a stop does not end it either (fetchTimeout.ts).
+    const base = (async () => new Response(new ReadableStream({ start: () => undefined }), { status: 200, headers: { [STAMP]: '1' } })) as unknown as typeof fetch;
     for (const [url, method, ms] of [[TOKEN, 'POST', SIGN_IN_LIMIT_MS], [`${PROXY}/auth/v1/verify`, 'POST', SIGN_IN_LIMIT_MS], [`${PROXY}/auth/v1/user`, 'PUT', NAME_LIMIT_MS]] as const) {
-      await endsSignIn(base)(url, { method });
-      vi.advanceTimersByTime(ms - 1);
-      expect(signal?.aborted).toBe(false);
-      vi.advanceTimersByTime(1);
-      expect(signal?.aborted).toBe(true);
+      let ended = '';
+      void endsSignIn(base)(url, { method }).then(
+        () => { ended = 'answer'; },
+        (e: Error) => { ended = e.name; },
+      );
+      await vi.advanceTimersByTimeAsync(ms - 1);
+      expect(ended).toBe('');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(ended).toBe('AbortError');
     }
   });
 

@@ -9,6 +9,7 @@
  * different jobs; those rows are the Workouts group now. PURE (the screen reads the state; these say it).
  */
 import type { UnitSystem } from '@/lib/units';
+import { iphoneGymAlertsOn } from '@/shop/iphoneGymAlerts';
 
 export type SettingsRowKey =
   | 'profile'
@@ -98,7 +99,8 @@ export function settingsGroups(ctx: SettingsContext): SettingsGroup[] {
     // Light mode (owner, 9 Nov 2026): follows the phone unless the member picks Light or Dark.
     { key: 'look', title: 'Light or dark', href: '/settings/look' }, // member-words
   ];
-  if (!ctx.iphone) you.push({ key: 'reminders', title: 'Reminders', href: '/settings/notifications' });
+  // F444 (R1): on iPhone for "Messages from my gym", while the switch for gym pop-ups on iPhone is on.
+  if (!ctx.iphone || iphoneGymAlertsOn()) you.push({ key: 'reminders', title: 'Reminders', href: '/settings/notifications' });
   if (ctx.coach) you.push({ key: 'coach', title: 'AI coach', href: '/settings/coach' });
 
   // R-284: the four a member changes; the rarely changed three sit behind "More workout choices".
@@ -176,9 +178,21 @@ export function unitsLine(u: UnitSystem): string {
   return u === 'imperial' ? 'lb, miles' : 'kg, km';
 }
 
-/** "Reminders on, 6:00 pm" / "Reminders off". `time` is already in words. */
-export function notificationsLine(on: boolean, time: string): string {
-  return on ? `Reminders on, ${time}` : 'Reminders off';
+/**
+ * "Reminders on, 6:00 pm" / "Reminders off". `time` is already in words. R-1136: `blocked` = the phone blocks the
+ * workout reminders (all notifications off, or only this kind), so no time is promised.
+ */
+export function notificationsLine(on: boolean, time: string, blocked = false): string {
+  if (!on) return 'Reminders off';
+  return blocked ? 'Reminders on, but your phone blocks them' : `Reminders on, ${time}`;
+}
+
+/**
+ * F444 (iPhone try-out 1, 21 Dec 2026): the Reminders row's line on iPhone, where the page holds only "Messages from
+ * my gym" (reminders are not on iPhone yet), so "Reminders off" would be wrong.
+ */
+export function gymMessagesLine(on: boolean): string {
+  return on ? 'Gym messages on' : 'Gym messages off';
 }
 
 /**
@@ -211,10 +225,17 @@ export function workoutsLine(restText: string): string {
   return restText === 'Off' ? 'Rest timer off' : `Rest ${restText}`;
 }
 
-/** "3 a week" / "Off": the weekly goal as the Workout tab counts it. */
-export function weeklyGoalLine(goal: number | null): string {
-  return goal ? `${goal} a week` : 'Off';
+/**
+ * "3 a week" / "From your plan: 3 a week" / "Off": the weekly goal as the Workout tab counts it. R-1143: `planGoal` =
+ * the days a week that the followed plan states; it counts only while the member set no own goal, and "Off" is then untrue.
+ */
+export function weeklyGoalLine(goal: number | null, planGoal: number | null = null): string {
+  if (goal) return `${goal} a week`;
+  return planGoal ? `From your plan: ${planGoal} a week` : 'Off';
 }
+
+/** R-1143: the line on the Weekly goal page while the number shown there is the plan's. member-words */
+export const GOAL_FROM_PLAN = 'This number comes from your plan. Pick your own number to replace it.';
 
 /** "Standard step, Match my goal": the weight step and the reps to aim for, as chosen. */
 export function nextWeightLine(stepLabel: string, repsLabel: string): string {

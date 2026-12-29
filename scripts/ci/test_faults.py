@@ -60,6 +60,8 @@ CAUSES = {
     "flow-scroll": "a phone flow looked for something off screen without scrolling to it",
     "fixture-fixed-date": "a phone-test fixture with a fixed date aged into a day-based app rule (the 6-week break, the "
                           "Previous date); lock: date the fixture from the phone's day (qa/tools/shift_hevy_dates.py)",
+    "time-limit-too-short-for-the-plan": "a plan gave one machine more tests than its time limit allows; lock: the plan "
+                                         "counts the tests and shares them over more machines (tryout_plan.ios_mac_parts)",
     "real-day-in-a-test": "a test that runs on the real day holds only on some days of the week or hours of the day; lock: "
                           "e2e_lint.py refuses a day picked by its place in a list; a test on a fixed day uses fixClock",
     "browser-clock-lost-a-jump": "the browser tool put the page's clock back after a jump, so a line that needs 20 seconds "

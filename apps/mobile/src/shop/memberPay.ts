@@ -42,6 +42,9 @@ export interface MemberPayRequest {
   deskOnly: boolean;
 }
 
+/** R-1145: why "Pay for this order" did not start. 'refused' = collected or cancelled meanwhile, or no longer joined. */
+export type PayShopProblem = 'offline' | 'noAnswer' | 'refused';
+
 export interface MinePayAnswer {
   requests: MemberPayRequest[];
   gymUpi: string | null;
@@ -129,6 +132,10 @@ export const PAY_WORDS = {
   orderPay: 'Pay for this order',
   orderPaid: 'Paid. The gym can see it.',
   orderNotOn: 'Online payment is not set up at this gym yet. Pay at the desk.',
+  // R-1145: "not set up" only when the server says so. No answer: the button stays; a refusal: the desk knows why.
+  orderNoAnswer: 'We could not open the payment just now. Try again in a few minutes, or pay at the desk.',
+  orderOffline: 'No internet. Connect and try again, or pay at the desk.',
+  orderAskDesk: 'Ask the desk about this order.',
   // R-669 (owner's yes, 29 Nov 2026): the grey line under a shop order, by its payment state (gym.ts orderPayLine).
   orderWaiting: 'Paid by UPI? The desk confirms it when you collect.',
   orderUnknown: 'Not paid yet? Pay at the desk when you collect it.',

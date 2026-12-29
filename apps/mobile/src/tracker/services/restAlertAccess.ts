@@ -49,7 +49,8 @@ export interface AlertAccess {
   restricted?: boolean | null;
 }
 
-export type RestAlertStatus = 'on-time' | 'may-be-late' | 'off' | 'silenced' | 'held-back' | 'unknown';
+/** R-1136: 'one-off' = notifications are on, but the phone blocks a rest alert's own switch (screen off, app open, or Do Not Disturb). */
+export type RestAlertStatus = 'on-time' | 'may-be-late' | 'off' | 'one-off' | 'silenced' | 'held-back' | 'unknown';
 
 /**
  * PURE. What the Settings line says. On a working phone this is 'on-time' and the line is NOT
@@ -58,7 +59,8 @@ export type RestAlertStatus = 'on-time' | 'may-be-late' | 'off' | 'silenced' | '
  * (a new install on Android 14+), the line that stays after the member said "Not now".
  */
 export function restAlertStatus(a: AlertAccess): RestAlertStatus {
-  if (a.notifications === false || a.channel === 'blocked') return 'off';
+  if (a.notifications === false) return 'off';
+  if (a.channel === 'blocked') return 'one-off';
   if (a.channel === 'silenced') return 'silenced';
   if (a.restricted === true) return 'held-back';
   if (a.exact === false) return 'may-be-late';
@@ -110,6 +112,8 @@ export function statusText(s: RestAlertStatus, iphone = false): { title: string;
       };
     case 'off':
       return { title: 'Rest alerts: Off — notifications are blocked', caption: 'Tap to turn them on' };
+    case 'one-off':
+      return { title: 'Rest alerts: One is off — tap to fix', caption: `${ONE_REST_ALERT_OFF} Tap to turn it on` };
     case 'silenced':
       return { title: 'Rest alerts: Silent — tap to fix', caption: 'Android muted "Rest is over" for MettleUp. Turn its sound back on' };
     case 'held-back':
@@ -121,6 +125,9 @@ export function statusText(s: RestAlertStatus, iphone = false): { title: string;
 
 /** R-720: the iPhone's "Silent" caption (no Android words on an iPhone). member-words */
 export const IPHONE_SILENCED_CAPTION = "Sounds are off for MettleUp in your iPhone's settings. Tap to turn them on, so you hear when rest is over";
+
+/** R-1136: notifications are on, but the phone blocks one of the rest alerts (Android). member-words */
+export const ONE_REST_ALERT_OFF = "One rest alert is off in your phone's settings.";
 
 /** R-720: the workout's "Alerts off" line on iPhone (the open app still buzzes there). member-words */
 export const IPHONE_ALERTS_OFF = "Notifications are off. You won't hear when rest is over once you leave MettleUp or lock your phone.";
@@ -143,7 +150,8 @@ export function openFixFor(s: RestAlertStatus): void {
     if (!openExactAlarmSettings()) void Linking.openSettings().catch(() => undefined);
     return;
   }
-  if (s === 'silenced') {
+  // Both open the page of the very switch that is off or muted (RestCard.openAlertChannelSettings picks it).
+  if (s === 'silenced' || s === 'one-off') {
     if (!openAlertChannelSettings()) void Linking.openSettings().catch(() => undefined);
     return;
   }

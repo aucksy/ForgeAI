@@ -31,16 +31,16 @@ export async function dismissTabsNotice(): Promise<void> {
   await enqueueWrite(() => setMeta(TABS_NOTICE_KEY, '0'));
 }
 
-/** Workouts ever, and days trained this week (Monday to Sunday). */
-export async function getWorkoutCounts(today: string): Promise<{ total: number; daysThisWeek: number }> {
+/** Workouts ever, and workouts this week (Monday to Sunday). R-1346: before, the days, under the word "workouts". */
+export async function getWorkoutCounts(today: string): Promise<{ total: number; thisWeek: number }> {
   const from = weekStartISO(today);
   const row = await getDb().getFirstAsync<{ total: number; week: number | null }>(
     `SELECT COUNT(*) AS total,
-            COUNT(DISTINCT CASE WHEN date_iso BETWEEN ? AND ? THEN date_iso END) AS week
+            COUNT(CASE WHEN date_iso BETWEEN ? AND ? THEN 1 END) AS week
        FROM workout_sessions`,
     [from, addDays(from, 6)],
   );
-  return { total: Number(row?.total ?? 0), daysThisWeek: Number(row?.week ?? 0) };
+  return { total: Number(row?.total ?? 0), thisWeek: Number(row?.week ?? 0) };
 }
 
 /** The shared Today answer in the card's shape. PURE. */

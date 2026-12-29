@@ -1,7 +1,7 @@
 import type { UnitSystem } from '@/types/models';
 
 import { groupInt } from './numberFormat';
-import { displayUnits, kgToShown, weightUnitOf } from './units';
+import { displayUnits, fmtW, weightUnitOf, wNum } from './units';
 
 export const KG_PER_LB = 0.45359237;
 
@@ -17,16 +17,14 @@ export function weightUnit(units: UnitSystem): 'kg' | 'lb' {
   return units === 'imperial' ? 'lb' : 'kg';
 }
 
-/** "82.5 kg" (trims trailing .0) */
+/** A set's weight: "82.5 kg", "11.25 kg", "24.8 lb". A-32 (R-1147): the one rule of `wNum` (2 decimals in kilos, 1 in pounds). */
 export function fmtWeight(kg: number, units: UnitSystem = 'metric'): string {
-  const v = kgToDisplay(kg, units);
-  return `${trimNum(v)} ${weightUnit(units)}`;
+  return fmtW(kg, units);
 }
 
 /**
- * A weight in a sentence, in the member's unit, trimmed like `trimNum` (1 decimal):
- * "62.5 kg" / "137.8 lb". Under "kg, km" it is exactly `${trimNum(kg)} kg`, so older
- * sentences read the same.
+ * A set's weight in a sentence, in the member's unit, by the one rule of `wNum` (A-32): up to 2 decimals in
+ * kilos ("62.5 kg", "61.25 kg"), 1 in pounds ("137.8 lb").
  */
 export function kgText(kg: number, u: UnitSystem = displayUnits()): string {
   return `${kgNum(kg, u)} ${weightUnitOf(u)}`;
@@ -34,7 +32,7 @@ export function kgText(kg: number, u: UnitSystem = displayUnits()): string {
 
 /** Just the number of `kgText`: "62.5" / "137.8". */
 export function kgNum(kg: number, u: UnitSystem = displayUnits()): string {
-  return trimNum(kgToShown(kg, u));
+  return wNum(kg, u);
 }
 
 /**
@@ -60,6 +58,11 @@ export function fmtCompact(n: number): string {
 export function trimNum(n: number, dp = 1): string {
   const fixed = n.toFixed(dp);
   return fixed.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+}
+
+/** The change a member can check by eye: the difference of the two numbers as they show (1 decimal). PURE (A-32). */
+export function shownDiff(from: number, to: number): number {
+  return Math.round((Number(trimNum(to)) - Number(trimNum(from))) * 10) / 10;
 }
 
 export function fmtKcal(n: number): string {

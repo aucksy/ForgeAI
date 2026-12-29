@@ -25,7 +25,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
 
 import { googleNameParts, type NameParts } from '@/cloud/accountName';
-import { hasQaGoogleStandIn, QA_COPY_MS, qaAccount, qaGoogleAnswer, qaPhoneRefusal, qaWelcomeBack } from '@/cloud/qaGoogle';
+import { hasQaGoogleStandIn, QA_COPY_MS, qaAccount, qaGoogleAnswer, qaPhoneRefusal, qaSavedProfile, qaWelcomeBack } from '@/cloud/qaGoogle';
+import { unpackProfile } from '@/cloud/pack';
 import { welcomeRefusal } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { HelpVideoRow } from '@/components/HelpVideoRow';
@@ -39,7 +40,7 @@ import { gymInitial, type GymPreview } from '@/shop/gym';
 import { apiPreview } from '@/shop/gymApi';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { useTermsAgreement } from '@/shop/useTermsAgreement';
-import { useAccount } from '@/store/accountStore';
+import { onboardingFromProfile, useAccount } from '@/store/accountStore';
 import { useAppearance } from '@/theme/appearance';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -62,6 +63,7 @@ import {
 } from '../signFirst';
 import { noteSignInPassed } from '../findGymAsk';
 import { showLaterNote } from '../laterNote';
+import { saveWelcomeBack } from '../welcomeBackMark';
 import { useOnboarding } from '../store/onboardingStore';
 import { peekPendingInvite } from '@/shop/pendingInvite';
 import { ErasedNote } from './ErasedNote';
@@ -301,6 +303,9 @@ export function SignFirst({
         useAccount.setState({ account: qaAccount(way, lastName.current.full) });
         await new Promise<void>((r) => setTimeout(r, QA_COPY_MS));
         if (qa.then === 'fail') return { kind: 'signed-in', setUp: true, copyFailed: true, note: null };
+        const made = qaSavedProfile(qa, Constants.expoConfig?.extra);
+        const saved = made?.data ? unpackProfile(made.data) : null;
+        if (saved) await saveWelcomeBack({ back: qaWelcomeBack(qa), profile: onboardingFromProfile(saved) });
         if (qa.then === 'back') return { kind: 'signed-in', setUp: false, copyFailed: false, note: null, welcomeBack: qaWelcomeBack(qa) };
       }
       return { kind: 'signed-in', setUp: true, copyFailed: false, note: null };

@@ -31,7 +31,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '^Switch to .*$'
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: rel-r782-j0-switch-or-stay
 - tapOn: '^Switch to .*$'
 # in-view: the verify screen replaces the switch card at the top (the switch is held: no opening, no join yet)

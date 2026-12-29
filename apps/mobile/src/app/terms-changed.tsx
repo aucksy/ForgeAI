@@ -21,7 +21,7 @@ import { useGymShop } from '@/shop/gymStore';
 import { withSwitch } from '@/shop/joinSharing';
 import { AgreeBox, Bullet, FeatureSwitch, LearnMore, sheetText } from '@/shop/TermsSheetParts';
 import { choiceToSave, reaskAfterList, REASK_WORDS, sharingFromPrefs, shownFeatures } from '@/shop/termsReask';
-import { agreeFromReask, closeTermsSheet, termsSheetShown, topSheetCopies } from '@/shop/termsTickRun';
+import { agreeFromReask, askAfterTerms, closeTermsSheet, termsSheetShown, topSheetCopies } from '@/shop/termsTickRun';
 import { color, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { ScreenBottomHeld, useScreenBottomInset } from '@/components/ui/Screen';
@@ -92,10 +92,13 @@ export default function TermsChangedScreen() {
     setSaveFailed(false);
     try {
       // G5: a switch not shown on this sheet is saved off (never a "yes" the member was not asked for).
-      const ok = await agreeFromReask(inGym ? choiceToSave(choice, features) : null);
+      const saved = inGym ? choiceToSave(choice, features) : null;
+      const ok = await agreeFromReask(saved);
       // G5: the sheet closes only once the phone kept the tick; otherwise it stays, and Continue tries again.
-      if (ok) close('continue');
-      else setSaveFailed(true);
+      if (ok) {
+        close('continue');
+        void askAfterTerms(saved); // F444: the iPhone's question, after the sheet is gone
+      } else setSaveFailed(true);
     } finally {
       setBusy(false);
       going.current = false;

@@ -18,6 +18,7 @@ import {
   findProblemWords,
   firstNameOf,
   showWaNumber,
+  isOtherNumber,
   stateWords,
   whatsAppLink,
 } from '@/shop/findGym';
@@ -38,14 +39,23 @@ describe('the WhatsApp check', () => {
     expect(checkStatusFrom({ state: 'waiting', hint: 'no_code' })).toEqual({ state: 'waiting', hint: 'no_code' });
     expect(checkStatusFrom('x')).toEqual({ state: 'waiting' });
   });
-  it('a Worker without the member check (400 BAD_REQUEST, 404, 503) is "not open yet"', () => {
+  it('a Worker without the member check (400 BAD_REQUEST, 404, NOT_AVAILABLE) is "not open yet"', () => {
     expect(checkProblemFrom(400, { error: 'BAD_REQUEST' })).toBe('NOT_AVAILABLE');
     expect(checkProblemFrom(503, { error: 'NOT_AVAILABLE' })).toBe('NOT_AVAILABLE');
     expect(checkProblemFrom(404, null)).toBe('NOT_AVAILABLE');
     expect(checkProblemFrom(400, { error: 'BAD_PHONE' })).toBe('BAD_PHONE');
     expect(checkProblemFrom(429, { error: 'TOO_SOON', retryAfter: 40 })).toBe('TOO_SOON');
-    expect(checkProblemFrom(500, {})).toBe('TRY_AGAIN');
+    expect(checkProblemFrom(500, {})).toBe('SLOW');
     expect(checkProblemWords('NOT_AVAILABLE')).toMatch(/^Finding your gym by number is not open yet\. /);
+  });
+  it('R-1145: a fault with no known word is "did not answer", never "not open yet"', () => {
+    expect(checkProblemFrom(503, null)).toBe('SLOW');
+    expect(checkProblemFrom(502, null)).toBe('SLOW');
+    expect(checkProblemFrom(503, { error: 'TRY_AGAIN' })).toBe('TRY_AGAIN');
+    expect(checkProblemWords('SLOW')).toBe('MettleUp did not answer. Try again in a moment.');
+    expect(signInProblemWords('SLOW')).toBe('MettleUp did not answer. Try again in a moment.');
+    expect(findProblemWords('SLOW')).toBe('MettleUp did not answer. Try again in a moment.');
+    expect(findProblemWords('OFFLINE')).toBe('No internet. Connect and try again.');
   });
   // F465 (join-one-journey design B4): the 61st start of an hour on one network. The number is fine, so the words
   // never say "this number", never "tomorrow", and name the fastest way on.
@@ -68,7 +78,12 @@ describe('the WhatsApp check', () => {
     expect(showWaNumber('919000099999')).toBe('+91 90000 99999');
   });
   it('words for each way it can end', () => {
-    expect(stateWords('wrong_number')).toMatch(/different number/);
+    expect(stateWords('wrong_number')).toBe('Your message came from another number.');
+    // F590: the newest message had no code and came from the right number: the number is not blamed.
+    expect(stateWords('wrong_number', 'no_code')).toBe('The message arrived without its code. Send it again without changing it.');
+    expect(isOtherNumber(stateWords('wrong_number'))).toBe(true);
+    for (const s of ['expired', 'too_many', 'waiting'] as const) expect(isOtherNumber(stateWords(s))).toBe(false);
+    expect(isOtherNumber(stateWords('waiting', 'no_code'))).toBe(false);
     expect(stateWords('expired')).toMatch(/Start again/);
     expect(stateWords('waiting')).toBeNull();
     expect(stateWords('waiting', 'no_code')).toMatch(/without its code/);

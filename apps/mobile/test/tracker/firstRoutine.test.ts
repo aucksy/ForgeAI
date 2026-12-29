@@ -108,8 +108,9 @@ describe('member words', () => {
     for (const n of [1, 2, 3, 4] as GuideStep[]) expect(STEP_WORDS[n].hint.length).toBeLessThanOrEqual(90);
   });
   it('Skip is always offered on the card', () => {
-    // Not a bare "Skip": the phone tests tap ^Skip$ on the intro screens.
-    expect(CARD_WORDS.skip).toBe('Skip for now');
+    // R-1145: the card stays away for good after it, so no "for now". The phone tests tap ^Skip$ on the intro only, before
+    // this card can show.
+    expect(CARD_WORDS.skip).toBe('Skip');
     expect(CARD_WORDS.title).toBe('Make your first routine');
   });
 });

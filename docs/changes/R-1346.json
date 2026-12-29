@@ -1,0 +1,97 @@
+{
+  "id": "R-1346",
+  "title": "The welcome does not offer the demo over a member's own data, and the week goal counts workouts",
+  "lane": "standard",
+  "family": "a question or a word says less, or something else, than what the app does",
+  "findings": [
+    "audit C-06 (demo deletes more than its question says)",
+    "audit C-05, tracker-lib-3-01 and phone-native-a-01 (the week goal counted days under the word workouts)"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1346.json",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "openspec/changes/member-choices-kept/specs/shared-numbers-match/spec.md",
+    "openspec/changes/member-choices-kept/design.md",
+    "apps/mobile/src/ai/tools.ts",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
+    "apps/mobile/src/onboarding/welcomeStart.ts",
+    "apps/mobile/src/tracker/phone/widgets.ts",
+    "apps/mobile/src/tracker/services/upNextService.ts",
+    "apps/mobile/test/onboarding/demoNotOverOwnData.test.ts",
+    "apps/mobile/test/onboarding/drawnJoin.test.ts",
+    "apps/mobile/test/onboarding/drawnJoinMore.test.ts",
+    "apps/mobile/test/onboarding/noReturningLink.test.ts",
+    "apps/mobile/test/onboarding/phoneSignIn.test.ts",
+    "apps/mobile/test/onboarding/r917Build.test.ts",
+    "apps/mobile/test/onboarding/welcomeHero.test.ts",
+    "apps/mobile/test/tracker/phoneFeatures.test.ts",
+    "apps/mobile/test/tracker/r1143WeekGoal.test.ts"
+  ],
+  "screens": [
+    "Welcome: \"Load demo data instead\" under \"Other ways to start\"",
+    "Workout tab: \"This week: 2 of 4 workouts\"",
+    "Home-screen part \"This week\""
+  ],
+  "neighbour_screens": [
+    "Welcome after \"Remove demo data\"",
+    "Progress: this week",
+    "the coach"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "shared TypeScript; the home-screen part is Android and iPhone from the same data",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Demo: two ways in, the welcome (this change) and the hidden sales switch in Settings, whose question names everything. Goal: Workout tab, home-screen part and coach counted days; Progress counted workouts"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new page and no new layout"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "small change; the audit find was read by two helpers (audit-sweep, 27 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "demoNotOverOwnData 1 of 5 before, 5 of 5 after; r1143WeekGoal 9 of 10, then 10 of 10; phoneFeatures 10 of 11, then 11 of 11"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "on build/small-wishes | landing code check 52422886292 green, first attempt"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound (code review of the built code too)",
+      "feel_findings": [
+        {
+          "screen": "Workout tab: \"This week: 2 of 4 workouts\"",
+          "what": "above the goal it reads \"4 of 3 workouts\"",
+          "status": "not_a_problem",
+          "why": "the number is true: she did one workout more than her goal"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "pictures ud-03 and rel-r1143-goal of the Android round 52311252438; its tests are green in 52422886292; the same parts are green in 52368239039"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

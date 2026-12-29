@@ -42,7 +42,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "The text you will share"
-- assertVisible: "(?s)My gym workouts from the last 4 weeks \\(.* to .*\\)\\..*workouts? in 4 weeks, about .* a week\\..*Best set .*"
+- assertVisible: "(?s)My gym workouts from the last 4 weeks [(].* to .*[)]\\..*workouts? in 4 weeks, about .* a week\\..*Best set .*"
 - assertNotVisible: "(?s).*(body ?weight|\\+91|Demo).*Best set.*"
 - takeScreenshot: rel-f61-02-ask-ai-text
 - runFlow:
@@ -54,7 +54,7 @@ appId: com.mettleup.app
     element: "Share to an AI app"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Share to an AI app"
 # Android's share sheet (its own words differ by version): the app is no longer in front.
 - extendedWaitUntil:

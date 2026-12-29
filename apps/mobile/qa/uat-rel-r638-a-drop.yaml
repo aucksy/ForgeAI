@@ -288,7 +288,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Remove set'
 - tapOn: "Remove set"
-# The "Set removed · Undo" bar goes by itself after 4 s: picture and Undo at once, the checks after the
+# The "Set removed · Undo" bar goes by itself after 6 s: picture and Undo at once, the checks after the
 # second removal below.
 # in-view: the "Set removed" bar is pinned at the bottom of the workout screen
 - extendedWaitUntil:
@@ -296,7 +296,7 @@ appId: com.mettleup.app
     timeout: 3000
 - takeScreenshot: rel-r638-07-drop-removed
 - tapOn:
-    text: "^Undo$"
+    text: 'Undo: Set removed|^Undo$'
     waitToSettleTimeoutMs: 300
 - runFlow:
     file: sub-find.yaml

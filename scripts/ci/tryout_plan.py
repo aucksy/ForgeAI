@@ -41,9 +41,12 @@ LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestr
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
 # ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
 # and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
-RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-r1131c")
+RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-f444")
 RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
                  "of its own")
+# R-1208: a trial that only takes pictures for the owner. No round starts it; the main chat starts it by its name.
+BY_NAME = ("ios-r1208-near",)
+BY_NAME_WHY = "not tried in this round: {t} only takes pictures; start it by its name (gh workflow run ios.yml -f only={t})"
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
 SAMPLES = ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",
            ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"]
@@ -226,6 +229,10 @@ def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: lis
     (two run-alone trials and nothing else: the first by name stays); ios-r783-cards brings ios-gate-qr (it reads
     that member); ios-r862-help with ios-gate-qr brings ios-share-r858 (its clean install). Returns the iPhone flows
     and shared-step callers without the dropped trials' flows."""
+    named = sorted(t for t in trials if t in BY_NAME)
+    for t in named:
+        trials.discard(t)
+        refused.append({"test": t, "why": BY_NAME_WHY.format(t=t)})
     alone = sorted(t for t in trials if t in RUN_ALONE)
     others = trials - set(alone)
     drop = alone if others else alone[1:]
@@ -239,9 +246,24 @@ def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: lis
             trials.add("ios-share-r858")
 
     def keep(path):
-        return trial_of(path.rsplit("/", 1)[1]) not in drop
+        return trial_of(path.rsplit("/", 1)[1]) not in [*drop, *named]
 
     return [p for p in kept_ios if keep(p)], {p for p in ios_sub if keep(p)}
+
+
+# TF-334 (25 Dec 2026, run 51723592944): the try-out step of one Mac may take 90 minutes, and each flow runs on 2
+# iPhones. There 14 flows (28 tries) got through 18 tries in 85 minutes: 4.7 minutes a try, so about 9.5 minutes a
+# flow. 7 flows need about 70 minutes; 9 would already pass the limit.
+IOS_FLOWS_A_MAC = 7
+
+
+def ios_mac_parts(flows: list[str], trial_of, most: int = IOS_FLOWS_A_MAC) -> list[list[str]]:
+    """PURE. The tried iPhone flows with no trial name (the ones the "tryout" group of ios.yml runs), in parts of at
+    most `most`, one Mac each and near the same size. The order stays; no flow is lost or run twice. A flow with a
+    trial name runs in the group of its trial, so it does not count here."""
+    mine = [f for f in dict.fromkeys(flows) if trial_of(f.rsplit("/", 1)[-1]) is None]
+    n = -(-len(mine) // most)
+    return [mine[len(mine) * i // n:len(mine) * (i + 1) // n] for i in range(n)]
 
 
 # ------------------------------------------------------------------ the code tests (A2.1, task 2.2)

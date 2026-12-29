@@ -430,13 +430,22 @@ IOS_TRIAL = {
     "ios-r1131": ["ios-join-start-signin.yaml"],
     "ios-r1132": ["ios-saved-workout.yaml"],
     "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
+    "ios-boardkg": ["ios-leaderboard-kg.yaml"],
     "ios-r1131c": ["ios-join-answer.yaml"],
+    # The steps that only this trial runs are here too, so a change of one never becomes a try-out round of its own.
+    "ios-r1208-near": ["ios-r1208-first.yaml", "ios-r1208-near.yaml", "ios-sub-near-add.yaml", "ios-sub-near-link.yaml",
+                       "ios-sub-near-open.yaml", "ios-sub-near-save.yaml", "ios-sub-near-tabs.yaml", "ios-sub-near-workout.yaml"],
     "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml", "ios-join-signin-order.yaml"],
+    "ios-r1142": ["ios-slow-line.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
+    "ios-r1136-undo": ["ios-r1136-undo.yaml"],
+    "ios-r1145-words": ["ios-r1145-words.yaml"],
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
+    "ios-f444": ["ios-f444-gym-push.yaml", "ios-f444-gym-push-home.yaml", "ios-f444-gym-push-page.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],
     "ios-update": ["ios-update-a-save.yaml", "ios-update-b-read.yaml"],
+    "ios-r1152-photos": ["ios-r1152-photos.yaml"],
     "ios-r866": ["ios-r866-new-person.yaml", "ios-r866-verify.yaml"],
 }
 # A trial name that leans on another one (the R-783 cards read the member the gate QR flow made).
@@ -483,7 +492,7 @@ def ios_list(hits) -> list[str]:
     for f in hits:
         for g in [f, *sorted(callers_of(f))]:
             n = ios_trial_name(g)
-            if n:
+            if n and n not in BY_NAME:
                 want.add(n)
     for n in list(want):
         if n in IOS_NEEDS:
@@ -685,6 +694,10 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
             "parts": parts, "ios": ios_list(hits), "unmapped": sorted(f for f in hits if f not in pmap and not f.startswith(("xc-", "xj-", "ios-", "plus-", "apple-")))}
 
 
+# R-1208: parts that only take pictures for the owner. They start by name (only=<part or iPhone trial>), never by a changed word or flow.
+BY_NAME = {"u1208d", "ios-r1208-near"}
+
+
 def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
     """The smallest set of parts that runs every hit flow: per flow its most specific part (the one
     running the fewest flows), chain parts with what they lean on."""
@@ -694,7 +707,7 @@ def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
             size[p] = size.get(p, 0) + 1
     want: set[str] = set()
     for f in hits:
-        ps = pmap.get(f)
+        ps = pmap.get(f, set()) - BY_NAME
         if not ps:
             continue
         want.add(min(ps, key=lambda p: (size.get(p, 0), p)))

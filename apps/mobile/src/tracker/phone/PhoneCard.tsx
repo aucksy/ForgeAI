@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, Text, View } from 'react-native';
 
+import { AlertKindRow } from '@/components/settings/AlertKindRow';
 import { SettingRow, ToggleRow } from '@/components/settings/SettingRow';
 import { useNewHere } from '@/components/settings/SettingsPage';
 import { Card, GhostButton, PrimaryButton, Sheet } from '@/components/ui';
@@ -80,7 +81,7 @@ import {
   REMINDERS_FAILED,
   refreshReminders,
   reminderCaption,
-  remindersBlocked,
+  remindersBlockedBy,
   stepReminderHour,
   stepReminderMinute,
   type ReminderResult,
@@ -416,7 +417,9 @@ function RemindersRow({ divider = true }: { divider?: boolean }) {
   const chosen = usePhonePrefs((s) => s.reminderChosen);
   const setReminders = usePhonePrefs((s) => s.setReminders);
   const [next, setNext] = useState<ReminderResult>(null);
-  const [blocked, setBlocked] = useState(false);
+  // R-1136: 'all' = every notification is off, 'kind' = only the workout reminders are (AlertKindRow then opens that switch).
+  const [blockedBy, setBlockedBy] = useState<'all' | 'kind' | null>(null);
+  const blocked = blockedBy !== null;
   const [picking, setPicking] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const failed = next === REMINDERS_FAILED;
@@ -435,12 +438,12 @@ function RemindersRow({ divider = true }: { divider?: boolean }) {
     let alive = true;
     // Checked at once, not only after the reminders are set again (which waits behind any
     // refresh already running and, with `ask`, behind Android's permission question).
-    if (on) void remindersBlocked().then((b) => alive && setBlocked(b === true));
+    if (on) void remindersBlockedBy().then((b) => alive && setBlockedBy(b));
     void refreshReminders({ ask: on }).then((t) => {
       if (!alive) return;
       setNext(t);
       // After the permission prompt (if any) has been answered.
-      if (on) void remindersBlocked().then((b) => alive && setBlocked(b === true));
+      if (on) void remindersBlockedBy().then((b) => alive && setBlockedBy(b));
     });
     return () => {
       alive = false;
@@ -450,12 +453,12 @@ function RemindersRow({ divider = true }: { divider?: boolean }) {
   // PH-01: re-checked on every return — also after Android's notification settings.
   useEffect(() => {
     if (!on) {
-      setBlocked(false);
+      setBlockedBy(null);
       return;
     }
     const sub = AppState.addEventListener('change', (a) => {
       if (a !== 'active') return;
-      void remindersBlocked().then((b) => setBlocked(b === true));
+      void remindersBlockedBy().then(setBlockedBy);
       void refreshReminders().then(setNext);
     });
     return () => sub.remove();
@@ -484,12 +487,14 @@ function RemindersRow({ divider = true }: { divider?: boolean }) {
     next: typeof next === 'number' ? fmtNextReminder(next) : null,
     days: days.length,
     failed,
+    kindOnly: blockedBy === 'kind',
   });
 
   return (
     <View>
       <ToggleRow icon="clock" title="Workout reminders" caption={caption} value={on} onChange={switchOn} divider={divider} />
-      {on && blocked ? (
+      <AlertKindRow kind="workout-reminders" on={on} />
+      {on && blockedBy === 'all' ? (
         <View style={{ paddingBottom: space.md }}>
           <GhostButton
             label="Turn on notifications"

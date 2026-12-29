@@ -17,8 +17,7 @@ type Units = Parameters<typeof showW>[1];
  * tick saved 41.25. Pounds read as the unit formatter writes them (0.1 lb). PURE.
  */
 export function setW(kg: number, units?: Units): string {
-  const u = units ?? displayUnits();
-  return showW(kg, u, u === 'imperial' ? 1 : 2);
+  return showW(kg, units ?? displayUnits());
 }
 
 /** Packet B (LW-17 / SH-22): the row's widths on a roomy phone, shared with the card's column header. */

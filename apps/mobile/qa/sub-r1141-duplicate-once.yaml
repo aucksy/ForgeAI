@@ -1,0 +1,47 @@
+# Sub-flow (called with runFlow by uat-f420-save-routine.yaml and ios-f420-save-routine.yaml; not a part of its own):
+# R-1141: two quick taps on "Duplicate routine" make ONE copy. It starts on the Workout tab with "New routine" alone in
+# "My routines" (sub-f420-new-routine-card.yaml) and leaves the tab the same: the copy is deleted again.
+# SHOT names the picture. No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^More for New routine$"
+- tapOn: "^More for New routine$"
+# in-view: the routine's menu is a sheet over the page
+- extendedWaitUntil:
+    visible: "^Duplicate routine$"
+    timeout: 10000
+# in-view: the same sheet, just waited for
+- doubleTapOn: "^Duplicate routine$"
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^My routines folder, 2 routines, open$"
+- assertNotVisible: "^My routines folder, 3 routines.*"
+- takeScreenshot: ${SHOT}
+# Tidy up, so the steps after this see one routine as before.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^More for New routine \\(copy\\)$"
+- tapOn: "^More for New routine \\(copy\\)$"
+# in-view: the copy's menu is a sheet over the page
+- extendedWaitUntil:
+    visible: "^Delete routine$"
+    timeout: 10000
+# in-view: the same sheet, just waited for
+- tapOn: "^Delete routine$"
+# in-view: a confirm pop-up over the page; it does not scroll
+- extendedWaitUntil:
+    visible: "^Delete$"
+    timeout: 10000
+# in-view: the same pop-up, just waited for
+- tapOn: "^Delete$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^My routines folder, 1 routine, open$"

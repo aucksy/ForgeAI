@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 
+import { PageFront } from '@/components/ui/PageFront';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { WatchUpdatePrompt } from '@/components/WatchUpdatePrompt';
 import { PlanNotice } from '@/plan/PlanNotice';
@@ -19,6 +20,8 @@ export default function TabsLayout() {
       <Tabs
         tabBar={(props) => <TrackerTabBar {...props} />}
         screenOptions={{ headerShown: false }}
+        // R-1156: a tab behind another tab or page makes no room for a keyboard that is not its own.
+        screenLayout={({ children }) => <PageFront>{children}</PageFront>}
         backBehavior="firstRoute"
       >
         {APP_TABS.map((t) => (

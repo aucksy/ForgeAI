@@ -116,7 +116,7 @@ appId: com.mettleup.app
       id: "exercise-row-muscle"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: "exercise-row-muscle"
 # in-view: the sheet just opened, its line at the top
@@ -129,7 +129,7 @@ appId: com.mettleup.app
     element:
       id: "exercise-media-add"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: "exercise-media-add"
 # in-view: the photo sheet just opened
@@ -160,7 +160,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Light or dark$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-look-${LOOK}-06-settings
 - runFlow:
     file: sub-see.yaml

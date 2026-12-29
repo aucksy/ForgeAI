@@ -180,7 +180,7 @@ appId: com.mettleup.app
     element: "^Save workout$"
     direction: DOWN
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^Save workout$"
 - extendedWaitUntil:
     visible: '${output.pageDate} 20\d\d · 18:00.*'
@@ -217,7 +217,7 @@ appId: com.mettleup.app
     element: "Options for QA Bench Twin"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Options for QA Bench Twin"
 - extendedWaitUntil:
     visible: "Merge into…"

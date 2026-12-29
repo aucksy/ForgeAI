@@ -10,6 +10,8 @@
  *                again" (a way out for someone who came back without sending);
  *  - 'slow':     still nothing 20 seconds after coming back: "We have not got your message yet", what to check,
  *                the message, the big "Open WhatsApp again", "Start again";
+ *  - another number (F590, R-1138): the message came from a number that is not the typed one: the page says so, shows the
+ *                typed number, and offers to send again or to use another number;
  *  - ended (row 8): the code is dead (checkEnded.ts): only the line that says so, and the big "Start again".
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -17,28 +19,33 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { useAnnounce } from '@/components/ui/useAnnounce';
 import { checkEnded } from '@/shop/checkEnded';
-import { showWaNumber, type CheckStart } from '@/shop/findGym';
+import { isOtherNumber, showWaNumber, type CheckStart } from '@/shop/findGym';
+import { shownNumber } from '@/shop/verifyMembership';
 import { color, space, type } from '@/theme/tokens';
 
 import { useGymFirst } from '../gymFirstApi';
 import { CHECK_MS, OPENING_MS, WA_CHECK_WORDS, type WaCheckPhase } from '../waCheckPhase';
-import { cardShown, checkView, dropTrack, subscribe, trackFor } from '../waCheckTrack';
+import { backSince, cardShown, checkView, dropTrack, openedAgain, otherNumberShown, sentAgain, subscribe, trackFor } from '../waCheckTrack';
 
 /**
  * verify-tap-answers (design D2): the phase of the running check, and `here` = the page with the button stays, because
  * WhatsApp is opening and the app has not left yet. `start`: the check that waits for the message; null = none. Every
- * page reads the same record (waCheckTrack.ts). `problem` and `openedAt`: as waCheckPhase.
+ * page reads the same record (waCheckTrack.ts). `error`: the line of the page (any line is a problem; F590's line has its own
+ * way). `openedAt`: as waCheckPhase.
  */
-export function useWaCheck(start: CheckStart | null, problem: boolean, openedAt: number | null): { phase: WaCheckPhase; here: boolean } {
+export function useWaCheck(start: CheckStart | null, error: string | null, openedAt: number | null): { phase: WaCheckPhase; here: boolean } {
   const id = start?.id ?? null;
   const read = useCallback(() => (id === null ? null : trackFor(id)), [id]);
   const track = useSyncExternalStore(subscribe, read, read);
   const [now, setNow] = useState(() => Date.now());
 
   // While checking, wake once when the 20 seconds are up; while "Opening WhatsApp…", once when the 4 seconds are up.
-  const backAt = track?.away.backAt ?? null;
   const opened = id === null ? null : openedAt;
+  const other = id !== null && isOtherNumber(error);
+  // F590: a return from before she opened WhatsApp again does not count.
+  const backAt = track === null ? null : other && sentAgain(track, opened) ? backSince(track, opened) : track.away.backAt;
   const wakeAt = backAt !== null ? backAt + CHECK_MS : opened !== null ? opened + OPENING_MS : null;
   useEffect(() => {
     if (wakeAt === null) return;
@@ -56,7 +63,14 @@ export function useWaCheck(start: CheckStart | null, problem: boolean, openedAt:
     was.current = id;
   }, [id]);
 
-  const view = checkView(track, Math.max(now, Date.now()), problem, opened);
+  const view = checkView(track, Math.max(now, Date.now()), error !== null, opened, other);
+  useEffect(() => {
+    if (other && id !== null) otherNumberShown(id);
+  }, [other, id]);
+  const again = other && track !== null && sentAgain(track, opened);
+  useEffect(() => {
+    if (again && id !== null) openedAgain(id);
+  }, [again, id]);
   // The card was on the screen: it stays, also when "Open WhatsApp" on it is tapped.
   const card = id !== null && view.phase !== 'opening';
   useEffect(() => {
@@ -68,9 +82,9 @@ export function useWaCheck(start: CheckStart | null, problem: boolean, openedAt:
 /** `here` for the pages of the join store (the welcome, the join page, "Verify your gym membership"). */
 export function useVerifyHere(): boolean {
   const start = useGymFirst((s) => (s.step === 'waiting' ? s.start : null));
-  const problem = useGymFirst((s) => s.error !== null);
+  const error = useGymFirst((s) => s.error);
   const openedAt = useGymFirst((s) => s.openedAt);
-  return useWaCheck(start, problem, openedAt).here;
+  return useWaCheck(start, error, openedAt).here;
 }
 
 type Props = {
@@ -88,17 +102,38 @@ type Props = {
   noAnswer?: boolean;
   /** After the message arrived, while the screen saves (phone backup): a spinner with this line beats every phase. */
   busyLine?: string | null;
+  /** F590: the 10 digits that she typed, for "The number in the app is ..."; null = not known. */
+  typedNumber: string | null;
+  /** F590: the number opens her account here (the welcome sign-in, the backup in Settings), and does not find a gym. */
+  accountCheck?: boolean;
+  /** F590: "Use another number": the page with the number box, empty, with the cursor in it. */
+  onUseAnother: () => void;
   /** 'card' on the welcome and Find my gym screens; 'plain' inside Settings. */
   frame?: 'card' | 'plain';
   testID?: string;
 };
 
-export function WaCheckWaiting({ phase, start, title, body, error, openLabel, startAgainLabel, onOpen, onStartAgain, noAnswer, busyLine, frame = 'card', testID }: Props) {
+/** One thing to copy by hand; only the value is copied, never its label. */
+function CopyLine({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.sm }}>
+      <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{`${label}:`}</Text>
+      <Text selectable style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.ink }}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+export function WaCheckWaiting({ phase, start, title, body, error, openLabel, startAgainLabel, onOpen, onStartAgain, noAnswer, busyLine, typedNumber, accountCheck, onUseAnother, frame = 'card', testID }: Props) {
   const heading = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink } as const;
   const line = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
 
   const ended = checkEnded(error);
+  const other = !busyLine && phase === 'send' && isOtherNumber(error);
+  const otherWords = other && trackFor(start.id).again === true ? WA_CHECK_WORDS.otherStill : WA_CHECK_WORDS.otherTitle;
+  useAnnounce(other ? otherWords : null);
   const inside = busyLine ? (
     <View testID="wa-check-saving" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
       <ActivityIndicator color={color.accent} />
@@ -108,6 +143,21 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
       <>
         <InlineError message={error} />
         <PrimaryButton label={startAgainLabel} onPress={onStartAgain} testID="wa-check-ended-start-again" />
+      </>
+  ) : other ? (
+      <>
+        <Text accessibilityRole="header" style={heading} testID="wa-check-other-number">
+          {otherWords}
+        </Text>
+        <Text style={{ ...line, color: color.ink }}>{WA_CHECK_WORDS.otherTyped(typedNumber ? shownNumber(typedNumber) : null)}</Text>
+        <Text style={line}>{accountCheck ? WA_CHECK_WORDS.otherAccount : WA_CHECK_WORDS.otherGym}</Text>
+        <Text style={line}>{WA_CHECK_WORDS.otherCopy}</Text>
+        <View style={{ gap: space.xs }}>
+          <CopyLine label={WA_CHECK_WORDS.copyTo} value={showWaNumber(start.waNumber)} />
+          <CopyLine label={WA_CHECK_WORDS.copyMessage} value={`MettleUp code ${start.code}`} />
+        </View>
+        <PrimaryButton label={WA_CHECK_WORDS.openAgain} onPress={onOpen} testID="wa-check-waiting-open" />
+        <GhostButton label={WA_CHECK_WORDS.useAnother} onPress={onUseAnother} testID="wa-check-use-another" />
       </>
   ) : phase === 'opening' ? (
       <>

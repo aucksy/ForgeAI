@@ -33,6 +33,50 @@ export interface Credit {
 export const REPDB_CREDIT = 'Exercise data by RepDB (repdb.co)'; // member-words (licence wording, verbatim)
 export const REPDB_URL = 'https://repdb.co';
 
+/** The two free 3D sets behind our newest exercise pictures: each MIT text must travel with the app. */
+const EXERCISE_3D_LICENSE = `MIT License
+
+Copyright (c) 2026 Mustafa Cihat Aykaş
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
+const GYM3D_LICENSE = `MIT License
+
+Copyright (c) 2026 devteamdrew
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
+
 export const CREDITS: readonly Credit[] = [
   {
     id: 'repdb',
@@ -43,6 +87,28 @@ export const CREDITS: readonly Credit[] = [
     licenceName: 'RepDB Free Tier licence', // member-words
     licenceUrl: 'https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md',
     changes: 'Resized for the phone screen.', // member-words
+  },
+  {
+    id: 'exercise-3d',
+    what: 'Exercise pictures in 3D: the body and the movements', // member-words
+    author: 'Mustafa Cihat Aykaş',
+    source: 'Open 3D exercises on GitHub', // member-words
+    sourceUrl: 'https://github.com/cihataykas/talktofit-3d-exercises',
+    licenceName: 'MIT License',
+    licenceUrl: 'https://opensource.org/license/mit',
+    changes:
+      'The main muscle is orange, some movements are made by MettleUp, and the pictures are resized for the phone screen.', // member-words
+    fullText: EXERCISE_3D_LICENSE,
+  },
+  {
+    id: 'gym3d',
+    what: 'Exercise pictures in 3D: the machines and weights', // member-words
+    author: 'devteamdrew',
+    source: 'gym3d',
+    sourceUrl: 'https://github.com/devteamdrew/gym3d',
+    licenceName: 'MIT License',
+    licenceUrl: 'https://opensource.org/license/mit',
+    fullText: GYM3D_LICENSE,
   },
   {
     id: 'everkinetic',

@@ -22,7 +22,7 @@ import { useUnits } from '@/lib/useUnits';
 import { color, radius, space, type } from '@/theme/tokens';
 import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
-import { BOARD_WORDS, challengeLine, kgTabLabel, rankText, valueText, youLine } from './boardWords';
+import { BOARD_WORDS, challengeLine, kgNoteInChallenge, kgTabLabel, rankText, valueText, youLine } from './boardWords';
 import { challengeFill, type Board, type BoardChallenge, type BoardList, type BoardMeasure } from './leaderboard';
 import { peekBoard, pushBoard, readBoard, type BoardRead } from './leaderboardSync';
 import { MATE_WORDS, profileFor, type MateBoard } from './mateProfile';
@@ -85,7 +85,8 @@ export function LeaderboardCard({ link, emptyText }: { link: GymLink; emptyText?
         {BOARD_WORDS.title}
       </Text>
       <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} />
-      {list.top.length === 0 && !list.me ? <Text style={textStyle()}>{BOARD_WORDS.empty}</Text> : null}
+      {tab === 'kg' && !kgNoteInChallenge(board.challenge, today) ? <Text style={textStyle()}>{BOARD_WORDS.kgNote}</Text> : null}
+      {list.top.length === 0 && !list.me ? <Text style={textStyle()}>{tab === 'kg' ? BOARD_WORDS.kgEmpty : BOARD_WORDS.empty}</Text> : null}
       <View style={{ gap: space.xs }}>
         {list.top.map((r, i) => {
           const profile = r.me ? null : profileFor(mates?.[tab], i, r.rank, r.name);
@@ -131,21 +132,23 @@ export function LeaderboardCard({ link, emptyText }: { link: GymLink; emptyText?
       {list.me && !listedMe ? (
         <Text style={{ ...textStyle(), fontFamily: type.bodySemi, color: color.ink, marginTop: space.xs }}>{youLine(list.me.rank, list.me.value, tab, units)}</Text>
       ) : null}
-      {!list.me && list.top.length > 0 ? <Text style={{ ...textStyle(), marginTop: space.xs }}>{BOARD_WORDS.notListed}</Text> : null}
+      {!list.me && list.top.length > 0 ? <Text style={{ ...textStyle(), marginTop: space.xs }}>{tab === 'kg' ? BOARD_WORDS.kgNotListed : BOARD_WORDS.notListed}</Text> : null}
     </Card>
   );
 }
 
 function ChallengeBlock({ c, today, units }: { c: BoardChallenge; today: string; units: UnitSystem }) {
   const line = challengeLine(c, today, units);
+  const says = kgNoteInChallenge(c, today);
   return (
     <View
       accessible
-      accessibilityLabel={`${c.title}. ${line}.${c.hit ? ` ${BOARD_WORDS.hit(c.prizeDays)}` : ''}`}
+      accessibilityLabel={`${c.title}. ${line}.${says ? ` ${BOARD_WORDS.kgNote}` : ''}${c.hit ? ` ${BOARD_WORDS.hit(c.prizeDays)}` : ''}`}
       style={{ gap: space.xs, paddingBottom: space.md, marginBottom: space.xs, borderBottomWidth: 1, borderBottomColor: color.border }}
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{c.title}</Text>
       <Text style={textStyle()}>{line}</Text>
+      {says ? <Text style={textStyle()}>{BOARD_WORDS.kgNote}</Text> : null}
       <View style={{ height: 8, borderRadius: 4, backgroundColor: color.surfaceSunken, overflow: 'hidden' }}>
         <View style={{ width: `${Math.round(challengeFill(c) * 100)}%`, height: 8, borderRadius: 4, backgroundColor: c.hit ? color.accentBright : color.accent }} />
       </View>

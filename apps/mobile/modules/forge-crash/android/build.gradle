@@ -1,0 +1,29 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.forgeai'
+version = '1.0.0'
+
+android {
+  namespace "com.forgeai.crash"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+  testOptions {
+    unitTests.returnDefaultValues = true
+    unitTests.all {
+      maxHeapSize = '1g'
+    }
+  }
+}
+
+dependencies {
+  // R-1139: run by wear-build.yml (:forge-crash:testDebugUnitTest). Same pins as forge-phone. The coroutines come
+  // with expo-modules-core.
+  testImplementation "junit:junit:4.13.2"
+  testImplementation "org.robolectric:robolectric:4.14.1"
+  testImplementation "androidx.test:core:1.6.1"
+}

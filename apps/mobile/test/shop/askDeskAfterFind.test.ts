@@ -105,6 +105,15 @@ describe('"Ask the desk to add me" after a search', () => {
     expect(st.calls).toEqual(['notOnList k-1 p1 true', 'claim k-1 p1']);
     expect(st.kept).toBeNull();
   });
+  it('R-1341: the list gives no answer, or the gym removed this join: that is what the page hears, and no request goes', async () => {
+    for (const problem of ['OFFLINE', 'NO_ANSWER', 'GONE', 'OTHER'] as const) {
+      st.calls = [];
+      st.notOnList = { ok: false, problem };
+      expect(await askDeskAfterFind()).toEqual({ ok: false, problem });
+      expect(st.calls).toEqual(['notOnList k-1 p1 true']);
+      expect(st.kept).not.toBeNull();
+    }
+  });
   it('that link gets no answer: "try again" works, because the proof stays', async () => {
     st.notOnList = { ok: false, problem: 'CLAIMABLE' };
     st.claim = { ok: false, problem: 'OFFLINE' };

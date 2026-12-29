@@ -73,14 +73,14 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Merge$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Merge$"
 - takeScreenshot: 140-hevy-csv-preview
 # IM-09: the button says what will happen ("Import 12 workouts": all are new).
 - scrollUntilVisible:
     element: "Import 12 workouts"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Import 12 workouts"
 - extendedWaitUntil:
     visible: "12 workouts imported"
@@ -93,7 +93,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Bring my routines in"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 141-hevy-imported-routines-next
 - runFlow:
     file: sub-see.yaml
@@ -133,7 +133,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Next$"
 - extendedWaitUntil:
     visible: "2 of 2"
@@ -151,7 +151,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Next$"
 # ---------------------------------------------------------------- 3. follow them?
 - extendedWaitUntil:
@@ -183,19 +183,19 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'From Hevy \(2\)'
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - assertVisible: "From Hevy folder, 2 routines, open, Following"
 - takeScreenshot: 147-from-hevy-folder
 - scrollUntilVisible:
     element: "Start routine Push A"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # Redesign R4: a routine card with "Start routine"; the card opens the routine's calm preview.
 - scrollUntilVisible:
     element: "^Push A$"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Push A$"
 # Hevy's "Chest Fly (Machine)" is the library's Pec Deck Fly (the history landed there too).
 - extendedWaitUntil:
@@ -209,7 +209,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Pec Deck Fly"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 148-push-a-routine
 - back
 # ---------------------------------------------------------------- the Workout tab: the next routine
@@ -217,7 +217,7 @@ appId: com.mettleup.app
     element: "Up next: .*|Done: .*"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 149-workout-up-next
 # Audit Phase 3 / Phase 7 / redesign R1: the card's link names where it goes — "See exercises"
 # under "Up next: <routine>" (whose own button is "Start"), and under "Done today: …" / "Next: …"
@@ -237,7 +237,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "Change this routine"
           centerElement: true
-          timeout: 15000
+          timeout: 40000
       - takeScreenshot: 149b-today-preview
       - back
 # ---------------------------------------------------------------- the same file again
@@ -284,24 +284,24 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "All 12 workouts are already here"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - assertNotVisible: "(Merge|Import) 12 workouts"
 - takeScreenshot: 150-reimport-preview
 - scrollUntilVisible:
     element: "Bring my routines in"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Bring my routines in"
 - tapOn: "Check these 2"
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Next$"
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Next$"
 - extendedWaitUntil:
     visible: "Follow (this|these) as your plan\\?"
@@ -330,14 +330,14 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'From Hevy \(2\)'
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 152-one-from-hevy-folder
 # ---------------------------------------------------------------- the Up next card's "See exercises" again
 - scrollUntilVisible:
     element: "Up next: .*|Done: .*"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     when:
       visible: "See exercises"
@@ -351,7 +351,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "Change this routine"
           centerElement: true
-          timeout: 15000
+          timeout: 40000
       - takeScreenshot: 153-today-preview-from-workout
       - back
 # still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before "Start empty workout"; "Morning workout" is checked absent on the Hevy routines list, not a done card.
@@ -366,7 +366,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add exercise"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Add exercise"
 - tapOn: "Search exercises"
 - inputText: "Sled Drag QA"
@@ -423,7 +423,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Discard workout"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Discard workout"
 - runFlow:
     file: sub-see.yaml

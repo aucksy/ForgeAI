@@ -39,4 +39,14 @@ export async function renameWorkout(sessionId: string, name: string): Promise<vo
   const clean = cleanWorkoutName(name);
   if (!clean) return;
   await enqueueWrite(() => getDb().runAsync('UPDATE workout_sessions SET title = ? WHERE id = ?', [clean, sessionId]));
+  // C-59: a rename sends the workout again, as an edit does. Never one from before MettleUp ran on this phone:
+  // the old ForgeAI app may have written it, and a second copy would show there. Read only here: the trainer sync
+  // loads this file too.
+  void import('../phone/healthConnect')
+    .then(async (m) => {
+      const since = await m.pastSince();
+      const row = await getDb().getFirstAsync<{ started_at: number }>('SELECT started_at FROM workout_sessions WHERE id = ?', [sessionId]);
+      if (row && (since == null || row.started_at >= since)) await m.sendWorkoutToHealth(sessionId);
+    })
+    .catch((e: unknown) => console.warn('[ForgeErr] health: the renamed workout was not sent', e));
 }

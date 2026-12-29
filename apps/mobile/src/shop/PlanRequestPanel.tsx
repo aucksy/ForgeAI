@@ -8,11 +8,12 @@
  * renewal then says "Paid ₹X online" or "You paid ₹X by UPI", or offers to pay again (renewPay.ts).
  */
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
 import { GhostButton, Icon, PrimaryButton, Sheet, SheetRow } from '@/components/ui';
 import { fromISO, monthTitle } from '@/lib/date';
+import { holdAtLeast, runGuarded } from '@/lib/guardedAction';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { monthGrid } from '@/tracker/lib/calendar';
@@ -75,6 +76,10 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   const [renewInfo, setRenewInfo] = useState<RenewInfo | null>(null);
   const [payNow, setPayNow] = useState(true);
   const [payProblem, setPayProblem] = useState<{ id: string; text: string } | null>(null);
+  // R-1141: paying and taking back share one guard, so two quick taps start one payment, and no payment page opens for a
+  // request that was taken back. `asking` = the one that runs now: its request's buttons are greyed.
+  const payTap = useRef(false);
+  const [asking, setAsking] = useState<{ id: string; what: 'pay' | 'back' } | null>(null);
 
   const load = useCallback(async (isLive: () => boolean) => {
     // R-1014, QA builds only: the "noplan" phone test's made-up plan list (membershipQa); never in a store build.
@@ -157,7 +162,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   };
 
   // R-950: open the payment (the company's page, or the UPI app with the amount filled in).
-  const openPay = async (requestId: string, p: RenewPay): Promise<void> => {
+  const openPayNow = async (requestId: string, p: RenewPay): Promise<void> => {
     const url = p.url ?? (p.upiId ? upiLink({ upiId: p.upiId, payee: p.payee, amountP: p.amountP, note: `Renew ${p.label}` }) : null);
     if (!url) return setPayProblem({ id: requestId, text: W.payNotStarted });
     try {
@@ -169,7 +174,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   };
 
   // R-950: the request is already SENT; this only starts (or restarts) its payment. A failure leaves it as sent.
-  const startPay = async (requestId: string): Promise<void> => {
+  const startPayNow = async (requestId: string): Promise<void> => {
     setPayProblem(null);
     const r = await apiPayRenew(link.memberKey, requestId);
     if ('why' in r) {
@@ -178,8 +183,20 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
       return;
     }
     setRenewInfo((i) => (i ? { ...i, pays: withRenewPay(i.pays, r.pay) } : i));
-    if (r.pay.status === 'open') await openPay(requestId, r.pay);
+    if (r.pay.status === 'open') await openPayNow(requestId, r.pay);
   };
+
+  const payOnce = (id: string, run: () => Promise<void>): Promise<unknown> =>
+    runGuarded(
+      payTap,
+      async () => {
+        setAsking({ id, what: 'pay' });
+        await holdAtLeast(1000, run().finally(() => setAsking(null)));
+      },
+      () => setPayProblem({ id, text: W.payNotStarted }),
+    );
+  const startPay = (id: string): Promise<unknown> => payOnce(id, () => startPayNow(id));
+  const openPay = (id: string, p: RenewPay): Promise<unknown> => payOnce(id, () => openPayNow(id, p));
 
   const saidPaid = async (requestId: string, p: RenewPay): Promise<void> => {
     const fresh = await apiRenewSaid(link.memberKey, p.id);
@@ -227,7 +244,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     setProblem(W.failed);
   };
 
-  const takeBack = async (id: string): Promise<void> => {
+  const takeBackNow = async (id: string): Promise<void> => {
     // R-950: an open payment for it is closed first (a paid one stays: the desk sees that money).
     if (answer && answer.ok && answer.requests.some((q) => q.id === id && q.kind === 'renew') && renewInfo) await apiRenewCancel(link.memberKey, id);
     const r = await apiCancelPlanRequest(link.memberKey, id);
@@ -237,6 +254,15 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
     // Either way, read again: the desk may have answered in the meantime.
     await load(() => true);
   };
+  const takeBack = (id: string): Promise<unknown> =>
+    runGuarded(
+      payTap,
+      async () => {
+        setAsking({ id, what: 'back' });
+        await takeBackNow(id).finally(() => setAsking(null));
+      },
+      () => setPayProblem({ id, text: W.failed }),
+    );
 
   const gotIt = async (): Promise<void> => {
     const ids = decidedIds(answer);
@@ -281,18 +307,30 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
         return (
         <View key={r.id} style={{ gap: space.xs }}>
           <Text style={small}>{requestLine(r, today, pay)}</Text>
-          {next.kind === 'link' && pay ? <NamedGhost testID="plan-request-panel-pay-online" label={renewPayButton('link', pay.amountP)} onPress={() => void openPay(r.id, pay)} /> : null}
+          {next.kind === 'link' && pay ? <NamedGhost testID="plan-request-panel-pay-online" label={renewPayButton('link', pay.amountP)} onPress={() => void openPay(r.id, pay)} disabled={asking !== null} /> : null}
           {next.kind === 'upi' ? (
             <>
-              <NamedGhost testID="plan-request-panel-pay-upi" label={renewPayButton('upi', next.pay.amountP)} onPress={() => void openPay(r.id, next.pay)} />
+              <NamedGhost testID="plan-request-panel-pay-upi" label={renewPayButton('upi', next.pay.amountP)} onPress={() => void openPay(r.id, next.pay)} disabled={asking !== null} />
               <NamedGhost testID="plan-request-panel-i-paid" label={W.iPaid} onPress={() => void saidPaid(r.id, next.pay)} />
             </>
           ) : null}
           {next.kind === 'start' && renewInfo?.how ? (
-            <NamedGhost testID="plan-request-panel-pay-start" label={renewPayButton(renewInfo.how, priceOf(r.planId) ?? 0)} onPress={() => void startPay(r.id)} />
+            <NamedGhost
+              testID="plan-request-panel-pay-start"
+              label={asking?.id === r.id && asking.what === 'pay' ? 'Opening…' : renewPayButton(renewInfo.how, priceOf(r.planId) ?? 0)}
+              onPress={() => void startPay(r.id)}
+              disabled={asking !== null}
+            />
           ) : null}
           {payProblem?.id === r.id ? <Text style={{ ...small, color: color.criticalText }}>{payProblem.text}</Text> : null}
-          <Pressable accessibilityRole="button" onPress={() => void takeBack(r.id)} hitSlop={8} testID="plan-request-panel-take-back">
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void takeBack(r.id)}
+            disabled={asking !== null}
+            hitSlop={8}
+            style={{ opacity: asking !== null ? 0.45 : 1 }}
+            testID="plan-request-panel-take-back"
+          >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted }}>{W.takeBack}</Text>
           </Pressable>
         </View>

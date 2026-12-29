@@ -5,7 +5,8 @@
  * the Stack's `screenLayout`). When a screen throws while drawing, only THAT screen is swapped
  * for a calm full-screen message; the navigator, the other screens and every store stay alive.
  * The live workout draft lives in its store and in the database, not in the screen, so nothing
- * the member logged is touched — "Try again" simply draws the screen afresh.
+ * the member logged is touched — "Try again" simply draws the screen afresh. While a save fails, the
+ * words say so (R-1145).
  *
  * `ScreenCrashFallback` is the same message on its own, used by the root `ErrorBoundary`
  * export for a crash in the layout itself.
@@ -19,8 +20,17 @@ import { Text, View } from 'react-native';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { color, space, type } from '@/theme/tokens';
 
+import { useSaveProblem } from './saveProblemStore';
+
 export const SCREEN_CRASH_TITLE = 'Something went wrong on this screen.';
 export const SCREEN_CRASH_BODY = 'Your workout is safe.';
+/** R-1145: a save failed and its line is up, so "safe" is not known. */
+export const SCREEN_CRASH_UNSAVED = 'Your newest sets may not be saved yet. Tap "Try again" and keep the app open.';
+
+/** The line under the title, from the save state (saveProblemStore.ts). PURE. */
+export function screenCrashBody(s: { message: string | null }): string {
+  return s.message !== null ? SCREEN_CRASH_UNSAVED : SCREEN_CRASH_BODY;
+}
 
 export function logScreenCrash(error: unknown, componentStack?: string | null): void {
   console.error('[ScreenErrorBoundary] a screen crashed:', error, componentStack ?? '');
@@ -43,6 +53,7 @@ function canGoBack(): boolean {
 }
 
 export function ScreenCrashFallback({ onRetry, onLeave, noNavigation }: ScreenCrashFallbackProps) {
+  const body = useSaveProblem(screenCrashBody);
   const back = !noNavigation && canGoBack();
   const leave = (go: () => void) => () => {
     try {
@@ -68,7 +79,7 @@ export function ScreenCrashFallback({ onRetry, onLeave, noNavigation }: ScreenCr
             marginTop: space.sm,
           }}
         >
-          {SCREEN_CRASH_BODY}
+          {body}
         </Text>
         <View style={{ marginTop: space.lg, gap: space.sm }}>
           <PrimaryButton label="Try again" onPress={onRetry} testID="screen-error-boundary-try-again" />

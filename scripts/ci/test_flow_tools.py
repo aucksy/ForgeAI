@@ -176,6 +176,20 @@ class Matching(unittest.TestCase):
         self.assertIsNone(F.route_of("apps/mobile/src/app/workout/[id].tsx"))
         self.assertIsNone(F.route_of("apps/mobile/src/components/Thing.tsx"))
 
+    def test_a_picture_part_starts_only_by_its_name(self):
+        # R-1208: a changed word in the pictures' flow starts nothing; a shared sub-flow runs in another part of its own.
+        pmap = {"u1208d-near.yaml": {"u1208d"}, "sub-finish.yaml": {"u1208d", "u439", "b"}, "o.yaml": {"b"}}
+        self.assertEqual(F.pick_parts({"u1208d-near.yaml": []}, pmap), [])
+        self.assertNotIn("u1208d", F.pick_parts({"u1208d-near.yaml": [], "sub-finish.yaml": []}, pmap))
+        self.assertIn("u1208d", F.part_map()["u1208d-near.yaml"])
+
+    def test_the_iphone_picture_trial_starts_only_by_its_name(self):
+        # R-1208: not by a change of its own flow, and not by a change of a step that other trials run too.
+        self.assertEqual(F.ios_list({"ios-r1208-near.yaml": [], "ios-sub-near-open.yaml": []}), [])
+        got = F.ios_list({"ios-sub-r858-add.yaml": []})
+        self.assertIn("ios-share-r858", got)
+        self.assertNotIn("ios-r1208-near", got)
+
     def test_a_chain_part_pulls_the_parts_it_leans_on(self):
         pmap = {"x.yaml": {"j"}, "y.yaml": {"u401", "uat"}, "z.yaml": {"d"}}
         got = F.pick_parts({"x.yaml": [], "y.yaml": [], "z.yaml": []}, pmap)

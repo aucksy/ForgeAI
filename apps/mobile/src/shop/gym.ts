@@ -334,6 +334,13 @@ export function failedRead(r: { error: GymError; unreached?: boolean }): 'offlin
   return r.error.kind === 'offline' && r.unreached === true ? 'offline' : 'noAnswer';
 }
 
+/** Why a message or a question was not confirmed. 'unsure' = a refusal that this app does not know, a server fault or an answer that it cannot read. PURE. */
+export type SendMiss = 'offline' | 'noAnswer' | 'unsure';
+export function failedSend(r: { error: GymError; unreached?: boolean }): SendMiss {
+  if (failedRead(r) === 'offline') return 'offline';
+  return r.error.kind === 'timeout' || r.error.kind === 'offline' ? 'noAnswer' : 'unsure';
+}
+
 /**
  * F475: the kind for the WORDS only. An 'offline' that a server answered reads as a slow gym. `kind` itself stays, because
  * the retry rules read it. PURE.

@@ -47,6 +47,13 @@
       { "key": "workoutStart", "type": "number", "writer": ["WearSync.settings"], "absentMeans": "0 = an older phone app: the 10-minute rule joins the two start signals. A closing item names the workout that it closes", "since": "this change" },
       { "key": "openOnWatch", "type": "yes/no", "writer": ["WearSync.settings"], "absentMeans": "the watch keeps the last value; never heard = on", "since": "this change" },
       { "key": "ringThroughDnd", "type": "yes/no", "writer": ["WearSync.settings"], "absentMeans": "the watch keeps the last value; never heard = off", "since": "this change" }
+    ],
+    "/forge/clear": [
+      { "key": "upTo", "type": "number", "writer": ["WearSync.clearWatch"], "absentMeans": "0 = no number is named: an open workout and a rest stay", "since": "this change" },
+      { "key": "upToLink", "type": "text", "writer": ["WearSync.clearWatch"], "absentMeans": "empty = the install of upTo is not known: an open workout and a rest stay, but for those of an older watch app", "since": "this change" },
+      { "key": "at", "type": "number", "writer": ["WearSync.clearWatch"], "absentMeans": "0 = the time of the erase is not known: the note which workout opened the watch stays", "since": "this change" },
+      { "key": "seq", "type": "number", "writer": ["WearSync.flush"], "absentMeans": "0 = always apply the item (a test push)", "since": "this change" },
+      { "key": "link", "type": "text", "writer": ["WearSync.flush"], "absentMeans": "empty = an older phone app: only the higher seq counts", "since": "this change" }
     ]
   },
   "watchItems": {

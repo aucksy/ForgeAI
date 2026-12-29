@@ -24,6 +24,8 @@
  *   'p' preferences   [[ref, restSec, recordsFrom], …] (one item, id 'all', sorted by ref)
  *                     id 'empty' (R-436): the last empty workout [1, [ref, sets], …] (packEmptyWorkout)
  *                     id 'rfrom' (F438 B): routines saved from a workout [1, [yyyymmdd, routineRef], …]
+ *                     id 'count' (R-1330): how the member counts and logs a library exercise
+ *                     [1, [changedAt, ref, loadMode, logType], …], sorted by ref (packCounting)
  *   'b' body weight   [kg]                 id = the day
  *   'm' measurement   [value]              id = 'day|kind'
  *   'f' photo record  [day, createdAt]     id = the photo's id (the picture stays on the phone)
@@ -458,6 +460,37 @@ export function unpackRoutineFrom(json: string): RoutineFromRef[] | null {
     const ref = r[1];
     if (typeof ref !== 'string' || ref === '') return null;
     out.push({ ref, dateISO: isoOf(r[0]) });
+  }
+  return out;
+}
+
+/**
+ * R-1330: how the member counts and logs a LIBRARY exercise, as a 'p' item with id COUNTING_ID:
+ *   [1, [changedAt, ref, loadMode, logType], …]   sorted by ref; null = the library's own
+ * `changedAt` = when a phone saw the change (ms); 1 = from before that phone kept track. Like 'rfrom', the leading 1 and
+ * the number in front of each row make every older app leave it alone. The item grows by new places at the END of a row:
+ * a reader keeps the places and the values it does not know.
+ */
+export const COUNTING_ID = 'count';
+
+export type CountingRow = [changedAt: number, ref: string, ...rest: Cell[]];
+
+export function packCounting(rows: readonly CountingRow[]): string {
+  const sorted = [...rows].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+  return JSON.stringify([1, ...sorted.map((r) => trimEnd<Cell>(r))]);
+}
+
+/** The rows, or null for a text that is not this list. A row without a time or a library exercise is left out. */
+export function unpackCounting(json: string): CountingRow[] | null {
+  const a = parseArray(json);
+  if (!a || a[0] !== 1) return null;
+  const out: CountingRow[] = [];
+  for (const r of a.slice(1)) {
+    if (!Array.isArray(r)) continue;
+    const [changedAt, ref, ...rest] = r as unknown[];
+    if (typeof changedAt !== 'number' || !Number.isFinite(changedAt)) continue;
+    if (typeof ref !== 'string' || parseRef(ref)?.library !== true) continue;
+    out.push([changedAt, ref, ...(rest as Cell[])]);
   }
   return out;
 }

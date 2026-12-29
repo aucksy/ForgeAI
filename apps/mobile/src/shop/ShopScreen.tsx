@@ -23,6 +23,7 @@ import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
 import { runGymAddedCheck, useGymAddedYou } from '@/shop/gymAddedYouApi';
 import { LinkRow } from '@/components/stats/parts';
 import { Card, Chip, GhostButton, Icon, PrimaryButton, Screen, type IconName } from '@/components/ui';
+import { useTypingRoom } from '@/components/ui/useTypingRoom';
 import { GYM_DOOR } from '@/onboarding/connectGym';
 import { doorParts, pendingGymPath, pendingGymWords, readPendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
@@ -31,6 +32,7 @@ import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { PressScale } from '@/components/ui/PressScale';
 import { BrandCorner } from '@/components/brand/BrandCorner';
 import { dismissHint, hintDue, HINT_TEXT } from '@/lib/layoutHints';
+import { shareOnce } from '@/lib/shareOnce';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, radius, space, type } from '@/theme/tokens';
 import { hasFeature, isBranded } from '@forgeai/theme';
@@ -58,6 +60,7 @@ import { readGymHours, syncGymHours } from './gymTimingsSync';
 import type { GymHours } from '@forgeai/theme';
 import { bagBadgeCount, cardPriceText, displayName, isOutOfStock } from './money';
 import { MembershipCard } from './MembershipCard';
+import { NotByLocation } from './NotByLocation';
 import { OfferCard } from './OfferCard';
 import { ProductPicture } from './ProductPicture';
 import { BagButton, BellButton, DemoNote, MyOrdersRow, QuietLine } from './ShopParts';
@@ -191,7 +194,7 @@ function PendingGymCard({ gym }: { gym: PendingGym }) {
 /** R-263: a share of the gym-owner page (?from=member) to their gym. */
 function RecommendGymButton() {
   const recommend = (): void => {
-    Share.share({ message: recommendGym.recommendMessage() }).catch((e: unknown) => {
+    shareOnce(() => Share.share({ message: recommendGym.recommendMessage() })).catch((e: unknown) => {
       console.warn('[gym] recommend share did not open', e);
     });
   };
@@ -224,6 +227,7 @@ function GymShop({ link }: { link: GymLink }) {
   }, [asked]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
+  const typing = useTypingRoom(scrollRef);
   const renewAsked = useRenewRequest((s) => s.at);
   useEffect(() => {
     if (renewAsked != null) scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -323,10 +327,12 @@ function GymShop({ link }: { link: GymLink }) {
     >
       <ScrollView
         ref={scrollRef}
-        style={{ flex: 1 }}
-        showsVerticalScrollIndicator={false}
         // R-1156: the first tap on "Next" under the gym code box sends the code; it does not only close the keyboard.
         keyboardShouldPersistTaps="handled"
+        // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
+        {...typing}
+        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
         refreshControl={
           <RefreshControl refreshing={pulling} onRefresh={() => void refresh(true)} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />
@@ -367,19 +373,23 @@ function GymShop({ link }: { link: GymLink }) {
             <GymBusyCard link={link} hours={hours} refreshKey={pulls} />
             {/* F137: "Leg day is quieter on Tuesday" (hidden until 0049 is live, switched on, and its guesses proven). */}
             <MachineTipCard link={link} hours={hours} />
-            {/* A3 + R-228: Check in from the app: MettleUp's own scanner reads the poster at the desk. */}
-            <View style={{ marginTop: space.md }}>
-              <LinkRow
-                title="Check in"
-                sub="Scan the gym's check-in QR at the desk to mark today's visit"
-                leading={
-                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name="camera" size={16} color={color.accent} />
-                  </View>
-                }
-                onPress={() => router.push('/scan')}
-              />
-            </View>
+            {/* A3 + R-228: Check in from the app: MettleUp's own scanner reads the poster at the desk. R-1208: a gym with
+                check-in by location has no such row; there the saved workout is the visit. */}
+            <NotByLocation>
+              <View style={{ marginTop: space.md }}>
+                <LinkRow
+                  title="Check in"
+                  sub="Scan the gym's check-in QR at the desk to mark today's visit"
+                  leading={
+                    <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name="camera" size={16} color={color.accent} />
+                    </View>
+                  }
+                  onPress={() => router.push('/scan')}
+                  testID="gym-check-in"
+                />
+              </View>
+            </NotByLocation>
             {/* R-549 (owner, 14 Nov 2026): ONE "Message your gym" row: to the gym (0069) or a trainer (0053, R-505 paid plan only). */}
             <GymTalkRow link={link} refreshKey={pulls} />
             {/* R-120: the diet plan the trainer sent (only once one has come). Plans switched off: nothing to wait for. */}

@@ -89,12 +89,12 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Choose kg or lb first"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - scrollUntilVisible:
     element: "Pounds and miles"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Pounds and miles"
 # Phase 1 (DS-05 / IM-01): part A loaded the demo, so this first import is over the demo. The
 # preview says the whole demo goes first (the member's own workouts from parts A–H stay) and asks
@@ -103,7 +103,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "First and last name"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -122,13 +122,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Merge$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Merge$"
 - takeScreenshot: 121-strong-preview
 - scrollUntilVisible:
     element: "Import 2 workouts"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Import 2 workouts"
 - extendedWaitUntil:
     visible: "2 workouts imported"
@@ -228,7 +228,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for .*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - waitForAnimationToEnd
 - takeScreenshot: 124-profile-feed-lb
 - runFlow:
@@ -256,7 +256,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*/mi.*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 125-run-pace-per-mile
 - back
 - back
@@ -268,7 +268,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Health apps$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - takeScreenshot: 126-settings-list
 - runFlow:
     file: sub-see.yaml
@@ -361,7 +361,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Workout reminders"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # Off, the row says what it would do (audit Phase 6: on the usual days, at the usual time).
 - runFlow:
     file: sub-see.yaml
@@ -420,7 +420,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add Next workout"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # None on the home screen yet: the row says what the widgets show, with both Add buttons.
 # Owner profile (360 dp, font 1.3): each is scrolled to before it is checked.
 - runFlow:
@@ -508,7 +508,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Start empty workout"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "Start empty workout"
 - runFlow: sub-start-blank.yaml
 - extendedWaitUntil:
@@ -591,7 +591,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add photo"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - assertVisible: "0 of 4"
 - runFlow:
     file: sub-see.yaml

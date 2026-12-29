@@ -10,7 +10,8 @@
  *  - Holds: "Time", "Sets", "Best". Distance work: "Distance", "Sets", "Best".
  * Member words: "Kg lifted", never "volume"; "workout", never "session".
  */
-import { fmtInt, kgToDisplay, trimNum, weightUnit } from '@/lib/format';
+import { fmtInt, kgToDisplay } from '@/lib/format';
+import { fmtW } from '@/lib/units';
 import type { UnitSystem } from '@/types/models';
 
 import type { TrackedSetEntry } from '../db/exerciseHistory';
@@ -46,7 +47,7 @@ export function topSetIndex(sets: readonly TrackedSetEntry[], lt: LogType): numb
 
 /** "60 kg × 8" for weight × reps and assisted (with the unit), else the type's own words. PURE. */
 export function historySetText(s: TrackedSetEntry, lt: LogType, units: UnitSystem, distUnit: DistUnit): string {
-  if (lt === 'weight_reps' || lt === 'assisted') return `${trimNum(kgToDisplay(Math.abs(s.weightKg), units))} ${weightUnit(units)} × ${s.reps}`;
+  if (lt === 'weight_reps' || lt === 'assisted') return `${fmtW(Math.abs(s.weightKg), units)} × ${s.reps}`;
   return setLabel(s, lt, units, distUnit);
 }
 

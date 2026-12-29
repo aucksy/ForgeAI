@@ -10,6 +10,7 @@ import { Share } from 'react-native';
 
 import { askConfirm } from '@/components/ui/confirmStore';
 import type { PlanDayFull } from '@/db/repos/planRepo';
+import { shareOnce } from '@/lib/shareOnce';
 import { SHARE_FOLDER } from '@/lib/tempPictures';
 import type { ExerciseQuestion } from '@/plan/exerciseLimit';
 import { EXERCISE_FILE_YES, exerciseFileBody, exerciseFileTitle, NOT_NOW } from '@/plan/planWords';
@@ -20,10 +21,10 @@ import { existingFileFolder, importRoutineFile, routineFileOf, sharedRoutinesOf,
 /** Send the routines as plain text (WhatsApp, a note…). */
 export async function shareRoutinesAsText(folder: string | null, routines: readonly PlanDayFull[]): Promise<void> {
   const text = routinesText(folder, await sharedRoutinesOf(routines));
-  await Share.share({ message: text, title: folder ?? routines[0]?.name ?? 'Routine' });
+  await shareOnce(() => Share.share({ message: text, title: folder ?? routines[0]?.name ?? 'Routine' }));
 }
 
-/** Send the routines as a file another ForgeAI member can import. */
+/** Send the routines as a file another ForgeAI member can import. false when this phone has no share list. */
 export async function shareRoutinesAsFile(folder: string | null, routines: readonly PlanDayFull[]): Promise<boolean> {
   const file = await routineFileOf(folder, routines);
   // The share pictures' folder, which "Erase all data" empties (lib/tempPictures).
@@ -32,7 +33,7 @@ export async function shareRoutinesAsFile(folder: string | null, routines: reado
   const uri = `${dir}${routineFileName(folder ?? routines[0]?.name ?? 'routine')}`;
   await FileSystem.writeAsStringAsync(uri, routineFileJson(file));
   if (!(await Sharing.isAvailableAsync())) return false;
-  await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Share routine' });
+  await shareOnce(() => Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Share routine' }));
   return true;
 }
 

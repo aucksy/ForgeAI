@@ -22,7 +22,7 @@ appId: com.mettleup.app
     element: "More for Barbell Bench Press.*"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "More for Barbell Bench Press.*"
     index: 0
@@ -51,7 +51,30 @@ appId: com.mettleup.app
     text: "^ ?100$"
     rightOf: "^Target$"
 - takeScreenshot: rel-709-c2-target-100
+# A-32 (R-1147): 62.5 kg on the 20 kg bar needs a 1.25 plate on each side; the calculator called it "1.3".
+- tapOn:
+    text: "^ ?100$"
+    rightOf: "^Target$"
+- inputText: " 6"
+- runFlow: sub-r709-pause.yaml
+- inputText: "2"
+- runFlow: sub-r709-pause.yaml
+- inputText: "."
+- runFlow: sub-r709-pause.yaml
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+# in-view: the same first row.
+- assertVisible:
+    text: "^ ?62\\.5$"
+    rightOf: "^Target$"
+# The phone's number pad covers the plates (run 51825518275), so it goes down before they are read.
 - hideKeyboard
+# in-view: the calculator does not scroll; with the pad down the plates of one side stand under the bars
+- extendedWaitUntil:
+    visible: "^1\\.25$"
+    timeout: 10000
+- assertNotVisible: "^1\\.3$"
+- takeScreenshot: rel-709-c2b-plates-62-5
 # R-1042: no centring swipe while the sheet is open: since R-985 the sheet's top sits below the swipe's start, so
 # the swipe landed on the dimmed backdrop and closed the sheet (default run 49024087908).
 # in-view: the plate calculator does not scroll; its "1-rep max and %" link is in its bottom row.

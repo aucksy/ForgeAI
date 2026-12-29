@@ -15,7 +15,10 @@ import { isLogType, type LogType } from '../engine/logTypes';
 import { isMuscle, type Muscle } from '../catalog/muscles';
 import { MAX_ROUTINE_REPS, MAX_ROUTINE_SETS, parsePlanSets, planSetsJson, workingCount, type PlanSet } from './routineSets';
 
+/** The inside name that this app writes. Write 'mettleup-routines' when no member uses a version below the one of R-1145. */
 export const ROUTINE_FILE_KIND = 'forgeai-routines';
+/** The inside names that this app reads (R-1145). */
+export const ROUTINE_FILE_KINDS_READ: readonly unknown[] = ['mettleup-routines', ROUTINE_FILE_KIND];
 export const ROUTINE_FILE_VERSION = 1;
 /**
  * RP-16: a file the app shares always opens again. The limits below are far beyond any real
@@ -105,7 +108,7 @@ export function routineFileProblemText(e: unknown, saveFailureText: (e: unknown)
   if (e instanceof RoutineFileProblem) return e.message;
   if (e instanceof Error && e.name === 'RoutineSaveError') return saveFailureText(e);
   console.warn('[ForgeErr] routine file: could not be opened', e);
-  return 'That file couldn’t be opened. Ask the sender to share it again, then try again.';
+  return 'We could not add the routines from that file. Try again. If it still fails, ask the sender to share the file again.';
 }
 
 /**
@@ -120,7 +123,7 @@ export function parseRoutineFile(text: string): { ok: true; file: RoutineFile } 
     return { ok: false, reason: 'That file is not a routine file.' };
   }
   const f = raw as Partial<Record<keyof RoutineFile, unknown>> | null;
-  if (!f || f.kind !== ROUTINE_FILE_KIND) return { ok: false, reason: 'That file is not a MettleUp routine file.' };
+  if (!f || !ROUTINE_FILE_KINDS_READ.includes(f.kind)) return { ok: false, reason: 'That file is not a MettleUp routine file.' };
   if (num(f.version, 0) > ROUTINE_FILE_VERSION) return { ok: false, reason: 'That file comes from a newer MettleUp. Update the app, then try again.' };
   if (!Array.isArray(f.routines) || f.routines.length === 0) return { ok: false, reason: 'That file has no routines in it.' };
   if (f.routines.length > FILE_MAX_ROUTINES) return { ok: false, reason: `That file has too many routines (${FILE_MAX_ROUTINES} at most).` };

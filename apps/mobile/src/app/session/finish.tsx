@@ -47,6 +47,8 @@ import { updateRoutine } from '@/tracker/db/routineRepo';
 import { RoutineSaveCard, type RoutineCardMode } from '@/tracker/components/RoutineSaveCard';
 import { routineNameForDone } from '@/tracker/services/finishSaveChoice';
 import { firstRoutineInput, offersFirstRoutine, routineCount, routineSaveFailure, saveFirstRoutine } from '@/tracker/services/saveFirstRoutine';
+import { NearSavedLine } from '@/shop/NearSavedLine';
+import { NearScanOffer } from '@/shop/NearScanOffer';
 import { useWorkoutDone } from '@/shop/workoutDone';
 import { workoutText } from '@/tracker/services/shareText';
 import type { SessionSummaryData } from '@/tracker/services/finishSummary';
@@ -385,6 +387,7 @@ export default function FinishScreen() {
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.onEmber }}>
                 {finishAnswer(withoutFirstWorkoutRecords(data, milestone), { kgShown: hero?.hero != null })}
               </Text>
+              <NearSavedLine startedAt={data.session.startedAt} />
               {comparison && !hero?.hero ? (
                 <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.onEmber, marginTop: 2 }}>
                   That's about {comparison}.
@@ -392,6 +395,8 @@ export default function FinishScreen() {
               ) : null}
             </View>
           </HeroCard>
+          {/* R-1208: no visit by location with this workout: the QR scan, once a day. */}
+          <NearScanOffer startedAt={data.session.startedAt} />
 
           {/* Audit Phase 7: a line of facts (an easy week, its records, or kg lifted against the
               last workout of its kind) — plain, with no coach heading or sparkle while the coach

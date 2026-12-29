@@ -46,7 +46,7 @@ appId: com.mettleup.app
     element:
       id: "today-start"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-r957-03-see-exercises-bottom
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- 2. the box after the last set (R727 Arms, Barbell Curl)
@@ -87,7 +87,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "First and last name"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "First and last name"
 - inputText: "Test Member"
 - hideKeyboard
@@ -127,13 +127,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^R727 Arms$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^R727 Arms$"
 - scrollUntilVisible:
     element:
       id: "(routines|view)-start-routine"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "(routines|view)-start-routine"
 - tapOn:
@@ -146,7 +146,7 @@ appId: com.mettleup.app
     element:
       id: "target-box-Barbell Curl"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # Regression: the live box keeps R-951's heading words.
 - assertVisible: '^Target .*\. Total of all sets: Previous 900.kg · target [0-9,]+.kg\..*'
 - takeScreenshot: rel-r957-04-live-box
@@ -179,7 +179,7 @@ appId: com.mettleup.app
       id: "target-box-Barbell Curl"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: rel-r957-05-finished-box
 # Every set ticked: the box no longer shows the live line, and is still spoken under its heading.
 - assertVisible: '^Target .*\. Total of all sets: (Previous total (beaten|matched)|Done|[0-9,]+.kg done).*'

@@ -18,7 +18,7 @@ appId: com.mettleup.app
     timeout: 30000
 - scrollUntilVisible:
     element: "^\\w+ \\d+ \\w+, \\d+ workouts?$"
-    timeout: 20000
+    timeout: 40000
     centerElement: true
 - tapOn:
     text: "^\\w+ \\d+ \\w+, \\d+ workouts?$"

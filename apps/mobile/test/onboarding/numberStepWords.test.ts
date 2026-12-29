@@ -30,6 +30,8 @@ export const NUMBER_STEP_FILES: string[] = [
 
 const OLD_WORD = /\b[Cc]heck(s|ing|ed)?\b(?! ?in)/;
 const STEP_WORD = /number|WhatsApp|message|code/;
+/** A hidden name of a part for the phone tests (testID): nobody reads it. */
+const HIDDEN_NAME = /^[a-z0-9]+(-[a-z0-9]+)+$/;
 
 /** The file with comments blanked out (line, block and HTML comments); string contents kept. */
 function withoutComments(src: string): string {
@@ -50,7 +52,7 @@ function literals(src: string): string[] {
 }
 
 export function oldWordHits(file: string): string[] {
-  return literals(withoutComments(readFileSync(file, 'utf8'))).filter((s) => OLD_WORD.test(s) && STEP_WORD.test(s));
+  return literals(withoutComments(readFileSync(file, 'utf8'))).filter((s) => OLD_WORD.test(s) && STEP_WORD.test(s) && !HIDDEN_NAME.test(s));
 }
 
 describe('no old word left on the number step (owner rule, F405)', () => {

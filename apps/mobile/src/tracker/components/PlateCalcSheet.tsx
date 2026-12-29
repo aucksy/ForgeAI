@@ -14,6 +14,7 @@ import type { TextInput as TextInputType } from 'react-native';
 import { TapSelectInput } from '@/components/TapSelectInput';
 import { Icon } from '@/components/ui';
 import { hitSlopFor } from '@/components/ui/a11y';
+import { useCountsAsSheet } from '@/components/ui/useCountsAsSheet';
 import { shownToKg, weightUnitOf } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
 import { accentTint } from '@/theme/tint';
@@ -34,6 +35,7 @@ export function PlateCalcSheet({
   initialKg: number;
   onClose: () => void;
 }) {
+  useCountsAsSheet(visible);
   const units = useUnits();
   const unit = weightUnitOf(units);
   const [text, setText] = useState('');
@@ -208,7 +210,7 @@ export function PlateCalcSheet({
                     }}
                   >
                     <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.accentBright }}>
-                      {showW(p, units)}
+                      {showW(p, units, 2)}
                     </Text>
                   </View>
                 ))}
@@ -224,7 +226,7 @@ export function PlateCalcSheet({
                   ? `The bar alone is ${showW(result.barKg, units)} ${unit} (target ${showW(result.targetKg, units)} ${unit})`
                   : `Can't make ${showW(result.targetKg, units)} ${unit} with your plates. Shown: ${showW(result.achievableKg, units)} ${unit}.`}
                 {result.higherKg != null && result.higherPerSide
-                  ? ` Next up: ${showW(result.higherKg, units)} ${unit} (${result.higherPerSide.map((p) => showW(p, units)).join(' + ')} a side).`
+                  ? ` Next up: ${showW(result.higherKg, units)} ${unit} (${result.higherPerSide.map((p) => showW(p, units, 2)).join(' + ')} a side).`
                   : ''}
               </Text>
             ) : (

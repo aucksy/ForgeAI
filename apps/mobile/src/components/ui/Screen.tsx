@@ -10,6 +10,7 @@ import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
 import { useReduceMotion } from './useReduceMotion';
+import { useTypingRoom } from './useTypingRoom';
 
 export interface ScreenProps {
   title?: string;
@@ -176,7 +177,6 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const scrollH = useRef(0);
   // R-1156: how much of this page the open iPhone keyboard covers, only while a part asked for room (revealTyping).
   const keyboardOver = useRef(0);
-  const [typingRoom, setTypingRoom] = useState(0);
   // F438 build find (21 Dec 2026, run 50686836291): the target is worked out in page terms (the box's place in the
   // page's content), so a check made while an earlier scroll is still moving asks for the same end point.
   const revealNow = useCallback((node: View) => {
@@ -214,8 +214,10 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     if (pendingReveal.current) clearTimeout(pendingReveal.current.timer);
     pendingReveal.current = { node, until: Date.now() + REVEAL_WINDOW_MS, timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS) };
   }, [runPendingReveal]);
-  // R-1156: on Android the page itself gets shorter (KeyboardRoom). The iPhone keyboard lies over the page: the covered part
-  // becomes room at the page's end, so the last part can move above the keyboard, until the keyboard has closed.
+  // R-1156: room for the iPhone keyboard; the box with the cursor stays above it. The clock strip covers the top.
+  const typing = useTypingRoom(scrollRef, insets.top);
+  // R-1156: a part with a text box AND its button (useAboveKeyboard.ts) shows whole above the keyboard. On Android the page
+  // itself gets shorter (KeyboardRoom); on the iPhone useTypingRoom makes the room, and here only the covered part is measured.
   // While the box has the cursor, every new page length looks again (a card can come in above it when the server answers);
   // null ends that: the box let go of the cursor.
   const revealTyping = useCallback((node: View | null) => {
@@ -226,23 +228,18 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     const top = Platform.OS === 'ios' ? Keyboard.metrics()?.screenY : undefined;
     if (top != null) {
       frameRef.current?.measureInWindow((_x, y, _w, h) => {
-        keyboardOver.current = keyboardCover({ pageBottom: y + h, keyboardTop: top });
-        setTypingRoom(keyboardOver.current);
+        keyboardOver.current = Keyboard.isVisible() ? keyboardCover({ pageBottom: y + h, keyboardTop: top }) : 0;
       });
     }
     reveal(node);
     if (pendingReveal.current) pendingReveal.current.until = Number.POSITIVE_INFINITY;
   }, [reveal]);
   useEffect(() => {
-    if (typingRoom === 0) return;
-    const noRoom = (): void => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => {
       keyboardOver.current = 0;
-      setTypingRoom(0);
-    };
-    const sub = Keyboard.addListener('keyboardDidHide', noRoom);
-    if (!Keyboard.isVisible()) noRoom();
+    });
     return () => sub.remove();
-  }, [typingRoom]);
+  }, []);
 
   return (
     <View ref={frameRef} style={{ flex: 1, backgroundColor: color.bg }}>
@@ -256,16 +253,22 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
           }}
           onScroll={(e) => {
             offsetY.current = e.nativeEvent.contentOffset.y;
+            typing.onScroll?.(e);
           }}
           scrollEventThrottle={32}
-          onContentSizeChange={runPendingReveal}
+          onContentSizeChange={() => {
+            runPendingReveal();
+            // R-1156: while a part with its button is kept in sight, the box alone must not pull the page back.
+            if (pendingReveal.current?.until !== Number.POSITIVE_INFINITY) typing.onContentSizeChange?.();
+          }}
+          automaticallyAdjustKeyboardInsets={typing.automaticallyAdjustKeyboardInsets}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingTop: padTop,
             paddingHorizontal: noPad ? 0 : space.screenX,
             // R-934: the last row scrolls fully clear of the phone's bottom bar (lib/screenBottom.ts).
-            paddingBottom: screenEndRoom({ insetBottom: insets.bottom, held }) + typingRoom,
+            paddingBottom: screenEndRoom({ insetBottom: insets.bottom, held }),
           }}
         >
           {header}

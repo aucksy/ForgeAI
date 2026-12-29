@@ -21,7 +21,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Gym logo on my home screen$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:

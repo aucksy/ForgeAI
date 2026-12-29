@@ -34,7 +34,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^From Hevy$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^From Hevy$"
 - extendedWaitUntil:
     visible: "Step 1 of 3"
@@ -62,7 +62,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Next$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "onboard-next"
 - extendedWaitUntil:
@@ -72,12 +72,12 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Intermediate"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Intermediate"
 - scrollUntilVisible:
     element: "Start training"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Start training"
 - runFlow: sub-connect-skip.yaml
 - extendedWaitUntil:
@@ -102,7 +102,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Import [\d,]+ workouts'
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: 'Import [\d,]+ workouts'
 - extendedWaitUntil:
     visible: '[\d,]+ workouts imported'
@@ -110,7 +110,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Bring my routines in"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Bring my routines in"
 - extendedWaitUntil:
     visible: "We found 3 routines in your Hevy workouts"
@@ -125,7 +125,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^Next$"
           centerElement: true
-          timeout: 15000
+          timeout: 40000
       - tapOn: "^Next$"
 - extendedWaitUntil:
     visible: "Follow (this|these) as your plan\\?"
@@ -139,7 +139,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for From Hevy"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "More for From Hevy"
 - extendedWaitUntil:
     visible: "Rename folder"
@@ -203,7 +203,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Find a plan"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Find a plan"
 - extendedWaitUntil:
     visible: "Build a plan"

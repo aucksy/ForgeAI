@@ -17,6 +17,7 @@
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
   "file_boundary": [
+    "apps/mobile/test/shop/inboxSeenSent.test.ts",
     "apps/mobile/src/shop/gymFresh.ts",
     "apps/mobile/src/shop/trayClear.ts",
     "apps/mobile/src/shop/noticeAlertsRun.ts",
@@ -114,7 +115,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Commits 8ea7ddb91 to 1361abae5, repairs d350335af, a4ba84a32, 8577aaff1 and 0cb71ccda. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results."
+      "evidence": "Commits 8ea7ddb91 to 1361abae5, repairs d350335af, a4ba84a32, 8577aaff1 and 0cb71ccda. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results. | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -123,7 +124,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/alerts-and-changes-in-time/verify.md: 46 scenarios PASS, 0 OPEN. The last three were closed by a fresh checker on 26 Dec 2026. On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings). The two iPhone pictures are from 51547602494, which ended red in two other tests; its job \"gym\" is green."
+      "evidence": "openspec/changes/alerts-and-changes-in-time/verify.md: 46 scenarios PASS, 0 OPEN. The last three were closed by a fresh checker on 26 Dec 2026. On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings). The two iPhone pictures are from 51547602494, which ended red in two other tests; its job \"gym\" is green. | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

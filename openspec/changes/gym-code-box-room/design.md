@@ -26,6 +26,8 @@
   short window), the box keeps its place at the top.
 - "Reduce motion" on: the page jumps and does not slide, as today.
 
+**Joined with openspec/changes/iphone-typing-room (25 Dec, night landing).** On the iPhone the room at the page's end now comes from `ui/useTypingRoom.ts` only; `Screen.tsx` adds no second room and only measures the covered part. While the code box has the cursor, the rule for box AND button wins over the rule for the box alone.
+
 ## D3. Where it does not reach
 
 - A page with its own scroll gives no such context, so the hook does nothing: the joined gym's page (ShopScreen) and a sheet.

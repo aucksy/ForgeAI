@@ -89,7 +89,7 @@ describe("R-1081 F422 (design D4): 'opening' while the app opens WhatsApp, never
   });
 
   it('the gym verify screen reads openedAt from the store, set when WhatsApp opens and cleared when the save failed', () => {
-    expect(read('shop/VerifyMembership.tsx')).toContain("useWaCheck(step === 'waiting' ? start : null, error !== null, openedAt)");
+    expect(read('shop/VerifyMembership.tsx')).toContain("useWaCheck(step === 'waiting' ? start : null, error, openedAt)");
     const api = read('onboarding/gymFirstApi.ts');
     expect(api).toContain("useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });");
     expect(api).toContain('useGymFirst.setState({ saveFailed: true, openedAt: null });');
@@ -180,7 +180,7 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
   });
 
   it('the new lines pass the banned-words list', () => {
-    const all = Object.values(WA_CHECK_WORDS).join(' | ');
+    const all = Object.values(WA_CHECK_WORDS).map((w) => (typeof w === 'function' ? `${w('98765 00171')} | ${w(null)}` : w)).join(' | ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
   });
 });

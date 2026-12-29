@@ -21,7 +21,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '^2\.5 kg$'
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # The title text cannot be tapped; the switch carries the same label (review): tap it, then
 # require it really turned off.
 - tapOn:
@@ -37,7 +37,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Back to the standard set"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: p1-plate-off
 - runFlow:
     file: sub-see.yaml

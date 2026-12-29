@@ -1,0 +1,91 @@
+# Part u1136b, 2 of 4, R-1136 (D15 flow 2, step 3): the phone blocks ONE kind of alert, "Messages from your gym".
+# run-device-qa.sh has just opened the phone's own page of that kind (no adb command can switch one kind off, so the flow
+# does what a member does there: it taps the switch).
+#  1. The switch "Show notifications" goes off on the phone's page.
+#  2. Back in the app: the Reminders page says "Messages from your gym are off in your phone's settings" (picture 01).
+#  3. A tap on that line opens the phone's page of the same kind; the switch goes on; back in the app the line goes with
+#     no tap (picture 02). So the kind is on again at the end.
+# Words of the phone's page: Android 14 (api 34) of qa-device.yml. Pictures rel-r1136-b*.png. Never clears the app.
+appId: com.mettleup.app
+---
+# ================================================================ 1. the phone's page: this kind off
+# in-view: the phone's page just opened; the kind's name stands at its top
+- extendedWaitUntil:
+    visible: "^Messages from your gym$"
+    timeout: 30000
+# "Default" and "Silent" show only while the kind is on.
+# in-view: right under the switch, near the top of the page
+- extendedWaitUntil:
+    visible: "^Silent$"
+    timeout: 15000
+- takeScreenshot: rel-r1136-b0-phone-page-on
+# in-view: the main switch, at the top of the phone's page
+- extendedWaitUntil:
+    visible: "^Show notifications$"
+    timeout: 10000
+- tapOn: "^Show notifications$"
+- extendedWaitUntil:
+    notVisible: "^Silent$"
+    timeout: 10000
+# ================================================================ 2. the app says so
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Reminders"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages from my gym$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "alert-kind-gym-messages"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages from your gym are off in your phone's settings$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Tap to turn them on[.]$"
+# Only this one kind is off: the line for all alerts must not come.
+# in-view: it would stand right above the line that the steps above brought on screen
+- assertNotVisible:
+    id: "gym-messages-blocked"
+- takeScreenshot: rel-r1136-b1-one-kind-off
+# ================================================================ 3. a tap opens the right page; on again, the line goes
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "alert-kind-gym-messages"
+# in-view: brought on screen by the step above
+- tapOn:
+    id: "alert-kind-gym-messages"
+# in-view: the main switch, at the top of the phone's page
+- extendedWaitUntil:
+    visible: "^Show notifications$"
+    timeout: 20000
+# The page of the same kind: its name is at the top, and it is off (no "Silent").
+# in-view: the kind's name stands at the top of the page
+- extendedWaitUntil:
+    visible: "^Messages from your gym$"
+    timeout: 10000
+- assertNotVisible: "^Silent$"
+- tapOn: "^Show notifications$"
+# in-view: right under the switch, near the top of the page
+- extendedWaitUntil:
+    visible: "^Silent$"
+    timeout: 10000
+- launchApp:
+    stopApp: false
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages from my gym$"
+- extendedWaitUntil:
+    notVisible:
+      id: "alert-kind-gym-messages"
+    timeout: 15000
+- takeScreenshot: rel-r1136-b2-on-again-line-gone

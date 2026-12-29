@@ -25,8 +25,11 @@ export function useAboveKeyboard(): AboveKeyboard {
   }, [reveal]);
   useEffect(() => {
     const sub = Keyboard.addListener('keyboardDidShow', look);
-    return () => sub.remove();
-  }, [look]);
+    return () => {
+      sub.remove();
+      if (typing.current) reveal?.(null); // the part went away with the cursor in its box
+    };
+  }, [look, reveal]);
   const onFocus = useCallback(() => {
     typing.current = true;
     look();

@@ -5,7 +5,10 @@
  *
  * Kept apart from the pure modules: the Supabase client is native-backed (AsyncStorage).
  */
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+
 import { getSupabase } from '@/cloud/client';
+import { orStopped } from '@/lib/fetchTimeout';
 
 import { classifyCopyError, type QueueOp, type SendFailure, type ServerItem } from './copyPlan';
 import { ITEM_KINDS, PACK_VERSION, type ItemKind } from './pack';
@@ -20,8 +23,15 @@ async function rpc(fn: string, args: Record<string, unknown> | undefined, timeou
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
   try {
+    // orStopped: the client waits for the renewal of the sign-in before it looks at the stop signal (R-1142).
+    const { data, error } = await orStopped(getSupabase().auth.getSession(), ac.signal);
+    if (!data.session && error && isAuthRetryableFetchError(error)) {
+      // The sign-in is still here, only its renewal got no answer. Sent without it, the server would say "sign in again".
+      console.warn(`[cloud copy] ${fn} not sent: the sign-in could not be renewed yet`);
+      return { ok: false, failure: 'offline' };
+    }
     // No sign-in at all: the call goes on as before and the server refuses it ('signed-out').
-    const session = userId ? (await getSupabase().auth.getSession()).data.session : null;
+    const session = userId ? data.session : null;
     if (session && session.user.id !== userId) {
       console.warn(`[cloud copy] ${fn} not sent: the sign-in changed`);
       return { ok: false, failure: 'signed-out' };
@@ -29,7 +39,7 @@ async function rpc(fn: string, args: Record<string, unknown> | undefined, timeou
     let call = getSupabase().rpc(fn, args).abortSignal(ac.signal);
     // The sign-in that was just checked, also when it changes before the request leaves.
     if (session) call = call.setHeader('Authorization', `Bearer ${session.access_token}`);
-    const res = await call;
+    const res = await orStopped(call, ac.signal);
     if (res.error) {
       const failure = classifyCopyError({ ...res.error, status: res.status });
       console.warn(`[cloud copy] ${fn} refused (${failure}): ${res.error.code ?? ''} ${res.error.message ?? ''}`);

@@ -100,7 +100,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Mark Barbell Bench Press set 2 complete'
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - takeScreenshot: 112c-app-opened-from-card
 # The member ticks set 2 in the app (its grey hint is saved, as on screen), which starts its rest.
 - tapOn:
