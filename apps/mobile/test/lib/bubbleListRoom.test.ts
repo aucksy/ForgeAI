@@ -7,38 +7,29 @@
  * the end of every list: here). Every scrolling screen where the button shows keeps empty room at the end of its
  * list, from ONE value (lib/feedbackButton.ts listEndRoom, through components/BubbleRoom.tsx), never a number typed
  * per screen. This check reads every page and fails for a scrolling one without it.
+ *
+ * R-1410 (29 Dec 2026, owner: "a persistent black bar right above the navigation bar"): the strip under every page (R-872)
+ * is gone from the pages that scroll to the bottom; the same room now sits at the end of their list.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { listEndRoom } from '@/lib/feedbackButton';
+import { BUTTON_STRIP, listEndRoom } from '@/lib/feedbackButton';
 
 const SRC = join(__dirname, '..', '..', 'src');
-const TABS = ['/', '/workout', '/profile', '/progress', '/shop', '/coach'];
-const OTHERS = ['/settings', '/settings/units', '/history', '/routines/abc123', '/exercise/42', '/shop/orders', '/measures'];
-const INSETS = [0, 12, 24, 48];
 
 describe('the room kept at the end of a list (one value for every screen)', () => {
-  // R-872 (6 Dec 2026): the strip at the bottom of every screen keeps the last row clear of the resting button
-  // (test/lib/bubbleStrip.test.ts proves the geometry on five phones), so the end-of-list room is 0 everywhere.
-  it('R-872: no screen keeps end-of-list room any more; the bottom strip does that job', () => {
-    for (const path of [...TABS, ...OTHERS]) {
-      for (const inset of INSETS) expect(listEndRoom(path, inset), `${path} inset ${inset}`).toBe(0);
-    }
+  it('R-1410: a page that fills to the bottom keeps the room of the button and the gap above and below it', () => {
+    expect(listEndRoom({ rests: true, fills: true })).toBe(BUTTON_STRIP);
+    expect(BUTTON_STRIP).toBe(64);
   });
-  it('screens where the button never shows keep no room', () => {
-    for (const path of ['/session/active', '/session/finish', '/settings/feedback', '/calendar']) {
-      expect(listEndRoom(path, 34), path).toBe(0);
-    }
+  it('a page with the strip still drawn under it keeps none: never two rooms for one button', () => {
+    expect(listEndRoom({ rests: true, fills: false })).toBe(0);
   });
-  it('the address is read the same way as for the button itself (trailing slash, query)', () => {
-    expect(listEndRoom('/settings/', 20)).toBe(listEndRoom('/settings', 20));
-    expect(listEndRoom('/workout?folder=1', 20)).toBe(listEndRoom('/workout', 20));
-    expect(listEndRoom('', 20)).toBe(listEndRoom('/', 20));
-  });
-  it('a negative inset is read as none', () => {
-    expect(listEndRoom('/history', -5)).toBe(listEndRoom('/history', 0));
+  it('no room where the button does not rest: switched off, a page where it never shows, a sheet, the welcome', () => {
+    expect(listEndRoom({ rests: false, fills: true })).toBe(0);
+    expect(listEndRoom({ rests: false, fills: false })).toBe(0);
   });
 });
 
@@ -71,7 +62,8 @@ function filesUnder(dir: string): string[] {
   return out;
 }
 const rel = (p: string): string => relative(SRC, p).split(sep).join('/');
-const code = (t: string): string => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+// R-1410: the `/*` inside the file type '*/*' (app/import/index.tsx) is not a comment: it hid that whole page from this check.
+const code = (t: string): string => t.replace(/(?<![*'"`])\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 /** The whole opening tag from `<` to its `>`, skipping `>` inside `{...}` (arrow functions, comparisons). */
 function openingTag(t: string, at: number): string {
@@ -138,6 +130,65 @@ describe('every scrolling page where the button shows keeps the room (the family
       if (f.rel === 'components/BubbleRoom.tsx') continue;
       expect(f.text, f.rel).not.toMatch(/listEndRoom\(/);
     }
+  });
+
+  // R-1410: a page whose own list scrolls must also say that it fills to the bottom, or the black strip stays under it.
+  /** Pages that keep the strip, each with its reason. */
+  const KEEPS_STRIP: Record<string, string> = {
+    'app/plan/avoid.tsx': 'a fixed button at the bottom',
+    'app/session/add-exercise.tsx': 'a fixed button at the bottom',
+    'app/session/pick.tsx': 'a fixed button at the bottom',
+    'app/terms-changed.tsx': 'the button never shows there',
+    'app/library/new.tsx': 'a fixed Save button at the bottom while the form shows',
+    'app/routines/view/[id].tsx': 'a fixed button at the bottom while the routine shows',
+  };
+  it('R-1410: every page with a list of its own fills to the bottom, or has a reason to keep the strip', () => {
+    const missing: string[] = [];
+    for (const page of pages) {
+      if (HIDDEN_ROUTES.has(page) || page in NO_ROOM || page in KEEPS_STRIP) continue;
+      const text = byRel.get(page) ?? '';
+      const ownList = [...text.matchAll(SCROLLERS)].some((m) => m[1] !== 'Screen' && !/\bhorizontal\b(?!=\{false\})/.test(openingTag(text, m.index ?? 0)));
+      const fixed = [...text.matchAll(SCROLLERS)].some((m) => m[1] === 'Screen' && /scroll=\{false\}/.test(openingTag(text, m.index ?? 0)));
+      if (ownList && fixed && !/\busePageFill\(/.test(text)) missing.push(page);
+    }
+    expect(missing).toEqual([]);
+  });
+  it('R-1410: a page that says it fills gives its scroll to the button, and the reasons above are still true', () => {
+    for (const [page, text] of byRel) {
+      if (page.startsWith('components/ui/') || !/\busePageFill\(/.test(text)) continue;
+      expect(text, page).toMatch(/\{\.\.\.pageFill\}|pageFill\.onScroll\(e\)/);
+    }
+    for (const page of Object.keys(KEEPS_STRIP)) {
+      expect(byRel.has(page), page).toBe(true);
+      expect(byRel.get(page), page).not.toMatch(/\busePageFill\(/);
+    }
+    expect(byRel.get('components/ui/Screen.tsx')).toMatch(/usePageFill\(scroll\)/);
+    // A sheet lies over the button: a list inside it keeps no room.
+    expect(byRel.get('components/ui/Sheet.tsx')).toMatch(/<NoPageFill>\s*<Modal/);
+  });
+
+  // Critic, 29 Dec 2026: the Gym tab had the room on its "no gym yet" page only, and the word in the file was enough for the
+  // check above. Every list that fills has the room INSIDE it: from its opening tag to its closing one.
+  it('R-1410: each list that fills holds the room itself, not only somewhere in its file', () => {
+    const missing: string[] = [];
+    let seen = 0;
+    for (const [page, text] of byRel) {
+      if (HIDDEN_ROUTES.has(page) || page in NO_ROOM || page.startsWith('components/ui/')) continue;
+      for (const m of text.matchAll(SCROLLERS)) {
+        const at = m.index ?? 0;
+        const tag = openingTag(text, at);
+        if (tag.endsWith('/')) {
+          if (/pageFill/.test(tag) && !/bubbleRoom/.test(tag)) missing.push(`${page}: ${m[1]}`);
+          if (/pageFill/.test(tag)) seen++;
+          continue;
+        }
+        if (m[1] === 'Screen' ? /scroll=\{false\}/.test(tag) : !/pageFill/.test(tag)) continue;
+        seen++;
+        if (!/<BubbleRoom \/>|\bbubbleRoom\b/.test(text.slice(at, text.indexOf(`</${m[1]}>`, at)))) missing.push(`${page}: ${m[1]}`);
+      }
+    }
+    expect(missing).toEqual([]);
+    expect(seen).toBeGreaterThan(50);
   });
 
   it('the check itself: a Screen scrolls, scroll={false} does not, a sideways list does not', () => {
