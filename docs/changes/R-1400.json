@@ -48,25 +48,25 @@
       "evidence": "No new design: the panel's own bell and cards; design.md of the change"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/demo-gym-shows-today/review.md: 18 points of a fresh critic, all taken into the plan (28 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Part 0 (calls and WhatsApp in the demo): apps/dashboard/test/crm/demoLinks.test.ts and demoOneKind.test.ts came in the same commit as the code, 0af0495b0"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Part 0 = 0af0495b0, on main since 28 Dec 2026 11:09. The other parts (bell, Today, practice gym) are not on main"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Part 0: a fresh reader read 0af0495b0 on 29 Dec 2026: GO. A real gym never runs this code, no link keeps a number, no page loops",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Part 0: CI run 52238170454 green with the browser tests of the demo (apps/dashboard/e2e/demo.spec.mjs and demo-showcase-uat.spec.mjs)"
     },
     "G7_delivered": {
       "done": false,

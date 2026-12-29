@@ -39,20 +39,22 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "this commit | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound; a second tap could hide an app that ignores the first one",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the real-workout part is green in 52368235456 and 52368239039; the repaired second tap was not needed there"
     },
     "G7_delivered": {
       "done": false,
       "evidence": ""
     }
-  }
+  },
+  "screens": [],
+  "neighbour_screens": []
 }

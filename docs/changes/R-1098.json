@@ -13,7 +13,7 @@
   ],
   "status": "active",
   "session_id": "5e3e4618-cfcd-40ba-b6c6-b87335bbb4b3",
-  "dark": false,
+  "dark": true,
   "file_boundary": [
     ".github/workflows/ios-release.yml",
     ".github/workflows/ios.yml",
@@ -118,8 +118,8 @@
       "evidence": "build/f444-iphone-push tests-first commit (red run id owed)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "ci.yml run 51834730081 green on 7bd23738b29c, at or after this card's last code commit be6c81169f82 (card_fill.py, R-1050)"
     },
     "G5_review": {
       "done": false,
@@ -135,5 +135,18 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "switch_proof": [
+    {
+      "platform": "ios",
+      "at": "apps/mobile/src/shop/iphoneGymAlerts.ts:15",
+      "off": "OPEN = false"
+    },
+    {
+      "platform": "android",
+      "at": "apps/mobile/src/shop/iphoneGymAlerts.ts:15",
+      "off": "OPEN = false",
+      "note": "what this card adds runs on the iPhone path only, behind this switch; Android never asks this file and keeps its path of before (Android rounds 52368235456 and 52368239039 green)"
+    }
+  ]
 }

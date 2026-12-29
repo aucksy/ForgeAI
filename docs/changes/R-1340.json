@@ -81,16 +81,29 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "this commit | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "code review of 26 Dec 2026, 22:06: 2 A, 3 B, 4 C, all answered: review.md. Pictures not read yet",
-      "feel_findings": []
+      "done": true,
+      "evidence": "code review of 26 Dec 2026: 2 A, 3 B, 4 C, all answered: review.md. Pictures rel-r1298-01 to 06 read by a fresh reader, 29 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "Welcome back",
+          "what": "\"Verify later\" is cut by the lower edge on a large display size",
+          "status": "not_a_problem",
+          "why": "the page scrolls, and the cut line shows that more follows"
+        },
+        {
+          "screen": "Settings: Units",
+          "what": "the page title and the card title say the same word",
+          "status": "not_a_problem",
+          "why": "both name the same thing, so nobody is led wrong"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/new-phone-keeps-units-and-gym/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 42 PASS, 8 PARTLY, 1 OPEN. Not shown: the open row is a wrong line of the plan: the head of \"Welcome back\" always says \"your gym\". landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

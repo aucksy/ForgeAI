@@ -69,16 +69,23 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "on build/small-wishes"
+      "evidence": "on build/small-wishes | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound (code review of the built code too)",
+      "feel_findings": [
+        {
+          "screen": "Workout tab: \"This week: 2 of 4 workouts\"",
+          "what": "above the goal it reads \"4 of 3 workouts\"",
+          "status": "not_a_problem",
+          "why": "the number is true: she did one workout more than her goal"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "pictures ud-03 and rel-r1143-goal of the Android round 52311252438; its tests are green in 52422886292; the same parts are green in 52368239039"
     },
     "G7_delivered": {
       "done": false,
