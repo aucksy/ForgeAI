@@ -16,7 +16,7 @@
 
 ## 3. Check and land
 - [x] 3.1 A fresh critic of this plan, openspec/changes/calm-today/review.md. Proof: each point answered there.
-- [ ] 3.2 A fresh reader proves each scenario, openspec/changes/calm-today/verify.md. Proof: PASS rows with a picture.
+- [x] 3.2 A fresh reader proves each scenario, openspec/changes/calm-today/verify.md. Proof: PASS rows with a picture.
 - [ ] 3.3 Whole cloud run and the desk-and-phone test, openspec/changes/calm-today/verify.md. Proof: run ids there.
 
 ## Open from build
