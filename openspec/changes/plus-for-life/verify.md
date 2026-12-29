@@ -18,11 +18,11 @@ What's new and the Play text do not name the offer (D20).
 
 ## Proof of each scenario (fresh reader, 29 Dec 2026)
 
-**Result: 74 PASS, 2 NOT PROVEN, 3 AFTER LIVE, 0 FAIL, of 79 scenarios.** All of them are built. NOT PROVEN does not mean broken: it means
+**Result: 76 PASS, 0 NOT PROVEN, 3 AFTER LIVE, 0 FAIL, of 79 scenarios.** All of them are built. NOT PROVEN does not mean broken: it means
 that a part of the scenario has no test or picture that this reader saw.
 
 How to read this table:
-- **The app and the real server function: waits for the run of part u1405real** (own_server=true; written 29 Dec, not run yet). The phone runs use made-up server answers, and the database
+- **The app and the real server function: run 52446790424 (29 Dec, commit f7124f1b3, Android 14, its own small server with the real function member_plus_life_ask) is GREEN; server lines: signed in, offer on, 'the gift on the server: count, rows 1, taken 1', and with the offer off 'none, rows 1, taken 1'; pictures read by MAIN: 3 more, 2 more, 1 more, the page, Settings after a new install, no line with the offer off**. The phone runs use made-up server answers, and the database
   checks call the function without the app. The names and the answers of both sides match in the code. Try it with a test number
   after the server part is live and before the offer starts: a test number gets the gift with the offer off and takes no place.
 - "Test" means that this reader read the test. The result of the app's own test run for this commit was not given to this reader and
@@ -35,8 +35,8 @@ How to read this table:
 | Scenario | Built | Proof | Result |
 | --- | --- | --- | --- |
 | a new member with no gym (today) | theme memberPlan.ts:288-292 | Test: `test/plan/plusForLifePlans.test.ts` "day 1, 10, 26, 30 and 31": day 10 reads "MettleUp Plus, free month: 21 days left" and every feature is open | PASS |
-| the 4th workout with a place left | 0228 member_plus_life_ask; planSync.ts noticeFinish | Database checks 1given, 1taken, 1via: the gift, one place more. The app with the real function: waits for the run of part u1405real. The 2 seconds were never measured | AFTER LIVE |
-| a member with no gym and a member with a gym | theme memberPlan.ts:276-286 | Test: gym wins over the gift (`test/plan/plusForLifePlans.test.ts` "gym, with the gift": the Plan page keeps the gym's name). Picture 10-plan-page-gym waits for the run of part u1405look | PASS |
+| the 4th workout with a place left | 0228 member_plus_life_ask; planSync.ts noticeFinish | Database checks 1given, 1taken, 1via: the gift, one place more. The app with the real function: GREEN in run 52446790424. The 2 seconds were never measured | AFTER LIVE |
+| a member with no gym and a member with a gym | theme memberPlan.ts:276-286 | Test: gym wins over the gift (`test/plan/plusForLifePlans.test.ts` "gym, with the gift": the Plan page keeps the gym's name). Picture 10-plan-page-gym (run 52449420795, text 1.0 and 1.3): "Iron Temple gives you every feature free", MettleUp Plus Active | PASS |
 | workouts from before this version | planSync.ts askLife | Test "no kept answer: an empty list first, then the 4 workouts at once"; an old record loads as before | PASS |
 | a workout with sets logged on the watch | plusForLife.ts countsForLife | Test: `test/plan/plusForLifeRealCount.test.ts` "counts like any other live workout, also when each of its sets came from the watch" (the app's own way in for a watch set, real database) | PASS |
 | a new phone | copySync.ts:577-580; planSync.ts | Test plusLifeBroughtBack.test: 4 workouts come back and the ask starts once, when all are in the database; the ask itself: plusForLifeAsk.test | PASS |
@@ -57,7 +57,7 @@ How to read this table:
 | a new account with the same number | 0228 _plus_life_twin | Database 9second, 9google, 9via, 9taken | PASS |
 | a changed or recycled number | 0228 _plus_life_codes | Database 10next, 10kept; the accepted part is the same path as 9second | PASS |
 | another account with another number | 0228 | Database 9another | PASS |
-| a new phone or a new install | planSync.ts followPlanDayAfterSignIn | Database 2again: the same gift with no workouts. The app with the real function: waits for the run of part u1405real (stage back). The 10 seconds need the live server | AFTER LIVE |
+| a new phone or a new install | planSync.ts followPlanDayAfterSignIn | Database 2again: the same gift with no workouts. The app with the real function: GREEN in run 52446790424 (stage back). The 10 seconds need the live server | AFTER LIVE |
 | the member leaves the gym or the plan ends | theme memberPlan.ts:276-286 | Rule test (past the 7 days); words test; Settings picture 07 | PASS |
 | a deleted workout | 0228; planSync.ts askLife | Database 2again (no workouts sent) and 12fresh | PASS |
 | a long time with no internet | theme memberPlan.ts:286 | Rule test with day 400; test "could not tell keeps it" | PASS |
@@ -68,7 +68,7 @@ How to read this table:
 | after the first workout | finish.tsx:321-356 | Picture line-w1: "3 more workouts and MettleUp Plus is yours, free for life. First 200 members only." | PASS |
 | after the third workout | finish.tsx:321-356 | Picture line-w3: "1 more workout ..." | PASS |
 | no fresh answer | plusForLife.ts lifeLineFor | Rule test: 24 hours, off, 9 left, another account. "Full": next two rows | PASS |
-| all places are taken and the member saw the promise | finish.tsx:332-356 | Pictures line-taken and no-line-after prove the line, once. The answer that comes after the page was drawn: flow uat-rel-r1405-life.yaml stage taken (no line, then the answer, then the line) waits for the run of part u1405 | NOT PROVEN |
+| all places are taken and the member saw the promise | finish.tsx:332-356 | Pictures line-taken and no-line-after prove the line, once. The answer that comes after the page was drawn: flow uat-rel-r1405-life.yaml stage taken (no line, then the answer, then the line): GREEN in run 52449420795, picture rel-r1405-line-taken | PASS |
 | all places are taken and the member never saw the promise | lifeLineFor | Rule test; picture no-line-full | PASS |
 | Done on the finish page after the 4th workout | finish.tsx:359-362; plus-for-life.tsx | Flow w4; picture 04: all three texts are right | PASS |
 | What you get | plus-for-life.tsx | Flow w4 opens and closes it; picture 05 has the 6 features | PASS |
@@ -82,8 +82,8 @@ How to read this table:
 | large display | plus-for-life.tsx | Pictures 04 (text 1.0), 05 and 09 (text 1.3): no word is cut, "Done" is on the screen | PASS |
 | Plan page and Settings | planWords.ts:167, 193; app/plus.tsx | Pictures 07 and 08; the flow finds no price; test: no connect card | PASS |
 | the pill and the watch | planSync.ts followWatch | Test: `test/plan/plusForLifeStart.test.ts` "a member on Basic gets the gift at the 4th workout: the PLUS pill shows and the watch opens at once". Picture 06 has the pill | PASS |
-| joining a gym with the gift | JoinGymCard.tsx:34-35, 136 | The join pages never say Plus (flow join, picture g06). The new Gym tab sentence (picture g04) and the Plan page after the join with no card "Link your membership" (picture g09): flow u1405-gym.yaml stage join waits for the run of part u1405 | NOT PROVEN |
-| the 4th workout on iPhone | planSync.ts; memberPlanStore.ts lifePageDue | Test "the 4th workout on iPhone: the server is asked and the gift is kept, and nothing about it is shown" (plusForLifeAsk.test). The page itself on an iPhone waits for the run of the flow plus-gift-quiet | PASS |
+| joining a gym with the gift | JoinGymCard.tsx:34-35, 136 | The join pages never say Plus (flow join, picture g06). The new Gym tab sentence "If your gym uses MettleUp gym software, verify your membership." (picture g04) and the Plan page after the join, "QA Test Gym gives you every feature free", with no card "Link your membership" (picture g09): flow u1405-gym.yaml stage join GREEN in run 52449420795 | PASS |
+| the 4th workout on iPhone | planSync.ts; memberPlanStore.ts lifePageDue | Test "the 4th workout on iPhone: the server is asked and the gift is kept, and nothing about it is shown" (plusForLifeAsk.test). RUN 52450151754 (29 Dec, commit d02e970fc, iPhone, flow plus-gift-quiet, green): after each of 4 workouts the finish page and the tab say nothing about Plus; 8 pictures, 4 read by MAIN | PASS |
 | the same member on Android, or when Plus starts on iPhone | lifePageDue; 0228 | Test: the page stays due on iPhone and access becomes "gift" with the switch on; database 1given "show" | PASS |
 | a member reads the terms | apps/dashboard/public/terms.html:46 | File read: each point of the scenario is there. Read the live page again after the deploy | PASS |
 | still works: every other plan | theme memberPlan.ts | Test: `test/plan/plusForLifePlans.test.ts` "still works: every other plan": 9 plans (staff, gym, gym in its 7 extra days, 3 bought, free month, Basic, Basic after a gym plan), each with no gift and with it: words, locks, limits, pill, gym card, watch. The gym panel: this change touches only its terms and privacy pages and the help article, no screen | PASS |

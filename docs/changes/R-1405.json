@@ -103,8 +103,8 @@
       "evidence": "openspec/changes/plus-for-life/design.md, impact map (13 rows)"
     },
     "G1_design": {
-      "done": false,
-      "evidence": "the real pictures come from part u1405look"
+      "done": true,
+      "evidence": "Real cloud pictures of the build, run 52408843883; board https://claude.ai/artifact/BrQB9ptJsoRbJXTrBt3yYL; owner yes: \"I'm good with everything\" (29 Dec 2026, 08:18:06 IST, question 69 A)"
     },
     "G2_goldfish": {
       "done": true,
@@ -115,17 +115,24 @@
       "evidence": "test/plan/plusForLife.test.ts and plusForLifeRead.test.ts"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole code check 52453288995 on 98f36af6f (29 Dec 2026): 12 of 12 parts green (app tests in 3 time zones, database, panel, HQ, 4 journeys, watch). Before it 52449118768 was red for one page that loaded the cloud client too early (TF-569), repaired in a11b5069c."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "Plan: fresh critic, 13 finds, all answered (review.md). App part: a fresh reader of the finished code on 29 Dec 2026, 3 small finds repaired in 4a9683d14. The pages were then drawn with the real pop-ups: one serious find (the terms page could cover \"MettleUp Plus is yours.\"), repaired in 3eb8d3d02; MAIN read that repair again on 98f36af6f. All pictures (light, dark, the owner's phone size) read by MAIN.",
+      "feel_findings": [
+        {
+          "screen": "MettleUp Plus is yours.",
+          "what": "The page \"Our terms changed\" could open over it",
+          "status": "fixed",
+          "fix": "the terms page waits until the gift page is closed"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "openspec/changes/plus-for-life/verify.md: 76 of 79 rows PASS (Android runs 52408843883, 52449420795, the real-server test, iPhone run 52450151754). 3 rows wait for the live step of 29 Dec 2026 after 20:00; MAIN fills them then."
     },
     "G7_delivered": {
       "done": false,
