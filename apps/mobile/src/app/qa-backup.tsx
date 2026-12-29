@@ -27,7 +27,6 @@ import { useEffect } from 'react';
 
 import { getStoredAccount, markSignIn, setStoredAccount } from '@/cloud/accountMeta';
 import { BACKUP_STOPPED_HIDE_KEY } from '@/cloud/backupStopped';
-import { getSupabase } from '@/cloud/client';
 import { clearCopyTables } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
 import { bringBackCopy, haltCopyAndWait, noteScanFailure, scanFailure, setCopyApi, setCopyPaused } from '@/cloud/copySync';
@@ -37,7 +36,6 @@ import { setMeta } from '@/db';
 import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { RESTORE_MARK_KEY } from '@/onboarding/restoreGate';
-import { useAccount } from '@/store/accountStore';
 
 /** The stand-in account's id: only this link writes or clears it. */
 const QA_USER = 'qa-lost-sign-in';
@@ -77,6 +75,9 @@ function countItems(): ServerItem[] {
 
 /** R-1405: the app's own phone sign-in; only the answer of the Edge Function comes from the link. */
 async function signInOnOwnServer(token: string, end: string): Promise<void> {
+  // Loaded only here: every other use of this page starts no cloud client (cloud/session.ts, the offline firewall).
+  const { getSupabase } = await import('@/cloud/client');
+  const { useAccount } = await import('@/store/accountStore');
   const server = getSupabase();
   Object.defineProperty(server, 'functions', {
     configurable: true,
