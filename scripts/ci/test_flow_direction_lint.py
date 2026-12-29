@@ -77,6 +77,41 @@ class DirectionLint(unittest.TestCase):
 """
         self.assertEqual(len(L.findings_in(t)), 1)
 
+    TICK = HEAD + """- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Incline for set 1$"
+- tapOn: "^Incline for set 1$"
+- inputText: "4"
+- tapOn:
+    id: "set-tick-Treadmill Run-set 1"
+"""
+    UP = """- scrollUntilVisible:
+    element:
+      id: "set-tick-Treadmill Run-set 1"
+    direction: UP
+    centerElement: true
+"""
+
+    def test_tf562_a_tick_after_a_downward_look_fails_on_the_iphone(self):
+        f = L.findings_in(self.TICK, "ios-f420-save-routine.yaml")
+        self.assertEqual([x[1] for x in f], [9])
+        self.assertEqual(len(L.findings_in(self.TICK, "step-ios-tick-set.yaml")), 1)
+        by_words = self.TICK.replace('    id: "set-tick-Treadmill Run-set 1"', "    text: 'Mark .* set 1 complete'")
+        self.assertEqual(len(L.findings_in(by_words, "ios-rest-alert.yaml")), 1)
+        self.assertEqual(L.findings_in(self.TICK, "uat-f420-save-routine.yaml"), [])  # Android cuts a row off at the edge of its list
+
+    def test_tf562_the_two_right_forms_pass(self):
+        fixed = self.TICK.replace('- tapOn: "^Incline', self.UP + '- tapOn: "^Incline')
+        self.assertNotEqual(fixed, self.TICK)
+        self.assertEqual(L.findings_in(fixed, "ios-f420-save-routine.yaml"), [])
+        guarded = self.TICK.rstrip("\n") + "\n    below: 'This workout so far: .*'\n"
+        self.assertEqual(L.findings_in(guarded, "ios-f420-save-routine.yaml"), [])
+
+    def test_tf562_an_up_scroll_without_centring_is_not_enough(self):
+        weak = self.TICK.replace('- tapOn: "^Incline', self.UP.replace("    centerElement: true\n", "") + '- tapOn: "^Incline')
+        self.assertEqual(len(L.findings_in(weak, "ios-f420-save-routine.yaml")), 1)
+
     def test_baseline_only_goes_down(self):
         self.assertEqual(L.over_baseline({"a.yaml": 2, "b.yaml": 1}, {"a.yaml": 2}), ["b.yaml"])
         self.assertEqual(L.over_baseline({"a.yaml": 1}, {"a.yaml": 2}), [])
