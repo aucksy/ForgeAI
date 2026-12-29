@@ -45,6 +45,7 @@ import {
   isPersonal,
   missingSlots,
   offerTooHigh,
+  savingProblem,
   readyTemplateById,
   readyTemplates,
   slotWords,
@@ -185,8 +186,10 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   const kind: MessageKind = custom ? customKind : (broadcast?.kind ?? 'announcement');
   const draft: MessageDraft = { kind, title: words.title, body: words.body };
   const missing = broadcast && !manual ? missingSlots(broadcast, values) : [];
+  // R-1399: the saving in "Longer plan saves money" against the gym's own one-month plan.
+  const untrueSaving = broadcast ? savingProblem(broadcast, values, snapshot.plans, audience.planId ?? null, words) : null;
   // Personal messages are each member's own words (logic/whatsapp.ts): nothing to fill in.
-  const problem = personal ? null : missing.length > 0 ? `Fill in: ${missing.map((s) => s.label).join(', ')}.` : draftProblem(draft);
+  const problem = personal ? null : missing.length > 0 ? `Fill in: ${missing.map((s) => s.label).join(', ')}.` : (untrueSaving ?? draftProblem(draft));
   const later = groups && when === 'later' ? sendAtFromLocal(laterText, now) : null;
 
   const gymName = snapshot.gym.name;

@@ -18,11 +18,12 @@
  * both when they fit in 60 letters together, else the English (the Hindi body says it all).
  */
 
-import type { AudienceType } from './audience';
+import { audiencePlans, type AudienceType } from './audience';
 import { formatINR, readTypedRupees, type Paise } from './money';
 import { daysWords, dayMonth, letterCount, timeWords, weekdayDayMonth, type MessageLang } from './messageWords';
 import { planWord, type MessageKind as WhatsAppKind } from './whatsapp';
 import type { MessageKind as ServerKind } from '../shop/messages';
+import type { Plan } from '../types';
 
 export type TemplateGroup = 'news' | 'offers' | 'events' | 'personal';
 
@@ -482,6 +483,32 @@ function clean(raw: string | undefined): string | null {
 /** The boxes still empty that the words need (an optional box never counts). */
 export function missingSlots(t: BroadcastTemplate, values: SlotValues): Slot[] {
   return t.slots.filter((s) => !s.optional && slotWords(s, values, 'en') === null);
+}
+
+/**
+ * R-1399: "Longer plan saves money" never promises more than the gym's own prices give. The sum: the months times the price
+ * of the one-month plan (the one in "Who gets it", else the dearest), less the offer's price. A lower saving is the owner's
+ * choice. With no one-month plan there is nothing to compare. `words`: the message as it goes out; a saving that the owner
+ * took out by hand is not checked. The line to show, or null. PURE.
+ */
+export function savingProblem(t: BroadcastTemplate, values: SlotValues, plans: readonly Plan[], planId: string | null, words: Words): string | null {
+  if (t.id !== 'longer-plan') return null;
+  const months = wholeIn(values.months, 1, 120);
+  const price = offerRupees(values.price ?? '');
+  const saving = offerRupees(values.saving ?? '');
+  if (months === null || price === null || saving === null) return null;
+  // "₹500" is not in "₹500.50", and not in "₹5,000".
+  const said = `${words.title} ${words.body}`.split(formatINR(saving)).slice(1);
+  if (!said.some((after) => !/^(\d|[.,]\d)/.test(after))) return null;
+  const monthly = audiencePlans(plans).filter((p) => p.durationUnit === 'month' && p.durationCount === 1);
+  const plan = monthly.find((p) => p.id === planId) ?? monthly.reduce<Plan | null>((top, p) => (top === null || p.priceP > top.priceP ? p : top), null);
+  if (!plan) return null;
+  const usual = months * plan.priceP;
+  if (saving <= usual - price) return null;
+  const cost = `${months === 1 ? '1 month' : `${months} months`} of “${plan.name}” ${months === 1 ? 'costs' : 'cost'} ${formatINR(usual)}`;
+  return price >= usual
+    ? `${cost}, so a price of ${formatINR(price)} saves nothing. Change the price or the months.`
+    : `${cost}. For ${formatINR(price)} a member saves ${formatINR(usual - price)}, not ${formatINR(saving)}. Change the saving.`;
 }
 
 const SEGMENT = /<<([^<>]*)>>/g;

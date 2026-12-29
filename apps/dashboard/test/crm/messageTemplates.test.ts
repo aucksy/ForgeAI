@@ -22,6 +22,7 @@ import {
   missingSlots,
   readyTemplateById,
   readyTemplates,
+  savingProblem,
   slotWords,
   templateById,
   templatesIn,
@@ -29,6 +30,7 @@ import {
   type BroadcastTemplate,
   type Slot,
 } from '../../src/crm/logic/messageTemplates';
+import type { Plan } from '../../src/crm/types';
 import { dayMonth, formatDayHi, lengthState, lengthWords, letterCount, timeWords, weekdayDayMonth } from '../../src/crm/logic/messageWords';
 import { BODY_MAX, MESSAGE_KINDS, TITLE_MAX, draftProblem } from '../../src/crm/shop/messages';
 
@@ -234,6 +236,63 @@ describe('filling the boxes', () => {
     expect(slotWords(amount, { p: '999' }, 'hi')).toBe('₹999');
     // R-1201 (D5): paise are read now. Before, 12.5 was no amount.
     expect(slotWords(amount, { p: '12.5' }, 'en')).toBe('₹12.50');
+  });
+
+  describe('R-1399: "Longer plan saves money" says a true saving', () => {
+    const longer = templateById('longer-plan') as BroadcastTemplate;
+    const plan = (id: string, name: string, priceP: number, more: Partial<Plan> = {}) =>
+      ({ id, name, priceP, durationUnit: 'month', durationCount: 1, joiningFeeP: 50_000, active: true, sortOrder: 0, ptSessions: null, ...more }) as Plan;
+    const plans = [plan('m', 'Monthly', 150_000), plan('q', 'Quarterly', 400_000, { durationCount: 3 })];
+    const v = (saving: string, more: Record<string, string> = {}) => ({ months: '3', price: '4000', saving, till: '2026-11-15', ...more });
+    const line = (values: Record<string, string>, list: Plan[] = plans, planId: string | null = 'm', lang: 'en' | 'hi' | 'both' = 'en') =>
+      savingProblem(longer, values, list, planId, composeWords(longer, values, lang));
+
+    it('S1: too high is held, with the right sum, in each language', () => {
+      const words = '3 months of “Monthly” cost ₹4,500. For ₹4,000 a member saves ₹500, not ₹900. Change the saving.';
+      expect(line(v('900'))).toBe(words);
+      expect(line(v('900'), plans, 'm', 'hi')).toBe(words);
+      expect(line(v('900'), plans, 'm', 'both')).toBe(words);
+      expect(line(v('500.50'))).toMatch(/saves ₹500, not ₹500\.50/);
+    });
+
+    it('S2: the right saving or a lower one goes', () => {
+      for (const ok of ['500', '500.00', '400', '1']) expect(line(v(ok)), ok).toBeNull();
+    });
+
+    it('S3: an offer that saves nothing says so', () => {
+      expect(line(v('100', { price: '4500' }))).toBe('3 months of “Monthly” cost ₹4,500, so a price of ₹4,500 saves nothing. Change the price or the months.');
+      expect(line(v('100', { price: '5000' }))).toMatch(/so a price of ₹5,000 saves nothing/);
+      expect(line(v('100', { months: '1' }))).toBe('1 month of “Monthly” costs ₹1,500, so a price of ₹4,000 saves nothing. Change the price or the months.');
+    });
+
+    it('S4: nothing to compare with: nothing is said', () => {
+      expect(line(v('900'), [plans[1]!])).toBeNull();
+      expect(line(v('900'), [plan('m', 'Monthly', 150_000, { active: false })])).toBeNull();
+      expect(line(v('900'), [plan('pt', 'PT', 150_000, { ptSessions: 12 })])).toBeNull();
+      expect(line(v('900'), [])).toBeNull();
+    });
+
+    it('two one-month plans: the one in "Who gets it"; another group: the dearest, so no true number is held', () => {
+      const two = [plan('m', 'Monthly', 150_000), plan('g', 'Gold', 200_000)];
+      expect(line(v('900'), two, 'm')).toMatch(/“Monthly”.*saves ₹500/);
+      expect(line(v('900'), two, 'g')).toBeNull();
+      expect(line(v('900'), two, null)).toBeNull();
+      expect(line(v('2100'), two, null)).toMatch(/“Gold” cost ₹6,000\. For ₹4,000 a member saves ₹2,000/);
+    });
+
+    it('S5: words changed by hand: checked while the number stands in them', () => {
+      const by = (body: string) => savingProblem(longer, v('900'), plans, 'm', { title: 'Save now', body });
+      expect(by('Take 3 months and save ₹900!')).toMatch(/not ₹900/);
+      expect(by('Take 3 months and save ₹500!')).toBeNull();
+      expect(by('Take 3 months. It costs ₹9,000 or ₹900.50.')).toBeNull();
+    });
+
+    it('a box that is empty or not read: "Fill in" speaks, not this line; other messages never', () => {
+      expect(line(v(''))).toBeNull();
+      expect(line(v('900', { price: '' }))).toBeNull();
+      const student = templateById('student') as BroadcastTemplate;
+      expect(savingProblem(student, { plan: 'Monthly', price: '9000' }, plans, 'm', { title: 'x', body: '₹9,000' })).toBeNull();
+    });
   });
 
   // R-1201 (D5): the ready offers read an amount with the panel's reader of typed rupees.

@@ -296,3 +296,39 @@ test('the message "Couple and family" is not offered', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes, send' }).tap();
   await expect(page.getByRole('status').filter({ hasText: 'Sent to 1 member in the app.' })).toHaveCount(1);
 });
+
+test('R-1399: "Longer plan saves money" waits while the saving is higher than the gym\'s own prices give', async ({ page }) => {
+  const server = await openApp(page);
+  server.appMembers = [
+    { member_id: 'app-1', name: 'App One', phone: '+919000000001', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 },
+  ];
+  await startDemo(page);
+  await open(page, 'Messages & offers');
+  await page.getByRole('group', { name: 'Kind of message' }).getByRole('button', { name: 'Offers' }).tap();
+  await page.getByRole('group', { name: 'Ready messages' }).getByRole('button', { name: 'Longer plan saves money' }).tap();
+  const saving = page.getByLabel('Saving (₹)', { exact: true });
+  const line = page.getByText(/^3 months of “Monthly” cost/);
+  const app = page.getByRole('button', { name: 'Send in the app' });
+  const whatsApp = page.getByRole('button', { name: /^WhatsApp one by one/ });
+  await page.getByLabel('Months', { exact: true }).fill('3');
+  await page.getByLabel('Price (₹)', { exact: true }).fill('3300');
+  await saving.fill('900');
+  await page.getByLabel('Till', { exact: true }).fill('2026-11-15');
+  // The demo gym's Monthly plan costs ₹1,200: 3 months are ₹3,600.
+  await expect(line).toHaveText('3 months of “Monthly” cost ₹3,600. For ₹3,300 a member saves ₹300, not ₹900. Change the saving.');
+  await expect(app).toBeDisabled();
+  await expect(whatsApp).toBeDisabled();
+  await line.scrollIntoViewIfNeeded();
+  await expectFitsPhone(page, 'R-1399 with the line');
+  await page.screenshot({ path: 'e2e/.results/uat/r1399-phone-saving.png', animations: 'disabled' });
+
+  await page.getByLabel('Price (₹)', { exact: true }).fill('3600');
+  await expect(line).toHaveText('3 months of “Monthly” cost ₹3,600, so a price of ₹3,600 saves nothing. Change the price or the months.');
+
+  // The right numbers: the line goes, and both buttons work.
+  await page.getByLabel('Price (₹)', { exact: true }).fill('3300');
+  await saving.fill('300');
+  await expect(line).toHaveCount(0);
+  await expect(app).toBeEnabled();
+  await expect(whatsApp).toBeEnabled();
+});
