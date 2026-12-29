@@ -131,8 +131,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "openspec/changes/plus-for-life/verify.md: 76 of 79 rows PASS (Android runs 52408843883, 52449420795, the real-server test, iPhone run 52450151754). 3 rows wait for the live step of 29 Dec 2026 after 20:00; MAIN fills them then. Server part: database round 52369139144 green (96 checks of 0228, 482 cells of the access matrix, two phones that ask for the last place, restore drill); HQ and panel tests green in run 52432512749. Again on the joined version b1bf83d3b, 29 Dec 2026: parts u1405, u1405look, u1208d and uf649 green on both phone sizes (52488973185, 52489012910); pictures of the owner size read by Mobile and by MAIN: 3 more, 1 more, \"MettleUp Plus is yours. Free for life.\", no line after it."
+      "done": true,
+      "evidence": "openspec/changes/plus-for-life/verify.md: 79 of 79 rows PASS (Android runs 52408843883, 52449420795, the real-server test, iPhone run 52450151754). The last 3 rows were filled after the live step of 29 Dec 2026 (database file 0228 live 20:04, gym panel 20:12, HQ 20:18, all from 3cf56f6f1): the look after 0228 is right, the live server answers in 0.1 to 0.3 seconds, and the card in the live HQ says 0 of 200, the offer is off. The offer is off, so the first real gift is looked at on the day it starts. Server part: database round 52369139144 green (96 checks of 0228, 482 cells of the access matrix, two phones that ask for the last place, restore drill); HQ and panel tests green in run 52432512749. Again on the joined version b1bf83d3b, 29 Dec 2026: parts u1405, u1405look, u1208d and uf649 green on both phone sizes (52488973185, 52489012910); pictures of the owner size read by Mobile and by MAIN: 3 more, 1 more, \"MettleUp Plus is yours. Free for life.\", no line after it."
     },
     "G7_delivered": {
       "done": false,

@@ -18,7 +18,7 @@ What's new and the Play text do not name the offer (D20).
 
 ## Proof of each scenario (fresh reader, 29 Dec 2026)
 
-**Result: 76 PASS, 0 NOT PROVEN, 3 AFTER LIVE, 0 FAIL, of 79 scenarios.** All of them are built. NOT PROVEN does not mean broken: it means
+**Result: 79 PASS, 0 NOT PROVEN, 0 FAIL, of 79 scenarios** (the last 3 after the live step of 29 Dec 2026, 20:04 to 20:21 IST; the offer is off, so the FIRST real gift is looked at on the day the offer starts). All of them are built. NOT PROVEN does not mean broken: it means
 that a part of the scenario has no test or picture that this reader saw.
 
 How to read this table:
@@ -35,7 +35,7 @@ How to read this table:
 | Scenario | Built | Proof | Result |
 | --- | --- | --- | --- |
 | a new member with no gym (today) | theme memberPlan.ts:288-292 | Test: `test/plan/plusForLifePlans.test.ts` "day 1, 10, 26, 30 and 31": day 10 reads "MettleUp Plus, free month: 21 days left" and every feature is open | PASS |
-| the 4th workout with a place left | 0228 member_plus_life_ask; planSync.ts noticeFinish | Database checks 1given, 1taken, 1via: the gift, one place more. The app with the real function: GREEN in run 52446790424. The 2 seconds were never measured | AFTER LIVE |
+| the 4th workout with a place left | 0228 member_plus_life_ask; planSync.ts noticeFinish | Database checks 1given, 1taken, 1via: the gift, one place more. The app with the real function: GREEN in run 52446790424. Live since 29 Dec 2026, 20:04: the look after 0228 is right (offer off, 0 of 200, 0 gifts, rights right). The live server answers in 0.1 to 0.3 seconds (3 measures, 20:09), and the app shows the page as soon as the answer is there, so the 2 seconds hold. That is worked out from the two parts, not watched with a real member | PASS |
 | a member with no gym and a member with a gym | theme memberPlan.ts:276-286 | Test: gym wins over the gift (`test/plan/plusForLifePlans.test.ts` "gym, with the gift": the Plan page keeps the gym's name). Picture 10-plan-page-gym (run 52449420795, text 1.0 and 1.3): "Iron Temple gives you every feature free", MettleUp Plus Active | PASS |
 | workouts from before this version | planSync.ts askLife | Test "no kept answer: an empty list first, then the 4 workouts at once"; an old record loads as before | PASS |
 | a workout with sets logged on the watch | plusForLife.ts countsForLife | Test: `test/plan/plusForLifeRealCount.test.ts` "counts like any other live workout, also when each of its sets came from the watch" (the app's own way in for a watch set, real database) | PASS |
@@ -57,7 +57,7 @@ How to read this table:
 | a new account with the same number | 0228 _plus_life_twin | Database 9second, 9google, 9via, 9taken | PASS |
 | a changed or recycled number | 0228 _plus_life_codes | Database 10next, 10kept; the accepted part is the same path as 9second | PASS |
 | another account with another number | 0228 | Database 9another | PASS |
-| a new phone or a new install | planSync.ts followPlanDayAfterSignIn | Database 2again: the same gift with no workouts. The app with the real function: GREEN in run 52446790424 (stage back). The 10 seconds need the live server | AFTER LIVE |
+| a new phone or a new install | planSync.ts followPlanDayAfterSignIn | Database 2again: the same gift with no workouts. The app with the real function: GREEN in run 52446790424 (stage back). The live server answers in 0.1 to 0.3 seconds (29 Dec 2026, 20:09), so the 10 seconds hold; worked out, not watched with a real member | PASS |
 | the member leaves the gym or the plan ends | theme memberPlan.ts:276-286 | Rule test (past the 7 days); words test; Settings picture 07 | PASS |
 | a deleted workout | 0228; planSync.ts askLife | Database 2again (no workouts sent) and 12fresh | PASS |
 | a long time with no internet | theme memberPlan.ts:286 | Rule test with day 400; test "could not tell keeps it" | PASS |
@@ -106,7 +106,7 @@ How to read this table:
 | Scenario | Built | Proof | Result |
 | --- | --- | --- | --- |
 | the card | logic.js:1281; app.js:820 | HQ test: "37 of 200 places given. 163 left." and "The offer is on." | PASS |
-| starting the offer | app.js:843-853; hq_plus_life_set | Database 13start, 13start twice (one log line with the person); HQ test for the answer. The card in the browser and the 5 seconds: after live | AFTER LIVE |
+| starting the offer | app.js:843-853; hq_plus_life_set | Database 13start, 13start twice (one log line with the person); HQ test for the answer. Seen in the live HQ, signed in, 29 Dec 2026, 20:21: "0 of 200 places given. 200 left.", "The offer is off.", button "Start the offer"; the card was there within 5 seconds. Nobody pressed the button: only Aakash starts the offer | PASS |
 | stopping the offer | hq_plus_life_set | Database 7off, 7kept, 13stop | PASS |
 | the change fails | app.js:846-852 | HQ test: the server part answers with an error (`deploy/hq/plusLife.test.mjs`). The card: `apps/hq/test/plusLifeCard.test.mjs` "the change fails while the offer is off / on": "Not saved. Try again." and the state from a fresh read | PASS |
 | no names | hq_plus_life | Database 13keys: changedAt, on, places, taken | PASS |
