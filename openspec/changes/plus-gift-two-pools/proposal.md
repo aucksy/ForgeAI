@@ -20,7 +20,8 @@ Plus membership as part of first 200 members, but later connected the gym, then 
   promised it for life.
 - **When all places are full:** no new gifts, until members join a gym and places come back.
 - **You, in HQ:** the card "Plus for life" shows for each phone type: places in use, places free, gifts that sleep, and gifts given in total.
-- **Your alerts:** at 180 and at 200, for each phone type. One new alert: "30 places are free again."
+- **Your alerts:** at 180 and at 200, for each phone type. Two new alerts: "30 places are free again" and "20 of 400 gifts are left".
+- **The words:** we say "200 places", not "the first 200 members", because a place can go to a second person. This changes the page, the terms and the reel now, and one line in the next app version.
 - **The page "Get the app":** the iPhone card "iPhone members get their own 200 places" shows when the offer runs.
 - **Gym owners, staff, trainers:** no change.
 
@@ -38,15 +39,17 @@ Plus membership as part of first 200 members, but later connected the gym, then 
 | --- | --- | --- | --- |
 | 180 or 200 places in use on one phone type | You | Phone alert and email | 10 minutes (180 not at night) |
 | 30 places are free again after "all given" | You | Phone alert and email | 10 minutes (not at night) |
-| All 400 gifts of one phone type are given | You | Phone alert and email | 10 minutes |
+| 380 and all 400 gifts of one phone type are given | You | Phone alert and email | 10 minutes (380 not at night) |
 
 **Design:** no new screen. Three lines of text on a card that only you see, and one card on "Get the app" that is built already.
 
 **Time and money.** Rs 0. The best moment to put it live is before you tap "Start the offer". Then no iPhone member takes an Android place.
 
-**One question.** May we stop at 400 gifts for each phone type?
-- **A (my pick): yes, at most 400.** 200 at one time, 400 ever. We know the biggest number that we give away: 800.
-- **B: no upper limit.** Every gym member who does 4 workouts can get Plus for life. Good for growth, but nobody can say what it costs later.
+**One question.** May MettleUp give at most 400 free "Plus for life" gifts on Android and at most 400 on iPhone, ever?
+Why now: "MettleUp Plus, free for life" goes to members who finish 4 workouts, 200 places for each phone type. You asked that a place gets free when its member joins a gym. Then another member gets it, so more than 200 people can have the gift. Lifetime Plus has a price of Rs 2,499.
+- **A (my pick): yes, at most 400 for each phone type.** 200 at one time, 400 ever. The biggest number is 800 gifts = Rs 19,99,200 at the list price.
+- **B: no upper limit.** Every gym member who does 4 workouts can get Plus for life. It is good for growth, but nobody can say what it costs later.
+Without freed places it is 400 gifts in all = Rs 9,99,600.
 
 **NOT in this plan:** a word about the pools in the app; choosing the numbers in HQ; giving Plus to one person by hand.
 
@@ -59,7 +62,7 @@ Plus membership as part of first 200 members, but later connected the gym, then 
   and take the gift away: this breaks "for life". (c) Count the sleeping gifts at the moment of the ask: nothing to keep in step, so nothing can go wrong between two
   lists. This plan takes (c).
 - **What we do not build:** a list of who sleeps, a message "your gift sleeps", a switch for each pool, numbers that you can change in HQ.
-- **What it risks:** the server looks at the gym's own list to see a running plan. If that look is wrong, one place more or less is free. No member loses anything.
+- **What it risks:** the server looks at the gym's own list to see a running plan. If that look misses members, places come back too slowly; no member loses the gift. So it uses the same rule as "My membership", and the test holds the two against each other.
 - **What it pushes aside:** nothing; it comes after version 0.89.0.
 - **Recommendation:** build it with the limit of 400, and put it live before the offer starts.
 
@@ -108,13 +111,13 @@ Roles: member (Android, iPhone), visitor of the website, Aakash in HQ. Owner, st
 ## Order
 
 Part 1: the database file and its tests. Part 2: HQ, the page and the papers (needs R-1408 on main). Live: his yes → database file → HQ → gym panel (page and papers).
-Best before "Start the offer".
+It must be complete before "Start the offer".
 
 ## Gate
 Lane: Full
 Chat: a0ba3353-c77b-4dc1-82e6-4af4abebe935
 Source: new work
-Critic review: open
+Critic review: BUILD AFTER REPAIRS, 15 finds, all repaired or named (29 Dec 2026, review.md)
 Owner yes: open (one question: the limit of 400)
 Preview: no: the member app does not change
 No new design: three text lines on the present HQ card (only Aakash sees it); the page's iPhone card is built and pictured in R-1408

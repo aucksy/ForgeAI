@@ -15,7 +15,7 @@
   "gates": {
     "G0_family": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/design.md, Impact map"},
     "G1_design": {"done": true, "evidence": "No new design: three text lines on the present HQ card; the page's iPhone card is built and pictured in R-1408"},
-    "G2_goldfish": {"done": false, "evidence": ""},
+    "G2_goldfish": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/review.md: fresh critic, 29 Dec 2026, BUILD AFTER REPAIRS; 15 finds, all repaired or named"},
     "G3_tests_first": {"done": false, "evidence": ""},
     "G4_build": {"done": false, "evidence": ""},
     "G5_review": {"done": false, "evidence": "", "feel_findings": []},

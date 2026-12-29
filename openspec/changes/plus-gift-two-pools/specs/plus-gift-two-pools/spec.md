@@ -49,8 +49,16 @@ A gift SHALL not hold its place while the gym's own list shows a running plan or
 - **THEN** the gift counts as in use
 
 #### Scenario: the gym cannot tell who it is
-- **WHEN** the number is not proved, the first name is different, two people on the list share the number, or the person is archived
+- **WHEN** the number is not proved and the desk did not name the person, or two people on the list share the number and none is known, or the person is archived
 - **THEN** the gift counts as in use
+
+#### Scenario: the name on the gym's list is written in another way
+- **WHEN** the member proved the number and the gym's list has another first name for it
+- **THEN** the gift sleeps, as "My membership" shows the plan
+
+#### Scenario: the desk named the person
+- **WHEN** the desk confirmed who the member is, and that person has a running plan
+- **THEN** the gift sleeps, also when the number is shared or was not proved
 
 #### Scenario: a plan in two gyms
 - **WHEN** one gift member has running plans in two gyms
@@ -60,9 +68,17 @@ A gift SHALL not hold its place while the gym's own list shows a running plan or
 - **WHEN** a second account of the same number, or a test number of the owner, has a running gym plan
 - **THEN** no place comes back for it
 
-#### Scenario: the account has no number
-- **WHEN** a member signed in with Google and never added the number to the account
+#### Scenario: a Google sign-in without a number
+- **WHEN** a member signed in with Google joined the gym in the app and has no number in the account
+- **THEN** the gift sleeps while the gym plan runs
+
+#### Scenario: joined while signed out
+- **WHEN** a member joined the gym while signed out and has no number in the account
 - **THEN** the gift counts as in use, and the member keeps it
+
+#### Scenario: the account is deleted while the gift sleeps
+- **WHEN** a member with a sleeping gift deletes the account
+- **THEN** the gift goes, its place counts as used, and nobody else loses anything
 
 ### Requirement: The gift wakes up when the gym plan ends
 The member SHALL keep MettleUp Plus for life when the gym plan ends or the member leaves the gym, also when all places are in use.
@@ -70,6 +86,10 @@ The member SHALL keep MettleUp Plus for life when the gym plan ends or the membe
 #### Scenario: the member leaves the gym while the pool is full
 - **WHEN** 200 places are in use and a member with a sleeping gift leaves the gym
 - **THEN** the member still has MettleUp Plus for life, and 201 places are in use
+
+#### Scenario: the gift wakes up while the offer is off
+- **WHEN** Aakash stopped the offer and a member with a sleeping gift leaves the gym
+- **THEN** the member still has MettleUp Plus for life
 
 #### Scenario: more than 200 in use
 - **WHEN** 201 places are in use
@@ -103,7 +123,7 @@ The page SHALL show the iPhone card only while the offer is on and 10 or more iP
 
 #### Scenario: still works: the Android card on the page
 - **WHEN** the offer is on and 10 or more Android places are free
-- **THEN** the page shows "For the first 200 members who finish 4 workouts."
+- **THEN** the page shows "200 places for members who finish 4 workouts."
 
 ### Requirement: The papers are true before the change is live
 The terms and the privacy notice (English and Hindi) SHALL say how the places work, before the first gift by these rules.

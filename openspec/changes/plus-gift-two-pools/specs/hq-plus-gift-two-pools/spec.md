@@ -27,14 +27,14 @@ The card "Plus for life" SHALL show for each phone type the places in use, the f
 
 #### Scenario: still works: the HQ of today with the new file
 - **WHEN** the new database file is live and the new HQ is not
-- **THEN** the card says "40 of 400 places given. 360 left." and the switch works
+- **THEN** the card says "40 of 400 places given. 360 left.", the switch works, and the offer is not started before the new HQ and the gym panel are live
 
 #### Scenario: still works: the switch and its log line
 - **WHEN** he starts or stops the offer
 - **THEN** the HQ log has one line with his sign-in
 
 ### Requirement: HQ rings for each phone type
-HQ SHALL ring Aakash's phone and send the email one time at 180 places in use, at 200, and when all 400 gifts are given; and when 30 places are free again after 200. Each alert SHALL name the phone type.
+HQ SHALL ring Aakash's phone and send the email one time at 180 places in use, at 200, when 20 of the 400 gifts are left, and when all 400 are given; and when 30 places are free again after 200. Each alert SHALL name the phone type.
 
 #### Scenario: 180 Android places at day
 - **WHEN** the 180th Android place is in use at 15:00 India time
@@ -55,6 +55,18 @@ HQ SHALL ring Aakash's phone and send the email one time at 180 places in use, a
 #### Scenario: members come and go around 200
 - **WHEN** the free places go from 0 to 5 and back to 0
 - **THEN** no new alert comes
+
+#### Scenario: many gifts given, few places in use
+- **WHEN** 385 Android gifts are given and 285 of them sleep
+- **THEN** one alert says "Plus for life on Android: 20 of 400 gifts are left" with the true number (15), and no alert says that few places are left
+
+#### Scenario: no limit
+- **WHEN** the pools have no upper limit
+- **THEN** no alert speaks of a limit, and the card has no "at most"
+
+#### Scenario: both pools ring in one look
+- **WHEN** both phone types reach 180 in the same 10 minutes
+- **THEN** both alerts go out, and the members' pop-ups are not late
 
 #### Scenario: 400 gifts
 - **WHEN** the 400th Android gift is given

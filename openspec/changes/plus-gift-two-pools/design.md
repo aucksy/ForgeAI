@@ -7,8 +7,8 @@
 - The app of 0.89.0 calls `member_plus_life_ask(p_workouts, p_shown)` and sends no phone type. iPhone members are counted too (plus-for-life D17).
 - The phone reaches the server through `app.mettleup.fit/sb` (`deploy/panel/proxy.js`). `forwardHeaders` drops only cookies and Cloudflare's own headers, so the `user-agent` goes on. The gym server can read it with
   `current_setting('request.headers')` (used in 0011, 0026, 0178). React Native sets it itself: Android `okhttp/...`, iPhone `MettleUp/... CFNetwork/... Darwin/...`.
-- `gym_members` has no link to a MettleUp account. The bridge is the coded number: `phone_backups.code` = `substr(encode(hmac('account:' || number, secret, 'sha256'), 'hex'), 1, 40)` (0143, 0145) with the secret in `phone_code_settings`.
-- "My membership" (`member_membership`, 0055 and 0196) says when a gym plan runs: the member row is open, the number is on the gym's list one time, the first name is the same, and a sale covers today, or the person comes on a pass.
+- Two bridges go from a gym member to a MettleUp account. (a) `gym_member_signins` (0151): the sign-in that the phone had when it joined or proved the number. (b) The coded number: `phone_backups.code` = `substr(encode(hmac('account:' || number, secret, 'sha256'), 'hex'), 1, 40)` (0143, 0145) with the secret in `phone_code_settings`.
+- "My membership" (`member_membership`, live text = 0055 with 0103, 0104, 0105, 0121 and 0196) says when a gym plan runs: the member row is open, the number is proved or the desk named the person (`roster_id`), and a sale covers today or the person comes on a pass. A number that two people on the list share counts only for a person who is known. The first name is not compared any more (0103).
 - Readers of `places` and `taken`: `deploy/hq/api.js` (System page and the switch), `apps/hq/public/app.js` `plusLifeCard`, `apps/hq/public/logic.js` `plusLifeWords`, `deploy/hq/plusLifeAlarm.js`, and from R-1408 `deploy/hq/plusLifeStatus.js`
   with `deploy/panel/appLink.js` `plusCards`.
 - Tests that touch the row: `supabase/tests/0228_plus_for_life.sql`, `scripts/ci/plus_life_race.sh`, `supabase/tests/security.sql`, `supabase/tests/uat_access_matrix.sql`.
@@ -26,14 +26,14 @@
 can never make one place too many, and the present race test stays true. A table with one row for each pool was the other way; it changes every test and gives nothing more.
 
 **D2. Which pool.** The phone that sends the ask with 4 counted workouts. `_plus_life_phone()` reads the `user-agent`: with "Darwin", "CFNetwork", "iPhone" or "iPad" = iPhone; all else, also nothing = Android (MAIN). A person who writes a false
-`user-agent` gains nothing: each pool has the same gift. The gift stays in its pool when the member changes the phone. `member_plus_life.phone` keeps it.
+`user-agent`, or borrows an iPhone, gets the same gift from the other pool. That is a known limit: it matters only while one pool is full, and the 4 workouts must still be real. The gift stays in its pool when the member changes the phone. `member_plus_life.phone` keeps it.
 
-**D3. Asleep, counted at the ask.** No list and no job. `_plus_life_asleep(phone)` counts the gifts with `via = 'count'` of this pool whose account has a coded number that is also the number of an open gym member with a running plan.
-`_plus_life_gym_plan(gym_members)` holds the same five conditions as `member_membership`: open member row (`left_at` empty) with a proved number (`phone_checked_at`), one live roster row with this number, the same first name, and a sale that covers today
-and is not cancelled, or a pass. A plan that starts later, the 7 extra days after a plan, and staff Plus do not make a gift sleep: then the gift counts, which is the careful side.
+**D3. Asleep, counted at the ask.** No list and no job. `_plus_life_asleep(phone)` counts the gifts with `via = 'count'` of this pool whose account is, by one of the two bridges, an open gym member with a running plan.
+`_plus_life_gym_plan(gym_members)` follows the live rule of `member_membership` with the shared functions `_member_roster_pick` and `_checkin_plan_ok`, so a later change of these is followed too. The test holds each state against "My membership".
+Where the app gives gym Plus and the gift still counts (the careful side; no member loses anything): a plan that is booked and starts later; the 7 extra days after a plan; a gym whose owner lets members keep all features after the plan ends (`lockAfterEnd` off); staff Plus.
 
-**D4. It is counted only when it matters.** The ask counts the sleeping gifts only when fewer than 10 places look free. HQ always counts. The look codes one number for each open gym member; with 10,000 members it stays under 0.3 seconds
-(measured in the test with made-up rows, task 1.3).
+**D4. It is counted only when it matters.** The ask counts the sleeping gifts only when fewer than 10 places look free. HQ always counts. The look codes one number for each open gym member. The test measures it with 10,000 members of whom 200 have a sleeping gift, and prints the milliseconds in its PASS line (task 1.3).
+An ask that can win a place counts two times, the second time inside the lock; so the time must stay far under 1 second.
 
 **D5. Waking up.** Nothing happens on the server: the count is made anew at each ask. The member keeps the gift row always, so the app shows Plus for life at once (plus-for-life D9: gym first, then gift). In use may then be over 200. No new gifts until it is under 200 again.
 
@@ -42,6 +42,7 @@ The rule `plus_life_never_over` becomes `taken <= most and iphone_taken <= most`
 
 **D7. The answers to the phone keep their form.** `given`, `open`, `full`, `off`, `since`, `promise`, `show`: the same names, for the pool of this phone. 0.89.0 needs no change. A phone that heard `full` asks again after 24 hours (plus-for-life D10), so a member with
 4 workouts gets a place that came back at the next ask. The words "All 200 places for MettleUp Plus for life are taken." are true at the moment they show.
+The app line of 0.89.0 "First 200 members only." is true until the first gift sleeps and its place is given again. The next app version says "200 places." (list for that version). The page, the terms and the reel say "200 places" before this file is live.
 
 **D8. HQ's answer.** `hq_plus_life()` keeps `places`, `taken`, `on`, `changedAt`, so the HQ of 29 Dec still draws its card in the minutes before the new HQ is live. `places` = both pools together, `taken` = in use in both pools. New: `pools`, two rows
 `{phone, places, given, most, asleep, inUse, free}`, Android first.
@@ -56,23 +57,24 @@ The rule `plus_life_never_over` becomes `taken <= most and iphone_taken <= most`
 **D10. Alerts, for each pool.** Kept numbers: `alarm/plus-life-android` and `alarm/plus-life-iphone` in the store `BACKUP`; the old entry `alarm/plus-life` is not read any more (it was never written: the offer never ran). The first row that fits is sent:
 | When | Told before | Subject | Text | At night |
 | --- | --- | --- | --- | --- |
-| given >= most | not "closed" | "Plus for life on Android: all 400 gifts are given" | "No new member on Android gets it any more. Take the offer out of the reel and the posts." | yes |
-| free = 0 | not "full", not "closed" | "Plus for life on Android: all 200 places are in use" | "New members on Android do not get it now. Places come back when members join a gym. Change the reel and the posts." | yes |
-| free >= 30 | "full" | "Plus for life on Android: 30 places are free again" | "You can put the offer back in the reel and the posts." | no |
-| free <= 20 | nothing | "Plus for life on Android: 180 of 200 places are in use" | "20 places are left. Change the reel and the posts soon." | no |
-| free >= 30 | "few" | nothing is sent; the note goes back to "nothing" | - | - |
-The note holds one word: `few`, `full` or `closed`; no entry = nothing told. After "30 places are free again" the note is empty, so the next 180 and 200 are told again. The gap between 20 and 30 stops a row of alerts when members come and go.
+| `most` is a number and given >= most | not "closed" | "Plus for life on Android: all 400 gifts are given" | "No new member on Android gets it any more. Take the offer out of the reel and the posts." | yes |
+| `most` is a number and most - given <= 20 | not "last", not "closed" | "Plus for life on Android: 20 of 400 gifts are left" | "After that no new member on Android gets it. Plan to take the offer out of the reel and the posts." | no |
+| free = 0 | not "full", not "last", not "closed" | "Plus for life on Android: all 200 places are in use" | "New members on Android do not get it now. Places come back when members join a gym. Change the reel and the posts." | yes |
+| places - in use >= 30 | "full" | "Plus for life on Android: 30 places are free again" | "You can put the offer back in the reel and the posts." | no |
+| places - in use <= 20 | nothing | "Plus for life on Android: 180 of 200 places are in use" | "20 places are left. Change the reel and the posts soon." | no |
+| places - in use >= 30 | "few" | nothing is sent; the note goes back to "nothing" | - | - |
+The note holds one word: `few`, `full`, `last` or `closed`; no entry = nothing told. After "last" only "closed" can come: the limit matters more than the places. Answer B (no limit, `most` empty): the rows of the limit never fit. After "30 places are free again" the note is empty, so the next 180 and 200 are told again. The gap between 20 and 30 stops a row of alerts when members come and go.
 Both numbers in the words come from the answer. No alert when the offer is off, only the state is not touched. An answer without `pools`: nothing is told.
 
 **D11. The public answer for the page.** `GET /plus-life/status` answers `{open, iphone}`: `open` = the offer is on and 10 or more Android places are free (the page of R-1408 reads this name); `iphone` = the same for the iPhone pool. No numbers go out.
 An answer without `pools`: `open` as today, `iphone` false. `plusCards` in `deploy/panel/appLink.js` takes `iphone` from this answer; the constant `PLUS_ON_IPHONE` goes away.
 
-**D12. Privacy.** New kept fact: the phone type of the gift. New use: the coded number is compared with the coded numbers of gym members to count how many gifts sleep. The result is a number, never a name, and it is not kept. Terms 3a and privacy 4A say it before it is live.
+**D12. Privacy.** New kept fact: the phone type of the gift. New use: the coded number is compared with the coded numbers of gym members to count how many gifts sleep. The sign-in that joined a gym (0151) is used for the same count. The result is a number, never a name, and it is not kept. Terms 3a and privacy 4A say it before it is live.
 
-**D13. A limit that stays.** A member who signs in with Google and never added the number to the account has no coded number. That gift never sleeps, so its place does not come back. The member loses nothing. The next app version could send the gym link; that is a later choice.
-A member who deletes the account while the gift sleeps: the place counts as used (plus-for-life D4).
+**D13. Limits that stay.** A member who joined the gym while signed out and has no number in the account has no bridge: that gift does not sleep, and the member loses nothing.
+A member who deletes the account while the gift sleeps: the gift goes, and the place counts as used from then on (plus-for-life D4).
 
-**D14. Order.** Database file → HQ → gym panel (page, terms, privacy). Before "Start the offer": then no iPhone gift stands in the Android pool. If the offer starts first, the gifts that exist at that moment count as Android (MAIN).
+**D14. Order.** Database file → HQ → gym panel (page, terms, privacy). The offer stays OFF until all three are live: with the new file and the old HQ, the old alarm and the page would read both pools as one. Two conditions for "Start the offer": all three are live, and a real iPhone request was seen with "Darwin" or "CFNetwork" in its `user-agent` (task 4.5). So no iPhone gift stands in the Android pool. If the offer starts first, the gifts that exist at that moment count as Android (MAIN).
 
 ## Source of truth and refresh
 
@@ -101,7 +103,7 @@ A member who deletes the account while the gift sleeps: the place counts as used
 | Action | Who must know | Their screen | Told by | Target |
 | --- | --- | --- | --- | --- |
 | A gift member joins a gym with a running plan | HQ | "asleep" goes up by 1 | the card | at the next opening of System |
-| 180, 200, 400 | Aakash | the card | phone alert, email | 600 seconds (180 waits for 08:00) |
+| 180, 200, 380, 400 | Aakash | the card | phone alert, email | 600 seconds (180 and 380 wait for 08:00) |
 | 30 free again | Aakash | the card | phone alert, email | 600 seconds (waits for 08:00) |
 | He starts or stops the offer | visitors | the page's cards | - | 600 seconds |
 
@@ -116,7 +118,7 @@ A member who deletes the account while the gift sleeps: the place counts as used
 | `member_membership` rules (copied, not changed) | "My membership", gym Plus | still works: my membership | `supabase/tests/0055_pass_members.sql`, `0196_member_told_right.sql` |
 | account deletion trigger | delete my account | still works: delete my account | `0228` test, block 12 |
 | `plusLifeStatus.js`, `appLink.js` | "Get the app" on Android and computer | still works: the Android card on the page | `deploy/panel/appLink.test.mjs`, page pictures |
-| `plusLifeAlarm.js` | the other HQ alarms in `worker.js` | still works: the other HQ alarms | `deploy/hq/plusLifeAlarm.test.mjs` |
+| `plusLifeAlarm.js`, the call budget in `worker.js` | the other HQ alarms and the pop-ups | still works: the other HQ alarms | `deploy/hq/plusLifeAlarm.test.mjs` |
 | terms and privacy text | gym panel pages, app links | still works: the legal pages in English and Hindi | the copy check in Actions |
 
 Read and not touched: `deploy/panel/helpArticles.js` (names no number of places), the app's words, `docs/legal/refund.body.html`.
