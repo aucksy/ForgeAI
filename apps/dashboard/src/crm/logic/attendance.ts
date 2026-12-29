@@ -91,6 +91,14 @@ export const DEFAULT_ABSENCE_DAYS = 12;
  */
 export const MIN_ABSENCE_DAYS = 10;
 
+/**
+ * F658 (owner, 29 Dec 2026: "notifying the admin user before it's too late"): a member who usually comes about 3 times a
+ * week or more is looked at sooner. Seven days away is a whole week with no visit for them, and still longer than a long
+ * weekend. A usual gap of 2.5 days is three visits a week (Monday, Wednesday, Friday).
+ */
+export const FREQUENT_GAP_DAYS = 2.5;
+export const MIN_ABSENCE_DAYS_FREQUENT = 7;
+
 /** How many times their usual gap counts as having stopped rather than skipped. */
 export const SLIP_MULTIPLIER = 2.5;
 
@@ -536,13 +544,13 @@ export type RiskBand = 'settling_in' | 'slipping' | 'gone_quiet' | 'ok';
 
 export const RISK_LABEL: Record<RiskBand, string> = {
   get settling_in() {
-    return 'Not settled in';
+    return 'New, few visits';
   },
   get slipping() {
-    return 'Slipping';
+    return 'Coming less';
   },
   get gone_quiet() {
-    return 'Gone quiet';
+    return 'Away for weeks';
   },
   // Only ever reached through `patternSummary`, which decides between this and
   // "we cannot tell" — see there for why the difference matters.
@@ -602,8 +610,9 @@ export function patternSummary(profile: AttendanceProfile, band: RiskBand): Patt
  * call, but it is the hardest of the three conversations, so it sorts last.
  */
 const BAND_RANK: Record<RiskBand, number> = {
-  settling_in: 0,
-  slipping: 1,
+  // F658: the title says "Stopped coming", so who really stopped comes first; a new member who did not start well is next.
+  slipping: 0,
+  settling_in: 1,
   gone_quiet: 2,
   ok: 3,
 };
@@ -623,12 +632,13 @@ export function expectedSettlingVisits(coveredDays: number): number {
 
 /**
  * Days of absence that count as slipping for THIS member: two and a half times their
- * usual gap, never sooner than `MIN_ABSENCE_DAYS`, falling back to a fixed threshold
- * when there is no rhythm to compare against.
+ * usual gap, never sooner than `MIN_ABSENCE_DAYS` (`MIN_ABSENCE_DAYS_FREQUENT` for a member who usually comes 3 times a
+ * week or more), falling back to a fixed threshold when there is no rhythm to compare against.
  */
 export function absenceThreshold(profile: AttendanceProfile): number {
   if (profile.medianGapDays === null) return DEFAULT_ABSENCE_DAYS;
-  return Math.max(MIN_ABSENCE_DAYS, Math.ceil(profile.medianGapDays * SLIP_MULTIPLIER));
+  const soonest = profile.medianGapDays <= FREQUENT_GAP_DAYS ? MIN_ABSENCE_DAYS_FREQUENT : MIN_ABSENCE_DAYS;
+  return Math.max(soonest, Math.ceil(profile.medianGapDays * SLIP_MULTIPLIER));
 }
 
 /** Days of absence that count as having stopped altogether. */
@@ -721,7 +731,7 @@ export function riskReason(row: { profile: AttendanceProfile; band: RiskBand }):
 
 /**
  * The same reason in about half the words, for a list row beside a name and a
- * Message link (Today's "Losing the habit" card). The long form ran to three lines
+ * Message link (the "Stopped coming" list). The long form ran to three lines
  * in a third-width card on a laptop. Same facts, same rule: never about money.
  */
 export function riskReasonShort(row: { profile: AttendanceProfile; band: RiskBand }): string {
@@ -833,7 +843,7 @@ export interface RiskBandTotal {
 
 /** Counts per band in list order. Empty bands are kept so the row set is stable. */
 export function riskTotals(rows: readonly AtRiskRow[]): RiskBandTotal[] {
-  return (['settling_in', 'slipping', 'gone_quiet'] as const).map((band) => ({
+  return (['slipping', 'settling_in', 'gone_quiet'] as const).map((band) => ({
     band,
     countN: rows.filter((r) => r.band === band).length,
   }));

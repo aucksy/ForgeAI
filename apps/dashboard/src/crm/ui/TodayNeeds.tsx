@@ -1,0 +1,602 @@
+/**
+ * F658 (R-1415): "Needs you", the first card of the calm Today page. It answers one question: who needs somebody now? One
+ * line for each job, one button on each line; under them the members who stopped coming, each with a ready message. A line
+ * is there only when it has something. The four request cards open in place, under their own line.
+ * Rules and words: logic/todayCalm.ts and logic/needsYou.ts. The older words of the page: git history of screens/Today.tsx.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+
+import { canOpen } from '../auth/permissions';
+import { useAuth, useRole } from '../auth/AuthProvider';
+import { getsAutoWish } from '../assistant/answer';
+import { t } from '../lang/lang';
+import { atRiskList, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
+import { APP_SENDS_WORDS } from '../logic/appSends';
+import { endingSoon } from '../logic/audience';
+import { cameInWithProblem, type CameInRow } from '../logic/cameInToday';
+import { formatDay } from '../logic/dates';
+import { feeDueRows } from '../logic/feeDue';
+import { freshAt, subscribeFresh } from '../logic/freshness';
+import { gymHasRecords, inTile, isBirthdayToday } from '../logic/homeTiles';
+import { validateE164 } from '../logic/members';
+import { writtenLast, wroteAbout } from '../logic/messageMarks';
+import { formatINR } from '../logic/money';
+import { callLine, callsToday, moneyBackLine, needsLines, NEEDS_WORDS as W, type NeedsLine } from '../logic/needsYou';
+import { firstLines, isSlot, namesLine, quietJoins, SLOT_ANCHOR, SLOTS, STOPPED_FIRST, stoppedWords, type Say, type SlotKind } from '../logic/todayCalm';
+import { rewardsToGive } from '../logic/workoutOffer';
+import { mustGoBack, orderMoney, useShopPaid } from '../pay/shopPaid';
+import { useAppSends, useAutoWish } from '../shop/birthdayAuto';
+import { useMessageMarks, useWrittenOrder } from '../shop/messageMarks';
+import { probeOffers } from '../shop/offerServer';
+import { usePoll, useShop } from '../shop/ShopProvider';
+import { useCrm } from '../store';
+import type { MemberView } from '../types';
+import { AlertsRow, type AlertsHere } from './AlertsHere';
+import { DeskAskCard } from './DeskAskCard';
+import { JoinedOnlineCard } from './JoinedOnlineCard';
+import { Button, Card, PlainCard, TOUCH, color, font, gradients, radius, space } from './kit';
+import { MessagedMark } from './MessagedMark';
+import { useNeedsYou } from './NeedsYou';
+import { HeldMoneyMark } from './offline';
+import { useOffline } from './offlineContext';
+import { askRow, type JoinToOpen } from './openRequest';
+import { PhoneLinksCard } from './PhoneLinksCard';
+import { PlanRequestsCard } from './PlanRequestsCard';
+import { Link, navigate } from './router';
+import { WhatsAppSheet } from './WhatsAppSheet';
+
+const say = (s: Say): string => t(s.key, s.vars);
+
+const small: CSSProperties = { fontFamily: font.body, fontSize: 13, lineHeight: 1.45, color: color.inkSecondary };
+const strong: CSSProperties = { fontFamily: font.body, fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: color.ink };
+
+/** How long the first answer of the server may take before the card says that it did not come. */
+const FIRST_LOOK_MS = 10_000;
+
+// ---------------------------------------------------------------- what the lines are made of
+
+/** The birthdays to wish and the plans to remind, as the ready messages count them (R-608, F592, R-1392); owner only. */
+export function useNudges(): { birthdays: { text: string; names: Say | null } | null; ending: { text: string; also: string | null } | null } {
+  const { memberViews, today } = useCrm();
+  const may = canOpen(useRole(), '/messages');
+  const wish = useAutoWish();
+  const ids = wish instanceof Set ? wish : null;
+  const { markOf } = useMessageMarks();
+  const appSends = useAppSends();
+  return useMemo(() => {
+    if (!may) return { birthdays: null, ending: null };
+    const now = Date.now();
+    const wishes = wish === 'waiting' ? [] : memberViews.filter((v) => isBirthdayToday(v.member.dateOfBirth, today) && !(ids && getsAutoWish(v, ids)));
+    const plans = memberViews.filter((v) => endingSoon(v, today));
+    // F592: only the people who are left; once somebody is written to, one without a full number does not keep the line.
+    const left = (list: MemberView[], kind: 'birthday' | 'ending'): MemberView[] => {
+      const open = list.filter((v) => !wroteAbout(markOf(v.member.id), kind, now));
+      return open.length === list.length ? open : open.filter((v) => validateE164(v.member.phone) !== null);
+    };
+    const b = left(wishes, 'birthday');
+    const e = left(plans, 'ending');
+    const byApp = plans.filter((v) => !wroteAbout(markOf(v.member.id), 'ending', now) && appSends('ending', v)).length;
+    const birthdayText = b.length < wishes.length
+      ? b.length === 1
+        ? t('1 more birthday wish to send today')
+        : t('{n} more birthday wishes to send today', { n: b.length })
+      : ids
+        ? b.length === 1
+          ? t('1 member gets no automatic birthday wish today')
+          : t('{n} members get no automatic birthday wish today', { n: b.length })
+        : b.length === 1
+          ? t('1 birthday today')
+          : t('{n} birthdays today', { n: b.length });
+    const endingText = e.length < plans.length
+      ? e.length === 1
+        ? t('1 more member to remind before their plan ends')
+        : t('{n} more members to remind before their plan ends', { n: e.length })
+      : e.length === 1
+        ? t('1 plan ends in the next 7 days')
+        : t('{n} plans end in the next 7 days', { n: e.length });
+    return {
+      birthdays: b.length ? { text: birthdayText, names: namesLine(b.map((v) => v.member.fullName)) } : null,
+      ending: e.length ? { text: endingText, also: byApp === 0 ? null : byApp === 1 ? t(APP_SENDS_WORDS.one) : t(APP_SENDS_WORDS.many, { n: byApp }) } : null,
+    };
+  }, [may, memberViews, today, wish, ids, markOf, appSends]);
+}
+
+/** #49 step 2: members who reached a workout offer's target, whose days wait for the desk (a server with 0025 only). */
+function useRewardCount(): number {
+  const { session } = useAuth();
+  const key = session?.online ? (session.ownerKey ?? null) : null;
+  const [count, setCount] = useState(0);
+  const [server, setServer] = useState<'yes' | 'no' | 'unknown'>('unknown');
+  const load = useCallback(async () => {
+    if (!key) return;
+    try {
+      const r = await probeOffers(key);
+      setServer(r.server);
+      setCount(r.server === 'yes' ? rewardsToGive(r.answer) : 0);
+    } catch (e) {
+      console.warn('[ForgeErr] today: rewards to give', e);
+    }
+  }, [key]);
+  usePoll(load, 60_000, key !== null && server !== 'no');
+  return key ? count : 0;
+}
+
+/** The server's lists: read at least once, or still on their way, or no answer came. A gym without a server has them. */
+function useFirstLook(): { state: 'read' | 'looking' | 'failed'; again: () => void } {
+  const online = useAuth().session?.online === true;
+  const { refreshAll } = useNeedsYou();
+  const at = useSyncExternalStore(subscribeFresh, () => freshAt('needs'), () => null);
+  const [round, setRound] = useState(0);
+  const [late, setLate] = useState(-1);
+  const waits = online && at === null;
+  useEffect(() => {
+    if (!waits) return undefined;
+    const timer = window.setTimeout(() => setLate(round), FIRST_LOOK_MS);
+    return () => window.clearTimeout(timer);
+  }, [waits, round]);
+  const again = () => {
+    setRound((r) => r + 1);
+    void refreshAll();
+  };
+  return { state: !waits ? 'read' : late === round ? 'failed' : 'looking', again };
+}
+
+/** "Plan ended 1 Nov · ₹1,500 due", "No plan bought", "₹800 due". */
+function cameInDetail(r: CameInRow): string {
+  const parts: string[] = [];
+  if (r.noPlan) {
+    const ended = r.view.current?.endsOn;
+    parts.push(
+      r.view.state === 'expired' && ended
+        ? t('Plan ended {date}', { date: formatDay(r.view.coversUntil ?? ended) })
+        : r.view.state === 'never'
+          ? t('No plan bought')
+          : t('No running plan today'),
+    );
+  }
+  if (r.dueP > 0) parts.push(t('{amount} due', { amount: formatINR(r.dueP) }));
+  return parts.join(' · ');
+}
+
+// ---------------------------------------------------------------- one line
+
+interface Job {
+  id: string;
+  text: string;
+  small?: string | null;
+  action: string;
+  go: () => void;
+  testid: string;
+}
+
+/** The look of kit's Button, on a line that is one button itself: the words do the same as the button. */
+function Pill({ first, children }: { first: boolean; children: ReactNode }) {
+  return (
+    <span
+      style={{
+        flexShrink: 0,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: 40,
+        minWidth: 72,
+        padding: '6px 14px',
+        borderRadius: radius.pill,
+        border: first ? '1px solid transparent' : `1px solid ${color.borderStrong}`,
+        background: first ? gradients.ember : 'transparent',
+        color: first ? '#1F0D05' : color.ink,
+        fontFamily: font.body,
+        fontSize: 14,
+        fontWeight: 700,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function JobLine({ job, first, open }: { job: Job; first: boolean; open: boolean | null }) {
+  return (
+    <button
+      type="button"
+      className="tap-row bell-fold"
+      data-testid={job.testid}
+      aria-expanded={open ?? undefined}
+      onClick={job.go}
+      style={{
+        width: '100%',
+        minHeight: TOUCH + 12,
+        display: 'flex',
+        alignItems: 'center',
+        gap: space.md,
+        padding: `${space.sm}px 0`,
+        border: 'none',
+        background: 'transparent',
+        textAlign: 'left',
+        cursor: 'pointer',
+      }}
+    >
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ ...strong, display: 'block', overflowWrap: 'anywhere', textWrap: 'pretty' }}>{job.text}</span>
+        {job.small ? <span style={{ ...small, display: 'block', overflowWrap: 'anywhere' }}>{job.small}</span> : null}
+      </span>
+      {/* A space for a screen reader and for copied text: "2 plans end today See who". */}
+      {' '}
+      <Pill first={first && !open}>{open ? t('Close') : job.action}</Pill>
+    </button>
+  );
+}
+
+const rowLine: CSSProperties = { borderTop: `1px solid ${color.border}` };
+
+/** The members who came in today with an ended plan or fees due, when there are more than one. */
+function CameInRows({ rows, onMessage }: { rows: readonly CameInRow[]; onMessage: (r: CameInRow) => void }) {
+  return (
+    <div data-testid="came-in-rows" style={{ display: 'grid', gap: space.xs }}>
+      <p style={{ ...small, margin: 0 }}>{t('They checked in today. Ask them to renew or pay before they leave.')}</p>
+      {rows.slice(0, 5).map((r) => (
+        <PersonLine key={r.view.member.id} view={r.view} detail={cameInDetail(r)} tone={r.noPlan ? color.criticalText : color.warning} onMessage={() => onMessage(r)} />
+      ))}
+      {rows.length > 5 ? (
+        <Link to="/attendance">
+          <span style={moreLink}>{t('{n} more in the register.', { n: rows.length - 5 })}</span>
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+const moreLink: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: TOUCH,
+  fontFamily: font.body,
+  fontSize: 13,
+  fontWeight: 600,
+  color: color.accentBright,
+  whiteSpace: 'nowrap',
+};
+
+/** One person: the name opens their page, "Message" opens the ready message. */
+function PersonLine({ view, detail, tone, isNew = false, onMessage, testid }: {
+  view: MemberView;
+  detail: string;
+  tone: string;
+  isNew?: boolean;
+  onMessage: () => void;
+  testid?: string;
+}) {
+  const { id, fullName } = view.member;
+  return (
+    <div data-testid={testid} style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH + 12 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <Link to={`/members/${id}`}>
+          <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: TOUCH }}>
+            <span style={{ ...strong, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: `0 ${space.sm}px`, overflowWrap: 'anywhere' }}>
+              {fullName}
+              {isNew ? (
+                <span style={{ padding: '1px 8px', borderRadius: radius.pill, border: `1px solid ${color.borderStrong}`, fontSize: 12, fontWeight: 600, color: color.inkSecondary }}>{t('New')}</span>
+              ) : null}
+            </span>
+            <span style={{ ...small, color: tone, textWrap: 'pretty' }}>{detail}</span>
+          </span>
+        </Link>
+        <MessagedMark memberId={id} />
+        <HeldMoneyMark memberId={id} />
+      </div>
+      <Button variant="ghost" onClick={onMessage} data-testid="today-ready-message" ariaLabel={`${t('Message')}: ${fullName}`}>
+        {t('Message')}
+      </Button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the members who stopped coming
+
+function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
+  const { snapshot, allMemberViews, today } = useCrm();
+  const written = useWrittenOrder();
+  const { markOf } = useMessageMarks();
+  const all = useMemo(
+    () => writtenLast(atRiskList(snapshot.members, snapshot.memberships, snapshot.visits, today), (r) => r.member.id, written),
+    [snapshot.members, snapshot.memberships, snapshot.visits, today, written],
+  );
+  const used = useMemo(() => isRegisterInUse(snapshot.visits, today), [snapshot.visits, today]);
+  const quiet = useMemo(() => justQuiet(snapshot.visits, today), [snapshot.visits, today]);
+  const views = useMemo(() => new Map(allMemberViews.map((v) => [v.member.id, v] as const)), [allMemberViews]);
+  // Somebody wrote to them in the last 3 days: the next one takes the place. The number stays, they are still away.
+  const now = Date.now();
+  const rows = all.filter((r) => !wroteAbout(markOf(r.member.id), 'away', now)).slice(0, STOPPED_FIRST);
+  let body: ReactNode;
+  if (rows.length > 0) {
+    body = rows.map((r) => {
+      const view = views.get(r.member.id);
+      if (!view) return null;
+      const w = stoppedWords(r);
+      return <PersonLine key={r.member.id} testid="stopped-row" view={view} detail={say(w.say)} isNew={w.isNew} tone={w.isNew ? color.inkSecondary : color.warning} onMessage={() => onMessage(view)} />;
+    });
+  } else if (all.length > 0) {
+    body = <p style={{ ...small, margin: 0 }}>{t('You wrote to all of them in the last 3 days.')}</p>;
+  } else if (!used) {
+    // Saying that nobody stays away would be inventing something this gym has not shown yet.
+    body = (
+      <div style={{ display: 'flex', alignItems: 'center', gap: space.md }}>
+        <p style={{ ...small, margin: 0, flex: 1, minWidth: 0 }}>{t('Check members in for a few days. Then you see here who stops coming.')}</p>
+        <Button variant="ghost" data-testid="stopped-check-in" onClick={() => navigate('/attendance')}>
+          {t('Check in')}
+        </Button>
+      </div>
+    );
+  } else if (quiet) {
+    body = (
+      <p style={{ ...small, margin: 0 }}>
+        <span style={{ display: 'block', color: color.ink, fontWeight: 600 }}>{t(JUST_QUIET_TITLE)}</span>
+        {t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })}
+      </p>
+    );
+  } else {
+    body = <p style={{ ...small, margin: 0 }}>{t('Every member with a running plan is coming as usual, or is on a freeze.')}</p>;
+  }
+  return (
+    <section data-testid="stopped-coming" aria-labelledby="stopped-coming" style={{ ...rowLine, paddingTop: space.xs }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: TOUCH }}>
+        <h3 id="stopped-coming" style={{ margin: 0, fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink }}>
+          {t('Stopped coming')}
+          {all.length > 0 ? <span style={{ color: color.inkSecondary }}>{` · ${all.length}`}</span> : null}
+        </h3>
+        {all.length > 0 ? (
+          <Link to="/attendance/risk">
+            <span data-testid="stopped-see-all" style={{ ...moreLink, paddingLeft: space.sm }}>{t('See all')}</span>
+          </Link>
+        ) : null}
+      </div>
+      {body}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- the card
+
+const ACTION: Readonly<Record<NeedsLine['kind'], [one: string, many: string]>> = {
+  'phone-link': ['Confirm', 'Confirm'],
+  'plan-request': ['Answer', 'Answer'],
+  'online-join': ['See request', 'See requests'],
+  'desk-ask': ['See request', 'See requests'],
+  'member-message': ['Reply', 'Reply'],
+  'trainer-question': ['Reply', 'Reply'],
+  'shop-order': ['Open', 'Open'],
+  'shop-money': ['Open', 'Open'],
+  'call-today': ['See who', 'See who'],
+};
+
+export interface OpenRequests {
+  /** The join request whose form opens by itself (R-1124), and the one that is only shown (F592). */
+  join: JoinToOpen | null;
+  show: JoinToOpen | null;
+  /** F478: the same for a request to be added as a member. */
+  desk: JoinToOpen | null;
+}
+
+/** `open`: the line that is open ("plan-request", "came-in" ...); an alert that names one request sets it too. */
+export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; asked: OpenRequests; open: string | null; onOpen: (id: string | null) => void }) {
+  const { items, planRows, linkRows } = useNeedsYou();
+  const { snapshot, memberViews, allMemberViews, today } = useCrm();
+  const role = useRole();
+  const { offline } = useOffline();
+  const look = useFirstLook();
+  const nudges = useNudges();
+  const rewards = useRewardCount();
+  const { orders, cloud } = useShop();
+  const shopPaid = useShopPaid(cloud?.ownerKey ?? null);
+  const [all, setAll] = useState(false);
+  const [message, setMessage] = useState<{ view: MemberView; kind: 'fees' | 'ended' | 'ending' | 'away' } | null>(null);
+
+  // R-1381: a cancelled order that was paid online, or one that was paid two times: the money must go back.
+  const backN = useMemo(() => orders.filter((o) => mustGoBack(orderMoney(o, shopPaid))).length, [orders, shopPaid]);
+  // Launch audit 3 Nov 2026: an ended plan does not stop a check-in, so the desk hears it before they leave.
+  const came = useMemo(() => cameInWithProblem(snapshot.visits, allMemberViews, today), [snapshot.visits, allMemberViews, today]);
+  // R-893: the same rows as the desk's "Due amount reminders", so the two never disagree.
+  const fees = useMemo(
+    () => feeDueRows({ members: snapshot.members, memberships: snapshot.memberships, payments: snapshot.payments, today }),
+    [snapshot.members, snapshot.memberships, snapshot.payments, today],
+  );
+  const ends = useMemo(() => memberViews.filter((v) => inTile(v, 'exp-today', today)), [memberViews, today]);
+  const quietJoin = useMemo(() => quietJoins(snapshot.enquiries, today), [snapshot.enquiries, today]);
+
+  const lines = [
+    ...needsLines(items, planRows ?? []),
+    ...[canOpen(role, '/shop') ? moneyBackLine(backN) : null, canOpen(role, '/enquiries') ? callLine(callsToday(snapshot.enquiries, today)) : null].filter((l): l is NeedsLine => l !== null),
+  ];
+
+  const toggle = (id: string) => onOpen(open === id ? null : id);
+  // F478: one waiting request opens as "See request" in the bell does (RequestLander.tsx); several show their list.
+  const openLine = (l: NeedsLine): void => {
+    if (!isSlot(l.kind)) return navigate(l.to);
+    const opening = open !== l.kind;
+    toggle(l.kind);
+    if (opening && l.one) askRow(l.kind, l.one);
+    return undefined;
+  };
+  const people = (l: NeedsLine): string | null => {
+    const ids = new Set(items.filter((i) => i.kind === l.kind).map((i) => i.id));
+    let names: string[] = [];
+    if (l.kind === 'online-join' || l.kind === 'desk-ask') names = (snapshot.enquiries ?? []).filter((e) => ids.has(e.id)).map((e) => e.name);
+    else if (l.kind === 'phone-link') names = (linkRows ?? []).filter((r) => ids.has(r.id)).map((r) => r.memberName);
+    else if (l.kind === 'plan-request' && l.count > 1) names = (planRows ?? []).filter((r) => ids.has(r.id)).map((r) => r.memberName);
+    const w = namesLine(names);
+    return w ? say(w) : null;
+  };
+  const jobOf = (kind: NeedsLine['kind']): Job[] =>
+    lines
+      .filter((l) => l.kind === kind)
+      .map((l) => ({
+        id: l.kind,
+        text: l.say ? t(l.say.key, l.say.vars) : t(l.text),
+        small: people(l),
+        action: t(ACTION[l.kind][l.count === 1 ? 0 : 1]),
+        go: () => openLine(l),
+        testid: `needs-you-${l.kind}`,
+      }));
+
+  // Who stands here, then who asked and waits, then what ends today, then what can wait an hour.
+  const jobs: Job[] = [...jobOf('phone-link')];
+  if (came.length === 1) {
+    const r = came[0];
+    jobs.push({ id: 'came-in', text: t('{name} came in today', { name: r.view.member.fullName }), small: cameInDetail(r), action: t('Open'), go: () => navigate(`/members/${r.view.member.id}`), testid: 'needs-you-came-in' });
+  } else if (came.length > 1) {
+    jobs.push({ id: 'came-in', text: t('{n} members came in today', { n: came.length }), small: t('Their plan ended or their fees are due'), action: t('See who'), go: () => toggle('came-in'), testid: 'needs-you-came-in' });
+  }
+  jobs.push(...jobOf('plan-request'), ...jobOf('online-join'), ...jobOf('desk-ask'), ...jobOf('member-message'), ...jobOf('trainer-question'), ...jobOf('shop-order'));
+  if (fees.total > 0) {
+    const one = fees.total === 1 ? fees.rows[0] : undefined;
+    const names = fees.rows.length === fees.total ? namesLine(fees.rows.map((r) => r.name)) : null;
+    jobs.push({
+      id: 'fees-today',
+      text: fees.total === 1 ? t('Fees due today: 1 member') : t('Fees due today: {n} members', { n: fees.total }),
+      small: names ? say(names) : null,
+      action: one ? t('Collect') : t('See who'),
+      go: () => navigate(one ? `/members/${one.memberId}` : '/money/dues'),
+      testid: 'fees-due-today',
+    });
+  }
+  if (ends.length > 0) {
+    const one = ends.length === 1 ? ends[0] : null;
+    const names = namesLine(ends.map((v) => v.member.fullName));
+    jobs.push({
+      id: 'ends-today',
+      text: one ? t('1 plan ends today') : t('{n} plans end today', { n: ends.length }),
+      small: names ? say(names) : null,
+      action: one ? t('Message') : t('See who'),
+      go: () => (one ? setMessage({ view: one, kind: 'ending' }) : navigate('/members/f/exp-today')),
+      testid: 'needs-you-ends-today',
+    });
+  }
+  jobs.push(...jobOf('shop-money'), ...jobOf('call-today'));
+  if (rewards > 0) {
+    jobs.push({ id: 'rewards', text: rewards === 1 ? t('1 reward to give') : t('{n} rewards to give', { n: rewards }), small: t('Workout offer'), action: t('Give'), go: () => navigate('/messages/offer'), testid: 'needs-you-rewards' });
+  }
+  if (nudges.birthdays) {
+    jobs.push({ id: 'birthdays', text: nudges.birthdays.text, small: nudges.birthdays.names ? say(nudges.birthdays.names) : null, action: t('Send wishes'), go: () => navigate('/messages/birthday'), testid: 'needs-you-birthdays' });
+  }
+  /** So many lines wait for somebody. The quiet ones after them do not, but the desk must be able to find them. */
+  const waiting = jobs.length;
+  // R-950: an answered request stays readable here, and a renewal said paid by UPI is saved in this card.
+  const answered = (planRows ?? []).filter((r) => r.status !== 'pending').length;
+  if (answered > 0 && !jobs.some((j) => j.id === 'plan-request')) {
+    jobs.push({ id: 'plan-request', text: answered === 1 ? t('1 answered request from the app') : t('{n} answered requests from the app', { n: answered }), action: t('See'), go: () => toggle('plan-request'), testid: 'needs-you-plan-answered' });
+  }
+  // A free trial that runs, or a request moved to a later day.
+  const quietN = quietJoin.trials + quietJoin.later;
+  if (quietN > 0 && !jobs.some((j) => j.id === 'online-join')) {
+    const { trials, later } = quietJoin;
+    jobs.push({
+      id: 'online-join',
+      text: later === 0
+        ? trials === 1 ? t('1 free trial is running') : t('{n} free trials are running', { n: trials })
+        : trials === 0
+          ? later === 1 ? t('1 join request for a later day') : t('{n} join requests for a later day', { n: later })
+          : t('{a} on a free trial, {b} join requests for a later day', { a: trials, b: later }),
+      action: t('See who'),
+      go: () => toggle('online-join'),
+      testid: 'needs-you-free-trials',
+    });
+  }
+
+  const { shown, more } = firstLines(jobs, all, open);
+  const slots: Record<SlotKind, ReactNode> = {
+    'phone-link': <PhoneLinksCard />,
+    'plan-request': <PlanRequestsCard />,
+    'online-join': <JoinedOnlineCard open={asked.join} show={asked.show} />,
+    'desk-ask': <DeskAskCard open={asked.desk} />,
+  };
+  const opensHere = (id: string) => isSlot(id) || (id === 'came-in' && came.length > 1);
+
+  // What a tap opened under its line is moved into view when it stands below the screen.
+  const list = useRef<HTMLUListElement>(null);
+  const was = useRef(open);
+  useEffect(() => {
+    if (open && was.current !== open) list.current?.querySelector(`[data-job="${open}"]`)?.scrollIntoView({ block: 'nearest' });
+    was.current = open;
+  }, [open]);
+
+  const hasRecords = gymHasRecords(snapshot);
+  const nobodyWaits = waiting === 0 && look.state === 'read' && !offline;
+  const newGym = !hasRecords && jobs.length === 0;
+  return (
+    <Card pad={space.lg} style={{ marginBottom: space.lg, display: newGym ? 'none' : undefined }}>
+      <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{t(W.title)}</h2>
+      {offline ? <p data-testid="needs-offline" style={{ ...small, margin: `${space.xs}px 0 0` }}>{t('No internet. New requests show here when it is back.')}</p> : null}
+      {nobodyWaits ? (
+        <div data-testid="needs-nobody-waits" style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH + 12, paddingBottom: space.xs }}>
+          <svg aria-hidden width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={color.goodText} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+            <circle cx={12} cy={12} r={9} />
+            <path d="M8.2 12.3l2.6 2.6 5-5.4" />
+          </svg>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ ...strong, margin: 0 }}>{t('Nobody is waiting for you')}</p>
+            <p style={{ ...small, margin: 0 }}>{t('New requests show here by themselves.')}</p>
+          </div>
+        </div>
+      ) : null}
+      <ul ref={list} data-testid="needs-lines" style={{ listStyle: 'none', margin: `${space.xs}px 0 0`, padding: 0 }}>
+        {[...jobs, ...SLOTS.filter((k) => !jobs.some((j) => j.id === k))].map((x) => {
+          const j = typeof x === 'string' ? null : x;
+          const id = typeof x === 'string' ? x : x.id;
+          const at = j ? shown.indexOf(j) : -1;
+          const isOpen = opensHere(id) ? open === id : null;
+          if (at < 0 && !isSlot(id)) return null;
+          // One list and one shape for all: a card keeps what it holds (Undo, an error, "saved, but still archived") when its
+          // last request is answered and its line goes. Then it has no line, and stays in view as long as it has something to say.
+          return (
+            <li key={id} data-job={id} style={j && at < 0 ? { display: 'none' } : { ...(at > 0 || (waiting === 0 && at === 0) ? rowLine : {}), scrollMarginBottom: 80 }}>
+              {j ? <JobLine job={j} first={at === 0 && waiting > 0} open={isOpen} /> : null}
+              {isSlot(id) ? (
+                <Slot kind={id} shown={j === null || isOpen === true}>{slots[id]}</Slot>
+              ) : isOpen ? (
+                <div className="fold-in" style={slotStyle}>
+                  <CameInRows rows={came} onMessage={(r) => setMessage({ view: r.view, kind: r.dueP > 0 ? 'fees' : 'ended' })} />
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {more > 0 || all ? (
+        <button type="button" data-testid="needs-show-more" aria-expanded={all} onClick={() => setAll(!all)} style={{ ...rowLine, width: '100%', minHeight: TOUCH, padding: 0, borderWidth: '1px 0 0', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.accentBright }}>
+          {all ? t('Show less') : t('Show {n} more', { n: more })}
+        </button>
+      ) : null}
+      {look.state === 'looking' && !offline ? (
+        <p role="status" data-testid="needs-looking" style={{ ...small, margin: 0, minHeight: TOUCH + 12, display: 'flex', alignItems: 'center' }}>{t('Looking for new requests…')}</p>
+      ) : look.state === 'failed' && !offline ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH + 12 }}>
+          <p style={{ ...small, margin: 0, flex: 1 }}>{t('Could not look for new requests.')}</p>
+          <Button variant="ghost" data-testid="needs-look-again" onClick={look.again}>{t('Try again')}</Button>
+        </div>
+      ) : null}
+      {nobodyWaits && nudges.ending ? (
+        <div style={{ ...rowLine }}>
+          <JobLine job={{ id: 'ending', text: nudges.ending.text, small: nudges.ending.also ?? t('If you have time, send them a reminder.'), action: t('Remind them'), go: () => navigate('/messages/ending'), testid: 'needs-you-ending' }} first={false} open={null} />
+        </div>
+      ) : null}
+      {hasRecords ? <StoppedComing onMessage={(view) => setMessage({ view, kind: 'away' })} /> : null}
+      <AlertsRow here={here} />
+      {message ? <WhatsAppSheet view={message.view} startWith={message.kind} onClose={() => setMessage(null)} /> : null}
+    </Card>
+  );
+}
+
+const slotStyle: CSSProperties = { padding: `${space.xs}px 0 ${space.lg}px` };
+
+/**
+ * One request card under its line. It is never taken off the page while it is closed: a half-filled form, an Undo or an
+ * error in it would be lost (and an alert must find the row again). The id is where an alert lands.
+ */
+function Slot({ kind, shown, children }: { kind: SlotKind; shown: boolean; children: ReactNode }) {
+  return (
+    <div id={SLOT_ANCHOR[kind]} className={shown ? 'fold-in' : undefined} style={shown ? { scrollMarginTop: 80 } : { display: 'none' }}>
+      <PlainCard>{children}</PlainCard>
+    </div>
+  );
+}

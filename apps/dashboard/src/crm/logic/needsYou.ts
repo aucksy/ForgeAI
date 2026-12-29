@@ -96,6 +96,14 @@ export interface NeedsLine {
   to: string;
   /** F478: the one request that waits, for the kinds with rows on Today; null when several wait, or for a page. */
   one: string | null;
+  /** F658: the same words for t(): the English line and its values. Without it `text` is the key. */
+  say?: { key: string; vars: Record<string, string | number> };
+}
+
+/** `text` in English and the same line for t(): "{n} member questions to answer". PURE. */
+function counted(n: number, one: string, many: string): Pick<NeedsLine, 'count' | 'text' | 'say'> {
+  const key = n === 1 ? one : many;
+  return { count: n, text: key.replace('{n}', String(n)), say: { key, vars: { n } } };
 }
 
 export const NEEDS_WORDS = {
@@ -161,29 +169,29 @@ export function needsLines(items: readonly NeedsItem[], plans: readonly AskedPla
   if (plan) lines.push({ kind: 'plan-request', count: plan, text: planLine(items.filter((i) => i.kind === 'plan-request').map((i) => i.id), plans), to: '#needs-plan-requests', one: only('plan-request') });
   // R-1124 (owner, 22 Dec 2026: "in the case of become a member journey, nothing comes on the top").
   const join = count('online-join');
-  if (join) lines.push({ kind: 'online-join', count: join, text: `${plural(join, 'online join request', 'online join requests')} to review`, to: '#needs-online-joins', one: only('online-join') });
+  if (join) lines.push({ kind: 'online-join', ...counted(join, '{n} online join request to review', '{n} online join requests to review'), to: '#needs-online-joins', one: only('online-join') });
   const phone = count('phone-link');
-  if (phone) lines.push({ kind: 'phone-link', count: phone, text: `${plural(phone, 'check-in number', 'check-in numbers')} to confirm`, to: '#needs-phone-links', one: only('phone-link') });
+  if (phone) lines.push({ kind: 'phone-link', ...counted(phone, '{n} check-in number to confirm', '{n} check-in numbers to confirm'), to: '#needs-phone-links', one: only('phone-link') });
   // R-1097 1b (E15): Today's "Members not on your list" section (Today.tsx, id needs-desk-asks).
   const desk = count('desk-ask');
-  if (desk) lines.push({ kind: 'desk-ask', count: desk, text: `${plural(desk, 'member', 'members')} not on your list asked to be added`, to: '#needs-desk-asks', one: only('desk-ask') });
+  if (desk) lines.push({ kind: 'desk-ask', ...counted(desk, '{n} member not on your list asked to be added', '{n} members not on your list asked to be added'), to: '#needs-desk-asks', one: only('desk-ask') });
   const shop = count('shop-order');
-  if (shop) lines.push({ kind: 'shop-order', count: shop, text: `${plural(shop, 'new shop order', 'new shop orders')} to get ready`, to: '/shop', one: null });
+  if (shop) lines.push({ kind: 'shop-order', ...counted(shop, '{n} new shop order to get ready', '{n} new shop orders to get ready'), to: '/shop', one: null });
   const q = count('trainer-question');
-  if (q) lines.push({ kind: 'trainer-question', count: q, text: `${plural(q, 'member question', 'member questions')} to answer`, to: '/questions', one: null });
+  if (q) lines.push({ kind: 'trainer-question', ...counted(q, '{n} member question to answer', '{n} member questions to answer'), to: '/questions', one: null });
   const m = count('member-message');
-  if (m) lines.push({ kind: 'member-message', count: m, text: `${plural(m, 'member message', 'member messages')} to reply to`, to: '/member-messages', one: null });
+  if (m) lines.push({ kind: 'member-message', ...counted(m, '{n} member message to reply to', '{n} member messages to reply to'), to: '/member-messages', one: null });
   return lines;
 }
 
 /** F592: "2 people to call today", the last line of the card; null at 0. Never an item of needsItems, so it is in no count and never rings. PURE. */
 export function callLine(n: number): NeedsLine | null {
-  return n > 0 ? { kind: 'call-today', count: n, text: `${plural(n, 'person', 'people')} to call today`, to: '/enquiries', one: null } : null;
+  return n > 0 ? { kind: 'call-today', ...counted(n, '{n} person to call today', '{n} people to call today'), to: '/enquiries', one: null } : null;
 }
 
 /** R-1381: "1 shop order has online money to give back"; null at 0. A line only, as callLine: the owner makes the refund at the company. PURE. */
 export function moneyBackLine(n: number): NeedsLine | null {
-  return n > 0 ? { kind: 'shop-money', count: n, text: `${n} ${n === 1 ? 'shop order has' : 'shop orders have'} online money to give back`, to: '/shop', one: null } : null;
+  return n > 0 ? { kind: 'shop-money', ...counted(n, '{n} shop order has online money to give back', '{n} shop orders have online money to give back'), to: '/shop', one: null } : null;
 }
 
 /** "(3) MettleUp for Gyms"; the plain title at 0; 99+ past 99. PURE. */

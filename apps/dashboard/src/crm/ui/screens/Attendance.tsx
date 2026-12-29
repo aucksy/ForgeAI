@@ -133,7 +133,7 @@ function AttendanceTabs({ section }: { section?: string }) {
         title="Visits"
         subtitle={
           tab === 'risk'
-            ? 'Paying members who are losing the habit'
+            ? 'Members with a running plan who stopped coming'
             : 'Who trained, and when'
         }
         actions={
@@ -162,7 +162,7 @@ function AttendanceTabs({ section }: { section?: string }) {
             // The count rides on the chip because the navigation badge that brings
             // people here lands on the Register tab: without it the badge shows a
             // number over a screen that never explains it.
-            { value: 'risk', label: 'Losing the habit', count: atRiskN },
+            { value: 'risk', label: 'Stopped coming', count: atRiskN },
           ]}
         />
       </div>
@@ -839,7 +839,7 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
       <Card>
         {registerUsed ? (
           <EmptyState
-            title={quiet ? t(JUST_QUIET_TITLE) : 'Nobody is losing the habit'}
+            title={quiet ? t(JUST_QUIET_TITLE) : 'Nobody has stopped coming'}
             body={
               quiet
                 ? t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })
@@ -848,7 +848,7 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
             action={<Button onClick={() => navigate('/attendance')}>Back to the register</Button>}
           />
         ) : (
-          // NOT "nobody is losing the habit" — that would be a claim, and this gym has
+          // NOT "nobody has stopped coming" — that would be a claim, and this gym has
           // given us no evidence for it either way.
           <EmptyState
             title="Start checking members in"
@@ -894,9 +894,8 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
         </SectionTitle>
 
         <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-          {/* "Stopped coming" was wrong for a third of this list: a new member who
-              has been in twice in three weeks has not stopped, they never started,
-              and the heading read absurdly above their "last visit 2 days ago". */}
+          {/* F658: the list has one name in the whole panel, "Stopped coming". A new member who came twice in three weeks
+              did not stop: this sentence and their group ("New, few visits") say so. */}
           Everyone here has weeks left on their plan, but they stopped coming or never really started. Ask about their training, not their plan. Pushing a renewal on them makes them more likely to leave.
           {notCounted ? ' Days when nobody came to the gym are not counted.' : ''}
         </p>

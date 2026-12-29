@@ -31,7 +31,7 @@ export const ALL_HELP_ARTICLES = [
       // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
       '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Each request says if it is a pause or a renewal, and who asks. Approve adds renewal fees to dues, paid at the desk. ' +
       'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
-      'Cards show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". ' +
+      '"Stopped coming" lists members who stay away. Tap a closed row, like "Fees to collect", to open it. ' +
       'X removes a "Latest from your members" line. ' +
       '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
@@ -55,7 +55,7 @@ export const ALL_HELP_ARTICLES = [
     id: 'member-on-a-freeze',
     who: 'owner',
     title: 'A member on a freeze, and a pause on a day with no plan',
-    text: 'A pause that starts on a day with no plan cannot be approved. A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
+    text: 'A pause that starts on a day with no plan cannot be approved. A member on a freeze is not in the "Stopped coming" list until the freeze ends.',
   },
   {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.
@@ -243,7 +243,7 @@ export const ALL_HELP_ARTICLES = [
       'A member scans it. A phone without the app shows how to get it. The app finds them by the number in Members. ' +
       'App check-ins show in the register with an "App" tag. Two scans a day count once. ' +
       // R-1364.
-      'The "Losing the habit" tab lists members who stopped coming. Days when nobody came, 3 or more in a row, usually do not count.',
+      'The "Stopped coming" tab lists members who stay away. Days when nobody came, 3 or more in a row, usually do not count.',
     screens: ['apps/dashboard/src/crm/ui/screens/Attendance.tsx', 'apps/dashboard/src/crm/shop/CheckInQrScreen.tsx'],
   },
   {

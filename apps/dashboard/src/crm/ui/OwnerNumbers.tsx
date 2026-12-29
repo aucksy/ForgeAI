@@ -343,11 +343,11 @@ function NumberTile({
 
 // ---------------------------------------------------------------- the Today section
 
-/** "Your numbers" on Today: the range picker and the tiles. */
-export function NumbersSection() {
+/** "Your numbers" on Today: the range picker and the tiles. `narrow` (F658): it stands in a narrow column of a wide screen. */
+export function NumbersSection({ narrow = false }: { narrow?: boolean } = {}) {
   const { snapshot, today } = useCrm();
   const seeTotals = useCan()('seeTotals');
-  const compact = useIsCompact();
+  const compact = useIsCompact() || narrow;
   const [range, setRangeState] = useState<NumbersRange>(savedRange);
   const setRange = (r: NumbersRange) => {
     setRangeState(r);
@@ -441,7 +441,7 @@ export function NumbersSection() {
   };
 
   return (
-    <section aria-labelledby="your-numbers" style={{ marginTop: space.xl }}>
+    <section aria-labelledby="your-numbers">
       <div
         style={{
           display: 'flex',

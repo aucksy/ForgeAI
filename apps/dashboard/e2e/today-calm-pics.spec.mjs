@@ -30,6 +30,20 @@ for (const kind of ['busy', 'quiet', 'new', 'no-visits']) {
     await calmGym(page, kind);
     await show(page, { ...PHONE, theme: 'dark' });
     await shots(page, `${kind}-phone-dark`);
+    if (kind === 'busy' && (await page.getByTestId('needs-show-more').count()) > 0) {
+      // Opened: every line, one request card in its place, and two closed rows.
+      await page.getByTestId('needs-show-more').click();
+      await page.getByTestId('needs-you-plan-request').click();
+      await page.getByTestId('today-fold-renew-button').click();
+      await page.getByTestId('today-fold-numbers-button').click();
+      await shots(page, `${kind}-opened-phone-dark`);
+      await page.getByTestId('today-fold-renew-button').click();
+      await page.getByTestId('today-fold-numbers-button').click();
+      await page.getByTestId('stopped-row').first().getByTestId('today-ready-message').click();
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${DIR}/calm-${kind}-message-phone-dark-top.png`, animations: 'disabled' });
+      await page.keyboard.press('Escape');
+    }
     await show(page, { ...COMPUTER, theme: kind === 'busy' ? 'dark' : 'light' });
     await shots(page, `${kind}-computer-${kind === 'busy' ? 'dark' : 'light'}`);
     if (kind !== 'busy') return;

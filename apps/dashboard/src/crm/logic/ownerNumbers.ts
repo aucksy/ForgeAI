@@ -4,7 +4,7 @@
  * Five tiles on Today, each with a small trend line, each opening the list behind it:
  *  - Renewals due    members whose plan runs out inside the window and is not renewed back-to-back
  *  - Fees due        what members still owe the gym (OWNER ONLY: a money total, permissions.ts)
- *  - Stopped coming  members with a running plan who stopped visiting (the Visits "Losing the habit" rule)
+ *  - Stopped coming  members with a running plan who stopped visiting (the Visits "Stopped coming" rule)
  *  - New members     members who joined inside the range
  *  - Busy hours      check-ins by hour of the day (attendance.hourHistogram, so a register row imported
  *                    with no real time never votes for 5 am)
@@ -362,7 +362,7 @@ export function owedOn(
 
 /**
  * Members with a running plan who have stopped coming, as of `day`: the same rule and the same list
- * as Visits -> Losing the habit (atRiskList), read with only the check-ins up to that day.
+ * as Visits -> Stopped coming (atRiskList), read with only the check-ins up to that day.
  */
 export function stoppedComingOn(
   members: readonly Member[],

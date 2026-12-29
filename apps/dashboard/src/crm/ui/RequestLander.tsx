@@ -16,6 +16,7 @@ import { alertPerson, historyLine, INBOX_WORDS } from '../logic/alertInbox';
 import { freshAt } from '../logic/freshness';
 import { alertShown } from '../logic/gymAlerts';
 import { donePage, findRequest, finishedLine, findRow, requestIdOf, REQUEST_WORDS as W } from '../logic/openRequest';
+import { slotOfAnchor, type SlotKind } from '../logic/todayCalm';
 import { useCrm } from '../store';
 import { pathFromHash } from './addressChanges';
 import { Button, Card, Row, color, font, space } from './kit';
@@ -45,11 +46,14 @@ export function RequestLander({
   onShow,
   onJoin,
   onDesk,
+  onPlace,
 }: {
   request?: string;
   onShow: (j: JoinToOpen) => void;
   onJoin: (j: JoinToOpen) => void;
   onDesk: (j: JoinToOpen) => void;
+  /** F658: the card this request stands in, as soon as it is known: Today opens it, so the row can be drawn and found. */
+  onPlace: (slot: SlotKind) => void;
 }) {
   const asked = useAskedRequest();
   const { snapshot, refreshNow } = useCrm();
@@ -65,8 +69,8 @@ export function RequestLander({
   const [early, setEarly] = useState<AskedRequest | null>(null);
   const [slow, setSlow] = useState<AskedRequest | null>(null);
   const [undrawn, setUndrawn] = useState<AskedRequest | null>(null);
-  const live = useRef({ refreshNow, refreshAll, offline, onShow, onJoin, onDesk });
-  live.current = { refreshNow, refreshAll, offline, onShow, onJoin, onDesk };
+  const live = useRef({ refreshNow, refreshAll, offline, onShow, onJoin, onDesk, onPlace });
+  live.current = { refreshNow, refreshAll, offline, onShow, onJoin, onDesk, onPlace };
   const undo = useRef<(() => void) | null>(null);
 
   // The address of a push alert: the same ask, and "/" in the address, so Refresh and Back never open it again.
@@ -108,6 +112,12 @@ export function RequestLander({
   useEffect(() => {
     if (asked && rowId && join) live.current.onShow({ id: rowId, at: Date.now() });
   }, [asked, rowId, join]);
+
+  const listAnchor = found?.state === 'list' ? found.anchor : null;
+  const slot: SlotKind | null = rowId ? (join ? 'online-join' : desk ? 'desk-ask' : askedKind === 'phone-link' || askedKind === 'phone_link' ? 'phone-link' : 'plan-request') : listAnchor ? slotOfAnchor(listAnchor) : null;
+  useEffect(() => {
+    if (asked && slot) live.current.onPlace(slot);
+  }, [asked, slot]);
 
   // The desk touched the page after the tap: from then on nothing scrolls, takes the keyboard or opens by itself.
   const touched = useRef(false);
