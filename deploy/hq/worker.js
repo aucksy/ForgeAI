@@ -380,9 +380,10 @@ async function minuteJobs(env, deps, firstSpent) {
   // R-1396: every 10 minutes, is today near Cloudflare's free limit? (usage.js: it emails the owner at 80%, at 95% and past it).
   const dayLimit = dayLimitDue(feedDeps.now) && dayLimitOn(env);
   if (dayLimit) spent += DAY_CALLS + ALARM_CALLS;
-  // R-1405: every 10 minutes, how many places of MettleUp Plus for life are given? (plusLifeAlarm.js: it tells the owner two times.)
+  // R-1405: every 10 minutes, how many places of MettleUp Plus for life are free? (plusLifeAlarm.js: it tells the owner.)
   const plusLife = plusLifeDue(feedDeps.now) && plusLifeOn(env);
-  if (plusLife) spent += PLUS_LIFE_CALLS + ALARM_CALLS;
+  // R-1409: both phone types can ring in one look; the second one has the key of the first, so one call less.
+  if (plusLife) spent += PLUS_LIFE_CALLS + ALARM_CALLS + RING_CALLS - 1;
   try {
     const run = await runPush(env, { ...deps, spent });
     // F568: before the email below, so it knows of this run too.

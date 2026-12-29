@@ -858,16 +858,16 @@ test('R-1390: the list of gyms with a trial or a paid plan that ended says both'
 
 test('R-1405: the card "Plus for life" says the places, the state and the question', () => {
   const at = (taken, on = true) => plusLifeWords({ places: 200, taken, on, changedAt: null });
-  assert.equal(at(0).places, '0 of 200 places given. 200 left.');
-  assert.equal(at(1).places, '1 of 200 places given. 199 left.');
-  assert.equal(at(37).places, '37 of 200 places given. 163 left.');
-  assert.equal(at(200).places, '200 of 200 places given. 0 left.');
+  assert.deepEqual(at(0).lines, ['0 of 200 places given. 200 left.']);
+  assert.deepEqual(at(1).lines, ['1 of 200 places given. 199 left.']);
+  assert.deepEqual(at(37).lines, ['37 of 200 places given. 163 left.']);
+  assert.deepEqual(at(200).lines, ['200 of 200 places given. 0 left.']);
   assert.deepEqual(at(37), {
-    places: '37 of 200 places given. 163 left.', state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
+    lines: ['37 of 200 places given. 163 left.'], limit: null, state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
     question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.',
   });
   assert.deepEqual(at(0, false), {
-    places: '0 of 200 places given. 200 left.', state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
+    lines: ['0 of 200 places given. 200 left.'], limit: null, state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
     question: 'Start the offer? The next members with 4 workouts get MettleUp Plus for life, until 200 places are given.',
   });
   for (const bad of [null, undefined, {}, { places: 200, taken: 3 }]) assert.equal(plusLifeWords(bad), null);
@@ -877,4 +877,25 @@ test('R-1405: the card "Plus for life" says the places, the state and the questi
   for (const words of ['Saving...', 'Not saved. Try again.', 'HQ could not read this. Try again.', 'Try again']) assert.ok(page.includes(`'${words}'`), words);
   // After "Gym server storage", and still works: that card.
   assert.match(page, /'Gym server storage'[\s\S]*?roomSystemLines\(d\.room\)[^\n]*\n\s*plusLifeCard\(d\.plusLife\),/);
+});
+
+test('R-1409: the card says both phone types, the gifts that sleep and the limit', () => {
+  const pool = (phone, given, asleep, most = 400) => ({ phone, places: 200, given, most, asleep, inUse: given - asleep, free: Math.max(0, Math.min(200 - given + asleep, (most ?? 1e9) - given)) });
+  const words = (a, b, on = false) => plusLifeWords({ places: 400, taken: a.inUse + b.inUse, on, changedAt: null, pools: [a, b] });
+  const w = words(pool('android', 49, 12), pool('iphone', 3, 0));
+  assert.deepEqual(w.lines, [
+    'Android: 37 of 200 places in use, 163 free. 49 gifts given, at most 400.',
+    'iPhone: 3 of 200 places in use, 197 free. 3 gifts given, at most 400.',
+    '12 gifts sleep: these members have a running gym plan. Their places are free for others.',
+  ]);
+  assert.equal(w.question, 'Start the offer? The next members with 4 workouts get MettleUp Plus for life: 200 places for Android and 200 for iPhone.');
+  assert.equal(words(pool('android', 1, 0), pool('iphone', 0, 0), true).question, 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.');
+  assert.deepEqual(words(pool('android', 1, 1), pool('iphone', 0, 0)).lines, [
+    'Android: 0 of 200 places in use, 200 free. 1 gift given, at most 400.', 'iPhone: 0 of 200 places in use, 200 free. 0 gifts given, at most 400.',
+    '1 gift sleeps: this member has a running gym plan. The place is free for others.',
+  ]);
+  assert.equal(words(pool('android', 5, 0), pool('iphone', 0, 0)).lines.length, 2, 'no line when no gift sleeps');
+  assert.equal(words(pool('android', 5, 0, null), pool('iphone', 0, 0, null)).lines[0], 'Android: 5 of 200 places in use, 195 free. 5 gifts given.');
+  assert.deepEqual([w.limit.least, w.limit.now], [49, 400]);
+  assert.equal(actionWords('plus_life_limit'), 'Changed the limit of the offer “Plus for life”');
 });

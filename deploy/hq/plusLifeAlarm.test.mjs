@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 
 import { withPhone } from './alarmPhoneFixture.mjs';
-import { PLUS_LIFE_KEY, plusLifeDue, plusLifeMail, plusLifeOn, runPlusLifeAlarm } from './plusLifeAlarm.js';
+import { PLUS_LIFE_KEY, plusLifeDue, plusLifeMail, plusLifeOn, poolKey, poolNews, runPlusLifeAlarm } from './plusLifeAlarm.js';
 import { everyMinute } from './worker.js';
 
 const MIN = 60_000;
@@ -88,7 +88,7 @@ test('180 places at night: after 08:00', async () => {
   assert.deepEqual(w.subjects(), [AT_180]);
 });
 
-test('200 places: at once, also at night, then HQ asks nothing any more', async () => {
+test('200 places: at once, also at night, then nothing more is told', async () => {
   const w = hq(180);
   await w.look();
   w.taken = 200;
@@ -96,7 +96,7 @@ test('200 places: at once, also at night, then HQ asks nothing any more', async 
   assert.deepEqual(w.subjects(), [AT_180, AT_200]);
   assert.match(w.mails[1].text, /New members do not get it any more\. Take the offer out of the reel and the posts\./);
   await w.look(NIGHT + 10 * MIN);
-  assert.deepEqual([w.asked, w.mails.length], [2, 2]);
+  assert.deepEqual([w.asked, w.mails.length], [3, 2]);
 });
 
 test('from 150 to 200 between two checks: only the alert for 200', async () => {
@@ -154,4 +154,117 @@ test('the every-minute run: at :06, :16 ... only; still works: the run ends well
   const usual = await quietly(() => everyMinute(before.env, { fetchImpl: before.fetchImpl, now: () => T0 + MIN }));
   w.answer = () => { throw new Error('down'); };
   assert.deepEqual(await minute(T0 + 10 * MIN), usual);
+});
+
+// R-1409: each phone type has its own pool (0231).
+const pool = (phone, given, asleep = 0, most = 400) => ({ phone, places: 200, given, most, asleep, inUse: given - asleep, free: 0 });
+function hqPools(android, iphone = pool('iphone', 0)) {
+  const w = hq();
+  Object.assign(w, { android, iphone, on: true });
+  w.answer = () => new Response(JSON.stringify({ places: 400, taken: 0, on: w.on, changedAt: null, pools: [w.android, w.iphone] }));
+  w.note = (phone) => w.data.get(poolKey(phone));
+  return w;
+}
+const on = (name, words) => `Plus for life on ${name}: ${words}`;
+
+test('R-1409 one phone type: 180, 200, places come back, and then 180 rings again', async () => {
+  const w = hqPools(pool('android', 179));
+  const steps = [[179, 0, null], [180, 0, '180 of 200 places are in use'], [185, 0, null], [200, 0, 'all 200 places are in use'], [200, 5, null], [205, 5, null],
+    [205, 34, null], [205, 35, '30 places are free again'], [214, 35, null], [215, 35, '180 of 200 places are in use']];
+  const all = [];
+  for (const [i, [given, asleep, words]] of steps.entries()) {
+    w.android = pool('android', given, asleep);
+    await w.look(T0 + i * 10 * MIN);
+    if (words) all.push(on('Android', words));
+    assert.deepEqual(w.subjects(), all, `${given} given, ${asleep} asleep`);
+  }
+  assert.match(w.mails[0].text, /20 places are left\. Change the reel and the posts soon\./);
+  assert.match(w.mails[1].text, /New members on Android do not get it now\. Places come back when members join a gym\./);
+  assert.match(w.mails[2].text, /You can put the offer back in the reel and the posts\./);
+});
+
+test('R-1409 at night only "none is free" and "all gifts are given" ring; the rest waits for 08:00', async () => {
+  const MORNING = Date.UTC(2026, 11, 29, 2, 36);
+  const w = hqPools(pool('android', 180), pool('iphone', 200));
+  await w.look(NIGHT);
+  assert.deepEqual(w.subjects(), [on('iPhone', 'all 200 places are in use')]);
+  w.android = pool('android', 385, 185); // few gifts are left and no place is free
+  await w.look(NIGHT + 10 * MIN);
+  assert.deepEqual(w.subjects().slice(1), [on('Android', 'all 200 places are in use')]);
+  w.iphone = pool('iphone', 200, 40);
+  await w.look(NIGHT + 20 * MIN);
+  assert.equal(w.mails.length, 2);
+  await w.look(MORNING);
+  assert.deepEqual(w.subjects().slice(2), [on('Android', '15 of 400 gifts are left'), on('iPhone', '40 places are free again')]);
+  w.android = pool('android', 400, 250);
+  await w.look(NIGHT + 24 * HOUR);
+  assert.deepEqual(w.subjects().slice(4), [on('Android', 'all 400 gifts are given')]);
+  assert.match(w.mails[4].text, /No new member on Android gets it any more\. Take the offer out of the reel and the posts\./);
+});
+
+test('R-1409 385 given and 285 asleep: one alert with the true number, and none about few places', async () => {
+  const w = hqPools(pool('android', 385, 285));
+  await w.look();
+  w.android = pool('android', 390, 190);
+  await w.look(T0 + 10 * MIN);
+  assert.deepEqual(w.subjects(), [on('Android', '15 of 400 gifts are left')]);
+  assert.match(w.mails[0].text, /After that no new member on Android gets it\./);
+  // He makes the limit bigger in HQ: the word about the end is over, and the places count again.
+  w.android = pool('android', 390, 190, 1000);
+  await w.look(T0 + 20 * MIN);
+  assert.deepEqual(w.subjects().slice(1), [on('Android', 'all 200 places are in use')]);
+  w.android = pool('android', 390, 340, 1000);
+  await w.look(T0 + 30 * MIN);
+  assert.deepEqual(w.subjects().slice(2), [on('Android', '150 places are free again')]);
+});
+
+test('R-1409 a bigger limit with many free places takes the note away and rings nothing', () => {
+  for (const told of ['last', 'closed', 'few']) assert.deepEqual(poolNews(pool('android', 400, 300, 1000), told), { note: '', mail: null }, told);
+  assert.equal(poolNews(pool('android', 400, 300, 1000), ''), null);
+  assert.equal(poolNews(pool('android', 400, 300), 'closed'), null);
+});
+
+test('R-1409 no limit: no word about gifts that are left', () => {
+  assert.equal(poolNews(pool('iphone', 5000, 4900, null)), null);
+  assert.equal(poolNews(pool('iphone', 5000, 4800, null)).mail.subject, on('iPhone', 'all 200 places are in use'));
+  assert.match(poolNews(pool('iphone', 199)).mail.text, /^1 place is left\./);
+  assert.equal(poolNews(pool('iphone', 399, 300)).mail.subject, on('iPhone', '1 of 400 gifts is left'));
+  for (const bad of [null, {}, pool('watch', 200), { phone: 'android', places: '200', given: 200, inUse: 200 }]) assert.equal(poolNews(bad), null);
+});
+
+test('R-1409 both ring in one look; the offer is off: nothing rings and no note changes', async () => {
+  const w = hqPools(pool('android', 180), pool('iphone', 180));
+  w.on = false;
+  await w.look();
+  assert.deepEqual([w.mails.length, w.data.size], [0, 0]);
+  w.on = true;
+  const rings = await withPhone(w);
+  await w.look();
+  assert.deepEqual(w.subjects(), [on('Android', '180 of 200 places are in use'), on('iPhone', '180 of 200 places are in use')]);
+  assert.equal(rings.length, 2);
+  assert.deepEqual([w.note('android'), w.note('iphone')], ['few', 'few']);
+});
+
+test('R-1409 what he heard before the two pools counts for Android: no second alert', async () => {
+  for (const [old, given] of [['180', 185], ['200', 200]]) {
+    const w = hqPools(pool('android', given));
+    w.data.set(PLUS_LIFE_KEY, old);
+    await w.look();
+    assert.deepEqual(w.subjects(), [], old);
+  }
+  const w = hqPools(pool('android', 200, 60));
+  w.data.set(PLUS_LIFE_KEY, '200');
+  await w.look();
+  await w.look(T0 + 10 * MIN);
+  assert.deepEqual(w.subjects(), [on('Android', '60 places are free again')]);
+});
+
+test('R-1409 the email of one pool fails: its note stays, the next look tries again', async () => {
+  const w = hqPools(pool('android', 180));
+  w.mailFails = true;
+  await w.look();
+  assert.equal(w.note('android'), undefined);
+  w.mailFails = false;
+  await w.look(T0 + 10 * MIN);
+  assert.deepEqual(w.subjects(), [on('Android', '180 of 200 places are in use')]);
 });

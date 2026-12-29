@@ -27,11 +27,34 @@ The card "Plus for life" SHALL show for each phone type the places in use, the f
 
 #### Scenario: still works: the HQ of today with the new file
 - **WHEN** the new database file is live and the new HQ is not
-- **THEN** the card says "40 of 400 places given. 360 left.", the switch works, and the offer is not started before the new HQ and the gym panel are live
+- **THEN** the card says "40 of 400 places given. 360 left.", and the switch works
+
+#### Scenario: still works: the new HQ before the file
+- **WHEN** the new HQ is live and the database file is not
+- **THEN** the card, the alerts at 180 and 200 and the page's Android card work as today, and "Change the limit" does not show
 
 #### Scenario: still works: the switch and its log line
 - **WHEN** he starts or stops the offer
 - **THEN** the HQ log has one line with his sign-in
+
+### Requirement: He can change the limit in HQ
+The card SHALL let Aakash change the most gifts that each phone type gives for all time, and SHALL refuse a number below the gifts that are given.
+
+#### Scenario: a bigger limit
+- **WHEN** he taps "Change the limit", types 600 and taps "Save the limit"
+- **THEN** both lines say "at most 600", and the HQ log has one line with the old number, the new number and his sign-in
+
+#### Scenario: a number that does not fit
+- **WHEN** 49 Android gifts are given and he types 48, a part of a number or nothing
+- **THEN** the card says "Type a whole number from 49 to 100000.", and nothing changes
+
+#### Scenario: a gift is given while he types
+- **WHEN** the number is below the given gifts at the moment of the save
+- **THEN** the server refuses, and the card says "Not saved. Try again." with fresh numbers
+
+#### Scenario: the limit is bigger after all gifts were given
+- **WHEN** he heard "all 400 gifts are given" and makes the limit 600
+- **THEN** members get the gift again while places are free, and the alerts start again
 
 ### Requirement: HQ rings for each phone type
 HQ SHALL ring Aakash's phone and send the email one time at 180 places in use, at 200, when 20 of the 400 gifts are left, and when all 400 are given; and when 30 places are free again after 200. Each alert SHALL name the phone type.

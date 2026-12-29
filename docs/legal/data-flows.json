@@ -1978,11 +1978,11 @@
     },
     {
       "id": "plus-for-life",
-      "what": "MettleUp Plus free for life: that the account has it, the day it got it, how it got it, and when the app showed it. The coded phone number is compared with other accounts, so one person takes one place. To count the 4 workouts, the app sends their start and end times; the server does not keep them for the count",
+      "what": "MettleUp Plus free for life: that the account has it, the day it got it, how it got it, when the app showed it, and whether it was on Android or iPhone. The coded phone number is compared with other accounts, so one person takes one place. The server counts how many of these members have a running gym plan, to know how many places are free; it keeps no list of this. To count the 4 workouts, the app sends their start and end times; the server does not keep them for the count",
       "from": "member app (signed in only)",
       "to": "MettleUp server (Supabase: member_plus_life)",
       "platform": "Android, iPhone, server",
-      "who_sees": "MettleUp server; nobody in a gym. HQ sees only how many places are taken",
+      "who_sees": "MettleUp server; nobody in a gym. HQ sees only numbers: places in use and free, gifts given, and gifts whose member has a gym plan",
       "why": "MettleUp Plus",
       "keep_for": "until the account is deleted",
       "how_deleted": "deleting the account (the sign-in's delete removes the row; a delete that keeps a gym login removes it with the cloud copy)",
@@ -1991,7 +1991,7 @@
       "under18": "keep",
       "notice_section_en": "collect/A, keep",
       "notice_section_hi": "hi-collect/A, hi-keep",
-      "source_link": "supabase/migrations/0228_plus_for_life.sql",
+      "source_link": "supabase/migrations/0231_plus_gift_two_pools.sql",
       "code": { "tables": ["supabase:public.member_plus_life"] }
     }
   ]

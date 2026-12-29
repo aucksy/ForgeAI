@@ -283,6 +283,7 @@ const ACTIONS = {
   ai_limit_set: 'Changed a gym’s AI limit',
   plus_life_start: 'Started the offer “Plus for life”',
   plus_life_stop: 'Stopped the offer “Plus for life”',
+  plus_life_limit: 'Changed the limit of the offer “Plus for life”',
   gym_page_on: 'Switched a gym’s web page on',
   gym_page_off: 'Switched a gym’s web page off',
   support_open: 'Opened support access (emergency)',
@@ -1286,15 +1287,39 @@ export function aiCostRows(cost) {
   };
 }
 
-/** R-1405: the card "Plus for life" on System, from /api/system plusLife; null when HQ could not read it. PURE. */
+/**
+ * R-1405, R-1409: the card "Plus for life" on System, from /api/system plusLife; null when HQ could not read it. `lines` = the
+ * places, `limit` = the form for the most gifts of each phone type. A gym server without 0231 has one pool and no limit. PURE.
+ */
 export function plusLifeWords(p) {
   if (!p || !Number.isFinite(p.places) || !Number.isFinite(p.taken) || typeof p.on !== 'boolean') return null;
-  const places = `${p.taken} of ${p.places} places given. ${Math.max(0, p.places - p.taken)} left.`;
-  return p.on
-    ? { places, state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
+  const pools = Array.isArray(p.pools) && p.pools.length ? p.pools : null;
+  const one = `${p.taken} of ${p.places} places given. ${Math.max(0, p.places - p.taken)} left.`;
+  const switchWords = p.on
+    ? { state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
       question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.' }
-    : { places, state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
-      question: `Start the offer? The next members with 4 workouts get MettleUp Plus for life, until ${p.places} places are given.` };
+    : { state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
+      question: `Start the offer? The next members with 4 workouts get MettleUp Plus for life${pools
+        ? `: ${pools.map((x, i) => `${x.places}${i ? '' : ' places'} for ${phoneName(x.phone)}`).join(' and ')}.` : `, until ${p.places} places are given.`}` };
+  return pools ? { lines: poolLines(pools), limit: limitWords(pools), ...switchWords } : { lines: [one], limit: null, ...switchWords };
+}
+const phoneName = (phone) => (phone === 'iphone' ? 'iPhone' : 'Android');
+function poolLines(pools) {
+  const asleep = pools.reduce((n, x) => n + x.asleep, 0);
+  return [
+    ...pools.map((x) => `${phoneName(x.phone)}: ${x.inUse} of ${x.places} places in use, ${x.free} free. ${count(x.given, 'gift')} given${Number.isInteger(x.most) ? `, at most ${x.most}` : ''}.`),
+    ...(asleep === 1 ? ['1 gift sleeps: this member has a running gym plan. The place is free for others.'] : []),
+    ...(asleep > 1 ? [`${asleep} gifts sleep: these members have a running gym plan. Their places are free for others.`] : []),
+  ];
+}
+function limitWords(pools) {
+  const least = Math.max(1, ...pools.map((x) => x.given));
+  const now = pools[0].most;
+  return {
+    least, now: Number.isInteger(now) ? now : null, button: 'Change the limit', label: 'Most gifts for each phone type, for all time',
+    hint: `The same number for Android and for iPhone. The smallest number is ${least}.`,
+    save: 'Save the limit', no: 'Cancel', wrong: `Type a whole number from ${least} to 100000.`,
+  };
 }
 
 /** The lines under the storage bar on System, from /api/system room: none before a check worked. PURE. */

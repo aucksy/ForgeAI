@@ -19,3 +19,11 @@ A fresh critic read the plan, the file 0231, its test, the system map and the co
 | 13 | Some tasks needed a decision | Exact words, script and test names are in tasks 2.1, 2.3, 3.1 to 3.3. |
 | 14 | Running 0228 again puts one pool back | A line in the header of 0231. |
 | 15 | A borrowed iPhone or a false name gets the other pool | Known limit, written in D2. |
+
+## After the review (29 Dec 2026, 22:41 to 22:45)
+
+Aakash: "A", at most 400 gifts for each phone type. MAIN: the limit can be changed in HQ, and the offer does not wait for this change. So three answers above are changed:
+- Find 7: a cloud iPhone against our own server proves the name that an iPhone sends (task 4.5a).
+- Find 8: the offer may be on. HQ and gym panel read the old and the new answer and go live first; the file is last (D14). A cloud test runs the live step while gifts exist (task 4.2a).
+- Find 5 stays: an empty limit is still possible in the table.
+A fresh reader reads the new parts before the landing (task 4.4).

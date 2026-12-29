@@ -38,7 +38,7 @@ Measured: 362 ms with 10,000 gym members and 200 sleeping gifts (run 52571055951
 
 **D5. Waking up.** Nothing happens on the server: the count is made anew at each ask. The member keeps the gift row always, so the app shows Plus for life at once (plus-for-life D9: gym first, then gift). In use may then be over 200. No new gifts until it is under 200 again.
 
-**D6. The limit.** `most` = 400 for each pool. At 400 given gifts the pool gives nothing more, also when gifts sleep. If the owner's answer is "no limit", the file writes `most int` with no default (empty), and the card has no "at most".
+**D6. The limit.** `most` = 400 for each pool. At 400 given gifts the pool gives nothing more, also when gifts sleep. Aakash: "A" (29 Dec 2026, 22:44:18 IST). HQ can change the number: `hq_plus_life_most(p_most, p_actor)`, 1 to 100000, never below the gifts that one pool gave already (`BELOW_GIVEN`), one line in the HQ log with the old and the new number. An empty `most` (no limit) stays possible in the table; then the card has no "at most".
 The rule `plus_life_never_over` becomes `taken <= most and iphone_taken <= most`.
 
 **D7. The answers to the phone keep their form.** `given`, `open`, `full`, `off`, `since`, `promise`, `show`: the same names, for the pool of this phone. 0.89.0 needs no change. A phone that heard `full` asks again after 24 hours (plus-for-life D10), so a member with
@@ -52,10 +52,11 @@ The app line of 0.89.0 "First 200 members only." is true until the first gift sl
 - "Android: 37 of 200 places in use, 163 free. 49 gifts given, at most 400."
 - "iPhone: 3 of 200 places in use, 197 free. 3 gifts given, at most 400."
 - Only when one or more sleep: "12 gifts sleep: these members have a running gym plan. Their places are free for others."
+- New button "Change the limit": a number box "Most gifts for each phone type, for all time", a line "The same number for Android and for iPhone. The smallest number is 49.", "Save the limit" and "Cancel". A wrong number: "Type a whole number from 49 to 100000." Nothing is sent then. The terms say "at most 400 ... we can make this number bigger later".
 - State and buttons as today. The start question: "Start the offer? The next members with 4 workouts get MettleUp Plus for life: 200 places for Android and 200 for iPhone."
-- An answer without `pools` (HQ live before the file): the present words of `places` and `taken`.
+- An answer without `pools` (HQ live before the file): the present words of `places` and `taken`, and no "Change the limit".
 
-**D10. Alerts, for each pool.** Kept numbers: `alarm/plus-life-android` and `alarm/plus-life-iphone` in the store `BACKUP`; the old entry `alarm/plus-life` is not read any more (it was never written: the offer never ran). The first row that fits is sent:
+**D10. Alerts, for each pool.** Kept numbers: `alarm/plus-life-android` and `alarm/plus-life-iphone` in the store `BACKUP`. The old entry `alarm/plus-life` is read for Android only while the new entry does not exist: 180 = `few`, more = `full`. The first row that fits is sent:
 | When | Told before | Subject | Text | At night |
 | --- | --- | --- | --- | --- |
 | `most` is a number and given >= most | not "closed" | "Plus for life on Android: all 400 gifts are given" | "No new member on Android gets it any more. Take the offer out of the reel and the posts." | yes |
@@ -64,8 +65,8 @@ The app line of 0.89.0 "First 200 members only." is true until the first gift sl
 | places - in use >= 30 | "full" | "Plus for life on Android: 30 places are free again" | "You can put the offer back in the reel and the posts." | no |
 | places - in use <= 20 | nothing | "Plus for life on Android: 180 of 200 places are in use" | "20 places are left. Change the reel and the posts soon." | no |
 | places - in use >= 30 | "few" | nothing is sent; the note goes back to "nothing" | - | - |
-The note holds one word: `few`, `full`, `last` or `closed`; no entry = nothing told. After "last" only "closed" can come: the limit matters more than the places. Answer B (no limit, `most` empty): the rows of the limit never fit. After "30 places are free again" the note is empty, so the next 180 and 200 are told again. The gap between 20 and 30 stops a row of alerts when members come and go.
-Both numbers in the words come from the answer. No alert when the offer is off, only the state is not touched. An answer without `pools`: nothing is told.
+The note holds one word: `few`, `full`, `last` or `closed`; no entry or an empty one = nothing told. A day-only row that must wait does not hold back a row that rings at night. When he makes the limit bigger, `last` and `closed` are not true any more: the note is empty again and the places count. After "last" only "closed" can come: the limit matters more than the places. Answer B (no limit, `most` empty): the rows of the limit never fit. After "30 places are free again" the note is empty, so the next 180 and 200 are told again. The gap between 20 and 30 stops a row of alerts when members come and go.
+Both numbers in the words come from the answer. No alert when the offer is off, only the state is not touched. An answer without `pools` (HQ live before the file): the way of 0228 stays, one pool, 180 and all.
 
 **D11. The public answer for the page.** `GET /plus-life/status` answers `{open, iphone}`: `open` = the offer is on and 10 or more Android places are free (the page of R-1408 reads this name); `iphone` = the same for the iPhone pool. No numbers go out.
 An answer without `pools`: `open` as today, `iphone` false. `plusCards` in `deploy/panel/appLink.js` takes `iphone` from this answer; the constant `PLUS_ON_IPHONE` goes away.
@@ -75,7 +76,10 @@ An answer without `pools`: `open` as today, `iphone` false. `plusCards` in `depl
 **D13. Limits that stay.** A member who joined the gym while signed out and has no number in the account has no bridge: that gift does not sleep, and the member loses nothing.
 A member who deletes the account while the gift sleeps: the gift goes, and the place counts as used from then on (plus-for-life D4).
 
-**D14. Order.** Database file → HQ → gym panel (page, terms, privacy). The offer stays OFF until all three are live: with the new file and the old HQ, the old alarm and the page would read both pools as one. Two conditions for "Start the offer": all three are live, and a real iPhone request was seen with "Darwin" or "CFNetwork" in its `user-agent` (task 4.5). So no iPhone gift stands in the Android pool. If the offer starts first, the gifts that exist at that moment count as Android (MAIN).
+**D14. Order (changed by MAIN, 29 Dec 2026, 22:41).** The reel is public and gets paid reach, so the offer starts when 0.89.0 is on Google Play for everyone, with 0228 as it is. This change does not hold it back, so 0231 must be able to go live while the offer is ON.
+HQ and gym panel first: both read the old and the new answer. The database file last, in the same hour, because the terms name the two pools from the panel on. Every gift that exists then counts as Android (`phone` gets 'android').
+Proof in the cloud: offer on, 60 gifts, 12 asleep, then 0231, counts right, new asks right, the undo, counts right, 0231 again (task 4.2a). Way back: `undo-0231.sql` (one pool again, no member loses a gift).
+The type of an iPhone request is proved on a cloud iPhone against our own server (task 4.5a). The first real iPhone is a second look, not a stop for the Android pool.
 
 ## Source of truth and refresh
 

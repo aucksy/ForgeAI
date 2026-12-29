@@ -66,7 +66,7 @@ test('start and stop: the gym server gets the switch and who tapped, and the ans
 
 test('a wrong body changes nothing', async () => {
   const s = server();
-  for (const body of [{}, { on: null }, { on: 'true' }, { on: 1 }, []]) {
+  for (const body of [{}, { on: null }, { on: 'true' }, { on: 1 }, [], { most: 0 }, { most: 100_001 }, { most: 50.5 }, { most: '500' }, { most: null }, { on: true, most: 500 }]) {
     const r = await set(s, body);
     assert.equal(r.status, 400, JSON.stringify(body));
     assert.deepEqual(await r.json(), { error: 'BAD_REQUEST' });
@@ -104,4 +104,16 @@ test('still works: the storage card, when the places cannot be read', async () =
     assert.equal(r.plusLife, null);
     assert.deepEqual(r.system, { dbBytes: 5, dbLimitBytes: 10 });
   }
+});
+
+test('R-1409 the limit: the gym server gets the number and who tapped; its "no" goes back as it is', async () => {
+  const s = server({ hq_plus_life_most: (a) => answer(200, { ...STATE, most: a.p_most }) });
+  const r = await set(s, { most: 600 });
+  assert.deepEqual([r.status, await r.json()], [200, { plusLife: { ...STATE, most: 600 } }]);
+  assert.deepEqual(s.asked, [['hq_plus_life_most', { p_actor: OWNER, p_most: 600 }]]);
+  const below = await set(server({ hq_plus_life_most: () => answer(400, { code: 'P0001', message: 'BELOW_GIVEN' }) }), { most: 5 });
+  assert.deepEqual([below.status, await below.json()], [400, { error: 'BELOW_GIVEN' }]);
+  const old = await set(server({ hq_plus_life_most: MISSING }), { most: 600 });
+  assert.deepEqual(await old.json(), { error: 'NOT_READY' });
+  assert.equal((await set(server(), { most: 600 }, { signedIn: false })).status, 401);
 });

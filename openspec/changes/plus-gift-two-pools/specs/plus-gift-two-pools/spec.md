@@ -106,6 +106,17 @@ A pool SHALL give no gift after 400 given gifts, also when gifts sleep.
 - **WHEN** 400 Android gifts are given and 250 of them sleep
 - **THEN** no new Android member gets the gift, every gift member keeps the gift, and the iPhone pool goes on
 
+### Requirement: The change goes live while the offer runs
+The database file SHALL keep each gift that exists, and SHALL count it in the Android pool.
+
+#### Scenario: the file goes live while the offer is on
+- **WHEN** 60 gifts are given, 12 of these members have a running gym plan, and the file goes live
+- **THEN** each member keeps the gift, HQ says 48 Android places in use and 60 gifts given, 0 for iPhone, and the offer stays on
+
+#### Scenario: the way back
+- **WHEN** the undo file runs after new gifts were given
+- **THEN** each member keeps the gift, and HQ shows one pool with all given gifts
+
 ### Requirement: The page "Get the app" names the iPhone places
 The page SHALL show the iPhone card only while the offer is on and 10 or more iPhone places are free.
 
