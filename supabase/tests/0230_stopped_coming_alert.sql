@@ -54,9 +54,28 @@ $$;
 create or replace function pg_temp.t230_stop() returns trigger
   language plpgsql as $$
 begin
-  if new.kind = 'stopped_coming' and new.gym_id::text = current_setting('t230.stop', true) then raise exception 'T230 STOP'; end if;
+  if new.kind = 'stopped_coming' and new.gym_id::text = current_setting('t230.stop', true) then
+    if current_setting('t230.how', true) = 'cancel' then raise exception 'T230 TIME' using errcode = '57014'; end if;
+    raise exception 'T230 STOP';
+  end if;
   return new;
 end $$;
+
+-- The job at 10:00 on each day: "0001" = an alert on the 4th day.
+create or replace function pg_temp.t230_days(p_from date, p_to date) returns text
+  language plpgsql as $$
+declare v text := '';
+begin
+  for k in 0 .. p_to - p_from loop v := v || public.stopped_alerts_run(pg_temp.t230_at(p_from + k)); end loop;
+  update public.gym_stopped_runs set last_on = date '9999-01-01';
+  return v;
+end $$;
+
+create or replace function pg_temp.t230_visit(p_gym uuid, p_member text, p_on date) returns void
+  language sql as $$
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    values (p_gym, 'visit', p_member || '-on-' || p_on, jsonb_build_object('memberId', p_member, 'visitedOn', to_char(p_on, 'YYYY-MM-DD')), 1)
+$$;
 
 create or replace function pg_temp.t230_save(p_key text, p_when text) returns text
   language plpgsql as $$
@@ -259,6 +278,79 @@ begin
   fails := fails || pg_temp.t230_is('10others', (select count(*) from public.gym_alerts where tag in ('fee_due:t230', 'order:t230'))::text, '2');
   fails := fails || pg_temp.t230_is('10time', (select string_agg(schedule || ' ' || command, ';') from cron.job where jobname = 'mettleup-stopped-coming'),
     '*/5 4-6 * * * select public.stopped_alerts_run(now())');
+
+  -- 12. WHO COUNTS AS NEW, day by day. Asha was last seen 10 days before `mon`; she is on the list 10 days after a visit.
+  update public.gym_stopped_runs set last_on = date '9999-01-01';
+  -- She comes in the evening of the alert, and stops again.
+  gid := pg_temp.t230_gym('T230IA', mon);
+  got := to_jsonb(public.stopped_alerts_run(pg_temp.t230_at(mon)));
+  perform pg_temp.t230_visit(gid, 'asha', mon);
+  checks := checks + 1; fails := fails || pg_temp.t230_is('12sameday', got || pg_temp.t230_days(mon + 1, mon + 11), '100000000010');
+  -- She came yesterday, and the desk was offline: the visit is saved after the alert.
+  gid := pg_temp.t230_gym('T230IB', mon);
+  got := to_jsonb(public.stopped_alerts_run(pg_temp.t230_at(mon)));
+  perform pg_temp.t230_visit(gid, 'asha', mon - 1);
+  checks := checks + 1; fails := fails || pg_temp.t230_is('12late', got || pg_temp.t230_days(mon + 1, mon + 11), '100000000100');
+  -- Nova joined 20 days ago and came one time. She comes the day after the alert, and is on the list again 2 days later:
+  -- she counts again only when 7 days are over.
+  gid := pg_temp.t230_gym('T230IC', mon);
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'nova', jsonb_build_object('fullName', 'nova', 'joinedOn', to_char(mon - 20, 'YYYY-MM-DD')), 1),
+    (gid, 'membership', 'nova-p', jsonb_build_object('memberId', 'nova', 'startsOn', to_char(mon - 20, 'YYYY-MM-DD'), 'endsOn', to_char(mon + 200, 'YYYY-MM-DD')), 1);
+  perform pg_temp.t230_visit(gid, 'nova', mon - 16);
+  got := to_jsonb(public.stopped_alerts_run(pg_temp.t230_at(mon)));
+  perform pg_temp.t230_visit(gid, 'nova', mon + 1);
+  checks := checks + 3;
+  fails := fails || pg_temp.t230_is('12two', pg_temp.t230_line(gid), '1 2 members are on');
+  fails := fails || pg_temp.t230_is('12onagain', (select string_agg(x.id, ' ' order by x.id) from public._stopped_members(gid, mon + 3) as x(id)), 'asha nova');
+  fails := fails || pg_temp.t230_is('12sevendays', got || pg_temp.t230_days(mon + 1, mon + 7), '10000001');
+  -- Her plan ends and she renews, with no visit: on the list again, and told one time only.
+  gid := pg_temp.t230_gym('T230ID', mon);
+  got := to_jsonb(public.stopped_alerts_run(pg_temp.t230_at(mon)));
+  update public.crm_records set data = data || jsonb_build_object('endsOn', to_char(mon + 2, 'YYYY-MM-DD')) where gym_id = gid and id = 'asha-p';
+  insert into public.crm_records(gym_id, kind, id, data, version) values (gid, 'membership', 'asha-p2',
+    jsonb_build_object('memberId', 'asha', 'startsOn', to_char(mon + 5, 'YYYY-MM-DD'), 'endsOn', to_char(mon + 200, 'YYYY-MM-DD')), 1);
+  checks := checks + 3;
+  fails := fails || pg_temp.t230_is('12noplan', (select count(*) from public._stopped_members(gid, mon + 4))::text, '0');
+  fails := fails || pg_temp.t230_is('12renewed', (select string_agg(x.id, ' ') from public._stopped_members(gid, mon + 20) as x(id)), 'asha');
+  fails := fails || pg_temp.t230_is('12oneonly', got || pg_temp.t230_days(mon + 1, mon + 25), '1' || repeat('0', 25));
+  -- From "Never" back to "Every day": she came in during "Never" and stopped again.
+  gid := pg_temp.t230_gym('T230IE', mon);
+  got := to_jsonb(public.stopped_alerts_run(pg_temp.t230_at(mon)));
+  insert into public.gym_alert_settings(gym_id, stopped, stopped_from) values (gid, 'off', mon);
+  perform pg_temp.t230_visit(gid, 'asha', mon + 2);
+  for k in 1 .. 19 loop got := to_jsonb(got::text::int + public.stopped_alerts_run(pg_temp.t230_at(mon + k))); end loop;
+  update public.gym_alert_settings set stopped = 'daily', stopped_from = mon + 20 where gym_id = gid;
+  checks := checks + 1; fails := fails || pg_temp.t230_is('12back', got || pg_temp.t230_days(mon + 20, mon + 21), '110');
+  -- A plan and a visit with an odd date: only they are left out.
+  gid := pg_temp.t230_gym('T230IF', mon);
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'odd', jsonb_build_object('fullName', 'odd', 'joinedOn', '2026-02-30'), 1),
+    (gid, 'membership', 'odd-p', jsonb_build_object('memberId', 'odd', 'startsOn', '2026-02-30', 'endsOn', to_char(mon + 200, 'YYYY-MM-DD')), 1),
+    (gid, 'visit', 'odd-v', jsonb_build_object('memberId', 'odd', 'visitedOn', '2026-13-01'), 1);
+  checks := checks + 1; fails := fails || pg_temp.t230_is('12odd', pg_temp.t230_days(mon, mon) || pg_temp.t230_line(gid), '11 1 member is on');
+  -- The first 14 days of a gym's check-ins: the list may have a name, no alert goes out.
+  gid := pg_temp.t230_gym('T230IG', mon);
+  delete from public.crm_records where gym_id = gid and kind = 'visit' and (data->>'memberId' = 'asha' or data->>'visitedOn' < to_char(mon - 11, 'YYYY-MM-DD'));
+  perform pg_temp.t230_visit(gid, 'asha', mon - 11);
+  checks := checks + 2;
+  fails := fails || pg_temp.t230_is('12listed', (select string_agg(x.id, ' ') from public._stopped_members(gid, mon + 1) as x(id)), 'asha');
+  fails := fails || pg_temp.t230_is('12twoweeks', pg_temp.t230_days(mon - 1, mon + 4), '000010');
+  -- A time limit stops one gym: the alert of the other gym stays or comes 5 minutes later.
+  gid := pg_temp.t230_gym('T230IH', mon);
+  gf := pg_temp.t230_gym('T230II', mon);
+  perform set_config('t230.how', 'cancel', true);
+  perform set_config('t230.stop', gid::text, true);
+  n := public.stopped_alerts_run(pg_temp.t230_at(mon)) + public.stopped_alerts_run(pg_temp.t230_at(mon, '10:05'));
+  checks := checks + 2;
+  fails := fails || pg_temp.t230_is('12other', n || pg_temp.t230_line(gf), '11 1 member is on');
+  select * into r from public.gym_stopped_runs where gym_id = gid;
+  fails := fails || pg_temp.t230_is('12limit', coalesce(r.fault, 'none') || ' ' || coalesce(r.last_on::text, 'open'), '57014 open');
+  perform set_config('t230.stop', '', true);
+  -- Two runs at the same time: the lock is the first thing after the time.
+  checks := checks + 1;
+  fails := fails || pg_temp.t230_is('12lock', (select (position('pg_try_advisory_xact_lock' in prosrc) between 1 and position('for g in' in prosrc))::text
+    from pg_proc where proname = 'stopped_alerts_run'), 'true');
 
   -- 11. A BIG GYM: 2,000 members with 60 visits each, in less than 5 seconds.
   update public.gym_stopped_runs set last_on = date '9999-01-01';

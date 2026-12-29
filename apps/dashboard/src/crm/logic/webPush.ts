@@ -156,7 +156,7 @@ export const STOPPED_ALERT_WORDS = {
   daily: 'Every day',
   weekly: 'Once a week, on Monday',
   off: 'Never',
-  how: 'You get one alert in the morning, and only when a new member is on the list.',
+  how: 'You get one alert in the morning, and only when one more member stops coming.',
   none: 'You get no alert. The list on Today and Visits stays.',
   deskDaily: 'Members who stopped coming: every day.',
   deskWeekly: 'Members who stopped coming: once a week, on Monday.',

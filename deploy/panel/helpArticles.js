@@ -101,10 +101,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Members who stopped coming (alert)',
     text:
-      'When a new member is on the "Stopped coming" list, you get one alert between 10 am and 12 noon. It says how many members, never a name. ' +
+      'When one more member stops coming, you get one alert between 10 am and 12 noon. It says how many members, never a name. ' +
       'Tap it to see who, then tap "Message". ' +
       'To change how often it comes, open Settings. Under "Members who stopped coming", pick every day, once a week or never. ' +
-      'If your gym has few check-ins that week, the alert waits.',
+      'If your gym has few check-ins that week, or began check-ins less than 2 weeks ago, the alert waits.',
   },
   {
     // R-1200: the open page is quiet too after this tap. R-1315: the first sentence.

@@ -2810,7 +2810,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Every day': 'Har din',
   'Once a week, on Monday': 'Hafte mein ek baar, Monday ko',
   'Never': 'Kabhi nahi',
-  'You get one alert in the morning, and only when a new member is on the list.': 'Subah ek hi alert aata hai, aur tabhi jab list mein koi naya member aata hai.',
+  'You get one alert in the morning, and only when one more member stops coming.': 'Subah ek hi alert aata hai, aur tabhi jab koi aur member aana band karta hai.',
   'You get no alert. The list on Today and Visits stays.': 'Koi alert nahi aayega. Today aur Visits par list rahegi.',
   'Members who stopped coming: every day.': 'Jin members ne aana band kiya: har din.',
   'Members who stopped coming: once a week, on Monday.': 'Jin members ne aana band kiya: hafte mein ek baar, Monday ko.',

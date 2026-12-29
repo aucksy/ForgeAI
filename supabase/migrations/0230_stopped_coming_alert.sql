@@ -8,16 +8,19 @@
 --    (apps/dashboard/src/crm/logic/attendance.ts). It gives the record ids only. supabase/tests/stopped-coming-cases.json holds
 --    made-up gyms with the answer of the admin app; the test of this file must give the same members. A change of the rule goes
 --    into both.
--- 2. WHO IS NEW. No row in gym_stopped_told; or a visit after told_on, and told_on is 7 days or more ago.
+-- 2. WHO IS NEW. No row in gym_stopped_told; or a visit since told_on, and told_on is 7 days or more ago. Whoever is told had
+--    no visit on that day and the day before, so a visit with one of these two dates came in later (the desk was offline).
 -- 3. TOO FEW CHECK-INS. No visit at this branch yesterday and the day before, or the last 7 days have less than half of the
---    visits of a usual week: the gym's records are not complete, so nobody is named and the gym waits.
+--    visits of a usual week: the gym's records are not complete, so nobody is named and the gym waits. The same in the first
+--    14 days of its check-ins: a member who joined before them looks as if they came too little.
 -- 4. THE OWNER'S CHOICE. gym_alert_settings.stopped: 'daily' (default), 'weekly' (from Monday), 'off'.
 -- 5. FAULTS. Each gym is its own block. When its alert cannot be made, nothing of this gym is kept and the next gym goes on;
---    gym_stopped_runs.fault holds the code of the error.
+--    gym_stopped_runs.fault holds the code of the error. A time limit that stops one gym ends the run, and keeps the others.
 -- 6. ORDER OF THE LIVE STEPS. The admin app first (it knows the new kind), then this file.
 --
 -- UNDO: select cron.unschedule('mettleup-stopped-coming'); delete from public.gym_alerts where kind = 'stopped_coming';
---   The tables and the two columns may stay. 0197's owner_alert_settings and 0193's _alert_needs can be run again.
+--   Then 0197's owner_alert_settings MUST be run again: without it Settings still promises the alert. The tables, the two
+--   columns, the kind and 0193's _alert_needs may stay. Whoever drops the tables deletes their two rows in keep_rules first.
 
 begin;
 set local lock_timeout = '3s';
@@ -378,7 +381,7 @@ begin
         into n1, n2, n3, v_first
         from x
        where x.v < d;
-      continue when n1 = 0 or (d - v_first >= 21 and n2 * 8 < n3);
+      continue when n1 = 0 or d - v_first < 14 or (d - v_first >= 21 and n2 * 8 < n3);
 
       select array_agg(x.id) into v_new
         from public._stopped_members(g.gym_id, d) as x(id)
@@ -387,7 +390,7 @@ begin
           or (o.told_on <= d - 7 and exists (
                select 1 from public.crm_records r
                 where r.gym_id = g.gym_id and r.kind = 'visit' and not r.deleted and r.data->>'memberId' = x.id
-                  and public._iso_day(r.data->>'visitedOn') > o.told_on and public._iso_day(r.data->>'visitedOn') <= d));
+                  and public._iso_day(r.data->>'visitedOn') >= o.told_on - 1 and public._iso_day(r.data->>'visitedOn') <= d));
       n1 := coalesce(cardinality(v_new), 0);
 
       if n1 > 0 then
@@ -404,11 +407,13 @@ begin
       end if;
       update public.gym_stopped_runs set last_on = d, looked_on = d where gym_id = g.gym_id;
       if n1 > 0 then made := made + 1; end if;
-    exception when others then
+    exception when query_canceled or others then
       perform public._fault('stopped_alerts_run', sqlstate); raise warning 'stopped_coming alert for % not made: %', g.gym_id, sqlerrm;
       insert into public.gym_stopped_runs(gym_id, tried_at, fault, fault_at)
         values (g.gym_id, p_now, case when sqlerrm = 'ALERT_NOT_MADE' then sqlerrm else sqlstate end, p_now)
         on conflict (gym_id) do update set tried_at = excluded.tried_at, fault = excluded.fault, fault_at = excluded.fault_at;
+      -- "others" does not hold a time limit (57014). This gym stands last now; the next run goes on with the others.
+      if sqlstate = '57014' then exit; end if;
     end;
   end loop;
   return made;

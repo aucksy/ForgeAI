@@ -1325,7 +1325,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-stopped-alert',
     lines: [
       {
-        text: 'You now get an alert when members stop coming, so you can write to them before they leave. It comes at most once a day, between 10 am and 12 noon, and only when a new member is on the list.',
+        text: 'You now get an alert when members stop coming, so you can write to them before they leave. It comes at most once a day, between 10 am and 12 noon, and only when one more member stops coming.',
         go: { label: 'Open the list', path: '/attendance/risk' },
       },
       {

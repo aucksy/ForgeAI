@@ -117,11 +117,15 @@ test('a member of the alert who came in is not on the list; without an answer no
   await expect(rows(page).filter({ hasText: 'Priya Menon' })).toHaveCount(0);
   const all = await rows(page).count();
   expect(all).toBeGreaterThan(3);
+  /** The list as a person reads it, without the mark and without Sahil, who stands first because of it. */
+  const others = async () => (await rows(page).allInnerTexts()).map((x) => x.replace(/Just added\s*/, '').trim()).filter((x) => !x.includes('Sahil Kapoor'));
+  const before = await others();
 
   await page.route(/\/rpc\/owner_stopped_new/, (route) => route.abort());
   await show(page, { ...PHONE, path: '/attendance/risk' });
   await expect(rows(page)).toHaveCount(all, { timeout: 15_000 });
   await expect(main(page).getByText('Just added')).toHaveCount(0);
+  expect(await others(), 'the same rows in the same order').toEqual(before);
   await page.unroute(/\/rpc\/owner_stopped_new/);
 
   st.known = false; // a server before 0230
@@ -130,17 +134,34 @@ test('a member of the alert who came in is not on the list; without an answer no
   await expect(main(page).getByText('Just added')).toHaveCount(0);
 });
 
+test('all of them came in: the list says so in its own words', async ({ page }) => {
+  const server = await calmGym(page, 'quiet');
+  alertServer(server, { ids: ['reg-5'] });
+  await show(page, { ...PHONE, path: '/attendance/risk' });
+  await see(main(page).getByText('Nobody has stopped coming'), { timeout: 15_000 });
+  await expect(main(page)).toContainText('Every member with a running plan is coming as usual, or is on a freeze.');
+  await expect(rows(page)).toHaveCount(0);
+});
+
 test('Settings: the owner picks how often it comes; not saved shows the old choice; an older server has no such part', async ({ page }) => {
   const { st } = await gym(page);
   await show(page, { ...PHONE, path: '/settings' });
   await see(choice(page), { timeout: 15_000 });
   await expect(choice(page)).toContainText('Members who stopped coming');
   await expect(option(page, 'Every day')).toHaveAttribute('aria-pressed', 'true');
-  await expect(choice(page)).toContainText('You get one alert in the morning, and only when a new member is on the list.');
+  await expect(choice(page)).toContainText('You get one alert in the morning, and only when one more member stops coming.');
   await shot(page, 'setting-phone-dark', choice(page));
 
+  // The new choice is pressed at once, before the server answers; "Saved." comes with the answer.
+  let answer = () => {};
+  const held = new Promise((done) => { answer = done; });
+  await page.route(/\/rpc\/owner_save_stopped_alert/, async (route) => { await held; await route.fallback(); });
   await option(page, 'Once a week, on Monday').click();
+  await expect(option(page, 'Once a week, on Monday')).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(page).getByRole('status')).toHaveText('');
+  answer();
   await expect(choice(page).getByRole('status')).toHaveText('Saved.');
+  await page.unroute(/\/rpc\/owner_save_stopped_alert/);
   await expect(option(page, 'Once a week, on Monday')).toHaveAttribute('aria-pressed', 'true');
   expect(st.when).toBe('weekly');
 

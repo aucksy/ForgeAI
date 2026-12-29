@@ -26,7 +26,7 @@ The gym SHALL get at most one alert on a day about members who stopped coming, a
 - **THEN** one alert comes and says "12 members are on your “Stopped coming” list."
 
 #### Scenario: a member comes back and stops again
-- **WHEN** a member of an earlier alert came in after it, and is on the list again 7 days or more after that alert
+- **WHEN** a member of an earlier alert came in after it, also in the evening of the same day, and is on the list again 7 days or more after that alert
 - **THEN** the member counts as new one more time
 
 #### Scenario: a new member who goes on and off the list
@@ -78,6 +78,14 @@ The alert SHALL wait when the gym's records cannot tell.
 #### Scenario: a week with too few records
 - **WHEN** the desk is offline for a week and only 2 members scan each day
 - **THEN** no alert comes until a week has half of its usual check-ins again
+
+#### Scenario: the first two weeks of a gym
+- **WHEN** the first check-in of the gym is less than 14 days old
+- **THEN** no alert comes, because members who joined before it look as if they came too little
+
+#### Scenario: a time limit stops one gym
+- **WHEN** the database stops the work on one very big gym
+- **THEN** the alerts of the gyms before it stay, and the next run goes on with the other gyms
 
 #### Scenario: the alert could not be saved
 - **WHEN** the line of the alert cannot be written
