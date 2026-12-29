@@ -11,7 +11,7 @@ import { AI_PAGE_IDS, aiPageIdsFor, pageShown, pageById, toolsForClaude } from '
 import { helpSystem } from './help.js';
 import { ALL_HELP_ARTICLES, HELP_ARTICLES, helpArticlesFor } from './helpArticles.js';
 import { matchPages } from './helpPages.js';
-import { aiChargeOn, gymPagesOpen, joinPayOpen, pageAiOn, switchOn, switchesAnswer } from './switches.js';
+import { aiChargeOn, gymPagesOpen, joinPayOpen, pageAiOn, switchOn, switchesAnswer, withNewApp } from './switches.js';
 import worker, { selfJoinDesc } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -192,4 +192,22 @@ test('the 2 help articles about check-in by location are in the live help only w
     assert.ok(helpArticlesFor({ LOCATION_APP_OUT: 'live' }).includes(a), id);
     assert.ok(!helpSystem(helpArticlesFor({})).includes(a.title), id);
   }
+});
+
+test('R-1408 the 2 articles open without a deploy: HQ says that the new app is out; no answer changes nothing', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  let asked = 0;
+  const env = (reply, more) => ({ LOCATION_APP_OUT: 'off', X: 1, HQ_PUSH: { fetch: async (url) => { asked += 1; assert.equal(url, 'https://hq.mettleup.fit/new-app/status'); return reply(); } }, ...more });
+  const says = (body, status = 200) => () => new Response(JSON.stringify(body), { status });
+  const open = await withNewApp(env(says({ out: true })));
+  assert.deepEqual([open.LOCATION_APP_OUT, open.X, typeof open.HQ_PUSH.fetch], ['live', 1, 'function']);
+  assert.ok(helpArticlesFor(open).some((a) => a.id === 'check-in-by-location'));
+  for (const reply of [says({ out: false }), says({ out: 'true' }), says({ error: 'NOT_FOUND' }, 404), says(null), () => { throw new Error('down'); }]) {
+    assert.equal((await withNewApp(env(reply))).LOCATION_APP_OUT, 'off');
+  }
+  assert.equal(asked, 6);
+  await withNewApp(env(() => assert.fail('the var says it already'), { LOCATION_APP_OUT: 'live' }));
+  assert.equal(await withNewApp(undefined), undefined);
+  // The help asks before it reads its articles.
+  assert.match(readFileSync(new URL('./help.js', import.meta.url), 'utf8'), /if \(taken\.refused\) return taken\.refused;\s+env = await withNewApp\(env\);/);
 });

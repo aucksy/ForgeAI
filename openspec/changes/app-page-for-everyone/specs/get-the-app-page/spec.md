@@ -49,6 +49,21 @@ The page SHALL show the card about the first 200 members only while HQ says that
 - **WHEN** HQ is down, slow (1.5 seconds) or older than this change
 - **THEN** the page opens without the card
 
+### Requirement: Help about the new app waits for the new app
+The help SHALL have the two articles about check-in by location only from the day that app 0.89.0 is on Google Play for everyone. HQ SHALL say so with one yes or no: yes from the moment that the owner starts "Plus for life", also after the offer stops. No deploy is needed for it.
+
+#### Scenario: Before the new app is out
+- **WHEN** a member or an owner asks the help about check-in by location, the offer never ran and no gift was given
+- **THEN** the answer does not use the two articles
+
+#### Scenario: The owner starts the offer
+- **WHEN** the owner taps "Start the offer" in HQ
+- **THEN** the help uses the two articles within 10 minutes, without a deploy, and still does after the offer stops
+
+#### Scenario: HQ does not answer the help
+- **WHEN** HQ is down, slow (1.5 seconds) or older than this change
+- **THEN** the help answers as before, without the two articles
+
 ### Requirement: A picture shows what the app is
 The page SHALL show one real picture of a workout in the app, and the picture SHALL NOT push the Google Play button off the first screen.
 
