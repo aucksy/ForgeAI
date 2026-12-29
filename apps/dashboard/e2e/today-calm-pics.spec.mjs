@@ -32,7 +32,8 @@ for (const kind of ['busy', 'quiet', 'new', 'no-visits']) {
       const real = navigator.userAgent;
       Object.defineProperty(navigator, 'userAgent', { get: () => (window.innerWidth < 600 ? real.replace(/\(.*?\)/, '(Linux; Android 16; Pixel 9)') : real) });
     });
-    await calmGym(page, kind);
+    // No gym had a number to confirm in the last 30 days (29 Dec 2026), so no picture shows that line.
+    await calmGym(page, kind, { number: false });
     await show(page, { ...PHONE, theme: 'dark' });
     await shots(page, `${kind}-phone-dark`);
     if (kind === 'busy' && (await page.getByTestId('needs-show-more').count()) > 0) {

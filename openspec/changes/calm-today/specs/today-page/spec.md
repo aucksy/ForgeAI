@@ -9,7 +9,7 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 
 #### Scenario: a new person stands first
 - WHEN a person wants to join, another asks to be added, 2 members ask for a pause and a renewal, and a member typed a number at the poster
-- THEN the lines stand in this order: join, add, the 2 requests; the number is the last line of the list
+- THEN the lines stand in this order: asks to be added, wants to join, the 2 requests; the number is the last line of the list
 
 #### Scenario: one request starts with the name and its button does the next step
 - WHEN one person wants to join

@@ -487,7 +487,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
 
   // Owner, 29 Dec 2026: the jobs a gym gets most stand first: a new person, then a member's request, then who is here with
   // money to pay, then who wrote, the shop, and what can wait an hour. A number typed at the poster is the last one.
-  const jobs: Job[] = [...jobOf('online-join'), ...jobOf('desk-ask'), ...jobOf('plan-request')];
+  const jobs: Job[] = [...jobOf('desk-ask'), ...jobOf('online-join'), ...jobOf('plan-request')];
   if (came.length === 1) {
     const r = came[0];
     jobs.push({ id: 'came-in', text: t('{name} came in today', { name: r.view.member.fullName }), small: cameInDetail(r), memberId: r.view.member.id, action: t('Open'), go: () => navigate(`/members/${r.view.member.id}`), testid: 'needs-you-came-in' });

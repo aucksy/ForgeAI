@@ -22,7 +22,7 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   const lines = page.getByTestId('needs-lines').locator('li:visible');
   await expect(lines).toHaveCount(3);
   // Owner, 29 Dec 2026: the jobs a gym gets most stand first. One request starts with the name.
-  await expect(page.getByTestId('needs-lines').locator('li:visible > button')).toHaveText([/^Neha Singh wants to join.*3 Months · ₹6,000.*Review$/, /^Om Prakash asks to be added.*Add$/, /^2 requests to answer.*Answer$/]);
+  await expect(page.getByTestId('needs-lines').locator('li:visible > button')).toHaveText([/^Om Prakash asks to be added.*Add$/, /^Neha Singh wants to join.*3 Months · ₹6,000.*Review$/, /^2 requests to answer.*Answer$/]);
   await see(page.getByTestId('needs-show-more'));
   // What stands behind it has names: a job must not hide behind a number.
   await expect(page.getByTestId('needs-behind')).toContainText('came in');
@@ -60,7 +60,7 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   await page.getByTestId('needs-show-more').click();
   expect(await lines.count()).toBeGreaterThan(5);
   const order = await page.getByTestId('needs-lines').locator('li:visible > button').evaluateAll((all) => all.map((b) => b.dataset.testid));
-  expect(order).toEqual(['needs-you-online-join', 'needs-you-desk-ask', 'needs-you-plan-request', 'needs-you-came-in', 'fees-due-today', 'needs-you-call-today', 'needs-you-birthdays', 'needs-you-ends-today', 'needs-you-phone-link']);
+  expect(order).toEqual(['needs-you-desk-ask', 'needs-you-online-join', 'needs-you-plan-request', 'needs-you-came-in', 'fees-due-today', 'needs-you-call-today', 'needs-you-birthdays', 'needs-you-ends-today', 'needs-you-phone-link']);
 
   // Two members came in with a problem: their line opens their names in place.
   await page.getByTestId('needs-you-came-in').click();

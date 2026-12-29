@@ -40,8 +40,8 @@ describe('Needs you', () => {
     const plans = [{ id: 'p1', kind: 'freeze' as const, memberName: 'Priya Menon' }];
     const askers = [{ id: 'e1', name: 'Neha Singh' }, { id: 'd1', name: 'Om Prakash' }, { id: 'l1', name: 'Ritika Jain' }, { id: 'o1', name: 'Amit $& Rao' }, { id: 'x', name: 'Nobody' }];
     expect(needsLines(one, plans, askers).map((l) => l.text)).toEqual([
-      'Neha Singh wants to join',
       'Om Prakash asks to be added',
+      'Neha Singh wants to join',
       'Priya Menon asks to pause their plan',
       '1 member message to reply to',
       '1 member question to answer',
@@ -50,8 +50,8 @@ describe('Needs you', () => {
     ]);
     // Several, or a name that is not known: the number.
     const text = (o: Partial<Parameters<typeof needsItems>[0]>) => needsLines(needsItems({ planRequests: [], phoneLinks: [], shopOrders: [], ...o }), [], askers).map((l) => l.text);
-    expect(text({ onlineJoins: ['e1', 'e2', 'e3'], deskAsks: ['d1', 'd2'] })).toEqual(['3 people want to join', '2 people ask to be added']);
-    expect(text({ onlineJoins: ['e9'], deskAsks: ['d9'] })).toEqual(['1 person wants to join', '1 person asks to be added']);
+    expect(text({ onlineJoins: ['e1', 'e2', 'e3'], deskAsks: ['d1', 'd2'] })).toEqual(['2 people ask to be added', '3 people want to join']);
+    expect(text({ onlineJoins: ['e9'], deskAsks: ['d9'] })).toEqual(['1 person asks to be added', '1 person wants to join']);
     // Each name has its words in the Hinglish panel.
     for (const l of needsLines(one, plans, askers)) expect(HINGLISH[l.say!.key], l.text).toBeTruthy();
   });

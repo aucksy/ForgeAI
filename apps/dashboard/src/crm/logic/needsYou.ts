@@ -207,12 +207,13 @@ export function needsLines(items: readonly NeedsItem[], plans: readonly AskedPla
     return name ? named(name, byName) : counted(count(k), one, many);
   };
   const lines: NeedsLine[] = [];
+  // R-1097 1b (E15): Today's "Members not on your list" section (Today.tsx, id needs-desk-asks). First: of the live gyms'
+  // jobs in the 30 days to 29 Dec 2026 it is the most usual one.
+  const desk = count('desk-ask');
+  if (desk) lines.push({ kind: 'desk-ask', ...who('desk-ask', '{name} asks to be added', '{n} person asks to be added', '{n} people ask to be added'), to: '#needs-desk-asks', one: only('desk-ask') });
   // R-1124 (owner, 22 Dec 2026: "in the case of become a member journey, nothing comes on the top").
   const join = count('online-join');
   if (join) lines.push({ kind: 'online-join', ...who('online-join', '{name} wants to join', '{n} person wants to join', '{n} people want to join'), to: '#needs-online-joins', one: only('online-join') });
-  // R-1097 1b (E15): Today's "Members not on your list" section (Today.tsx, id needs-desk-asks).
-  const desk = count('desk-ask');
-  if (desk) lines.push({ kind: 'desk-ask', ...who('desk-ask', '{name} asks to be added', '{n} person asks to be added', '{n} people ask to be added'), to: '#needs-desk-asks', one: only('desk-ask') });
   const plan = count('plan-request');
   if (plan) lines.push({ kind: 'plan-request', ...planLine(items.filter((i) => i.kind === 'plan-request').map((i) => i.id), plans), to: '#needs-plan-requests', one: only('plan-request') });
   const m = count('member-message');

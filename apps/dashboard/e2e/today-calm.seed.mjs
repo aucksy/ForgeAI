@@ -92,12 +92,12 @@ function enquiries(server) {
 }
 
 /** The lists the page asks the server for: members' plan requests, numbers to confirm, and the AI wallet. */
-function lists(server, { busy }) {
+function lists(server, { busy, number }) {
   const base = server.answer.bind(server);
   const asked = NOW.getTime() - HOUR;
   const request = (id, rosterId, memberName, o) => ({ id, kind: 'renew', from: null, to: null, planId: server.rows('plan')[0].id, planName: server.rows('plan')[0].name, status: 'pending', createdAt: asked, decidedAt: null, rosterId, memberName, decidedBy: null, membershipId: null, startsOn: null, endsOn: null, ...o });
   const requests = busy ? [request('req-1', 'reg-5', 'Priya Menon', { kind: 'freeze', from: day(3), to: day(9), planId: null, planName: null }), request('req-2', 'asha', 'Asha Verma', {})] : [];
-  const links = busy ? [{ id: 'link-1', rosterId: 'reg-9', phone: mobile(9), status: 'pending', memberName: 'Ritika Jain', appName: 'Ritika', createdAt: asked, decidedAt: null, decidedBy: null }] : [];
+  const links = busy && number ? [{ id: 'link-1', rosterId: 'reg-9', phone: mobile(9), status: 'pending', memberName: 'Ritika Jain', appName: 'Ritika', createdAt: asked, decidedAt: null, decidedBy: null }] : [];
   const decide = (list, id, more) => {
     const r = list.find((x) => x.id === id);
     if (!r) throw new Refusal('GONE');
@@ -140,15 +140,15 @@ function laterJoin(server) {
   put(server, 'enquiry', 'join-neha', { ...neha, followUpOn: day(20) });
 }
 
-/** kind: 'busy' | 'quiet' | 'later' | 'new' | 'no-visits'. Gives back the fake server. */
-export async function calmGym(page, kind) {
+/** kind: 'busy' | 'quiet' | 'later' | 'new' | 'no-visits'. `number`: a number typed at the poster waits too. Gives back the fake server. */
+export async function calmGym(page, kind, { number = true } = {}) {
   await page.setViewportSize({ width: 390, height: 844 });
   const server = await openApp(page);
   await startOnlineGym(page);
   if (kind === 'new') return server;
   await addPlan(page, { name: '3 Months', price: '6000', months: '3' });
   for (let i = 0; i < 60 && server.rows('plan').length === 0; i += 1) await page.waitForTimeout(250);
-  lists(server, { busy: kind === 'busy' });
+  lists(server, { busy: kind === 'busy', number });
   if (kind === 'no-visits') {
     REGULARS.slice(0, 12).forEach((name, i) => person(server, i + 1, { id: `reg-${i + 1}`, name, starts: -60, ends: 60 + i }));
     return server;
