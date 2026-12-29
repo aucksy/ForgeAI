@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { SCHEMA_VERSION } from '@/db/schema';
 import { enqueueWrite } from '@/db/writeQueue';
 import { onIphone } from '@/lib/onIphone';
@@ -280,7 +281,7 @@ async function batchInsert(tx: TxLike, table: string, cols: readonly string[], r
  */
 export async function importSnapshot(env: BackupEnvelope): Promise<void> {
   // Through the app-wide write queue (DS-04): a workout save can't land half-way through.
-  await enqueueWrite(() => getDb().withExclusiveTransactionAsync((tx) => replaceAllInTransaction(tx, env)));
+  await enqueueWrite(() => exclusiveWrite((tx) => replaceAllInTransaction(tx, env)));
 }
 
 /**

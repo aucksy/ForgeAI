@@ -30,6 +30,8 @@
 # trainer plan reaches the phone only from a real gym's panel); proven by the bodyPartCard unit tests.
 # After (j) a routine exists, so the card is the short "Train by body part" card (owner yes 19 Dec 2026); the
 # heading checks after (j) accept both headings.
+# R-1406: a new member (no routine, fewer than 3 finished workouts) has the plan card "We make your workout plan" on top,
+# and this card's heading is then "Or pick the body parts to train"; each heading check takes both.
 # Pictures rel-f438a-*.png. STEP is passed by the runner (-e STEP=...), no default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -150,13 +152,13 @@ appId: com.mettleup.app
       # ---------------------------------------------------------------- (a) the full card of a new member
       # in-view: the heading sits near the top of the Workout tab just opened (the page may still be loading)
       - extendedWaitUntil:
-          visible: 'Which body parts do you want to train\?'
+          visible: 'Which body parts do you want to train\?|Or pick the body parts to train'
           timeout: 30000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train'
       - takeScreenshot: rel-f438a-a1-card-top
       - runFlow:
           file: sub-see.yaml
@@ -200,6 +202,13 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "body-part-chest"
+      # R-1406: the plan card makes the page longer, so this tile can sit at the top edge now; centre it while looking up.
+      - scrollUntilVisible:
+          element:
+            id: "body-part-chest"
+          direction: UP
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-chest"
       # in-view: a tile tap changes the tile in place and the card does not scroll
@@ -225,12 +234,25 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "body-part-chest"
+      # R-1406: the plan card makes the page longer, so this tile can sit at the top edge now; centre it while looking up.
+      - scrollUntilVisible:
+          element:
+            id: "body-part-chest"
+          direction: UP
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-chest"
       - runFlow:
           file: sub-see-id.yaml
           env:
             FIND: "body-part-arm"
+      # below: this tile sits lower now, under the plan card (R-1406); centred, so the tap never lands on an edge
+      - scrollUntilVisible:
+          element:
+            id: "body-part-arm"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-arm"
       - runFlow:
@@ -242,6 +264,12 @@ appId: com.mettleup.app
           id: "body-part-next"
           enabled: true
       - takeScreenshot: rel-f438a-b2-chest-arms
+      # below: "Next" sits under the tiles, lower now with the plan card (R-1406); away from the edge and the Help button
+      - scrollUntilVisible:
+          element:
+            id: "body-part-next"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-next"
       # ---------------------------------------------------------------- (c) Pick exercises: the Chest section
@@ -485,6 +513,12 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "body-part-next"
+      # below: "Next" sits under the tiles, lower now with the plan card (R-1406); away from the edge and the Help button
+      - scrollUntilVisible:
+          element:
+            id: "body-part-next"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-next"
       # in-view: the title is the top of the page just opened
@@ -569,7 +603,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train'
       - assertNotVisible: 'Up next: .*|Done: .*'
       - runFlow:
           file: sub-see-id.yaml
@@ -587,6 +621,12 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "workout-new-routine"
+      # below: New routine sits under the body-part card, lower now with the plan card (R-1406)
+      - scrollUntilVisible:
+          element:
+            id: "workout-new-routine"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "workout-new-routine"
       # in-view: either the folder picker sheet or the top of the editor just opened.
@@ -672,7 +712,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?|^Train by body part$'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train|^Train by body part$'
       - assertNotVisible: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-j1-one-routine-full-card
       # The second start, from the routine's card in the Routines list (its folder opened when shut).
@@ -740,7 +780,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: '^Pick body parts for a different workout$'
-      - assertNotVisible: 'Which body parts do you want to train\?|^Train by body part$'
+      - assertNotVisible: 'Which body parts do you want to train\?|Or pick the body parts to train|^Train by body part$'
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -968,14 +1008,14 @@ appId: com.mettleup.app
           index: 0
       # 1 of the previous 3 from a routine: the full card is back (scenario "member goes back to body parts")
       - scrollUntilVisible:
-          element: 'Which body parts do you want to train\?|^Train by body part$'
+          element: 'Which body parts do you want to train\?|Or pick the body parts to train|^Train by body part$'
           direction: UP
           timeout: 20000
           optional: true
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?|^Train by body part$'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train|^Train by body part$'
       - assertNotVisible: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-n2-full-card-back
       # ---------------------------------------------------------------- (p) create from search
@@ -1166,7 +1206,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?|^Train by body part$'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train|^Train by body part$'
       # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
       - runFlow:
           when:
@@ -1194,7 +1234,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?|^Train by body part$'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train|^Train by body part$'
       # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
       - runFlow:
           when:
@@ -1265,7 +1305,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?|^Train by body part$'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train|^Train by body part$'
       - takeScreenshot: rel-f438a-l1-light-blue-card
       # Run 50562368548 (WRONG_TEST): after (j) the member has 1 routine, so plan B draws the closed "Train by body
       # part" row on a tab drawn anew; open it before the tiles are looked for.

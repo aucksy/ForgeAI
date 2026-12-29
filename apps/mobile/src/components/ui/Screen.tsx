@@ -9,6 +9,7 @@ import { fixedPageGaps, keyboardCover, pinnedBarEnd, revealTargetY, screenEndRoo
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
+import { usePageFill } from './PageFill';
 import { useReduceMotion } from './useReduceMotion';
 import { useTypingRoom } from './useTypingRoom';
 
@@ -214,6 +215,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     if (pendingReveal.current) clearTimeout(pendingReveal.current.timer);
     pendingReveal.current = { node, until: Date.now() + REVEAL_WINDOW_MS, timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS) };
   }, [runPendingReveal]);
+  // R-1410: a page that scrolls runs down to the tab bar or the phone's edge; the round Help button steps aside for it.
+  const fill = usePageFill(scroll);
   // R-1156: room for the iPhone keyboard; the box with the cursor stays above it. The clock strip covers the top.
   const typing = useTypingRoom(scrollRef, insets.top);
   // R-1156: a part with a text box AND its button (useAboveKeyboard.ts) shows whole above the keyboard. On Android the page
@@ -254,8 +257,9 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
           onScroll={(e) => {
             offsetY.current = e.nativeEvent.contentOffset.y;
             typing.onScroll?.(e);
+            fill.onScroll(e);
           }}
-          scrollEventThrottle={32}
+          scrollEventThrottle={fill.scrollEventThrottle}
           onContentSizeChange={() => {
             runPendingReveal();
             // R-1156: while a part with its button is kept in sight, the box alone must not pull the page back.

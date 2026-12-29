@@ -32,6 +32,7 @@ import {
   type BackupInfo,
 } from '@/cloud/snapshot';
 import { getDb, getMeta, setMeta } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { eraseMark, PhoneErasedError, stopIfErased } from '@/db/eraseMark';
 import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
@@ -523,7 +524,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
         // One transaction: a failed restore changes nothing (and the safety copy is kept).
         await enqueueWrite(async () => {
           stopIfErased(mark); // R-1132: the phone was erased while the copy of its data was written
-          await getDb().withExclusiveTransactionAsync((tx) => replaceForRestore(tx, env));
+          await exclusiveWrite((tx) => replaceForRestore(tx, env));
         });
       } else if (found.file) {
         // R-123: the backup FILE (the same restore as "Restore from a backup": photos, settings and
@@ -590,7 +591,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
       await forgetCatalogSync().catch(() => undefined);
       // The data and its demo flags in ONE queued transaction: what was a demo is a demo again.
       await enqueueWrite(() =>
-        getDb().withExclusiveTransactionAsync(async (tx) => {
+        exclusiveWrite(async (tx) => {
           stopIfErased(mark);
           await replaceForUndo(tx, env);
           await writeDemoMeta(tx, file.meta ?? {});

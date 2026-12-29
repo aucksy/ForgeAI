@@ -59,6 +59,7 @@ import { askServerKnownMissing, readAskChoices, readAskQuestions, sendAskQuestio
 import { clearReadPopups, shownPopupIds } from './trayClear';
 import type { GymLink } from './types';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 /** What the page holds: either half may be null (that server is not there, or did not answer). */
 type Ready = { state: 'ready'; talk: TalkThread[] | null; ask: { choices: AskChoices; list: AskQuestion[] } | null };
@@ -92,6 +93,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   const router = useRouter();
   const scrollRef = useRef<ScrollView>(null);
   const typing = useTypingRoom(scrollRef);
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const pushOn = usePhonePrefs((s) => s.gymMessagesOn);
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [pulling, setPulling] = useState(false);
@@ -441,6 +443,11 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
         ref={scrollRef}
         // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
         {...typing}
+        onScroll={(e) => {
+          typing.onScroll?.(e);
+          pageFill.onScroll(e);
+        }}
+        scrollEventThrottle={pageFill.scrollEventThrottle}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: space.xxl }}

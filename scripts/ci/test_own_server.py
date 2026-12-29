@@ -46,7 +46,10 @@ class Parts(unittest.TestCase):
 
     def test_the_live_only_parts_are_real_parts(self):
         import qa_shards
-        every = qa_shards.whole_round_parts() | {"uat"}
+        # A part in the fence (ALONE_PARTS) is a real part too: u1405logo until its 2 clean runs.
+        sh = (ROOT / "apps/mobile/qa/run-device-qa.sh").read_text(encoding="utf-8")
+        alone = set(re.search(r'^ALONE_PARTS="([^"]*)"', sh, re.M).group(1).split())
+        every = qa_shards.whole_round_parts() | {"uat"} | alone
         self.assertEqual([p for p in O.LIVE_ONLY if p not in every], [])
 
 

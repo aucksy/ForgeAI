@@ -1,0 +1,19 @@
+# Sub-flow (called with runFlow; not a part of its own): R-1414. Settings -> Plates and bars: switch the plate PLATE off (a regex
+# for its number, like 2\.5). Call it with the page in front: its title goes away with the scroll, so it is no sign. The switch carries the title's words (as p1-plates.yaml).
+appId: com.mettleup.app
+---
+# below: the plates run from 25 kg down to 1.25 kg, under the line that was just read.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^${PLATE} kg$'
+- tapOn:
+    text: '^${PLATE} kg$'
+    checked: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^${PLATE} kg$'
+- assertVisible:
+    text: '^${PLATE} kg$'
+    checked: false

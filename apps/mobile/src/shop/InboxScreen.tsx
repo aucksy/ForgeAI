@@ -17,8 +17,10 @@ import { useGymShop } from './gymStore';
 import { QuietLine, leave } from './ShopParts';
 import { clearReadPopups, shownPopupIds } from './trayClear';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 export function InboxScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const link = useGymShop((s) => s.link);
   const memberId = link?.memberId ?? null;
@@ -63,6 +65,7 @@ export function InboxScreen() {
   return (
     <Screen title="Messages" subtitle={link ? `From ${link.gymName}` : undefined} onBack={() => leave(router, '/shop')} scroll={false} noPad>
       <ScrollView
+        {...pageFill}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl, gap: space.md }}
         refreshControl={

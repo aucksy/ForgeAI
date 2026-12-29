@@ -1,0 +1,43 @@
+# R-1405 (openspec plus-for-life): the app and the REAL server function together, on the phone test's own small server. Part
+# u1405real (run-device-qa.sh, only=u1405real with own_server=true) runs this file once for each STAGE; the workouts between
+# them are uat-rel-r1405-life.yaml, stages r1 to r4 and roff. No made-up answer (no qa-plan link) anywhere in this part.
+#  setup   a fresh phone, set up without an account and without the demo, then the sign-in with a phone number. The sign-in
+#          is real; only the WhatsApp message is not (app/qa-backup.tsx, TOKEN and END come from qa/life_server.py)
+#  back    the same number on a fresh phone again: the gift is there and the celebration does not open a second time
+# Pictures rel-r1405-real-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+- runFlow: sub-f438b-welcome.yaml
+- openLink: "mettleup://qa-backup?token=${TOKEN}&end=${END}"
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    when:
+      true: ${STAGE == 'back'}
+    commands:
+      # The celebration gets its time to come wrongly, over the tab.
+      # in-view: a page over everything
+      - extendedWaitUntil:
+          visible:
+            id: "life-page"
+          timeout: 10000
+          optional: true
+      # in-view: a page over everything
+      - assertNotVisible:
+          id: "life-page"
+      - runFlow: sub-settings-open.yaml
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^MettleUp Plus, free for life$"
+      - takeScreenshot: rel-r1405-real-back-settings
+      - runFlow: sub-back-to-tabs.yaml
+      # in-view: a page over everything
+      - assertNotVisible:
+          id: "life-page"

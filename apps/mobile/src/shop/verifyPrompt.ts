@@ -28,7 +28,8 @@ export function verifyPromptShows(i: {
   proofWaiting: boolean;
 }): boolean {
   if (i.platform !== 'android' || !i.findGymOpen || i.proofWaiting) return false;
-  return i.why === 'trial' || i.why === 'free' || i.why === 'bought';
+  // R-1405: also with Plus for life: the gym still needs the member linked, and these words do not name Plus.
+  return i.why === 'trial' || i.why === 'free' || i.why === 'bought' || i.why === 'gift';
 }
 
 /** The Find my gym page, marked as opened from the pop-up. PURE. */

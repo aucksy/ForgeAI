@@ -23,6 +23,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { WholeWordsText } from '@/components/WholeWordsText';
 import { tap } from '@/lib/haptics';
 import { gymInitial, previewErrorText, type GymPreview } from '@/shop/gym';
+import { memberAccessNow } from '@/plan/memberPlanStore';
 import { apiPreview } from '@/shop/gymApi';
 import { GymNotFoundCard } from '@/shop/GymNotFoundCard';
 import { withSwitch, type SharingChoice } from '@/shop/joinSharing';
@@ -145,7 +146,7 @@ function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
 }
 
 export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified = null, host = 'welcome', route, beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
-  const plus = plusWords(Platform.OS === 'ios');
+  const plus = plusWords(Platform.OS === 'ios', undefined, memberAccessNow().why === 'gift');
   const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
   const number = useGymFirst((s) => s.number);

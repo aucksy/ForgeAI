@@ -78,7 +78,7 @@ describe('the keyboard bar', () => {
   });
 
   it('EntryBar hands the setting on', () => {
-    expect(source('components/EntryBar.tsx')).toContain('entryBarModel(ex, focus.setKey, focus.field, fill, units, machineStep)');
+    expect(source('components/EntryBar.tsx')).toContain('entryBarModel(ex, focus.setKey, focus.field, fill, units, machineStep, gymPlatesFor(plates, units))');
   });
 });
 
@@ -110,7 +110,7 @@ describe('plus and minus in the workout', () => {
   });
 
   it('the warm-up sets use the same step', () => {
-    expect(source('components/ExerciseLogCard.tsx')).toContain('memberStepKg(exercise, useTrackerPrefs.getState().machineStep)');
+    expect(source('components/ExerciseLogCard.tsx')).toContain('memberStepKg(exercise, useTrackerPrefs.getState().machineStep, gymPlatesNow(units))');
   });
 });
 

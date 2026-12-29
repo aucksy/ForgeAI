@@ -573,6 +573,12 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     await applyGymName(deviceGymNameDeps(() => link()?.gymName, () => link()?.memberId));
   }
   const keptLocal = (plan as MergePlan | null)?.keptLocal ?? 0;
+  // R-1405: workouts came back: the count of 4 for Plus for life may be reached now. Never holds the bring-back up.
+  if (applied.workouts > 0) {
+    void import('@/plan/planSync')
+      .then((m) => m.followPlusLife('broughtBack'))
+      .catch((e: unknown) => console.warn('[copy] could not ask for Plus for life', e));
+  }
   return { ok: true, result: { ...applied, keptLocal, onServer: items.filter((s) => s.data != null).length } };
 }
 

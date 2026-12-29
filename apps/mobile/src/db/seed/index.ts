@@ -12,7 +12,8 @@
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { getDb, getMeta } from '@/db';
+import { getMeta } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { enqueueWrite } from '@/db/writeQueue';
 import { todayISO } from '@/lib/date';
 import { uuid } from '@/lib/uuid';
@@ -206,7 +207,7 @@ async function seed(): Promise<void> {
 
   // ---- one exclusive transaction; seeded flag last so a crash re-seeds clean.
   // DS-04: through the one app-wide write queue, like every other transaction.
-  await enqueueWrite(() => getDb().withExclusiveTransactionAsync(async (tx) => {
+  await enqueueWrite(() => exclusiveWrite(async (tx) => {
     // Idempotency: clear any surviving rows before inserting so a reseed can't
     // collide on UNIQUE(exercises.name) / UNIQUE(body_weight.date_iso).
     for (const table of SEED_TABLES) await tx.runAsync(`DELETE FROM ${table}`);
