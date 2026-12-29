@@ -1480,6 +1480,38 @@ class Verdict(Fakes):
         self.assertIn("names run 73", j()["fix"][0])
         self.assertIn("run 73 is red", j()["need"][0])
 
+    # the phone conditions (no internet, a stalled line)
+    def test_conditions(self):
+        runs, logs = [], {}
+        pg.runs_on = lambda heads, kind: runs if kind == "conditions" else []
+        pg.run_jobs = lambda rid: [{"id": rid, "name": "conditions"}, {"id": 0, "name": "build (new)"}]
+        pg.job_log = lambda jid: logs[jid]
+        def add(rid, *said, **more):
+            runs.append({"id": rid, "created_at": f"2026-12-22T{rid}:00:00Z", "conclusion": "failure", **more})
+            logs[rid] = 'Z   echo "| $p | ${PNAME[$p]} | $r |"\n' + "".join(f"Z | {p} | words, more | {r} |\n" for p, r in said)
+        j = lambda *want: (lambda v: (len(v["fix"]), v["need"]))(pg.judge_conditions("S", set(want), self.rows))
+        need = lambda *c: [f"conditions: {', '.join(c)} not proven; start 'qa-conditions.yml' on S"]
+        self.assertEqual(j("C2e", "C2f"), (0, need("C2e", "C2f")), "it never ran")
+        add(10, ("C2e", "PASS (3 steps)"), ("C2f", "FAILED at 1 (words)"), ("C5", "FAILED at 2"))
+        self.assertEqual(j("C2e"), (0, []), "C5 is no test of a release item")
+        self.assertEqual(j("C2e", "C2f"), (1, need("C2f")))
+        self.rows.append(row("WRONG_TEST", 10, "conditions, part C2f"))
+        self.assertEqual(j("C2e", "C2f"), (0, need("C2f")), "the cause is known, a green one is still owed")
+        add(11, ("C2f", "PASS (1 steps)"), run_attempt=2)
+        self.assertEqual(j("C2f"), (0, need("C2f")), "a run that ran again")
+        add(12, ("C2f", "PASS with expected fails (1)"))
+        self.assertEqual(j("C2f"), (0, need("C2f")), "an expected fail is no proof of a new test")
+        add(13, ("C2f", "PASS (1 steps)"))
+        self.assertEqual(j("C2e", "C2f"), (0, []))
+
+    def test_conditions_are_asked_for_only_when_an_item_has_them(self):
+        self.all_green()
+        self.assertNotIn("conditions", pg.android_verdict("S")[0])
+        self.items = [{"id": "R-1", "title": "t", "parts": set(), "journeys": False, "ios": set(), "conditions": {"C2e"},
+                       "bugs": [], "problem": None}]
+        self.here = []
+        self.assertIn("C2e not proven", pg.android_verdict("S")[0]["conditions"]["need"][0])
+
     # the journeys
     def test_journeys(self):
         j = lambda: pg.judge_journeys("S", self.rows, "2026-12-23")
