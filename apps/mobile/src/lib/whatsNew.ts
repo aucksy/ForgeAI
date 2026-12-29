@@ -203,6 +203,28 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // 0.89.0. The owner's pick of 5: "I'm good with everything" (29 Dec 2026, 08:18 IST). 0.88.0 went to testers only, so
+    // four of its lines stand here again for the members who come from 0.87.0. app.json gets the version in the release
+    // commit. The watch code changed since 0.87.0, so one line is about the watch (release_notes_check.py).
+    // Not in the list: the Plus gift (R-1405), because its offer is switched off at the release. The app says it by
+    // itself when it is on.
+    version: '0.89.0',
+    date: '30 Dec 2026',
+    // No stability line: with it the text has 507 letters, and Google Play shows 500.
+    lines: [
+      // R-1406: the questions before a plan, Android and iPhone.
+      { text: 'New here? Tap "Make my plan" on the "Workout" tab, answer a few quick questions, and get your workout plan.' },
+      // R-1208: check-in by location, only in gyms that set their spot, Android and iPhone.
+      { text: 'In some gyms, you can now check in without a QR scan. Allow location and save your workout there.' },
+      // R-1138: the message came from another number, Android and iPhone.
+      { text: 'When you verify from another WhatsApp number, the app now tells you and helps you fix it.' },
+      // R-1143 part A: the week of the plan on Up next, Android and iPhone.
+      { text: 'When you follow a plan, the "Workout" tab shows your week, like "This week: 1 of 3 workouts".' },
+      // R-1143 part B: the machine step on the watch. Android only: there is no Apple Watch app.
+      { text: 'Your watch now changes a machine weight by the same amount per tap as your phone.', androidOnly: true },
+    ],
+  },
+  {
     // 0.88.0. Claude's pick of 5 for the owner ("My 5" of the release page); at the release another line can take the
     // place of one of these. app.json gets the version in the release commit. The watch code changed, so one line is
     // about the watch (release_notes_check.py).

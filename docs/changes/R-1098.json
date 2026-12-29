@@ -118,8 +118,8 @@
       "evidence": "build/f444-iphone-push tests-first commit (red run id owed)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "ci.yml run 51834730081 green on 7bd23738b29c, at or after this card's last code commit be6c81169f82 (card_fill.py, R-1050)"
     },
     "G5_review": {
       "done": false,
