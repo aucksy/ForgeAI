@@ -231,7 +231,8 @@ export function playOwned(raw: string, store: 'play' | 'apple' = 'play'): PlayOw
     if (!r || typeof r !== 'object') continue;
     const o = r as Record<string, unknown>;
     if (o.kind !== 'subscription' && o.kind !== 'lifetime') continue;
-    if (typeof o.token !== 'string' || !o.token || o.token.length > max) continue;
+    if (typeof o.token !== 'string' || !o.token) continue;
+    if (o.token.length > max) return null; // R-870: a purchase we cannot send is "no answer", never "owns nothing"
     if (typeof o.product !== 'string' || !o.product || o.product.length > 200) continue;
     const state = apple && o.state === undefined ? 'purchased' : o.state;
     if (state !== 'purchased' && state !== 'pending') continue;
@@ -607,7 +608,7 @@ export function onLatePurchase(cb: (state: string) => void): (() => void) | null
   if (!n?.addListener) return null;
   try {
     const sub = n.addListener('onPurchase', (e) => {
-      noteAsked(false); // the parent answered; the check that follows says what is owned
+      if (e?.state === 'bought') noteAsked(false); // the parent said yes; other news is about another purchase
       cb(typeof e?.state === 'string' ? e.state : 'other');
     });
     return () => sub.remove();

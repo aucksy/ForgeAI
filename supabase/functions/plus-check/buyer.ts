@@ -40,10 +40,11 @@ export function appleBuyerTag(tx: unknown): string | null {
 }
 
 /**
- * Who caused Apple's transaction: true = a person bought (also a plan started again), false = Apple renewed it by itself,
- * null = Apple did not say (an old copy).
+ * When a person bought Apple's transaction (also a plan started again), or null when Apple renewed it by itself. The first
+ * month says PURCHASE for good, also in a later notice, so 0229 compares this moment with what it already keeps.
  */
-export function appleBuys(tx: unknown): boolean | null {
-  const why = at(tx, 'transactionReason');
-  return why === 'PURCHASE' ? true : why === 'RENEWAL' ? false : null;
+export function appleBoughtAt(tx: unknown): string | null {
+  const t = at(tx, 'purchaseDate');
+  if (at(tx, 'transactionReason') === 'RENEWAL' || typeof t !== 'number' || !Number.isFinite(t) || Math.abs(t) > 8.64e15) return null;
+  return new Date(t).toISOString();
 }

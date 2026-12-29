@@ -408,6 +408,14 @@ describe('R-870: no answer is asked again by itself', () => {
 });
 
 describe("R-870: reading the server's answer", () => {
+  it('a purchase whose text is too long to send: the store gave "no answer", never "owns nothing"', () => {
+    const row = (n: number): string => JSON.stringify([{ kind: 'subscription', product: 'p', token: 'x'.repeat(n), state: 'purchased' }]);
+    expect(pb.playOwned(row(4096))?.tokens).toHaveLength(1);
+    expect(pb.playOwned(row(4097))).toBeNull();
+    expect(pb.playOwned(row(16_000), 'apple')?.tokens).toHaveLength(1);
+    expect(pb.playOwned(row(16_001), 'apple')).toBeNull();
+  });
+
   it('serverOwned: other, waiting, the store; an owned plan counts more', () => {
     expect(pb.serverOwned(OTHER)).toBe('other');
     expect(pb.serverOwned(WAITS)).toBe('waits');

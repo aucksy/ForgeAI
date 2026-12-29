@@ -67,3 +67,19 @@ A third fresh reader held the code against the design and the spec. 9 finds, all
 
 The reader found right: the rights and search paths, the check of the notices, save before confirm, both native parts (by reading), and
 no change for members while buying is off.
+
+# Check of each scenario (29 Dec 2026, 22:44 IST)
+
+A fourth fresh reader went through all scenarios. 7 finds, all right.
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | iPhone: Apple's extra days after the first month looked like a new purchase, so a member could lose Plus | The moment of the purchase is compared; tests 6grace, 6graceasks, 6gracemoved, 6gracemark |
+| 2 | A purchase text that is too long was left out, and the page then sold | The store's answer is "no answer"; test in r870-check |
+| 3 | A notice of a deleted account's purchase with no code still saves a row | It names nobody. The spec says now "paid with its code" |
+| 4 | The waiting line also shows on the iPhone | The spec names it |
+| 5 | Any late news of Apple ended the wait for a parent | Only "bought" ends it; test in r870-buy |
+| 6 | Android confirmed a late purchase before our server knew it | The check that follows confirms; test reads the native part |
+| 7 | iPhone, extra days without Apple's key: Plus closed too early | The kept row counts; test in r870-server |
+
+Found while repairing: a refund of an older month closed the plan that runs. Repaired; tests 6oldrefund, 6refund.

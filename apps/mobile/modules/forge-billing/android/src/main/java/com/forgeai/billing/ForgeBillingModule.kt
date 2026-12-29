@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *    and "unclear" when the connection broke while paying (money may have moved: JS checks again, never says
  *    "Nothing was charged").
  *  - a late answer from Play (a slow UPI payment approved while the app was in the background, or after the
- *    purchase screen already had its answer) is no longer dropped: it is acknowledged and sent to JS as the
+ *    purchase screen already had its answer) is no longer dropped: it is sent to JS (R-870: JS confirms it) as the
  *    event "onPurchase" {state: "bought" | "pending" | "other"}.
  *  - ownedTokens: every purchase of the two products with its token, so the server can check it with Google.
  *  - every wait for the Play connection is answered exactly once, also when the service drops during setup.
@@ -109,9 +109,9 @@ class ForgeBillingModule : Module() {
 
   private val listener = PurchasesUpdatedListener { result, purchases ->
     val list = purchases.orEmpty()
-    list.forEach { acknowledge(it) }
     val (p, option) = takeWaiting()
     if (p != null) {
+      list.forEach { acknowledge(it) }
       val answer = answerFor(result.responseCode, list)
       Log.i(TAG, "purchase answer $answer (${result.responseCode}) for $option")
       try {
@@ -122,7 +122,9 @@ class ForgeBillingModule : Module() {
       return@PurchasesUpdatedListener
     }
     // R-633 (FN-L5-phone-screens-1-02): nobody is waiting (a slow payment approved later, or Play answered again
-    // after the purchase screen had its answer). Kept: acknowledged above, and JS is told so Plus opens now.
+    // after the purchase screen had its answer). JS is told, so Plus opens now.
+    // R-870: not confirmed here. The check that follows asks our server first and then confirms (acknowledgeOwned): Google
+    // takes the code of the plan before away at the confirmation.
     val state = when {
       list.any { it.purchaseState == Purchase.PurchaseState.PURCHASED } -> "bought"
       list.any { it.purchaseState == Purchase.PurchaseState.PENDING } -> "pending"

@@ -42,7 +42,8 @@ nothing, belongs to another account, or no answer (away, unclear, too many asks)
   repeats anew.
 - **iPhone, Ask to Buy.** Apple's list never names a purchase that waits for a parent. So the phone keeps the moment (`askedAt` in the plan
   record) when a purchase answers 'pending'. For 24 hours, the life of such a request at Apple, a check that finds nothing says 'pending'
-  and not 'none'. The note goes when Plus is there, or when Apple says how the request ended.
+  and not 'none'. The note goes when Plus is there, or when Apple says "bought". Other news of Apple is about another purchase.
+- A purchase of the store whose text is too long to send makes the store's answer "no answer", never "owns nothing".
 - **The page never sells while it does not know.** `check === 'unknown'` shows `W.notChecked` and the button "Try again"
   (testID plus-check-again), and no buy button. Reason: a member who paid on another phone would pay a second time.
   "Try again" runs `checkOwned(true)`. A late answer still counts, as built.
@@ -81,12 +82,18 @@ Rule 3 stands before rule 4, so a purchase that the team moved by hand stays mov
 
 **The exception for Apple.** Apple keeps one number (`originalTransactionId`) when somebody subscribes again, so we keep one row for
 it. The row changes its account only when all of this is true: the kept row is over (state ended or refunded, or its end is past), the new
-transaction is active and signed later. Then Apple's own word decides (`transactionReason` in the signed transaction, `p_buys`):
-- PURCHASE (a person paid, also when a plan starts again): the account of the fresh code, else the account that asks. Nobody asks and
-  there is no known code: the row has no account until the next account asks. A move by hand counts no more, because somebody paid anew.
-- RENEWAL (Apple renewed it by itself): a row that the team moved stays. Else the account of the fresh code, else the present one. The
-  account that asks gets nothing: it did not pay.
-- Not said (an old copy): a moved row stays. Else the fresh code, else the account that asks, else the present one.
+transaction is active and signed later. Then the moment of the purchase decides (`p_bought_at` = Apple's `purchaseDate`; null when
+`transactionReason` says RENEWAL):
+- **Bought after the kept row was signed** = a person paid anew (also when a plan starts again): the account of the fresh code, else the
+  account that asks. Nobody asks and there is no known code: the row has no account until the next account asks. A move by hand counts no
+  more, because somebody paid anew.
+- **Else** nobody paid anew: Apple renewed it by itself, gives extra days (billing grace), or took a refund back. Apple then sends the same
+  first month again, and that one says PURCHASE for good; so the word alone is not enough, and the moment is compared. A row that the team
+  moved stays. Else the account of the fresh code, else the present one. The account that asks gets nothing.
+
+A refund of an older month (its end is before the end of the plan that runs now) changes nothing: the plan goes on.
+
+Without Apple's key the kept row counts, not the older copy of a phone, as long as the kept row is paid up (a notice brought extra days).
 A Google plan that starts again has a new purchase token, so it has a new row and needs no exception.
 
 A code of a deleted account is not in the table any more, so the next rule decides. The person can start again.
@@ -99,8 +106,10 @@ acknowledge the subscription"). So:
   server, or when nobody is signed in (then there is no code to lose); else false, and then only purchases older than 1 day are confirmed.
   An answer with `trouble: true` (Plus is open by one purchase, another one was not read or not kept) counts as not good. Google gives the money back after 3 days without a
   confirmation, so a server that is away for a day never costs a member the plan. The purchase window itself confirms as today, because a
-  purchase made in the app has its fresh code.
-- **A deleted account stays deleted.** When a notice comes (nobody asks), the purchase has a code that no account has, there is no kept row
+  purchase made in the app has its fresh code. A message of Google that comes when no window waits is not confirmed there: the check that
+  follows does it.
+- **A deleted account stays deleted.** When a notice comes (nobody asks), the purchase has a code that no account has (a purchase with
+  no code names nobody; its row holds no account, as today), there is no kept row
   and no known old purchase, then nothing is saved.
 - Why not a hash of the account id: the server could not find the account from the hash without a table, so the table is needed
   in both ways, and a random code gives nothing away.
@@ -117,6 +126,8 @@ acknowledge the subscription"). So:
 | iPhone: the same, and Apple's notice comes before B asks | A (B paid) | nobody, then B |
 | iPhone: A's plan ended and renews late with no code, B asks | A | A |
 | iPhone: the team moved A's plan to B, it ended, and C buys with C's code | B | C |
+| iPhone: A paid with no code, the first renewal fails, Apple gives extra days, B asks | B or nobody | A |
+| iPhone: the same on a plan that the team moved to B | A | B |
 | iPhone: the team moved A's plan to B, and it renews late with A's code | B | B |
 | iPhone: A's plan runs, an older copy with B's code comes | A | A |
 | A deleted the account, Google's notice of the running plan comes | a row with no account | no row |
@@ -233,7 +244,7 @@ your Google Play subscription. Cancel it in Google Play, or Google keeps chargin
 - table `plus_buyers` (RLS on, no rights for anybody but the server);
 - a column `moved_at` on `plus_purchases` (empty; the team sets it when it moves a purchase by hand);
 - `plus_check_start(uuid)` and `plus_account_waits(uuid)`;
-- a 16-argument `plus_purchase_save` (`…, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid, p_buys boolean`); the 13-argument and the
+- a 16-argument `plus_purchase_save` (`…, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid, p_bought_at timestamptz`); the 13-argument and the
   10-argument forms call it with null, so the function that is live today goes on;
 - `_plus_rows_go_with_copy`: the body of 0228 with one more delete (`plus_buyers`). The head of the file and one line in 0228 say: never
   run 0228 or its undo after 0229, because that takes the new delete out again;

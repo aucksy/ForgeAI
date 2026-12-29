@@ -47,7 +47,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { APPLE_BUNDLE_ID, appleOption, applePaidUpEnd, appleVerdict, readAppleNotice, verifyAppleJws } from './apple.ts';
-import { appleBuyerTag, appleBuys, buyerTag, oldPurchase, type BuyerTag } from './buyer.ts';
+import { appleBuyerTag, appleBoughtAt, buyerTag, oldPurchase, type BuyerTag } from './buyer.ts';
 import { verifyPush } from './push.ts';
 import { APPLE_JWS_MAX, PLAY_TOKEN_RE, PRODUCT_RE, readStoreAsks, recheckStore, storeReady, unreadAsks, type StoreAsk } from './stores.ts';
 
@@ -101,7 +101,8 @@ type Checked = {
 };
 // (For an Apple row, `google` means the same for Apple: false = Apple could not be asked; appleRef = Apple's
 // originalTransactionId of the purchase checked.)
-type CheckedApple = Checked & { appleRef?: string | null };
+/** keptCounts: a later transaction is kept and still active (extra days, a newer month): the kept row answers, not this copy. */
+type CheckedApple = Checked & { appleRef?: string | null; keptCounts?: boolean };
 
 // ------------------------------------------------------------------ outside calls
 function outside(url: string, init: RequestInit = {}): Promise<Response> {
@@ -259,7 +260,7 @@ async function checkOne(sa: ServiceAccount, admin: Admin, a: Ask, user: string |
     p_store: 'google',
     p_store_ref: null,
     p_signed_at: null,
-    p_buys: null,
+    p_bought_at: null,
   };
   // R-870: keep it first, then tell Google. Google takes the code of the plan before away once it is told, so a failed
   // save must leave the purchase as it was: the next check still finds who paid.
@@ -285,8 +286,8 @@ type SaveRow = {
   p_store: 'google' | 'apple';
   p_store_ref: string | null;
   p_signed_at: string | null;
-  /** Apple only: true = a person bought it, false = Apple renewed it by itself, null = not said. */
-  p_buys: boolean | null;
+  /** Apple only: when a person bought it; null = Apple renewed it by itself. */
+  p_bought_at: string | null;
 };
 type Kept = { user_id?: unknown; state?: unknown; newer?: unknown };
 
@@ -596,7 +597,7 @@ async function saveApple(admin: Admin, s: AppleSigned, verdict0: Verdict, user: 
       p_store: 'apple',
       p_store_ref: ref,
       p_signed_at: typeof s.tx.signedDate === 'number' ? new Date(s.tx.signedDate).toISOString() : null,
-      p_buys: appleBuys(s.tx),
+      p_bought_at: appleBoughtAt(s.tx),
     },
     { fresh: appleBuyerTag(s.tx), old: null },
   );
@@ -608,7 +609,7 @@ async function saveApple(admin: Admin, s: AppleSigned, verdict0: Verdict, user: 
     const kept = (['pending', 'ended', 'refunded'] as const).find((x) => x === row.state) ?? 'ended';
     return { verdict: { ...verdict, owned: null, known: false, state: kept }, google: true, owner, appleRef: ref, hash };
   }
-  return { verdict, google: true, owner, appleRef: ref, hash };
+  return { verdict, google: true, owner, appleRef: ref, hash, keptCounts: row.newer === true && !verdict.owned };
 }
 
 /** A phone's Apple row: Apple's signed transaction checked here; with the API key, Apple's latest word wins. */
@@ -648,6 +649,9 @@ async function recheckApple(admin: Admin, r: AccountRow, user: string | null): P
     const lv = appleVerdict(latest.got.tx, Date.now(), latest.got.renewal);
     return lv ? saveApple(admin, latest.got, lv, user) : { verdict: null, google: true };
   }
+  // Without the key the kept row knows more than its own transaction: a notice may have brought Apple's extra days.
+  const stillPaid = rowVerdict(r);
+  if (stillPaid) return { verdict: stillPaid, google: true };
   const v = await verifyAppleJws(r.token, { nowMs: Date.now() });
   if (!v.ok) return { verdict: null, google: false }; // could not re-read it: the kept row keeps counting while paid up
   const verdict = appleVerdict(v.payload, Date.now());
@@ -743,7 +747,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let c: Checked;
     if (a.store === 'apple') {
       const ca = await checkApple(admin, a.jws, user);
-      if (ca.appleRef) appleRefsChecked.add(ca.appleRef);
+      if (ca.appleRef && !ca.keptCounts) appleRefsChecked.add(ca.appleRef);
       c = ca;
     } else if (sa && storeReady('play', keys)) {
       c = await checkOne(sa, admin, a, user);

@@ -243,6 +243,8 @@ describe('R-870 iPhone: a purchase that waits for a parent (Ask to Buy)', () => 
   it('the parent answers: the note goes, and the check says what is true', async () => {
     await ask();
     pb.onLatePurchase(() => undefined);
+    h.s.late?.({ state: 'other' }); // a refund of another purchase
+    expect(await pb.checkOwned()).toBe('pending');
     h.s.late?.({ state: 'bought' });
     expect(plan.useMemberPlan.getState().askedAt).toBeNull();
     expect(await pb.checkOwned()).toBe('none');
@@ -289,6 +291,10 @@ describe('R-870: the native parts of both phones', () => {
     const tokens = kt.slice(kt.indexOf('AsyncFunction("ownedTokens")'), kt.indexOf('AsyncFunction("acknowledgeOwned")'));
     expect(tokens.length).toBeGreaterThan(500);
     expect(tokens).not.toMatch(/acknowledge\(/);
+    // A late message with nobody waiting is not confirmed there: the check that follows does it.
+    const late = kt.slice(kt.indexOf('val listener = PurchasesUpdatedListener'), kt.indexOf('private fun billing('));
+    expect(late).toMatch(/if \(p != null\) \{\n\s+list\.forEach \{ acknowledge\(it\) \}/);
+    expect(late.match(/acknowledge\(/g)).toHaveLength(1);
     expect(kt).toMatch(/unconfirmed\.partition \{ all \|\| it\.purchaseTime < limit \}/);
     expect(kt).toMatch(/CONFIRM_AFTER_MS = 24 \* 60 \* 60 \* 1000L/);
   });

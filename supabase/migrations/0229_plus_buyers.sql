@@ -6,7 +6,7 @@
 -- Test: supabase/tests/0229_plus_buyers.sql (CI runs it after every migration; pasted into the SQL Editor it always ends in an
 -- error and so changes nothing).
 -- Undo: run _plus_rows_go_with_copy from 0228 and both forms of plus_purchase_save from 0128 again; drop function
--- public.plus_purchase_save(text,text,text,text,text,timestamptz,boolean,boolean,uuid,text,text,text,timestamptz,uuid,uuid,boolean);
+-- public.plus_purchase_save(text,text,text,text,text,timestamptz,boolean,boolean,uuid,text,text,text,timestamptz,uuid,uuid,timestamptz);
 -- drop function public.plus_check_start(uuid); drop function public.plus_account_waits(uuid); drop table public.plus_buyers;
 -- alter table public.plus_purchases drop column moved_at;
 -- delete from public.keep_rules where table_name = 'plus_buyers'. (Put the older function plus-check back first.)
@@ -22,9 +22,11 @@
 -- Whose purchase it is, in this order (design D3):
 --   1. the account already on the row;  2. the account of the purchase's own code (p_buyer_tag);  3. the account that owns
 --   the purchase it replaces (p_replaces);  4. the account of the code of the plan before (p_old_tag);  5. the account that asks.
---   One exception to 1, only for Apple, which keeps one number when somebody subscribes again: when the kept row is over, was
---   not moved by hand, and a later signed, active transaction comes, somebody paid again. The row goes to the account of that
---   transaction's code, or to the account that asks when there is no code that an account has.
+--   One exception to 1, only for Apple, which keeps one number when somebody subscribes again: when the kept row is over and a
+--   later signed, active transaction comes. Bought after the kept row was signed = a person paid again: the row goes to the
+--   account of that transaction's code, or to the account that asks. Else Apple renewed it, gave extra days or took a refund
+--   back: nobody paid anew, so the account that asks gets nothing and a row that was moved by hand stays.
+-- Apple's refund of an older month never closes the plan that runs now.
 -- A notice (nobody asks) with the code of a deleted account saves nothing: a deleted account stays deleted.
 
 set lock_timeout = '3s';
@@ -70,7 +72,7 @@ $$;
 -- Three forms with the same name and NO defaults, so a call by argument names always matches exactly one.
 create or replace function public.plus_purchase_save(p_token text, p_kind text, p_product text, p_base_plan text,
   p_state text, p_expires_at timestamptz, p_acknowledged boolean, p_test boolean, p_user uuid, p_replaces text,
-  p_store text, p_store_ref text, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid, p_buys boolean)
+  p_store text, p_store_ref text, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid, p_bought_at timestamptz)
   returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
 declare h text; h_old text; v_user uuid; v_state text; v_signed timestamptz; st text := coalesce(p_store, 'google');
         v_buyer uuid; v_owner uuid; v_paid uuid; kept public.plus_purchases;
@@ -101,15 +103,19 @@ begin
     if p_user is null and v_owner is null and p_buyer_tag is not null then
       return jsonb_build_object('ok', true, 'user_id', null, 'state', p_state, 'newer', false);
     end if;
-  -- Apple keeps one number for good. A plan that was over and is paid again belongs to the account that pays now:
-  -- p_buys true = a person bought it, false = Apple renewed it by itself, null = Apple did not say.
+  -- A refund of an older month (its end is before the end of the plan that runs now): the plan goes on.
+  elsif st = 'apple' and p_kind = 'subscription' and p_state = 'refunded' and kept.state = 'active'
+     and kept.expires_at > now() and p_expires_at < kept.expires_at then
+    return jsonb_build_object('ok', true, 'user_id', kept.user_id, 'state', kept.state, 'newer', true);
+  -- Apple keeps one number for good. A plan that was over and is paid again belongs to the account that pays now.
+  -- p_bought_at = the moment a person bought (null = Apple renewed it by itself). Apple sends the first month again, signed
+  -- later, for extra days or a refund that was taken back: bought BEFORE the kept row was signed = nobody paid anew.
   elsif st = 'apple' and p_state = 'active' and kept.user_id is not null
      and p_signed_at is not null and (kept.signed_at is null or p_signed_at > kept.signed_at)
      and (kept.state in ('ended', 'refunded') or kept.expires_at <= now()) then
-    v_paid := case when p_buys then coalesce(v_buyer, p_user)
+    v_paid := case when p_bought_at > coalesce(kept.signed_at, kept.first_seen) then coalesce(v_buyer, p_user)
                    when kept.moved_at is not null then kept.user_id
-                   when p_buys is false then coalesce(v_buyer, kept.user_id)
-                   else coalesce(v_buyer, p_user, kept.user_id) end;
+                   else coalesce(v_buyer, kept.user_id) end;
     -- Bought, and nobody knows by whom (Apple's notice came first, with no code): the next account that asks gets it.
     if v_paid is distinct from kept.user_id then
       update public.plus_purchases set user_id = v_paid, moved_at = null where token_hash = h;
@@ -157,14 +163,14 @@ create or replace function public.plus_purchase_save(p_token text, p_kind text, 
   p_store text, p_store_ref text, p_signed_at timestamptz)
   returns jsonb language sql volatile security definer set search_path = public as $$
   select public.plus_purchase_save(p_token, p_kind, p_product, p_base_plan, p_state, p_expires_at, p_acknowledged,
-                                   p_test, p_user, p_replaces, p_store, p_store_ref, p_signed_at, null::uuid, null::uuid, null::boolean);
+                                   p_test, p_user, p_replaces, p_store, p_store_ref, p_signed_at, null::uuid, null::uuid, null::timestamptz);
 $$;
 
 create or replace function public.plus_purchase_save(p_token text, p_kind text, p_product text, p_base_plan text,
   p_state text, p_expires_at timestamptz, p_acknowledged boolean, p_test boolean, p_user uuid, p_replaces text)
   returns jsonb language sql volatile security definer set search_path = public as $$
   select public.plus_purchase_save(p_token, p_kind, p_product, p_base_plan, p_state, p_expires_at, p_acknowledged,
-                                   p_test, p_user, p_replaces, 'google', null::text, null::timestamptz, null::uuid, null::uuid, null::boolean);
+                                   p_test, p_user, p_replaces, 'google', null::text, null::timestamptz, null::uuid, null::uuid, null::timestamptz);
 $$;
 
 -- "Delete my account" that keeps the sign-in (0228's body, one delete more).
@@ -192,9 +198,9 @@ revoke all on function public.plus_check_start(uuid) from public, anon, authenti
 grant execute on function public.plus_check_start(uuid) to service_role;
 revoke all on function public.plus_account_waits(uuid) from public, anon, authenticated;
 grant execute on function public.plus_account_waits(uuid) to service_role;
-revoke all on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid, boolean)
+revoke all on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid, timestamptz)
   from public, anon, authenticated;
-grant execute on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid, boolean)
+grant execute on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid, timestamptz)
   to service_role;
 revoke all on function public._plus_rows_go_with_copy() from public, anon, authenticated;
 

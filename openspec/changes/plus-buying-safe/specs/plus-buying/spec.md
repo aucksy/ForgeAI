@@ -183,6 +183,14 @@ code.
 - **WHEN** A's plan ended, Apple renews it by itself later with no code, and account B asks
 - **THEN** the purchase stays with A
 
+#### Scenario: iPhone, Apple gives extra days after the first month
+- **WHEN** A's first month ended, the renewal fails, Apple gives extra days, and account B asks
+- **THEN** the purchase stays with A, or with the account that the team moved it to, and Plus stays open there for these days
+
+#### Scenario: iPhone, the money of an older month comes back
+- **WHEN** Apple gives the money of an older month back while the plan runs
+- **THEN** Plus stays open
+
 #### Scenario: iPhone, somebody buys on a purchase that the team moved
 - **WHEN** the team moved a purchase from A to B, it ended, and account C buys with its code
 - **THEN** the purchase belongs to C
@@ -192,7 +200,7 @@ code.
 - **THEN** the purchase stays with B
 
 #### Scenario: A notice after the account was deleted
-- **WHEN** account A deleted itself, and Google's notice about its running plan comes
+- **WHEN** account A paid with its code and deleted itself, and Google's notice about its running plan comes
 - **THEN** the server saves nothing
 
 #### Scenario: iPhone, a running plan never changes its account

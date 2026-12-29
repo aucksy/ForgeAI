@@ -112,14 +112,28 @@ describe('R-870: a purchase is kept first, then Google is told', () => {
     expect(Object.keys(saves()[0])).toHaveLength(16);
   });
 
-  it('Apple says who caused a payment: a person, or Apple itself; Google rows say nothing', async () => {
+  it('Apple: the moment a person bought goes along; a renewal and a Google purchase have none', async () => {
     await open();
-    for (const [transactionReason, buys] of [['PURCHASE', true], ['RENEWAL', false], ['SOMETHING_NEW', null], [undefined, null]] as const) {
-      await post(w, '', { tokens: [appleRow({ transactionReason })] }, 'ann');
-      expect(saves().at(-1)).toMatchObject({ p_store: 'apple', p_buys: buys });
+    const at = Date.UTC(2026, 11, 1, 8, 0, 0);
+    for (const [transactionReason, purchaseDate, want] of [['PURCHASE', at, '2026-12-01T08:00:00.000Z'], [undefined, at, '2026-12-01T08:00:00.000Z'], ['RENEWAL', at, null], ['PURCHASE', 'x', null], ['PURCHASE', 1e300, null]] as const) {
+      await post(w, '', { tokens: [appleRow({ transactionReason, purchaseDate })] }, 'ann');
+      expect(saves().at(-1)).toMatchObject({ p_store: 'apple', p_bought_at: want });
     }
     await post(w, '', { tokens: [sub()] }, 'ann');
-    expect(saves().at(-1)).toMatchObject({ p_store: 'google', p_buys: null });
+    expect(saves().at(-1)).toMatchObject({ p_store: 'google', p_bought_at: null });
+  });
+
+  it("Apple's extra days, with no key of Apple: the kept row counts, not the older copy of the phone, now and a day later", async () => {
+    const row = { token: String(appleRow().jws), kind: 'subscription', product: 'mettleup_plus_monthly', base_plan: 'monthly', state: 'active', expires_at: inDays(9), last_checked: new Date().toISOString(), test: false, store: 'apple', store_ref: '2000000812345678' };
+    await open({ rpc: { plus_purchase_save: () => ({ data: { user_id: ANN, state: 'active', newer: true } }), plus_account_best: () => ({ data: [row] }) } });
+    const over = appleRow({ expiresDate: Date.now() - 86_400_000 });
+    expect((await post(w, '', { tokens: [over] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly', store: 'apple' });
+    row.last_checked = inDays(-3);
+    expect((await post(w, '', { tokens: [over] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly' });
+    expect((await post(w, '', { tokens: [] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly' });
+    row.expires_at = inDays(-1); // the extra days are over too
+    row.token = String(over.jws);
+    expect((await post(w, '', { tokens: [over] }, 'ann')).body).toMatchObject({ ok: true, owned: null });
   });
 
   it('one purchase is good and another one is not kept: Plus is open, and the phone is told to confirm nothing new', async () => {
@@ -153,7 +167,7 @@ describe('R-870: a purchase is kept first, then Google is told', () => {
   it('Apple: kept with the code of its buyer; a failed save or a missing number is "unclear"', async () => {
     await open();
     expect((await post(w, '', { tokens: [appleRow()] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly', store: 'apple' });
-    expect(saves()[0]).toMatchObject({ p_store: 'apple', p_store_ref: '2000000812345678', p_buyer_tag: TAG, p_old_tag: null, p_buys: null });
+    expect(saves()[0]).toMatchObject({ p_store: 'apple', p_store_ref: '2000000812345678', p_buyer_tag: TAG, p_old_tag: null, p_bought_at: null });
     expect((await post(w, '', { tokens: [appleRow({ originalTransactionId: undefined })] }, 'ann')).body).toEqual({ error: 'UNCLEAR' });
     w.rpc.plus_purchase_save = () => ({ error: { code: '57014' } });
     expect((await post(w, '', { tokens: [appleRow()] }, 'ann')).body).toEqual({ error: 'UNCLEAR' });

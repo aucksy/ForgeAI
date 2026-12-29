@@ -9,7 +9,7 @@ declare
   ta uuid; tb uuid; tc uuid; gone uuid := gen_random_uuid();
   r jsonb; n int; i int; v text; fails text := ''; checks int := 0;
   soon timestamptz := now() + interval '20 days'; past timestamptz := now() - interval '2 days';
-  f15 text := 'public.plus_purchase_save(text,text,text,text,text,timestamptz,boolean,boolean,uuid,text,text,text,timestamptz,uuid,uuid,boolean)';
+  f15 text := 'public.plus_purchase_save(text,text,text,text,text,timestamptz,boolean,boolean,uuid,text,text,text,timestamptz,uuid,uuid,timestamptz)';
   role_name text;
 begin
   insert into auth.users(id, email) values (a, 'r870-a@example.test'), (b, 'r870-b@example.test'), (c, 'r870-c@example.test');
@@ -103,48 +103,64 @@ begin
 
   -- 6. Apple keeps one number when somebody subscribes again.
   -- A's plan runs: a later transaction with B's code changes nothing about the account.
-  perform public.plus_purchase_save('a.1.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, a, null, 'apple', '2000000870000001', now() - interval '3 hours', ta, null, true);
-  r := public.plus_purchase_save('a.2.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '2 hours', tb, null, true);
+  perform public.plus_purchase_save('a.1.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, a, null, 'apple', '2000000870000001', now() - interval '3 hours', ta, null, now() - interval '3 hours');
+  r := public.plus_purchase_save('a.2.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '2 hours', tb, null, now() - interval '2 hours');
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6runs:' || r::text; end if;
   -- It ended. An older copy with B's code, or Apple's notice with no code (nobody asks): still A's.
   update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
-  r := public.plus_purchase_save('a.0.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '5 hours', tb, null, true);
+  r := public.plus_purchase_save('a.0.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '5 hours', tb, null, now() - interval '5 hours');
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6older:' || r::text; end if;
-  r := public.plus_purchase_save('a.3.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', past, true, true, null, null, 'apple', '2000000870000001', now() - interval '90 minutes', null, null, false);
+  r := public.plus_purchase_save('a.3.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', past, true, true, null, null, 'apple', '2000000870000001', now() - interval '90 minutes', null, null, null);
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6notice:' || r::text; end if;
   -- B buys: a later, active transaction with B's code. B paid, so it is B's, and A has it no more.
-  r := public.plus_purchase_save('a.4.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '1 hour', tb, null, true);
+  r := public.plus_purchase_save('a.4.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '1 hour', tb, null, now() - interval '1 hour');
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from b then fails := fails || ' 6buys:' || r::text; end if;
   select count(*) into n from public.plus_account_best(a) x where x.store_ref = '2000000870000001';
   checks := checks + 1; if n <> 0 then fails := fails || ' 6left:' || n; end if;
   -- B's plan ended too, and somebody pays with no code: the account that asks has it.
   update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
-  r := public.plus_purchase_save('a.5.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, c, null, 'apple', '2000000870000001', now() - interval '30 minutes', null, null, true);
+  r := public.plus_purchase_save('a.5.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, c, null, 'apple', '2000000870000001', now() - interval '30 minutes', null, null, now() - interval '30 minutes');
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from c then fails := fails || ' 6nocode:' || r::text; end if;
   -- The team moved it to A by hand. It ended, and renews late with B's code: it stays A's.
   update public.plus_purchases set user_id = a, moved_at = now(), expires_at = past where store_ref = '2000000870000001';
-  r := public.plus_purchase_save('a.6.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '10 minutes', tb, null, false);
+  r := public.plus_purchase_save('a.6.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '10 minutes', tb, null, null);
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6moved:' || r::text; end if;
   -- That one ended, and C buys with C's code: C paid, so it is C's, and the mark of the move is gone.
   update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
-  r := public.plus_purchase_save('a.7.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '9 minutes', tc, null, true);
+  r := public.plus_purchase_save('a.7.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '9 minutes', tc, null, now() - interval '9 minutes');
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from c then fails := fails || ' 6movedbuys:' || r::text; end if;
   select count(*) into n from public.plus_purchases where store_ref = '2000000870000001' and moved_at is null;
   checks := checks + 1; if n <> 1 then fails := fails || ' 6mark:' || n; end if;
   -- It ended, and Apple renews it late by itself with no code, while B asks: still C's.
   update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
-  r := public.plus_purchase_save('a.8.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '8 minutes', null, null, false);
+  r := public.plus_purchase_save('a.8.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '8 minutes', null, null, null);
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from c then fails := fails || ' 6renews:' || r::text; end if;
   -- It ended, and somebody buys with no code. Apple's notice comes first (nobody asks), then B asks: B's, not C's.
   update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
-  r := public.plus_purchase_save('a.9.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '7 minutes', null, null, true);
+  r := public.plus_purchase_save('a.9.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '7 minutes', null, null, now() - interval '7 minutes');
   checks := checks + 1; if r->>'user_id' is not null then fails := fails || ' 6bought:' || r::text; end if;
-  r := public.plus_purchase_save('a.9.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '7 minutes', null, null, true);
+  r := public.plus_purchase_save('a.9.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, b, null, 'apple', '2000000870000001', now() - interval '7 minutes', null, null, now() - interval '7 minutes');
   checks := checks + 1; if (r->>'user_id')::uuid is distinct from b then fails := fails || ' 6boughtasks:' || r::text; end if;
-  -- It ended, and Apple does not say who caused the next payment: the account that asks.
+  -- It ended and could not be renewed. Apple gives extra days and sends the same first month again, signed later, with no code:
+  -- nobody bought anything, so it stays B's, also when C asks.
   update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
-  r := public.plus_purchase_save('a.10.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, c, null, 'apple', '2000000870000001', now() - interval '6 minutes', null, null, null);
-  checks := checks + 1; if (r->>'user_id')::uuid is distinct from c then fails := fails || ' 6unsaid:' || r::text; end if;
+  r := public.plus_purchase_save('a.10.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '6 minutes', null, null, now() - interval '7 minutes');
+  checks := checks + 1; if (r->>'user_id')::uuid is distinct from b then fails := fails || ' 6grace:' || r::text; end if;
+  update public.plus_purchases set expires_at = past where store_ref = '2000000870000001';
+  r := public.plus_purchase_save('a.11.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, c, null, 'apple', '2000000870000001', now() - interval '5 minutes', null, null, now() - interval '7 minutes');
+  checks := checks + 1; if (r->>'user_id')::uuid is distinct from b then fails := fails || ' 6graceasks:' || r::text; end if;
+  -- The same on a purchase that the team moved from B to A: it stays A's, and the mark of the move stays.
+  update public.plus_purchases set user_id = a, moved_at = now(), expires_at = past where store_ref = '2000000870000001';
+  r := public.plus_purchase_save('a.12.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'active', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '4 minutes', tb, null, now() - interval '7 minutes');
+  checks := checks + 1; if (r->>'user_id')::uuid is distinct from a then fails := fails || ' 6gracemoved:' || r::text; end if;
+  select count(*) into n from public.plus_purchases where store_ref = '2000000870000001' and moved_at is not null;
+  checks := checks + 1; if n <> 1 then fails := fails || ' 6gracemark:' || n; end if;
+  -- Apple gives the money of an older month back: the plan that runs now goes on. Its own refund closes it.
+  r := public.plus_purchase_save('a.13.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'refunded', past, true, true, null, null, 'apple', '2000000870000001', now() - interval '3 minutes', null, null, null);
+  select count(*) into n from public.plus_account_best(a) x where x.store_ref = '2000000870000001';
+  checks := checks + 1; if r->>'state' is distinct from 'active' or n <> 1 then fails := fails || ' 6oldrefund:' || r::text; end if;
+  r := public.plus_purchase_save('a.14.x', 'subscription', 'mettleup_plus_monthly', 'monthly', 'refunded', soon, true, true, null, null, 'apple', '2000000870000001', now() - interval '2 minutes', null, null, null);
+  checks := checks + 1; if r->>'state' is distinct from 'refunded' then fails := fails || ' 6refund:' || r::text; end if;
 
   -- 7. The older calls (the function that is live today) go on.
   r := public.plus_purchase_save('r870-old10', 'subscription', 'mettleup_plus', 'monthly', 'active', soon, true, false, b, null);
