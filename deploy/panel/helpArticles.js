@@ -1079,7 +1079,7 @@ export const ALL_HELP_ARTICLES = [
       'On the watch, tap a number, turn the crown, then tap "Done". ' +
       'While you rest, it can show your heart rate. ' +
       'No "Skip" button? Tap the bottom line instead. ' +
-      'Newer versions show steps too; tap "Turn on" if one is missing. ' +
+      'Newer versions show steps; tap "Turn on" if one is missing. ' +
       'No workout open? One button turns each on, alerts too. ' +
       '"Widgets": tap "Add Next workout" or "Add This week". ' +
       'Gym members: "Add Gym right now" shows how busy it is. ' +
