@@ -443,7 +443,7 @@ def _overlay(mat, layers):
     for uv, img in layers:
         u = N.new("ShaderNodeUVMap"); u.uv_map = uv
         t = N.new("ShaderNodeTexImage"); t.image = map_image(img); t.interpolation = "Linear"; t.extension = "EXTEND"
-        sp = N.new("ShaderNodeSeparateColor"); L.new(u.outputs[0], t.inputs[0]); L.new(t.outputs[0], sp.inputs[0]); ch.append(_one_side(N, L, list(sp.outputs)[:3], SIDES.get(uv[3:], "")) if ONE_SIDE else sp.outputs)
+        sp = N.new("ShaderNodeSeparateColor"); L.new(u.outputs[0], t.inputs[0]); L.new(t.outputs[0], sp.inputs[0]); ch.append(_one_side(N, L, list(sp.outputs)[:3], SIDES.get(uv[3:], "")) if ONE_SIDE and (ONE_SIDE != "B" or uv[3:] in SIDES) else sp.outputs)   # "B": both halves, but the charts of FA_SIDES
     for sock, i in (("Lit", 0), ("Shade", 1)):
         cur = next((l.from_socket for l in L if l.to_socket == g.inputs[sock]), None)
         if cur is None:   # one plain colour (the shorts)

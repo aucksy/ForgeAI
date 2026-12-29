@@ -24,7 +24,7 @@ LIMITS={
  "superman":dict(at=dict(start={"lean":(80,96)},end={"chest_z":(.015,.12),"foot_z":(.04,.17),"hip":(-15,2)}),all={"belly_z":(-.005,.006),"bend":(1,10),"elbow":(1,14),"arm":(150,180)},time={"start>end":(.9,2.2),"end>start":(.9,2.2)},head=35,wrist=60),
  "plank":dict(fixed=S_+("elbow.L","elbow.R"),at=dict(start={"knee_z":(-.005,.02)},end={"lean":(76,90),"hip":(-6,8),"bend":(1,8),"elbow":(78,102),"arm":(74,102)}),all={"elbow_z":(-.005,.015)},head=35,wrist=95),
  "side_plank":dict(at=dict(end={"lean":(66,86),"hip":(-8,10),"bend":(1,8),"elbow.L":(76,104),"foot_z.L":(-.005,.02)},start={"foot_z.L":(-.005,.02)}),all={"elbow_z.L":(-.005,.015)},head=35,wrist=95),
- "side_lying_leg_raise":dict(at=dict(start={"out.R":(-9,8),"hip.R":(-14,2),"bend.R":(1,8)},end={"out.R":(28,43),"hip.R":(-22,-4),"bend.R":(1,8),"foot_z.R":(.38,.88)}),all={"bend.L":(1,10),"hip.L":(-8,10),"hand_z.L":(-.005,.012),"elbow_z.L":(-.005,.03),"hand_z.R":(-.005,.012)},time={"start>end":(1,2.5),"end>start":(.9,2.5)},head=45,wrist=95),
+ "side_lying_leg_raise":dict(at=dict(start={"out.R":(-9,8),"hip.R":(-14,2),"bend.R":(1,8)},end={"out.R":(28,43),"hip.R":(-22,-4),"bend.R":(1,8),"foot_z.R":(.38,.88)}),all={"bend.L":(1,10),"hip.L":(-8,10),"hand_z.L":(.07,.12),"elbow_z.L":(-.005,.03),"hand_z.R":(.25,.33)},time={"start>end":(1,2.5),"end>start":(.9,2.5)},head=45,wrist=95),
  # ---- written 27 Dec 22:45 from the cards, before any measurement of these clips
  "pike_push_up":dict(fixed=S_+("foot.L","foot.R"),at=dict(start={"lean":(125,150),"hip":(80,112),"bend":(1,20),"elbow":(1,14),"arm":(155,180)},end={"elbow":(84,108),"head_z":(-.003,.04),"hip":(75,115)}),all={"bend":(1,20)},time={"start>end":(1.4,3),"end>start":(.8,1.8)},head=35,wrist=97),
  "handstand_push_up":dict(fixed=S_,at=dict(start={"lean":(160,176),"hip":(-6,8),"bend":(1,8),"elbow":(1,12),"arm":(160,180)},end={"elbow":(85,112),"head_z":(.035,.09),"hip":(-8,12)}),all={"hip":(-8,12),"bend":(1,8)},time={"start>end":(1.8,3.5),"end>start":(.9,2)},head=35,wrist=97,touch=("wall",)),
@@ -80,7 +80,7 @@ LIMITS.update({
 LIMITS.update({
  "fire_hydrant":dict(fixed=S_+("foot.R","knee.R"),at=dict(start={"bend":(78,102),"lean":(78,100),"knee_z.L":(-.005,.012)},end={"thigh.L":(28,42),"bend.L":(75,105)}),all={"lean":(78,101),"elbow":(1,12)},time={"start>end":(.8,2),"end>start":(1,2.5)},head=35,wrist=95),
  "donkey_kick":dict(fixed=S_+("foot.R","knee.R"),at=dict(start={"bend":(78,102),"hip":(78,102)},end={"hip.L":(-14,4),"bend.L":(80,100),"thigh.L":(-12,4)}),all={"lean":(78,101),"elbow":(1,12)},time={"start>end":(.8,2),"end>start":(1,2.5)},head=35,wrist=95),
- "clamshell":dict(fixed=("foot.L","foot.R","knee.L"),at=dict(start={"hip":(35,60),"bend":(78,102)},end={"bend.R":(75,102)}),all={"hand_z.L":(-.005,.012)},time={"start>end":(.7,2),"end>start":(1,2.5)},head=45,wrist=95),
+ "clamshell":dict(fixed=("foot.L","foot.R","knee.L"),at=dict(start={"hip":(35,60),"bend":(78,102)},end={"bend.R":(75,102)}),all={"hand_z.L":(.07,.12)},time={"start>end":(.7,2),"end>start":(1,2.5)},head=45,wrist=95),
  "dumbbell_leg_curl":dict(fixed=S_,at=dict(start={"bend":(2,20)},end={"bend":(80,100)}),all={"hip":(-8,28)},time={"start>end":(.8,1.8),"end>start":(1.5,3)},head=40,wrist=40,touch=("pad","bell head 2")),
 })
 LIMITS.update({   # the big ball, written before measuring; head of swiss_ball_leg_curl 45 -> 62 after the first look: the head lies on the floor while the trunk stands up to 45 degrees over it (card: hips up, trunk 40-45), so the neck bends by that angle
@@ -90,7 +90,7 @@ LIMITS.update({   # the big ball, written before measuring; head of swiss_ball_l
 
 # ---- how strong the muscle colour is at each named place of a clip (0..1). Blender stops when a place of the timing has no number (28 Dec 2026: 9 clips of run 52162732937).
 EFFORT={"archer_push_up":dict(mid=0,a=1,b=1),"bird_dog":dict(mid=.4,a=1,b=1),"dead_bug":dict(mid=.4,a=1,b=1),"weighted_russian_twist":dict(mid=.5,a=1,b=1),"russian_twist":dict(mid=.5,a=1,b=1),
- "farmers_walk":dict(start=1,other=1,end=1),"walking_lunge":{"start":0,"low L":1,"mid":0,"low R":1,"end":0},"jumping_lunge":dict(a=1,b=1),"jump_squat":dict(low=1,air=.2),"lateral_lunge":dict(start=0,step=.4,end=1),
+ "farmers_walk":dict(start=1,other=1,end=1),"walking_lunge":{"start":0,"low L":1,"mid":0,"low R":1,"end":0},"jumping_lunge":dict(a=1,b=1),"jump_squat":dict(low=1,air=.2),"lateral_lunge":dict(start=0,lift=.1,land=.4,end=1),
  "pistol_squat":dict(start=[0,0],end=[1,0]),"single_leg_romanian_deadlift":dict(start=[0,0],end=[1,0]),"single_leg_calf_raise":dict(start=[0,0],end=[1,0]),   # [left, right]: only the leg that works gets the strong colour
  "flutter_kicks":dict(a=1,b=1),"bicycle_crunch":dict(a=1,b=1),"heel_touch":dict(a=1,b=1),"cross_body_crunch":dict(mid=0,a=1,b=1),"decline_oblique_crunch":dict(mid=0,a=1,b=1),
  "machine_chest_press":dict(p0=0,p4=1),"machine_shoulder_press":dict(p0=0,p4=1)}
@@ -127,7 +127,7 @@ LIMITS.update({
  "toes_to_bar":dict(fixed=S_,at=dict(start={"lean":(0,8),"hip":(0,14),"bend":(1,12)},end={"hip":(110,155),"bend":(1,22),"foot_z":(2.1,2.5)}),all={"elbow":(1,15)},time={"start>end":(1.2,3.2),"end>start":(1.2,3.5)},head=40),
  "captains_chair_knee_raise":dict(fixed=S_+("elbow.L","elbow.R"),at=dict(start={"lean":(-4,5),"hip":(-3,10),"bend":(1,12),"elbow":(80,100)},end={"hip":(105,130),"bend":(92,115),"thigh":(-45,-18)}),all={"elbow":(80,100)},time={"start>end":(.8,2),"end>start":(1.8,3.5)},head=35,wrist=60,touch=("back pad",)),
  "captains_chair_leg_raise":dict(fixed=S_+("elbow.L","elbow.R"),at=dict(start={"lean":(-4,5),"hip":(-3,10),"bend":(1,12),"elbow":(80,100)},end={"hip":(80,105),"bend":(1,14),"thigh":(-14,6)}),all={"elbow":(80,100)},time={"start>end":(.8,2),"end>start":(1.8,3.5)},head=35,wrist=60,touch=("back pad",)),
- "negative_pull_up":dict(fixed=S_,at=dict(start={"elbow":(4,20),"arm":(150,182)},end={"elbow":(115,147),"lean":(0,20)}),all={"low":(.08,2)},time={"end>start":(3,5.2),"start>end":(.6,1.6)},head=35,wrist=45),
+ "negative_pull_up":dict(fixed=S_,at=dict(start={"elbow":(115,147),"lean":(0,20)},low={"elbow":(4,20),"arm":(150,182),"bend":(90,138)},stand={"elbow":(115,147),"bend":(1,30)},end={"elbow":(115,147),"lean":(0,20)}),all={"low":(.6,2)},time={"start>low":(3,5.2),"low>stand":(1.4,2.4)},head=35,wrist=45),
  "band_assisted_pull_up":dict(fixed=S_,at=dict(start={"elbow":(4,20),"arm":(150,182),"bend.L":(80,105),"bend.R":(1,25)},end={"elbow":(115,147),"lean":(0,20)}),all={"low":(.05,2)},time={"start>end":(.9,2),"end>start":(1.8,3.5)},head=35,wrist=45,touch=("band under the knee",)),
  "assisted_pull_up":dict(fixed=S_,at=dict(start={"elbow":(1,20),"lean":(0,10),"bend":(82,98),"hip":(-5,16)},end={"elbow":(115,147),"lean":(2,16),"hip":(-5,18),"bend":(82,98)}),all={"thigh":(82,98)},time={"start>end":(.9,2),"end>start":(1.8,3.5)},head=35,wrist=45,touch=("knee pad",)),
  "assisted_chin_up":dict(fixed=S_,at=dict(start={"elbow":(1,20),"lean":(0,10),"bend":(82,98),"hip":(-5,16)},end={"elbow":(120,150),"lean":(2,16),"hip":(-5,18),"bend":(82,98)}),all={"thigh":(82,98)},time={"start>end":(.9,2),"end>start":(1.8,3.5)},head=35,wrist=60,touch=("knee pad",)),
@@ -218,7 +218,7 @@ LIMITS["incline_cable_triceps_extension"]=dict(fixed=_F,at=dict(start={"elbow":(
 LIMITS["cable_skull_crusher"]=dict(fixed=_F,at=dict(start={"elbow":(1,17)},end={"elbow":(102,120)}),all={"lean":(85,92),"arm":(78,110)},time={"start>end":(2.2,3.6),"end>start":(.8,1.6)},head=30,wrist=50)
 LIMITS["lying_rope_triceps_extension"]=dict(fixed=_F,at=dict(start={"elbow":(1,12)},end={"elbow":(116,133)}),all={"lean":(85,92),"arm":(98,116)},time={"start>end":(2.2,3.6),"end>start":(.8,1.6)},head=30,wrist=50)
 # ---- groups J and K (curls with a plate, presses), 28 Dec 2026, from the cards of new2.md, before any measurement
-LIMITS["incline_bench_preacher_curl"]=dict(fixed=_F,at=dict(start={"elbow.L":(4,16)},end={"elbow.L":(118,134)}),all={"lean":(28,42),"arm.L":(55,75)},time=_T2(b=(2.2,3.6)),head=35,wrist=45)
+LIMITS["incline_bench_preacher_curl"]=dict(fixed=_F,at=dict(start={"elbow.L":(4,16)},end={"elbow.L":(118,134)}),all={"lean":(28,42),"arm.L":(55,75)},time=_T2(b=(2.2,3.6)),head=35,wrist=45,**{"wrist.R":80})   # R = the free hand, it lies flat on the side of the backrest
 LIMITS["waiter_curl"]=dict(fixed=_F,at=dict(start={"elbow":(13,28)},end={"elbow":(108,124)}),all={"lean":(-1,5),"arm":(0,24)},time=_T2(),head=25,wrist=95)
 LIMITS["plate_curl"]=dict(fixed=_F,at=dict(start={"elbow":(3,14)},end={"elbow":(118,134)}),all={"lean":(-1,5),"arm":(0,20)},time=_T2(),head=25,wrist=45)
 LIMITS["plate_reverse_curl"]=dict(fixed=_F,at=dict(start={"elbow":(3,14)},end={"elbow":(114,131)}),all={"lean":(-1,5),"arm":(0,20)},time=_T2(),head=25,wrist=45)
@@ -274,10 +274,11 @@ EFFORT["plate_pinch"]=dict(start=.3,end=1,hold=1,start2=.3)
 LIMITS["hand_gripper"]=dict(fixed=("foot.L","foot.R"),all={"lean":(-1,3),"elbow.L":(78,98)},time={"start>end":(.8,2),"end>end2":(.8,3),"end2>start2":(1.8,4)},head=45,wrist=30,jump=.02)   # card: elbow 80-90, 1 closed, 2-3 opening, wrist 0-15 back and still
 EFFORT["hand_gripper"]=dict(start=.3,end=1,end2=1,start2=.3)
 LIMITS["burpee"]=dict(at=dict(start={"lean":(0,6),"bend":(1,14)},squat={"lean":(54,76),"bend":(108,134),"elbow":(1,16),"hand_z":(-.004,.012)},plank={"elbow":(1,14),"hip":(-6,12),"bend":(1,10),"hand_z":(-.004,.012)},low={"elbow":(105,128),"chest_z":(.03,.12),"hip":(-6,12)},squat2={"bend":(108,134),"hand_z":(-.004,.012)},air={"hip":(-10,8),"bend":(1,12),"arm":(150,180),"toe_z":(.10,.24)}),all={"bend":(1,136)},time={"start>squat":(.6,1.5),"low>plank2":(.4,1)},head=45,wrist=97,jump=.09)   # lean to 76 (card 55-60, an estimate): with the palms on the floor and straight arms the shoulders of this man are at 57 cm. One burpee in 5 s (card 3 s): slow, so that each step can be seen
-EFFORT["burpee"]=dict(start=.1,squat=.6,plank=.4,low=1,plank2=.6,squat2=1,air=.6,end=.1)
+EFFORT["burpee"]=dict(start=[.1,.1],squat=[.1,.9],plank=[.5,.15],low=[1,.1],plank2=[.5,.15],squat2=[.1,1],air=[.3,.8],end=[.1,.1])   # [chest and arms, thighs]: the push-up lights the chest, squat and jump light the thighs
 LIMITS["turkish_get_up"]=dict(fixed=("foot.L",),at=dict(lie={"bend.L":(88,112),"bend.R":(1,14)},hand={"elbow.R":(1,26)},hips={"elbow.R":(1,22)},under={"elbow.R":(1,30)},kneel={"bend.L":(80,100),"bend.R":(80,104),"lean":(-3,6)},stand={"bend":(1,16),"lean":(-3,6)}),all={"elbow.L":(1,9)},time={"lie>elbow":(1,3),"kneel>stand":(1,3),"stand2>end":(6,14)},head=75,wrist=110,jump=.09)   # head turned to the bell until the kneel. In the step "under" the trunk is 20 from level (card 40-50, an estimate): this man's arm is 57 cm from the shoulder to the palm. About 7.5 s up and down (card 10-12): each step still stops for a moment
 EFFORT["turkish_get_up"]=dict(lie=.3,elbow=1,hand=.8,hips=.9,under=.9,kneel=.7,stand=.4,stand2=.4,end=.3)
 LIMITS["stomach_vacuum"]=dict(fixed=("hand.L","hand.R","knee.L","knee.R","foot.L","foot.R"),at=dict(start={"navel_z":(.30,.46)},end={"navel_z":(.38,.54)}),all={"lean":(80,96),"hip":(78,102),"bend":(78,102),"elbow":(1,12)},time={"start>end":(2,6)},head=35,wrist=95)
 EFFORT["stomach_vacuum"]=dict(start=.15,mid=.9,end=1)
 LIMITS["swimming"]=dict(at=dict(start={"arm.L":(150,180),"elbow.L":(1,30)},other={"arm.R":(150,180),"elbow.R":(1,30)}),all={"lean":(80,96),"bend":(2,30),"hip":(-14,24)},time={"start>other":(.9,1.6)},head=90,wrist=60,jump=.06)
 EFFORT["swimming"]=dict(start=1,other=1,end=1)
+EFFORT["negative_pull_up"]=dict(start=1,low=.6,stand=.25,end=1)   # the slow way down is the work; on the way up the legs lift him

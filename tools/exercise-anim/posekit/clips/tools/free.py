@@ -30,7 +30,7 @@ for n,src in(("bighead",CU),("painted",HI)): exec(re.search(rf"^def {n}\(.*?(?=^
 top=np.where(isb,nm,"").astype(str); M_=FC.masks(REST,top); SETS={s:BG.arm_sets(REST,b.F,top,s) for s in "LR"}
 import rowpose as RP
 if C.get("hand","bar")!="bar":   # a flat or a loose hand (hinge/flathand.json)
-    FL=json.load(open(HERE+"hinge/flathand.json")); HF_={**RP.HF,**{k:FL[k] for k in("angles","c","axis")}}; o_=RP.HF; RP.HF=HF_; FK.HFIT[0]=(*RP.grasp(),HF_); RP.HF=o_; b.reset(); GN=un(FK.HFIT[0][0][:3,:3].T@np.array(FL["n"]))
+    FL=json.load(open(HERE+f"hinge/{C.get('flathand','flathand')}.json")); HF_={**RP.HF,**{k:FL[k] for k in("angles","c","axis")}}; o_=RP.HF; RP.HF=HF_; FK.HFIT[0]=(*RP.grasp(),HF_); RP.HF=o_; b.reset(); GN=un(FK.HFIT[0][0][:3,:3].T@np.array(FL["n"]))
 elif C.get("fingers"):   # a grip with some fingers in another place: on a brake lever (29 Dec 2026)
     HF_={**RP.HF,"angles":{**RP.HF["angles"],**C["fingers"]}}; o_=RP.HF; RP.HF=HF_; FK.HFIT[0]=(*RP.grasp(),HF_); RP.HF=o_; b.reset(); GN=None
 else: HF_=RP.HF; GN=None
@@ -79,7 +79,10 @@ def params(u):
     n=len(PS)-1
     if n==0: return PS[0]
     x=max(0,min(1,u))*n; i=min(int(x),n-1); g=lambda k:PS[k] if 0<=k<=n else refl(PS[0 if k<0 else n],PS[1 if k<0 else n-1])
-    return cr([g(i-1),g(i),g(i+1),g(i+2)],x-i)
+    r_=cr([g(i-1),g(i),g(i+1),g(i+2)],x-i)
+    for k_,i_ in C.get("stand",{}).items():   # {"footL": 2}: from this pose of the path on the foot stands where that pose put it (a soft curve would push it on and into the floor)
+        if i>=i_: r_[k_]=copy.deepcopy(PS[i_][k_])
+    return r_
 NEAR={}
 def flat_aim(handle,palm):   # aim of a flat hand: its palm looks along `palm`, its handle axis lies along `handle`
     ax,pl=un(np.array(handle,float)),un(np.array(palm,float)); return un(GN[1]*pl-GN[2]*np.cross(ax,pl)).tolist()

@@ -11,7 +11,7 @@ def add(CH,C_,LEG,NECK,UP_,UPF,KN,QUAD,CROSS):
     CH["fire_hydrant"]=C_("Fire Hydrant","abductors","glutes",128,14,U(1.1,.4,1.5,.2),["start","mid","end"],{"start":dict(QF,**side(0)),"mid":dict(base="start",**side(28)),"end":dict(base="start",**side(56))},at={"start":0,"end":1},env=LEG,**QUAD)
     CH["donkey_kick"]=C_("Donkey Kick","glutes","hamstrings",100,8,U(1.1,.4,1.5,.2),SE,{"start":KN,"end":dict(base="start",legL=dict(flex=-11,knee=90,ankle=14))},swing=True,env={**LEG,"FA_HAM":"1"},**QUAD)
     # ---- clamshell: on the side, the feet stay together, the upper knee opens round the line hip - ankle
-    CS=dict(bones={"neck01":[0,0,-9],"head":[0,0,-9]},lean=0,roll=79,on=["trunk"],height=.0229,legL=dict(flex=42,out=-13,knee=90,ankle=8),footR=[-.655,-.036,.203,53,83,0,0],kneeR=[.47,-.525,.058],handL=[1.12,-.10,.055],handleL=[0,1,0],palmL=[0,0,1],poleL=[-1,1,.3],handR=[-.60,-.25,-.0005],handleR=[0,1,0],palmR=[0,0,-1],poleR=[1.5,1.1,.6])
+    CS=dict(bones={"neck01":[0,0,-16],"head":[0,0,-16]},lean=0,roll=79,on=["trunk"],height=.0315,legL=dict(flex=42,out=-13,knee=90,ankle=8),footR=[-.655,-.036,.206,53,83,0,0],kneeR=[.47,-.525,.058],handL=[.745,-.12,.170],handleL=[-1,.15,0],palmL=[0,-.3,.95],poleL=[-.09,1,0],holdR=[.205,.02,-.255],handle_tR=[.3,-.95,0],poleR=[1,-.4,0],square=True)
     CH["clamshell"]=C_("Clamshell","abductors","glutes",172,30,U(1.0,.4,1.5,.2),["start","mid","end"],{"start":CS,"mid":dict(base="start",kneeR=[.399,-.476,.267]),"end":dict(base="start",kneeR=[.268,-.352,.415])},at={"start":0,"end":1},env={**LEG,"FA_ONE_SIDE":"R"},place="lie",hand="flat")   # the upper knee turns 0 / 25 / 48 degrees round the line from the hip to the ankle
     # ---- lying leg curl on a bench, a dumbbell upright between the feet
     def bell(q,I):

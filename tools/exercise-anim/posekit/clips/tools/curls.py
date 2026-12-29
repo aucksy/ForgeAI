@@ -38,8 +38,8 @@ CH={
  "incline_dumbbell_curl":dict(base="dumbbell_curl",name="Incline Dumbbell Curl",seat=True,incline=45,kind2="incline",yaw=60,pitch=10,start=dict(fwd=0,out=11,ang=17,x=.38,palm=0),end=dict(fwd=5,out=11,ang=130,x=.38,palm=0),set={**NEW,"defaults.feet.L.at":[.23,-.36,.0756],"defaults.knees.L":[.38,-1.1,1.0],"defaults.bones.head":[4,0,0]}),
  "incline_hammer_curl":dict(base="incline_dumbbell_curl",name="Incline Hammer Curl",turns=False,start=dict(x=.33,palm=90),end=dict(x=.32,palm=90)),
  "dumbbell_reverse_curl":dict(base="dumbbell_curl",name="Dumbbell Reverse Curl",primary=["forearms"],secondary=["biceps"],start=dict(fwd=7,out=12,ang=19,x=.34,palm=160),end=dict(fwd=15,out=12,ang=128,x=.32,palm=160),set=NEW),
- "zottman_curl":dict(base="dumbbell_curl",name="Zottman Curl",more=("turned","low"),start=dict(fwd=6,out=15.5,ang=22,x=.37),end=dict(fwd=13,out=14,ang=130,x=.34),turned=dict(fwd=13,out=14,ang=128,x=.345,palm=155),low=dict(fwd=7,out=15,ang=22,x=.365,palm=152),
-   set={**NEW,"timing.keys":[[0,"start"],[1.1,"end"],[2.6,"turned"],[4.3,"low"],[6.0,"start"],[6.1,"start"]],"effort":{"start":0.,"end":1.,"turned":1.,"low":0.},"check":{"palm_turns":"over"}}),   # up with the palms up, turned at the top, down with the palms down
+ "zottman_curl":dict(base="dumbbell_curl",name="Zottman Curl",more=("turned","low"),start=dict(fwd=6,out=15.5,ang=22,x=.37),end=dict(fwd=13,out=14,ang=130,x=.34),turned=dict(fwd=13,out=16,ang=128,x=.26,palm=172),low=dict(fwd=8,out=16,ang=30,x=.26,palm=172),
+   set={**NEW,"timing.keys":[[0,"start"],[1.1,"end"],[2.8,"turned"],[4.5,"low"],[6.2,"start"],[6.3,"start"]],"effort":{"start":0.,"end":1.,"turned":1.,"low":0.},"check":{"palm_turns":"over"}}),   # up with the palms up, turned at the top, down with the palms down
  "single_arm_hammer_curl":dict(base="hammer_curl",name="Single-Arm Hammer Curl",one=True,other="hang",set=NEW),
  "single_arm_dumbbell_curl":dict(base="dumbbell_curl",name="Single-Arm Dumbbell Curl",one=True,other="waist",set=NEW),
  "close_grip_ez_bar_curl":dict(base="ez_bar_curl",name="Close-Grip EZ Bar Curl",gx=.148,roll=40,ez={"hold":"inner"},start=dict(fwd=6,out=4,ang=27),end=dict(fwd=14,out=4)),

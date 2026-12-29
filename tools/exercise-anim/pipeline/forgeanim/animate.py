@@ -1598,7 +1598,8 @@ class Clip:
                     belly_key.data[i].co = belly_key.data[i].co + back * w
         if look.MUSCLE and any(isinstance(v, list) for v in (self.spec.get("effort") or {}).values()):
             from . import character
-            look.split_effort(self.ch["body"], [p[0] for p in character.rest_positions(self.ch["body"])])
+            zs = os.environ.get("FA_SPLIT_Z")   # height in the rest pose: effort = [over it, under it] instead of [left, right] (29 Dec 2026, burpee)
+            look.split_effort(self.ch["body"], [p[2] - float(zs) if zs else p[0] for p in character.rest_positions(self.ch["body"])])
         for f in range(n):
             scene.frame_set(f)
             self.apply(self.pose_at(f / fps, keys, cache))

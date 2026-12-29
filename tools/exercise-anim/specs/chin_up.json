@@ -66,11 +66,15 @@
   "yaw": 157,
   "pitch": 10,
   "lens": 50,
-  "fill": 1.4,
-  "offset": [0, 0, 0.38],
+  "fill": 1.9,
   "res": 768,
   "still_res": 1024,
-  "samples": 16
+  "samples": 16,
+  "offset": [
+   0,
+   0,
+   0.66
+  ]
  },
  "timing": {
   "fps": 30,

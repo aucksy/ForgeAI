@@ -60,7 +60,7 @@ def checks(rows, F_, at, jump, times):
     for p in F_.get("floor", ()): C.append((p + ": skin on the floor, lowest / highest (m)", two(p), -.005 < mn(p) and mx(p) < .006))
     for s in "LR":
         if "miss." + s in rows[0]:
-            C += [(f"hand {s} on its place, worst (mm)", mx("miss." + s), mx("miss." + s) < 2), (f"wrist {s} off straight, most (deg)", mx("wrist." + s), mx("wrist." + s) < F_.get("wrist", 35)), (f"arm {s} pressed into the trunk, deepest (m)", mn("arm_trunk." + s), mn("arm_trunk." + s) > F_.get("press", -.012)),
+            C += [(f"hand {s} on its place, worst (mm)", mx("miss." + s), mx("miss." + s) < 2), (f"wrist {s} off straight, most (deg)", mx("wrist." + s), mx("wrist." + s) < F_.get("wrist." + s, F_.get("wrist", 35))), (f"arm {s} pressed into the trunk, deepest (m)", mn("arm_trunk." + s), mn("arm_trunk." + s) > F_.get("press", -.012)),
                   (f"forearm {s} pressed into the upper arm, deepest (m)", mn("fore_upper." + s), mn("fore_upper." + s) > -.030), (f"arm {s} to the legs, nearest (m)", mn("arm_leg." + s), mn("arm_leg." + s) > F_.get("arm_leg", .004)), (f"elbow {s} never past straight nor folded too far (deg)", two("elbow." + s), 1 < mn("elbow." + s) and mx("elbow." + s) < 152)]
             if "twist." + s in rows[0]: C.append((f"forearm {s} turned: palm up / palm down, most (deg)", two("twist." + s), -128 < mn("twist." + s) and mx("twist." + s) < 100))   # a hand turns 80 each way from thumb to the front (AAOS); that is -28 here, and a bent wrist adds up to 45 (28 Dec 2026: bench dip stood on turned-in hands)
         if "bend." + s in rows[0]: C.append((f"knee {s} never past straight nor folded too far (deg)", two("bend." + s), 1 < mn("bend." + s) and mx("bend." + s) < 150))

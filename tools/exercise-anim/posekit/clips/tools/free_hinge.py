@@ -66,12 +66,12 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     bc=H0+al*.13+nl*(.150+RB); bc[1]=RB
     def sb(u):
         w=1-u; l=90-TL+1*w; return dict(root=root(float(H0[0]),float(H0[1]),l),lean=l,foot=[.21,float(A0[0]),float(A0[1]),62,0,4,-62],knee=[0,-.45,-1],**{**EAR,"bones":{**NECK,"spine05":[2*w,0,0],"spine04":[5*w,0,0],"spine03":[9*w,0,0],"spine02":[7*w,0,0],"spine01":[4*w,0,0],"neck01":[-4+2*w,0,0],"head":[-5+3*w,0,0]}})
-    CH["stability_ball_back_extension"]=C_("Stability Ball Back Extension","lower_back","glutes",78,10,U(1.2,1.0,2.2,.2),J(5),{f"p{i}":sb(i/4) for i in range(5)},at={"start":0,"end":1},env=LEG,place="free",hand="flat",machine=[dict(name="ball",shape="ball",size=[RB-.018],at=[0,float(bc[0]),RB-.018],mat="pad")])
+    CH["stability_ball_back_extension"]=C_("Stability Ball Back Extension","lower_back","glutes",110,24,U(1.2,1.0,2.2,.2),J(5),{f"p{i}":sb(i/4) for i in range(5)},at={"start":0,"end":1},env=LEG,place="free",hand="flat",machine=[dict(name="ball",shape="ball",size=[RB-.018],at=[0,float(bc[0]),RB-.018],mat="pad")])
     # ---- reverse hyperextension: the trunk on a high bench, the legs lift
-    BZ=.95
-    def ry(u): return dict(lean=90.3,on=["trunk"],height=BZ+.004,leg=dict(flex=80*(1-u)-1*u,out=1.5,knee=12-9*u,ankle=25),hand=[.19,-.60,BZ-.055],handle=[0,-1,0],pole=[1,0,.2],bones={**NECK,"neck01":[-5,0,0],"head":[-6,0,0]})
-    CH["reverse_hyperextension"]=C_("Reverse Hyperextension","glutes","hamstrings lower_back",75,10,U(1.2,.9,2.2,.2),J(5),{f"p{i}":ry(i/4) for i in range(5)},at={"start":0,"end":1},env=HAM,place="lie",hand="bar",
-        machine=[box("pad",[.32,.917,.08],[0,-.5265,BZ-.04],0,"pad"),box("rail",[.10,.86,.06],[0,-.50,BZ-.11])]+[box("post "+n,[.08,.08,BZ-.14],[0,y,(BZ-.14)/2]) for n,y in(("front",-.80),("rear",-.18))]+[box("foot "+n,[.62,.09,.05],[0,y,.025]) for n,y in(("front",-.80),("rear",-.18))]+[box("floor beam",[.08,.70,.05],[0,-.45,.025])]+two(lambda s,m:rod("handle "+s,[m*.19,-.70,BZ-.055],[m*.19,-.50,BZ-.055],.0155,"chrome",hold=True))+two(lambda s,m:rod("handle arm "+s,[m*.19,-.50,BZ-.055],[m*.05,-.50,BZ-.10],.0125)))
+    BZ=.95; PE_=.66   # the bench ends under the collar bones: the face looks past its edge (29 Dec 2026: it sank into the bench)
+    def ry(u): return dict(lean=89,on=["trunk"],height=BZ+.001,leg=dict(flex=80*(1-u)-1*u,out=1.5,knee=12-9*u,ankle=25),hand=[.19,-.60,BZ-.055],handle=[0,-1,0],pole=[1,0,.2],bones={**NECK,"neck01":[-5,0,0],"head":[-6,0,0]})
+    CH["reverse_hyperextension"]=C_("Reverse Hyperextension","glutes","hamstrings lower_back",80,22,U(1.2,.9,2.2,.2),J(5),{f"p{i}":ry(i/4) for i in range(5)},at={"start":0,"end":1},env=HAM,place="lie",hand="bar",
+        machine=[box("pad",[.30,PE_-.10,.08],[0,-(PE_+.10)/2,BZ-.04],0,"pad"),box("rail",[.10,PE_-.11,.06],[0,-(PE_+.068)/2,BZ-.11])]+[box("post "+n,[.08,.08,BZ-.14],[0,y,(BZ-.14)/2]) for n,y in(("front",-.56),("rear",-.18))]+[box("foot "+n,[.62,.09,.05],[0,y,.025]) for n,y in(("front",-.56),("rear",-.18))]+[box("floor beam",[.08,.70,.05],[0,-.45,.025])]+two(lambda s,m:rod("handle "+s,[m*.19,-.70,BZ-.055],[m*.19,-.50,BZ-.055],.0155,"chrome",hold=True))+two(lambda s,m:rod("handle arm "+s,[m*.19,-.50,BZ-.055],[m*.05,-.50,BZ-.10],.0125)))
     # ---- seated back extension machine: the pad behind the shoulder blades goes round the hips
     Z=.52; HM=np.array([-.054,Z+.107])
     def mb(u): l=40-43*u; return dict(root=root(float(HM[0]),float(HM[1]),l),lean=l,foot=[.14,-.86,.30,-35,0,6,0],knee=[.1,-.7,1],**{**CROSS,"bones":{**NECK,"neck01":[-4*(1-u),0,0],"head":[-6*(1-u),0,0]}})

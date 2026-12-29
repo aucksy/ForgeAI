@@ -9,11 +9,11 @@ T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup
 CH={
  "pull_up":dict(name="Pull-Up",move="pull_up",primary=["lats"],secondary=["biceps","upper_back"],yaw=157,pitch=10,gx=.30,palm=-1,lean=-13,hang=12,pole=((.75,.25,-.6),(.72,.05,-.7)),blade=((0,0,12),(-10,0,-10)),
    over=.08,gap=.03,hip=8,knee=40,toe=28,clear=.12,half=.60,neck=(6,4),keys=[[0,"start"],[.1,"start"],[1.1,"end"],[1.3,"end"],[2.9,"start"],[3.0,"start"]]),
- "chin_up":dict(base="pull_up",name="Chin-Up",cam={"fill":1.4,"offset":[0,0,.38]},move="chin_up",gx=.248,palm=1,over=.11,gap=.045,lean=-15,pole=((.2,.28,-.59),(.275,.15,-.94)),blade=((0,0,12),(-10,0,-14)),hang=14),
+ "chin_up":dict(base="pull_up",name="Chin-Up",cam={"fill":1.9,"offset":[0,0,.66]},move="chin_up",gx=.248,palm=1,over=.11,gap=.045,lean=-15,pole=((.2,.28,-.59),(.275,.15,-.94)),blade=((0,0,12),(-10,0,-14)),hang=14),
  "wide_grip_pull_up":dict(base="pull_up",name="Wide-Grip Pull-Up",move="wide_pull_up",secondary=["upper_back","biceps"],gx=.405,half=.64,pole=((.9,.1,-.4),(.9,0,-.5))),
  "neutral_grip_pull_up":dict(base="pull_up",name="Neutral-Grip Pull-Up",move="neutral_pull_up",gx=.265,neutral=True,over=.12,gap=-.003,pole=((.7,.45,-.6),(.45,.08,-.9))),
  "weighted_pull_up":dict(base="pull_up",name="Weighted Pull-Up",move="weighted_pull_up",belt=.13,chain=.60,spread=.13,yaw=166,plate_y=-.02,belt_mat="frame"),
- "weighted_chin_up":dict(base="chin_up",name="Weighted Chin-Up",cam={"fill":1.14,"offset":[0,0,.14]},move="weighted_chin_up",belt=.13,chain=.60,spread=.13,yaw=166,plate_y=-.02,belt_mat="frame"),
+ "weighted_chin_up":dict(base="chin_up",name="Weighted Chin-Up",cam={"fill":1.5,"offset":[0,0,.44]},move="weighted_chin_up",belt=.13,chain=.32,spread=.13,yaw=166,plate_y=-.02,belt_mat="frame"),
 }
 def merged(k): c=copy.deepcopy(CH[k]); return {**merged(c["base"]),**c} if "base" in c else c
 C=merged(KEY); [C.update(json.loads(x[4:])) for x in ARGV if x.startswith("try=")]; NEU=C.get("neutral",False)

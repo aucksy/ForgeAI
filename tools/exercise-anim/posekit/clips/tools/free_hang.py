@@ -14,9 +14,9 @@ def add(CH,C_,HB,HANG,PULLBAR,DP,BARS,ROLL):
     J5=[f"p{i}" for i in range(5)]; BAR=lambda h,z=2.2861:[rod("bar",[-h,0,z],[h,0,z],.016,"chrome",hold=True)]
     FRAME=lambda z=2.2861:BAR(.60,z)+[{**box("upright",[.06,.06,z+.02],[.628,0,(z+.02)/2]),"mirror":True},{**box("foot of the upright",[.07,1.0,.05],[.628,0,.025]),"mirror":True},box("floor cross bar",[1.2,.06,.05],[0,-.45,.025])]
     # ---- toes to the bar
-    CH["toes_to_bar"]=C_("Toes to Bar","abs","lats forearms",68,4,U(2.15,.25,2.6,.3),["start","m1","m2","end"],{"start":dict(HB,leg=dict(flex=5,knee=5,ankle=42)),"m1":dict(base="start",lean=-20,back=8,leg=dict(flex=62,knee=8,ankle=40),bones={"spine05":[4,0,0],"spine04":[4,0,0],"spine03":[3,0,0]}),
+    CH["toes_to_bar"]=C_("Toes to Bar","abs","lats forearms",50,4,U(2.15,.25,2.6,.3),["start","m1","m2","end"],{"start":dict(HB,leg=dict(flex=5,knee=5,ankle=42)),"m1":dict(base="start",lean=-20,back=8,leg=dict(flex=62,knee=8,ankle=40),bones={"spine05":[4,0,0],"spine04":[4,0,0],"spine03":[3,0,0]}),
         "m2":dict(base="start",lean=-46,back=20,leg=dict(flex=104,knee=10,ankle=38),bones={"spine05":[9,0,0],"spine04":[8,0,0],"spine03":[6,0,0],"spine02":[3,0,0]}),
-        "end":dict(base="start",lean=-62,back=22,leg=dict(flex=120,knee=12,ankle=40),vars={"leg.flex":120,"back":22},goal=[["toe.L",1,-.035],["toe.L",2,2.415]],bones={"spine05":[12,0,0],"spine04":[11,0,0],"spine03":[8,0,0],"spine02":[5,0,0]})},at={"start":0,"end":1},**{**HANG,"env":{"FA_FORE":"1","FA_LATS":"1"}})
+        "end":dict(base="start",lean=-62,back=22,leg=dict(flex=120,knee=12,ankle=40),vars={"leg.flex":120,"back":22},goal=[["toe.L",1,-.035],["toe.L",2,2.415]],bones={"spine05":[12,0,0],"spine04":[11,0,0],"spine03":[8,0,0],"spine02":[5,0,0]})},at={"start":0,"end":1},**{**HANG,"env":{"FA_FORE":"1","FA_LATS":"1"},"machine":[{**p,**({"a":[-1.0,0,2.42],"b":[1.0,0,2.42]} if p["name"]=="bar" else {"size":[2.0,.06,.05]} if p["name"]=="floor cross bar" else {"at":[1.028,*p["at"][1:]]})} for p in PULLBAR]})
     # ---- the chair with arm pads: the back stays on the pad, the pelvis rolls
     z=1.10; sh=z+.526; el=sh-.272; CC=dict(root=[0,0,z],lean=0,hand=[.235,-.4464,el],handle=[0,-.12,1],pole=[.2,-.35,-1],leg=dict(flex=3,knee=5,ankle=30),bones={"clavicle.L":[0,0,-3]})
     RL=lambda r:dict(lean=-r,vars={"root.1":0,"root.2":z},goal=[["shs",1,"@start"],["shs",2,"@start"]],bones={"clavicle.L":[0,0,-3],"spine05":[.4*r,0,0],"spine04":[.35*r,0,0],"spine03":[.25*r,0,0]})
@@ -25,7 +25,17 @@ def add(CH,C_,HB,HANG,PULLBAR,DP,BARS,ROLL):
         CH[k_]=C_(n_,"abs","",58,6,U(1.2,.4,2.4,.3),SE,{"start":CC,"end":dict(base="start",**RL(r_),leg=l1)},place="free",hand="bar",machine=CHAIR)
     # ---- pull-ups with help
     tuck=dict(flex=26,knee=78,ankle=18,toes=0);
-    CH["negative_pull_up"]=C_("Negative Pull-Up","lats","biceps upper_back",150,8,[[0,"end"],[.3,"end"],[4.3,"start"],[4.6,"start"],[5.65,"end"]],J5,pull(5,False,tuck),at={"start":0,"end":1},place="free",hand="bar",env=LATS,machine=FRAME()+[box("box",[.55,.50,.20],[0,.0,.10])])
+    # the slow way down with the knees drawn up; then both feet stand on the high box and the LEGS lift him (29 Dec 2026, look 5h: he pulled himself up before)
+    PY_=[-0.00242, 0.00376, 0.00945, 0.04559, 0.06412]; PZ_=[-0.00027, -0.00304, 0.00708, 0.62755, 1.12177]
+    NZ,NF=.70,-.11; sm_=lambda a,b,v:(lambda x:x*x*x*(x*(6*x-15)+10))(min(1,max(0,(v-a)/(b-a)))); NR=lambda u:np.array([np.polyval(PY_,u),np.polyval(PZ_,u)])
+    def npu(v):
+        dn=v<.5; u=1-sm_(0,.5,v) if dn else sm_(.5,.88,v); r=NR(u); pt=34*sm_(.72,.88,v); a=rad(pt); foot=np.array([NF-.158+.158*math.cos(a)-.0456*math.sin(a),NZ-.0016+.030+.158*math.sin(a)+.0456*math.cos(a)]); low=np.array([NF,NZ+.074])-NR(0)
+        if dn: f=r+low+[0,.035*(1-sm_(.40,.5,v))]; pt=22*(1-sm_(.24,.40,v))   # the soles get flat before they touch the box
+        elif v>.88: w=sm_(.88,1,v); f=foot+(r+low+[0,.035]-foot)*w; pt=34+(22-34)*w
+        else: f=foot
+        q=pull(2,False,{})[ "p0"]; q=dict(q); [q.pop(k,None) for k in("vars","goal","leg")]
+        return dict(q,root=[0,*r.tolist()],lean=-5-8*u,pole=mix((.75,.25,-.6),(.72,.05,-.7),u),bones={**HD,"clavicle.L":mix((0,0,12),(-10,0,-10),u)},foot=[.11,*f.tolist(),pt,0,4,-pt if v>=.5 else 0],knee=[.10,-1,.15])
+    CH["negative_pull_up"]=C_("Negative Pull-Up","lats","biceps upper_back",140,8,[[0,"start"],[.3,"start"],[4.3,"low"],[4.6,"low"],[6.4,"stand"],[7.0,"end"],[7.1,"end"]],SE,{},fn=npu,parts=6,knots=121,us=[0,.15,.3,.5,.62,.75,.88,.94],at={"start":0,"low":.5,"stand":.88,"end":1},place="free",hand="bar",env=LATS,machine=FRAME()+[box("box",[.60,.55,NZ],[0,NF-.06,NZ/2])])
     def band(u): return {"legL":dict(flex=30,knee=95,ankle=20),"legR":dict(flex=8,knee=24,ankle=32)}
     def bt(q,I): k=np.asarray(I["L"]["knee"],float); a=np.asarray(I["L"]["ankle"],float); c=k+(a-k)*.14; d=un(a-k); n=un(np.cross([1,0,0],d)); n=n if n[2]<0 else -n; b=c+n*.056; return {"l":(b+[.052,0,.0]).tolist(),"r":(b-[.052,0,.0]).tolist(),"l1":(c+[.066,-.03,.03]).tolist(),"r1":(c+[-.066,-.03,.03]).tolist()}
     CH["band_assisted_pull_up"]=C_("Band-Assisted Pull-Up","lats","biceps upper_back",150,6,U(1.1,.4,2.6,.2),J5,pull(5,False,band),at={"start":0,"end":1},place="free",hand="bar",env=LATS,track=bt,machine=FRAME()+[rod("band knot",[-.028,0,2.2861],[.028,0,2.2861],.024,"orange" if False else "pad"),rod("band L",[.012,0,2.27],P("l1"),.009,"pad"),rod("band R",[-.012,0,2.27],P("r1"),.009,"pad"),rod("band low L",P("l1"),P("l"),.009,"pad"),rod("band low R",P("r1"),P("r"),.009,"pad"),rod("band under the knee",P("l"),P("r"),.011,"pad")])
