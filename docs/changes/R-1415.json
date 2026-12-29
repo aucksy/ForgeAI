@@ -11,6 +11,7 @@
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
   "file_boundary": [
+    "apps/dashboard/e2e/launch-uat.spec.mjs",
     "apps/dashboard/e2e/today-calm-pics.spec.mjs",
     "apps/dashboard/e2e/today-calm.seed.mjs",
     "apps/dashboard/src/crm/assistant/answer.ts",
@@ -39,6 +40,7 @@
     "apps/dashboard/test/crm/attendance.test.ts",
     "apps/dashboard/test/crm/deskAsk.test.ts",
     "apps/dashboard/test/crm/deskAskBell.test.ts",
+    "apps/dashboard/test/crm/deskMoneyTrue.test.ts",
     "apps/dashboard/test/crm/freezeDays.test.ts",
     "apps/dashboard/test/crm/needsYou.test.ts",
     "apps/dashboard/test/crm/offlineMoneySaid.test.ts",

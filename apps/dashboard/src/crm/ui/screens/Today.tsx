@@ -293,6 +293,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
   const yours = [
     hasRecords ? (
       <Fold key="numbers" {...row('numbers')} icon="today" name={t('Today in numbers')} closed={numbersClosed} keepTitles>
+        {/* The owner's tiles of 15 Oct 2026 in their order; what each one counts: logic/homeTiles.ts. */}
         <Grid min={narrow ? 140 : 200}>
           {seeTotals && (
             <StatTile

@@ -68,20 +68,25 @@ for (const size of ['phone', 'computer']) {
       await shot(page, `${size}-0-welcome`);
 
       await startDemo(page);
-      const talk = await topOf(page, 'Talk to these members');
-      const money = await topOf(page, 'Money to collect');
-      const habit = await topOf(page, 'Losing the habit');
+      // F658 (R-1415): who needs somebody now stands first, with "Stopped coming" in the same card; the rest is in closed rows.
+      const needs = await topOf(page, 'Needs you');
+      const later = await topOf(page, 'When you have time');
+      const gym = await topOf(page, 'Your gym');
+      await see(page.getByTestId('stopped-coming'));
       if (size === 'phone') {
-        expect(talk).toBeLessThan(money);
-        expect(money).toBeLessThan(habit);
+        expect(needs).toBeLessThan(later);
+        expect(later).toBeLessThan(gym);
         // The demo's members use the app: the gym code card has done its job on Today.
         await expect(page.getByText('Members join in the MettleUp app with this gym code:')).toHaveCount(0);
       } else {
         // Side by side on a computer, people first.
-        expect(talk).toBeLessThanOrEqual(money);
+        expect(needs).toBeLessThanOrEqual(later);
       }
-      await expect(page.getByRole('heading', { name: 'Last week at your gym' })).toBeVisible();
       await shot(page, `${size}-1-today`);
+      // On a Monday the closed row says that last week is ready.
+      await expect(page.getByTestId('today-fold-trends-closed')).toHaveText('Last week is ready to share');
+      await page.getByTestId('today-fold-trends-button').tap();
+      await expect(page.getByRole('heading', { name: 'Last week at your gym' })).toBeVisible();
 
       await catchOpen(page);
       await page.getByRole('button', { name: 'Share on WhatsApp' }).tap();
