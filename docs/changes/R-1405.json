@@ -89,8 +89,8 @@
       "evidence": "openspec/changes/plus-for-life/design.md, impact map (13 rows)"
     },
     "G1_design": {
-      "done": false,
-      "evidence": "the real pictures come from part u1405look"
+      "done": true,
+      "evidence": "Design board https://claude.ai/artifact/BrQB9ptJsoRbJXTrBt3yYL (12 real pictures, run 52408843883). Owner yes to the look: \"I'm good with everything\" (29 Dec 2026, 08:18:06 IST)."
     },
     "G2_goldfish": {
       "done": true,
@@ -101,17 +101,17 @@
       "evidence": "test/plan/plusForLife.test.ts and plusForLifeRead.test.ts"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Server part: 1a968d4da (database file 0228, HQ card and alerts, terms and privacy of 29 Dec). The offer stays off. APP PART: its own proof is added here before the tag of 0.89.0; this tick is for the server part only."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Server part: a fresh reader of the database file and of HQ, 29 Dec 2026, 00:35 IST: GO for both; the papers were repaired after it (terms: the offer opens after the version is on Google Play for everyone; privacy names all that is kept). APP PART: its own proof is added here before the tag of 0.89.0; this tick is for the server part only.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Server part: database round 52369139144 green (96 checks of 0228, 482 cells of the access matrix, two phones that ask for the last place, restore drill); HQ and panel tests green in run 52432512749. APP PART: its own proof is added here before the tag of 0.89.0; this tick is for the server part only."
     },
     "G7_delivered": {
       "done": false,
