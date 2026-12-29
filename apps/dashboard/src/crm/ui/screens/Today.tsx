@@ -297,7 +297,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
         <Grid min={narrow ? 140 : 200}>
           {seeTotals && (
             <StatTile
-              label={t("Today's collection")}
+              data-testid="today-tile-collection" label={t("Today's collection")}
               value={formatINR(collectedToday)}
               tone="good"
               onClick={() => navigate('/money/today')}
@@ -305,41 +305,41 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
             />
           )}
           <StatTile
-            label={t('Active members')}
+            data-testid="today-tile-active" label={t('Active members')}
             value={tiles.active}
             tone="accent"
             onClick={() => navigate('/members/f/active')}
             sub={t('With a running plan')}
           />
           <StatTile
-            label={t('Ending today')}
+            data-testid="today-tile-ends-today" label={t('Ending today')}
             value={tiles['exp-today']}
             tone={tiles['exp-today'] > 0 ? 'critical' : undefined}
             onClick={() => navigate('/members/f/exp-today')}
             sub={t('Last day of their plan')}
           />
           <StatTile
-            label={t('Ending in 1-3 days')}
+            data-testid="today-tile-ends-1-3" label={t('Ending in 1-3 days')}
             value={tiles['exp-1-3']}
             tone={tiles['exp-1-3'] > 0 ? 'warn' : undefined}
             onClick={() => navigate('/members/f/exp-1-3')}
             sub={t('Renew them now')}
           />
           <StatTile
-            label={t('Ending in 4-7 days')}
+            data-testid="today-tile-ends-4-7" label={t('Ending in 4-7 days')}
             value={tiles['exp-4-7']}
             tone={tiles['exp-4-7'] > 0 ? 'warn' : undefined}
             onClick={() => navigate('/members/f/exp-4-7')}
             sub={t('Remind them this week')}
           />
           <StatTile
-            label={t('Ending in 8-15 days')}
+            data-testid="today-tile-ends-8-15" label={t('Ending in 8-15 days')}
             value={tiles['exp-8-15']}
             onClick={() => navigate('/members/f/exp-8-15')}
             sub={t('Coming up')}
           />
           <StatTile
-            label={t('Expired')}
+            data-testid="today-tile-expired" label={t('Expired')}
             value={tiles.expired}
             tone={tiles.expired > 0 ? 'critical' : undefined}
             onClick={() => navigate('/members/f/expired')}
@@ -364,19 +364,19 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
             />
           )}
           <StatTile
-            label={t('Birthdays today')}
+            data-testid="today-tile-birthdays" label={t('Birthdays today')}
             value={tiles.birthday}
             onClick={() => navigate('/members/f/birthday')}
             sub={t('Send a wish')}
           />
           <StatTile
-            label={t('Came in today')}
+            data-testid="today-tile-came-in" label={t('Came in today')}
             value={stats.visitsToday}
             onClick={() => navigate('/attendance')}
             sub={t('Open the register')}
           />
           <StatTile
-            label={t('Enquiries to call')}
+            data-testid="today-tile-enquiries" label={t('Enquiries to call')}
             value={enquiriesDue}
             tone={enquiriesDue > 0 ? 'warn' : undefined}
             onClick={() => navigate('/enquiries')}
