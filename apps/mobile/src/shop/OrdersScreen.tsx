@@ -44,7 +44,6 @@ const PAY_POLL_MS = 30000;
 
 /** R-77: only with a gym joined (GymOnly): no gym, no orders page (the sample shop is gone). */
 export function OrdersScreen() {
-  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   return (
     <GymOnly>
       <GymOrders />
@@ -55,6 +54,7 @@ export function OrdersScreen() {
 // ------------------------------------------------------------------ the gym's own orders
 
 function GymOrders() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const navigation = useNavigation();
   const orders = useGymShop((s) => s.orders);

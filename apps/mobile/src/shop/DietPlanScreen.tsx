@@ -24,7 +24,6 @@ import { BubbleRoom } from '@/components/BubbleRoom';
 import { usePageFill } from '@/components/ui/PageFill';
 
 export function DietPlanScreen() {
-  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   return (
     <GymOnly>
       <GymDiet />
@@ -33,6 +32,7 @@ export function DietPlanScreen() {
 }
 
 function GymDiet() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const link = useGymShop((s) => s.link);
   const [{ copy, problem, failed }, setView] = useState<DietView>(DIET_VIEW_START);

@@ -26,7 +26,6 @@ import { usePageFill } from '@/components/ui/PageFill';
 const SPECIAL_LIST_DAYS = 60;
 
 export function GymHoursScreen() {
-  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   return (
     <GymOnly>
       <GymHours />
@@ -35,6 +34,7 @@ export function GymHoursScreen() {
 }
 
 function GymHours() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const link = useGymShop((s) => s.link);
   const [copy, setCopy] = useState<GymHoursCopy | null | undefined>(undefined);

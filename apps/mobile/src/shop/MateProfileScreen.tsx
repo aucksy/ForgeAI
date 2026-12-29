@@ -30,7 +30,6 @@ import { usePageFill } from '@/components/ui/PageFill';
 const THUMB = 40;
 
 export function MateProfileScreen() {
-  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   return (
     <GymOnly>
       <MateProfilePage />
@@ -41,6 +40,7 @@ export function MateProfileScreen() {
 type State = { kind: 'loading' } | { kind: 'profile'; profile: MateProfile } | { kind: 'closed' } | { kind: 'failed' };
 
 function MateProfilePage() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const units = useUnits();
   const link = useGymShop((s) => s.link);
