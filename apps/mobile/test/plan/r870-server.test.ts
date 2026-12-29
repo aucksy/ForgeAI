@@ -114,8 +114,9 @@ describe('R-870: a purchase is kept first, then Google is told', () => {
 
   it('Apple: the moment a person bought goes along; a renewal and a Google purchase have none', async () => {
     await open();
-    const at = Date.UTC(2026, 11, 1, 8, 0, 0);
-    for (const [transactionReason, purchaseDate, want] of [['PURCHASE', at, '2026-12-01T08:00:00.000Z'], [undefined, at, null], ['RENEWAL', at, null], ['PURCHASE', 'x', null], ['PURCHASE', 1e300, null]] as const) {
+    const at = Date.now() - 86_400_000;
+    const iso = new Date(at).toISOString();
+    for (const [transactionReason, purchaseDate, want] of [['PURCHASE', at, iso], [undefined, at, null], ['RENEWAL', at, null], ['PURCHASE', 'x', null], ['PURCHASE', 1e300, null]] as const) {
       await post(w, '', { tokens: [appleRow({ transactionReason, purchaseDate })] }, 'ann');
       expect(saves().at(-1)).toMatchObject({ p_store: 'apple', p_bought_at: want });
     }
