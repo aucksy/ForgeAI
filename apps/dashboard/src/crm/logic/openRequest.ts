@@ -18,7 +18,7 @@ import { hasRealName } from './oneForm';
 import { alertPerson, cardRoute, type InboxAlert } from './alertInbox';
 import type { GymAlert, GymAlertKind } from './gymAlerts';
 import type { NeedsKind } from './needsYou';
-import { canApprove, joinPayFor, openJoinPays } from './joinPay';
+import { canApprove, joinPayFor, nextStep, openJoinPays } from './joinPay';
 import { waitingDeskAsks } from './deskAsk';
 import { waitingOnlineJoins } from './selfJoin';
 import type { JoinPay } from '../pay/payApi';
@@ -180,6 +180,8 @@ export function joinOpenStep(x: {
     if (!x.pays) return 'row';
     if (!x.trial && !x.paid && canApprove(joinPayFor(x.enquiryId, x.pays))) return 'approve';
     if (openJoinPays(x.enquiryId, x.pays).length > 0) return 'row';
+    // R-1360: the payment company did not answer about a closed one.
+    if (!x.trial && !x.paid && nextStep(x.pays, x.enquiryId) === 'unsure') return 'row';
   }
   return 'make';
 }

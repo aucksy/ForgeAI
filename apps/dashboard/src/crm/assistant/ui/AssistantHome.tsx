@@ -16,7 +16,7 @@ import type { MemberView } from '../../types';
 import { leftLine, useAllowance } from '../allowance';
 import { aiTasks, type AiTaskRow, type AiWallet } from '../api';
 import { EXAMPLE_GROUPS, EXAMPLES } from '../catalogue';
-import { clearTurns } from '../conversation';
+import { clearTurns, keepTyped, typedText, withHeard } from '../conversation';
 import { jobLine } from '../jobs';
 import { todaySuggestions } from '../suggestions';
 import { isVoiceSupported } from '../voice';
@@ -64,7 +64,12 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
   const compact = useIsCompact();
   const { data, reload } = useAssistantData(assistKey);
   const [tab, setTab] = useState<'ask' | 'history'>('ask');
-  const [text, setText] = useState('');
+  // R-1391 (C-35): closing the side panel or leaving the page keeps what he typed.
+  const [text, setBox] = useState(() => typedText(assistKey));
+  const setText = (s: string): void => {
+    keepTyped(assistKey, s);
+    setBox(s);
+  };
   const [credits, setCredits] = useState(false);
   const [voice, setVoice] = useState(false);
   const [examples, setExamples] = useState(false);
@@ -78,16 +83,21 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
   const suggestions = useMemo(() => todaySuggestions(data), [data]);
   const asking = turns.some((t) => t.status === 'asking');
   // R-488: today's questions (free until F209 counts them on the credits). At the limit the box locks with a calm line; at 5 or fewer it says how many.
-  const allowance = useAllowance(data.today);
+  const allowance = useAllowance(assistKey, data.today);
   const full = allowance.full;
   const fewLeft = leftLine(allowance.left);
 
   const send = (words: string, spoken = false): void => {
     const s = words.trim();
     if (!s || asking || full) return;
-    setText('');
+    // A suggestion or a spoken request leaves what he was typing in the box.
+    const own = spoken || s === text.trim();
+    if (s === text.trim()) setText('');
     setTab('ask');
-    void convo.ask(s, spoken);
+    // No answer came (no internet, the day's questions are used): his words come back, unless he typed something new.
+    void convo.ask(s, spoken).then((ok) => {
+      if (!ok && own && !typedText(assistKey)) setText(s);
+    });
   };
 
   // A sentence handed over from the Today card or "Make it": put it in, and ask it when asked to.
@@ -309,7 +319,7 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
         onKeyDown={onKey}
         disabled={full}
         aria-label={t('Ask or give a task')}
-        placeholder={full ? t('No more free questions today. Ask again tomorrow.') : t('Ask or give a task, in Hindi or English')}
+        placeholder={t('Ask or give a task, in Hindi or English')}
         style={{
           flex: 1,
           minWidth: 0,
@@ -371,6 +381,11 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
               {t(fewLeft.text, fewLeft.vars)}
             </p>
           ) : null}
+          {full ? (
+            <p role="status" data-testid="assistant-full" style={{ ...quiet, margin: `0 0 ${space.sm}px` }}>
+              {t('No more free questions today. Ask again tomorrow.')}
+            </p>
+          ) : null}
           {composer}
         </div>
       ) : null}
@@ -379,7 +394,10 @@ export function AssistantHome({ assistKey, wallet, panel = false }: { assistKey:
       {voice ? (
         <VoiceSheet
           assistKey={assistKey}
-          onClose={() => setVoice(false)}
+          onClose={(heard) => {
+            setVoice(false);
+            if (heard) setText(withHeard(text, heard));
+          }}
           onSend={(words) => {
             setVoice(false);
             send(words, true);

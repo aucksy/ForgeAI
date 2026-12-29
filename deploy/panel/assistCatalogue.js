@@ -58,7 +58,7 @@ export const MEMBER_GROUPS = Object.freeze([
   'everyone', // every member who is not archived
   'active', // a running plan
   'ending', // plan ends in the next `days` (default 7)
-  'ended', // plan ended in the last `days` (default 30)
+  'ended', // plan ended in the last `days` (default 45)
   'away', // has a plan but no visit for `days` (default 10)
   'birthday_today',
   'birthday_week',
@@ -69,7 +69,7 @@ export const MEMBER_GROUPS = Object.freeze([
   'owes', // has money due
   'no_app', // has not joined the MettleUp app
   'visited_today',
-  'no_plan', // never bought a plan, or none running and none ended in 30 days
+  'no_plan', // never bought a plan, or none running and none ended in 45 days
   'members', // only the people named in `names` (draft_message only)
 ]);
 

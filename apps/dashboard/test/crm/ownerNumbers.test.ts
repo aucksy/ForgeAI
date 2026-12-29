@@ -269,7 +269,7 @@ describe('all the tiles together', () => {
 
   it('the front desk’s figures never work out money', () => {
     const f = tileFigures(snap, { kind: '30' }, TODAY, false);
-    expect(f.owed).toEqual({ totalP: 0, people: 0, trend: [], beforeP: 0 });
+    expect(f.owed).toEqual({ totalP: 0, people: 0, trend: [], beforeP: 0, writtenOff: { totalP: 0, plans: 0 } });
   });
 });
 

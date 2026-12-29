@@ -3,8 +3,8 @@
 //    that handles fetch.
 //  - R-55 (22 Oct 2026, offline front desk step 1, owner #7): it also keeps the panel's own page and
 //    its files, so the panel OPENS with no internet and shows the copy of the gym kept on this
-//    device (src/crm/data/savedCopy.ts). Network first, always: online, the newest deploy is used
-//    and kept; the kept copy is used only when the network fails, so a new deploy is never hidden
+//    device (src/crm/data/savedCopy.ts). The page is asked first, always: online, the newest deploy is used
+//    and kept; the kept copy is used only when the network fails or gives no answer for 6 seconds (R-1392), so a new deploy is never hidden
 //    behind an old one. R-1264: also when our site is ill or its free requests of the day are used up (429, 500 and
 //    more), and a kept script when our site has only an error or a page in its place. Never kept: the gym server (/sb), the Worker's own pages (/api, /j, /c, /app),
 //    the landing page (/home), the stand-alone join, check-in, privacy, terms and data agreement
@@ -12,6 +12,8 @@
 //    which would otherwise be kept as the panel's own page).
 const CACHE = 'forgeai-panel-v1';
 const SHELL = '/';
+/** R-1392: weak internet. After this long with no answer the kept page opens, when all of its files are kept too. */
+const PAGE_WAIT_MS = 6000;
 // F147: /f/<CODE> and friend.html, a member's "bring a friend" page, are never the panel's page either.
 // R-480 (13 Nov 2026): the 4 policy pages (refund, delivery, contact, about) and delete-account are site pages too.
 // R-513 (14 Nov 2026): /m/<CODE> and join-online.html, a gym's "Become a member" page, the same.
@@ -73,7 +75,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin || SKIP.test(url.pathname)) return;
   if (req.mode === 'navigate') {
     if (url.pathname.endsWith('.html')) return;
-    e.respondWith(page(req));
+    e.respondWith(page(e));
     return;
   }
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/brand/') || url.pathname.startsWith('/favicon.') || url.pathname === '/manifest.webmanifest') {
@@ -81,17 +83,50 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
-/** A panel page (every route is the same single page): the network's, else the kept one. */
-async function page(req) {
+/** The kept page, when each script and style that it names is kept too and is not a page; else null. Never throws. */
+async function wholeKept() {
+  try {
+    const hit = await caches.match(SHELL);
+    if (!hit) return null;
+    const html = await hit.clone().text();
+    for (const [, f] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)) {
+      const kept = await caches.match(f);
+      if (!kept || isPage(kept)) return null;
+    }
+    return hit;
+  } catch (err) {
+    console.warn('[sw] the kept page could not be read', err);
+    return null;
+  }
+}
+
+/** A panel page: our site's answer. On weak internet the kept page after 6 seconds; the late answer is kept for next time. */
+function page(e) {
+  const asked = fromSite(e);
+  e.waitUntil(asked.catch(() => undefined));
+  let timer;
+  const slow = new Promise((resolve) => {
+    timer = setTimeout(() => void wholeKept().then(resolve), PAGE_WAIT_MS);
+  });
+  return Promise.race([asked, slow])
+    .then((res) => res || asked)
+    .finally(() => clearTimeout(timer));
+}
+
+/** The page (every route is the same single page): the network's, else the kept one. */
+async function fromSite(e) {
+  const req = e.request;
   try {
     const res = await fetch(req);
     const type = res.headers.get('Content-Type') || '';
     if (res.ok && type.includes('text/html')) {
       const copy = res.clone();
-      copy
-        .text()
-        .then((html) => caches.open(CACHE).then((c) => c.put(SHELL, new Response(html, { headers: { 'Content-Type': type } })).then(() => keepShell(html))))
-        .catch((err) => console.warn('[sw] page not kept', err));
+      e.waitUntil(
+        copy
+          .text()
+          .then((html) => caches.open(CACHE).then((c) => c.put(SHELL, new Response(html, { headers: { 'Content-Type': type } })).then(() => keepShell(html))))
+          .catch((err) => console.warn('[sw] page not kept', err)),
+      );
     }
     // R-1264: a limit day, or our server is ill: the kept page works, because the gym's records come by the direct way.
     if (res.status === 429 || res.status >= 500) return (await caches.match(SHELL)) || res;
@@ -103,7 +138,14 @@ async function page(req) {
   }
 }
 
+/** A build file has its own content's mark in its name, so it never changes. fonts.css and the icons have none. */
+const FIXED_FILE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$/;
+
 async function file(req) {
+  if (FIXED_FILE.test(new URL(req.url).pathname)) {
+    const kept = await caches.match(req).catch(() => undefined);
+    if (kept && !isPage(kept)) return kept;
+  }
   try {
     const res = await fetch(req);
     if (res.ok && !isPage(res)) {

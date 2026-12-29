@@ -283,6 +283,7 @@ export function RequestSheet({
   money,
   beforeDecline,
   locked,
+  unchecked,
   onClose,
   onSaved,
   onDeclined,
@@ -292,6 +293,8 @@ export function RequestSheet({
   money: { amountP: number; said?: boolean } | null;
   beforeDecline?: () => Promise<void>;
   locked?: OneFormOptions['locked'];
+  /** R-1360: they may have paid online (pay/useJoinMoneyCheck.tsx): no "not paid yet" here, and this is called after the save. */
+  unchecked?: () => void;
   onClose: () => void;
   onSaved: (member: Member) => void;
   onDeclined?: () => void;
@@ -317,7 +320,7 @@ export function RequestSheet({
   // "paid online" only for real money that came in: not in test mode, and not when they only say that they paid.
   const intro = locked
     ? t(money && !money.said ? ONE_FORM_WORDS.requestPaid : ONE_FORM_WORDS.requestIntro, { name })
-    : join?.paid
+    : join?.paid || unchecked
       ? t(ONE_FORM_WORDS.requestIntro, { name })
       : t(ONE_FORM_WORDS.requestNotPaid, { name });
   return (
@@ -343,7 +346,10 @@ export function RequestSheet({
         },
       }}
       onClose={onClose}
-      onSaved={onSaved}
+      onSaved={(member) => {
+        unchecked?.();
+        onSaved(member);
+      }}
     />
   );
 }

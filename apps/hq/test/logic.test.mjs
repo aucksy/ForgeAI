@@ -850,6 +850,12 @@ test('R-1320: HQ says where the person reads the reply: the bell of the gym pane
   assert.match(page, /cancelRow\.remove\(\)/);
 });
 
+test('R-1390: the list of gyms with a trial or a paid plan that ended says both', async () => {
+  const { FILTERS } = await import('../public/logic.js');
+  assert.deepEqual(FILTERS.find(([f]) => f === 'ended'), ['ended', 'Trial or plan ended, not paid']);
+  assert.ok(readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').includes("tile('Trial or plan ended, not paid'"));
+});
+
 test('R-1405: the card "Plus for life" says the places, the state and the question', () => {
   const at = (taken, on = true) => plusLifeWords({ places: 200, taken, on, changedAt: null });
   assert.equal(at(0).places, '0 of 200 places given. 200 left.');

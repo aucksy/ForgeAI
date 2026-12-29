@@ -1,0 +1,114 @@
+{
+  "id": "R-1391",
+  "title": "The owner's own words stay in the assistant, and small true words",
+  "lane": "standard",
+  "family": "STATE-NOT-COVERED: a button that forgets what the person changed, typed or said",
+  "findings": [
+    "A-28",
+    "C-35",
+    "C-96",
+    "D-59",
+    "A-70",
+    "D-71",
+    "D-89",
+    "A-66",
+    "D-90"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy needs his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/kept-words.spec.mjs",
+    "apps/dashboard/src/crm/assistant/conversation.ts",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/ui/AssistantHome.tsx",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/assistant/ui/VoiceSheet.tsx",
+    "apps/dashboard/src/crm/assistant/ui/useConversation.ts",
+    "apps/dashboard/src/crm/assistant/useAssistant.ts",
+    "apps/dashboard/src/crm/brand/BrandingScreen.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/autoReminders.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/JoinCode.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/test/crm/assistant/keptWords.test.ts",
+    "apps/dashboard/test/crm/assistant/messageDay.test.ts",
+    "apps/dashboard/test/crm/assistant/walletBranch.test.ts",
+    "deploy/panel/assist.js",
+    "deploy/panel/assist.test.mjs",
+    "deploy/panel/pageChat.js",
+    "deploy/panel/pageChat.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1391.json"
+  ],
+  "screens": [
+    "AI Assistant: message card",
+    "AI Assistant: ask box",
+    "Member page: pass member",
+    "Edit member: date of birth",
+    "Branding: no member app"
+  ],
+  "neighbour_screens": [
+    "AI Assistant: voice screen",
+    "Settings: Member app"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/kept-words/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/kept-words/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/kept-words/review.md: 11 points, all answered, 27 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/assistant/keptWords.test.ts; e2e/kept-words.spec.mjs; deploy/panel/assist.test.mjs"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "All build lines of openspec/changes/kept-words/tasks.md; green in the small try-out 52135029436 (27 Dec 2026)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Plan and code: a fresh reader, 27 Dec 2026, 11 finds, 10 repaired, 1 accepted (review.md); the repairs themselves have tests and no second reader. Pictures: 12 read on phone and computer (skills impeccable and ui-ux-pro-max)",
+      "feel_findings": [
+        {
+          "screen": "AI Assistant: message card",
+          "what": "One language is changed by hand, the other one goes out with the old words, and nothing says so",
+          "status": "fixed",
+          "fix": "One line under the language buttons says which words are still the old ones"
+        },
+        {
+          "screen": "Member page: pass member",
+          "what": "The line could name another sum than the tile \"Dues\"",
+          "status": "fixed",
+          "fix": "The line and the tile use one number"
+        },
+        {
+          "screen": "Branding: no member app",
+          "what": "Two titles stand over one button",
+          "status": "not_a_problem",
+          "why": "The first names the step, the second says what the shop gives; the Settings page has the same card"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/kept-words/verify.md; the whole run 52248669621 on ccd35fdf8, every job green (28 Dec 2026)"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

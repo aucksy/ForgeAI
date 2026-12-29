@@ -120,7 +120,7 @@ export function VoidPaymentSheet({
         }}
         autoFocus
         placeholder="Entered twice"
-        hint="Saved with the receipt, so it is clear months later."
+        hint="Write at least 3 letters. It is saved with the receipt, so it is clear months later."
       />
     </Sheet>
   );

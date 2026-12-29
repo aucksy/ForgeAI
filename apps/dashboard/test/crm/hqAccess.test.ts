@@ -136,6 +136,6 @@ describe('a paused gym (SUSPENDED, migration 0027)', () => {
     expect(authErrorCode({ message: 'SUSPENDED' })).toBe('SUSPENDED');
     expect(authErrorWords(new Error('SUSPENDED'))).toBe(SUSPENDED_WORDS);
     expect(errorWords({ message: 'SUSPENDED' })).toBe(SUSPENDED_WORDS);
-    expect(SUSPENDED_WORDS).toMatch(/download your data/);
+    expect(SUSPENDED_WORDS).toMatch(/the owner can download the data from Settings/);
   });
 });

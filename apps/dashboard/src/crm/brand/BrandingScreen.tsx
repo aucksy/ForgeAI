@@ -59,7 +59,7 @@ export function BrandingScreen() {
       {cloud ? (
         <BrandingForm ownerKey={cloud.ownerKey} cloudGymId={cloud.gymId} gymName={cloud.name} />
       ) : (
-        <JoinCodeCard title="Turn on the member app first" />
+        <JoinCodeCard title={t('Turn on the member app first')} />
       )}
     </>
   );
@@ -700,7 +700,7 @@ function LogoCard({
             )}
           </div>
           <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
-            A square logo works best. If it sits on a plain white or coloured box, we take the box off for you. Members see your logo big when the app opens, and small at the top of each tab. You can also drag it onto the box.
+            Use only a logo that your gym has the right to use. A square logo works best. If it sits on a plain white or coloured box, we take the box off for you. Members see your logo big when the app opens, and small at the top of each tab. You can also drag it onto the box.
           </div>
           {/* R-192 (30 Oct 2026) made this tip the only help; R-573 (15 Nov 2026) takes plain boxes off here, so the
               tip is for a photo or a pattern behind the logo, and it hides once the cleaned logo is in use. */}
