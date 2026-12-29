@@ -207,3 +207,7 @@ The change SHALL leave every connected journey as it was.
 #### Scenario: still works: Android and iPhone
 - **WHEN** the same steps are done on an iPhone
 - **THEN** the card, the questions, the plan and both buttons are the same
+
+#### Scenario: The next member after an erase starts with nothing ticked
+- **WHEN** a member ticks "Chest", then taps "Erase all data", and the next member finishes the first screens on the same phone
+- **THEN** no body part is ticked under the plan card, and "Next" stays grey until this member ticks one
