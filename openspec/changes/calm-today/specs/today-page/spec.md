@@ -5,7 +5,7 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 
 #### Scenario: a busy day
 - WHEN more than 5 kinds of jobs wait
-- THEN 3 lines show with one button each, then "Show N more", and "Stopped coming" stands under them
+- THEN 3 lines show with one button each, then "Show N more" with the names of the first two hidden jobs, and "Stopped coming" stands under them
 
 #### Scenario: a new person stands first
 - WHEN a person wants to join, another asks to be added, 2 members ask for a pause and a renewal, and a member typed a number at the poster
@@ -22,6 +22,22 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 #### Scenario: the job is done
 - WHEN the desk finishes the job that a line opened
 - THEN the line is gone
+
+#### Scenario: the person has a plan already
+- WHEN a person wants to join and is on the list with a plan now or later
+- THEN "Review" shows the row with "Close the request", and no membership form opens by itself
+
+#### Scenario: a join request for a later day
+- WHEN the only join request waits for a day in 20 days
+- THEN a quiet line says "1 join request for a later day" and opens Enquiries, and the card still says "Nobody is waiting for you"
+
+#### Scenario: a form is open when an alert is tapped
+- WHEN the desk has a half-filled form open and the alert of another job opens Today
+- THEN the form and its words stay; when it is closed, the line of the alert opens
+
+#### Scenario: a pause at the front desk
+- WHEN one member asks for a pause and the front desk looks at Today
+- THEN the button says "Open" and the small line says "Only the owner can approve a pause."
 
 #### Scenario: a quiet day
 - WHEN no job waits and the server has answered
@@ -47,16 +63,28 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 - WHEN the first look has no answer in 10 seconds
 - THEN the card says "Could not look for new requests." with "Try again"
 
+#### Scenario: one list is not answered
+- WHEN the server answers all lists but the plan requests
+- THEN the card says "Could not look for new requests." and never that nobody is waiting; the list is asked again at the next look
+
 ### Requirement: The members who stopped coming stand on the first screen
 The Today page SHALL show up to 3 members who stopped coming, with their days away, their habit and a ready message.
 
 #### Scenario: a member with a habit
 - WHEN Meera usually comes every 2 days, has a running plan and is away for 8 days
-- THEN her line says "8 days away. Usually comes every 2 days." and "Message" opens the ready message with no plan date and no fee
+- THEN her line says "8 days away. Usually comes 4 times a week." and "Message" opens the ready message with no plan date and no fee
 
 #### Scenario: a member who comes once a week
 - WHEN a member usually comes once a week and is away for 8 days
 - THEN they are not on the list
+
+#### Scenario: a member who comes two times a week
+- WHEN a member comes on Tuesday and Thursday and is away for 7 days
+- THEN they are not on the list before the 10th day
+
+#### Scenario: the first days of a register
+- WHEN a gym began to check members in 5 days ago and a member of last year has no visit
+- THEN this member is not on the list before the 14th day of the register
 
 #### Scenario: a freeze or closed days
 - WHEN a member is on a freeze, or nobody came to the gym on 3 or more days in a row
@@ -71,8 +99,8 @@ The Today page SHALL show up to 3 members who stopped coming, with their days aw
 - THEN the page says "Check members in for a few days. Then you see here who stops coming." and never that everybody comes
 
 #### Scenario: nobody stopped
-- WHEN every member with a running plan comes as usual
-- THEN the title stays and the line says so
+- WHEN nobody is on the list
+- THEN the title stays and the line says "Nobody stopped coming." and where to look for plans that end in the next 7 days
 
 ### Requirement: The rest stands in closed rows that tell their number
 The Today page SHALL keep every tile, list and card of the older page in closed rows.

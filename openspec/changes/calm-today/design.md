@@ -2,9 +2,9 @@
 
 The designer's note (layouts A and B, words, states) is in Handoffs/2026-12-23-new-setup/today-calm/design.md. Layout A is built, with these decisions.
 
-**D1. Four lines first, not five.** "Stopped coming" must stand on the first phone screen also on a busy day. With 5 lines all 5 show. A line whose card is open always shows (logic/todayCalm.ts `firstLines`).
+**D1. Three lines first.** "Stopped coming" must stand on the first phone screen also on a busy day. With 4 lines all 4 show: "Show 1 more" would take the place of the line itself. Under "Show N more" the first two hidden jobs are named. A line whose card is open always shows (logic/todayCalm.ts `firstLines`).
 
-**D2. The order of the lines.** Owner, 29 Dec 2026: the jobs a gym gets most stand first ("approving a member or adding someone to the database"). (a) wants to join, (b) asks to be added, (c) pause and renewal requests, (d) came in today with an ended plan or fees due, and fees due today, (e) messages, questions, (f) shop orders, money to give back, (g) people to call, rewards, birthdays, plans that end today, (h) last: a number typed at the check-in poster. Only somebody who joined with an old app and never verified still types it (app 0.87.0 and later never join without a verified number). One request starts with the name and its button does the next step at once: "Neha Singh wants to join" (3 Months, ₹6,000) "Review"; "Om Prakash asks to be added" "Add" ("Review" when somebody on the list has the same name, because no form opens then). Several: "3 people want to join". A person on the list who never had a plan "asks for a plan". Somebody who paid online counts whatever the call-back day is. Two quiet lines stand last and wait for nobody: answered requests of the app, and free trials that run. Without them nobody could open those cards.
+**D2. The order of the lines.** Owner, 29 Dec 2026: the jobs a gym gets most stand first ("approving a member or adding someone to the database"). (a) wants to join, (b) asks to be added, (c) pause and renewal requests, (d) came in today with an ended plan or fees due, and fees due today, (e) messages, questions, (f) shop orders, money to give back, (g) people to call, rewards, birthdays, plans that end today, (h) last: a number typed at the check-in poster. Only somebody who joined with an old app and never verified still types it (app 0.87.0 and later never join without a verified number). One request starts with the name and its button does the next step at once: "Neha Singh wants to join" (3 Months, ₹6,000) "Review"; "Om Prakash asks to be added" "Add" ("Review" when somebody on the list has the same name, because no form opens then). Several: "3 people want to join". A person on the list who never had a plan "asks for a plan". Somebody who paid online counts whatever the call-back day is. Quiet lines stand last and wait for nobody: answered requests of the app, free trials that run (they open their card), and join requests for a later day (they open Enquiries, where the person is until that day). A person who is on the list with a plan already: "Review" shows the row, which offers "Close the request", and no form. A pause at the front desk says "Open" and "Only the owner can approve a pause.".
 
 **D3. "Paid online, receipt not made" stays its own card above the list.** It is rare and it is about money that a member has paid. Its number lives inside the card.
 
@@ -16,19 +16,19 @@ The designer's note (layouts A and B, words, states) is in Handoffs/2026-12-23-n
 
 **D7. Closed rows.** ui/Fold.tsx, the same button as the bell's "What's new". What is inside is drawn only when it is open, so news in "Latest from your members" is marked as seen only when somebody opens the row. Which rows are open is kept in this browser for each gym and each role.
 
-**D8. The 7-day rule.** A member whose usual gap is 2.5 days or less is "slipping" after 7 days (attendance.ts `MIN_ABSENCE_DAYS_FREQUENT`); all others as before (10 days, or 2.5 times their gap). One rule for Today, Visits, "Your numbers" and the AI Assistant.
+**D8. The 7-day rule.** A member whose average gap is 2.5 days or less (3 visits a week; a holiday left out, `usualGap`) is "slipping" after 7 days (attendance.ts `MIN_ABSENCE_DAYS_FREQUENT`); all others as before (10 days, or 2.5 times their gap). The middle gap cannot tell: for Tuesday and Thursday it is 2 days. In the first 14 days of a gym's register nobody is on the list only because they never checked in. One rule for Today, Visits, "Your numbers" and the AI Assistant.
 
-**D9. Who really stopped comes first.** Order: coming less, new with few visits, away for weeks. New people no longer push them out of the 3 places.
+**D9. Who can still be won back comes first.** Order: coming less, new with few visits, away for weeks. The number of days is the one that put them on the list: a freeze and closed days are not in it. The ready message tells the true days since the last visit.
 
 **D10. The ready message.** "Haven't seen you" no longer names the plan's last day. A member in the first month gets "how is your training going?". After "Message" the member leaves the 3 places for 3 days; the number in the title stays.
 
 **D11. Two columns from 1180 points.** Left: "Needs you". Right (368 points): the closed rows. One tree for both, so an open form stays open when the window changes.
 
-**D12. First look.** Until the server answered once, the card says "Looking for new requests…"; after 10 seconds without an answer "Could not look for new requests." with "Try again". Without internet it never says that nobody waits.
+**D12. First look, and a look that was not answered.** Until the server answered once, the card says "Looking for new requests…"; after 10 seconds without an answer "Could not look for new requests." with "Try again". Without internet, or when one of the lists was not answered at the newest look, it never says that nobody waits.
 
 **D13. A phone's two corner buttons on Today.** They stood on the buttons of two lines. On this page, on a phone, both are gone: the page has a row for each ("AI Assistant" and "Gym code & QR poster"). Every other page keeps them (F586), and so does Today on a computer, where they cover nothing. Decided by the main chat, 29 Dec 2026 15:47; it is named to the owner with the pictures.
 
-**D14. The number on the menu.** It counts what waits for an answer (each request), as the bell and the tab title do. Lines like "3 members came in today" and "Stopped coming" are not in it.
+**D14. The number on the menu.** It is the bell's number, as before: each request that waits, and news that nobody read. The tab title shows the same. Lines like "3 members came in today" and "Stopped coming" are not in it.
 
 **D15. "Put the admin app on your phone"** is the last closed row of "Your gym", also for a new gym. Set-up cards no longer take turns on Today, so ui/SetupSlot.tsx and logic/setupCards.ts are gone.
 

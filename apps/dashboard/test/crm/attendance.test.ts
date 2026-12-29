@@ -441,6 +441,27 @@ describe('absenceThreshold', () => {
     expect([2.6, 3, 4].map((g) => absenceThreshold(withGap(g)))).toEqual([10, 10, 10]);
   });
 
+  it('F658: the average gap says how often they come: Tuesday and Thursday is 2 times a week, not every 2 days', () => {
+    /** Visits on these days ago, week after week. */
+    const weekly = (...ago: number[]) => profileOf([0, 7, 14, 21, 28].flatMap((w) => ago.map((d) => visitDaysAgo(d + w))));
+    const twice = weekly(7, 9);
+    expect(twice.medianGapDays).toBe(2);
+    expect(twice.usualGapDays).toBeCloseTo(3.44, 1);
+    expect(absenceThreshold(twice)).toBe(MIN_ABSENCE_DAYS);
+    expect(riskBandFor(twice)).toBe('ok');
+    const three = weekly(7, 9, 11);
+    expect(absenceThreshold(three)).toBe(MIN_ABSENCE_DAYS_FREQUENT);
+    expect(riskBandFor(three)).toBe('slipping');
+    // Saturday and Sunday: 2 times a week too.
+    expect(absenceThreshold(weekly(7, 8))).toBe(MIN_ABSENCE_DAYS);
+  });
+
+  it('F658: a holiday is not part of a usual week', () => {
+    const p = profileOf([7, 9, 11, 13, 15, 45, 47, 49].map((d) => visitDaysAgo(d)));
+    expect(p.usualGapDays).toBe(2);
+    expect(absenceThreshold(p)).toBe(MIN_ABSENCE_DAYS_FREQUENT);
+  });
+
   it('scales with a slower member so a fortnightly regular is left alone', () => {
     expect(absenceThreshold(withGap(14))).toBe(35);
     expect(absenceThreshold(withGap(7))).toBe(18);
@@ -658,7 +679,11 @@ describe('atRiskList', () => {
       makeVisit({ memberId: members[0].id, visitedOn: addDays(TODAY, -i) }),
     );
     expect(isRegisterInUse(someUse, TODAY)).toBe(true);
-    expect(atRiskList(members, terms, someUse, TODAY).length).toBeGreaterThan(0);
+    // F658: 5 days of use: nobody looked before, so "never checked in" says nothing yet about a member of last year.
+    expect(atRiskList(members, terms, someUse, TODAY)).toEqual([]);
+    // From the 14th day of the register on they are judged.
+    const twoWeeks = [...someUse, makeVisit({ memberId: members[0].id, visitedOn: addDays(TODAY, -14) })];
+    expect(atRiskList(members, terms, twoWeeks, TODAY)).toHaveLength(19);
   });
 
   it('counts DAYS of register use, not visits — one busy morning is not adoption', () => {

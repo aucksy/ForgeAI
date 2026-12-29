@@ -8,11 +8,13 @@ const lines = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `l${i + 
 const ids = (x: { shown: { id: string }[] }) => x.shown.map((l) => l.id);
 
 describe('firstLines: 3 lines first, so "Stopped coming" is on the first phone screen', () => {
-  it('never more than 3: with 4 it says "Show 1 more"', () => {
+  it('with 4 all show: "Show 1 more" would take the place of the line itself; with 5 it says "Show 2 more"', () => {
     expect(firstLines(lines(3), false, null)).toMatchObject({ more: 0 });
     expect(ids(firstLines(lines(3), false, null))).toHaveLength(3);
-    expect(firstLines(lines(4), false, null)).toMatchObject({ more: 1 });
-    expect(ids(firstLines(lines(4), false, null))).toHaveLength(3);
+    expect(firstLines(lines(4), false, null)).toMatchObject({ more: 0 });
+    expect(ids(firstLines(lines(4), false, null))).toHaveLength(4);
+    expect(firstLines(lines(5), false, null)).toMatchObject({ more: 2 });
+    expect(ids(firstLines(lines(5), false, null))).toHaveLength(3);
   });
   it('shows 3 of 7, and says how many more', () => {
     const r = firstLines(lines(7), false, null);
@@ -51,20 +53,28 @@ describe('planAskers: who asks for what, under "2 requests to answer"', () => {
       { key: '{name}: pause.', vars: { name: 'Priya' } },
       { key: '{name}: renewal.', vars: { name: 'Asha' } },
     ]));
+  it('who never had a plan asks for the first one, not for a renewal', () =>
+    expect(planAskers([ask('freeze', 'Priya Menon'), { ...ask('renew', 'Asha Verma'), first: true }])[1]).toEqual({ key: '{name}: first plan.', vars: { name: 'Asha' } }));
   it('more than two: two names and how many more', () =>
     expect(planAskers([ask('freeze', 'Priya Menon'), ask('renew', 'Asha Verma'), ask('freeze', 'Om Rao'), ask('freeze', 'Ravi K')])[2]).toEqual({ key: '{n} more.', vars: { n: 2 } }));
   it('full names where two share a first name', () => expect(planAskers([ask('freeze', 'Asha Rao'), ask('renew', 'Asha Verma')])[0].vars).toEqual({ name: 'Asha Rao' }));
 });
 
 const profile = (p: Partial<AttendanceProfile>): AttendanceProfile =>
-  ({ daysSinceVisit: null, medianGapDays: null, totalVisitsN: 0, tenureDays: 100, ...p }) as AttendanceProfile;
+  ({ daysSinceVisit: null, awayDaysN: p.daysSinceVisit ?? 100, usualGapDays: null, totalVisitsN: 0, tenureDays: 100, ...p }) as AttendanceProfile;
 const words = (band: RiskBand, p: Partial<AttendanceProfile>) => stoppedWords({ band, profile: profile(p) });
 
 describe('stoppedWords: days away and what is usual', () => {
-  it('Meera, 8 days, usually every 2 days', () =>
-    expect(words('slipping', { daysSinceVisit: 8, medianGapDays: 2, totalVisitsN: 40 })).toEqual({ isNew: false, say: { key: '{n} days away. Usually comes every {gap} days.', vars: { n: 8, gap: 2 } } }));
+  it('Meera, 8 days, usually every 2 days: 4 times a week', () =>
+    expect(words('slipping', { daysSinceVisit: 8, usualGapDays: 2, totalVisitsN: 40 })).toEqual({ isNew: false, say: { key: '{n} days away. Usually comes {k} times a week.', vars: { n: 8, k: 4 } } }));
+  it('Tuesday and Thursday: 2 times a week; every 10 days: said in days', () => {
+    expect(words('slipping', { daysSinceVisit: 12, usualGapDays: 3.5, totalVisitsN: 40 }).say).toMatchObject({ vars: { n: 12, k: 2 } });
+    expect(words('slipping', { daysSinceVisit: 26, usualGapDays: 10, totalVisitsN: 40 }).say).toEqual({ key: '{n} days away. Usually comes every {gap} days.', vars: { n: 26, gap: 10 } });
+  });
+  it('a freeze and closed days are not days away', () =>
+    expect(words('slipping', { daysSinceVisit: 40, awayDaysN: 8, usualGapDays: 2, totalVisitsN: 40 }).say.vars).toEqual({ n: 8, k: 4 }));
   it('a daily member', () =>
-    expect(words('slipping', { daysSinceVisit: 7, medianGapDays: 1, totalVisitsN: 40 }).say).toEqual({ key: '{n} days away. Usually comes every day.', vars: { n: 7 } }));
+    expect(words('slipping', { daysSinceVisit: 7, usualGapDays: 1, totalVisitsN: 40 }).say).toEqual({ key: '{n} days away. Usually comes every day.', vars: { n: 7 } }));
   it('no habit known', () => expect(words('gone_quiet', { daysSinceVisit: 37, totalVisitsN: 2 }).say).toEqual({ key: '{n} days away.', vars: { n: 37 } }));
   it('never checked in, joined long ago: not new', () =>
     expect(words('gone_quiet', { tenureDays: 45 })).toEqual({ isNew: false, say: { key: 'Joined {n} days ago. Never checked in.', vars: { n: 45 } } }));

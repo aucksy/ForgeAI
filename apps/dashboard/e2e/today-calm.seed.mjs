@@ -132,7 +132,15 @@ export async function show(page, { width, height, theme, lang = 'en', path = '/'
   await see(page.getByRole('heading', { level: 1 }).first(), { timeout: 15_000 });
 }
 
-/** kind: 'busy' | 'quiet' | 'new' | 'no-visits'. Gives back the fake server. */
+/** Nobody waits today: Neha asked for a day in 20 days, so her request comes back then. */
+function laterJoin(server) {
+  enquiries(server);
+  for (const id of ['enq-1', 'enq-2', 'ask-om']) server.records.delete(`enquiry:${id}`);
+  const neha = server.records.get('enquiry:join-neha').d;
+  put(server, 'enquiry', 'join-neha', { ...neha, followUpOn: day(20) });
+}
+
+/** kind: 'busy' | 'quiet' | 'later' | 'new' | 'no-visits'. Gives back the fake server. */
 export async function calmGym(page, kind) {
   await page.setViewportSize({ width: 390, height: 844 });
   const server = await openApp(page);
@@ -146,6 +154,7 @@ export async function calmGym(page, kind) {
     return server;
   }
   regulars(server);
+  if (kind === 'later') laterJoin(server);
   if (kind === 'busy') {
     stopped(server);
     moneyAndPlans(server);

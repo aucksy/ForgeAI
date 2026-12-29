@@ -119,7 +119,7 @@ describe('Needs you', () => {
     expect(text(['p1', 'p9'], [ravi])).toEqual(['2 requests to answer']);
     expect(text(['p1'])).toEqual(['1 request to answer']);
     // The gym's list has no name for the member.
-    expect(text(['p1'], [row('p1', 'freeze', 'A member')])).toEqual(['A member asks to pause their plan']);
+    expect(text(['p1'], [row('p1', 'freeze', 'A member')])).toEqual(['1 request to answer']);
     // F658: the words for the panel in Hindi, with the name or the number apart.
     const say = (ids: string[]) => needsLines(needsItems({ planRequests: ids, phoneLinks: [], shopOrders: [] }), [ravi, asha, meena])[0].say;
     expect(say(['p1'])).toEqual({ key: '{name} asks to pause their plan', vars: { name: 'Ravi Kumar' } });

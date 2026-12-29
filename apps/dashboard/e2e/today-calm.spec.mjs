@@ -24,6 +24,8 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   // Owner, 29 Dec 2026: the jobs a gym gets most stand first. One request starts with the name.
   await expect(page.getByTestId('needs-lines').locator('li:visible > button')).toHaveText([/^Neha Singh wants to join.*3 Months · ₹6,000.*Review$/, /^Om Prakash asks to be added.*Add$/, /^2 requests to answer.*Answer$/]);
   await see(page.getByTestId('needs-show-more'));
+  // What stands behind it has names: a job must not hide behind a number.
+  await expect(page.getByTestId('needs-behind')).toContainText('came in');
 
   // Three people, each with days away and habit; the first is on the first screen of a phone.
   const rows = page.getByTestId('stopped-row');
@@ -43,7 +45,7 @@ test('a busy day: 3 lines first, who stopped coming on the first screen, the res
   const highs = await page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link').evaluateAll((all) => all.map((a) => Math.round(a.firstElementChild.getBoundingClientRect().height)));
   expect(new Set(highs).size, `heights ${highs}`).toBe(1);
   await expect(page.getByTestId('stopped-coming')).toContainText('Meera Nair');
-  await expect(page.getByTestId('stopped-coming')).toContainText('8 days away. Usually comes every 2 days.');
+  await expect(page.getByTestId('stopped-coming')).toContainText('8 days away. Usually comes 4 times a week.');
   // A member who comes once a week and was here 5 days ago is not on the list.
   await expect(page.getByTestId('stopped-coming')).not.toContainText('Varun Sethi');
 
@@ -96,7 +98,7 @@ test('a quiet day says so; no internet and no answer never say it', async ({ pag
   await show(page, PHONE);
   await see(page.getByTestId('needs-nobody-waits'));
   await expect(page.getByTestId('needs-nobody-waits')).toContainText('Nobody is waiting for you');
-  await expect(page.getByTestId('stopped-coming')).toContainText('Every member with a running plan is coming as usual');
+  await expect(page.getByTestId('stopped-coming')).toContainText('Nobody stopped coming.');
   await expect(page.getByTestId('stopped-see-all')).toHaveCount(0);
 
   server.disconnect();
@@ -122,6 +124,29 @@ test('a quiet day says so; no internet and no answer never say it', async ({ pag
   server.answer = answer;
   await page.getByTestId('needs-look-again').click();
   await see(page.getByTestId('needs-nobody-waits'), { timeout: 15_000 });
+
+  // Only the plan requests are not answered: somebody may wait, so nobody says "nobody waits".
+  server.answer = (fn, args) => {
+    if (fn === 'owner_plan_requests') throw new Refusal('TRY_LATER');
+    return answer.call(server, fn, args);
+  };
+  await show(page, PHONE);
+  await see(page.getByTestId('needs-look-again'), { timeout: 25_000 });
+  await expect(page.getByTestId('needs-nobody-waits')).toHaveCount(0);
+  server.answer = answer;
+  await page.getByTestId('needs-look-again').click();
+  await see(page.getByTestId('needs-nobody-waits'), { timeout: 15_000 });
+});
+
+test('a join request for a later day waits for nobody: a quiet line, and it opens Enquiries, where the person is', async ({ page }) => {
+  await calmGym(page, 'later');
+  await show(page, PHONE);
+  const later = page.getByTestId('needs-you-join-later');
+  await expect(later).toContainText('1 join request for a later day');
+  await see(page.getByTestId('needs-nobody-waits'));
+  await later.click();
+  await expect.poll(() => hash(page)).toContain('/enquiries');
+  await see(page.getByText('Neha Singh').first());
 });
 
 test('a new gym: the first step and the gym code, no zeros', async ({ page }) => {

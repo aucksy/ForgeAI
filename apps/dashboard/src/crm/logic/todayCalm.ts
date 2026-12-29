@@ -40,11 +40,11 @@ export const LINES_FIRST = 3;
 export const STOPPED_FIRST = 3;
 
 /**
- * The lines that show.
+ * The lines that show. "Show 1 more" would take the place of the line itself, so one more line just shows.
  * A line whose card is open always shows, also from behind "Show more". PURE.
  */
 export function firstLines<T extends { id: string }>(lines: readonly T[], all: boolean, open: string | null): { shown: T[]; more: number } {
-  if (all || lines.length <= LINES_FIRST) return { shown: [...lines], more: 0 };
+  if (all || lines.length <= LINES_FIRST + 1) return { shown: [...lines], more: 0 };
   const shown = lines.filter((l, i) => i < LINES_FIRST || l.id === open);
   return { shown, more: lines.length - shown.length };
 }
@@ -66,10 +66,10 @@ export function namesLine(names: readonly (string | null | undefined)[]): Say | 
   return { key: '{names} and {n} more', vars: { names: `${a}, ${b}`, n: known.length - 2 } };
 }
 
-/** Under "2 requests to answer": who asks for what, "Priya: pause." "Asha: renewal.", the first two and how many more. PURE. */
-export function planAskers(rows: readonly { kind: 'freeze' | 'renew'; memberName: string }[]): Say[] {
+/** Under "2 requests to answer": who asks for what, "Priya: pause." "Asha: renewal." ("Om: first plan."), the first two and how many more. PURE. */
+export function planAskers(rows: readonly { kind: 'freeze' | 'renew'; memberName: string; first?: boolean }[]): Say[] {
   const names = shortNames(rows.map((r) => r.memberName));
-  const said = rows.slice(0, 2).map((r, i): Say => ({ key: r.kind === 'freeze' ? '{name}: pause.' : '{name}: renewal.', vars: { name: names[i] } }));
+  const said = rows.slice(0, 2).map((r, i): Say => ({ key: r.kind === 'freeze' ? '{name}: pause.' : r.first ? '{name}: first plan.' : '{name}: renewal.', vars: { name: names[i] } }));
   return rows.length > 2 ? [...said, { key: '{n} more.', vars: { n: rows.length - 2 } }] : said;
 }
 
@@ -77,7 +77,8 @@ const days = (n: number, one: Say, many: Say): Say => (n === 1 ? one : many);
 
 /**
  * The small line under a member of "Stopped coming": how long they are away, and what is usual for them. A new member did
- * not stop, they did not start well: `isNew` puts the word "New" beside the name. PURE.
+ * not stop, they did not start well: `isNew` puts the word "New" beside the name. A freeze and closed days are not days
+ * away (`awayDaysN`, the number that put them on the list). PURE.
  */
 export function stoppedWords(row: Pick<AtRiskRow, 'profile' | 'band'>): { isNew: boolean; say: Say } {
   const { profile, band } = row;
@@ -87,12 +88,13 @@ export function stoppedWords(row: Pick<AtRiskRow, 'profile' | 'band'>): { isNew:
     if (v === 0) return { isNew: true, say: days(joined, { key: 'Joined yesterday. No visit yet.' }, { key: 'Joined {n} days ago. No visit yet.', vars: { n: joined } }) };
     return { isNew: true, say: v === 1 ? { key: 'Only 1 visit in {n} days.', vars: { n: joined } } : { key: 'Only {v} visits in {n} days.', vars: { v, n: joined } } };
   }
-  const away = profile.daysSinceVisit;
-  if (away === null) return { isNew: false, say: days(joined, { key: 'Joined yesterday. Never checked in.' }, { key: 'Joined {n} days ago. Never checked in.', vars: { n: joined } }) };
-  if (profile.medianGapDays === null) return { isNew: false, say: { key: '{n} days away.', vars: { n: away } } };
-  const gap = Math.round(profile.medianGapDays);
-  if (gap <= 1) return { isNew: false, say: { key: '{n} days away. Usually comes every day.', vars: { n: away } } };
-  return { isNew: false, say: { key: '{n} days away. Usually comes every {gap} days.', vars: { n: away, gap } } };
+  const away = profile.awayDaysN;
+  if (profile.daysSinceVisit === null) return { isNew: false, say: days(joined, { key: 'Joined yesterday. Never checked in.' }, { key: 'Joined {n} days ago. Never checked in.', vars: { n: joined } }) };
+  if (profile.usualGapDays === null) return { isNew: false, say: { key: '{n} days away.', vars: { n: away } } };
+  const k = Math.round(7 / profile.usualGapDays);
+  if (k >= 7) return { isNew: false, say: { key: '{n} days away. Usually comes every day.', vars: { n: away } } };
+  if (k >= 2) return { isNew: false, say: { key: '{n} days away. Usually comes {k} times a week.', vars: { n: away, k } } };
+  return { isNew: false, say: { key: '{n} days away. Usually comes every {gap} days.', vars: { n: away, gap: Math.round(profile.usualGapDays) } } };
 }
 
 /**

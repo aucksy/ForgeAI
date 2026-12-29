@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 
 import { canOpen } from '../auth/permissions';
-import { useAuth, useRole } from '../auth/AuthProvider';
+import { useAuth, useCan, useRole } from '../auth/AuthProvider';
 import { getsAutoWish } from '../assistant/answer';
 import { t } from '../lang/lang';
 import { atRiskList, isRegisterInUse, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
@@ -16,13 +16,14 @@ import { endingSoon } from '../logic/audience';
 import { cameInWithProblem, type CameInRow } from '../logic/cameInToday';
 import { formatDay } from '../logic/dates';
 import { feeDueRows } from '../logic/feeDue';
-import { freshAt, subscribeFresh } from '../logic/freshness';
+import { freshAt, lastLookFailed, subscribeFresh } from '../logic/freshness';
 import { gymHasRecords, inTile, isBirthdayToday } from '../logic/homeTiles';
 import { deskAskOf, sameNameOthers } from '../logic/deskAsk';
 import { validateE164 } from '../logic/members';
 import { writtenLast, wroteAbout } from '../logic/messageMarks';
 import { formatINR } from '../logic/money';
 import { callLine, callsToday, joinChosen, moneyBackLine, needsLines, NEEDS_ACTION, NEEDS_WORDS as W, type NeedsLine } from '../logic/needsYou';
+import { ASK } from '../logic/planRequests';
 import { firstLines, isSlot, namesLine, planAskers, quietJoins, SLOT_ANCHOR, SLOTS, STOPPED_FIRST, stoppedWords, type Say, type SlotKind } from '../logic/todayCalm';
 import { deskOpenStep } from '../logic/openRequest';
 import { rewardsToGive } from '../logic/workoutOffer';
@@ -129,6 +130,7 @@ function useFirstLook(): { state: 'read' | 'looking' | 'failed'; again: () => vo
   const online = useAuth().session?.online === true;
   const { refreshAll } = useNeedsYou();
   const at = useSyncExternalStore(subscribeFresh, () => freshAt('needs'), () => null);
+  const broke = useSyncExternalStore(subscribeFresh, () => lastLookFailed('needs'), () => false);
   const [round, setRound] = useState(0);
   const [late, setLate] = useState(-1);
   const waits = online && at === null;
@@ -141,7 +143,9 @@ function useFirstLook(): { state: 'read' | 'looking' | 'failed'; again: () => vo
     setRound((r) => r + 1);
     void refreshAll();
   };
-  return { state: !waits ? 'read' : late === round ? 'failed' : 'looking', again };
+  // Read before, and the newest look was not answered: what stands here may be old, so nobody says "nobody waits".
+  if (!waits) return { state: online && broke ? 'failed' : 'read', again };
+  return { state: late === round ? 'failed' : 'looking', again };
 }
 
 /** "Plan ended 1 Nov · ₹1,500 due", "No plan bought", "₹800 due". */
@@ -341,7 +345,7 @@ function StoppedComing({ onMessage }: { onMessage: (v: MemberView) => void }) {
       </p>
     );
   } else {
-    body = <p style={{ ...small, margin: 0 }}>{t('Every member with a running plan is coming as usual, or is on a freeze.')}</p>;
+    body = <p style={{ ...small, margin: 0 }}>{t('Nobody stopped coming. If a plan ends in the next 7 days, look in “Plans to renew”.')}</p>;
   }
   return (
     <section data-testid="stopped-coming" aria-labelledby="stopped-coming" style={{ ...rowLine, padding: `${space.xs}px 0 ${rows.length > 0 ? 0 : space.lg}px` }}>
@@ -376,6 +380,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   const { items, planRows, linkRows } = useNeedsYou();
   const { snapshot, memberViews, allMemberViews, today } = useCrm();
   const role = useRole();
+  const canFreeze = useCan()('freeze');
   const { offline } = useOffline();
   const look = useFirstLook();
   const nudges = useNudges();
@@ -394,7 +399,10 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
     () => feeDueRows({ members: snapshot.members, memberships: snapshot.memberships, payments: snapshot.payments, today }),
     [snapshot.members, snapshot.memberships, snapshot.payments, today],
   );
-  const ends = useMemo(() => memberViews.filter((v) => inTile(v, 'exp-today', today)), [memberViews, today]);
+  // Somebody wrote to them about it in the last days: done, also for the next desk.
+  const { markOf } = useMessageMarks();
+  const now = Date.now();
+  const ends = memberViews.filter((v) => inTile(v, 'exp-today', today) && !wroteAbout(markOf(v.member.id), 'ending', now));
   const quietJoin = useMemo(() => quietJoins(snapshot.enquiries, today), [snapshot.enquiries, today]);
 
   const askers = useMemo(
@@ -424,6 +432,11 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
     return undefined;
   };
   const enquiry = (id: string | null) => (id ? (snapshot.enquiries ?? []).find((e) => e.id === id) : undefined);
+  /** The desk request names a record that the gym still has. */
+  const onOldRecord = (e: Enquiry | undefined): boolean => {
+    const old = e ? deskAskOf(e)?.oldRecord : undefined;
+    return Boolean(old) && snapshot.members.some((m) => m.id === old);
+  };
   /** The small line: for one request what they want, for several who they are. */
   const people = (l: NeedsLine): string | null => {
     if (l.one) {
@@ -432,10 +445,11 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
         const chose = e ? joinChosen(e, today) : null;
         return chose ? t(chose.key, chose.vars) : null;
       }
-      if (l.kind === 'desk-ask') return t('Their number is not on your list');
+      if (l.kind === 'desk-ask') return t(onOldRecord(e) ? 'Their number is on an old record' : 'Their number is not on your list');
       if (l.kind === 'phone-link') return t('They typed it at the check-in poster');
       const r = (planRows ?? []).find((x) => x.id === l.one);
       if (!r) return null;
+      if (r.kind === 'freeze' && !canFreeze) return t(ASK.pauseStaff);
       if (r.kind === 'renew') return r.planName;
       return r.from && r.to ? (r.from === r.to ? formatDay(r.from) : t('{from} to {to}', { from: formatDay(r.from), to: formatDay(r.to) })) : null;
     }
@@ -443,16 +457,17 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
     let names: string[] = [];
     if (l.kind === 'online-join' || l.kind === 'desk-ask') names = (snapshot.enquiries ?? []).filter((e) => ids.has(e.id)).map((e) => e.name);
     else if (l.kind === 'phone-link') names = (linkRows ?? []).filter((r) => ids.has(r.id)).map((r) => r.memberName);
-    else if (l.kind === 'plan-request' && l.count > 1) return planAskers((planRows ?? []).filter((r) => ids.has(r.id))).map(say).join(' ') || null;
+    else if (l.kind === 'plan-request' && l.count > 1) return planAskers(planAsks.filter((r) => ids.has(r.id))).map(say).join(' ') || null;
     const w = namesLine(names);
     return w ? say(w) : null;
   };
   /** The button says what the tap does. Somebody on the list has the same name, or an old record: the desk decides first. */
   const verb = (l: NeedsLine): string => {
+    // Only the owner gives free days: the desk can look at a pause, and decline it.
+    if (l.kind === 'plan-request' && l.one && !canFreeze && planAsks.find((r) => r.id === l.one)?.kind === 'freeze') return t('Open');
     const e = l.kind === 'desk-ask' ? enquiry(l.one) : undefined;
     if (!e) return t(NEEDS_ACTION[l.kind][l.count === 1 ? 0 : 1]);
-    const old = deskAskOf(e)?.oldRecord;
-    const adds = deskOpenStep({ showAdd: !old || !snapshot.members.some((m) => m.id === old), sameName: sameNameOthers(snapshot.members, e).length > 0, offline });
+    const adds = deskOpenStep({ showAdd: !onOldRecord(e), sameName: sameNameOthers(snapshot.members, e).length > 0, offline });
     return t(NEEDS_ACTION['desk-ask'][adds === 'add' ? 0 : 1]);
   };
   const jobOf = (kind: NeedsLine['kind']): Job[] =>
@@ -517,23 +532,18 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
     jobs.push({ id: 'plan-request', text: answered === 1 ? t('1 answered request from the app') : t('{n} answered requests from the app', { n: answered }), action: t('See'), go: () => toggle('plan-request'), testid: 'needs-you-plan-answered' });
   }
   // A free trial that runs, or a request moved to a later day.
-  const quietN = quietJoin.trials + quietJoin.later;
-  if (quietN > 0 && !jobs.some((j) => j.id === 'online-join')) {
-    const { trials, later } = quietJoin;
-    jobs.push({
-      id: 'online-join',
-      text: later === 0
-        ? trials === 1 ? t('1 free trial is running') : t('{n} free trials are running', { n: trials })
-        : trials === 0
-          ? later === 1 ? t('1 join request for a later day') : t('{n} join requests for a later day', { n: later })
-          : t('{a} on a free trial, {b} join requests for a later day', { a: trials, b: later }),
-      action: t('See who'),
-      go: () => toggle('online-join'),
-      testid: 'needs-you-free-trials',
-    });
+  const { trials, later } = quietJoin;
+  if (trials > 0 && !jobs.some((j) => j.id === 'online-join')) {
+    jobs.push({ id: 'online-join', text: trials === 1 ? t('1 free trial is running') : t('{n} free trials are running', { n: trials }), action: t('See who'), go: () => toggle('online-join'), testid: 'needs-you-free-trials' });
+  }
+  // Their rows are not on Today until that day (waitsOnToday), so the line goes to Enquiries.
+  if (later > 0) {
+    jobs.push({ id: 'join-later', text: later === 1 ? t('1 join request for a later day') : t('{n} join requests for a later day', { n: later }), action: t('See who'), go: () => navigate('/enquiries'), testid: 'needs-you-join-later' });
   }
 
   const { shown, more } = firstLines(jobs, all, open);
+  /** What stands behind "Show 3 more": a complaint must not hide behind a number. */
+  const behind = more > 0 ? jobs.filter((j) => !shown.includes(j)).slice(0, 2).map((j) => j.text).join(' · ') : '';
   const slots: Record<SlotKind, ReactNode> = {
     'phone-link': <PhoneLinksCard />,
     'plan-request': <PlanRequestsCard />,
@@ -595,6 +605,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
       {more > 0 || all ? (
         <button type="button" data-testid="needs-show-more" aria-expanded={all} onClick={() => setAll(!all)} style={{ ...rowLine, width: '100%', minHeight: TOUCH, padding: 0, borderWidth: '1px 0 0', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: font.body, fontSize: 14, fontWeight: 700, color: color.accentBright }}>
           {all ? t('Show less') : t('Show {n} more', { n: more })}
+          {behind ? <span data-testid="needs-behind" style={{ ...small, display: 'block', fontWeight: 400, paddingBottom: space.sm, overflowWrap: 'anywhere' }}>{behind}</span> : null}
         </button>
       ) : null}
       {look.state === 'looking' && !offline ? (

@@ -172,8 +172,8 @@ function planLine(ids: readonly string[], plans: readonly AskedPlan[]): Pick<Nee
   const rows = ids.map((id) => plans.find((p) => p.id === id)).filter((p): p is AskedPlan => p !== undefined);
   if (ids.length === 1 && rows.length === 1) {
     const [r] = rows;
-    const name = requestName(r) === r.memberName ? r.memberName : 'A member';
-    return named(name, r.kind === 'freeze' ? '{name} asks to pause their plan' : r.first ? '{name} asks for a plan' : '{name} asks to renew their plan');
+    const key = r.kind === 'freeze' ? '{name} asks to pause their plan' : r.first ? '{name} asks for a plan' : '{name} asks to renew their plan';
+    return requestName(r) === r.memberName ? named(r.memberName, key) : counted(1, '{n} request to answer', '{n} requests to answer');
   }
   return counted(ids.length, '{n} request to answer', '{n} requests to answer');
 }

@@ -323,6 +323,12 @@ describe('joinOpenStep: a form opens by itself only when that is safe', () => {
     expect(joinOpenStep({ ...base, trial: 'ended' })).toBe('make');
   });
 
+  it('R-1415: on the list with a plan already: only the row ("Close the request"), never a second plan; who paid is approved', () => {
+    expect(joinOpenStep({ ...base, listed: true })).toBe('row');
+    expect(joinOpenStep({ ...base, listed: false })).toBe('make');
+    expect(joinOpenStep({ ...base, listed: true, pays: [pay({ status: 'paid', paidP: 150000 })] })).toBe('approve');
+  });
+
   it('a server error on the pay state is not "payments are off" (code review A1)', async () => {
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     const answer = (status: number, body: unknown) => {

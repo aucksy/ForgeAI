@@ -3,7 +3,7 @@
 // What the member does first is proven at the server: today-calm/JOBS.md names the test of each job.
 import { expect, test } from '@playwright/test';
 
-import { TODAY, installQuestions, installTalk, formStep, see, sheet, toCheck } from './support.mjs';
+import { TODAY, installAlertInbox, installQuestions, installTalk, formStep, see, sheet, toCheck } from './support.mjs';
 import { calmGym, show } from './today-calm.seed.mjs';
 
 test.describe.configure({ timeout: 180_000 });
@@ -63,6 +63,45 @@ test('somebody on the list has the same name: the line says "Review", and no for
   await expect(ask).toContainText('Review');
   await ask.click();
   await see(page.getByTestId('desk-ask-same-name'));
+  await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
+});
+
+test('a half-filled form stays when an alert of another job is tapped; closed, the line of the alert opens', async ({ page }) => {
+  const server = await calmGym(page, 'busy');
+  const box = installAlertInbox(server);
+  box.on = true;
+  const id = '0b8c1c1e-5790-4222-8478-000000000001';
+  box.list.push({ id, kind: 'plan_request', ref: 'req-1', line: 'Priya asked to pause their plan. Answer it on Today.', route: '/', urgent: true, at: at - 3_600_000 });
+  await show(page, PHONE);
+  await line(page, 'desk-ask').click();
+  const add = sheet(page, 'Add member');
+  await see(add, { timeout: 15_000 });
+  await formStep(add, 'name');
+  await add.getByLabel('Full name').fill('Om Prakash Rao');
+  await page.evaluate((h) => {
+    window.location.hash = h;
+  }, `/request/${id}`);
+  await expect(line(page, 'desk-ask')).toHaveAttribute('aria-expanded', 'true');
+  await page.waitForTimeout(3000); // the lander looks again every moment
+  await expect(add.getByLabel('Full name')).toHaveValue('Om Prakash Rao');
+  page.once('dialog', (d) => void d.accept());
+  await add.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(add).toBeHidden();
+  await expect(line(page, 'plan-request')).toHaveAttribute('aria-expanded', 'true', { timeout: 15_000 });
+  await see(page.locator('[data-request-row="req-1"]'));
+});
+
+test('the person of a join request is on the list with a plan already: "Review" shows the row, no second plan', async ({ page }) => {
+  const server = await calmGym(page, 'busy');
+  const neha = kept(server, 'enquiry', 'join-neha');
+  const tara = kept(server, 'member', 'reg-11');
+  server.version += 1;
+  server.records.set('enquiry:join-neha', { k: 'enquiry', id: 'join-neha', x: false, ver: server.version, d: { ...neha, name: tara.fullName, phone: tara.phone, selfJoin: { ...neha.selfJoin, name: tara.fullName } } });
+  await show(page, PHONE);
+  await expect(line(page, 'online-join')).toContainText('Tara Pillai wants to join');
+  await line(page, 'online-join').click();
+  await see(page.locator('[data-request-row="join-neha"]'));
+  await page.waitForTimeout(3000); // a form would open by now
   await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
 });
 

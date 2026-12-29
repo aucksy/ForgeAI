@@ -14,7 +14,7 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 
 1. The quick buttons stand at the top and never move.
 2. "Needs you" is one short list. Each line has one button: a request, a member who came in with an ended plan, fees due today, a plan that ends today. A line is there only when it has something.
-3. "Stopped coming" stands in the same card with up to 3 members: "Meera, 8 days away. Usually comes every 2 days." and a "Message" button with a ready message. "See all" shows the rest.
+3. "Stopped coming" stands in the same card with up to 3 members: "Meera, 8 days away. Usually comes 4 times a week." and a "Message" button with a ready message. "See all" shows the rest.
 4. A member who usually comes 3 times a week or more is on the list after 7 days, not after 10. Freezes and days when the gym was closed do not count.
 5. Everything else is one tap away in closed rows that show their number: money of today, plans to renew, fees to collect, your numbers, gym code, AI Assistant. **Nothing is deleted.**
 6. On a quiet day the page says "Nobody is waiting for you".
@@ -57,6 +57,7 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 - Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
 - Source: his own request
 - Owner yes: "Yes - But what you have drawn in the design, these functionality about one check-in number to confirm, is that a thing? I don't think we have that anymore. Primarily, the latest actions that the user will be doing is like approving a member or adding someone to the database, and just check the latest actions that they will be doing, and then only ensure that you build it correct. If it's just a design, then I'm fine with the design, yes. But I'm hoping that the actual actions will be different." (29 Dec 2026, about 16:27 IST, main chat). So: the look is approved; the jobs were read again in the code and put in the order of a real gym day (design D2). His order for the plan: "So let's plan that build ... rebuild the today section to make it look less intimidating and show only what's important at the time, and we'll go from there." (29 Dec 2026, about 13:33 IST, main chat)
+- Critic review: openspec/changes/calm-today/review.md (goldfish-critic, 29 Dec 2026: 15 finds, 12 repaired in this change, 1 kept with its reason, 1 correction of the plan, 1 on the list before online payments start)
 - Preview: no: it changes the gym panel, not the Android app
 - Design board: real pictures of the built page, before and after, in Handoffs/2026-12-23-new-setup/today-calm
 - Needs his own yes later: the page itself (after the pictures) and the panel deploy
@@ -68,4 +69,4 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 
 ## Impact
 
-apps/dashboard/src/crm/ui/screens/Today.tsx; apps/dashboard/src/crm/ui/TodayNeeds.tsx; apps/dashboard/src/crm/ui/Fold.tsx; apps/dashboard/src/crm/ui/AlertsHere.tsx; apps/dashboard/src/crm/ui/NeedsYou.tsx; apps/dashboard/src/crm/ui/RequestLander.tsx; apps/dashboard/src/crm/ui/kit.tsx; apps/dashboard/src/crm/logic/todayCalm.ts; apps/dashboard/src/crm/logic/attendance.ts; apps/dashboard/src/crm/logic/whatsapp.ts; deploy/panel/helpArticles.js; docs
+apps/dashboard/src/crm/ui/screens/Today.tsx; apps/dashboard/src/crm/ui/TodayNeeds.tsx; apps/dashboard/src/crm/ui/Fold.tsx; apps/dashboard/src/crm/ui/AlertsHere.tsx; apps/dashboard/src/crm/ui/NeedsYou.tsx; apps/dashboard/src/crm/ui/RequestLander.tsx; apps/dashboard/src/crm/ui/kit.tsx; apps/dashboard/src/crm/logic/todayCalm.ts; apps/dashboard/src/crm/logic/attendance.ts; apps/dashboard/src/crm/logic/whatsapp.ts; apps/dashboard/src/crm/logic/needsYou.ts; apps/dashboard/src/crm/logic/openRequest.ts; apps/dashboard/src/crm/logic/planRequests.ts; apps/dashboard/src/crm/logic/freshness.ts; apps/dashboard/src/crm/logic/whatsNew.ts; apps/dashboard/src/crm/lang/hinglish.ts; apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx; apps/dashboard/src/crm/ui/InviteFab.tsx; apps/dashboard/src/crm/assistant/ui/AssistantFab.tsx; removed: apps/dashboard/src/crm/ui/SetupSlot.tsx and apps/dashboard/src/crm/logic/setupCards.ts; deploy/panel/helpArticles.js; deploy/panel/assistCatalogue.js; docs

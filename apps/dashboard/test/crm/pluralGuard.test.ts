@@ -79,6 +79,7 @@ const ALLOWED: readonly (readonly [file: string, text: string, why: string])[] =
   ['crm/logic/needsYou.ts', '{n} people', 'its helper `counted` takes the line for one and the line for many'],
   ['crm/logic/needsYou.ts', '{n} people', 'its helper `counted` takes the line for one and the line for many'],
   ['crm/logic/needsYou.ts', '{n} people', 'its helper `counted` takes the line for one and the line for many'],
+  ['crm/logic/todayCalm.ts', '{n} days', 'away: the list begins at 7 days'],
   ['crm/logic/todayCalm.ts', '{n} days', 'its helper `days` picks "Joined yesterday" for 1'],
   ['crm/logic/todayCalm.ts', '{n} days', 'away: the list begins at 7 days'],
   ['crm/logic/todayCalm.ts', '{n} days', 'away: the list begins at 7 days'],

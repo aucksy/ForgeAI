@@ -32,7 +32,7 @@ import { alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts
 import { alertState as handledState, handledHow, type AlertFacts, type AlertState as HandledState, type CountRead, type Read, type RequestFact } from '../logic/alertHandled';
 import { alertFactsVersion, markInfoShown, questionsFor, seenInfoFor, setTodayVisit, subscribeAlertFacts, talkFor } from '../shop/alertFacts';
 import { useCrm } from '../store';
-import { markFresh } from '../logic/freshness';
+import { markFailed, markFresh } from '../logic/freshness';
 import { LIST_PARTS, NEEDS_POLL_MS, partsToRead, type NeedsPart } from '../logic/needsPoll';
 import { pendingLinks, type PhoneLinkRow } from '../logic/phoneLinks';
 import { newerPlanFor, type PlanRequestRow } from '../logic/planRequests';
@@ -217,6 +217,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     return out;
   });
 
+  /** R-1415: the lists of requests whose newest read failed: until they are read again, nobody knows that nobody waits. */
+  const unread = useRef(new Set<NeedsPart>());
+
   /** Read the lists named (all of them when none are named). */
   const readParts = useCallback(
     async (parts: readonly NeedsPart[]): Promise<PlanRequestRow[] | 'failed' | null> => {
@@ -230,8 +233,10 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
           if (same('plan', rows)) setPlanRows(rows);
           setPlanReadAt(Date.now());
           planNow = rows;
+          unread.current.delete('plan');
         } catch (e) {
           planNow = 'failed';
+          unread.current.add('plan');
           console.warn('[ForgeErr] needs you: plan requests', e);
         }
       }
@@ -241,7 +246,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
           const rows = r === 'missing' ? null : r;
           if (same('links', rows)) setLinkRows(rows);
           setLinkReadAt(Date.now());
+          unread.current.delete('links');
         } catch (e) {
+          unread.current.add('links');
           console.warn('[ForgeErr] needs you: check-in numbers', e);
         }
       }
@@ -369,6 +376,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     knownAlerts.current = null;
     firstSeen.current = new Map();
     sigs.current = {};
+    unread.current = new Set();
     lookRef.current = null;
     if (!key) return;
     const look = async (all = false): Promise<boolean> => {
@@ -419,9 +427,13 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
         // R-1200: not waited for: on a bad network it can take long, and would hold back the ring.
         void readSettings();
       }
-      if (parts.length) await readParts(parts);
+      // A list that was not answered is asked again at each look, not only when an alert names it.
+      const again = [...unread.current].filter((p) => !parts.includes(p));
+      if (parts.length + again.length) await readParts([...parts, ...again]);
       show?.();
+      ok = ok && unread.current.size === 0;
       if (ok) markFresh('needs');
+      else markFailed('needs');
       return ok;
     };
     lookRef.current = look;

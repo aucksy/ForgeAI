@@ -94,7 +94,8 @@ export const MIN_ABSENCE_DAYS = 10;
 /**
  * F658 (owner, 29 Dec 2026: "notifying the admin user before it's too late"): a member who usually comes about 3 times a
  * week or more is looked at sooner. Seven days away is a whole week with no visit for them, and still longer than a long
- * weekend. A usual gap of 2.5 days is three visits a week (Monday, Wednesday, Friday).
+ * weekend. An average gap of 2.5 days is three visits a week (Monday, Wednesday, Friday). The middle gap cannot tell: for
+ * Tuesday and Thursday it is 2 days.
  */
 export const FREQUENT_GAP_DAYS = 2.5;
 export const MIN_ABSENCE_DAYS_FREQUENT = 7;
@@ -185,6 +186,8 @@ export interface AttendanceProfile {
    * away, so someone who stopped entirely would never cross it.
    */
   medianGapDays: number | null;
+  /** F658: the average gap of the same visits, a holiday left out (`usualGap`): "comes 3 times a week". */
+  usualGapDays: number | null;
   /** Visits per week across the covered part of the window. */
   weeklyRate: number;
   /** Days since they joined the gym. */
@@ -304,6 +307,19 @@ export function rhythmGap(days: readonly DateISO[], today: DateISO): number | nu
     gaps.push(diffDays(sample[i + 1], sample[i]));
   }
   return median(gaps);
+}
+
+/**
+ * F658: the average gap of the same visits, so that "2 times a week" is 2 times a week (Tuesday and Thursday: 2, 5, 2, 5).
+ * A gap far longer than their own rhythm is a holiday, and says nothing about a usual week. PURE.
+ */
+export function usualGap(days: readonly DateISO[], today: DateISO): number | null {
+  const middle = rhythmGap(days, today);
+  if (middle === null) return null;
+  const sample = rhythmSampleDays(days, today);
+  const longest = Math.max(MIN_ABSENCE_DAYS, middle * SLIP_MULTIPLIER);
+  const gaps = sample.slice(1).map((d, i) => diffDays(d, sample[i])).filter((g) => g <= longest);
+  return gaps.reduce((a, b) => a + b, 0) / gaps.length;
 }
 
 /** Is a membership covering this exact day? Cancelled terms cover nothing. */
@@ -531,6 +547,7 @@ export function attendanceProfile(
     daysSinceVisit: lastVisitOn ? diffDays(lastVisitOn, today) : null,
     coveredDaysN,
     medianGapDays: rhythmGap(allDays, today),
+    usualGapDays: usualGap(allDays, today),
     weeklyRate: coveredDaysN === 0 ? 0 : (coveredRecentN * 7) / coveredDaysN,
     tenureDays: Math.max(0, diffDays(member.joinedOn, today)),
     usualHour: usualHourOf(visits.filter((v) => sample.has(v.visitedOn))),
@@ -637,7 +654,7 @@ export function expectedSettlingVisits(coveredDays: number): number {
  */
 export function absenceThreshold(profile: AttendanceProfile): number {
   if (profile.medianGapDays === null) return DEFAULT_ABSENCE_DAYS;
-  const soonest = profile.medianGapDays <= FREQUENT_GAP_DAYS ? MIN_ABSENCE_DAYS_FREQUENT : MIN_ABSENCE_DAYS;
+  const soonest = (profile.usualGapDays ?? profile.medianGapDays) <= FREQUENT_GAP_DAYS ? MIN_ABSENCE_DAYS_FREQUENT : MIN_ABSENCE_DAYS;
   return Math.max(soonest, Math.ceil(profile.medianGapDays * SLIP_MULTIPLIER));
 }
 
@@ -794,6 +811,10 @@ export function atRiskList(
   const membershipsByMember = groupBy(memberships, (m) => m.memberId);
   const visitsByMember = groupBy(visits, (v) => v.memberId);
   const quiet = quietDays(visits, today);
+  // F658: a gym that began to check members in some days ago: a member of last year with no visit did not stop, nobody
+  // looked before. They are judged from the 14th day on. Who came once, and new members, are judged as always.
+  const firstDay = visits.reduce<DateISO | null>((a, v) => (a === null || v.visitedOn < a ? v.visitedOn : a), null);
+  const justBegan = firstDay !== null && diffDays(firstDay, today) < LATE_VISIT_DAYS;
 
   const rows: AtRiskRow[] = [];
   for (const member of members) {
@@ -828,6 +849,7 @@ export function atRiskList(
       windowDays,
     );
     const band = riskBandFor(profile);
+    if (justBegan && band === 'gone_quiet' && profile.daysSinceVisit === null) continue;
     if (band === 'ok') continue;
 
     rows.push({ member, profile, band });
