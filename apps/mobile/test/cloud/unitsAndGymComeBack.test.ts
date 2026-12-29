@@ -298,9 +298,20 @@ describe('kg or lb goes with the member', () => {
   it('pounds on a new phone, WhatsApp number', async () => {
     save({ unit_system: 'imperial' });
     await newPhone();
+    // R-1303: a first try that failed at the save left this mark.
+    await (await import('@/onboarding/straightInNote')).markStraightInNote('due');
     await signIn('phone');
     await opens('Gym B');
     expect([await shown(), here()]).toEqual(['imperial', { unit: 'imperial', gym: 'Gym B', name: 'Asha' }]);
+    // R-1303: the app was set up as they had it, so no note says "We set you up as New to lifting and Build muscle".
+    expect(await mark('straight_in_note')).not.toBe('due');
+  });
+
+  it('R-1303, still works: a new member who goes straight into the gym gets the note about the answers that the app picked', async () => {
+    await newPhone();
+    await opens('Gym B');
+    expect(here()?.gym).toBe('Gym B');
+    expect(await mark('straight_in_note')).toBe('due');
   });
 
   it('the copy comes later: the unit on the screen stays now, lb from the next start', async () => {

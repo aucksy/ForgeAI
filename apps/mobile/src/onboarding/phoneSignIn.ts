@@ -340,6 +340,11 @@ export function notFoundCard(restored: Restored | null): { title: string; body: 
   return { title: SIGN_IN.welcomeBackTitle, body: `${back} ${SIGN_IN.welcomeBackNoGym}`, button: restored.profile ? SIGN_IN.continue : SIGN_IN.setUp };
 }
 
+/** R-1303: the line of this step that a screen reader says when it appears; null for a step with no result. PURE. */
+export function signInResultLine(_step: { kind: string; matches?: readonly SignInMatch[]; gymName?: string }, _restored: Restored | null): string | null {
+  return null; // tests first: the lines come with the repair
+}
+
 /** The backup-file link shows only where Google cannot sign in (iPhone); Android has the Google way back there. PURE. */
 export function backupFileLinkShown(googleHere: boolean): boolean {
   return !googleHere;

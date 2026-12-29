@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
 import {
+  joiningFeeDone,
   planRequestFromRow,
   planRequestsFromRow,
   PLAN_REQUEST_WORDS as W,
@@ -106,6 +107,36 @@ describe('the renew sheet', () => {
     expect(help(true, 'link', { noPlanYet: true, anyPrice: true }), 'the online list is as before').toBe(W.renewHelpPay);
     const panel = readFileSync(resolve(__dirname, '../../src/shop/PlanRequestPanel.tsx'), 'utf8');
     expect(panel).toContain('{ noPlanYet, anyPrice: answer.plans.some((p) => p.priceP != null) }');
+  });
+});
+
+describe('R-1303: "No joining fee." only when the app knows it', () => {
+  // The desk charges the fee on a member's first gym plan of 7 days or more; a day pass or a PT pack does not count.
+  const span = (startsOn: string, endsOn: string, ptSessions: number | null = null) => ({ startsOn, endsOn, ptSessions });
+  it.each([
+    ['a running plan of 1 month', span('2026-12-01', '2026-12-31'), null, true],
+    ['a running plan of 7 days', span('2026-12-10', '2026-12-16'), null, true],
+    ['a running plan of 6 days', span('2026-12-10', '2026-12-15'), null, false],
+    ['a day pass', span('2026-12-10', '2026-12-10'), null, false],
+    ['a PT pack, or a plan with PT sessions', span('2026-12-01', '2026-12-31', 12), null, false],
+    ['no plan yet, or an ended plan', null, null, false],
+    ['only a plan that starts later', null, span('2026-12-20', '2027-01-19'), false],
+    ['a day pass, and a plan that starts later', span('2026-12-10', '2026-12-10'), span('2026-12-20', '2027-01-19'), false],
+  ])('%s', (_name, current, next, known) => {
+    expect(joiningFeeDone({ current, next })).toBe(known);
+  });
+  it('the list shows the line only then', () => {
+    const read = (f: string): string => readFileSync(resolve(__dirname, '../../src/shop', f), 'utf8');
+    expect(read('PlanRequestPanel.tsx')).toContain('{feeDone ? <Text style={small}>{W.noJoiningFee}</Text> : null}');
+    expect(read('PlanRequestPanel.tsx').split('W.noJoiningFee')).toHaveLength(2);
+    expect(read('MembershipCard.tsx')).toContain('feeDone={joiningFeeDone(shown.answer)}');
+  });
+  it('a first plan paid online: the list says that the desk may add a fee, with the words of the desk list', () => {
+    // The desk's approval adds the fee to a first plan (dashboard planRequests.ts planRenewal), after the member paid.
+    expect(W.feeMayCome).toBe('The desk may add a joining fee.');
+    expect(W.renewHelpFirst).toContain(W.feeMayCome);
+    const panel = readFileSync(resolve(__dirname, '../../src/shop/PlanRequestPanel.tsx'), 'utf8');
+    expect(panel).toContain('{noPlanYet ? <Text style={small}>{W.feeMayCome}</Text> : null}');
   });
 });
 

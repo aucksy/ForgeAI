@@ -195,6 +195,7 @@ export const PLAN_REQUEST_WORDS = {
   payNowUpi: 'Pay now by UPI', // member-words
   payAtDesk: 'Pay at the desk', // member-words
   noJoiningFee: 'No joining fee.', // member-words
+  feeMayCome: 'The desk may add a joining fee.', // member-words (R-1303: a first plan paid online)
   sendAndPay: 'Send and pay', // member-words
   // R-950, written for this build (member-words rules: plain, complete, a next step).
   iPaid: 'I have paid', // member-words
@@ -209,6 +210,11 @@ export function renewPayButton(how: 'link' | 'upi', amountP: number): string {
 /** Does the renew sheet ask "How you pay"? Only when the gym can take money online and a plan has a price. PURE. */
 export function renewSheetOnline(online: { online: boolean } | null, plans: readonly RenewChoice[]): boolean {
   return Boolean(online && online.online) && plans.some((p) => p.priceP != null);
+}
+
+/** R-1303: does the app know that this member pays no joining fee any more? PURE. */
+export function joiningFeeDone(_m: { current: { startsOn: string; endsOn: string; ptSessions: number | null } | null; next: { startsOn: string; endsOn: string } | null }): boolean {
+  return true; // tests first: as today, the line always shows
 }
 
 /** A plan row's right side: "3 months · ₹4,500"; a plan with no price shows only its length. PURE. */

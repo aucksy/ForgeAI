@@ -84,12 +84,12 @@
    "evidence": "openspec/changes/phone-true-words/review.md (goldfish-critic, 30 Dec 2026: 13 finds, 1 blocker and 4 major, all answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "ci.yml 52627110172 on red/phone-true-words: the 10 test files of the plan red, all others green"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "commit abed8d00d; quick check 52628579160 and whole ci.yml 52629432803 on check/phone-true-words green"
   },
   "G5_review": {
    "done": false,
