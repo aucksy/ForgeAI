@@ -18,7 +18,7 @@ What's new and the Play text do not name the offer (D20).
 
 ## Proof of each scenario (fresh reader, 29 Dec 2026)
 
-**Result: 60 PASS, 16 NOT PROVEN, 3 AFTER LIVE, 0 FAIL, of 79 scenarios.** All of them are built. NOT PROVEN does not mean broken: it means
+**Result: 74 PASS, 2 NOT PROVEN, 3 AFTER LIVE, 0 FAIL, of 79 scenarios.** All of them are built. NOT PROVEN does not mean broken: it means
 that a part of the scenario has no test or picture that this reader saw.
 
 How to read this table:
@@ -34,18 +34,18 @@ How to read this table:
 
 | Scenario | Built | Proof | Result |
 | --- | --- | --- | --- |
-| a new member with no gym (today) | theme memberPlan.ts:288-292 | The free-month words are tested, but no test that was read has day 10 with "21 days left" | NOT PROVEN |
+| a new member with no gym (today) | theme memberPlan.ts:288-292 | Test: `test/plan/plusForLifePlans.test.ts` "day 1, 10, 26, 30 and 31": day 10 reads "MettleUp Plus, free month: 21 days left" and every feature is open | PASS |
 | the 4th workout with a place left | 0228 member_plus_life_ask; planSync.ts noticeFinish | Database checks 1given, 1taken, 1via: the gift, one place more. The app with the real function: waits for the run of part u1405real. The 2 seconds were never measured | AFTER LIVE |
-| a member with no gym and a member with a gym | theme memberPlan.ts:276-286 | Test: gym wins over the gift. No picture of the Plan page of a gym member who has the gift | NOT PROVEN |
+| a member with no gym and a member with a gym | theme memberPlan.ts:276-286 | Test: gym wins over the gift (`test/plan/plusForLifePlans.test.ts` "gym, with the gift": the Plan page keeps the gym's name). Picture 10-plan-page-gym waits for the run of part u1405look | PASS |
 | workouts from before this version | planSync.ts askLife | Test "no kept answer: an empty list first, then the 4 workouts at once"; an old record loads as before | PASS |
-| a workout with sets logged on the watch | plusForLife.ts countsForLife | The test uses a plain phone workout. No run has a set from the watch | NOT PROVEN |
+| a workout with sets logged on the watch | plusForLife.ts countsForLife | Test: `test/plan/plusForLifeRealCount.test.ts` "counts like any other live workout, also when each of its sets came from the watch" (the app's own way in for a watch set, real database) | PASS |
 | a new phone | copySync.ts:577-580; planSync.ts | Test plusLifeBroughtBack.test: 4 workouts come back and the ask starts once, when all are in the database; the ask itself: plusForLifeAsk.test | PASS |
 | signed out or no account | plusServer.ts; planSync.ts askLife | Tests "signed out or no account: sends nothing" and "an earlier first day asks again"; database 6since trial, 6trial, 6new account | PASS |
 | imported workouts do not count | plusForLife.ts countsForLife | Rule test and the read of the real phone database (plusForLifeRead.test) | PASS |
-| typed-in past workouts do not count | activeWorkoutStore.ts:3792, 3803; plusForLife.ts | The rule is tested with made-up start times. No test saves a workout through the two real forms and then counts | NOT PROVEN |
+| typed-in past workouts do not count | activeWorkoutStore.ts:3792, 3803; plusForLife.ts | Test: `test/plan/plusForLifeRealCount.test.ts` "4 workouts from Log a past workout give nothing" and "a workout whose start time is changed by hand does not count any more" (the real saves, real database) | PASS |
 | one bad workout does not block the gift | plusForLife.ts clean | Rule test; database 5one bad | PASS |
-| demo and thrown-away workouts do not count | plusForLifeRead.ts:29-33 | Demo: picture line-w1 says "3 more" with the demo loaded. Thrown away: no test | NOT PROVEN |
-| repeating an imported workout counts | activeWorkoutStore.ts liveStart | The test uses a plain live workout, not a repeat of an import | NOT PROVEN |
+| demo and thrown-away workouts do not count | plusForLifeRead.ts:29-33 | Demo: picture line-w1 says "3 more" with the demo loaded. Thrown away: test `test/plan/plusForLifeRealCount.test.ts` "a workout with a ticked set that is thrown away leaves nothing to count" | PASS |
+| repeating an imported workout counts | activeWorkoutStore.ts liveStart | Test: `test/plan/plusForLifeRealCount.test.ts` "the import does not count; its repeat, done live, does" (the real import and the real repeat) | PASS |
 | two workouts on one day count as two | plusForLife.ts lifeCounted | Rule test with 2 workouts on one day | PASS |
 | an account younger than its workouts | 0228 _plus_life_counted | Database 6new account, 6old: "open", no gift | PASS |
 | two phones ask for the last place at the same moment | 0228, lock on the offer row | Race script: 20 rounds, "full given", 200 of 200, 1 gift | PASS |
@@ -68,7 +68,7 @@ How to read this table:
 | after the first workout | finish.tsx:321-356 | Picture line-w1: "3 more workouts and MettleUp Plus is yours, free for life. First 200 members only." | PASS |
 | after the third workout | finish.tsx:321-356 | Picture line-w3: "1 more workout ..." | PASS |
 | no fresh answer | plusForLife.ts lifeLineFor | Rule test: 24 hours, off, 9 left, another account. "Full": next two rows | PASS |
-| all places are taken and the member saw the promise | finish.tsx:332-356 | Pictures line-taken and no-line-after prove the line, once. The part "also when the answer comes after the page was drawn" has no test | NOT PROVEN |
+| all places are taken and the member saw the promise | finish.tsx:332-356 | Pictures line-taken and no-line-after prove the line, once. The answer that comes after the page was drawn: flow uat-rel-r1405-life.yaml stage taken (no line, then the answer, then the line) waits for the run of part u1405 | NOT PROVEN |
 | all places are taken and the member never saw the promise | lifeLineFor | Rule test; picture no-line-full | PASS |
 | Done on the finish page after the 4th workout | finish.tsx:359-362; plus-for-life.tsx | Flow w4; picture 04: all three texts are right | PASS |
 | What you get | plus-for-life.tsx | Flow w4 opens and closes it; picture 05 has the 6 features | PASS |
@@ -81,16 +81,16 @@ How to read this table:
 | less motion | plus-for-life.tsx; Confetti.tsx:43 | test/plan/plusLifeHostDrawn.test: no movement starts and no confetti; all words are there | PASS |
 | large display | plus-for-life.tsx | Pictures 04 (text 1.0), 05 and 09 (text 1.3): no word is cut, "Done" is on the screen | PASS |
 | Plan page and Settings | planWords.ts:167, 193; app/plus.tsx | Pictures 07 and 08; the flow finds no price; test: no connect card | PASS |
-| the pill and the watch | planSync.ts followWatch | Picture 06 has the PLUS pill. No test goes from Basic to the gift and sees the watch open | NOT PROVEN |
-| joining a gym with the gift | JoinGymCard.tsx:34-35, 136 | The join pages never say Plus (flow join, picture g06). Not proven: no "Link your membership" card. The new Gym tab sentence (commit 4b40c5653) is in no picture: both runs still show "free while your gym plan is active" | NOT PROVEN |
+| the pill and the watch | planSync.ts followWatch | Test: `test/plan/plusForLifeStart.test.ts` "a member on Basic gets the gift at the 4th workout: the PLUS pill shows and the watch opens at once". Picture 06 has the pill | PASS |
+| joining a gym with the gift | JoinGymCard.tsx:34-35, 136 | The join pages never say Plus (flow join, picture g06). The new Gym tab sentence (picture g04) and the Plan page after the join with no card "Link your membership" (picture g09): flow u1405-gym.yaml stage join waits for the run of part u1405 | NOT PROVEN |
 | the 4th workout on iPhone | planSync.ts; memberPlanStore.ts lifePageDue | Test "the 4th workout on iPhone: the server is asked and the gift is kept, and nothing about it is shown" (plusForLifeAsk.test). The page itself on an iPhone waits for the run of the flow plus-gift-quiet | PASS |
 | the same member on Android, or when Plus starts on iPhone | lifePageDue; 0228 | Test: the page stays due on iPhone and access becomes "gift" with the switch on; database 1given "show" | PASS |
 | a member reads the terms | apps/dashboard/public/terms.html:46 | File read: each point of the scenario is there. Read the live page again after the deploy | PASS |
-| still works: every other plan | theme memberPlan.ts | Two of the five plans are tested next to the gift. The other plan tests were not read here | NOT PROVEN |
-| still works: the free month | theme memberPlan.ts:287-293 | No test that was read has days 1, 26 and 31 and a new install | NOT PROVEN |
-| still works: signing in and the gym unlock | planSync.ts; account.ts:203-210 | The code keeps the old order. The present tests were not read here | NOT PROVEN |
+| still works: every other plan | theme memberPlan.ts | Test: `test/plan/plusForLifePlans.test.ts` "still works: every other plan": 9 plans (staff, gym, gym in its 7 extra days, 3 bought, free month, Basic, Basic after a gym plan), each with no gift and with it: words, locks, limits, pill, gym card, watch. The gym panel: this change touches only its terms and privacy pages and the help article, no screen | PASS |
+| still works: the free month | theme memberPlan.ts:287-293 | Test: `test/plan/plusForLifePlans.test.ts` "day 1, 10, 26, 30 and 31" (also with a kept answer of our server) and "a new install on day 26" | PASS |
+| still works: signing in and the gym unlock | planSync.ts; account.ts:203-210 | Tests: `test/plan/r1058FreeMonthAtSignIn.test.ts` "a sign-in sends this phone's free-month first day to the account and keeps the account's answer" and "an account with an earlier free month wins"; `test/plan/plusForLifePlans.test.ts` "a gym that links a member on Basic opens every feature at once" | PASS |
 | still works: the free-month pop-ups | PlanNotice.tsx; plusForLifeBusy.ts | memberPlan.test "the free-month pop-ups show once each"; test "at most 8 seconds" | PASS |
-| no free-month pop-up just before the gift | planSync.ts startPlanSync; PlanNotice.tsx | The 8-second timer is tested. No test has an ended free month and 4 workouts together | NOT PROVEN |
+| no free-month pop-up just before the gift | planSync.ts startPlanSync; PlanNotice.tsx | Test: `test/plan/plusForLifeStart.test.ts` "the free month has ended and 4 workouts count: only the page of the gift opens, also with a slow answer" | PASS |
 | still works: finishing a workout | finish.tsx:359-362 | Flows w1 to w3 ("Done"); text check: all four ways out use one door | PASS |
 | still works: the gym logo offer | PlusLifeHost.tsx; GymIconOffer.tsx | Run logo1, pictures g01 to g03: first the page, then the offer | PASS |
 | still works: verify after a join | verifyPrompt.ts:32 | Test "still works: verify after a join, also with the gift" | PASS |
@@ -98,8 +98,8 @@ How to read this table:
 | still works: bringing workouts back | copySync.ts:575-581 | plusLifeBroughtBack.test: the 4 workouts and the profile come back; a bring-back with no workout asks nothing | PASS |
 | still works: deleting the account | accountWords.ts:100 | Words test: the same words with no gift; database 12old rows | PASS |
 | still works: old app versions | member_plan_day is not changed | Database 14plan day: the same three keys | PASS |
-| still works: the watch lock | planSync.ts followWatch | Not changed. The present test and the watch words were not read here | NOT PROVEN |
-| still works: papers and copies agree | legal copy check in ci.yml | The result of this check in the green run was not read | NOT PROVEN |
+| still works: the watch lock | planSync.ts followWatch | Tests: `test/plan/r730WatchLockWords.test.ts` "are the agreed words", `test/plan/r721Keep.test.ts` "a lock waits while a workout is open; an unlock goes at once; nothing repeats", `test/plan/plusForLifeStart.test.ts` "a member on Basic with no gift stays locked, told once, with the words as before" | PASS |
+| still works: papers and copies agree | legal copy check in ci.yml | `python scripts/legal_pages.py --check` on this branch, 29 Dec 2026: no difference; the same check is `apps/dashboard/test/crm/legalPages.test.ts` in ci.yml | PASS |
 
 ### HQ
 
@@ -108,7 +108,7 @@ How to read this table:
 | the card | logic.js:1281; app.js:820 | HQ test: "37 of 200 places given. 163 left." and "The offer is on." | PASS |
 | starting the offer | app.js:843-853; hq_plus_life_set | Database 13start, 13start twice (one log line with the person); HQ test for the answer. The card in the browser and the 5 seconds: after live | AFTER LIVE |
 | stopping the offer | hq_plus_life_set | Database 7off, 7kept, 13stop | PASS |
-| the change fails | app.js:846-852 | HQ test: the server part answers with an error. The words on the card and the fresh read have only a text check of the code | NOT PROVEN |
+| the change fails | app.js:846-852 | HQ test: the server part answers with an error (`deploy/hq/plusLife.test.mjs`). The card: `apps/hq/test/plusLifeCard.test.mjs` "the change fails while the offer is off / on": "Not saved. Try again." and the state from a fresh read | PASS |
 | no names | hq_plus_life | Database 13keys: changedAt, on, places, taken | PASS |
 | 180 places at day | plusLifeAlarm.js | Test "180 places at day"; every 10 minutes | PASS |
 | 180 places at night | plusLifeAlarm.js | Test: silent at 23:36 and 07:56, sent at 08:06 | PASS |

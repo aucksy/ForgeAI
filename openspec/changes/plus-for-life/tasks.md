@@ -61,6 +61,7 @@ file may run locally. Words in quotes are exact. Paths that start with `src/` or
 - [ ] 6.5 UAT, Full lane, Android and iPhone, on his phone settings: happy path, negative (import, past log, offline, full, other account, delete and sign in again), regression (every "still works" scenario), upgrade from 0.88.0 with 6 workouts, pictures read against their labels. A fresh `fresh-eyes-screens` helper reads the pictures; every real find is fixed.
 - [ ] 6.6 A fresh agent runs openspec-verify-change and writes verify.md with one row for each scenario (its exact title, built, proof, PASS). A live-server scenario needs a dated live read.
 - [ ] 6.7 Release after his "release", in the order of D21. On internal testing, with one of the test numbers and the offer off: 4 workouts, celebration, `taken` stays 0. When the version is on Google Play for everyone, tell him: "Open HQ, System, Plus for life and tap Start the offer. Then post the reel." File: `openspec/changes/plus-for-life/verify.md` (the run and the dated live read).
+- [ ] 6.8 Run part u1405real with own_server=true (a try-out round first), read its pictures and the lines "[u1405real server] CHECK OK", then fill the rows in verify.md that wait for it.
 
 ## Open from build
 
@@ -86,4 +87,3 @@ file may run locally. Words in quotes are exact. Paths that start with `src/` or
 - 5.4: the new app files are on the app branch. Answer: `features.json` names them already; both branches land together.
 - 2.2, 1.6, 1.3: a fresh reader (29 Dec 2026, GO) found 4 small points in the app part. Answer: three are repaired (the start waits for an ask that another reason began; the page opened by a link with no gift goes back with `dismissTo`; one day of room before `since`). The fourth stays: with an earlier workout from a phone whose clock was ahead, the ask comes at the next app to the front, not right after the finish.
 - Part u1405real (29 Dec): how does a phone sign in with a number on its own small server, which has no WhatsApp and no Edge Functions? Answer: qa/life_server.py makes the one-time sign-in with the same database function as the Edge Function; the link mettleup://qa-backup?token= gives it to the app's own sign-in, only in a build that points to 10.0.2.2. A test build on that server asks the real function unless a link set a made-up answer.
-- [ ] 6.8 Run part u1405real with own_server=true (a try-out round first), read its pictures and the lines "[u1405real server] CHECK OK", then fill the rows in verify.md that wait for it.
