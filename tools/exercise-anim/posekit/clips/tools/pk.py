@@ -86,6 +86,9 @@ def draw_parts(parts):
     for p in parts:
         for s in((1,-1) if p.get("mirror") else (1,)):
             if "a" in p: o.append((K.cyl(np.array(p["a"])*[s,1,1],np.array(p["b"])*[s,1,1],p["size"][0],16),COL[p["mat"]])); continue
+            if p["shape"]=="strap":   # one smooth belt: size = thickness, rows, points; frame = origin, end of y, end of z (29 Dec 2026)
+                o_,y_,z_=(np.array(v,float) for v in p["frame"]); y_,z_=y_-o_,z_-o_; x_=np.cross(y_,z_); x_/=np.linalg.norm(x_); n_=int(p["size"][1]); q_=np.array(p["size"][2:],float).reshape(-1,3); q_=(o_+q_[:,:1]*x_+q_[:,1:2]*y_+q_[:,2:]*z_).reshape(n_,-1,3); c_=q_.shape[1]
+                o.append((np.array([[q_[i,j],q_[i,j+1],q_[i+1,j+1],q_[i+1,j]] for i in range(n_-1) for j in range(c_-1)]),COL[p["mat"]])); continue
             r=p.get("rot",(0,0,0)); M=M4((r[0],s*r[1],s*r[2]),np.array(p["at"],float)*[s,1,1])
             if p["shape"]=="ball":
                 r=p["size"][0]; g=lambda i,k:M[:3,3]+r*np.array([math.sin(math.pi*k/12)*math.cos(math.pi*i/12),math.sin(math.pi*k/12)*math.sin(math.pi*i/12),math.cos(math.pi*k/12)]); o.append((np.array([[g(i,k),g(i,k+1),g(i+1,k+1),g(i+1,k)] for i in range(24) for k in range(12)]),COL[p["mat"]])); continue

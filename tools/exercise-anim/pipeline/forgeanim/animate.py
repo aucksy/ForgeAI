@@ -16,7 +16,7 @@ Pose keys (all optional, missing = rest / previous):
   feet:   {"L": {"at": [x,y,z] world ankle, "rot": [rx,ry,rz] degrees world}}
   knees:  {"L": [x,y,z]}  pole position, world
 """
-import math, json
+import math, json, os
 import bpy
 from mathutils import Vector, Matrix, Euler, Quaternion
 from . import rig as R
@@ -1504,6 +1504,14 @@ class Clip:
                 ln, tilt = place()
                 print(f"[machine] rod {name}: length {ln:.3f} m, {tilt:.1f} deg off vertical")
             return
+        if shape == "strap":   # it goes with a space that moves: frame = its origin and the ends of its y and z way (their length stretches it)
+            fo, fy, fz = (self._pt(v, side)[1] for v in pt["frame"])
+
+            def place(ob=ob, fo=fo, fy=fy, fz=fz):
+                o = fo(); y = fy() - o; z = fz() - o; x = y.cross(z).normalized()
+                M_ = Matrix((x, y, z)).transposed().to_4x4(); M_.translation = o; ob.matrix_world = M_
+                return None
+            self.machine_dyn.append({"ob": ob, "place": place, "name": name, "check": False}); return
         dyn, f = self._pt(pt["at"], side)
 
         def place(ob=ob, f=f, Rm=Rm):

@@ -631,6 +631,15 @@ def part(name, shape, size, mat="frame", bevel=None, parent=None):
         nol = bpy.data.collections.get(look.NO_LINES) or bpy.data.collections.new(look.NO_LINES)
         if nol.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(nol)
         nol.objects.link(ob); ob["fa_no_line"] = 1; return ob
+    if shape == "strap":   # one smooth flat belt (29 Dec 2026; before: many thin rods, which looked like a rolled towel). size = (thickness, rows, x, y, z, x, y, z, ..): the points of its middle layer, row by row, in a space of its own (part "frame")
+        t, n = size[0], int(size[1]); q = [tuple(size[i:i + 3]) for i in range(2, len(size), 3)]; c = len(q) // n; bm = bmesh.new(); v = [bm.verts.new(p) for p in q]
+        for i in range(n - 1):
+            for j in range(c - 1): bm.faces.new((v[i * c + j], v[i * c + j + 1], v[(i + 1) * c + j + 1], v[(i + 1) * c + j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new(name, me)
+        for p in me.polygons: p.use_smooth = True
+        s = ob.modifiers.new("Thick", "SOLIDIFY"); s.thickness = t; s.offset = 0; s.use_even_offset = True
+        b = ob.modifiers.new("Bevel", "BEVEL"); b.width = .003 if bevel is None else bevel; b.segments = 1 if look.DRAWN else 3; b.limit_method = "ANGLE"; b.angle_limit = math.radians(50); ob.modifiers.new("WN", "WEIGHTED_NORMAL").keep_sharp = False
+        me.materials.append(m); return _link(ob, parent)
     raise ValueError("unknown part shape " + shape)
 
 

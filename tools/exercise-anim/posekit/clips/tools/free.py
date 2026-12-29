@@ -255,7 +255,7 @@ def measure(step):
             if c_: print("  WHERE",n_[:40],[(k,"frame %d u %.3f"%(f,u_at(f/30))) for k in c_[:2] for r,f in zip(rows,fs) if abs(float(r[k])-v)<2e-5][:3])
     print("times",tm); print(len(fs),"frames;",bad,"of",len(ch),"checks fail")
 def scene(body,u):
-    P,I=FK.state(q_at(u)); q=q_at(u); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; o=[body(bighead(P))]+draw_parts([{**p,**{k:wh(p[k]) for k in("at","a","b") if k in p}} for p in S["machine"]["parts"]]); pr=C.get("draw")
+    P,I=FK.state(q_at(u)); q=q_at(u); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; o=[body(bighead(P))]+draw_parts([{**p,**{k:wh(p[k]) for k in("at","a","b") if k in p},**({"frame":[wh(v) for v in p["frame"]]} if "frame" in p else {})} for p in S["machine"]["parts"]]); pr=C.get("draw")
     if pr=="bar": g=QS[0]["hand.L"]; o.append((K.cyl(np.array([-.62,g[1],g[2]]),np.array([.62,g[1],g[2]]),R,12),COL["chrome"]))
     if pr in("db","dbL","dbR"):
         for s,m in(("L",1),("R",-1)):

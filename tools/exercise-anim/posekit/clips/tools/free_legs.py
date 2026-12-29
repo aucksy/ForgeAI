@@ -55,17 +55,23 @@ def add(CH,C_,LEG,NECK):
         w=u; l=-49-41*w; h=np.array([0.,.300+.230*math.sin(rad(90*u))**1.0]); 
         ul=np.array([-math.sin(rad(l)),math.cos(rad(l))]); fl=np.array([-math.cos(rad(l)),-math.sin(rad(l))]); c=h+ul*.33-fl*.112; h=h+np.array([.33,.42])-c if False else np.array([h[0]+(.330-c[0]),h[1]+(.418-c[1])])   # the back stays on the edge of the pad
         return dict(root=root(float(h[0]),float(h[1]),l),lean=l,foot=[.18,-.47,.074,0,0,12,0],knee=[.12,-.6,1],hand=[.33,HY,.43],handle=[0,0,1],square=True,pole=[1,-.3,-.5],bones={**NECK,"neck01":[7+5*w,0,0],"head":[7+6*w,0,0]})
-    BR,BJ=6,8
+    BR,BJ=5,13
     def hb(q,I):
         r=np.asarray(q["root"][:3],float); a=rad(q["root"][3]); c,s=math.cos(a),math.sin(a); tr=lambda x,y,z:[x,float(r[1]+y*c-z*s),float(r[2]+z*c+y*s)]
         o={}; B_,C_2=(np.array(v,float) for v in([(0,-.190,.045),(.09,-.188,.040),(.158,-.148,.030),(.198,-.086,.012)],[(0,-.190,.083),(.09,-.188,.078),(.158,-.150,.066),(.198,-.090,.044)]))
-        for k in range(BR):   # a flat strap: rows of thin rods close together (29 Dec 2026: before, two thick rods looked like a rolled towel)
-            t=-.25+1.5*k/(BR-1); R_=B_+(C_2-B_)*t
-            for j in range(BJ): w=3*j/(BJ-1); i=min(int(w),2); a_,b_,c_,d_4=R_[abs(i-1)]*([-1,1,1] if i==0 else [1,1,1]),R_[i],R_[i+1],R_[min(i+2,3)]; g=w-i; v=.5*((2*b_)+(-a_+c_)*g+(2*a_-5*b_+4*c_-d_4)*g*g+(-a_+3*b_-3*c_+d_4)*g**3); v[1]*=1+.10*max(0,1-(abs(q["root"][3])-49)/41); o[f"s{k}_{j}"]=tr(*v)
+        f_=1+.19*max(0,1-(abs(q["root"][3])-49)/41); o["f0"],o["f1"],o["f2"]=tr(0,0,0),tr(0,f_,0),tr(0,0,1)   # the space of the strap: it goes with the hips, a little fuller in front when he sits low
         o["b3"]=tr(*((B_+C_2)/2)[3]); o.update({n+"R":[-v[0],*v[1:]] for n,v in list(o.items())}); y=o["b3"][1]+.02; e=[.225,y,o["b3"][2]-.13]; o["e"]=e; o["eR"]=[-e[0],*e[1:]]; return o
     AX=[.66,.11]
+    OUT=.016   # over the shorts, which are thicker than the skin
+    def strap():   # one smooth flat belt over the fold of the hips, 5 cm wide rows between two edge lines, round the front from side to side (29 Dec 2026; rods, thick or thin, looked like a rolled towel)
+        B_,C_2=(np.array(v,float) for v in([(0,-.190,.045),(.09,-.188,.040),(.158,-.148,.030),(.198,-.086,.012)],[(0,-.190,.083),(.09,-.188,.078),(.158,-.150,.066),(.198,-.090,.044)])); z=[]
+        for k in range(BR):
+            t=-.35+1.7*k/(BR-1); R_=B_+(C_2-B_)*t; r=[]
+            for j in range(BJ): w=3*j/(BJ-1); i=min(int(w),2); a_,b_,c_,d_4=R_[abs(i-1)]*([-1,1,1] if i==0 else [1,1,1]),R_[i],R_[i+1],R_[min(i+2,3)]; g=w-i; r.append(.5*((2*b_)+(-a_+c_)*g+(2*a_-5*b_+4*c_-d_4)*g*g+(-a_+3*b_-3*c_+d_4)*g**3))
+            r=[v+OUT*un(np.array([v[0]*.8,v[1]+.03,0.])) for v in r]; z+=[[-v[0],v[1],v[2]] for v in r[:0:-1]]+[v.tolist() for v in r]
+        return dict(name="belt",shape="strap",size=[.018,BR,*[round(float(x),5) for v in z for x in v]],frame=[P("f0"),P("f1"),P("f2")],mat="chrome",role="belt",check=False)
     CH["hip_thrust_machine"]=C_("Hip Thrust Machine","glutes","hamstrings",76,16,U(1.1,1.0,2.4,.2),J(7),{f"p{i}":ht(i/6) for i in range(7)},at=AT,env=HAM,track=hb,place="free",hand="bar",
-        machine=[box("back pad",[.62,.20,.12],[0,.425,.358],0,"pad"),box("pad base",[.50,.10,.28],[0,.45,.16]),box("base",[.10,1.55,.05],[0,-.05,.025]),box("rear foot",[.70,.10,.05],[0,.66,.025]),box("foot plate",[.70,.40,.012],[0,-.55,-.0045],0,"iron")]+two(lambda s,m:rod("axle holder "+s,[m*.225,.66,.05],[m*.225,*AX],.02))+[rod("lever "+(s or "L"),[m*.225,*AX],P("e"+s),.018) for s,m in(("",1),("R",-1))]+[rod(f"belt {k}{j}{s or 'L'}",P(f"s{k}_{j}"+s),P(f"s{k}_{j+1}"+s),.0112,"chrome",role="belt",check=False) for k in range(BR) for j in range(BJ-1) for s in("","R")]+[rod("belt end "+(s or "L"),P("b3"+s),P("e"+s),.012,"chrome",check=False) for s in("","R")]+[rod("lever cross",[-.225,*AX],[.225,*AX],.018,"chrome")]
+        machine=[box("back pad",[.62,.20,.12],[0,.425,.358],0,"pad"),box("pad base",[.50,.10,.28],[0,.45,.16]),box("base",[.10,1.55,.05],[0,-.05,.025]),box("rear foot",[.70,.10,.05],[0,.66,.025]),box("foot plate",[.70,.40,.012],[0,-.55,-.0045],0,"iron")]+two(lambda s,m:rod("axle holder "+s,[m*.225,.66,.05],[m*.225,*AX],.02))+[rod("lever "+(s or "L"),[m*.225,*AX],P("e"+s),.018) for s,m in(("",1),("R",-1))]+[strap()]+[rod("belt end "+(s or "L"),P("b3"+s),P("e"+s),.012,"chrome",check=False) for s in("","R")]+[rod("lever cross",[-.225,*AX],[.225,*AX],.018,"chrome")]
             +two(lambda s,m:rod("handle "+s,[m*.33,HY,.33],[m*.33,HY,.51],.0155,"chrome",hold=True))+two(lambda s,m:rod("handle post "+s,[m*.33,HY,.33],[m*.33,HY,.03],.0155,"chrome",hold=True)))
     # ---- glute kickback machine: forearms on a rest, the left foot pushes a plate back; the plate hangs on a lever
     KB=np.array([0.,.978]); LK=45; S_=shs(*KB,LK); XK=KB+np.array([.30,.02]); p0=KB+np.array([-.103,-.655]); p1=KB+np.array([.712,-.548]); R_=float(np.linalg.norm(p0-XK)); g0=math.atan2(p0[0]-XK[0],-(p0[1]-XK[1])); g1=math.atan2(p1[0]-XK[0],-(p1[1]-XK[1])); R1=float(np.linalg.norm(p1-XK))
