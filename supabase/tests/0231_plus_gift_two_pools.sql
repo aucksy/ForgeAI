@@ -220,13 +220,19 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t231_is('7limit', (r->'pools'->0->>'most') || ' ' || (r->'pools'->1->>'most'), '500 500');
   perform public.hq_plus_life_most(500, 'owner@example.test');   -- the same number: no second line
   checks := checks + 1; fails := fails || pg_temp.t231_is('7limit log', (select string_agg(action || ' ' || detail::text, ',') from public.hq_audit where audit_id > line0), 'plus_life_limit {"to": 500, "from": 400}');
-  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit = given', public.hq_plus_life_most(37, 'owner@example.test')->'pools'->0->>'free', '0');
-  foreach i in array array[36, 0, 100001, null] loop
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit = places', public.hq_plus_life_most(200, 'owner@example.test')->'pools'->0->>'free', '163');
+  foreach i in array array[199, 0, 100001, null] loop
     e := 'no error';
     begin perform public.hq_plus_life_most(i, 'owner@example.test'); exception when raise_exception then e := sqlerrm; end;
-    checks := checks + 1; fails := fails || pg_temp.t231_is('7limit ' || coalesce(i::text, 'none'), e, case when i = 36 then 'BELOW_GIVEN' else 'BAD_VALUE' end);
+    checks := checks + 1; fails := fails || pg_temp.t231_is('7limit ' || coalesce(i::text, 'none'), e, case when i = 199 then 'TOO_LOW' else 'BAD_VALUE' end);
   end loop;
-  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit kept', (select most::text from public.plus_life_offer where id), '37');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit kept', (select most::text from public.plus_life_offer where id), '200');
+  perform public.hq_plus_life_most(400, 'owner@example.test');
+  perform pg_temp.t231_offer(250, 3);
+  e := 'no error';
+  begin perform public.hq_plus_life_most(249, 'owner@example.test'); exception when raise_exception then e := sqlerrm; end;
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit under the given gifts', e, 'TOO_LOW');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit = given', public.hq_plus_life_most(250, 'owner@example.test')->'pools'->0->>'free', '0');
   perform public.hq_plus_life_most(400, 'owner@example.test');
 
   -- 8. Nobody but the server reads the helpers.
@@ -242,6 +248,9 @@ begin
       jsonb_build_object('fullName', 'Asha Verma', 'phone', (9000232000 + g)::text, 'archived', false, 'createdAt', 1), 1 from generate_series(1, 200) g;
   perform pg_temp.t231_sale(gym, 1000 + g, -5, 25) from generate_series(1, 200) g;
   insert into public.member_plus_life(user_id, via) select pg_temp.t231_user('many' || g, 1000 + g), 'count' from generate_series(1, 200) g;
+  -- As on the live server, where autovacuum keeps the counts of the tables fresh. Without it the planner can walk through the
+  -- whole gym for each person: 6 seconds in run 52576523537.
+  analyze public.crm_records; analyze public.gym_members; analyze public.member_plus_life; analyze public.phone_backups;
   t0 := clock_timestamp();
   i := public._plus_life_asleep('android');
   ms := round(extract(epoch from clock_timestamp() - t0) * 1000);

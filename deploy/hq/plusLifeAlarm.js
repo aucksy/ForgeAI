@@ -1,7 +1,7 @@
 // R-1405, R-1409: MettleUp Plus free for life has a fixed number of places for each phone type. HQ tells the owner when few are
 // left, when none is free, when places come back, and when the gifts for all time end, so that he changes the reel and the posts.
 // Every 10 minutes (worker.js everyMinute, after the pop-ups) HQ reads the totals (hq_plus_life, 0231). For each pool one KV
-// entry (binding BACKUP) holds what he was told: few, full, last or closed; no entry = nothing. It changes only after a send
+// entry (binding BACKUP) holds what he was told: few, full, last, last-full or closed; no entry = nothing. It changes only after a send
 // that worked. At night only "none is free" and "the gifts are over" go out.
 // A gym server without 0231 answers without `pools`: then the way of 0228 stays, one pool, 180 and all.
 // Never throws. No person in here: only numbers and the switch.
@@ -39,18 +39,18 @@ export function poolNews(pool, told = '', atNight = false) {
   const left = Number.isInteger(most) ? most - given : Infinity;
   const open = places - inUse;
   // He made the limit bigger in HQ: the old word about the end is not true any more.
-  const known = (told === 'last' || told === 'closed') && left > LAST_GIFTS ? '' : told;
+  const known = (told === 'closed' && left > 0) || (told.startsWith('last') && left > LAST_GIFTS) ? '' : told;
   const news = (note, subject, text) => ({ note, mail: { subject: `Plus for life on ${name}: ${subject}`, text } });
   if (left <= 0) {
     return known === 'closed' ? null : news('closed', `all ${most} gifts are given`, `No new member on ${name} gets it any more. Take the offer out of the reel and the posts.`);
   }
-  if (known === 'closed') return null;
-  if (left <= LAST_GIFTS && known !== 'last' && !atNight) {
+  if (left <= LAST_GIFTS && !known.startsWith('last') && !atNight) {
     return news('last', `${left} of ${most} gifts ${left === 1 ? 'is' : 'are'} left`, `After that no new member on ${name} gets it. Plan to take the offer out of the reel and the posts.`);
   }
-  if (known === 'last') return null;
+  // After "last" he hears one time that no place is free, and then only that the gifts are over.
+  if (known === 'last-full' || (known === 'last' && open > 0)) return null;
   if (open <= 0) {
-    return known === 'full' ? null : news('full', `all ${places} places are in use`, `New members on ${name} do not get it now. Places come back when members join a gym. Change the reel and the posts.`);
+    return known === 'full' ? null : news(known === 'last' ? 'last-full' : 'full', `all ${places} places are in use`, `New members on ${name} do not get it now. Places come back when members join a gym. Change the reel and the posts.`);
   }
   if (open >= FREE_AGAIN && known === 'full') {
     return atNight ? null : news('', `${open} places are free again`, 'You can put the offer back in the reel and the posts.');

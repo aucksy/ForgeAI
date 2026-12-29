@@ -1313,7 +1313,8 @@ function poolLines(pools) {
   ];
 }
 function limitWords(pools) {
-  const least = Math.max(1, ...pools.map((x) => x.given));
+  // Never under the places that the page and the terms promise (0231 refuses it too).
+  const least = Math.max(1, ...pools.map((x) => Math.max(x.given, x.places)));
   const now = pools[0].most;
   return {
     least, now: Number.isInteger(now) ? now : null, button: 'Change the limit', label: 'Most gifts for each phone type, for all time',

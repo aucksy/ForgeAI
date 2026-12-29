@@ -53,13 +53,13 @@ test('the limit: the number of now stands in the box, the new one goes to the se
   assert.equal(c.box(), null);
 });
 
-test('a number below the given gifts, a part of a number or an empty box: nothing is sent and the card says what fits', async () => {
+test('a number below the 200 places, a part of a number or an empty box: nothing is sent and the card says what fits', async () => {
   const c = card(() => assert.fail('nothing is sent'));
   await c.tap('Change the limit');
-  for (const bad of ['48', '0', '', '50.5', '100001', 'x']) {
+  for (const bad of ['199', '0', '', '50.5', '100001', 'x']) {
     c.box().value = bad;
     await c.tap('Save the limit');
-    assert.match(c.text(), /Type a whole number from 49 to 100000\./, bad);
+    assert.match(c.text(), /Type a whole number from 200 to 100000\./, bad);
   }
   await c.tap('Cancel');
   assert.equal(c.box(), null);

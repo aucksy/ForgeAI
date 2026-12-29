@@ -1,11 +1,12 @@
 -- UNDO of 0231 (R-1409). Needs the owner's own yes. Safe to run twice; 0231 can go on again after it.
+-- In the same hour the gym panel goes back too: the terms, the privacy notice and docs/legal/no-tick-needed.json name two pools.
 -- Every member keeps the gift. Both pools become one count again: taken = the gifts of both pools, all of them "android".
 -- The three functions below are those of 0228, word for word. The columns and the rule plus_life_never_over_most stay.
 begin;
 set local lock_timeout = '3s';
 alter table public.plus_life_offer drop constraint if exists plus_life_never_over_most;
 update public.plus_life_offer set taken = taken + iphone_taken, iphone_taken = 0 where id and iphone_taken > 0;
-update public.plus_life_offer set most = greatest(most, taken) where id;
+update public.plus_life_offer set most = greatest(coalesce(most, 0), taken, places) where id;
 alter table public.plus_life_offer add constraint plus_life_never_over_most check (taken <= most and iphone_taken <= most);
 update public.member_plus_life set phone = 'android' where phone <> 'android';
 

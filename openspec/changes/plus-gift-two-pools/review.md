@@ -26,4 +26,19 @@ Aakash: "A", at most 400 gifts for each phone type. MAIN: the limit can be chang
 - Find 7: a cloud iPhone against our own server proves the name that an iPhone sends (task 4.5a).
 - Find 8: the offer may be on. HQ and gym panel read the old and the new answer and go live first; the file is last (D14). A cloud test runs the live step while gifts exist (task 4.2a).
 - Find 5 stays: an empty limit is still possible in the table.
-A fresh reader reads the new parts before the landing (task 4.4).
+
+## Second reader (29 Dec 2026, 23:10): REPAIR, 11 finds
+
+| # | Find | Answer |
+| --- | --- | --- |
+| 1 | After the undo, a limit under 200 stops new gifts with an error | The undo sets the limit to 200 or more; the cloud proof has this case. |
+| 2 | "All gifts are given" stays silent when the limit goes up by 20 or less | Repaired: any free gift ends "closed". Test 400 to 420. |
+| 3 | HQ could make the page and the terms untrue (limit 100, 200 places) | The smallest limit is 200, in the database and in the form. |
+| 4 | No alert when no place is free after "few gifts are left" | One alert ("last-full"). |
+| 5 | "All 200 places are taken" is not true when the 400 gifts are given | D7 says it; on the word list of the next app version (4.5b). |
+| 6 | The undo forgot the papers | Header of the undo, D14. |
+| 7 | Terms before the database for a short time | At most 30 minutes; the file fails = the panel goes back (D14). |
+| 8 | A small chance of a deadlock | D14: nothing changed, run it again. |
+| 9 | Task 2.1 said "deleted" for an empty note | Corrected. |
+| 10 | The date 31 Dec 2026 | It is the day of the live step; task 4.5 changes it in all places. |
+| 11 | Privacy did not say how we count | One more sentence in English and Hindi. |

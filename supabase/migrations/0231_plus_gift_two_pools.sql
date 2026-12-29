@@ -184,7 +184,8 @@ begin
   return public.hq_plus_life();
 end $$;
 
--- HQ: the most gifts that each pool ever gives. Never under the gifts that are given already.
+-- HQ: the most gifts that each pool ever gives. Never under the gifts that are given already, and never under the 200 places
+-- that the page and the terms promise.
 create or replace function public.hq_plus_life_most(p_most int, p_actor text) returns jsonb
   language plpgsql volatile security definer set search_path = public as $$
 declare a text; o public.plus_life_offer;
@@ -193,7 +194,7 @@ begin
   a := public._hq_actor(p_actor);
   if p_most is null or p_most not between 1 and 100000 then raise exception 'BAD_VALUE'; end if;
   select * into o from public.plus_life_offer where id for update;
-  if p_most < greatest(o.taken, o.iphone_taken) then raise exception 'BELOW_GIVEN'; end if;
+  if p_most < greatest(o.taken, o.iphone_taken, o.places, o.iphone_places) then raise exception 'TOO_LOW'; end if;
   if o.most is distinct from p_most then
     update public.plus_life_offer set most = p_most, changed_at = now() where id;
     perform public._hq_log(a, 'plus_life_limit', null, null, jsonb_build_object('from', o.most, 'to', p_most));

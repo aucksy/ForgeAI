@@ -38,15 +38,15 @@ The card "Plus for life" SHALL show for each phone type the places in use, the f
 - **THEN** the HQ log has one line with his sign-in
 
 ### Requirement: He can change the limit in HQ
-The card SHALL let Aakash change the most gifts that each phone type gives for all time, and SHALL refuse a number below the gifts that are given.
+The card SHALL let Aakash change the most gifts that each phone type gives for all time, and SHALL refuse a number below the gifts that are given or below the 200 places.
 
 #### Scenario: a bigger limit
 - **WHEN** he taps "Change the limit", types 600 and taps "Save the limit"
 - **THEN** both lines say "at most 600", and the HQ log has one line with the old number, the new number and his sign-in
 
 #### Scenario: a number that does not fit
-- **WHEN** 49 Android gifts are given and he types 48, a part of a number or nothing
-- **THEN** the card says "Type a whole number from 49 to 100000.", and nothing changes
+- **WHEN** 49 Android gifts are given and he types 199, a part of a number or nothing
+- **THEN** the card says "Type a whole number from 200 to 100000.", and nothing changes
 
 #### Scenario: a gift is given while he types
 - **WHEN** the number is below the given gifts at the moment of the save
@@ -82,6 +82,10 @@ HQ SHALL ring Aakash's phone and send the email one time at 180 places in use, a
 #### Scenario: many gifts given, few places in use
 - **WHEN** 385 Android gifts are given and 285 of them sleep
 - **THEN** one alert says "Plus for life on Android: 20 of 400 gifts are left" with the true number (15), and no alert says that few places are left
+
+#### Scenario: no place is free after "20 gifts are left"
+- **WHEN** he heard that few gifts are left, and sleeping gifts wake up until 200 places are in use
+- **THEN** one alert says "Plus for life on Android: all 200 places are in use"
 
 #### Scenario: no limit
 - **WHEN** the pools have no upper limit

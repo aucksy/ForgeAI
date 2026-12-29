@@ -896,6 +896,7 @@ test('R-1409: the card says both phone types, the gifts that sleep and the limit
   ]);
   assert.equal(words(pool('android', 5, 0), pool('iphone', 0, 0)).lines.length, 2, 'no line when no gift sleeps');
   assert.equal(words(pool('android', 5, 0, null), pool('iphone', 0, 0, null)).lines[0], 'Android: 5 of 200 places in use, 195 free. 5 gifts given.');
-  assert.deepEqual([w.limit.least, w.limit.now], [49, 400]);
+  assert.deepEqual([w.limit.least, w.limit.now], [200, 400]);
+  assert.equal(words(pool('android', 250, 100), pool('iphone', 3, 0)).limit.least, 250);
   assert.equal(actionWords('plus_life_limit'), 'Changed the limit of the offer “Plus for life”');
 });

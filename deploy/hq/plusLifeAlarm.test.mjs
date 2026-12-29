@@ -205,10 +205,14 @@ test('R-1409 at night only "none is free" and "all gifts are given" ring; the re
 test('R-1409 385 given and 285 asleep: one alert with the true number, and none about few places', async () => {
   const w = hqPools(pool('android', 385, 285));
   await w.look();
-  w.android = pool('android', 390, 190);
-  await w.look(T0 + 10 * MIN);
+  await w.look(T0 + 5 * MIN);
   assert.deepEqual(w.subjects(), [on('Android', '15 of 400 gifts are left')]);
   assert.match(w.mails[0].text, /After that no new member on Android gets it\./);
+  // The sleeping gifts wake up: no place is free, also at night, and he hears it one time.
+  w.android = pool('android', 390, 190);
+  for (const at of [NIGHT, NIGHT + 10 * MIN]) await w.look(at);
+  assert.deepEqual(w.subjects().slice(1), [on('Android', 'all 200 places are in use')]);
+  w.mails.length = 1;
   // He makes the limit bigger in HQ: the word about the end is over, and the places count again.
   w.android = pool('android', 390, 190, 1000);
   await w.look(T0 + 20 * MIN);
@@ -219,9 +223,13 @@ test('R-1409 385 given and 285 asleep: one alert with the true number, and none 
 });
 
 test('R-1409 a bigger limit with many free places takes the note away and rings nothing', () => {
-  for (const told of ['last', 'closed', 'few']) assert.deepEqual(poolNews(pool('android', 400, 300, 1000), told), { note: '', mail: null }, told);
+  for (const told of ['last', 'last-full', 'closed', 'few']) assert.deepEqual(poolNews(pool('android', 400, 300, 1000), told), { note: '', mail: null }, told);
   assert.equal(poolNews(pool('android', 400, 300, 1000), ''), null);
   assert.equal(poolNews(pool('android', 400, 300), 'closed'), null);
+  // A little bigger, 400 to 420: the end rings again.
+  assert.equal(poolNews(pool('android', 400, 300, 420), 'closed').mail.subject, on('Android', '20 of 420 gifts are left'));
+  assert.equal(poolNews(pool('android', 420, 300, 420), 'closed'), null);
+  assert.equal(poolNews(pool('android', 420, 300, 420), 'last').mail.subject, on('Android', 'all 420 gifts are given'));
 });
 
 test('R-1409 no limit: no word about gifts that are left', () => {

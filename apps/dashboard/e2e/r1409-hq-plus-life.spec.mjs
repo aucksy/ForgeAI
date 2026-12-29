@@ -89,9 +89,9 @@ test('R1409-2 HQ, the limit: a number that does not fit, Cancel, a good number, 
   await tap(card, 'Change the limit');
   const box = card.getByLabel('Most gifts for each phone type, for all time');
   await expect(box).toHaveValue('400');
-  await box.fill('48');
+  await box.fill('199');
   await tap(card, 'Save the limit');
-  await sees(card, ['Type a whole number from 49 to 100000.']);
+  await sees(card, ['Type a whole number from 200 to 100000.']);
   await card.screenshot({ path: `${DIR}/r1409-hq-limit-wrong.png` });
   await tap(card, 'Cancel');
   await expect(box).toHaveCount(0);

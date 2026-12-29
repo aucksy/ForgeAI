@@ -111,8 +111,8 @@ test('R-1409 the limit: the gym server gets the number and who tapped; its "no" 
   const r = await set(s, { most: 600 });
   assert.deepEqual([r.status, await r.json()], [200, { plusLife: { ...STATE, most: 600 } }]);
   assert.deepEqual(s.asked, [['hq_plus_life_most', { p_actor: OWNER, p_most: 600 }]]);
-  const below = await set(server({ hq_plus_life_most: () => answer(400, { code: 'P0001', message: 'BELOW_GIVEN' }) }), { most: 5 });
-  assert.deepEqual([below.status, await below.json()], [400, { error: 'BELOW_GIVEN' }]);
+  const below = await set(server({ hq_plus_life_most: () => answer(400, { code: 'P0001', message: 'TOO_LOW' }) }), { most: 5 });
+  assert.deepEqual([below.status, await below.json()], [400, { error: 'TOO_LOW' }]);
   const old = await set(server({ hq_plus_life_most: MISSING }), { most: 600 });
   assert.deepEqual(await old.json(), { error: 'NOT_READY' });
   assert.equal((await set(server(), { most: 600 }, { signedIn: false })).status, 401);
