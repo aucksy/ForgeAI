@@ -1,98 +1,92 @@
 {
- "id": "R-1278",
- "framework": 3,
- "title": "Gym settings after set-up",
- "lane": "full",
- "family": "A page saves a choice, and a later step of the same journey puts it back to its starting value (SAVED-THEN-RESET-IN-THE-SAME-JOURNEY)",
- "findings": [
-  "openspec/changes/gym-choices-stay",
-  "D-32"
- ],
- "touches": [
-  "member_data",
-  "settings"
- ],
- "iphone": {
-  "machine_tag": "none",
-  "tag": "none",
-  "why": "The shared code brings the change to the iPhone too. No page and no iPhone part changes.",
-  "parity": "docs/ios/PARITY.yaml",
-  "real_iphone": []
- },
- "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
- "status": "active",
- "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
- "also_sessions": [],
- "dark": false,
- "case": "A new member joins a gym on the first pages, picks the trainers, machines and messages switches, and ends the set-up. Settings shows each switch as they left it.",
- "screens": [
-  "What my gym can see"
- ],
- "neighbour_screens": [
-  "Settings: Your gym",
-  "Join page of a gym",
-  "Welcome: set up the app"
- ],
- "file_boundary": [
-  "apps/mobile/src/tracker/phone/gymChoicesKept.ts",
-  "apps/mobile/src/tracker/phone/phonePrefs.ts",
-  "apps/mobile/src/tracker/phone/phoneSync.ts",
-  "apps/mobile/src/onboarding/store/onboardingStore.ts",
-  "apps/mobile/test/",
-  "apps/mobile/qa/",
-  "openspec/changes/gym-choices-stay/",
-  "docs/system-map/features.json",
-  "PROGRESS.md",
-  "docs/changes/R-1278.json"
- ],
- "gates": {
-  "G0_family": {
-   "done": true,
-   "evidence": "openspec/changes/gym-choices-stay/proposal.md (root cause)"
+  "id": "R-1278",
+  "framework": 3,
+  "title": "Gym settings after set-up",
+  "lane": "full",
+  "family": "A page saves a choice, and a later step of the same journey puts it back to its starting value (SAVED-THEN-RESET-IN-THE-SAME-JOURNEY)",
+  "findings": [
+    "openspec/changes/gym-choices-stay",
+    "D-32"
+  ],
+  "touches": [
+    "member_data",
+    "settings"
+  ],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "The shared code brings the change to the iPhone too. No page and no iPhone part changes.",
+    "parity": "docs/ios/PARITY.yaml",
+    "real_iphone": []
   },
-  "G1_design": {
-   "done": true,
-   "evidence": "openspec/changes/gym-choices-stay/design.md; no new design: no page, word or colour changes"
-  },
-  "G2_goldfish": {
-   "done": true,
-   "evidence": "openspec/changes/gym-choices-stay/review.md (the main manager's chat read the code and gave five points, 28 Dec 2026; each has its answer)"
-  },
-  "G3_tests_first": {
-   "done": true,
-   "evidence": "run 52213988302 on red/gym-choices-stay: C1, C2, C3 and C4 of gymChoicesStay.test.ts red with the code of before; the four demo tests in slowGymStop.test.ts green before and after"
-  },
-  "G4_build": {
-   "done": true,
-   "evidence": "27cb66245 and 622a0c01c; run 52218117799 on 357a72c56, jobs mobile and mobile-zones: 12,124 tests and the type check green"
-  },
-  "G5_review": {
-   "done": true,
-   "evidence": "28 Dec 2026: the picture rel-r1278-01-trainers-still-on of run 52257286184 was read (0.88.0, the owner's phone size). The code was read by the main manager's chat (review.md).",
-   "feel_findings": [
-    {
-     "screen": "What my gym can see",
-     "what": "The trainers switch stands on after the set-up, as it was chosen at the join. The gym mates switch is off.",
-     "status": "not_a_problem",
-     "why": "No join page asks about gym mates, so that switch starts off (design part 2)."
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+  "also_sessions": [],
+  "dark": false,
+  "case": "A new member joins a gym on the first pages, picks the trainers, machines and messages switches, and ends the set-up. Settings shows each switch as they left it.",
+  "screens": [
+    "What my gym can see"
+  ],
+  "neighbour_screens": [
+    "Settings: Your gym",
+    "Join page of a gym",
+    "Welcome: set up the app"
+  ],
+  "file_boundary": [
+    "apps/mobile/src/tracker/phone/gymChoicesKept.ts",
+    "apps/mobile/src/tracker/phone/phonePrefs.ts",
+    "apps/mobile/src/tracker/phone/phoneSync.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "openspec/changes/gym-choices-stay/",
+    "docs/system-map/features.json",
+    "PROGRESS.md",
+    "docs/changes/R-1278.json"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/gym-choices-stay/proposal.md (root cause)"
     },
-    {
-     "screen": "What my gym can see",
-     "what": "The trainers row is cut at the bottom of the picture.",
-     "status": "not_a_problem",
-     "why": "The page scrolls, and the test stopped at the row. This change moves nothing on the page."
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/gym-choices-stay/design.md; no new design: no page, word or colour changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/gym-choices-stay/review.md (the main manager's chat read the code and gave five points, 28 Dec 2026; each has its answer)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "red run 52213988302 on red/gym-choices-stay (the new tests on the old code), green after the repair"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "landing code check 52422886292 green, first attempt"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh code review of the built code, 29 Dec 2026: SOUND. Picture rel-r1278-01 read by a fresh reader",
+      "feel_findings": [
+        {
+          "screen": "What my gym can see",
+          "what": "one switch with its text fills more than a screen",
+          "status": "not_a_problem",
+          "why": "these are the approved words of the agreement and this card did not change them; the page scrolls"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "A fresh helper that built nothing graded each scenario, 29 Dec 2026: 8 PASS, 0 PARTLY, 0 OPEN. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
     }
-   ]
   },
-  "G6_proven": {
-   "done": false,
-   "evidence": ""
-  },
-  "G7_delivered": {
-   "done": false,
-   "evidence": ""
-  }
- },
- "escapes": [],
- "commits": []
+  "escapes": [],
+  "commits": []
 }
