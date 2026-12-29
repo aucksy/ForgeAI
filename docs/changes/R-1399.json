@@ -1,0 +1,60 @@
+{
+ "id": "R-1399",
+ "title": "The saving in \"Longer plan saves money\" is true",
+ "lane": "standard",
+ "family": "GOOD-CASE-ONLY: the panel knew the number was wrong and said nothing",
+ "findings": [
+  "A-28"
+ ],
+ "approved_by": "Owner, 23 Dec 2026 17:23 IST: \"This message is my yes to plan, build and put into the main code every fix for the audit list\". The deploy needs his own yes.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/messages.spec.mjs",
+  "apps/dashboard/src/crm/logic/messageTemplates.ts",
+  "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+  "apps/dashboard/test/crm/messageTemplates.test.ts",
+  "docs/changes/R-1399.json"
+ ],
+ "screens": [
+  "Messages & offers"
+ ],
+ "neighbour_screens": [],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "All ready messages were read; this is the only one with a sum that the gym's own prices can check"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/offer-saving-true/design.md; no new screen"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/offer-saving-true/review.md: fresh readers of plan and code, 30 Dec 2026; each point answered there"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "messageTemplates.test.ts needs a function that the old code does not have"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "Quick check 52633990833 on ecea060d1 (30 Dec 2026): 4,976 unit tests of the panel, 889 of the panel server, 661 of HQ, 21 browser tests, all green"
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

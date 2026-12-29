@@ -1,0 +1,117 @@
+{
+ "id": "R-1398",
+ "title": "Payments and HQ say the true reason, and the card number finds the member",
+ "lane": "standard",
+ "family": "GOOD-CASE-ONLY: a place knew 'works' and 'off', not 'a fault'",
+ "findings": [
+  "D-30",
+  "D-93",
+  "D-26",
+  "A-52",
+  "A-45",
+  "A-04",
+  "A-67",
+  "D-78"
+ ],
+ "approved_by": "Owner, 23 Dec 2026 17:23 IST: \"This message is my yes to plan, build and put into the main code every fix for the audit list\". The deploy needs his own yes.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/hq-delete-uat.spec.mjs",
+  "apps/dashboard/e2e/messages.spec.mjs",
+  "apps/dashboard/e2e/pay-uat.spec.mjs",
+  "apps/dashboard/e2e/r448-uat.spec.mjs",
+  "apps/dashboard/e2e/small-desk-repairs.spec.mjs",
+  "apps/dashboard/src/crm/brand/brandLogic.ts",
+  "apps/dashboard/src/crm/lang/hinglish.ts",
+  "apps/dashboard/src/crm/logic/askQuestions.ts",
+  "apps/dashboard/src/crm/logic/audience.ts",
+  "apps/dashboard/src/crm/logic/memberCard.ts",
+  "apps/dashboard/src/crm/logic/memberNumber.ts",
+  "apps/dashboard/src/crm/logic/members.ts",
+  "apps/dashboard/src/crm/logic/messageTemplates.ts",
+  "apps/dashboard/src/crm/logic/settingLines.ts",
+  "apps/dashboard/src/crm/logic/whatsNew.ts",
+  "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+  "apps/dashboard/src/crm/pay/PaymentsScreen.tsx",
+  "apps/dashboard/src/crm/pay/payWords.ts",
+  "apps/dashboard/src/crm/shop/AppMembers.tsx",
+  "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+  "apps/dashboard/src/crm/shop/ShopScreen.tsx",
+  "apps/dashboard/src/crm/shop/logic.ts",
+  "apps/dashboard/src/crm/shop/photo.ts",
+  "apps/dashboard/src/crm/ui/screens/Plans.tsx",
+  "apps/dashboard/test/crm/auditC7Words.test.ts",
+  "apps/dashboard/test/crm/brand.test.ts",
+  "apps/dashboard/test/crm/members.test.ts",
+  "apps/dashboard/test/crm/messageTemplates.test.ts",
+  "apps/dashboard/test/crm/pay.test.ts",
+  "apps/dashboard/test/crm/pluralGuard.test.ts",
+  "apps/hq/public/app.js",
+  "apps/hq/public/logic.js",
+  "apps/hq/test/logic.test.mjs",
+  "deploy/panel/helpArticles.js",
+  "docs/changes/R-1398.json"
+ ],
+ "screens": [
+  "Payments",
+  "Members",
+  "Plans",
+  "HQ Messages",
+  "HQ, top of every page"
+ ],
+ "neighbour_screens": [
+  "Renew",
+  "HQ Delete requests"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "The places that the audit named and their neighbours were read (Payments, the payment link, the logo, photos, shop, HQ); each one now has its own words for a fault of the server"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/small-desk-repairs/design.md; no new screen"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/small-desk-repairs/review.md: fresh readers of plan and code, 30 Dec 2026; each point answered there"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "pay.test.ts, members.test.ts and auditC7Words.test.ts need functions that the old code does not have"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "Quick check 52633990833 on ecea060d1 (30 Dec 2026): 4,976 unit tests of the panel, 889 of the panel server, 661 of HQ, 21 browser tests, all green"
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": [],
+ "run_faults": [
+  {
+   "run": "52627168685",
+   "flow": "small-desk-repairs.spec.mjs",
+   "fault": "test",
+   "why": "The test put its own timer in place, but the test clock has its own there, so the look of every minute did not come (TF-596)"
+  }
+ ],
+ "test_fault_gate": {
+  "family_fix": "The test moves the test clock with runClock. No other browser test puts its own timer in place (all 197 files read by the check)",
+  "gate_file": "scripts/ci/e2e_lint.py",
+  "gate_proof": "test_e2e_lint.py test_no_own_timer_under_the_test_clock: the line of 4e244469d fails, runClock passes"
+ }
+}
