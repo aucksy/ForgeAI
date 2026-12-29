@@ -23,6 +23,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   has another number, change it there first. Cloud and phone runs not done yet.
   What's new draft (his pick at release): "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before."
   with `go: { label: 'Open the leaderboard', href: '/shop', section: 'board' }`.
+- R-1414 (F657, openspec/changes/plates-count-for-machines; Android and iPhone): plates that are off under Settings, "Plates and
+  bars", count for machines and cables too. With no plate under 5 kg the next weight goes 20, 25, 30 kg, never 22.5. A Smith
+  machine goes up by one plate on each side. The + and − buttons and the watch use the same step. A pick on "Machine and cable
+  steps" wins. Known limit: a light cable goes from 5 to 10 kg; pick 2.5 kg there.
+  What's new draft: "Your gym has no small plates? Turn them off in "Plates and bars" and your next weights for machines follow too."
 - R-1406 (F649, openspec/changes/make-my-plan; Android and iPhone): a new member gets "We make your workout plan" on the
   Workout tab. Phone runs and his yes to the pictures: not done yet.
   What's new draft: "New here? Tap "Make my plan" on the "Workout" tab, answer a few quick questions, and get your workout plan."

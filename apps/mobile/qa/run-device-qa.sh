@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -6383,6 +6383,23 @@ part_u194() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1414 (owner, 29 Dec 2026): the small plates are off, so a cable goes from 50 to 55 kg, never 52.5: flow a of F194 (its
+# history), the phone clock one day on, then uat-rel-r1414-plates.yaml. In the fence (ALONE_PARTS, only=u1414) until 2 clean
+# runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1414-*.png.
+part_u1414() {
+  local rc=0 now
+  uat_flow uatr1414a uat-rel-f194-a-history.yaml || { status=1; return 1; }
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  adb shell "su 0 date @$((now + 86400))" >/dev/null 2>&1 || true
+  log "UAT R-1414: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (one day on)"
+  uat_flow uatr1414 uat-rel-r1414-plates.yaml || rc=1
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell "su 0 date @$((now - 86400))" >/dev/null 2>&1 || true
+  adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-366 (owner, 5 Nov 2026): a reps-only Pull-Up names last time's total when beaten. Also runs alone
 # with only=u366 (a fresh install with the demo). Pictures rel-r366-*.png.
 part_u366() {
@@ -6709,6 +6726,7 @@ qa_runs u366 && ! qa_runs uat && { upart u366 part_u366; }
 qa_runs usel && ! qa_runs uat && { upart usel part_usel; }
 qa_runs u198 && ! qa_runs uat && { upart u198 part_u198; }
 qa_runs u194 && ! qa_runs uat && { upart u194 part_u194; }
+qa_runs u1414 && ! qa_runs uat && { upart u1414 part_u1414; }
 qa_runs u401 && ! qa_runs uat && { upart u401 part_u401; }
 qa_runs u199 && ! qa_runs uat && { upart u199 part_u199; }
 qa_runs u404 && ! qa_runs uat && { upart u404 part_u404; }

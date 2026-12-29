@@ -120,6 +120,51 @@ describe('Weight jumps and the gym plates reach the Target, with no stale answer
   });
 });
 
+describe('R-1414: the small plates are off, so a machine and a cable never get 22.5 kg', () => {
+  /** The owner's words, 29 Dec 2026: 20 kg last time, "22.5" next; 1.25 and 2.5 off, discard, start again. */
+  it('a new member: 20 kg on a cable, next 22.5; both small plates off, discard, start again: next 25', async () => {
+    const cable = idOf("name = 'Cable Chest Press'");
+    await logged(cable, 1, [[20, 12], [20, 12], [20, 12]]);
+    const routine = await routineOf(cable, { repRangeMin: 8, repRangeMax: 12 });
+    const { usePlateSetup } = await import('@/tracker/store/plateSetupStore');
+    const { togglePlate } = await import('@/tracker/services/plateMath');
+    const { useActiveWorkout } = await import('@/tracker/store/activeWorkoutStore');
+    const { useTargets } = await import('@/tracker/store/targetStore');
+    const next = (): number | null | undefined => useTargets.getState().targets.get(useActiveWorkout.getState().exercises[0].key)?.targetWeightKg;
+
+    await useActiveWorkout.getState().startFromPlanDay(routine);
+    expect(next()).toBe(22.5);
+
+    // The switches on the page, one by one.
+    const off = (n: number): void => usePlateSetup.getState().setSetup('metric', togglePlate(usePlateSetup.getState().metric, n, false));
+    off(1.25);
+    off(2.5);
+    // The open workout follows by itself, also with its page closed: the watch and the live card read this store.
+    await vi.waitFor(() => expect(next()).toBe(25));
+
+    await useActiveWorkout.getState().discard();
+    await useActiveWorkout.getState().startFromPlanDay(routine);
+    expect(next()).toBe(25);
+
+    // Back to the standard set: as before.
+    usePlateSetup.getState().resetSetup('metric');
+    expect((await targetOf(routine, cable)).targetWeightKg).toBe(22.5);
+  });
+
+  it('the pick on "Machine and cable steps" wins over the plates', async () => {
+    const cable = idOf("name = 'Cable Chest Press'");
+    await logged(cable, 1, [[20, 12], [20, 12], [20, 12]]);
+    const routine = await routineOf(cable, { repRangeMin: 8, repRangeMax: 12 });
+    const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+    const { usePlateSetup } = await import('@/tracker/store/plateSetupStore');
+    usePlateSetup.getState().setSetup('metric', { off: [1.25, 2.5], extra: [], bar: null });
+    useTrackerPrefs.getState().setMachineStep('kg2_5');
+    expect((await targetOf(routine, cable)).targetWeightKg).toBe(22.5);
+    useTrackerPrefs.getState().setMachineStep('learn');
+    expect((await targetOf(routine, cable)).targetWeightKg).toBe(25);
+  });
+});
+
 describe('Rep range reaches the Target', () => {
   it('Match my goal keeps each row; any other choice sets every row, its own range or not', async () => {
     const bench = idOf("name = 'Barbell Bench Press'");
