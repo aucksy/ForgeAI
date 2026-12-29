@@ -22,6 +22,13 @@ The search SHALL find a member by the whole number on the member card.
 - **WHEN** the desk types "4821 0937" or "48210937" in the search
 - **THEN** that member shows; another number of 8 digits does not bring this member
 
+### Requirement: HQ says when a plan starts
+HQ SHALL say, before a payment is confirmed, that Starter starts only after the Pro time or the free trial that still runs.
+
+#### Scenario: S8 Starter bought during Pro
+- **WHEN** a gym with Pro paid until 20 November pays for Starter
+- **THEN** the question says that Pro stays until the time already paid for ends, then Starter starts
+
 ### Requirement: HQ keeps typed text
 HQ SHALL keep what is typed on a page when the sign-in has ended.
 

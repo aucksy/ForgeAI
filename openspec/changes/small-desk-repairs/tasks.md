@@ -7,7 +7,7 @@
 ## 2. Build
 - [x] 2.1 apps/dashboard/src/crm/pay/PaymentsScreen.tsx, payWords.ts, CollectOnline.tsx. Proof: 1.1, 1.2.
 - [x] 2.2 apps/dashboard/src/crm/logic/memberNumber.ts, members.ts. Proof: 1.1, 1.2.
-- [x] 2.3 apps/hq/public/app.js. Proof: 1.2.
+- [x] 2.3 apps/hq/public/app.js, logic.js. Proof: 1.2 and apps/hq/test/logic.test.mjs (S8).
 - [x] 2.4 Words: brandLogic.ts, askQuestions.ts, whatsNew.ts, ShopScreen.tsx, AppMembers.tsx, deploy/panel/helpArticles.js. Proof: the cloud check.
 
 ## 3. Check and land

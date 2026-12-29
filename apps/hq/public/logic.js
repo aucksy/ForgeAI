@@ -1388,7 +1388,13 @@ export function confirmWords(p, now = Date.now()) {
     ? ` (now paid until ${dateWords(p.gymPaidUntil)})`
     : trialOn ? ` (it starts when the free trial ends on ${dateWords(p.gymTrialEndsAt)})` : '';
   // Fresh eyes (6 Nov 2026): a different plan than the gym has now is said, never silent.
-  const change = p.gymPlan && p.gymPlan !== p.plan ? ` This changes the gym from ${PLAN_WORDS[p.gymPlan] || p.gymPlan} to ${PLAN_WORDS[p.plan] || p.plan}.` : '';
+  // R-1398 (0063): Starter bought while Pro (or the trial's Pro features) still runs starts after that, not at once.
+  const waits = p.plan === 'starter' && p.gymPlan !== 'starter' && base && Date.parse(base) > now;
+  const change = waits
+    ? paidLater
+      ? ` ${PLAN_WORDS[p.gymPlan] || 'Pro'} stays until the time already paid for ends, then Starter starts.`
+      : ' The Pro features stay until the free trial ends, then Starter starts.'
+    : p.gymPlan && p.gymPlan !== p.plan ? ` This changes the gym from ${PLAN_WORDS[p.gymPlan] || p.gymPlan} to ${PLAN_WORDS[p.plan] || p.plan}.` : '';
   return `Confirm sets ${PLAN_WORDS[p.plan] || p.plan}, ${BILLING_WORDS[p.billing] || p.billing}, paid until ${dateWords(to)}${was}.${change}`;
 }
 

@@ -508,6 +508,12 @@ test('payments in words: the facts, what Confirm will do, and the outcome', () =
   // A different plan than the gym has now is said; the same plan says nothing more.
   assert.equal(confirmWords({ ...p, gymPlan: 'pro', gymPaidUntil: null }, now), 'Confirm sets Pro, monthly, paid until 6 Dec 2026.');
   assert.equal(confirmWords({ ...p, plan: 'starter', gymPlan: 'pro', gymPaidUntil: null }, now), 'Confirm sets Starter, monthly, paid until 6 Dec 2026. This changes the gym from Pro to Starter.');
+  // R-1398: Starter while Pro, or the free trial, still runs: it starts after that (0063 apply_gym_payment).
+  assert.equal(confirmWords({ ...p, plan: 'starter', gymPlan: 'pro', gymPaidUntil: '2026-11-20T18:29:59Z' }, now),
+    'Confirm sets Starter, monthly, paid until 20 Dec 2026 (now paid until 20 Nov 2026). Pro stays until the time already paid for ends, then Starter starts.');
+  assert.equal(confirmWords({ ...p, plan: 'starter', gymPlan: null, gymPaidUntil: null, gymTrialEndsAt: '2026-11-26T12:30:00Z' }, now),
+    'Confirm sets Starter, monthly, paid until 26 Dec 2026 (it starts when the free trial ends on 26 Nov 2026). The Pro features stay until the free trial ends, then Starter starts.');
+  assert.equal(confirmWords({ ...p, plan: 'starter', gymPlan: 'starter', gymPaidUntil: '2026-11-20T18:29:59Z' }, now), 'Confirm sets Starter, monthly, paid until 20 Dec 2026 (now paid until 20 Nov 2026).');
   // Underpaid: said in words; paid in full or more: nothing.
   assert.equal(underpaidWords({ ...p, plan: 'starter', billing: 'yearly', pricePaise: 999000, amountPaise: 500000 }), 'Underpaid: ₹4,990 less than the price of Starter, yearly (₹9,990).');
   assert.equal(underpaidWords(p), '');

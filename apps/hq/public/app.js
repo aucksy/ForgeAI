@@ -490,6 +490,7 @@ function planCard(g, id, ready) {
     h('p', {}, `Plan: ${planWords(g) || 'none yet'}.`),
     h('p', { class: 'muted' }, `${capWords(g)} Nothing is locked when the free trial ends: members keep their app and the gym keeps its records. To stop a gym, pause it under Status.`),
     h('h3', {}, 'Change the free trial'),
+    branchLine(g.gymId) ? h('p', { class: 'muted' }, 'This changes this branch only. The other branches keep their own end.') : null,
     extend,
     h('h3', {}, 'Set the plan'),
     h('div', { class: 'stack' },

@@ -13,7 +13,8 @@
 2. A payment link that fails no longer says "No internet" when the internet is fine.
 3. The number on the member card ("4821 0937") finds the member in the search. The card says "show it at the desk", and the search did not know the number.
 4. HQ: when your sign-in ends while you type, the text stays. Before, HQ jumped to the sign-in page and the text was gone.
-5. True words: new orders and new app members show "within a minute"; HQ messages "within 15 minutes"; what a paused gym means for members; a logo error; 2 help articles; 1 old news line; where members ask a question.
+5. HQ, before you confirm a gym's payment: when a gym buys Starter while Pro or the free trial still runs, the line says that Starter starts after that. Before, it said that the change is at once. On a gym with branches, the free trial card says that it changes one branch only.
+6. True words: new orders and new app members show "within a minute"; HQ messages "within 15 minutes"; what a paused gym means for members; a logo error; 2 help articles; 1 old news line; where members ask a question.
 **Cost.** Rs 0. No database step, no app release, no new screen.
 **Questions for you.** None.
 
