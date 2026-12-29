@@ -1299,17 +1299,19 @@ export function plusLifeWords(p) {
     ? { state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
       question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.' }
     : { state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
-      question: `Start the offer? The next members with 4 workouts get MettleUp Plus for life${pools
-        ? `: ${pools.map((x, i) => `${x.places}${i ? '' : ' places'} for ${phoneName(x.phone)}`).join(' and ')}.` : `, until ${p.places} places are given.`}` };
+      question: pools
+        ? `Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: ${pools.map((x) => `${x.free} on ${phoneName(x.phone)}`).join(', ')}.`
+        : `Start the offer? The next members with 4 workouts get MettleUp Plus for life, until ${p.places} places are given.` };
   return pools ? { lines: poolLines(pools), limit: limitWords(pools), ...switchWords } : { lines: [one], limit: null, ...switchWords };
 }
 const phoneName = (phone) => (phone === 'iphone' ? 'iPhone' : 'Android');
 function poolLines(pools) {
   const asleep = pools.reduce((n, x) => n + x.asleep, 0);
   return [
-    ...pools.map((x) => `${phoneName(x.phone)}: ${x.inUse} of ${x.places} places in use, ${x.free} free. ${count(x.given, 'gift')} given${Number.isInteger(x.most) ? `, at most ${x.most}` : ''}.`),
-    ...(asleep === 1 ? ['1 gift sleeps: this member has a running gym plan. The place is free for others.'] : []),
-    ...(asleep > 1 ? [`${asleep} gifts sleep: these members have a running gym plan. Their places are free for others.`] : []),
+    ...pools.map((x) => `${phoneName(x.phone)}: ${x.inUse} of ${x.places} places in use now, ${x.free} free.`),
+    ...(asleep === 1 ? ['1 gift is paused, because this member now has a gym plan. The place is free for others.'] : []),
+    ...(asleep > 1 ? [`${asleep} gifts are paused, because these members now have a gym plan. Their places are free for others.`] : []),
+    `Gifts given in all: ${pools.map((x) => `${phoneName(x.phone)} ${x.given}${Number.isInteger(x.most) ? ` of ${x.most}` : ''}`).join(', ')}.`,
   ];
 }
 function limitWords(pools) {
@@ -1317,9 +1319,10 @@ function limitWords(pools) {
   const least = Math.max(1, ...pools.map((x) => Math.max(x.given, x.places)));
   const now = pools[0].most;
   return {
-    least, now: Number.isInteger(now) ? now : null, button: 'Change the limit', label: 'Most gifts for each phone type, for all time',
-    hint: `The same number for Android and for iPhone. The smallest number is ${least}.`,
-    save: 'Save the limit', no: 'Cancel', wrong: `Type a whole number from ${least} to 100000.`,
+    least, now: Number.isInteger(now) ? now : null, button: 'Change the gift limit', label: 'Most gifts in all, for each phone type',
+    hint: `The same number for Android and iPhone. The smallest number is ${least}.`,
+    save: 'Save the limit', no: 'Cancel', wrong: `Type a whole number from ${least} to 100,000.`,
+    failed: `The limit is not saved. It is still ${now}. Try again.`,
   };
 }
 

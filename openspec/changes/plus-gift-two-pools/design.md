@@ -49,12 +49,14 @@ The app line of 0.89.0 "First 200 members only." is true until the first gift sl
 `{phone, places, given, most, asleep, inUse, free}`, Android first.
 
 **D9. The HQ card** (title "Plus for life", the switch and its colours stay):
-- "Android: 37 of 200 places in use, 163 free. 49 gifts given, at most 400."
-- "iPhone: 3 of 200 places in use, 197 free. 3 gifts given, at most 400."
-- Only when one or more sleep: "12 gifts sleep: these members have a running gym plan. Their places are free for others."
-- New button "Change the limit": a number box "Most gifts for each phone type, for all time", a line "The same number for Android and for iPhone. The smallest number is 200.", "Save the limit" and "Cancel". A wrong number: "Type a whole number from 200 to 100000." Nothing is sent then. The terms say "at most 400 ... we can make this number bigger later".
-- State and buttons as today. The start question: "Start the offer? The next members with 4 workouts get MettleUp Plus for life: 200 places for Android and 200 for iPhone."
-- An answer without `pools` (HQ live before the file): the present words of `places` and `taken`, and no "Change the limit".
+- First, in bold: "The offer is on." or "The offer is off."
+- "Android: 37 of 200 places in use now, 163 free."
+- "iPhone: 3 of 200 places in use now, 197 free."
+- Only when one or more sleep: "12 gifts are paused, because these members now have a gym plan. Their places are free for others."
+- "Gifts given in all: Android 49 of 400, iPhone 3 of 400."
+- New button "Change the gift limit": a number box "Most gifts in all, for each phone type", a line "The same number for Android and iPhone. The smallest number is 200.", "Save the limit" and "Cancel". A wrong number: "Type a whole number from 200 to 100,000." Nothing is sent then. A save that fails: "The limit is not saved. It is still 400. Try again." The terms say "at most 400 ... we can make this number bigger later".
+- Buttons as today. The start question: "Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: 163 on Android, 197 on iPhone."
+- An answer without `pools` (HQ live before the file): the present words of `places` and `taken`, and no "Change the gift limit".
 
 **D10. Alerts, for each pool.** Kept numbers: `alarm/plus-life-android` and `alarm/plus-life-iphone` in the store `BACKUP`. The old entry `alarm/plus-life` is read for Android only while the new entry does not exist: 180 = `few`, more = `full`. The first row that fits is sent:
 | When | Told before | Subject | Text | At night |

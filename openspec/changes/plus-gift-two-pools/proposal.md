@@ -19,7 +19,7 @@ Plus membership as part of first 200 members, but later connected the gym, then 
 - **When that member leaves the gym or the plan ends:** the gift wakes up at once. The member keeps Plus for life, also when all places are full. We
   promised it for life.
 - **When all places are full:** no new gifts, until members join a gym and places come back.
-- **You, in HQ:** the card "Plus for life" shows for each phone type: places in use, places free, gifts that sleep, and gifts given in total. New button: "Change the limit".
+- **You, in HQ:** the card "Plus for life" shows for each phone type: places in use, places free, paused gifts, and gifts given in all. New button: "Change the gift limit".
 - **Your alerts:** at 180 and at 200, for each phone type. Two new alerts: "30 places are free again" and "20 of 400 gifts are left".
 - **The words:** we say "200 places", not "the first 200 members", because a place can go to a second person. This changes the page, the terms and the reel now, and one line in the next app version.
 - **The page "Get the app":** the iPhone card "iPhone members get their own 200 places" shows when the offer runs.

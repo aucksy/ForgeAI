@@ -7,15 +7,15 @@ The card "Plus for life" SHALL show for each phone type the places in use, the f
 
 #### Scenario: the card
 - **WHEN** Aakash opens System with 49 Android gifts of which 12 sleep, and 3 iPhone gifts
-- **THEN** the card says "Android: 37 of 200 places in use, 163 free. 49 gifts given, at most 400.", "iPhone: 3 of 200 places in use, 197 free. 3 gifts given, at most 400." and "12 gifts sleep: these members have a running gym plan. Their places are free for others."
+- **THEN** the card says first, in bold, if the offer is on or off, then "Android: 37 of 200 places in use now, 163 free.", "iPhone: 3 of 200 places in use now, 197 free.", "12 gifts are paused, because these members now have a gym plan. Their places are free for others." and "Gifts given in all: Android 49 of 400, iPhone 3 of 400."
 
 #### Scenario: no gift sleeps
 - **WHEN** no gift member has a running gym plan
-- **THEN** the line about sleeping gifts does not show
+- **THEN** the line about paused gifts does not show
 
 #### Scenario: starting the offer
 - **WHEN** he taps "Start the offer"
-- **THEN** the card asks "Start the offer? The next members with 4 workouts get MettleUp Plus for life: 200 places for Android and 200 for iPhone."
+- **THEN** the card asks "Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: 163 on Android, 197 on iPhone."
 
 #### Scenario: HQ cannot read the numbers
 - **WHEN** the gym server does not answer
@@ -31,7 +31,7 @@ The card "Plus for life" SHALL show for each phone type the places in use, the f
 
 #### Scenario: still works: the new HQ before the file
 - **WHEN** the new HQ is live and the database file is not
-- **THEN** the card, the alerts at 180 and 200 and the page's Android card work as today, and "Change the limit" does not show
+- **THEN** the card, the alerts at 180 and 200 and the page's Android card work as today, and "Change the gift limit" does not show
 
 #### Scenario: still works: the switch and its log line
 - **WHEN** he starts or stops the offer
@@ -41,16 +41,16 @@ The card "Plus for life" SHALL show for each phone type the places in use, the f
 The card SHALL let Aakash change the most gifts that each phone type gives for all time, and SHALL refuse a number below the gifts that are given or below the 200 places.
 
 #### Scenario: a bigger limit
-- **WHEN** he taps "Change the limit", types 600 and taps "Save the limit"
-- **THEN** both lines say "at most 600", and the HQ log has one line with the old number, the new number and his sign-in
+- **WHEN** he taps "Change the gift limit", types 600 and taps "Save the limit"
+- **THEN** the card says "Gifts given in all: Android 49 of 600, iPhone 3 of 600.", and the HQ log has one line with the old number, the new number and his sign-in
 
 #### Scenario: a number that does not fit
 - **WHEN** 49 Android gifts are given and he types 199, a part of a number or nothing
-- **THEN** the card says "Type a whole number from 200 to 100000.", and nothing changes
+- **THEN** the card says "Type a whole number from 200 to 100,000.", and nothing changes
 
 #### Scenario: a gift is given while he types
 - **WHEN** the number is below the given gifts at the moment of the save
-- **THEN** the server refuses, and the card says "Not saved. Try again." with fresh numbers
+- **THEN** the server refuses, and the card says "The limit is not saved. It is still 400. Try again." with fresh numbers
 
 #### Scenario: the limit is bigger after all gifts were given
 - **WHEN** he heard "all 400 gifts are given" and makes the limit 600

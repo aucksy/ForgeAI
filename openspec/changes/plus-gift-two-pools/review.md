@@ -42,3 +42,8 @@ Aakash: "A", at most 400 gifts for each phone type. MAIN: the limit can be chang
 | 9 | Task 2.1 said "deleted" for an empty note | Corrected. |
 | 10 | The date 31 Dec 2026 | It is the day of the live step; task 4.5 changes it in all places. |
 | 11 | Privacy did not say how we count | One more sentence in English and Hindi. |
+
+## Fresh eyes on the HQ card (29 Dec 2026, 23:33; pictures of run 52577629242)
+
+Repaired: the state stands first, in bold; one line says one fact ("49 gifts given, at most 400" stood beside "37 of 200"); "paused" in place of "sleep"; the start question names the free places of now; a save of the limit that fails says which number is still there; "Change the gift limit"; "100,000".
+Not done, with the reason: "Start the offer" in solid orange (a start must not happen by a quick tap; it asks first); a narrow number box on a computer (all number boxes of HQ are like this).

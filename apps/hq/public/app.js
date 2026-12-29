@@ -840,7 +840,7 @@ function plusLifeCard(first) {
     }
     const foot = h('div');
     const rest = () => foot.replaceChildren(h('div', { class: 'row wrap' }, button(w.button, ask), w.limit ? button(w.limit.button, askLimit) : null));
-    const save = async (change = { on: !p.on }, saved = (now) => now.on === !p.on) => {
+    const save = async (change = { on: !p.on }, saved = (now) => now.on === !p.on, failed = () => 'Not saved. Try again.') => {
       foot.replaceChildren(h('p', { class: 'muted', role: 'status' }, 'Saving...'));
       try {
         draw((await api('/api/plus-life', change)).plusLife);
@@ -848,7 +848,7 @@ function plusLifeCard(first) {
         console.warn('[hq] Plus for life not saved', e);
         // The answer can get lost after a good save: then the fresh read already shows the new state.
         const now = await readAgain();
-        draw(now, now && saved(now) ? null : 'Not saved. Try again.');
+        draw(now, now && saved(now) ? null : failed(now));
       }
     };
     const ask = () => {
@@ -870,7 +870,7 @@ function plusLifeCard(first) {
           box.focus();
           return undefined;
         }
-        return save({ most }, (now) => now.pools?.[0]?.most === most);
+        return save({ most }, (now) => now.pools?.[0]?.most === most, (now) => plusLifeWords(now)?.limit?.failed ?? 'Not saved. Try again.');
       };
       foot.replaceChildren(
         h('label', { class: 'field' }, h('span', {}, l.label), box, h('small', {}, l.hint)), wrong,
@@ -878,7 +878,7 @@ function plusLifeCard(first) {
       box.focus();
     };
     rest();
-    body.replaceChildren(...[...w.lines.map((words) => h('p', {}, words)), h('p', { role: 'status' }, w.state), line, foot].filter(Boolean));
+    body.replaceChildren(...[h('p', { role: 'status' }, h('strong', {}, w.state)), ...w.lines.map((words) => h('p', {}, words)), line, foot].filter(Boolean));
   };
   draw(first);
   return h('div', { class: 'card' }, h('h2', {}, 'Plus for life'), body);
