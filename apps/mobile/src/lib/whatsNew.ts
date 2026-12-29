@@ -210,8 +210,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     // itself when it is on.
     version: '0.89.0',
     date: '30 Dec 2026',
-    // The release also carries repairs that no line names.
-    stability: true,
+    // No stability line: with it the text has 507 letters, and Google Play shows 500.
     lines: [
       // R-1406: the questions before a plan, Android and iPhone.
       { text: 'New here? Tap "Make my plan" on the "Workout" tab, answer a few quick questions, and get your workout plan.' },
