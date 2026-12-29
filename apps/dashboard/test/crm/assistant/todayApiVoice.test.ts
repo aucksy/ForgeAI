@@ -1,11 +1,15 @@
 // F201: festivals and "Today for you" (festivals.ts, suggestions.ts), the worker client (api.ts) and the
 // voice helpers (voice.ts).
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { askAssistant, transcribe } from '../../../src/crm/assistant/api';
 import { FESTIVAL_DATES, festivalsWithin, nextFestival } from '../../../src/crm/assistant/festivals';
 import { todaySuggestions } from '../../../src/crm/assistant/suggestions';
 import { clipType, isVoiceSupported, levelOf, problemOf } from '../../../src/crm/assistant/voice';
+import { HINGLISH } from '../../../src/crm/lang/hinglish';
 import { isValidDateISO, todayISO } from '../../../src/crm/logic/dates';
 import { answerData } from './gym';
 
@@ -131,6 +135,18 @@ describe('api', () => {
     expect(await askAssistant('k', { text: 'hi', spoken: false, lang: 'en', ctx }, busy)).toMatchObject({
       ok: false, reason: 'busy', words: { text: 'Something went wrong on our side. Please try again in a minute.' },
     });
+  });
+
+  it('R-1418: each reason why speaking stops has the words of the server, held here too, so that Hinglish knows them', async () => {
+    const server = readFileSync(resolve(__dirname, '../../../../../deploy/panel/assist.js'), 'utf8');
+    for (const [reason, starts] of [['limit', "You have used today's speaking time."], ['voice_all', 'Speaking is resting for today.'], ['voice_off', 'Speaking is off for your gym.']]) {
+      const stop = vi.fn(async () => new Response(JSON.stringify({ reason, error: 'The words of the server.' }), { status: 429 })) as unknown as typeof fetch;
+      const r = await transcribe('k', new Blob(['x'], { type: 'audio/webm' }), 3, stop);
+      const said = r.ok ? '' : r.words.text;
+      expect(said).toMatch(new RegExp(`^${starts}`));
+      expect(server).toContain(said);
+      expect(Object.keys(HINGLISH)).toContain(said);
+    }
   });
 
   it('voice: the clip goes as a form; nothing heard is a calm line', async () => {

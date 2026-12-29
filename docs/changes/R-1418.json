@@ -37,7 +37,8 @@
     "deploy/panel/limitsAtOnce.test.mjs",
     "apps/dashboard/test/crm/feeAsks.test.ts",
     "apps/dashboard/test/crm/assistant/todayApiVoice.test.ts",
-    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md"
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/TIME-LOST/other-time-lost.md"
   ],
   "screens": [
     "AI Assistant (panel)",

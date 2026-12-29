@@ -581,6 +581,6 @@ test('R-1418: the speaking time of all gyms together is used up: the words do no
   e.WEB.sqlite.prepare("INSERT INTO ai_usage (day, gym_id, kind, calls) VALUES (?, 'gym-other', 'assist-voice', ?)").run(day, VOICE_SECONDS_ALL_PER_DAY - 7);
   const { result, lines } = await go();
   assert.equal(result.status, 429);
-  assert.deepEqual(await result.json(), { reason: 'limit', error: VOICE_ALL_WORDS });
+  assert.deepEqual(await result.json(), { reason: 'voice_all', error: VOICE_ALL_WORDS });
   assert.ok(lines.includes('all gyms together'), 'and the log has it');
 });

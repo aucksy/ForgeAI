@@ -38,6 +38,12 @@ export const NO_CREDIT_WORDS = 'Your gym has no AI credits left. Tap your credit
 export const BUSY_WORDS = 'Something went wrong on our side. Please try again in a minute.';
 /** The same after a spoken clip: typing works meanwhile. */
 export const BUSY_VOICE_WORDS = 'Something went wrong on our side. Try again in a minute, or type your message.';
+/** R-1418: why speaking stops for now, by the server's reason (the same words as in deploy/panel/assist.js). */
+const VOICE_STOPS: Readonly<Record<string, string>> = {
+  limit: "You have used today's speaking time. Type your request, or speak again tomorrow.",
+  voice_all: 'Speaking is resting for today. Type your request, or speak again tomorrow.',
+  voice_off: 'Speaking is off for your gym. Type your request.',
+};
 export const PAUSED_WORDS = 'AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.';
 
 /** The owner's line for a refused or failed answer: the server's own words when it sent some. */
@@ -51,6 +57,7 @@ function failOf(status: number, body: unknown, tag: string): AssistFail {
   // F209: no AI credit for the question, or the gym's AI paused by MettleUp: the screen's own words (translated).
   if (reason === 'no_credits' && status === 402) return { ok: false, words: line(NO_CREDIT_WORDS), reason, status };
   if (reason === 'busy') return { ok: false, words: line(tag === 'voice' ? BUSY_VOICE_WORDS : BUSY_WORDS), reason, status };
+  if (tag === 'voice' && status === 429 && VOICE_STOPS[reason]) return { ok: false, words: line(VOICE_STOPS[reason]), reason, status };
   if (reason === 'paused') return { ok: false, words: line(PAUSED_WORDS), reason, status };
   return { ok: false, words: line(said), reason, status };
 }

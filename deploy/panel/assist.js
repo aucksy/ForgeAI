@@ -976,7 +976,7 @@ export async function handleAssistVoice(request, env, { now = new Date(), fetchI
 /** The gym's requests and spoken seconds of the day, then the voice service. -> Response */
 async function hearClip(env, { gymId, paid, day, secs, audio, providers }, fetchImpl, timeoutMs) {
   let used;
-  let why = VOICE_LIMIT_WORDS;
+  let why = { reason: 'limit', error: VOICE_LIMIT_WORDS };
   try {
     const allowed = await gymAllowance(env.WEB, gymId, paid ? ASSIST_PER_DAY : TRIAL_PER_DAY);
     const asks = await env.WEB.prepare("SELECT calls FROM ai_usage WHERE day = ? AND gym_id = ? AND kind = 'assist'").bind(day, gymId).first();
@@ -986,7 +986,7 @@ async function hearClip(env, { gymId, paid, day, secs, audio, providers }, fetch
     if (used === null) {
       const own = await env.WEB.prepare("SELECT calls FROM ai_usage WHERE day = ? AND gym_id = ? AND kind = 'assist-voice'").bind(day, gymId).first();
       if ((Number(own?.calls) || 0) + secs <= allowed.voiceSeconds) {
-        why = VOICE_ALL_WORDS;
+        why = { reason: 'voice_all', error: VOICE_ALL_WORDS };
         console.error('[assist] the speaking time of all gyms together is used up for today');
       }
     }
@@ -994,7 +994,7 @@ async function hearClip(env, { gymId, paid, day, secs, audio, providers }, fetch
     console.error('[assist] usage table not readable', scrub(e, env));
     return answer(503, hiccup(e, VOICE_OFF_WORDS, TRY_OR_TYPE));
   }
-  if (used === null) return answer(429, { reason: 'limit', error: why });
+  if (used === null) return answer(429, why);
 
   let badClip = false;
   for (const provider of providers) {
