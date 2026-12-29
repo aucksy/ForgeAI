@@ -42,7 +42,7 @@ def add(CH,C_,LEG,NECK):
     # ---- glute kickback: hold the column, the straight left leg goes back
     pk_=[.10,-.70,.12]; HK=.992
     def gk(u):
-        f=31-46*u; v=u**.8; k=14-7*u+12*math.sin(math.pi*v); return dict(root=root(0,HK,20),lean=20,legL=dict(flex=f,out=1,turn=8,knee=k,ankle=-8-4*u),footR=[-.105,.0,.074,0,0,-8,0],kneeR=[-.07,-1,0],hand=[.17,-.705,1.17],handle=[-1,0,0],pole=[.6,-.5,-.7],bones=B(-4,-6))
+        f=31-46*u; v=u**.8; k=14-7*u+12*math.sin(math.pi*v); return dict(root=root(0,HK,20),lean=20,legL=dict(flex=f,out=1,turn=8,knee=k,ankle=-8-4*u-16*math.sin(math.pi*v)),footR=[-.105,.0,.074,0,0,-8,0],kneeR=[-.07,-1,0],hand=[.17,-.705,1.17],handle=[-1,0,0],pole=[.6,-.5,-.7],bones=B(-4,-6))
     CH["cable_glute_kickback"]=C_("Cable Glute Kickback","glutes","hamstrings",80,8,U(1.1,1.0,2.4,.2),J(9),G(gk,9),at=AT,env={**LEG,"FA_HAM":"1"},track=lambda q,I:cuff(I,"L",pk_),**FR,
         machine=tower("",pk_,(0,-1))+cuffp(pk_)+[rod("grip bar",[-.27,-.705,1.17],[.27,-.705,1.17],.0155,"chrome",hold=True),rod("grip arm 1",[.07,-.87,1.17],[.07,-.705,1.17],.014,"chrome",hold=True),rod("grip arm 2",[.13,-.87,1.17],[.13,-.705,1.17],.014,"chrome",hold=True)])
     # ---- leg out, leg in: beside a low pulley, one hand on a pole
