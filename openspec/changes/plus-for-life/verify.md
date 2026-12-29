@@ -18,7 +18,7 @@ What's new and the Play text do not name the offer (D20).
 
 ## Proof of each scenario (fresh reader, 29 Dec 2026)
 
-**Result: 55 PASS, 21 NOT PROVEN, 3 AFTER LIVE, 0 FAIL, of 79 scenarios.** All of them are built. NOT PROVEN does not mean broken: it means
+**Result: 60 PASS, 16 NOT PROVEN, 3 AFTER LIVE, 0 FAIL, of 79 scenarios.** All of them are built. NOT PROVEN does not mean broken: it means
 that a part of the scenario has no test or picture that this reader saw.
 
 How to read this table:
@@ -39,7 +39,7 @@ How to read this table:
 | a member with no gym and a member with a gym | theme memberPlan.ts:276-286 | Test: gym wins over the gift. No picture of the Plan page of a gym member who has the gift | NOT PROVEN |
 | workouts from before this version | planSync.ts askLife | Test "no kept answer: an empty list first, then the 4 workouts at once"; an old record loads as before | PASS |
 | a workout with sets logged on the watch | plusForLife.ts countsForLife | The test uses a plain phone workout. No run has a set from the watch | NOT PROVEN |
-| a new phone | copySync.ts:577-580; planSync.ts | The two asks are tested from the app start. No test shows that the return of the workouts starts the ask | NOT PROVEN |
+| a new phone | copySync.ts:577-580; planSync.ts | Test plusLifeBroughtBack.test: 4 workouts come back and the ask starts once, when all are in the database; the ask itself: plusForLifeAsk.test | PASS |
 | signed out or no account | plusServer.ts; planSync.ts askLife | Tests "signed out or no account: sends nothing" and "an earlier first day asks again"; database 6since trial, 6trial, 6new account | PASS |
 | imported workouts do not count | plusForLife.ts countsForLife | Rule test and the read of the real phone database (plusForLifeRead.test) | PASS |
 | typed-in past workouts do not count | activeWorkoutStore.ts:3792, 3803; plusForLife.ts | The rule is tested with made-up start times. No test saves a workout through the two real forms and then counts | NOT PROVEN |
@@ -76,9 +76,9 @@ How to read this table:
 | no internet at the 4th finish | PlusLifeHost.tsx; planSync.ts | Flow offline and its picture. "No internet" is a made-up "no answer", not a phone in flight mode | PASS |
 | the app is closed during the celebration | memberPlanStore.ts lifeShown | Store test: not shown again after a second answer. The phone was not really closed in a run | PASS |
 | a second phone | 0228; noteLifeAnswer | Database 3second phone; store test | PASS |
-| a late answer meets another pop-up | PlusLifeHost.tsx; plusLifeMayShow | The rule is tested for all 9 pop-ups. No test shows that the app tells the rule about each one, or that the page opens after it closes | NOT PROVEN |
+| a late answer meets another pop-up | PlusLifeHost.tsx; plusLifeMayShow | test/plan/plusLifeHostDrawn.test, drawn with the real pop-ups: for each one the page waits and opens once when it is gone | PASS |
 | a member with gym Plus | plus-for-life.tsx | Picture 09: "It stays yours when your gym plan ends." | PASS |
-| less motion | plus-for-life.tsx; Confetti.tsx:43 | Built. No test and no picture | NOT PROVEN |
+| less motion | plus-for-life.tsx; Confetti.tsx:43 | test/plan/plusLifeHostDrawn.test: no movement starts and no confetti; all words are there | PASS |
 | large display | plus-for-life.tsx | Pictures 04 (text 1.0), 05 and 09 (text 1.3): no word is cut, "Done" is on the screen | PASS |
 | Plan page and Settings | planWords.ts:167, 193; app/plus.tsx | Pictures 07 and 08; the flow finds no price; test: no connect card | PASS |
 | the pill and the watch | planSync.ts followWatch | Picture 06 has the PLUS pill. No test goes from Basic to the gift and sees the watch open | NOT PROVEN |
@@ -94,8 +94,8 @@ How to read this table:
 | still works: finishing a workout | finish.tsx:359-362 | Flows w1 to w3 ("Done"); text check: all four ways out use one door | PASS |
 | still works: the gym logo offer | PlusLifeHost.tsx; GymIconOffer.tsx | Run logo1, pictures g01 to g03: first the page, then the offer | PASS |
 | still works: verify after a join | verifyPrompt.ts:32 | Test "still works: verify after a join, also with the gift" | PASS |
-| still works: the other pop-ups | plusLifeMayShow | The page waits for them (rule test). No test shows that they stay away while the page is open | NOT PROVEN |
-| still works: bringing workouts back | copySync.ts:575-581 | One call was added after the work is finished. The present tests were not read here | NOT PROVEN |
+| still works: the other pop-ups | plusLifeMayShow | test/plan/plusLifeHostDrawn.test: app update, watch update, logo offer and terms page stay away while the page is open and come after "Done". The terms page did come over it before (repaired 29 Dec, termsTickRun.ts) | PASS |
+| still works: bringing workouts back | copySync.ts:575-581 | plusLifeBroughtBack.test: the 4 workouts and the profile come back; a bring-back with no workout asks nothing | PASS |
 | still works: deleting the account | accountWords.ts:100 | Words test: the same words with no gift; database 12old rows | PASS |
 | still works: old app versions | member_plan_day is not changed | Database 14plan day: the same three keys | PASS |
 | still works: the watch lock | planSync.ts followWatch | Not changed. The present test and the watch words were not read here | NOT PROVEN |

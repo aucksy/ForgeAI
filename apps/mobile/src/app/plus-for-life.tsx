@@ -15,6 +15,7 @@ import { PlanPill } from '@/components/brand/PlanLabel';
 import { Icon, PrimaryButton, Screen } from '@/components/ui';
 import { usePinnedBarEnd } from '@/components/ui/Screen';
 import { useReduceMotion } from '@/components/ui/useReduceMotion';
+import { useSaysOpen } from '@/lib/openPopUps';
 import { lifeShown, useMemberAccess, useMemberPlan } from '@/plan/memberPlanStore';
 import { LIFE, LIFE_GETS } from '@/plan/planWords';
 import { color, space, type } from '@/theme/tokens';
@@ -34,6 +35,7 @@ export default function PlusForLife() {
   const [loaded, setLoaded] = useState(() => useMemberPlan.persist.hasHydrated());
   useEffect(() => useMemberPlan.persist.onFinishHydration(() => setLoaded(true)), []);
   const shows = gift && access.why !== 'off';
+  useSaysOpen('lifePage', shows);
   const reduced = useReduceMotion();
   const barEnd = usePinnedBarEnd();
   const [open, setOpen] = useState(false);

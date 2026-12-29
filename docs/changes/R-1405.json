@@ -23,6 +23,8 @@
     "apps/mobile/src/cloud/account.ts",
     "apps/mobile/src/cloud/accountWords.ts",
     "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/shop/termsTickRun.ts",
+    "apps/mobile/test/cloud/plusLifeBroughtBack.test.ts",
     "apps/mobile/src/components/UpdatePrompt.tsx",
     "apps/mobile/src/components/WatchUpdatePrompt.tsx",
     "apps/mobile/src/components/brand/PlanLabel.tsx",
