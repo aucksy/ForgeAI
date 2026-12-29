@@ -72,8 +72,8 @@
    "evidence": "openspec/changes/server-fault-words/review.md (goldfish-critic, 30 Dec 2026: 16 finds, 2 blockers and 9 major, all answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "ci.yml 52633714404 on red/server-fault-words: the 8 test files of the plan red (17 tests), 813 files green"
   },
   "G4_build": {
    "done": false,
