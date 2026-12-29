@@ -185,7 +185,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "build/r1097-desk (3d95abb11) merged in preview/onboarding-1a-1b 54230fa65; CI 50680238103 green (unit, typecheck, admin journeys); this land carries only apps/dashboard, deploy/panel, supabase (apps/mobile waits for Preview yes)"
+      "evidence": "build/r1097-desk (3d95abb11) merged in preview/onboarding-1a-1b 54230fa65; CI 50680238103 green (unit, typecheck, admin journeys); this land carries only apps/dashboard, deploy/panel, supabase (apps/mobile waits for Preview yes) | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -201,7 +201,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "proof-1221.md (fresh high proof agent, 21 Dec 2026) on lab run 50655215015 pictures rel-1b-*.png: all 1b rows PASS but one find, fixed and proven by ulab1b run 50672288770; iPhone 50655245448; admin e2e r1082-desk-ask.spec.mjs in CI 50680238103; 0167 and 0168 live (owner yes 19 Dec)"
+      "evidence": "proof-1221.md (fresh high proof agent, 21 Dec 2026) on lab run 50655215015 pictures rel-1b-*.png: all 1b rows PASS but one find, fixed and proven by ulab1b run 50672288770; iPhone 50655245448; admin e2e r1082-desk-ask.spec.mjs in CI 50680238103; 0167 and 0168 live (owner yes 19 Dec) | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

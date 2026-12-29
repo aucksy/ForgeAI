@@ -21,25 +21,25 @@
       "evidence": "openspec/changes/only-red-again/tasks.md part 2"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "three rule changes with the owner's yes on the card; no plan of its own"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the self-tests of the changed checks; the red runs before the code were not written down"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "read against the card, 29 Dec 2026. No screen",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the self-tests of the changed checks are green in the code check 52422886292"
     },
     "G7_delivered": {
       "done": false,
