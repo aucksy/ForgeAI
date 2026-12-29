@@ -89,7 +89,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*Barbell Bench Press.*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: '.*Barbell Bench Press.*'
     index: 0

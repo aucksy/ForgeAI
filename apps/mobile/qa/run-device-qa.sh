@@ -73,8 +73,26 @@ qa_failfast() {
 # A part skipped for a missing server function (qa_server_missing, partial run) gets no end line: it proves nothing.
 UPART_REDS=""  # R-1069: the parts that ended red (upart and oldpart_end); the run ends red when any did (its last lines)
 OLDPART=""
+# R-1281 (TF-318, run 51687092379): part D typed a weigh-in at 23:59:50 and saved it at 00:00:03. "Today" was then
+# yesterday, the app rightly asked one question more, and the flow failed. So a part that would start less than 10 minutes
+# before midnight ON THE PHONE waits for the new day. A part that moves the phone's clock itself puts it back at its end.
+midnight_wait_secs() {  # $1 = "HH MM SS" of the phone; prints the seconds to wait (0 = start now)
+  local h m s left
+  read -r h m s <<< "$1"
+  case "$h$m$s" in ""|*[!0-9]*) echo 0; return 0 ;; esac
+  [ -n "$m" ] || { echo "the phone's clock gave only '$1', so there is no wait for the new day" >&2; echo 0; return 0; }
+  left=$(( 86400 - (10#$h * 3600 + 10#$m * 60 + 10#${s:-0}) ))
+  if [ "$left" -lt 600 ]; then echo $(( left + 20 )); else echo 0; fi
+}
+qa_midnight_wait() {
+  local w
+  # TF-513 (run 52110924921): the quotes must reach the phone. Without them it answered only the hour ("18").
+  w=$(midnight_wait_secs "$(adb shell "date '+%H %M %S'" 2>/dev/null | tr -d '\r')")
+  [ "$w" = 0 ] || { log "the phone's day ends in less than 10 minutes: the next part waits $w s for the new day (R-1281)"; sleep "$w"; }
+}
 oldpart_begin() {  # $1 = part name
   qa_failfast
+  qa_midnight_wait
   OLDPART=$1; OLDPART_SAVED=$status; OLDPART_SKIPPED=""; status=0
   OLDPART_MISSING=$(cat "$OUT/not-found.txt" 2>/dev/null | wc -l)
 }
@@ -362,7 +380,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u1140 u580 u1136a u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1330 u1131g u1131c u1140 u580 u1136a u1136b u1145w u_boardkg u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -383,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -2449,11 +2467,15 @@ part_uat() {
   part_u1023
   part_u1131
   part_u1132
+  part_u1330
   part_u1131g
+  part_u_boardkg
   part_u1131c
   part_u1140
   part_u580
   part_u1136a
+  part_u1136b
+  part_u1145w
   part_u791
   part_u438
   part_u444
@@ -3152,6 +3174,8 @@ part_u1023() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     uat_flow uatr1023a uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r1023-a || rc=1
+    # R-1278: what the join page saved is still there after the set-up (same phone, before flow b starts afresh).
+    uat_flow uatr1278 uat-rel-r1278-choices.yaml || rc=1
     uat_flow uatr1023b uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r1023-b || rc=1
     # onboarding-signup-fixes task 5.1 (R-1081 "1a"): the late Google name fills the join screen, its Android heading,
     # "Opening WhatsApp…" first, Back to the Gym tab door, the Gym part shown all at once, the restore screen's phone
@@ -3180,7 +3204,7 @@ part_u1023() {
   else
     log "u1023: no shop gym, flows skipped"; rc=1
   fi
-  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uat1a, uat1akill)"
+  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uatr1278, uat1a, uat1akill)"
   return $rc
 }
 
@@ -3227,6 +3251,19 @@ part_u1132() {
   return $rc
 }
 
+# R-1330 (library-counting-restored, task 5.2): a workout that comes back on a new phone keeps its total: 240 kg, not 480 kg.
+# The QA build's 'backupStopped' stand-in switches the link on (mettleup://qa-backup?count=1); a member without demo data.
+# Runs alone with only=u1330. Pictures rel-r1330*.png.
+part_u1330() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  uat_flow uatr1330 uat-rel-r1330-counting.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1330*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1330*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1330: $(find "$OUT/uat-release" -name 'rel-r1330*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
 # R-1131 (join-one-journey, task 5.1; design B1, B2, B4, B5): a join from the Gym tab with a number on no list: Find my
 # gym, the gym's code, "Join <gym>" with no second WhatsApp message, "Your number is not on the list", the Gym tab's
 # card; then the same over a remembered gym. Two new phones. The number is made up and no server is asked about it.
@@ -3241,6 +3278,24 @@ part_u1131g() {
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1131G: $(find "$OUT/uat-release" -name 'rel-r1131g*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1157 (leaderboard-kg-you-lift, task 5.1): the leaderboard shows the kg you lift. A new phone joins the run's shop gym from
+# the Gym tab, logs Weighted Dip 3 x 8 with 10 kg added, and "Ranking" shows 240 kg under "Kg lifted" and 1 workout under
+# "Workouts". The number is made up and no server is asked about it. Runs alone with only=u_boardkg. Pictures
+# rel-boardkg-*.png.
+part_u_boardkg() {
+  local rc=0 QA_ONE_TRY_PART=u_boardkg  # one try (NO_RETRY): maestro() reads it (R-1069)
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow uatboardkg uat-leaderboard-kg.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+  else
+    log "u_boardkg: no shop gym, flow skipped"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-boardkg*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-boardkg*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT BOARDKG: $(find "$OUT/uat-release" -name 'rel-boardkg*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -3277,7 +3332,7 @@ part_u1140() {
     uat_flow uatr1140b uat-r1140-terms-first.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e TCODE2="$BCODE" -e TGYM2="$BGYM" || rc=1
     # R-1298 (F370, J1, J3): what comes right after the sign-in, one new phone for each case.
     local s
-    for s in back fail other noname; do
+    for s in back fail other noname pounds; do
       status=0
       uat_flow "uatr1298$s" uat-join-signin-order.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP="$s" || rc=1
     done
@@ -3292,7 +3347,7 @@ part_u1140() {
 }
 
 # R-1134 (verify-tap-answers, tasks 2.2 and 2.8; F580): pictures from the tap on "Join and verify with WhatsApp" until the
-# member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, four calls of one flow
+# member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, five calls of one flow
 # (STEP). JUDGE=1: right after the tap the button must still be there and answer. Runs alone with only=u580. Pictures rel-r1134-*.png.
 part_u580() {
   local rc=0 p1a
@@ -3314,6 +3369,8 @@ part_u580() {
       adb shell svc data enable >/dev/null 2>&1 || true
       sleep 5
       uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=online || rc=1
+      # F590 (R-1138): the message came from another number.
+      uat_flow uatf580e uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=other || rc=1
     else
       rc=1
     fi
@@ -3345,6 +3402,88 @@ part_u1136a() {
   python3 "$QA_DIR/uat_gym.py" sign-out N 2>&1 | sed 's/^/[u1136a gym] /' | tee -a "$OUT/timeline.txt"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1136-0*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1136-0*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1136A: $(find "$OUT/uat-release" -name 'rel-r1136-0*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1136 (alerts-and-changes-in-time, task 5.1; D15 flow 2): what the phone allows. Four flows on one phone, in this order:
+#   a  a member of a fresh "QA UAT Gym" (slot N; the number is used by no other flow), reminders on, one gym pop-up
+#   b  "Messages from your gym" switched off on the phone's own page of that kind: the Reminders page says so; on again
+#   c  all alerts off (pm revoke): Settings says "Reminders on, but your phone blocks them"
+#   d  "Set removed" waits for the finger, Undo brings the set back
+# No adb command switches ONE kind of alert off (`cmd notification` has none), so the phone's page is opened here and the
+# flow taps its switch. Whatever happens, the permission is given back; a red b also clears the app's data, which makes
+# every kind new again. Runs alone with only=u1136b. Pictures rel-r1136-b*.png.
+part_u1136b() {
+  local QA_ONE_TRY_PART=u1136b rc=0 bred=0 setup code opened
+  mkdir -p "$OUT/uat-release"
+  setup=$(python3 "$QA_DIR/uat_gym.py" setup N "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Priya Sharma" 9876500138 2>&1)
+  echo "$setup" | grep '^::add-mask::' || true
+  echo "$setup" | grep -vE '^(CODE=|ENDS=|::add-mask::)' | sed 's/^/[u1136b gym] /' | tee -a "$OUT/timeline.txt"
+  code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
+  if [ -z "$code" ]; then
+    log "PART U1136B FAILED: the test gym could not be made (uat_gym.py setup)"; rc=1
+  elif ! uat_flow uatr1136ba uat-r1136-alerts-a.yaml -e "CODE=$code" -e "PHONE=9876500138"; then
+    rc=1
+  else
+    adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
+    opened=$(adb shell am start -W -a android.settings.CHANNEL_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE "$PKG" --es android.provider.extra.CHANNEL_ID gym-messages 2>&1 | tr -d '\r')
+    log "u1136b: the phone's page of gym-messages: $(echo "$opened" | tr '\n' ' ' | cut -c1-240)"
+    uat_flow uatr1136bb uat-r1136-alerts-b.yaml || { rc=1; bred=1; }
+    adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
+    if [ "$rc" = 0 ]; then
+      adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u1136b-revoke.txt" 2>&1 || true
+      sleep 2
+      if [ "$(uat_notif)" = "false" ]; then
+        uat_flow uatr1136bc uat-r1136-alerts-c.yaml || rc=1
+      else
+        log "PART U1136B FAILED: the notification permission could not be taken away ($(tr -d '\r' < "$OUT/u1136b-revoke.txt"))"; rc=1
+      fi
+      adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed >/dev/null 2>&1 || true
+      adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u1136b-grant.txt" 2>&1 || true
+      [ "$(uat_notif)" = "true" ] || { log "PART U1136B FAILED: the notification permission could not be given back ($(tr -d '\r' < "$OUT/u1136b-grant.txt"))"; rc=1; }
+    fi
+    uat_flow uatr1136bd uat-r1136-alerts-d.yaml || rc=1
+    [ "$bred" = 0 ] || { adb shell pm clear "$PKG" >/dev/null 2>&1 || true; log "u1136b: flow b was red, so the app's data is cleared (the kind of alert may still be off)"; }
+  fi
+  python3 "$QA_DIR/uat_gym.py" sign-out N 2>&1 | sed 's/^/[u1136b gym] /' | tee -a "$OUT/timeline.txt"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1136-b*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1136-b*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1136B: $(find "$OUT/uat-release" -name 'rel-r1136-b*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1145 (words-match-what-happened, tasks 4.2 and 4.3): the lines that must match what happened, read on one new phone, then
+# a message to the gym with no internet and once more with it. One flow file, three calls (STEP); airplane mode is switched
+# between them. A FRESH "QA UAT Gym" (slot N; the number is used by no other flow). Runs alone with only=u1145w.
+# Pictures rel-r1145-*.png.
+part_u1145w() {
+  local rc=0 setup code
+  mkdir -p "$OUT/uat-release"
+  setup=$(python3 "$QA_DIR/uat_gym.py" setup N "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Priya Sharma" 9876500139 2>&1)
+  echo "$setup" | grep '^::add-mask::' || true
+  echo "$setup" | grep -vE '^(CODE=|ENDS=|::add-mask::)' | sed 's/^/[u1145w gym] /' | tee -a "$OUT/timeline.txt"
+  code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
+  if [ -z "$code" ]; then
+    log "PART U1145W FAILED: the test gym could not be made (uat_gym.py setup)"; rc=1
+  elif ! uat_flow uatr1145w uat-r1145-words.yaml -e "CODE=$code" -e "PHONE=9876500139" -e STEP=main; then
+    rc=1
+  else
+    adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
+    adb shell svc wifi disable >/dev/null 2>&1 || true
+    adb shell svc data disable >/dev/null 2>&1 || true
+    sleep 3
+    uat_flow uatr1145woff uat-r1145-words.yaml -e "CODE=$code" -e "PHONE=9876500139" -e STEP=offline || rc=1
+    # Back on, also when the call above failed: the next part needs the internet.
+    adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+    adb shell svc wifi enable >/dev/null 2>&1 || true
+    adb shell svc data enable >/dev/null 2>&1 || true
+    sleep 5
+    [ "$rc" != 0 ] || uat_flow uatr1145won uat-r1145-words.yaml -e "CODE=$code" -e "PHONE=9876500139" -e STEP=online || rc=1
+  fi
+  python3 "$QA_DIR/uat_gym.py" sign-out N 2>&1 | sed 's/^/[u1145w gym] /' | tee -a "$OUT/timeline.txt"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1145-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1145-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1145: $(find "$OUT/uat-release" -name 'rel-r1145-*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -4130,6 +4269,47 @@ part_uf438b() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1208 (checkin-by-location, tasks 0.2 and 3.18): 13 pictures of check-in by location for the owner's yes, dark, 360 x 800 dp, text
+# size 1.0: u1208d-01 .. 13 (copied into uat-release), one flow for each group of states (u1208d-near.yaml), so a red one
+# does not stop the others; the last lines name every picture that is missing. The gym is a real test gym; the member's
+# sign-in, the spot, the answers and the phone's settings are stand-ins of the QA build. The links never ask for the
+# location, so it is allowed here. Runs alone with only=u1208d (one try).
+U1208D_PICS="01-sheet 02-tab-no-check-in 03-saving 04-checked-in 05-plan-ended 06-no-internet 07-not-found 08-refused 09-allowed 10-rough 11-location-off 12-not-asked 13-tab-gym-with-no-spot"
+part_u1208d() {
+  local rc=0 was dpi font s missing="" QA_ONE_TRY_PART=u1208d  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop && uat_flow u1208d_join uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=u1208dj; then
+    adb shell cmd location set-location-enabled true >/dev/null 2>&1 || true
+    adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1 || true
+    adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1 || log "U1208D: the location could not be allowed"
+    # Longitude first. The emulator repeats it to every app that asks.
+    adb emu geo fix 72.8777 19.0760 >/dev/null 2>&1 || log "U1208D: the emulator took no place"
+    # A stand-in member is signed in: a made-up Google answer leaves no account on the phone.
+    inv_open "mettleup://qa-backup?member=1"
+    for s in before sheet lost rough off saved ended offline; do
+      uat_flow "u1208d_$s" u1208d-near.yaml -e STAGE="$s" || rc=1
+    done
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1208d-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1208d-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for s in $U1208D_PICS; do
+    [ -s "$OUT/uat-release/u1208d-$s.png" ] || missing="$missing $s"
+  done
+  if [ -n "$missing" ]; then log "U1208D MISSING PICTURES:$missing"; rc=1; else log "U1208D: all $(echo "$U1208D_PICS" | wc -w | tr -d ' ') pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # F438 lab try-out (R-1103 #13): real dark pictures of the routines-first Workout tab at his settings and at
 # 360 x 640, with 1, 2 and 4 routines (Basic keeps 4 routines at most), closed and after a tap on "Train by body
 # part". Runs alone with only=ulabtab (one try). Pictures lab-tab-*.png (copied into uat-release).
@@ -4297,6 +4477,9 @@ part_u673() {
   adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
   adb shell "su 0 date @$((now + 29 * 86400))" >/dev/null 2>&1 || true
   log "U673 b: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (29 days on)"
+  # 28 Dec 2026: as u576. A run that started before midnight in India had day 31 of the free month in flow f, so Plus
+  # (the target box) was off: red on the first try, green on the second (seen in run 52141482745).
+  u576_plan 2
   if uat_flow uatr673b uat-rel-r673-b-met-typed.yaml -e LINE="$line" -e NOTLINE="$notline"; then
     mkdir -p "$OUT/feel" "$OUT/uat-release"
     adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
@@ -4336,6 +4519,7 @@ part_u673() {
   adb shell "su 0 date @$((now - 29 * 86400))" >/dev/null 2>&1 || true
   adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
   log "U673: phone clock back to $(adb shell date '+%F %T' | tr -d '\r')"
+  u576_plan 1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r673-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r673-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
@@ -4883,8 +5067,8 @@ dated_hevy() {
     || { log "FIXTURE DATES FAILED: $1"; cp "$QA_DIR/fixtures/$1" "$OUT/$1"; R951DAY="1.Nov"; }
   log "fixture $1 dated from the phone's day $today (gaps as on $2; 1 Nov 2026 -> ${R951DAY})"
 }
-# Part UAT, R-951 (9 Dec 2026): F350 (HELD BACK by R-961 on 10 Dec: flow a checks Same routine keeps its own record; was: Previous from the newer workout when over 8 weeks
-# old), F349 (the live box on one line, its own name target-box-<exercise>), F230 (the exercise you are doing now is
+# Part UAT, R-951 (9 Dec 2026): F350 (the routine's own number for 8 weeks, then the newest; flow c: a machine
+# added during the workout), F349 (the live box on one line, its own name target-box-<exercise>), F230 (the exercise you are doing now is
 # marked, and the mark moves on after its last set). Flow a imports qa-r951.csv (Hevy) and the R727 routine file;
 # here the phone turns sideways and back, the screen goes off 20 s and on, and the app is killed in the background
 # and opened by its icon (G6 life events); flow b checks the workout came back the same, then the Any workout
@@ -4915,6 +5099,7 @@ part_u951() {
     feel_shot r951-l-reopened
     for f in sideways upright wake reopened; do cp "$OUT/feel/r951-l-$f.png" "$OUT/uat-release/rel-r951-l-$f.png" 2>/dev/null || true; done
     uat_flow uatr951b uat-rel-r951-b.yaml -e R951DAY="$R951DAY" || rc=1
+    uat_flow uatr951c uat-rel-r951-c-machine.yaml -e R951DAY="$R951DAY" || rc=1
   else
     rc=1
   fi
@@ -4994,10 +5179,12 @@ part_u952_life() {
 part_u952() {
   local rc=0
   gate_flow u952_seed gate-demo.yaml || { status=1; return 1; }
-  adb shell rm -f /sdcard/Download/qa-r952.forgeai.json /sdcard/Download/qa-r952.csv >/dev/null 2>&1 || true
+  adb shell rm -f /sdcard/Download/qa-r952.forgeai.json /sdcard/Download/qa-r952.xlsx >/dev/null 2>&1 || true
   push_fixture "$QA_DIR/fixtures/qa-r952.forgeai.json" /sdcard/Download/qa-r952.forgeai.json
   dated_hevy qa-r952.csv 2026-12-12
-  push_fixture "$OUT/qa-r952.csv" /sdcard/Download/qa-r952.csv
+  # R-1158: this one import is a real spreadsheet, so a phone run reads one through the app's spreadsheet library.
+  python3 "$QA_DIR/tools/csv_to_xlsx.py" "$OUT/qa-r952.csv" "$OUT/qa-r952.xlsx" || log "FIXTURE XLSX FAILED: qa-r952"
+  push_fixture "$OUT/qa-r952.xlsx" /sdcard/Download/qa-r952.xlsx
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "UAT R952: downloads: $(wait_media qa-r952 2 20 downloads) files"
   mkdir -p "$OUT/uat-release"
@@ -6241,7 +6428,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6286,6 +6473,7 @@ upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to
   # more whole when the first try is red (T-03)
   local n="$1" fn="${2:-part_$1}" up prev first f w0 rc
   up=$(echo "$n" | tr '[:lower:]' '[:upper:]')
+  qa_midnight_wait
   log "gate part $up begins"
   # R-1069: a NO_RETRY part runs once, with its own status like any u-part, and ends with a line of its own
   case " $NO_RETRY " in *" $n "*)
@@ -6366,17 +6554,22 @@ qa_runs u1011 && ! qa_runs uat && { upart u1011 part_u1011; }
 qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
 qa_runs u1131 && ! qa_runs uat && { upart u1131 part_u1131; }
 qa_runs u1132 && ! qa_runs uat && { upart u1132 part_u1132; }
+qa_runs u1330 && ! qa_runs uat && { upart u1330 part_u1330; }
 qa_runs u1131g && ! qa_runs uat && { upart u1131g part_u1131g; }
+qa_runs u_boardkg && ! qa_runs uat && { upart u_boardkg part_u_boardkg; }
 qa_runs u1131c && ! qa_runs uat && { upart u1131c part_u1131c; }
 qa_runs u1140 && ! qa_runs uat && { upart u1140 part_u1140; }
 qa_runs u580 && ! qa_runs uat && { upart u580 part_u580; }
 qa_runs u1136a && ! qa_runs uat && { upart u1136a part_u1136a; }
+qa_runs u1136b && ! qa_runs uat && { upart u1136b part_u1136b; }
+qa_runs u1145w && ! qa_runs uat && { upart u1145w part_u1145w; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
 qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
+qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

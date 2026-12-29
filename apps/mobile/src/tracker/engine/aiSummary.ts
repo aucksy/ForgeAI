@@ -8,7 +8,7 @@
  * totals that body weight could be worked out from): only exercises, sets and dates.
  */
 import { estimatedOneRepMax } from '@/lib/e1rm';
-import { tinyDateWithYear } from '@/lib/date';
+import { addDays, daysBetween, tinyDateWithYear } from '@/lib/date';
 
 import { MUSCLE_LABEL, MUSCLES, setShares, type Muscle, type MuscleMap } from '../catalog/muscles';
 import { fmtSetCompact, type DistUnit, type LogType } from './logTypes';
@@ -80,9 +80,10 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 
 /**
  * The text to share. `workouts` are the window's workouts (any order); `today` is the last day;
- * set texts use the member's units (lib/units' display units).
+ * set texts use the member's units (lib/units' display units). `firstISO` is the member's first workout ever: one who
+ * started inside the 4 weeks gets their own number of days, and a rate only from 14 days on (D-38).
  */
-export function aiSummaryText(workouts: readonly SummaryWorkout[], today: string): string {
+export function aiSummaryText(workouts: readonly SummaryWorkout[], today: string, firstISO: string | null = null): string {
   const list = [...workouts].filter((w) => w.exercises.some((x) => x.sets.length > 0)).sort((a, b) => (a.dateISO < b.dateISO ? -1 : a.dateISO > b.dateISO ? 1 : 0));
   const lines: string[] = [];
   if (list.length === 0) {
@@ -90,8 +91,20 @@ export function aiSummaryText(workouts: readonly SummaryWorkout[], today: string
     return lines.join('\n');
   }
   const from = list[0].dateISO;
-  lines.push(`My gym workouts from the last 4 weeks (${tinyDateWithYear(from, today)} to ${tinyDateWithYear(today, today)}).`);
-  lines.push(`${plural(list.length, 'workout')} in 4 weeks, about ${Math.round((list.length / 4) * 10) / 10} a week.`);
+  const span = `(${tinyDateWithYear(from, today)} to ${tinyDateWithYear(today, today)})`;
+  const started = firstISO != null && firstISO > addDays(today, -(AI_SUMMARY_DAYS - 1));
+  if (started) {
+    const days = daysBetween(firstISO, today) + 1;
+    lines.push(`My gym workouts since I started to log them ${span}.`);
+    lines.push(
+      days < 14
+        ? `${plural(list.length, 'workout')} in ${plural(days, 'day')}.`
+        : `${plural(list.length, 'workout')} in ${days} days, about ${Math.round((list.length / (days / 7)) * 10) / 10} a week.`,
+    );
+  } else {
+    lines.push(`My gym workouts from the last 4 weeks ${span}.`);
+    lines.push(`${plural(list.length, 'workout')} in 4 weeks, about ${Math.round((list.length / 4) * 10) / 10} a week.`);
+  }
   lines.push('');
 
   // Per exercise: its workouts in date order, each with its best set.
@@ -135,7 +148,7 @@ export function aiSummaryText(workouts: readonly SummaryWorkout[], today: string
     .map((m) => MUSCLE_LABEL[m]);
   if (few.length > 0) {
     lines.push('');
-    lines.push(`Muscles with under ${FEW_SETS} sets in these 4 weeks: ${few.join(', ')}.`);
+    lines.push(`Muscles with under ${FEW_SETS} sets ${started ? 'so far' : 'in these 4 weeks'}: ${few.join(', ')}.`);
   }
   lines.push('');
   lines.push(AI_QUESTION);

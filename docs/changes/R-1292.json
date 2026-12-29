@@ -1,0 +1,69 @@
+{
+  "id": "R-1292",
+  "title": "The question over a past workout that is being logged says that it is not saved yet",
+  "lane": "light",
+  "family": "a question that calls lost work safe",
+  "findings": [
+    "critic of polish-one (R-1288), 25 Dec 2026, finding 4",
+    "apps/mobile/src/tracker/services/workoutStart.ts"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1292.json",
+    "apps/mobile/src/tracker/services/workoutStart.ts",
+    "apps/mobile/test/tracker/phase2PacketE.test.ts"
+  ],
+  "screens": [
+    "Question over an open workout"
+  ],
+  "neighbour_screens": [],
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "one question in shared TypeScript, the same on both phones",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "all eight callers of askAboutOpenWorkout share the one question; only the past-workout case had false words"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new screen: the same question sheet. Old: \"You are editing a saved workout ... the saved workout stays as it was\". New: \"You are logging a past workout. It is not saved yet. Resume it, or discard it and go on. Discarding deletes its 2 sets.\""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "phase2PacketE.test.ts: 2 of 21 red on the old code, 21 of 21 green after"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

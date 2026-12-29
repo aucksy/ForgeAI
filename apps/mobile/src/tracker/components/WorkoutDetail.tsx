@@ -35,7 +35,7 @@ export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryDa
   const { session, setMeta, kinds, muscles } = data;
   const records = data.records ?? [];
   const stats = detailStats(data, units);
-  const note = shownNotes(session.title, session.notes);
+  const note = shownNotes(session);
   const byExercise = new Map(groupByExercise(records).map((g) => [g.exerciseId, g.rows]));
   // A lift done as two cards (heavy, back-off) names its records once, on the first card.
   const named = new Set<string>();

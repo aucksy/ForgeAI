@@ -15,7 +15,7 @@
 #   ug  M-96   merge an own exercise into Barbell Bench Press: its record and workout move.
 #   uk  M-110  the real Today widget's Start (keyed) and Resume, then the app-icon shortcuts opened
 #              with the intent Android holds for them: Resume, Start (keyed), the same Start again
-#              (spent key: asks first), Log body weight.
+#              (spent key: asks first), Log body weight; then five quick rounds of the last two.
 # Evidence: part-u*/ (screenshots), uat-*.txt, timeline.txt.
 #
 # Errors a part makes ON PURPOSE (a damaged database, a held lock, a full phone) are listed in
@@ -201,6 +201,19 @@ part_uf() {
   log "UAT UF: Finish on a full phone: flow started $(date -u +%H:%M:%S), filling from 60 s in (app uid ${uid:-unknown})"
   uat_part uf4 uat-f4.yaml || true
   wait "$fill_pid" 2>/dev/null
+  # R-1132 (D-14): what a really full phone answers to one big write (app/qa-backup.tsx room=write).
+  # The big write answers a moment after Maestro has ended: on a slow phone the part's log stopped 1 second after the link
+  # (run 52171306682, TF-530). So its line is awaited on the phone itself, at most 60 seconds.
+  for i in $(seq 1 30); do
+    uat_saw uf4 '\[QA\] full phone: ' && break
+    sleep 2
+    adb logcat -d -s ReactNativeJS:V 2>/dev/null | grep -F '[QA] full phone: ' | tail -1 > "$OUT/part-uf4/full-phone.txt" || true
+  done
+  if uat_saw uf4 '\[QA\] full phone: full'; then
+    log "UAT UF: $(grep -rhoE '\[QA\] full phone: .*' "$OUT/part-uf4" 2>/dev/null | head -1)"
+  else
+    uat_fail UF "a full phone was not told as full (part-uf4.log)"
+  fi
   if grep -q "full: a 6-byte write is refused" "$OUT/uat-uf-fill.txt"; then
     log "UAT UF: the phone was full for the app ($(tr -d '\r' < "$OUT/uat-uf-fill.txt" | grep -E '^filled|^fill done' | tr '\n' ' ' | cut -c1-200))"
   else
@@ -256,6 +269,36 @@ uat_shortcut() {
   UK_URI="$uri"; UK_LABEL="$label"
   return 0
 }
+# The app's own log lines since a phone time (uk_now).
+uk_now() { adb shell "date '+%m-%d %H:%M:%S.%3N'" 2>/dev/null | tr -d '\r'; }
+uk_js_log() { adb logcat -d -v time -T "$1" -s ReactNativeJS:V 2>/dev/null | tr -d '\r'; }
+uk_open() { adb shell am start -W -a android.intent.action.VIEW -d "\"$1\"" -f 0x10008000 "$PKG" >> "$OUT/uk-am-rounds.txt" 2>&1 || true; }
+# R-1342 (TF-213): the older Start link and "Log body weight", five times. The new screen must open its own link. The
+# fault is rare: the real proof is test/lib/launchLink.test.ts; these rounds are one more look at the real app.
+# $1 = the spent Start link, $2 = the body weight link.
+uk_quick_rounds() {
+  local round since got made=0 wrong=0
+  for round in 1 2 3 4 5; do
+    since=$(uk_now)
+    uk_open "$1"
+    got=""
+    for _ in $(seq 1 30); do
+      if uk_js_log "$since" | grep -F '[link] workout/start' >/dev/null; then got=1; break; fi
+      sleep 1
+    done
+    if [ -z "$got" ]; then uat_fail UK "round $round: the older link did not open"; continue; fi
+    since=$(uk_now)
+    uk_open "$2"
+    sleep 4
+    uk_js_log "$since" > "$OUT/uk-round-$round.txt" || true
+    if grep -qF 'Running "main"' "$OUT/uk-round-$round.txt"; then made=$((made + 1)); fi
+    if grep -qF '[link] workout/start' "$OUT/uk-round-$round.txt"; then
+      wrong=$((wrong + 1))
+      uat_fail UK "round $round: the older link's page opened"
+    fi
+  done
+  log "UAT UK: $made of 5 quick rounds made a new screen, $wrong opened the older link"
+}
 part_uk() {
   local start_uri routine
   adb logcat -G 16M >/dev/null 2>&1 || true  # room for the app's lines next to Maestro's
@@ -292,6 +335,7 @@ part_uk() {
     if cat "$OUT"/uk-logcat-*.txt 2>/dev/null | grep -q 'launch link taken from this launch'; then
       log "UAT UK: the old-link race happened this run and the app opened this launch's link instead: $(cat "$OUT"/uk-logcat-*.txt | grep -h 'launch link taken' | sed 's/.*last screen: //' | tr '\n' ';' | cut -c1-300)"
     fi
+    uk_quick_rounds "$start_uri" "$UK_URI"
   else
     uat_fail UK "no 'Log body weight' shortcut (uk-shortcuts-weight.txt)"
   fi

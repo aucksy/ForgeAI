@@ -19,10 +19,12 @@ import { KeyboardRoom, useKeyboardFrame } from '@/components/KeyboardRoom';
 import { logScreenCrash, ScreenCrashFallback, ScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SaveProblemBanner } from '@/components/SaveProblemBanner';
 import { ConfirmHost } from '@/components/ui';
+import { NearCheckInHost } from '@/shop/NearCheckInHost';
 import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
 import { screenStrip } from '@/lib/feedbackButton';
 import { bottomHeldBelow } from '@/lib/screenBottom';
+import { PageFront } from '@/components/ui/PageFront';
 import { ScreenBottomHeld } from '@/components/ui/Screen';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { reportCaught } from '@/lib/reportCaught';
@@ -387,7 +389,9 @@ function ButtonStrip({ routeName, children }: { routeName: string; children: Rea
 /** Every screen of the navigator gets its own boundary: one crash never closes the app. */
 const screenLayout = ({ children, route }: { children: ReactElement; route: { name: string } }) => (
   <ScreenErrorBoundary>
-    <ButtonStrip routeName={route.name}>{children}</ButtonStrip>
+    <PageFront>
+      <ButtonStrip routeName={route.name}>{children}</ButtonStrip>
+    </PageFront>
   </ScreenErrorBoundary>
 );
 
@@ -509,6 +513,10 @@ export default function RootLayout() {
     void import('@/shop/talkReplyAlerts')
       .then((m) => m.followTalkCount())
       .catch((e: unknown) => console.warn('[ForgeErr] gym reply pop-up: could not follow the count', e));
+    // R-1208: check-in by location (it asks for nothing by itself).
+    void import('@/shop/nearCheckInRun')
+      .then((m) => m.startNearCheckIn())
+      .catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not start', e));
   }, [ready, status]);
   // R-630: an unfinished under-18 delete runs again; an age under 18 from before the update gets the sheet once.
   useEffect(() => {
@@ -644,9 +652,11 @@ export default function RootLayout() {
     // R-1081 owner bug 21 Dec: the gym link's name fills an empty Profile gym name, so the server copy carries the gym
     // and a sign-in on a new phone opens "Welcome back" with the verify step (D33). Again whenever the link changes.
     const gymName = (): string | null => useGymShop.getState().link?.gymName ?? null;
-    void applyGymName(deviceGymNameDeps(gymName));
+    const member = (): string | null => useGymShop.getState().link?.memberId ?? null;
+    void applyGymName(deviceGymNameDeps(gymName, member));
     return useGymShop.subscribe((s, prev) => {
-      if (s.link?.gymName !== prev.link?.gymName && !useOnboarding.getState().demo) void applyGymName(deviceGymNameDeps(gymName));
+      const changed = s.link?.gymName !== prev.link?.gymName || s.link?.memberId !== prev.link?.memberId;
+      if (changed && !useOnboarding.getState().demo) void applyGymName(deviceGymNameDeps(gymName, member));
     });
   }, [status]);
   // R-917 / R-912: Play's referrer at EVERY start (welcome or set up), once per run (readPlayReferrer).
@@ -860,6 +870,8 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
         <FeedbackButtonHost />
         {/* The app's own "Are you sure?" sheet (askConfirm) — mounted once, above every screen. */}
         <ConfirmHost />
+        {/* R-1208: the sheet of check-in by location, before the phone's own question. */}
+        <NearCheckInHost />
         {/* A failed save (e.g. phone storage full) is shown on every screen of the app. */}
         <SaveProblemBanner />
       </KeyboardRoom>

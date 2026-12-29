@@ -6,7 +6,8 @@
  *  - the clip folder stays in the documents folder on Android AND iPhone (no move to the iPhone caches folder);
  *  - the clip folder has no cap: nothing is removed and no last-opened list is written, however much is downloaded;
  *  - clipFs.ts wires the phone through the switch (the cap's file calls and today's-routine keep list only when on);
- *  - the other R-947 phone readings (deviceBudget.ts, androidBackupFit) are imported by no file in src.
+ *  - of the other R-947 phone readings, deviceBudget.ts is imported by cloud/copySync.ts only (R-1132, D-14: the line
+ *    in Settings when the phone is full), and androidBackupFit by no file in src.
  * clipCacheCap.test.ts and clipIphoneAndRoutine.test.ts keep testing the switched-on behaviour for the day he says yes.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -114,11 +115,12 @@ describe('R-947 phone switch is off (the 0.83.0 phone works as before R-947)', (
     expect(src).not.toMatch(/clipDirFor\(/);
   });
 
-  it('the other R-947 phone readings are imported by no app file', () => {
-    const users = sourceFiles(SRC).filter((f) => {
-      const t = readFileSync(f, 'utf8');
-      return (/deviceBudget/.test(t) && !f.endsWith('deviceBudget.ts')) || (/androidBackupFit|ANDROID_BACKUP_LIMIT/.test(t) && !f.endsWith('photoBackupPlan.ts'));
-    });
-    expect(users).toEqual([]);
+  it('the free space is read by the account copy only, and androidBackupFit by no app file', () => {
+    const using = (what: RegExp, own: string): string[] =>
+      sourceFiles(SRC)
+        .filter((f) => what.test(readFileSync(f, 'utf8')) && !f.endsWith(own))
+        .map((f) => f.slice(SRC.length + 1).replace(/\\/g, '/'));
+    expect(using(/deviceBudget/, 'deviceBudget.ts')).toEqual(['cloud/copySync.ts']);
+    expect(using(/androidBackupFit|ANDROID_BACKUP_LIMIT/, 'photoBackupPlan.ts')).toEqual([]);
   });
 });

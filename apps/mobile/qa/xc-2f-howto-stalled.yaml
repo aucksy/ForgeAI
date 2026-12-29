@@ -1,0 +1,53 @@
+# Phone conditions (UAT WP7), condition 2f (R-1142): the how-to of an exercise whose clip is not on the phone, on a
+# STALLED line (run-conditions.sh drops all outgoing HTTPS before this flow and opens the line after it). Lateral Raise is
+# one of the two exercises with a clip (clipManifest.ts), and no other flow of this run opens it. Steps as in
+# gate-clip.yaml. The download ends after 60 seconds without data, so within 90 seconds the drawings show in the place of
+# the empty box. NEGATIVE: neither the clip nor its still picture shows (then the line was not stalled).
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: Android's own "isn't responding" box, in front of everything
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+# in-view: the search box is at the top of the Exercises page as it opens
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+# in-view: the search box, seen right above
+- tapOn: "Search exercises"
+- inputText: " lateral raise"
+- hideKeyboard
+# in-view: the results start right under the search box
+- tapOn:
+    text: "View Lateral Raise"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
+- tapOn: "^How to$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Watch how to do Lateral Raise'
+- tapOn:
+    text: "Watch how to do Lateral Raise"
+    index: 0
+# in-view: the demo sheet opens on top of the screen, with its picture first
+- extendedWaitUntil:
+    visible: "^Moving demo of the exercise$"
+    timeout: 90000
+- assertNotVisible: "^Moving demo of Lateral Raise$"
+- assertNotVisible: "^Picture of Lateral Raise$"
+- takeScreenshot: xc2f-01-howto-drawings
+- back
+- runFlow: xc-sub-back-to-tabs.yaml

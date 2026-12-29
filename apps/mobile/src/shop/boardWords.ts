@@ -13,6 +13,10 @@ export const BOARD_WORDS = {
   tabWorkouts: 'Workouts',
   empty: 'No workouts logged yet. Yours will show here after your next one.',
   notListed: 'You are not on the list yet. Log a workout to join.',
+  kgNote:
+    'Your number here counts the weight on the bar, dumbbells or machine. Pull-ups and dips count only the weight you add. Assisted pull-ups and dips count 0.',
+  kgEmpty: 'Nobody has logged a weight yet. Log a set with a weight to start this list.',
+  kgNotListed: 'You are not on this list yet. Log a set with a weight to join.',
   you: 'You',
   hit: (prizeDays: number): string =>
     prizeDays > 0
@@ -41,6 +45,11 @@ export const BOARD_WORDS = {
   leaveSub:
     'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',
 } as const;
+
+/** Does the challenge block say what counts? Only a kg challenge that still runs: an ended one shows its kept result. PURE. */
+export function kgNoteInChallenge(c: Pick<BoardChallenge, 'measure' | 'endsOn'> | null, today: string): boolean {
+  return c != null && c.measure === 'kg' && c.endsOn >= today;
+}
 
 /** "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd". PURE. */
 export function rankText(n: number): string {

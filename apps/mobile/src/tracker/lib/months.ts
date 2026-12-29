@@ -1,11 +1,28 @@
 /** Calendar months and years for the reports (Phase 3). PURE. Months are 'YYYY-MM'. */
 import { daysBetween, fromISO, toISO } from '@/lib/date';
 
-/** How far apart two days are, for two photos: "Same day", "1 day apart", "6 weeks apart". */
+/** Whole calendar months from the earlier day to the later one. */
+function monthsBetween(from: string, to: string): number {
+  const [y1, m1, d1] = from.split('-').map(Number);
+  const [y2, m2, d2] = to.split('-').map(Number);
+  return (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+}
+
+/**
+ * How far apart two days are, for two photos: "Same day", "1 day apart", "6 weeks apart". R-1145: from 365 days on in
+ * years and months, "1 year 1 month apart" (1 Mar 2027 to 29 Feb 2028 is 365 days, so it says 1 year).
+ */
 export function apartText(a: string, b: string): string {
   const d = Math.abs(daysBetween(a, b));
   if (d === 0) return 'Same day';
   if (d === 1) return '1 day apart';
+  if (d >= 365) {
+    const months = Math.max(12, a < b ? monthsBetween(a, b) : monthsBetween(b, a));
+    const years = Math.floor(months / 12);
+    const rest = months % 12;
+    const said = `${years} ${years === 1 ? 'year' : 'years'}`;
+    return rest === 0 ? `${said} apart` : `${said} ${rest} ${rest === 1 ? 'month' : 'months'} apart`;
+  }
   if (d % 7 === 0) return `${d / 7} ${d === 7 ? 'week' : 'weeks'} apart`;
   return `${d} days apart`;
 }

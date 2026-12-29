@@ -50,6 +50,9 @@ export async function getAiSummaryWorkouts(today: string = todayISO()): Promise<
 
 /** The text to share, and how many workouts it covers. */
 export async function getAiSummary(today: string = todayISO()): Promise<{ text: string; workouts: number }> {
-  const workouts = await getAiSummaryWorkouts(today);
-  return { text: aiSummaryText(workouts, today), workouts: workouts.length };
+  const [workouts, log] = await Promise.all([
+    getAiSummaryWorkouts(today),
+    getDb().getFirstAsync<{ first: string | null }>('SELECT MIN(date_iso) AS first FROM workout_sessions'),
+  ]);
+  return { text: aiSummaryText(workouts, today, log?.first ?? null), workouts: workouts.length };
 }

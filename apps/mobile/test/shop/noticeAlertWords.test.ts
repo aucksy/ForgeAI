@@ -61,7 +61,8 @@ describe('the settings words', () => {
   it('say what the member gets', () => {
     expect(NOTICE_CHANNEL_NAME).toBe('Messages from your gym');
     expect(NOTICE_SWITCH_TITLE).toBe('Messages from my gym');
-    expect(noticeSwitchCaption('Iron Den')).toContain('Iron Den');
+    expect(noticeSwitchCaption('Iron Den')).toBe('Get a pop-up when Iron Den sends news or an offer, or replies to you. It can sometimes take 15 minutes or longer.');
+    expect(NOTICE_CHANNEL_DESCRIPTION).toBe('News and offers from your gym, and replies to your messages and questions');
   });
 
   it('never use developer words', () => {

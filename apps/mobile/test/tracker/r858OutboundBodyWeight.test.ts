@@ -365,8 +365,6 @@ const ALL = walk(SRC);
 describe('R-858 source scans', () => {
   /** Files allowed to read full volume, each with its reason. */
   const FULL_VOLUME_OK: Record<string, string> = {
-    'shop/leaderboard.ts': 'R-856 Q5 owns the leaderboard (must be decided before the next release)',
-    'shop/leaderboardSync.ts': 'R-856 Q5 owns the leaderboard',
     'shop/mateProfile.ts': 'full volume only as an upper cap: Math.min(bar kg, total)',
     'shop/mateSync.ts': 'reads the totals that mateProfile uses as the cap',
   };

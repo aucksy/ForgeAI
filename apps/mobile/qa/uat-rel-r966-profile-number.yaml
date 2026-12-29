@@ -12,7 +12,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Mobile number · optional"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:

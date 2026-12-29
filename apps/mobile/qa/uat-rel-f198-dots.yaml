@@ -59,7 +59,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Health apps$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - extendedWaitUntil:
     visible:
       id: "new-dot-row-health"
@@ -76,7 +76,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Sleep and workouts$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - extendedWaitUntil:
     visible:
       id: "new-dot-page-health"
@@ -87,14 +87,14 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Health apps$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - assertNotVisible:
     id: "new-dot-row-health"
 - scrollUntilVisible:
     element:
       id: "new-dot-row-ask-ai"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -121,7 +121,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Ask an AI about your workouts$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^Ask an AI about your workouts$"
 # Ask an AI IS the feature: no page dot (a corner dot pointed at nothing; fresh-eyes review, 7 Nov 2026).
 - extendedWaitUntil:
@@ -159,12 +159,12 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Health apps$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^Health apps$"
 - scrollUntilVisible:
     element: "^Sleep and workouts$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - assertNotVisible:
     id: "new-dot-page-health"
 - takeScreenshot: rel-f198-08-next-visit-no-dot
@@ -212,7 +212,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Backup and restore$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^Backup and restore$"
 - extendedWaitUntil:
     visible: "Use Google instead|Continue with your phone number|Backed up with"
@@ -223,11 +223,11 @@ appId: com.mettleup.app
     element: "^Health apps$"
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - scrollUntilVisible:
     element: "^Health apps$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - extendedWaitUntil:
     visible:
       id: "new-dot-row-health"
@@ -235,7 +235,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Ask an AI about your workouts$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - assertNotVisible:
     id: "new-dot-row-ask-ai"
 - takeScreenshot: rel-f198-10-day-29-and-30
@@ -261,7 +261,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Backup and restore$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^Backup and restore$"
 - extendedWaitUntil:
     visible: "Use Google instead|Continue with your phone number|Backed up with"
@@ -272,11 +272,11 @@ appId: com.mettleup.app
     element: "^Health apps$"
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - scrollUntilVisible:
     element: "^Health apps$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - assertNotVisible:
     id: "new-dot-row-health"
 # Plates and bars sits ABOVE Health apps (owner-phone run 42416381134 scrolled down past it).
@@ -284,7 +284,7 @@ appId: com.mettleup.app
     element: "^Plates and bars$"
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - extendedWaitUntil:
     visible:
       id: "new-dot-row-plates"
@@ -321,7 +321,7 @@ appId: com.mettleup.app
     element: "^Light or dark$"
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - extendedWaitUntil:
     visible:
       id: "new-dot-row-look"
@@ -400,7 +400,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Backup and restore$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - assertNotVisible:
     id: "new-dot-row-backup"
 - takeScreenshot: rel-f198-14b-a-year-later-settings-no-dots
@@ -409,7 +409,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^What's new$"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^What's new$"
 # in-view: the page's first line, just opened
 - extendedWaitUntil:

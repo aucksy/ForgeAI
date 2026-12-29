@@ -42,6 +42,7 @@ async function hasAccount(): Promise<boolean> {
 async function findCheckWaits(): Promise<boolean> {
   try {
     return (await readFindCheck((await getStoredAccount())?.userId ?? null)) != null;
+    // unread-ok: a check that cannot be read does not open by itself; "Find my gym" stays in the Gym tab.
   } catch (e) {
     console.warn('[join at start] could not read a closed check', e);
     return false;

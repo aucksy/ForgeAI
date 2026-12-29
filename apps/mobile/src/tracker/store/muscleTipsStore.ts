@@ -2,6 +2,8 @@
  * Missing-muscle suggestions (R-58): the member's own choices, saved on the phone (AsyncStorage).
  *  - `on`: Settings → Workouts → Muscle tips (on by default); "Bring back put-away tips" there.
  *  - "Not now" snoozes that group for 4 weeks; a second "Not now" mutes it.
+ *  - R-1143: the ONE list of put-away muscles, for the tips on Up next and for the Balance check on Charts
+ *    (lib/quietAdvice). "Not now" on Charts comes in through `quietUntil`: 4 weeks each time, never counted.
  *  - "I skip this on purpose" (tip 1) and "Keep as is" (tip 2, R-482) mute it until turned back on in Settings.
  *  - `shown`: the group on show and since when — a NEW group shows at most once a week. "Not now" and
  *    "I skip this on purpose" keep it (review fix: clearing it let the next group show the same day).
@@ -30,6 +32,8 @@ export interface MuscleTipsState {
   shown: { group: BalanceGroup; sinceISO: string } | null;
   setOn: (on: boolean) => void;
   snooze: (group: BalanceGroup, todayISO: string) => void;
+  /** R-1143: quiet until this day (Charts' "Not now" and "Go back"); a later day already there stays. */
+  quietUntil: (group: BalanceGroup, untilISO: string) => void;
   mute: (group: BalanceGroup) => void;
   unmute: (group: BalanceGroup) => void;
   markShown: (group: BalanceGroup, todayISO: string) => void;
@@ -63,6 +67,11 @@ export const useMuscleTips = create<MuscleTipsState>()(
           return;
         }
         set({ notNow: { ...get().notNow, [group]: n }, snoozedUntil: { ...get().snoozedUntil, [group]: addDays(todayISO, SNOOZE_DAYS) } });
+      },
+      quietUntil: (group, untilISO) => {
+        const now = get().snoozedUntil[group];
+        if (now && now >= untilISO) return;
+        set({ snoozedUntil: { ...get().snoozedUntil, [group]: untilISO } });
       },
       mute: (group) => set({ muted: [...new Set([...get().muted, group])] }),
       unmute: (group) => {

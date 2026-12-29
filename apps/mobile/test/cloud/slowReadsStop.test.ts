@@ -70,10 +70,11 @@ vi.mock('@/tracker/services/prRebuild', async (orig) => {
   return {
     ...real,
     rebuildRecordsSoon: async (...a: Parameters<typeof real.rebuildRecordsSoon>) => {
-      await real.rebuildRecordsSoon(...a);
+      const done = await real.rebuildRecordsSoon(...a);
       const f = h.rebuilt;
       h.rebuilt = null;
       await f?.();
+      return done;
     },
   };
 });

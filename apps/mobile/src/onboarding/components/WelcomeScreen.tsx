@@ -87,7 +87,7 @@ import type { Goal, UnitSystem } from '@/types/models';
 
 import { choosePendingImport, type SwitchApp } from '@/tracker/components/SwitcherCard';
 
-import { countOwnWorkouts } from '../db/dataActions';
+import { countOwnWorkouts, holdsOwnData } from '../db/dataActions';
 import type { Experience, OnboardingDraft } from '../form';
 import { validateOnboarding, welcomeDraft } from '../form';
 import { useOnboarding } from '../store/onboardingStore';
@@ -118,7 +118,7 @@ import { backPickWaiting } from '../backPick';
 import { BACK_FIND_WORDS, backWords, welcomeBackOf, type WelcomeBack } from '../welcomeBack';
 import { peekPendingInvite, takePendingInvite } from '@/shop/pendingInvite';
 import { welcomeGymChecked, welcomeGymKept } from '../welcomeGym';
-import { accountLineShown, keptWorkoutsLine, START_WORDS, startButtons, type StartButton } from '../welcomeStart';
+import { accountLineShown, DEMO_OVER_OWN_DATA, keptWorkoutsLine, START_WORDS, startButtons, type StartButton } from '../welcomeStart';
 import { welcomeGoogleShown, WelcomeGoogle } from './WelcomeGoogle';
 import { useWaitingGym, WelcomeGymCode } from './WelcomeGymCode';
 import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './WelcomeParts';
@@ -510,6 +510,23 @@ export function WelcomeScreen() {
     };
   }, []);
 
+  // R-1346: the demo empties the phone, so it is offered only while nothing of the member's own is on it. Not read yet, or
+  // not readable, counts as "there is something".
+  const [ownData, setOwnData] = useState(true);
+  const readOwnData = useCallback(async (): Promise<boolean> => {
+    let own = true;
+    try {
+      own = await holdsOwnData();
+    } catch (e) {
+      console.warn('[ForgeErr] welcome: could not read if this phone holds own data; the demo is not offered', e);
+    }
+    setOwnData(own);
+    return own;
+  }, []);
+  useEffect(() => {
+    void readOwnData();
+  }, [readOwnData]);
+
   /** Write it under the field, bring the field into view, say it out loud (SH-17). */
   const showProblem = (p: WelcomeProblem): void => {
     setProblem(p);
@@ -771,14 +788,20 @@ export function WelcomeScreen() {
     }
   };
 
-  const onLoadDemo = (): void => {
+  const onLoadDemo = async (): Promise<void> => {
     if (busy || googleBusy.current) return;
     setSaveProblem(null);
-    setAskDemo(true);
+    // Read again: a restore on this page may have brought something since.
+    if (await readOwnData()) setSaveProblem(DEMO_OVER_OWN_DATA);
+    else setAskDemo(true);
   };
 
-  const confirmDemo = (): void => {
+  const confirmDemo = async (): Promise<void> => {
     setAskDemo(false);
+    if (await readOwnData()) {
+      setSaveProblem(DEMO_OVER_OWN_DATA);
+      return;
+    }
     if (useOnboarding.getState().busy) return; // re-check: the sheet sat open
     // A "From Hevy / Strong" pick is for starting with their own history, not the demo.
     choosePendingImport(null);
@@ -788,15 +811,10 @@ export function WelcomeScreen() {
     });
   };
 
-  const demoBody =
-    kept > 0
-      ? `Fills the app with a sample member and 13 weeks of made-up training, for showing MettleUp off. Your ${kept} workout${kept === 1 ? '' : 's'} on this phone ${kept === 1 ? 'is' : 'are'} deleted.`
-      : 'Fills the app with a sample member and 13 weeks of made-up training, for showing MettleUp off. You can remove it any time.';
-
   const text = STEP_TEXT[step];
   // R-587: the ways in this first screen shows (only the phone and "Other ways to start" until that is opened).
   // R-1011 (note 3f): no Google button under "Other ways to start" once an account is signed in.
-  const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount });
+  const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount, ownData });
   // R-1011 (note 3a): Android signs in first where today's gym-code join, "Finding your gym" or start view shows.
   const firstView = firstScreen({
     iphone: !driveRestoreHere(),
@@ -1298,7 +1316,7 @@ export function WelcomeScreen() {
                   ) : null}
                   {has('useWithoutLink') ? <TextLink label={START_WORDS.useWithout} onPress={startSteps} /> : null}
                   {/* For showing MettleUp off (it asks first). The phone tests' way into a filled app. */}
-                  {has('demo') ? <TextLink label="Load demo data instead" faint onPress={onLoadDemo} /> : null}
+                  {has('demo') ? <TextLink label="Load demo data instead" testID="welcome-load-demo" faint onPress={() => void onLoadDemo()} /> : null}
                   <InlineError message={saveProblem} />
                 </View>
               </View>
@@ -1541,10 +1559,9 @@ export function WelcomeScreen() {
       <ConfirmSheet
         visible={askDemo}
         title="Load demo data?"
-        body={demoBody}
+        body="Fills the app with a sample member and 13 weeks of made-up training, for showing MettleUp off. You can remove it any time."
         confirmLabel="Load demo"
-        destructive={kept > 0}
-        onConfirm={confirmDemo}
+        onConfirm={() => void confirmDemo()}
         onCancel={() => setAskDemo(false)}
       />
     </Screen>

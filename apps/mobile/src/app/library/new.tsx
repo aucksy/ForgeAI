@@ -29,6 +29,7 @@ import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { IconButton, LoadError, PrimaryButton, Screen, Skeleton, askConfirm } from '@/components/ui';
+import { useTypingRoom } from '@/components/ui/useTypingRoom';
 import { SHEET_CLOSE_MS } from '@/components/ui/sheetClock';
 import { getAllExercises } from '@/db/repos/exerciseRepo';
 import { liftedWords, stepFor } from '@/lib/units';
@@ -101,6 +102,8 @@ function FieldLabel({ children }: { children: string }) {
 }
 
 export default function NewExerciseScreen() {
+  const scrollRef = useRef<ScrollView>(null);
+  const typing = useTypingRoom(scrollRef);
   const router = useRouter();
   // R-934: the phone's bottom bar room this page keeps itself (0 where the round button's strip holds it).
   // TF-030: the pinned bar ends flush on R-872's strip (it keeps its own gap); else above the bar.
@@ -539,6 +542,9 @@ export default function NewExerciseScreen() {
       {/* R-934: this list ends above the pinned bar, which keeps the phone's bottom bar clear itself. */}
       <ScreenBottomHeld.Provider value>
       <ScrollView
+        ref={scrollRef}
+        // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
+        {...typing}
         style={{ flex: 1, marginHorizontal: -space.screenX }}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xl, gap: space.xl }}
         keyboardShouldPersistTaps="handled"

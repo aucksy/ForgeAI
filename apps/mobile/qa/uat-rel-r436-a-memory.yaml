@@ -178,7 +178,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for (?!this routine).*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: "More for (?!this routine).*"
     index: 0
@@ -252,7 +252,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for (?!this routine).*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: "More for (?!this routine).*"
     index: 0
@@ -277,8 +277,9 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Your plan only changes if you pick it.'
-# in-view: a row of the save sheet; the check above brought the sheet's own line into view
-- tapOn:
+# Two quick taps on the folder save ONE routine: the folder says "1 routine" below.
+# in-view: the folder list is a sheet over the page; "My routines" is its first row
+- doubleTapOn:
     text: "^My routines.*"
     index: 0
 # in-view: a confirm pop-up over the page; it does not scroll

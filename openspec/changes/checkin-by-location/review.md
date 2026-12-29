@@ -41,3 +41,6 @@ The main chat accepted every find and made the first part smaller. Each find was
 
 ## Still to do before his yes
 A second fresh read of the repaired plan (goldfish-critic and goldfish-promises), and a fresh reader for the words.
+
+## Fresh look at the phone pictures (27 Dec 2026)
+Taken: the page for a rough location says what to turn on. Not taken: a check-in row or a sentence in the Gym tab (the owner, 27 Dec 2026: "I'm not explaining anything to the user").

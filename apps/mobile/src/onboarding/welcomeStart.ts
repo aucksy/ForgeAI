@@ -97,6 +97,9 @@ export function welcomeRestoreOutcome(status: string): 'open' | 'needs-name' {
   return status === 'ready' ? 'open' : 'needs-name';
 }
 
+/** R-1346: a tap on "Load demo data instead" when own data came to the phone since the page was drawn. */
+export const DEMO_OVER_OWN_DATA = 'This phone already has your own data. The demo would delete it, so it did not load.';
+
 /** A way in on the welcome's first screen. */
 export type StartButton =
   | 'phone'
@@ -117,14 +120,16 @@ export type StartButton =
  * link opens every other way (Google when this build can sign in, Join my gym, Bring workouts, Use without an
  * account, the demo). `others` is open too when this phone keeps its own workouts (after "Remove demo data"): that
  * member is not new and is told to tap "Use without an account". Off: the R-277 screen exactly as before.
+ * R-1346: no demo while the phone holds anything of the member's own (`ownData`), because the demo deletes it.
  */
-export function startButtons(i: { phoneOn: boolean; others: boolean; googleShown: boolean }): StartButton[] {
+export function startButtons(i: { phoneOn: boolean; others: boolean; googleShown: boolean; ownData: boolean }): StartButton[] {
+  const demo: StartButton[] = i.ownData ? [] : ['demo'];
   const rest: StartButton[] = ['joinGym', 'bringWorkouts'];
-  if (!i.phoneOn) return [i.googleShown ? 'google' : 'useWithout', ...rest, ...(i.googleShown ? (['useWithoutLink'] as const) : []), 'demo'];
+  if (!i.phoneOn) return [i.googleShown ? 'google' : 'useWithout', ...rest, ...(i.googleShown ? (['useWithoutLink'] as const) : []), ...demo];
   // R-917 (owner-approved prototype "welcomeMain", 5 Dec 2026): "Join my gym" first, then "Other ways to start" (the
   // rest, unchanged). L9 (onboarding-signup-fixes D11, owner yes 17 Dec 2026): no returning-member link.
   if (!i.others) return ['joinGymMain', 'otherWays'];
-  return ['joinGymMain', ...(i.googleShown ? (['google'] as const) : []), 'bringWorkouts', 'useWithoutLink', 'demo'];
+  return ['joinGymMain', ...(i.googleShown ? (['google'] as const) : []), 'bringWorkouts', 'useWithoutLink', ...demo];
 }
 
 /**

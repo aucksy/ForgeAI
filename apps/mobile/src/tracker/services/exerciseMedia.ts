@@ -15,6 +15,9 @@ import { enqueueWrite } from '@/db/writeQueue';
 import { photoCameraMissing } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 
+import { filesGone } from './filesGone';
+import { presentDocDir, rebasePath, rebasePhotoPaths } from './photoPaths';
+
 export interface PickedMedia {
   uri: string;
   type: 'image' | 'video';
@@ -108,25 +111,32 @@ export async function keepPendingMedia(forExercise?: string): Promise<PickedMedi
 
 /** Remove a file this module copied in (never anything outside its own folder). */
 export async function deleteKeptMedia(uri: string | null | undefined): Promise<void> {
-  if (!uri || !uri.startsWith(DIR)) return;
-  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+  if (!uri) return;
+  // R-1152: the row may still hold the app's old folder (the address step at the start failed).
+  const here = rebasePath(uri, presentDocDir());
+  if (!here.startsWith(DIR)) return;
+  await FileSystem.deleteAsync(here, { idempotent: true }).catch((e: unknown) => console.warn('[ForgeErr] exercise photo: its file stays', e));
 }
 
 /**
  * After a Drive restore: the backup carries each exercise's photo/video PATH but not the
  * file. Clear paths whose file isn't on this phone, so the library drawing (or the plain
  * mark) shows instead of a blank square. Returns how many were cleared.
+ * R-1152: the addresses are put right first, so a photo that is here under the app's present folder keeps its
+ * place; when that step fails, this throws and clears nothing.
+ * R-1153: only a picture that is surely gone is cleared (`filesGone`), and only while the row still names it.
  */
 export async function clearMissingExerciseMedia(): Promise<number> {
+  await rebasePhotoPaths();
   const rows = await getDb().getAllAsync<{ id: string; media_uri: string }>(
     'SELECT id, media_uri FROM exercises WHERE media_uri IS NOT NULL',
   );
+  const gone = await filesGone(rows.map((r) => r.media_uri));
   let cleared = 0;
   for (const r of rows) {
-    const info = await FileSystem.getInfoAsync(r.media_uri).catch(() => ({ exists: false }));
-    if (info.exists) continue;
-    await enqueueWrite(() => getDb().runAsync('UPDATE exercises SET media_uri = NULL, media_type = NULL WHERE id = ?', [r.id]));
-    cleared += 1;
+    if (!gone.has(r.media_uri)) continue;
+    const done = await enqueueWrite(() => getDb().runAsync('UPDATE exercises SET media_uri = NULL, media_type = NULL WHERE id = ? AND media_uri = ?', [r.id, r.media_uri]));
+    if (done.changes > 0) cleared += 1;
   }
   return cleared;
 }

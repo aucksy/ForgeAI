@@ -119,4 +119,18 @@ describe('the Target shows this week\'s effort to members who log RPE', () => {
     expect(withEffort({ ...t, easy: true }, 2, 'x').effortRpe).toBeUndefined();
     expect(withEffort({ ...t, logType: 'time' }, 2, 'x').effortRpe).toBeUndefined();
   });
+
+  it('D-38 (R-1147): never on a comeback target, which already says to start lighter', () => {
+    const back = computeProgressionTarget({
+      exercise: bench,
+      target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 },
+      history: [{ dateISO: '2026-08-12', sets: [0, 1, 2].map(() => ({ weightKg: 60, reps: 9, rpe: null, setType: 'normal' as const })) }],
+      todayISO: '2026-10-07',
+    });
+    expect(back.breakWeeks).toBe(8);
+    expect(withEffort(back, 1, effortReason(1))).toBe(back);
+    expect(withEffort(back, 1, effortReason(1)).reason).not.toContain('left in the tank');
+    // Another exercise of that workout, done 4 days ago, keeps its effort line.
+    expect(withEffort(t, 1, effortReason(1)).reason).toContain('left in the tank');
+  });
 });

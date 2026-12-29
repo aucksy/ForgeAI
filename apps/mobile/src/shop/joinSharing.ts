@@ -89,7 +89,8 @@ export const SHARING_WORDS = {
     trainers:
       "Workout summary: your trainers see each workout's exercises, your heaviest sets and new best lifts, so they can help when your progress stops. Never your body weight or photos.",
     machines: 'Machines: the app shows when the gym and each machine are busy, so you can pick a quiet time. Nobody sees your name, not even the staff.',
-    messages: 'Messages: get news from your gym on your phone, like new opening hours or a holiday.',
+    // F444 R15 (Apple App Review 4.5.4: the consent names offers; member-words with Gemini, 18 Dec 2026).
+    messages: "Messages: news and offers from your gym, like new opening hours, a holiday or a discount, and the gym's replies to you pop up on your phone.",
   },
   later: 'You can change each one later in Settings, under Your gym.',
   oneByOne: 'Choose one by one',

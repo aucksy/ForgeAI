@@ -5,6 +5,8 @@
  */
 import * as Sharing from 'expo-sharing';
 
+import { shareOnce } from '@/lib/shareOnce';
+
 import { photoExtension } from './progressPhotos';
 
 /** The picture's type, for the share list. PURE. */
@@ -16,9 +18,9 @@ export function photoMime(uri: string): string {
   return 'image/jpeg';
 }
 
-/** Hand the photo to the share list. false when this phone has no share list. */
+/** Hand the photo to the share list. false when this phone has no share list (a second quick tap is ignored: true). */
 export async function savePhotoToGallery(uri: string): Promise<boolean> {
   if (!(await Sharing.isAvailableAsync())) return false;
-  await Sharing.shareAsync(uri, { mimeType: photoMime(uri), dialogTitle: 'Save to phone gallery' });
+  await shareOnce(() => Sharing.shareAsync(uri, { mimeType: photoMime(uri), dialogTitle: 'Save to phone gallery' }));
   return true;
 }

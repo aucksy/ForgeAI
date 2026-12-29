@@ -9,9 +9,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ answers: [] as { data: unknown; error: unknown; status: number }[] }));
+const h = vi.hoisted(() => ({ answers: [] as { data: unknown; error: unknown; status: number }[], connected: true }));
 vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({ rpc: () => ({ abortSignal: async () => h.answers.shift() }) }),
+}));
+
+vi.mock('@react-native-community/netinfo', () => ({
+  default: { fetch: async () => ({ isConnected: h.connected, isInternetReachable: h.connected }) },
 }));
 
 import { gotNoAnswer } from '@/onboarding/joinQuiet';
@@ -66,7 +70,8 @@ describe('F475: the search for her gym', () => {
   it('the start of the verify: a 503 that says TRY_AGAIN is not "not open yet"', () => {
     expect(checkProblemFrom(503, { error: 'TRY_AGAIN' })).toBe('TRY_AGAIN');
     expect(checkProblemFrom(503, { error: 'NOT_AVAILABLE' })).toBe('NOT_AVAILABLE');
-    expect(checkProblemFrom(503, null)).toBe('NOT_AVAILABLE');
+    // R-1145: a 503 with no word of ours is a server in trouble, so it is "did not answer" too.
+    expect(checkProblemFrom(503, null)).toBe('SLOW');
   });
 });
 
@@ -122,13 +127,16 @@ describe('F475: check-in and the start of the WhatsApp check', () => {
     expect(checkInErrorText({ kind: 'offline' } as GymError)).toContain('Your phone is offline.');
     expect(checkInErrorText({ kind: 'offline', answered: true } as GymError)).toBe('We could not reach the gym. Wait a moment, then tap Check in.');
   });
-  it('the check start: our own 15 seconds are SLOW, no server at all is OFFLINE', async () => {
+  it('the check start: our own 15 seconds are SLOW; no server at all is OFFLINE only when the phone has no internet', async () => {
     const real = { fetch: globalThis.fetch, setTimeout: globalThis.setTimeout };
     try {
       globalThis.fetch = (async () => {
         throw new TypeError('Network request failed');
       }) as typeof fetch;
+      expect(await startCheck('9876500101')).toEqual({ ok: false, problem: 'SLOW' }); // R-1145: the phone has internet
+      h.connected = false;
       expect(await startCheck('9876500101')).toEqual({ ok: false, problem: 'OFFLINE' });
+      h.connected = true;
       // The 15 s timer fires at once; the call then ends the way an aborted fetch does.
       globalThis.setTimeout = ((run: () => void) => (run(), 0)) as unknown as typeof setTimeout;
       globalThis.fetch = (async (_u: unknown, init?: RequestInit) => {
@@ -136,6 +144,7 @@ describe('F475: check-in and the start of the WhatsApp check', () => {
       }) as typeof fetch;
       expect(await startCheck('9876500101')).toEqual({ ok: false, problem: 'SLOW' });
     } finally {
+      h.connected = true;
       globalThis.fetch = real.fetch;
       globalThis.setTimeout = real.setTimeout;
     }

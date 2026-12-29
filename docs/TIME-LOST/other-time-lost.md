@@ -147,6 +147,11 @@ Counted on GitHub at 13:15: 79 red runs. 39 are quick checks (309 min together):
 - REAL BUGS found by a test today: none in the Saturday version.
 - Stops next time: (1) the quick check in the cloud runs before every push (land/quick-check-and-list); (2) idea for the weekly review: the fix-me list robot waits while a land/ branch is in its light check.
 
+## 25 Dec 2026 - a small HQ fix waited about 21 hours for its push place (AWS chat, R-1262)
+- No red run from this chat and no app bug. The fix was built on 24 Dec and was still waiting on 25 Dec at 13:15.
+- Cause: the laptop sends one push at a time and the Saturday batch and other landings went first. The chat's own waiting job also woke it about 5 extra times: it took any move of main for "Saturday landed".
+- Next time: quick checks in the cloud (F614) free the laptop; a waiting job waits for the named commit. Red runs of other chats today are not in this entry.
+
 ## 24 Dec 2026 - the slow words check stopped three good pushes (Watch chat, R-1174)
 - About 35 minutes: pushes of Watch (04:27) and Mobile (04:53, 05:11) were refused, because "Phone-test words still in the app (TF-031)" did not end in 600 seconds. No run went red; nothing was wrong in the pushes.
 - Cause: the step had grown from 3 lines to 27. One of its self-tests (test_tryout_results.py) needs 2 seconds in the cloud and 166 on this laptop: it started git about 230 times to make small repos. The lines ran one after another, beside 3 other checks. Gap type STEP-GROWS-UNMEASURED.
@@ -692,3 +697,19 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 
 - Runs 52266013990 and 52266090638: a new card had a hidden name that no test used.
 - Way round: a new testID and the test that uses it go in the same commit; run the tap names check before the push (seconds).
+
+## 28 Dec 2026: the picture flow of the Gym feed was refused by the flow lint three times (35 minutes, TF-547, no app fault)
+
+- Runs 52320101513, 52320185559 and 52325620431: two waits of 30 s where the rule says 40 s or more (centre-hurry).
+- The first red quick check was there at 20:31 and was read at 21:05; two more pushes went up in between.
+- Way round: read the result of the last quick check before a new push; the flow lint runs on the laptop in one second.
+
+## 28 Dec 2026: cloud jobs waited 5 to 30 minutes for a machine in the evening (no fault of a test)
+
+- One exercise film run asks for up to 20 machines. With the 10 phones of the 0.88.0 round, that fills the 40 jobs of the plan.
+- Way round: at most 6 film machines at one time while a landing or a release round runs, 12 after midnight.
+
+## 29 Dec 2026: the push of 0.88.0 to the landing robot was refused, 47 minutes (no fault of a test)
+
+- The chat asked for the cloud check of a build branch. A landing takes only a cloud check of its own kind (`check/<topic>`), so the laptop ran all checks itself, and 3 of them ran out of time.
+- Way round: the push script asks for the right kind first. Pushed again 15 minutes after the refusal.

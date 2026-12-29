@@ -45,6 +45,6 @@ describe('C9-16: opening a routine file', () => {
   it('a raw SQLite or file message is never shown', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const shown = routineFileProblemText(new Error('SQLITE_CONSTRAINT: UNIQUE constraint failed'), saveText);
-    expect(shown).toBe('That file couldn’t be opened. Ask the sender to share it again, then try again.');
+    expect(shown).toBe('We could not add the routines from that file. Try again. If it still fails, ask the sender to share the file again.');
   });
 });

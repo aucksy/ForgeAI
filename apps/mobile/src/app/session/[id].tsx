@@ -99,8 +99,8 @@ export default function SessionDetailScreen() {
     if (then) setTimeout(then, SLIDE_MS);
   };
 
-  const onSaveRoutine = (folderId: string | null, choices: readonly Folder[]): Promise<unknown> =>
-    data ? actions.onSaveRoutine(data, folderId, choices) : Promise.resolve();
+  const onSaveRoutine = (folderId: string | null, choices: readonly Folder[], waitMs: number): Promise<unknown> =>
+    data ? actions.onSaveRoutine(data, folderId, choices, waitMs) : Promise.resolve();
 
   const onDelete = async (): Promise<void> => {
     if (!id) return;
@@ -202,8 +202,8 @@ export default function SessionDetailScreen() {
             onPick={(folderId) => {
               const choices = pickFolders ?? [];
               actions.closeFolders();
-              // Let the sheet slide away before the saved message.
-              setTimeout(() => void onSaveRoutine(folderId, choices), SLIDE_MS);
+              // The sheet slides away before the saved message.
+              void onSaveRoutine(folderId, choices, SLIDE_MS);
             }}
           />
           {scene ? <ShareSheet visible={sharing} scene={scene} fileName={`mettleup-workout-${data.session.dateISO}`} onClose={() => setSharing(false)} /> : null}

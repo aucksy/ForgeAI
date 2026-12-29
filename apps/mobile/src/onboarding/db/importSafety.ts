@@ -17,11 +17,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta } from '@/db';
-import { exportSnapshot, parseSnapshot, replaceAllInTransaction } from '@/cloud/snapshot';
+import { exportSnapshot, parseSnapshot, replaceForUndo } from '@/cloud/snapshot';
 import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { isAlreadyHere } from '@/tracker/services/hevyImport';
-import { rebuildRecordsSoon } from '@/tracker/services/prRebuild';
+import { rebuildRecordsSoon, withRecordsNote } from '@/tracker/services/prRebuild';
 
 import { demoSessionIds } from './dataActions';
 
@@ -186,9 +186,9 @@ export async function restoreSafetyCopy(
   let touched: string[] = [];
   let keptNewer = 0;
   // ONE queued job: read what is newer, replace, write it back, flags — nothing can be saved
-  // in between and lost.
-  await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+  // in between and lost. The records note stands before it (R-1132): a close right after it leaves no record wrong.
+  const recordsDone = await enqueueWrite(() =>
+    withRecordsNote(() => getDb().withExclusiveTransactionAsync(async (tx) => {
       if (copy.mark !== undefined) stopIfErased(copy.mark);
       let newer: string[] = [];
       if (copy.sessionIds) {
@@ -196,16 +196,17 @@ export async function restoreSafetyCopy(
         newer = now.map((r) => r.id).filter((id) => !inCopy.has(id) && !imported.has(id));
       }
       const carried = await readWorkouts(tx, newer);
-      await replaceAllInTransaction(tx, env);
+      await replaceForUndo(tx, env);
       touched = await writeWorkouts(tx, carried);
       await writeDemoMeta(tx, copy.meta);
       keptNewer = carried.sessions.length;
-    }),
+    })),
   );
   if (keptNewer > 0 && touched.length > 0 && (copy.mark === undefined || copy.mark === eraseMark())) {
     // Their records were not in the copy: worked out again. R-764: a failed rebuild waits in the outbox.
     await rebuildRecordsSoon(touched);
   }
+  await recordsDone();
   return { keptNewer };
 }
 

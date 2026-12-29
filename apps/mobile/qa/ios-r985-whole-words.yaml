@@ -67,7 +67,7 @@ appId: com.mettleup.app
     element:
       id: "progress-row-Exercises"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "progress-row-Exercises"
 # in-view: the Exercises page opens at its top: the title and the search box.

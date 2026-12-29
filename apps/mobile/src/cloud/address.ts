@@ -19,6 +19,7 @@
  * again" handles it. Gym logos and shop photos keep their saved links (the server checks them);
  * `viaOurAddress` only changes where the picture is loaded from. PURE except the module's memory.
  */
+import { orStopped, wholeAnswer } from '@/lib/fetchTimeout';
 /** How long an address of ours rests after it failed (Supabase's own, or the next of ours, meanwhile). */
 export const FALLBACK_MS = 10 * 60_000;
 
@@ -198,7 +199,8 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
       else if (res.status === 429 && url.startsWith('/auth/v1/', first.length)) return await secondSignIn(direct + url.slice(first.length), init, res);
       return res;
     } catch (e) {
-      const aborted = !!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError';
+      // Expo's fetch gives a stopped call another name than AbortError (R-1142), so the signal counts too.
+      const aborted = init?.signal?.aborted === true || (!!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError');
       if (!aborted || now() - started >= HANG_MS) fail(active, aborted ? 'no answer in 10 s' : 'no answer', e);
       throw e;
     }
@@ -213,8 +215,9 @@ function signInLimit(url: string, method: string | undefined): number | null {
 }
 
 /**
- * The requests of a sign-in end after their limit (signInLimit); every other request is passed on as it is. The clock
- * goes on after the headers came: the phone's fetch hands back the answer before its text is in.
+ * The requests of a sign-in end after their limit (signInLimit); every other request is passed on as it is. The limit
+ * covers the text too: the phone's fetch hands back the answer before its text is in, and a stop then does not always
+ * end the wait (fetchTimeout.ts).
  */
 export function endsSignIn(base: Fetch): Fetch {
   const call = base as unknown as (input: unknown, init?: RequestInit) => Promise<Response>;
@@ -223,11 +226,11 @@ export function endsSignIn(base: Fetch): Fetch {
     if (limit === null) return call(input, init);
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), limit);
+    const whole = async (): Promise<Response> => wholeAnswer(await call(input, { ...init, signal: stop.signal }));
     try {
-      return await call(input, { ...init, signal: stop.signal });
-    } catch (e) {
+      return await orStopped(whole(), stop.signal);
+    } finally {
       clearTimeout(timer);
-      throw e;
     }
   }) as unknown as Fetch;
 }

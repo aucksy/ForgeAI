@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
-import { applyGymName, gymNameToFill, type GymNameDeps } from '@/onboarding/gymNameFill';
+import { applyGymName, gymNameToFill, gymNameWrite, type GymNameDeps } from '@/onboarding/gymNameFill';
 import { welcomeBackFrom } from '@/onboarding/welcomeBackMark';
 
 // welcomeBackMark reads `meta` through '@/db' (the phone's database): not used by welcomeBackFrom.
@@ -57,6 +57,20 @@ describe('applyGymName', () => {
   });
 });
 
+describe('gymNameWrite (pure): when the link\'s gym goes into Profile', () => {
+  it.each([
+    ['an empty name', '', null, 'fill'],
+    ['only spaces', '  ', null, 'fill'],
+    ['no name yet', null, 'Gym A', 'fill'],
+    ['a name that she typed', 'My gym', null, 'keep'],
+    ['a name that she typed over the saved one', 'My gym', 'Gym A', 'keep'],
+    ['the name of the saved copy (R-1340)', 'Gym A', 'Gym  A ', 'replace'],
+    ['the same gym', 'Gym B', 'Gym B', 'keep'],
+  ] as const)('%s', (_name, inProfile, fromCopy, want) => {
+    expect(gymNameWrite(inProfile, fromCopy, 'Gym B')).toBe(want);
+  });
+});
+
 describe('his case: the gym survives a new phone', () => {
   it('a saved profile with no gym name goes straight in (what he saw); with the filled name, back mode opens', () => {
     expect(welcomeBackFrom({ name: 'Aakash', gym_name: '' }, 0, null)).toBeNull();
@@ -67,12 +81,9 @@ describe('his case: the gym survives a new phone', () => {
 
 describe('wiring (source reads)', () => {
   const src = (p: string) => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
-  it('only an EMPTY Profile gym name is written', () => {
-    expect(src('onboarding/gymNameFill.ts')).toContain("WHERE gym_name IS NULL OR TRIM(gym_name) = ''");
-  });
   it('the app fills it when set up and again when the gym link changes, never in the demo', () => {
     const layout = src('app/_layout.tsx');
-    expect(layout).toContain('void applyGymName(deviceGymNameDeps(gymName));');
-    expect(layout).toMatch(/useGymShop\.subscribe\(\(s, prev\) => \{\s*if \(s\.link\?\.gymName !== prev\.link\?\.gymName && !useOnboarding\.getState\(\)\.demo\)/);
+    expect(layout).toContain('void applyGymName(deviceGymNameDeps(gymName, member));');
+    expect(layout).toMatch(/const changed = s\.link\?\.gymName !== prev\.link\?\.gymName \|\| s\.link\?\.memberId !== prev\.link\?\.memberId;\s*if \(changed && !useOnboarding\.getState\(\)\.demo\) void applyGymName/);
   });
 });

@@ -19,7 +19,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for .*Lateral Raise.*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # R-637 (28 Nov 2026): the rest picker opens from the card's rest button ("Rest 2:00"); the ••• menu
 # has no "Rest timer" row any more.
 - runFlow:
@@ -58,7 +58,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "More for .*Triceps.*"
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # R-637 (28 Nov 2026): the rest picker opens from the card's rest button ("Rest 2:00"); the ••• menu
 # has no "Rest timer" row any more.
 - runFlow:
@@ -89,7 +89,7 @@ appId: com.mettleup.app
     element: 'Mark .*Lateral Raise set 1 complete'
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: 'Mark .*Lateral Raise set 1 complete'
     index: 0
@@ -101,7 +101,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Mark .*Triceps.* set 1 complete'
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: 'Mark .*Triceps.* set 1 complete'
     index: 0

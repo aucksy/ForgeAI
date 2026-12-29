@@ -21,13 +21,14 @@ import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { enqueueWrite } from '@/db/writeQueue';
 
 import {
   getStoredAccount,
   LAST_ACCOUNT_LOOK_KEY,
   LAST_USER_KEY,
+  markSignIn,
   MERGE_PENDING_KEY,
-  NEEDS_SIGN_IN_KEY,
   ownerDecision,
   parseSetupWeight,
   setStoredAccount,
@@ -38,6 +39,7 @@ import {
 import { ACCOUNT_WORDS, AccountError, copyFailureWords, otherPersonNoWorkouts } from './accountWords';
 import { maskedAccount } from './accountLook';
 import { getSupabase } from './client';
+import { GYM_LINK_AT_SIGN_OUT_KEY, GYM_LINK_OF_OTHER_KEY, GYM_NAME_FROM_COPY_KEY, NO_LINK, PROFILE_MET_KEY, UNIT_PICKED_KEY, UNIT_SENT_KEY, UNIT_WAITING_KEY } from './profileKeeps';
 import { isAccountBuild, isCloudConfigured } from './config';
 import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
@@ -178,18 +180,22 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
   }
   if (decision === 'clear') {
     await clearCopyTables();
-    if (last) await noteSetupWeight(last, account.userId);
+    if (last) {
+      await noteSetupWeight(last, account.userId);
+      await forgetUnitAndGymOf();
+    }
   }
   // Bring the server copy back before anything on the phone is sent (cleared only by a bring-back that works).
   await setMeta(MERGE_PENDING_KEY, '1');
   await setMeta(LAST_USER_KEY, account.userId);
   await setStoredAccount(account);
+  if (await getMeta(GYM_LINK_AT_SIGN_OUT_KEY)) await setMeta(GYM_LINK_AT_SIGN_OUT_KEY, '');
   // R-1057 S4: remember who signed in here (masked), so a later refused sign-in can offer "Sign in as <masked>".
   if (account.way) {
     const masked = maskedAccount({ way: account.way, email: account.email, phoneEnd: account.phoneEnd ?? null });
     await setMeta(LAST_ACCOUNT_LOOK_KEY, JSON.stringify({ way: account.way, masked }));
   }
-  await setMeta(NEEDS_SIGN_IN_KEY, '');
+  await markSignIn(false);
   // R-1058 S2: this phone has signed in once: the once-only upgrade ask ("Not now") never shows on it.
   await setMeta(UPGRADE_SEEN_KEY, String(Date.now()));
   // R-942: changes that failed while signed out are due now, not after their wait (up to 6 hours).
@@ -203,6 +209,49 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
     .then((m) => m.followOwnedAfterAccountChange())
     .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-in', e));
   return account;
+}
+
+/**
+ * R-1340: each account starts with its own unit and gym: kg and an empty gym name, and a saved profile fills both. A gym that
+ * was joined after the sign-out belongs to the new account: its name goes into Profile.
+ * Safe to run twice: an app that stops in the middle does it again at the next sign-in.
+ */
+async function forgetUnitAndGymOf(): Promise<void> {
+  const { isDemoData } = await import('@/onboarding/db/dataActions');
+  const { useSettings } = await import('@/store/settingsStore');
+  const { useGymShop } = await import('@/shop/gymStore');
+  const link = (): ReturnType<typeof useGymShop.getState>['link'] => useGymShop.getState().link;
+  useSettings.getState().setUnitSystem('metric');
+  const sample = await enqueueWrite(async () => {
+    const demo = await isDemoData();
+    const noted = await getMeta(GYM_LINK_AT_SIGN_OUT_KEY);
+    const ofOther = noted ? (noted === NO_LINK ? '' : noted) : (link()?.memberId ?? '');
+    await getDb().withTransactionAsync(async () => {
+      await setMeta(UNIT_PICKED_KEY, '');
+      await setMeta(UNIT_WAITING_KEY, '');
+      await setMeta(UNIT_SENT_KEY, '');
+      await setMeta(GYM_NAME_FROM_COPY_KEY, '');
+      await setMeta(PROFILE_MET_KEY, '');
+      await setMeta(GYM_LINK_OF_OTHER_KEY, ofOther);
+      // An account with no saved profile takes the row of this phone at its first copy: the row changes too.
+      if (!demo) await getDb().runAsync("UPDATE user_profile SET unit_system = 'metric', gym_name = ''");
+    });
+    return demo;
+  });
+  if (sample) return;
+  const { applyGymName, deviceGymNameDeps } = await import('@/onboarding/gymNameFill');
+  await applyGymName(deviceGymNameDeps(() => link()?.gymName, () => link()?.memberId));
+}
+
+/** R-1340: whose gym link is on this phone at a sign-out (forgetUnitAndGymOf). Never stops the sign-out. */
+async function noteGymAtSignOut(): Promise<void> {
+  try {
+    if (!(await getStoredAccount())) return;
+    const { useGymShop } = await import('@/shop/gymStore');
+    await setMeta(GYM_LINK_AT_SIGN_OUT_KEY, useGymShop.getState().link?.memberId ?? NO_LINK);
+  } catch (e) {
+    console.warn('[account] the gym of this phone was not noted at the sign-out', e);
+  }
 }
 
 /**
@@ -253,8 +302,9 @@ export async function signOutAccount(): Promise<void> {
   // R-1132: with or without the internet. Fails only when the phone's own storage does: then nobody is told "signed out".
   // The account goes before the wait for the server: an app closed in that wait never says "Sign in again" at the next start.
   await forgetSession(async () => {
+    await noteGymAtSignOut();
     await setStoredAccount(null);
-    await setMeta(NEEDS_SIGN_IN_KEY, '');
+    await markSignIn(false);
   });
   if ((await getMeta('drive_linked')) !== '1') {
     try {
@@ -274,6 +324,9 @@ export async function forgetAccountHere(): Promise<void> {
   await clearCopyTables();
   await setMeta(LAST_USER_KEY, '');
   await setMeta(MERGE_PENDING_KEY, '');
+  // R-1340: the next account does not know this phone's unit, and has not met its profile.
+  await setMeta(UNIT_SENT_KEY, '');
+  await setMeta(PROFILE_MET_KEY, '');
   await signOutAccount();
 }
 
@@ -356,5 +409,9 @@ export async function deleteAccount(): Promise<'deleted' | 'kept'> {
     // Signed out now: a copy finds nobody signed in and sends nothing.
     setCopyPaused(false);
   }
+  // R-1208: the gym's values of check-in by location go with the account; the gym link itself stays on the phone.
+  await import('@/shop/nearCheckInRun')
+    .then((m) => m.forgetNearCheckIn({ nobody: true }))
+    .catch((e: unknown) => console.warn('[account] check-in by location could not be forgotten', e));
   return r.data;
 }

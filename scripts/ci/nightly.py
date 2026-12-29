@@ -15,6 +15,8 @@ tests run every night on main, so a test broken by an app change shows up the ne
             - the iPhone tests that the whole iPhone run leaves out (IOS_NIGHT, R-1099 D7), one run per line.
           A phone waits while a newer version that holds main is in its own whole round on that phone
           (newer_in_test), but never two nights in a row (had_a_night). The journeys and the iPhone sets never wait.
+          A start by the clock that GitHub sends after 06:00 IST starts nothing (too_late, 27 Dec 2026: the 03:47
+          start came at 07:01 and ran by day). A start by hand always runs.
   report  (a step of .github/workflows/red-flows.yml, 02:30 UTC = 08:00 IST): one table in that run's summary with
           the newest whole run on main of each of the four, its result, commit and start time (IST). The step (and so
           the 08:00 run) turns RED when any of them is red, so a red night is visible in the Actions list. It also
@@ -123,6 +125,14 @@ def had_a_night(runs, lane, now, hours):
     return last is not None and now - last <= dt.timedelta(hours=hours)
 
 
+DAY_STARTS = 6  # IST hour: from here gyms are open, and the phone tests share the small live server with them
+
+
+def too_late(event, now):
+    """PURE. A start by the clock (event "schedule") that GitHub sends from 06:00 IST on is too late. now = UTC."""
+    return event == "schedule" and (now + dt.timedelta(hours=5, minutes=30)).hour >= DAY_STARTS
+
+
 def night_title(only):
     """PURE. The run name ios.yml gives a night set (its run-name line)."""
     return f"iPhone trial only={only}"
@@ -208,9 +218,16 @@ def _summary(lines):
             f.write("\n".join(lines) + "\n")
 
 
-def start(ref, now=None):
+def start(ref, now=None, event=None):
     import qa_dispatch as qd
     now = now or dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    if too_late(event, now):
+        out = ["## Nightly release tests: nothing started (R-1044)", "",
+               f"This start came at {ist(now.strftime('%Y-%m-%dT%H:%M:%SZ'))}. From 06:00 IST the night tests wait for the "
+               "next night. To run them now, start this workflow by hand."]
+        print("\n".join(out))
+        _summary(out)
+        return 0
     pg = _setup()
     head = pg.api(f"/repos/{pg.REPO}/commits/{urllib.parse.quote(ref, safe='')}")["sha"]
     out = [f"## Nightly release tests started on {ref} ({head[:9]}) (R-1044)", ""]
@@ -296,7 +313,7 @@ def main(argv=None):
     ap.add_argument("cmd", choices=["start", "report"])
     ap.add_argument("--ref", default="main")
     a = ap.parse_args(argv)
-    return start(a.ref) if a.cmd == "start" else report(a.ref)
+    return start(a.ref, event=os.environ.get("GITHUB_EVENT_NAME")) if a.cmd == "start" else report(a.ref)
 
 
 if __name__ == "__main__":

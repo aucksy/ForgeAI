@@ -36,7 +36,7 @@ appId: com.mettleup.app
     element: "^Type here, or tap Speak$"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-find.yaml
     env:

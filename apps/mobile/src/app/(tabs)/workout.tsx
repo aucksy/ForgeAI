@@ -61,13 +61,13 @@ import { WorkoutRoutines } from '@/tracker/components/WorkoutRoutines';
 import { followedFolder, getRoutineAnywhere } from '@/tracker/db/folderRepo';
 import { hasGymPlanRoutines, recentRoutineIds } from '@/tracker/db/startKinds';
 import { startsFromRoutines, topCard } from '@/tracker/lib/bodyPartCard';
-import { showsImportOffer, upNextCard, type UpNextAction, type UpNextToday } from '@/tracker/lib/upNext';
+import { showsImportOffer, startedWords, upNextCard, type UpNextAction, type UpNextToday } from '@/tracker/lib/upNext';
 import { offerEarlyEasy } from '@/tracker/plans/effort';
 import { stalledLiftsInPlan } from '@/tracker/services/coachTargets';
 import { liveCountsLine } from '@/tracker/services/finishCheck';
 import { applyMuscleTip, muscleTipFor, undoMuscleTip, type MuscleTip, type MuscleTipDone } from '@/tracker/services/muscleTips';
 import { tipUndoLine } from '@/tracker/services/muscleTipUndo';
-import { getPlanNow, moveEasyWeek, planLine, type PlanNow } from '@/tracker/services/planState';
+import { getPlanNow, moveEasyWeek, planLine, readPlanGoal, type PlanNow } from '@/tracker/services/planState';
 import { getTodayPlan } from '@/tracker/services/todayService';
 import { startShownWorkout } from '@/tracker/services/todayStart';
 import { getWorkoutCounts, upNextToday } from '@/tracker/services/upNextService';
@@ -115,6 +115,8 @@ export default function WorkoutScreen() {
   // LW-23: ticked working sets only — never "6 exercises logged" before anything is logged.
   const countsLine = useActiveWorkout((s) => liveCountsLine(s.exercises));
   const workoutName = useActiveWorkout((s) => s.workoutName);
+  const startedAt = useActiveWorkout((s) => s.startedAt);
+  const pastLog = useActiveWorkout((s) => s.pastLog);
   const hydrate = useActiveWorkout((s) => s.hydrate);
   const startEmptyRemembered = useActiveWorkout((s) => s.startEmptyRemembered);
   const discard = useActiveWorkout((s) => s.discard);
@@ -128,13 +130,15 @@ export default function WorkoutScreen() {
   /** R4: the folder Up next comes from (followed, or the folder of the routine done last). */
   const [upFolderId, setUpFolderId] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanNow | null>(null);
+  // R-1143: the days a week that the followed plan states; the member's own weekly goal wins over it.
+  const [planGoal, setPlanGoal] = useState<number | null>(null);
   // F438 (D2, D13): how the member starts workouts (the previous 3 finished workouts' routines, a gym trainer's plan),
   // and whether the Up next read has answered. Until both answer, the body-part card slot draws nothing (no flash of
   // the tall card, then the slim row); if they give up, the full card shows.
   const [startKinds, setStartKinds] = useState<'unknown' | 'failed' | { routineIds: (string | null)[]; gymPlan: boolean }>('unknown');
   const [upAnswered, setUpAnswered] = useState(false);
   const [stalled, setStalled] = useState(0);
-  const [counts, setCounts] = useState<{ total: number; daysThisWeek: number } | null>(null);
+  const [counts, setCounts] = useState<{ total: number; thisWeek: number } | null>(null);
   const [starting, setStarting] = useState(false);
   // R-58: the one muscle tip for the routine up next (most days none), and that routine's id.
   const [tip, setTip] = useState<MuscleTip | null>(null);
@@ -240,6 +244,15 @@ export default function WorkoutScreen() {
           reportCaught('workout/plan-read', e);
           if (alive) setPlan(null);
         });
+      const goalRead = readWithRetry(readPlanGoal, retry)
+        .then((g) => {
+          if (alive) setPlanGoal(g);
+        })
+        .catch((e: unknown) => {
+          failedNow = true;
+          reportCaught('workout/plan-goal-read', e);
+          if (alive) setPlanGoal(null);
+        });
       readWithRetry(stalledLiftsInPlan, retry)
         .then((n) => {
           if (alive) setStalled(n);
@@ -260,7 +273,7 @@ export default function WorkoutScreen() {
           reportCaught('workout/week-count-read', e);
           if (alive) setCounts(null);
         });
-      void Promise.all([upNext, week, planRead, kinds]).then(() => {
+      void Promise.all([upNext, week, planRead, goalRead, kinds]).then(() => {
         if (alive) setReadFailed(failedNow);
       });
       void readNoticeRestDay().then((d) => {
@@ -303,7 +316,8 @@ export default function WorkoutScreen() {
   const notice = pickNotice({ ...wants, link: linkNotice != null }, restDay, todayISO());
 
   const editing = active && editingSessionId != null;
-  const open = active && !editing ? { name: workoutName, countsLine } : null;
+  // R-1145: the start of a past workout is the day it was done, not the day it was opened: no "Started".
+  const open = active && !editing ? { name: workoutName, countsLine, started: pastLog ? null : startedWords(startedAt, todayISO()) } : null;
   // F438 (D2): the full body-part card shows unless the member starts from routines (a plan, a trainer's plan, or 2
   // of the previous 3 workouts); then Up next stays on top and the card is slim. Reads that gave up: the full card.
   const fullCard =
@@ -315,8 +329,8 @@ export default function WorkoutScreen() {
       today,
       open,
       editing,
-      weeklyGoal,
-      doneThisWeek: counts?.daysThisWeek ?? null,
+      weeklyGoal: weeklyGoal ?? planGoal,
+      doneThisWeek: counts?.thisWeek ?? null,
       hasWorkouts: counts ? counts.total > 0 : null,
       demo,
     }),

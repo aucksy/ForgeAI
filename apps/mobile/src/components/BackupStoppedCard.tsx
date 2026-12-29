@@ -3,13 +3,15 @@
  * the Workout tab's "Your workouts are not being backed up" card. Shown when the account sign-in on this
  * phone was lost (cloud/backupStopped.ts), first in the one-notice order after a tapped link. "Sign in
  * again" opens Settings -> Backup and restore (the one sign-in); "Not now" hides it for 3 days. Read again
- * on every visit, so it goes by itself once the member signs in.
+ * on every visit, so it goes by itself once the member signs in. F490: while the page is open it also reads again in the
+ * moment the app learns that the sign-in was lost or works again (cloud/accountMeta.ts, onSignInMark).
  */
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { onSignInMark } from '@/cloud/accountMeta';
 import { BACKUP_STOPPED_WORDS, hideBackupStopped, readBackupStopped } from '@/cloud/backupStopped';
 import { Card, PrimaryButton } from '@/components/ui';
 import { navigateOnce } from '@/lib/guardedAction';
@@ -22,15 +24,25 @@ export function BackupStoppedCard({ hidden = false, onWant, onDone }: NoticeSlot
   const router = useRouter();
   const busy = useRef(false);
   const [due, setDue] = useState(false);
+  /** The newest read, or "Not now": the answer of an older read sets nothing. */
+  const asked = useRef(0);
+  /** The save of "Not now": a read waits for it. */
+  const hiding = useRef<Promise<void>>(Promise.resolve());
 
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      void readBackupStopped().then((d) => {
-        if (live) setDue(d);
-      });
+      const read = async (): Promise<void> => {
+        const mine = ++asked.current;
+        await hiding.current;
+        const d = await readBackupStopped();
+        if (live && mine === asked.current) setDue(d);
+      };
+      void read();
+      const stop = onSignInMark(() => void read());
       return () => {
         live = false;
+        stop();
       };
     }, []),
   );
@@ -40,9 +52,10 @@ export function BackupStoppedCard({ hidden = false, onWant, onDone }: NoticeSlot
 
   const open = () => navigateOnce(busy, () => router.push('/settings/backup' as Href));
   const notNow = () => {
+    asked.current++;
     setDue(false);
     onDone?.();
-    hideBackupStopped().catch((e: unknown) => console.warn('[backup] could not save Not now on the backup card', e));
+    hiding.current = hideBackupStopped().catch((e: unknown) => console.warn('[backup] could not save Not now on the backup card', e));
   };
   return (
     // A solid card with the warm tint drawn inside it: a see-through card background lets the Android shadow

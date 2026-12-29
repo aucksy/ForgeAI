@@ -17,11 +17,12 @@
  * when the list is already correct. Bounded: ≤2 sessions re-checked per exercise.
  */
 import { getDb, getMeta, setMeta } from '@/db';
+import { inOneStep } from '@/db/oneStep';
 import { E1RM_SQL, checkAndRecordPrs } from '@/db/repos/prRepo';
-import { deleteSession } from '@/db/queuedWrites';
+import { deleteSession as deleteSessionRow } from '@/db/repos/workoutRepo';
 import { enqueueWrite } from '@/db/writeQueue';
 import { E1RM_MAX_REPS } from '@/lib/e1rm';
-import { keepOutbox } from '@/lib/outbox';
+import { keepOutbox, readOutbox, settleOutbox } from '@/lib/outbox';
 import { rebuildRecordLog } from '@/tracker/db/exerciseManage';
 import { phoneAfterDelete } from '@/tracker/phone/phoneSync';
 
@@ -38,29 +39,136 @@ function mergeExerciseIds(old: unknown, add: unknown): { ids: string[] } {
   return { ids: [...new Set([...exerciseIdsOf(old), ...exerciseIdsOf(add)])].slice(-RECORDS_REBUILD_MAX) };
 }
 
-/**
- * R-764 (D-46): rebuild the records of these exercises after a restore, an import, an erase of demo data or a
- * cloud copy. Tried at once (inside the write queue, `run`); when that fails the exercises wait in the outbox
- * (merged into one item) and are rebuilt later, silently (no "new record" alert). Never throws.
- */
-export async function rebuildRecordsSoon(ids: readonly string[], run: (job: () => Promise<void>) => Promise<void> = enqueueWrite): Promise<void> {
-  const list = [...new Set(ids)];
-  if (list.length === 0) return;
-  try {
-    await run(() => reconcilePrsForExercises(list));
-  } catch (e) {
-    console.warn('[ForgeErr] records rebuild failed; kept to try again', e);
-    await keepOutbox(RECORDS_REBUILD_KIND, 'all', { ids: list }, { merge: mergeExerciseIds });
+/** Stands for "each exercise with sets": the note before a restore, whose exercises are not known yet. */
+export const EVERY_EXERCISE = '*';
+/** Rebuilds that run now, by exercise: the end of one never takes the note of another away. */
+const running = new Map<string, number>();
+function begin(ids: readonly string[]): void {
+  for (const id of ids) running.set(id, (running.get(id) ?? 0) + 1);
+}
+/** Ends a run; the ids that no other run holds. */
+function end(ids: readonly string[]): string[] {
+  const free: string[] = [];
+  for (const id of ids) {
+    const n = (running.get(id) ?? 1) - 1;
+    if (n > 0) running.set(id, n);
+    else {
+      running.delete(id);
+      free.push(id);
+    }
   }
+  return free;
+}
+/** Keep a records rebuild for later (the outbox tries it by itself). Never throws. */
+export async function keepRecordsRebuild(ids: readonly string[]): Promise<void> {
+  const list = [...new Set(ids)];
+  if (list.length > 0) await keepOutbox(RECORDS_REBUILD_KIND, 'all', { ids: list }, { merge: mergeExerciseIds });
+}
+function settleRecords(done: readonly string[]): Promise<void> {
+  const gone = new Set(done);
+  return settleOutbox(RECORDS_REBUILD_KIND, 'all', (old) => {
+    const ids = exerciseIdsOf(old).filter((id) => !gone.has(id));
+    return ids.length > 0 ? { ids } : null;
+  });
+}
+/** One step for each exercise. INSIDE a queued job, never inside a transaction. */
+async function rebuildEach(ids: readonly string[]): Promise<void> {
+  for (const id of ids) await inOneStep(() => reconcilePrsForExercises([id]));
+}
+/**
+ * Ends a held note. No word, or true: the records are right (or nothing was saved), so the note goes. False: they are
+ * not, so it stays for the outbox. A second call does nothing. Never throws.
+ */
+export type RecordsDone = (worked?: boolean) => Promise<void>;
+/** The "every exercise" note stands for more than the holds that run now (an older rebuild did not work): it stays. */
+let everyOwed = false;
+/**
+ * Before sets change: a note to rebuild every record waits until the answer is called (R-1132, C-67). A note that was
+ * there before stays. Inside a queued job it is held before the outbox can send it. Never throws.
+ */
+export async function holdRecordsRebuild(): Promise<RecordsDone> {
+  const first = !running.has(EVERY_EXERCISE);
+  if (first) everyOwed = false;
+  begin([EVERY_EXERCISE]);
+  await keepOutbox(RECORDS_REBUILD_KIND, 'all', { ids: [EVERY_EXERCISE] }, {
+    merge: (old, add) => {
+      if (first && exerciseIdsOf(old).includes(EVERY_EXERCISE)) everyOwed = true;
+      return mergeExerciseIds(old, add);
+    },
+  });
+  let over = false;
+  return async (worked = true) => {
+    if (over) return;
+    over = true;
+    if (!worked) everyOwed = true;
+    const free = end([EVERY_EXERCISE]);
+    if (free.length > 0 && !everyOwed) await settleRecords(free);
+  };
+}
+/**
+ * Save sets with the note held from BEFORE the save (`save` = one transaction), so a close of the app right after it
+ * leaves no record wrong. INSIDE a queued job. The save fails: nothing changed, the note goes, the error comes out.
+ * It worked: call the answer when the records are worked out. `ids` = a plain new workout: only an exercise whose
+ * records count from a day needs work after it, so without one there is no note, only one read.
+ */
+export async function withRecordsNote(save: () => Promise<void>, ids?: readonly string[]): Promise<RecordsDone> {
+  const done = ids && !(await anyRecordStart(ids)) ? async () => undefined : await holdRecordsRebuild();
+  try {
+    await save();
+  } catch (e) {
+    await done();
+    throw e;
+  }
+  return done;
 }
 
-/** R-764: the outbox's sender for a kept records rebuild (lib/outboxSenders.ts). */
+/**
+ * R-764 (D-46): rebuild the records of these exercises after a restore, an import, an edit, an erase of demo data or
+ * a cloud copy. A note in the outbox stands BEFORE the first change and goes when all is done, so a close of the app
+ * at any moment is made good later (R-1132, C-67). Tried at once, each exercise in its own step (inside the write
+ * queue, `run`); when that fails the note stays and the records are rebuilt later, silently (no "new record" alert).
+ * True = done now. Never throws.
+ */
+export async function rebuildRecordsSoon(ids: readonly string[], run: (job: () => Promise<void>) => Promise<void> = enqueueWrite): Promise<boolean> {
+  const list = [...new Set(ids)];
+  if (list.length === 0) return true;
+  begin(list);
+  await keepRecordsRebuild(list);
+  let failed: { e: unknown } | null = null;
+  try {
+    await run(() => rebuildEach(list));
+  } catch (e) {
+    failed = { e };
+  }
+  const free = end(list);
+  if (failed) {
+    console.warn('[ForgeErr] records rebuild failed; kept to try again', failed.e);
+    return false;
+  }
+  await settleRecords(free);
+  return true;
+}
+
+/**
+ * R-764: the outbox's sender for a kept records rebuild (lib/outboxSenders.ts). It keeps no new note: the outbox holds
+ * the item until the send ends, and a note made during the send would be sent again and again.
+ */
 export async function sendRecordsRebuild(data: unknown): Promise<'sent' | 'drop'> {
   const ids = exerciseIdsOf(data);
   if (ids.length === 0) return 'drop';
   // A throw is a "try again" in the outbox.
-  await enqueueWrite(() => reconcilePrsForExercises(ids));
+  await enqueueWrite(async () => {
+    const every = ids.includes(EVERY_EXERCISE)
+      ? (await getDb().getAllAsync<{ exercise_id: string }>('SELECT DISTINCT exercise_id FROM set_entries WHERE is_warmup = 0')).map((r) => r.exercise_id)
+      : [];
+    await rebuildEach([...new Set([...ids.filter((id) => id !== EVERY_EXERCISE), ...every])]);
+  });
   return 'sent';
+}
+
+/** A database from before v14 has no `records_from`: then no exercise counts from a day. Any other error is not "none". */
+function noStartColumn(e: unknown): boolean {
+  return /no such column/i.test(e instanceof Error ? e.message : String(e));
 }
 
 /** Of these exercises, the ones whose records count from a day (tracker schema v14). */
@@ -74,10 +182,23 @@ export async function exercisesWithRecordStart(exerciseIds: readonly string[]): 
         `SELECT exercise_id FROM exercise_prefs WHERE records_from IS NOT NULL AND exercise_id IN (${chunk.map(() => '?').join(', ')})`,
         chunk,
       )
-      .catch(() => [] as { exercise_id: string }[]); // a database before v14 has no such column
+      .catch((e: unknown) => {
+        if (noStartColumn(e)) return [] as { exercise_id: string }[];
+        throw e;
+      });
     for (const r of rows) out.add(r.exercise_id);
   }
   return out;
+}
+
+/** Does one of these exercises count its records from a day? Not readable = yes, the safe side. Never throws. */
+async function anyRecordStart(ids: readonly string[]): Promise<boolean> {
+  try {
+    return (await exercisesWithRecordStart(ids)).size > 0;
+  } catch (e) {
+    console.warn('[ForgeErr] records that count from a day could not be read before a save; a note is kept', e);
+    return true;
+  }
 }
 
 /**
@@ -141,9 +262,12 @@ export async function fixSingleE1rmRecords(): Promise<void> {
   const rows = await db.getAllAsync<{ exercise_id: string }>(
     "SELECT DISTINCT exercise_id FROM personal_records WHERE kind = 'e1rm' AND reps = 1 AND value > weight_kg",
   );
-  if (rows.length > 0) {
-    await db.runAsync("UPDATE personal_records SET value = weight_kg WHERE kind = 'e1rm' AND reps = 1 AND value > weight_kg");
-    await reconcilePrsForExercises(rows.map((r) => r.exercise_id));
+  // R-1132 (C-67): each exercise in its own step, the "done" mark only after the last one.
+  for (const { exercise_id: id } of rows) {
+    await inOneStep(async () => {
+      await db.runAsync("UPDATE personal_records SET value = weight_kg WHERE kind = 'e1rm' AND reps = 1 AND value > weight_kg AND exercise_id = ?", [id]);
+      await reconcilePrsForExercises([id]);
+    });
   }
   await setMeta(SINGLE_FIX_KEY, '1');
 }
@@ -163,7 +287,7 @@ export async function fixLongSetE1rmRecords(): Promise<void> {
   const rows = await getDb().getAllAsync<{ exercise_id: string }>(
     `SELECT DISTINCT exercise_id FROM personal_records WHERE kind = 'e1rm' AND reps > ${E1RM_MAX_REPS}`,
   );
-  for (const r of rows) await rebuildRecordLog(r.exercise_id);
+  for (const r of rows) await inOneStep(() => rebuildRecordLog(r.exercise_id));
   await setMeta(LONG_SET_FIX_KEY, '1');
 }
 
@@ -191,38 +315,86 @@ export async function fixLighterSetE1rmRecords(): Promise<void> {
   await setMeta(LIGHTER_SET_FIX_KEY, '1');
 }
 
+/** The exercises could not be read: every record is worked out again later (the outbox), so none stays wrong. */
+async function keepEveryRecord(e: unknown): Promise<void> {
+  console.warn('[ForgeErr] records that count from a day could not be read; all records are kept to try again', e);
+  if (running.has(EVERY_EXERCISE)) everyOwed = true;
+  await keepRecordsRebuild([EVERY_EXERCISE]);
+}
+
 /**
  * After a workout is saved or edited (v14): the frozen detector that ran inside the save compares
  * with every workout ever, so an exercise whose records count from a day may be missing a row.
- * Rebuild those exercises' logs. Queued — never call it from inside an `enqueueWrite` job.
+ * Rebuild those exercises' logs. Queued — never call it from inside an `enqueueWrite` job. Never throws.
  */
 export async function reconcileRecordStartsForSession(sessionId: string): Promise<void> {
-  const rows = await getDb()
-    .getAllAsync<{ exercise_id: string }>(
+  let rows: { exercise_id: string }[];
+  try {
+    rows = await getDb().getAllAsync<{ exercise_id: string }>(
       `SELECT DISTINCT se.exercise_id AS exercise_id
          FROM set_entries se JOIN exercise_prefs p ON p.exercise_id = se.exercise_id
         WHERE se.session_id = ? AND se.is_warmup = 0 AND p.records_from IS NOT NULL`,
       [sessionId],
-    )
-    .catch(() => [] as { exercise_id: string }[]);
-  if (rows.length === 0) return;
-  await enqueueWrite(() => reconcilePrsForExercises(rows.map((r) => r.exercise_id)));
+    );
+  } catch (e) {
+    if (!noStartColumn(e)) await keepEveryRecord(e);
+    return;
+  }
+  await rebuildRecordsSoon(rows.map((r) => r.exercise_id));
 }
 
 /**
  * Audit Phase 9 review: every exercise whose records count from a day gets its record log rebuilt
  * (after an import, whose own record pass compares with every workout ever). Queued — never call
- * it from inside an `enqueueWrite` job. Nothing to do (the usual case) costs one read.
+ * it from inside an `enqueueWrite` job. Nothing to do (the usual case) costs one read. Never throws.
  */
 export async function reconcileAllRecordStarts(): Promise<void> {
-  const rows = await getDb()
-    .getAllAsync<{ exercise_id: string }>('SELECT exercise_id FROM exercise_prefs WHERE records_from IS NOT NULL')
-    .catch(() => [] as { exercise_id: string }[]); // a database before v14 has no such column
-  if (rows.length === 0) return;
-  await enqueueWrite(() => reconcilePrsForExercises(rows.map((r) => r.exercise_id)));
+  let rows: { exercise_id: string }[];
+  try {
+    rows = await getDb().getAllAsync<{ exercise_id: string }>('SELECT exercise_id FROM exercise_prefs WHERE records_from IS NOT NULL');
+  } catch (e) {
+    if (!noStartColumn(e)) await keepEveryRecord(e);
+    return;
+  }
+  await rebuildRecordsSoon(rows.map((r) => r.exercise_id));
 }
 
-/** Delete a session, then reconcile PR rows for the exercises it contained. */
+/** Delete a workout and put the records right in ONE step. When only the records fail: the delete alone, records later. */
+export async function deleteInOneStep(sessionId: string, exerciseIds: readonly string[]): Promise<{ recordsCatchUp: boolean }> {
+  try {
+    await enqueueWrite(() =>
+      inOneStep(async () => {
+        await deleteSessionRow(sessionId);
+        await reconcilePrsForExercises([...new Set(exerciseIds)]);
+      }),
+    );
+    return { recordsCatchUp: false };
+  } catch (e) {
+    console.warn('[ForgeErr] delete: the records step failed; the workout is deleted without it', e);
+  }
+  // Kept BEFORE the delete: a close between the two costs one extra rebuild, never a wrong record. In the same queued
+  // job, and held: neither a rebuild that ends now nor the outbox takes the note away before the delete.
+  const ids = [...new Set(exerciseIds)];
+  await enqueueWrite(async () => {
+    begin(ids);
+    try {
+      await keepRecordsRebuild(ids);
+      await inOneStep(() => deleteSessionRow(sessionId));
+    } finally {
+      end(ids);
+    }
+  });
+  if (await noteWaits(ids)) return { recordsCatchUp: true };
+  // The phone store did not write the note (a full phone), so no later start knows of it: tried again now.
+  return { recordsCatchUp: !(await rebuildRecordsSoon(ids)) };
+}
+/** Is the rebuild of these exercises on the phone, for later? */
+async function noteWaits(ids: readonly string[]): Promise<boolean> {
+  const kept = new Set((await readOutbox()).filter((x) => x.kind === RECORDS_REBUILD_KIND).flatMap((x) => exerciseIdsOf(x.data)));
+  return kept.has(EVERY_EXERCISE) || ids.every((id) => kept.has(id));
+}
+
+/** The coach's delete: the workout and the records of its exercises in one step (deleteInOneStep). */
 export async function deleteSessionAndReconcile(sessionId: string): Promise<void> {
   const db = getDb();
   const rows = await db.getAllAsync<{ exercise_id: string }>(
@@ -230,8 +402,7 @@ export async function deleteSessionAndReconcile(sessionId: string): Promise<void
     [sessionId],
   );
   const exerciseIds = rows.map((r) => r.exercise_id);
-  await deleteSession(sessionId);
-  await enqueueWrite(() => reconcilePrsForExercises(exerciseIds));
+  await deleteInOneStep(sessionId, exerciseIds);
   // v0.27.0: out of Health Connect too, and the widgets redone.
   void phoneAfterDelete(sessionId);
 }

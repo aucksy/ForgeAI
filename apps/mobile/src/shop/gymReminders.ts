@@ -49,6 +49,7 @@ import { apiAutoReminders, apiMembership } from './gymApi';
 import { beginGymJob, GymJobStopped } from './gymJob';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import type { NearWay } from './nearCheckIn';
 import { OFFER_KEPT_KEY, offersFromRow, type OffersAnswer } from './offer';
 import type { GymLink } from './types';
 
@@ -402,6 +403,19 @@ export function gymStampKey(reminders: readonly PlannedReminder[], accent: strin
   return JSON.stringify({ r: reminders.map((x) => [x.id, x.at, x.title, x.body]), accent, offset: new Date().getTimezoneOffset() });
 }
 
+/**
+ * R-1208: how this member checks in at a gym with check-in by location, so the words name it. Loaded here only, so the modules that
+ * import this file stay light. No answer = no: the reminder comes with its old words.
+ */
+async function wayByLocation(): Promise<NearWay | null> {
+  try {
+    return await (await import('./nearCheckInRun')).nearForReminder();
+  } catch (e) {
+    console.warn('[ForgeErr] gym reminders: is this member checked in by location', e);
+    return null;
+  }
+}
+
 async function scheduleNow(): Promise<void> {
   const link = useGymShop.getState().link;
   if (!link || !usePhonePrefs.getState().gymRemindersOn) return cancelNow();
@@ -415,6 +429,8 @@ async function scheduleNow(): Promise<void> {
     readAppJoinedAt(link.memberId),
   ]);
   const answer = kept?.answer ?? fallbackAnswer();
+  // Only the reminder of the workout offer reads it.
+  const near = offer?.answer.me ? await wayByLocation() : null;
   const out = planGymReminders({
     now: new Date(),
     memberId: link.memberId,
@@ -427,6 +443,7 @@ async function scheduleNow(): Promise<void> {
     appJoinedAt,
     // R-763: each reminder only for mornings its kept copy can still vouch for (FRESH.gymFacts).
     readAt: { plan: plan?.at ?? null, dates: kept?.at ?? null, offer: offer?.at ?? null },
+    near,
   });
   const stamp = gymStampKey(out.reminders, color.accent);
   const have = await scheduledIds(n);

@@ -71,7 +71,7 @@ beforeEach(() => {
   asked = 0;
   globalThis.fetch = (async () => {
     asked += 1;
-    return { status: 503, json: async () => ({}) };
+    return new Response(JSON.stringify({}), { status: 503 });
   }) as unknown as typeof fetch;
   setQaPlanBuild(false);
   setQaJoinProofBuild(true);

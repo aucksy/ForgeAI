@@ -15,7 +15,7 @@
 import { addDays, tinyDate, tinyDateWithYear, weekStartISO } from '@/lib/date';
 import { E1RM_MAX_REPS, estimatedOneRepMax } from '@/lib/e1rm';
 import { trimNum } from '@/lib/format';
-import { kgToShown, weightUnitOf } from '@/lib/units';
+import { fmtW, kgToShown, weightUnitOf } from '@/lib/units';
 import type { UnitSystem } from '@/types/models';
 
 import type { Muscle } from '../catalog/muscles';
@@ -308,7 +308,7 @@ export function dayText(iso: string, today: string): string {
 export function liftLastText(l: Pick<LiftSeries, 'unit' | 'points'>, units: UnitSystem, today: string): string {
   const last = l.points[l.points.length - 1];
   if (!last) return '';
-  const set = l.unit === 'kg' ? `${trimNum(kgToShown(last.best.weightKg, units))} ${weightUnitOf(units)} × ${last.best.reps}` : `${last.best.reps} ${last.best.reps === 1 ? 'rep' : 'reps'}`;
+  const set = l.unit === 'kg' ? `${fmtW(last.best.weightKg, units)} × ${last.best.reps}` : `${last.best.reps} ${last.best.reps === 1 ? 'rep' : 'reps'}`;
   return `${set} · ${dayText(last.dateISO, today)}`;
 }
 

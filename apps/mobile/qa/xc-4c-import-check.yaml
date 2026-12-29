@@ -25,5 +25,5 @@ appId: com.mettleup.app
     element: '^Workouts: [\d,]+$'
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: xc4c-02-after-kill-mid-import

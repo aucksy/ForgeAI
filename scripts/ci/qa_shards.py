@@ -45,11 +45,13 @@ SHARDS = [
     ("6-uat-c", "none"),
     # R-1050 (owner, 13 Dec 2026: "release process 100 times faster without ... compromising the accuracy"):
     # 6 shards of ~190 min became 9 of ~130 min. Same parts, same order inside a shard, nothing skipped: only
-    # more emulators at the same time (11 jobs with canary + affected; GitHub Pro runs 40 at once, 18 Dec 2026).
+    # more emulators at the same time (12 jobs with canary + affected; GitHub Pro runs 40 at once, 18 Dec 2026).
     # More shards would not end a whole run sooner: shard 1, the A..R chain, is the floor (machine-wait).
     ("7-uat-d", "none"),
     ("8-uat-e", "none"),
     ("9-uat-f", "none"),
+    # 25 Dec 2026: the nine groups were full (up to 145 min); a tenth takes the newest parts and one from each full one.
+    ("10-uat-g", "none"),
 ]
 # What the opt-in extra "uat" runs, per shard: uatc = the UAT chain itself (one piece: each flow leans on the
 # one before); every u-part starts from a fresh install + the demo (each proven alone with `only`), so they
@@ -58,14 +60,16 @@ UAT_SPLIT = {
     # R-1050 (13 Dec 2026): packed longest-first onto the least-loaded shard by PART_MINUTES, so every shard
     # ends near the A..R chain of shard 1 (the floor; shard 1 now carries only u701, which needs part D).
     # Was (R-884/R-932): 6 shards of ~183-196 min each, so a whole run waited ~3 h 20 min.
-    "2-gym-backup": "u358 u782b u727 u1014 u728 u704 u1131c",               # 57 + gate 20 + 49 + 17 = ~143 min (u1131c: R-1131)
-    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484 uf510",              # 66 + 76 = ~142 (uf510: R-1164)
-    "4-workout": "uatc u763 u461 u630 u444 uf438a u401",                     # W 16 + uatc 72 + 35 + F438 ~20 (guess until its first run) = ~143
-    "5-uat-b": "u725 ulook u917 u951 u438 u456 u862m u690 u501 u1131 u76",   # ~145 (u1131: R-1131; u76 moved here for u1140, R-1298)
-    "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u420 u198 u404 u1131g",  # ~137 (u420: R-1133, u1131g: R-1131)
-    "7-uat-d": "u454 u891 u638 u637 u634 u791 u355 u1023 u632 u580 u1140",  # ~142 (u580: R-1134, u1140: R-1140)
-    "8-uat-e": "u482 u709 u344 u436 u858 u878 u203 u729 u705 upic u239 u1136a",  # ~141 (u1136a: R-1136)
-    "9-uat-f": "u781 u750 u702 u439 u731 u795 u698 u452 u199 u942 u1132 u862",  # + clip 10 = ~141 (u1132: R-1132; u862 moved here for u1131c)
+    "2-gym-backup": "u358 u782b u727 u1014 u728 u704",                      # 57 + gate 20 + 49 = ~126
+    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484",                    # 66 + 64 = ~130
+    "4-workout": "uatc u763 u630 u444 uf438a u401",                          # W 16 + uatc 72 + 26 + F438 ~20 = ~134
+    "5-uat-b": "u725 ulook u917 u951 u438 u456 u862m u690 u729",             # ~132
+    "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u198 u404",         # ~129
+    "7-uat-d": "u454 u891 u638 u637 u634 u791 u355 u1023 u632 u76",          # ~129
+    "8-uat-e": "u482 u709 u344 u436 u858 u878 u203 u501 u705 upic u239",     # ~130
+    "9-uat-f": "u781 u750 u702 u439 u731 u795 u698 u452 u199 u942",          # + clip 10 = ~130
+    # 25 Dec 2026: the parts of the last batches, one or two from each full group, plus uf510 (R-1164).
+    "10-uat-g": "uf510 u1131c u1131 u1131g u1132 u1330 u1136a u1136b u1140 u1145w u_boardkg u580 u420 u461 u862",  # ~125 (u1330: R-1330)
 }
 # R-932: parts every whole run adds that are NOT in the uat chain. u701 runs in shard 1 after the A..R chain (it
 # leans on part D's body weights; TF-031). dnd, longrest and anim run after part M (run-device-qa.sh QA_EXTRA
@@ -83,7 +87,7 @@ GATE_SPLIT = {
 PART_MINUTES = {
     "uatc": 72.0,
     "u355": 7.5, "u344": 19.8, "u358": 13.2, "u366": 9.9, "usel": 6.6, "u198": 4.6, "u194": 12.1, "upic": 4.4,
-    "u456": 6.8, "u461": 9.0, "u517": 4.8, "u239": 5.6, "u637": 13.7, "u634": 10.4, "u942": 2.5, "u1011": 8.5, "u1023": 6.0, "u1131": 12.0, "u1132": 7.0, "u1131g": 8.0, "u1131c": 17.0, "u1140": 11.0, "u580": 6.0, "u1136a": 8.0, "u632": 4.7, "u704": 4.7,
+    "u456": 6.8, "u461": 9.0, "u517": 4.8, "u239": 5.6, "u637": 13.7, "u634": 10.4, "u942": 2.5, "u1011": 8.5, "u1023": 6.0, "u1131": 12.0, "u1132": 7.0, "u1330": 3.0, "u1131g": 8.0, "u_boardkg": 7.0, "u1131c": 17.0, "u1140": 11.0, "u580": 6.0, "u1136a": 8.0, "u1136b": 9.0, "u1145w": 8.0, "u632": 4.7, "u704": 4.7,
     "u709": 20.8, "u725": 62.5, "u728": 5.2, "u630": 7.1,
     "u401": 4.0, "u199": 4.3, "u404": 3.3, "u452": 4.9, "u501": 2.5, "u438": 8.2, "u444": 4.8, "uf438a": 20.0, "u439": 15.4,
     "u436": 14.4, "u454": 35.0, "u576": 20.2, "ulook": 17.3, "uage": 4.2, "u482": 27.4, "u484": 2.4, "u203": 7.7,
@@ -96,9 +100,12 @@ PART_MINUTES = {
     # u782b, longrest (two rests asleep + a 2-min timeout), clip, anim (dnd measured in run 47260695427: ~6).
     # u917 + R-966 (10 Dec 2026): three more flows (Profile number, stale and fresh Play code), ~3 min more.
     # u1131 (R-1131, 23 Dec 2026): 7 new-phone starts, a guess until its first run.
-    # u1132 (R-1132, 24 Dec 2026): one demo start, two workouts, two restarts, a guess until its first run. u1131g: 2 new phones, a guess too. u1131c (24 Dec 2026): 9 joins and 9 starts, a guess too. u1140 (R-1140, 24 Dec 2026): 2 new phones, a guess too.
+    # u1132 (R-1132, 24 Dec 2026): one demo start, two workouts, two restarts, a guess until its first run. u1131g: 2 new phones, a guess too. u1131c (24 Dec 2026): 9 joins and 9 starts, a guess too. u1140 (R-1140, R-1298): 6 new phones, 11 minutes.
+    # u_boardkg (R-1157, 25 Dec 2026): 1 new phone, one join, one workout of three sets, a guess until its first run.
+    # u1330 (R-1330, 25 Dec 2026): 1 new phone, one short flow, a guess until its first run.
     # u580 (R-1134, 23 Dec 2026): 1 new phone, four short calls, a guess until its first run.
-    # u1136a (R-1136, 24 Dec 2026): 1 new phone, one flow, a guess until its first run.
+    # u1136a (R-1136, 24 Dec 2026): 1 new phone, one flow, a guess until its first run. u1136b: 1 new phone, four flows, a guess too.
+    # u1145w (R-1145, 24 Dec 2026): 1 new phone, one flow in three calls, a guess until its first run.
     # u420 (R-1133, 23 Dec 2026): one flow from the demo, a guess until its first run.
     # uf510 (R-1164): its two clean runs alone (51643897037, 51643971601) took 14.6 and 14.1 min with the phone's start.
     "u673": 41.0, "u750": 23.2, "u702": 19.1, "u782": 17.8, "u788": 16.5, "u792": 11.4, "u731": 10.8,
@@ -107,7 +114,7 @@ PART_MINUTES = {
     "u782b": 10.0, "u791": 9.0, "u951": 10.0, "u957": 10.0, "u952": 8.0, "u1014": 7.0, "uf510": 12.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
 }
 SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
-              "5-uat-b": 0.0, "6-uat-c": 0.0, "7-uat-d": 0.0, "8-uat-e": 0.0, "9-uat-f": 0.0}
+              "5-uat-b": 0.0, "6-uat-c": 0.0, "7-uat-d": 0.0, "8-uat-e": 0.0, "9-uat-f": 0.0, "10-uat-g": 0.0}
 SHARD_SLACK = 15.0
 # Every whole run starts a ~10-minute canary next to the shards (fresh install + demo, an empty workout, the
 # What's new card, the Profile chart: the screens most flows pass through). The matrix fails fast, so a red

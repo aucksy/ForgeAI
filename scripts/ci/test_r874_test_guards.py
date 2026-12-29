@@ -86,7 +86,10 @@ class TapLint(unittest.TestCase):
         now = T.count([p.read_text(encoding="utf-8") for p in sorted(QA.glob("*.yaml"))])
         base = T.load_baseline()
         self.assertLessEqual(now["point"], base["point"])
-        self.assertLessEqual(now["point"], 14)
+        # 14 -> 15 (testing chat yes, 21 Dec 2026): apps/mobile/qa/ios-f444-gym-push-page.yaml taps Apple's banner by
+        # place: the banner is outside the app and not in Maestro's screen tree on iOS 26; the flow passes only when
+        # the gym's Messages page opens.
+        self.assertLessEqual(now["point"], 15)
 
 
 class AppKey(unittest.TestCase):
@@ -132,7 +135,7 @@ class IphoneList(unittest.TestCase):
 
     def test_changed_numpad_step_lists_gate_qr(self):
         rep = F.report("", "", ["apps/mobile/qa/step-ios-numpad-close.yaml"])
-        self.assertEqual(rep["ios"], ["ios-gate-qr", "ios-r1131-gym", "ios-r866"])
+        self.assertEqual(rep["ios"], ["ios-gate-qr", "ios-r1131-gym", "ios-r1142", "ios-r866"])
 
     def test_env_values_are_filled_into_a_sub_flow(self):
         self.assertEqual(F.expand_env("Mark ${EX} ${ROW} complete", {"EX": "Dips", "ROW": "set 1"}),
@@ -157,11 +160,18 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1131",  # R-1131: the starts of a join on a new iPhone (trial only)
          "ios-r1132",  # R-1132: the earlier workout is saved and opens again (trial only, alone)
          "ios-r1131-gym",  # R-1131: a join from the Gym tab, number on no list (trial only, alone)
+         "ios-boardkg",  # R-1157: the leaderboard shows the kg you lift (trial only, alone)
          "ios-r1131c",  # R-1131: every answer of the desk to a member who waits (trial only, alone)
          "ios-r1140",  # R-1140: a later try links a found member; the terms page comes first (trial only)
+         "ios-r1142",  # R-1142: a check-in and a how-to on a stalled line (trial only)
          "ios-f580",  # R-1134: pictures of the wait after the tap on Join and verify with WhatsApp (trial only)
          "ios-f420-save-routine",  # R-1133: Save routine, and the treadmill's Incline box (trial only)
-         "ios-r1136-gym-change"]  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
+         "ios-r1136-gym-change",  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
+         "ios-r1136-undo",  # R-1136: Undo after a removed set (trial only)
+         "ios-r1145-words",  # R-1145: the words on a screen match what happened (trial only)
+         "ios-f444",  # F444: a gym's pop-up on iPhone (trial only, alone, join group)
+         "ios-r1152-photos",  # R-1152: the member's photos after the iPhone moved the app's folder (trial only)
+         "ios-r1208-near"]  # R-1208: the pictures of check-in by location (trial only, alone, by its name)
 
 
 class Workflow(unittest.TestCase):

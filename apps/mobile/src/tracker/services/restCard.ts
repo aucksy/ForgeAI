@@ -62,6 +62,9 @@ interface Native {
   backgroundRestricted?(): boolean;
   openAlertChannelSettings?(): boolean;
   openAppSettings?(): boolean;
+  /** R-1136 (24 Dec 2026): the phone's page of one kind of alert; an older native piece lacks these two. */
+  openChannelSettings?(id: string): boolean;
+  phoneTakesSound?(): boolean;
   /**
    * Phase 6 ("Done"); an older native piece lacks these. exKey null = no Done button. `values`:
    * the row's grey hint (`hintSignature`), carried on the button and handed back with the tap.
@@ -109,6 +112,8 @@ interface Native {
   setWatchOpen?(on: boolean): boolean;
   /** R-1161: the live workout's start time, for every item about it to the watch. Older native pieces lack it. */
   setWatchWorkout?(startedAt: number): boolean;
+  /** R-1270: the data on this phone was erased: the watch forgets its copy. Older native pieces lack it. */
+  clearWatch?(): boolean;
   /** F67: "none" | "installed" | "missing" | "unknown" (watchInstall.ts). Older native pieces lack it. */
   watchAppState?(): Promise<string>;
   /** F67: open the watch's Play Store on MettleUp: "opened" | "installed" | "none" | "failed" | "unknown". */
@@ -144,6 +149,10 @@ function N(): Native | null {
     mod = null;
   }
   return mod;
+}
+/** Tests only: a stand-in for the native piece (null: none). */
+export function setRestNativeForTest(n: unknown): void {
+  mod = n as Native | null;
 }
 
 /**
@@ -257,6 +266,14 @@ export function syncWatchAccent(): void {
   } catch (e) {
     console.warn('[ForgeErr] the gym colour was not handed to the watch', e);
   }
+}
+
+/** R-1270: "Erase all data": the watch forgets its copy too. Throws when the phone's part fails (the erase tries again). */
+export function clearWatch(): void {
+  const n = N();
+  if (!n?.clearWatch) return;
+  watchAccentSent = undefined; // the phone's part forgets the colour too: the next workout hands it over again
+  if (n.clearWatch() !== true) throw new Error('the watch\'s "forget" was not taken'); // no context: the erase must not say "erased"
 }
 
 /**
@@ -666,6 +683,16 @@ export function openAlertChannelSettings(): boolean {
   return call((n) => n.openAlertChannelSettings?.()) === true;
 }
 
+/** R-1136: the phone's page of the kind of alert `id` (its channel). False when it could not be opened. */
+export function openChannelSettings(id: string): boolean {
+  return call((n) => n.openChannelSettings?.(id)) === true;
+}
+
+/** R-1136: a phone that takes the sound of most apps' alerts away (OPPO, OnePlus, realme). False when not known. */
+export function phoneTakesSound(): boolean {
+  return call((n) => n.phoneTakesSound?.()) === true;
+}
+
 /** ForgeAI's own Android page (battery and background settings). False when it could not be opened. */
 export function openAppSettings(): boolean {
   return call((n) => n.openAppSettings?.()) === true;
@@ -723,6 +750,16 @@ export function phoneRingerMode(): RingerMode | null {
   if (v === 1) return 'vibrate';
   if (v === 2) return 'normal';
   return null;
+}
+
+/**
+ * R-1136: may the app play a short sound of its own (a new record, the end of a plank)? Not on silent or vibrate;
+ * yes when the ringer is not known (an iPhone keeps its own silent switch; an old build). Never [ringerMode] for
+ * these: that one is the rest bell's answer, "silent" also on a ringing phone once a rest was handed to the card.
+ */
+export function phoneMayRing(): boolean {
+  const m = phoneRingerMode();
+  return m === null || m === 'normal';
 }
 
 /**

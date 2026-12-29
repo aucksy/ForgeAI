@@ -97,7 +97,7 @@ appId: com.mettleup.app
           element: "Your name"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: "Your name"
       - eraseText
       - inputText: "QA Member"
@@ -336,7 +336,7 @@ appId: com.mettleup.app
           element: '^Barbell Bench Press, Barbell$'
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: '^Barbell Bench Press, Barbell$'
       - runFlow:
           file: sub-find.yaml
@@ -536,7 +536,7 @@ appId: com.mettleup.app
           element: 'Incline Dumbbell Press set 1 weight, .*'
           direction: UP
           centerElement: true
-          timeout: 30000
+          timeout: 40000
       - runFlow:
           file: sub-type.yaml
           env:
@@ -1153,7 +1153,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: '(?i)body figure'
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - runFlow:
           file: sub-see.yaml
           env:

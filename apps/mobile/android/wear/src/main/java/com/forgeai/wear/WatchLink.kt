@@ -14,4 +14,17 @@ object WatchLink {
     seq == 0L ||
       (fresh && link.isNotEmpty() && link != lastLink) ||
       (seq > lastSeq && (fresh || link == lastLink || lastLink.isEmpty()))
+
+  /**
+   * R-1270: did the phone write this stored state before it was erased? The "forget" names the last number before the erase
+   * ([upTo]) and the install whose counter gave it ([upToLink]), so the state's own number says it, whatever comes first and
+   * however late the "forget" is sent. A state of another install has another counter, so nothing can be said about it: it
+   * stays, always. [link] empty = an older app wrote it; its numbers follow the same clock. PURE.
+   */
+  fun writtenBefore(seq: Long, link: String, upTo: Long, upToLink: String): Boolean =
+    (link == upToLink || link.isEmpty()) && seq <= upTo
+
+  /** R-1270: an item of the erased time that arrives after the "forget" (two paths have no order): it is not read. PURE. */
+  fun erased(seq: Long, link: String, clearUpTo: Long, clearUpToLink: String): Boolean =
+    link.isNotEmpty() && link == clearUpToLink && seq in 1L..clearUpTo
 }

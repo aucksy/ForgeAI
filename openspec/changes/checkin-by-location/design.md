@@ -6,7 +6,7 @@ App paths are under apps/mobile/src, panel paths under apps/dashboard/src/crm, d
 From 27 January 2027 every app that asks for exact location on Android must file a form in Play Console. It has to say why "about here" (3 square kilometres or more) or Google's own location button (one tap by the user) is not enough. For apps that target Android 17 the button is required when exact location is needed only for a moment. Our app targets Android 16 (level 36) today.
 - Our look comes by itself at the start of a workout. Google's pages allow "area specific actions", but they say nothing about a gym visit. **Google may refuse it.** Nobody can know before the form is filed.
 - We build now (his order of 25 Dec). Task 4.6 files the form with the text of "Store forms" before the app is sent.
-- **When Google refuses:** the automatic look goes out on Android. The member taps a button "I'm at the gym" on the workout screen, and the phone looks then. The database, the panel and most of the app stay as planned. It then needs one tap, so his yes is asked again.
+- **When Google refuses:** the automatic look goes out on Android. The member taps a button "I'm at the gym" on the workout screen, and the phone looks then. The database, the panel and most of the app stay as planned. It then needs one tap, so his yes is asked again. That way in short: at the start of a workout, and only for a member with the spot, one line above the bar at the bottom says "At {gym}?" with the button "I'm at the gym". A tap looks once. Near = "Your visit is saved when you save this workout."; far or cannot tell = "Scan the QR to check in." with "Scan QR". The sheet of D7 then comes at the first tap.
 - The iPhone has no such rule.
 
 ## How it works today (read in the code, origin/main ef4910616, 24 Dec 2026)
@@ -65,10 +65,10 @@ From 27 January 2027 every app that asks for exact location on Android must file
 So the limit is 150 m, up to 250 m when the phone is unsure. The saved spot itself may be 50 m off, so the real limit can reach about 300 m.
 
 **D6. When the app looks.** All of these must be true:
-- The gym's spot is in `near_spots`; the member said Continue for this gym; the switch is on; `profileUnder18()` and `isDemoData()` are false.
+- The gym's spot is in `near_spots`; the member tapped Continue for this gym; `profileUnder18()` and `isDemoData()` are false.
 - An account is signed in, and it is the one in `near_owner`. That note holds the member id of the gym link and the account that was signed in when the app first saw this link. A new join has a new member id, so it gets its own owner. So a second person on this phone never sends a visit for the first one. Known limit: when a second person is already signed in on the day this app version is installed, the app takes that person for the owner.
-- The phone's permission is granted **and exact**. With a rough one there is no look and no line, only the row.
-- `hasServicesEnabledAsync()` is true. Off = no look and no line, only the row.
+- The phone's permission is granted **and exact**. With a rough one there is no look, only the offer on the summary page.
+- `hasServicesEnabledAsync()` is true. Off = no look, only the offer on the summary page.
 - `AppState.currentState` is 'active'; a workout is active (`useActiveWorkout`), `isCorrecting(state)` is false, and `startedAt` is less than 3 hours ago.
 - This workout has no "near" look yet, this start has fewer than 2 finished looks, and no visit by location was sent and no `alreadyIn` came for the India day of this look.
 
@@ -77,61 +77,84 @@ How it goes:
 - **Read at once:** after a join, a leave or a switch of gym; when the person of the gym link signs in; and when the gym knows the member for the first time (verified, or added by the desk) and had said "no spot" before. So a member who has just joined or verified gets the sheet at the next workout start. A spot that the owner saves, moves or turns off reaches a phone with a valid answer within 12 hours; a visit after "off" is refused by the server at once.
 - First look: at once. Second look: only after "far" or "cannot tell", 10 minutes or more after the first one, at the first moment when the app is in front.
 - A look: `getLastKnownPositionAsync({maxAge: 30000, requiredAccuracy: 50})`; when that is not "near", `getCurrentPositionAsync({accuracy: High, mayShowUserSettingsDialog: false})` with our own limit of 12 seconds (the package has none). The `false` stops Android's own "turn on location" box.
-- **A "near" look is only kept** (`near_try`: the start time of the workout, the number of looks, the time of the "near" look). Nothing is sent and nothing is shown, except the row in the Gym tab.
+- **A "near" look is only kept** (`near_try`: the start time of the workout, the number of looks, the time of the "near" look). Nothing is sent and nothing is shown.
 - **The save makes the visit.** `onFinish` in app/session/active.tsx calls `nearWorkoutSaved(before.startedAt)` directly after `finish()` gave an id, without waiting for it (after `finish()` the store's own start time is empty). When `near_try` belongs to that start and holds a "near" time, that time goes into the waiting visits and is sent at once (D9). The account check of `near_owner` runs again here. The save never waits for location or internet.
 - A workout that is discarded, or never saved, gives no visit: the next start writes over `near_try`. **First it looks back:** at app start, and before `near_try` is written over, the app reads if a workout with exactly this start time was saved (tracker sessions, `started_at`); when it was, the visit is made now. So an app that was killed between the save and the send loses nothing. An edit, a past workout and an import never call this.
 - When a look still runs at the save, the app waits for it (12 seconds at most) and then decides. When the app leaves the front in that time, that look is over and gives no visit; there is no look after the save.
-- A QR scan on this phone that worked (`checkInAtGym`, shop/gymActions.ts:249, new or `alreadyIn`) marks the India day as done: no look, no line. A desk check-in is not known to the phone.
+- A QR scan on this phone that worked (`checkInAtGym`, shop/gymActions.ts:249, new or `alreadyIn`) marks the India day as done: no look, no line, no offer. A desk check-in is not known to the phone.
 - **Only a finished look counts.** When the app leaves the front during a look, the answer is thrown away and the app looks again when it is back in front.
 - The start time of the workout is the name of a try and is kept beside the number of looks. So an app that was killed goes on correctly. A workout cannot be started on the watch, so there is no watch part.
 
-**D7. The question.** Our sheet first, then the phone's own question. It comes 2 seconds after the workout is on the screen; the workout and its clock run on.
-- iPhone: one button, "Continue"; no × and no close by a tap beside the sheet, because Apple wants a page before its question to lead only to that question. The member can say no in the phone's question.
-- Android: "Continue" and "Not now". The ×, the back key and a tap beside the sheet all mean "Not now".
+**D7. The question (changed on 27 Dec 2026, his answer 34).** Our small sheet first, then the phone's own question. It comes 2 seconds after the workout is on the screen; the workout and its clock run on, so nothing makes the start slower.
+- Android and iPhone the same: one button, "Continue" (`mustAnswer` on both: no ×, the back key and a tap beside it do nothing). The member can say no in the phone's question.
 - The sheet is for one gym. At a new gym it comes again; when the phone already allows location, "Continue" is enough and no phone question comes.
-- After "Not now" or a no, the sheet never comes by itself again. The row stays.
-- **"Only this time" / "Allow once":** when the phone had said yes, says no now, and never said yes on a later India day than the answer, it was for one time. Then the row says it, and the sheet comes one more time by itself at the next workout start. After that only the row. When the phone had said yes on a later day too, the member changed the settings: no sheet, only the row.
-- "Set up" in the row opens the same sheet and then always asks the phone. Only when the phone still says no after that, the row changes to "Open settings".
-- **Nothing may lie under or over the sheet.** It opens only when `frontScreen()` is the workout screen, `AppState` is 'active' (this also covers the phone's own questions), the keyboard is closed, `sheetOpenNow()` is false, `useConfirmStore` has no request, `useVerifyPrompt` has no gym, and `useGymTheme` has no opening. When one of them is not true, it tries again each second for 60 seconds, then waits for the next workout start.
+- `near_ask` holds only that "Continue" was tapped for this gym: `{day, yesDay, again}`. After it, the phone's own permission decides (D6). So a member who allows it later, on the summary page or in the phone's settings, needs no other step.
+- **"Only this time" / "Allow once":** when the phone had said yes, says no now, and never said yes on a later India day than the answer, it was for one time. Then the sheet comes one more time by itself at the next workout start, and after that never.
+- **Never beside another pop-up.** At 2 seconds the app looks: `sheetOpenNow()` is false, `sheetWaitNow()` is 0, `useConfirmStore` has no request, `useVerifyPrompt` has no gym, `useGymTheme` has no opening. One of them is not true = no sheet in this workout; the next workout start looks again. The start time of such a workout is kept in the memory (`skipped`), so a new drawing of the host does not try again.
+- **Waited for:** `AppState` is not 'active' (the phone's own question about notifications at a first workout, another app, a locked screen), `frontScreen()` is not the workout page (an empty workout opens the exercise list), or the keyboard is open. The app tries again each second with all the tests above, and never sooner than 1 second after it is active again.
+- **Never in the middle of a workout:** when the workout started more than 60 seconds ago, there is no sheet in it; the next workout start looks again. This is also true for a spot that comes late, a new drawing of the host and an app that was opened again.
+- When `nearIsFor` turns false or the workout ends while the sheet is open, `open` becomes null, so it never comes back on another page.
 - `sheetOpenNow()` is a count in components/ui/sheetClock.ts that never goes under 0. One hook, `useCountsAsSheet(visible)`, counts up and down and notes the closing time. Sheet.tsx and DoneSheet.tsx use it **in place of** their own calls of `noteSheetClosed()`; the 7 other parts with their own Modal on the workout screen use it too.
 
-**D8. What the member sees**
+**D8. What the member sees (changed on 27 Dec 2026, his answer 34)**
 | When | Result | Seen |
 |---|---|---|
-| During the workout | At the gym | Nothing in the workout. The row: "You're at {gym}. Your visit is saved when you save this workout." |
-| During the workout | Far | Nothing in the workout. The row says it, with "Scan QR" |
-| After the last look | Cannot tell both times, or once "cannot tell" and once "far" | In the workout: "We could not find your location. At the gym? Scan the QR to check in.", button "Scan QR" and a close cross. It stays until closed or until the workout ends. **At most once a day** |
-| Summary page, after the save | A "near" look is kept, or a look still runs | At once "Saving your gym visit…", then one of the lines below, at the same place, so nothing jumps |
+| Gym tab | `nearIsFor` is true (D6: the spot is on this phone, the right person, 18 or over) | No "Check in", no switch, no words about location |
+| Gym tab | Everybody else | "Check in" as today |
+| During the workout | Every result | Nothing |
+| Summary page, after the save | A "near" look is kept | At once "Saving your gym visit…", then one of the lines below, at the same place, so nothing jumps |
 | | Saved | "You're checked in at Iron Temple." |
 | | Plan ended | "Your visit is saved. Your gym membership is not active today. Please see the desk." |
-| | Already in today, or the running look was not "near" | The line goes away in place (its height stays) |
+| | A look still runs | Nothing. When it ends "near", "Saving your gym visit…" comes then |
+| | Already in today (the server says `alreadyIn`) | "You're checked in at Iron Temple." |
 | | The look was on an earlier India day | "Your visit on {day} is saved." |
 | | No internet, no answer in 15 seconds, TOO_MANY or an unknown error | "Your visit at Iron Temple is saved when the internet is back." |
-| | A refusal of D9 | The line goes away in place |
-| | No "near" look | No line at all |
+| | No "near" look | The QR offer, or nothing: the table below |
 
-A visit that is sent later says nothing by itself. Only "plan ended" then stands in the row of the Gym tab until the next visit: "Your visit is saved. Your gym membership is not active today. Please see the desk." The page shows the line only when `data.session.startedAt` is the start time of the kept look.
+**The QR offer.** One pure function `scanOffer(s, tried, now)` in nearCheckIn.ts, asked once by `afterSave` in nearCheckInRun.ts, after the running look has ended and the phone was read again (`readPhone`). The first row that is true wins:
+| Row | `kind` |
+|---|---|
+| `nearIsFor` is false; or the day of the save has its visit (`doneDay`); or the offer was on the screen on this India day (`saidDay`) | null = no offer |
+| The sheet was never answered for this gym (`ask` is null) | 'not-asked' |
+| Location is off on the whole phone | 'location-off' |
+| The phone says no | 'refused' |
+| The phone gives a rough place only | 'rough' |
+| A look could not tell (`unsure`), or no look was finished | 'not-found' |
+| Every finished look was "far", this phone was never "near" at this gym (`near_ask.nearOnce`), and this kind was shown fewer than 3 times (`near_ask.farSaid`) | 'far' |
+| Else | null |
 
-The line on the summary page is one row of small text with the check mark icon, in app/session/finish.tsx directly under the answer line of the hero card (`finishAnswer`, line 386). Test id `near-saved-line`. Opening an old workout never shows it.
+- **An offer that counts only the desk** (`deskOnlyLine` is not null): every kind has the words "At the gym? For your workout offer, check in at the desk." and no "Scan QR", because a scan takes that day away from the offer. "Allow location" and "Open settings" stay.
 
-**The desk-only line** comes from one pure function, `deskOnlyLine(offer, consent, today)`: "For your workout offer, check in at the desk." It shows under the row and under the line of the summary page, only when the member's own offer runs (`mayShareDates(consent, keptOffer, memberId)` is true, today is not after `windowEndsOn`) and `countAppCheckins` is false. The sentences of the offer card stay as they are.
+- **Why to check in by hand (his words of 27 Dec 2026, 09:16):** the kinds 'refused' and 'location-off' say what the member loses, and only what is true for this gym. One pure function `handReason(board, offer, consent, today, memberId)` in nearCheckIn.ts gives the first that is true: 'challenge' = the kept leaderboard answer of this gym holds a challenge that has not ended with `measure` 'checkins' (shop/leaderboard.ts:67-71; such challenges are not live yet, so nobody reads it before they are); 'offer' = the member's own workout offer runs and counts QR check-ins (`me`, `mayShareDates`, `countAppCheckins` true, not after `windowEndsOn`); else 'plain'. A kept answer older than 48 hours counts as none. The desk-only rule below still wins.
+- The answer stands in the store as `offer: {startedAt, kind} | null`, in the memory only. A new workout, a new gym, `forgetNearCheckIn` and `nearGymScanned` set it to null.
+- When the server says SPOT_OFF, OTHER_GYM or NOT_SURE to a visit, the phone's copy of the spot is wrong: `spots` becomes empty and `spotsAt` null at once, then the spot is read, and `offer` becomes 'not-asked' directly, with no `scanOffer`, when `saidDay` is not this day. So "Check in" comes back in the Gym tab without a wait of 12 hours.
+- The new part shop/NearScanOffer.tsx draws it in app/session/finish.tsx directly under the orange card, as a card of its own in the style of the page: the words, then "Scan QR" (opens /scan) and, for 'refused', "Allow location"; for 'rough', "Open settings". It shows when `offer.startedAt` is the start time of this workout; opening an old workout never shows it. The first time it shows it calls `noteNearSaid()`. An offer that is known when the page is drawn is in the first frame. A later one opens its height in 220 ms (none with reduced motion), and its buttons work 500 ms after it shows.
+- **"Allow location"** calls the phone's question. It opens the phone's settings page of the app when the answer is no, `canAskAgain` is false and the answer came in less than 400 ms, because then the phone showed nothing. Each time the app comes back to the front while the card shows, the phone is read again: exact and on = 'allowed' in the same place, still with "Scan QR"; exact but location off = 'location-off'; rough = 'rough'; still no = 'refused' stays.
+- A member who trains at home reads the 'far' words at most 3 times, ever. They are there for a gym whose owner saved a wrong spot: his card then shows 0 visits by location, the desk checks in, and the poster works with the phone's camera (it opens the check-in page of the app).
 
-Place of the "could not find" line: in app/session/active.tsx directly before `<RecordToast />` (line 1108), in the same spot on the screen. A new record and the "+2.5 kg" line (`lastTime` in `useWorkoutUi`) always win: while one of them shows, this line waits. It is drawn on the workout screen only; when the member is somewhere else for 2 minutes, it is dropped.
+A visit that is sent later says nothing by itself. The page shows the line only when `data.session.startedAt` is the start time of the kept look. The line is one row of small text in app/session/finish.tsx directly under the answer line of the hero card. Test id `near-saved-line`.
+
+**The desk-only line** comes from one pure function, `deskOnlyLine(offer, consent, today)`: "For your workout offer, check in at the desk." It shows under the line of the visit on the summary page, only when the member's own offer runs (`mayShareDates(consent, keptOffer, memberId)` is true, today is not after `windowEndsOn`) and `countAppCheckins` is false. The sentences of the offer card stay as they are.
+
+**The Gym tab does not flicker.** The kept spot is read from the phone after the app start. A new value `known` in the store turns true when, after `ready()` and `readWho()`, one of these is true: `nearIsMine` is false, a good answer about the spot is kept, or the first read of the spot has ended (also failed or missing). A new gym link sets it to false. ShopScreen decides about the row when the tab comes to the front and keeps that until the tab is opened again, so the row never goes away under a finger. ShopScreen reports it to the GymReadyGate as a ninth part, 'check-in'; the gate's cap of 4 seconds stays.
+
+**What goes out of the build:** shop/NearLine.tsx, shop/NearCheckInRow.tsx, `findLine`, `nearRowView`, `nearRowWords`, `NearRow`, `openNearSheet`, `setNearOn`, `near_on`, `planEnded`, `fromRow`, and `EmberSwitch` goes back to where main has it when nothing else uses it. None of these was in a public version, so nothing is read or moved from old values.
 
 **D9. What each server answer does.** "The day" is always the India day of the look, not of the answer. Known limit: a workout that starts at 11:55 pm with its "near" look after midnight belongs to the first day and its visit to the second, so an offer does not count it.
 | Answer | The app does |
 |---|---|
 | ok, new | The line of D8 on the summary page; the day is done; **the offer dates go again**: wait for a running `syncOfferDates` (shop/offerActions.ts:182), remove `OFFER_SENT_KEY`, then call it once more, because the save sends the dates before the visit is on the server and the server drops a day without a visit; `syncGymRemindersQuietly()`, as after a QR scan |
-| ok, `alreadyIn` | Says nothing; the day is done |
+| ok, `alreadyIn` | The line "You're checked in at {gym}." (D8); the day is done; nothing is sent again |
 | TOO_MANY | Keeps the visit, sends it again after 60 seconds while in front, and at each next time in front |
 | No internet, a timeout, an unknown error | The same; the line "when the internet is back" shows for no internet and for a timeout |
 | BAD_KEY | `gymLetGo(key)` (shop/gymActions.ts:125) with the key that was **sent**, never the key of now; `beginGymJob` (shop/gymJob.ts:24) before every write, so a late answer never touches a new gym |
-| SPOT_OFF, NOT_SURE, OTHER_GYM, TOO_OLD, SUSPENDED (a paused gym) | Says nothing, drops the visit, the day is done |
+| SPOT_OFF, NOT_SURE, OTHER_GYM | Drops the visit, the day is done, reads the spot at once, and the summary page offers the QR scan (D8) |
+| TOO_OLD, SUSPENDED (a paused gym) | Says nothing, drops the visit, the day is done |
 | The function is not there yet | No feature until the next time the app asks the gym |
 
 A waiting visit holds the gym's code and the time of the "near" look, for 48 hours. There is one place for each day, so at most three; the oldest is sent first. When a visit of that day waits already, the first time stays. The minutes are counted when it is sent. It is sent when the app comes to the front, when the internet is back, and when the app asks the gym.
 
-**D10. A pretended location** is noticed on Android only (`mocked`); the package has no such answer on an iPhone. `mocked === true` = "cannot tell", with no accusing words. Builds where `isQaPlanBuild()` is true accept it; no other build does. In such builds only, `mettleup://qa-plan` also takes `near=here` or `near=<lat>,<lng>` (sets the spot), `nearanswer=ok|already|planended|offline|off` (a made-up server answer), `nearwait=<seconds>` (the wait before the second look), and the row shows one more line: "Test build: 84 m away, error 23 m, near".
+**D10. A pretended location** is noticed on Android only (`mocked`); the package has no such answer on an iPhone. `mocked === true` = "cannot tell", with no accusing words. Builds where `isQaPlanBuild()` is true accept it; no other build does. In such builds only, `mettleup://qa-plan` also takes `near=here` or `near=<lat>,<lng>` (sets the spot), `nearanswer=ok|already|planended|offline|off` (a made-up server answer), `nearwait=<seconds>` (the wait before the second look), and the page qa-plan shows one more line: "Test build: 84 m away, error 23 m, near".
 
 **D11. No background.** Android: ACCESS_BACKGROUND_LOCATION, FOREGROUND_SERVICE_LOCATION and the package's LocationTaskService come out of the merged manifest (`tools:node="remove"`; FOREGROUND_SERVICE is out already). iPhone: only the when-in-use text, no background mode. When Apple's upload answers ITMS-90683 for the "always" text, that key gets the same when-in-use sentence; it is never shown, because the app never asks for "always".
 
@@ -173,27 +196,32 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 - logic/workoutOffer.ts:252: "The days are given by themselves when a member qualifies. When a workout was checked in by location only, you give the days with one tap."
 - shop/OffersSection.tsx:399 and the choice at :287: "Desk and QR poster check-ins count." becomes "Desk, QR poster and location check-ins count."
 
-**App sheet**
-- Title: "Get checked in by itself"
-- Text: "When you work out at {gym} and save the workout, your gym visit is saved too."
-- Points: "Your gym sees that you came, also when you forget to scan." / "Your position never leaves this phone. Your gym sees only that you came, and when." / "We look only while you work out with the app open, never in the background."
-- Buttons: "Continue"; Android also "Not now"
+**App sheet** (27 Dec: small, one reason that is good for the member)
+- Title: "Check in without the QR scan"
+- Text: "Allow location, and your gym visit is saved with your workout at {gym}. Your location stays on this phone. Your gym sees only that you came, and when."
+- Button: "Continue"
 
 **iPhone's own question:** "MettleUp looks if you are at your gym during a workout, so your visit is saved with it. Your position stays on this phone."
 
-**Row in the Gym tab, under "Check in":** title "Check-in by location", with a switch
-- On: "Your visit is saved when you work out at {gym} and save the workout." Under it the desk-only line, when it is true
-- During a workout, after a "near" look: "You're at {gym}. Your visit is saved when you save this workout."
-- After a far look: "At {time} you were not near {gym}. Are you there? Scan the QR." Button "Scan QR"
-- After "cannot tell": "At {time} we could not find your location. Scan the QR to check in." Button "Scan QR"
-- Switched off: "Off. Scan the QR to check in."
-- Not set up yet: "Let your gym visits be saved by themselves." Button "Set up"
-- One time only: "Your phone allowed this one time only." Button "Set up"
-- Phone says no: "Your phone does not let MettleUp see your location." Button "Open settings"
-- Only a rough location: "Your phone shares only a rough location, so we cannot tell if you are at the gym. Turn on precise location for MettleUp." Button "Open settings"
-- Phone's location is off: "Location is off on this phone. Turn it on, or scan the QR." Button "Scan QR"
+**QR offer on the summary page**
+- 'not-asked': "At the gym? Scan the QR to check in."
+- 'refused', plain: "At the gym? Scan the QR, so your visit counts. Or allow location, and your visit is saved with your workout."
+- 'refused', challenge: "MettleUp cannot see your location. To take part in your gym's challenge, check in by hand: scan the QR at your gym."
+- 'refused', offer: "MettleUp cannot see your location. For your gym's workout offer, check in by hand: scan the QR at your gym."
+- 'location-off', challenge or offer: the same two, with "Location is off on this phone." as the first sentence
+- 'far': "At the gym? Scan the QR to check in."
+- every kind, for a member of an offer that counts only the desk: "At the gym? For your workout offer, check in at the desk."
+- 'location-off', plain: "Location is off on this phone. At the gym? Scan the QR, so your visit counts."
+- 'rough': "Your phone shares only a rough location, so we cannot see that you are at the gym. Scan the QR to check in, or turn on precise location in the phone settings."
+- 'not-found': "We could not find your location. At the gym? Scan the QR to check in."
+- 'allowed' (after "Allow location"): "Location is on. Your next workout at {gym} counts when you save it. At the gym now? Scan the QR to check in."
+- Buttons: "Scan QR", "Allow location", "Open settings"
 
-**Privacy notice (new paragraph, English; the Hindi says the same):** "Check-in by location (only if you switch it on). When you start a workout, and once more about 10 minutes later, the app looks at your phone's exact location for a few seconds, only while the app is open. Your phone compares it with your gym's spot. Your position itself is not sent to us or to your gym, and it is not kept. When you were at the gym and save the workout, your gym gets a visit: that you came, and when. You can switch this off in the Gym tab at any time, and use the QR poster."
+**What's new and the member's help article:** "If your gym uses check-in by location, each workout you save at the gym also saves your visit, so 'Check in' is gone from the Gym tab. Not logging a workout? Scan the QR poster with your phone's camera."
+
+**Reminder of the workout offer** (shop/autoReminders.ts), only when `nearIsFor` is true, in place of "Check in and train today.": the phone shares its exact place = "Save a workout at the gym today."; not asked yet, refused, rough or location off = "Scan the QR at the gym and train today." (his words of 27 Dec 2026: who denies location is told to check in by hand)
+
+**Privacy notice (new paragraph, English; the Hindi says the same):** "Check-in by location (only if you allow it). When you start a workout, and at most once more, 10 minutes or later, the app looks at your phone's exact location for a few seconds, only while the app is open. Your phone compares it with your gym's spot. Your position itself is not sent to us or to your gym, and it is not kept. When you were at the gym and save the workout, your gym gets a visit: that you came, when, and that it came by location. You can stop this at any time in your phone's settings, and use the QR poster."
 
 **For the help articles:** no saved workout means no visit. The desk sees the visit after the save, not when the member comes in. A home next door to the gym can count as a visit; the desk can undo it.
 
@@ -207,7 +235,7 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 | Apple, App Privacy, precise location | Collected, linked to the person, not for tracking, app functionality. The line "Not collected: precise or coarse location" in docs/ios/APP-STORE-LISTING.md changes | Not collected: "processed only on device" |
 | Cost | The store pages show "Location" under collected data; a few people may not like it | A strict reviewer can say that we hid it; then a new review and lost days |
 
-- **Google Play, form for exact location (required for every such app from 27 January 2027). The text to paste:** "MettleUp is a gym workout app. When a member of a gym works out there and saves the workout, the app also saves the gym visit. To do this it must know if the phone is inside the gym's own area, about 150 metres. Approximate location covers 3 square kilometres or more, so it cannot tell the gym from the next street. The location button does not serve this: the app looks at the start of each workout and once more about 10 minutes later, while the member is training and does not hold the phone; members forget to act at the door, and that is the problem this feature solves. Location is read only while the app is open on the screen, for a few seconds, and only for members who switched it on after our own page told them why. The position is compared on the phone, is never sent and is never kept. Members can switch it off at any time and use a QR code instead."
+- **Google Play, form for exact location (required for every such app from 27 January 2027). The text to paste:** "MettleUp is a gym workout app. When a member of a gym works out there and saves the workout, the app also saves the gym visit. To do this it must know if the phone is inside the gym's own area, about 150 metres. Approximate location covers 3 square kilometres or more, so it cannot tell the gym from the next street. The location button does not serve this: the app looks at the start of each workout and once more about 10 minutes later, while the member is training and does not hold the phone; members forget to act at the door, and that is the problem this feature solves. Location is read only while the app is open on the screen, for a few seconds, and only for members who allowed it after our own page told them why. The position is compared on the phone, is never sent and is never kept. Members can take the permission away at any time and use a QR code instead."
 - **The same in one line (when the box is short):** "Saves a member's visit to their own gym, about 150 metres wide, when they work out there. Approximate location is too rough. Read only while the app is open, compared on the phone, never sent."
 - **Google Play, background location:** no form; the app has none.
 - **Apple, notes for the reviewer:** "Location is used only while a workout is open, to see if the member is at their own gym. The phone compares the position itself. The position is never sent or kept; only the visit (the gym and the time) is saved, together with the workout."
@@ -216,9 +244,9 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 The same as in proposal.md, with the place of each thing.
 | Who | Sees | Can do | Where it is decided |
 |---|---|---|---|
-| Member: linked, verified, 18 or over, the gym's spot is on, not asked yet | The sheet, 2 seconds after the first workout start | Continue; on Android also Not now | D6, D7 |
-| Member who allowed exact location | After the save one line on the summary page; a row with a switch in the Gym tab | Switch it off | D8 |
-| Member who said no, allowed it one time only, shares a rough location, or has location off | The row in the Gym tab with the reason | "Set up", "Open settings" or "Scan QR" | D7, Words |
+| Member: linked, verified, 18 or over, the gym's spot is on, not asked yet | The sheet, 2 seconds after the first workout start; no "Check in" in the Gym tab | Continue | D6, D7, D8 |
+| Member who allowed exact location | After the save one line on the summary page; no "Check in" in the Gym tab | Stop it in the phone's settings | D8 |
+| Member who said no, allowed it one time only, shares a rough location, or has location off | After a saved workout, once a day, the QR offer with the reason; no "Check in" in the Gym tab | "Scan QR", "Allow location" or "Open settings" | D8, Words |
 | Member in an offer that counts only the desk | The same, plus "For your workout offer, check in at the desk." | Go to the desk | D8 |
 | Member with no gym, not verified, under 18, a pass member, or whose gym has no spot or more than one branch | Nothing new | Desk or QR, as today | D2, D6, D14 |
 | Owner, no spot yet | The card "Check-in by location" in Settings | "Use this spot", or paste two numbers | D12 |
@@ -231,7 +259,7 @@ The same as in proposal.md, with the place of each thing.
 | Action | Who must know | What their screen shows | How told | How fast |
 |---|---|---|---|---|
 | The owner saves the spot, or turns it on | Linked members of that gym | The sheet, for a member who was not asked yet | In the app, no message | At the first workout start after the phone has read the spot: at most 12 hours later (D6) |
-| The owner turns the spot off | Linked members | No more visits; the row goes away | In the app, no message | The server refuses at once; the row goes when the phone reads the spot again, at most 12 hours later while the app is used (D6) |
+| The owner turns the spot off | Linked members | No more visits; "Check in" is back in the Gym tab | In the app, no message | The server refuses at once; "Check in" is back at the first refused visit, or when the phone reads the spot again, at most 12 hours later while the app is used (D6, D8) |
 | A member saves a workout done at the gym | Owner and desk | The visit with the tag "Location" and the time of the look | The Visits page; no alert, like a QR visit | 60 seconds after the save (target, the same as a QR visit); with no internet when the app is next in front with internet, 48 hours at most |
 | A member discards the workout, or was not near | Nobody | The gym sees nothing | Not told | Never |
 | A member whose plan has ended saves a workout done at the gym | The member, and the desk | Member: "Your visit is saved. Your gym membership is not active today. Please see the desk." Desk: the visit | A line in the app, once; the Visits page | 15 seconds for the member |
@@ -243,7 +271,7 @@ The same as in proposal.md, with the place of each thing.
 | Touched part | Also used by | Still-works scenario | Test that proves it |
 |---|---|---|---|
 | Visits with `source` 'app' | QR check-in (poster, old app, a number of two people) | still works: the QR check-in | 0015_qr_checkin.sql, 0048_security_fixes.sql, 0917_claim_any_plan.sql, not edited; the function does not change |
-| "Check in" in the Gym tab | the scanner | still works: "Check in" opens the scanner | the Gym tab flow, run again |
+| "Check in" in the Gym tab | the scanner | still works: "Check in" opens the scanner | the Gym tab flow, run again; test/shop/nearGymTab.test.ts, one row for each person |
 | `_offer_give`, one new line | giving free days by hand | still works: free days | 0025_workout_offer.sql, not edited; new rows in the new SQL test |
 | `_offer_give`, one new line | giving free days by itself | still works: giving free days by itself | 0025_workout_offer.sql, part 11 ("11 auto", "11 once"), not edited; the new SQL test: 0 days by location = given |
 | `_offer_give`, one new line | taking back free days | still works: taking back free days | 0025_workout_offer.sql, part 9 ("9 back", "9 desk regive"), not edited; the new SQL test: the owner gives after a take-back |
@@ -265,8 +293,9 @@ The same as in proposal.md, with the place of each thing.
 | `_headers` | microphone for the assistant | still works: the desk camera and the microphone | new panelHeaders.test.ts |
 | Workout store (read only) | Workout start | still works: a workout starts at once | the start flows, run again; the store file is not edited |
 | Sheet.tsx, DoneSheet.tsx, sheetClock.ts | Every sheet of the app | still works: every sheet opens and closes as before | sheetClock test, and the sheet flows, run again |
-| active.tsx | New record line | still works: the new record line | nearLine test, and the record flow, run again |
+| active.tsx | New record line | still works: the new record line | active.tsx is as on main again except the one call after the save; the record flow, run again |
 | `syncGymRemindersQuietly` | Gym reminders | still works: the gym reminders | gymReminders test, one new row |
+| The words of a reminder | the reminder of the workout offer | still works: the gym reminders | autoReminders test, one new row for each kind of gym |
 | Android manifest, app.json | Permission list in the store answers | still works: no new permission but location | release_checks.py with approved-permissions.txt |
 | Privacy notice | Notice on the website | still works: the notice in English and Hindi | docs/legal tests; dated live read |
 | Privacy notice | Notice opened from the app | still works: the notice in English and Hindi | the app opens the same page; dated live read |
@@ -276,19 +305,18 @@ HQ shows only a count of visits; its rule (one record is one visit) does not cha
 
 ## Where the truth is
 Spot: the server table; the phone keeps a copy. Visit: the server record. Permission: the phone's own answer, read each time. Newest look: this phone only.
-**The seven kept values** (settings table, this phone only, never in the backup):
+**The six kept values** (settings table, this phone only, never in the backup):
 | Key | Holds | Ends |
 |---|---|---|
 | `near_spots` | code, gym name, lat, lng, when read | read anew after 12 hours (D6); with the gym link |
 | `near_owner` | member id of the gym link, the signed-in account; after "Delete my account" the mark "nobody" | with the gym link; only a new join sets an owner after "nobody" |
-| `near_ask` | for this gym: not asked, yes, no; the day of the answer; the newest day on which the phone said yes; if the sheet came a second time | with the gym link |
-| `near_on` | the switch | with the gym link |
+| `near_ask` | for this gym: the day of "Continue"; the newest day on which the phone said yes; if the sheet came a second time; if this phone was ever near this gym; how many times the 'far' words showed. None = not asked | with the gym link |
 | `near_try` | one workout: its start time, number of finished looks, time of the "near" look or none | the next workout start writes over it, after the look back of D6 |
-| `near_day` | the day that is done; the day of the "could not find" line; time and result of the newest look; "plan ended" of the newest visit | a new start never clears it |
+| `near_day` | the day that is done; the day of the QR offer; time and result of the newest look | a new start never clears it |
 | `near_wait` | up to three waiting visits: day, time of the look, gym code, key, start time of the workout | sent, refused, or 48 hours |
 
 ## Android and iPhone
-Same rules and words. Different: the second button on the sheet (D7); a pretended location (D10); how "rough" is read (`android.accuracy` 'coarse', `ios.accuracy` 'reduced'); the settings page that opens; Google's form.
+Same rules and words. Different: a pretended location (D10); how "rough" is read (`android.accuracy` 'coarse', `ios.accuracy` 'reduced'); the settings page that opens; Google's form.
 
 ## Cloud time
 Two new phone parts (one Android, one iPhone). Their minutes are measured in the first try-out round and written here before the land push.

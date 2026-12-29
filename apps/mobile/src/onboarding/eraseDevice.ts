@@ -339,6 +339,11 @@ function deviceSteps(): EraseStep[] {
           // R-124: the gym's opening hours kept on the phone.
           const { GYM_HOURS_KEY } = await import('@/shop/gymTimingsSync');
           await AsyncStorage.removeItem(GYM_HOURS_KEY);
+          // R-1208: check-in by location stops and empties its memory. Its kept values go with the database, so a
+          // failure here leaves nothing behind and does not count as a failed step.
+          await import('@/shop/nearCheckInRun')
+            .then((m) => m.forgetNearCheckIn())
+            .catch((e: unknown) => console.warn('[ForgeErr] erase: check-in by location', e));
         } finally {
           if (key) {
             const { leaveOnServer } = await import('@/shop/pendingLeave');
@@ -371,6 +376,20 @@ function deviceSteps(): EraseStep[] {
       },
     },
   ];
+}
+
+/** R-1270: the watch's own copy (times, the gym's colour, its screen diary, a set that waits). Nothing on an iPhone, or with an older native part. */
+const WATCH_STEP: EraseStep = {
+  name: 'watch',
+  run: async () => {
+    const { clearWatch } = await import('@/tracker/services/restCard');
+    clearWatch();
+  },
+};
+
+/** R-1270: the watch forgets its copy. Not in `deviceSteps`: it must come after the rest and the workout are reset. Never throws. */
+export async function eraseWatchCopy(): Promise<string[]> {
+  return runEraseSteps([WATCH_STEP]);
 }
 
 /** Google's call that drops the pop-up address, given at most 8 seconds so an erase offline never hangs. */
@@ -477,7 +496,10 @@ export async function eraseDeviceData(): Promise<string[]> {
 interface EraseLeftNote {
   /** Steps to run again, only while the phone is still empty. */
   steps: string[];
-  /** The old files to delete, by their full names: always safe, a new member's files have other names. */
+  /**
+   * The old files to delete, by name: always safe, a new member's files have other names. R-1152: "<folder>/<name>"
+   * inside the documents folder, because an iPhone may move that folder before the next start (`oldFileName`).
+   */
   files: string[];
   /**
    * Review G5 #1: a sign-in or gym link the failed erase itself left behind. Without this, the left-over
@@ -514,6 +536,28 @@ const STEP_FOLDERS: Record<string, readonly string[]> = {
   'progress-photos': PHOTO_FOLDERS,
 };
 
+/**
+ * R-1152: "<folder>/<name>" of one old file of the note, or null when the line does not name one file directly in one
+ * of the photo folders above (it then deletes nothing). `line` = that short form, or the whole address that an older
+ * version noted: only its folder and name count. PURE.
+ */
+function oldFileName(line: string): string | null {
+  const path = `/${line}`;
+  for (const folder of Object.values(STEP_FOLDERS).flat()) {
+    const at = path.lastIndexOf(`/${folder}`);
+    if (at < 0) continue;
+    const name = path.slice(at + 1 + folder.length);
+    let plain = name;
+    try {
+      plain = decodeURIComponent(name);
+    } catch {
+      // quiet: a "%" that is part of the name itself; the name is judged as it is
+    }
+    if (plain !== '' && plain !== '.' && plain !== '..' && !/[\\/]/.test(plain)) return `${folder}${name}`;
+  }
+  return null;
+}
+
 async function writeEraseLeft(note: EraseLeftNote): Promise<void> {
   const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
   if (note.steps.length === 0 && note.files.length === 0) {
@@ -546,7 +590,7 @@ export async function keepEraseLeft(failed: readonly string[], fs?: FileApi): Pr
       let read = false;
       for (const folder of folders) {
         try {
-          for (const entry of await files.readDirectoryAsync(`${docs}${folder}`)) note.files.push(`${docs}${folder}${entry}`);
+          for (const entry of await files.readDirectoryAsync(`${docs}${folder}`)) note.files.push(`${folder}${entry}`);
           read = true;
         } catch {
           // this folder is gone (or unreadable); the others may still list their files
@@ -602,10 +646,15 @@ export async function retryEraseLeft(opts: { hasProfile: boolean; fs?: FileApi }
     };
     const fs = opts.fs ?? (await phoneFiles());
     const files: string[] = [];
-    for (const file of left.files) {
+    for (const line of left.files) {
+      const file = oldFileName(line);
+      if (!file) {
+        console.warn('[ForgeErr] erase: a line of the note names no photo file; dropped');
+        continue;
+      }
       try {
-        if (!fs) throw new Error('no file system');
-        await fs.deleteAsync(file, { idempotent: true });
+        if (!fs?.documentDirectory) throw new Error('no file system');
+        await fs.deleteAsync(`${fs.documentDirectory}${file}`, { idempotent: true });
       } catch (e) {
         console.warn('[ForgeErr] erase: an old file is still busy; tried again at the next start', e);
         files.push(file);
@@ -614,7 +663,9 @@ export async function retryEraseLeft(opts: { hasProfile: boolean; fs?: FileApi }
     let steps: string[] = [];
     if (left.steps.length > 0) {
       if (await phoneStillEmpty(opts.hasProfile, left)) {
-        const all = [...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()];
+        // R-1270: the watch first, right after the check: a slow step before it could give the member time to start a
+        // workout, and a "forget" that is made then would close it on the watch.
+        const all = [WATCH_STEP, ...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()];
         steps = await runEraseSteps(all.filter((s) => left.steps.includes(s.name)));
       } else {
         console.warn(`[ForgeErr] erase: dropped ${left.steps.join(', ')}: someone new uses this phone now`);

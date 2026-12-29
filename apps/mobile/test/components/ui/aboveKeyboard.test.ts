@@ -53,22 +53,28 @@ describe('Screen gives the room only when a part asks for it', () => {
     expect(ask).toContain('keyboardCover({ pageBottom: y + h, keyboardTop: top })');
     expect(ask).toContain('reveal(node);');
     expect(screen).toContain('viewHeight: scrollH.current - keyboardOver.current');
-    expect(screen).toContain('screenEndRoom({ insetBottom: insets.bottom, held }) + typingRoom');
+    // One keyboard, one room: ui/useTypingRoom.ts makes it. The page adds no second one at its end.
+    expect(screen).toContain('paddingBottom: screenEndRoom({ insetBottom: insets.bottom, held }),');
+    expect(screen).toContain('automaticallyAdjustKeyboardInsets={typing.automaticallyAdjustKeyboardInsets}');
+  });
+  it('while box and button are kept in sight, the rule for the box alone does not pull the page back', () => {
+    expect(screen).toContain('if (pendingReveal.current?.until !== Number.POSITIVE_INFINITY) typing.onContentSizeChange?.();');
   });
   it('a card that comes in above the box later: the page looks again until the box lets go of the cursor', () => {
     expect(ask).toContain('pendingReveal.current.until = Number.POSITIVE_INFINITY');
     expect(ask).toContain('if (pendingReveal.current) pendingReveal.current.until = 0;');
     expect(ask.indexOf('until = 0')).toBeLessThan(ask.indexOf('reveal(node);'));
   });
-  it('the room goes when the keyboard has closed', () => {
-    expect(screen).toContain("Keyboard.addListener('keyboardDidHide', noRoom)");
-    expect(screen).toContain('if (!Keyboard.isVisible()) noRoom();');
+  it('nothing counts as covered when the keyboard has closed', () => {
+    const hide = screen.slice(screen.indexOf("Keyboard.addListener('keyboardDidHide'"));
+    expect(hide.slice(0, 120)).toContain('keyboardOver.current = 0;');
+    expect(ask).toContain('Keyboard.isVisible() ? keyboardCover(');
   });
   it('negative: the plain reveal of an opened card asks for no keyboard room', () => {
     const plain = screen.slice(screen.indexOf('const reveal = useCallback'), screen.indexOf('}, [runPendingReveal]);'));
     expect(plain.length).toBeGreaterThan(50);
     expect(plain).not.toContain('Keyboard');
-    expect(plain).not.toContain('setTypingRoom');
+    expect(plain).not.toContain('keyboardOver');
   });
   it('a slow phone: the page looks again when its own height changes', () => {
     const layout = screen.slice(screen.indexOf('scrollH.current = e.nativeEvent.layout.height;'), screen.indexOf('onScroll={(e) =>'));

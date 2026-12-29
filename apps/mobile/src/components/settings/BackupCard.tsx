@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { renewPhotoCopies } from '@/backup/renewPhotoCopies';
 import { RestoredUntidyError, shownBackupError } from '@/cloud/backupWords';
 import { askConfirm, Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -222,6 +223,7 @@ export function DriveRestoreCard() {
   };
 
   const refreshScreens = async (): Promise<void> => {
+    void renewPhotoCopies(); // R-1153: after a restore and after its undo; the result never waits for it
     await Promise.all([useDashboard.getState().refresh(), useChat.getState().load()]);
   };
 

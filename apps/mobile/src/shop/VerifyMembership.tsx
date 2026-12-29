@@ -18,14 +18,14 @@ import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
 import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
-import { askDesk, becomeMember, contactDesk, joinAgain, joinAsksWhatsApp, keptProof, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { askAnotherNumber, askDesk, becomeMember, contactDesk, joinAgain, joinAsksWhatsApp, keptProof, numberAsked, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { JOIN_QUIET_WORDS, keptNumberTyped } from '@/onboarding/joinQuiet';
 import { joinVideoOnVerify } from '@/lib/helpVideos';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { COME_BACK_WORDS, isComeBack, notOnListShow, type NotOnListShow } from './comeBack';
-import { FIND_GYM } from './findGym';
+import { FIND_GYM, mobile10 } from './findGym';
 import { useBackOnline } from './useBackOnline';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
@@ -82,7 +82,7 @@ export function VerifyMembership({
   const error = useGymFirst((s) => s.error);
   const openedAt = useGymFirst((s) => s.openedAt);
   useBackOnline(error, () => useGymFirst.setState({ error: null }));
-  const { phase, here } = useWaCheck(step === 'waiting' ? start : null, error !== null, openedAt);
+  const { phase, here } = useWaCheck(step === 'waiting' ? start : null, error, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp. Only for what is drawn.
   const shownStep = here ? 'form' : step;
   // join-one-journey B2: what this step draws; a join with a kept number has no WhatsApp message (`start` is null).
@@ -129,6 +129,15 @@ export function VerifyMembership({
   const [opens, setOpens] = useState(false);
   /** The page waits: nothing starts a second time, and the number stays the one that she verifies. */
   const wait = busy || here;
+
+  // F590: "Use another number" brings this box back empty, with the cursor in it.
+  const askNumber = useGymFirst((s) => s.askNumber);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (!askNumber || shows !== 'form' || !numberBox.current) return;
+    numberAsked();
+    numberBox.current.focus();
+  }, [askNumber, shows]);
 
   useEffect(() => {
     let live = true;
@@ -189,6 +198,7 @@ export function VerifyMembership({
           <WithPadDone screen="verify-membership">
             {(barId) => (
               <TextInput
+                ref={numberBox}
                 value={number}
                 editable={!wait}
                 onChangeText={(t) => {
@@ -243,6 +253,8 @@ export function VerifyMembership({
           startAgainLabel={FIND_GYM.startAgain}
           onOpen={() => openWhatsApp(start)}
           onStartAgain={restartVerify}
+          typedNumber={mobile10(number)}
+          onUseAnother={askAnotherNumber}
           busyLine={step === 'saving' || step === 'checking' ? GYM_FIRST_WORDS.checking : null}
           testID="verify-membership-waiting"
         />

@@ -135,7 +135,7 @@ The privacy notice update is shared with 1b (L4).
 
 - Lane: Full (notifications, member data)
 - Source: his test 17 Dec 2026 (R-1080 #18) and his yes 18 Dec 2026 (#108, R-1098)
-- Chat: local_2181c11d (planning side session of local_3a80703d); build chat 5e3e4618-cfcd-40ba-b6c6-b87335bbb4b3 (build-f444, 21 Dec 2026)
+- Chat: local_2181c11d (planning side session of local_3a80703d); build chat 5e3e4618-cfcd-40ba-b6c6-b87335bbb4b3 (build-f444, 21 Dec 2026); the switch and the landing: ad838a12-23d2-4f33-8d21-6577c3d257a3 (25 Dec 2026)
 - Preview: yes: it changes what an iPhone member sees (the iPhone preview is the TestFlight build)
 - Critic review: review.md
 - Design board: none (no new screen; Apple's own pop-up and the existing banner)

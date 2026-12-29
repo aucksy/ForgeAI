@@ -10,11 +10,13 @@
  *  - still works: gym messages; join verify page, number sign-in, wrong number; check-in scanner, notification question;
  *  - "Try again" with no internet (the welcome page).
  * And of openspec/changes/found-member-gets-linked (gym-link-kept): a tap needs no second message.
+ * And of openspec/changes/join-lost-answer-says-so (R-1341): a lost list answer, and a lost good answer.
  */
 import { createElement, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CheckStatus } from '@/shop/findGym';
+import { dropTrack } from '@/onboarding/waCheckTrack';
 import type { SignInOutcome } from '@/store/accountStore';
 
 type Camera = { granted: boolean; canAskAgain: boolean; status: string };
@@ -46,6 +48,10 @@ const srv = vi.hoisted(() => ({
   /** The proofs that went to the gym, and its answers (a promise: the answer is still on its way). */
   claims: [] as string[],
   claimAnswers: [] as unknown[],
+  /** The answers of the gym's list, how often it was asked, and the desk requests. */
+  listAnswers: [] as unknown[],
+  lists: [] as string[],
+  deskAsks: 0,
 }));
 
 vi.mock('react-native', async () => (await import('../helpers/draw')).nativePart());
@@ -119,7 +125,7 @@ vi.mock('@/cloud/client', () => ({ getSupabase: () => null }));
 vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
 vi.mock('@/cloud/deadAccountLook', () => ({ lookForDeadAccount: async () => false }));
 vi.mock('@/cloud/restoreAsk', async () => ({ useRestoreAsk: await (await import('../helpers/draw')).storePart({ open: false }) }));
-vi.mock('@/onboarding/db/dataActions', () => ({ getMemberPhone: async () => null, countOwnWorkouts: async () => 0, hasMemberProfile: async () => true }));
+vi.mock('@/onboarding/db/dataActions', () => ({ getMemberPhone: async () => null, countOwnWorkouts: async () => 0, holdsOwnData: async () => false, hasMemberProfile: async () => true }));
 vi.mock('@/onboarding/numberTakenApi', () => ({ numberCheckNow: async () => 'free' }));
 vi.mock('@/onboarding/provenPhone', () => ({ keepProvenPhone: async () => undefined, deviceProvenDeps: () => ({}) }));
 vi.mock('@/onboarding/components/EraseForAnother', () => ({ EraseForAnother: () => null }));
@@ -132,7 +138,7 @@ vi.mock('@/shop/gymTimingsSync', () => ({ forgetGymHours: async () => undefined 
 vi.mock('@/shop/noticeAlertsRun', () => ({ afterInboxRefresh: async () => undefined }));
 vi.mock('@/shop/pushToken', () => ({ syncPushToken: async () => undefined }));
 vi.mock('@/tracker/services/workoutAlerts', () => ({
-  ensureAlertPermission: async () => {
+  ensureGymNoticePermission: async () => {
     srv.notificationAsks += 1;
     return true;
   },
@@ -157,6 +163,14 @@ vi.mock('@/shop/gymApi', () => {
     apiClaimPhone: async (_key: string, proof: string) => {
       srv.claims.push(proof);
       return srv.claimAnswers.shift() ?? { ok: false, problem: 'OFFLINE' };
+    },
+    apiNotOnList: async (_key: string, proof: string) => {
+      srv.lists.push(proof);
+      return srv.listAnswers.shift() ?? { ok: false, problem: 'NO_ANSWER' };
+    },
+    apiAskDesk: async () => {
+      srv.deskAsks += 1;
+      return { ok: true, linked: false };
     },
   };
 });
@@ -196,6 +210,8 @@ import { forgetGymFirst } from '@/onboarding/gymFirstApi';
 import { joinPathAtStart, type JoinAtStart } from '@/onboarding/joinAtStart';
 import { SIGN_FIRST_WORDS } from '@/onboarding/signFirst';
 import { forgetFound } from '@/shop/findGymApi';
+import { COME_BACK_WORDS } from '@/shop/comeBack';
+import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
 import { GYM_ICON_WORDS } from '@/shop/gymIconWords';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
 import { linkSeenKey } from '@/shop/gymIconOfferRule';
@@ -256,6 +272,8 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   phone.reset();
+  // The made-up server gives each case the same check ids; a real one never does.
+  for (let n = 1; n < 10; n += 1) dropTrack(`0a1b2c3d-0000-4000-8000-00000000000${n}`);
   srv.meta.clear();
   Object.assign(srv, {
     params: {},
@@ -276,6 +294,9 @@ beforeEach(() => {
     signIns: [],
     claims: [],
     claimAnswers: [],
+    listAnswers: [],
+    lists: [],
+    deskAsks: 0,
   });
   useAccount.setState({ configured: false, account: { userId: 'u1' } as never });
   srv.meta.set(AGREED_KEY, agreementRecord(Date.now()));
@@ -547,16 +568,42 @@ describe('still works: a check on the join verify page and on the phone number p
     expect(srv.checks).toEqual([ME]);
     expect(phone.opened).toHaveLength(1);
   });
-  it.each(PAGES)('%s, a wrong number: the card stays with its code and "Open WhatsApp"', async (_name, id, box) => {
+  it.each(PAGES)('%s, F590, another number: the card says it, shows the typed number, and offers both ways', async (_name, id, box) => {
     const p = await answered(id, box, { state: 'wrong_number' });
-    expect(p.words()).toContain('The message came from a different number. Send it from the WhatsApp of the number you typed.');
-    expect(p.text()).toContain('MettleUp code 123451');
+    expect(p.has('wa-check-other-number')).toBe(true);
+    expect(p.words()).toContain('Your message came from another number');
+    expect(p.words()).toContain('The number in the app is 98765 00121. Send the message from the WhatsApp with this number.');
+    expect(p.text()).not.toMatch(/Send the message in WhatsApp|different number/);
+    expect(p.words()).toEqual(expect.arrayContaining(['Send to:', 'Message:', 'MettleUp code 123451']));
     expect(p.has('wa-check-ended-start-again')).toBe(false);
     expect(p.has(box)).toBe(false);
     await p.tap('wa-check-waiting-open');
     expect(phone.opened).toHaveLength(2);
     expect(phone.opened[1]).toBe(phone.opened[0]);
     expect(srv.checks).toEqual([ME]);
+  });
+  it.each(PAGES)('%s, F590, wrong for the second time: the title says that her message is still not here', async (_name, id, box) => {
+    const p = await answered(id, box, { state: 'wrong_number' });
+    // Another app in front, and back: nothing new was tried, so the title stays.
+    await toWhatsAppAndBack(p);
+    expect(p.words()).toContain('Your message came from another number');
+    await p.tap('wa-check-waiting-open');
+    await toWhatsAppAndBack(p);
+    expect(p.has('wa-check-other-number')).toBe(false);
+    expect(p.words()).toContain('Verifying your number…');
+    await later(p, 21_000);
+    expect(p.has('wa-check-other-number')).toBe(true);
+    expect(p.words()).toContain('There is still no message from your number');
+    expect(p.words()).not.toContain('Your message came from another number');
+    expect(p.has('wa-check-use-another')).toBe(true);
+  });
+  it.each(PAGES)('%s, F590, "Use another number": the box is back and empty, and nothing starts by itself', async (_name, id, box) => {
+    const p = await answered(id, box, { state: 'wrong_number' });
+    await p.tap('wa-check-use-another');
+    expect(p.has(box)).toBe(true);
+    expect(p.value(box)).toBe('');
+    expect(srv.checks).toEqual([ME]);
+    expect(phone.opened).toHaveLength(1);
   });
 });
 
@@ -630,5 +677,66 @@ describe('the gym gave no answer after her WhatsApp', () => {
     expect(srv.claims).toHaveLength(2);
     expect(srv.checks).toEqual([ME]);
     expect(phone.opened).toHaveLength(1);
+  });
+});
+
+describe('R-1341: her number is not on the list, and the next answer of the gym gets lost', () => {
+  it.each([
+    ['the server is slow', 'NO_ANSWER', COME_BACK_WORDS.noAnswer],
+    ['the phone is offline', 'OFFLINE', COME_BACK_WORDS.offline],
+  ])('%s: the card says why, and one tap on "Try again" asks the list one time and the desk never', async (_name, problem, words) => {
+    inGym();
+    srv.claimAnswers = [{ ok: false, problem: 'NOT_ON_ROSTER' }];
+    srv.listAnswers = [{ ok: false, problem }, { ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null }];
+    const p = await open(createElement(VerifyGymScreen));
+    await p.type('verify-membership-number', ME);
+    await p.tap('verify-membership-go');
+    says({ state: 'verified', proof: 'pass-1' });
+    await toWhatsAppAndBack(p);
+    await p.until(() => p.has('verify-membership-try-again'));
+    expect(p.words()).toEqual(expect.arrayContaining([words, 'Try again', FRONT_DESK_WORDS.askAtDesk]));
+    expect(p.has('verify-membership-ask-desk')).toBe(false);
+    expect(p.has('verify-membership-become')).toBe(false);
+    await p.tap('verify-membership-try-again');
+    await p.until(() => p.has('verify-membership-ask-desk'));
+    expect(p.has('verify-membership-become')).toBe(true);
+    expect(p.has('verify-membership-try-again')).toBe(false);
+    expect(p.words()).not.toContain(words);
+    expect(srv.lists).toEqual(['pass-1', 'pass-1']);
+    expect(srv.deskAsks).toBe(0);
+    expect(srv.checks).toEqual([ME]);
+    expect(phone.opened).toHaveLength(1);
+  });
+});
+
+describe('R-1341: the first good answer of her WhatsApp gets lost, the second one comes', () => {
+  /** WhatsApp was open; the answer on the way back is lost, and the next one, 3 seconds later, is good. */
+  const lostThenGood = async (p: Drawn): Promise<void> => {
+    srv.status = null;
+    await toWhatsAppAndBack(p);
+    expect(srv.searches).toEqual([]);
+    says({ state: 'verified', proof: 'pass-1' });
+    await later(p, 3_100);
+    await p.until(() => srv.searches.length > 0);
+    expect(srv.searches).toEqual(['pass-1']);
+    expect(srv.checks).toEqual([ME]);
+    expect(phone.opened).toHaveLength(1);
+  };
+  it('Find my gym: her gym shows, with one WhatsApp', async () => {
+    srv.answers = [{ ok: true, gyms: [{ gymId: 'g1', gymName: 'Iron Paradise', joinCode: 'IRONPA', endsOn: null, pass: false }], nameCheck: false }];
+    const p = await open(createElement(FindGymScreen));
+    await p.type('find-gym-phone', ME);
+    await p.tap('find-gym-go');
+    await lostThenGood(p);
+    await p.until(() => srv.went.length > 0);
+    expect(srv.went).toEqual(['replace /j/IRONPA?from=find']);
+  });
+  it('the phone number page: her gym shows, with one WhatsApp', async () => {
+    srv.answers = [{ ok: true, matches: [{ gymId: 'g1', gymName: 'Iron Paradise', joinCode: 'IRONPA', role: 'trainer', endsOn: null, pass: false, brand: null }] }];
+    const p = await openPhonePage();
+    await p.type('welcome-phone-number', ME);
+    await p.tap('welcome-phone-go');
+    await lostThenGood(p);
+    await p.until(() => p.text().includes('We found you: trainer at Iron Paradise.'));
   });
 });

@@ -273,9 +273,9 @@ export function badgeHowTo(id: BadgeId, units: UnitSystem = 'metric'): string {
       return 'Bench press your own body weight or more on a barbell. Log your body weight on your Profile, under Body, so the app can check.';
     case 'day_5000':
     case 'day_10000':
-      return `Lift ${fmtVol(goalOf(id), units)} in one workout. Every set's weight × reps is added up.`;
+      return `Lift ${fmtVol(goalOf(id), units)} in one workout. Each set counts as weight × reps. Warm-up sets do not count.`;
     case 'early_5':
-      return 'Start 5 workouts before 7 in the morning.';
+      return `Start 5 workouts between ${EARLY_FROM_HOUR} and ${EARLY_BEFORE_HOUR} in the morning.`;
   }
 }
 

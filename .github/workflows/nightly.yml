@@ -16,6 +16,7 @@ on:
     - cron: '11 20 * * *' # 01:41 IST
     # R-1050 (14 Dec 2026): GitHub skipped the 01:41 start on its first night (no run at all). A second start at
     # 03:47 IST picks it up; it is safe to repeat: a phone whose run is going or done on this commit is skipped.
+    # GitHub can send a start hours late (27 Dec 2026: 07:01). nightly.py starts nothing by the clock from 06:00 IST.
     - cron: '17 22 * * *' # 03:47 IST
   workflow_dispatch:
 

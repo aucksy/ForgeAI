@@ -121,6 +121,12 @@ function wrapSteps(): void {
         await step('totals');
         return r;
       },
+      // R-1157: the leaderboard shows the kg you lift, by its own read.
+      getLiftedTotalsBetween: async (...a: Parameters<typeof real.getLiftedTotalsBetween>) => {
+        const r = await real.getLiftedTotalsBetween(...a);
+        await step('totals');
+        return r;
+      },
     };
   });
   vi.doMock('@/tracker/services/plansService', async (orig) => {
@@ -662,6 +668,82 @@ describe('joining a gym', () => {
     await soon();
     expect(h.left).toEqual(['key-new']);
   });
+
+  // join-one-journey, "under 18": the tap of the join page is its questions, the age first, and then the join.
+  for (const [what, age, joins] of [['16', 16, false], ['17', 17, false], ['18', 18, true], ['30', 30, true]] as [string, number, boolean][]) {
+    it(`her profile says ${what}: ${joins ? 'the join goes on' : 'the words show, no later question is asked and the gym hears nothing'}`, async () => {
+      db.raw.run('UPDATE user_profile SET age = ?', [age]);
+      const { tapQuestions } = await import('@/onboarding/tapQuestions');
+      const { under18Stop } = await import('@/shop/under18Stop');
+      const { UNDER18_JOIN_WORDS } = await import('@/shop/joinSharing');
+      let later = 0;
+      const asked = await tapQuestions(() => false, [
+        under18Stop,
+        () => {
+          later += 1;
+          return null;
+        },
+      ]);
+      if (asked.kind === 'go') expect(await join()).toBeNull();
+      expect(asked).toEqual(joins ? { kind: 'go' } : { kind: 'words', words: UNDER18_JOIN_WORDS });
+      expect(later).toBe(joins ? 1 : 0);
+      expect(h.asked.filter((x) => x.startsWith('join '))).toEqual(joins ? ['join STEEL2'] : []);
+      if (!joins) expect(h.asked).toEqual([]);
+      expect((await shop()).getState().link?.memberKey).toBe(joins ? 'key-new' : 'key-1');
+    });
+  }
+});
+
+describe('the gym lets the member go (join-one-journey F475)', () => {
+  const rows = () => ({
+    workouts: db.all('SELECT * FROM workout_sessions ORDER BY id'),
+    sets: db.all('SELECT * FROM set_entries ORDER BY id'),
+    routines: db.all('SELECT id FROM plan_days ORDER BY id'),
+  });
+  const labels = async (): Promise<[string, boolean][]> =>
+    (await (await import('@/tracker/db/folderRepo')).listFolders()).map((f) => [f.name, f.settings.fromGym?.gone === true]);
+  /** One workout with two sets; with a routine, it was made from that routine. */
+  const workout = (id: string, day: number, exercise: string, routineId: string | null): void => {
+    const at = Date.UTC(2026, 10, day, 6);
+    db.raw.run('INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source, routine_id) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+      id, new Date(at).toISOString().slice(0, 10), at, at + 3600_000, 'legs', 'manual', routineId,
+    ]);
+    for (const n of [1, 2]) db.raw.run('INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup) SELECT ?, ?, id, ?, 60, 8, 0 FROM exercises WHERE name = ?', [`${id}-${n}`, id, n, exercise]);
+  };
+  const train = async (): Promise<void> => {
+    h.answers['plans key-1'] = await plansAnswer(['p1']);
+    expect(await (await import('@/tracker/services/gymPlansSync')).syncGymPlans(LINK, { now: 1 })).toBe(true);
+    workout('own-1', 2, 'Barbell Bench Press', null);
+    workout('own-2', 4, 'Barbell Squat', null);
+    workout('gym-1', 6, 'Coach Sled p1', db.all<{ id: string }>('SELECT id FROM plan_days')[0].id);
+    expect([count('workout_sessions'), count('set_entries')]).toEqual([3, 6]);
+  };
+
+  it('every workout stays, with its sets and the routine of the gym; only the label of the plan changes', async () => {
+    await train();
+    const before = rows();
+    const named = (await labels()).map(([name]) => name);
+    const { gymLetGo } = await import('@/shop/gymActions');
+    gymLetGo('key-1');
+    expect((await shop()).getState().link).toBeNull();
+    // The label and the look at her account go on in the background.
+    for (let i = 0; i < 100 && !(await labels()).some(([, gone]) => gone); i += 1) await soon();
+    await (await import('@/cloud/deadAccountLook')).deadAccountLook();
+    expect(await labels()).toEqual(named.map((name) => [name, true]));
+    expect(rows()).toEqual(before);
+  });
+
+  it('negative: a late answer about another key changes nothing', async () => {
+    await train();
+    const before = rows();
+    const { gymLetGo } = await import('@/shop/gymActions');
+    gymLetGo('key-2');
+    gymLetGo(null);
+    await soon();
+    expect((await shop()).getState().link?.memberKey).toBe('key-1');
+    expect((await labels()).map(([, gone]) => gone)).toEqual([false]);
+    expect(rows()).toEqual(before);
+  });
 });
 
 describe('the shares with the gym', () => {
@@ -699,6 +781,20 @@ describe('the shares with the gym', () => {
     expect(JSON.parse(h.store.get(JOIN_DAY) ?? '{}')).toEqual({ memberId: 'm1', day: '2026-01-05' });
     expect([await trainers('start'), await mates('start')]).toEqual(['throttled', 'throttled']);
     expect(h.asked).toEqual(['joinDay key-1', 'trainer3 key-1', 'mates key-1']);
+  });
+
+  // R-1278: the demo load leaves the switches as they were, so each sender itself keeps the demo on the phone.
+  it('the demo is loaded and both switches are on: the trainers get nothing', async () => {
+    await ready();
+    await (await import('@/db')).setMeta('demo_data', '1');
+    expect(await trainers()).toBe('demo');
+    expect(h.asked).toEqual([]);
+  });
+  it('the demo is loaded and both switches are on: the gym mates get nothing', async () => {
+    await ready();
+    await (await import('@/db')).setMeta('demo_data', '1');
+    expect(await mates()).toBe('demo');
+    expect(h.asked).toEqual([]);
   });
 
   it('nothing happens, and an older gym server: the shorter shares go in turn', async () => {
@@ -765,6 +861,20 @@ describe('the leaderboard, the busy machines and the offer of the gym', () => {
     const me = { joinedOn: '2026-11-01', windowEndsOn: '2026-11-30', counted: 0, days: [], left: false, earned: false, given: false, givenDays: null, newEnd: null, undone: false };
     h.answers['offers key-1'] = { ok: true, data: offersFromRow({ ok: true, gymName: 'Iron Temple', offer: o, me, canJoin: 'JOINED' }) };
   };
+
+  it('R-1278: the demo is loaded and the name is on: the leaderboard gets nothing', async () => {
+    await ready();
+    (await import('@/tracker/phone/phonePrefs')).usePhonePrefs.setState({ showNameOnBoard: true });
+    await (await import('@/db')).setMeta('demo_data', '1');
+    expect(await board()).toBe('demo');
+    expect(h.asked).toEqual([]);
+  });
+  it('R-1278: the demo is loaded and the machines switch is on: the gym is asked which machines it has, and gets no workout start', async () => {
+    await ready();
+    await (await import('@/db')).setMeta('demo_data', '1');
+    expect((await machines())?.on).toBe(true);
+    expect(h.asked).toEqual(['machines key-1']);
+  });
 
   it('nothing happens: the totals and the starts go, and the offer is kept', async () => {
     await ready();

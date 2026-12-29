@@ -623,7 +623,7 @@ export function tipWhy(w: TipWhyInput): TipWhyWords {
     rule: 'A set counts 1 for the muscle it mainly works and half for a muscle that helps. For shoulders, only shoulder exercises count.',
     reason,
     change,
-    off: 'You can turn these suggestions off in Settings → "Muscle tips".',
+    off: 'You can turn these suggestions off in Settings → "More workout choices" → "Muscle tips".',
   };
 }
 

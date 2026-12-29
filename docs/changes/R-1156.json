@@ -1,12 +1,14 @@
 {
   "id": "R-1156",
-  "title": "The box you type in shows above the keyboard. This part: the gym code box and its \"Next\" button, Android and iPhone",
+  "title": "The box you type in shows above the keyboard: the gym code box with its \"Next\" button (Android and iPhone), and every page with a text box (iPhone)",
   "lane": "standard",
   "family": "a text box low on a page: the keyboard covers it (iPhone) or the button under it (both phones)",
   "findings": [
     "openspec/changes/gym-code-box-room",
     "iPhone run 51640519688, picture ios-r1131g-8-code-box-remembered-gym",
-    "Android pictures rel-r1131g-8 of the landing of 25 Dec 2026: the button is covered; at his settings the box too"
+    "Android pictures rel-r1131g-8 of the landing of 25 Dec 2026: the button is covered; at his settings the box too",
+    "iPhone run 51640519688, picture ios-r1131g-8-code-box-remembered-gym: the keyboard covers the gym code box",
+    "openspec/changes/iphone-typing-room"
   ],
   "approved_by": "owner, 23 Dec 2026, 17:23 IST: \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\"",
   "status": "active",
@@ -23,29 +25,46 @@
     "apps/mobile/src/shop/ShopScreen.tsx",
     "apps/mobile/test/components/ui/aboveKeyboard.test.ts",
     "apps/mobile/qa/uat-gym-tab-join.yaml",
-    "apps/mobile/qa/ios-gym-tab-join.yaml"
+    "apps/mobile/qa/ios-gym-tab-join.yaml",
+    "openspec/changes/iphone-typing-room/**",
+    "apps/mobile/src/shop/GymTalkScreen.tsx",
+    "apps/mobile/src/app/library/new.tsx",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/test/components/ui/typingRoom.test.ts",
+    "apps/mobile/test/lib/f438RevealScroll.test.ts",
+    "apps/mobile/qa/ios-r862-help.yaml",
+    "apps/mobile/src/components/ui/useTypingRoom.ts",
+    "apps/mobile/src/components/ui/PageFront.tsx",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/(tabs)/_layout.tsx",
+    "apps/mobile/qa/ios-f420-save-routine.yaml"
   ],
   "screens": [
     "Gym tab",
-    "Join your gym card"
+    "Join your gym card",
+    "Message your gym",
+    "New exercise",
+    "Edit routine",
+    "every page on the shared page part that has a text box"
   ],
   "neighbour_screens": [
     "Workout tab: the body part card that scrolls into sight",
     "My membership card",
-    "the join page after a code"
+    "the join page after a code",
+    "the end of each page above the bottom bar"
   ],
   "touches": [],
   "iphone": {
     "machine_tag": "",
     "tag": "shared",
-    "why": "the same code; the iPhone also gets room at the end of the page",
+    "why": "the gym code part is the same code on both phones; Android has KeyboardRoom for all other pages, the iPhone gets its room from ui/useTypingRoom.ts",
     "parity": "docs/ios/PARITY.yaml",
     "real_iphone": []
   },
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/gym-code-box-room/design.md D3: where it reaches and where it does not"
+      "evidence": "openspec/changes/gym-code-box-room/design.md D3: where it reaches and where it does not; openspec/changes/iphone-typing-room/design.md D5: every page with a text box, by search"
     },
     "G1_design": {
       "done": true,
@@ -57,7 +76,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "test/components/ui/aboveKeyboard.test.ts, red on the old code; the old pictures 8 are the red on the phones"
+      "evidence": "test/components/ui/aboveKeyboard.test.ts, red on the old code; the old pictures 8 are the red on the phones; test/components/ui/typingRoom.test.ts: 5 of 9 red on the old code, green after"
     },
     "G4_build": {
       "done": true,

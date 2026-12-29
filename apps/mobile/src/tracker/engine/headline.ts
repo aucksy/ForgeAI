@@ -11,7 +11,7 @@
  *    ("+1.2 kg in 30 days"), coloured by the member's goal.
  */
 import { tinyDate } from '@/lib/date';
-import { trimNum } from '@/lib/format';
+import { shownDiff, trimNum } from '@/lib/format';
 import { kgToShown, weightUnitOf } from '@/lib/units';
 import type { Goal, UnitSystem } from '@/types/models';
 
@@ -91,8 +91,12 @@ export function weightChange(points: readonly { dateISO: string; weightKg: numbe
 /** Spans longer than this read "since 13 Jul 2025" instead of a count of days. */
 const DAYS_IN_WORDS = 120;
 
-/** The change in the member's unit, to 0.1 (what the pill shows). */
-export function weightChangeShown(c: Pick<WeightChange, 'changeKg'>, units: UnitSystem): number {
+/**
+ * The change in the member's unit, to 0.1 (what the pill shows). A-32: with both weigh-ins it is the difference of the
+ * two weights as they show (177 lb to 178.6 lb is +1.6), so a member can check it by eye.
+ */
+export function weightChangeShown(c: Pick<WeightChange, 'changeKg'> & Partial<Pick<WeightChange, 'fromKg' | 'toKg'>>, units: UnitSystem): number {
+  if (c.fromKg != null && c.toKg != null) return shownDiff(kgToShown(c.fromKg, units), kgToShown(c.toKg, units));
   return Math.round(kgToShown(c.changeKg, units) * 10) / 10;
 }
 

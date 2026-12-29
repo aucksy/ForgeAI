@@ -1,0 +1,108 @@
+{
+  "id": "R-1143",
+  "title": "The app keeps what the member chose: one weekly goal, new bests as on the phone, one answer about a muscle, tips and steps that fit, and the same kg for gym mates",
+  "lane": "full",
+  "family": "D-32 (member choices are read by each feature on its own)",
+  "findings": [
+    "openspec/changes/member-choices-kept",
+    "D-32"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/trainerSync.ts",
+    "apps/mobile/src/shop/trainerShare.ts",
+    "apps/mobile/src/shop/mateSync.ts",
+    "apps/mobile/src/shop/mateProfile.ts",
+    "apps/mobile/src/tracker/services/planState.ts",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/ai/tools.ts",
+    "apps/mobile/src/tracker/lib/quietAdvice.ts",
+    "apps/mobile/src/tracker/lib/memberStep.ts",
+    "apps/mobile/src/tracker/store/muscleTipsStore.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/tracker/services/balanceCheck.ts",
+    "apps/mobile/src/tracker/services/muscleTips.ts",
+    "apps/mobile/src/tracker/services/plansService.ts",
+    "apps/mobile/src/tracker/services/setEntry.ts",
+    "apps/mobile/src/tracker/services/liveCard.ts",
+    "apps/mobile/src/tracker/services/workoutPresence.ts",
+    "apps/mobile/src/tracker/components/EntryBar.tsx",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/components/WorkoutPrefsCard.tsx",
+    "apps/mobile/src/components/analytics/BalanceCard.tsx",
+    "apps/mobile/test/shop/r1143NewBests.test.ts",
+    "apps/mobile/test/shop/r1143SharedNumbers.test.ts",
+    "apps/mobile/test/shop/trainerShare.test.ts",
+    "apps/mobile/test/shop/mateProfile.test.ts",
+    "apps/mobile/test/tracker/r1143WeekGoal.test.ts",
+    "apps/mobile/test/tracker/r1143Quiet.test.ts",
+    "apps/mobile/test/tracker/r1143Fits.test.ts",
+    "apps/mobile/test/tracker/r1143Step.test.ts",
+    "apps/mobile/qa/v0260-g.yaml",
+    "apps/mobile/qa/uat-rel-r482-c-skip.yaml",
+    "apps/mobile/qa/uat-rel-r482-e-new-plan.yaml",
+    "apps/mobile/qa/uat-rel-f194-b-steps.yaml",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/system-map/features.json",
+    "PROGRESS.md",
+    "openspec/changes/member-choices-kept/tasks.md",
+    "openspec/changes/member-choices-kept/verify.md",
+    "openspec/changes/member-choices-kept/specs/shared-numbers-match/spec.md"
+  ],
+  "screens": [
+    "Workout",
+    "Charts",
+    "Muscle tips settings",
+    "Workout in progress",
+    "Quick workout",
+    "My members in the admin app",
+    "Gym mate page"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the same code runs on both phones",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/member-choices-kept/proposal.md, Root cause; design.md, The faults, proven again"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/member-choices-kept/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/member-choices-kept/review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

@@ -110,6 +110,10 @@ describe('A7: Settings in 6 headed groups', () => {
   it('the grey lines', () => {
     expect(weeklyGoalLine(3)).toBe('3 a week');
     expect(weeklyGoalLine(null)).toBe('Off');
+    // R-1143: a followed plan that states its days is never "Off"; the own goal still wins.
+    expect(weeklyGoalLine(null, 3)).toBe('From your plan: 3 a week');
+    expect(weeklyGoalLine(4, 3)).toBe('4 a week');
+    expect(weeklyGoalLine(null, null)).toBe('Off');
     expect(nextWeightLine('Standard', 'Match my goal')).toBe('Standard step, Match my goal');
     expect(onOffLine(true)).toBe('On');
     expect(onOffLine(false)).toBe('Off');

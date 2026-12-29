@@ -133,4 +133,4 @@ Each way in and each button of "Welcome back" SHALL end as the table in design D
 
 #### Scenario: still works: other ways on the join form
 - **WHEN** a new member taps "Not your gym? Other ways to start" on the normal join form
-- **THEN** the other ways show, as now
+- **THEN** the join form closes, no join is made, and she goes on without this gym (a test build shows the old start page)
