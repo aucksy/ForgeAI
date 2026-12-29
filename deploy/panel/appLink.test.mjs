@@ -470,9 +470,9 @@ test('R-1013 /j/<CODE> with the switch on, Android: a wrong code shows the page 
 test('R-1013 a gym server that never answers: Android gets Google Play within about 3 seconds, not a blank wait', async () => {
   const rt = serverSays('hang');
   try {
-    const t0 = Date.now();
+    const t0 = performance.now(); // a stopwatch, not a date
     const res = await ask(fakeEnv({ JOIN_LINK_PLAY: 'on' }).env, '/j/QA0002', UA.androidChrome);
-    const took = Date.now() - t0;
+    const took = performance.now() - t0;
     assert.equal(res.status, 302);
     assert.equal(res.headers.get('Location'), playForGym('QA0002'));
     assert.ok(took >= 2500 && took < 4500, `took ${took} ms`);

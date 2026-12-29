@@ -64,7 +64,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "Seen by the builder on 29 Dec 2026 at 360, 390 and 1280 wide, offer off and on. Repaired: \"Coming soon\" was stronger than Google Play; the empty lower half (now the app's picture); the gift line was weak (now a card); the iPhone page stopped halfway (a card in the wrong part). The cloud pictures are still to come.",
+      "evidence": "Seen by the builder on 29 Dec 2026 at 360, 390 and 1280 wide, offer off and on. Repaired: \"Coming soon\" was stronger than Google Play; the empty lower half (now the app's picture); the gift line was weak (now a card); the iPhone page stopped halfway (a card in the wrong part). The 13 cloud pictures of run 52553951591 (29 Dec 2026, 21:17) are read: buttons in the right order, no gift card while the offer is off, no word about TestFlight.",
       "feel_findings": []
     },
     "G6_proven": {

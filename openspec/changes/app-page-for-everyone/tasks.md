@@ -7,6 +7,6 @@
 - [x] 1.4 Tests: `appLink.test.mjs`, `linkPages.test.mjs`, `apps/dashboard/e2e/r1408-app-page.spec.mjs`.
 ## 2. Proof
 - [ ] 2.1 The tests are red on the old code and green on the new code.
-- [ ] 2.2 Pictures of Android phone, iPhone and computer read, then sent to the owner.
+- [x] 2.2 Pictures of Android phone, iPhone and computer read, then sent to the owner. (He saw them with question 79; the cloud pictures of run 52553951591 are the same page.)
 - [ ] 2.3 Still works: r579-uat, r911-uat, gyms-site-uat.
 - [ ] 2.4 Live with an HQ deploy and then a gym panel deploy (owner's yes 29 Dec 2026, 10:32 IST), planned for 30 December; the live page read on the three devices.

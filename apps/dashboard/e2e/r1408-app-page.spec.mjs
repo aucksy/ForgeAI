@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import { campaignRef } from '../../../deploy/panel/appLink.js';
-import { expectFitsPhone } from './support.mjs';
+import { expectFitsPhone, see } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -76,7 +76,7 @@ const WANT = {
 test('R1408-1 an Android phone in computer mode: one column, as big as on the phone', async ({ browser }) => {
   const { context, page, stores, errors } = await open(browser, 'computerMode');
   await page.goto(PAGE);
-  await expect(page.locator('#play')).toBeVisible();
+  await expect(page.locator('#play')).toBeVisible(); // in-view: the button must be there with no scroll
   const [peek, play] = await Promise.all(['#peek', '#play'].map((s) => page.locator(s).boundingBox()));
   expect(peek.y).toBeGreaterThan(play.y + play.height);
   expect(play.width).toBeGreaterThan(700);
@@ -93,7 +93,7 @@ for (const [device, want] of Object.entries(WANT)) {
       await page.goto(PAGE);
       for (const lang of ['en', 'hinglish']) {
         if (lang === 'hinglish') await page.locator('#lang').click();
-        if (device === 'other') await expect(page.locator('#qr svg')).toBeVisible();
+        if (device === 'other') await see(page.locator('#qr svg'));
         expect(await order(page, PARTS), `${offer} ${lang}`).toEqual(want[offer]);
         const text = await page.locator('main').innerText();
         expect(/MettleUp Plus/.test(text), `${offer} ${lang}: ${text}`).toBe(offer === 'on');
