@@ -864,10 +864,12 @@ describe('6.3 E23: "Needs you" says when a device that was on is now off', () =>
   });
 
   it('the card shows the line even when nothing else waits, with the existing words and a named button', () => {
-    const ui = readFileSync(join(__dirname, '../../src/crm/ui/NeedsYou.tsx'), 'utf8');
-    expect(ui).toMatch(/if \(lines\.length === 0 && !lost && !lostOn && !nobody\) return null;/);
+    // F658: the row is its own part now; "Needs you" shows it below its lines, also when it has no line.
+    const ui = readFileSync(join(__dirname, '../../src/crm/ui/AlertsHere.tsx'), 'utf8');
+    expect(ui).toMatch(/if \(words === null && !here\.soundBlocked\) return null;/);
     expect(ui).toMatch(/usePushLost\(key, session\?\.gymId \?\? null\)/);
-    expect(ui).toMatch(/lost === 'blocked' \?[\s\S]{0,200}PUSH_WORDS\.blocked/);
-    expect(ui).toMatch(/lost === 'off' \?[\s\S]{0,300}PUSH_WORDS\.off[\s\S]{0,400}data-testid="needs-push-turn-on"[\s\S]{0,200}PUSH_WORDS\.turnOn/);
+    expect(ui).toMatch(/lost === 'blocked'\s*\?[\s\S]{0,200}PUSH_WORDS\.blocked/);
+    expect(ui).toMatch(/again = here\.lost === 'off';[\s\S]{0,400}again\s*\?\s*PUSH_WORDS\.off/);
+    expect(ui).toMatch(/data-testid="needs-push-turn-on"[\s\S]{0,200}PUSH_WORDS\.turnOn/);
   });
 });

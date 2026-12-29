@@ -27,6 +27,7 @@ import {
   isRegisterInUse,
   median,
   MIN_ABSENCE_DAYS,
+  MIN_ABSENCE_DAYS_FREQUENT,
   MIN_REGISTER_DAYS,
   NO_QUIET_DAYS,
   patternSummary,
@@ -430,8 +431,14 @@ describe('absenceThreshold', () => {
     // A daily trainer has a median gap of 1. Without the floor, a long weekend
     // would put them on the owner's call list — which is how an owner learns to
     // ignore the list.
-    expect(absenceThreshold(withGap(1))).toBe(MIN_ABSENCE_DAYS);
+    expect(absenceThreshold(withGap(1))).toBe(MIN_ABSENCE_DAYS_FREQUENT);
     expect(absenceThreshold(withGap(3))).toBe(MIN_ABSENCE_DAYS);
+  });
+
+  it('F658: 3 visits a week or more: a whole week away is the first warning; fewer visits: 10 days', () => {
+    expect(MIN_ABSENCE_DAYS_FREQUENT).toBe(7);
+    expect([1, 2, 2.5].map((g) => absenceThreshold(withGap(g)))).toEqual([7, 7, 7]);
+    expect([2.6, 3, 4].map((g) => absenceThreshold(withGap(g)))).toEqual([10, 10, 10]);
   });
 
   it('scales with a slower member so a fortnightly regular is left alone', () => {
@@ -814,7 +821,7 @@ describe('atRiskList', () => {
     expect(rows.map((r) => r.member.fullName)).toEqual(['Quiet']);
   });
 
-  it('orders by what the owner can still change: settling in, then slipping, then gone quiet', () => {
+  it('F658: who stopped lately first, then a new member who did not start well, then who is away for weeks', () => {
     const newbie = makeMember({ fullName: 'Newbie', phone: '+919876500003', joinedOn: addDays(TODAY, -20) });
     const slipping = makeMember({ fullName: 'Slipping', phone: '+919876500004', joinedOn: addDays(TODAY, -300) });
     const quiet = makeMember({ fullName: 'Quiet', phone: '+919876500005', joinedOn: addDays(TODAY, -300) });
@@ -830,11 +837,11 @@ describe('atRiskList', () => {
     ];
 
     const rows = atRiskList([quiet, slipping, newbie], memberships, [...visits, ...registerUse(TODAY)], TODAY);
-    expect(rows.map((r) => r.band)).toEqual(['settling_in', 'slipping', 'gone_quiet']);
+    expect(rows.map((r) => r.band)).toEqual(['slipping', 'settling_in', 'gone_quiet']);
   });
 
   it('counts every band, including the empty ones, so the filter chips do not move', () => {
-    expect(riskTotals([]).map((t) => t.band)).toEqual(['settling_in', 'slipping', 'gone_quiet']);
+    expect(riskTotals([]).map((t) => t.band)).toEqual(['slipping', 'settling_in', 'gone_quiet']);
     expect(riskTotals([]).every((t) => t.countN === 0)).toBe(true);
   });
 });

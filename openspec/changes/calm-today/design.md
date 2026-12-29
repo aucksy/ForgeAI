@@ -1,0 +1,66 @@
+# Design: calm-today
+
+The designer's note (layouts A and B, words, states) is in Handoffs/2026-12-23-new-setup/today-calm/design.md. Layout A is built, with these decisions.
+
+**D1. Four lines first, not five.** "Stopped coming" must stand on the first phone screen also on a busy day. With 5 lines all 5 show. A line whose card is open always shows (logic/todayCalm.ts `firstLines`).
+
+**D2. The order of the lines.** Who stands at the desk (check-in number, came in today), who asked and waits (plan request, join request, request to be added, message, question, shop order), what ends today (fees, plans), what can wait an hour (money to give back, people to call, rewards, birthdays). Two quiet lines stand last and wait for nobody: answered requests of the app, and free trials that run. Without them nobody could open those cards.
+
+**D3. "Paid online, receipt not made" stays its own card above the list.** It is rare and it is about money that a member has paid. Its number lives inside the card.
+
+**D4. The four request cards stay on the page while they are closed.** Each stands in a slot under its line, hidden and not removed, so a half-filled form, an Undo or an error is never lost. A card with no line (nothing waits) shows by itself as long as it has something to say. The ids `needs-plan-requests`, `needs-online-joins`, `needs-desk-asks` and `needs-phone-links` stay.
+
+**D5. An alert that names one request opens its line first.** RequestLander tells Today the slot as soon as it knows the request (`onPlace`), then looks for the row as before.
+
+**D6. A card in a card has no box.** `PlainCard` in ui/kit.tsx: the next Card draws no border and its title is only for a screen reader. Forms (Sheet) are drawn as always.
+
+**D7. Closed rows.** ui/Fold.tsx, the same button as the bell's "What's new". What is inside is drawn only when it is open, so news in "Latest from your members" is marked as seen only when somebody opens the row. Which rows are open is kept in this browser for each gym and each role.
+
+**D8. The 7-day rule.** A member whose usual gap is 2.5 days or less is "slipping" after 7 days (attendance.ts `MIN_ABSENCE_DAYS_FREQUENT`); all others as before (10 days, or 2.5 times their gap). One rule for Today, Visits, "Your numbers" and the AI Assistant.
+
+**D9. Who really stopped comes first.** Order: coming less, new with few visits, away for weeks. New people no longer push them out of the 3 places.
+
+**D10. The ready message.** "Haven't seen you" no longer names the plan's last day. A member in the first month gets "how is your training going?". After "Message" the member leaves the 3 places for 3 days; the number in the title stays.
+
+**D11. Two columns from 1180 points.** Left: "Needs you". Right (368 points): the closed rows. One tree for both, so an open form stays open when the window changes.
+
+**D12. First look.** Until the server answered once, the card says "Looking for new requests…"; after 10 seconds without an answer "Could not look for new requests." with "Try again". Without internet it never says that nobody waits.
+
+## Who sees what
+
+| Who | Sees | Can do |
+| --- | --- | --- |
+| Owner | All lines and rows, with money totals | Everything as today |
+| Front desk | The same lines; "6 members" and "31 came in" without rupee totals; no birthdays line, no reminder offer, no AI row, no "Change buttons" | Everything as today |
+| Trainer | What the front desk key shows them today | As today |
+| Demo gym | The same page with its own data | As today |
+| Member | Nothing new | Nothing |
+| HQ (Aakash) | Nothing new | Nothing new |
+
+## Other side
+
+| When this happens | Who must know | How | How fast |
+| --- | --- | --- | --- |
+| A member asks for a pause, joins online, or sends a message | The desk | The line in "Needs you", the bell and the push, as today | Within a minute with the page open; the push at once |
+| The desk answers a request | The member | As today: their app shows the answer | When the app comes to the front |
+| The desk taps "Message" for a member who stopped coming | The member | WhatsApp, sent by the desk's own hand | When the desk taps Send |
+| Another desk wrote to the same member | This desk | "Meena opened WhatsApp ...", and the member leaves the 3 places | At the next look, within a minute |
+
+## States
+
+- Busy, quiet, brand-new gym, gym with no visits, nobody stopped, just closed for some days: see spec.
+- No internet; first load; no answer: D12.
+- Private window: all rows closed, no error.
+- Bright and dark, 360 and 1280 wide, English and Hinglish.
+
+## Impact map
+
+| Part | Neighbour that uses it | How it stays right |
+| --- | --- | --- |
+| The four request cards | an alert that opens one request | still works: an alert that opens one request (apps/dashboard/e2e/r1124-see-request.spec.mjs) |
+| "Needs you" lines | the number on the menu and the tab title | still works: the number on the menu and the tab title (apps/dashboard/test/crm/needsYou.test.ts) |
+| Latest from your members | the X, Undo and "seen" of the news | still works: the X, Undo and "seen" of the news (apps/dashboard/e2e/today-rows-end.spec.mjs) |
+| The rule who stopped coming | Visits, Your numbers and the AI Assistant | still works: Visits, Your numbers and the AI Assistant (apps/dashboard/test/crm/attendance.test.ts, apps/dashboard/test/crm/ownerNumbers.test.ts) |
+| Card and SectionTitle in ui/kit.tsx | every other page of the panel | still works: every other page of the panel (apps/dashboard/e2e/launch-uat.spec.mjs) |
+| Quick buttons | the owner's own choice and its "Try again" | still works: the owner's own choice and its "Try again" (apps/dashboard/e2e/quickactions.spec.mjs) |
+| The ready message "Haven't seen you" | the message sheet and the queue in Messages | still works: the message sheet and the queue in Messages (apps/dashboard/test/crm/whatsapp.test.ts) |

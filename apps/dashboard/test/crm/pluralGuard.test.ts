@@ -80,7 +80,6 @@ const ALLOWED: readonly (readonly [file: string, text: string, why: string])[] =
   ['crm/ui/forms/ExtendMembershipSheet.tsx', '${d} days', 'QUICK_DAYS 7 / 15 / 30'],
   ['crm/ui/forms/SellMembershipSheet.tsx', '{n} days', 'DESK_BACKDATE_DAYS (31), a fixed limit'],
   ['crm/ui/screens/Today.tsx', '{days} days', 'WINBACK_WINDOW_DAYS'],
-  ['crm/ui/screens/Today.tsx', '{days} days', 'WINBACK_WINDOW_DAYS'],
   ['crm/ui/screens/Trainers.tsx', '${l} minutes', 'LENGTHS, class lengths of 30 minutes or more'],
 ];
 

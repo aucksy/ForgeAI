@@ -233,11 +233,10 @@ describe('deskOpenStep: the Add member form opens by itself only for a clean req
 
 // The taps themselves run in a browser (e2e/join-answer-bell.spec.mjs); here the wiring, by its source text.
 describe('F478 wiring: a line opens its one request', () => {
-  it('the line asks for its one row; several ring their section; a page kind opens its page', () => {
-    const ui = src('ui/NeedsYou.tsx');
-    expect(ui).toMatch(/if \(l\.one\) return askRow\(l\.kind, l\.one\);/);
-    expect(ui).toMatch(/if \(!l\.to\.startsWith\('#'\)\) return navigate\(l\.to\);/);
-    expect(ui).toMatch(/landOn\(place, null\);\s*ringRow\(place\);/);
+  it('the line asks for its one row; a page kind opens its page; F658: a request kind opens under its line', () => {
+    const ui = src('ui/TodayNeeds.tsx');
+    expect(ui).toContain('if (!isSlot(l.kind)) return navigate(l.to);');
+    expect(ui).toContain('if (opening && l.one) askRow(l.kind, l.one);');
   });
 
   it('"Try again" asks for the same row again, and a desk row opens under the conditions of a join', () => {
@@ -245,7 +244,8 @@ describe('F478 wiring: a line opens its one request', () => {
     expect(ui).toMatch(/asked\.row \? askRow\(asked\.row\.kind, asked\.row\.id\) : askRequest\(asked\.id\)/);
     expect(ui).toMatch(/if \(rowId && !waited && !quiet && sureRef\.current\) \{\s*if \(join\) live\.current\.onJoin\([^\n]+\n\s*else if \(desk\) live\.current\.onDesk\(/);
     expect(src('ui/screens/Today.tsx')).toMatch(/onDesk=\{setDeskToOpen\}/);
-    expect(src('ui/screens/Today.tsx')).toMatch(/<DeskAskCard open=\{deskToOpen\} \/>/);
+    expect(src('ui/screens/Today.tsx')).toContain('desk: deskToOpen');
+    expect(src('ui/TodayNeeds.tsx')).toContain('<DeskAskCard open={asked.desk} />');
   });
 
   it('the desk card opens its form by the row\'s own view, never over a form, and saves nothing', () => {
