@@ -14,6 +14,15 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Share my workouts with my trainers$"
+# The row is taller than what is left of the page at a large display size: its title can be in view while its switch
+# is still below the edge. So look for the switch itself (as uat-r1136-alerts-a.yaml does); a switch that is off stays red.
+# below: the switch stands lower in the row than its title
+- scrollUntilVisible:
+    element:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    centerElement: true
+    timeout: 40000
 # in-view: the switch of the row in view
 - extendedWaitUntil:
     visible:
