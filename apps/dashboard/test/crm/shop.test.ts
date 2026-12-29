@@ -94,6 +94,8 @@ describe('order steps', () => {
     expect(canMove('ordered', 'ordered')).toBe(false);
     expect(canMove('ready', 'ordered')).toBe(true);
     expect(canMove('collected', 'ordered')).toBe(false);
+    expect(canMove('collected', 'ready')).toBe(true); // 0224: the owner only, for 7 days
+    expect(canMove('collected', 'cancelled')).toBe(false);
     expect(canMove('cancelled', 'ready')).toBe(false);
   });
 

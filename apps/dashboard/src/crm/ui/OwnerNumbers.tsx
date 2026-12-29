@@ -44,6 +44,8 @@ import {
   trendShape,
   windowFor,
   windowWords,
+  writtenOffPlans,
+  writtenOffWords,
   type BusyHours,
   type HourRow,
   type NumberId,
@@ -384,7 +386,12 @@ export function NumbersSection() {
             key={id}
             id={id}
             value={formatINR(f.owed.totalP)}
-            sub={`${countOf(f.owed.people, 'member')} · ${moneyChangeWords(f.owed.totalP, f.owed.beforeP, moneySince)}`}
+            // R-1390: "no change" beside "written off" and a line that went up and down reads as a mistake.
+            sub={[
+              countOf(f.owed.people, 'member'),
+              f.owed.writtenOff.totalP > 0 && f.owed.totalP === f.owed.beforeP ? '' : moneyChangeWords(f.owed.totalP, f.owed.beforeP, moneySince),
+              writtenOffWords(f.owed.writtenOff),
+            ].filter(Boolean).join(' · ')}
             tone={f.owed.totalP > 0 ? 'warn' : 'plain'}
             onOpen={open}
             picture={<Sparkline points={f.owed.trend} stroke={lineColor(f.owed.totalP > 0 ? 'warn' : 'plain')} label={trendWords(f.owed.trend, (v) => formatINR(v))} fromZero={false} />}
@@ -636,6 +643,9 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
     }
   }, [id, w, snapshot, today, viewFor]);
 
+  // R-1390: whose money was written off, under the line of "Fees due".
+  const writtenOff = useMemo(() => (id === 'owed' && w ? writtenOffPlans(snapshot.memberships, snapshot.payments, w) : []), [id, w, snapshot.memberships, snapshot.payments]);
+
   const busy = useMemo(() => (id === 'busy' && w ? busyHours(snapshot.visits, w) : null), [id, w, snapshot.visits]);
 
   if (!id || !w || !figures) return <Redirect to="/" />;
@@ -687,6 +697,24 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
           )
         ) : (
           <BigTrend id={id} figures={figures} />
+        )}
+        {writtenOff.length > 0 && (
+          <div style={{ marginTop: space.md, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+            <p data-testid="owed-written-off" style={{ margin: 0 }}>
+              {writtenOffWords(figures.owed.writtenOff)}
+            </p>
+            {writtenOff.map((p) => (
+              <Link key={p.membershipId} to={`/members/${p.memberId}`}>
+                <span data-testid="owed-written-off-plan" style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH }}>
+                  <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                    <span style={{ fontWeight: 600, color: color.ink }}>{viewFor(p.memberId)?.member.fullName ?? 'Member'}</span>
+                    {` · ${p.planName} · cancelled ${formatDayShort(p.day)}`}
+                  </span>
+                  <span style={{ fontFamily: font.mono, whiteSpace: 'nowrap' }}>{formatINR(p.unpaidP)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
         )}
       </Card>
 

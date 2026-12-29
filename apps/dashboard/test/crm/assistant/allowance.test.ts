@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { allowanceFor, fullLine, leftLine, resetAllowance } from '../../../src/crm/assistant/allowance';
+import { allowanceFor, allowanceNow, fullLine, leftLine, noteFull, noteLeft, resetAllowance } from '../../../src/crm/assistant/allowance';
 import { HINGLISH } from '../../../src/crm/lang/hinglish';
 
 afterEach(() => resetAllowance());
@@ -36,6 +36,14 @@ describe("today's free questions", () => {
   it('a value from yesterday is forgotten', () => {
     expect(allowanceFor(s('2026-11-12', 0, true), '2026-11-13')).toEqual({ left: null, full: false });
     expect(allowanceFor(s('2026-11-13', 0, true), '2026-11-13')).toEqual({ left: 0, full: true });
+  });
+
+  it('a branch at its limit does not lock another branch (R-1391)', () => {
+    noteLeft('branch-b', '2026-11-13', 12);
+    noteFull('branch-a', '2026-11-13');
+    expect(allowanceFor(allowanceNow('branch-a'), '2026-11-13')).toEqual({ left: 0, full: true });
+    expect(allowanceFor(allowanceNow('branch-b'), '2026-11-13')).toEqual({ left: 12, full: false });
+    expect(allowanceFor(allowanceNow('branch-c'), '2026-11-13')).toEqual({ left: null, full: false });
   });
 
   it('every new line has its Hinglish, with the number kept', () => {

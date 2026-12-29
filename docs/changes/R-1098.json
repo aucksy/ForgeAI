@@ -118,8 +118,8 @@
       "evidence": "build/f444-iphone-push tests-first commit (red run id owed)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "ci.yml run 51834730081 green on 7bd23738b29c, at or after this card's last code commit be6c81169f82 (card_fill.py, R-1050)"
     },
     "G5_review": {
       "done": false,
@@ -147,6 +147,12 @@
       "at": "apps/mobile/src/shop/iphoneGymAlerts.ts:15",
       "off": "OPEN = false",
       "note": "what this card adds runs on the iPhone path only, behind this switch; Android never asks this file and keeps its path of before (Android rounds 52368235456 and 52368239039 green)"
+    },
+    {
+      "platform": "web",
+      "at": "apps/mobile/src/shop/iphoneGymAlerts.ts:15",
+      "off": "OPEN = false",
+      "note": "The Apple sender of HQ (deploy/hq/apns.js) is live since before 28 Dec 2026 and is the same file now. It sends only to a saved iPhone address, and no normal build saves one while OPEN is false."
     }
   ]
 }

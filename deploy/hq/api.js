@@ -14,7 +14,7 @@ import { fcmHelpReplyMessage, sendOne } from './push.js';
 import { keyOn as englishKeyOn, monthUse as englishMonth, monthUseOrThrow as englishCost, rewrite as englishRewrite } from './english.js';
 import { newGymsToCheck } from '../../apps/hq/public/logic.js';
 import { cleanMobile } from '../../packages/theme/src/indianMobile.ts';
-import { lastCheck as usageLastCheck, usageAlert } from './usage.js';
+import { lastCheck as usageLastCheck, usageAlert, usageToday } from './usage.js';
 import { backupAlert } from './backupWatch.js';
 import { readLogState } from './readLogAlert.js';
 import { aiState } from './aiAlarm.js';
@@ -100,6 +100,17 @@ const isUuid = (v) => typeof v === 'string' && UUID.test(v);
 const text = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 /** An ISO moment from the page, as ISO again; null when missing or not a date. */
 const moment = (v) => (typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+/**
+ * R-1394 (owner, 28 Dec 2026): what a gym takes from its members is the gym's own business, so its month sums stop here
+ * and never reach the page. Every answer of the database for the page passes here: the list, one gym, and what a change
+ * of its status, trial or plan gives back. Money paid to MettleUp is another list (GET /api/payments).
+ */
+function noGymMoney(answer) {
+  if (Array.isArray(answer)) return answer.map(noGymMoney);
+  if (!answer || typeof answer !== 'object') return answer;
+  const { moneyThisMonthP: _now, moneyLastMonthP: _before, ...rest } = answer;
+  return rest;
+}
 /** The gym row came from a database with 0030 (free trial and plan). Before it, the page says so. */
 const plansReady = (g) => Boolean(g) && typeof g === 'object' && Object.prototype.hasOwnProperty.call(g, 'trialEndsAt');
 // F201: HQ sets Starter or Pro only. The retired 'ai' pack stays valid in the database for old rows, never set anew.
@@ -230,7 +241,7 @@ export async function handleApi(request, env, who, deps = {}) {
   const now = deps.now || new Date();
   const fetchImpl = deps.fetchImpl || fetch;
   const ctx = { fetchImpl, clientIp: deps.clientIp || '' };
-  const db = (fn, args) => rpc(env, fn, { p_actor: who.email, ...args }, ctx);
+  const db = async (fn, args) => noGymMoney(await rpc(env, fn, { p_actor: who.email, ...args }, ctx));
   const log = (action, gym = null, reason = null, detail = {}) =>
     rpc(env, 'hq_log', { p_actor: who.email, p_action: action, p_gym: gym, p_reason: reason, p_detail: detail }, ctx);
   const secondLine = async (action, gym, reason, detail) => {
@@ -316,9 +327,13 @@ export async function handleApi(request, env, who, deps = {}) {
       const rel = await releases(env, { fetchImpl, nowMs: now.getTime() });
       // R-519: the last weekly Cloudflare free-limit check (usage.js), or null before the first one.
       const usage = await usageLastCheck(env);
+      // R-1396: today's count so far, or { blind, since } when HQ cannot read it.
+      const today = await usageToday(env, now);
       // R-1187 HQ: storage line: the last hourly check (room.js), or null before the first one.
       const room = await roomRecord(env);
-      return json(200, { system: sys, web, releases: rel, usage, room, aiCost });
+      // R-1405 (0228): the places of MettleUp Plus for life, totals only; null when they could not be read.
+      const plusLife = await webPart('Plus for life', () => rpc(env, 'hq_plus_life', {}, ctx));
+      return json(200, { system: sys, web, releases: rel, usage, usageToday: today, room, aiCost, plusLife });
     }
 
     if (route === 'GET /api/feedback') {
@@ -371,7 +386,7 @@ export async function handleApi(request, env, who, deps = {}) {
         gymsNew,
         paymentsWaiting,
         paymentsToCheck,
-        // R-519: the week's Cloudflare free-limit alert (usage.js): { level, pct, requests, day, limit }; left out
+        // R-519, R-1396: today's or the week's Cloudflare free-limit alert (usage.js): { level, pct, requests, day, limit } or { blind, since }; left out
         // of the answer when there is none.
         usageAlert: (await usageAlert(env, now)) || undefined,
         // R-844: the nightly backup's one line (backupWatch.js): { kind, level?, pct?, limit?, daysLate?, lastDay?, day? };
@@ -537,6 +552,12 @@ export async function handleApi(request, env, who, deps = {}) {
         return added ? json(200, { state: 'on', lastAt: now.getTime() }) : refuse('GONE');
       }
       return refuse('BAD_REQUEST');
+    }
+
+    // R-1405: start or stop MettleUp Plus for life. The gym server writes the log line itself (0228).
+    if (route === 'POST /api/plus-life') {
+      if (typeof b.on !== 'boolean') return refuse('BAD_REQUEST');
+      return json(200, { plusLife: await db('hq_plus_life_set', { p_on: b.on }) });
     }
 
     // R-1231 F561: end HQ's sign-in on every device. The sign-out first: when the audit line cannot be written, it stands.

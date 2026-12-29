@@ -99,7 +99,8 @@ test.describe('R1196 HQ', () => {
         constructor() { this.currentTime = 0; }
         createOscillator() { return part(); }
         createGain() { return part(); }
-        async close() {}
+        async resume() {}
+        async suspend() {}
       };
     });
     const s = await hq(page, []);

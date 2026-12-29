@@ -20,6 +20,7 @@ import {
   billingBadge,
   branchOf,
   capWords,
+  clock,
   codeMessage,
   count,
   csvName,
@@ -65,13 +66,13 @@ import {
   firstBranchDeleteWords,
   megabytes,
   planPickValue,
+  plusLifeWords,
   planWords,
   newPinLines,
   ownerBackWords,
   presentOwnersLine,
   recordCells,
   removedOwnerLine,
-  rupees,
   rupeesExact,
   replySeenWords,
   replyWords,
@@ -88,6 +89,7 @@ import {
   whatsappLines,
   aiLines,
   webTotalWords,
+  usageLine,
   when,
   cleanMobile,
   keepMobile,
@@ -281,7 +283,6 @@ function gymRow(g, now, ready) {
     ready ? cell('Free trial or plan', {}, badge ? h('span', { class: `flag ${badge.tone}` }, badge.words) : h('span', { class: 'muted' }, '–')) : null,
     cell('Members', { class: 'num' }, `${g.membersRegister}`, h('div', { class: 'muted' }, `${g.membersApp} in app`)),
     cell('Check-ins 7 / 30 days', { class: 'num' }, `${g.checkins7} / ${g.checkins30}`),
-    cell('Gym takings this month', { class: 'num' }, rupees(g.moneyThisMonthP), h('div', { class: 'muted' }, `last month ${rupees(g.moneyLastMonthP)}`)),
     cell('Last desk activity', {}, ago(g.lastDeskActivity, now), h('div', { class: 'muted' }, `${count(g.staff, 'person', 'people')} · ${count(g.liveDevices, 'device')}`)),
     cell('Owner', {}, h('span', {}, g.ownerName || ''), h('div', {}, g.ownerPhone ? h('a', { href: `tel:+91${g.ownerPhone}`, onclick: (e) => e.stopPropagation() }, g.ownerPhone) : '')),
   );
@@ -318,7 +319,7 @@ function renderGyms() {
     countLine.textContent = filtered ? `Showing ${shown.length} of ${count(base.length, 'gym')}.` : `${count(base.length, 'gym')}. Tap a gym for more.`;
     if (shown.length) {
       tableBox.replaceChildren(h('div', { class: 'table-wrap' }, h('table', { class: 'gym-table' },
-        h('thead', {}, h('tr', {}, ['Gym', ready ? 'Free trial or plan' : null, 'Members', 'Check-ins 7 / 30 days', 'Gym takings this month', 'Last desk activity', 'Owner']
+        h('thead', {}, h('tr', {}, ['Gym', ready ? 'Free trial or plan' : null, 'Members', 'Check-ins 7 / 30 days', 'Last desk activity', 'Owner']
           .filter(Boolean).map((t) => h('th', {}, t)))),
         h('tbody', {}, shown.map((g) => gymRow(g, now, ready))))));
     } else if (base.length === 0) {
@@ -351,7 +352,7 @@ function renderGyms() {
       tile('Gyms', `${s.gyms}`, `${s.newWeek} new this week`, 'all'),
       tile('Members', s.members.toLocaleString('en-IN'), `${s.membersApp.toLocaleString('en-IN')} in the member app`),
       ready ? tile(`Free trials ending in ${ENDING_SOON_DAYS} days`, `${s.endingSoon}`, `${s.onTrial} on a free trial`, 'ending') : null,
-      ready ? tile('Trial ended, not paid', `${s.ended}`, 'call them about a plan', 'ended') : null,
+      ready ? tile('Trial or plan ended, not paid', `${s.ended}`, 'call them about a plan', 'ended') : null,
       ready ? tile('Paying', `${s.paying}`, 'monthly, yearly or lifetime', 'paying') : null,
       tile('Need a look', `${s.needLook}`, 'paused, warnings, not checked', 'look')),
     ready || base.length === 0 ? null : note(NOT_READY_WORDS, 'warn'),
@@ -644,7 +645,6 @@ async function gymPage(id, flash = '', ownerBack = null) {
       stat('Members in the register', `${g.membersRegister}`),
       stat('Members in the app', `${g.membersApp}`),
       stat('Check-ins, 7 days', `${g.checkins7}`, `${g.checkins30} in 30 days`),
-      stat('Gym takings this month', rupees(g.moneyThisMonthP), `last month ${rupees(g.moneyLastMonthP)}`),
       stat('Receipts cancelled this month', `${g.receiptsCancelledThisMonth}`),
       stat('Shop orders, 30 days', `${g.orders30}`),
       stat('Staff', `${g.staff}`, `${g.liveDevices} devices signed in`),
@@ -815,6 +815,57 @@ function signInCard() {
     out);
 }
 
+/** R-1405: the places of MettleUp Plus for life, and the switch of the offer. It asks first, inside the card. */
+function plusLifeCard(first) {
+  const body = h('div');
+  const button = (label, onclick, tone = '') => h('button', { class: `button ${tone}`, type: 'button', onclick }, label);
+  const readAgain = async () => {
+    try {
+      return (await api('/api/system')).plusLife;
+    } catch (e) {
+      console.warn('[hq] Plus for life not read', e);
+      return null;
+    }
+  };
+  const draw = (p, problem = null) => {
+    const w = plusLifeWords(p);
+    const line = problem ? note(problem) : null;
+    if (!w) {
+      const again = button('Try again', async () => {
+        again.disabled = true;
+        draw(await readAgain());
+      });
+      body.replaceChildren(...[line, note('HQ could not read this. Try again.', 'warn'), again].filter(Boolean));
+      return;
+    }
+    const foot = h('div');
+    const rest = () => foot.replaceChildren(button(w.button, ask));
+    const save = async () => {
+      foot.replaceChildren(h('p', { class: 'muted', role: 'status' }, 'Saving...'));
+      try {
+        draw((await api('/api/plus-life', { on: !p.on })).plusLife);
+      } catch (e) {
+        console.warn('[hq] Plus for life not saved', e);
+        // The answer can get lost after a good save: then the fresh read already shows the new state.
+        const now = await readAgain();
+        draw(now, now && now.on === !p.on ? null : 'Not saved. Try again.');
+      }
+    };
+    const ask = () => {
+      const no = button(w.no, () => {
+        rest();
+        foot.querySelector('button').focus();
+      });
+      foot.replaceChildren(h('p', { role: 'status' }, w.question), h('div', { class: 'row wrap' }, button(w.button, save, p.on ? 'danger' : 'primary'), no));
+      no.focus();
+    };
+    rest();
+    body.replaceChildren(...[h('p', {}, w.places), h('p', { role: 'status' }, w.state), line, foot].filter(Boolean));
+  };
+  draw(first);
+  return h('div', { class: 'card' }, h('h2', {}, 'Plus for life'), body);
+}
+
 async function systemPage() {
   loading();
   let d;
@@ -836,6 +887,7 @@ async function systemPage() {
       h('div', { class: 'bar', role: 'img', 'aria-label': `${mb} of ${limitMb} MB used` }, h('span', { class: mb / limitMb > 0.8 ? 'bad' : '', style: null, 'data-pct': String(Math.min(100, Math.round((mb / limitMb) * 100))) })),
       // R-1187 HQ: storage line: when HQ last checked by itself (deploy/hq/room.js).
       roomSystemLines(d.room).map((words) => h('p', { class: 'muted' }, words))),
+    plusLifeCard(d.plusLife),
     // R-1234: only when there are any (deploy/hq/room.js, once an hour).
     faultRows(d.room).length
       ? h('div', { class: 'card' }, h('h2', {}, 'Small jobs that failed on the gym server'),
@@ -860,10 +912,13 @@ async function systemPage() {
             h('tbody', {}, d.releases.map((r) => h('tr', {}, h('td', {}, r.tag), h('td', { 'data-label': 'Released' }, when(r.publishedAt)), h('td', { class: 'num', 'data-label': 'App downloads' }, `${r.apkDownloads}`))))))),
     // R-519: the weekly Cloudflare free-limit check (Mondays, 03:00 India time; deploy/hq/usage.js).
     h('div', { class: 'card' }, h('h2', {}, 'Cloudflare free limit'),
+      // R-1396: today's count so far, or the reason why there is none.
+      d.usageToday && d.usageToday.blind ? note(usageLine(d.usageToday).words.replace('Cloudflare free limit: ', ''), 'warn')
+        : d.usageToday ? h('p', {}, `From 05:30 until ${clock(d.usageToday.at)}: ${Number(d.usageToday.requests).toLocaleString('en-IN')} of the ${Number(d.usageToday.limit).toLocaleString('en-IN')} free requests (${d.usageToday.pct}%).`) : null,
       d.usage && d.usage.day
         ? h('p', {}, `Busiest day of the week before ${d.usage.week}: ${Number(d.usage.requests).toLocaleString('en-IN')} of the ${Number(d.usage.limit || 100000).toLocaleString('en-IN')} requests allowed a day (${d.usage.pct}%), on ${d.usage.day}.`)
         : null,
-      h('p', { class: 'muted' }, 'Checked every Monday. Needs you shows a line only when a day passes 60%. Past 100,000 requests in a day, all our apps stop until 05:30 India time.')),
+      h('p', { class: 'muted' }, 'HQ looks every 10 minutes. When a day reaches 80% of the limit, and again at 95%, you get an email and an alert. Every Monday HQ also looks at the week before, and Needs you shows a line when a day passed 60%. Past 100,000 requests in a day, the website and HQ stop until 05:30 India time, and the gym panel may stop too.')),
     h('div', { class: 'card' }, h('h2', {}, 'Errors and outages'),
       h('p', { class: 'muted' }, 'Every 10 minutes, HQ tries our website, the gym panel, the gym server, the sign-in and the join page. If one of them does not answer, you get an email and an alert, at any hour. App errors do not show in HQ yet.')),
     h('div', { class: 'card' }, h('h2', {}, 'Which app version members use'),
@@ -915,6 +970,8 @@ async function feedbackPage(filter = '') {
     h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.'
       : filter === 'mail' ? 'Emails to contact@mettleup.fit. “Answer” opens your mail program. Then tap “Done”.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
     d.more ? h('p', { class: 'muted' }, 'Showing the first 500 emails.') : null,
+    // R-1395: the server sends the newest 200; without this line the older ones look lost.
+    filter !== 'mail' && d.rows.length >= 200 ? h('p', { class: 'muted' }, `Showing the newest 200.${filter ? '' : ' Pick one kind under “Show” to see older ones.'}`) : null,
     d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.source === 'email' ? mailCard(r) : r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
       : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : filter === 'mail' ? 'No emails here.' : 'Nothing here.'),
   );
@@ -1078,11 +1135,35 @@ function englishTools(r, box, replyOut) {
 const BASE_TITLE = 'MettleUp HQ';
 let needsData = null;
 
-function beep() {
+// R-1392: one sound maker for the whole visit. A browser lets a page make a sound only after a tap or a key, so it is woken
+// there; between two sounds it sleeps.
+let sound = null;
+function wakeSound() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!sound && Ctx) sound = new Ctx();
+  return sound;
+}
+function firstTouch() {
+  removeEventListener('click', firstTouch, true);
+  removeEventListener('keydown', firstTouch, true);
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
+    const ctx = wakeSound();
+    void ctx?.resume().then(() => ctx.suspend()).catch((e) => console.warn('[hq] the alert sound is not ready', e));
+  } catch (e) {
+    console.warn('[hq] the alert sound is not ready', e);
+  }
+}
+addEventListener('click', firstTouch, true);
+addEventListener('keydown', firstTouch, true);
+
+async function beep() {
+  try {
+    const ctx = wakeSound();
+    if (!ctx) return;
+    // No tap yet: the browser holds this until the first tap, maybe an hour later. A sound that late would ring for nothing.
+    const asked = Date.now();
+    await ctx.resume();
+    if (Date.now() - asked > 3000) return;
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = 880;
@@ -1092,7 +1173,7 @@ function beep() {
     o.connect(g).connect(ctx.destination);
     o.start();
     o.stop(ctx.currentTime + 0.4);
-    o.onended = () => void ctx.close();
+    o.onended = () => void ctx.suspend().catch((e) => console.warn('[hq] the sound maker did not sleep', e));
   } catch (e) {
     console.warn('[hq] the alert sound could not play', e);
   }
@@ -1100,8 +1181,9 @@ function beep() {
 
 async function alertNew(lines) {
   if (!lines.length) return;
-  beep();
+  // R-1392: no sound where alerts are not turned on.
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  void beep();
   const options = { body: lines.map((l) => l.words).join('\n'), tag: 'hq-needs', renotify: true, icon: '/icons/icon-192-v2.png', data: { href: lines[0].href } };
   try {
     // R-1238: through the service worker, as the alerts of our server: Android shows no other kind, and one replaces the other.
@@ -1241,7 +1323,7 @@ function alertsControl() {
         out.replaceChildren(note('Alerts stay off, because this browser does not allow them. Tap the icon to the left of the web address, open the permissions, and allow notifications. In the installed app, allow them in the settings of your phone or computer.', 'warn'));
         return;
       }
-      beep();
+      void beep();
       await showRing(out);
       box.replaceChildren(out); // the offer goes: alerts are on now, or its own "Try again" stands there
     }, { out }),
@@ -1442,6 +1524,7 @@ async function leadsPage() {
   show(
     h('h1', {}, 'Leads'),
     h('p', { class: 'lead' }, 'Gyms that asked for a free demo on the website. Kept 12 months unless they become a customer.'),
+    d.rows.length >= 300 ? h('p', { class: 'muted' }, 'Showing the newest 300 leads.') : null,
     // F184: leads a member brought in (the "Recommend MettleUp to your gym" link on mettleup.fit).
     d.rows.length ? h('p', {}, `From members’ shared links: ${d.rows.filter((r) => r.source === 'member-referral').length} of ${d.rows.length}. From pamphlets: ${d.rows.filter((r) => ['paper-en', 'paper-hi'].includes(r.source)).length} of ${d.rows.length}.`) : null,
     d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => {

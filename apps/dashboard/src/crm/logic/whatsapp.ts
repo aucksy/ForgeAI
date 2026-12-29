@@ -21,7 +21,7 @@ import { formatDay, partsOf, type DateISO } from './dates';
 import { isBirthdayToday } from './homeTiles';
 import { formatDayHi, type MessageLang } from './messageWords';
 import { IMPORTED_PLAN_NAME } from './importTerms';
-import { unpaidForMembership } from './membership';
+import { endsInDays, lastPlanDay, unpaidForMembership } from './membership';
 import { formatINR } from './money';
 import { methodLabel } from './payments';
 import { isPtMembership } from './pt';
@@ -136,12 +136,14 @@ export function asksForMoney(kind: MessageKind): boolean {
 export function messageKindsFor(
   v: MemberView,
   birthday: boolean,
-  more: { away?: boolean; yearsWithGym?: number | null } = {},
+  /** `today` finds a booked plan that ends soon (R-1390); without it only a running plan is looked at. */
+  more: { away?: boolean; yearsWithGym?: number | null; today?: DateISO } = {},
 ): MessageKind[] {
   const kinds: MessageKind[] = [];
   if (v.dueNowP > 0) kinds.push('fees');
   // R-1186: a member whose next plan is booked is renewed, so nobody asks them to renew.
-  if (v.renewsOn === null && v.coversUntil && v.daysRemaining !== null && v.daysRemaining >= 0 && v.daysRemaining <= 15) kinds.push('ending');
+  const left = endsInDays(more.today ? v : { ...v, bookedUntil: null }, more.today ?? '');
+  if (left !== null && left <= 15) kinds.push('ending');
   if (v.state === 'expired') kinds.push('ended');
   if (more.away) kinds.push('away');
   if (birthday) kinds.push('birthday');
@@ -188,10 +190,10 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
       ];
     }
     case 'ending': {
-      const end = v.coversUntil ?? today;
-      const when = v.daysRemaining === 0 ? 'today' : `on ${formatDay(end)}`;
+      const end = lastPlanDay(v) ?? today; // R-1390: a booked plan's own last day, never "today"
+      const when = end === today ? 'today' : `on ${formatDay(end)}`;
       // R-1207: the day is the end of all their plans; when that is another plan's day, no plan is named.
-      const ending = v.current?.endsOn === v.coversUntil ? plan : 'membership';
+      const ending = v.current?.endsOn === end ? plan : 'membership';
       return [`${hi} your ${ending} plan ends ${when}. Renew at the desk to keep training without a break.`, ...renewLines(v, gym, 'en'), sign];
     }
     case 'ended': {
@@ -248,9 +250,9 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
       ];
     }
     case 'ending': {
-      const end = v.coversUntil ?? today;
-      const when = v.daysRemaining === 0 ? 'आज' : `${formatDayHi(end)} को`;
-      const ending = v.current?.endsOn === v.coversUntil ? plan : 'आपका प्लान';
+      const end = lastPlanDay(v) ?? today;
+      const when = end === today ? 'आज' : `${formatDayHi(end)} को`;
+      const ending = v.current?.endsOn === end ? plan : 'आपका प्लान';
       return [`${hi} ${ending} ${when} ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें।`, ...renewLines(v, gym, 'hi'), sign];
     }
     case 'ended': {

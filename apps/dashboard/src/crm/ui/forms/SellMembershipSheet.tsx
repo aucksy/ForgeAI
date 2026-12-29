@@ -32,6 +32,7 @@ import { bookedForMember, endDateForPlan, oldDuesOf, oldDueTotalP } from '../../
 import { oldDueLabel } from '../../logic/oldDueWords';
 import { bringBackAfterSale, discountPaise, discountTooHigh, discountTooHighWords, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, joiningFeeProblem, overPaidWords, PAID_UPFRONT, saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
+import { DESK_BACKDATE_DAYS } from '../../logic/receiptRules';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
 import { joiningFeeOffered, referenceLabel, upiToFor } from '../../logic/oneForm';
 import { initialPlanFor } from '../../logic/memberFormPlan';
@@ -752,6 +753,7 @@ export function SalePaymentFields({
           value={sale.paidOn}
           onChange={sale.setPaidOn}
           error={errorFor('paidOn')}
+          hint={role === 'staff' ? t('Today, or up to {n} days back.', { n: DESK_BACKDATE_DAYS }) : undefined}
         />
       ) : (
         <Row gap={space.sm}>

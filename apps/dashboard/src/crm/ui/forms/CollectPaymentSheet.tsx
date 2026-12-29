@@ -91,7 +91,20 @@ export function CollectPaymentSheet({
     setMethod(next);
   };
   const [paidOn, setPaidOn] = useState(today);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorAt] = useState<string | null>(null);
+  // R-1392: a wrong amount or day stands at its own box; every other error in the banner.
+  const [errorBox, setErrorBox] = useState<'amount' | 'day' | null>(null);
+  const setError = (words: string | null, at: 'amount' | 'day' | null = null) => {
+    setErrorAt(words);
+    setErrorBox(words === null ? null : at);
+    if (words !== null && at !== null) {
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]');
+        first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        first?.focus({ preventScroll: true });
+      });
+    }
+  };
   const [saving, setSaving] = useState(false);
   // R-1314: what the last save left behind. Nothing sets them back while the form is open.
   const [kept, setKept] = useState(false);
@@ -140,25 +153,26 @@ export function CollectPaymentSheet({
 
   const submit = async () => {
     if (!selected) return setError('Pick the membership this payment is for.');
-    if (held && blank) return setError(HELD_AMOUNT_WORDS.missing);
-    if (amountP === null) return setError('That amount looks wrong. Type it again.');
-    if (amountP <= 0) return setError('Type an amount more than zero.');
+    if (held && blank) return setError(HELD_AMOUNT_WORDS.missing, 'amount');
+    if (amountP === null) return setError('That amount looks wrong. Type it again.', 'amount');
+    if (amountP <= 0) return setError('Type an amount more than zero.', 'amount');
     if (amountP > selected.unpaidP) {
       return setError(
         `That is more than the ${formatINR(selected.unpaidP)} due on this membership.`,
+        'amount',
       );
     }
     // Checked BEFORE the future test, because a half-typed or cleared date field
     // passes `paidOn > today` and then throws deep inside the receipt-number maths,
     // showing the desk "Not a YYYY-MM-DD date:". A mistyped year (0002) got as far
     // as storage and minted a receipt number nothing could read back.
-    if (!isValidDateISO(paidOn)) return setError('Pick the date you got this money.');
+    if (!isValidDateISO(paidOn)) return setError('Pick the date you got this money.', 'day');
     if (paidOn < EARLIEST_SENSIBLE_DAY) {
-      return setError('That date looks wrong. Check the year.');
+      return setError('That date looks wrong. Check the year.', 'day');
     }
     // UAT F-02: never ahead; the front desk at most 31 days back (the server refuses the same, 0021).
     const dateProblem = receiptDateProblem(paidOn, today, role);
-    if (dateProblem) return setError(dateProblem);
+    if (dateProblem) return setError(dateProblem, 'day');
 
     setSaving(true);
     setError(null);
@@ -232,7 +246,7 @@ export function CollectPaymentSheet({
         </>
       }
     >
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && errorBox === null && <ErrorBanner>{error}</ErrorBanner>}
 
       <div style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
         From <strong style={{ color: color.ink }}>{view.member.fullName}</strong> ·{' '}
@@ -268,6 +282,7 @@ export function CollectPaymentSheet({
           setError(null);
         }}
         inputMode="decimal"
+        error={errorBox === 'amount' ? error : null}
         placeholder={selected && !held ? formatINR(selected.unpaidP) : ''}
         hint={held ? HELD_AMOUNT_WORDS.hint : 'Leave blank to collect the full amount due.'}
       />
@@ -306,6 +321,7 @@ export function CollectPaymentSheet({
           setPaidOn(v);
           setError(null);
         }}
+        error={errorBox === 'day' ? error : null}
         hint={role === 'staff' ? `Today, or up to ${DESK_BACKDATE_DAYS} days back.` : undefined}
       />
 

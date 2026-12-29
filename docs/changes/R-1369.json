@@ -96,8 +96,8 @@
       "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/done-another-way/verify.md: done-another-way.spec.mjs at phone and computer width, and the database test of 0222. Not live yet."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "gym panel version 6ba77938 from a824396b4, live 28 Dec 2026, 19:30 IST, and database 0222 live 19:19, read back right. His yes: \"Yes to all three\" (28 Dec 2026, 08:29:39 IST, main chat, questions 42, 52 and 43). No reward was marked live."
     }
   },
   "escapes": [],

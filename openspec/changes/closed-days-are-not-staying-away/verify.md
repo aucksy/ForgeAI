@@ -40,4 +40,6 @@ Try-out run 52039883139 (27 Dec 2026, code of 09b923ca8 with the newest main): 2
 
 ## Whole run, landing and live look
 
-Not done yet. The whole run comes after the joined panel is on main.
+28 December 2026, 19:43 to 19:45 IST, on the test gym Crispy Curves, on the live gym panel 6ba77938 (from a824396b4; whole run 52185508595 and journeys J1 to J8 52185610735 green).
+Today opens and the card "Losing the habit" is there. The test gym has too few visits to fill it, so a real closed week was not seen live.
+37 server calls of Today, none failed; no fault line in the browser. "What's new" has its 18 lines for 28 December.

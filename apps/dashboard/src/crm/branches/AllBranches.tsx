@@ -12,7 +12,9 @@ import { usePanelRefresh } from '../ui/usePanelRefresh';
 
 import type { CrmData, CrmSnapshot } from '../data/adapter';
 import { t } from '../lang/lang';
+import { ENDED_WITHIN_DAYS } from '../logic/audience';
 import { formatDay } from '../logic/dates';
+import { endsInDays } from '../logic/membership';
 import { formatINR, formatINRShort } from '../logic/money';
 import { formatPhone } from '../logic/members';
 import { useCrm } from '../store';
@@ -34,6 +36,12 @@ interface Loaded {
 const SHOW = 60;
 /** The search shows this many; one more is asked for, to know if there are more. */
 const SEARCH_MAX = 50;
+
+/** "Ends today", "Ends in 1 day", "Ends in 5 days". PURE. */
+function endsInWords(left: number | null): string {
+  if (left === null) return '';
+  return left === 0 ? 'Ends today' : `Ends in ${countOf(left, 'day')}`;
+}
 
 export function AllBranchesScreen() {
   const { branches, groupName, multi, canOpenOthers, currentGymId, dataFor } = useBranches();
@@ -110,7 +118,21 @@ export function AllBranchesScreen() {
     }
   };
 
-  if (!multi || !canOpenOthers) {
+  // R-1390: an owner who came in with an old key cannot open the other branches. The page said "One branch". That sign-in
+  // has no "Sign out" button, and without a PIN nobody should lose it: MettleUp helps.
+  if (multi && !canOpenOthers) {
+    return (
+      <>
+        <PageHeader title="All branches" />
+        <EmptyState
+          title="Sign in with your mobile number"
+          body={`Your gym has ${countOf(branches.length, 'branch', 'branches')}. This device still uses an old sign-in that opens only this branch. To see all branches together, sign in with your mobile number and PIN. Write to MettleUp, and we will help you.`}
+          action={<Button data-testid="branches-old-key-help" onClick={() => navigate('/feedback')}>{t('Help and feedback')}</Button>}
+        />
+      </>
+    );
+  }
+  if (!multi) {
     return (
       <>
         <PageHeader title="All branches" />
@@ -183,7 +205,7 @@ export function AllBranchesScreen() {
           onChange={(v) => setList(v as AcrossList)}
           options={[
             { value: 'ending', label: 'Plan ends in 7 days' },
-            { value: 'expired', label: 'Plan ended (last 30 days)' },
+            { value: 'expired', label: `Plan ended (last ${ENDED_WITHIN_DAYS} days)` },
             { value: 'owing', label: 'Fees due' },
           ]}
         />
@@ -199,9 +221,7 @@ export function AllBranchesScreen() {
                 list === 'owing'
                   ? `${formatINR(r.dueP)} due`
                   : list === 'ending'
-                    ? r.view.daysRemaining === 0
-                      ? 'Ends today'
-                      : `Ends in ${r.view.daysRemaining} ${r.view.daysRemaining === 1 ? 'day' : 'days'}`
+                    ? endsInWords(endsInDays(r.view, today))
                     : r.view.coversUntil === null && r.view.current ? `Ended ${formatDay(r.view.current.endsOn)}` : ''
               }
               busy={opening !== null || (blocked && r.gymId !== currentGymId)}

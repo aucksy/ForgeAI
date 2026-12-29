@@ -8,7 +8,7 @@
 //   hint(fields)                           the last 4 characters shown on screen afterwards
 //   test(creds, mode, f)                   { ok: true } | { error: 'BAD_KEYS' | 'UNREACHABLE' | ... }
 //   createLink(creds, mode, req, f)        { linkId, url, expiresAt }
-//   status(creds, mode, linkId, f)         { state: 'open'|'paid'|'expired'|'cancelled'|'refunded', failed?, paymentId?, amountP?, method?, refundedP? }
+//   status(creds, mode, linkId, f)         { state: 'open'|'paid'|'expired'|'cancelled'|'refunded', failed?, pending?, paymentId?, amountP?, method?, refundedP? }
 //                                          ('refunded': refunded in full; refundedP > 0: paid, refunded in part. Razorpay and
 //                                          Cashfree only; paymentId only the payment's OWN id)
 //   verifyHook(secret, raw, headers)       true when the company signed this body
@@ -171,6 +171,8 @@ export const razorpay = {
       }
       return { state: 'paid', paymentId: str(ok ? ok.payment_id : ''), amountP: ok ? Number(ok.amount) : Number(b.amount_paid), method: methodOf(ok && ok.method), refundedP };
     }
+    // R-1360: the bank holds the money and Razorpay did not take it yet: `pending`. The link stays watched.
+    if (pays.some((p) => p && p.status === 'authorized')) return { state: 'open', pending: true };
     const failed = pays.some((p) => p && p.status === 'failed');
     if (b.status === 'expired') return { state: 'expired', failed };
     if (b.status === 'cancelled') return { state: 'cancelled', failed };

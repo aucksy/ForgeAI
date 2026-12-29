@@ -281,6 +281,8 @@ const ACTIONS = {
   english_rewrite: 'Used the English helper on a reply',
   lead_status: 'Changed a lead status',
   ai_limit_set: 'Changed a gym’s AI limit',
+  plus_life_start: 'Started the offer “Plus for life”',
+  plus_life_stop: 'Stopped the offer “Plus for life”',
   gym_page_on: 'Switched a gym’s web page on',
   gym_page_off: 'Switched a gym’s web page off',
   support_open: 'Opened support access (emergency)',
@@ -621,7 +623,7 @@ export const FILTERS = [
   ['look', 'Need a look'],
   ['trial', 'On free trial'],
   ['ending', `Free trial ends within ${ENDING_SOON_DAYS} days`],
-  ['ended', 'Free trial ended, not paid'],
+  ['ended', 'Trial or plan ended, not paid'],
   ['paying', 'Paying'],
   ['lifetime', 'Lifetime'],
   ['unchecked', 'New, not checked yet'],
@@ -1087,10 +1089,19 @@ export function readLogLines(r, now = Date.now()) {
 }
 
 /**
- * R-519: the week's Cloudflare free-limit alert as a Needs you line (or null). The free plan stops every Worker for
- * the rest of a UTC day past 100,000 requests (00:00 UTC = 05:30 India time). PURE.
+ * R-519: the week's (R-1396: or today's) Cloudflare free-limit alert as a Needs you line (or null). The free plan stops every
+ * Worker for the rest of a UTC day past 100,000 requests (00:00 UTC = 05:30 India time). `blind`: HQ cannot read the count. PURE.
  */
 export function usageLine(a) {
+  if (a && a.blind) {
+    const since = when(a.since);
+    return {
+      key: 'usage',
+      n: 1,
+      words: `Cloudflare free limit: HQ cannot read today's count${since ? ` since ${since}` : ', because its key is missing'}. You would not hear that the limit is near. Ask Claude to look at it now.`,
+      href: '#system',
+    };
+  }
   if (!a || !(Number(a.level) > 0)) return null;
   const n = (v) => Math.round(Number(v) || 0).toLocaleString('en-IN');
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(a.day || ''))
@@ -1273,6 +1284,17 @@ export function aiCostRows(cost) {
       words: c[key] ? `about ${rupeesExact(c[key].rupees)}, ${count(c[key].calls, one)}${c[key].failed ? `, ${c[key].failed} failed` : ''}` : 'could not be read right now',
     })),
   };
+}
+
+/** R-1405: the card "Plus for life" on System, from /api/system plusLife; null when HQ could not read it. PURE. */
+export function plusLifeWords(p) {
+  if (!p || !Number.isFinite(p.places) || !Number.isFinite(p.taken) || typeof p.on !== 'boolean') return null;
+  const places = `${p.taken} of ${p.places} places given. ${Math.max(0, p.places - p.taken)} left.`;
+  return p.on
+    ? { places, state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
+      question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.' }
+    : { places, state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
+      question: `Start the offer? The next members with 4 workouts get MettleUp Plus for life, until ${p.places} places are given.` };
 }
 
 /** The lines under the storage bar on System, from /api/system room: none before a check worked. PURE. */

@@ -471,6 +471,14 @@ def parts_in_text(name, text, known):
     return out
 
 
+def conditions_in(text):
+    """PURE. {flow file: the conditions that start it} of run-conditions.sh: `step C2e 1 member "..." -- member xc-2e-x`."""
+    out = {}
+    for m in re.finditer(r"^[ \t]*step (C\w+) .*? -- member (xc-[\w-]+)", text or "", re.M):
+        out.setdefault(m.group(2) + ".yaml", set()).add(m.group(1))
+    return out
+
+
 # The flow of a page that the owner switched off (R-372; whole-run-allowlist.json has the reason). No run can start it, so
 # R-1112, which changed words in it, stopped the release of 26 Dec 2026. Out again when the page comes back.
 PAGE_IS_OFF = frozenset({"uat-rel-f59-ready.yaml"})
@@ -503,6 +511,8 @@ class Flows:
                 self.called.setdefault(sub, set()).add(os.path.basename(UPDATE_PROOF))
         self.memo = {}
         self.others = ""
+        with open(os.path.join(ROOT, "apps", "mobile", "qa", "run-conditions.sh"), encoding="utf-8") as fh:
+            self.conditions = conditions_in(fh.read())
         for folder, ends in ((".github/workflows", (".yml",)), ("apps/mobile/qa", (".sh",)), ("scripts", (".sh",))):
             for d, _dirs, names in os.walk(os.path.join(ROOT, folder)):
                 for n in names:
@@ -553,9 +563,12 @@ def item_of(cid, card, files, rows, flows, exists=None, new=None):
     """One release item from its card (None = unreadable), the files its own commits changed and the fault rows this
     version still has. exists(path): the file is in the release; new(path): it was not in the last release.
     A sweep (one commit of 0.86.0 edited 157 test files, so 3 cards got 79 parts each) keeps only the card's own tests:
-    a new file, or a file with the card's number in its name. The other edited tests are neighbours (D6)."""
+    a new file, or a file with the card's number in its name. The other edited tests are neighbours (D6).
+    A new test of the phone conditions run gives the item that condition, and phone_gate.py wants it green on the
+    release code (Aakash, 29 Dec 2026, 09:29)."""
     exists = exists or (lambda p: os.path.isfile(os.path.join(ROOT, p)))
-    item = {"id": cid, "title": "", "parts": set(), "journeys": False, "ios": set(), "bugs": [], "problem": None}
+    item = {"id": cid, "title": "", "parts": set(), "journeys": False, "ios": set(), "conditions": set(),
+            "bugs": [], "problem": None}
     why, edited = [], []
     if not isinstance(card, dict):
         why.append(f"the card of {cid} could not be read, so its tests and bugs are not known")
@@ -574,7 +587,9 @@ def item_of(cid, card, files, rows, flows, exists=None, new=None):
         if not run:
             why.append(f"no test run includes its test {name}")
         elif not (parts or ios or journeys or flows.callers(name) or flows.direct.get(name)) and new and new(path):
-            why.append(f"its new test {name} is in no part that the release check reads")
+            item["conditions"] |= flows.conditions.get(name, set())
+            if name not in flows.conditions:
+                why.append(f"its new test {name} is in no part that the release check reads")
     every = set().union(*(p for _, p, _i in edited)) if edited else set()
     mine = [e for e in edited if e[0]] if len(every) > SWEEP_PARTS else edited
     for _own, parts, ios in mine:
@@ -590,7 +605,8 @@ def item_of(cid, card, files, rows, flows, exists=None, new=None):
 
 
 def blocked_item(cid, title, problem):
-    return {"id": cid, "title": title, "parts": set(), "journeys": False, "ios": set(), "bugs": [], "problem": problem}
+    return {"id": cid, "title": title, "parts": set(), "journeys": False, "ios": set(), "conditions": set(), "bugs": [],
+            "problem": problem}
 
 
 def release_items(sha, base=None, cards_ref="origin/main", rows=None):
