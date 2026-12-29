@@ -132,7 +132,7 @@ test.describe('HQ', () => {
     await expect(line).toHaveCount(1);
     await expect(words).toHaveValue('Gym timings can be set for each day now.');
     const reload = page.locator('#main').getByRole('button', { name: 'Reload', exact: true });
-    await reload.scrollIntoViewIfNeeded();
+    await reload.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await expectFitsPhone(page, 'R-1397 HQ was updated');
     await page.screenshot({ path: `${DIR}/r1397-phone-hq-updated.png`, animations: 'disabled' });
 
@@ -179,7 +179,7 @@ test.describe('HQ', () => {
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(words).toHaveValue('Gym timings can be set for each day now.');
     expect(logins).toEqual([]);
-    await link.scrollIntoViewIfNeeded();
+    await link.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await expectFitsPhone(page, 'R-1398 HQ signed out');
     await page.screenshot({ path: `${DIR}/r1398-phone-hq-signed-out.png`, animations: 'disabled' });
 

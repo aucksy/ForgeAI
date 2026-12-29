@@ -177,7 +177,7 @@ function fail(box, e) {
 }
 
 const signInLine = (fresh, then) =>
-  h('p', {}, h('a', { class: 'button', href: signInHref(fresh), target: '_blank', rel: 'noopener' }, fresh ? 'Sign in again' : 'Open the sign-in page'), ` It opens in a new tab.${then}`);
+  h('div', {}, h('p', {}, h('a', { class: 'button', href: signInHref(fresh), target: '_blank', rel: 'noopener' }, fresh ? 'Sign in again' : 'Open the sign-in page')), h('p', { class: 'muted' }, `It opens in a new tab.${then}`));
 
 /**
  * A button that runs an action once at a time, showing what happened in `out`. `sure`: a question
@@ -236,7 +236,7 @@ function renderBanner(d) {
   const lines = [...outageLines(d && d.outage), ...whatsappLines(d && d.whatsapp), ...aiLines(d && d.ai), ...readLogLines(d && d.readLog)];
   banner.replaceChildren(...lines.map((l) => (l.tone === 'muted' ? h('p', { class: 'muted' }, l.words) : note(l.words, l.tone))));
   if (newerLive) {
-    banner.append(h('div', { class: 'note warn', role: 'status' }, 'HQ was updated. Finish what you are typing, then reload this page. ',
+    banner.append(h('div', { class: 'note warn', role: 'status' }, h('p', {}, 'HQ was updated. Finish what you are typing, then reload this page.'),
       h('button', { class: 'button', type: 'button', onclick: () => {
         if (!typedHere() || window.confirm('Something on this page is not sent. Reload now? It will be lost.')) location.reload();
       } }, 'Reload')));
@@ -1249,6 +1249,16 @@ async function alertNew(lines) {
   }
 }
 
+/** R-1397: nothing waits any more, so the alert "needs you" goes away from the screen of this device. Never throws. */
+async function closeNeedsAlert() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration?.();
+    for (const a of (await reg?.getNotifications?.({ tag: 'hq-needs' })) ?? []) a.close();
+  } catch (e) {
+    console.warn('[hq] an old alert could not be closed', e);
+  }
+}
+
 async function refreshNeeds() {
   let d;
   try {
@@ -1267,6 +1277,7 @@ async function refreshNeeds() {
   renderBanner(d);
   void lookForUpdate();
   const n = needsTotal(d);
+  if (n === 0) void closeNeedsAlert();
   document.title = titleWithCount(BASE_TITLE, n);
   for (const badge of document.querySelectorAll('[data-needs-badge]')) {
     badge.textContent = n > 99 ? '99+' : String(n);

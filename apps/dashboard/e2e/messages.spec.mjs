@@ -318,7 +318,7 @@ test('R-1399: "Longer plan saves money" waits while the saving is higher than th
   await expect(line).toHaveText('3 months of “Monthly” cost ₹3,600. For ₹3,300 a member saves ₹300, not ₹900. Change the saving.');
   await expect(app).toBeDisabled();
   await expect(whatsApp).toBeDisabled();
-  await line.scrollIntoViewIfNeeded();
+  await line.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await expectFitsPhone(page, 'R-1399 with the line');
   await page.screenshot({ path: 'e2e/.results/uat/r1399-phone-saving.png', animations: 'disabled' });
 
