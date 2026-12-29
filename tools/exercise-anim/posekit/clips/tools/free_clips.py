@@ -46,7 +46,7 @@ CH["nordic_curl"]=C_("Nordic Curl","hamstrings","glutes",70,8,[[0,"start"],[2.6,
 # ---- on the side
 CH["side_lying_leg_raise"]=C_("Side-Lying Leg Raise","abductors","glutes",20,30,UPDN,SE,{"start":dict(bones={"neck01":[0,0,-16],"head":[0,0,-16]},lean=0,roll=79,on=["trunk"],height=.0305,legL=dict(flex=3,out=-13,knee=3,ankle=8),legR=dict(flex=-5,out=4,knee=3,ankle=5),handL=[.745,-.12,.170],handleL=[-1,.15,0],palmL=[0,-.3,.95],poleL=[-.09,1,0],holdR=[.205,.02,-.255],handle_tR=[.3,-.95,0],poleR=[1,-.4,0],square=True),"end":dict(base="start",legR=dict(flex=-12,out=40,knee=3,ankle=5))},env=LEG,**LIE)
 SP=dict(root=[-.5,0,.3],lean=0,roll=72,legL=dict(flex=0,out=-5,knee=3,ankle=0),legR=dict(flex=2,out=-6,knee=3,ankle=0),vars={"roll":72,"root.0":-.5,"root.2":.3,"legR.out":-9},goal=[["sh.L",0,0],["sh.L",2,.314],["ankle.L",2,.073],["ankle.R",2,.172]],handL=[0,-.400,-.0005],handleL=[-1,0,0],aimL=[0,.9125,.4091],poleL=[1,0,-.36],holdR=[.215,.05,-.30],handle_tR=[.3,-.95,0],poleR=[1,-.4,0],square=True)
-CH["side_plank"]=C_("Side Plank","obliques","abs abductors",15,6,HOLD,SE,{"end":SP,"start":dict(base="end",poleL=[1,0,-.62],vars={"roll":72,"root.0":-.5,"root.2":.3,"legL.out":5,"legR.out":-6},goal=[["sh.L",0,0],["sh.L",2,.314],["hip.L",2,.13],["ankle.L",2,.066],["ankle.R",2,.165]])},env=LEG,**QUAD)
+CH["side_plank"]=C_("Side Plank","obliques","abs abductors",43,12,HOLD,SE,{"end":SP,"start":dict(base="end",poleL=[1,0,-.62],vars={"roll":72,"root.0":-.5,"root.2":.3,"legL.out":5,"legR.out":-6},goal=[["sh.L",0,0],["sh.L",2,.314],["hip.L",2,.13],["ankle.L",2,.066],["ankle.R",2,.165]])},env=LEG,**QUAD)
 # ---- on the feet
 SQ=dict(foot=[.175,0,.074,0,0,17,0],knee=[.35,-1,0])
 FRONT=dict(arm=dict(up=70,fwd=75,bend=95),handle=[-1,0,0],pole=[.7,-.2,-.8])

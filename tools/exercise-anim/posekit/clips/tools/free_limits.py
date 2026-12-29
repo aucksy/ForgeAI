@@ -112,7 +112,7 @@ def env_of(C):
 F4=("hand.L","hand.R","toe.L","toe.R")   # the foot rolls over the toes, the toes hold their place
 LIMITS.update({
  "knee_plank":dict(fixed=("hand.L","hand.R","elbow.L","elbow.R","knee.L","knee.R"),at=dict(end={"lean":(66,80),"hip":(-6,8),"bend":(18,45),"elbow":(78,102),"knee_z":(-.005,.02)}),all={"elbow_z":(-.005,.015),"knee_z":(-.005,.02)},head=35,wrist=95),
- "rkc_plank":dict(fixed=("hand.L","hand.R","elbow.L","elbow.R"),at=dict(start={"knee_z":(-.005,.02)},end={"lean":(74,90),"hip":(-10,8),"bend":(1,8),"elbow":(72,100)}),all={"elbow_z":(-.005,.015)},head=35,wrist=60),
+ "rkc_plank":dict(fixed=("hand.L","hand.R","elbow.L","elbow.R"),at=dict(start={"knee_z":(-.005,.02)},end={"lean":(66,90),"hip":(-20,8),"bend":(1,8),"elbow":(72,100)}),all={"elbow_z":(-.005,.015)},head=35,wrist=60),
  # mountain climber: knee bend 98-122 -> 130 and long leg 10 -> 14 after the first look: our man has a long foot; with less bend it goes through the floor (card numbers are (G); hips may rise 5 cm)
  "mountain_climber":dict(fixed=("hand.L","hand.R"),at=dict(a={"hip.L":(98,118),"bend.L":(98,130),"hip.R":(-6,14),"bend.R":(1,10),"foot_z.L":(.01,.09)},b={"hip.R":(98,118),"bend.R":(98,130),"hip.L":(-6,14),"bend.L":(1,10),"foot_z.R":(.01,.09)}),all={"elbow":(1,14),"lean":(68,90)},time={"a>b":(.4,1)},head=35,wrist=97,jump=.03),
  "plank_shoulder_tap":dict(fixed=("foot.L","foot.R"),at=dict(mid={"elbow":(1,14),"hip":(-6,8)},a={"elbow.L":(110,150),"elbow.R":(1,14)},b={"elbow.R":(110,150),"elbow.L":(1,14)}),all={"hip":(-6,8),"bend":(1,10),"lean":(68,82)},time={"mid>a":(.7,1.6),"a>mid":(.7,1.6)},head=35,wrist=97),

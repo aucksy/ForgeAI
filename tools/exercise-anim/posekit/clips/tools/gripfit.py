@@ -12,28 +12,32 @@ b.reset(); PP=loc(b.skin(PAL)); C=np.array(HF["c"],float)-y*.010
 while gap(PP,C+A*.045,C-A*.050)>-.001: C=C-x*.0004   # the first handle lies in the palm
 h1=np.stack([C+A*.040,C-A*.064]); sp=C+e*R_+A*.068; o_=dict(w=[],angles=[],h1=h1.round(5).tolist(),h2=[],spring=sp.round(5).tolist(),axis=np.cross(A,e).round(5).tolist())
 PREV={}; print(HF["angles"])
-for w in(0,.15,.3,.45,.6,.75):
+for w in(.9,.75,.6,.45,.3,.15,0):
     al=math.radians(20.5*w); rot=lambda v:(lambda d:sp+A*((d@A)*math.cos(al)-(d@e)*math.sin(al)*0)+e*((d@e)*math.cos(al)-(d@A)*math.sin(al))-A*(d@e)*math.sin(al)*0+A*(d@A)*0)(v-sp); h2=np.stack([rot(h1[0]+e*2*R_),rot(h1[1]+e*2*R_)]); o={"1":TH1}; s={}
     for f in "2345":   # the middle and the end part of the finger both lie on the moving handle, the first part does not go through it
         S2,S3,S1=[on(f"finger{f}-{j}") for j in "231"]; q=np.array(PREV.get(f,HF["angles"][f]),float); w0=np.array(PREV.get(f,HF["angles"][f]),float)
         def cost(q):
-            put({f:list(q)}); g2,g3,g1=[gap(loc(b.skin(s_)),*h2) for s_ in(S2,S3,S1)]
-            return (abs(g2+.0008)*(1 if g2>-.0008 else 4)+abs(g3+.0008)*(1 if g3>-.0008 else 4)+max(0,-.0008-g1)*4)*1000+.012*float(np.abs(q-w0).sum())+.02*abs((q[2]-HF["angles"][f][2])-.6*(q[1]-HF["angles"][f][1]))
-        st=8.; c=cost(q)
-        while st>.4:
-            best=None
-            for i in range(3):
-                for sg in(1,-1):
-                    for j in(None,0,1,2):
-                        if j==i: continue
-                        for s2 in((0,) if j is None else (1,-1)):
-                            p=q.copy(); p[i]+=sg*st
-                            if j is not None: p[j]+=s2*st
-                            v=cost(p)
-                            if v<c-1e-6: c,best=v,p
-            if best is None: st/=2
-            else: q=best
+            put({f:list(q)}); X=[loc(b.skin(s_)) for s_ in(S2,S3,S1)]; g2,g3,g1=[gap(v,*h2) for v in X]; gh=min(gap(v,*h1) for v in X)
+            return (abs(g2+.0008)*(1 if g2>-.0008 else 4)+abs(g3+.0008)*(1 if g3>-.0008 else 4)+max(0,-.0008-g1)*4+max(0,-.0010-gh)*4)*1000+(.05*float(np.abs(q-w0).sum())+.4*float(np.maximum(0,w0-q-.5).sum()) if w<.9 else .03*float(np.abs(q-[48.,32.,24.]).sum()))+.5*(max(0,6-q[1])+max(0,6-q[2])+max(0,q[1]-95)+max(0,q[2]-70)+max(0,-5-q[0]))+.02*abs((q[2]-HF["angles"][f][2])-.6*(q[1]-HF["angles"][f][1]))
+        BEST=None   # three ways to begin: the last pose, and two hooks (29 Dec 2026: no finger bends back at its middle joint any more)
+        for q in (np.array([48.,32.,24.]),np.array([22.,55.,25.]),np.array([60.,20.,20.])) if w==.9 else (q,q+[4.,8.,5.]):
+            st=8.; c=cost(q)
+            while st>.4:
+                best=None
+                for i in range(3):
+                    for sg in(1,-1):
+                        for j in(None,0,1,2):
+                            if j==i: continue
+                            for s2 in((0,) if j is None else (1,-1)):
+                                p=q.copy(); p[i]+=sg*st
+                                if j is not None: p[j]+=s2*st
+                                v=cost(p)
+                                if v<c-1e-6: c,best=v,p
+                if best is None: st/=2
+                else: q=best
+            if BEST is None or c<BEST[0]-.3: BEST=(c,q)
+        q=BEST[1]
         o[f]=[float(v) for v in q]; PREV[f]=o[f]; put({f:o[f]}); s[f]=([round(v) for v in q],[round(gap(loc(b.skin(s_)),*h2)*1000,1) for s_ in(S1,S2,S3)],round(gap(loc(b.skin(FI[f])),*h1)*1000,1))
     put(o); print(w,s,"thumb to handles",round(gap(loc(b.skin(T)),*h1)*1000,1),round(gap(loc(b.skin(T)),*h2)*1000,1),"handles apart low",round((np.linalg.norm(h2[1]-h1[1])-2*R_)*1000,1),"mid",round((np.linalg.norm(h2.mean(0)-h1.mean(0))-2*R_)*1000,1),flush=True)
     o_["w"].append(w); o_["angles"].append({f:[v if isinstance(v,list) else round(float(v),2) for v in q] for f,q in o.items()}); o_["h2"].append(h2.round(5).tolist())
-json.dump(o_,open(HERE+"hinge/gripper.json","w"),indent=1)
+i_=np.argsort(o_["w"]); [o_.__setitem__(k,[o_[k][i] for i in i_]) for k in("w","angles","h2")]; json.dump(o_,open(HERE+"hinge/gripper.json","w"),indent=1)
