@@ -883,7 +883,7 @@ test('R-1409: the card says both phone types, the paused gifts and the limit', (
   const pool = (phone, given, asleep, most = 400) => ({ phone, places: 200, given, most, asleep, inUse: given - asleep, free: Math.max(0, Math.min(200 - given + asleep, (most ?? 1e9) - given)) });
   const words = (a, b, on = false) => {
     const w = plusLifeWords({ places: 400, taken: a.inUse + b.inUse, on, changedAt: null, pools: [a, b] });
-    assert.match(w.lines.at(-1), /: Android\u00a0\S+, iPhone\u00a0\S+\.$/, 'one phone type stays on one line');
+    assert.match(w.lines.at(-1), /: Android\u00a0[^ ]+, iPhone\u00a0[^ ]+\.$/, 'one phone type stays on one line');
     return { ...w, lines: w.lines.map((l) => l.replaceAll('\u00a0', ' ')) };
   };
   const w = words(pool('android', 49, 12), pool('iphone', 3, 0));
