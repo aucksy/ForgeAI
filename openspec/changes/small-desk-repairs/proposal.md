@@ -14,7 +14,8 @@
 3. The number on the member card ("4821 0937") finds the member in the search. The card says "show it at the desk", and the search did not know the number.
 4. HQ: when your sign-in ends while you type, the text stays. Before, HQ jumped to the sign-in page and the text was gone.
 5. HQ, before you confirm a gym's payment: when a gym buys Starter while Pro or the free trial still runs, the line says that Starter starts after that. Before, it said that the change is at once. On a gym with branches, the free trial card says that it changes one branch only.
-6. True words: new orders and new app members show "within a minute"; HQ messages "within 15 minutes"; what a paused gym means for members; a logo error; 2 help articles; 1 old news line; where members ask a question.
+6. A gym with a GST number reads at the price of a plan: "GST is inside this price. Your receipts show it." The line at the background colour says that it shows on phones with the dark look only (the light look has no gym background).
+7. True words: new orders and new app members show "within a minute"; HQ messages "within 15 minutes"; what a paused gym means for members; a logo error; 2 help articles; 1 old news line; where members ask a question.
 **Cost.** Rs 0. No database step, no app release, no new screen.
 **Questions for you.** None.
 
@@ -40,6 +41,7 @@
 | pay/PaymentsScreen.tsx | The UPI QR card, connecting a company | still works: payments off says "not switched on yet", and a company can be connected | apps/dashboard/e2e/pay-uat.spec.mjs |
 | pay/CollectOnline.tsx | Renew, Collect payment, a shop order | still works: a link and its receipt are made | apps/dashboard/e2e/desk-money-parts.spec.mjs |
 | logic/members.ts matchesQuery | Members, Visits, Workout plans | still works: a name, a part of a number and an e-mail find the member | apps/dashboard/test/crm/members.test.ts |
+| ui/screens/Plans.tsx, the price box | Every plan form | still works: a gym with no GST number sees the box as before, and a plan is saved | apps/dashboard/e2e/desk.spec.mjs |
 | logic/memberCard.ts | The member card and its WhatsApp words | still works: the card shows the same number | apps/dashboard/test/crm/memberCard.test.ts |
 | apps/hq/public/app.js `api` and `action` | Every HQ page and button | still works: a page opened after the sign-in ended goes to the sign-in page; delete requests ask for a fresh sign-in | apps/dashboard/e2e/hq-delete-uat.spec.mjs |
 

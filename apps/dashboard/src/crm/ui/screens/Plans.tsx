@@ -12,6 +12,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useCan } from '../../auth/AuthProvider';
 import { useCrm } from '../../store';
 import { formatDay } from '../../logic/dates';
+import { gstAppliesTo } from '../../logic/gst';
 import { computeEndDate } from '../../logic/membership';
 import { formatINR, parseCount, parseRupeeInput } from '../../logic/money';
 import { durationLabel } from '../../logic/planLength';
@@ -259,7 +260,7 @@ function PlanSheet({
   nextSortOrder: number;
   onClose: () => void;
 }) {
-  const { createPlan, updatePlan } = useCrm();
+  const { snapshot, createPlan, updatePlan } = useCrm();
   const [name, setName] = useState(editing?.name ?? '');
   const [unit, setUnit] = useState<DurationUnit>(editing?.durationUnit ?? 'month');
   const [count, setCount] = useState(String(editing?.durationCount ?? 1));
@@ -375,7 +376,14 @@ function PlanSheet({
       </Grid>
 
       <Grid min={200}>
-        <TextField label={t('Price (₹)')} value={price} onChange={setPrice} inputMode="decimal" placeholder="3000" />
+        <TextField
+          label={t('Price (₹)')}
+          value={price}
+          onChange={setPrice}
+          inputMode="decimal"
+          placeholder="3000"
+          hint={gstAppliesTo(snapshot.gym.gstin) ? t('GST is inside this price. Your receipts show it.') : undefined}
+        />
         <TextField
           label={t('Joining fee (₹)')}
           value={joining}

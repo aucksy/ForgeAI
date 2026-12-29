@@ -40,7 +40,7 @@ export const SETTING_LINES = {
 
   // Branding: the look of the member app (BrandingScreen header; apps/mobile theme/gymTheme.ts).
   brandColour: 'Your members’ MettleUp app uses this colour for its buttons, highlights and charts.',
-  brandBackground: 'Your members’ MettleUp app uses this dark colour for its pages and makes the cards a little lighter.',
+  brandBackground: 'On phones with the dark look, your members’ MettleUp app uses this colour for its pages and makes the cards a little lighter.',
 
   // Member app -> Busy machines: one line on the Gym tab (ui/screens/BusyMachines).
   busyMachines: 'Tick this box to show members one tip on the Gym tab of their app, for example “Leg day is quieter on Tuesday”.',

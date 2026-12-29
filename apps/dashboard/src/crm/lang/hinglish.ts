@@ -734,6 +734,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   Days: 'Din',
   'Price (₹)': 'Plan ka daam (₹)',
   'Joining fee (₹)': 'Joining fee (₹)',
+  'GST is inside this price. Your receipts show it.': 'GST is price ke andar hai. Aapki receipts par woh dikhta hai.',
   'Charged once, on a member’s first plan.': 'Member ke pehle plan par sirf ek baar lagti hai.',
   'No joining fee. Charged once, on a member’s first plan.': 'Joining fee nahi. Member ke pehle plan par sirf ek baar lagti hai.',
   'PT sessions': 'PT sessions',
@@ -1960,8 +1961,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Yeh naam All branches screen ke upar dikhta hai, par members ko har branch ka apna naam hi dikhta hai.',
   'Your members’ MettleUp app uses this colour for its buttons, highlights and charts.':
     'Aapke members ki MettleUp app yeh rang apne buttons, highlights aur charts ke liye use karti hai.',
-  'Your members’ MettleUp app uses this dark colour for its pages and makes the cards a little lighter.':
-    'Aapke members ki MettleUp app yeh dark rang apne pages ke liye use karti hai, aur cards ko thoda halka banati hai.',
+  'On phones with the dark look, your members’ MettleUp app uses this colour for its pages and makes the cards a little lighter.':
+    'Dark look wale phone par aapke members ki MettleUp app yeh rang apne pages ke liye use karti hai, aur cards ko thoda halka banati hai.',
   'Tick this box to show members one tip on the Gym tab of their app, for example “Leg day is quieter on Tuesday”.':
     'Is box par tick karein taaki members ko unki app ke Gym tab par ek tip dikhe, jaise “Leg day is quieter on Tuesday”.',
   'Tick this box to stop the paid features {n} days after a member’s plan ends until they renew, while their workouts are always kept.':
