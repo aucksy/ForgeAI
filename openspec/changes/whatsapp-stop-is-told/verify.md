@@ -59,3 +59,11 @@ PASS 25, NOT PROVEN 1, LIVE LATER 1.
 - The longest row of real people with no message is 2. It is less than 3, so SILENT_PEOPLE stays 5 and COUNT_FROM stays
   28 Dec 2026, 06:00 IST. No false alarm is expected.
 - Next count: 29 Dec 2026.
+
+## Task 2.5, second live count (29 Dec 2026, 08:54 IST; numbers only, no person)
+
+- 84 tries are kept. 81 are our test phones with their own numbers, so they are left out.
+- Since `COUNT_FROM` (28 Dec 2026, 06:00 IST): 1 try by 1 person, without a message.
+- The longest row of real people with no message is 1. It is less than 3, so SILENT_PEOPLE stays 5.
+- The status address at the same time: `down: null`, `sure: true`; the newest message came on 28 Dec, 16:26 IST.
+- This is the count of a quiet time with few people. A busy day can have a longer row; the alarm needs 5.

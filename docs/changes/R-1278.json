@@ -5,7 +5,7 @@
   "lane": "full",
   "family": "A page saves a choice, and a later step of the same journey puts it back to its starting value (SAVED-THEN-RESET-IN-THE-SAME-JOURNEY)",
   "findings": [
-    "openspec/changes/gym-choices-stay",
+    "openspec/changes/archive/2026-12-29-gym-choices-stay",
     "D-32"
   ],
   "touches": [
@@ -40,7 +40,7 @@
     "apps/mobile/src/onboarding/store/onboardingStore.ts",
     "apps/mobile/test/",
     "apps/mobile/qa/",
-    "openspec/changes/gym-choices-stay/",
+    "openspec/changes/archive/2026-12-29-gym-choices-stay/",
     "docs/system-map/features.json",
     "PROGRESS.md",
     "docs/changes/R-1278.json"
@@ -48,15 +48,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/gym-choices-stay/proposal.md (root cause)"
+      "evidence": "openspec/changes/archive/2026-12-29-gym-choices-stay/proposal.md (root cause)"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/gym-choices-stay/design.md; no new design: no page, word or colour changes"
+      "evidence": "openspec/changes/archive/2026-12-29-gym-choices-stay/design.md; no new design: no page, word or colour changes"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/gym-choices-stay/review.md (the main manager's chat read the code and gave five points, 28 Dec 2026; each has its answer)"
+      "evidence": "openspec/changes/archive/2026-12-29-gym-choices-stay/review.md (the main manager's chat read the code and gave five points, 28 Dec 2026; each has its answer)"
     },
     "G3_tests_first": {
       "done": true,

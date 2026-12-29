@@ -15,6 +15,8 @@ A fresh checker who did not build it, 25 Dec 2026, on commit e10a5c7af. Each nam
 - **ue** = the erase on the cloud phone, run 52017411370 on 6d3a8a9d4 (the repair on the main code of 27 Dec 2026), green on its first try. The log has "watch told to forget its copy" two times, 22:52:33 (solo) and 22:58:01 (gym member), one for each erase. Pictures looked at: ue-02-erased-welcome.png, ue-03-reopened-welcome.png (after a new start of the app) and step-381 (after the erase as a gym member): each is the clean welcome page "Get stronger every week". The phone had no watch.
 - **NEW** = the same tests once more on 6d3a8a9d4: ci.yml 52017393146 and wear-build.yml 52017396716. Both green: 10,726 phone tests passed, 19 skipped; the watch tests (1399 tests of the watch app and 156 of the phone's native part, 0 and 0 failed); the three pretend watches 55, 55 and 56 PASS, 0 FAIL.
 
+- **MAIN** = the main code of 0.88.0, ci.yml 52448584662 on e63ed56ac, 29 Dec 2026: every job ran and is green, `mobile` and `watch-tests` too.
+
 Short names: LinkTest = WatchLinkTest, all in WATCH. "Read" = seen in the code, not run.
 
 ## Every scenario

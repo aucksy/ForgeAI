@@ -4,19 +4,17 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
-## 28 Dec 2026, 20:47 IST: phone rounds that nobody needed, Admin Panel and HQ chat
-- PROCESS, about 6 minutes of cloud phones: the first try to land the next gym panel (CI 52323993451) had no line "Phones-skip:" in its newest commit. No app file changes in it. The robot started 9 phone rounds: 2 on Android, 1 cross-role and 6 on iPhone. They stood in the way of the phone round of 0.88.0.
-- The Websites chat saw it after some minutes and stopped them. No test failed and no app bug was found.
-- PROCESS, about 2 hours of waiting for this landing: the stopped cross-role round was needed, because the money code changed. Nothing starts a stopped round again, and this chat watched only the cloud check. MAIN started it again at 22:48.
-- Fix: this commit names the reason. The script that writes the message of a landing commit now writes that line itself. The waiter of this chat now watches the desk-and-phone test too, and the live tests are in the list of old tests to read.
+## 29 Dec 2026 (16:55 to 17:38 IST): the next gym panel landed later, Admin and HQ chat
+- Faulty test, 30 machine minutes on 1 phone, and about 40 minutes of waiting: TF-582, in time-lost-to-faulty-tests.md.
+- REAL BUG: none that stops the desk. Rows of the page More move when the server answers; that is a small thing for later.
+- No release was late: this panel is not in the step of this evening.
 
-## 28 Dec 2026 (09:20 to 13:30 IST): the next gym panel, second part, Admin Panel and HQ chat
-- No landing went red because of this chat, and nothing went live or was released.
-- PROCESS, 13 min: one quick check was red (52243578058). A test of HQ used a fixed date and did not set its clock. Our date guard found it, but only in the cloud.
-- Faulty test: TF-535 (52232291227), a test asked for "12:09 pm" and HQ writes "12:09". It is in time-lost-to-faulty-tests.md.
-- REAL BUG, caught before main: on a computer an HQ list stood 1 pixel under its button (52226689719). Repaired.
-- The whole run 52248669621 was green the first time.
-- Stops next time: the date guard and the words guard run on the laptop before each push.
+## 29 Dec 2026 (15:26 to 15:56 IST): a slow download server stopped one part of the browser tests of the gym panel, Websites chat
+- Run 52495125385 (main 3cf56f6f1): "journeys (1 of 4)" was stopped after 30 minutes. 264 tests were green, the last 20 had no time. No test failed (TF-580).
+- CLOUD, 30 machine minutes and about 20 minutes of waiting. Only the two red parts ran again. The live step of the evening was not late.
+- Cause: the download server for Ubuntu system parts gave 30 kB per second, so the install of the browser took 14 minutes. The install script knew a server that does not answer, but not one that answers slowly.
+- My first line on the board said "a slow machine". That was a guess; the clock times in the log showed the real cause one minute later.
+- Fix: each way of the install has a limit of 3 minutes, then the next way runs (574fb567d, with a self-test).
 
 ## 28 Dec 2026 (09:50 to 11:45 IST): the first tries of the iPhone member reset proof, Mobile chat
 - No release and no landing was held up. The whole check of 0.88.0 went on beside it.
@@ -35,6 +33,20 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - No red run from this chat and no app bug. The fix was built on 24 Dec and reached main on 27 Dec at 21:05, inside a Websites landing.
 - PROCESS: the push line of 25 Dec was no longer used, but the chat still waited for it until 28 Dec 08:30. That is 11 hours after the landing.
 - Stops next time: a chat that waits looks at main for its own change too, not only at its place in a line.
+
+## 28 Dec 2026, 20:47 IST: phone rounds that nobody needed, Admin Panel and HQ chat
+- PROCESS, about 6 minutes of cloud phones: the first try to land the next gym panel (CI 52323993451) had no line "Phones-skip:" in its newest commit. No app file changes in it. The robot started 9 phone rounds: 2 on Android, 1 cross-role and 6 on iPhone. They stood in the way of the phone round of 0.88.0.
+- The Websites chat saw it after some minutes and stopped them. No test failed and no app bug was found.
+- PROCESS, about 2 hours of waiting for this landing: the stopped cross-role round was needed, because the money code changed. Nothing starts a stopped round again, and this chat watched only the cloud check. MAIN started it again at 22:48.
+- Fix: this commit names the reason. The script that writes the message of a landing commit now writes that line itself. The waiter of this chat now watches the desk-and-phone test too, and the live tests are in the list of old tests to read.
+
+## 28 Dec 2026 (09:20 to 13:30 IST): the next gym panel, second part, Admin Panel and HQ chat
+- No landing went red because of this chat, and nothing went live or was released.
+- PROCESS, 13 min: one quick check was red (52243578058). A test of HQ used a fixed date and did not set its clock. Our date guard found it, but only in the cloud.
+- Faulty test: TF-535 (52232291227), a test asked for "12:09 pm" and HQ writes "12:09". It is in time-lost-to-faulty-tests.md.
+- REAL BUG, caught before main: on a computer an HQ list stood 1 pixel under its button (52226689719). Repaired.
+- The whole run 52248669621 was green the first time.
+- Stops next time: the date guard and the words guard run on the laptop before each push.
 
 ## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
 - No release, and nothing went live. No landing was held up by a red run of this chat.
@@ -729,3 +741,4 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - TF-576, run 52483217226 (whole code check of the Wednesday version, 20 minutes): PROCESS. The news of 0.89.0 had no last line "Stability improvements.", and one test wants it. No app fault, 12,376 tests green. Repaired in b1bf83d3b.
 - TF-572, run 52474146302 (check of the version commit of 0.88.0, 13:06): PROCESS. Two hidden help pages were due at version 0.88.0; the test can see that only on the version commit. The tag was not set again: 0.88.0 was stopped at 14:39 (TF-577). Before each tag, the tests that read app.json now run on the laptop with the new number.
 - TF-577, run 52474167050 (release build of the first tag of 0.88.0): PROCESS. The build stopped at its gate because the check of the tagged commit was red (TF-572). The repair touched a panel file, so the release check also wanted the journeys test (70 minutes); nobody had read the list of needed runs first. 0.88.0 was stopped; all of it is in 0.89.0. From now on the phone gate is read in the minute the release commit is up, not after the runs.
+- Film run 52513968554 (no number: the films are no app test; drawing of 12 exercise films, 17:17): PROCESS. The drawing code used a module that it did not import, so 1 of 12 films stopped; 27 minutes. The code is repaired, and a check for names that do not exist runs before each upload of the film code.

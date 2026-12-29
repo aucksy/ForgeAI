@@ -13,7 +13,7 @@
   "privacy"
  ],
  "approved_by": "\"Option A is good, but the bench press, that is the name of the exercise, is a bit closer to the time. I like how it is done in option B, specifically the top part, the time, the exercise name. So let's do that. So take the top section, the time and the exercise from the B, and I like the lower section in A. Once this is built and tested, let's start The Apple Watch app.\" (owner, 23 Dec 2026, 19:15 IST)",
- "status": "active",
+ "status": "done",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "dark": false,
  "file_boundary": [
@@ -119,8 +119,8 @@
    "evidence": "openspec/changes/f378-watch-rest-screen/verify.md: 47 scenarios, 47 PASS. The live privacy page (https://mettleup.fit/privacy) was read on 25 Dec 2026, 23:54 IST: the sentences about the steps stand there in English and in Hindi. Checked by fresh helpers on the built app; the landing runs stand in that file. By hand on release day: the Play form 'Health apps' names the steps permission"
   },
   "G7_delivered": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "In 0.87.0 (tag v0.87.0 holds its commits). Google approved it: phone and watch live for all users since 29 Dec 2026, 15:01 (read in Play Console by the main manager's chat); the form 'Health apps' with the steps permission was sent with it on 26 Dec 2026, 22:48."
   }
  },
  "escapes": [],
