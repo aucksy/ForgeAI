@@ -43,6 +43,7 @@
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
+  "apps/mobile/test/tracker/watchContract.test.ts",
   "scripts/ci/watch_feel.sh",
   "openspec/changes/watch-rest-offers/",
   "docs/system-map/features.json",
@@ -66,8 +67,8 @@
    "evidence": "openspec/changes/watch-rest-offers/review.md (goldfish-critic, 29 Dec 2026: 15 finds, 6 major, all answered in the plan)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "wear-build 52560059433 on 3f28ed7d1 (the new tests, the old app): red on purpose, only the new cases (4 in RestTapTest, 1 in RestTickTest, 1 in WatchAsksTest, 4 pictures on each watch size)"
   },
   "G4_build": {
    "done": false,
