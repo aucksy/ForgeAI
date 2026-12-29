@@ -10,7 +10,8 @@ appId: com.mettleup.app
     element: "^Start routine$"
     centerElement: true
     timeout: 40000
-- tapOn: "^Start routine$"
+- tapOn:
+    id: "view-start-routine"
 - tapOn:
     text: "(?i)^allow$"
     optional: true
