@@ -215,7 +215,11 @@ jobs:
                   for i, part in enumerate(parts, 1):
                       out.append({"group": g if i == 1 else f"{g}-{i}", "flows": ",ios-tryout,", "tryout": " ".join(part)})
               elif mine or (not trial and g == "launch"):
-                  out.append({"group": g, "flows": "," + ",".join(mine) + ","})
+                  # R-1050: a long "join" goes to more Macs (join, join-2, ...); every other group stays whole.
+                  sys.path.insert(0, "scripts/ci")
+                  import tryout_plan
+                  for i, part in enumerate(tryout_plan.ios_group_parts(g, mine), 1):
+                      out.append({"group": g if i == 1 else f"{g}-{i}", "flows": "," + ",".join(part) + ","})
           every = {n for _, ns in groups for n in ns}
           lost = [n for n in asked if n not in every]
           if lost:
