@@ -81,7 +81,7 @@ export function Fold({
     tapped.current = false;
   }, [open]);
   return (
-    <section ref={box} aria-label={name} data-testid={`today-fold-${id}`} style={{ borderTop: first ? 'none' : `1px solid ${color.border}`, scrollMarginBottom: 80 }}>
+    <section ref={box} data-testid={`today-fold-${id}`} style={{ borderTop: first ? 'none' : `1px solid ${color.border}`, scrollMarginBottom: 80 }}>
       <h3 style={{ margin: 0 }}>
         <button
           type="button"

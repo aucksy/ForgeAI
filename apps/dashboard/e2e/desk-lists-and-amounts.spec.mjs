@@ -402,7 +402,7 @@ async function twoStopped(page) {
 /** Each place that says who stopped coming: `n` members, with Asha only when `asha`. */
 async function whoStopped(page, look, n, asha, name) {
   await fresh(page, look, '/');
-  const rows = main(page).getByText(/^Away 15 days/);
+  const rows = main(page).getByText(/^15 days away/);
   await expect(rows).toHaveCount(n, { timeout: 15_000 });
   // The menu number stands beside "Visits" in the side menu of a computer.
   if (look.size === 'computer') await expect(page.getByRole('link', { name: /^Visits/ }).first()).toContainText(new RegExp(`(^|\\D)${n}(\\D|$)`));

@@ -39,7 +39,7 @@ import { InstallCard, useInstallRow } from '../InstallCard';
 import { Avatar, Button, Card, Grid, PageHeader, Row, SectionTitle, StatTile, TOUCH, color, font, space, useIsCompact, useMediaQuery } from '../kit';
 import { LapseBanner, useLapseWords } from '../LapseBanner';
 import { MessagedMark } from '../MessagedMark';
-import { LatestAlertsCard, useLatestCount } from '../NeedsYou';
+import { LatestAlertsCard, useLatestRow } from '../NeedsYou';
 import { HeldMoneyMark, WaitingMoneyLine } from '../offline';
 import type { JoinToOpen } from '../openRequest';
 import { NumbersSection } from '../OwnerNumbers';
@@ -163,7 +163,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
   const numbersOn = useHasFeature('yourNumbers');
   // Staff (front desk) sees counts of people, never the gym's money totals (permissions.ts).
   const seeTotals = useCan()('seeTotals');
-  const latest = useLatestCount();
+  const { count: latest, mettleup } = useLatestRow();
   const { on: aiOn, wallet } = useAssistant();
   const { cloud } = useShop();
   const nudges = useNudges();
@@ -215,7 +215,7 @@ function Folds({ hasRecords, narrow }: { hasRecords: boolean; narrow: boolean })
 
   const later = [
     latest > 0 || folds.isOpen('latest') ? (
-      <Fold key="latest" {...row('latest')} icon="bell" name={t('Latest from your members')} closed={latest > 0 ? t('{n} new', { n: latest }) : t('Nothing new')}>
+      <Fold key="latest" {...row('latest')} icon="bell" name={mettleup ? t('Latest from your members and MettleUp') : t('Latest from your members')} closed={latest > 0 ? t('{n} new', { n: latest }) : t('Nothing new')}>
         {latest === 0 ? <p style={quietLine}>{t('Nothing new in the last 24 hours.')}</p> : null}
         <LatestAlertsCard />
       </Fold>

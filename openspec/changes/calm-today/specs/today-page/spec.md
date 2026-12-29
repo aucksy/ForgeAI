@@ -121,6 +121,14 @@ The Today page SHALL keep every tile, list and card of the older page in closed 
 - WHEN a gym has no records
 - THEN the page shows "Start with your first member" and the gym code, and no zeros
 
+#### Scenario: still works: a payment that is not saved
+- **WHEN** a payment of a member could not be saved on this device, and this member is the one person of a line ("came in today", "fees due today", "plan ends today")
+- **THEN** the line says "A payment or plan of this member is not saved. Open their page first.", as their row in "Plans to renew" and "Fees to collect" does
+
+#### Scenario: still works: a line that MettleUp sent
+- **WHEN** the latest news holds a line from MettleUp and not from a member
+- **THEN** the row reads "Latest from your members and MettleUp"
+
 #### Scenario: still works: an alert that opens one request
 - WHEN the desk taps an alert about one request that stands behind "Show N more"
 - THEN its line opens, the row has the ring, and its form opens as before

@@ -37,6 +37,7 @@ import {
   typeSignIn,
   wait,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -725,12 +726,14 @@ test.describe('after a call', () => {
     enquiry(server, 'enq-meera', 'Meera Shah', '+919876543202');
     const desk = await secondPhone(browser, server);
     await signIn(desk, DESK.phone);
+    await openTodayRow(desk, 'numbers');
     await expect(tile(desk, 'Enquiries to call')).toContainText('2', { timeout: 15_000 });
     await openEnquiries(page, 'phone');
     await contact(page, 'Call', KIRAN, 'tel:+919876543201');
     await callBox(page).getByRole('button', { name: 'Tomorrow', exact: true }).click();
     await expect(callBox(page)).toBeHidden({ timeout: 15_000 });
     await goTo(page, '/');
+    await openTodayRow(page, 'numbers');
     await expect(tile(page, 'Enquiries to call')).toContainText('1');
     expect(daySaves(server)).toEqual(['2026-10-18']);
     await wait(desk, 16_000);

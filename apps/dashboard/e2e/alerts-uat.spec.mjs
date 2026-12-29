@@ -37,6 +37,7 @@ import {
   startOnlineGym,
   wait,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -145,6 +146,7 @@ test('Gym alerts: not ready, the latest on Today, a new one rings once, a tap op
   qs.list.push({ id: 'q1', name: 'Asha Verma', question: 'Is the 6 am batch full tomorrow?', askedAt: t1 - 5 * MIN });
   orders.push({ no: 12, name: 'Neha', status: 'ordered', at: t1 - 3 * 60 * MIN });
   await page.reload();
+  await openTodayRow(page, 'latest');
   const card = main.getByTestId('latest-alerts');
   await expect(main.getByRole('heading', { name: 'Latest from your members' })).toBeVisible({ timeout: 15_000 });
   const lines = card.getByTestId('latest-alert-line');
@@ -450,6 +452,7 @@ test('Latest from your members on a computer, light theme; payments and joins; t
   });
   qs.list.push({ id: 'q1', name: 'Asha Verma', question: 'Is the 6 am batch full tomorrow?', askedAt: t - 3 * 60 * MIN });
   await page.reload();
+  await openTodayRow(page, 'latest');
   const card = main.getByTestId('latest-alerts');
   const lines = card.getByTestId('latest-alert-line');
   await expect(lines).toHaveCount(4, { timeout: 15_000 });

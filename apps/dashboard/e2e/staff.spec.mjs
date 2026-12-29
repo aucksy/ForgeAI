@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 
 import { SIGN_IN_CODE, addMember, fillNewPin, addPlan, expectFitsPhone, open, openApp, openMember, openSaleBox, sell, sheet, tile, closeGymReady } from './support.mjs';
 import { sellSave, sellTo } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 test('J11 front desk: what staff cannot see or do', async ({ page }) => {
   const server = await openApp(page);
@@ -63,6 +64,7 @@ test('J11 front desk: what staff cannot see or do', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
 
   // Today: counts of people, never money totals.
+  await openTodayRow(page, 'numbers');
   await expect(tile(page, 'Active members')).toContainText('1');
   await expect(page.getByText("Today's collection", { exact: true })).toHaveCount(0);
   await expect(page.getByText('Fees due', { exact: true })).toHaveCount(0);

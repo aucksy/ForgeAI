@@ -29,6 +29,7 @@ import {
   startOnlineGym,
   tile,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -92,6 +93,7 @@ async function fresh(page, size) {
   await page.setViewportSize(size.box);
   await go(page, '/');
   await page.reload();
+  await openTodayRow(page, 'numbers');
   await see(tile(page, 'Active members'), { timeout: 15_000 });
 }
 

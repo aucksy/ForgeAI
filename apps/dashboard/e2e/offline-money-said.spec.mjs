@@ -31,6 +31,7 @@ import {
   installAlertInbox,
   openApp,
   openRequests,
+  openTodayRow,
   openSettings,
   secondPhone,
   see,
@@ -289,9 +290,13 @@ async function lookEverywhere(page, asha, end, name) {
   await collect.getByRole('button', { name: 'Cancel' }).click();
   await expect(collect).toBeHidden();
 
-  // Today: the fee rows, "Came in today with an ended plan or fees due", and "Talk to these members" (her plan ends).
+  // Today: her lines "came in today" and "fees due today", and her place in the rows "Plans to renew" and "Fees to collect".
   await go(page, '/');
-  await expect(mark(page.getByRole('main'))).toHaveText([SHORT, SHORT, SHORT], { timeout: 15_000 });
+  await expect(mark(page.getByTestId('needs-you-came-in'))).toHaveText(SHORT, { timeout: 15_000 });
+  await expect(mark(page.getByTestId('fees-due-today'))).toHaveText(SHORT);
+  await openTodayRow(page, 'renew');
+  await openTodayRow(page, 'dues');
+  await expect(mark(page.getByRole('main'))).toHaveText([SHORT, SHORT, SHORT, SHORT], { timeout: 15_000 });
   await shot(page, `${name}-today`);
   await go(page, '/numbers/renewals');
   await expect(mark(page.getByRole('main'))).toHaveText([SHORT], { timeout: 15_000 });

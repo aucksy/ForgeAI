@@ -30,3 +30,12 @@ The critic read the plan, the system map, the specs and the code of commit 226e5
 | 13 | The front desk got "Answer" on a pause that only the owner can approve | Repaired: "Open", and "Only the owner can approve a pause." |
 | 14 | "Plan ends today" stayed after the desk wrote to the member | Repaired: it goes for 3 days, as in "Stopped coming" |
 | 15 | Words: an old record, a first plan called "renewal", "A member" in Hinglish, D1, D9 and the list of changed files | Repaired |
+
+## Found by the old browser tests (29 Dec 2026, run 52507706697: 227 red on the older code)
+Nearly all looked for a card that now stands in a closed row; the tests open the row first. Three were true finds in the new page:
+
+| # | Find | What was done |
+|---|---|---|
+| 16 | A gym with no records did not see the answer to "Get the alerts on this device" | Repaired. Test: alerts-uat.spec.mjs |
+| 17 | The line of ONE person ("came in today", "fees due today", "plan ends today") did not warn that a payment of theirs is not saved on this device (R-1183) | Repaired. Test: offline-money-said.spec.mjs |
+| 18 | The row "Latest from your members" kept this name while it held a line from MettleUp (R-1224, R-1235) | Repaired. Tests: r1003-uat.spec.mjs, pay-mettleup-uat.spec.mjs |

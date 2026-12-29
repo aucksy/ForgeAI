@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 
 import { addMember, bottomBar, expectFitsPhone, gymWithMonthlyPlan, open, sheet, tile } from './support.mjs';
 import { sellSave, sellTo } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const OWE = [
   { name: 'Komal Saini', phone: '98290 31010', startsOn: '2026-10-07', days: 10, group: 'Up to 30 days' },
@@ -108,6 +109,7 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
   await page.screenshot({ path: 'e2e/.results/uat/r692-dues-tab-2-top.png' });
 
   await open(page, 'Today');
+  await openTodayRow(page, 'numbers');
   await expect(tile(page, 'Fees due')).toContainText('₹4,000');
   await expect(tile(page, 'Fees due')).toContainText('2 members');
   await expect(tile(page, "Today's collection")).toContainText('₹2,000');

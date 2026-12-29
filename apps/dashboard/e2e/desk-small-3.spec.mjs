@@ -257,8 +257,8 @@ for (const look of LOOKS) {
     const cards = (scope) => scope.getByRole('article', { name: 'Record a payment' });
 
     // The panel asked for the credits before this test gave the gym any, so its address /assistant leads to Today until a
-    // new load has the credits.
-    await fresh(page, look, '/');
+    // new load has the credits. F658: on a phone the corner button is on every page but Today.
+    await fresh(page, look, '/members');
     await see(page.getByRole('button', { name: COMPOSER.en.open }), { timeout: 15_000 });
 
     // Another problem: the owner repairs it on the card, so there is no such button.

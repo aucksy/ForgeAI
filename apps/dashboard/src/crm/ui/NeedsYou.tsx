@@ -28,7 +28,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
-import { alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts, latestTitle, type GymAlert, type GymAlertKind } from '../logic/gymAlerts';
+import { ALERT_WORDS, alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts, latestTitle, type GymAlert, type GymAlertKind } from '../logic/gymAlerts';
 import { alertState as handledState, handledHow, type AlertFacts, type AlertState as HandledState, type CountRead, type Read, type RequestFact } from '../logic/alertHandled';
 import { alertFactsVersion, markInfoShown, questionsFor, seenInfoFor, setTodayVisit, subscribeAlertFacts, talkFor } from '../shop/alertFacts';
 import { useCrm } from '../store';
@@ -645,8 +645,10 @@ function useLatest(visit: string, now: number): GymAlert[] {
 }
 
 /** F658: how many of them are new, for the closed row. Reading the number marks nothing as seen: only opening the row does. */
-export function useLatestCount(): number {
-  return useLatest('closed-row', Date.now()).length;
+export function useLatestRow(): { count: number; mettleup: boolean } {
+  const list = useLatest('closed-row', Date.now());
+  // R-1224, R-1235: a line that MettleUp sent is not from a member, and the row says so.
+  return { count: list.length, mettleup: latestTitle(list) === ALERT_WORDS.latestWithSupport };
 }
 
 /** R-506: the latest from members (the last 24 hours) on Today, each line opening its page. Hidden when none. */

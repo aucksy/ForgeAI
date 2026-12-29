@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import { NOW, TODAY, expectFitsPhone, open, openApp, startOnlineGym, wait } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -238,6 +239,7 @@ for (const size of ['phone', 'computer']) {
 
       // 5. Today: the three alerts on "Latest from your members", newest first, with the same Refresh line.
       await toToday();
+      await openTodayRow(page, 'latest');
       const card = main.getByTestId('latest-alerts');
       await expect(card).toBeVisible({ timeout: 15_000 });
       await expect(card).toContainText('Asha invited Sunil to your gym. Sunil already asked about joining: call them from Enquiries today.');

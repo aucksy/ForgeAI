@@ -2786,6 +2786,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'This page fills up as you add members, plans and visits.': 'Members, plans aur visits add karne par yeh page bharta jayega.',
   'When you have time': 'Jab time ho',
   'Latest from your members': 'Members ki taaza khabar',
+  'Latest from your members and MettleUp': 'Members aur MettleUp ki taaza khabar',
   '{n} new': '{n} naye',
   'Nothing new': 'Kuch naya nahi',
   'Nothing new in the last 24 hours.': 'Pichhle 24 ghante mein kuch naya nahi.',

@@ -171,6 +171,8 @@ interface Job {
   id: string;
   text: string;
   small?: string | null;
+  /** The one member of this line: a payment of theirs that is not saved is said here too (R-1183). */
+  memberId?: string;
   action: string;
   go: () => void;
   testid: string;
@@ -227,6 +229,7 @@ function JobLine({ job, first, open }: { job: Job; first: boolean; open: boolean
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ ...strong, display: 'block', overflowWrap: 'anywhere', textWrap: 'pretty' }}>{job.text}</span>
         {job.small ? <span style={{ ...small, display: 'block', overflowWrap: 'anywhere' }}>{job.small}</span> : null}
+        {job.memberId ? <HeldMoneyMark memberId={job.memberId} /> : null}
       </span>
       {/* A space for a screen reader and for copied text: "2 plans end today See who". */}
       {' '}
@@ -487,7 +490,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   const jobs: Job[] = [...jobOf('online-join'), ...jobOf('desk-ask'), ...jobOf('plan-request')];
   if (came.length === 1) {
     const r = came[0];
-    jobs.push({ id: 'came-in', text: t('{name} came in today', { name: r.view.member.fullName }), small: cameInDetail(r), action: t('Open'), go: () => navigate(`/members/${r.view.member.id}`), testid: 'needs-you-came-in' });
+    jobs.push({ id: 'came-in', text: t('{name} came in today', { name: r.view.member.fullName }), small: cameInDetail(r), memberId: r.view.member.id, action: t('Open'), go: () => navigate(`/members/${r.view.member.id}`), testid: 'needs-you-came-in' });
   } else if (came.length > 1) {
     jobs.push({ id: 'came-in', text: t('{n} members came in today', { n: came.length }), small: t('Their plan ended or their fees are due'), action: t('See who'), go: () => toggle('came-in'), testid: 'needs-you-came-in' });
   }
@@ -498,6 +501,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
       id: 'fees-today',
       text: one ? t('{name}: fees due today', { name: one.name }) : t('Fees due today: {n} members', { n: fees.total }),
       small: names && !one ? say(names) : null,
+      memberId: one?.memberId,
       action: one ? t('Collect') : t('See who'),
       go: () => navigate(one ? `/members/${one.memberId}` : '/money/dues'),
       testid: 'fees-due-today',
@@ -517,6 +521,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
       id: 'ends-today',
       text: one ? t('{name}: plan ends today', { name: one.member.fullName }) : t('{n} plans end today', { n: ends.length }),
       small: names && !one ? say(names) : null,
+      memberId: one?.member.id,
       action: one ? t('Message') : t('See who'),
       go: () => (one ? setMessage({ view: one, kind: 'ending' }) : navigate('/members/f/exp-today')),
       testid: 'needs-you-ends-today',
@@ -562,7 +567,8 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
 
   const hasRecords = gymHasRecords(snapshot);
   const nobodyWaits = waiting === 0 && look.state === 'read' && !offline;
-  const newGym = !hasRecords && jobs.length === 0;
+  // Unless this device has something to say about its alerts: "This device now gets the alerts" is the answer to a tap.
+  const newGym = !hasRecords && jobs.length === 0 && !here.lost && !here.lostOn;
   return (
     <Card pad={space.lg} style={{ marginBottom: space.lg, display: newGym ? 'none' : undefined }}>
       <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{t(W.title)}</h2>

@@ -37,6 +37,7 @@ import {
   startOnlineGym,
   wait,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -189,7 +190,7 @@ test('R-1183 part: phone and computer: a plan that ends and a plan that ended: T
     for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMPUTER }]) {
       await page.setViewportSize(size.box);
       await go(page, '/');
-      const talk = card(page, 'Talk to these members');
+      const talk = await openTodayRow(page, 'renew');
       await see(talk.getByText('Ravi Kumar'), { timeout: 15_000 });
       // Run 51554285121: the look at 16 seconds was lost on a slow machine. The panel looks again 15 seconds later.
       const words = plan.name === 'ended' ? 'Monthly · expired' : 'Monthly · ends';

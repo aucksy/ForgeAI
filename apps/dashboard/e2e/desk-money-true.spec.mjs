@@ -297,6 +297,7 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
   test(`R-1186 ${size.name}: a receipt asks for no booked money; a payment on Dues names its receipt, online and offline`, async ({ page }) => {
     test.setTimeout(240_000);
     const { server } = await gym(page, size.box, size.theme);
+    await openTodayRow(page, 'numbers');
     await see(tile(page, 'Fees due'), { timeout: 15_000 });
 
     // Dev's receipt: ₹1,000 is left on this plan. His ₹1,500 is for a plan that has not started.
@@ -379,6 +380,7 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
     await addDeskPerson(page);
     await page.setViewportSize(size.box);
     await freshToday(page);
+    await openTodayRow(page, 'numbers');
     await see(tile(page, 'Fees due'), { timeout: 15_000 });
 
     // No UPI ID: the owner reads how to add it, staff see no box at all.
@@ -497,7 +499,9 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
     await page.setViewportSize(size.box);
     await freshToday(page);
 
+    await openTodayRow(page, 'numbers');
     await see(tile(page, 'Fees due'), { timeout: 15_000 });
+    await openTodayRow(page, 'renew');
     await expect(main(page)).toContainText('1 plan ends in the next 7 days');
     await expect(tile(page, 'Fees due')).toContainText('1 member. Booked, not started: ₹1,500');
     await shot(page, `${size.name}-26-monday-today`);
