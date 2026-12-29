@@ -49,7 +49,7 @@ vi.mock('@/components/settings/SettingRow', async () => {
 });
 vi.mock('@/components/stats/parts', async () => {
   const react = await import('react');
-  return { LinkRow: (p: { title: string; onPress: () => void }) => react.createElement('Pressable', { testID: p.title, onPress: p.onPress } as object, react.createElement('Text', null, p.title)) };
+  return { LinkRow: (p: { title: string; testID?: string; onPress: () => void }) => react.createElement('Pressable', { testID: p.testID ?? p.title, onPress: p.onPress } as object, react.createElement('Text', null, p.title)) };
 });
 vi.mock('@/components/settings/AlertKindRow', () => ({ AlertKindRow: () => null }));
 vi.mock('@/components/ui/InlineError', () => ({ InlineError: () => null }));
@@ -149,7 +149,7 @@ describe('the row "What my gym can see" in Settings', () => {
       const drawn = draw(createElement(JoinedGymRows, { link: LINK as never }));
       page = drawn;
       await drawn.settle();
-      await drawn.tap('What my gym can see');
+      await drawn.tap('gym-settings-sees');
       expect(h.went).toEqual(['/settings/gym-sees']);
       expect(drawn.has('Leave Iron Den')).toBe(true);
     });

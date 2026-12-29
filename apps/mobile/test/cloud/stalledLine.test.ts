@@ -356,8 +356,9 @@ describe('the cloud copy after a renewal that got no answer', () => {
     expect(first.ms).toBeLessThanOrEqual(20_250);
     expect(asked(RENEWAL).length).toBeGreaterThan(1);
     expect(asked('member_copy_')).toEqual([]);
-    await clockTo(from, 120_000);
+    // The library keeps the answer of its newest try for a minute, so the line changes before that try.
     line = 'silent';
+    await clockTo(from, 120_000);
     expect((await ends(apiCopyGet('', '', 10))).answer).toEqual({ ok: false, failure: 'offline' });
   });
 
