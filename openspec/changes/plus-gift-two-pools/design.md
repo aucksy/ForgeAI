@@ -34,6 +34,7 @@ Where the app gives gym Plus and the gift still counts (the careful side; no mem
 
 **D4. It is counted only when it matters.** The ask counts the sleeping gifts only when fewer than 10 places look free. HQ always counts. The look codes one number for each open gym member. The test measures it with 10,000 members of whom 200 have a sleeping gift, and prints the milliseconds in its PASS line (task 1.3).
 An ask that can win a place counts two times, the second time inside the lock; so the time must stay far under 1 second.
+Measured: 362 ms with 10,000 gym members and 200 sleeping gifts (run 52571055951), nearly all of it the coding of 10,000 numbers. It runs only while fewer than 10 places look free. When MettleUp has more than 20,000 gym members, keep the coded number with the member in place of coding it at each look.
 
 **D5. Waking up.** Nothing happens on the server: the count is made anew at each ask. The member keeps the gift row always, so the app shows Plus for life at once (plus-for-life D9: gym first, then gift). In use may then be over 200. No new gifts until it is under 200 again.
 

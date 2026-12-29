@@ -16,7 +16,7 @@
     "G0_family": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/design.md, Impact map"},
     "G1_design": {"done": true, "evidence": "No new design: three text lines on the present HQ card; the page's iPhone card is built and pictured in R-1408"},
     "G2_goldfish": {"done": true, "evidence": "openspec/changes/plus-gift-two-pools/review.md: fresh critic, 29 Dec 2026, BUILD AFTER REPAIRS; 15 finds, all repaired or named"},
-    "G3_tests_first": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": true, "evidence": "Part 1 (database): run 52571055951, 29 Dec 2026: the test ends in 0231 not there without the file and passes 69 checks with it; all database tests and the race test green. Part 2 waits for his answer."},
     "G4_build": {"done": false, "evidence": ""},
     "G5_review": {"done": false, "evidence": "", "feel_findings": []},
     "G6_proven": {"done": false, "evidence": ""},

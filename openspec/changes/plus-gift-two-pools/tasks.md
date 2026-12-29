@@ -6,9 +6,9 @@ Part 1 needs nothing. Part 2 starts when R-1408 ("Get the app") and version 0.89
 
 - [x] 1.1 (supabase) New `supabase/migrations/0231_plus_gift_two_pools.sql` (D1 to D8). Proof: test 1.2 in the database job.
 - [x] 1.2 (supabase) New `supabase/tests/0231_plus_gift_two_pools.sql`: pools by phone type, one pool full, 16 states of a gym member held against "My membership", two gyms, no-place gifts, 200 and 2 sleeping, wake-up at 201, place back, limit 400, no limit, HQ answer, rights. Red before: without 0231 it ends in "0231 not there".
-- [x] 1.3 (supabase) Same file, block 9: 10,000 made-up gym members, 200 of them with a sleeping gift: the count finds 200 in under 3 seconds; the PASS line shows the milliseconds. Target: under 300 ms.
+- [x] 1.3 (supabase) Same file, block 9: 10,000 made-up gym members, 200 of them with a sleeping gift: the count finds 200 in under 3 seconds; the PASS line shows the milliseconds. Measured in run 52571055951: 362 ms on the cloud machine (the target was 300 ms; accepted, see D4).
 - [x] 1.4 (supabase) `supabase/tests/0228_plus_for_life.sql` (three lines that name the old rule and the old totals), `security.sql` 4e and `uat_access_matrix.sql`: the 4 new functions. `scripts/ci/plus_life_race.sh` stays as it is and must stay green.
-- [ ] 1.5 (.github) Database job on a try-out branch: red without 0231, green with it. Write both run numbers here.
+- [x] 1.5 (.github) Database job on a try-out branch: red without 0231, green with it, in one run: 52571055951 (29 Dec 2026, 22:39): "0231 not there" without the file; 69 checks pass with it; all other database tests and the race test pass. (Run 52561790215 before it was red from the test itself, TF-585.)
 - [x] 1.6 (deploy/panel) `deploy/panel/proxy.test.mjs`: one check: a request with `user-agent: MettleUp/89 CFNetwork/1568.200.51 Darwin/24.1.0` reaches the gym server with the same `user-agent`.
 
 ## 2. HQ (part 2)
