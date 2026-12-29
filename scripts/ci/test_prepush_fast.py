@@ -549,6 +549,38 @@ class LongScripts(unittest.TestCase):
 REAL_GIT = pf.git
 
 
+class NothingIsLeftInTemp(unittest.TestCase):
+    """29 Dec 2026: 11,250 folders of our self-tests filled the C drive of the owner's laptop."""
+
+    CODE = ("import subprocess, sys, tempfile; sys.path.insert(0, sys.argv[1]); import prepush_fast as pf; "
+            "e = pf.clean_env(); subprocess.run([sys.executable, '-c', 'import tempfile, os; d = tempfile.mkdtemp(); "
+            "p = os.path.join(d, chr(97)); open(p, chr(119)).close(); os.chmod(p, 0o400); print(d)'], env=e, check=True)")
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        self.env = dict(os.environ, TMP=self.t.name, TEMP=self.t.name, TMPDIR=self.t.name)
+
+    def run_it(self):
+        r = subprocess.run([sys.executable, "-c", self.CODE, HERE], env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip()
+
+    def test_a_folder_that_a_self_test_leaves_goes_with_the_run(self):
+        left = self.run_it()
+        self.assertIn(pf.OWN_TEMP, left)
+        self.assertEqual(os.listdir(self.t.name), [])
+
+    def test_a_folder_of_a_killed_run_goes_a_day_later(self):
+        for name, days in (("old", 2), ("new", 0)):
+            d = os.path.join(self.t.name, pf.OWN_TEMP + name)
+            os.mkdir(d)
+            t = pf.time.time() - days * 86400 - 60
+            os.utime(d, (t, t))
+        self.run_it()
+        self.assertEqual(os.listdir(self.t.name), [pf.OWN_TEMP + "new"])
+
+
 class ACrashNeverMeansYes(unittest.TestCase):
     # R-1222 (23 Dec 2026): on a full laptop the folder step took over 60 s, the check crashed and said "push allowed",
     # also for main. A crash stops a push to main; on another branch the push goes on, because land CI checks it.

@@ -49,6 +49,7 @@ Self-test: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
 """
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
@@ -584,12 +585,42 @@ def paper_only(files):
     return bool(files) and all(ci_scope.is_paper(f) for f in files)
 
 
+OWN_TEMP = "prepush-temp-"
+
+
+def own_temp(day=24 * 3600):
+    """The one temp folder for every program that this run starts; it goes away at the end of the run. The self-tests of
+    our tools leave their folders behind: 11,250 of them filled the C drive on 29 Dec 2026 (owner: "clean it up"). A
+    folder of a run that was killed goes at the next run, when it is a day old."""
+    if not getattr(own_temp, "path", None) or not os.path.isdir(own_temp.path):
+        root = tempfile.gettempdir()
+        for name in os.listdir(root):
+            old = os.path.join(root, name)
+            if name.startswith(OWN_TEMP) and os.path.isdir(old) and time.time() - os.path.getmtime(old) > day:
+                drop_folder(old)
+        own_temp.path = tempfile.mkdtemp(prefix=OWN_TEMP)
+        atexit.register(drop_folder, own_temp.path)
+    return own_temp.path
+
+
+def drop_folder(path):
+    """Remove a folder with git repos in it (Windows keeps their files read-only). Never raises."""
+    def unlock(fn, p, _):
+        try:
+            os.chmod(p, 0o700)
+            fn(p)
+        except OSError:
+            pass
+    shutil.rmtree(path, onerror=unlock)
+
+
 def clean_env(node=""):
     """The environment for the checks: git sets GIT_DIR, GIT_INDEX_FILE and more for its hooks, and a check that makes
     its own little repo (test_release_speed, test_land) would then write into THIS repo's index. Drop them all. The hook's
     own MU_ names too (F614): a self-test must not write a line in the upload log."""
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("GIT_", "MU_"))}
     env["PYTHONIOENCODING"] = "utf-8"
+    env.update(dict.fromkeys(("TMP", "TEMP", "TMPDIR"), own_temp()))
     if node:
         env["PATH"] = os.path.dirname(node) + os.pathsep + env.get("PATH", "")
     return env

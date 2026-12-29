@@ -390,6 +390,102 @@ class ChangedFile(unittest.TestCase):
         self.assertEqual(self.hits(self.OLD.replace("release-apk.yml", "other.yml")), [])
 
 
+class NewWordsAgainstNotThere(unittest.TestCase):
+    """TF-551 (28 Dec 2026): R-1390 put the button "Mark as not collected, order 12" on a collected order. The old live
+    journey said that a collected order has no button left (toHaveCount(0)). No word was removed, so only the NEW words
+    can show it. The lines are the real ones."""
+
+    PAGE = "apps/dashboard/src/crm/shop/ShopScreen.tsx"
+    TEST = "apps/dashboard/e2e-live/xj-orders.live.mjs"
+    ADDED = """--- a/ShopScreen.tsx
++++ b/ShopScreen.tsx
+@@ -403,0 +404,3 @@
++          <Button full variant="ghost" onClick={onNotCollected} ariaLabel={`Mark as not collected, order ${order.orderNo}`}>
++            Mark as not collected
++          </Button>
+"""
+    NOW = """<Tab>Collected</Tab> `Mark ready, order ${n}` 'Money taken at the desk'
+      ariaLabel={`Mark as not collected, order ${order.orderNo}`}"""
+    OLD_TEST = """
+      await openTab(page, 'Collected');
+      await expect(page.getByText('Money taken at the desk')).toBeVisible();
+      await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(0);
+    """
+
+    def hits(self, test, added=None, edits=None, name=None):
+        return G.new_word_hits({self.PAGE: G.added_texts(added or self.ADDED)}, {self.PAGE: self.NOW},
+                               {name or self.TEST: textwrap.dedent(test)}, edits or {})
+
+    def test_tf551_the_new_button_is_held_against_the_old_nothing_left_check(self):
+        h = self.hits(self.OLD_TEST)
+        self.assertEqual(len(h), 1, h)
+        self.assertIn("xj-orders.live.mjs:4", h[0])
+        self.assertIn("Mark as not collected, order ...", h[0])
+
+    def test_the_repaired_test_passes(self):
+        # the repair of 3ec0a3083: it waits for the new button, and counts one
+        self.assertEqual(self.hits("""
+          await openTab(page, 'Collected');
+          await expect(page.getByRole('button', { name: `Mark as not collected, order ${n}` })).toBeVisible();
+          await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(1);
+        """), [])
+
+    def test_a_check_that_this_change_edited_passes(self):
+        self.assertEqual(self.hits(self.OLD_TEST, edits={self.TEST: {4}}), [])
+
+    def test_a_test_of_another_page_passes(self):
+        self.assertEqual(self.hits("""
+          await openTab(page, 'Members');
+          await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(0);
+        """), [])
+
+    def test_a_line_that_only_moved_is_not_new(self):
+        moved = self.ADDED + "-  <Button ariaLabel={`Mark as not collected, order ${order.orderNo}`}>\n-  Mark as not collected\n"
+        self.assertEqual(self.hits(self.OLD_TEST, added=moved), [])
+
+    def test_other_ways_to_say_not_there(self):
+        for line in ("expect(screen.queryByText('Mark as not collected')).toBeNull();",
+                     "await expect(page.getByText('not collected')).toBeHidden();",
+                     "await expect(page.getByLabel(/not collected, order \\d+/)).not.toBeVisible();"):
+            t = f"openTab(page, 'Collected');\nexpect(a).toHaveText('Money taken at the desk');\n{line}\n"
+            self.assertEqual(len(self.hits(t)), 1, line)
+
+    def test_a_phone_flow_reads_the_whole_text(self):
+        flow = """
+          - tapOn: "Collected"
+          - assertVisible: "Money taken at the desk"
+          - assertNotVisible: "{0}"
+        """
+        self.assertEqual(len(self.hits(flow.format("Mark as not .*"), name="apps/mobile/qa/a.yaml")), 1)
+        self.assertEqual(self.hits(flow.format("not collected"), name="apps/mobile/qa/a.yaml"), [])
+
+
+class TestsThatReadCodeAsText(unittest.TestCase):
+    """The owner's yes of 29 Dec 2026: the number of tests that read the text of our code may only go down."""
+
+    READER = "const src = readFileSync(join(root, 'src/app/add-exercise.tsx'), 'utf8');\nexpect(src).toContain('x');\n"
+    CALLS = "import { note } from '@/note';\nexpect(note()).toBe('x');\n"
+    A, B = "apps/mobile/test/a.test.ts", "apps/mobile/test/b.test.ts"
+
+    def test_who_counts(self):
+        self.assertTrue(G.reads_code_text(self.A, self.READER))
+        self.assertTrue(G.reads_code_text(self.A, "import card from '../src/Card.tsx?raw';\nconst p = './Card.tsx?raw';"))
+        self.assertFalse(G.reads_code_text(self.A, self.CALLS))
+        self.assertFalse(G.reads_code_text(self.A, "readFileSync('docs/legal/privacy.md')\nimport x from './x.js'"))
+        self.assertFalse(G.reads_code_text("apps/dashboard/e2e/a.spec.ts", self.READER))
+
+    def test_one_more_reader_is_named(self):
+        self.assertEqual(G.more_text_readers({}, {self.A: self.READER}), [self.A])
+        self.assertEqual(G.more_text_readers({self.A: self.CALLS}, {self.A: self.READER}), [self.A])
+
+    def test_one_in_and_one_out_passes(self):
+        self.assertEqual(G.more_text_readers({self.A: self.READER}, {self.A: self.CALLS, self.B: self.READER}), [])
+        self.assertEqual(G.more_text_readers({self.A: self.READER}, {self.B: self.READER}), [])  # a new name
+
+    def test_an_edit_of_an_old_reader_passes(self):
+        self.assertEqual(G.more_text_readers({self.A: self.READER}, {self.A: self.READER + "// more\n"}), [])
+
+
 class ByHandReadsTheWholeBranch(unittest.TestCase):
     """TF-407 (25 Dec 2026): a ci.yml run started by hand on a branch read only its newest commit, so names that older
     commits hold ("Old tests read:") were missing and a green group went red."""
