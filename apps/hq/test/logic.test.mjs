@@ -54,6 +54,7 @@ import {
   rupees,
   rupeesExact,
   versionOf,
+  nothingWaits,
 } from '../public/logic.js';
 
 const NOW = Date.parse('2026-10-23T09:00:00Z');
@@ -892,4 +893,13 @@ test('R-1397 versionOf: another script is another version; how it was packed, or
   assert.equal(versionOf(['W/"a1-br"', 'W/"b1:zstd"']), 'a1 b1');
   assert.notEqual(versionOf(['"a1"', '"b2"']), 'a1 b1');
   for (const none of [[null, '"b1"'], ['"a1"', ''], ['""', '"b1"'], []]) assert.equal(versionOf(none), null);
+});
+
+test('R-1397 nothingWaits: an old alert goes only when it is sure that nothing waits', () => {
+  const none = { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, callsWaiting: 0 };
+  assert.equal(nothingWaits(none), true);
+  assert.equal(nothingWaits({ ...none, feedbackNew: 1 }), false);
+  assert.equal(nothingWaits({ ...none, callsWaiting: null }), false);
+  assert.equal(nothingWaits({ ...none, callsWaiting: 1 }), false);
+  assert.equal(nothingWaits(null), false);
 });

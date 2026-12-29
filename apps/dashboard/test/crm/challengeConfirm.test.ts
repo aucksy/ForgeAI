@@ -185,10 +185,26 @@ describe('R-1397: free days for many winners', () => {
     expect(r.failed).toEqual([2, 5]);
     expect((r.fault as Error).message).toBe('fault 2');
     expect(await forEachWinner([1], async () => {})).toEqual({ failed: [], fault: null });
+    // The page uses it.
+    const page = readFileSync(fileURLToPath(new URL('../../src/crm/ui/screens/Challenges.tsx', import.meta.url)), 'utf8');
+    expect(page).toContain('await forEachWinner(who, async (h) =>');
+  });
+
+  it('four with no answer stop it (no internet); four that the server refuses do not', async () => {
+    const try7 = async (words: string) => {
+      const asked: number[] = [];
+      const r = await forEachWinner([1, 2, 3, 4, 5, 6, 7], async (n) => {
+        asked.push(n);
+        if (n < 5) throw new Error(words);
+      });
+      return [asked.length, r.failed];
+    };
+    expect(await try7('timed out')).toEqual([4, [1, 2, 3, 4, 5, 6, 7]]);
+    expect(await try7('NO_PLAN')).toEqual([7, [1, 2, 3, 4]]);
   });
 
   it('says how many are done, and who is not', () => {
-    expect(notAllDoneWords(7, ['Asha', 'Ravi'], 'No internet. Try again.')).toBe('Done for 5 of 7 winners. Not done: Asha, Ravi. No internet. Try again.');
-    expect(notAllDoneWords(7, ['A', 'B', 'C', 'D', 'E', 'F', 'G'], 'Try again.')).toBe('Done for 0 of 7 winners. Not done: A, B, C, D, E +2. Try again.');
+    expect(notAllDoneWords(7, ['Asha', 'Ravi'], 'No internet. Try again.')).toBe('Done for 5 of 7 winners. Each line says what happened. Not done: Asha, Ravi. No internet. Try again.');
+    expect(notAllDoneWords(7, ['A', 'B', 'C', 'D', 'E', 'F', 'G'], 'Try again.')).toBe('Done for 0 of 7 winners. Each line says what happened. Not done: A, B, C, D, E +2. Try again.');
   });
 });

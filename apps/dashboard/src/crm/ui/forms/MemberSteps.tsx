@@ -325,8 +325,11 @@ export function ChoiceTiles({
   onChange,
   options,
   min = 96,
+  arrows = true,
   testIdPrefix,
 }: {
+  /** False where another pick clears what is typed (Plan): an arrow key, for example to scroll, then changes nothing. */
+  arrows?: boolean;
   /** Each tile's hidden test name is "tile-", this, then its value ("tile-sale-paid-by-upi"). */
   testIdPrefix: string;
   label: string;
@@ -336,7 +339,7 @@ export function ChoiceTiles({
   min?: number;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={radioKeys} style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: space.sm, marginTop: space.xs }}>
+    <div role="radiogroup" aria-label={label} onKeyDown={arrows ? radioKeys : undefined} style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: space.sm, marginTop: space.xs }}>
       {options.map((o) => {
         const on = o.value === value;
         return (

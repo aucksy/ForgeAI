@@ -94,6 +94,7 @@ import {
   cleanMobile,
   keepMobile,
   versionOf,
+  nothingWaits,
 } from './logic.js';
 
 const main = document.getElementById('main');
@@ -245,21 +246,23 @@ function renderBanner(d) {
 }
 
 /** Is something typed on this page that is not sent? */
-const typedHere = () => [...main.querySelectorAll('textarea, input')].some((x) => x.type !== 'checkbox' && x.value !== x.defaultValue);
+const typedHere = () => [...main.querySelectorAll('textarea, input')].some((x) => x.type !== 'checkbox' && x.type !== 'search' && x.value !== x.defaultValue);
 
 // R-1397: a page of HQ that stays open keeps its old version after an update. Every 15 minutes it asks our own site for the
-// marks (ETag) of its two scripts; other marks than the first time are an update. Nothing reloads by itself.
+// marks (ETag) of its page, its look and its scripts; other marks than the first time are an update. Nothing reloads by itself.
 const VERSION_GAP_MS = 15 * 60_000;
 let ownVersion = null;
 let newerLive = false;
 let versionAskedAt = 0;
 async function lookForUpdate() {
-  if (newerLive || Date.now() - versionAskedAt < VERSION_GAP_MS) return;
+  // Until the first answer it asks at each look, so the first mark is the one of this page.
+  if (newerLive || (ownVersion !== null && Date.now() - versionAskedAt < VERSION_GAP_MS)) return;
   versionAskedAt = Date.now();
   try {
-    const marks = await Promise.all(['/app.js', '/logic.js'].map(async (path) => {
+    const marks = await Promise.all(['/', '/style.css', '/app.js', '/logic.js'].map(async (path) => {
       const res = await fetch(path, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' });
-      return res.ok && /javascript/i.test(res.headers.get('Content-Type') || '') ? res.headers.get('ETag') : null;
+      // A sign-in page (sent on, or with no mark) is no answer.
+      return res.ok && !res.redirected ? res.headers.get('ETag') : null;
     }));
     const now = versionOf(marks);
     if (!now) return;
@@ -1130,6 +1133,7 @@ function feedbackCard(r, after = null) {
       replyOut) : null,
     h('div', { class: 'row wrap' }, st, nt, action('Save', async () => {
       await api('/api/feedback/status', { id: r.id, status: st.value, note: nt.value });
+      nt.defaultValue = nt.value; // saved: not "typed" any more
       out.replaceChildren(note('Saved.', 'good'));
       void refreshNeeds();
     }, { out })),
@@ -1277,7 +1281,7 @@ async function refreshNeeds() {
   renderBanner(d);
   void lookForUpdate();
   const n = needsTotal(d);
-  if (n === 0) void closeNeedsAlert();
+  if (nothingWaits(d)) void closeNeedsAlert();
   document.title = titleWithCount(BASE_TITLE, n);
   for (const badge of document.querySelectorAll('[data-needs-badge]')) {
     badge.textContent = n > 99 ? '99+' : String(n);
@@ -1601,6 +1605,7 @@ async function leadsPage() {
         h('p', { class: 'muted' }, `${when(r.at)}${r.size ? ` · ${r.size} members` : ''}${r.today ? ` · uses ${r.today} today` : ''}${r.lang === 'hi' ? ' · Hindi' : ''}${leadFrom(r.source)}`),
         h('div', { class: 'row wrap' }, st, nt, action('Save', async () => {
           await api('/api/leads/status', { id: r.id, status: st.value, note: nt.value });
+          nt.defaultValue = nt.value;
           out.replaceChildren(note('Saved.', 'good'));
         }, { out }), h('button', { class: 'button', type: 'button', onclick: () => createGymForm(make, { gymName: r.gym, phone: r.phone, leadId: r.id }) }, 'Make a gym for this lead')),
         out, make);

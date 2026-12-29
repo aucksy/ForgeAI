@@ -306,6 +306,7 @@ describe('filling the boxes', () => {
       // Two offers, or no price: nothing to work with, so nothing is held.
       expect(by(`${offer} and save ₹500, or 6 months for ₹7,500 and save ₹1,500!`, v('500'))).toBeNull();
       expect(by('Take 3 months and save ₹900!', none)).toBeNull();
+      expect(by('Take the yearly plan for ₹12,000 and save ₹6,000. Till 3 Jan.')).toBeNull();
       // A wrong box, made right in the message: the new number counts, not the old one.
       expect(by(`${offer} and save ₹500 over paying ₹1,500 each month.`, v('1500'))).toBeNull();
       // The price and the box saving are the same number: the price in the words is not a promise.

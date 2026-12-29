@@ -103,6 +103,11 @@ test('J80 add a branch, sell there with its own receipt numbers, switch, and see
   await page.keyboard.press('Escape');
   await expect(branchPick(page)).toHaveValue('__all');
   await expect(page.getByText('Press Enter to open this branch.', { exact: true })).toHaveCount(0);
+  // A press of the mouse after the arrow: the open branch stands there again, so any pick opens at once.
+  await page.keyboard.press('ArrowDown');
+  await expect(branchPick(page)).toHaveValue('g-online');
+  await branchPick(page).dispatchEvent('pointerdown');
+  await expect(branchPick(page)).toHaveValue('__all');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });

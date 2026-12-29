@@ -183,6 +183,7 @@ export function CollectOnline(p: CollectOnlineProps) {
         if (made.request.url) {
           setShown('link');
         } else {
+          setShown('none'); // also when an old link was on screen
           setError(
             made.linkError === 'NEEDS_PHONE'
               ? t('{name} needs the member’s mobile number for a payment link. Add it to the member, or show the UPI QR.', { name: provider?.name ?? '' })

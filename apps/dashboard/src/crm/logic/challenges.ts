@@ -465,8 +465,9 @@ export function confirmedWords(name: string, r: HitterReward | null): string {
 }
 
 /**
- * R-1397: Give or Skip for many winners, 4 at a time. One that fails never stops the others. -> the ones that were not done,
- * in the order of the list, and the first fault.
+ * R-1397: Give or Skip for many winners, 4 at a time. One that fails never stops the others; four with no answer at all do
+ * (the internet is gone, and each try takes 15 seconds). -> the ones that were not done, in the order of the list, and the
+ * first fault.
  */
 export async function forEachWinner<W>(who: readonly W[], run: (w: W) => Promise<unknown>): Promise<{ failed: W[]; fault: unknown }> {
   const failed: W[] = [];
@@ -479,15 +480,20 @@ export async function forEachWinner<W>(who: readonly W[], run: (w: W) => Promise
       if (failed.length === 0) fault = d.reason;
       failed.push(part[at]!);
     });
+    if (part.length === 4 && done.every((d) => d.status === 'rejected' && noAnswer(d.reason))) return { failed: [...failed, ...who.slice(i + 4)], fault };
   }
   return { failed, fault };
 }
+
+/** No answer at all came (not a refusal of the server). */
+const noAnswer = (e: unknown) =>
+  /timed out|failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(String((e as { message?: unknown } | null)?.message ?? ''));
 
 /** What the owner reads when some of many winners were not done. `why`: the plain words of the first fault. PURE. */
 export function notAllDoneWords(n: number, failed: readonly string[], why: string): string {
   const more = failed.length - 5;
   const names = failed.slice(0, 5).join(', ') + (more > 0 ? ` +${more}` : '');
-  return t('Done for {done} of {n} winners. Not done: {names}. {why}', { done: n - failed.length, n, names, why });
+  return t('Done for {done} of {n} winners. Each line says what happened. Not done: {names}. {why}', { done: n - failed.length, n, names, why });
 }
 
 /** R-1369 (0222): the owner marked this prize as given by hand. The reason stays on the line, so it can be undone. PURE. */

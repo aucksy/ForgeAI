@@ -156,6 +156,11 @@ test('R-1314 phone: a payment, a renewal and an enquiry ask once each; taps alon
   await sellTo(sale, 'payment');
   await sale.getByTestId('sale-full').click();
   await sale.getByTestId('tile-sale-paid-by-upi').click();
+  // R-1397: the arrow keys move this choice, there and back.
+  await page.keyboard.press('ArrowRight');
+  await expect(sale.getByTestId('tile-sale-paid-by-upi')).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('ArrowLeft');
+  await expect(sale.getByTestId('tile-sale-paid-by-upi')).toHaveAttribute('aria-checked', 'true');
   await cross(sale).click();
   await expect(sale).toBeHidden();
 

@@ -519,8 +519,11 @@ function Winners({
   // 0048: a finished challenge's winners wait for the owner's Give or Skip (the desk only reads).
   const waiting = canEdit ? c.hitters.filter(needsConfirm) : [];
   const [busy, setBusy] = useState<string | null>(null);
+  // Names need more time than a toast has: this line stays until the next tap.
+  const [undone, setUndone] = useState<string | null>(null);
   const confirm = async (who: Challenge['hitters'], give: boolean, one: string | null) => {
     setBusy(one ?? 'all');
+    setUndone(null);
     let last = '';
     try {
       const { failed, fault } = await forEachWinner(who, async (h) => {
@@ -528,7 +531,8 @@ function Winners({
       });
       if (failed.length > 0) console.warn('[ForgeErr] challenges: giving free days', failed.length, fault);
       if (failed.length === 0) flash(who.length === 1 ? last : t('Done for {n} winners. Each line says what happened.', { n: who.length }));
-      else flash(who.length === 1 ? failWords(fault) : notAllDoneWords(who.length, failed.map((h) => h.name), failWords(fault)));
+      else if (who.length === 1) flash(failWords(fault));
+      else setUndone(notAllDoneWords(who.length, failed.map((h) => h.name), failWords(fault)));
     } finally {
       await reload();
       setBusy(null);
@@ -555,6 +559,7 @@ function Winners({
   };
   return (
     <div style={{ marginTop: space.md }}>
+      {undone && <ErrorBanner>{undone}</ErrorBanner>}
       <p style={{ ...quiet, color: color.ink, fontWeight: 700 }}>{reachedWords(c)}</p>
       {c.hitters.length > 0 && (
         <>

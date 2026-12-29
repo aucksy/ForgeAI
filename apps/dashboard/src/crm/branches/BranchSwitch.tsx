@@ -59,8 +59,9 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
     setNamed(id);
   };
   const choose = (id: string) => {
+    if (id === value) return wait(null); // back to the open branch: nothing to open
     const key = lastKey.current;
-    if (key !== null && !['Enter', ' ', 'Tab'].includes(key)) return wait(id === value ? null : id);
+    if (key !== null && !['Enter', ' ', 'Tab'].includes(key)) return wait(id);
     wait(null);
     void pick(id);
   };
@@ -86,15 +87,16 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
         <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Branch</span>
         <select
           aria-label="Branch"
-          value={named ?? value}
+          value={blocked ? value : (named ?? value)}
           disabled={busy || blocked}
           onPointerDown={() => {
             lastKey.current = null;
+            wait(null); // the open branch stands in the list again, so a pick of any other one is a change
           }}
           onKeyDown={(e) => {
             lastKey.current = e.key;
             const id = waiting.current;
-            if (e.key === 'Escape') wait(null);
+            if (e.key === 'Escape' || e.key === ' ') wait(null);
             if (e.key !== 'Enter' || id === null) return;
             e.preventDefault();
             wait(null);
@@ -128,7 +130,7 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
           ))}
         </select>
       </label>
-      {named !== null && (
+      {named !== null && !blocked && (
         <div role="status" style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 4 }}>
           {OPEN_WITH_ENTER_WORDS}
         </div>

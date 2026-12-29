@@ -490,7 +490,7 @@ export function missingSlots(t: BroadcastTemplate, values: SlotValues): Slot[] {
  * of the one-month plan (the one in "Who gets it", else the dearest), less the offer's price. A lower saving is the owner's
  * choice. With no one-month plan there is nothing to compare. `words`: the message as it goes out. `byHand`: the owner wrote
  * in it; then `values` are the boxes of that moment, and what the words say counts first: the months, "for ₹…" and "save ₹…".
- * Words with two numbers of months (two offers) or without a price give nothing to work with. The line to show, or null. PURE.
+ * Words with no number of months, with two (two offers), or without a price give nothing to work with. The line to show, or null. PURE.
  */
 export function savingProblem(t: BroadcastTemplate, values: SlotValues, plans: readonly Plan[], planId: string | null, words: Words, byHand = false): string | null {
   if (t.id !== 'longer-plan') return null;
@@ -499,9 +499,8 @@ export function savingProblem(t: BroadcastTemplate, values: SlotValues, plans: r
   let price = offerRupees(values.price ?? '');
   if (byHand) {
     const said = [...new Set([...all.matchAll(/(\d{1,3})\s*-?\s*(?:months?\b|महीन)/gi)].map((m) => Number(m[1])))];
-    if (said.length > 1) return null;
-    if (said.length === 1) months = said[0]!;
-    else if (months !== null && !new RegExp(`(^|\\D)${months}(\\D|$)`).test(all)) return null;
+    if (said.length !== 1) return null;
+    months = said[0]!;
     if (price === null || !holdsAmount(all, price)) price = priceSaid(all);
   }
   if (!months || price === null) return null;

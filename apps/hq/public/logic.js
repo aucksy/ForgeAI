@@ -1487,3 +1487,8 @@ export function versionOf(marks) {
   const clean = marks.map((m) => String(m || '').replace(/^W\//, '').replace(/^"|"$/g, '').replace(/[-:;](gzip|br|zstd)$/, ''));
   return clean.length > 0 && clean.every(Boolean) ? clean.join(' ') : null;
 }
+
+/** R-1397: is it sure that nothing waits? New feedback also has a line; a count that could not be read (null) is not "nothing". PURE. */
+export function nothingWaits(d, now = Date.now()) {
+  return Boolean(d) && Object.values(d).every((v) => v !== null) && needsLines(d, now).length === 0;
+}

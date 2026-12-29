@@ -347,6 +347,7 @@ export function SalePlanFields({ sale, tiles = false }: { sale: Sale; tiles?: bo
         <ChoiceTiles
           label="Plan"
           testIdPrefix="sale-plan-"
+          arrows={false}
           value={sale.planId}
           onChange={sale.setPlanId}
           min={260}

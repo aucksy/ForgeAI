@@ -946,7 +946,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Cancel challenge': 'Challenge cancel karo',
   '“{title}” will disappear from members’ phones. Nobody gets free days for it. This cannot be undone, but you can start a new one.':
     '“{title}” members ke phone se hat jayega. Iske liye kisi ko free din nahi milenge. Yeh wapas nahi hoga, par aap naya challenge shuru kar sakte hain.',
-  'Done for {done} of {n} winners. Not done: {names}. {why}': '{n} mein se {done} winners ke liye ho gaya. Inke liye nahi hua: {names}. {why}',
+  'Done for {done} of {n} winners. Each line says what happened. Not done: {names}. {why}': '{n} mein se {done} winners ke liye ho gaya. Har line batati hai kya hua. Inke liye nahi hua: {names}. {why}',
   'Done for {n} winners. Each line says what happened.': '{n} winners ke liye ho gaya. Har line batati hai kya hua.',
   'List copied. You can paste it into WhatsApp.': 'List copy ho gayi. Aap ise WhatsApp mein paste kar sakte hain.',
   'Could not copy. Select the names and copy them by hand.': 'Copy nahi ho payi. Naam select karke haath se copy karo.',
