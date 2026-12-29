@@ -30,6 +30,17 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   has another number, change it there first. Cloud and phone runs not done yet.
   What's new draft (his pick at release): "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before."
   with `go: { label: 'Open the leaderboard', href: '/shop', section: 'board' }`.
+- R-1410 (F653, openspec/changes/help-button-no-black-bar; Android and iPhone): no empty bar above the bottom tabs. Pages run
+  to the bottom; the round Help button rests over the page and goes away while you scroll down. iPhone pictures are owed before the next TestFlight.
+- R-1414 (F657, openspec/changes/plates-count-for-machines; Android and iPhone): plates that are off under Settings, "Plates and
+  bars", count for machines and cables too. With no plate under 5 kg the next weight goes 20, 25, 30 kg, never 22.5. A Smith
+  machine goes up by one plate on each side. The + and − buttons and the watch use the same step. A pick on "Machine and cable
+  steps" wins. Known limit: a light cable goes from 5 to 10 kg; pick 2.5 kg there.
+  What's new draft: "Your gym has no small plates? Turn them off in "Plates and bars" and your next weights for machines follow too."
+- R-1406 (F649, openspec/changes/make-my-plan; Android and iPhone): a new member gets "We make your workout plan" on the
+  Workout tab. Phone runs and his yes to the pictures: not done yet.
+  What's new draft: "New here? Tap "Make my plan" on the "Workout" tab, answer a few questions and get your workout plan."
+  with `go: { label: 'Open Workout', href: '/workout' }`.
 - R-1143 part A: the goal of the plan on the Workout tab, and the trainer's new bests follow the phone. What's new: "When
   you follow a ready plan or a plan that you built, Up next shows your week: "This week: 1 of 3 workouts"."
   - With no own goal, Settings says "From your plan: 3 a week", not "Off", and the Weekly goal page says that the number comes from
@@ -70,6 +81,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   What's new draft: "Your totals stay the same when you get your workouts back on a new phone."
 - R-1347 (audit D-76; openspec/changes/small-true-repairs; Android): the update page shows the news only when they are about the
   version that Google Play gives. No line in What's new.
+- R-1407 (F650, TF-558; openspec/changes/setup-waits-its-turn; Android and iPhone; for 0.89.0, NOT in 0.88.0): a big save of the
+  app (setup, import, restore, erase) takes the write place of the database first and waits up to about 3 seconds for it. Before,
+  a small save at the same moment broke it with "database is locked", and a new member who had just joined was asked "Kilograms
+  or pounds?". A small save stays as it is (it never waits, so it cannot land after an erase). Phone runs not done yet.
+  What's new draft: "After you join your gym, the app opens your Workout page and does not ask extra questions."
 - R-1342 (TF-213; openspec/changes/small-true-repairs; Android): a new screen opens its own link, never the link of an
   older one. Phone runs not done yet.
   What's new draft, with `androidOnly: true`: "The shortcuts on the app icon always open the right page."
@@ -80,6 +96,14 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Erase all data" on the phone also clears the watch: the workout, the rest, a waiting set, the gym's colour, the screen diary.
   What's new draft, with `androidOnly: true`: "On your watch, your workout and your gym's look now go away too when you erase all
   data on your phone."
+- R-1405 (F617; openspec/changes/plus-for-life; Android and iPhone): the first 200 members who finish 4 workouts get MettleUp
+  Plus free for life. The offer is off until he taps "Start the offer" in HQ. Order: database 0228 (needs his yes naming it), then
+  HQ, then the app. The terms, the privacy notice and the help article are in the next panel deploy. Cloud, phone and database
+  runs not done yet. No line in What's new and none in the Play text, because the offer is off at the release (D20).
+- R-1354 (docs/changes/R-1354.json; Android and iPhone; for 0.89.0, NOT in 0.88.0): our own drawn pictures take the place of the 13
+  pictures of the 3D set, so all exercise pictures have one look again; the two 3D cards on Credits go away. Step 1 of
+  "Single-Arm Cable Hammer Curl" now says to face the pulley, as the picture shows. Phone pictures not read yet.
+  What's new draft: "13 exercises have new pictures in the same style as the others."
 - R-1351 (docs/changes/R-1351.json; Android and iPhone; for 0.88.0): 13 exercises have new start and end pictures, made with a
   free 3D set; the Credits page names the set. The other pictures stay as they are.
   What's new draft: "13 exercises have new 3D pictures that show the main muscle in orange."

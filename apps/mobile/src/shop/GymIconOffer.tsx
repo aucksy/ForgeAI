@@ -18,6 +18,7 @@ import { AppState, Linking, Text, View } from 'react-native';
 
 import { GhostButton, PrimaryButton, Sheet } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { useSaysOpen } from '@/lib/openPopUps';
 import { tell } from '@/lib/tell';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, space, type } from '@/theme/tokens';
@@ -48,6 +49,7 @@ type Step = 'add' | 'confirm' | 'notAdded' | 'blocked';
 export function GymIconOfferHost() {
   const [queued, setQueued] = useState<GymLink | null>(null);
   const [shown, setShown] = useState<GymLink | null>(null);
+  useSaysOpen('offer', shown != null);
   const [step, setStep] = useState<Step>('add');
   const [busy, setBusy] = useState(false);
   const [words, setWords] = useState<string | null>(null);

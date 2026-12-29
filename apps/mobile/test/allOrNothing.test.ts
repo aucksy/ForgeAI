@@ -90,7 +90,7 @@ const RECORD_PLACES: Readonly<Record<string, readonly string[]>> = {
 
 const WRITE = /\b(?:runAsync|execAsync|setMeta|markSignIn|createExercise|deleteSession|deleteSessions|deleteSessionRow|checkAndRecordPrs|createRoutine|syncRoutineToWorkout|ONE_STEP)\(/g;
 const LOOP = /\b(?:for|while) \(/;
-const STEP = /\b(?:withTransactionAsync|withExclusiveTransactionAsync|inOneStep)(?:<[^>]*>)?\(/;
+const STEP = /\b(?:withTransactionAsync|withExclusiveTransactionAsync|exclusiveWrite|inOneStep)(?:<[^>]*>)?\(/;
 
 function sourceFiles(dir: string = SRC, under = ''): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {

@@ -52,6 +52,8 @@ const EVERY: PlusWords = {
   verifyLeadPost: '',
 };
 
-export function plusWords(ios: boolean, iphonePaymentsLive: boolean = IPHONE_PAYMENTS_LIVE): PlusWords {
+/** `gift` (R-1405): the member has Plus for life already, so joining a gym unlocks nothing: the plain words, as on iPhone. */
+export function plusWords(ios: boolean, iphonePaymentsLive: boolean = IPHONE_PAYMENTS_LIVE, gift: boolean = false): PlusWords {
+  if (gift) return EVERY;
   return ios && !iphonePaymentsLive ? EVERY : PLUS;
 }

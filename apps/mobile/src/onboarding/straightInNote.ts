@@ -3,6 +3,7 @@
  * picks "New to lifting" and "Build muscle" for them (phoneSignIn.straightInDraft). The Workout tab says so once, with
  * where to change it (onboarding/components/StraightInNoteCard.tsx). 'due' is written just before the setup is saved,
  * 'done' when the card is closed, or when the setup was not saved after all (the member answers the questions).
+ * R-1406: 'asked' when "Make my plan" asked the goal and the experience and saved both: nobody is asked twice.
  */
 import { getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
@@ -20,8 +21,13 @@ export function straightInNoteDue(stored: string | null): boolean {
   return stored === 'due';
 }
 
-export async function markStraightInNote(v: 'due' | 'done'): Promise<void> {
+export async function markStraightInNote(v: 'due' | 'done' | 'asked'): Promise<void> {
   await enqueueWrite(() => setMeta(STRAIGHT_IN_NOTE_KEY, v));
+}
+
+/** R-1406: the mark as it is stored. Throws when it cannot be read ("Make my plan" then asks all 4 questions). */
+export async function readStraightInMark(): Promise<string | null> {
+  return getMeta(STRAIGHT_IN_NOTE_KEY);
 }
 
 /** Never throws: a failed read shows nothing (the note is a courtesy, not a gate). */

@@ -29,9 +29,11 @@ export const GYM_DOOR = {
 
 /**
  * R-1060 G2 / J14: the door's line. Android (and iPhone once Plus can be bought with Apple) names MettleUp Plus; an
- * iPhone without its payments switch does not (Apple 3.1.1). The caller passes iphonePaymentsLiveHere(). PURE.
+ * iPhone without its payments switch does not (Apple 3.1.1). The caller passes iphonePaymentsLiveHere(). R-1405: a member
+ * with MettleUp Plus for life reads only the first sentence: nothing of theirs ends with a gym plan. PURE.
  */
-export function gymDoorLine(iphone: boolean, iphonePaymentsLive: boolean): string {
+export function gymDoorLine(iphone: boolean, iphonePaymentsLive: boolean, gift = false): string {
+  if (gift) return 'If your gym uses MettleUp gym software, verify your membership.';
   const what = iphone && !iphonePaymentsLive ? 'every MettleUp feature' : 'every MettleUp Plus feature';
   return `If your gym uses MettleUp gym software, verify your membership. You get ${what} free while your gym plan is active.`;
 }

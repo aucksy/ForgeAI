@@ -869,3 +869,24 @@ describe('the made-up saved profile of a test build', () => {
     expect(await (await import('@/cloud/copySync')).bringBackCopy(Date.now, [qa.keptQaItem()!])).toMatchObject({ ok: false });
   });
 });
+
+// R-1406 (F649): the mark of "We set you up as ..." also decides whether "Make my plan" asks the goal and the experience.
+describe('the app says "We set you up as ..." only when it picked the goal and the experience itself', () => {
+  const mark = (): string | undefined => db.all<{ value: string }>(`SELECT value FROM meta WHERE key = 'straight_in_note'`)[0]?.value;
+
+  it('a saved profile that came back: no mark (old code: "due", so the line was not true)', async () => {
+    save({ goal: 'strength', experience: 'advanced' });
+    await newPhone();
+    await signIn('phone');
+    await opens('Gym B');
+    expect(mark()).toBeUndefined();
+    expect(db.all('SELECT goal, experience FROM user_profile')).toEqual([{ goal: 'strength', experience: 'advanced' }]);
+  });
+
+  it('still works: no saved profile, the app picked both: the mark is "due"', async () => {
+    await newPhone();
+    await opens('Gym B');
+    expect(mark()).toBe('due');
+    expect(db.all('SELECT goal, experience FROM user_profile')).toEqual([{ goal: 'muscle', experience: 'beginner' }]);
+  });
+});

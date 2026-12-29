@@ -132,6 +132,7 @@ vi.mock('@/theme/appearance', () => ({ setLookChoice: (c: string) => void look.c
 import { notifications, resetFakes } from './eraseFakes';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import type { OnboardingInput } from '@/onboarding/form';
+import { usePickStore } from '@/tracker/store/pickStore';
 
 const INPUT = {
   name: 'Rahul Sharma',
@@ -242,6 +243,22 @@ describe('erase / loadDemo', () => {
     prefs.figure = 'female';
     await useOnboarding.getState().loadDemo();
     expect(prefs.figure).toBe('female');
+  });
+
+  // R-1406 (phone run 52414355565): "Chest" was still ticked on the first page of the next member.
+  it('R-1406: an erase, the demo load and the end of the welcome leave no body part or exercise ticked', async () => {
+    const tick = () => usePickStore.setState({ parts: ['chest'], picks: ['a'] });
+    const ticked = () => [usePickStore.getState().parts, usePickStore.getState().picks];
+    tick();
+    expect(ticked()).toEqual([['chest'], ['a']]);
+    await useOnboarding.getState().erase();
+    expect(ticked()).toEqual([[], []]);
+    tick();
+    await useOnboarding.getState().loadDemo();
+    expect(ticked()).toEqual([[], []]);
+    tick();
+    await useOnboarding.getState().complete(INPUT);
+    expect(ticked()).toEqual([[], []]);
   });
 
   it('R-1132: an erase and the demo load clear the saved workout, so its card goes; the end of the welcome does not say so', async () => {

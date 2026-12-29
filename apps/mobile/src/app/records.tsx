@@ -20,8 +20,10 @@ import { RECORD_LABEL } from '@/tracker/engine/records';
 import { recordDetailText, recordValueText, withMonthHeadings } from '@/tracker/services/recordText';
 import { getRecordEvents } from '@/tracker/services/recordsService';
 import { useBubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 export default function RecordsScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   useUnits(); // v0.27.0: the record and set texts follow Profile → Units
   const router = useRouter();
@@ -65,6 +67,7 @@ export default function RecordsScreen() {
         </View>
       ) : (
         <FlatList
+          {...pageFill}
           data={withMonthHeadings(rows)}
           keyExtractor={(it) => it.key}
           showsVerticalScrollIndicator={false}

@@ -190,11 +190,12 @@ function PlusScreen() {
   }, []);
 
   const owned = access.why === 'bought';
-  const gymOrStaff = access.why === 'gym' || access.why === 'staff';
+  // R-1405: Plus for life needs no gym and nothing to buy, so its page has no card either.
+  const plusForFree = access.why === 'gym' || access.why === 'staff' || access.why === 'gift';
   const active = planCards(access).active;
   const renew = plusGymCard(access);
   // The way to Plus: renew at the gym that ended, link the membership at the gym joined with a code, or connect one.
-  const way: { title: string; body: string; button: string | null } | null = gymOrStaff
+  const way: { title: string; body: string; button: string | null } | null = plusForFree
     ? null
     : !renew.findGym
       ? { title: renew.title, body: renew.body, button: null }
@@ -260,7 +261,7 @@ function PlusScreen() {
   // Android: as before. iPhone: no button until Apple's prices are in (never our own number).
   const appleReady = !iphone || applePrices === 'loaded';
   const buySection =
-    buying && !owned && !gymOrStaff ? (
+    buying && !owned && !plusForFree ? (
       <View style={{ gap: space.sm }}>
         <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{W.buyTitle}</Text>
         {store === 'standIn' ? (
