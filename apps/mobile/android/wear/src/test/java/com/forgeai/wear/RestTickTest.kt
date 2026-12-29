@@ -185,6 +185,9 @@ class RestTickTest {
       "restOffer = WatchAsks.restOffer(",
       "private fun mayOpenBox(inRest: Boolean = false): Boolean {",
       "if (inRest || !WatchState.workoutOpen(this)) {",
+      // A box that nobody answers lets the screen go after 2 minutes: nothing dims under it.
+      "val boxLeft = boxOpen && SystemClock.elapsedRealtime() - boxAt > BOX_HOLD_MS",
+      "val mode = !boxLeft && SelfDim.wanted(",
     )
     for (line in lines) assertTrue("not in MainActivity.kt: $line", code.contains(line))
     assertTrue("boxGone", Regex("private fun boxGone\\(\\) \\{\\s+if \\(!boxOpen\\) return\\s+boxOpen = false\\s+dropTouches\\(\\)\\s+brighten\\(\"box\"\\)").containsMatchIn(code))

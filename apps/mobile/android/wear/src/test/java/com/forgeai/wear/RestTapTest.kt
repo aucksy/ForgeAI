@@ -404,10 +404,10 @@ class RestTapTest {
       .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "restOffer" }
   }
 
-  /** Everything that the screen gives a screen reader about something to turn on. */
+  /** Everything that the screen gives a screen reader about something to turn on (merged: as a screen reader gets it). */
   private fun saidAboutTheOffer(): List<String> {
     pass(50L)
-    return root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).flatMap { node ->
+    return root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).flatMap { node ->
       node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
     }.filter { "urn on" in it || it == "steps" || it == "heart rate" }
