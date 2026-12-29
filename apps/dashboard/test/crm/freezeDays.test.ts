@@ -19,7 +19,10 @@ const DAY0 = '2026-12-01';
 const D = (n: number): string => addDays(DAY0, n);
 const noon = (n: number): number => Date.parse(`${D(n)}T12:00:00+05:30`);
 
-/** Every other day up to `last`, for two months: 7 days away puts this member on the list. */
+/**
+ * Every other day up to `last`, for two months: 7 days away puts this member on the list. With days missed among their last 8
+ * visits (examples 2, 4 and "critic: 7 days") they came less than 3 times a week, so it is 10 days (F658, `usualGap`).
+ */
 const upTo = (last: number): number[] => Array.from({ length: 31 }, (_, i) => last - 60 + 2 * i);
 const byHand = (given: number, days: number): Freeze => ({ at: noon(given), from: D(given), to: D(given + days), app: false });
 const fromApp = (given: number, from: number, to: number): Freeze => ({ at: noon(given), from: D(from), to: D(to), app: true });
@@ -62,9 +65,9 @@ const TO_11 = [...upTo(-1), 1, 3, 5, 7, 9, 11];
 describe('the examples of the plan, read on each day', () => {
   const rows: { name: string; visits: number[]; freezes: Freeze[]; on: string[]; without?: string[] }[] = [
     { name: '1. ill, 15 days', visits: upTo(-1), freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 6'] },
-    { name: '2. ill for 8 days, comes in on day -1', visits: [...upTo(-9), -1], freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 6'] },
+    { name: '2. ill for 8 days, comes in on day -1', visits: [...upTo(-9), -1], freezes: [byHand(0, 15)], on: ['on 25'], without: ['on 9'] },
     { name: '3. a Monday and Thursday member, 7 days', visits: MON_THU, freezes: [byHand(0, 7)], on: ['on 17'], without: ['on 9'] },
-    { name: '4. comes in once while ill', visits: [...upTo(-1), 5], freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 12'] },
+    { name: '4. comes in once while ill', visits: [...upTo(-1), 5], freezes: [byHand(0, 15)], on: ['on 25'], without: ['on 15'] },
     { name: '5. really back on days 18, 19, 20', visits: [...upTo(-1), 18, 19, 20], freezes: [byHand(0, 30)], on: ['on 27'], without: ['on 6', 'off 18', 'on 27'] },
     { name: '6. days owed back, never comes again (accepted)', visits: [...upTo(-19), 0], freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 7'] },
     { name: '7. days owed back, trains again', visits: [...upTo(-19), 0, 1, 2, 3], freezes: [byHand(0, 15)], on: ['on 10'], without: ['on 10'] },
@@ -73,7 +76,7 @@ describe('the examples of the plan, read on each day', () => {
     { name: '10. the same, back on 15 and 16', visits: [...TO_11, 15, 16], freezes: [fromApp(0, 12, 21)], on: ['on 23'], without: ['on 23'] },
     { name: '15. travel, told before (accepted)', visits: [...upTo(-1), 1, 2], freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 9'] },
     { name: '16. 30 more days on day 3', visits: upTo(-1), freezes: [byHand(0, 15), byHand(3, 30)], on: ['on 52'], without: ['on 6'] },
-    { name: 'critic: 7 days, visits on 3 and 7', visits: [...upTo(-1), 3, 7], freezes: [byHand(0, 7)], on: ['on 14'] },
+    { name: 'critic: 7 days, visits on 3 and 7', visits: [...upTo(-1), 3, 7], freezes: [byHand(0, 7)], on: ['on 17'] },
     { name: 'critic: two freezes that touch', visits: upTo(-1), freezes: [byHand(0, 7), byHand(7, 7)], on: ['on 21'] },
     { name: 'critic: a pause from 12, stops after day 1', visits: [...upTo(-1), 1], freezes: [fromApp(0, 12, 21)], on: ['on 8', 'off 12', 'on 28'] },
   ];

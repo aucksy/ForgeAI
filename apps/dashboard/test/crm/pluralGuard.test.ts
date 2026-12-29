@@ -85,6 +85,7 @@ const ALLOWED: readonly (readonly [file: string, text: string, why: string])[] =
   ['crm/logic/todayCalm.ts', '{n} days', 'away: the list begins at 7 days'],
   ['crm/logic/todayCalm.ts', '{n} days', 'away: the list begins at 7 days'],
   ['crm/logic/todayCalm.ts', '{gap} days', 'a gap of 1 says "every day"'],
+  ['crm/logic/todayCalm.ts', '{k} times', 'only for 2 or more times a week; less often says "every {gap} days"'],
   ['crm/ui/ProgressView.tsx', '{n} workouts', '"Show all {n} workouts" shows only past the short list'],
   ['crm/ui/TodayNeeds.tsx', '{n} members', '`one` is set for a single member: "Geeta Rawat: fees due today"'],
   ['crm/ui/TodayNeeds.tsx', '{n} plans', '`one` is set for a single plan: "Ravi Kumar: plan ends today"'],

@@ -447,7 +447,7 @@ describe('absenceThreshold', () => {
     const weekly = (...ago: number[]) => profileOf([0, 7, 14, 21, 28].flatMap((w) => ago.map((d) => visitDaysAgo(d + w))));
     const twice = weekly(7, 9);
     expect(twice.medianGapDays).toBe(2);
-    expect(twice.usualGapDays).toBeCloseTo(3.44, 1);
+    expect(twice.usualGapDays).toBeCloseTo(23 / 7, 5); // the last 8 visits: 2, 5, 2, 5, 2, 5, 2
     expect(absenceThreshold(twice)).toBe(MIN_ABSENCE_DAYS);
     expect(riskBandFor(twice)).toBe('ok');
     const three = weekly(7, 9, 11);
@@ -693,7 +693,9 @@ describe('atRiskList', () => {
     // 9 of 20: too few again. A member with a habit is judged all the same.
     const nine = [...twoWeeks, ...half.slice(0, 9), ...[20, 22, 24, 27, 29].map((d) => makeVisit({ memberId: members[0].id, visitedOn: addDays(TODAY, -d) }))];
     expect(atRiskList(members, terms, nine, TODAY)).toEqual([]);
-    const habit = [...half.slice(0, 8), ...someUse.map((v) => ({ ...v, memberId: members[1].id })), makeVisit({ memberId: members[1].id, visitedOn: addDays(TODAY, -14) }), ...[20, 22, 24, 27, 29].map((d) => makeVisit({ memberId: members[15].id, visitedOn: addDays(TODAY, -d) }))];
+    // (One member comes each day, so no day counts as closed.)
+    const daily = Array.from({ length: 30 }, (_, i) => makeVisit({ memberId: members[1].id, visitedOn: addDays(TODAY, -i) }));
+    const habit = [...half.slice(0, 8), ...daily, ...[20, 22, 24, 27, 29].map((d) => makeVisit({ memberId: members[15].id, visitedOn: addDays(TODAY, -d) }))];
     expect(atRiskList(members, terms, habit, TODAY).map((r) => r.member.id)).toEqual([members[15].id]);
   });
 
@@ -851,7 +853,8 @@ describe('atRiskList', () => {
   it('does not credit one member with another member’s visits', () => {
     const quiet = makeMember({ fullName: 'Quiet', joinedOn: addDays(TODAY, -300) });
     const busy = makeMember({ fullName: 'Busy', phone: '+919876500002', joinedOn: addDays(TODAY, -300) });
-    const visits = [1, 3, 5, 8].map((d) => visitDaysAgo(d, { memberId: busy.id }));
+    // The register is older than 14 days, so who never came is judged (F658).
+    const visits = [1, 3, 5, 8, 15].map((d) => visitDaysAgo(d, { memberId: busy.id }));
 
     const rows = atRiskList([quiet, busy], [term(quiet.id), term(busy.id)], [...visits, ...registerUse(TODAY)], TODAY);
     expect(rows.map((r) => r.member.fullName)).toEqual(['Quiet']);

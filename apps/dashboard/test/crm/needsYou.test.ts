@@ -99,7 +99,7 @@ describe('Needs you', () => {
 
   // F402: the line says what the request is and who asks.
   it('a plan request line names its kind and its member; several are counted by kind', () => {
-    const row = (id: string, kind: 'freeze' | 'renew', memberName: string) => ({ id, kind, memberName });
+    const row = (id: string, kind: 'freeze' | 'renew', memberName: string): { id: string; kind: 'freeze' | 'renew'; memberName: string; first?: boolean } => ({ id, kind, memberName });
     const text = (ids: string[], plans?: ReturnType<typeof row>[]) =>
       needsLines(needsItems({ planRequests: ids, phoneLinks: [], shopOrders: [] }), plans).map((l) => l.text);
     const ravi = row('p1', 'freeze', 'Ravi Kumar');
