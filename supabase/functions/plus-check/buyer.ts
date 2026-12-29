@@ -38,3 +38,12 @@ export function oldPurchase(g: unknown): string | null {
 export function appleBuyerTag(tx: unknown): string | null {
   return tagOf(at(tx, 'appAccountToken'));
 }
+
+/**
+ * Who caused Apple's transaction: true = a person bought (also a plan started again), false = Apple renewed it by itself,
+ * null = Apple did not say (an old copy).
+ */
+export function appleBuys(tx: unknown): boolean | null {
+  const why = at(tx, 'transactionReason');
+  return why === 'PURCHASE' ? true : why === 'RENEWAL' ? false : null;
+}

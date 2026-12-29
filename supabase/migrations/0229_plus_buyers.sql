@@ -1,12 +1,12 @@
 -- NOT APPLIED. Needs the owner's yes before it goes live (R-870, openspec/changes/plus-buying-safe). Re-runnable. Apply after
 -- 0124 (plus_purchases), 0128 (Apple) and 0228 (member_plus_life, _plus_rows_go_with_copy), and BEFORE the function plus-check
 -- that uses it. Additive: one new table, one new column (plus_purchases.moved_at) and three new functions. Three present functions are replaced: the 13- and the
--- 10-argument plus_purchase_save (they now call the 15-argument form) and _plus_rows_go_with_copy (0228's body, one delete more).
+-- 10-argument plus_purchase_save (they now call the 16-argument form) and _plus_rows_go_with_copy (0228's body, one delete more).
 -- NEVER run 0228 or its undo after this file: the delete of plus_buyers would be gone again.
 -- Test: supabase/tests/0229_plus_buyers.sql (CI runs it after every migration; pasted into the SQL Editor it always ends in an
 -- error and so changes nothing).
 -- Undo: run _plus_rows_go_with_copy from 0228 and both forms of plus_purchase_save from 0128 again; drop function
--- public.plus_purchase_save(text,text,text,text,text,timestamptz,boolean,boolean,uuid,text,text,text,timestamptz,uuid,uuid);
+-- public.plus_purchase_save(text,text,text,text,text,timestamptz,boolean,boolean,uuid,text,text,text,timestamptz,uuid,uuid,boolean);
 -- drop function public.plus_check_start(uuid); drop function public.plus_account_waits(uuid); drop table public.plus_buyers;
 -- alter table public.plus_purchases drop column moved_at;
 -- delete from public.keep_rules where table_name = 'plus_buyers'. (Put the older function plus-check back first.)
@@ -70,7 +70,7 @@ $$;
 -- Three forms with the same name and NO defaults, so a call by argument names always matches exactly one.
 create or replace function public.plus_purchase_save(p_token text, p_kind text, p_product text, p_base_plan text,
   p_state text, p_expires_at timestamptz, p_acknowledged boolean, p_test boolean, p_user uuid, p_replaces text,
-  p_store text, p_store_ref text, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid)
+  p_store text, p_store_ref text, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid, p_buys boolean)
   returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
 declare h text; h_old text; v_user uuid; v_state text; v_signed timestamptz; st text := coalesce(p_store, 'google');
         v_buyer uuid; v_owner uuid; v_paid uuid; kept public.plus_purchases;
@@ -101,12 +101,18 @@ begin
     if p_user is null and v_owner is null and p_buyer_tag is not null then
       return jsonb_build_object('ok', true, 'user_id', null, 'state', p_state, 'newer', false);
     end if;
-  elsif st = 'apple' and p_state = 'active' and kept.user_id is not null and kept.moved_at is null
+  -- Apple keeps one number for good. A plan that was over and is paid again belongs to the account that pays now:
+  -- p_buys true = a person bought it, false = Apple renewed it by itself, null = Apple did not say.
+  elsif st = 'apple' and p_state = 'active' and kept.user_id is not null
      and p_signed_at is not null and (kept.signed_at is null or p_signed_at > kept.signed_at)
      and (kept.state in ('ended', 'refunded') or kept.expires_at <= now()) then
-    v_paid := coalesce(v_buyer, p_user);
-    if v_paid is not null and v_paid <> kept.user_id then
-      update public.plus_purchases set user_id = v_paid where token_hash = h;
+    v_paid := case when p_buys then coalesce(v_buyer, p_user)
+                   when kept.moved_at is not null then kept.user_id
+                   when p_buys is false then coalesce(v_buyer, kept.user_id)
+                   else coalesce(v_buyer, p_user, kept.user_id) end;
+    -- Bought, and nobody knows by whom (Apple's notice came first, with no code): the next account that asks gets it.
+    if v_paid is distinct from kept.user_id then
+      update public.plus_purchases set user_id = v_paid, moved_at = null where token_hash = h;
     end if;
   end if;
 
@@ -151,14 +157,14 @@ create or replace function public.plus_purchase_save(p_token text, p_kind text, 
   p_store text, p_store_ref text, p_signed_at timestamptz)
   returns jsonb language sql volatile security definer set search_path = public as $$
   select public.plus_purchase_save(p_token, p_kind, p_product, p_base_plan, p_state, p_expires_at, p_acknowledged,
-                                   p_test, p_user, p_replaces, p_store, p_store_ref, p_signed_at, null::uuid, null::uuid);
+                                   p_test, p_user, p_replaces, p_store, p_store_ref, p_signed_at, null::uuid, null::uuid, null::boolean);
 $$;
 
 create or replace function public.plus_purchase_save(p_token text, p_kind text, p_product text, p_base_plan text,
   p_state text, p_expires_at timestamptz, p_acknowledged boolean, p_test boolean, p_user uuid, p_replaces text)
   returns jsonb language sql volatile security definer set search_path = public as $$
   select public.plus_purchase_save(p_token, p_kind, p_product, p_base_plan, p_state, p_expires_at, p_acknowledged,
-                                   p_test, p_user, p_replaces, 'google', null::text, null::timestamptz, null::uuid, null::uuid);
+                                   p_test, p_user, p_replaces, 'google', null::text, null::timestamptz, null::uuid, null::uuid, null::boolean);
 $$;
 
 -- "Delete my account" that keeps the sign-in (0228's body, one delete more).
@@ -186,9 +192,9 @@ revoke all on function public.plus_check_start(uuid) from public, anon, authenti
 grant execute on function public.plus_check_start(uuid) to service_role;
 revoke all on function public.plus_account_waits(uuid) from public, anon, authenticated;
 grant execute on function public.plus_account_waits(uuid) to service_role;
-revoke all on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid)
+revoke all on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid, boolean)
   from public, anon, authenticated;
-grant execute on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid)
+grant execute on function public.plus_purchase_save(text, text, text, text, text, timestamptz, boolean, boolean, uuid, text, text, text, timestamptz, uuid, uuid, boolean)
   to service_role;
 revoke all on function public._plus_rows_go_with_copy() from public, anon, authenticated;
 

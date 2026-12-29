@@ -47,7 +47,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { APPLE_BUNDLE_ID, appleOption, applePaidUpEnd, appleVerdict, readAppleNotice, verifyAppleJws } from './apple.ts';
-import { appleBuyerTag, buyerTag, oldPurchase, type BuyerTag } from './buyer.ts';
+import { appleBuyerTag, appleBuys, buyerTag, oldPurchase, type BuyerTag } from './buyer.ts';
 import { verifyPush } from './push.ts';
 import { APPLE_JWS_MAX, PLAY_TOKEN_RE, PRODUCT_RE, readStoreAsks, recheckStore, storeReady, unreadAsks, type StoreAsk } from './stores.ts';
 
@@ -259,6 +259,7 @@ async function checkOne(sa: ServiceAccount, admin: Admin, a: Ask, user: string |
     p_store: 'google',
     p_store_ref: null,
     p_signed_at: null,
+    p_buys: null,
   };
   // R-870: keep it first, then tell Google. Google takes the code of the plan before away once it is told, so a failed
   // save must leave the purchase as it was: the next check still finds who paid.
@@ -284,6 +285,8 @@ type SaveRow = {
   p_store: 'google' | 'apple';
   p_store_ref: string | null;
   p_signed_at: string | null;
+  /** Apple only: true = a person bought it, false = Apple renewed it by itself, null = not said. */
+  p_buys: boolean | null;
 };
 type Kept = { user_id?: unknown; state?: unknown; newer?: unknown };
 
@@ -405,9 +408,13 @@ const GOOGLE_KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const KEYS_MS = 60 * 60 * 1000;
 const KEYS_AGAIN_MS = 60 * 1000;
 let cachedKeys: { keys: unknown[]; at: number } | null = null;
+/** The last time Google was asked for them, with or without an answer. */
+let keysAskedAt = 0;
 
 async function googleKeys(maxAgeMs: number): Promise<unknown[] | null> {
   if (cachedKeys && Date.now() - cachedKeys.at < maxAgeMs) return cachedKeys.keys;
+  if (Date.now() - keysAskedAt < KEYS_AGAIN_MS) return cachedKeys?.keys ?? null; // false notices never make us ask more
+  keysAskedAt = Date.now();
   try {
     const r = await outside(GOOGLE_KEYS_URL);
     const keys = r.ok ? ((await r.json()) as { keys?: unknown }).keys : null;
@@ -589,6 +596,7 @@ async function saveApple(admin: Admin, s: AppleSigned, verdict0: Verdict, user: 
       p_store: 'apple',
       p_store_ref: ref,
       p_signed_at: typeof s.tx.signedDate === 'number' ? new Date(s.tx.signedDate).toISOString() : null,
+      p_buys: appleBuys(s.tx),
     },
     { fresh: appleBuyerTag(s.tx), old: null },
   );

@@ -17,7 +17,7 @@ describe('R-870: the answer to a phone', () => {
     expect(plusAnswer({ ...base, verdicts: [ended, month], tag: TAG })).toEqual({ ok: true, owned: 'monthly', known: true, until: '2027-01-29', today: TODAY, tag: TAG });
     expect(plusAnswer({ ...base, verdicts: [month] })).toEqual({ ok: true, owned: 'monthly', known: true, until: '2027-01-29', today: TODAY });
     // a store in trouble does not hide what another one said
-    expect(plusAnswer({ ...base, verdicts: [month], trouble: true })).toMatchObject({ owned: 'monthly' });
+    expect(plusAnswer({ ...base, verdicts: [month], trouble: true })).toEqual({ ok: true, owned: 'monthly', known: true, until: '2027-01-29', today: TODAY, trouble: true });
   });
 
   it('owns nothing, and nobody else does', () => {

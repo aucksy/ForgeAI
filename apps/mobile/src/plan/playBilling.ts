@@ -30,6 +30,7 @@ import {
   PLAY_PLUS_SUBSCRIPTION,
   PLUS_OPTIONS,
   PLUS_PRICES,
+  boughtOpen,
   planAddDays,
   planDay,
   planOnThisPhone,
@@ -38,8 +39,8 @@ import {
 
 import { onIphone } from '@/lib/onIphone';
 
-import { iphonePaymentsLiveHere } from './memberPlan';
-import { isQaPlanBuild, noteBought, noteServerDay, planTodayNow, useMemberPlan } from './memberPlanStore';
+import { iphonePaymentsLiveHere, type PlanBought } from './memberPlan';
+import { isQaPlanBuild, noteAsked, noteBought, noteServerDay, planTodayNow, useMemberPlan } from './memberPlanStore';
 
 /**
  * 'owned' = this account already has Plus; 'checking' = the answer was not clear, the app is checking; 'other' = the
@@ -160,6 +161,9 @@ const BUYER_LIMIT_MS = 1_000;
  * no answer and our server finds nothing for the signed-in account.
  */
 export const SILENT_STORE_DAYS = 7;
+
+/** R-870 (iPhone): Apple deletes a request to a parent (Ask to Buy) after 24 hours; until then nothing is sold again. */
+export const ASK_TO_BUY_MS = 24 * 60 * 60 * 1000;
 
 // ------------------------------------------------------------------ pure answers (r633-billing.test.ts)
 
@@ -362,6 +366,10 @@ async function readPlay(n: NativeBilling | null, store: 'play' | 'apple' = 'play
  * it keeps nothing and answers "unknown" (it never clears the Plus just paid for); a fresh check follows.
  */
 let purchaseGen = 0;
+/** R-870: how many purchases this launch saw (planSync.ts repeats its asks anew after each). */
+export function purchasesSeen(): number {
+  return purchaseGen;
+}
 
 /** R-899: the best plan in StoreKit's verified transactions, read from Apple's product ids (null = none). PURE. */
 export function appleOwned(tokens: readonly PlayToken[]): PlusOption | null {
@@ -409,7 +417,35 @@ function confirmOwned(all: boolean): void {
   void n.acknowledgeOwned(all).catch((e: unknown) => console.warn('[plan] the purchases were not confirmed at Google Play', e));
 }
 
+/**
+ * R-870 (iPhone): does a purchase wait for a parent? Apple's list never names one, so the phone remembers it. A clock that
+ * was set back does not make it wait longer.
+ */
+function waitsForParent(): boolean {
+  const at = useMemberPlan.getState().askedAt;
+  if (at === null) return false;
+  const age = Date.now() - at;
+  return age >= 0 && age < ASK_TO_BUY_MS;
+}
+
+/** R-870: the kept record still opens Plus today. */
+function recordOpen(b: PlanBought): boolean {
+  return boughtOpen(b, planTodayNow());
+}
+
 async function runCheck(): Promise<OwnedCheck> {
+  const c = await askStores();
+  if (storeKind() !== 'apple' || c === 'other') return c;
+  if (c === 'owned') {
+    noteAsked(false);
+    return c;
+  }
+  if (!waitsForParent()) return c;
+  elsewhere = false;
+  return 'pending';
+}
+
+async function askStores(): Promise<OwnedCheck> {
   const gen = purchaseGen;
   const kind = storeKind();
   if (kind === 'standIn') return useMemberPlan.getState().bought ? 'owned' : 'none';
@@ -423,6 +459,7 @@ async function runCheck(): Promise<OwnedCheck> {
 
   let server: ReturnType<typeof serverOwned> = null;
   let userId: string | null | undefined;
+  let trouble = false;
   try {
     const s = await import('./plusServer');
     userId = await s.currentUserId();
@@ -438,6 +475,7 @@ async function runCheck(): Promise<OwnedCheck> {
       const a = await s.askPlusCheck(tokens);
       noteServerDay(serverDayOf(a));
       server = serverOwned(a);
+      trouble = (a as { trouble?: unknown } | null)?.trouble === true;
       // G5 review: a sign-out or another sign-in while the server answered: this answer is not for them.
       const after = await s.currentUserId();
       if (after !== undefined && userId !== undefined && after !== userId) {
@@ -452,7 +490,8 @@ async function runCheck(): Promise<OwnedCheck> {
     console.warn('[plan] the Plus server check failed', e);
   }
   if (gen !== purchaseGen) return 'unknown';
-  if (store === 'play' && play) confirmOwned(server !== null);
+  // R-870: with nobody signed in there is no code to keep, so nothing waits for our server.
+  if (store === 'play' && play) confirmOwned(userId === null || (server !== null && !trouble));
 
   // R-899 (iPhone): once the server answered, or the phone keeps StoreKit's own answer below, each transaction is
   // finished, so StoreKit does not replay it at every launch.
@@ -497,7 +536,8 @@ async function runCheck(): Promise<OwnedCheck> {
     }
     // Nothing on this Google account, but a record the server checked for THIS account (bought on another phone,
     // A13) is kept until its own bound runs out: a server that is away never locks a paying member.
-    if (had && had.by != null && had.by === userId) return 'owned';
+    // R-870: over = nobody knows if it goes on, so it is asked again and nothing is sold meanwhile.
+    if (had && had.by != null && had.by === userId) return recordOpen(had) ? 'owned' : 'unknown';
     // R-1132 (F462): the same when the sign-in could not be told (it expired and the phone is offline).
     if (keepsUnknown(had, userId)) return 'unknown';
     noteBought(null);
@@ -566,7 +606,10 @@ export function onLatePurchase(cb: (state: string) => void): (() => void) | null
   const n = isStore(storeKind()) ? N() : null;
   if (!n?.addListener) return null;
   try {
-    const sub = n.addListener('onPurchase', (e) => cb(typeof e?.state === 'string' ? e.state : 'other'));
+    const sub = n.addListener('onPurchase', (e) => {
+      noteAsked(false); // the parent answered; the check that follows says what is owned
+      cb(typeof e?.state === 'string' ? e.state : 'other');
+    });
     return () => sub.remove();
   } catch (e) {
     console.warn('[plan] late purchase answers not followed', e);
@@ -628,7 +671,10 @@ export async function buy(option: PlusOption, askStandIn: () => Promise<boolean>
     const c = await checkOwned(true);
     return buyOutcome(r, c === 'owned', c === 'other');
   }
-  if (r === 'pending') void checkOwned(true);
+  if (r === 'pending') {
+    if (kind === 'apple') noteAsked(true);
+    void checkOwned(true);
+  }
   return buyOutcome(r, false);
 }
 

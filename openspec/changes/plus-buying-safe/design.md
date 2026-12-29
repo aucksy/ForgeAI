@@ -18,7 +18,8 @@ nothing, belongs to another account, or no answer (away, unclear, too many asks)
 | **no answer** | **owns nothing**, no record | none | **unknown** |
 | answered | **another account** | removed | **other** |
 | owns | no answer | the store's plan, `by` null | owned |
-| owns nothing | no answer, record `by` this account | kept | owned (as today) |
+| owns nothing | no answer, record `by` this account, still open | kept | owned (as today) |
+| **owns nothing** | **no answer**, record `by` this account that is over | kept | **unknown**: nobody knows if the plan goes on |
 | owns nothing, a payment waits | no answer | removed | pending (as today) |
 | **owns nothing** | **no answer**, somebody is signed in or the sign-in is not known, no record | none | **unknown** (today: none) |
 | owns nothing | not asked: nobody is signed in | removed | none (as today) |
@@ -37,7 +38,11 @@ nothing, belongs to another account, or no answer (away, unclear, too many asks)
   (an older server) the phone's own store counts, as today.
 - A row of the phone that the server cannot read (a token too long, or more than 5 rows) counts as "store trouble": `UNCLEAR`, never
   "owns nothing".
-- After 5 repeats with no answer the app waits the usual hour (today: 1 minute at each return to the app).
+- After 5 repeats with no answer the app waits the usual hour (today: 1 minute at each return to the app). A purchase starts the
+  repeats anew.
+- **iPhone, Ask to Buy.** Apple's list never names a purchase that waits for a parent. So the phone keeps the moment (`askedAt` in the plan
+  record) when a purchase answers 'pending'. For 24 hours, the life of such a request at Apple, a check that finds nothing says 'pending'
+  and not 'none'. The note goes when Plus is there, or when Apple says how the request ended.
 - **The page never sells while it does not know.** `check === 'unknown'` shows `W.notChecked` and the button "Try again"
   (testID plus-check-again), and no buy button. Reason: a member who paid on another phone would pay a second time.
   "Try again" runs `checkOwned(true)`. A late answer still counts, as built.
@@ -76,9 +81,12 @@ Rule 3 stands before rule 4, so a purchase that the team moved by hand stays mov
 
 **The exception for Apple.** Apple keeps one number (`originalTransactionId`) when somebody subscribes again, so we keep one row for
 it. The row changes its account only when all of this is true: the kept row is over (state ended or refunded, or its end is past), the new
-transaction is active and signed later, and the team did not move the row by hand (`moved_at` is empty). Then the row goes to the account
-of the fresh code. With no code, or a code that no account has, it goes to the account that asks. Apple's notice (nobody asks) with no
-known code changes nothing.
+transaction is active and signed later. Then Apple's own word decides (`transactionReason` in the signed transaction, `p_buys`):
+- PURCHASE (a person paid, also when a plan starts again): the account of the fresh code, else the account that asks. Nobody asks and
+  there is no known code: the row has no account until the next account asks. A move by hand counts no more, because somebody paid anew.
+- RENEWAL (Apple renewed it by itself): a row that the team moved stays. Else the account of the fresh code, else the present one. The
+  account that asks gets nothing: it did not pay.
+- Not said (an old copy): a moved row stays. Else the fresh code, else the account that asks, else the present one.
 A Google plan that starts again has a new purchase token, so it has a new row and needs no exception.
 
 A code of a deleted account is not in the table any more, so the next rule decides. The person can start again.
@@ -88,7 +96,8 @@ acknowledge the subscription"). So:
 - the server saves first, then confirms, then saves "confirmed". When the save fails it does not confirm;
 - the phone does not confirm inside `ownedTokens` any more. The native part keeps the unconfirmed purchases of that answer, and a new
   native call `acknowledgeOwned(all)` confirms them. `runCheck` calls it at the end of each check: `all` = true after a good answer of the
-  server, else false, and then only purchases older than 1 day are confirmed. Google gives the money back after 3 days without a
+  server, or when nobody is signed in (then there is no code to lose); else false, and then only purchases older than 1 day are confirmed.
+  An answer with `trouble: true` (Plus is open by one purchase, another one was not read or not kept) counts as not good. Google gives the money back after 3 days without a
   confirmation, so a server that is away for a day never costs a member the plan. The purchase window itself confirms as today, because a
   purchase made in the app has its fresh code.
 - **A deleted account stays deleted.** When a notice comes (nobody asks), the purchase has a code that no account has, there is no kept row
@@ -105,6 +114,9 @@ acknowledge the subscription"). So:
 | A's purchase was moved to B by hand, and starts again in the Play Store | who asks first | B |
 | iPhone: A's plan ended, B buys on the same Apple Account | A (B paid) | B |
 | iPhone: A's plan ended, B pays with no code and asks | A (B paid) | B |
+| iPhone: the same, and Apple's notice comes before B asks | A (B paid) | nobody, then B |
+| iPhone: A's plan ended and renews late with no code, B asks | A | A |
+| iPhone: the team moved A's plan to B, it ended, and C buys with C's code | B | C |
 | iPhone: the team moved A's plan to B, and it renews late with A's code | B | B |
 | iPhone: A's plan runs, an older copy with B's code comes | A | A |
 | A deleted the account, Google's notice of the running plan comes | a row with no account | no row |
@@ -137,6 +149,9 @@ The page (`check`), with buying on and Plus not open. Only 'none' shows the buy 
 | **unknown** | `W.notChecked` + "Try again" | a check with no answer |
 | **other** | the line below + "Write to us" | a check, a purchase, "I already paid" |
 | none | the 3 buy buttons | a check |
+
+A check in the background that gets no answer takes the buttons away too ('none' becomes 'unknown'): somebody else can be signed in now.
+The other lines stay until there is an answer.
 
 - `restore()` can return 'pending' and 'other'. Today a waiting payment comes back as "none", and the buttons show again.
 - While "I already paid" works, its button says `W.checking` and cannot be tapped again (usually 1 or 2 seconds; each wait has its
@@ -188,7 +203,8 @@ in one clock hour. One statement does it, so two first checks at the same moment
 - New file `push.ts` (pure): checks the token in the header `Authorization: Bearer …`: RS256, a key of
   `https://www.googleapis.com/oauth2/v3/certs`, `iss` `https://accounts.google.com` or `accounts.google.com`, `aud` = `RTDN_AUDIENCE`,
   `email` = `RTDN_PUSH_EMAIL`, `email_verified` true, not ended (60 seconds of play).
-- The keys are kept in memory for 1 hour. An unknown key number reads them again at most one time a minute.
+- The keys are kept in memory for 1 hour. The function asks Google for them at most one time a minute, also after an ask that failed, so
+  false notices never make it ask more.
 - Answers, in this order: one of the 2 settings missing 404; token wrong 401; keys not readable 503; notice not readable, or a test
   notice, 200 with a log line (sending it again cannot help); no database key or no Google key 503; Google away (network, 401, 403,
   429, 5xx) 503; Google answers 400, or gives a state that we do not know, 200 with a log line; the save fails 503; else 200.
@@ -217,7 +233,7 @@ your Google Play subscription. Cancel it in Google Play, or Google keeps chargin
 - table `plus_buyers` (RLS on, no rights for anybody but the server);
 - a column `moved_at` on `plus_purchases` (empty; the team sets it when it moves a purchase by hand);
 - `plus_check_start(uuid)` and `plus_account_waits(uuid)`;
-- a 15-argument `plus_purchase_save` (`…, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid`); the 13-argument and the
+- a 16-argument `plus_purchase_save` (`…, p_signed_at timestamptz, p_buyer_tag uuid, p_old_tag uuid, p_buys boolean`); the 13-argument and the
   10-argument forms call it with null, so the function that is live today goes on;
 - `_plus_rows_go_with_copy`: the body of 0228 with one more delete (`plus_buyers`). The head of the file and one line in 0228 say: never
   run 0228 or its undo after 0229, because that takes the new delete out again;

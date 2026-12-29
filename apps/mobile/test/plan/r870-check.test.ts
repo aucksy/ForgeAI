@@ -213,6 +213,12 @@ describe.each(['play', 'apple'] as const)('R-870: the store against the server (
     expect(kept()).toEqual(rec('u1'));
   });
 
+  it('the same with a record that is over: nobody knows if the plan goes on, so it is "could not check"', async () => {
+    keep(rec('u1', { until: '2026-12-20' }));
+    expect(await check()).toBe('unknown');
+    expect(kept()).toEqual(rec('u1', { until: '2026-12-20' }));
+  });
+
   it('nothing in the store, no answer, no record: "could not check" while somebody is signed in or it is not known', async () => {
     expect(await check()).toBe('unknown');
     h.s.user = undefined;
@@ -278,6 +284,14 @@ describe('R-870 Android: the purchases are confirmed after the server answered',
     expect(h.s.log).toEqual(['server', 'ack true', 'server', 'ack true', 'server', 'ack false', 'server', 'ack false']);
   });
 
+  it('one purchase was good and another was not kept: only the old ones; nobody signed in: all, whatever the server says', async () => {
+    h.s.server = { ...YEAR, trouble: true };
+    expect(await check()).toBe('owned');
+    h.s.user = null;
+    await check();
+    expect(h.s.log).toEqual(['server', 'ack false', 'server', 'ack true']);
+  });
+
   it('NEGATIVE: Google Play failing to confirm changes no answer; a silent store has nothing to confirm', async () => {
     h.acknowledgeOwned.mockImplementationOnce(async () => {
       throw new Error('no Google Play');
@@ -324,6 +338,35 @@ describe('R-870: no answer is asked again by itself', () => {
     h.s.onAppState?.('active');
     await settle();
     expect(asks()).toBe(8);
+  });
+
+  it('a purchase after the last repeat: the repeats start anew', async () => {
+    await pb.checkOwned();
+    for (let i = 0; i < 6; i += 1) await pass(61_000);
+    expect(asks()).toBe(7); // the page's own one and 5 repeats
+    h.buy.mockImplementation(async () => 'unclear');
+    await pb.buy('yearly', async () => false);
+    const now = asks();
+    for (let i = 1; i <= 5; i += 1) {
+      await pass(61_000);
+      expect(asks()).toBe(now + i);
+    }
+    await pass(5 * 61_000);
+    expect(asks()).toBe(now + 5);
+  });
+
+  it('a phone whose store never answers, and the server knows no purchase: at most 5 repeats, then once an hour', async () => {
+    silence();
+    h.s.server = NOTHING;
+    const first = pb.checkOwned();
+    await settle();
+    await pass(8_001);
+    expect(await first).toBe('unknown');
+    for (let i = 0; i < 12; i += 1) {
+      await pass(61_000);
+      await pass(8_001);
+    }
+    expect(asks()).toBe(7);
   });
 
   it('"I already paid" says "not available", and the repeat follows', async () => {

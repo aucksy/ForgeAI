@@ -193,7 +193,8 @@ function PlusScreen() {
     const stopPrices = loadPrices();
     // R-870: a check in the background (a repeat after "no answer") changes the page with no tap.
     const stopOwned = onOwnedAnswer((c) => {
-      if (live && c !== 'unknown') setCheck(c);
+      // "No answer" takes the buttons away too: somebody else can be signed in now.
+      if (live) setCheck((was) => (c !== 'unknown' ? c : was === 'none' ? 'unknown' : was));
     });
     if (store === 'play' || store === 'apple') {
       const real = checkOwned();
@@ -324,7 +325,7 @@ function PlusScreen() {
           </Text>
         ) : check === 'other' ? (
           <NoBuying testID="plus-other-account" words={W.otherAccount} button={W.writeToUs} buttonID="plus-write-to-us" onPress={onWriteToUs} />
-        ) : check === 'unclear' || check === 'unknown' ? (
+        ) : check !== 'none' ? (
           <NoBuying
             testID={check === 'unclear' ? 'plus-unclear' : 'plus-not-checked'}
             words={check === 'unclear' ? W.unclear : W.notChecked}

@@ -48,3 +48,22 @@ A second fresh reader (goldfish-promises) held the repaired plan against the ter
 | 13 | The help article does not know buying | Right. Handoff to Websites for go-live |
 | 14 | The page can stay on an old state | Right. The page listens to each check |
 | 15 | Four places where the plan did not agree with itself | Right. Repaired |
+
+# Code review (29 Dec 2026, 22:05 IST)
+
+A third fresh reader held the code against the design and the spec. 9 finds, all right, each repaired with a test.
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | iPhone, Ask to Buy: Apple's list does not name the waiting purchase, so the buttons came back | `askedAt`, 24 hours; tests in r870-buy and r870-page (the real list stays empty there) |
+| 2 | A kept plan that is over said "owned", and the page showed the buttons | It is "unknown"; the page sells only at 'none' |
+| 3 | iPhone: a late renewal with no code went to whoever asked | Apple's own word (`p_buys`); test 6renews in 0229 |
+| 4 | iPhone: a new purchase stayed with the account before (notice first, or a moved row) | The same rule; tests 6bought, 6boughtasks, 6movedbuys |
+| 5 | With nobody signed in the phone waited a day before it confirmed | It confirms at once |
+| 6 | The buttons stayed after a background check with no answer | They go |
+| 7 | One good and one failed purchase: the phone confirmed both | The answer says `trouble`; only old ones |
+| 8 | A purchase after the last repeat was not asked again | A purchase starts the repeats anew |
+| 9 | False notices could make the server ask Google for its keys each time | At most one time a minute |
+
+The reader found right: the rights and search paths, the check of the notices, save before confirm, both native parts (by reading), and
+no change for members while buying is off.

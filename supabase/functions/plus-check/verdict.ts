@@ -211,6 +211,8 @@ export function plusAnswer(o: {
     today: o.today,
     ...(o.tag ? { tag: o.tag } : {}),
     ...(best?.store ? { store: best.store } : {}),
+    // Another purchase was not read or not kept: the phone does not confirm its new purchases yet.
+    ...(o.trouble ? { trouble: true } : {}),
     ...(!best && !o.others && o.waiting ? { waiting: true } : {}),
     ...(!best && o.others ? { other: true, ...(o.tag ? { help: `${o.tag.slice(0, 8)}-${o.others}` } : {}) } : {}),
   };

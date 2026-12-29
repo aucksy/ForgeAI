@@ -109,7 +109,23 @@ describe('R-870: a purchase is kept first, then Google is told', () => {
     expect(w.log).toEqual(['plus_check_start', 'play', 'plus_purchase_save', 'ack', 'plus_purchase_save', 'plus_account_best']);
     expect(saves().map((a) => a.p_acknowledged)).toEqual([false, true]);
     expect(saves()[0]).toMatchObject({ p_token: TOK, p_user: ANN, p_buyer_tag: null, p_old_tag: OLD_TAG, p_replaces: 'tok-0', p_store: 'google', p_store_ref: null, p_signed_at: null });
-    expect(Object.keys(saves()[0])).toHaveLength(15);
+    expect(Object.keys(saves()[0])).toHaveLength(16);
+  });
+
+  it('Apple says who caused a payment: a person, or Apple itself; Google rows say nothing', async () => {
+    await open();
+    for (const [transactionReason, buys] of [['PURCHASE', true], ['RENEWAL', false], ['SOMETHING_NEW', null], [undefined, null]] as const) {
+      await post(w, '', { tokens: [appleRow({ transactionReason })] }, 'ann');
+      expect(saves().at(-1)).toMatchObject({ p_store: 'apple', p_buys: buys });
+    }
+    await post(w, '', { tokens: [sub()] }, 'ann');
+    expect(saves().at(-1)).toMatchObject({ p_store: 'google', p_buys: null });
+  });
+
+  it('one purchase is good and another one is not kept: Plus is open, and the phone is told to confirm nothing new', async () => {
+    await open({ rpc: { plus_purchase_save: (a) => (a.p_token === 'tok-2' ? { error: { code: '57014' } } : { data: { user_id: a.p_user, state: a.p_state } }) } });
+    expect((await post(w, '', { tokens: [sub(), sub('tok-2')] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly', trouble: true });
+    expect((await post(w, '', { tokens: [sub()] }, 'ann')).body.trouble).toBeUndefined();
   });
 
   it('a purchase with the code of its buyer', async () => {
@@ -137,7 +153,7 @@ describe('R-870: a purchase is kept first, then Google is told', () => {
   it('Apple: kept with the code of its buyer; a failed save or a missing number is "unclear"', async () => {
     await open();
     expect((await post(w, '', { tokens: [appleRow()] }, 'ann')).body).toMatchObject({ ok: true, owned: 'monthly', store: 'apple' });
-    expect(saves()[0]).toMatchObject({ p_store: 'apple', p_store_ref: '2000000812345678', p_buyer_tag: TAG, p_old_tag: null });
+    expect(saves()[0]).toMatchObject({ p_store: 'apple', p_store_ref: '2000000812345678', p_buyer_tag: TAG, p_old_tag: null, p_buys: null });
     expect((await post(w, '', { tokens: [appleRow({ originalTransactionId: undefined })] }, 'ann')).body).toEqual({ error: 'UNCLEAR' });
     w.rpc.plus_purchase_save = () => ({ error: { code: '57014' } });
     expect((await post(w, '', { tokens: [appleRow()] }, 'ann')).body).toEqual({ error: 'UNCLEAR' });
@@ -279,6 +295,8 @@ describe('R-870: only Google can send a notice, and none is lost', () => {
     vi.resetModules();
     await open({ keys: () => null });
     expect(await send()).toBe(503);
+    expect(await send()).toBe(503);
+    expect(w.log.filter((x) => x === 'keys')).toHaveLength(1); // false notices never make us ask Google more
   });
 
   it('a notice that cannot be read, a test notice, another app: 200, nothing is asked', async () => {

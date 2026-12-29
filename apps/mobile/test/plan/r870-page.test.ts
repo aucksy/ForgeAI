@@ -314,6 +314,23 @@ describe.each(['play', 'apple'] as const)('R-870: the Plan page (%s)', (store) =
     expect(plan.useMemberPlan.getState().bought?.option).toBe('yearly');
   });
 
+  it('the buttons go when a later check in the background gets no answer: somebody else can be signed in now', async () => {
+    const p = await open('plan');
+    only(p, 'plus-buy');
+    h.s.server = null;
+    const { checkOwned } = await import('@/plan/playBilling');
+    void checkOwned(true);
+    await p.settle();
+    only(p, 'plus-not-checked');
+  });
+
+  it('a plan of this account that is over, and the server is away: no buy button', async () => {
+    h.s.server = null;
+    const p = await open('plan', { option: 'monthly', known: true, until: '2026-12-20', checkedOn: '2026-12-19', by: 'u1' });
+    await pass(p, 8_000);
+    only(p, 'plus-not-checked');
+  });
+
   it('NEGATIVE, buying off: nothing of it shows, and nobody is asked', async () => {
     h.s.live = false;
     h.s.appleTest = false;
@@ -325,6 +342,22 @@ describe.each(['play', 'apple'] as const)('R-870: the Plan page (%s)', (store) =
     expect(h.ownedTokens).not.toHaveBeenCalled();
     expect(h.prices).not.toHaveBeenCalled();
     expect(h.askPlusCheck).not.toHaveBeenCalled();
+  });
+});
+
+describe('R-870: the Plan page on an iPhone whose buyer must ask a parent', () => {
+  it('the waiting line stays, and no buy button comes back, although the list of Apple is empty', async () => {
+    h.s.iphone = true;
+    const p = await open('plan');
+    h.buy.mockImplementation(async () => 'pending');
+    await p.tap(p.words().find((w) => w.includes('₹999')) ?? '');
+    await p.settle();
+    only(p, 'plus-waiting');
+    const { checkOwned } = await import('@/plan/playBilling');
+    void checkOwned(true);
+    await p.settle();
+    only(p, 'plus-waiting');
+    expect(p.words()).not.toContain(SAY.elsewhere);
   });
 });
 

@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 
 const h = vi.hoisted(() => {
   process.env.EXPO_PUBLIC_IPHONE_STOREKIT_TEST = '1';
-  const s = { iphone: false, live: true, user: 'u1' as string | null | undefined, stuck: false, server: null as unknown, onAppState: null as ((st: string) => void) | null, log: [] as string[] };
+  const s = { iphone: false, live: true, user: 'u1' as string | null | undefined, stuck: false, server: null as unknown, onAppState: null as ((st: string) => void) | null, late: null as ((e: { state?: string }) => void) | null, log: [] as string[] };
   return {
     s,
     fakeRN: {
@@ -33,6 +33,10 @@ const h = vi.hoisted(() => {
       return '';
     }),
     storeKitTestLaunch: () => true,
+    addListener: (_: string, cb: (e: { state?: string }) => void) => {
+      s.late = cb;
+      return { remove: () => undefined };
+    },
     askPlusCheck: vi.fn<(t: unknown) => Promise<unknown>>(async () => {
       s.log.push('server');
       return s.server;
@@ -210,6 +214,58 @@ describe('R-870: with no code yet', () => {
     h.buy.mockImplementation(async () => 'cancelled');
     expect(await pb.buy('monthly', never)).toBe('cancelled');
     expect(h.buy.mock.calls.at(-1)).toEqual(['monthly', 'mettleup_plus', 'monthly', 'mettleup_plus_lifetime', '']);
+  });
+});
+
+describe('R-870 iPhone: a purchase that waits for a parent (Ask to Buy)', () => {
+  // Apple's list never names such a purchase: the real list stays empty, so the phone itself remembers it.
+  const HOUR = 60 * 60_000;
+  const ask = async (): Promise<void> => {
+    h.s.iphone = true;
+    h.s.server = NOTHING;
+    h.buy.mockImplementation(async () => 'pending');
+    expect(await pb.buy('yearly', never)).toBe('pending');
+    await settle();
+  };
+
+  it('each check says "waiting" for 24 hours, also after the app starts again; then the page may sell', async () => {
+    await ask();
+    expect(await pb.checkOwned()).toBe('pending');
+    expect(pb.waitsElsewhere()).toBe(false);
+    const { cleanPlan } = await import('@/plan/memberPlan');
+    expect(cleanPlan(JSON.parse(JSON.stringify(plan.useMemberPlan.getState()))).askedAt).toBe(Date.now());
+    await pass(24 * HOUR - 1);
+    expect(await pb.checkOwned()).toBe('pending');
+    await pass(1);
+    expect(await pb.checkOwned()).toBe('none');
+  });
+
+  it('the parent answers: the note goes, and the check says what is true', async () => {
+    await ask();
+    pb.onLatePurchase(() => undefined);
+    h.s.late?.({ state: 'bought' });
+    expect(plan.useMemberPlan.getState().askedAt).toBeNull();
+    expect(await pb.checkOwned()).toBe('none');
+  });
+
+  it('Plus came some other way: "owned", and the note goes', async () => {
+    await ask();
+    h.s.server = YEAR;
+    expect(await pb.checkOwned()).toBe('owned');
+    expect(plan.useMemberPlan.getState().askedAt).toBeNull();
+  });
+
+  it('NEGATIVE: a clock that was set back does not make it wait; another account is still said; Android keeps no note', async () => {
+    await ask();
+    h.s.server = OTHER;
+    expect(await pb.checkOwned()).toBe('other');
+    h.s.server = NOTHING;
+    vi.setSystemTime(new Date(2026, 11, 29, 12, 0, 0));
+    expect(await pb.checkOwned()).toBe('none');
+    plan.useMemberPlan.getState().setBlob({ askedAt: null });
+    h.s.iphone = false;
+    await pb.buy('yearly', never);
+    expect(plan.useMemberPlan.getState().askedAt).toBeNull();
   });
 });
 

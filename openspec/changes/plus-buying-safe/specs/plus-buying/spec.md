@@ -76,6 +76,18 @@ The Plan page SHALL show buy buttons only when the store and, for a signed-in ac
 - **WHEN** a signed-in member who paid on another phone opens the Plan page, this phone's store has no purchase, and our server gives no answer
 - **THEN** the page says "We could not check if you already have MettleUp Plus. Try again before you buy, so you do not pay two times.", shows "Try again", and shows no buy button
 
+#### Scenario: iPhone, a purchase that waits for a parent
+- **WHEN** the buyer's iPhone asks a parent first (Ask to Buy), and a check finds no purchase within 24 hours
+- **THEN** the page says that the payment waits, and shows no buy button; after 24 hours with no answer of the parent the buttons come back
+
+#### Scenario: A plan that is over, and our server is away
+- **WHEN** the kept plan of this account is over, the store has no purchase, and our server gives no answer
+- **THEN** the page says "We could not check…" and shows no buy button
+
+#### Scenario: A check in the background gets no answer
+- **WHEN** the page shows the buy buttons and a later check gets no answer
+- **THEN** the buttons go, and the page says "We could not check…"
+
 #### Scenario: Try again gets an answer
 - **WHEN** the member taps "Try again" and the server answers
 - **THEN** the page shows Plus, the buy buttons, the waiting line or the line of the other account, by that answer
@@ -91,6 +103,10 @@ The Plan page SHALL show buy buttons only when the store and, for a signed-in ac
 #### Scenario: No answer after a purchase is asked again
 - **WHEN** a check after a purchase, on the Plan page or after "I already paid" gets no answer
 - **THEN** the app asks again by itself after about 1 minute, at most 5 times
+
+#### Scenario: A purchase after the last repeat
+- **WHEN** the 5 repeats are over, the member buys, and the check after it gets no answer
+- **THEN** the app asks again up to 5 times
 
 #### Scenario: "I already paid" shows that it works
 - **WHEN** the member taps "I already paid" and the answer takes some seconds
@@ -135,6 +151,14 @@ code.
 - **WHEN** a plan is started again in the Play Store and our database gives an error at the first check
 - **THEN** neither the server nor the phone confirms the purchase at Google, so the next check still finds the account
 
+#### Scenario: One purchase is kept and another one is not
+- **WHEN** the account has two purchases, and our database keeps only one
+- **THEN** Plus is open, and the phone confirms at Google only purchases older than 1 day
+
+#### Scenario: Nobody is signed in and a purchase is not confirmed
+- **WHEN** nobody is signed in and the store has a paid purchase
+- **THEN** the phone confirms it at once
+
 #### Scenario: The server is away for a day
 - **WHEN** a purchase is not confirmed and is older than 1 day, and the server still gives no answer
 - **THEN** the phone confirms it, so Google does not give the money back
@@ -150,6 +174,18 @@ code.
 #### Scenario: iPhone, another account buys with no code
 - **WHEN** A's plan on this Apple Account ended, and somebody buys while no code was known, and account B asks
 - **THEN** the purchase belongs to B
+
+#### Scenario: iPhone, Apple's notice of a purchase with no code comes first
+- **WHEN** A's plan ended, somebody buys while no code was known, Apple's notice reaches the server first, and then account B asks
+- **THEN** the purchase belongs to B, not to A
+
+#### Scenario: iPhone, a late renewal with no code
+- **WHEN** A's plan ended, Apple renews it by itself later with no code, and account B asks
+- **THEN** the purchase stays with A
+
+#### Scenario: iPhone, somebody buys on a purchase that the team moved
+- **WHEN** the team moved a purchase from A to B, it ended, and account C buys with its code
+- **THEN** the purchase belongs to C
 
 #### Scenario: iPhone, a purchase that the team moved
 - **WHEN** the team moved a purchase from A to B, and it renews after its end with A's code
@@ -288,6 +324,10 @@ The server SHALL take a notice only with Google's signed token for our own addre
 #### Scenario: Google or our database is away during a notice
 - **WHEN** the check of a good notice gets no answer
 - **THEN** the server answers 503, so Google sends the notice again
+
+#### Scenario: Many false notices
+- **WHEN** false notices come and Google's keys cannot be read
+- **THEN** the server asks Google for the keys at most one time a minute
 
 #### Scenario: A notice that no repeat can help
 - **WHEN** Google says that the question about the purchase is wrong, or gives a state that we do not know
