@@ -63,8 +63,8 @@
       "evidence": "appLink.js handleGetApp and campaignRef, get-app.html APP.everyone, member-site: the two buttons \"Get the app\""
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Seen by the builder on 29 Dec 2026 at 360, 390 and 1280 wide, offer off and on. Repaired: \"Coming soon\" was stronger than Google Play; the empty lower half (now the app's picture); the gift line was weak (now a card); the iPhone page stopped halfway (a card in the wrong part). The 13 cloud pictures of run 52553951591 (29 Dec 2026, 21:17) are read: buttons in the right order, no gift card while the offer is off, no word about TestFlight.",
+      "done": true,
+      "evidence": "Seen by the builder on 29 Dec 2026 at 360, 390 and 1280 wide, offer off and on. Repaired: \"Coming soon\" was stronger than Google Play; the empty lower half (now the app's picture); the gift line was weak (now a card); the iPhone page stopped halfway (a card in the wrong part). The 13 cloud pictures of run 52553951591 (29 Dec 2026, 21:17) are read: buttons in the right order, no gift card while the offer is off, no word about TestFlight. A first-time reader (fresh helper, 29 Dec 2026) found no blocker and three weak points; repaired in e07a6425b: a computer now says what the app does, \"Coming soon\" is grey on an iPhone too, and the line about the front desk is a question with a next step. The 13 new cloud pictures of run 52560151308 (green, 21:46) are read.",
       "feel_findings": []
     },
     "G6_proven": {
