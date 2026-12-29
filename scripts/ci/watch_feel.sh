@@ -1129,6 +1129,7 @@ d_deny() { # K-steps-deny: "Allow", then "Don't allow" in the watch's own questi
     shot d-deny-system
     # The watch's own question can write the word with ' or with the curly mark.
     tapw d-deny-system "^don.*t allow$" && { said=1; break; }
+    e_box && adb shell input swipe $((WW/2)) $((WH*70/100)) $((WW/2)) $((WH*35/100)) 300 # below the edge on a small watch
     d_until 1 d-deny-after calm && break
   done
   if [ "$said" = "0" ]; then
@@ -1256,7 +1257,8 @@ d_box_answer() { # name words: answers the watch's own box. 0 = it is closed. 1 
   local i
   for i in 1 2 3 4 5; do
     e_box || return 0
-    tapw "$1" "$2" || true
+    # On a small watch "Don't allow" stands below the edge: scroll the box, as a finger does.
+    tapw "$1" "$2" || adb shell input swipe $((WW/2)) $((WH*70/100)) $((WW/2)) $((WH*35/100)) 300 || true
     sleep 1
   done
   e_box || return 0
@@ -1346,18 +1348,21 @@ d_rest_offer() { # K-rest-offer: "Turn on steps", "Allow". K-rest-offer-no: the 
 }
 d_rest_offer_heart() { # K-rest-offer-heart: a new watch, Always-on off, the arm down while the box is open, "Allow".
   # K-rest-offer-end: the rest ends while the box is open, then "Don't allow"
-  local x h held dimmed back t0 features
+  # An image that names no heart sensor offers no heart rate (run 52584770276): there both checks use "Turn on steps",
+  # with heart rate allowed. The box, the dimming and the end of the rest are the same code.
+  local x h held dimmed back t0 features what='turn on heart rate' thing="heart rate" first=1 want=228
   features="$(adb shell pm list features 2>/dev/null | tr -d '\r')"
-  if ! grep -q 'android.hardware.sensor.heartrate' <<< "$features"; then
-    result K-rest-offer-heart INFO "not decided: this image names no heart sensor"
-    result K-rest-offer-end INFO "not decided: this image names no heart sensor"
+  d_perm revoke || true
+  if grep -q 'android.hardware.sensor.heartrate' <<< "$features"; then d_heart_perm revoke
+  elif [ "$D_CAN" = "yes" ]; then what='turn on steps'; thing="steps (this image names no heart sensor)"; first=0; want=300
+  else
+    result K-rest-offer-heart INFO "not decided: this image names no heart sensor and does not count steps"
+    result K-rest-offer-end INFO "not decided: this image names no heart sensor and does not count steps"
     return
   fi
-  d_perm revoke || true
-  d_heart_perm revoke
   d_aod 0
   d_arm "$D_UP"
-  if ! FIRST=1 d_offer_open d-offer-heart 'turn on heart rate'; then
+  if ! FIRST=$first d_offer_open d-offer-heart "$what"; then
     d_offer_not K-rest-offer-heart d-offer-heart
   else
     x="${D_OFFER%% *}"
@@ -1371,28 +1376,29 @@ d_rest_offer_heart() { # K-rest-offer-heart: a new watch, Always-on off, the arm
       result K-rest-offer-heart INFO "not decided: the button opened the box of $E_BOX, and the box did not close after \"Allow\" (picture d-offer-heart-box)"
     else
       t0=$SECONDS
-      back=0; d_offer_after d-offer-heart-allowed 'turn on heart rate' && back=1
+      back=0; d_offer_after d-offer-heart-allowed "$what" && back=1
       h="$(d_vital d-offer-heart-allowed bpm)"
       if [ "$dimmed" = "1" ]; then
         result K-rest-offer-heart FAIL "MettleUp dimmed itself under the watch's own box"
       elif [ "$back" = "0" ]; then
         d_offer_lost K-rest-offer-heart '"Allow"'
-      elif ! d_near "$x" "$(d_x 228)"; then
-        result K-rest-offer-heart FAIL "the button stands at x $x, want $(d_x 228)"
+      elif ! d_near "$x" "$(d_x "$want")"; then
+        result K-rest-offer-heart FAIL "the button stands at x $x, want $(d_x "$want")"
       elif ! words "$F/d-offer-heart-allowed.xml" | grep -c '15s' >/dev/null; then
         if [ $((SECONDS - t0)) -lt 12 ]; then result K-rest-offer-heart FAIL "right after \"Allow\" the rest came back dim"
         else result K-rest-offer-heart INFO "not decided: the rest was read late after \"Allow\", and dim"; fi
       elif [ -z "$h" ]; then
-        result K-rest-offer-heart FAIL "heart rate was allowed in the rest, and nothing shows over \"bpm\" (words: $(words "$F/d-offer-heart-allowed.xml"))"
+        result K-rest-offer-heart FAIL "$thing was allowed in the rest, and nothing shows over \"bpm\" (words: $(words "$F/d-offer-heart-allowed.xml"))"
       elif [ "$held" = "0" ]; then
-        result K-rest-offer-heart INFO "the button, the box, \"Allow\" and the heart line work; MettleUp did not hold the screen, so \"no dimming under the box\" was not tested"
+        result K-rest-offer-heart INFO "the button, the box, \"Allow\" and the heart line work; MettleUp did not hold the screen, so \"no dimming under the box\" was not tested ($thing)"
       else
-        result K-rest-offer-heart PASS "\"Turn on\" at x $x, \"Allow\": the heart line shows (\"${h#*$'\t'}\"), bright; next button: \"$(d_offer_at d-offer-heart-allowed 'turn on steps')\"; workout service up: $(adb shell dumpsys activity services $PKG 2>/dev/null | grep -c 'WorkoutService')"
+        result K-rest-offer-heart PASS "$thing, the arm down while the box was open: no dimming under it. \"Turn on\" at x $x, \"Allow\": the heart line shows (\"${h#*$'\t'}\"), bright; next button: \"$(d_offer_at d-offer-heart-allowed 'turn on steps')\"; workout service up: $(adb shell dumpsys activity services $PKG 2>/dev/null | grep -c 'WorkoutService')"
       fi
     fi
   fi
-  d_heart_perm revoke
-  if ! FIRST=1 D_OFFER_ENDS=75 d_offer_open d-offer-end 'turn on heart rate'; then
+  d_perm revoke || true
+  [ "$first" = "0" ] || d_heart_perm revoke
+  if ! FIRST=$first D_OFFER_ENDS=75 d_offer_open d-offer-end "$what"; then
     result K-rest-offer-end INFO "not decided: step $D_OFFER_STEP, screen $D_IS"
   elif ! d_wait 90 d_rest_gone; then
     result K-rest-offer-end INFO "not decided: the rest did not end"
@@ -1412,7 +1418,7 @@ d_rest_offer_heart() { # K-rest-offer-heart: a new watch, Always-on off, the arm
       d_pic d-offer-end-after
       case "$D_IS" in
         logged|rest) result K-rest-offer-end FAIL "the answer to the box pressed Done under it: a set was logged (screen: $D_IS)" ;;
-        set) result K-rest-offer-end PASS "the rest ended under the open box and the box stayed; after \"Don't allow\" the set shows, and nothing was logged" ;;
+        set) result K-rest-offer-end PASS "$thing: the rest ended under the open box and the box stayed; after \"Don't allow\" the set shows, and nothing was logged" ;;
         *) result K-rest-offer-end INFO "the box stayed over the end of the rest; the screen after \"Don't allow\" could not be read (picture d-offer-end-after)" ;;
       esac
     fi
