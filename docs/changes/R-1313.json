@@ -68,7 +68,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13)."
+      "evidence": "Whole run of the joined next panel 51966961749 on 4cf53c3a1 (26 Dec 2026): types, 4,654 unit tests, all server tests, all database tests and 1,128 browser tests green; red only one test of R-1211 (wrong test, TF-461), repaired in 68b44c9e5 and green on its own in run 51971114665 (13 of 13). | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -114,7 +114,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "new-branch-own-plan.spec.mjs (3 green), hq-pay-uat (2) and hq-delete-uat (4) on the real screens, and the database test of 0211, in run 51966961749. Not live yet: 0211 goes first, then the panel and HQ."
+      "evidence": "new-branch-own-plan.spec.mjs (3 green), hq-pay-uat (2) and hq-delete-uat (4) on the real screens, and the database test of 0211, in run 51966961749. Not live yet: 0211 goes first, then the panel and HQ. | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

@@ -27,8 +27,8 @@
       "evidence": "a test and two lines of a build list; no app file"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the plan is the find itself (one number that was not raised); read by a fresh reader"
     },
     "G3_tests_first": {
       "done": true,
@@ -36,7 +36,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "catalogVersion.test.ts; wear-build.yml. Today is right: since version 2 only the steps of 97 exercises changed, and steps are read from the app"
+      "evidence": "catalogVersion.test.ts; wear-build.yml. Today is right: since version 2 only the steps of 97 exercises changed, and steps are read from the app | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -45,7 +45,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "cloud run 52164776994 (all jobs green): catalogVersion.test.ts 2 tests green"
+      "evidence": "cloud run 52164776994 (all jobs green): catalogVersion.test.ts 2 tests green | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": true,

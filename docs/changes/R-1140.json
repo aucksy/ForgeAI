@@ -90,7 +90,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "on main as part of 66f92b20d, code check 51920083887 green"
+      "evidence": "on main as part of 66f92b20d, code check 51920083887 green | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -124,7 +124,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/found-member-gets-linked/verify.md: 40 of 40 scenarios PASS, by a fresh helper that built nothing. Runs: the whole round on the release commit 66f92b20d: code check 51920083887, Android 51920173147 and 51920174798 (settings of a real phone), iPhone 51920518882 and 51920515698 (all its tests passed; it ended red for one missing picture, a test fault, TF-452; iPhone run 51920176392 of the same commit has that picture); code check 51920083887 of the added tests"
+      "evidence": "openspec/changes/found-member-gets-linked/verify.md: 40 of 40 scenarios PASS, by a fresh helper that built nothing. Runs: the whole round on the release commit 66f92b20d: code check 51920083887, Android 51920173147 and 51920174798 (settings of a real phone), iPhone 51920518882 and 51920515698 (all its tests passed; it ended red for one missing picture, a test fault, TF-452; iPhone run 51920176392 of the same commit has that picture); code check 51920083887 of the added tests | landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

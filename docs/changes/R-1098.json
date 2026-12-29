@@ -13,7 +13,7 @@
   ],
   "status": "active",
   "session_id": "5e3e4618-cfcd-40ba-b6c6-b87335bbb4b3",
-  "dark": false,
+  "dark": true,
   "file_boundary": [
     ".github/workflows/ios-release.yml",
     ".github/workflows/ios.yml",
@@ -135,5 +135,18 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "switch_proof": [
+    {
+      "platform": "ios",
+      "at": "apps/mobile/src/shop/iphoneGymAlerts.ts:15",
+      "off": "OPEN = false"
+    },
+    {
+      "platform": "android",
+      "at": "apps/mobile/src/shop/iphoneGymAlerts.ts:15",
+      "off": "OPEN = false",
+      "note": "what this card adds runs on the iPhone path only, behind this switch; Android never asks this file and keeps its path of before (Android rounds 52368235456 and 52368239039 green)"
+    }
+  ]
 }

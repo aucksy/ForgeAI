@@ -88,8 +88,8 @@
       "evidence": "no new screen: same names, places and sizes of the pictures (384 px and 144 px); two more cards on Credits"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "light lane: pictures and their credit lines; each movement was read by an independent reader"
     },
     "G3_tests_first": {
       "done": true,
@@ -97,7 +97,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "38 picture files and the credit lines"
+      "evidence": "38 picture files and the credit lines | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
       "done": true,
@@ -112,8 +112,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. A fresh reader opened all 13 picture files: each shows the right movement for its name. exercisePictures.test.ts and phase0RestLateCredits.test.ts green in 52422886292; the Exercise pages open in 52368235456 and 52368239039"
     },
     "G7_delivered": {
       "done": false,

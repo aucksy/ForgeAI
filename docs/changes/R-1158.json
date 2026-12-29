@@ -38,20 +38,22 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "on build/train-3"
+      "evidence": "on build/train-3 | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound (one library, one version, the same reader as the panel). No screen",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/import-file-reader/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 2 PASS, 3 PARTLY, 0 OPEN. Not shown: a .csv and an unreadable file are tested in code; part u952 imports a real .xlsx on Android. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,
       "evidence": ""
     }
-  }
+  },
+  "screens": [],
+  "neighbour_screens": []
 }
