@@ -136,6 +136,7 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await page.reload();
   await see(heading(page, 'Today'), { timeout: 15_000 });
   await expect(ai).toBeVisible(); // in-view: it floats over the page
+  await expect(ai).toHaveAttribute('data-testid', 'assistant-fab');
   await expect(invite).toBeVisible(); // in-view: it floats over the page
   box = await invite.boundingBox();
   const aiBox = await ai.boundingBox();

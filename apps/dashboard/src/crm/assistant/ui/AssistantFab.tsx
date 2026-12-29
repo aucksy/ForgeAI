@@ -62,6 +62,7 @@ export function AssistantFab() {
         <button
           type="button"
           data-assistant-fab
+          data-testid="assistant-fab"
           onClick={() => (compact ? navigate('/assistant') : setPanelOpen(true))}
           aria-label={t('Open the AI Assistant')}
           style={{
