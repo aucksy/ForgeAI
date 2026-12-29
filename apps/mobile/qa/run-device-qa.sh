@@ -4298,8 +4298,9 @@ part_uf649look() {
   adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
   sleep 3
   mkdir -p "$OUT/uat-release"
-  if gate_flow uf649look_seed gate-demo.yaml; then
-    for t in 1.0 1.3; do
+  for t in 1.0 1.3; do
+    # The demo again for each text size: STEP=main removes it, and STEP=change leaves the member on Basic (run 52414355565).
+    if gate_flow "uf649look_seed_${t#1.}" gate-demo.yaml; then
       for s in main later change; do
         adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
         rm -f "$PWD"/rel-f649-*.png
@@ -4308,10 +4309,10 @@ part_uf649look() {
           n=$(basename "$f"); cp "$f" "$OUT/uat-release/f649look-$t-${n#rel-f649-}" 2>/dev/null
         done
       done
-    done
-  else
-    rc=1
-  fi
+    else
+      rc=1; status=0
+    fi
+  done
   n=$(find "$OUT/uat-release" -name 'f649look-*.png' | wc -l | tr -d ' ')
   if [ "$n" -lt 42 ]; then log "UF649LOOK: only $n of 42 pictures"; rc=1; else log "UF649LOOK: all $n pictures"; fi
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true

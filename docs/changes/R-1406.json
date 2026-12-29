@@ -25,6 +25,8 @@
     "apps/mobile/src/lib/swipeBack.ts",
     "apps/mobile/src/onboarding/straightInNote.ts",
     "apps/mobile/src/onboarding/phoneSignInApi.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/test/onboarding/onboardingStore.test.ts",
     "apps/mobile/src/plan/routineLimit.ts",
     "apps/mobile/test/tracker/makePlan.test.ts",
     "apps/mobile/test/tracker/makeMyPlanSave.test.ts",

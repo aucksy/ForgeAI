@@ -569,6 +569,15 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: '^We make your workout plan$'
+      # NEGATIVE: STEP=later ticked "Chest"; the erase clears the tick, so the next member starts with nothing ticked.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      # in-view: sub-see-id just brought the tile on screen
+      - assertVisible:
+          id: "body-part-chest"
+          checked: false
       - runFlow:
           file: sub-see-id.yaml
           env:
