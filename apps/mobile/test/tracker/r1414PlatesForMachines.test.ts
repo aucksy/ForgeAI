@@ -180,7 +180,7 @@ describe('the + and − buttons, the warm-up sets and the watch', () => {
     expect(entryBarModel(card(), 'r', 'weight', null, 'metric', 'learn', gym(NO_SMALL))?.steps).toMatchObject({ plus: '+ 5', minus: '− 5' });
     expect(entryBarModel(card(), 'r', 'weight', null, 'imperial', 'learn', gym(without(2.5, 5), 'imperial'))?.steps).toMatchObject({ plus: '+ 10' });
     usePlateSetup.getState().setSetup('metric', NO_SMALL);
-    useActiveWorkout.setState({ active: true, hydrated: true, committing: false, editingSessionId: null, pastLog: false, startedAt: Date.now(), lastCopy: null, exercises: [card()] });
+    useActiveWorkout.setState({ active: true, hydrated: true, committing: false, editingSessionId: null, pastLog: false, startedAt: 1, lastCopy: null, exercises: [card()] });
     expect(useActiveWorkout.getState().stepSetValue('c', 'r', 'weight', 1, null)).toBe(true);
     expect(useActiveWorkout.getState().exercises[0]!.sets[0]!.weightKg).toBe(55);
   });
