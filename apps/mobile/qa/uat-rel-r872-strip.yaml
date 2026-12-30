@@ -41,8 +41,9 @@ appId: com.mettleup.app
     id: "feedback-button"
 - takeScreenshot: rel-r872-03-settings-scrolled-up
 # The very end of the page: swipe until nothing moves any more. The button is back and the last row ends above it.
+# 10, not 6: at a large display size 6 scrolls ended 4 pixels before the end of Settings of a gym member (run 52557970816).
 - repeat:
-    times: 6
+    times: 10
     commands:
       - scroll
 - waitForAnimationToEnd:
