@@ -107,6 +107,15 @@ for (const [device, want] of Object.entries(WANT)) {
         expect(text).toMatch(lang === 'en' ? /Coming soon/i : /Jald aa raha hai/i);
         await expectFitsPhone(page, `the app page, ${device} ${offer} ${lang}`);
         await page.screenshot({ path: `${DIR}/r1408-${device}-offer-${offer}-${lang}.png`, fullPage: true });
+        // R-1409: only what stands on the first screen, on a small and on a normal Android phone (the browser's own bars are taken off).
+        if (device === 'android') {
+          for (const [size, viewport] of [['small', { width: 360, height: 640 }], ['normal', { width: 412, height: 785 }]]) {
+            await page.setViewportSize(viewport);
+            await expect(page.locator('#play'), `Google Play stands whole on the first screen of a ${size} phone, ${offer} ${lang}`).toBeInViewport({ ratio: 1 }); // in-view: it must be seen with no scroll
+            await page.screenshot({ path: `${DIR}/r1409-first-screen-${size}-offer-${offer}-${lang}.png` });
+          }
+          await page.setViewportSize(DEVICES.android.viewport);
+        }
       }
       if (device === 'other') await expect(page.locator('#qr')).toHaveAttribute('data-link', PAGE);
       expect(page.url()).toBe(PAGE);

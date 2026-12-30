@@ -171,6 +171,19 @@ describe('the ask', () => {
     h.iphone = false; // the same kept gift on Android: the page is due
     expect(store.lifePageDue()).toBe(true);
   });
+  it('R-1409: "off" while Plus comes from a gym, then the plan ends: no page before, the page after', async () => {
+    h.rows = rows(4);
+    answers(() => ({ state: 'off', since: '2026-12-01', promise: false }));
+    await sync.followPlusLife('start');
+    expect(sent.at(-1)).toEqual([4, false]);
+    expect(kept().gift).toBeNull();
+    expect(store.lifePageDue()).toBe(false);
+    sent = [];
+    answers(() => given); // the gym plan ended
+    await sync.followPlusLife('start');
+    expect(sent[0]).toEqual([4, false]);
+    expect(store.lifePageDue()).toBe(true);
+  });
   it('an earlier first day asks again', async () => {
     h.rows = [...rows(3, '2026-11-05'), ...rows(4).slice(3)];
     store.noteLifeAnswer(open('2026-12-01'), 'me');
