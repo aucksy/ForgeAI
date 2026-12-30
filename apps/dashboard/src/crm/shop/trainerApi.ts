@@ -23,8 +23,10 @@ let accessKey: string | null = null;
 const listeners = new Set<() => void>();
 
 function setAccess(key: string, a: TrainerAccess): void {
+  // R-1420: the same answer for another branch is news too (it was 'unknown' for that key).
+  const same = access === a && accessKey === key;
   accessKey = key;
-  if (access === a) return;
+  if (same) return;
   access = a;
   for (const fn of [...listeners]) fn();
 }

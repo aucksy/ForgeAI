@@ -23,6 +23,7 @@ import { useOverlayShowing, useTyping } from './cornerHooks';
 import { Icon } from './icons';
 import { color, font, useIsCompact } from './kit';
 import { navigate, useRoute } from './router';
+import { useRowSoon } from './useLateRows';
 
 const INVITE_PATH = '/settings/invite';
 
@@ -40,7 +41,10 @@ export function inviteHiddenOn(segments: readonly string[]): boolean {
 }
 
 export function InviteFab() {
-  const { on: assistantOn } = useAssistant();
+  const { on: assistantOn, waiting, failed } = useAssistant();
+  // R-1420: the assistant's button comes with a late answer. This one leaves its place free from the first moment, so a
+  // finger on its way here never opens the assistant.
+  const assistantSoon = useRowSoon('assistant') && (waiting || failed);
   const compact = useIsCompact();
   const { segments } = useRoute();
   const { panel } = useOpener();
@@ -78,7 +82,7 @@ export function InviteFab() {
       style={{
         position: 'fixed',
         right: compact ? 16 : 28,
-        bottom: inviteBottom(compact, assistantOn),
+        bottom: inviteBottom(compact, assistantOn || assistantSoon),
         zIndex: 34,
         display: 'flex',
         alignItems: 'center',

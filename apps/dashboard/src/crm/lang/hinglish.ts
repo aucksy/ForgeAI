@@ -1197,6 +1197,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Loading…': 'Load ho raha hai…',
   // R-1420: "All branches" when the list of branches could not be read.
   'Your branches did not load': 'Aapki branches load nahi hui',
+  'The AI Assistant did not load': 'AI Assistant load nahi hua',
   'Check the internet, then try again.': 'Internet check karo, phir se try karo.',
   'Connected. Members can now pay you online.': 'Jud gaya. Ab members aapko online pay kar sakte hain.',
   'Not connected: the sign-in was cancelled.': 'Nahi juda: sign-in cancel ho gaya.',

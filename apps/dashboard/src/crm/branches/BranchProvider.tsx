@@ -98,6 +98,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     if (!key || !session) {
       setList(null);
       setServerReady(false);
+      setAnswered(false); // this part outlives a sign-out: the next person's list is not known yet
       return;
     }
     try {

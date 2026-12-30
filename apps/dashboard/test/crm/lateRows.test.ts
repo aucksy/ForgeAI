@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LATE_ROWS, LATE_ROWS_KEY, LATE_ROWS_MAX, keepAnswers, lateRowShown, readKeptRows, saveKeptRows, usualRow, type LateAnswer, type LateAnswers } from '../../src/crm/logic/lateRows';
 
-const all = (a: LateAnswer): LateAnswers => ({ assistant: a, branches: a, talk: a, trainer: a, questions: a, webPage: a });
+const all = (a: LateAnswer): LateAnswers => ({ assistant: a, branches: a, talk: a, trainer: a, questions: a, webPage: a, setupTop: a });
 
 function memoryStore() {
   const map = new Map<string, string>();
@@ -20,10 +20,8 @@ describe('late menu rows (R-1420)', () => {
 
   it('before the answer: what this device was told the last time', () => {
     for (const row of LATE_ROWS) {
-      for (const a of ['unknown', 'unread'] as const) {
-        expect(lateRowShown(row, a, { [row]: true }, false)).toBe(true);
-        expect(lateRowShown(row, a, { [row]: false }, true)).toBe(false);
-      }
+      expect(lateRowShown(row, 'unknown', { [row]: true }, false)).toBe(true);
+      expect(lateRowShown(row, 'unknown', { [row]: false }, true)).toBe(false);
     }
   });
 
@@ -34,14 +32,23 @@ describe('late menu rows (R-1420)', () => {
     expect(LATE_ROWS.filter((r) => usualRow(r, false))).toEqual(['talk']);
   });
 
-  it('a new device and an answer that nobody can read: no row, as before', () => {
-    for (const row of LATE_ROWS) expect(lateRowShown(row, 'unread', {}, true)).toBe(false);
+  it('switched off just now: hidden at once, and what was kept stays for the next visit', () => {
+    for (const row of LATE_ROWS) expect(lateRowShown(row, 'off', { [row]: true }, true)).toBe(false);
+    const kept = { assistant: true };
+    expect(keepAnswers(kept, { ...all('unknown'), assistant: 'off' })).toBe(kept);
+  });
+
+  it('the place of "Set up your gym" is kept with the rows', () => {
+    const s = memoryStore();
+    const rows = keepAnswers({}, { ...all('unknown'), setupTop: 'no' });
+    expect(rows).toEqual({ setupTop: false });
+    saveKeptRows(s, 'g:p:owner', rows);
+    expect(readKeptRows(s, 'g:p:owner')).toEqual({ setupTop: false });
   });
 
   it('only a real yes or no is kept; nothing new gives the same object back', () => {
     const kept = { talk: true, trainer: false };
     expect(keepAnswers(kept, all('unknown'))).toBe(kept);
-    expect(keepAnswers(kept, all('unread'))).toBe(kept);
     expect(keepAnswers(kept, { ...all('unknown'), talk: 'yes', trainer: 'no' })).toBe(kept);
     expect(keepAnswers(kept, { ...all('unknown'), talk: 'no', branches: 'yes' })).toEqual({ talk: false, trainer: false, branches: true });
     expect(kept).toEqual({ talk: true, trainer: false });

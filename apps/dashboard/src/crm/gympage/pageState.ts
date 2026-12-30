@@ -14,7 +14,7 @@ import { getPage } from './api';
 import { usePagesOpen } from './pagesOpen';
 import type { PageAnswer } from './logic';
 
-type Known = { key: string; answer: PageAnswer | null };
+type Known = { key: string; answer: PageAnswer | null; failed?: boolean };
 
 let known: Known | null = null;
 let asking: string | null = null;
@@ -25,8 +25,8 @@ function tell() {
 }
 
 /** The editor read or saved the page: everyone shows the new state at once. */
-export function rememberPage(key: string, answer: PageAnswer | null): void {
-  known = { key, answer };
+export function rememberPage(key: string, answer: PageAnswer | null, failed = false): void {
+  known = { key, answer, failed };
   tell();
 }
 
@@ -38,8 +38,9 @@ async function ask(key: string): Promise<void> {
   } catch (e) {
     // A server before 0080 has no such function: quietly none. Anything else is logged; the row stays hidden and the
     // editor (opened by hand) asks again and says what went wrong.
-    if (!isNoSuchFunction(e)) console.warn('[web page] could not read the page state', e);
-    rememberPage(key, null);
+    const none = isNoSuchFunction(e);
+    if (!none) console.warn('[web page] could not read the page state', e);
+    rememberPage(key, null, !none);
   } finally {
     if (asking === key) asking = null;
   }
@@ -65,6 +66,11 @@ export function useWebPage(): PageAnswer | null | undefined {
   }, [key]);
   if (!key) return null;
   return snap?.key === key ? snap.answer : undefined;
+}
+
+/** R-1420: the page could not be read (no internet, a hiccup), so the null of [useWebPage] says nothing about this gym. */
+export function useWebPageFailed(): boolean {
+  return useSyncExternalStore(subscribe, () => known?.failed === true);
 }
 
 /** For tests: forget what is known. */

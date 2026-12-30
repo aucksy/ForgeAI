@@ -13,13 +13,21 @@
  "file_boundary": [
   "apps/dashboard/e2e/more-rows-stay-uat.spec.mjs",
   "apps/dashboard/src/crm/CrmApp.tsx",
+  "apps/dashboard/src/crm/assistant/api.ts",
   "apps/dashboard/src/crm/assistant/useAssistant.ts",
   "apps/dashboard/src/crm/branches/AllBranches.tsx",
   "apps/dashboard/src/crm/branches/BranchProvider.tsx",
+  "apps/dashboard/src/crm/branches/BranchSwitch.tsx",
   "apps/dashboard/src/crm/branches/context.tsx",
+  "apps/dashboard/src/crm/gympage/pageState.ts",
+  "apps/dashboard/src/crm/gympage/pagesOpen.ts",
   "apps/dashboard/src/crm/lang/hinglish.ts",
   "apps/dashboard/src/crm/logic/lateRows.ts",
+  "apps/dashboard/src/crm/shop/trainerApi.ts",
+  "apps/dashboard/src/crm/ui/AppShell.tsx",
+  "apps/dashboard/src/crm/ui/InviteFab.tsx",
   "apps/dashboard/src/crm/ui/MemberMessageParts.tsx",
+  "apps/dashboard/src/crm/ui/OnTheWay.tsx",
   "apps/dashboard/src/crm/ui/QuestionParts.tsx",
   "apps/dashboard/src/crm/ui/screens/Assistant.tsx",
   "apps/dashboard/src/crm/ui/screens/More.tsx",
@@ -48,8 +56,8 @@
    "evidence": "openspec/changes/more-rows-stay/design.md; no new screen and no new look"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/more-rows-stay/review.md: a fresh reader of plan, code and tests, 30 Dec 2026; each point answered there"
   },
   "G3_tests_first": {
    "done": true,

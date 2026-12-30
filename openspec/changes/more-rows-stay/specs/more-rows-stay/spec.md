@@ -21,7 +21,7 @@ The page More and the side menu SHALL draw each row in its place from the first 
 
 #### Scenario: S5 a computer
 - **WHEN** the late answers come while the side menu is open
-- **THEN** no row of the side menu moves
+- **THEN** no row of the side menu moves, also when the list of branches comes over it
 
 #### Scenario: S6 no internet, or an answer that nobody can read
 - **WHEN** an answer does not come
@@ -37,3 +37,11 @@ A page that opens before its answer SHALL say that it loads, and SHALL have a wa
 #### Scenario: S8 the list does not come
 - **WHEN** the list of branches cannot be read
 - **THEN** the page says "Your branches did not load", and "Try again" asks once more
+
+#### Scenario: S9 the AI credits cannot be read
+- **WHEN** the owner opens AI Assistant and the credits cannot be read
+- **THEN** the row stays, the page says "The AI Assistant did not load", and "Try again" asks once more
+
+#### Scenario: S10 the round Invite button
+- **WHEN** the assistant's button comes on a phone
+- **THEN** the Invite button stands where it stood

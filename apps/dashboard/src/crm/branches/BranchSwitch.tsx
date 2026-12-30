@@ -20,8 +20,10 @@ export const WAIT_FIRST_WORDS = 'Another branch opens when everything saved on t
 /** R-1397: with the keyboard a branch is only named while the arrow keys move; Enter opens it. */
 export const OPEN_WITH_ENTER_WORDS = 'Press Enter to open this branch.';
 
-export function BranchSwitch({ gymName, compact = false }: { gymName: string; compact?: boolean }) {
-  const { branches, multi, canOpenOthers, currentGymId } = useBranches();
+export function BranchSwitch({ gymName, compact = false, listSoon = false }: { gymName: string; compact?: boolean; listSoon?: boolean }) {
+  const { branches, multi, known, canOpenOthers, currentGymId } = useBranches();
+  // R-1420: the list of branches is taller than the name. Its room is there before it comes, so the menu below stays.
+  const soon = listSoon && !known;
   const { switchTo } = useBranchActions();
   const route = useRoute();
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,7 @@ export function BranchSwitch({ gymName, compact = false }: { gymName: string; co
         style={
           compact
             ? { fontFamily: font.display, fontSize: 15, fontWeight: 700, color: color.ink, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
-            : { fontFamily: font.display, fontSize: 15, fontWeight: 700, color: color.ink }
+            : { fontFamily: font.display, fontSize: 15, fontWeight: 700, color: color.ink, ...(soon ? { minHeight: 40, display: 'flex', alignItems: 'center' } : {}) }
         }
       >
         {gymName}

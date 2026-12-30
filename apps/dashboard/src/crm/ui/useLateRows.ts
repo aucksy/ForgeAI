@@ -9,9 +9,9 @@ import { useAssistant } from '../assistant/useAssistant';
 import { useAuth, useRole } from '../auth/AuthProvider';
 import { useBranches } from '../branches/context';
 import { useDemo } from '../demo/demoMode';
-import { useWebPage } from '../gympage/pageState';
-import { usePagesOpenState } from '../gympage/pagesOpen';
-import { keepAnswers, lateRowShown, readKeptRows, saveKeptRows, type KeptRows, type LateAnswer, type LateAnswers, type LateRow } from '../logic/lateRows';
+import { useWebPage, useWebPageFailed } from '../gympage/pageState';
+import { usePagesAnswered, usePagesOpenState } from '../gympage/pagesOpen';
+import { keepAnswers, lateRowShown, readKeptRows, saveKeptRows, usualRow, type KeptRows, type LateAnswer, type LateAnswers, type LateRow } from '../logic/lateRows';
 import { menuStore } from '../logic/navGroups';
 import { memberMessagesMissing } from '../shop/memberMessagesApi';
 import { questionsMissing } from '../shop/questionsApi';
@@ -21,6 +21,8 @@ import { useTrainerAccess } from './TrainerParts';
 
 export interface LateRowsNow {
   shows: Readonly<Record<LateRow, boolean>>;
+  /** "Set up your gym" stands at the top (else under Your gym). */
+  setupAtTop: boolean;
   /** Conversations waiting for a reply; undefined while not known. */
   talkWaiting: number | undefined;
   /** Members' questions waiting; undefined while not known. */
@@ -30,14 +32,32 @@ export interface LateRowsNow {
 /** A count's answer: a number is yes; an answer without a number is no (no such page, or not for this person). */
 const counted = (count: number | null, answered: boolean): LateAnswer => (count !== null ? 'yes' : answered ? 'no' : 'unknown');
 
-export function useLateRows(): LateRowsNow {
+/** One person in one branch: the name of what is kept. Null: nothing is kept (the demo gym, a gym only in this browser). */
+function useWho(): string | null {
   const { session } = useAuth();
   const role = useRole();
-  const owner = role === 'owner';
+  const demo = useDemo() !== null;
+  return session?.online && session.ownerKey && !demo ? `${session.gymId}:${session.person?.staffId ?? 'key'}:${role}` : null;
+}
+
+/**
+ * Before the answer: will this part be there? For the two things beside the menu that make room for it: the list of
+ * branches over the side menu, and the round Invite button (it stands above the assistant's).
+ */
+export function useRowSoon(row: LateRow): boolean {
+  const who = useWho();
+  const owner = useRole() === 'owner';
+  return useMemo(() => who !== null && (readKeptRows(menuStore(), who)[row] ?? usualRow(row, owner)), [who, row, owner]);
+}
+
+/** `setupPending`: "Set up your gym" has steps left and was not moved down, as far as is known now. */
+export function useLateRows(setupPending: boolean): LateRowsNow {
+  const { session } = useAuth();
+  const owner = useRole() === 'owner';
   const demo = useDemo() !== null;
   // A gym kept only in this browser has no server: every answer is a "no" at once.
   const online = Boolean(session?.online && session.ownerKey);
-  const who = online && !demo && session ? `${session.gymId}:${session.person?.staffId ?? 'key'}:${role}` : null;
+  const who = useWho();
 
   const ai = useAssistant();
   const { multi, canOpenOthers, known: branchesKnown } = useBranches();
@@ -49,15 +69,20 @@ export function useLateRows(): LateRowsNow {
   const talk = useMemberMessageCount();
   const talkAnswered = useMemberMessageAnswered();
   const pagesOpen = usePagesOpenState();
+  const pagesAnswered = usePagesAnswered();
   const webPage = useWebPage();
+  const webPageFailed = useWebPageFailed();
+  const webPages = online && !demo;
 
   const answers: LateAnswers = {
-    assistant: ai.on ? 'yes' : ai.waiting ? 'unknown' : ai.unread ? 'unread' : 'no',
+    assistant: ai.on ? 'yes' : ai.off ? 'off' : ai.waiting || ai.failed ? 'unknown' : 'no',
     branches: !owner || !online ? 'no' : multi && canOpenOthers ? 'yes' : branchesKnown ? 'no' : 'unknown',
     talk: !online || memberMessagesMissing() ? 'no' : counted(talk, talkAnswered),
     trainer,
     questions: trainer === 'no' || questionsMissing() ? 'no' : trainer === 'unknown' ? 'unknown' : counted(questions, questionsAnswered),
-    webPage: !online || demo || pagesOpen === false ? 'no' : pagesOpen === undefined || webPage === undefined ? 'unknown' : webPage ? 'yes' : 'unread',
+    webPage: !webPages ? 'no' : !pagesAnswered ? 'unknown' : pagesOpen === false ? 'no' : webPage ? 'yes' : webPage === undefined || webPageFailed ? 'unknown' : 'no',
+    // Its last step reads the web page, so it can be done, or not, a moment after the page is drawn.
+    setupTop: webPages && (pagesOpen === undefined || webPage === undefined) ? 'unknown' : setupPending ? 'yes' : 'no',
   };
 
   // What this device was told before, read once for this person and branch; newer answers go on top.
@@ -76,6 +101,7 @@ export function useLateRows(): LateRowsNow {
   const show = (row: LateRow): boolean => lateRowShown(row, answers[row], next, owner);
   return {
     shows: { assistant: show('assistant'), branches: show('branches'), talk: show('talk'), trainer: show('trainer'), questions: show('questions'), webPage: show('webPage') },
+    setupAtTop: answers.setupTop === 'unknown' ? (next.setupTop ?? setupPending) : setupPending,
     talkWaiting: talk ?? undefined,
     questionsOpen: questions ?? undefined,
   };

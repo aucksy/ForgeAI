@@ -137,6 +137,11 @@ export function usePagesOpenState(): boolean | undefined {
   return useSyncExternalStore(subscribe, () => known?.gymPages, () => undefined);
 }
 
+/** R-1420: did the Worker itself give the answer? (No internet and a Wi-Fi sign-in page read as "off", and say nothing.) */
+export function usePagesAnswered(): boolean {
+  return useSyncExternalStore(subscribe, () => known !== undefined && (answeredAt !== null || known.gymPages), () => false);
+}
+
 /** Show the web page parts? false until the Worker says they are open. */
 export function usePagesOpen(): boolean {
   return usePagesOpenState() === true;

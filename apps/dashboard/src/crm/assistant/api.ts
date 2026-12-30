@@ -4,6 +4,7 @@
  * browser (mask.ts) and put back into the actions that come back. Never throws: every failure is a calm line
  * for the owner, and the error itself is logged (a "try again" with no log cannot be fixed).
  */
+import { isNoSuchFunction } from '../logic/workoutOffer';
 import { call } from '../shop/api';
 import { fullLine, isDayLimit } from './allowance';
 import { line, type Action, type Line } from './catalogue';
@@ -360,8 +361,10 @@ export async function aiWallet(key: string, rpc: typeof call = call): Promise<Ai
       recent,
     };
   } catch (e) {
+    // R-1420: "this server has no assistant" is an answer; no internet or a hiccup is not, and the caller hears it.
+    if (isNoSuchFunction(e)) return null;
     console.warn('[assistant] wallet could not load', e);
-    return null;
+    throw e;
   }
 }
 

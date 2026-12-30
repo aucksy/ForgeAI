@@ -177,17 +177,16 @@ export function Routes({ online }: { online: boolean }) {
   const route = useRoute();
   const role = useRole();
   const lang = useLang();
-  // The rows that need an answer of the gym's server: AI Assistant (F201), All branches (#41), Member messages (12 Nov
-  // 2026), Training progress (F109), Member questions (R-319 item 1) and Your web page (F207). R-1420: each has its place
-  // before the answer comes, here and on More, so no row moves under a finger.
-  const { shows, talkWaiting, questionsOpen } = useLateRows();
-  const { assistant: assistantOn, branches: allBranches, talk: talkOn, trainer: trainerNav, questions: questionsOn, webPage: webPageOn } = shows;
   // R-526: Set up your gym, for the owner: its place in the menu and its ring (ui/GetStartedCard.tsx). At the top while
   // steps are left and it was not moved down (`setupAtTop`). R-561 (owner, 15 Nov 2026): the ring's numbers stay on the
   // row wherever it sits, until every step is done; undefined then.
   const getStarted = useGetStarted();
   const { done: setupDone, total: setupTotal } = getStarted.progress;
-  const setupAtTop = getStarted.pending;
+  // The rows that need an answer of the gym's server: AI Assistant (F201), All branches (#41), Member messages (12 Nov
+  // 2026), Training progress (F109), Member questions (R-319 item 1) and Your web page (F207). R-1420: each has its place
+  // before the answer comes, here and on More, so no row moves under a finger; Set up your gym too (top or bottom).
+  const { shows, setupAtTop, talkWaiting, questionsOpen } = useLateRows(getStarted.pending);
+  const { assistant: assistantOn, branches: allBranches, talk: talkOn, trainer: trainerNav, questions: questionsOn, webPage: webPageOn } = shows;
   const setupShowsProgress = getStarted.showProgress;
   const setupProgress = useMemo(
     () => (setupShowsProgress ? { done: setupDone, total: setupTotal } : undefined),
@@ -492,7 +491,7 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
       if (id === 'timings') return <GymTimingsScreen />;
       // F207 (R-519): Settings -> Your web page (join.mettleup.fit/<gym>). Only while gym web pages are open to visitors
       // (gympage/pagesOpen.ts); a typed address waits for the answer, then goes to Settings while they are not.
-      if (id === 'web-page') return pagesOpen ? <WebPageScreen /> : pagesOpen === false ? <Redirect to="/settings" /> : null;
+      if (id === 'web-page') return pagesOpen ? <WebPageScreen /> : pagesOpen === false ? <Redirect to="/settings" /> : <p role="status">{t('Loading…')}</p>;
       // F79 (R-328): Settings -> Payments (UPI QR and the gym's own payment company).
       if (id === 'payments') return <PaymentsScreen />;
       // F137: Settings -> Member app -> Busy machines (hidden until the gym's server has 0049).

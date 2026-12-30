@@ -7,13 +7,15 @@
 //  2. The next visits: a gym without the trainer pages does not get their rows for a moment; a switch-on comes in.
 //  3. The front desk: without the Trainer tick, and from the second visit with it.
 //  4. A computer's side menu.
-//  5. Two branches: "All branches" is there from the first moment, and its page waits for the list.
+//  5. Two branches: "All branches" is there from the first moment, and its page waits for the list; the side menu makes
+//     room for the list of branches; the same after a sign-out and a sign-in.
+//  6. The AI credits cannot be read: the row stays, and its page says so and has "Try again".
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
 import { BranchNetwork } from './branchNet.mjs';
-import { DESK, NOW, NoSuchFunction, addDeskPerson, expectFitsPhone, fixClock, installQuestions, installTalk, openApp, secondPhone, see, signIn, startOnlineGym } from './support.mjs';
+import { DESK, NOW, NoSuchFunction, OWNER, addDeskPerson, expectFitsPhone, fixClock, installQuestions, installTalk, openApp, secondPhone, see, sheet, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -51,12 +53,9 @@ async function hold(page) {
   };
 }
 
-/** Each row of the menu with its place on the page: { '#/shop': 812 }. */
+/** Each row of the menu with its place on the whole page, so also what stands above the menu counts: { '#/shop': 812 }. */
 const places = (menu) =>
-  menu.evaluate((el) => {
-    const top = el.getBoundingClientRect().top;
-    return Object.fromEntries([...el.querySelectorAll('a[href^="#/"]')].map((a) => [a.getAttribute('href'), Math.round(a.getBoundingClientRect().top - top)]));
-  });
+  menu.evaluate((el) => Object.fromEntries([...el.querySelectorAll('a[href^="#/"]')].map((a) => [a.getAttribute('href'), Math.round(a.getBoundingClientRect().top + window.scrollY)])));
 
 /** The owner's AI credits (0071), as far as the menu needs them. */
 function installWallet(server) {
@@ -111,13 +110,17 @@ test('the owner on a phone: a tap opens the row that stood there, before and aft
   await see(heading(page, 'More'));
 
   // The finger is on its way to "Shop"; the answers come in; the finger lands where "Shop" stood.
-  await see(shop);
+  await shop.evaluate((a) => a.scrollIntoView({ block: 'center' })); // not under the bottom bar
   const box = await shop.boundingBox();
+  const invite = await page.getByTestId('invite-fab').boundingBox();
   late.letGo();
   // Counted, not looked at: a look would scroll the page.
   await expect(main.getByRole('link', { name: /^Member messages.*2/ })).toHaveCount(1);
   await expect(main.getByRole('link', { name: /^Member questions.*1/ })).toHaveCount(1);
   expect(await places(main)).toEqual(before);
+  // The round Invite button stands where the assistant's button does not come.
+  await expect(page.getByRole('button', { name: 'Open the AI Assistant' })).toHaveCount(1);
+  expect(await page.getByTestId('invite-fab').boundingBox()).toEqual(invite);
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await see(heading(page, 'Shop'));
   await late.stop();
@@ -178,7 +181,7 @@ test('the front desk: no trainer rows without the tick, and from the first momen
 });
 
 test('the side menu of a computer: no row moves', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.setViewportSize({ width: 1280, height: 1400 });
   await fullGym(page);
   await page.evaluate((k) => localStorage.removeItem(k), KEPT);
   const late = await hold(page);
@@ -231,6 +234,35 @@ test('two branches: "All branches" keeps its place, and its page waits for the l
   await late.stop();
   await expect(main).toContainText('Shakti Gym · 2 branches');
 
+  // A computer: the list of branches comes over the side menu, and no row of the menu goes down.
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  const wide = await hold(page);
+  await page.reload();
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  await see(menu.locator('a[href="#/shop"]'));
+  await expect.poll(() => wide.asked.has('owner_branches')).toBe(true);
+  await expect(page.getByRole('combobox', { name: 'Branch' })).toHaveCount(0);
+  const beside = await places(menu);
+  expect(Object.keys(beside)).toContain('#/branches');
+  await wide.stop();
+  await expect(page.getByRole('combobox', { name: 'Branch' })).toHaveCount(1);
+  expect(await places(menu)).toEqual(beside);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // Sign out and in again on the same page: the list is not known yet, and the row is there.
+  await goTo(page, '/settings/people');
+  await page.getByRole('button', { name: 'Sign out of this device' }).tap();
+  await sheet(page, 'Sign out of this device?').getByRole('button', { name: 'Sign out' }).tap();
+  await see(page.getByText('You are signed out of this device.'));
+  const again = await hold(page);
+  await signIn(page, OWNER.phone, OWNER.pin);
+  await goTo(page, '/more');
+  await see(heading(page, 'More'));
+  await expect(main.locator('a[href="#/branches"]')).toHaveCount(1);
+  await again.stop();
+  await goTo(page, '/branches');
+  await expect(main).toContainText('Shakti Gym · 2 branches');
+
   // The list cannot be read: the page says so and has a way on.
   const broken = /\/rpc\/owner_branches$/;
   await page.route(broken, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'no answer' }) }));
@@ -241,4 +273,32 @@ test('two branches: "All branches" keeps its place, and its page waits for the l
   await page.unroute(broken);
   await main.getByTestId('branches-try-again').tap();
   await expect(main).toContainText('Shakti Gym · 2 branches');
+});
+
+test('the AI credits cannot be read: the row stays, and the page says so', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await fullGym(page);
+  const main = page.getByRole('main');
+  await goTo(page, '/more');
+  await expect(main.locator('a[href="#/assistant"]')).toHaveCount(1);
+  const broken = /\/rpc\/owner_ai_wallet$/;
+  let tries = 0;
+  await page.route(broken, (route) => {
+    tries += 1;
+    return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'no answer' }) });
+  });
+  await page.reload();
+  await goTo(page, '/more');
+  await see(heading(page, 'More'));
+  await expect.poll(() => tries).toBeGreaterThan(0);
+  const row = main.locator('a[href="#/assistant"]');
+  await expect(row).toHaveCount(1);
+  await row.tap();
+  await see(main.getByText('The AI Assistant did not load'));
+  await expectFitsPhone(page, 'on AI Assistant, not loaded');
+  await page.screenshot({ path: `${DIR}/more-rows-4-assistant-not-loaded-360.png`, fullPage: true });
+  await page.unroute(broken);
+  await main.getByTestId('assistant-try-again').tap();
+  await expect(main.getByTestId('assistant-try-again')).toHaveCount(0);
+  await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
 });

@@ -10,11 +10,14 @@
 export type LateRow = 'assistant' | 'branches' | 'talk' | 'trainer' | 'questions' | 'webPage';
 export const LATE_ROWS: readonly LateRow[] = ['assistant', 'branches', 'talk', 'trainer', 'questions', 'webPage'];
 
-/** `yes` / `no`: the server said so. `unknown`: no answer yet (or no internet). `unread`: it answered nothing we can use. */
-export type LateAnswer = 'yes' | 'no' | 'unknown' | 'unread';
-export type LateAnswers = Readonly<Record<LateRow, LateAnswer>>;
+/** `yes` / `no`: the server said so. `unknown`: no answer (yet, or no internet). `off`: switched off just now: hidden, not kept. */
+export type LateAnswer = 'yes' | 'no' | 'unknown' | 'off';
+/** Kept too: does "Set up your gym" stand at the top? That can wait for the gym's web page (its last step). */
+export type KeptThing = LateRow | 'setupTop';
+const KEPT_THINGS: readonly KeptThing[] = [...LATE_ROWS, 'setupTop'];
+export type LateAnswers = Readonly<Record<KeptThing, LateAnswer>>;
 /** What this device was told the last time, for one person in one branch. */
-export type KeptRows = Readonly<Partial<Record<LateRow, boolean>>>;
+export type KeptRows = Readonly<Partial<Record<KeptThing, boolean>>>;
 
 /** The usual answer, for a device that was never told. Desk staff have no trainer pages without the owner's tick. */
 export function usualRow(row: LateRow, owner: boolean): boolean {
@@ -26,14 +29,14 @@ export function usualRow(row: LateRow, owner: boolean): boolean {
 /** Is this row drawn now? PURE. */
 export function lateRowShown(row: LateRow, answer: LateAnswer, kept: KeptRows, owner: boolean): boolean {
   if (answer === 'yes') return true;
-  if (answer === 'no') return false;
-  return kept[row] ?? (answer === 'unknown' && usualRow(row, owner));
+  if (answer !== 'unknown') return false;
+  return kept[row] ?? usualRow(row, owner);
 }
 
 /** What to keep after these answers; the same object when nothing is new. Only a real yes or no is kept. PURE. */
 export function keepAnswers(kept: KeptRows, answers: LateAnswers): KeptRows {
-  let next: Partial<Record<LateRow, boolean>> | null = null;
-  for (const row of LATE_ROWS) {
+  let next: Partial<Record<KeptThing, boolean>> | null = null;
+  for (const row of KEPT_THINGS) {
     const a = answers[row];
     if (a !== 'yes' && a !== 'no') continue;
     if (kept[row] === (a === 'yes')) continue;
@@ -64,8 +67,8 @@ function readAll(store: Store | null): Entry[] {
     for (const e of v as unknown[]) {
       if (!Array.isArray(e) || typeof e[0] !== 'string' || !e[1] || typeof e[1] !== 'object') continue;
       const raw = e[1] as Record<string, unknown>;
-      const rows: Partial<Record<LateRow, boolean>> = {};
-      for (const row of LATE_ROWS) if (typeof raw[row] === 'boolean') rows[row] = raw[row] as boolean;
+      const rows: Partial<Record<KeptThing, boolean>> = {};
+      for (const row of KEPT_THINGS) if (typeof raw[row] === 'boolean') rows[row] = raw[row] as boolean;
       out.push([e[0], rows]);
     }
     return out;

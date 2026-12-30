@@ -31,9 +31,11 @@ interface State {
   off: boolean;
   /** The server answered the wallet at least once for this key (with a wallet or without). */
   asked: boolean;
+  /** R-1420: the last question had no answer (no internet, a hiccup), so "no wallet" says nothing. */
+  failed: boolean;
 }
 
-let state: State = { key: null, wallet: null, off: false, asked: false };
+let state: State = { key: null, wallet: null, off: false, asked: false, failed: false };
 const listeners = new Set<() => void>();
 /** The question that runs now, and the panel key it is for. */
 let asking: { key: string; run: Promise<void> } | null = null;
@@ -61,7 +63,14 @@ export async function refreshAssistantWallet(key: string | null = state.key): Pr
   if (asking?.key === key) return asking.run;
   const run: Promise<void> = (async () => {
     // F209: this month's AI questions too (supabase 0078); null until the gym's server counts them.
-    const [w0, q] = await Promise.all([aiWallet(key), aiQuestions(key)]);
+    let failed = false;
+    const [w0, q] = await Promise.all([
+      aiWallet(key).catch(() => {
+        failed = true; // api.ts wrote why
+        return null;
+      }),
+      aiQuestions(key),
+    ]);
     // The panel shows another branch now: this late answer is not its own.
     if (state.key !== null && state.key !== key) return;
     const keep = state.key === key ? (state.wallet?.questions ?? null) : null;
@@ -69,7 +78,7 @@ export async function refreshAssistantWallet(key: string | null = state.key): Pr
     // R-531 (decision #98 = B, supabase 0083): the owner's own questions are free again once the server has 0083.
     if (w) setQuestionsCounted(switchesNow()?.aiCharge === true && !!w.questions && !w.questions.memberAi);
     // Offline or a hiccup on a panel that already had it: keep what was shown (the next tick asks again).
-    if (w || state.key !== key || state.wallet === null) set({ key, wallet: w, off: state.key === key ? state.off : false, asked: true });
+    if (w || state.key !== key || state.wallet === null) set({ key, wallet: w, off: state.key === key ? state.off : false, asked: true, failed });
   })().finally(() => {
     if (asking?.run === run) asking = null;
   });
@@ -94,7 +103,7 @@ export function noteBalance(key: string, balance: number | null): void {
 
 /** For tests: forget everything. */
 export function resetAssistantState(): void {
-  state = { key: null, wallet: null, off: false, asked: false };
+  state = { key: null, wallet: null, off: false, asked: false, failed: false };
   asking = null;
 }
 
@@ -119,8 +128,10 @@ export interface AssistantState {
   wallet: AiWallet | null;
   /** Still waiting for the server's first answer (an owner on a real online gym): show nothing yet, decide nothing. */
   waiting: boolean;
-  /** R-1420: the server answered no wallet (no internet, a hiccup, or none there): a menu row keeps its place. */
-  unread: boolean;
+  /** R-1420: the credits could not be read (no internet, a hiccup): a menu row keeps its place, the page can ask again. */
+  failed: boolean;
+  /** R-1420: the server switched the assistant off just now (or refuses this gym). */
+  off: boolean;
 }
 
 /** Is the AI Assistant there, and the credits. Reads only; <AssistantWatch /> keeps it fresh. */
@@ -133,7 +144,7 @@ export function useAssistant(): AssistantState {
   const raw = mine ? s.wallet : null;
   // R-555: nothing about charging for questions while the Worker does not charge (AI_CREDITS_CHARGE off).
   const wallet = useMemo(() => chargedView(raw, charge), [raw, charge]);
-  return { on: may && wallet !== null && !s.off, key, wallet, waiting: may && !(mine && s.asked), unread: mine && s.asked && raw === null && !s.off };
+  return { on: may && wallet !== null && !s.off, key, wallet, waiting: may && !(mine && s.asked), failed: mine && s.failed && raw === null && !s.off, off: mine && s.off };
 }
 
 /** Keeps the wallet fresh while the panel is open. Mount once (CrmApp Routes). Draws nothing. */
@@ -142,7 +153,7 @@ export function AssistantWatch(): null {
   const may = useMaySee();
   useEffect(() => {
     if (!may || !key) return undefined;
-    if (state.key !== key) set({ key, wallet: null, off: false, asked: false });
+    if (state.key !== key) set({ key, wallet: null, off: false, asked: false, failed: false });
     const run = (): void => void refreshAssistantWallet(key);
     run();
     const timer = window.setInterval(() => {

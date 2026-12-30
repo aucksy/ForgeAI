@@ -19,46 +19,13 @@ import { formatINR, formatINRShort } from '../logic/money';
 import { formatPhone } from '../logic/members';
 import { useCrm } from '../store';
 import { Button, Card, ChipToggle, EmptyState, ErrorBanner, Grid, PageHeader, Pill, SearchField, SectionTitle, StatTile, color, font, space } from '../ui/kit';
+import { OnTheWay } from '../ui/OnTheWay';
 import { navigate, replace } from '../ui/router';
 import { useBranchActions } from './BranchProvider';
 import { cannotLeaveBranch, useOffline } from '../ui/offlineContext';
 import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
 import { acrossBranches, branchSummary, searchAcross, totalSummary, type AcrossList, type BranchSummary } from './logic';
-
-/** R-1420: the page is open and the list of branches is not here yet. It is asked for once more; if that fails, he can try. */
-function BranchesOnTheWay() {
-  const { refresh } = useBranchActions();
-  const [round, setRound] = useState(0);
-  const [failedRound, setFailedRound] = useState<number | null>(null);
-  useEffect(() => {
-    let live = true;
-    // `refresh` never rejects: when the list comes, this part of the page goes away.
-    void refresh().then(() => {
-      if (live) setFailedRound(round);
-    });
-    return () => {
-      live = false;
-    };
-  }, [refresh, round]);
-  const failed = failedRound === round;
-  return (
-    <>
-      <PageHeader title="All branches" />
-      {failed ? (
-        <EmptyState
-          title={t('Your branches did not load')}
-          body={t('Check the internet, then try again.')}
-          action={<Button data-testid="branches-try-again" onClick={() => setRound(round + 1)}>{t('Try again')}</Button>}
-        />
-      ) : (
-        <p role="status" style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-          {t('Loading…')}
-        </p>
-      )}
-    </>
-  );
-}
 
 interface Loaded {
   gymId: string;
@@ -79,7 +46,7 @@ function endsInWords(left: number | null): string {
 
 export function AllBranchesScreen() {
   const { branches, groupName, multi, known, canOpenOthers, currentGymId, dataFor } = useBranches();
-  const { switchTo } = useBranchActions();
+  const { switchTo, refresh } = useBranchActions();
   const { snapshot, today } = useCrm();
   // R-1202: the rule of the branch list at the top (BranchSwitch): what waits on this device is sent first.
   const desk = useOffline();
@@ -167,7 +134,7 @@ export function AllBranchesScreen() {
     );
   }
   // R-1420: the menu shows this page from the first moment; the list of branches is still on its way.
-  if (!multi && !known) return <BranchesOnTheWay />;
+  if (!multi && !known) return <OnTheWay title="All branches" notHere={t('Your branches did not load')} ask={refresh} testId="branches-try-again" />;
   if (!multi) {
     return (
       <>

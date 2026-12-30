@@ -31,6 +31,8 @@ interface Row {
   hint: string;
   icon: IconName;
   badge?: number;
+  /** R-1420: its number comes late. Its room is kept, so the hint never wraps to one more line when it comes. */
+  lateBadge?: boolean;
   /** UAT B-15 (30 Oct 2026): the rows sit under headings; R-526: the side menu's groups (none = the top rows). */
   group?: NavGroupId;
   /** R-526: Set up your gym's steps done, while some are left. */
@@ -45,22 +47,22 @@ export function MoreScreen() {
   const owner = role === 'owner';
   // R-1420: the rows that need an answer of the gym's server (AI Assistant, All branches, Member messages, Training
   // progress, Member questions, Your web page) have their place before it comes, so no row moves under a finger.
-  const { shows, talkWaiting, questionsOpen } = useLateRows();
   // R-526: Set up your gym, on top while steps are left; under Your gym once done or moved down. R-561: its ring and
   // "3 of 7" stay on the row wherever it sits, until every step is done.
   const getStarted = useGetStarted();
+  const { shows, setupAtTop, talkWaiting, questionsOpen } = useLateRows(getStarted.pending);
   const setupRow: Row = {
     path: '/setup',
     label: 'Set up your gym',
     hint: 'Finish these steps and your gym is ready for members.',
     icon: 'setup',
-    ...(getStarted.pending ? {} : { group: 'gym' as const }),
+    ...(setupAtTop ? {} : { group: 'gym' as const }),
     ...(getStarted.showProgress ? { progress: getStarted.progress } : {}),
   };
   // Staff never sees Expenses (permissions.ts); the rest stays, with words that fit what they can do.
   // R-526: in the side menu's order. Members, Visits and Money are on the bottom bar, so not here.
   const rows: Row[] = navFor<Row>(role, [
-    ...(getStarted.pending ? [setupRow] : []),
+    ...(setupAtTop ? [setupRow] : []),
     // F201: the AI Assistant (owner only).
     ...(shows.assistant
       ? [{ path: '/assistant', label: 'AI Assistant', hint: 'Ask a question or give a task, in Hindi or English', icon: 'sparkle' } as Row]
@@ -77,7 +79,7 @@ export function MoreScreen() {
     },
     // Owner, 12 Nov 2026: members' "Message your gym" (owner and staff; complaints the owner's). Hidden until 0069.
     ...(shows.talk
-      ? [{ path: '/member-messages', group: 'members', label: 'Member messages', hint: MEMBER_MESSAGE_WORDS.navHint, icon: 'feedback', badge: talkWaiting } as Row]
+      ? [{ path: '/member-messages', group: 'members', label: 'Member messages', hint: MEMBER_MESSAGE_WORDS.navHint, icon: 'feedback', badge: talkWaiting, lateBadge: true } as Row]
       : []),
     {
       path: '/settings/invite', group: 'members',
@@ -100,7 +102,7 @@ export function MoreScreen() {
       : []),
     // R-319 item 1: members' "Ask a trainer" questions for this person; hidden until 0053.
     ...(shows.questions
-      ? [{ path: '/questions', group: 'training', label: 'Member questions', hint: QUESTION_WORDS.navHint, icon: 'feedback', badge: questionsOpen } as Row]
+      ? [{ path: '/questions', group: 'training', label: 'Member questions', hint: QUESTION_WORDS.navHint, icon: 'feedback', badge: questionsOpen, lateBadge: true } as Row]
       : []),
     { path: '/challenges', group: 'training', label: 'Challenges', hint: owner ? 'A monthly goal for members, and the leaderboard' : 'Who has reached the goal', icon: 'trophy' },
 
@@ -130,7 +132,7 @@ export function MoreScreen() {
     { path: '/news', group: 'gym', label: "What's new", hint: 'Changes to this admin app', icon: 'news' },
     // Launch H7 (21 Oct 2026).
     { path: '/feedback', group: 'gym', label: 'Help and feedback', hint: 'Ask a question, or tell MettleUp a problem or an idea', icon: 'feedback' },
-    ...(getStarted.pending ? [] : [setupRow]),
+    ...(setupAtTop ? [] : [setupRow]),
   ]);
   // F198: a dot on the row that leads to a new feature (Settings for Pay MettleUp, Branding for its icon preview).
   const lit = useNewFeatures();
@@ -203,6 +205,8 @@ export function MoreScreen() {
                   >
                     {r.badge}
                   </span>
+                ) : r.lateBadge ? (
+                  <span aria-hidden style={{ width: 24, flexShrink: 0 }} />
                 ) : null}
                 {r.progress ? (
                   // R-526: the set-up ring and "3 of 8", unlike the orange number badges.

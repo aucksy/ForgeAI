@@ -26,6 +26,7 @@ import { barLit, linkLit, reachable } from '../logic/newDots';
 import { menuStore, navSections, progressShort, readClosed, saveClosed, sectionBadge, type NavGroupId, type SetupProgress } from '../logic/navGroups';
 import { ProgressRing, progressWords } from './GetStartedCard';
 import { Link, useRoute } from './router';
+import { useRowSoon } from './useLateRows';
 import { t } from '../lang/lang';
 import { SteelLockup } from '../../components/SteelLockup';
 
@@ -164,6 +165,8 @@ function Sidebar({ gymName, nav, activePath }: { gymName: string; nav: NavItem[]
     },
     [store],
   );
+  // R-1420: the list of branches over the menu comes with a late answer.
+  const branchesSoon = useRowSoon('branches');
   const [scroll, setScroll] = useState({ overflows: false, moreBelow: false, moreAbove: false });
   useEffect(() => {
     const el = list.current;
@@ -216,7 +219,7 @@ function Sidebar({ gymName, nav, activePath }: { gymName: string; nav: NavItem[]
         <div style={{ display: 'flex', alignItems: 'center', gap: space.sm, minWidth: 0 }}>
           <GymLogo gymName={gymName} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <BranchSwitch gymName={gymName} />
+            <BranchSwitch gymName={gymName} listSoon={branchesSoon} />
           </div>
         </div>
         {/* R-259: "Powered by" + the steel-plate name, small (in the splash's shine, R-425), so it stays quiet under the gym's name. */}

@@ -11,8 +11,8 @@
 **After:**
 1. Every row stands in its place from the first moment. The number beside it ("2") comes a moment later and moves nothing.
 2. Without internet, or when an answer is late, the rows stay as they were the last time.
-3. The page "All branches" says "Loading…" until the list of branches is there. If the list does not come, it says so and has "Try again".
-**What can still move, one time.** A new device learns two things with the first answer: "All branches" for an owner with 2 branches or more, and the trainer rows for a person with the "Trainer" tick. From the second visit they stand still.
+3. The pages "All branches" and "AI Assistant" say "Loading…" until their answer is there. If it does not come, they say so and have "Try again".
+**What can still move, one time.** A new device learns two things with the first answer: "All branches" for an owner with 2 branches or more, and the trainer rows for a person with the "Trainer" tick. Also "Set up your gym", when the owner moved it down on another device. From the second visit they stand still.
 **Cost.** Rs 0. No database step, no app release, no new screen.
 **Questions for you.** None.
 
@@ -39,6 +39,8 @@
 | CrmApp.tsx side menu and bottom bar | Every page | still works: the number on Member messages goes down after a reply | apps/dashboard/e2e/member-messages-uat.spec.mjs |
 | assistant/useAssistant.ts, ui/screens/Assistant.tsx | The round AI button, Today, the assistant page | still works: a gym without the assistant goes back to Today | apps/dashboard/e2e/assistant-uat.spec.mjs |
 | branches/BranchProvider.tsx, AllBranches.tsx | The branch list at the top, import | still works: two branches are added up on All branches | apps/dashboard/e2e/branches.spec.mjs |
+| ui/InviteFab.tsx | Every page of a phone | still works: the front desk has the button in the place of the assistant's | apps/dashboard/e2e/invite-button-uat.spec.mjs |
+| gympage/pageState.ts, pagesOpen.ts | The web page editor, Set up your gym | still works: the row shows when gym web pages are open | apps/dashboard/e2e/web-page-uat.spec.mjs |
 | ui/QuestionParts.tsx | Today, the trainer pages | still works: an answer takes the number down | apps/dashboard/e2e/alerts-uat.spec.mjs |
 
 ## Root cause
@@ -59,4 +61,4 @@ Each row was hidden until its own answer came. The tests waited for the answers,
 - `more-rows-stay`: a row of the menu never moves because an answer of the server came late.
 
 ## Impact
-apps/dashboard/src/crm/logic/lateRows.ts and ui/useLateRows.ts (new); CrmApp.tsx; ui/screens/More.tsx, Assistant.tsx; ui/MemberMessageParts.tsx, QuestionParts.tsx; assistant/useAssistant.ts; branches/context.tsx, BranchProvider.tsx, AllBranches.tsx; lang/hinglish.ts.
+apps/dashboard/src/crm/logic/lateRows.ts and ui/useLateRows.ts (new); CrmApp.tsx; ui/screens/More.tsx, Assistant.tsx; ui/MemberMessageParts.tsx, QuestionParts.tsx; assistant/useAssistant.ts; branches/context.tsx, BranchProvider.tsx, AllBranches.tsx; BranchSwitch.tsx; ui/OnTheWay.tsx (new), InviteFab.tsx, AppShell.tsx; gympage/pageState.ts, pagesOpen.ts; shop/trainerApi.ts; assistant/api.ts; lang/hinglish.ts.
