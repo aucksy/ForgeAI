@@ -451,6 +451,40 @@ describe('doing a confirmed task', () => {
     expect((deps.queueWhatsApp as ReturnType<typeof vi.fn>).mock.calls[0][0].map((v: { member: { id: string } }) => v.member.id)).toEqual(['m_pooja']);
   });
 
+  // R-1421 (0232): the server looks if the work is there, so the panel tells it where to look.
+  it('the credit is taken with what the server needs to find the work', async () => {
+    const { deps } = fakeDeps();
+    const resultSent = (n: number): { drafts: Record<string, unknown>[] } =>
+      ((deps.rpc as unknown as { mock: { calls: [string, { p_result: { drafts: Record<string, unknown>[] } }][] } }).mock.calls
+        .filter(([fn]) => fn === 'owner_ai_spend')[n][1]).p_result;
+    const msg = draftOf(message({ audience: { group: 'members', days: 0, plan: '', batch: '', trainer: '', names: ['Preeti'] } }));
+    await executeTask({ id: 't-look-1', drafts: [msg] }, d, deps);
+    const sent = (deps.sendMessage as unknown as { mock: { calls: unknown[][] } }).mock.calls[0][2] as { once: string };
+    const first = resultSent(0).drafts[0];
+    expect(first).toMatchObject({ tool: 'draft_message', requestId: msg.requestId });
+    expect(sent.once.startsWith(`${String(first.once)}-`)).toBe(true);
+    const ext = draftOf({ tool: 'extend', input: { member: 'Pooja', days: 7, reason: 'travel' } });
+    await executeTask({ id: 't-look-2', drafts: [ext] }, d, deps);
+    expect(resultSent(1).drafts[0]).toEqual({ tool: 'extend', requestId: ext.requestId, membershipId: (ext as { membershipId?: string }).membershipId });
+    expect((ext as { membershipId?: string }).membershipId).toBeTruthy();
+  });
+
+  it('the server found the work: no credit comes back, and the next try takes none', async () => {
+    const asked: string[] = [];
+    const { deps, writer } = fakeDeps({
+      rpc: vi.fn(async (fn: string) => {
+        asked.push(fn);
+        if (fn === 'owner_ai_refund') throw new Error('TASK_DONE');
+        return { balance: 41 } as never;
+      }) as unknown as ExecuteDeps['rpc'],
+    });
+    (writer.addExpense as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => { throw new Error('offline'); });
+    const expense = draftOf({ tool: 'add_expense', input: { amount: 1500, category: 'repairs', date: '', method: 'none', note: '' } });
+    expect(await executeTask({ id: 't-look-3', drafts: [expense] }, d, deps)).toMatchObject({ ok: false, refunded: false, paid: true });
+    expect(await executeTask({ id: 't-look-3', drafts: [expense] }, d, deps)).toMatchObject({ ok: true });
+    expect(asked).toEqual(['owner_ai_spend', 'owner_ai_refund']);
+  });
+
   it('R-1253: a group message is sent with its members without the app; a message to everyone without them', async () => {
     const { deps } = fakeDeps();
     const id = sentAt(NOW, 'reminder').id;

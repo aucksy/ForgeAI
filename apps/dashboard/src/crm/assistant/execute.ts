@@ -126,6 +126,9 @@ export function errorCode(err: unknown): string {
 
 const CALM_FAIL = 'This did not save. Check the internet and try again.';
 
+/** R-946: the first part of the once-only id of a message: the same for every try of one draft. */
+const sendAction = (requestId: string): string => `ai${onceHash(requestId)}${onceHash(`${requestId}:send`)}`;
+
 // ------------------------------------------------------------------ one step
 
 async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepResult> {
@@ -262,7 +265,7 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
         const id = await once(`${dr.requestId}:send`, async () => {
           // R-946: the once-only id comes from the draft's requestId, so a retry after a lost answer sends ONE message
           // (supabase 0140), even when the page lost its own done list.
-          const once = onceIdOf(`ai${onceHash(dr.requestId)}${onceHash(`${dr.requestId}:send`)}`, JSON.stringify([draft, reach.appIds ?? null, sendAt]));
+          const once = onceIdOf(sendAction(dr.requestId), JSON.stringify([draft, reach.appIds ?? null, sendAt]));
           const note = { title: draft.title, body: draft.body, sendAt: when && when.ok ? when.at : null, members: left ?? null };
           const m = await deps.withNote(note, () => deps.sendMessage(deps.key, draft, { to: reach.appIds, sendAt, once }));
           return `${m.id}|${m.recipients}`;
@@ -318,7 +321,15 @@ function failWords(dr: Draft, err: unknown): Line {
 
 /** A short record of what was done, kept with the task (owner_ai_spend p_result, 20 000 letters at most). */
 function resultOf(task: Task): Record<string, unknown> {
-  return { drafts: task.drafts.map((d) => ({ tool: d.tool, requestId: d.requestId })) };
+  // R-1421 (0232): and what the server needs to see that the work is there, so a credit comes back only when it is not.
+  return {
+    drafts: task.drafts.map((d) => ({
+      tool: d.tool,
+      requestId: d.requestId,
+      ...(d.tool === 'extend' ? { membershipId: d.membershipId } : {}),
+      ...(d.tool === 'draft_message' ? { once: sendAction(d.requestId) } : {}),
+    })),
+  };
 }
 
 async function run(task: Task, d: PlanData, deps: ExecuteDeps): Promise<ExecuteResult> {

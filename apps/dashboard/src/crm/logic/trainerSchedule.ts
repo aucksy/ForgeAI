@@ -403,6 +403,8 @@ export function scheduleErrorWords(err: unknown, trainerName = 'This trainer'): 
   const t = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err);
   if (/\bTRAINER_BUSY\b/.test(t)) return `${trainerName} was just booked at this time on another screen. Pick another time.`;
   if (/\bMEMBER_BUSY\b/.test(t)) return 'This member was just booked at this time on another screen. Pick another time.';
+  // R-1421 (0232): the last class was booked on another screen a moment ago.
+  if (/\bNO_CLASSES\b/.test(t)) return 'The last personal-training class of this member was just booked on another screen. Sell more first, or cancel a booking.';
   if (/\bOUTSIDE_HOURS\b/.test(t)) return `This is outside ${trainerName}’s working hours.`;
   if (/\bPAST\b/.test(t)) return TRAINER_WORDS.past;
   if (/\bTOO_FAR\b/.test(t)) return TRAINER_WORDS.tooFar;
