@@ -591,7 +591,7 @@ class ALookBeforeTheCloudCheck(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with open(os.path.join(HERE, "..", "..", "docs", "qa", "test-faults.jsonl"), encoding="utf-8") as f:
+        with open(os.path.join(HERE, "fixtures", "one-fault-row.jsonl"), encoding="utf-8") as f:
             cls.GOOD = f.read().strip().splitlines()[-1]
 
     def look(self, ref="check/x", rows=None, guard=(0, ""), head=None, dirty="", git=None):
