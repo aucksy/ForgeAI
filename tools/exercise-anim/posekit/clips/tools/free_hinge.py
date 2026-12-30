@@ -43,13 +43,14 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     LM=78.; FF,FB=np.array([-.10,-.214]),np.array([.10,.455]); hzm=.805; Sm=shs(0,hzm,LM); PX=2.36
     x0,z0=.225,float(Sm[1])-.651; RM=math.hypot(PX-x0,z0-.05)
     # 30 Dec 2026: the free forearm lies ACROSS the top of the front thigh, 5 cm above the knee, the open hand hangs over the inner side of the knee (before, it hung in front of the knee with a fist: no support to see)
-    import json,os; from free_hand import flat as FH2_; MR_=json.loads(os.environ.get("MRW","[0,-4,-3, 0.285,-0.372,0.645, -0.985,0.0,0.09, -0.82,0.12,-0.45]"))
-    fE,fD,fF,fN=np.array(MR_[3:6]),un(MR_[6:9]),un(MR_[9:12]),un([.07,.65,-.755]); fN=un(fN-fF*(fN@fF)); fQ,fB=FH2_("R",(fE+fD*.2536+fN*.034+fF*.106).tolist(),fN.tolist(),fF.tolist(),(14,16,10))
+    # 30 Dec 2026, evening: in the film that forearm was hidden behind the thigh and the hand seemed to hang in the air; now the PALM lies on the top of the front thigh, just above the knee, fingers over its inner side, elbow out (ATHLEAN-X: "place your non-working hand on your forward thigh")
+    import json as js_,os as os_; from free_hand import flat as FH2_; MR_=js_.loads(os_.environ.get("MRW","[0,-4,-3, 0.095,-0.343,0.606, -0.70,-0.33,-0.63, 1,-0.5,0.3, 14,20,12, 0.45,0.59,-0.67]"))
+    fF,fN=un(MR_[6:9]),un(MR_[15:18]); fN=un(fN-fF*(fN@fF)); fQ,fB=FH2_("R",(np.array(MR_[3:6],float)-fN*.002).tolist(),fN.tolist(),fF.tolist(),tuple(MR_[12:15]))
     def md(u):
-        z=z0+.355*u; x=PX-math.sqrt(RM*RM-(z-.05)**2); a=math.asin((z-.05)/RM); return dict(root=root(0,hzm,LM),lean=LM,footR=[-.115,FF[1],.074,0,0,-6,0],kneeR=[-.10,-1,0],footL=[.115,FB[1],.074+.0,0,0,14,0],kneeL=[.22,-1,0],handL=[x,float(Sm[0])+.02+.09*u,z],handleL=[-math.cos(a),0,math.sin(a)],poleL=[.8,-.6,.6],square=True,**fQ,poleR=[1,.1,-.5],bones={**NECK,**fB,"clavicle.L":[0,-12+24*u,0],"clavicle.R":MR_[:3],"neck01":[-6,0,0],"head":[-8,0,0]})
+        z=z0+.355*u; x=PX-math.sqrt(RM*RM-(z-.05)**2); a=math.asin((z-.05)/RM); return dict(root=root(0,hzm,LM),lean=LM,footR=[-.115,FF[1],.074,0,0,-6,0],kneeR=[-.10,-1,0],footL=[.115,FB[1],.074+.0,0,0,14,0],kneeL=[.22,-1,0],handL=[x,float(Sm[0])+.02+.09*u,z],handleL=[-math.cos(a),0,math.sin(a)],poleL=[.8,-.6,.6],square=True,**fQ,poleR=MR_[9:12],bones={**NECK,**fB,"clavicle.L":[0,-12+24*u,0],"clavicle.R":MR_[:3],"neck01":[-6,0,0],"head":[-8,0,0]})
     def mt(q,I):
         h=np.asarray(q["hand.L"][:3],float); p=np.array([PX,h[1],.05]); d=un(p-h); g=lambda k:(h+d*k).tolist(); return {"e":g(-.05),"s":g(.36),"j":p.tolist(),"c":g(.135),"c2":g(.155),"p":g(.16),"q":g(.23)}
-    CH["meadows_row"]=C_("Meadows Row","upper_back","lats rear_delts biceps",126,26,U(1.0,.4,1.9,.2),J(5),{f"p{i}":md(i/4) for i in range(5)},at={"start":0,"end":1},env=LATS,track=mt,place="free",hand="bar",fill=.88,   # from behind and near: the long bar leaves the picture (29 Dec 2026)
+    CH["meadows_row"]=C_("Meadows Row","upper_back","lats rear_delts biceps",28,24,U(1.0,.4,1.9,.2),J(5),{f"p{i}":md(i/4) for i in range(5)},at={"start":0,"end":1},env=LATS,track=mt,place="free",hand="bar",fill=1.0,   # from the head side (30 Dec 2026, evening): the hand on the thigh, the grip and the elbow are seen; the long bar leaves the picture
         machine=[rod("bar",P("s"),P("j"),.014,"chrome",in_view=False),rod("sleeve",P("e"),P("s"),.0245,"chrome",hold="L"),rod("collar",P("c"),P("c2"),.036,"chrome"),rod("plate",P("p"),P("q"),.125,"iron")])
     # ---- 45-degree back extension: pads under the front of the thighs, rollers behind the ankles; only the hips fold
     HB=np.array([-.02,1.02]); ax=np.array([.7071,-.7071]); nb=np.array([-.7071,-.7071]); AB=HB+ax*.9177   # ax = from the hips to the heels, nb = to the front of the body

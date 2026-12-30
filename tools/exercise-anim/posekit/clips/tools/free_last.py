@@ -115,7 +115,7 @@ def add(CH,C_,LEG,NECK,QUAD):
     CH["plate_pinch"]=C_("Plate Pinch","forearms","",16,8,[[0,"start"],[1.9,"end","linear"],[4.2,"hold","linear"],[PT_,"start2","linear"]],["start","end"],{},fn=pip,parts=7,knots=81,us=[0,.7/PT_,1.1/PT_,1.5/PT_,1.9/PT_,3/PT_,5.1/PT_],at={"start":0,"end":1.9/PT_,"hold":4.2/PT_,"start2":1},env={"FA_FORE":"1","FA_ONE_SIDE":"L"},track=lambda q,I:{"c":(np.array(q["hand.L"][:3],float)+PC).tolist()},place="free",hand="bar",
         machine=[rod("plate 1",P("c",-.0222,0,0),P("c",-.0008,0,0),RPL,"iron",held=True),rod("plate 2",P("c",.0008,0,0),P("c",.0222,0,0),RPL,"iron",held=True)])
     # ==== hand gripper, left hand: forearm level, thumb and spring up, one handle in the palm, the other in the fingers; only the fingers close (tools/gripfit.py). Close-up camera
-    GG=RG["gripper"]; GX=np.array(GG["axis"],float); GSP=np.array(GG["spring"],float); GO=.7
+    GG=RG["gripper"]; GX=np.array(GG["axis"],float); GSP=np.array(GG["spring"],float); GO=.55
     def grp(u):
         w=GO*(1-u); AW["gw"]=w; S=shs(0,.990,1); f0=un([.02,-1,.42]); aim,d,n=turned_hand(f0,[-1,0,0],-8); z=np.cross(n,d)
         return dict(root=root(0,.990,1),lean=1,foot=[.13,0,.074,0,0,8,0],knee=[.12,-1,0],upperL=[.10,-.52,-.85],foreL=f0.tolist(),exact=True,handleL=(np.stack([n,d,z],1)@np.array([-.06744,.29604,.95279])).tolist(),fist_aimL=aim,poleL=[.3,.9,-.4],armR=dict(up=7,fwd=4,bend=14),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={"neck01":[12,10,0],"head":[13,10,0],"clavicle.L":[0,0,0],"clavicle.R":[0,0,0],**fing("gripper",w),**fing("barroll",.8,"R")})
@@ -123,7 +123,7 @@ def add(CH,C_,LEG,NECK,QUAD):
         import flowkit as FK; w=AW["gw"]; M=FK.b.M[FK.b.i["wrist.L"]]; g=lambda p:(M@np.r_[np.array(p,float),1])[:3].tolist(); h2=[[np.interp(w,GG["w"],[v[j][i] for v in GG["h2"]]) for i in range(3)] for j in(0,1)]; h1=GG["h1"]
         top=lambda a,c:np.array(a,float)+un(np.array(a,float)-np.array(c,float))*.016
         return {"a":g(h1[0]),"b":g(h1[1]),"c":g(h2[0]),"d":g(h2[1]),"s1":g(GSP-GX*.008),"s2":g(GSP+GX*.008),"s":g(GSP),"ta":g(GSP),"tc":g(GSP)}
-    CH["hand_gripper"]=C_("Hand Gripper","forearms","",-95,8,[[0,"start"],[1.3,"end"],[2.3,"end2","linear"],[4.8,"start2"],[5.1,"start2"]],["start","end"],{},fn=grp,parts=6,knots=61,us=[0,.2,.4,.6,.8,1],at={"start":0,"end":1,"end2":1,"start2":0},env={"FA_FORE":"1","FA_ONE_SIDE":"L"},track=gtr,place="free",hand="bar",lens=223,fill=4.71,offset=[.051,-.154,.457],
+    CH["hand_gripper"]=C_("Hand Gripper","forearms","",-78,14,[[0,"start"],[1.3,"end"],[2.3,"end2","linear"],[4.8,"start2"],[5.1,"start2"]],["start","end"],{},fn=grp,parts=6,knots=61,us=[0,.2,.4,.6,.8,1],at={"start":0,"end":1,"end2":1,"start2":0},env={"FA_FORE":"1","FA_ONE_SIDE":"L"},track=gtr,place="free",hand="bar",lens=223,fill=4.71,offset=[.0585,-.189,.457],
         machine=[rod("handle 1",P("a"),P("b"),.010,"chrome",held=True),rod("handle 2",P("c"),P("d"),.010,"chrome",held=True),rod("arm 1",P("a"),P("ta"),.0045,"chrome",held=True),rod("arm 2",P("c"),P("tc"),.0045,"chrome",held=True),rod("spring",P("s1"),P("s2"),.017,"iron",held=True)])
     # ==== burpee: squat with the hands between the feet, feet jump back, one push-up, feet jump in, jump up with the arms overhead. Shown slower than in a set (one in 5 s) so that each step can be seen
     from free_legs import heel; from free_push import PK9_ as PK9; TB_=5.1; YH=-.283; WF=np.array([.215,YH,-.0005]); n0_=un(GF["n"]); y0_=un(np.array([0,1.,0])-n0_*n0_[1]); CC=np.array(GF["c"]); CN,CY,CZ=float(CC@n0_),float(CC@y0_),float(CC@np.cross(n0_,y0_))
@@ -159,7 +159,7 @@ def add(CH,C_,LEG,NECK,QUAD):
             if best is None or v<best[0]-1e-9: best=(v,M)
         return best[1]
     PH1=PH2=np.array([-.662,.085,-.0005]); AL=[.170,-.560,.074]   # the support hand stays at one place, 50 deg from the side
-    TG=dict(hip=[[0,0,.117],[-.04,-.02,.130],[-.02,-.02,.125],[-.10,-.13,.360],[-.170,-.08,.622],[-.03,-.110,.530],[.03,-.555,.988]])
+    TG=dict(hip=[[0,0,.091],[-.04,-.02,.130],[-.02,-.02,.125],[-.10,-.13,.360],[-.170,-.08,.622],[-.03,-.110,.530],[.03,-.555,.988]])
     def eul_(M): return M
     TG["R"]=[euler((-90,0,0)),trunk_to(np.array(TG["hip"][1]),[-.424,.279,.325],.55,[.2,.65,-.7]),trunk_to(np.array(TG["hip"][2]),[-.317,.208,.476],.83,[.10,.80,-.5]),trunk_to(np.array(TG["hip"][3]),[-.484,.154,.560],.62,[.40,.88,-.2]),trunk_to(np.array(TG["hip"][4]),[-.603,.114,.572],.27,[.534,.847,0]),euler((2,0,0)),euler((2,0,0))]
     tw_=lambda t:float(np.interp(t,[0,.5,1.6,2.1,3.1,3.6,4.5,5.0,6.1,6.6,7.6,8.1,9.4,9.7],[0,.35,1.35,1.65,2.55,2.85,3.55,3.80,4.75,4.95,5.85,6.05,7.35,7.8]))
@@ -188,13 +188,14 @@ def add(CH,C_,LEG,NECK,QUAD):
         n1=n2=None
         for k in range(161):
             R_,_,_,_,F_=tst(TM*k/160); n1=FKT.unwrap(R_,n1 or [-90,0,0]); n2=FKT.unwrap(F_,n2 or [-90,0,0]); TBL.append((n1,n2))
+    import os as os_; NL_=float(os_.environ.get("TGN","-9"))
     def tgu(u):
         if not TBL: table()
-        t=u*TT_; t=tw_(min(t,TT_-t)); R_,h,a,kd,F_=tst(t); h=h+np.array([0,0,.016*bump_(.25,1.5,t)]); t9=t+.29*sm(4.885,5.20,t); n1,n2=TBL[int(round(t/TM*160))]; r=FKT.unwrap(R_,n1); fr=FKT.unwrap(F_,n2); ro=h+R_@np.array([0,.054,-.012]); S=h+R_@np.array([-.205,-.025,.471])
+        t=u*TT_; t=tw_(min(t,TT_-t)); R_,h,a,kd,F_=tst(t); h=h+np.array([0,0,.024*bump_(.20,1.6,t)]); t9=t+.29*sm(4.885,5.20,t); n1,n2=TBL[int(round(t/TM*160))]; r=FKT.unwrap(R_,n1); fr=FKT.unwrap(F_,n2); ro=h+R_@np.array([0,.054,-.012]); S=h+R_@np.array([-.205,-.025,.471])
         p=lin(HR,t)+np.array([0,0,.19*bump_(4.95,5.85,t)+.035*bump_(4.96,5.40,t)]); fd=un(lin(FR,t9)); nn=un(lin(NR,t9)); E1=np.array([-.424,.276,.056]); W_=p-fd*.07+np.array([0,0,.0256]); el=lin([(S+W_)/2+[-.06,.07,-.03],E1,(S+W_)/2+[-.1,.12,0],(S+W_)/2+[-.1,.12,0],(S+W_)/2+[-.1,.12,0],(S+W_)/2+[-.03,.2,0],(S+W_)/2+[-.03,.2,0]],t)+np.array([0,0,.03*bump_(.35,1.60,t)]); q_=R_.T@(el-(S+W_)/2); lie_=1-sm(1.0,2.4,t)
-        mx=np.array([-1.,1,1]); hR,xR,aR=flat_on(p*mx,nn*mx,fd*mx); lk=1-sm(5.0,5.8,t)   # eyes on the bell until the kneel, then to the front
+        mx=np.array([-1.,1,1]); hR,xR,aR=flat_on(p*mx,nn*mx,fd*mx); lk=1-sm(5.0,5.8,t); li_=sm(.15,.85,t); nk_=-4*lk*sm(1,2.4,t)+9*li_*(1-sm(.8,2.2,t))+NL_*(1-li_)   # eyes on the bell until the kneel, then to the front; NL_ = the head lies on the floor (30 Dec 2026, look 5v: it was 9 cm in the air)
         return dict(root=ro.tolist(),lean=r[0],roll=r[1],turn=r[2],footL=[*AL,0,0,8,0],footR=[*a.tolist(),*fr,TOR(t)],kneeL=lin(KDL,t).tolist(),kneeR=kd.tolist(),upperL=[.025,.0,1],foreL=[-.025,.0,1],exact=True,handleL=[-1,0,0],fist_aimL=turned_hand([0,0,1],[0,-1,0],0)[0],poleL=[.6,.5,0],handR=hR,handleR=xR,fist_aimR=aR,poleR=un([-q_[0],-q_[1],q_[2]]).tolist(),
-            bones={"neck01":[-4*lk*sm(1,2.4,t)+9*(1-sm(.8,2.2,t)),30*lk*sm(.35,1.35,t),0],"head":[-4*lk*sm(1,2.4,t)+9*(1-sm(.8,2.2,t)),30*lk*sm(.35,1.35,t),0],"clavicle.L":[0,0,4],"clavicle.R":[0,0,0],**flatf("R")})
+            bones={"neck01":[nk_,30*lk*sm(.35,1.35,t),0],"head":[nk_,30*lk*sm(.35,1.35,t),0],"clavicle.L":[0,0,4],"clavicle.R":[0,0,0],**flatf("R")})
     def tgb(q,I):
         h,ax=np.array(q["hand.L"][:3],float),un(np.array(q["hand.L"][3:6],float)); f=un(np.asarray(I["L"]["wrist"],float)-I["L"]["elbow"]); d=un(-.638*f+.770*np.cross(ax,f)); g=lambda k,x=0:(h+d*k+ax*x).tolist(); return {"b":g(.172),"hl":g(0,.062),"hr":g(0,-.062),"kl":g(.085,.050),"kr":g(.085,-.050)}
     CH["turkish_get_up"]=C_("Turkish Get-Up","abs","front_delts obliques glutes",-76,9,[[0,"lie"],[1.85,"elbow","linear"],[3.35,"hand","linear"],[4.75,"hips","linear"],[6.35,"under","linear"],[7.85,"kneel","linear"],[TT_/2-.2,"stand","linear"],[TT_/2+.2,"stand2","linear"],[TT_,"end","linear"]],["start","end"],{},fn=tgu,parts=9,knots=389,us=[x/TT_ for x in(0,1.85,3.35,4.75,5.6,6.35,7.85,8.7,9.6)],at={"lie":0,"elbow":1.85/TT_,"hand":3.35/TT_,"hips":4.75/TT_,"under":6.35/TT_,"kneel":7.85/TT_,"stand":(TT_/2-.2)/TT_,"stand2":(TT_/2+.2)/TT_,"end":1},env={"FA_FRONT":"1",**LEG},track=tgb,place="free",hand="bar",
@@ -232,8 +233,8 @@ def add(CH,C_,LEG,NECK,QUAD):
         a_=2*math.pi*i/32-math.pi/2; d_=np.array([math.cos(a_),math.sin(a_)]); bk=(1+d_[1])/2; r_=float((HB_[:,:2]@d_-cy*d_[1]).max())+.004+.012*bk; RGO.append([r_*d_[0],cy+r_*d_[1],EY[2]+.012*bk])
     STR=[[x,y,z+h] for h in(-.009,.009) for x,y,z in RGO]; MZ=1.09*(1.6430-HP[2]); my=near_(0,MZ,.012); LE=lambda m_,k:[m_*(EY[0]+.10*k),ey_y+.006-k,EY[2]]; NS=lambda x,z:[x,near_(x,z,.006)-.006,z]; NZ0,NZ1=EY[2]-.012,EY[2]-.047   # the face of the film stands about 1 cm further out than in the sketch: lenses, nose and mouth come out by that much (30 Dec 2026: they lay under the skin)
     def lane(q,I):
-        d=AT_S["u"]*6*FL_; o={f"f{i}":[-.72,-1.80+FL_*i+d%(2*FL_),ZW] for i in range(14)}; o_=b.M[HI][:3,3]; T_=b.M[HI][:3,:3]@b.R[HI][:3,:3].T; g=lambda v:(o_+T_@np.array(v,float)).tolist()
-        return {**o,"h0":g([0,0,0]),"h1":g([0,1,0]),"h2":g([0,0,1]),"la":g(LE(1,0)),"lb":g(LE(1,.029)),"ra":g(LE(-1,0)),"rb":g(LE(-1,.029)),"ma":g([0,my+.004,MZ]),"mb":g([0,my-.011,MZ]),"n0":g(NS(.011,NZ0)),"n1":g(NS(.018,NZ1)),"n2":g(NS(-.004,NZ1-.004))}
+        d=AT_S["u"]*6*FL_; o={f"f{i}":[-.72,-1.80+FL_*i+d%(2*FL_),ZW] for i in range(14)}; o_=b.M[HI][:3,3]; T_=b.M[HI][:3,:3]@b.R[HI][:3,:3].T; g=lambda v:(o_+T_@np.array(v,float)).tolist(); in_=.035*sm(.62,.80,float((T_@np.array([0.,1.,0.]))[2])); gi=lambda v:g(np.array(v,float)+[0,in_,0])   # face down: nose and mouth go into the head (30 Dec 2026, look 5v: they floated under the face as 2 black crumbs)
+        return {**o,"h0":g([0,0,0]),"h1":g([0,1,0]),"h2":g([0,0,1]),"la":g(LE(1,0)),"lb":g(LE(1,.029)),"ra":g(LE(-1,0)),"rb":g(LE(-1,.029)),"ma":gi([0,my+.004,MZ]),"mb":gi([0,my-.011,MZ]),"n0":gi(NS(.011,NZ0)),"n1":gi(NS(.018,NZ1)),"n2":gi(NS(-.004,NZ1-.004))}
     GOG=[dict(name="goggle strap",shape="strap",size=[.004,2,*[round(float(x),5) for v in STR for x in v]],frame=[P("h0"),P("h1"),P("h2")],mat="iron",check=False),rod("goggle L",P("la"),P("lb"),.023,"iron",check=False),rod("goggle R",P("ra"),P("rb"),.023,"iron",check=False),rod("mouth",P("ma"),P("mb"),.0125,"iron",check=False),rod("nose 1",P("n0"),P("n1"),.0028,"iron",check=False),rod("nose 2",P("n1"),P("n2"),.0028,"iron",check=False)]
     # the pool: its top line stands at the height of the back; the head makes a wave, and behind that wave is a hollow with air for the mouth (29 Dec 2026)
     WP=[(-1.62,1.022),(-1.15,1.022),(-1.02,1.030),(-.93,1.046),(-.87,1.044),(-.81,1.006),(-.76,.950),(-.71,.924),(-.65,.919),(-.59,.935),(-.52,.973),(-.44,1.006),(-.34,1.022),(1.62,1.022)]; WX=-.60; WD=round(-WX*math.sin(rad(3)),4); WT=[v for y,z in WP for v in(y,round(z-WD,4))]

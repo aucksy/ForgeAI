@@ -21,6 +21,10 @@ def gap(P,a,c): d=un(c-a); t=np.clip((P-a)@d,0,np.linalg.norm(c-a)); return floa
 b.reset(); PP=loc(b.skin(PAL)); C=np.array(HF["c"],float)-y*(float(sys.argv[2]) if len(sys.argv)>2 else .010)
 while gap(PP,C+A*.045,C-A*.050)>-.001: C=C-x*.0004   # the first handle lies in the palm
 h1=np.stack([C+A*.040,C-A*.064]); sp=C+e*R_+A*.068; o_=dict(w=[],angles=[],h1=h1.round(5).tolist(),h2=[],spring=sp.round(5).tolist(),axis=np.cross(A,e).round(5).tolist())
+HK=json.loads(sys.argv[3]) if len(sys.argv)>3 else {"5":[38,44,30,40],"4":[34,46,22,36]}   # 30 Dec 2026 (look 5u): the little finger lay straight BEHIND the handle: least bend of the middle and the end joint, closed and open
+def hook(f,w,q):
+    if f not in HK: return 0.
+    h=HK[f]; k=w/.9; return 1.2*(max(0,h[0]+(h[2]-h[0])*k-q[1])+max(0,h[1]+(h[3]-h[1])*k-q[2]))
 PREV={}; print(HF["angles"])
 for w in(.9,.75,.6,.45,.3,.15,0):
     al=math.radians(20.5*w); rot=lambda v:(lambda d:sp+A*((d@A)*math.cos(al)-(d@e)*math.sin(al)*0)+e*((d@e)*math.cos(al)-(d@A)*math.sin(al))-A*(d@e)*math.sin(al)*0+A*(d@A)*0)(v-sp); h2=np.stack([rot(h1[0]+e*2*R_),rot(h1[1]+e*2*R_)]); o={"1":TH1}; s={}
@@ -28,7 +32,7 @@ for w in(.9,.75,.6,.45,.3,.15,0):
         S2,S3,S1=[on(f"finger{f}-{j}") for j in "231"]; q=np.array(PREV.get(f,HF["angles"][f]),float); w0=np.array(PREV.get(f,HF["angles"][f]),float)
         def cost(q):
             put({f:list(q)}); X=[loc(b.skin(s_)) for s_ in(S2,S3,S1)]; g2,g3,g1=[gap(v,*h2) for v in X]; gh=min(gap(v,*h1) for v in X)
-            return (abs(g2+.0008)*(1 if g2>-.0008 else 4)+abs(g3+.0008)*(1 if g3>-.0008 else 4)+max(0,-.0008-g1)*4+max(0,-.0010-gh)*4)*1000+(.05*float(np.abs(q-w0).sum())+.4*float(np.maximum(0,w0-q-.5).sum()) if w<.9 else .03*float(np.abs(q-[48.,32.,24.]).sum()))+.5*(max(0,6-q[1])+max(0,6-q[2])+max(0,q[1]-95)+max(0,q[2]-70)+max(0,-5-q[0]))+60*max(0,.75-side(f,2,*h2))+60*max(0,.60-side(f,3,*h2))+.02*abs((q[2]-HF["angles"][f][2])-.6*(q[1]-HF["angles"][f][1]))
+            return (abs(g2+.0008)*(1 if g2>-.0008 else 4)+abs(g3+.0008)*(1 if g3>-.0008 else 4)+max(0,-.0008-g1)*4+max(0,-.0010-gh)*4)*1000+(.05*float(np.abs(q-w0).sum())+.4*float(np.maximum(0,w0-q-.5).sum()) if w<.9 else .03*float(np.abs(q-[48.,32.,24.]).sum()))+.5*(max(0,6-q[1])+max(0,6-q[2])+max(0,q[1]-95)+max(0,q[2]-70)+max(0,(-22 if f=='5' else -10)-q[0]))+60*max(0,.75-side(f,2,*h2))+60*max(0,.60-side(f,3,*h2))+.02*abs((q[2]-HF["angles"][f][2])-.6*(q[1]-HF["angles"][f][1]))+hook(f,w,q)
         BEST=None   # three ways to begin: the last pose, and two hooks (29 Dec 2026: no finger bends back at its middle joint any more)
         for q in (np.array([48.,32.,24.]),np.array([22.,55.,25.]),np.array([10.,70.,45.]),np.array([-5.,60.,60.]),np.array([35.,75.,40.]),np.array([75.,60.,35.]),np.array([65.,75.,40.]),np.array([80.,40.,30.]),np.array([70.,45.,60.]),*([np.array(o['3'],float)] if f in '45' else [])) if w==.9 else (q,q+[4.,8.,5.],*([np.array(o['3'],float)] if f in '45' else [])):
             st=8.; c=cost(q)
