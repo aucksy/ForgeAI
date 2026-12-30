@@ -60,13 +60,15 @@ DATE: "I need all the exercise animations finished by January 11th, 3 p.m." (29 
   - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
 - [x] 4.5 Machines for the upper body: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
   - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
-- [ ] 4.6 Cables, triceps and press: A/specs, cards in experts/new.md. Proof: checks PASS with 1.3, pictures
+- [x] 4.6 Cables, triceps and press: A/specs, cards in experts/new.md. Proof: checks PASS with 1.3, pictures
+  - Proof (30 Dec 2026, 22:00): all films of this group passed the independent look and stand in "1 Finished" (401 of the 402 clips are finished; open is only hand_gripper).
 - [ ] 4.7 Curl and forearm: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
 - [x] 4.8 Crunch and sit-up, hips and legs on the floor: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
   - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
 - [x] 4.9 Plank and push-up: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
   - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
-- [ ] 4.10 Carry, whole body and cardio: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+- [x] 4.10 Carry, whole body and cardio: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+  - Proof (30 Dec 2026, 22:00): all films of this group passed the independent look and stand in "1 Finished" (401 of the 402 clips are finished; open is only hand_gripper).
 
 ## 5. Close
 - [ ] 5.1 C/make_folder.py after each group. Proof: its run line in C/last-count.txt (test: the three numbers add up to the newest films in READY). Scenario: still works: his folder
