@@ -63,7 +63,9 @@ on:
 # R-963 (10 Dec 2026): the same trial (the same `only` list, the same branch) started again replaces the older one, which is still
 # using free Macs the newer one needs. Different trials still run side by side.
 concurrency:
-  group: ${{ inputs.only && format('ios-trial-{0}-{1}{2}', github.ref, inputs.only, (inputs.update_without_workout || inputs.photos_old_addresses) && '-proof' || '') || format('ios-{0}', github.ref) }}
+  # 29 Dec 2026 (R-1293): GitHub refuses a group name of 400 letters or more, and a list of 28 trials passed that (run
+  # 52551510325 ended before its first job). So a LIST gets its run number; one trial alone keeps the rule above.
+  group: ${{ contains(inputs.only, ',') && format('ios-list-{0}', github.run_id) || inputs.only && format('ios-trial-{0}-{1}{2}', github.ref, inputs.only, (inputs.update_without_workout || inputs.photos_old_addresses) && '-proof' || '') || format('ios-{0}', github.ref) }}
   cancel-in-progress: ${{ inputs.only && true || false }}
 
 # R-1099 12a A3.1: the trial switches, in ONE table ("<trial>:<switch> ..."). A trial named here gets that stand-in in

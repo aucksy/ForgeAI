@@ -114,7 +114,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "PARTLY. An independent reader opened all 13 pictures and said OK for each movement, 29 Dec 2026. exercisePictures.test.ts and phase0RestLateCredits.test.ts are green in 52436917062, first attempt. The pages on a phone come with the whole round of version 0.89.0"
+      "evidence": "PARTLY. An independent reader opened all 13 pictures and said OK for each movement, 29 Dec 2026. exercisePictures.test.ts and phase0RestLateCredits.test.ts are green in 52436917062, first attempt. Whole Android round 52557967371 on version 0.89.0 (543bd5ab2), 29 Dec 2026: 11 of 11 parts green, first attempt; it opens exercise pages, no part looks at each of the 13 by name"
     },
     "G7_delivered": {
       "done": false,

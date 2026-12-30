@@ -184,6 +184,15 @@ class Workflow(unittest.TestCase):
         self.assertIn("ios-trial-", self.wf)
         self.assertRegex(self.wf, r"run-name:.*iPhone trial only=")
 
+    def test_a_long_list_of_trials_never_stands_in_the_group_name(self):
+        """GitHub ends a run before its first job when the group name has 400 letters or more (run 52551510325: 28
+        names). So a list gets its run number, and only one trial alone stands in the name by its own words."""
+        group = re.search(r"\nconcurrency:\n(?:\s*#.*\n)*\s+group: (.+)\n", self.wf).group(1)
+        self.assertTrue(group.startswith("${{ contains(inputs.only, ',') && format('ios-list-{0}', github.run_id) || "),
+                        group)
+        self.assertGreater(len(",".join(TRIAL)), 400)  # the whole list is too long for a name
+        self.assertLess(max(map(len, TRIAL)), 100)
+
     def test_every_flow_step_runs_when_named(self):
         for name in TRIAL:
             self.assertIn(f"',{name},'", self.wf, name)

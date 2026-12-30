@@ -37,6 +37,40 @@ class Stamp(unittest.TestCase):
         self.assertFalse(R.stamp_ok(SHA, self.path))
 
 
+class FreshStamp(unittest.TestCase):
+    """R-1050 (owner, 30 Dec 2026): scripts/release.py does not do the same long check twice within 30 minutes."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.path = Path(d.name) / "release-preflight.json"
+
+    def test_a_clean_pass_counts_for_30_minutes(self):
+        R.write_stamp(SHA, self.path, now=1000.0, known="")
+        self.assertEqual(R.fresh_stamp(self.path, now=1000.0 + 29 * 60), SHA)
+        self.assertIsNone(R.fresh_stamp(self.path, now=1000.0 + 31 * 60))
+
+    def test_known_problems_or_no_list_means_the_gate_must_run(self):
+        """The rehearsal passes with known problems; the tag needs his go for them, and only the gate reads it."""
+        for known in ("Known problems in this version: 1.", None):
+            R.write_stamp(SHA, self.path, now=1000.0, known=known)
+            self.assertIsNone(R.fresh_stamp(self.path, now=1001.0), known)
+            self.assertTrue(R.stamp_ok(SHA, self.path, now=1001.0))  # the tag guard's own question does not change
+
+    def test_no_broken_or_old_form_stamp(self):
+        self.assertIsNone(R.fresh_stamp(self.path))
+        for text in ("{bad", '{"sha": "%s", "passed_at": 1000.0}' % SHA):
+            self.path.write_text(text, encoding="utf-8")
+            self.assertIsNone(R.fresh_stamp(self.path, now=1001.0), text)
+
+    def test_papers(self):
+        for p in ("docs/changes/R-1.json", "docs/qa/test-faults.jsonl", "openspec/changes/x/tasks.md", "notes/x.md"):
+            self.assertTrue(R.is_paper(p), p)
+        for p in ("docs/legal/privacy.md", "apps/mobile/app.json", "scripts/release.py", "deploy/panel/worker.js",
+                  ".github/workflows/ci.yml", "PROGRESS.md"):
+            self.assertFalse(R.is_paper(p), p)
+
+
 class Checkout(unittest.TestCase):
     def test_the_checkout_must_be_the_commit_with_clean_cards(self):
         self.assertEqual(R.checkout_problems(SHA, SHA, ""), [])
@@ -84,6 +118,20 @@ class FaultLog(unittest.TestCase):
         ok, lines, _ = self.check([])
         self.assertFalse(ok)
         self.assertTrue(any(l.startswith("UNSORTED:") for l in lines))
+
+    def test_an_unsorted_iphone_red_is_information_an_android_one_stops(self):
+        """R-1050: an iPhone run has its own gate (TestFlight) and must not stop the Android release."""
+        ios = {**self.runs[0], "id": 12, "path": ".github/workflows/ios.yml", "sig": ["part: ios-r1060-door-light"]}
+        self.tf.fetch_runs = lambda since: [ios]
+        ok, lines, info = self.check([])
+        self.assertTrue(ok, lines)
+        self.assertFalse(any(l.startswith("UNSORTED:") for l in lines), lines)
+        self.assertTrue(any("does not stop Android: UNSORTED: ios.yml" in l for l in info), info)
+        self.tf.fetch_runs = lambda since: [ios, self.runs[0]]
+        ok, lines, _ = self.check([])
+        self.assertFalse(ok)
+        self.assertEqual(len([l for l in lines if l.startswith("UNSORTED:")]), 1)
+        self.assertIn("ci.yml", [l for l in lines if l.startswith("UNSORTED:")][0])
 
     def test_every_red_sorted_passes_and_reports(self):
         self.tf.fetch_runs = lambda since: list(self.runs)
