@@ -14,7 +14,7 @@
 
 ## 3. Check and land
 - [x] 3.1 A fresh critic, openspec/changes/offer-numbers-free/review.md. Proof: each point answered there.
-- [ ] 3.2 Cloud check with the database, openspec/changes/offer-numbers-free/verify.md. Proof: the run id there.
+- [x] 3.2 Cloud check with the database, openspec/changes/offer-numbers-free/verify.md. Proof: the run id there.
 - [ ] 3.3 docs/OWNER-INBOX.md row F662 with the landing. Proof: same push.
 - [ ] 3.4 Live after Aakash's yes: supabase/migrations/0234_offer_numbers_free.sql first, then the panel. Proof: the line in docs/qa/live-db-changes.txt.
 
