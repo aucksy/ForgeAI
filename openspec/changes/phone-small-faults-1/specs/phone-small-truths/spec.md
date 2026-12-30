@@ -46,6 +46,7 @@ While "Include photos in my backup" is on, the page "Backup and restore" SHALL s
 - **THEN** the file and the text are the same as before, byte for byte
 
 ### Requirement: A tap opens what its words say
+A tap on the gym widget, on the note about the two setup answers and on the rest alerts row SHALL open the page that its words name. The share sheet of a routine SHALL say where the other member opens the file.
 #### Scenario: F4 an old reading on the gym widget
 - **WHEN** the widget says that MettleUp must be opened to see how busy the gym is, and the member taps it
 - **THEN** the Gym tab opens; a tap on "Check in" opens the camera to check in
@@ -66,6 +67,7 @@ While "Include photos in my backup" is on, the page "Backup and restore" SHALL s
 - **THEN** it says where the other member opens the file
 
 ### Requirement: A trainer's new plan name reaches the phone
+A plan's folder SHALL take the trainer's new plan name only while it still has the name that the gym sent. A name that the member gave, or that the phone cannot explain, SHALL stay.
 #### Scenario: F6 the trainer renames a plan
 - **WHEN** a plan's folder has the name that the gym sent, and the gym sends a new version with a new name
 - **THEN** the folder has the new name
@@ -80,6 +82,7 @@ While "Include photos in my backup" is on, the page "Backup and restore" SHALL s
 - **THEN** the phone remembers that name, so the next rename by the trainer reaches the folder
 
 ### Requirement: A waiting watch update has a place
+While a connected watch has an older MettleUp than the phone, Settings and the watch page SHALL say so, and a tap SHALL open Play Store on the watch. No word SHALL promise that an update exists.
 #### Scenario: F7 the update waits
 - **WHEN** a connected watch has an older MettleUp than the phone
 - **THEN** Settings says "Older version on your watch" under "Your watch"; the page has a row that says so; a tap opens Play Store on the watch and says what to do there
@@ -95,6 +98,7 @@ While "Include photos in my backup" is on, the page "Backup and restore" SHALL s
 - **THEN** the words do not promise that it opens by itself
 
 ### Requirement: Shared routines and new plans follow the member's choices
+The text of a shared routine SHALL have the rep ranges that the routine's page shows. A plan that the app builds, and a swap that it offers in it, SHALL leave out each exercise that the member hid.
 #### Scenario: F8 a chosen rep range
 - **WHEN** the member chose a rep range in Settings and shares a routine
 - **THEN** in the text each exercise has the range that the routine's page shows; a timed exercise has its own
