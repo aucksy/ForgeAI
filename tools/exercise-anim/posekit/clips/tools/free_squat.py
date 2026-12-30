@@ -22,7 +22,7 @@ def add(CH,C_,LEG,NECK):
 
     # ---- overhead squat: a stick or an empty bar over the middle of the foot, arms locked, shoulders push up
     ov=lambda u:dict(hold=[.50,-.543*math.sin(rad(1+24*u)),.543*math.cos(rad(1+24*u))],handle=[-1,0,0],pole=[1,-.3,0],bones={**NECK,"clavicle.L":[0,0,14]})
-    CH["overhead_squat"]=C_("Overhead Squat","quads","glutes front_delts upper_back",38,8,U(2.4,.3,1.5,.3),J(5),squat(5,.215,18,.984,.450,1,25,lambda l:-.062,arms=ov),at={"start":0,"end":1},env=dict(LEG),place="free",hand="bar",track=lambda q,I:{"w":[0,*q["hand.L"][1:3]]},machine=[rod("stick",P("w",-.80,0,0),P("w",.80,0,0),.0145,"chrome",hold=True)])
+    CH["overhead_squat"]=C_("Overhead Squat","quads","glutes front_delts upper_back",22,8,U(2.4,.3,1.5,.3),J(5),squat(5,.215,18,.984,.450,1,25,lambda l:-.062,arms=ov),at={"start":0,"end":1},env=dict(LEG),place="free",hand="bar",track=lambda q,I:{"w":[0,*q["hand.L"][1:3]]},machine=[rod("stick",P("w",-.80,0,0),P("w",.80,0,0),.0145,"chrome",hold=True)])
     # ---- landmine squat: the bar turns round a joint on the floor; its end stays on the breastbone, so the body follows that circle
     LB,PY,PZ=2.15,-2.153,.03; FX,UX=.165,-.125
     def lm(n):

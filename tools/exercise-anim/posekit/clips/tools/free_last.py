@@ -213,11 +213,11 @@ def add(CH,C_,LEG,NECK,QUAD):
                     t_=t if t>=a else t+1.; h=b_-a; x=(t_-a)/h; return (2*x**3-3*x*x+1)*vs[i]+(x**3-2*x*x+x)*h*m[i]+(3*x*x-2*x**3)*vs[(i+1)%n]+(x**3-x*x)*h*m[(i+1)%n]
         return f
     TS=[0,.15,.28,.42,.55,.64,.70,.82,.92]   # goes in, long, catch, pull, push, past the hip, elbow out, half way, reach
-    SW={k:ring(TS,v) for k,v in dict(fw=[.640,.620,.440,.06,-.27,-.48,-.44,-.03,.46],dn=[.07,.10,.36,.46,.38,.15,.03,.03,-.02],ox=[-.01,-.01,.03,-.04,.005,.045,.105,.20,.09],
-        f0=[0,0,0,-.10,0,.05,.10,.05,0],f1=[-1,-1,-.35,-.10,.30,.85,.55,-.45,-.95],f2=[-.22,-.08,-1,-1,-1,-.50,-.85,-.90,-.35],n0=[0,0,0,0,-.2,-.7,-.6,-.25,0],n1=[-.1,.1,.95,1,.95,.35,.5,.80,.35],n2=[-1,-1,-.35,-.1,.2,.5,.2,-.5,-.95],
+    SW={k:ring(TS,v) for k,v in dict(fw=[.640,.620,.440,.06,-.27,-.48,-.44,-.03,.46],dn=[.07,.10,.36,.46,.38,.12,-.05,-.10,-.08],ox=[-.01,-.01,.03,-.04,.005,.045,.105,.20,.09],
+        f0=[0,0,0,-.10,0,.05,.42,.72,.10],f1=[-1,-1,-.35,-.10,.30,.85,.65,.10,-.95],f2=[-.22,-.08,-1,-1,-1,-.35,-.50,-.45,-.25],n0=[0,0,0,0,-.2,-.7,-.6,-.25,0],n1=[-.1,.1,.95,1,.95,.35,.5,.80,.35],n2=[-1,-1,-.35,-.1,.2,.5,.2,-.5,-.95],
         p0=[.6,.6,.75,.85,.6,.35,.3,.35,.5],p1=[-.9,-.9,-.85,-.55,-.7,-1,-1,-1,-1],p2=[.1,.1,.35,.1,-.1,-.1,0,.1,.1]).items()}
     def swm(u):
-        rl=33*math.cos(2*math.pi*(u-.13)); l=85.5; hip=np.array([0,0,ZB+.008*math.cos(4*math.pi*u)]); R_=euler((l,rl,0)); ro=hip+R_@np.array([0,.054,-.012]); br=sm(.52,.70,u)*(1-sm(.86,1.02,u)) if u>.3 else 1-sm(.86,1.02,u+1); hd=94*br; nk=(hd*1.+rl)/2
+        rl=33*math.cos(2*math.pi*(u-.13)); l=85.5; hip=np.array([0,0,ZB+.008*math.cos(4*math.pi*u)]); R_=euler((l,rl,0)); ro=hip+R_@np.array([0,.054,-.012]); br=sm(.50,.63,u)*(1-sm(.73,.88,u)); hd=94*br; nk=(hd*1.+rl)/2
         o=dict(root=ro.tolist(),lean=l,roll=rl,bones={"neck01":[-3,nk,0],"head":[-3,nk,0]})
         for s,m,x in(("L",1,u),("R",-1,(u+.5)%1)):
             S=hip+R_@np.array([m*.205,-.025,.471]); g=lambda k:SW[k](x); f=un([g("f0"),g("f1"),g("f2")]); n=np.array([g("n0"),g("n1"),g("n2")]); n=un(n-f*(n@f)); S_=S*[m,1,1]
@@ -230,17 +230,17 @@ def add(CH,C_,LEG,NECK,QUAD):
     ey_y=near_(EY[0],EY[2],.012); HB_=HQ[np.abs(HQ[:,2]-EY[2])<.012]; cy=float((HB_[:,1].min()+HB_[:,1].max())/2); RGO=[]
     for i in range(33):
         a_=2*math.pi*i/32-math.pi/2; d_=np.array([math.cos(a_),math.sin(a_)]); bk=(1+d_[1])/2; r_=float((HB_[:,:2]@d_-cy*d_[1]).max())+.004+.012*bk; RGO.append([r_*d_[0],cy+r_*d_[1],EY[2]+.012*bk])
-    STR=[[x,y,z+h] for h in(-.009,.009) for x,y,z in RGO]; MZ=1.09*(1.6430-HP[2]); my=near_(0,MZ,.012); LE=lambda m_,k:[m_*(EY[0]+.10*k),ey_y+.006-k,EY[2]]
+    STR=[[x,y,z+h] for h in(-.009,.009) for x,y,z in RGO]; MZ=1.09*(1.6430-HP[2]); my=near_(0,MZ,.012); LE=lambda m_,k:[m_*(EY[0]+.10*k),ey_y+.006-k,EY[2]]; NS=lambda x,z:[x,near_(x,z,.006)-.006,z]; NZ0,NZ1=EY[2]-.012,EY[2]-.047   # the face of the film stands about 1 cm further out than in the sketch: lenses, nose and mouth come out by that much (30 Dec 2026: they lay under the skin)
     def lane(q,I):
         d=AT_S["u"]*6*FL_; o={f"f{i}":[-.72,-1.80+FL_*i+d%(2*FL_),ZW] for i in range(14)}; o_=b.M[HI][:3,3]; T_=b.M[HI][:3,:3]@b.R[HI][:3,:3].T; g=lambda v:(o_+T_@np.array(v,float)).tolist()
-        return {**o,"h0":g([0,0,0]),"h1":g([0,1,0]),"h2":g([0,0,1]),"la":g(LE(1,0)),"lb":g(LE(1,.017)),"ra":g(LE(-1,0)),"rb":g(LE(-1,.017)),"ma":g([0,my+.004,MZ]),"mb":g([0,my-.003,MZ])}
-    GOG=[dict(name="goggle strap",shape="strap",size=[.004,2,*[round(float(x),5) for v in STR for x in v]],frame=[P("h0"),P("h1"),P("h2")],mat="iron",check=False),rod("goggle L",P("la"),P("lb"),.023,"iron",check=False),rod("goggle R",P("ra"),P("rb"),.023,"iron",check=False),rod("mouth",P("ma"),P("mb"),.012,"iron",check=False)]
+        return {**o,"h0":g([0,0,0]),"h1":g([0,1,0]),"h2":g([0,0,1]),"la":g(LE(1,0)),"lb":g(LE(1,.029)),"ra":g(LE(-1,0)),"rb":g(LE(-1,.029)),"ma":g([0,my+.004,MZ]),"mb":g([0,my-.011,MZ]),"n0":g(NS(.011,NZ0)),"n1":g(NS(.018,NZ1)),"n2":g(NS(-.004,NZ1-.004))}
+    GOG=[dict(name="goggle strap",shape="strap",size=[.004,2,*[round(float(x),5) for v in STR for x in v]],frame=[P("h0"),P("h1"),P("h2")],mat="iron",check=False),rod("goggle L",P("la"),P("lb"),.023,"iron",check=False),rod("goggle R",P("ra"),P("rb"),.023,"iron",check=False),rod("mouth",P("ma"),P("mb"),.0125,"iron",check=False),rod("nose 1",P("n0"),P("n1"),.0028,"iron",check=False),rod("nose 2",P("n1"),P("n2"),.0028,"iron",check=False)]
     # the pool: its top line stands at the height of the back; the head makes a wave, and behind that wave is a hollow with air for the mouth (29 Dec 2026)
     WP=[(-1.62,1.022),(-1.15,1.022),(-1.02,1.030),(-.93,1.046),(-.87,1.044),(-.81,1.006),(-.76,.950),(-.71,.924),(-.65,.919),(-.59,.935),(-.52,.973),(-.44,1.006),(-.34,1.022),(1.62,1.022)]; WX=-.60; WD=round(-WX*math.sin(rad(3)),4); WT=[v for y,z in WP for v in(y,round(z-WD,4))]
-    POOL=[dict(name="water",shape="water",size=[.004,-.34,*WT],at=[WX,0,0],mat="water",check=False),dict(name="water top",shape="water",size=[.004,.010,*[v for y,z in WP for v in(y,round(z+.52*math.sin(rad(3)),4))]],at=[.52,0,0],mat="waterline",check=False)]   # the line runs in front of him: it shows which part of the face is in the air
+    POOL=[dict(name="water",shape="water",size=[.004,-.34,*WT],at=[WX,0,0],mat="water",check=False,in_view=False),dict(name="water top",shape="water",size=[.004,.010,*[v for y,z in WP for v in(y,round(z+.52*math.sin(rad(3)),4))]],at=[.52,0,0],mat="waterline",check=False,in_view=False)]   # the line runs in front of him: it shows which part of the face is in the air
     AT_S={"u":0.}; sw0=swm
     def swm2(u): AT_S["u"]=u; return sw0(u)
     CH["swimming"]=C_("Swimming","","lats front_delts triceps",84,3,[[0,"start"],[WC/2,"other","linear"],[WC,"end","linear"]],["start","end"],{},fn=swm2,parts=8,knots=121,us=[0,.125,.25,.375,.5,.625,.75,.875],at={"start":0,"other":.5,"end":1},env={"FA_LATS":"1","FA_FRONT":"1","FA_TRI":"1","FA_BARE":"1"},track=lane,place="free",hand="flat",
-        machine=POOL+GOG+[rod("line",[-.72,-1.60,ZW],[-.72,1.60,ZW],.006,"iron")]+[rod(f"float {i}",P(f"f{i}",0,-.085,0),P(f"f{i}",0,.085,0),.030,"pad" if i%2 else "frame") for i in range(14)])
+        machine=POOL+GOG+[rod("line",[-.72,-1.60,ZW],[-.72,1.60,ZW],.006,"iron",in_view=False)]+[rod(f"float {i}",P(f"f{i}",0,-.085,0),P(f"f{i}",0,.085,0),.030,"pad" if i%2 else "frame",in_view=False) for i in range(14)])
     # ==== side bend: the free hand lies flat on the hip bone (29 Dec 2026: it was a fist in the air beside the hip)
     hR,xR,aR=flat_on([.178,-.047,1.074],[-1,.45,-.20],[-.38,-.34,-.86]); D_=CH["dumbbell_side_bend"]; PS=D_["poses"]; PS["start"]={**PS["start"],"handR":hR,"handleR":xR,"fist_aimR":aR,"poleR":[1,.15,-.1],"bones":{**PS["start"].get("bones",{}),**flatf("R")}}; PS["end"]={**PS["end"],"handR":[hR[0]+.024,hR[1],hR[2]],"bones":{**PS["end"].get("bones",{}),**flatf("R")}}
