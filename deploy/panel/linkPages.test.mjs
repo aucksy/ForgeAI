@@ -757,7 +757,7 @@ test('R-1408 /get-app: nobody is sent on, and each device sees its own first lin
     assert.deepEqual(p.went, []);
     assert.deepEqual([p.shown('ios'), p.shown('play'), p.shown('appstore-soon'), p.shown('computer'), p.shown('plain')], [true, true, true, false, false]);
     assert.deepEqual(p.els.stores.kids, [p.els.play], 'Google Play goes under the iPhone line');
-    assert.equal(p.els.shot.src, '/member-site/shot-last-time.webp');
+    assert.equal(p.els.shot.src, '/member-site/shot-workout.webp');
     assert.deepEqual(p.els.ios.before, [p.els['plus-iphone'], p.els['ios-now']], 'the gift card goes inside the iPhone part, above "What you can do now"');
     assert.equal(p.els.play.href, PLAY);
     assert.ok(p.els['appstore-soon'].classes.has('quiet'), '"Coming soon" is no button: it is grey on an iPhone too');

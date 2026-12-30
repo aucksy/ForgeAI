@@ -30,6 +30,7 @@ Part 1 needs nothing. Part 2 starts when R-1408 ("Get the app") and version 0.89
 - [x] 3.4 (docs) `docs/system-map/features.json`: the new file and its test at the features of plus-for-life. PROGRESS.md.
 - [x] 3.5 (apps/mobile, test only; green in run 52804354090, 30 Dec 2026) `apps/mobile/test/shop/termsReask.test.ts`: the list of notices with no new tick has five entries, and one of them is R-1409. (Red in run 52801196565, 30 Dec 2026: the test still said four.) Proof: the app tests in Actions.
 - [x] 3.6 (apps/dashboard; green in run 52814635587, 31 Dec 2026, 8 first-screen pictures read) `apps/dashboard/public/get-app.html`: on an Android phone with the offer card, the logo is 60 px (88 px without the card) and the room above and under it is smaller, so the Google Play button ends above 640 px in English and Hinglish; 6 px between the two sentences of the card. (Real fault, found in run 52805486865, 30 Dec 2026: 664 px in Hinglish, from the new gym line.) Proof: `apps/dashboard/e2e/r1408-app-page.spec.mjs`, R1408-1 android, and its pictures.
+- [ ] 3.7 (apps/dashboard) MAIN, 31 Dec 2026, 00:45, with R-1177: the app picture on `apps/dashboard/public/get-app.html` and `apps/dashboard/public/member-site/index.html` is `member-site/shot-workout.webp`, a real screen of 0.89.0 that says "Previous"; `shot-last-time.webp` (0.64, "Last: 26 Oct") goes away. Proof: `deploy/panel/linkPages.test.mjs`, `apps/dashboard/e2e/r1408-app-page.spec.mjs` and its pictures, one picture of the first screen of the member website.
 
 ## 4. Tests, live step, end
 
