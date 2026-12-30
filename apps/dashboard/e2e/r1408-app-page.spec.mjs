@@ -111,7 +111,7 @@ for (const [device, want] of Object.entries(WANT)) {
         if (device === 'android') {
           for (const [size, viewport] of [['small', { width: 360, height: 640 }], ['normal', { width: 412, height: 785 }]]) {
             await page.setViewportSize(viewport);
-            await expect(page.locator('#play'), `Google Play stands whole on the first screen of a ${size} phone, ${offer} ${lang}`).toBeInViewport({ ratio: 1 });
+            await expect(page.locator('#play'), `Google Play stands whole on the first screen of a ${size} phone, ${offer} ${lang}`).toBeInViewport({ ratio: 1 }); // in-view: it must be seen with no scroll
             await page.screenshot({ path: `${DIR}/r1409-first-screen-${size}-offer-${offer}-${lang}.png` });
           }
           await page.setViewportSize(DEVICES.android.viewport);
