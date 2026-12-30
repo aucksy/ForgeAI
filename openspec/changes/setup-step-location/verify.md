@@ -26,3 +26,5 @@ Pictures judged with the skills impeccable and ui-ux-pro-max (rules read earlier
 Not proven here: a real owner's phone that gives its location (the browser gives a made-up one), and the live server.
 
 Second cloud run 52678583714 (30 Dec 2026, commit 3cb2ab16c, joined with R-1422): unit tests 4,998 of 4,998; browser 49 of 49; 0234 30 of 30; 0235 11 of 11. One database test of another change was red: the speed test in 0230 had a limit in seconds and the cloud machine was slow (TF-610). It is repaired in 39e6af68d; the run after the join with version 0.89.0 has to show it green.
+
+Cloud run 52680515430 (30 Dec 2026, an empty database): the look, file 0235, the way back and file 0235 again all worked. After the way back the other ticks of the setup list stayed.
