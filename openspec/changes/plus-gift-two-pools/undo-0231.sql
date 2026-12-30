@@ -85,7 +85,7 @@ drop function if exists public.hq_plus_life_most(int, text);
 drop function if exists public._plus_life_free(text);
 drop function if exists public._plus_life_by_gym(uuid);
 drop function if exists public._plus_life_asleep(text);
-drop function if exists public._plus_life_gym_plan(public.gym_members);
+drop function if exists public._plus_life_gym_plan(public.gym_members, boolean);
 drop function if exists public._plus_life_phone();
 notify pgrst, 'reload schema';
 commit;

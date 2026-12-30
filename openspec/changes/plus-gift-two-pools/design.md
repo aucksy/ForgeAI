@@ -84,13 +84,13 @@ Proof in the cloud: offer on, 60 gifts, 12 asleep, then 0231, counts right, new 
 The name of an iPhone request is proved on the live server (29 Dec 2026, 22:09 to 23:10, counts only): the iPhone app of the cloud tests sent 585 member calls, all with "Darwin" and "CFNetwork"; Android sent 2,588 with "okhttp"; 75 had no name (they count as Android).
 
 **D15. No offer while Plus comes from a gym (30 Dec 2026).** "my app is set up with the gym membership ... and after updation I got the banner for getting the plus membership for life. That doesn't make sense." (Aakash, 30 Dec 2026, 13:40 IST) This replaces plus-for-life D9 for new gifts.
-- `_plus_life_by_gym(account)`: a running plan or a pass by one of the two bridges of D3 (the sign-in first; it needs no coding of numbers), or a live row in `gym_staff` with the number of the account. A trainer or owner whose app account has no number, or another number, is not known here: as before.
-- The answer is `{ok, since, state "off", promise false}`. 0.89.0 knows it: no line (`lifeLineFor` needs "open" or "full"), no page (it needs a gift), and it asks again at each start, each finished workout, and after 1 hour when it comes to the front (`lifeAskDue`). So the gift comes by itself after the plan.
+- `_plus_life_by_gym(account)`: a plan that runs or is booked, or a pass, by one of the two bridges of D3 (the sign-in first; it needs no coding of numbers), or a live row in `gym_staff` with the number of the account. The count of sleeping gifts (D3) keeps to plans that run today. Not known here, so they get the offer as before: a trainer or owner whose app account has no number or another number, and a member who joined while signed out and has no number in the account.
+- The answer is `{ok, since, state "off", promise false}`. 0.89.0 knows it: no line (`lifeLineFor` needs "open" or "full"), no page (it needs a gift), and it asks again at each start, each finished workout, and when it comes to the front after 1 hour, or after 1 minute when 4 workouts count (`lifeAskDue`). So the gift comes by itself after the plan.
 - It comes before the second-account way, the test number and the count.
 - A gift that was not shown yet answers "off" too, not "given, do not show": 0.89.0 keeps `giftTold` for the second one and then never asks again, so its page would never open.
 - With the offer off, no test number and no second account the answer is "off" anyway: the gyms are not looked at.
-- Time: every open gym member's number is coded once for an account with a number (measured with 5,000: test 9b). From 20,000 gym members on: keep the code with the member (D4).
-- The 7 extra days after a plan: the server says "plan ended" on day 1, so the gift can come then. The next app version holds the page back until the app itself has no gym Plus any more.
+- Time: every open gym member's number is coded once for an account with a number (measured with 5,000: test 9b). From 20,000 gym members on: keep the code with the member (D4). The next app version waits 1 hour also with 4 workouts while the state is "off".
+- The 7 extra days after a plan: the server says "plan ended" on day 1, so the gift can come then. The next app version holds the page back while the app has Plus from the gym, at most until the end of these 7 days: a gym that switched the lock off gives Plus with no end, and the page would never open.
 
 ## Source of truth and refresh
 

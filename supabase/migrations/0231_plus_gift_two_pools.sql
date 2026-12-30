@@ -47,9 +47,10 @@ end $$;
 
 -- Has this gym member a running plan (or a pass) today? The rule of "My membership" as it is live (0103, 0104, 0121): the
 -- number is proved, or the desk named the person; a shared number counts only for a person who is known. No name check.
-create or replace function public._plus_life_gym_plan(m public.gym_members) returns boolean
+-- p_booked: also a plan that starts later (a renewal, or the first plan from Monday). The app gives Plus for it from today.
+create or replace function public._plus_life_gym_plan(m public.gym_members, p_booked boolean default false) returns boolean
   language plpgsql stable security definer set search_path = public as $$
-declare ph text := public._norm_phone(m.checkin_phone); r public.crm_records;
+declare ph text := public._norm_phone(m.checkin_phone); r public.crm_records; day text := to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD');
 begin
   if m.left_at is not null or ph is null or (m.phone_checked_at is null and m.roster_id is null) then return false; end if;
   r := public._member_roster_pick(m.member_id, m.gym_id, ph);
@@ -59,17 +60,20 @@ begin
            where r2.gym_id = m.gym_id and r2.kind = 'member' and not r2.deleted
              and coalesce(r2.data->>'archived', 'false') <> 'true'
              and public._norm_phone(r2.data->>'phone') = ph) > 1 then return false; end if;
-  return public._checkin_plan_ok(m.gym_id, r.id, to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD'));
+  return public._checkin_plan_ok(m.gym_id, r.id, day) or (p_booked and exists (
+    select 1 from public.crm_records b
+     where b.gym_id = m.gym_id and b.kind = 'membership' and not b.deleted and b.data->>'memberId' = r.id
+       and coalesce(b.data->>'cancelled', 'false') <> 'true' and b.data->>'startsOn' > day and b.data->>'endsOn' >= day));
 end $$;
 
--- Has this account Plus from a gym now: a running plan or a pass, or a place in the gym's team? The same two bridges as
+-- Has this account Plus from a gym now: a plan that runs or is booked, a pass, or a place in the gym's team? The same two bridges as
 -- _plus_life_asleep, for one account; the sign-in first, because it needs no coding of numbers.
 create or replace function public._plus_life_by_gym(p_user uuid) returns boolean
   language plpgsql stable security definer set search_path = public, extensions as $$
 declare mine text[]; key text;
 begin
   if exists (select 1 from public.gym_member_signins s join public.gym_members m on m.member_id = s.member_id
-              where s.user_id = p_user and public._plus_life_gym_plan(m)) then return true; end if;
+              where s.user_id = p_user and public._plus_life_gym_plan(m, true)) then return true; end if;
   mine := public._plus_life_codes(p_user);
   if cardinality(mine) = 0 then return false; end if;
   select s.secret into key from public.phone_code_settings s where s.id;
@@ -82,7 +86,7 @@ begin
        where m.left_at is null and (m.phone_checked_at is not null or m.roster_id is not null)
          and substr(encode(hmac('account:' || public._norm_phone(m.checkin_phone), key, 'sha256'), 'hex'), 1, 40) = any (mine)
     )
-    select 1 from people p join public.gym_members m on m.member_id = p.member_id where public._plus_life_gym_plan(m));
+    select 1 from people p join public.gym_members m on m.member_id = p.member_id where public._plus_life_gym_plan(m, true));
 end $$;
 
 -- How many gifts of this pool sleep now. Two bridges from an account to a gym member: the sign-in that the phone had when it
@@ -235,7 +239,7 @@ begin
 end $$;
 
 revoke all on function public._plus_life_phone() from public, anon, authenticated;
-revoke all on function public._plus_life_gym_plan(public.gym_members) from public, anon, authenticated;
+revoke all on function public._plus_life_gym_plan(public.gym_members, boolean) from public, anon, authenticated;
 revoke all on function public._plus_life_by_gym(uuid) from public, anon, authenticated;
 revoke all on function public._plus_life_asleep(text) from public, anon, authenticated;
 revoke all on function public._plus_life_free(text) from public, anon, authenticated;

@@ -257,6 +257,21 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t231_is('8a all taken, plan runs', pg_temp.t231_ask(b, 4), 'off false');
   update public.crm_records set data = data || '{"cancelled": true}' where gym_id = gym and id = 't231-s102';
   checks := checks + 1; fails := fails || pg_temp.t231_is('8a all taken, plan gone', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'full false 200 7');
+  -- A plan that starts in 3 days: the app has Plus from the gym from today, so "off"; it takes no gift out of the count.
+  b := pg_temp.t231_user('booked', 111); perform pg_temp.t231_person(gym, 111); perform pg_temp.t231_sale(gym, 111, 3, 33);
+  perform pg_temp.t231_offer(5, 7);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a a plan that starts later', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'off false 5 7');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a it does not run yet', (select public._plus_life_gym_plan(m)::text || public._plus_life_gym_plan(m, true)::text from public.gym_members m where m.key_hash = public._hash_key('t231-key-111')), 'falsetrue');
+  update public.crm_records set data = data || '{"cancelled": true}' where gym_id = gym and id = 't231-s111';
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a the booked plan is cancelled', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'given 6 7');
+  -- Two gyms: the plan of the first ended, the plan of the second runs.
+  b := pg_temp.t231_user('twogyms', 112); perform pg_temp.t231_person(gym, 112); perform pg_temp.t231_sale(gym, 112, -40, -10);
+  insert into public.gyms(name, join_code, crm_version) values ('T231 gym D', 'T231GD', 1) returning gym_id into g0;
+  insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash) values (g0, 'Asha', '+919000231112', now(), public._hash_key('t231-key-112b'));
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g0, 'member', 't231-m112', '{"fullName": "Asha Verma", "phone": "9000231112", "archived": false, "createdAt": 1}', 1);
+  perform pg_temp.t231_sale(g0, 112, -5, 25);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a only the second gym', pg_temp.t231_ask(b, 4), 'off false');
   -- A pass; the sign-in that joined, without a number in the account; a member who left; a number that nobody proved.
   perform pg_temp.t231_offer(5, 7);
   b := pg_temp.t231_user('pass', 103); perform pg_temp.t231_person(gym, 103);
@@ -306,7 +321,10 @@ begin
   b := pg_temp.t231_user('team', 108);
   insert into public.gym_staff(gym_id, name, phone, role) values (gym, 'Ravi', '9000231108', 'staff');
   perform pg_temp.t231_offer(5, 7);
-  checks := checks + 1; fails := fails || pg_temp.t231_is('8c team', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'off false 5 7');
+  foreach e in array array['staff', 'owner'] loop
+    update public.gym_staff set role = e where gym_id = gym and phone = '9000231108';
+    checks := checks + 1; fails := fails || pg_temp.t231_is('8c team ' || e, pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'off false 5 7');
+  end loop;
   update public.gym_staff set removed_at = now() where gym_id = gym and phone = '9000231108';
   checks := checks + 1; fails := fails || pg_temp.t231_is('8c left the team', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'given 6 7');
   -- No gym at all: as before.
@@ -315,7 +333,7 @@ begin
   select gym_id into gym from public.gyms where join_code = 'T231GA';
 
   -- 8. Nobody but the server reads the helpers.
-  foreach e in array array['public._plus_life_phone()', 'public._plus_life_gym_plan(public.gym_members)', 'public._plus_life_by_gym(uuid)', 'public._plus_life_asleep(text)', 'public._plus_life_free(text)', 'public.hq_plus_life_most(int, text)'] loop
+  foreach e in array array['public._plus_life_phone()', 'public._plus_life_gym_plan(public.gym_members, boolean)', 'public._plus_life_by_gym(uuid)', 'public._plus_life_asleep(text)', 'public._plus_life_free(text)', 'public.hq_plus_life_most(int, text)'] loop
     checks := checks + 1; fails := fails || pg_temp.t231_is('8 ' || e, has_function_privilege('authenticated', e, 'execute')::text || has_function_privilege('anon', e, 'execute')::text, 'falsefalse');
   end loop;
 

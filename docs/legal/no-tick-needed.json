@@ -4,9 +4,9 @@
     {
       "notice": "2026-12-31",
       "tick": "2026-12-28",
-      "why": "R-1409: two pools of places for MettleUp Plus for life, one for Android and one for iPhone. No new tick, because it uses only data that MettleUp has already, for the same one thing: to give a member MettleUp Plus with no charge. New is one word in the member's own short record (Android or iPhone), deleted with the account. To know how many places are free, the server counts how many of these members have a running plan at a gym. The answer is a number, it is not kept, it names nobody, and it takes nothing away from a member. The server also looks if the member who asks has MettleUp Plus from a gym now, so that the app does not offer a gift that the member does not need yet; this answer is not kept. No gym, no other member and no other company gets anything.",
-      "en": "31459bd6ef08815fdab3d650a744aed2f0b7f02688114f842e27f73762af3f34",
-      "hi": "7ee70641fd3c38980e207b3ccc58d6d8fdcb097689869e5e492a26081d66de04"
+      "why": "R-1409: two pools of places for MettleUp Plus for life, one for Android and one for iPhone. No new tick, because it uses only data that MettleUp has already, for the same one thing: to give a member MettleUp Plus with no charge. New is one word in the member's own short record (Android or iPhone), deleted with the account. To know how many places are free, the server counts how many of these members have a running plan at a gym. The answer is a number, it is not kept, it names nobody, and it takes nothing away from a member. The server also looks at whether the member who asks has MettleUp Plus from a gym, so that the app does not offer a gift that the member cannot get yet; this answer is not kept. No gym, no other member and no other company gets anything.",
+      "en": "b78840bc00f74cb9f73b4d37f2d6782d504775e0384873831b3022a921dbe7b2",
+      "hi": "2c06eccb5019cb49620615eeb9e63b2a818cddee38c223260187fe6744efff60"
     },
     {
       "notice": "2026-12-29",

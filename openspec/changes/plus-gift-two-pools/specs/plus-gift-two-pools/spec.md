@@ -30,7 +30,7 @@ The server SHALL give the gift from the pool of the phone that sends the 4th cou
 - **THEN** no place is taken; the next ask with an account and internet counts as planned in plus-for-life
 
 ### Requirement: A member who has Plus from a gym gets no offer and takes no place
-While an account has Plus from a MettleUp gym (a running plan, a pass, or a place in the gym's team), the server SHALL answer "off": no page, no line, no place, and nothing is written. When that ends, the next ask SHALL count as for every other member.
+While an account has Plus from a MettleUp gym (a plan that runs or is booked, a pass, or a place in the gym's team), the server SHALL answer "off": no page, no line, no place, and nothing is written. When that ends, the next ask SHALL count as for every other member.
 
 #### Scenario: a gym member with a running plan finishes the 4th workout
 - **WHEN** a member whose gym plan covers this day has 4 workouts and the app asks
@@ -43,6 +43,14 @@ While an account has Plus from a MettleUp gym (a running plan, a pass, or a plac
 #### Scenario: the gym plan ends and all places are taken
 - **WHEN** the plan ended and no place is free
 - **THEN** the member gets no gift, and the app asks again each day
+
+#### Scenario: the plan starts later
+- **WHEN** the gym sold a plan that starts in 3 days, and no plan runs today
+- **THEN** the answer is "off", as the app shows Plus from the gym from today; a cancelled one does not count
+
+#### Scenario: a member of two gyms
+- **WHEN** the plan of the first gym ended and the plan of the second gym runs
+- **THEN** the answer is "off"
 
 #### Scenario: a pass, or a Google sign-in without a number
 - **WHEN** the member comes on a pass, or the gym knows the member only by the sign-in that joined
