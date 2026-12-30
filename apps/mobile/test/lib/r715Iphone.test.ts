@@ -104,7 +104,7 @@ describe('R-715 the rest-over sound on iPhone', () => {
 describe('R-715 no edge swipe out of a live workout', () => {
   it('the live workout and the screens with their own steps turn the swipe off', async () => {
     const { NO_SWIPE_BACK } = await import('@/lib/swipeBack');
-    expect([...NO_SWIPE_BACK].sort()).toEqual(['import/routines', 'plan/build', 'routines/first', 'session/active']);
+    expect([...NO_SWIPE_BACK].sort()).toEqual(['import/routines', 'plan/build', 'plan/make', 'routines/first', 'session/active']);
   });
 
   it('the app layout reads that list', () => {

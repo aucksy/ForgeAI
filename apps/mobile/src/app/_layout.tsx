@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { Stack, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandOpening } from '@/components/BrandOpening';
 import { FeedbackButtonHost } from '@/components/feedback/FeedbackButton';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
+import { PlusLifeHost } from '@/plan/PlusLifeHost';
 import { RestoreChoiceHost } from '@/components/RestoreChoiceHost';
 import { VerifyPromptHost } from '@/shop/VerifyPromptHost';
 import { LaterNoteHost } from '@/onboarding/components/LaterNoteHost';
@@ -22,8 +23,9 @@ import { ConfirmHost } from '@/components/ui';
 import { NearCheckInHost } from '@/shop/NearCheckInHost';
 import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
-import { screenStrip } from '@/lib/feedbackButton';
+import { buttonRestsOn, screenStrip } from '@/lib/feedbackButton';
 import { bottomHeldBelow } from '@/lib/screenBottom';
+import { PageFillContext, usePageFillState } from '@/components/ui/PageFill';
 import { PageFront } from '@/components/ui/PageFront';
 import { ScreenBottomHeld } from '@/components/ui/Screen';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
@@ -373,13 +375,17 @@ function ButtonStrip({ routeName, children }: { routeName: string; children: Rea
   const insets = useSafeAreaInsets();
   const enabled = useFeedbackButton((s) => s.loaded && s.enabled);
   const keyboardOpen = useKeyboardFrame() != null;
-  const strip = screenStrip({ routeName, enabled, keyboardOpen, insetBottom: insets.bottom });
+  // R-1410: a page that scrolls to the bottom has no strip under it; its own list keeps the room at its end.
+  const fill = usePageFillState(buttonRestsOn({ routeName, enabled }));
+  const strip = screenStrip({ routeName, enabled, keyboardOpen, insetBottom: insets.bottom, fills: fill.fills });
   // R-934: the screen's page frame learns whether the strip (or the tab bar) already holds the phone's bottom bar, so
   // its last row clears the bar exactly once. The wrapper never changes shape; only the value flips.
   return (
     <ScreenBottomHeld.Provider value={bottomHeldBelow({ strip, routeName })}>
       <View style={{ flex: 1, backgroundColor: color.bg }}>
-        <View style={{ flex: 1 }}>{children}</View>
+        <View style={{ flex: 1 }}>
+          <PageFillContext.Provider value={fill}>{children}</PageFillContext.Provider>
+        </View>
         {strip > 0 ? <View testID="feedback-strip" pointerEvents="none" style={{ height: strip }} /> : null}
       </View>
     </ScreenBottomHeld.Provider>
@@ -423,6 +429,8 @@ export default function RootLayout() {
   const epoch = useGymTheme((s) => s.epoch);
   const themeReady = useGymTheme((s) => s.ready);
   const opening = useGymTheme((s) => s.opening);
+  // R-1405: the 600 ms start step below has opened what waited; before it, no page opens over the tabs by itself.
+  const [startStepDone, setStartStepDone] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -776,10 +784,14 @@ export default function RootLayout() {
               });
             });
         });
-      }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e));
+      }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e))
+        .finally(() => {
+          if (live) setStartStepDone(true);
+        });
     }, 600);
     return () => {
       live = false;
+      setStartStepDone(false);
       clearTimeout(t);
     };
   }, [status]);
@@ -789,6 +801,8 @@ export default function RootLayout() {
       <PathNote />
       <RootFrame key={epoch} ready={ready} status={status} gate={gate} upView={upView} />
       {ready && opening ? <BrandOpening key={opening.id} opening={opening} onDone={dismissOpening} /> : null}
+      {/* R-1405: "MettleUp Plus is yours.", when the gift came anywhere but on the finish page. Before the gym logo offer. */}
+      {appOpen ? <PlusLifeHost setUp={status === 'ready'} started={startStepDone} /> : null}
       {/* R-77: after a join, once the welcome has gone, the gym's home-screen icon is offered. */}
       {appOpen ? <GymIconOfferHost /> : null}
       {/* R-680: "We found your saved workouts" after a sign-in on an empty phone; outside RootFrame so it stays

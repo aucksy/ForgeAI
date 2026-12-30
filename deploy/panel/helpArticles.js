@@ -230,7 +230,6 @@ export const ALL_HELP_ARTICLES = [
       'The visit shows after the save, with a "Location" tag. An offer shows days by location only. ' +
       'A home next door can count as a visit: tap "Undo". ' +
       'A new spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
-    unreleased: 'app 0.89.0: F221, members need the app version that brings check-in by location (0.88.0 went to testers only); delete this line in the panel deploy after 0.89.0 is out.',
   },
   {
     id: 'check-in-at-the-desk',
@@ -770,7 +769,6 @@ export const ALL_HELP_ARTICLES = [
       'No saved workout means no visit. ' +
       'Allow location when the app asks. Your gym sees only that you came, and when. ' +
       'To stop it, take the location away from MettleUp in your phone\'s settings.',
-    unreleased: 'app 0.89.0: R-1208, the app version that brings check-in by location (0.88.0 went to testers only); delete this line in the panel deploy after it is out.',
   },
   {
     id: 'gym-shop-order',
@@ -909,8 +907,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Find a ready plan or build your own',
     text:
-      '1. Open the Workout tab and tap "Find a plan". ' +
-      '2. Tap "Build a plan" and answer: goal, experience, days a week, split, equipment, time per workout, and sore spots under "Go easy on". To leave exercises out, tap "Choose exercises to leave out". ' +
+      'If the Workout tab shows "Make my plan", tap it and answer a few quick questions. ' +
+      'For more options: 1. Tap "Find a plan" there. ' +
+      '2. Tap "Build a plan" and answer the questions. To leave exercises out, tap "Choose exercises to leave out". ' +
       '3. Tap "Build my plan", check it, then tap "Save and follow". ' +
       'Or tap a ready program lower down, then "Follow this plan" or "Add to my routines". ' +
       'A plan you follow decides your Up next workout. ' +
@@ -918,6 +917,7 @@ export const ALL_HELP_ARTICLES = [
     screens: [
       'apps/mobile/src/app/programs/index.tsx',
       'apps/mobile/src/app/programs/[key].tsx',
+      'apps/mobile/src/app/plan/make.tsx',
       'apps/mobile/src/app/plan/build.tsx',
       'apps/mobile/src/app/plan/avoid.tsx',
     ],
@@ -1186,12 +1186,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Your plan: Basic and MettleUp Plus',
     text:
-      'On iPhone, every feature is open and there is no "Plan" page. On Android phones, open Profile, Settings, then "Plan". ' +
-      'Basic: logging workouts, your history, up to 4 routines and 7 exercises of your own, the rest timer, backup, export, and 3 months of charts. ' +
-      'MettleUp Plus adds the watch app, older charts, suggested weight and reps, the 1-rep max and plate calculators, and no limit on your own routines or exercises. Routines from your gym or trainer never count. ' +
-      'New members get MettleUp Plus free for 30 days. Members of a MettleUp gym, gym owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
-      'Your workouts and history never lock.',
-    screens: ['apps/mobile/src/app/plus.tsx'],
+      'On iPhone, everything is open: no "Plan" page. On Android phones: Profile, Settings, "Plan". ' +
+      'Basic: workouts, history, 4 routines and 7 exercises of your own, rest timer, backup, export, 3 months of charts. Gym or trainer routines never count. ' +
+      'MettleUp Plus adds the watch app, older charts, suggested weight and reps, 1-rep max and plate calculators, unlimited routines and exercises. ' +
+      'New members get it free for 30 days. The first 200 members who finish 4 workouts in the app get it free for life. Imported or typed-in ones do not count. ' +
+      'Members of a MettleUp gym, owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
+      'Your workouts never lock.',
+    screens: ['apps/mobile/src/app/plus.tsx', 'apps/mobile/src/app/plus-for-life.tsx'],
   },
   // ------------------------------------------------------------------ both apps
   {

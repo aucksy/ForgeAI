@@ -7,12 +7,18 @@ import { create } from 'zustand';
 
 import type { Goal, UserProfile } from '@/types/models';
 
+import { splitForPlace } from '../lib/makePlan';
 import { buildPlan, swapInPlan, type BuilderInput, type BuiltPlan } from '../plans/builder';
 import { EASY_WEEKS_DEFAULT } from '../plans/easyWeek';
 import type { SoreArea } from '../plans/fit';
 
 export interface PlanBuilderState {
   input: BuilderInput;
+  /**
+   * R-1406: the answers come from "Make my plan", so the app picks the split (splitForPlace): a new place or a new
+   * number of days picks it again, also after "Change my answers". Off once the member chose a split.
+   */
+  splitFollows: boolean;
   easyWeeks: boolean;
   /** The plan made from the answers, once "Build my plan" was tapped. */
   plan: BuiltPlan | null;
@@ -26,7 +32,7 @@ export interface PlanBuilderState {
    * False on the first step (Back then leaves the builder).
    */
   goBack: () => boolean;
-  start: (from: { goal: Goal | null; level: UserProfile['experience'] | null }) => void;
+  start: (from: { goal: Goal | null; level: UserProfile['experience'] | null; splitFollows?: boolean }) => void;
   set: (patch: Partial<BuilderInput>) => void;
   toggleSore: (a: SoreArea) => void;
   toggleAvoid: (key: string, name: string) => void;
@@ -52,6 +58,7 @@ export const DEFAULT_INPUT: BuilderInput = {
 
 export const usePlanBuilder = create<PlanBuilderState>()((set, get) => ({
   input: DEFAULT_INPUT,
+  splitFollows: false,
   easyWeeks: EASY_WEEKS_DEFAULT,
   plan: null,
   avoidNames: {},
@@ -59,6 +66,7 @@ export const usePlanBuilder = create<PlanBuilderState>()((set, get) => ({
   start: (from) =>
     set({
       input: { ...DEFAULT_INPUT, goal: from.goal ?? DEFAULT_INPUT.goal, level: from.level ?? DEFAULT_INPUT.level },
+      splitFollows: from.splitFollows === true,
       easyWeeks: EASY_WEEKS_DEFAULT,
       plan: null,
       avoidNames: {},
@@ -76,7 +84,12 @@ export const usePlanBuilder = create<PlanBuilderState>()((set, get) => ({
     }
     return false;
   },
-  set: (patch) => set({ input: { ...get().input, ...patch } }),
+  set: (patch) => {
+    const input = { ...get().input, ...patch };
+    const splitFollows = get().splitFollows && patch.split === undefined;
+    if (splitFollows && (patch.equipment !== undefined || patch.days !== undefined)) input.split = splitForPlace(input.equipment, input.days);
+    set({ input, splitFollows });
+  },
   toggleSore: (a) => {
     const sore = get().input.sore;
     set({ input: { ...get().input, sore: sore.includes(a) ? sore.filter((x) => x !== a) : [...sore, a] } });

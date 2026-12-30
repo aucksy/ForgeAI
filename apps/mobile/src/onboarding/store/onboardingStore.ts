@@ -27,6 +27,7 @@ import { takeWaitingUnit } from '@/cloud/unitKeeper';
 import { useDashboard } from '@/store/dashboardStore';
 import { useSettings } from '@/store/settingsStore';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { usePickStore } from '@/tracker/store/pickStore';
 import { phoneAfterErase, type CleanWhy } from '@/tracker/phone/phoneSync';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
@@ -135,6 +136,8 @@ async function resetInMemoryState(why: CleanWhy): Promise<void> {
   // R-1132 (D7b): the erase and the demo load clear both keys of the saved workout: nothing waits any more.
   if (wiped) await part('saved workout', () => useActiveWorkout.setState({ savedWorkout: 'none' }));
   await part('workout', () => useActiveWorkout.getState().discard());
+  // R-1406: the body parts and exercises ticked before go too: a new member starts with nothing ticked.
+  await part('ticked body parts', () => usePickStore.getState().clear());
   await part('screens', () => Promise.all([useDashboard.getState().refresh(), useChat.getState().load()]));
   // v0.27.0: reminders and Health Connect sending off, widgets blank (a fresh start). R-1278: what the join page saved
   // stays at the end of the set-up, and every gym setting stays with the demo.

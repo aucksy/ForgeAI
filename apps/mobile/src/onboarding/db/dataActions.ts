@@ -19,6 +19,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { eraseMark, noteErased, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { PLAN_NAME } from '@/db/seed/plan';
@@ -402,7 +403,7 @@ export async function completeOnboarding(input: OnboardingInput, mark: number = 
   const units = input.units ?? useSettings.getState().unitSystem;
 
   await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+    exclusiveWrite(async (tx) => {
       stopIfErased(mark);
       // Onboarding is only ever reached when the boot check found no profile, but
       // that check runs outside this transaction and a failed READ must never be
@@ -470,7 +471,7 @@ export async function completeOnboarding(input: OnboardingInput, mark: number = 
 /** The database and the files the app keeps for it. Used by erase and by loading the demo. */
 async function wipeDatabaseAndFiles(keep: readonly string[] = KEPT_META_KEYS): Promise<void> {
   await enqueueWrite(async () => {
-    await getDb().withExclusiveTransactionAsync((tx) => wipe(tx, keep));
+    await exclusiveWrite((tx) => wipe(tx, keep));
     // R-1132: a slow job that began before this writes nothing any more (db/eraseMark.ts).
     noteErased();
   });
@@ -535,7 +536,7 @@ export async function removeDemoData(): Promise<{ removed: boolean; keptWorkouts
   let removed = false;
   const { withRecordsNote } = await import('@/tracker/services/prRebuild');
   const recordsDone = await enqueueWrite(() =>
-    withRecordsNote(() => getDb().withExclusiveTransactionAsync(async (tx) => {
+    withRecordsNote(() => exclusiveWrite(async (tx) => {
       if (!(await storedDemoFlag(tx))) return; // not the demo (any more): touch nothing
       await stripDemo(tx, until);
       await tx.runAsync('DELETE FROM user_profile');
@@ -563,7 +564,7 @@ export async function prepareImportOverDemo(name: string): Promise<{ prepared: b
   let prepared = false;
   const { withRecordsNote } = await import('@/tracker/services/prRebuild');
   const recordsDone = await enqueueWrite(() =>
-    withRecordsNote(() => getDb().withExclusiveTransactionAsync(async (tx) => {
+    withRecordsNote(() => exclusiveWrite(async (tx) => {
       if (!(await storedDemoFlag(tx))) return; // a real install: its profile and history stay
       prepared = true;
       await stripDemo(tx, until);

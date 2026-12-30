@@ -31,6 +31,7 @@ import { useExerciseList } from '../store/exerciseListStore';
 import { ExerciseDemoSheet } from './ExerciseDemoSheet';
 import { ExerciseListRow } from './ExerciseListRow';
 import { useBubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 type Equipment = Exercise['equipment'];
 
@@ -59,6 +60,7 @@ export function ExercisePickerList({
   filterMenus = false,
   footer,
   onQueryChange,
+  fills = false,
 }: {
   onSelect: (ex: TrackerExercise) => void;
   /** Screen-reader verb for each row ("Add", "View", "Leave out"). */
@@ -93,7 +95,10 @@ export function ExercisePickerList({
   footer?: ReactNode;
   /** 13 Oct 2026: the search text as typed, for the screen's "Create" button (it prefills the name). */
   onQueryChange?: (query: string) => void;
+  /** R-1410: nothing is fixed under this list on its page, so it runs down to the bottom edge. */
+  fills?: boolean;
 }) {
+  const pageFill = usePageFill(fills);
   const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   const version = useExerciseList((s) => s.version);
   const [all, setAll] = useState<TrackerExercise[]>([]);
@@ -357,6 +362,7 @@ export function ExercisePickerList({
 
       {/* results */}
       <FlatList
+        {...pageFill}
         ref={resultsRef}
         data={rows}
         keyExtractor={(r) => r.key}

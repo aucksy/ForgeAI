@@ -6,19 +6,19 @@
  * added to a list's bottom padding. One value for every screen (lib/feedbackButton.ts listEndRoom); the family
  * check (test/lib/bubbleListRoom.test.ts) fails for a scrolling screen without it.
  */
-import { usePathname } from 'expo-router';
+import { useContext } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { listEndRoom } from '@/lib/feedbackButton';
+import { PageFillContext } from '@/components/ui/PageFill';
 import { useScreenBottomInset } from '@/components/ui/Screen';
 
 /** The room (dp) to keep at the end of this screen's list. */
 export function useBubbleRoom(): number {
-  const pathname = usePathname();
-  const insets = useSafeAreaInsets();
+  // R-1410: the page knows whether a strip is drawn under it (then none is needed here) or it fills to the bottom.
+  const page = useContext(PageFillContext);
   // R-934: a list that scrolls on its own ends above the phone's bottom bar too (0 where the strip or tab bar holds it).
-  return listEndRoom(pathname, insets.bottom) + useScreenBottomInset();
+  return listEndRoom({ rests: page?.rests ?? false, fills: page?.fills ?? false }) + useScreenBottomInset();
 }
 
 /** Empty room at the end of a scrolling page, so its last row scrolls clear of the round Help button. */

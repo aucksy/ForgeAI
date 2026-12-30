@@ -1,0 +1,89 @@
+{
+  "id": "R-1407",
+  "title": "A big save of the app waits for a small one, and does not fail",
+  "lane": "full",
+  "family": "a big save with its own database link that fails because another save lands at the same moment",
+  "findings": [
+    "TF-558 (docs/qa/test-faults.jsonl)",
+    "F650",
+    "openspec/changes/setup-waits-its-turn"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1407.json",
+    "apps/mobile/src/db/locked.ts",
+    "apps/mobile/src/db/exclusiveWrite.ts",
+    "apps/mobile/src/db/index.ts",
+    "apps/mobile/src/db/seed/index.ts",
+    "apps/mobile/src/onboarding/db/dataActions.ts",
+    "apps/mobile/src/onboarding/db/importSafety.ts",
+    "apps/mobile/src/cloud/copyLocal.ts",
+    "apps/mobile/src/cloud/restoreAsk.ts",
+    "apps/mobile/src/cloud/snapshot.ts",
+    "apps/mobile/src/backup/backupRestore.ts",
+    "apps/mobile/src/store/backupStore.ts",
+    "apps/mobile/test/helpers/twoLinkDb.ts",
+    "apps/mobile/test/db/exclusiveWrite.test.ts",
+    "apps/mobile/test/allOrNothing.test.ts",
+    "apps/mobile/test/onboarding/dataActions.test.ts",
+    "openspec/changes/setup-waits-its-turn/**",
+    "docs/system-map/features.json",
+    "PROGRESS.md"
+  ],
+  "screens": [
+    "Join: the page after the verify"
+  ],
+  "neighbour_screens": [
+    "Workout tab",
+    "Setup questions: Kilograms or pounds?",
+    "Settings: Data and backup"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "none",
+    "tag": "none",
+    "why": "",
+    "parity": "the same shared code runs on the iPhone; the iPhone round of the version runs the join",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "all 12 big saves of the app: 11 go the new way, exportSnapshot only reads; the start-up step is tried again as a whole; a test refuses a new one outside it"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new page and no new word"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "fresh review of plan and code, 29 Dec 2026, 7 finds answered: openspec/changes/setup-waits-its-turn/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/db/exclusiveWrite.test.ts with two real links to one file: the setup tests are red without the repair (database is locked) and green with it"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "the repair alone: whole code check 52384728804 green, first attempt | in version 0.89.0: 52436917062 green, first attempt"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "a fresh helper read the plan and the code, 29 Dec 2026, 7 finds answered: openspec/changes/setup-waits-its-turn/review.md. The join pictures of u1208d in 52390558153 were read: the app opens on Workout with the verified line, no question page and no error line",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "PARTLY. The join part u1208d with the repair is green at the first attempt in 52390558153. exclusiveWrite.test.ts makes the fault with two real links and is green in 52436917062. The fault itself came seldom on a phone, so one green join is no full proof; the whole Android round 52557967371 on version 0.89.0 (543bd5ab2) is green, 11 of 11 parts, 29 Dec 2026. verify.md is not written yet"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

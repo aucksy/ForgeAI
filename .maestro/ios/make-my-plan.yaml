@@ -1,0 +1,274 @@
+# iPhone, F649 (R-1406, OpenSpec make-my-plan, task 4.3): "We make your workout plan" on an empty app (a fresh install, the
+# welcome with no account: Build muscle, "New to lifting"). The Android flow is apps/mobile/qa/uat-rel-f649-make-my-plan.yaml.
+#  (a) the card on the Workout tab, its line, and "Or pick the body parts to train" under it
+#  (b) "How many days a week?": 3 days has "Good for a start"; 3; "Where do you train?"; the page's Back once: the days again
+#  (c) 3 days, Gym: "Your plan is ready" with workout 1, Full Body A
+#  (d) "Save, start later": the Workout tab says "Up next: Full Body A" and the plan card is gone
+#  (e) an empty app again, the same answers, "Start workout 1": the workout with Leg Press opens; the arrow at its top
+#      leaves it open, and the tab says "Resume workout"
+# An iPhone reads a row as ONE label ("3 days a week. Good for a start"). The page's Back is on the page and scrolls with
+# it, so the flow scrolls up to it first. Which row is chosen is read on the picture. Pictures f649-*.png.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|^Other ways to start$|Get stronger every week|^Sign in to Apple.Account$"
+# A fresh install opens slowly: wait for the first page before the welcome steps.
+- extendedWaitUntil:
+    visible: "^Skip$|^Other ways to start$|Get stronger every week"
+    timeout: 120000
+- runFlow: ../../apps/mobile/qa/ios-sub-welcome.yaml
+# ---------------------------------------------------------------- (a) the card of a new member
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^We make your workout plan$'
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^Goal: Build muscle\. 2 quick questions\.$'
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^Or pick the body parts to train$'
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-card-open"
+- scrollUntilVisible:
+    element:
+      id: "make-plan-card-open"
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- takeScreenshot: f649-a1-tab-card
+- tapOn:
+    id: "make-plan-card-open"
+# ---------------------------------------------------------------- (b) the days, then Back once
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^How many days a week\?$'
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^1 of 2$'
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^3 days a week\. Good for a start$'
+- takeScreenshot: f649-b1-question-days
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-answer-3"
+# below: this row can sit under the visible end of the page; the iPhone tree cannot show that (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "make-plan-answer-3"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-answer-3"
+# in-view: the next question is the top of the page
+- extendedWaitUntil:
+    visible: '^Where do you train\?$'
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^2 of 2$'
+- takeScreenshot: f649-b2-question-place
+- scrollUntilVisible:
+    element: '^Go back$'
+    direction: UP
+    timeout: 20000
+- tapOn: '^Go back$'
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^How many days a week\?$'
+    timeout: 20000
+- takeScreenshot: f649-b3-days-chosen
+# ---------------------------------------------------------------- (c) 3 days, Gym: the finished plan
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-answer-3"
+# below: this row can sit under the visible end of the page; the iPhone tree cannot show that (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "make-plan-answer-3"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-answer-3"
+# in-view: the next question is the top of the page
+- extendedWaitUntil:
+    visible: '^Where do you train\?$'
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-answer-gym"
+# below: this row can sit under the visible end of the page; the iPhone tree cannot show that (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "make-plan-answer-gym"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-answer-gym"
+# in-view: the title is the top of the finished plan
+- extendedWaitUntil:
+    visible: '^Your plan is ready$'
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^Build muscle · 3 days a week · Gym$'
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^Workout 1: Full Body A$'
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '^Leg Press$'
+- takeScreenshot: f649-c1-plan-ready
+# ---------------------------------------------------------------- (d) "Save, start later"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-save-later"
+- scrollUntilVisible:
+    element:
+      id: "make-plan-save-later"
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-save-later"
+- extendedWaitUntil:
+    visible: '.*Up next: Full Body A.*'
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: '.*Up next: Full Body A.*'
+# NEGATIVE: once a plan is followed, the plan card is gone.
+- assertNotVisible: 'We make your workout plan'
+- assertNotVisible:
+    id: "make-plan-card-open"
+- takeScreenshot: f649-d1-tab-up-next
+# ---------------------------------------------------------------- (e) a new member again: "Start workout 1"
+# The plan of (d) is saved, so its card is gone: the app starts empty once more, as at the top of this flow.
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|^Other ways to start$|Get stronger every week|^Sign in to Apple.Account$"
+- extendedWaitUntil:
+    visible: "^Skip$|^Other ways to start$|Get stronger every week"
+    timeout: 120000
+- runFlow: ../../apps/mobile/qa/ios-sub-welcome.yaml
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-card-open"
+- scrollUntilVisible:
+    element:
+      id: "make-plan-card-open"
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-card-open"
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^How many days a week\?$'
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-answer-3"
+# below: this row can sit under the visible end of the page; the iPhone tree cannot show that (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "make-plan-answer-3"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-answer-3"
+# in-view: the question is the top of the page
+- extendedWaitUntil:
+    visible: '^Where do you train\?$'
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-answer-gym"
+# below: this row can sit under the visible end of the page; the iPhone tree cannot show that (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "make-plan-answer-gym"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-answer-gym"
+# in-view: the title is the top of the finished plan
+- extendedWaitUntil:
+    visible: '^Your plan is ready$'
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "make-plan-start"
+- scrollUntilVisible:
+    element:
+      id: "make-plan-start"
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "make-plan-start"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# R-720 (ios-full-workout.yaml): the "Allow" tap can pass through to a box; close the number pad if it is up.
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+# in-view: the workout page's own top bar
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: 'Leg Press set 1 weight, .*'
+- takeScreenshot: f649-e1-workout-1-open
+# An iPhone has no Back key: the arrow in the workout's fixed top bar leaves the workout open and goes to the tab.
+# in-view: the button stands in the workout's fixed top bar
+- tapOn:
+    id: "active-minimise-workout-it-keeps-running"
+# in-view: the tab bar is always on screen on the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: 'Resume workout'
+# NEGATIVE: no plan card while a workout is open.
+- assertNotVisible: 'We make your workout plan'
+- assertNotVisible:
+    id: "make-plan-card-open"
+- takeScreenshot: f649-e2-tab-workout-open

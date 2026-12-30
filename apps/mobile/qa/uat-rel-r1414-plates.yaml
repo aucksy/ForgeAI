@@ -1,0 +1,91 @@
+# R-1414 (owner, 29 Dec 2026: "Next workout is showing them 22.5 weight for a machine that has 5 kg plates ... I disable 1.5
+# and 2.5 ... It's still showing 22.5"). Runs after uat-rel-f194-a-history.yaml (50 kg x 20 on all 3 sets of the Close-Grip Lat
+# Pulldown, a cable) with the phone clock one day on. Types (R-364): happy path (both small plates off -> the open workout says
+# 55 kg), negative (no 52.5 kg), regression (every plate on = 52.5 kg, before and after), interruption (the workout minimised and
+# resumed). Part u1414 (only=u1414), in the fence until 2 clean runs. Pictures rel-r1414-*.png.
+appId: com.mettleup.app
+---
+# Flow a left the saved routine open on its page "Edit routine": start it (the part moved the clock one day on).
+- scrollUntilVisible:
+    element:
+      id: "routines-start-routine"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "routines-start-routine"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "More for Close-Grip Lat Pulldown"
+    timeout: 30000
+# Every plate is on: the library's 2.5 kg step, as before.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Target 52\\.5 kg.*(Tap for why\\.)?$"
+- takeScreenshot: rel-r1414-1-plates-on-52-5
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Plates and bars"
+# in-view: the first card of the page, which has just opened at its top
+- extendedWaitUntil:
+    visible: "Turn off the plates your gym doesn.t have.*"
+    timeout: 20000
+- runFlow:
+    file: sub-uat-r1414-plate.yaml
+    env:
+      PLATE: '1\.25'
+- runFlow:
+    file: sub-uat-r1414-plate.yaml
+    env:
+      PLATE: '2\.5'
+- takeScreenshot: rel-r1414-2-small-plates-off
+# The line of the machines says why.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Most machines and cables go up 5 kg at a time, because your smaller plates are off\..*'
+- takeScreenshot: rel-r1414-3-machines-line
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-uat-f194-resume.yaml
+# The reported case: 55 kg, never 52.5.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Target 55 kg.*(Tap for why\\.)?$"
+# loose-ok: checked at 0 kg done on this exercise: no total on screen can equal it at this step
+- assertNotVisible: ".*52\\.5 kg.*"
+- takeScreenshot: rel-r1414-4-target-55
+# The button on the keyboard adds 5 kg.
+- tapOn: ".* set 1 weight, kilograms"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add 5 kilograms to .*'
+- takeScreenshot: rel-r1414-5-plus-5
+- hideKeyboard
+# Regression: the standard set again, and the weight is as before.
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Plates and bars"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Back to the standard set'
+- tapOn: "Back to the standard set"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'The app learns each machine.s steps from the weights you log\.'
+- runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-uat-f194-resume.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Target 52\\.5 kg.*(Tap for why\\.)?$"
+- takeScreenshot: rel-r1414-6-standard-again

@@ -122,7 +122,9 @@ describe('R-721 item 22: Plus words never reach an iPhone member', () => {
     const b = block(readRepo('deploy/panel/helpArticles.js'), 'mettleup-plus');
     expect(b).not.toBe('');
     expect(/On Android phones/.test(b)).toBe(true);
-    expect(/₹|a month|a year|for life/.test(b)).toBe(false);
+    // R-1405: "free for life" is a gift for the first 200 members, not the price "for life".
+    expect(b).toContain('The first 200 members who finish 4 workouts in the app get it free for life.');
+    expect(/₹|a month|a year|for life/.test(b.replace('free for life', ''))).toBe(false);
   });
 
   // R-1060: Find my gym now works on iPhone too, so its article is for every phone: it names no Plus and no price

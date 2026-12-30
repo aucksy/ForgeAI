@@ -164,6 +164,8 @@ export function accessLine(a: MemberAccess, today: string): string {
       // R-633: a plan type Google named but we do not know: never say "every month" or "every year".
       if (a.known === false) return `You have ${PLUS_NAME}. Thank you!`;
       return `You have ${PLUS_NAME}, paid every ${a.option === 'monthly' ? 'month' : 'year'}. Thank you!`;
+    case 'gift':
+      return `${PLUS_NAME} is yours, free for life. Every feature is open.`;
     case 'free':
       // R-721: no buy hint ("or get MettleUp Plus" is gone): Plus comes only from a gym.
       if (a.gymEnded) return `Your plan at ${a.gymEnded.gymName} has ended, so you are on Basic. Renew there to get every feature free again.`;
@@ -188,6 +190,8 @@ export function planSubLine(a: MemberAccess, today: string): string {
       return `${PLUS_NAME} from ${a.gymName}`;
     case 'bought':
       return PLUS_NAME;
+    case 'gift':
+      return `${PLUS_NAME}, free for life`;
     case 'free':
       return a.gymEnded ? `${BASIC_NAME}, your plan at ${a.gymEnded.gymName} has ended` : BASIC_NAME;
   }
@@ -210,6 +214,27 @@ export function connectCardWords(a: MemberAccess): { title: string; body: string
 
 /** R-721: the pill under the logo in the Workout tab's corner, and what a screen reader says for it. */
 export const PLAN_LABEL = { text: 'PLUS', spoken: `${PLUS_NAME} is on. Opens your plan.` } as const;
+
+/** R-1405: the page a member sees once, when MettleUp Plus for life is given (app/plus-for-life.tsx). */
+export const LIFE = {
+  title1: `${PLUS_NAME} is yours.`,
+  title2: 'Free for life.',
+  body: 'You finished 4 workouts.',
+  gym: 'It stays yours when your gym plan ends.',
+  more: 'What you get',
+  done: 'Done',
+} as const;
+
+/** R-1405: "What you get": the Plus list without "Everything in Basic". */
+export const LIFE_GETS: readonly string[] = PLUS_WORDS.paid.slice(1);
+
+/** R-1405: the quiet line on the finish page; `n` = the workouts still to do (1 to 3). PURE. */
+export function lifeLine(n: number): string {
+  return `${n} more ${n === 1 ? 'workout' : 'workouts'} and ${PLUS_NAME} is yours, free for life. First 200 members only.`;
+}
+
+/** R-1405: one time, to a member who saw the line above. */
+export const LIFE_TAKEN = `All 200 places for ${PLUS_NAME} for life are taken.`;
 
 /** R-721: the Plan page (Settings, Plan). */
 export const PLAN_PAGE = {

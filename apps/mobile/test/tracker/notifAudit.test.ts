@@ -94,7 +94,9 @@ vi.mock('react-native', () => ({
 
 import { notifAccent, restEndsWorkout } from '@/tracker/services/restCard';
 import { startWorkoutPresence } from '@/tracker/services/workoutPresence';
+import { EMPTY_SETUP } from '@/tracker/services/plateMath';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { usePlateSetup } from '@/tracker/store/plateSetupStore';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
@@ -194,6 +196,22 @@ describe('R-1143: a new machine step reaches the watch at once', () => {
       expect([equipment, watchSteps]).toEqual([equipment, steps]);
       stop();
     }
+  });
+
+  it('R-1414: the small plates go off: the watch gets 5 kg on a machine and 10 kg on a bar; NEGATIVE, a dumbbell: no new post', () => {
+    for (const [equipment, steps] of [['machine', [2.5, 5]], ['barbell', [2.5, 5, 10]], ['dumbbell', [2.5]]] as const) {
+      usePlateSetup.setState({ metric: EMPTY_SETUP });
+      useActiveWorkout.setState({ active: true, exercises: [{ ...bench(0), equipment }] } as never);
+      watchSteps.length = 0;
+      stop = startWorkoutPresence();
+      vi.advanceTimersByTime(1000);
+      usePlateSetup.setState({ metric: { ...EMPTY_SETUP, off: [1.25] } });
+      vi.advanceTimersByTime(1000);
+      usePlateSetup.setState({ metric: { ...EMPTY_SETUP, off: [1.25, 2.5] } });
+      expect([equipment, watchSteps]).toEqual([equipment, steps]);
+      stop();
+    }
+    usePlateSetup.setState({ metric: EMPTY_SETUP });
   });
 });
 

@@ -31,6 +31,7 @@ import {
   type PlateSetup,
 } from '../services/plateMath';
 import { usePlateSetup, usePlateSetupFor } from '../store/plateSetupStore';
+import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { parseTyped } from './unitText';
 
 const HEADING = () => ({
@@ -115,6 +116,7 @@ function TypeRow({
 
 export function PlateSetupCard() {
   const units = useUnits();
+  const machineStep = useTrackerPrefs((s) => s.machineStep);
   const unit = weightUnitOf(units);
   const setup = usePlateSetupFor(units);
   const setSetup = usePlateSetup((s) => s.setSetup);
@@ -168,7 +170,11 @@ export function PlateSetupCard() {
         <Text accessibilityRole="header" style={HEADING()}>
           Plates ({unit})
         </Text>
-        <Text style={LINE()}>Turn off the plates your gym doesn&apos;t have. The plate calculator uses only the ones that are on.</Text>
+        {/* R-1414: with a pick on "Machine and cable steps", and in pounds (R-1145), the plates decide for bars only. */}
+        <Text style={LINE()}>
+          Turn off the plates your gym doesn&apos;t have. The plate calculator and your next weights for{' '}
+          {units === 'imperial' || machineStep !== 'learn' ? 'bars' : 'bars, machines and cables'} use only the ones that are on.
+        </Text>
         {plates.map((n, i) =>
           isExtraPlate(setup, n, units) ? (
             <SettingRow
