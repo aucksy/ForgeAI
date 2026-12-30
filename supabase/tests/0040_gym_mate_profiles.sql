@@ -32,6 +32,8 @@ begin
   insert into public.gym_members(gym_id, name, key_hash) values (gid, 'Bina Shah', public._hash_key(kb)) returning member_id into mb;
   insert into public.gym_members(gym_id, name, key_hash) values (gid, 'Chetan Das', public._hash_key(kc)) returning member_id into mc;
   insert into public.gym_members(gym_id, name, key_hash) values (gb, 'Zoya Ali', public._hash_key(kz)) returning member_id into mz;
+  -- 0225: names are only for a verified person.
+  update public.gym_members set phone_checked_at = now() where gym_id in (gid, gb);
 
   -- Everyone on the board today; Asha and Bina show their names, Chetan does not.
   perform public.member_board_push(ka, jsonb_build_array(jsonb_build_object('d', to_char(today, 'YYYY-MM-DD'), 'w', 1, 'kg', 3000)), true);

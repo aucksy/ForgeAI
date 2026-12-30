@@ -4,9 +4,6 @@
  * old-server signal, the reward in a plan's history and on a reprinted receipt, and timed / group
  * messages.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -228,12 +225,9 @@ describe("the owner's form", () => {
   });
 
   it('F662: never above what the member app can read, or the member sees no offer', () => {
-    const app = readFileSync(resolve(__dirname, '../../../mobile/src/shop/offer.ts'), 'utf8');
-    const top = (key: string) => Number(new RegExp(`const ${key} = int\\(v\\.${key}, 1, (\\d+)\\)`).exec(app)?.[1]);
-    for (const key of ['workouts', 'windowDays', 'rewardDays'] as const) {
-      expect(top(key), key).toBeGreaterThan(0);
-      expect(OFFER_LIMITS[key].max, key).toBeLessThanOrEqual(top(key));
-    }
+    // The other half calls the app's own reader with these three numbers: apps/mobile/test/shop/offer.test.ts, "the biggest
+    // offer of the gym panel". A bigger number here needs an app that reads it first, and that test changed with it.
+    expect([OFFER_LIMITS.workouts.max, OFFER_LIMITS.windowDays.max, OFFER_LIMITS.rewardDays.max]).toEqual([60, 90, 30]);
   });
 
   it('F662: the line under the boxes says the numbers, and says nothing while one is wrong', () => {

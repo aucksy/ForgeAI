@@ -104,6 +104,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   pictures of the 3D set, so all exercise pictures have one look again; the two 3D cards on Credits go away. Step 1 of
   "Single-Arm Cable Hammer Curl" now says to face the pulley, as the picture shows. Phone pictures not read yet.
   What's new draft: "13 exercises have new pictures in the same style as the others."
+- R-1412 watch-rest-offers (F655; Wear OS watch; for the version after 0.89.0): a rest shows a small button "Turn on" at the place of a
+  heart rate or steps that were never answered; one tap opens the watch's own question. Cloud watches green (watch-feel 52593566902).
+  "Turn on" for the heart rate has not been tried on a real watch.
+  What's new draft, with `androidOnly: true`: "On your watch, tap "Turn on" while you rest to see your heart rate or steps, if one
+  of them is missing."
 - R-1351 (docs/changes/R-1351.json; Android and iPhone; for 0.88.0): 13 exercises have new start and end pictures, made with a
   free 3D set; the Credits page names the set. The other pictures stay as they are.
   What's new draft: "13 exercises have new 3D pictures that show the main muscle in orange."

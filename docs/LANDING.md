@@ -39,9 +39,10 @@ checkout on the laptop has it; every worktree of it shares it). Never push with 
 
 **The quick checks in the cloud (F614, 24 Dec 2026, a trial):** `python scripts/ci/quick_check.py <topic>` sends your
 commit to `check/<topic>`. Only the quick checks run there, on a cloud machine: the same ones as before a push to land/. No
-phone, no Mac and no build starts. Run it in the background. It prints PASS and the push command, or what failed. After a
+phone, no Mac and no build starts. Run it in the background. Before the push the laptop looks 2 to 5 seconds at the
+fault rows and at fixed dates in changed tests, and stops the push when one is wrong. It prints PASS and the push command, or what failed. After a
 PASS, the same commit goes to land/ without a second check on the laptop. For another branch say so first: `--to try`,
-`--to build` or `--to lab` (a few checks are stricter there). Since 27 Dec 2026 a PASS also names what it did not run: the app's whole unit test set, the unchanged browser
+`--to build` or `--to lab` (a few checks are stricter there). Since 27 Dec 2026 a PASS also names what it did not run: the unchanged browser
 tests, the phone tests and the builds. Changed browser test files (up to 5) run alone there,
 and all server tests of the panel and HQ (25 seconds). The app's typecheck runs when an app file changed. A changed commit, or main joined in, needs a new check. Without a green check the push still works: the checks then run on the laptop, as before. A
 push to main and a release branch always run them on the laptop. `check/` is public: a fix that must stay secret until it

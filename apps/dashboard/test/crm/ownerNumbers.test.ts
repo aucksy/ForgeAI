@@ -189,7 +189,7 @@ describe('money owed', () => {
 });
 
 describe('stopped coming', () => {
-  it('today it is the Losing the habit list; an earlier day reads only the check-ins up to it', () => {
+  it('today it is the Stopped coming list; an earlier day reads only the check-ins up to it', () => {
     const regular = makeMember({ fullName: 'Regular', joinedOn: '2026-06-01' });
     const away = makeMember({ fullName: 'Away', joinedOn: '2026-06-01' });
     const ms = [regular, away].map((m) => makeMembership({ memberId: m.id, startsOn: '2026-06-01', endsOn: '2026-12-31' }));

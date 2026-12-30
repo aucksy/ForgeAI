@@ -64,13 +64,8 @@ appId: com.mettleup.app
       true: ${STAGE == 'see'}
     commands:
       - runFlow: sub-back-to-tabs.yaml
-      # Another tab first: the card asks the gym each time that the Gym tab opens.
-      - tapOn:
-          text: "^Profile$"
-          index: 0
-      - tapOn:
-          text: "^Gym$"
-          index: 0
+      # Another tab first: the card asks the gym each time that the Gym tab opens. Then "My gym": this gym has a shop.
+      - runFlow: sub-my-gym.yaml
       - runFlow:
           file: sub-see.yaml
           env:
@@ -168,12 +163,8 @@ appId: com.mettleup.app
       true: ${STAGE == 'count'}
     commands:
       - runFlow: sub-back-to-tabs.yaml
-      - tapOn:
-          text: "^Profile$"
-          index: 0
-      - tapOn:
-          text: "^Gym$"
-          index: 0
+      # Another tab first: the card asks the gym each time that the Gym tab opens. Then "My gym": this gym has a shop.
+      - runFlow: sub-my-gym.yaml
       - runFlow:
           file: sub-see.yaml
           env:

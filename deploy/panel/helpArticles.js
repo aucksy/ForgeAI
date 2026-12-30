@@ -1090,12 +1090,12 @@ export const ALL_HELP_ARTICLES = [
       'Open Profile, Settings, then "Phone and watch". ' +
       '"Your watch": tap "Install on watch", and "Open MettleUp on my watch" for each workout. ' +
       'On the watch, tap a number, turn the crown, then tap "Done". ' +
-      'While you rest, it can show your heart rate. ' +
-      'No "Skip" button? Tap the bottom line instead. ' +
-      'Newer versions show steps too, and with no workout open, one button turns rest alerts, heart rate or steps on. ' +
-      '"Widgets": tap "Add Next workout" or "Add This week". ' +
+      'While you rest, it can show your heart rate and steps. Missing? Newer versions have "Turn on". ' +
+      'No "Skip" button? Tap the bottom line. ' +
+      'Outside a workout, one button turns rest alerts, heart rate or steps on. ' +
+      '"Widgets": "Add Next workout" or "Add This week". ' +
       'Gym members: "Add Gym right now" shows how busy it is. ' +
-      '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
+      '"Health apps": Health Connect gets your workouts and gives weight or steps. ' +
       '"Sleep and workouts" shows your sleep after a lighter workout. ' +
       'Not every phone has every row.',
     screens: [

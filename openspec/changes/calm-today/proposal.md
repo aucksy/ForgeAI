@@ -54,7 +54,7 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 ## Gate
 
 - Lane: Standard
-- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
+- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8, taken over on 30 Dec 2026 (chat swap) by e2744821-a99c-4af6-b39c-9b21261fe330
 - Source: his own request
 - Owner yes: "Yes - But what you have drawn in the design, these functionality about one check-in number to confirm, is that a thing? I don't think we have that anymore. Primarily, the latest actions that the user will be doing is like approving a member or adding someone to the database, and just check the latest actions that they will be doing, and then only ensure that you build it correct. If it's just a design, then I'm fine with the design, yes. But I'm hoping that the actual actions will be different." (29 Dec 2026, about 16:27 IST, main chat). So: the look is approved; the jobs were read again in the code and put in the order of a real gym day (design D2). His order for the plan: "So let's plan that build ... rebuild the today section to make it look less intimidating and show only what's important at the time, and we'll go from there." (29 Dec 2026, about 13:33 IST, main chat)
 - Critic review: openspec/changes/calm-today/review.md (goldfish-critic, 29 Dec 2026: 15 finds, 12 repaired in this change, 1 kept with its reason, 1 correction of the plan, 1 on the list before online payments start)

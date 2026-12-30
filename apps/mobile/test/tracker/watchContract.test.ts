@@ -783,7 +783,8 @@ const boxFaults = (main: string): string[] => {
   const gate = 'if (!mayOpenBox()) return';
   for (const [fn, open] of ALLOW_BOXES) {
     const body = fnBody(main, fn);
-    const at = body.indexOf(gate);
+    // R-1412: the box of a rest's "Turn on" hands `inRest` on to the same gate.
+    const at = body.search(/if \(!mayOpenBox\((inRest)?\)\) return/);
     if (at < 0 || body.indexOf(open) < at) {
       out.push(`${fn} needs \`${gate}\` before \`${open}\`. What to do: put it back, or two quick taps on Allow ask two times.`);
     }
@@ -812,6 +813,8 @@ describe('(f) two taps on Allow open one box (R-1171)', () => {
       expect(boxFaults(good.replace(path3(fn, open), path3(fn, open).replace(gate, '')))).toEqual([expect.stringContaining(fn)]);
       expect(boxFaults(good.replace(path3(fn, open), `  private fun ${fn}() {\n    ${open}x)\n${gate}  }\n`))).toHaveLength(1);
     }
+    expect(boxFaults(good.replace(/mayOpenBox\(\)\) return/g, 'mayOpenBox(inRest)) return'))).toEqual([]);
+    expect(boxFaults(good.replace('mayOpenBox()) return', 'mayOpenBox(true)) return'))).toHaveLength(1);
     expect(boxFaults(good.replace(no, ''))).toHaveLength(1);
     expect(boxFaults(`${good}  private fun other() {\n    ask.launch(x)\n  }\n`)).toHaveLength(1);
   });

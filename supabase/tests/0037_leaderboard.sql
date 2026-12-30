@@ -98,6 +98,8 @@ begin
   insert into public.gym_members(gym_id, name, key_hash, joined_at) values (ga, 'Anil  Kumar verma', public._hash_key(kanil), now() - interval '2 hours') returning member_id into mk;
   insert into public.gym_members(gym_id, name, phone, key_hash, joined_at) values (ga, 'Dev Singh', '9800000372', public._hash_key(kdev), now() - interval '1 hour') returning member_id into mw;
   insert into public.gym_members(gym_id, name, key_hash) values (gb, 'Zoya', public._hash_key(kzoya)) returning member_id into mz;
+  -- 0225: names are only for a verified person.
+  update public.gym_members set phone_checked_at = now() where gym_id in (ga, gb);
 
   -- 1. Nothing pushed: an empty board; no challenge.
   r := public.member_board(kasha);
@@ -194,6 +196,8 @@ begin
     perform pg_temp.t37_give(id_, totals[i], case when i = 12 then 20000 else 1000 end);
   end loop;
   insert into public.gym_member_board(gym_id, member_id, show_name) values (gc, cm[1], true), (gc, cm[2], true);
+  -- 0225: names are only for a verified person.
+  update public.gym_members set phone_checked_at = now() where gym_id in (gc);
   r := public.member_board('t37-c-4');
   checks := checks + 1; fails := fails || pg_temp.t37_is('5workouts', pg_temp.t37_list(r->'workouts'),
     '1 Aarav T. 30, 2 Bhavna T. 25, 2 A member 25, 4 A member 20, 5 A member 19, 6 A member 18, 7 A member 17, 8 A member 16, 9 A member 15, 10 A member 14');

@@ -17,13 +17,22 @@ Cloud run 52669312136 (30 Dec 2026, commit 21845a495 on the main code of that mo
 | S7 a call past the panel | 0234 test "2 refused ...", "2 none saved", and the table's own 3 checks | PASS |
 | S8 the desk | 0234 test "2 desk": OWNER_ONLY | PASS |
 | S9 a running offer | 0234 test "3 keeps" | PASS |
-| S10 every member app can read it | workoutOffer.test.ts "never above what the member app can read" reads the app's own file; only the app in this code, older apps by reading (proposal.md) | PASS |
+| S10 every member app can read it | workoutOffer.test.ts "never above what the member app can read" holds the panel to 60 / 90 / 30, and apps/mobile/test/shop/offer.test.ts "the biggest offer of the gym panel" gives these to the app's own reader; phone run 52768580963; only the app in this code, older apps by reading (proposal.md) | PASS |
 | S11 the server file is not there yet | offers.spec.mjs, "F662 a server without 0234". The refusal is made up by the pretend server, not by the real old server | PASS |
 | S12, S13 the member app | Not built: tasks 4.1 and 4.2, for the app version after 0.89.0 | LATER |
 
 Neighbours (still works): supabase/tests/0025_workout_offer.sql green; the older offer tests in offers.spec.mjs (a tap for 3 days, the history line, 10 / 30 / 3 in the boxes, "Ready for reward", the new last day) and the receipt test in workoutOffer.test.ts green; checkin-spot.spec.mjs, done-another-way and reminders green.
 
-Weaker proof, said openly: older member apps (0.80.0 to 0.89.0) were checked by reading the code; the dots of the member's card were tested with 6 of 10 and not with 20 or 60; the join page was tested with 10, 30 and 3. A look at these with 60 belongs to task 4.1 (Mobile).
+The member app on a phone, 30 Dec 2026, 19:55 to 20:15 IST: run 52768580963 on 389ec230c, all 12 parts green, one Android phone (360 wide, text 1.3) with its own small server that holds 0234. The app is version 0.89.0, with no change for F662. Seven pictures read, each number held against the server:
+
+| Offer | Card before | Join page | After the join | After one workout on a day with a visit | Server |
+| --- | --- | --- | --- | --- | --- |
+| 20 workouts, 60 days, 10 extra days | "Train 20 times in 60 days, get 10 extra days" | "Join: 20 workouts, 10 extra days", 20 / 60 / 10 in the text | "0 of 20 workouts", 20 dots, "Until 27 Feb 2027" | "1 of 20 workouts", one full dot | 0, then 1 |
+| 60 workouts, 90 days, 30 extra days | "Train 60 times in 90 days, get 30 extra days" | "Join: 60 workouts, 30 extra days", 60 / 90 / 30 in the text | "1 of 60 workouts", 60 dots in 4 rows, "Until 29 Mar 2027" | the workout of that day counts at once | 1 |
+
+The first run of this test (52747964657) was red from the test itself: it looked in the part "Shop" of the Gym tab (TF-615).
+
+Weaker proof, said openly: the older member apps (0.80.0 to 0.88.x) were checked by reading the code; the iPhone app has the same code for this card and was not looked at with these numbers; "all workouts done" was not reached on a phone.
 
 The live steps and the way back were run on an empty cloud database (run 52671980762, 30 Dec 2026): the look says BEFORE, then AFTER; after the undo an offer of 60 / 90 / 30 that runs keeps its numbers and can be changed and stopped; 0234 runs a second time with no fault.
 

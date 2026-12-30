@@ -185,6 +185,7 @@ test.describe('iPhone Safari', () => {
 
     // Signed in inside the app: no install card on Today, and Settings says it is on the home screen.
     await startOnlineGym(page);
+    // Today's row with these words (F658) is only for a phone without the app: InstallCard hides it when the app is installed.
     await expect(page.getByRole('heading', { name: 'Put the admin app on your phone', exact: true })).toHaveCount(0);
     // R-449: the install card is on Settings' first tab, Gym (it was under Sign-in & data).
     await openSettings(page, 'Gym');
