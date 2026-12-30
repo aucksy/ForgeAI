@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import { BranchNetwork } from './branchNet.mjs';
-import { DESK, NOW, NoSuchFunction, OWNER, addDeskPerson, expectFitsPhone, fixClock, installQuestions, installTalk, openApp, secondPhone, see, sheet, signIn, startOnlineGym } from './support.mjs';
+import { DESK, NOW, NoSuchFunction, OWNER, SIGN_IN_CODE, addDeskPerson, expectFitsPhone, fixClock, installQuestions, installTalk, openApp, secondPhone, see, sheet, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -252,7 +252,9 @@ test('two branches: "All branches" keeps its place, and its page waits for the l
   await sheet(page, 'Sign out of this device?').getByRole('button', { name: 'Sign out' }).tap();
   await see(page.getByText('You are signed out of this device.'));
   const again = await hold(page);
-  await signIn(page, OWNER.phone, OWNER.pin);
+  // The made-up branch server knows codes and no PINs: the owner gets a code, as the desk does.
+  for (const p of net.first.people.values()) if (p.role === 'owner') p.code = SIGN_IN_CODE;
+  await signIn(page, OWNER.phone);
   await goTo(page, '/more');
   await see(heading(page, 'More'));
   await expect(main.locator('a[href="#/branches"]')).toHaveCount(1);
