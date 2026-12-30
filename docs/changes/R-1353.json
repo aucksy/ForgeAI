@@ -53,17 +53,17 @@
       "evidence": "U436 was red 2 of 2 tries on the tagged app (run 52691893959); tapShield.test.ts and sheetClock.test.ts"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Quick checks 52744639785 (4b8b4f6f2) and 52861544398 (e35eb4816, with main of 31 Dec): all app tests and the type check green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Critic review in openspec/changes/second-tap-stays/review.md, all finds answered; fresh agent that built nothing, 30 Dec 2026: 6 scenarios, 6 PASS (verify.md). No page, word or picture changes",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Android phone, both rounds on 4b8b4f6f2: 52759425270 (owner phone) and 52744726869 (default; its 2 red pieces green again in 52768126793 and 52769435276). U436 (two quick taps) and UH (the question after a pop-up) green at the first try"
     },
     "G7_delivered": {
       "done": false,

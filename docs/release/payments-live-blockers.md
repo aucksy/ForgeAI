@@ -3,6 +3,10 @@
 Buying MettleUp Plus is OFF in the app (both switches in `packages/theme/src/memberPlan.ts` are false). Nobody turns a switch on
 while a row of this list is open. The main chat and Aakash decide the day.
 
+NOT FOR THE LIVE STEP OF 31 DEC 2026: the database file `0229_plus_buyers.sql` and the server function `plus-check` of this change are
+on main only. They are not live, and they go live only on a yes of Aakash that names 0229. The evening of 31 Dec uses commit 3036a9bb2
+or cdd399728, never the newest main. Order on their day: 0228 (live), 0231, then 0229, then the function (tried in this order: run 52863745846).
+
 ## iPhone (from the proof page of `plus-buying-safe`, 30 Dec 2026, run 52744804248)
 
 | # | What is not proven | What a member would feel | How we close it | State |
