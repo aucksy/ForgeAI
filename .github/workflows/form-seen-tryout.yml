@@ -1,0 +1,60 @@
+name: The request form is seen (try-out)
+
+# Only on try/form-seen, never landed. "old" is the page before the repair: the new test must be red there. (TF-625)
+on:
+  push:
+    branches: ['try/form-seen']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: form-seen
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [old, new]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: The page before the repair
+        if: ${{ matrix.code == 'old' }}
+        run: git checkout 49eaf5b4e0e06fe083d07d9a1d03c74a0107690a -- apps/dashboard/src/crm/ui/RequestLander.tsx
+      - name: Build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: The new test, 5 times
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test --retries=0 --repeat-each=5 desk-side-parts -g "the PIN question is closed before"
+      - name: The neighbours
+        if: ${{ !cancelled() && matrix.code == 'new' }}
+        working-directory: apps/dashboard
+        run: |
+          npx vitest run test/crm/openRequest.test.ts
+          npx playwright test --retries=0 --repeat-each=2 desk-side-parts r1124-see-request r1189-desk-side today-jobs desk-request-parts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: form-seen-${{ matrix.code }}
+          path: |
+            apps/dashboard/e2e/.results/**/*records-after*.png
+            apps/dashboard/e2e/.results/**/test-failed*.png
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
