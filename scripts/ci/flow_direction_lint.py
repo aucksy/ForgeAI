@@ -15,6 +15,12 @@ a tap or a page change must either centre UP (scrollUntilVisible direction: UP, 
 purpose that its target sits BELOW where the page now is, with a comment right above it:
     # below: <why, at least two words>
 
+Second rule (R-1422, TF-615, run 52747964657; the same fault before in run 47123191486 and in TF-033): a gym with a shop opens
+its Gym tab on "Shop". After a tap on "^Gym$", a flow that looks for a thing of the part "My gym" (MY_GYM below) must first tap
+"My gym" (or run sub-my-gym.yaml), or say on purpose that its gym has no shop, with a comment right above the look:
+    # no-shop: <why, at least two words>
+There is no baseline for this rule: every flow keeps it.
+
 Existing flows are counted per file in scripts/ci/flow-direction-baseline.json (own file: it never trades counts
 with the scroll lint's baseline). A count may only go DOWN; a new flow or a new unmarked centring fails.
 
@@ -45,6 +51,9 @@ DOWN_FINDS = {"sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml"}  # centre
 RESETS = {"tapOn", "doubleTapOn", "longPressOn", "back", "pressKey", "launchApp", "stopApp", "killApp", "clearState",
           "swipe", "scroll", "openLink", "hideKeyboard", "eraseText"}
 BELOW = re.compile(r"^\s*#\s*below:\s*(.+)")
+NO_SHOP = re.compile(r"^\s*#\s*no-shop:\s*(.+)")
+# Words that stand ONLY in the part "My gym" of the Gym tab (apps/mobile/src/shop/ShopScreen.tsx, offerWords.ts).
+MY_GYM = re.compile(r"My membership|Join the offer|Leave the offer|get .* extra days?|of .* workouts?\$|^\W*Check in(\W*$|\(, Scan)|^gym-check-in$")
 
 
 def _file_of(val) -> str:
@@ -55,11 +64,11 @@ def _file_of(val) -> str:
     return ""
 
 
-def _reasoned_below(lines: list[str], line_no: int) -> bool:
-    """A '# below: <two words or more>' comment in the comment lines right above line_no (1-based)."""
+def _reasoned_below(lines: list[str], line_no: int, mark=BELOW) -> bool:
+    """A '# below: <two words or more>' comment (or another mark) in the comment lines right above line_no (1-based)."""
     j = line_no - 2
     while j >= 0 and lines[j].strip().startswith("#"):
-        m = BELOW.search(lines[j])
+        m = mark.search(lines[j])
         if m and len(m.group(1).split()) >= 2:
             return True
         j -= 1
@@ -129,6 +138,65 @@ def findings_in(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]
     return out
 
 
+def _texts(val) -> list[str]:
+    """The texts and ids that one command looks for (a tap, a wait, a scroll, or FIND of a sub-flow)."""
+    if isinstance(val, str):
+        return [val]
+    if not isinstance(val, dict):
+        return []
+    return [t for k in ("text", "id", "visible", "element", "env", "FIND") if k in val for t in _texts(val[k])]
+
+
+def my_gym_findings(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]]:
+    """PURE. [(file, line, what)] for a look at a thing of "My gym" while the Gym tab may still stand on "Shop" (TF-615)."""
+    lines = text.splitlines()
+    try:
+        docs = list(yaml.compose_all(text))
+    except yaml.YAMLError:
+        return []
+    if not docs or not isinstance(docs[-1], yaml.SequenceNode):
+        return []
+    out = []
+    state = {"gym": None}
+
+    def walk(seq):
+        for item in seq.value:
+            if not isinstance(item, yaml.MappingNode):
+                continue
+            line = item.start_mark.line + 1
+            for k, v in item.value:
+                try:
+                    val = yaml.safe_load(yaml.serialize(v))
+                except yaml.YAMLError:
+                    continue
+                cmd, texts = k.value, _texts(val)
+                if cmd in ("tapOn", "extendedWaitUntil", "assertVisible", "scrollUntilVisible", "runFlow"):
+                    if _file_of(val) == "sub-my-gym.yaml":
+                        state["gym"] = None
+                    elif cmd == "tapOn" and any(t.strip("^$") == "Gym" for t in texts):
+                        state["gym"] = line
+                    elif cmd == "tapOn" and any(t.strip("^$") in ("My gym", "Shop", "Ranking", "Workout", "Profile") for t in texts):
+                        state["gym"] = None
+                    elif state["gym"] and any(MY_GYM.search(t) for t in texts):
+                        if not _reasoned_below(lines, line, NO_SHOP):
+                            out.append((name, line, f"looks for a thing of \"My gym\" after the tap on Gym on line {state['gym']}"))
+                        state["gym"] = None  # one finding, or one mark, for each visit of the tab
+                if cmd in ("runFlow", "repeat", "retry") and isinstance(v, yaml.MappingNode):
+                    for kk, vv in v.value:
+                        if kk.value == "commands" and isinstance(vv, yaml.SequenceNode):
+                            walk(vv)
+
+    walk(docs[-1])
+    return out
+
+
+def all_my_gym_findings(argv=None) -> list[tuple[str, int, str]]:
+    out = []
+    for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv):
+        out.extend(my_gym_findings(p.read_text(encoding="utf-8", errors="replace"), p.name))
+    return out
+
+
 def all_findings(argv=None) -> list[tuple[str, int, str]]:
     out = []
     for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv):
@@ -156,6 +224,12 @@ def main(argv: list[str]) -> int:
             print(f"{f}:{line}: {what}")
         print(f"{len(found)} finding(s) in {len(now)} file(s)")
         return 0
+    shop = [] if "--update" in argv else all_my_gym_findings(argv)
+    if shop:
+        print("Phone-test Gym tab lint (TF-615): a gym with a shop opens its Gym tab on \"Shop\". Run sub-my-gym.yaml (or tap")
+        print("\"My gym\") first, or put '# no-shop: <why>' on the line above the look.")
+        for f, line, what in shop:
+            print(f"  {f}:{line}: {what}")
     base = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
     if "--update" in argv:
         # Only DOWN: a file keeps the lower of its old and new count; a file not in the baseline is never added.
@@ -164,6 +238,8 @@ def main(argv: list[str]) -> int:
         print(f"baseline: {sum(keep.values())} in {len(keep)} file(s)")
         return 0
     bad = over_baseline(now, base)
+    if not bad and shop:
+        return 1
     if not bad:
         print(f"flow direction lint: ok ({len(found)} old finding(s) counted in the baseline, none new)")
         return 0
