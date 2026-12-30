@@ -1516,7 +1516,7 @@ d_offer_quick() { # K-rest-offer-quick: "Allow", then tap after tap on the orang
   local i j n=9 xy a b k all lost got late best=""
   for i in 1 2 3 4 5 6; do
     d_perm revoke || true
-    if ! d_offer_open d-offer-quick 'turn on steps'; then [ -n "$best" ] && break; result K-rest-offer-quick INFO "not decided: step $D_OFFER_STEP, screen $D_IS"; return; fi
+    if ! d_offer_open d-offer-quick 'turn on steps'; then result K-rest-offer-quick INFO "not decided: step $D_OFFER_STEP, screen $D_IS"; return; fi
     d_look d-offer-quick-box
     xy="$(d_offer_at d-offer-quick-box "$D_YES")"
     if [ -z "$xy" ]; then log "K-rest-offer-quick: no Allow in the box"; continue; fi
@@ -1551,9 +1551,9 @@ d_offer_quick() { # K-rest-offer-quick: "Allow", then tap after tap on the orang
     if [ "$D_IS" != "rest" ]; then result K-rest-offer-quick INFO "not decided: the rest runs, but the screen shows $D_IS"; return; fi
     for j in 1 2 3; do d_tap 228 275; d_wait 5 d_rest_gone && break; done # the same place must take a tap that comes later
     if [ "$(d_rest)" != "0" ]; then result K-rest-offer-quick INFO "not decided: later taps on the line did not end the rest, so the place was wrong"; return; fi
+    if [ "$got" = "0" ]; then n=$((n + 2)); continue; fi # Android dropped them all: MettleUp's own half second was not tried
     best="$all taps on the orange line right after \"Allow\", the last one over $late ms after MettleUp came in front: none ended the rest. Android dropped $lost of them; $got reached MettleUp and did nothing. A later tap at the same place ended the rest"
-    [ "$got" -gt 0 ] && break
-    n=$((n + 2)) # Android dropped them all: a little longer, so that MettleUp's own half second is tried too
+    break
   done
   if [ -n "$best" ]; then result K-rest-offer-quick PASS "$best"; return; fi
   result K-rest-offer-quick INFO "not decided in 6 tries: ${all:-?} taps, the last one over ${late:-?} ms after MettleUp came in front, rest runs ${k:-?}"
