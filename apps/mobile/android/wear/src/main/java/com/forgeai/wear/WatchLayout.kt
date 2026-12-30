@@ -349,6 +349,11 @@ object WatchCopy {
     WatchAsks.Offer.STEPS -> "Turn on steps"
   }
 
+  /** R-1412: the button of the rest screen, and the name under it. A screen reader hears [offer]. */
+  const val TURN_ON = "Turn on"
+  const val HEART_RATE_NAME = "heart rate"
+  const val STEPS_NAME = "steps"
+
   /**
    * UAT 1 Nov 2026: the phone's live-card words when no set is named. The watch showed only the
    * workout's name, so after the last set nothing said the workout was done.
