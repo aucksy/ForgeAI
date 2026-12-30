@@ -389,7 +389,10 @@ async function run(task: Task, d: PlanData, deps: ExecuteDeps): Promise<ExecuteR
             // R-1421 (0232): only the answer of the save was lost; the server found all of the work. A message is asked once
             // more: its once-only id gives the first answer, and the members without the app still get to the WhatsApp list.
             const found: StepResult | null = dr.tool === 'draft_message'
-              ? await runStep(dr, d, deps).catch(() => null)
+              ? await runStep(dr, d, deps).catch((e: unknown) => {
+                  console.warn('[assistant] the message was asked once more and failed', taskId, e);
+                  return null;
+                })
               : { tool: dr.tool, ok: true, words: line('This was saved.') };
             if (found?.ok) {
               steps[steps.length - 1] = found;
