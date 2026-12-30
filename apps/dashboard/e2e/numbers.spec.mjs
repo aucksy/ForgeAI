@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, addMember, expectFitsPhone, openApp, signIn, sheet, startDemo, startOnlineGym, tile, toast } from './support.mjs';
+import { DESK, addDeskPerson, addMember, expectFitsPhone, openApp, signIn, sheet, startDemo, startOnlineGym, tile, toast, openTodayRow } from './support.mjs';
 
 const TILES = ['Renewals due', 'Fees due', 'Stopped coming', 'New members', 'Busy hours'];
 
@@ -31,6 +31,7 @@ test('J-N1 owner: five numbers with lines; a tile opens its people; days change;
   await openApp(page);
   await startDemo(page);
 
+  await openTodayRow(page, 'trends');
   const section = page.getByRole('region', { name: 'Your numbers' });
   await section.scrollIntoViewIfNeeded();
   for (const label of TILES) await expect(tile(page, label)).toBeVisible();
@@ -103,6 +104,7 @@ test('J-N1 owner: five numbers with lines; a tile opens its people; days change;
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await openTodayRow(page, 'trends'); // the demo gym is a new gym after a reload, so its rows are closed again
   await page.getByRole('region', { name: 'Your numbers' }).scrollIntoViewIfNeeded();
   await shoot(page, testInfo, 'numbers-desktop.png');
   await page.goto('./#/numbers/stopped/90');
@@ -128,6 +130,7 @@ test('J-N2 front desk: no money tile, and the money list is closed to them', asy
   await sheet(page, 'Sign out of this device?').getByRole('button', { name: 'Sign out' }).tap();
   await signIn(page, DESK.phone);
 
+  await openTodayRow(page, 'trends');
   const section = page.getByRole('region', { name: 'Your numbers' });
   await section.scrollIntoViewIfNeeded();
   for (const label of ['Renewals due', 'Stopped coming', 'New members', 'Busy hours']) await expect(tile(page, label)).toBeVisible();

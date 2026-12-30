@@ -89,6 +89,9 @@
   //   JOIN_PAY           "live" offers pay online on the join page (joinPay.js). OFF since R-1113 (owner, 21 Dec 2026 19:40 IST,
   //                      "Yes, desk only"): a plain UPI "I have paid" is not proof, so members pay at the desk until the
   //                      pay-to-join fix (openspec/changes/pay-to-join-safe, F429-F432) ships. It also holds online renewal (renewPay.js).
+  //   LOCATION_APP_OUT   "live" shows the 2 help articles about check-in by location (helpArticles.js). Live with the setup step (R-1424): this panel goes out only when app 0.89.0 is on
+  //                      Google Play for everyone: before that most members have no app that looks for the gym's spot. While it is "off" it opens by
+  //                      itself when the owner starts "Plus for life" in HQ (switches.js withNewApp).
   //   PAY_LIVE           "on" = real money; anything else = test mode (pay.js payMode). Off. Before it goes on: R-1254 design, the same part.
   //   PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE  "on" shows "Connect <company>" (needs the partner secrets). Off. The same.
   //   AI_CREDITS_CHARGE  "on" takes members' AI answers from the gym's AI credits (questionCredits.js). On (owner's pick, R-555).
@@ -111,6 +114,7 @@
     "JOIN_LINK_PLAY": "on",
     "PAGE_AI": "off",
     "JOIN_PAY": "off",
+    "LOCATION_APP_OUT": "live",
     "PAY_LIVE": "off",
     "PAY_OAUTH_RAZORPAY": "off",
     "PAY_OAUTH_CASHFREE": "off",

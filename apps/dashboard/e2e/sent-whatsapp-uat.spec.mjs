@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, addMember, expectFitsPhone, openApp, see, settle, startOnlineGym, wait } from './support.mjs';
+import { NOW, addMember, expectFitsPhone, openApp, see, settle, startOnlineGym, wait, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -179,7 +179,7 @@ async function assistantReady(page) {
   await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
   await addMember(page, { name: 'Ravi Jain', phone: '98290 22222' });
   server.appMembers = [appMember('app-1', 'Asha Verma', '+919829011111')];
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   return server;

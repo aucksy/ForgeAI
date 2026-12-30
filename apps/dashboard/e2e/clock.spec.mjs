@@ -10,6 +10,7 @@ import { expect, test } from '@playwright/test';
 
 import { addMember, addPlan, clockTo, expectFitsPhone, freshGym, open, openMember, openSaleBox, sell, sheet, tile } from './support.mjs';
 import { sellSave, sellTo } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const register = (page) =>
   page.getByRole('searchbox', { name: 'Type a name or the last 4 digits of a mobile' }).or(page.getByLabel('Type a name or the last 4 digits of a mobile'));
@@ -96,6 +97,7 @@ test('J27b a plan ending today is still running; a day later it has expired, eve
   await sell(page, { received: '1500' });
 
   await open(page, 'Today');
+  await openTodayRow(page, 'numbers');
   await expect(tile(page, 'Active members')).toContainText('2');
   await expect(tile(page, 'Ending today')).toContainText('1');
   await expect(tile(page, 'Expired')).toContainText('0');
@@ -160,6 +162,7 @@ test('J27c the Ending in 1-3 / 4-7 / 8-15 days tiles split at their edges and mo
   };
 
   await open(page, 'Today');
+  await openTodayRow(page, 'numbers');
   await expect(count('Active members')).toHaveText('6');
   await expect(count('Ending today')).toHaveText('0');
   await expect(count('Ending in 1-3 days')).toHaveText('1');

@@ -233,11 +233,24 @@ def journey_run(title):
     return (title or "").startswith("Cross-role journeys")
 
 
+# These parts refuse to run on the live gym server, so that a test never touches a live offer (apps/mobile/qa/life_server.py).
+# A run with the phone's own small server is their only proof (R-1405, 30 Dec 2026). No other part may join a run like that.
+OWN_SERVER_ONLY = frozenset({"u1405real"})
+OWN_SERVER_RUN = ", own server on Android 34,"
+
+
+def own_server_proof(title):
+    """PURE. A partial run on the phone's own small server (own_server.py) that ran only parts of OWN_SERVER_ONLY."""
+    parts = partial_parts(title) - {"noaffected"}
+    return OWN_SERVER_RUN in (title or "") and bool(parts) and parts <= OWN_SERVER_ONLY
+
+
 def partial_kind(title):
     """PURE. Which phone a PARTIAL qa-device.yml run on API 34 proved ("Device QA (partial u344 u15, api 34,
-    profile owner)"), or None. It proves the parts whose own end line is green."""
+    profile owner)"), or None. It proves the parts whose own end line is green. A run on the phone's own small server
+    proves only the parts that can run nowhere else (own_server_proof)."""
     t = title or ""
-    if "(partial" not in t or "api 34" not in t or journey_run(t):
+    if "(partial" not in t or "api 34" not in t and not own_server_proof(t) or journey_run(t):
         return None
     return "owner" if "profile owner" in t else "default" if "profile default" in t else None
 
@@ -245,7 +258,7 @@ def partial_kind(title):
 def partial_parts(title):
     """PURE. The parts a partial qa-device.yml run ran, from its name ("Device QA (partial u401,u438, api 34,
     profile owner)" -> {"u401", "u438"}). Empty when the name says none."""
-    m = re.search(r"\(partial (.*?), api \d+", title or "")
+    m = re.search(r"\(partial (.*?), (?:api|own server on Android) \d+", title or "")
     return set(m.group(1).replace(",", " ").split()) if m else set()
 
 
@@ -1002,6 +1015,8 @@ def partial_records(run):
         ends = {(m.group(1) or m.group(2)).lower() for rx in (UPART_GREEN, UPART_RED) for m in rx.finditer(log or "")}
         why, states, finds = read_piece({p.lower() for p in partial_parts(run.get("display_title"))} | ends, log,
                                         j.get("conclusion"))
+        if OWN_SERVER_RUN in (run.get("display_title") or ""):  # a part the runner ran first says nothing there
+            states = {p: s if p in OWN_SERVER_ONLY else "none" for p, s in states.items()}
         out.append(record(run, states, finds, why, again=reran(j, run)))
     return out
 

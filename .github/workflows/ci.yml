@@ -172,7 +172,7 @@ jobs:
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/download_retry.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ .maestro/ apps/mobile/src/"
+          READS: "scripts/ci/download_retry.sh scripts/ci/install_playwright.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ .maestro/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 -m unittest discover -s scripts/ci -p 'test_download_retry.py'
@@ -261,6 +261,8 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
           python3 -m unittest discover -s scripts/ci -p 'test_own_server.py'
           python3 -m unittest discover -s scripts/ci -p 'test_life_server.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_offer_server.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_db_test_time_limits.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           # TF-242: a new run only when Apple's test tool died
           python3 -m unittest discover -s scripts/ci -p 'test_ios_tool_died.py'
@@ -497,7 +499,7 @@ jobs:
       - name: Browser test lint (R-887)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/e2e_lint.py scripts/ci/test_e2e_lint.py apps/dashboard/e2e/"
+          READS: "scripts/ci/e2e_lint.py scripts/ci/test_e2e_lint.py apps/dashboard/e2e/ apps/dashboard/src/crm/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_e2e_lint.py'
           python3 scripts/ci/e2e_lint.py
@@ -772,6 +774,16 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: apps/dashboard
         run: npm test
+
+      # F658 (29 Dec 2026): the rule of "Stopped coming" changed: the new answers for the database test (stoppedCases.test.ts).
+      - name: Keep the new answers of the "Stopped coming" gyms
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: stopped-coming-cases
+          path: apps/dashboard/test/.out/stopped-coming-cases.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       # Launch H7 (21 Oct 2026): the panel Worker's own code ("Send feedback", deploy/panel).
       - name: Panel Worker tests

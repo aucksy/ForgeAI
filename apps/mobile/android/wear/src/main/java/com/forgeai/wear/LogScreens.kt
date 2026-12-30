@@ -156,12 +156,15 @@ internal fun LogScreens(
   steps: Long? = null,
   /** F378: the real time at a draw ([now] can be a second old); without it, [now]. */
   wallClock: () -> Long = { now },
+  /** R-1412: what the rest offers at the place of its number ([WatchAsks.restOffer]; null = no button). */
+  restOffer: WatchAsks.Offer? = null,
+  onRestOffer: (WatchAsks.Offer) -> Unit = {},
 ) {
   Box(Modifier.fillMaxSize()) {
     when (screen) {
       LogScreen.NEXT_SET -> NextSetScreen(snap, card, heart, ambient, px, now, ui, actions, dialTip)
       LogScreen.EFFORT -> EffortScreen(snap, card, heart, ambient, px, now, ui, actions)
-      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row), heartCan, stepsCan, steps, wallClock) }
+      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row), heartCan, stepsCan, steps, wallClock, restOffer, onRestOffer) }
       LogScreen.REST_OVER -> RestOverScreen(snap, card, ambient, px, now, ui, status)
       LogScreen.NOT_SAVED -> NotSavedScreen(heart, ambient, px, now, actions)
       LogScreen.BETWEEN -> Unit
@@ -349,6 +352,15 @@ internal object LogLayout {
   const val VITAL_W = 150f
   const val VITAL_H = 76f
   const val VITAL_NUMBER_H = 42f
+
+  /**
+   * R-1412: the button "Turn on" stands in the place of a number: its outline, and its tap area ([VITAL_W] wide), which
+   * goes lower than the number. The first [REST_OFFER_GAP] px take a tap and do nothing: the orange line's area ends there.
+   */
+  const val REST_OFFER_PILL_H = 38f
+  const val REST_OFFER_PILL_W = 112f
+  const val REST_OFFER_GAP = 8f
+  const val REST_OFFER_H = 112f
 
   /** F378 rest screen: the tap area of the orange line: from just under −15 / +15 down to the number boxes. */
   const val END_REST_LEFT = 68f
@@ -869,6 +881,8 @@ private fun RestScreen(
   stepsCan: Boolean = false,
   steps: Long? = null,
   wallClock: () -> Long = { now },
+  restOffer: WatchAsks.Offer? = null,
+  onRestOffer: (WatchAsks.Offer) -> Unit = {},
 ) {
   val ink = logInk(ambient)
   Ring(RingMath.RADIUS, if (ambient) RingMath.AMBIENT_STROKE else RingMath.STROKE, ink.track, ink.acc, RestText.fractionLeft(now, rest.startedAt, rest.endsAt), "ring")
@@ -955,24 +969,90 @@ private fun RestScreen(
     }
   }
   if (taps && line != null) EndRestArea(px, finger, WatchCopy.restLineSpoken(line), actions.onSkipRest)
-  RestVitals(px, heart, steps, LogLayout.vitalPlaces(heartCan, stepsCan), ambient, ink)
+  // R-1412: a number that was never answered has a small button at its place; what shows already is never offered.
+  val offer = restOffer?.takeIf { (it == WatchAsks.Offer.HEART_RATE && !heartCan) || (it == WatchAsks.Offer.STEPS && !stepsCan) }
+  // The places are the same dim, so nothing moves; the button itself is bright only.
+  val places = LogLayout.vitalPlaces(heartCan || offer == WatchAsks.Offer.HEART_RATE, stepsCan || offer == WatchAsks.Offer.STEPS)
+  RestVitals(px, heart, steps, places, ambient, ink)
+  // When this button first showed: per rest and per thing, and again after a dim screen. Done stands at the same place.
+  val offerAt = remember(rest.startedAt, offer) { longArrayOf(0L) }
+  if (offer != null && !ambient) {
+    if (offerAt[0] == 0L) offerAt[0] = LogLayout.lineShownAt(rest.startedAt, wallClock())
+    val centreX = if (offer == WatchAsks.Offer.HEART_RATE) places.first else places.second
+    if (centreX != null) RestOffer(px, centreX, offer, LogLayout.lineTaps(offerAt[0], wallClock()), ink) { onRestOffer(offer) }
+  } else {
+    offerAt[0] = 0L
+  }
 }
 
 /**
- * F378: the tap area of the orange line, wider and higher than its words. It has no look of its own (the line turns
- * white, [finger]). Compose makes a small tap area larger by itself, and then it would lie over the countdown and the
- * numbers: here it is exactly its box. It covers the whole line, and a screen reader skips what is covered (cloud watch,
- * 454 px, 24 Dec 2026), so [spoken] says the line too.
+ * R-1412 (F655, owner, 29 Dec 2026: a rest with the heart rate alone): "Turn on" at the place of a number that was never
+ * answered, in the outline of the calm page's button; under it the mark and the name of the number. A tap opens the
+ * watch's own box ([onTap]), only when [taps].
  */
 @Composable
-private fun EndRestArea(px: Px, finger: MutableInteractionSource, spoken: String, onEnd: () -> Unit) {
+private fun RestOffer(px: Px, centreX: Float, what: WatchAsks.Offer, taps: Boolean, ink: LogInk, onTap: () -> Unit) {
+  val heart = what == WatchAsks.Offer.HEART_RATE
+  val finger = remember { MutableInteractionSource() }
+  val pressed by finger.collectIsPressedAsState()
+  Box(
+    Modifier
+      .at(px, centreX - LogLayout.VITAL_W / 2f, LogLayout.VITAL_TOP, LogLayout.VITAL_W, LogLayout.REST_OFFER_H)
+      .pointerInput(Unit) { detectTapGestures {} },
+    contentAlignment = Alignment.TopCenter,
+  ) {
+    // A screen reader hears one button, from the tap area below.
+    Column(Modifier.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
+      Box(Modifier.height(px.dp(LogLayout.VITAL_NUMBER_H)), contentAlignment = Alignment.Center) {
+        Box(
+          Modifier
+            .size(px.dp(LogLayout.REST_OFFER_PILL_W), px.dp(LogLayout.REST_OFFER_PILL_H))
+            .border(px.dp(2f), if (pressed) ink.ink else ink.grey, Pill),
+          contentAlignment = Alignment.Center,
+        ) {
+          Line(WatchCopy.TURN_ON, px, 20f, FontWeight.SemiBold, ink.ink, tag = "restOfferText")
+        }
+      }
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        StrokeIcon(px.dp(18f), "restOfferIcon", what, ink.grey) { fillIcon(if (heart) HEART_FILL else STEPS_FILL, ink.grey) }
+        Spacer(Modifier.width(px.dp(5f)))
+        Line(if (heart) WatchCopy.HEART_RATE_NAME else WatchCopy.STEPS_NAME, px, 20f, FontWeight.Medium, ink.grey, lineHeight = 1.2f, tag = "restOfferUnit")
+      }
+    }
+    ExactTouch {
+      Box(
+        Modifier
+          .offset(y = px.dp(LogLayout.REST_OFFER_GAP))
+          .size(px.dp(LogLayout.VITAL_W), px.dp(LogLayout.REST_OFFER_H - LogLayout.REST_OFFER_GAP))
+          .then(if (taps) Modifier.clickable(interactionSource = finger, indication = null, role = Role.Button, onClick = onTap) else Modifier)
+          .semantics { contentDescription = WatchCopy.offer(what) }
+          .testTag("restOffer"),
+      )
+    }
+  }
+}
+
+/** Compose makes a small tap area larger by itself, over its neighbours: in here each one is exactly its box. */
+@Composable
+private fun ExactTouch(content: @Composable () -> Unit) {
   val current = LocalViewConfiguration.current
   val exact = remember(current) {
     object : ViewConfiguration by current {
       override val minimumTouchTargetSize: DpSize get() = DpSize.Zero
     }
   }
-  CompositionLocalProvider(LocalViewConfiguration provides exact) {
+  CompositionLocalProvider(LocalViewConfiguration provides exact, content = content)
+}
+
+/**
+ * F378: the tap area of the orange line, wider and higher than its words. It has no look of its own (the line turns
+ * white, [finger]). It is exactly its box ([ExactTouch]), or it would lie over the countdown and the numbers. It covers
+ * the whole line, and a screen reader skips what is covered (cloud watch, 454 px, 24 Dec 2026), so [spoken] says the
+ * line too.
+ */
+@Composable
+private fun EndRestArea(px: Px, finger: MutableInteractionSource, spoken: String, onEnd: () -> Unit) {
+  ExactTouch {
     Box(
       Modifier
         .at(px, LogLayout.END_REST_LEFT, LogLayout.END_REST_TOP, LogLayout.END_REST_W, LogLayout.END_REST_H)

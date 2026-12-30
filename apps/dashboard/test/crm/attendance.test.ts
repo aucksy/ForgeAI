@@ -24,9 +24,12 @@ import {
   goneQuietThreshold,
   hourHistogram,
   hourLabel,
+  fewAreCheckedIn,
   isRegisterInUse,
+  registerJustBegan,
   median,
   MIN_ABSENCE_DAYS,
+  MIN_ABSENCE_DAYS_FREQUENT,
   MIN_REGISTER_DAYS,
   NO_QUIET_DAYS,
   patternSummary,
@@ -430,8 +433,35 @@ describe('absenceThreshold', () => {
     // A daily trainer has a median gap of 1. Without the floor, a long weekend
     // would put them on the owner's call list — which is how an owner learns to
     // ignore the list.
-    expect(absenceThreshold(withGap(1))).toBe(MIN_ABSENCE_DAYS);
+    expect(absenceThreshold(withGap(1))).toBe(MIN_ABSENCE_DAYS_FREQUENT);
     expect(absenceThreshold(withGap(3))).toBe(MIN_ABSENCE_DAYS);
+  });
+
+  it('F658: 3 visits a week or more: a whole week away is the first warning; fewer visits: 10 days', () => {
+    expect(MIN_ABSENCE_DAYS_FREQUENT).toBe(7);
+    expect([1, 2, 2.5].map((g) => absenceThreshold(withGap(g)))).toEqual([7, 7, 7]);
+    expect([2.6, 3, 4].map((g) => absenceThreshold(withGap(g)))).toEqual([10, 10, 10]);
+  });
+
+  it('F658: the average gap says how often they come: Tuesday and Thursday is 2 times a week, not every 2 days', () => {
+    /** Visits on these days ago, week after week. */
+    const weekly = (...ago: number[]) => profileOf([0, 7, 14, 21, 28].flatMap((w) => ago.map((d) => visitDaysAgo(d + w))));
+    const twice = weekly(7, 9);
+    expect(twice.medianGapDays).toBe(2);
+    expect(twice.usualGapDays).toBeCloseTo(23 / 7, 5); // the last 8 visits: 2, 5, 2, 5, 2, 5, 2
+    expect(absenceThreshold(twice)).toBe(MIN_ABSENCE_DAYS);
+    expect(riskBandFor(twice)).toBe('ok');
+    const three = weekly(7, 9, 11);
+    expect(absenceThreshold(three)).toBe(MIN_ABSENCE_DAYS_FREQUENT);
+    expect(riskBandFor(three)).toBe('slipping');
+    // Saturday and Sunday: 2 times a week too.
+    expect(absenceThreshold(weekly(7, 8))).toBe(MIN_ABSENCE_DAYS);
+  });
+
+  it('F658: a holiday is not part of a usual week', () => {
+    const p = profileOf([7, 9, 11, 13, 15, 45, 47, 49].map((d) => visitDaysAgo(d)));
+    expect(p.usualGapDays).toBe(2);
+    expect(absenceThreshold(p)).toBe(MIN_ABSENCE_DAYS_FREQUENT);
   });
 
   it('scales with a slower member so a fortnightly regular is left alone', () => {
@@ -651,7 +681,29 @@ describe('atRiskList', () => {
       makeVisit({ memberId: members[0].id, visitedOn: addDays(TODAY, -i) }),
     );
     expect(isRegisterInUse(someUse, TODAY)).toBe(true);
-    expect(atRiskList(members, terms, someUse, TODAY).length).toBeGreaterThan(0);
+    // F658: 5 days of use: nobody looked before, so "never checked in" says nothing yet about a member of last year.
+    expect(atRiskList(members, terms, someUse, TODAY)).toEqual([]);
+    // After 14 days it still says nothing: 1 of 20 members is checked in, so nobody writes the others down.
+    const twoWeeks = [...someUse, makeVisit({ memberId: members[0].id, visitedOn: addDays(TODAY, -14) })];
+    expect(fewAreCheckedIn(members, terms, twoWeeks, TODAY)).toBe(true);
+    expect(atRiskList(members, terms, twoWeeks, TODAY)).toEqual([]);
+    // A gym that checks in half of its members or more: from the 14th day on, who never came is judged.
+    const half = members.slice(0, 10).map((m) => makeVisit({ memberId: m.id, visitedOn: addDays(TODAY, -1) }));
+    expect(fewAreCheckedIn(members, terms, [...twoWeeks, ...half], TODAY)).toBe(false);
+    expect(atRiskList(members, terms, [...twoWeeks, ...half], TODAY)).toHaveLength(10);
+    // 9 of 20: too few again. A member with a habit is judged all the same.
+    const nine = [...twoWeeks, ...half.slice(0, 9), ...[20, 22, 24, 27, 29].map((d) => makeVisit({ memberId: members[0].id, visitedOn: addDays(TODAY, -d) }))];
+    expect(atRiskList(members, terms, nine, TODAY)).toEqual([]);
+    // (One member comes each day, so no day counts as closed.)
+    const daily = Array.from({ length: 30 }, (_, i) => makeVisit({ memberId: members[1].id, visitedOn: addDays(TODAY, -i) }));
+    const habit = [...half.slice(0, 8), ...daily, ...[20, 22, 24, 27, 29].map((d) => makeVisit({ memberId: members[15].id, visitedOn: addDays(TODAY, -d) }))];
+    expect(atRiskList(members, terms, habit, TODAY).map((r) => r.member.id)).toEqual([members[15].id]);
+  });
+
+  it('the first 14 days of a register: nobody knows yet who stopped', () => {
+    expect(registerJustBegan([], TODAY)).toBe(false);
+    expect(registerJustBegan([visitDaysAgo(13), visitDaysAgo(1)], TODAY)).toBe(true);
+    expect(registerJustBegan([visitDaysAgo(14), visitDaysAgo(1)], TODAY)).toBe(false);
   });
 
   it('counts DAYS of register use, not visits — one busy morning is not adoption', () => {
@@ -808,13 +860,14 @@ describe('atRiskList', () => {
   it('does not credit one member with another member’s visits', () => {
     const quiet = makeMember({ fullName: 'Quiet', joinedOn: addDays(TODAY, -300) });
     const busy = makeMember({ fullName: 'Busy', phone: '+919876500002', joinedOn: addDays(TODAY, -300) });
-    const visits = [1, 3, 5, 8].map((d) => visitDaysAgo(d, { memberId: busy.id }));
+    // The register is older than 14 days, so who never came is judged (F658).
+    const visits = [1, 3, 5, 8, 15].map((d) => visitDaysAgo(d, { memberId: busy.id }));
 
     const rows = atRiskList([quiet, busy], [term(quiet.id), term(busy.id)], [...visits, ...registerUse(TODAY)], TODAY);
     expect(rows.map((r) => r.member.fullName)).toEqual(['Quiet']);
   });
 
-  it('orders by what the owner can still change: settling in, then slipping, then gone quiet', () => {
+  it('F658: who stopped lately first, then a new member who did not start well, then who is away for weeks', () => {
     const newbie = makeMember({ fullName: 'Newbie', phone: '+919876500003', joinedOn: addDays(TODAY, -20) });
     const slipping = makeMember({ fullName: 'Slipping', phone: '+919876500004', joinedOn: addDays(TODAY, -300) });
     const quiet = makeMember({ fullName: 'Quiet', phone: '+919876500005', joinedOn: addDays(TODAY, -300) });
@@ -830,11 +883,11 @@ describe('atRiskList', () => {
     ];
 
     const rows = atRiskList([quiet, slipping, newbie], memberships, [...visits, ...registerUse(TODAY)], TODAY);
-    expect(rows.map((r) => r.band)).toEqual(['settling_in', 'slipping', 'gone_quiet']);
+    expect(rows.map((r) => r.band)).toEqual(['slipping', 'settling_in', 'gone_quiet']);
   });
 
   it('counts every band, including the empty ones, so the filter chips do not move', () => {
-    expect(riskTotals([]).map((t) => t.band)).toEqual(['settling_in', 'slipping', 'gone_quiet']);
+    expect(riskTotals([]).map((t) => t.band)).toEqual(['slipping', 'settling_in', 'gone_quiet']);
     expect(riskTotals([]).every((t) => t.countN === 0)).toBe(true);
   });
 });

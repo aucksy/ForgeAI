@@ -1,5 +1,5 @@
 // R-1000 (A-63, owner, 12 Dec 2026) UAT: "Set up your gym" ticks are kept with the gym, not only in the browser that
-// ticked them. The pretend server (support.mjs) gets 0155's two calls here, with the same rules as the SQL: ticks only
+// ticked them. The pretend server gets 0155's two calls (installSetupState in support.mjs), with the same rules as the SQL: ticks only
 // add, "link shared" only turns on, "move down" and "Not now" keep the newer change by their own time.
 // Pictures: e2e/.results/uat/r1000-*.png (CI keeps them as dashboard-uat-pictures).
 //
@@ -16,7 +16,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, NoSuchFunction, OWNER, expectFitsPhone, openApp, secondPhone, see, signIn, startOnlineGym } from './support.mjs';
+import { NOW, OWNER, expectFitsPhone, installSetupState, openApp, secondPhone, see, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -27,39 +27,6 @@ async function shot(page, name) {
 }
 
 const LAPTOP = { viewport: { width: 1366, height: 768 }, isMobile: false };
-const HAND = ['brand', 'staff', 'timings', 'poster'];
-
-/** 0155 on the pretend server. `on` false = the server has no 0155 yet (PGRST202). */
-function installSetupState(server, { on = true } = {}) {
-  const kept = { ticked: [], linkShared: false, hidden: false, hiddenAt: 0, pageNotNow: false, pageNotNowAt: 0 };
-  const extra = { kept, saves: 0, reads: 0 };
-  const base = server.answer.bind(server);
-  const at = (v) => (typeof v === 'number' && v > 0 ? Math.min(Math.floor(v), Date.now()) : 0);
-  server.answer = (fn, args) => {
-    if (fn === 'owner_setup_state' || fn === 'owner_save_setup_state') {
-      server.calls.push(fn);
-      if (!on) throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
-      server.checkKey(args.p_key);
-      if (fn === 'owner_setup_state') {
-        extra.reads += 1;
-        return { ...kept, ticked: [...kept.ticked] };
-      }
-      server.ownerOnly(args.p_key);
-      extra.saves += 1;
-      const s = args.p_state ?? {};
-      kept.ticked = HAND.filter((k) => kept.ticked.includes(k) || (Array.isArray(s.ticked) && s.ticked.includes(k))).sort();
-      kept.linkShared = kept.linkShared || s.linkShared === true;
-      const h = at(s.hiddenAt);
-      if (h > kept.hiddenAt) Object.assign(kept, { hidden: s.hidden === true, hiddenAt: h });
-      const p = at(s.pageNotNowAt);
-      if (p > kept.pageNotNowAt) Object.assign(kept, { pageNotNow: s.pageNotNow === true, pageNotNowAt: p });
-      return { ...kept, ticked: [...kept.ticked] };
-    }
-    return base(fn, args);
-  };
-  return extra;
-}
-
 const setupPage = (page) => page.goto('./#/setup');
 const markDone = (page, step) => page.getByRole('button', { name: `Mark “${step}” as done` });
 const doneStep = (page, step) => page.getByRole('button', { name: `${step} (done). Open` });

@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import { LOGO, paymentRow, putGym, saveOnServer } from './f484-data.mjs';
-import { NOW, TODAY, expectFitsPhone, formNext, openApp, personSteps, requestOpensAt, see, settle, sheet, startOnlineGym, toCheck, wait } from './support.mjs';
+import { NOW, TODAY, expectFitsPhone, formNext, openApp, openRequests, personSteps, requestOpensAt, see, settle, sheet, startOnlineGym, toCheck, wait } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -336,6 +336,7 @@ for (const [size, viewport] of [['phone', { width: 360, height: 800 }], ['comput
         deskAsk: { at, appMember: 'app-f484', name: 'Kavita Soni', oldRecord: null },
       });
       await page.reload();
+      await openRequests(page, 'desk-ask');
       const row = page.getByTestId('desk-ask-row').filter({ hasText: 'Kavita Soni' });
       await see(row, { timeout: 15_000 });
       await row.getByTestId('desk-ask-add').tap();

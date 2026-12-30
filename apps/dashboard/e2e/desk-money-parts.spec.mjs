@@ -29,6 +29,7 @@ import {
   startOnlineGym,
   tile,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -92,6 +93,7 @@ async function fresh(page, size) {
   await page.setViewportSize(size.box);
   await go(page, '/');
   await page.reload();
+  await openTodayRow(page, 'numbers');
   await see(tile(page, 'Active members'), { timeout: 15_000 });
 }
 
@@ -272,6 +274,7 @@ for (const size of SIZES) {
     const desk = await secondPhone(browser, server, WEDNESDAY);
     await signIn(desk, DESK.phone, SIGN_IN_CODE);
     await desk.setViewportSize(size.box);
+    await openTodayRow(desk, 'numbers');
     await see(tile(desk, 'Active members'), { timeout: 15_000 });
     await expect(tile(desk, 'Active members')).toHaveText(/^2Active/); // the records are here
     await expect(main(desk).getByText('Fees due', { exact: true })).toHaveCount(0);

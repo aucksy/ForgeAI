@@ -6,7 +6,7 @@
 //  1. Sell with Rs 1,000 of Rs 2,000 now, the rest "In 3 days": the member page says "Still due: Rs 1,000 by Tue, 20 Oct";
 //     Today has no "Fees due today" line (nobody's day is today).
 //  2. "Change pay-by day": a past day is refused in words; today is saved; the page and the toast say the new day.
-//  3. Today: "Fees due today: 1 member" -> "See who" opens Dues, where the row says "Pay by: Today".
+//  3. Today: "Gita Rao: fees due today" -> "Collect" opens her page; in Dues the row says "Pay by: Today".
 //  4. Collect the rest from the Dues row: the Today line, the still-due line and "Change pay-by day" all go; neither
 //     receipt says "Pay the rest by" any more.
 import { mkdirSync } from 'node:fs';
@@ -64,9 +64,14 @@ test('R-893 G6: pay-by day changed online, Today line, Dues, collect the rest, r
   await open(page, 'Today');
   const dueToday = page.getByTestId('fees-due-today');
   await see(dueToday);
-  await expect(dueToday).toContainText('Fees due today: 1 member');
+  await expect(dueToday).toContainText('Gita Rao: fees due today');
   await shot(page, '3-today-line');
-  await dueToday.getByRole('button', { name: 'See who' }).tap();
+  await expect(dueToday).toContainText('Collect');
+  await dueToday.tap();
+  await expect(page).toHaveURL(/#\/members\/[^/]+$/);
+  await page.evaluate(() => {
+    window.location.hash = '/money/dues';
+  });
   await expect(page.getByTestId('dues-pay-by').first()).toHaveText('Pay by: Today');
   await shot(page, '4-dues-pay-by-today');
 

@@ -167,12 +167,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // R-1390: waits for the database step 0224 and the panel deploy after it.
-      'pending-true-numbers',
       // R-1360: waits for JOIN_PAY.
       'pending-paid-or-not-known',
-      // R-1208 (F221): check-in by location; waits for 0208 and for the member app version that looks for the gym.
-      'pending-checkin-by-location',
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
       'pending-iphone-gym-alerts',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
@@ -293,9 +289,34 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
   });
 });
 
-describe('the first deploy after 27 Dec 2026 (R-1329: back late from WhatsApp)', () => {
-  it('stands on top with its line first, and never says "check" for WhatsApp', () => {
+describe('the deploy of 31 Dec 2026 (R-1415: the calm Today page and the daily alert)', () => {
+  it('stands on top: the page first, then the alert, the setting and the list', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-31');
+    expect(entry.lines).toHaveLength(8);
+    for (const [i, fact] of ['Today is shorter now', 'has the list “Stopped coming”', 'Every part of Today is still there', 'an alert when members stop coming', 'You choose how often', '“Just added”', '1 to 30 extra days', 'check-in by location'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines[3].go?.path).toBe('/attendance/risk');
+    expect(entry.lines[4].go?.path).toBe('/settings');
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('the deploy of 30 Dec 2026 (R-1390 to R-1396: small true numbers)', () => {
+  it('says each change once, and nothing of the online payments', () => {
+    const entry = newsOf('2026-12-30');
+    expect(entry.lines).toHaveLength(8);
+    for (const [i, fact] of ['Mark as not collected', 'written off', 'last 45 days', 'work on your words', 'the same reminder', '+ New batch', 'after 6 seconds', 'one closed line'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines[0].go?.path).toBe('/shop');
+    expect(entry.lines.map((l) => l.text).join(' ')).not.toMatch(/paid online|pay online/i);
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('the first deploy after 27 Dec 2026 (R-1329: back late from WhatsApp)', () => {
+  it('has its line first, and never says "check" for WhatsApp', () => {
+    const entry = newsOf('2026-12-28');
     expect(entry.id).toBe('2026-12-28');
     expect(entry.lines).toHaveLength(18);
     expect(entry.lines[0].text).toContain('verify your number with WhatsApp and come back a few minutes late');
@@ -399,8 +420,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-28', '2026-12-27', '2026-12-26']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-28', '2026-12-27', '2026-12-26']);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-31', '2026-12-30', '2026-12-28']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-31', '2026-12-30', '2026-12-28']);
   });
 });
 

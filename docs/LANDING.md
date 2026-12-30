@@ -39,9 +39,10 @@ checkout on the laptop has it; every worktree of it shares it). Never push with 
 
 **The quick checks in the cloud (F614, 24 Dec 2026, a trial):** `python scripts/ci/quick_check.py <topic>` sends your
 commit to `check/<topic>`. Only the quick checks run there, on a cloud machine: the same ones as before a push to land/. No
-phone, no Mac and no build starts. Run it in the background. It prints PASS and the push command, or what failed. After a
+phone, no Mac and no build starts. Run it in the background. Before the push the laptop looks 2 to 5 seconds at the
+fault rows and at fixed dates in changed tests, and stops the push when one is wrong. It prints PASS and the push command, or what failed. After a
 PASS, the same commit goes to land/ without a second check on the laptop. For another branch say so first: `--to try`,
-`--to build` or `--to lab` (a few checks are stricter there). Since 27 Dec 2026 a PASS also names what it did not run: the app's whole unit test set, the unchanged browser
+`--to build` or `--to lab` (a few checks are stricter there). Since 27 Dec 2026 a PASS also names what it did not run: the unchanged browser
 tests, the phone tests and the builds. Changed browser test files (up to 5) run alone there,
 and all server tests of the panel and HQ (25 seconds). The app's typecheck runs when an app file changed. A changed commit, or main joined in, needs a new check. Without a green check the push still works: the checks then run on the laptop, as before. A
 push to main and a release branch always run them on the laptop. `check/` is public: a fix that must stay secret until it
@@ -55,13 +56,10 @@ with it behaves oddly, push without it. First real upload with it: try/apple-wat
 9 minutes 47 seconds with the checks on the laptop. The sending alone was not timed, so the gain is not proven yet.
 
 **Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
-due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds each
-land branch whose own files touch that lock's area ("held: ... TF-nnn ..."; wait-guard, 17 Dec 2026): a phone test
-fault holds branches that change app code or phone tests (apps/mobile/src/, apps/dashboard/src/,
-apps/dashboard/e2e-live/, apps/mobile/qa/, .maestro/); another test fault, branches that change apps/, deploy/,
-packages/, supabase/ or a .test/.spec file; a card fault, branches that change docs/changes/; a checker fault,
-branches that change checks; any other cause, every branch. It holds them until a branch builds that lock (the
-check, plus its commit as the row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See
+due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). An overdue lock holds NO branch since 30 Dec
+2026 (owner: "We made them, we can change them ... Anything that is blocking it, we can change it"). The robot prints a
+WARNING on a land branch whose own files touch the lock's area and whose commits name the card that owes it, and lands
+it. The weekly review reads the list. See
 what is due:
 `python scripts/ci/test_faults.py report` (each OWED line shows its due day) or `test_faults.py overdue`.
 

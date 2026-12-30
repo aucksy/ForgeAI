@@ -261,7 +261,7 @@ test('R579-3 the app link /app on an iPhone and a computer, and once the App Sto
   await i.goto('https://app.mettleup.fit/app');
   await expect(i.locator('#ios')).toBeVisible();
   await expect(i.locator('#ios h1')).toHaveText('iPhone app coming soon');
-  await expect(i.locator('#ios')).toContainText('If you go to a gym, its front desk can add you as a member without the app.');
+  await expect(i.locator('#ios')).toContainText('Does your gym use MettleUp? Ask the front desk to add you now. You do not need the app for that.');
   await expect(i.locator('#play')).toBeHidden();
   await expect(i.locator('#appstore-soon')).toBeVisible();
   await expect(i.locator('#computer')).toBeHidden();

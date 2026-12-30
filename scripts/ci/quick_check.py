@@ -12,6 +12,8 @@ seconds was found only inside the whole round. That stays: a commit is still che
   2. .github/workflows/quick-check.yml runs `prepush_fast.py --cloud <topic>` there: the laptop's own check_push(),
      as for a push to land/<topic> (or try/, build/, lab/), but strict (a crash, a time-out or an unknown range is red). When it is clean it
      prints a note with the commit and the base it was checked on.
+     Beside it, on a second machine, run all unit tests of the member app when the change can touch them (29 Dec 2026);
+     the run is green only when both are.
   3. This prints PASS and the push command, or what failed. It never pushes to land/ itself: the chat types that push,
      so every laptop guard that reads push commands still sees it.
   4. On that push the hook (prepush_fast.check_push) asks missing_proof(): only a green newest quick check of this exact
@@ -48,7 +50,7 @@ TARGETS = ("land/", "try/", "build/", "lab/")
 TITLE = "quick-check proof"
 NOTE = re.compile(r"^sha=([0-9a-f]{40}) base=([0-9a-f]{40})$")
 TOPIC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
-NEVER = "the member app's whole unit test set, the unchanged browser tests, the phone tests and the builds"
+NEVER = "the unchanged browser tests, the member app's unit tests in other time zones, the phone tests and the builds"
 GIVE_UP = 27 * 60  # seconds without an answer: longer than the job's own limit (25 minutes)
 BROWSER_TEST = re.compile(r"^apps/dashboard/(e2e/[A-Za-z0-9._-]+\.spec\.(?:mjs|ts))$")
 BIG = ("ci.yml", "wear-build.yml")  # what --then may start: no phone round, no Mac, no build that is sent out
@@ -127,9 +129,12 @@ def newest_run(sha, kind, get=gh):
     return max(mine, key=lambda r: (r["created_at"], r["id"]), default=None)
 
 
+def run_jobs(run, get=gh):
+    return get(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+
+
 def quick_job(run, get=gh):
-    jobs = get(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
-    return next((j for j in jobs if j.get("name") == JOB), None)
+    return next((j for j in run_jobs(run, get) if j.get("name") == JOB), None)
 
 
 def missing_proof(sha, base, kind, get=gh):
@@ -351,7 +356,7 @@ def main(argv=None):
               f"  git push --no-thin origin {sha}:{HEADS}{to}{topic}")
         files = git("diff", "--name-only", "--diff-filter=AMR", f"{git('merge-base', 'refs/remotes/origin/main', sha)}..{sha}").splitlines()
         try:
-            print(not_run((quick_job(run) or {}).get("steps"), files))
+            print(not_run([s for j in run_jobs(run) for s in j.get("steps") or []], files))
         except Exception:  # noqa: BLE001 without an answer it still says what never runs here
             print(not_run(None, files))
         if why:
@@ -367,7 +372,9 @@ def main(argv=None):
     print(f"RED after {took:.1f} minutes: {run.get('conclusion')} (run {run['id']}). Repair, commit, run this again. "
           f"Not a fault of your change (a lost connection)? gh run rerun {run['id']}, then run this again.")
     try:
-        print(failed_part(gh_text(f"repos/{REPO}/actions/jobs/{quick_job(run)['id']}/logs", 60)))
+        for j in run_jobs(run):
+            if j.get("conclusion") not in ("success", "skipped"):
+                print(failed_part(gh_text(f"repos/{REPO}/actions/jobs/{j['id']}/logs", 60)))
     except Exception as e:  # noqa: BLE001
         print(f"  (its log cannot be read: {type(e).__name__}); gh run view {run['id']} --log-failed")
     return 1

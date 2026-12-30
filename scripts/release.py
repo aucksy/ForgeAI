@@ -11,10 +11,13 @@ the reason in plain words; the dry run (the default) prints every step and chang
   1. approval: refused unless --approval quotes his "release" message with its date and time (owner rule R-309:
      the script never decides to release; Claude quotes him, the script records the quote in the tag).
   2. cards: card_fill.py writes missing G4 proof from green ci.yml runs (pushed straight to main: cards are
-     paperwork), then card_ready.py: every card with code in the release has every gate its lane owes, with run ids
-     that passed on this code (TF-099, TF-100: 0.84.0 was refused twice, late, on unfinished cards).
+     paperwork), then card_ready.py: every card with code in the release has every gate its lane owes (TF-099, TF-100:
+     0.84.0 was refused twice, late, on unfinished cards). An old run number on a card is no stop (owner, 30 Dec
+     2026: 0.89.0 waited 40 minutes for 7 numbers after its release check had passed); step 3 is the proof.
   3. phone gate: scripts/ci/phone_gate.py on the release commit with the message the tag will get (read-only, never
-     waits). When its list of known problems is not empty, --approval must also hold his line
+     waits). Not a second time when release_preflight.py passed in the last 30 minutes with no known problem and only
+     papers came after it (the same check, about 20 minutes on the laptop); release-apk.yml runs it once more after
+     the tag anyway. When its list of known problems is not empty, --approval must also hold his line
      Go with known problems <version> [<code of the list>]: "<his words>" (<date time>), or the release stops here,
      before the tag. The check prints the line to copy; the iPhone's list has its own line. The iPhone gate (phone_gate.py --ios) must exist and pass, or there is no TestFlight step this time.
   4. version: <version> is above apps/mobile/app.json and every v* tag; whatsNew.ts holds a <version> entry and
@@ -177,7 +180,7 @@ class Ops:
 
     def readiness(self, iphone):
         import card_ready
-        return card_ready.readiness("HEAD", "HEAD", iphone=iphone)
+        return card_ready.readiness("HEAD", "HEAD", iphone=iphone, runs=False)
 
     def _gate_env(self, sha, message):
         import release_preflight as rp
@@ -193,6 +196,15 @@ class Ops:
     def phone_gate(self, sha, message):
         r = sh(sys.executable, os.path.join(CI, "phone_gate.py"), env=self._gate_env(sha, message))
         return r.returncode == 0, (r.stdout + r.stderr).strip()
+
+    def fresh_pass(self, sha):
+        """The commit release_preflight.py passed on in the last 30 minutes, when only papers came after it; else None."""
+        import release_preflight as rp
+        was = rp.fresh_stamp()
+        if not was or sh("git", "merge-base", "--is-ancestor", was, sha).returncode:
+            return None
+        r = sh("git", "diff", "--name-only", "--no-renames", was, sha)
+        return was if r.returncode == 0 and all(rp.is_paper(p) for p in r.stdout.splitlines()) else None
 
     def ios_gate_built(self):
         try:
@@ -322,7 +334,12 @@ def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print
         out(f"Step 3. Phone gate on {sha[:12]} (phone_gate.py, read-only)")
         import phone_gate as pg
         message = tag_message(version, approval)  # the checks read the very message that the tag gets
-        ok, log = ops.phone_gate(sha, message)
+        was = ops.fresh_pass(sha)
+        if was:
+            ok, log = True, (f"passed in the last 30 minutes on {was[:12]} (release_preflight.py), only papers since: "
+                             "not done twice")
+        else:
+            ok, log = ops.phone_gate(sha, message)
         for ln in gate_lines(log, 8):
             out(f"  | {ln[:220]}")
         if not ok:

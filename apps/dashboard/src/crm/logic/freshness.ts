@@ -13,13 +13,28 @@
 export type FreshSource = 'records' | 'needs';
 
 const at: Record<FreshSource, number | null> = { records: null, needs: null };
+/** R-1415: the newest look at `source` did not work, so what the page shows may be old. */
+const failed: Record<FreshSource, boolean> = { records: false, needs: false };
 const listeners = new Set<() => void>();
 
 /** A pull of `source` worked at `ms`. */
 export function markFresh(source: FreshSource, ms: number = Date.now()): void {
-  if (at[source] !== null && (at[source] as number) >= ms) return;
+  const back = failed[source];
+  failed[source] = false;
+  if (!back && at[source] !== null && (at[source] as number) >= ms) return;
   at[source] = ms;
   for (const f of listeners) f();
+}
+
+/** R-1415: a look at `source` was not answered in full. "Nobody is waiting for you" is not said until one is. */
+export function markFailed(source: FreshSource): void {
+  if (failed[source]) return;
+  failed[source] = true;
+  for (const f of listeners) f();
+}
+
+export function lastLookFailed(source: FreshSource): boolean {
+  return failed[source];
 }
 
 /** When `source` last worked; null when it never did on this page (the demo gym, an offline-only gym). */
@@ -36,6 +51,8 @@ export function subscribeFresh(f: () => void): () => void {
 export function resetFreshForTests(): void {
   at.records = null;
   at.needs = null;
+  failed.records = false;
+  failed.needs = false;
 }
 
 /** The line's words as an English key and its values (for t()). PURE. */

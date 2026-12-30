@@ -64,6 +64,8 @@ export const BELL_BAND: Readonly<Record<GymAlertKind, BellBand>> = {
   plan_request: 'today',
   page_question: 'today',
   friend_referred: 'today',
+  // F658: news for the count, and on its own day a job for today (an older one is news: bellBand).
+  stopped_coming: 'today',
   paid_online: 'info',
   report_sent: 'info',
   member_joined: 'info',
@@ -98,6 +100,7 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   desk_ask: 'See request',
   member_complaint: 'Reply',
   fee_due: 'See who',
+  stopped_coming: 'See who',
   trainer_question: 'Reply',
   member_question: 'Reply',
   member_feedback: 'Reply',
@@ -122,7 +125,9 @@ type Placed = Pick<GymAlert, 'kind' | 'route'> & { at?: number };
  */
 export function bellBand(a: Placed, now: number = Date.now(), feesClear = false): BellBand {
   if (a.kind === 'friend_referred' && a.route !== '/enquiries') return 'info';
-  if (a.kind === 'fee_due' && (feesClear || (typeof a.at === 'number' && todayISO(new Date(a.at)) !== todayISO(new Date(now))))) return 'info';
+  const olderDay = typeof a.at === 'number' && todayISO(new Date(a.at)) !== todayISO(new Date(now));
+  if (a.kind === 'fee_due' && (feesClear || olderDay)) return 'info';
+  if (a.kind === 'stopped_coming' && olderDay) return 'info';
   return BELL_BAND[a.kind] ?? 'today';
 }
 

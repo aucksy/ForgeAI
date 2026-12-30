@@ -169,8 +169,9 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
   // the desk's own tap may go on. The desk's own touch, key or scroll, or another form, stops it.
   const { offline } = useOffline();
   const pay: 'on' | 'off' | 'unknown' = payOn ? 'on' : !state || (state.on === false && (state.why === 'OFFLINE' || state.why === 'FAILED')) || !key ? 'unknown' : off ? 'off' : 'unknown';
-  const live = useRef({ rows, pay, offline, load, today: crm.today });
-  live.current = { rows, pay, offline, load, today: crm.today };
+  const heard = { rows, pay, offline, load, today: crm.today, members: crm.snapshot.members, memberships: crm.snapshot.memberships };
+  const live = useRef(heard);
+  live.current = heard;
   useEffect(() => {
     if (!open) return undefined;
     let on = true;
@@ -196,6 +197,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
         pay: now.pay,
         pays: fresh,
         offline: now.offline,
+        listed: Boolean(onListAlready(row.enquiry, now.members, now.memberships, now.today)?.plan),
       });
       setError(null);
       if (step === 'approve' && fresh) setPaidRequest({ row, s: joinPayFor(open.id, fresh) });

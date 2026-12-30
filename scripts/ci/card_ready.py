@@ -23,6 +23,11 @@ release had empty G4-G6 proof. This runs FIRST in a release, in seconds, on the 
 
 Prints every missing thing in plain words and exits 1; exit 0 = ready.
 
+Owner, 30 Dec 2026 11:31 ("What is this stupid paperwork that is stopping the release even though the release check
+is passed? ... We made them, we can change them"): point 2 is a NOTE now. An old run number on a card says nothing
+about the release: phone_gate.py asks for the build check and both whole phone rounds on the release's own code. Only
+point 1 stops, because the store build runs the same check (release-apk.yml).
+
 Run: python scripts/ci/card_ready.py [--head origin/main] [--cards-ref origin/main] [--no-iphone] [--no-runs]
 Self-test: python -m unittest discover -s scripts/ci -p 'test_release_cmd.py'
 """
@@ -317,7 +322,7 @@ def _readiness(head, cards_ref, iphone, runs, fetch_run):
     if not sha:
         return {"ok": False, "missing": [f"{head} is not a commit here: fetch it first"], "code_ids": [], "notes": [],
                 "sha": ""}
-    missing, notes = [], []
+    missing, notes, old = [], [], []
     for platform in (("android", "ios") if iphone else ("android",)):
         _rc, lines = card_check_lines(sha, cards_ref, platform)
         for ln in lines:
@@ -362,8 +367,9 @@ def _readiness(head, cards_ref, iphone, runs, fetch_run):
                     if "v" not in memo:
                         memo["v"] = phone_parts_for(files, base, last or sha)
                     return memo["v"]
-                missing += card_run_problems(cid, card, last, sha, fetch, git_is_ancestor, need,
-                                             git_same_code(code_paths(card, touched.get(cid, ()))))
+                old += card_run_problems(cid, card, last, sha, fetch, git_is_ancestor, need,
+                                         git_same_code(code_paths(card, touched.get(cid, ()))))
+    notes += [f"old proof on a card, does not stop the release: {p}" for p in old]
     return {"ok": not missing, "missing": missing, "code_ids": code_ids, "notes": notes, "sha": sha}
 
 

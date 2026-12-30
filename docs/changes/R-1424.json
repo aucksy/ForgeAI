@@ -1,0 +1,90 @@
+{
+ "id": "R-1424",
+ "title": "\"Set up your gym\" has the step \"Let members check in by location\"",
+ "lane": "standard",
+ "family": "SETUP-STEP-MISSING: a feature that every new gym needs is only in Settings, so new owners do not find it",
+ "findings": [
+  "F664"
+ ],
+ "approved_by": "Owner, 30 Dec 2026 08:21 IST: \"we have to add ... the location enablement in the admin user as part of the initial setup ... add the enable location, telling them the reason that it's for users to basically mark their attendance automatically when they log their workout in the gym.\" The live steps need his own yes.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/checkin-spot.spec.mjs",
+  "apps/dashboard/e2e/r1000-setup-ticks-uat.spec.mjs",
+  "apps/dashboard/e2e/setup-location-uat.spec.mjs",
+  "apps/dashboard/e2e/support.mjs",
+  "apps/dashboard/src/crm/CrmApp.tsx",
+  "apps/dashboard/src/crm/lang/hinglish.ts",
+  "apps/dashboard/src/crm/logic/checkinSpot.ts",
+  "apps/dashboard/src/crm/logic/getStarted.ts",
+  "apps/dashboard/src/crm/logic/setupState.ts",
+  "apps/dashboard/src/crm/logic/spotStep.ts",
+  "apps/dashboard/src/crm/logic/whatsNew.ts",
+  "apps/dashboard/src/crm/setup/api.ts",
+  "apps/dashboard/src/crm/shop/checkinSpotApi.ts",
+  "apps/dashboard/src/crm/ui/CheckinSpotCard.tsx",
+  "apps/dashboard/src/crm/ui/GetStartedCard.tsx",
+  "apps/dashboard/src/crm/ui/screens/LocationStep.tsx",
+  "apps/dashboard/src/crm/ui/spotStepStore.ts",
+  "apps/dashboard/test/crm/browserOnlyGymChoices.test.ts",
+  "apps/dashboard/test/crm/checkinSpot.test.ts",
+  "apps/dashboard/test/crm/getStarted.test.ts",
+  "apps/dashboard/test/crm/hinglish.test.ts",
+  "apps/dashboard/test/crm/setupState.test.ts",
+  "apps/dashboard/test/crm/spotStep.test.ts",
+  "deploy/panel/helpArticles.js",
+  "docs/changes/R-1424.json",
+  "docs/system-map/features.json",
+  "supabase/migrations/0235_setup_step_location.sql",
+  "supabase/tests/0155_setup_ticks.sql",
+  "supabase/tests/0235_setup_step_location.sql"
+ ],
+ "screens": [
+  "Set up your gym",
+  "Set up your gym, Let members check in by location",
+  "Settings, Check-in by location"
+ ],
+ "neighbour_screens": [
+  "More, the ring of Set up your gym",
+  "Messages & offers, Workout offer"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Every setting that a new gym needs was looked at against the steps of \"Set up your gym\"; only this one was asked for. Others go to the main chat, not into this change"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/setup-step-location/design.md; the page has the same card as Settings; real pictures come from the cloud run"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/setup-step-location/review.md: a fresh critic, 30 Dec 2026; 9 points, each answered there"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "supabase/tests/0235_setup_step_location.sql, getStarted, setupState, checkinSpot and spotStep tests, setup-location-uat.spec.mjs"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "cloud run 52672430725: types, unit tests, 49 of 49 browser tests, all database tests"
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "openspec/changes/setup-step-location/verify.md; 19 pictures (phone and computer) read",
+   "feel_findings": [{"screen": "Set up your gym, Let members check in by location", "what": "The word then in the line about the check-in button points at nothing", "status": "fixed", "fix": "5fcc16aa8"}]
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": ["5f2c3e157", "a24eab32b"]
+}

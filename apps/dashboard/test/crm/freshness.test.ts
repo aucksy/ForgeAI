@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import { translate } from '../../src/crm/lang/lang';
-import { FRESH_WORDS, freshAt, markFresh, resetFreshForTests, subscribeFresh, updatedWords } from '../../src/crm/logic/freshness';
+import { FRESH_WORDS, freshAt, lastLookFailed, markFailed, markFresh, resetFreshForTests, subscribeFresh, updatedWords } from '../../src/crm/logic/freshness';
 
 afterEach(() => resetFreshForTests());
 
@@ -51,5 +51,20 @@ describe('the freshness store', () => {
     off();
     markFresh('records', 3000);
     expect(told).toBe(2);
+  });
+
+  it('R-1415: a look that was not answered is known until the next one that was', () => {
+    let told = 0;
+    const off = subscribeFresh(() => (told += 1));
+    markFresh('needs', 5000);
+    markFailed('needs');
+    markFailed('needs'); // said once
+    expect(lastLookFailed('needs')).toBe(true);
+    expect(lastLookFailed('records')).toBe(false);
+    expect(freshAt('needs')).toBe(5000); // the time of the good look stays
+    markFresh('needs', 6000);
+    expect(lastLookFailed('needs')).toBe(false);
+    expect(told).toBe(3);
+    off();
   });
 });

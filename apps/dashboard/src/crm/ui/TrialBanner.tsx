@@ -11,10 +11,10 @@ import { useEffect, useState } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
 import { loadHqAccess, notLiveYet } from '../auth/hqAccess';
-import { PAY_METTLEUP, PAY_PATH, PLANS_URL, SEE_PLANS, trialBanner, type GymTrial } from '../logic/trial';
+import { PAY_METTLEUP, PAY_PATH, PLANS_URL, SEE_PLANS, type GymTrial, type TrialBannerWords } from '../logic/trial';
 import { color, font, radius, space } from './kit';
 
-function useGymTrial(): GymTrial | null {
+export function useGymTrial(): GymTrial | null {
   const { session } = useAuth();
   const role = useRole();
   const key = session && session.online && !session.demo && role === 'owner' ? session.ownerKey : '';
@@ -37,9 +37,7 @@ function useGymTrial(): GymTrial | null {
   return key ? trial : null;
 }
 
-export function TrialBanner() {
-  const trial = useGymTrial();
-  const words = trialBanner(trial, Date.now());
+export function TrialBanner({ words }: { words: TrialBannerWords | null }) {
   if (!words) return null;
   const strong = words.tone !== 'calm';
   return (

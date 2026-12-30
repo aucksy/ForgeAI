@@ -1,0 +1,72 @@
+{
+ "id": "R-1422",
+ "title": "The owner sets the Workout offer freely: 2 to 60 workouts, 2 to 90 days, 1 to 30 extra days",
+ "lane": "full",
+ "family": "LIMIT-NARROWER-THAN-THE-NEED: a guard against a slip also stopped what a gym really wants",
+ "findings": [
+  "F662"
+ ],
+ "approved_by": "Owner, 30 Dec 2026 06:56 IST: \"the admin user should be able to just change it themselves. You know, how many days free on how many workout logs. This all should be configurable. Have it changed.\" The live steps need his own yes.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/offers.spec.mjs",
+  "apps/dashboard/e2e/support.mjs",
+  "apps/dashboard/src/crm/lang/hinglish.ts",
+  "apps/dashboard/src/crm/logic/whatsNew.ts",
+  "apps/dashboard/src/crm/logic/workoutOffer.ts",
+  "apps/dashboard/src/crm/shop/OffersSection.tsx",
+  "apps/dashboard/test/crm/whatsNew.test.ts",
+  "apps/dashboard/test/crm/workoutOffer.test.ts",
+  "docs/changes/R-1422.json",
+  "docs/system-map/features.json",
+  "supabase/migrations/0234_offer_numbers_free.sql",
+  "supabase/tests/0025_workout_offer.sql",
+  "supabase/tests/0234_offer_numbers_free.sql"
+ ],
+ "screens": [
+  "Messages & offers, Workout offer"
+ ],
+ "neighbour_screens": [
+  "Member page, plan history",
+  "Workout offer card in the member app"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "The same narrow limits stand in 3 places (panel, function, table) and the member app has its own range; all 4 read. Challenges (7 to 31 days) told to the main chat, not touched"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/offer-numbers-free/design.md; the same boxes, one plain line under them"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/offer-numbers-free/review.md: a fresh critic, 30 Dec 2026; 7 points, each answered there"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "supabase/tests/0234_offer_numbers_free.sql, workoutOffer.test.ts and offers.spec.mjs; each rule both ways"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "Commit 21845a495; cloud run 52669312136 green: 57 browser tests, 4,981 unit tests, 181 database tests, types"
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "openspec/changes/offer-numbers-free/verify.md: a fresh verifier on 30 Dec 2026, code, tests and 8 pictures; no serious find, 3 paper points repaired. Skills for the pictures: impeccable, ui-ux-pro-max",
+   "feel_findings": [{"screen": "Messages & offers, Workout offer", "what": "The words about a wrong number stand under the boxes and not at the box itself", "status": "not_a_problem", "why": "The words name the number, the box keeps what the owner typed, and the button is off until it is right (picture r1422-slip-phone-dark)"}]
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}
