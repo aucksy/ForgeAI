@@ -825,3 +825,18 @@ test('R-1189 part: phone and computer, owner: another desk handled the "Ask the 
   for (const id of ['ask-mohan', 'ask-kavita']) expect(enquiryOf(server, id)).toMatchObject({ status: 'joined', memberId: 'member-of-the-other-desk' });
   expect(enquiryOf(server, 'ask-sita').status).toBe('open');
 });
+
+test('OLD PAGE ONLY: the hidden form, and what a tap on "Review" does', async ({ page, browser }) => {
+  const server = await fourWait(page);
+  for (const size of ['phone', 'computer']) {
+    const desk = await signInSlowly(browser, server, { size, pin: 'closed', route: `/request/${uuid(1)}`, slowRead: 2 });
+    await desk.waitForTimeout(3_000);
+    const at = async (when) => console.log(`RESULT ${size} ${when}: ${JSON.stringify(await desk.evaluate(() => ({ forms: document.querySelectorAll('[aria-modal="true"]').length, seen: [...document.querySelectorAll('[aria-modal="true"]')].filter((e) => e.getClientRects().length > 0).length, scroll: getComputedStyle(document.body).overflowY, line: document.querySelector('[data-testid="needs-you-online-join"]')?.getAttribute('aria-expanded') })))}`);
+    await at('after the sign-in');
+    await desk.screenshot({ path: `${DIR}/old-${size}-1-hidden.png` });
+    await desk.getByTestId('needs-you-online-join').click({ timeout: 5_000 }).catch((e) => console.log(`RESULT ${size} tap failed: ${e.message.slice(0, 200)}`));
+    await desk.waitForTimeout(1_500);
+    await at('after a tap on Review');
+    await desk.screenshot({ path: `${DIR}/old-${size}-2-after-review.png` });
+  }
+});

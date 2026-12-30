@@ -1,0 +1,57 @@
+name: Every alert opens where it is seen (try-out)
+
+# Only on try/form-seen-2, never landed. "old" is the page before the repair: 4 of the 8 tests must be red there. (TF-625)
+on:
+  push:
+    branches: ['try/form-seen-2']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: form-seen-2
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [old, new]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: The page before the repair
+        if: ${{ matrix.code == 'old' }}
+        run: git checkout 49eaf5b4e0e06fe083d07d9a1d03c74a0107690a -- apps/dashboard/src/crm/ui/RequestLander.tsx
+      - name: Build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: The browser tool
+        working-directory: apps/dashboard
+        run: bash ../../scripts/ci/install_playwright.sh
+      - name: The 8 tests
+        working-directory: apps/dashboard
+        run: npx playwright test --retries=0 --repeat-each=${{ matrix.code == 'new' && 3 || 1 }} desk-side-parts -g "TF-625"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: form-seen-2-${{ matrix.code }}
+          path: |
+            apps/dashboard/e2e/.results/uat/r1189-part-*pin-*.png
+            apps/dashboard/e2e/.results/uat/old-*.png
+            apps/dashboard/e2e/.results/**/test-failed*.png
+            apps/dashboard/e2e/.results/**/error-context.md
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
