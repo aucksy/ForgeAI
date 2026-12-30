@@ -266,6 +266,30 @@ def ios_mac_parts(flows: list[str], trial_of, most: int = IOS_FLOWS_A_MAC) -> li
     return [mine[len(mine) * i // n:len(mine) * (i + 1) // n] for i in range(n)]
 
 
+# R-1050 (30 Dec 2026): in the night of 0.89.0 the iPhone group "join" ran 11 trials on ONE Mac for 5 hours (run
+# 52557974669), and every other group was done in 2. Each trial of this group also runs alone, so the group goes on more
+# Macs. The minutes are the longest of the last green runs; a name with no row counts IOS_OTHER.
+IOS_MINUTES = {
+    "ios-r917": 44, "ios-r942": 22, "ios-r951": 16, "ios-r998": 13, "ios-r866": 32, "ios-r950": 45, "ios-r1014": 52,
+    "ios-r1023": 38, "ios-r1131": 20, "ios-r1132": 24, "ios-r1131-gym": 34, "ios-boardkg": 25, "ios-r1131c": 54,
+    "ios-r1140": 33, "ios-r1142": 26, "ios-f580": 22, "ios-r1136-gym-change": 20, "ios-f444": 18,
+}
+IOS_OTHER, IOS_MINUTES_A_MAC = 25, 100
+IOS_SPLIT = ("join",)  # only a group whose names never lean on each other (ios-r783-cards reads ios-gate-qr's member)
+
+
+def ios_group_parts(group: str, names: list[str], most: int = IOS_MINUTES_A_MAC) -> list[list[str]]:
+    """PURE. The names of one iPhone check group in parts of about `most` minutes, one Mac each: the longest name first,
+    to the part with the least minutes. The order inside a part stays; no name is lost or runs twice."""
+    if group not in IOS_SPLIT:
+        return [list(names)]
+    size = {n: IOS_MINUTES.get(n, IOS_OTHER) for n in names}
+    parts: list[list[str]] = [[] for _ in range(max(1, -(-sum(size.values()) // most)))]
+    for n in sorted(size, key=lambda n: -size[n]):
+        min(parts, key=lambda p: sum(size[x] for x in p)).append(n)
+    return [sorted(p, key=names.index) for p in parts if p] or [[]]
+
+
 # ------------------------------------------------------------------ the code tests (A2.1, task 2.2)
 
 CODE_APPS = ("apps/mobile", "apps/dashboard")
