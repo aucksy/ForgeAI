@@ -1570,6 +1570,17 @@
    "sha": "543bd5ab2d71ff6ca70db9527ef411f1252761c2",
    "green_after": true,
    "why": "FLAKY ios-saved-workout (group join)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r576-b-normal-and-step.yaml",
+   "part": "u576",
+   "date": "2026-12-30",
+   "run": 52653373843,
+   "red_run": 52653373843,
+   "sha": "7f9c00bc45ccf47110a98bf96b854aa7cb0b2696",
+   "green_after": true,
+   "why": "uat-rel-r576-b-normal-and-step: UNKNOWN: no Maestro step record (the flow may not have started): 1/1 Flow Failed"
   }
  ],
  "nights": [
@@ -1608,7 +1619,8 @@
   51710600039,
   51710615697,
   52207524909,
-  52207508462
+  52207508462,
+  52691889026
  ],
  "read": {
   "iphone": [
