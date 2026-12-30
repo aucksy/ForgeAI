@@ -142,6 +142,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('no internet and a sign-in that ended', () => {
+  it('the renewal is tried for a long time first; the check-in then still says "offline", not "stopped"', async () => {
+    oldSignIn();
+    line = 'none';
+    const { apiCheckIn } = await gym();
+    startClock();
+    const end = await ends(apiCheckIn('key', 'RAMS01', null));
+    expect(end.answer).toMatchObject({ ok: false, error: { kind: 'offline' }, unreached: true });
+    // So a long wait is no proof of a phone with internet (gymActions.ts whyCheckInFailed).
+    expect(end.ms).toBeGreaterThan(5000);
+    expect(end.ms).toBeLessThanOrEqual(30_250);
+    expect(asked('member_check_in').length).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('a silent line and a sign-in that ended', () => {
   it('the check-in ends with "the gym did not answer" in 30 seconds, and never leaves the phone later', async () => {
     oldSignIn();

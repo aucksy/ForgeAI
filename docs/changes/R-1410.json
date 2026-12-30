@@ -106,7 +106,7 @@
   },
   "G4_build": {
    "done": true,
-   "evidence": "Whole code check 52474399771 (the branch alone) and 52488358445 on b1bf83d3b (the joined version), 29 Dec 2026: 12 of 12 parts green each."
+   "evidence": "Whole code check 52474399771 (the branch alone) and 52488358445 on b1bf83d3b (the joined version), 29 Dec 2026: 12 of 12 parts green each. | 30 Dec 2026, on the code of 0.89.0: whole code check 52664975238 (d6d48473f) green, first attempt."
   },
   "G5_review": {
    "done": true,
@@ -115,7 +115,7 @@
   },
   "G6_proven": {
    "done": true,
-   "evidence": "Whole Android round 52489276122 on the joined version b1bf83d3b, 29 Dec 2026, 18:02 IST: 11 of 11 parts green, with the turned-round strip test (uat) and the Help button waits (u482). Picture part u1410look 52476143884: 24 pictures read, both text sizes, light and dark. Owner size again in 52489012910: the pages run to the bottom, no black bar."
+   "evidence": "Whole Android round 52489276122 on the joined version b1bf83d3b, 29 Dec 2026, 18:02 IST: 11 of 11 parts green, with the turned-round strip test (uat) and the Help button waits (u482). Picture part u1410look 52476143884: 24 pictures read, both text sizes, light and dark. Owner size again in 52489012910: the pages run to the bottom, no black bar. | 30 Dec 2026, on the app code of 0.89.0: u1410look 52650986838 and 52651208769 (default size and owner size, first try); whole Android round 52653373843 (default phone, 7f9c00bc4) green, first attempt; the round at the owner's phone settings 52653411115 green in 10 of 11 pieces, its rest timer parts stopped by a fault of the cloud phone (TF-609) and green alone in 52677066640."
   },
   "G7_delivered": {
    "done": false,
