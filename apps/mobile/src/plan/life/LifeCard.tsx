@@ -1,7 +1,8 @@
 /**
  * R-1425 (F666): the member card of MettleUp Plus for life. Big on the page of the gift, small on Settings > Plan. It is a
- * picture of a card: its words keep their size, and a screen reader hears one sentence for all of it. The mark is the quiet
- * "MettleUp Plus" of the whole app (PlusMark); the member's name is the biggest word (owner, 30 Dec 2026).
+ * picture of a card: its words keep their size, and a screen reader hears one sentence for all of it. The logo with
+ * the small PLUS label is the one in the corner of the Workout tab (the same parts); the member's name is the biggest word
+ * (owner, 30 Dec 2026).
  */
 import { LinearGradient as Fade } from 'expo-linear-gradient';
 import { useId } from 'react';
@@ -9,22 +10,17 @@ import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { PlusMark } from '@/components/brand/PlusMark';
-import { type } from '@/theme/tokens';
+import { CORNER_CAP, CORNER_MARK } from '@/components/brand/BrandCorner';
+import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
+import { PlanPill } from '@/components/brand/PlanLabel';
+import { space, type } from '@/theme/tokens';
 
 import { LIFE_LOOK } from './lifeLook';
-import { lifeLookQa } from './lifeLookQa';
 
 /** The card as it is drawn: 312 x 196, the shape of a bank card. */
 const W = 312;
 const H = 196;
 export const lifeCardHeight = (width: number): number => Math.round((width * H) / W);
-
-/** Two looks for the owner's choice (this branch only): dark steel, or one calm orange. */
-const LOOKS = {
-  dark: { face: ['#1B212A', '#12161C', '#0E1116'], warm: 0.34, light: LIFE_LOOK.peach, lightO: 0.2, shade: '#000000', shadeO: 1.4, name: LIFE_LOOK.ink, soft: LIFE_LOOK.soft, tone: 'onDark', shine: 'rgba(255,250,240,0.34)' },
-  orange: { face: ['#FFA66E', '#FC955C', '#F7834A'], warm: 0, light: '#FFFFFF', lightO: 0.45, shade: '#7A2205', shadeO: 0.45, name: '#1B0C05', soft: '#3A1507', tone: 'onOrange', shine: 'rgba(255,250,240,0.55)' },
-} as const;
 
 /** A cut hexagon of light, half off the right side: the brand's shape, very quiet. */
 const HEX: readonly { d: string; o: number; dark?: boolean }[] = [
@@ -47,27 +43,26 @@ export interface LifeCardWords {
 
 export function LifeCard({ width, name, day, words, shine }: { width: number; name: string; day: string; words: LifeCardWords; shine?: SharedValue<number> }) {
   const id = `life${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const L = LOOKS[lifeLookQa().card];
   const k = width / W;
   const height = lifeCardHeight(width);
-  const small = { fontFamily: type.bodySemi, fontSize: 11 * k, lineHeight: 15 * k, color: L.soft } as const;
+  const small = { fontFamily: type.bodySemi, fontSize: 11 * k, lineHeight: 15 * k, color: LIFE_LOOK.soft } as const;
   return (
     <View
       testID="life-card"
       accessible
       accessibilityRole="image"
       accessibilityLabel={words.spoken}
-      style={{ width, height, borderRadius: 18 * k, overflow: 'hidden', backgroundColor: L.face[1] }}
+      style={{ width, height, borderRadius: 18 * k, overflow: 'hidden', backgroundColor: '#12161C' }}
     >
       <Svg width={width} height={height} viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute' }}>
         <Defs>
           <LinearGradient id={`${id}face`} x1={0} y1={0} x2={W} y2={H} gradientUnits="userSpaceOnUse">
-            <Stop offset={0} stopColor={L.face[0]} />
-            <Stop offset={0.5} stopColor={L.face[1]} />
-            <Stop offset={1} stopColor={L.face[2]} />
+            <Stop offset={0} stopColor="#1B212A" />
+            <Stop offset={0.5} stopColor="#12161C" />
+            <Stop offset={1} stopColor={LIFE_LOOK.room} />
           </LinearGradient>
           <RadialGradient id={`${id}warm`} cx={300} cy={215} rx={190} ry={190} gradientUnits="userSpaceOnUse">
-            <Stop offset={0} stopColor={LIFE_LOOK.glow} stopOpacity={L.warm} />
+            <Stop offset={0} stopColor={LIFE_LOOK.glow} stopOpacity={0.34} />
             <Stop offset={1} stopColor={LIFE_LOOK.glow} stopOpacity={0} />
           </RadialGradient>
           <LinearGradient id={`${id}rim`} x1={0} y1={0} x2={W} y2={H} gradientUnits="userSpaceOnUse">
@@ -79,20 +74,23 @@ export function LifeCard({ width, name, day, words, shine }: { width: number; na
         <Rect x={0} y={0} width={W} height={H} fill={`url(#${id}face)`} />
         <Rect x={0} y={0} width={W} height={H} fill={`url(#${id}warm)`} />
         {HEX.map((f) => (
-          <Path key={f.d} d={f.d} fill={f.dark ? L.shade : L.light} fillOpacity={f.o * (f.dark ? L.shadeO : L.lightO)} />
+          <Path key={f.d} d={f.d} fill={f.dark ? '#000000' : LIFE_LOOK.peach} fillOpacity={f.o * (f.dark ? 1.4 : 0.2)} />
         ))}
         <Rect x={0.7} y={0.7} width={W - 1.4} height={H - 1.4} rx={17.3} fill="none" stroke={`url(#${id}rim)`} strokeWidth={1.4} />
       </Svg>
 
-      <View style={{ position: 'absolute', left: 20 * k, right: 20 * k, top: 19 * k, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <PlusMark height={24 * k} tone={L.tone} />
-        <Text allowFontScaling={false} numberOfLines={1} style={small}>
+      <View style={{ position: 'absolute', left: 20 * k, right: 20 * k, top: 19 * k, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <View style={{ alignItems: 'flex-end', gap: space.sm * k }}>
+          <MettleUpLogo height={CORNER_MARK * k} cap={CORNER_CAP * k} onLight={false} />
+          <PlanPill onCard={k} />
+        </View>
+        <Text allowFontScaling={false} numberOfLines={1} style={[small, { marginTop: 3.5 * k }]}>
           {words.tag}
         </Text>
       </View>
       <View style={{ position: 'absolute', left: 20 * k, right: 20 * k, bottom: 19 * k, gap: 4 * k }}>
         {name ? (
-          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.display, fontSize: 22 * k, lineHeight: 28 * k, letterSpacing: -0.2, color: L.name }}>
+          <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: type.display, fontSize: 22 * k, lineHeight: 28 * k, letterSpacing: -0.2, color: LIFE_LOOK.ink }}>
             {name}
           </Text>
         ) : null}
@@ -105,20 +103,20 @@ export function LifeCard({ width, name, day, words, shine }: { width: number; na
           </Text>
         </View>
       </View>
-      {shine ? <Shine at={shine} width={width} height={height} light={L.shine} /> : null}
+      {shine ? <Shine at={shine} width={width} height={height} /> : null}
     </View>
   );
 }
 
 /** A band of light that goes over the card one time. Off the card before and after. */
-function Shine({ at, width, height, light }: { at: SharedValue<number>; width: number; height: number; light: string }) {
+function Shine({ at, width, height }: { at: SharedValue<number>; width: number; height: number }) {
   const band = width * 0.34;
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: -band * 1.6 + (width + band * 3.2) * at.value }, { rotate: '18deg' }],
   }));
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: -height * 0.4, width: band, height: height * 1.8 }, style]}>
-      <Fade colors={['rgba(255,255,255,0)', light, 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ flex: 1 }} />
+      <Fade colors={['rgba(255,255,255,0)', 'rgba(255,250,240,0.34)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ flex: 1 }} />
     </Animated.View>
   );
 }

@@ -286,8 +286,7 @@ export default function SettingsScreen() {
         {isPreviewBuild(Constants.expoConfig?.extra) ? (
           <View style={{ gap: space.sm }}>
             <GroupHeading title="Only in this test app" />
-            <LinkRow title="Gift page, dark card" sub="The gift box, then the dark card" onPress={() => open('/plus-for-life?see=dark')} testID="settings-gift-dark" />
-            <LinkRow title="Gift page, orange card" sub="The gift box, then the orange card" onPress={() => open('/plus-for-life?see=orange')} testID="settings-gift-orange" />
+            <LinkRow title="Gift page" sub="MettleUp Plus, free for life" onPress={() => open('/plus-for-life?see=1')} testID="settings-gift" />
           </View>
         ) : null}
       </View>

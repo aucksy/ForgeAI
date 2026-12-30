@@ -1,5 +1,5 @@
 # R-1425 (F666), round 3: pictures and one film of the gift page with the new card (part u1425look, run-device-qa.sh).
-# CARD = dark or orange (the two looks). STAGE: main = the closed box, the card, "See all", the Plan page; light and 13 = the
+# STAGE: main = the closed box, the card, "See all", the Plan page; light and 13 = the
 # card and the Plan page on a light phone and at text 1.3; long, noname, noprice = the card with those facts; film = the
 # movement, 5 times slower (the runner films the screen). LN = the name on the card (real = the profile's own). BUY = 1 shows
 # the price. FILM = how many times slower. The server's answer is made up; no place of the offer is taken.
@@ -7,7 +7,7 @@
 appId: com.mettleup.app
 ---
 - runFlow: sub-back-to-tabs.yaml
-- openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=b&card=${CARD}&buy=${BUY}&film=${FILM}&lifename=${LN}"
+- openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=b&buy=${BUY}&film=${FILM}&lifename=${LN}"
 # in-view: a page over the whole screen, just opened
 - extendedWaitUntil:
     visible:
@@ -29,7 +29,7 @@ appId: com.mettleup.app
     when:
       true: ${STAGE == 'main'}
     commands:
-      - takeScreenshot: u1425-${CARD}-0-box
+      - takeScreenshot: u1425-0-box
 # in-view: it stands still on the page just opened
 - tapOn:
     id: "life-open"
@@ -54,7 +54,7 @@ appId: com.mettleup.app
           visible: "^__never__$"
           timeout: 2500
           optional: true
-      - takeScreenshot: u1425-${CARD}-1-${STAGE}
+      - takeScreenshot: u1425-1-${STAGE}
 - runFlow:
     when:
       true: ${STAGE == 'noprice'}
@@ -78,7 +78,7 @@ appId: com.mettleup.app
           visible: "^__never__$"
           timeout: 2000
           optional: true
-      - takeScreenshot: u1425-${CARD}-2-all
+      - takeScreenshot: u1425-2-all
 # in-view: fixed at the bottom of the page
 - tapOn:
     id: "life-done"
@@ -103,20 +103,20 @@ appId: com.mettleup.app
           visible: "^__never__$"
           timeout: 1500
           optional: true
-      - takeScreenshot: u1425-${CARD}-3-plan-${STAGE}
+      - takeScreenshot: u1425-3-plan-${STAGE}
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- the same logo and label in the corner of the Workout tab
 - runFlow:
     when:
       true: ${STAGE == 'main'}
     commands:
-      # below: under the Basic plan
-      - scrollUntilVisible:
-          element:
-            id: "plan-plus"
-          visibilityPercentage: 60
-          timeout: 20000
+      # in-view: the corner at the top of the tab
+      - extendedWaitUntil:
+          visible:
+            id: "plan-label"
+          timeout: 30000
       - extendedWaitUntil:
           visible: "^__never__$"
-          timeout: 1000
+          timeout: 1500
           optional: true
-      - takeScreenshot: u1425-${CARD}-4-plan-mark
-- runFlow: sub-back-to-tabs.yaml
+      - takeScreenshot: u1425-4-workout-corner
