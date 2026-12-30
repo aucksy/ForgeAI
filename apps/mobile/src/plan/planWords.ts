@@ -239,10 +239,11 @@ export const LIFE = {
   boxTitle: 'You have a gift',
   open: 'Open your gift',
   /** R-1425: what it is worth. Shown only with a price of the store or our own approved one (never typed here). */
-  worth: 'Usual price',
+  worth: 'One-time price',
   youPay: 'You pay',
   zero: (price: string): string => (price.startsWith('₹') ? '₹0' : 'Nothing'),
-  worthSpoken: (price: string): string => `Usual price ${price}. You pay nothing.`,
+  worthSpoken: (price: string): string =>
+    price.startsWith('₹') ? `One-time price, ${price.slice(1).trim()} rupees. You pay 0 rupees.` : `One-time price, ${price}. You pay nothing.`,
 } as const;
 
 /**

@@ -281,7 +281,7 @@ The member card (on the gift page and on Your plan) SHALL show the logo, the PLU
 - **THEN** the card is as wide as the cards under it, its small words follow the text setting, and no word is cut
 
 ### Requirement: The gift page says each thing one time
-The gift page SHALL show 4 tiles and a button "See N more", where N is the count of the lines of the Plus list that the tiles do not say. The price SHALL have the label "Usual price" and SHALL show only while Plus for life is really on sale on this phone.
+The gift page SHALL show 4 tiles and a button "See N more", where N is the count of the lines of the Plus list that the tiles do not say. The price SHALL have the label "One-time price" and SHALL show only while Plus for life is really on sale on this phone.
 
 #### Scenario: open the rest on Android
 - **WHEN** a gift member taps "See 2 more"
@@ -289,7 +289,7 @@ The gift page SHALL show 4 tiles and a button "See N more", where N is the count
 
 #### Scenario: Plus for life is not on sale
 - **WHEN** the gift page opens while Plus for life cannot be bought on this phone
-- **THEN** no price and no "Usual price" show
+- **THEN** no price and no "One-time price" show
 
 ### Requirement: The papers say the same
 The terms, the privacy notice and the help article SHALL say who gets the offer, what "for life" means, that it is one for each person and that it can stop before 200.

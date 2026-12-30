@@ -370,7 +370,7 @@ function Rise({ t, i, style, children }: { t: SharedValue<number>; i: number; st
   return <Animated.View style={[style, move]}>{children}</Animated.View>;
 }
 
-/** What the gift is worth, like a bill: the usual price with a line through it, and what the member pays. The two labels stand on one line. */
+/** What the gift is worth, like a bill: the one-time price with a line through it, and what the member pays. The two labels stand on one line. */
 function Worth({ price }: { price: string }) {
   return (
     <View

@@ -289,11 +289,12 @@ describe('the words', () => {
       done: 'Done',
       boxTitle: 'You have a gift',
       open: 'Open your gift',
-      worth: 'Usual price',
+      worth: 'One-time price',
       youPay: 'You pay',
     });
     expect([LIFE.zero('₹2,499'), LIFE.zero('$29.99')]).toEqual(['₹0', 'Nothing']);
-    expect(LIFE.worthSpoken('₹2,499')).toBe('Usual price ₹2,499. You pay nothing.');
+    expect(LIFE.worthSpoken('₹2,499')).toBe('One-time price, 2,499 rupees. You pay 0 rupees.');
+    expect(LIFE.worthSpoken('$29.99')).toBe('One-time price, $29.99. You pay nothing.');
     expect(plusPaidLines(false)).toEqual([
       'Everything in Basic',
       'As many routines of your own as you like',
