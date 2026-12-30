@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import unittest
 from unittest import mock
@@ -467,6 +468,41 @@ class IosMacs(unittest.TestCase):
         flows = self.flows(P.IOS_FLOWS_A_MAC)
         got, _ = self.groups(flows)
         self.assertEqual([(g["group"], g["tryout"].split()) for g in got], [("tryout", flows)])
+
+    # The list of the night of 0.89.0 (run 52557974669): these 11 trials ran on one Mac for 5 hours.
+    LONG_NIGHT = ("ios-r917 ios-r942 ios-r951 ios-r998 ios-r866 ios-r1023 ios-r1131 ios-r1140 ios-r1142 ios-f580 "
+                  "ios-r1136-gym-change").split()
+
+    def test_the_long_join_list_of_0_89_0_goes_to_three_macs(self):
+        import phone_gate
+        import tryout_plan as P
+        got, log = self.groups([], ",".join(["ios-first-screens", "ios-gate-qr", "ios-r783-cards", *self.LONG_NIGHT]))
+        self.assertEqual([g["group"] for g in got], ["launch", "gym", "join", "join-2", "join-3"])
+        self.assertEqual(got[1]["flows"], ",ios-gate-qr,ios-r783-cards,")  # these two lean on each other
+        parts = [g["flows"].strip(",").split(",") for g in got[2:]]
+        self.assertEqual(sorted(n for p in parts for n in p), sorted(self.LONG_NIGHT))  # each name once
+        for p in parts:
+            self.assertLess(sum(P.IOS_MINUTES[n] for n in p), 110, p)
+        self.assertEqual({g: ns for g, ns in phone_gate.ios_groups_from_log(log).items() if g.startswith("join")},
+                         {g["group"]: p for g, p in zip(got[2:], parts)})  # the release check reads the same groups
+
+    def test_a_short_join_list_and_a_single_trial_stay_on_one_mac(self):
+        for only in ("ios-f444", "ios-r942,ios-r951,ios-r998"):
+            got, _ = self.groups([], only)
+            self.assertEqual([(g["group"], g["flows"]) for g in got], [("join", f",{only},")])
+
+    def test_no_other_group_is_split(self):
+        import tryout_plan as P
+        names = [f"ios-x{i}" for i in range(20)]
+        self.assertEqual(P.ios_group_parts("gym", names), [names])
+        self.assertEqual(P.ios_group_parts("launch", []), [[]])
+        self.assertEqual(len(P.ios_group_parts("join", names)), 5)  # a name with no minutes counts 25
+
+    def test_every_name_with_minutes_is_a_trial_of_the_join_group(self):
+        import tryout_plan as P
+        with open(IOS_YML, encoding="utf-8") as f:
+            line = next(ln for ln in f if ln.lstrip().startswith('("join", ['))
+        self.assertEqual(set(P.IOS_MINUTES) - set(re.findall(r"ios-[\w-]+", line)), set())
 
     def test_a_whole_run_has_no_try_out_mac(self):
         got, _ = self.groups([], "")

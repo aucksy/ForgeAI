@@ -19,6 +19,16 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - PROCESS, about 20 minutes of one push, nobody waited: the main chat typed a wrong branch name (check/release-no-paper-stop). Its push script takes the front part off now.
 - Fix (owner, 30 Dec, "We made them, we can change them"): old run numbers are notes, the long check is not done twice within 30 minutes, a red iPhone run does not stop Android, an old owed lock only warns (R-1050, land/release-no-paper-stop).
 
+## 30 Dec 2026 (04:30 to 07:30 IST): audit batches 2 and 3 of the phone app, Watch chat
+- Faulty test, 6 minutes of 1 cloud machine, nobody waited: TF-600 (run 52632861979), in time-lost-to-faulty-tests.md.
+- Red on purpose, tests before the repair: runs 52627110172 (R-1301) and 52633714404 (R-1302). Only the tests of the plan were red.
+- WAITING, 15 minutes for 1 push: the push of the last papers of 0.89.0 had the disk. The review and the code of batch 3 were done in that time.
+- PROCESS, 16 minutes of 1 cloud machine: TF-605 (run 52654265094). An old test pinned a line that my join changed. The same check runs on the laptop before a push now.
+- PROCESS, about 2 hours of my own work: 3 repairs of batches 2 and 3 stood already on my own waiting branch. Now I look at my waiting branches first.
+- REAL BUGS: the ones that these batches repair; no new one came from a red run.
+- PROCESS, 8 minutes of 1 cloud machine, evening of the same day: TF-614 (run 52745208578). The help texts were one letter too long after the join with main. The letters are counted after each join now.
+- Next time: a test of a kept answer changes the line before the time in which the next try runs.
+
 ## 30 Dec 2026 (00:00 to 05:05 IST): the last night of 0.89.0, main chat
 - 0.89.0 was on main at 05:05 (afbb1c765), in time for the release list of 08:00. No release was late.
 - FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-591 (run 52557970816, two old tests did not scroll far enough at the big text size), TF-594 (run 52597486618, 55 minutes, the no-internet test knew one of two correct messages).
@@ -781,3 +791,4 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - TF-586, run 52551510325 (iPhone tests of 0.89.0): PROCESS. The run did not start: GitHub refuses a run group name of 400 letters or more, and our list of 28 tests made 407. Repaired in 543bd5ab2 with a test. Price: the night runs started 35 minutes later.
 - TF-590, run 52579761956 (quick check of safe buying): PROCESS. The date guard was not run on the laptop first. Repaired; one command runs all small guards now. Price: 5 minutes of one machine.
 - TF-595, runs 52557974669 and 52617818602 (iPhone test of a dead internet line, 0.89.0): APP_BUG, small, iPhone only. The check-in page says "Your phone is offline" in place of "We could not reach the gym". Known problem of 0.89.0; repair is the first job after the release (R-1142). Price: about 75 minutes of one iPhone machine.
+- TF-613, run 52727885051 (quick check of the guard for changed words): PROCESS. The rule for test lines was not run on the laptop first. Repaired; the look before a push runs it now. Price: 9 minutes of cloud machines.

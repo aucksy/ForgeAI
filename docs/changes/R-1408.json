@@ -68,12 +68,12 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/app-page-for-everyone/verify.md: a fresh helper tried the 15 scenarios and 4 neighbours on run 52712134906 and read its 13 pictures: 12 held, 2 had no full test, 1 was false (a stop of the offer before the first gift closed two help articles again). Repaired in a06ba8042 with a test that is red on the old code; all green in run 52754526437. After the deploy: the live page read as Android, iPhone and computer."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live since 30 Dec 2026: HQ 48fd6c27 (20:10) and gym panel b1f3b8f8 (20:18), commit 9e7d6b87b. Outside look 20:29: mettleup.fit shows \"Get the app\" and no word about TestFlight; /get-app read as Android, iPhone and computer, no gift card while the offer is off."
     }
   },
   "escapes": []

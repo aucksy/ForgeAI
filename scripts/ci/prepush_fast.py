@@ -49,6 +49,7 @@ Self-test: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
 """
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
@@ -313,6 +314,22 @@ APP = re.compile(r"^(?:apps/mobile/(?!android/).+\.[cm]?tsx?|apps/mobile/(?:(?:s
 def needs_app(files):
     """PURE. True when these changed (also removed or renamed) files can break the member app's typecheck."""
     return any(APP.match(f) for f in files)
+
+
+# His yes, 29 Dec 2026 (question 81: change the tests so that they save time, with the same quality). In December about 40
+# big checks of 8 to 47 minutes went red on ONE unit test of the member app, most of them an old test that nobody had
+# opened. So the whole set (12,400 tests, 4 to 5 minutes) runs beside the quick checks, on a machine of its own. About 250 of these
+# tests read a file outside the app (the privacy notice, the panel's shell, a workflow): a change of such a file starts it.
+APP_TEST = re.compile(r"^apps/mobile/(?!android/|ios/).+\.(?:test|spec)\.[cm]?tsx?$")
+
+
+def needs_app_tests(files, texts):
+    """PURE. True when these changed files can turn a unit test of the member app red. texts: what those tests say."""
+    if needs_app(files):
+        return True
+    listed = [t for t in texts if "readdir" in t]
+    return any(f.rsplit("/", 1)[-1] in t for f in files for t in texts) \
+        or any("/".join(f.split("/")[-3:-1]) in t for f in files if f.count("/") > 1 for t in listed)
 
 
 # TF-504 (27 Dec 2026): an old server test wanted the old answer; only the whole run found it, after 25 minutes. All tests
@@ -584,12 +601,42 @@ def paper_only(files):
     return bool(files) and all(ci_scope.is_paper(f) for f in files)
 
 
+OWN_TEMP = "prepush-temp-"
+
+
+def own_temp(day=24 * 3600):
+    """The one temp folder for every program that this run starts; it goes away at the end of the run. The self-tests of
+    our tools leave their folders behind: 11,250 of them filled the C drive on 29 Dec 2026 (owner: "clean it up"). A
+    folder of a run that was killed goes at the next run, when it is a day old."""
+    if not getattr(own_temp, "path", None) or not os.path.isdir(own_temp.path):
+        root = tempfile.gettempdir()
+        for name in os.listdir(root):
+            old = os.path.join(root, name)
+            if name.startswith(OWN_TEMP) and os.path.isdir(old) and time.time() - os.path.getmtime(old) > day:
+                drop_folder(old)
+        own_temp.path = tempfile.mkdtemp(prefix=OWN_TEMP)
+        atexit.register(drop_folder, own_temp.path)
+    return own_temp.path
+
+
+def drop_folder(path):
+    """Remove a folder with git repos in it (Windows keeps their files read-only). Never raises."""
+    def unlock(fn, p, _):
+        try:
+            os.chmod(p, 0o700)
+            fn(p)
+        except OSError:
+            pass
+    shutil.rmtree(path, onerror=unlock)
+
+
 def clean_env(node=""):
     """The environment for the checks: git sets GIT_DIR, GIT_INDEX_FILE and more for its hooks, and a check that makes
     its own little repo (test_release_speed, test_land) would then write into THIS repo's index. Drop them all. The hook's
     own MU_ names too (F614): a self-test must not write a line in the upload log."""
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("GIT_", "MU_"))}
     env["PYTHONIOENCODING"] = "utf-8"
+    env.update(dict.fromkeys(("TMP", "TEMP", "TMPDIR"), own_temp()))
     if node:
         env["PATH"] = os.path.dirname(node) + os.pathsep + env.get("PATH", "")
     return env
@@ -863,6 +910,36 @@ def ci_before(ref, remote_sha, merge_base, parent, forced=False):
     return parent
 
 
+def quick_look(p, python):
+    """The checks that need a few seconds and no program of the app, before a push to check/ (29 Dec 2026: two chats
+    waited for a red cloud check because of a fault row with a wrong cause, a third because of a fixed date in its own new
+    test; 30 Dec 2026: a new test that read a live list, run 52727885051). None, or what is wrong. A look that cannot answer says nothing: the cloud check still reads all of it."""
+    import test_faults as tf
+    sha = p["sha"]
+    said = []
+    try:
+        base = git("merge-base", "refs/remotes/origin/main", sha)
+        files = git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if base else []
+        if FAULT_LOG in files:
+            # as a push to the branch it stands for: the cloud check reads it that way
+            ref = quick_check.HEADS + (quick_check.pushed_as(p["ref"][len(quick_check.HEADS):]) or "")
+            try:
+                rows = tf.load(must_git("show", f"{sha}:{FAULT_LOG}"))
+            except ValueError as e:
+                rows, said = [], [f"{FAULT_LOG} cannot be read: {e}"]
+            said += [x for x in (bad_rows(ref, rows, files),) if x]
+        if base and git("rev-parse", "HEAD") == sha and not git("status", "--porcelain", "--untracked-files=no"):
+            for tool, its_word in (("fixed_dates_guard.py", "fixed-date"), ("risky_lines.py", "risky lines:")):
+                r = subprocess.run([python, "-X", "utf8", os.path.join(HERE, tool), "--base", base],
+                                   cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                   env=clean_env(), timeout=40)
+                if r.returncode == 1 and its_word in r.stdout:
+                    said.append(r.stdout.strip()[-1500:])
+    except Exception as e:  # noqa: BLE001 a look that breaks never holds a push to check/
+        print(f"  (the look before the push could not finish: {type(e).__name__})", flush=True)
+    return "\n".join(said) or None
+
+
 def check_push(p, python, node, fetch=True, cloud=False):
     """0 = push, 1 = a check failed, 2 = refused push to main. cloud=True (F614, --cloud): the same checks on the cloud
     machine, where nothing is skipped or guessed. p["where"] says where the checks ran (the upload log reads it)."""
@@ -871,6 +948,11 @@ def check_push(p, python, node, fetch=True, cloud=False):
     print(f"prepush_fast (R-993): {ref[len('refs/heads/'):]} at {sha[:12]}", flush=True)
     if ref.startswith(quick_check.HEADS + quick_check.CHECK) and not cloud:
         p["where"] = "cloud"
+        said = quick_look(p, python)
+        if said:
+            print(f"prepush_fast (R-1050): the push is stopped after a look of a few seconds; the cloud check would go "
+                  f"red on this:\n{said}")
+            return 1
         print("  the quick checks run in the cloud (F614); nothing lands from check/", flush=True)
         return 0
     if fetch and not os.environ.get("MU_MAIN_FETCHED"):  # F614: the shared hook fetched main seconds ago
@@ -1059,6 +1141,15 @@ def main(argv=None):
         base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
         files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
         print("true" if needs_app(files) else "false")
+        return 0
+    if "--cloud-app-tests" in argv:
+        base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
+        files = must_git("diff", "--name-only", "--no-renames", f"{base}..HEAD").splitlines()
+        texts = []
+        for f in filter(APP_TEST.match, must_git("ls-files", "apps/mobile").splitlines()):
+            with open(os.path.join(ROOT, f), encoding="utf-8", errors="replace") as fh:
+                texts.append(fh.read())
+        print("true" if needs_app_tests(files, texts) else "false")
         return 0
     if "--cloud" in argv:
         return cloud_push(argv[argv.index("--cloud") + 1], python, find_node())

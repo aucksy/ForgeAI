@@ -9,5 +9,5 @@
 ## 2. Proof
 - [ ] 2.1 The tests are red on the old code and green on the new code.
 - [x] 2.2 Pictures of Android phone, iPhone and computer read, then sent to the owner. (He saw them with question 79; the page after the last word repairs: run 52560151308.)
-- [ ] 2.3 Still works: r579-uat, r911-uat, gyms-site-uat.
-- [ ] 2.4 Live with an HQ deploy and then a gym panel deploy (owner's yes 29 Dec 2026, 10:32 IST), planned for 30 December; the live page read on the three devices.
+- [x] 2.3 Still works: r579-uat, r911-uat, gyms-site-uat. (All green in the whole run 52754526437, 30 Dec 2026.)
+- [x] 2.4 DONE 30 Dec 2026, 20:10 (HQ 48fd6c27) and 20:18 (panel b1f3b8f8), commit 9e7d6b87b; read as Android, iPhone and computer at 20:29: Google Play, App Store "Coming soon", no gift card, the app picture, no word about TestFlight. Live with an HQ deploy and then a gym panel deploy (owner's yes 29 Dec 2026, 10:32 IST), planned for 30 December; the live page read on the three devices.

@@ -46,7 +46,7 @@ rules:
     - Every error or empty state offers a next step.
   design:
     - "An 'Impact map' table, made BEFORE the specs are final: one row per place the change touches beyond its own screen. Find them with the impact scan (system map features and journeys, every file that imports a changed file, every copy of a changed word including Hinglish, help articles and messages, every test and flow that names it), plus openspec/specs and past tracker rows for the area. Columns: touched part | also used by (screen, journey, other app, server) | still-works scenario | test or flow that proves it. At least 2 rows, or 'none: <reason>'."
-    - "A 'Who sees what' table: one row per role or user state, saying what they see and what they can do. At least 2 rows, or 'none: <reason>'."
+    - "A 'Who sees what' table: one row per role or user state, saying what they see, what they can do, and why they need it. Someone who has the thing already, from any source, is not offered or given it again; 'the same as the others' is no reason. At least 2 rows, or 'none: <reason>'."
     - "An 'Other side' table: one row per action, saying who must know, what their screen shows, how they are told, and how fast (a target in seconds). At least 2 rows, or 'none: <reason>'."
     - Name the source of truth for each piece of data and how each screen refreshes (app comes to the front, push, poll, pull to refresh).
     - Say where Android and iPhone look or work differently.
