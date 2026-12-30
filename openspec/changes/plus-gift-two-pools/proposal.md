@@ -115,9 +115,9 @@ The offer may be on.
 
 ## Gate
 Lane: Full
-Chat: a0ba3353-c77b-4dc1-82e6-4af4abebe935
+Chat: 3fd4e820-11e5-4fcb-9b52-4de593ef6f6c
 Source: new work
 Critic review: BUILD AFTER REPAIRS, 15 finds, all repaired or named (29 Dec 2026, review.md)
-Owner yes: "A" (29 Dec 2026, 22:44:18 IST, chat "Needs you", question 87: at most 400 + 400 gifts for all time). No yes yet for the live step of 0231.
+Owner yes: "A" (29 Dec 2026, 22:44:18 IST, chat "Needs you", d9120985-f3e5-4682-b7d8-0f0617e270ad, question 87: at most 400 + 400 gifts for all time). No yes yet for the live step of 0231.
 Preview: no: the member app does not change
 No new design: three text lines and one small form on the present HQ card (only Aakash sees it); the page's iPhone card is built and pictured in R-1408

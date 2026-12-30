@@ -131,16 +131,16 @@ The name of an iPhone request is proved on the live server (29 Dec 2026, 22:09 t
 
 | Touched part | Also used by | Still-works scenario | Proof |
 | --- | --- | --- | --- |
-| `member_plus_life_ask` | app 0.89.0, Android and iPhone | still works: the app of 0.89.0 | `supabase/tests/0228_plus_for_life.sql` |
-| `gym_members`, `gym_member_signins`, `gym_staff` (read only) | joining, check-in, panel sign-in | still works: a member with no gym | `0231` test, blocks 8a to 8c, 9b |
-| `plus_life_offer` row and rule | race test, access matrix | still works: two phones for one place | `scripts/ci/plus_life_race.sh` |
+| `member_plus_life_ask` | app 0.89.0, Android and iPhone | still works: the app of 0.89.0 | `supabase/tests/0228_plus_for_life.sql`; `0231` test, asks from an Android phone and from an iPhone |
+| `gym_members`, `gym_member_signins`, `gym_staff` (read only) | joining, check-in, panel sign-in | still works: a member with no gym | `0231` test, blocks 8a to 8c, 9b; with 0231 in: joining `0217_joining_is_safe.sql`, check-in `0208_checkin_by_location.sql`, panel sign-in `0034_signin_pin.sql` (all green in run 52801104633, 30 Dec 2026) |
+| `plus_life_offer` row and rule | race test, access matrix | still works: two phones for one place | `scripts/ci/plus_life_race.sh`; the access matrix `supabase/tests/uat_access_matrix.sql` |
 | `hq_plus_life` | HQ of 29 Dec (card, alarm, page status) | still works: the HQ of today with the new file | `0231` test, block 6; `deploy/hq/plusLife.test.mjs` |
 | `hq_plus_life_set` | HQ switch and HQ log | still works: the switch and its log line | `0228` test, block 13 |
 | `member_membership` rules (copied, not changed) | "My membership", gym Plus | still works: my membership | `supabase/tests/0055_pass_members.sql`, `0196_member_told_right.sql` |
 | account deletion trigger | delete my account | still works: delete my account | `0228` test, block 12 |
 | `plusLifeStatus.js`, `appLink.js` | "Get the app" on Android and computer | still works: the Android card on the page | `deploy/panel/appLink.test.mjs`, page pictures |
 | `plusLifeAlarm.js`, the call budget in `worker.js` | the other HQ alarms and the pop-ups | still works: the other HQ alarms | `deploy/hq/plusLifeAlarm.test.mjs` |
-| terms and privacy text | gym panel pages, app links | still works: the legal pages in English and Hindi | the copy check in Actions |
+| terms and privacy text | gym panel pages, app links | still works: the legal pages in English and Hindi | the copy check in Actions; the links of the app: `apps/mobile/test/shop/joinAgreement.test.ts` |
 
 Read and not touched: `deploy/panel/helpArticles.js` (names no number of places), the app's words, `docs/legal/refund.body.html`.
 
