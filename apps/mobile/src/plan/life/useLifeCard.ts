@@ -10,7 +10,8 @@ import type { LifeCardWords } from './LifeCard';
 import { lifeLookQa } from './lifeLookQa';
 
 export function useLifeCard(): { name: string; day: string; words: LifeCardWords; ready: boolean } {
-  const givenOn = useMemberPlan((s) => s.gift?.givenOn ?? null);
+  const given = useMemberPlan((s) => s.gift?.givenOn ?? null);
+  const givenOn = given ?? lifeLookQa().day;
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
     let live = true;

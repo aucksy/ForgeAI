@@ -34,6 +34,7 @@ import { goBack } from '@/lib/goBack';
 import { navigateOnce } from '@/lib/guardedAction';
 import { HELP_VIDEOS_SETTINGS_LINE } from '@/lib/helpVideos';
 import { useHelpVideoLinks } from '@/lib/helpVideosStore';
+import { isPreviewBuild } from '@/lib/installSource';
 import { useLitSpots } from '@/lib/newDotsStore';
 import { onIphone } from '@/lib/onIphone';
 import { useUnits } from '@/lib/useUnits';
@@ -282,6 +283,13 @@ export default function SettingsScreen() {
             )}
           </View>
         ))}
+        {isPreviewBuild(Constants.expoConfig?.extra) ? (
+          <View style={{ gap: space.sm }}>
+            <GroupHeading title="Only in this test app" />
+            <LinkRow title="Gift page, design A" sub="The card" onPress={() => open('/plus-for-life?see=a')} />
+            <LinkRow title="Gift page, design B" sub="The gift box" onPress={() => open('/plus-for-life?see=b')} />
+          </View>
+        ) : null}
       </View>
       <BubbleRoom />
     </Screen>

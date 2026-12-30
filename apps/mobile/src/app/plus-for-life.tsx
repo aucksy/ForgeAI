@@ -8,6 +8,7 @@
  * Two designs for the owner's choice: A the card, B a gift box to open first (lifeLookQa, this branch only).
  */
 import { MEMBER_PAYMENTS_LIVE, plusBuyShown } from '@forgeai/theme';
+import Constants from 'expo-constants';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -18,14 +19,16 @@ import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } f
 
 import { Icon, PrimaryButton, type IconName } from '@/components/ui';
 import { motionMode, useReduceMotion } from '@/components/ui/useReduceMotion';
+import { todayISO } from '@/lib/date';
 import { strong } from '@/lib/haptics';
+import { isPreviewBuild } from '@/lib/installSource';
 import { onIphone } from '@/lib/onIphone';
 import { useSaysOpen } from '@/lib/openPopUps';
 import { GIFT_H, GiftBox } from '@/plan/life/GiftBox';
 import { LifeBurst } from '@/plan/life/LifeBurst';
 import { LifeCard, lifeCardHeight } from '@/plan/life/LifeCard';
 import { LIFE_LOOK, SHOW } from '@/plan/life/lifeLook';
-import { lifeLookQa } from '@/plan/life/lifeLookQa';
+import { lifeLookQa, setLifeLookQa } from '@/plan/life/lifeLookQa';
 import { useLifeCard } from '@/plan/life/useLifeCard';
 import { lifeShown, useMemberAccess, useMemberPlan } from '@/plan/memberPlanStore';
 import { buyingLiveHere, playPrices, shownPrices } from '@/plan/playBilling';
@@ -36,7 +39,13 @@ const EDGE = space.xl;
 
 export default function PlusForLife() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ next?: string | string[] }>();
+  const params = useLocalSearchParams<{ next?: string | string[]; see?: string }>();
+  // Only in the "MettleUp Preview" test app: Settings opens each design to look at. No gift is given and nothing is kept.
+  const [see] = useState(() => {
+    const on = isPreviewBuild(Constants.expoConfig?.extra) && (params.see === 'a' || params.see === 'b');
+    if (on) setLifeLookQa({ look: params.see, buy: '1', lifeday: todayISO() });
+    return on;
+  });
   const asked = Array.isArray(params.next) ? params.next[0] : params.next;
   const next = asked === '/profile' ? '/profile' : '/workout';
   const access = useMemberAccess();
@@ -64,9 +73,10 @@ export default function PlusForLife() {
 
   // Opened by a link with no gift: back to the tabs. Not a <Redirect>, which stacks a second copy of them (R-336).
   useEffect(() => {
-    if (loaded && !shows) router.dismissTo('/workout');
-  }, [loaded, shows, router]);
+    if (loaded && !shows && !see) router.dismissTo('/workout');
+  }, [loaded, shows, see, router]);
 
+  if (see) return <Gift onDone={() => router.back()} />;
   if (!loaded || !shows) return null;
   return <Gift onDone={leave} />;
 }
