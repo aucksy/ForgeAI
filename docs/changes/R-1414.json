@@ -80,7 +80,7 @@
   },
   "G4_build": {
    "done": true,
-   "evidence": "Whole code check 52488358445 on b1bf83d3b, 29 Dec 2026: 12 of 12 parts green. After it only a phone test file changed (f79612890)."
+   "evidence": "Whole code check 52488358445 on b1bf83d3b, 29 Dec 2026: 12 of 12 parts green. After it only a phone test file changed (f79612890). | 30 Dec 2026, on the code of 0.89.0: whole code check 52664975238 (d6d48473f) green, first attempt."
   },
   "G5_review": {
    "done": true,
@@ -89,7 +89,7 @@
   },
   "G6_proven": {
    "done": true,
-   "evidence": "Phone part u1414, run 52501810809: his case on a real phone (small plates off = the next weight goes in steps of 5 kg, + and - say 5, the words on Plates and bars, back again with the plates on). Whole Android round 52489276122 on b1bf83d3b, 29 Dec 2026, 18:02 IST: 11 of 11 parts green (neighbours: workouts, routines, history, watch card, warm-ups)."
+   "evidence": "Phone part u1414, run 52501810809: his case on a real phone (small plates off = the next weight goes in steps of 5 kg, + and - say 5, the words on Plates and bars, back again with the plates on). Whole Android round 52489276122 on b1bf83d3b, 29 Dec 2026, 18:02 IST: 11 of 11 parts green (neighbours: workouts, routines, history, watch card, warm-ups). | 30 Dec 2026, on the app code of 0.89.0: u1414 52650948703 and 52651172603 (default size and owner size, first try); whole Android round 52653373843 (default phone, 7f9c00bc4) green, first attempt; the round at the owner's phone settings 52653411115 green in 10 of 11 pieces, its rest timer parts stopped by a fault of the cloud phone (TF-609) and green alone in 52677066640."
   },
   "G7_delivered": {
    "done": false,
