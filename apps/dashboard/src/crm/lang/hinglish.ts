@@ -1195,6 +1195,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Could not read your online payments just now. Tap “Try again”.': 'Aapke online payments abhi khul nahi paaye. “Phir se try karo” dabao.',
   'Turn on the member app and sign in to connect a payment company.': 'Payment company jodne ke liye member app chalu karo aur sign in karo.',
   'Loading…': 'Load ho raha hai…',
+  // R-1420: "All branches" when the list of branches could not be read.
+  'Your branches did not load': 'Aapki branches load nahi hui',
+  'Check the internet, then try again.': 'Internet check karo, phir se try karo.',
   'Connected. Members can now pay you online.': 'Jud gaya. Ab members aapko online pay kar sakte hain.',
   'Not connected: the sign-in was cancelled.': 'Nahi juda: sign-in cancel ho gaya.',
   'Could not connect. Try again.': 'Jud nahi paaya. Phir se try karo.',

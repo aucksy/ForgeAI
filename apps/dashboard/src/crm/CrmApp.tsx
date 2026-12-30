@@ -64,10 +64,8 @@ import { EntryMachineJob } from './ui/EntryMachineJob';
 import { PaidOnlineJob } from './pay/paidOnlineJob';
 import { MyMembersScreen } from './ui/screens/MyMembers';
 import { TrainersScreen } from './ui/screens/Trainers';
-import { useTrainerAccess } from './ui/TrainerParts';
-import { useQuestionCount } from './ui/QuestionParts';
+import { useLateRows } from './ui/useLateRows';
 import { QuestionsScreen } from './ui/screens/Questions';
-import { useMemberMessageCount } from './ui/MemberMessageParts';
 import { MemberMessagesScreen } from './ui/screens/MemberMessages';
 import { ChallengesScreen } from './ui/screens/Challenges';
 import { FeedbackScreen } from './ui/screens/Feedback';
@@ -85,7 +83,6 @@ import { NumbersScreen } from './ui/OwnerNumbers';
 import { GrowthPrintScreen, GrowthScreen } from './ui/BusinessGrowth';
 import { BranchProvider } from './branches/BranchProvider';
 import { OtherBranchHere } from './branches/OtherBranchHere';
-import { useBranches } from './branches/context';
 import { TermsGate } from './auth/TermsGate';
 import { PinPrompt } from './auth/PinForms';
 import { Redirect, useRoute } from './ui/router';
@@ -95,11 +92,10 @@ import { DemoNeedsRealGym, demoNeedsRealGym, useDemo } from './demo/demoMode';
 import { GymPackProvider, useFeatureCheck } from './plan/GymPackProvider';
 import { proFeatureOfPage } from './plan/pack';
 import { ProPage } from './plan/ProNote';
-import { AssistantWatch, useAssistant } from './assistant/useAssistant';
+import { AssistantWatch } from './assistant/useAssistant';
 import { AssistantFab } from './assistant/ui/AssistantFab';
 import { AssistantScreen } from './ui/screens/Assistant';
 import { WebPageScreen } from './ui/screens/WebPage';
-import { useWebPage } from './gympage/pageState';
 import { usePagesOpenState } from './gympage/pagesOpen';
 
 export function CrmApp() {
@@ -180,21 +176,12 @@ export function Routes({ online }: { online: boolean }) {
   const { total: needsTotal, planRows } = useNeedsYou();
   const route = useRoute();
   const role = useRole();
-  // #41: an owner with 2 or more branches gets "All branches" (totals and lists across branches).
-  const { multi, canOpenOthers } = useBranches();
-  const allBranches = multi && canOpenOthers;
   const lang = useLang();
-  // F109: "Training progress" for the owner and ticked trainers, once the gym's server has the trainer view (0050).
-  const trainerAccess = useTrainerAccess();
-  const trainerNav = trainerAccess === 'owner' || trainerAccess === 'trainer';
-  // R-319 item 1: questions members asked in the app, for the person they picked (null: hidden, no 0053).
-  const questionsOpen = useQuestionCount(trainerNav);
-  // Owner, 12 Nov 2026: "Message your gym" from members, badged with those waiting (null: hidden, no 0069 yet).
-  const talkWaiting = useMemberMessageCount();
-  // F201: the AI Assistant, for the owner of a real online gym, once the server's wallet answers (0071).
-  const assistantOn = useAssistant().on;
-  // F207: "Your web page", once the gym's server has the web page part (0080) and the gym is online (pageState.ts).
-  const webPageOn = Boolean(useWebPage());
+  // The rows that need an answer of the gym's server: AI Assistant (F201), All branches (#41), Member messages (12 Nov
+  // 2026), Training progress (F109), Member questions (R-319 item 1) and Your web page (F207). R-1420: each has its place
+  // before the answer comes, here and on More, so no row moves under a finger.
+  const { shows, talkWaiting, questionsOpen } = useLateRows();
+  const { assistant: assistantOn, branches: allBranches, talk: talkOn, trainer: trainerNav, questions: questionsOn, webPage: webPageOn } = shows;
   // R-526: Set up your gym, for the owner: its place in the menu and its ring (ui/GetStartedCard.tsx). At the top while
   // steps are left and it was not moved down (`setupAtTop`). R-561 (owner, 15 Nov 2026): the ring's numbers stay on the
   // row wherever it sits, until every step is done; undefined then.
@@ -261,7 +248,7 @@ export function Routes({ online }: { online: boolean }) {
       { path: '/enquiries', label: t('Enquiries'), icon: 'enquiries', badge: enquiriesDue || undefined, group: 'members' },
       // Owner, 12 Nov 2026: questions, feedback and complaints members send the gym from the app (owner and staff;
       // the server keeps complaints for the owner). Hidden until the gym's server has 0069.
-      ...(talkWaiting !== null
+      ...(talkOn
         ? [{ path: '/member-messages', label: t('Member messages'), icon: 'feedback', badge: talkWaiting || undefined, group: 'members' } as NavItem]
         : []),
       // Fresh eyes (R-447): the link and QR poster were under More on a phone but missing from a computer's menu.
@@ -288,7 +275,7 @@ export function Routes({ online }: { online: boolean }) {
       // F109 (#46): members' workout progress, for trainers and the owner (hidden until 0050, and for the plain desk).
       ...(trainerNav ? [{ path: '/trainer', label: t('Training progress'), icon: 'growth', group: 'training' } as NavItem] : []),
       // R-319 item 1 (4 Nov 2026): members' "Ask a trainer" questions, badged with the ones waiting (hidden until 0053).
-      ...(trainerNav && questionsOpen !== null
+      ...(questionsOn
         ? [{ path: '/questions', label: t('Member questions'), icon: 'feedback', badge: questionsOpen || undefined, group: 'training' } as NavItem]
         : []),
       // R-133 (26 Oct 2026): a monthly challenge and the leaderboard. The owner changes; the desk reads.
@@ -316,7 +303,7 @@ export function Routes({ online }: { online: boolean }) {
       ...(setupAtTop ? [] : [setup]),
     ]);
     // `lang`: the labels are words, so a language switch makes them again.
-  }, [memberViews, snapshot, today, newCount, role, allBranches, demo, lang, trainerNav, questionsOpen, talkWaiting, needsTotal, assistantOn, setupAtTop, setupProgress, webPageOn]);
+  }, [memberViews, snapshot, today, newCount, role, allBranches, demo, lang, trainerNav, questionsOn, questionsOpen, talkOn, talkWaiting, needsTotal, assistantOn, setupAtTop, setupProgress, webPageOn]);
   // Step 3 (15 Oct 2026): five on a phone's bottom bar, like GoGym4U and GymBook — Aaj, Members,
   // Hisaab, Hazri and More (Plans, Shop, Settings). Six or seven icons were too small to read.
   const phoneNav = useMemo<NavItem[]>(() => {

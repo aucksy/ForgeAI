@@ -43,6 +43,8 @@ export interface BranchContextValue {
   canOpenOthers: boolean;
   /** True when there are 2 or more branches (the switch at the top shows). */
   multi: boolean;
+  /** R-1420: false while the list of branches is still on its way (or could not be read): "one branch" is then a guess. */
+  known: boolean;
   /**
    * Another branch's records, loaded, to read or save into (the import puts members into the branch
    * their row names). Rejects with plain words when that branch can't be opened. Never the current
@@ -52,13 +54,14 @@ export interface BranchContextValue {
 }
 
 /** The gym alone: no other branches. */
-export function singleBranch(gymId: string, name: string, joinCode: string): BranchContextValue {
+export function singleBranch(gymId: string, name: string, joinCode: string, known = true): BranchContextValue {
   return {
     branches: [{ gymId, name, joinCode, receiptPrefix: null, isCurrent: true }],
     groupName: name,
     currentGymId: gymId,
     canOpenOthers: false,
     multi: false,
+    known,
     dataFor: () => Promise.reject(new Error('This gym has no other branches.')),
   };
 }

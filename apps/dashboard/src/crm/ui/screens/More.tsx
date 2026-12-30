@@ -17,18 +17,13 @@ import { Card, NewDot, PageHeader, TOUCH, color, font, radius, space } from '../
 import { useNewFeatures } from '../NewDots';
 import { linkLit } from '../../logic/newDots';
 import { Link } from '../router';
-import { useTrainerAccess } from '../TrainerParts';
-import { useQuestionCount } from '../QuestionParts';
+import { useLateRows } from '../useLateRows';
 import { QUESTION_WORDS } from '../../logic/askQuestions';
 import { MEMBER_MESSAGE_WORDS } from '../../logic/memberMessages';
-import { useMemberMessageCount } from '../MemberMessageParts';
-import { useAssistant } from '../../assistant/useAssistant';
-import { useBranches } from '../../branches/context';
 import { t } from '../../lang/lang';
 import { navSections, type NavGroupId, type SetupProgress } from '../../logic/navGroups';
 import { GroupLabel } from '../GroupLabel';
 import { ProgressRing, progressWords, useGetStarted } from '../GetStartedCard';
-import { useWebPage } from '../../gympage/pageState';
 
 interface Row {
   path: string;
@@ -48,19 +43,12 @@ export function MoreScreen() {
   const enquiriesDue = dueCount(snapshot.enquiries, today);
   const role = useRole();
   const owner = role === 'owner';
-  const trainerAccess = useTrainerAccess();
-  const trainerNav = trainerAccess === 'owner' || trainerAccess === 'trainer';
-  const questionsOpen = useQuestionCount(trainerNav);
-  const talkWaiting = useMemberMessageCount();
-  // F201: the AI Assistant (owner only; hidden until the gym's server answers its credits, 0071).
-  const assistantOn = useAssistant().on;
-  // #41: "All branches", as in the side menu (an owner with 2 or more branches).
-  const { multi, canOpenOthers } = useBranches();
+  // R-1420: the rows that need an answer of the gym's server (AI Assistant, All branches, Member messages, Training
+  // progress, Member questions, Your web page) have their place before it comes, so no row moves under a finger.
+  const { shows, talkWaiting, questionsOpen } = useLateRows();
   // R-526: Set up your gym, on top while steps are left; under Your gym once done or moved down. R-561: its ring and
   // "3 of 7" stay on the row wherever it sits, until every step is done.
   const getStarted = useGetStarted();
-  // F207: the gym's web page, once its server has the web page part (0080).
-  const webPageOn = Boolean(useWebPage());
   const setupRow: Row = {
     path: '/setup',
     label: 'Set up your gym',
@@ -73,10 +61,12 @@ export function MoreScreen() {
   // R-526: in the side menu's order. Members, Visits and Money are on the bottom bar, so not here.
   const rows: Row[] = navFor<Row>(role, [
     ...(getStarted.pending ? [setupRow] : []),
-    ...(assistantOn
+    // F201: the AI Assistant (owner only).
+    ...(shows.assistant
       ? [{ path: '/assistant', label: 'AI Assistant', hint: 'Ask a question or give a task, in Hindi or English', icon: 'sparkle' } as Row]
       : []),
-    ...(multi && canOpenOthers ? [{ path: '/branches', label: 'All branches', hint: 'Totals and lists from every branch', icon: 'branches' } as Row] : []),
+    // #41: "All branches", as in the side menu (an owner with 2 or more branches).
+    ...(shows.branches ? [{ path: '/branches', label: 'All branches', hint: 'Totals and lists from every branch', icon: 'branches' } as Row] : []),
 
     {
       path: '/enquiries', group: 'members',
@@ -86,7 +76,7 @@ export function MoreScreen() {
       badge: enquiriesDue,
     },
     // Owner, 12 Nov 2026: members' "Message your gym" (owner and staff; complaints the owner's). Hidden until 0069.
-    ...(talkWaiting !== null
+    ...(shows.talk
       ? [{ path: '/member-messages', group: 'members', label: 'Member messages', hint: MEMBER_MESSAGE_WORDS.navHint, icon: 'feedback', badge: talkWaiting } as Row]
       : []),
     {
@@ -105,11 +95,11 @@ export function MoreScreen() {
     { path: '/workouts', group: 'training', label: 'Workout plans', hint: 'Send members their routines', icon: 'workouts' },
     { path: '/diet', group: 'training', label: 'Diet plans', hint: 'Send members what to eat', icon: 'diet' },
     // F109 (#46): hidden until the gym's server has the trainer view (0050), and for the desk without the Trainer tick.
-    ...(trainerNav
+    ...(shows.trainer
       ? [{ path: '/trainer', group: 'training', label: 'Training progress', hint: owner ? 'Members’ workout progress, and their trainer' : 'Your members’ workout progress', icon: 'growth' } as Row]
       : []),
-    // R-319 item 1: members' "Ask a trainer" questions for this person; hidden until 0053 (count null).
-    ...(trainerNav && questionsOpen !== null
+    // R-319 item 1: members' "Ask a trainer" questions for this person; hidden until 0053.
+    ...(shows.questions
       ? [{ path: '/questions', group: 'training', label: 'Member questions', hint: QUESTION_WORDS.navHint, icon: 'feedback', badge: questionsOpen } as Row]
       : []),
     { path: '/challenges', group: 'training', label: 'Challenges', hint: owner ? 'A monthly goal for members, and the leaderboard' : 'Who has reached the goal', icon: 'trophy' },
@@ -120,7 +110,8 @@ export function MoreScreen() {
 
     { path: '/settings/branding', group: 'gym', label: 'Branding', hint: 'Your logo and colours in the member app', icon: 'brand' },
     { path: '/settings/timings', group: 'gym', label: 'Gym timings', hint: owner ? 'When you are open, for members to see' : 'When the gym is open', icon: 'clock' },
-    ...(webPageOn
+    // F207: the gym's web page, once its server has the web page part (0080).
+    ...(shows.webPage
       ? [{ path: '/settings/web-page', group: 'gym', label: 'Your web page', hint: owner ? 'Your gym’s free page: fees, timings and photos' : 'The gym’s free web page', icon: 'globe' } as Row]
       : []),
     {

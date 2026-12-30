@@ -91,3 +91,10 @@ export function useMemberMessageCount(): number | null {
   }, [key]);
   return key ? n : null;
 }
+
+/** R-1420: did the server answer the count for this key? (No number then: Member messages is not there for this person.) */
+export function useMemberMessageAnswered(): boolean {
+  const { session } = useAuth();
+  const key = session?.online ? (session.ownerKey ?? null) : null;
+  return useSyncExternalStore(subscribe, () => key !== null && countKey === key);
+}

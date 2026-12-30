@@ -1,0 +1,77 @@
+{
+ "id": "R-1420",
+ "title": "Each row of the menu keeps its place while late answers come",
+ "lane": "standard",
+ "family": "LATE-ANSWER-MOVES-THE-PAGE: a row was hidden until its own answer came, so it pushed the others down",
+ "findings": [
+  "TF-582"
+ ],
+ "approved_by": "Owner, 23 Dec 2026 17:23 IST: \"This message is my yes to plan, build and put into the main code every fix for the audit list\". The deploy needs his own yes.",
+ "status": "active",
+ "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/more-rows-stay-uat.spec.mjs",
+  "apps/dashboard/src/crm/CrmApp.tsx",
+  "apps/dashboard/src/crm/assistant/useAssistant.ts",
+  "apps/dashboard/src/crm/branches/AllBranches.tsx",
+  "apps/dashboard/src/crm/branches/BranchProvider.tsx",
+  "apps/dashboard/src/crm/branches/context.tsx",
+  "apps/dashboard/src/crm/lang/hinglish.ts",
+  "apps/dashboard/src/crm/logic/lateRows.ts",
+  "apps/dashboard/src/crm/ui/MemberMessageParts.tsx",
+  "apps/dashboard/src/crm/ui/QuestionParts.tsx",
+  "apps/dashboard/src/crm/ui/screens/Assistant.tsx",
+  "apps/dashboard/src/crm/ui/screens/More.tsx",
+  "apps/dashboard/src/crm/ui/useLateRows.ts",
+  "apps/dashboard/test/crm/lateRows.test.ts",
+  "docs/changes/R-1420.json"
+ ],
+ "screens": [
+  "More",
+  "Side menu",
+  "All branches"
+ ],
+ "neighbour_screens": [
+  "AI Assistant",
+  "Member messages",
+  "Member questions",
+  "Training progress"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "All rows of navFor in CrmApp.tsx and More.tsx were read: six wait for an answer of the server, and all six use the one rule now; Set up your gym is known on the device already"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/more-rows-stay/design.md; no new screen and no new look"
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "lateRows.test.ts and more-rows-stay-uat.spec.mjs: the old code draws no row before its answer"
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

@@ -81,6 +81,8 @@ export function BranchProvider({ children }: { children: ReactNode }) {
   const isOwner = session?.person?.role === 'owner';
   const [list, setList] = useState<BranchList | null>(null);
   const [serverReady, setServerReady] = useState(false);
+  /** R-1420: the server has said how many branches there are, or that it has none. */
+  const [answered, setAnswered] = useState(false);
   /** Other branches' records opened this visit, by gym id. */
   const opened = useRef(new Map<string, CrmData>());
 
@@ -102,10 +104,12 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       const l = await branchApi.listBranches(key, { gymId: session.gymId, name: session.name, joinCode: session.joinCode });
       setList(l);
       setServerReady(true);
+      setAnswered(true);
     } catch (e) {
       if (branchApi.isMissingFunction(e)) {
         setServerReady(false);
         setList(null);
+        setAnswered(true);
         return;
       }
       // Offline: keep what we had; the panel still works on the open branch.
@@ -221,7 +225,7 @@ export function BranchProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<BranchContextValue>(() => {
     if (!session) return singleBranch('', '', '');
-    if (!list) return singleBranch(session.gymId, session.name, session.joinCode);
+    if (!list) return singleBranch(session.gymId, session.name, session.joinCode, answered || !key);
     const branches = list.branches.map((b) => ({
       gymId: b.gymId,
       name: b.gymId === session.gymId ? session.name || b.name : b.name,
@@ -235,9 +239,10 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       currentGymId: session.gymId,
       canOpenOthers: list.canOpen && isOwner,
       multi: branches.length >= 2,
+      known: true,
       dataFor: (gymId: string) => (gymId === session.gymId ? Promise.reject(new Error('Use this branch’s own screens.')) : dataFor(gymId)),
     };
-  }, [session, list, isOwner, dataFor]);
+  }, [session, list, isOwner, dataFor, answered, key]);
 
   const actions = useMemo<BranchActions>(
     () => ({ list, serverReady, switchTo, addBranch, renameGroup, refresh: load, currentKey: key }),

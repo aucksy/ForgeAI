@@ -119,6 +119,8 @@ export interface AssistantState {
   wallet: AiWallet | null;
   /** Still waiting for the server's first answer (an owner on a real online gym): show nothing yet, decide nothing. */
   waiting: boolean;
+  /** R-1420: the server answered no wallet (no internet, a hiccup, or none there): a menu row keeps its place. */
+  unread: boolean;
 }
 
 /** Is the AI Assistant there, and the credits. Reads only; <AssistantWatch /> keeps it fresh. */
@@ -131,7 +133,7 @@ export function useAssistant(): AssistantState {
   const raw = mine ? s.wallet : null;
   // R-555: nothing about charging for questions while the Worker does not charge (AI_CREDITS_CHARGE off).
   const wallet = useMemo(() => chargedView(raw, charge), [raw, charge]);
-  return { on: may && wallet !== null && !s.off, key, wallet, waiting: may && !(mine && s.asked) };
+  return { on: may && wallet !== null && !s.off, key, wallet, waiting: may && !(mine && s.asked), unread: mine && s.asked && raw === null && !s.off };
 }
 
 /** Keeps the wallet fresh while the panel is open. Mount once (CrmApp Routes). Draws nothing. */

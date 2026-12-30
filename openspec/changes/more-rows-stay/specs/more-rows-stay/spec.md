@@ -1,0 +1,39 @@
+## ADDED Requirements
+
+### Requirement: A row of the menu never moves because an answer came late
+The page More and the side menu SHALL draw each row in its place from the first moment, and a late answer that says the same SHALL move no row.
+
+#### Scenario: S1 the owner on a new device
+- **WHEN** the owner opens More and no late answer has come
+- **THEN** AI Assistant, Member messages, Training progress and Member questions are there, and a tap on "Shop" opens Shop
+
+#### Scenario: S2 the answers come while the finger is on its way
+- **WHEN** the answers come after the page was drawn
+- **THEN** the numbers show, every row stands where it stood, and a tap at the old place of "Shop" opens Shop
+
+#### Scenario: S3 a part that this gym does not have
+- **WHEN** the last answer on this device was that the gym has no trainer pages
+- **THEN** their rows are not drawn on the next visit, and they come when the server says yes
+
+#### Scenario: S4 the front desk
+- **WHEN** a person at the desk without the Trainer tick opens More
+- **THEN** Member messages is there and no trainer row shows; with the tick the rows are there from the second visit
+
+#### Scenario: S5 a computer
+- **WHEN** the late answers come while the side menu is open
+- **THEN** no row of the side menu moves
+
+#### Scenario: S6 no internet, or an answer that nobody can read
+- **WHEN** an answer does not come
+- **THEN** the rows are as this device kept them; a real no takes a row away
+
+### Requirement: A page behind an early row waits for its answer
+A page that opens before its answer SHALL say that it loads, and SHALL have a way on when the answer does not come.
+
+#### Scenario: S7 All branches before the list
+- **WHEN** the owner opens "All branches" before the list of branches is there
+- **THEN** the page says "Loading…", never "One branch", and then shows the branches
+
+#### Scenario: S8 the list does not come
+- **WHEN** the list of branches cannot be read
+- **THEN** the page says "Your branches did not load", and "Try again" asks once more

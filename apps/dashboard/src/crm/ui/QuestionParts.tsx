@@ -106,6 +106,12 @@ export function useQuestionCount(enabled: boolean): number | null {
   return enabled ? n : null;
 }
 
+/** R-1420: did the server answer the count for this key? (No number then: Questions is not there for this person.) */
+export function useQuestionAnswered(): boolean {
+  const key = useOnlineKey();
+  return useSyncExternalStore(subscribeCount, () => key !== null && countKey === key);
+}
+
 // ---------------------------------------------------------------- Progress on a member's page
 
 const quiet = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
