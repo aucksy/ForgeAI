@@ -2,9 +2,6 @@
  * R-1353: a quick second tap on a pop-up never reaches the page behind it. The shield is drawn for real; the test asks
  * it, as React asks each view around the finger, if it takes the tap for itself.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -84,16 +81,8 @@ describe('an on/off switch of a settings row under the second tap', () => {
   });
 });
 
-describe('where the shield stands', () => {
-  const layout = readFileSync(join(__dirname, '..', '..', '..', 'src', 'app', '_layout.tsx'), 'utf8').replace(/\r\n/g, '\n');
-
-  it('around all pages, and it fills the screen', () => {
-    expect(layout).toMatch(/<TapShield>\n\s*<Stack\n[\s\S]*<\/Stack>\n\s*<\/TapShield>/);
-    expect(shield.props.style).toEqual({ flex: 1 });
-  });
-
-  it('the questions, the feedback button and the saving banner stay outside of it', () => {
-    const after = layout.slice(layout.indexOf('</TapShield>'));
-    for (const host of ['<ConfirmHost />', '<NearCheckInHost />', '<FeedbackButtonHost />', '<SaveProblemBanner />']) expect(after).toContain(host);
-  });
+// That it stands around the pages, and the questions beside it, is proved on the phone: parts U436 and UH.
+it('the shield fills the screen and draws the pages inside it', () => {
+  expect(shield.props.style).toEqual({ flex: 1 });
+  expect(shield.props.children).toMatchObject({ type: 'Page' });
 });

@@ -229,8 +229,8 @@ in one clock hour. One statement does it, so two first checks at the same moment
 ## D8. Each phone reads its own switch
 
 Today's code does this. A new test keeps it: `planOnThisPhone('ios', …)` gives the same answer for both values of the Android switch,
-and `planOnThisPhone('android', …)` for both values of the iPhone switch; the only files that read `MEMBER_PAYMENTS_LIVE` or
-`IPHONE_PAYMENTS_LIVE` are the ones listed in the test.
+and `planOnThisPhone('android', …)` for both values of the iPhone switch. The test also asks each place of the app that reads a switch
+(Plan page, Plan row, pill, gym card, lock pop-up, words, store) with the other phone's switch off and on: the answer stays the same.
 
 ## D9. "Delete my account" says that the store goes on
 

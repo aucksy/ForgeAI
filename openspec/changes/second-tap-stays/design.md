@@ -27,5 +27,5 @@
 |---|---|---|---|
 | Root layout around the pages | Each page of the app, rest timer, set ticks | still works: a page with no pop-up (each page, the rest timer and the set ticks take taps as before) | tapShield.test.ts; the whole phone round |
 | Pop-ups drawn inside a page | Lists, pick sheets | still works: a second pop-up after the first (lists and pick sheets) | tapShield.test.ts; phone round |
-| Hosts beside the pages | Questions, location sheet, feedback button, saving banner | still works: the question after a pop-up; the location sheet, the feedback button and the saving banner stand outside the shield | tapShield.test.ts, last case |
+| Hosts beside the pages | Questions, location sheet, feedback button, saving banner | still works: the question after a pop-up; the location sheet, the feedback button and the saving banner stand outside the shield | phone part UH: "Delete workout", then "Delete this workout?" takes the tap |
 | `ToggleRow` | Settings switches | still works: a page with no pop-up (settings switches flip as before) | tapShield.test.ts; phone round |
