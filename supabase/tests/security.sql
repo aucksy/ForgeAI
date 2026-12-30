@@ -284,6 +284,7 @@ begin
        or has_function_privilege(x, 'public._plus_life_given(public.member_plus_life)', 'execute')
        or has_function_privilege(x, 'public._plus_life_phone()', 'execute')
        or has_function_privilege(x, 'public._plus_life_gym_plan(public.gym_members)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_by_gym(uuid)', 'execute')
        or has_function_privilege(x, 'public._plus_life_asleep(text)', 'execute')
        or has_function_privilege(x, 'public._plus_life_free(text)', 'execute')
        or has_function_privilege(x, 'public._plus_rows_go_with_copy()', 'execute')

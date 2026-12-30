@@ -67,7 +67,7 @@ $$;
 do $$
 declare
   gym uuid; a uuid; b uuid; c uuid; g0 uuid; u uuid; r jsonb; e text; i int; ms int; t0 timestamptz; line0 bigint;
-  row1 public.gym_members; mm jsonb;
+  row1 public.gym_members; mm jsonb; slow int;
   fails text := ''; checks int := 0;
 begin
   if to_regprocedure('public._plus_life_asleep(text)') is null then raise exception 'RESULT FAIL: 0231 not there (_plus_life_asleep)'; end if;
@@ -235,8 +235,87 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t231_is('7limit = given', public.hq_plus_life_most(250, 'owner@example.test')->'pools'->0->>'free', '0');
   perform public.hq_plus_life_most(400, 'owner@example.test');
 
+  -- 8a. A member who has Plus from a gym now: "off", no place, no row. When the plan ends, the gift comes if a place is free.
+  delete from public.member_plus_life;
+  perform pg_temp.t231_offer(5, 7);
+  insert into public.gyms(name, join_code, crm_version) values ('T231 gym C', 'T231GC', 1) returning gym_id into gym;
+  a := pg_temp.t231_user('plan', 101); perform pg_temp.t231_person(gym, 101); perform pg_temp.t231_sale(gym, 101, -5, 25);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a plan runs', pg_temp.t231_ask(a, 4) || ' ' || pg_temp.t231_taken(), 'off false 5 7');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a plan runs, no workout yet', pg_temp.t231_ask(a, 0), 'off false');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a on an iPhone', pg_temp.t231_ask(a, 4, 'MettleUp/89 CFNetwork/1 Darwin/24') || ' ' || pg_temp.t231_taken(), 'off false 5 7');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a nothing written', (select count(*)::text from public.member_plus_life), '0');
+  -- The 0.89.0 app needs "since" in each answer that is not "given"; without it the app takes the answer for no answer.
+  perform set_config('request.jwt.claims', format('{"role":"authenticated","sub":"%s"}', a), true);
+  r := public.member_plus_life_ask('[]', false);
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a the form of the answer', (r - 'since')::text || ' ' || (r->>'since' ~ '^\d{4}-\d\d-\d\d$')::text, '{"ok": true, "state": "off", "promise": false} true');
+  update public.crm_records set data = data || jsonb_build_object('endsOn', pg_temp.t231_day(-1)) where gym_id = gym and id = 't231-s101';
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a plan ended', pg_temp.t231_ask(a, 4) || ' ' || pg_temp.t231_taken(), 'given 6 7');
+  -- The plan ended and no place is free.
+  b := pg_temp.t231_user('late2', 102); perform pg_temp.t231_person(gym, 102); perform pg_temp.t231_sale(gym, 102, -5, 25);
+  update public.plus_life_offer set taken = 200 where id;
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a all taken, plan runs', pg_temp.t231_ask(b, 4), 'off false');
+  update public.crm_records set data = data || '{"cancelled": true}' where gym_id = gym and id = 't231-s102';
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a all taken, plan gone', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'full false 200 7');
+  -- A pass; the sign-in that joined, without a number in the account; a member who left; a number that nobody proved.
+  perform pg_temp.t231_offer(5, 7);
+  b := pg_temp.t231_user('pass', 103); perform pg_temp.t231_person(gym, 103);
+  update public.crm_records set data = data || '{"passCompany": "FITPASS"}' where gym_id = gym and id = 't231-m103';
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a a pass', pg_temp.t231_ask(b, 4), 'off false');
+  b := pg_temp.t231_user('google'); perform pg_temp.t231_person(gym, 104); perform pg_temp.t231_sale(gym, 104, -5, 25);
+  insert into public.gym_member_signins(member_id, user_id, gym_id) select m.member_id, b, gym from public.gym_members m where m.key_hash = public._hash_key('t231-key-104');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a the sign-in that joined', pg_temp.t231_ask(b, 4), 'off false');
+  update public.gym_members set left_at = now() where key_hash = public._hash_key('t231-key-104');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a left the gym', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'given 6 7');
+  b := pg_temp.t231_user('notproved', 105); perform pg_temp.t231_person(gym, 105); perform pg_temp.t231_sale(gym, 105, -5, 25);
+  update public.gym_members set phone_checked_at = null where key_hash = public._hash_key('t231-key-105');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a not proved', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'given 7 7');
+  -- A test number: with a running plan as every member; without one the page can still be tried.
+  c := pg_temp.t231_user('tester', 106); perform pg_temp.t231_person(gym, 106); perform pg_temp.t231_sale(gym, 106, -5, 25);
+  update public.phone_code_settings set owner_test_codes = public._plus_life_codes(c) where id;
+  update public.plus_life_offer set is_on = false where id;
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a test number in a gym', pg_temp.t231_ask(c, 4) || ' ' || (select count(*) from public.member_plus_life where user_id = c), 'off false 0');
+  update public.crm_records set data = data || jsonb_build_object('endsOn', pg_temp.t231_day(-1)) where gym_id = gym and id = 't231-s106';
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a test number, no plan', pg_temp.t231_ask(c, 4) || ' ' || pg_temp.t231_taken(), 'given 7 7');
+  update public.plus_life_offer set is_on = true where id;
+
+  -- 8b. A gift that exists. Not shown yet: "off" while the plan runs, then the page. Shown: always "given".
+  u := pg_temp.t231_user('unseen', 107); insert into public.member_plus_life(user_id, via) values (u, 'count');
+  perform pg_temp.t231_person(gym, 107); perform pg_temp.t231_sale(gym, 107, -5, 25);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b not shown, plan runs', pg_temp.t231_ask(u, 4), 'off false');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b still not shown', (select (shown_at is null)::text from public.member_plus_life where user_id = u), 'true');
+  update public.crm_records set data = data || jsonb_build_object('endsOn', pg_temp.t231_day(-1)) where gym_id = gym and id = 't231-s107';
+  perform set_config('request.jwt.claims', format('{"role":"authenticated","sub":"%s"}', u), true);
+  r := public.member_plus_life_ask('[]', false);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b plan ended', (r->>'state') || ' ' || (r->>'show'), 'given true');
+  -- The app showed the page and says so while a new plan runs: kept, and "given" from then on.
+  update public.crm_records set data = data || jsonb_build_object('endsOn', pg_temp.t231_day(25)) where gym_id = gym and id = 't231-s107';
+  r := public.member_plus_life_ask('[]', true);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b shown while a plan runs', (r->>'state') || ' ' || (r->>'show'), 'given false');
+  r := public.member_plus_life_ask('[]', false);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b shown, plan runs', (r->>'state') || ' ' || (r->>'show'), 'given false');
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  -- A second account of the same number, with the first account's gift: nothing while the plan runs.
+  b := pg_temp.t231_user('second');
+  insert into public.phone_backups(code, user_id, name_key, via) select p.code, b, 'k2', 'link' from public.phone_backups p where p.user_id = u;
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b second account', pg_temp.t231_ask(b, 4), 'off false');
+  update public.crm_records set data = data || jsonb_build_object('endsOn', pg_temp.t231_day(-1)) where gym_id = gym and id = 't231-s107';
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b second account, plan ended', pg_temp.t231_ask(b, 0) || ' ' || (select via from public.member_plus_life where user_id = b), 'given number');
+
+  -- 8c. The team of a gym (owner, desk, trainer) by the number of the account; after they left the team: as everybody.
+  b := pg_temp.t231_user('team', 108);
+  insert into public.gym_staff(gym_id, name, phone, role) values (gym, 'Ravi', '9000231108', 'staff');
+  perform pg_temp.t231_offer(5, 7);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8c team', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'off false 5 7');
+  update public.gym_staff set removed_at = now() where gym_id = gym and phone = '9000231108';
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8c left the team', pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'given 6 7');
+  -- No gym at all: as before.
+  b := pg_temp.t231_user('nogym', 109);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8c no gym', pg_temp.t231_ask(b, 1) || ' ' || pg_temp.t231_ask(b, 4) || ' ' || pg_temp.t231_taken(), 'open true given 7 7');
+  select gym_id into gym from public.gyms where join_code = 'T231GA';
+
   -- 8. Nobody but the server reads the helpers.
-  foreach e in array array['public._plus_life_phone()', 'public._plus_life_gym_plan(public.gym_members)', 'public._plus_life_asleep(text)', 'public._plus_life_free(text)', 'public.hq_plus_life_most(int, text)'] loop
+  foreach e in array array['public._plus_life_phone()', 'public._plus_life_gym_plan(public.gym_members)', 'public._plus_life_by_gym(uuid)', 'public._plus_life_asleep(text)', 'public._plus_life_free(text)', 'public.hq_plus_life_most(int, text)'] loop
     checks := checks + 1; fails := fails || pg_temp.t231_is('8 ' || e, has_function_privilege('authenticated', e, 'execute')::text || has_function_privilege('anon', e, 'execute')::text, 'falsefalse');
   end loop;
 
@@ -257,6 +336,17 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t231_is('9all found', i::text, '200');
   checks := checks + 1; fails := fails || pg_temp.t231_is('9quick (' || ms || ' ms)', (ms < 3000)::text, 'true');
 
-  if fails = '' then raise exception 'RESULT PASS (% checks, 200 sleeping gifts counted in % ms)', checks, ms;
+  -- 9b. One ask of a member with a number and no gym, with 5,000 open gym members (the slowest way: every number is coded once).
+  update public.gym_members set left_at = now() where key_hash in (select public._hash_key('t231-many-' || g) from generate_series(5001, 10000) g);
+  analyze public.gym_members;
+  perform pg_temp.t231_offer(20, 0);
+  b := pg_temp.t231_user('alone', 110);
+  t0 := clock_timestamp();
+  e := pg_temp.t231_ask(b, 1);
+  slow := round(extract(epoch from clock_timestamp() - t0) * 1000);
+  checks := checks + 1; fails := fails || pg_temp.t231_is('9b answer', e, 'open true');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('9b quick (' || slow || ' ms)', (slow < 1000)::text, 'true');
+
+  if fails = '' then raise exception 'RESULT PASS (% checks, 200 sleeping gifts counted in % ms, one ask with 5,000 gym members % ms)', checks, ms, slow;
   else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;

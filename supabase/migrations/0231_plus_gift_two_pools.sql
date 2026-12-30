@@ -2,7 +2,7 @@
 -- 0104 (_member_roster_pick), 0121, 0143 (phone_backups), 0151 (gym_member_signins) and 0228 (plus_life_offer,
 -- member_plus_life). It may run while the offer is on: every gift that exists then belongs to the Android pool. HQ and the panel
 -- that read both answers go live before it. If 0228 ever runs again, run this file after it: 0228 knows one pool only.
--- Additive: three new columns on plus_life_offer, one on member_plus_life, five new functions. Three functions of 0228 get a
+-- Additive: three new columns on plus_life_offer, one on member_plus_life, six new functions. Three functions of 0228 get a
 -- new body with the same names and arguments: member_plus_life_ask, hq_plus_life, hq_plus_life_set. The rule
 -- plus_life_never_over of 0228 is replaced by the rule plus_life_never_over_most.
 -- Test: supabase/tests/0231_plus_gift_two_pools.sql (CI runs it after every migration; it always ends in an error and so
@@ -15,6 +15,8 @@
 --   that ever took a place; it never goes down. most: the most gifts that one pool ever gives; null = no limit.
 -- A gift sleeps while its member has a running gym plan: the place is free for another member. Nothing is kept about it; the
 --   sleeping gifts are counted at the moment of the ask. The gift itself never goes: it counts again when the plan ends.
+-- A member with a running gym plan, and the staff of a gym, have Plus from the gym: the ask answers "off" and gives nothing
+--   (owner, 30 Dec 2026). When that ends, the next ask of the app counts as for everybody. The same for a test number.
 
 begin;
 set local lock_timeout = '3s';
@@ -60,6 +62,29 @@ begin
   return public._checkin_plan_ok(m.gym_id, r.id, to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD'));
 end $$;
 
+-- Has this account Plus from a gym now: a running plan or a pass, or a place in the gym's team? The same two bridges as
+-- _plus_life_asleep, for one account; the sign-in first, because it needs no coding of numbers.
+create or replace function public._plus_life_by_gym(p_user uuid) returns boolean
+  language plpgsql stable security definer set search_path = public, extensions as $$
+declare mine text[]; key text;
+begin
+  if exists (select 1 from public.gym_member_signins s join public.gym_members m on m.member_id = s.member_id
+              where s.user_id = p_user and public._plus_life_gym_plan(m)) then return true; end if;
+  mine := public._plus_life_codes(p_user);
+  if cardinality(mine) = 0 then return false; end if;
+  select s.secret into key from public.phone_code_settings s where s.id;
+  if key is null then return false; end if;
+  if exists (select 1 from public.gym_staff st where st.removed_at is null
+              and substr(encode(hmac('account:' || public._norm_phone(st.phone), key, 'sha256'), 'hex'), 1, 40) = any (mine)) then return true; end if;
+  return exists (
+    with people as materialized (
+      select m.member_id from public.gym_members m
+       where m.left_at is null and (m.phone_checked_at is not null or m.roster_id is not null)
+         and substr(encode(hmac('account:' || public._norm_phone(m.checkin_phone), key, 'sha256'), 'hex'), 1, 40) = any (mine)
+    )
+    select 1 from people p join public.gym_members m on m.member_id = p.member_id where public._plus_life_gym_plan(m));
+end $$;
+
 -- How many gifts of this pool sleep now. Two bridges from an account to a gym member: the sign-in that the phone had when it
 -- joined or proved the number (0151, gym_member_signins), and the coded phone number (0143, phone_backups).
 create or replace function public._plus_life_asleep(p_phone text) returns int
@@ -95,7 +120,9 @@ begin
   return greatest(0, least(room, o.most - given));  -- most null = no limit: least() leaves a null out
 end $$;
 
--- 0228's ask. Changed (0231): the pool of this phone, and places that come back while a gift sleeps.
+-- 0228's ask. Changed (0231): the pool of this phone, places that come back while a gift sleeps, and "off" for a member who
+-- has Plus from a gym now. A gift that the member never saw answers "off" too in that time: the app of 0.89.0 keeps
+-- "given, do not show" for good, and would then never open the page. A gift that was shown stays "given" always.
 create or replace function public.member_plus_life_ask(p_workouts jsonb default '[]'::jsonb, p_shown boolean default false)
   returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -111,16 +138,21 @@ begin
     if p_shown and mine.shown_at is null then
       update public.member_plus_life set shown_at = now() where user_id = me returning * into mine;
     end if;
-    return public._plus_life_given(mine);
+    if mine.shown_at is not null or not public._plus_life_by_gym(me) then return public._plus_life_given(mine); end if;
   end if;
 
   select t.started_on into trial from public.member_plus_trials t where t.user_id = me;
   since := least(made, coalesce(trial, made));
+  if mine.user_id is not null then return jsonb_build_object('ok', true, 'since', since, 'state', 'off', 'promise', false); end if;
   n := public._plus_life_counted(p_workouts, since);
   tester := exists (select 1 from public.phone_code_settings s
                      where s.id and s.owner_test_codes && public._plus_life_codes(me));
   twin := public._plus_life_twin(me);
   select * into o from public.plus_life_offer where id;
+  -- With the offer off, no test number and no second account the answer is "off" anyway: no look at the gyms then.
+  if (o.is_on or tester or twin.user_id is not null) and public._plus_life_by_gym(me) then
+    return jsonb_build_object('ok', true, 'since', since, 'state', 'off', 'promise', false);
+  end if;
   free := case when o.is_on then public._plus_life_free(kind) else 0 end;
 
   if twin.user_id is not null or (n >= 4 and (tester or free > 0)) then
@@ -204,6 +236,7 @@ end $$;
 
 revoke all on function public._plus_life_phone() from public, anon, authenticated;
 revoke all on function public._plus_life_gym_plan(public.gym_members) from public, anon, authenticated;
+revoke all on function public._plus_life_by_gym(uuid) from public, anon, authenticated;
 revoke all on function public._plus_life_asleep(text) from public, anon, authenticated;
 revoke all on function public._plus_life_free(text) from public, anon, authenticated;
 revoke all on function public.member_plus_life_ask(jsonb, boolean) from public, anon;
