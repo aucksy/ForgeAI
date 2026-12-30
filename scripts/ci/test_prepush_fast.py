@@ -628,6 +628,12 @@ class ALookBeforeTheCloudCheck(unittest.TestCase):
         self.assertIn("r870-server.test.ts", said)
         self.assertIn(self.BASE, self.ran[0])
 
+    def test_a_risky_line_in_a_new_test_stops_here(self):  # 30 Dec 2026, run 52727885051
+        code, said = self.look(guard=(1, "test_x.py:9: a test reads a live docs data file\nrisky lines: 1 file(s) read; 1 new"))
+        self.assertEqual(code, 1, said)
+        self.assertIn("test_x.py:9", said)
+        self.assertTrue(any("risky_lines.py" in c for c in self.ran[1]), self.ran)
+
     def test_a_clean_push_goes_to_the_cloud(self):
         code, said = self.look()
         self.assertEqual(code, 0, said)

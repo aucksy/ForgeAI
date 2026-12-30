@@ -911,9 +911,9 @@ def ci_before(ref, remote_sha, merge_base, parent, forced=False):
 
 
 def quick_look(p, python):
-    """The two checks that need a few seconds and no program of the app, before a push to check/ (29 Dec 2026: two chats
+    """The checks that need a few seconds and no program of the app, before a push to check/ (29 Dec 2026: two chats
     waited for a red cloud check because of a fault row with a wrong cause, a third because of a fixed date in its own new
-    test). None, or what is wrong. A look that cannot answer says nothing: the cloud check still reads all of it."""
+    test; 30 Dec 2026: a new test that read a live list, run 52727885051). None, or what is wrong. A look that cannot answer says nothing: the cloud check still reads all of it."""
     import test_faults as tf
     sha = p["sha"]
     said = []
@@ -929,11 +929,12 @@ def quick_look(p, python):
                 rows, said = [], [f"{FAULT_LOG} cannot be read: {e}"]
             said += [x for x in (bad_rows(ref, rows, files),) if x]
         if base and git("rev-parse", "HEAD") == sha and not git("status", "--porcelain", "--untracked-files=no"):
-            r = subprocess.run([python, "-X", "utf8", os.path.join(HERE, "fixed_dates_guard.py"), "--base", base],
-                               cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               env=clean_env(), timeout=40)
-            if r.returncode == 1 and "fixed-date" in r.stdout:
-                said.append(r.stdout.strip()[-1500:])
+            for tool, its_word in (("fixed_dates_guard.py", "fixed-date"), ("risky_lines.py", "risky lines:")):
+                r = subprocess.run([python, "-X", "utf8", os.path.join(HERE, tool), "--base", base],
+                                   cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                   env=clean_env(), timeout=40)
+                if r.returncode == 1 and its_word in r.stdout:
+                    said.append(r.stdout.strip()[-1500:])
     except Exception as e:  # noqa: BLE001 a look that breaks never holds a push to check/
         print(f"  (the look before the push could not finish: {type(e).__name__})", flush=True)
     return "\n".join(said) or None
