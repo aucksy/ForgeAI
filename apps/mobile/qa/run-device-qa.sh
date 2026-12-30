@@ -4390,9 +4390,12 @@ part_u1428look() {
 # R-1425 (F666): the pictures and the two films of the new gift page, for the owner's choice: design A (the card) and B (the box).
 # 360 x 800 dp, dark, text 1.0; the last ones light and at text 1.3 (his phone). Movement is off for the pictures (= the page with
 # less motion) and on for the films; `film=5` runs the show 5 times slower, because the cloud phone draws few pictures a second.
-U1425_PICS="01-a 02-a-all 03-plan 04-a-noname 05-a-long 06-a-noprice 07-b-closed 08-b-open 09-a-light 10-plan-light 11-a-13 12-b-closed-13 13-plan-13"
+U1425_PICS="1-main 2-all 3-plan-main 4-plan-mark 1-long 1-noname 1-light 3-plan-light 1-13 3-plan-13"
+u1425_one() { # card stage [name] [buy] [slower]
+  uat_flow "u1425look_$1_$2" u1425-look.yaml -e CARD="$1" -e STAGE="$2" -e LN="${3:-real}" -e BUY="${4:-1}" -e FILM="${5:-1}"
+}
 part_u1425look() {
-  local rc=0 was dpi font s k f missing="" pid QA_ONE_TRY_PART=u1425look  # one try (NO_RETRY)
+  local rc=0 was dpi font s k c missing="" pid QA_ONE_TRY_PART=u1425look  # one try (NO_RETRY)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
   dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
   font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
@@ -4402,33 +4405,38 @@ part_u1425look() {
   sleep 3
   mkdir -p "$OUT/uat-release"
   if gate_flow u1425look_seed gate-demo.yaml; then
-    for s in a noname long noprice b; do uat_flow "u1425look_$s" u1425-look.yaml -e STAGE="$s" -e TAG=dark || rc=1; done
+    for c in dark orange; do
+      u1425_one "$c" main || rc=1
+      u1425_one "$c" long "Venkatanarasimha%20Subramaniam%20Iyer" || rc=1
+      u1425_one "$c" noname none || rc=1
+    done
+    u1425_one dark noprice real 0 || rc=1
     for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 1 >/dev/null 2>&1 || true; done
     # The animation library reads the setting only when the app starts (round 1: both films stood still).
     adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
     adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
     sleep 8
-    for s in filma filmb; do
-      adb shell screenrecord --bit-rate 16000000 --time-limit 100 "/sdcard/u1425-$s.mp4" >/dev/null 2>&1 &
+    for c in dark orange; do
+      adb shell screenrecord --bit-rate 16000000 --time-limit 100 "/sdcard/u1425-film-$c.mp4" >/dev/null 2>&1 &
       pid=$!
-      uat_flow "u1425look_$s" u1425-look.yaml -e STAGE="$s" -e TAG=dark || rc=1
+      u1425_one "$c" film real 1 5 || rc=1
       adb shell pkill -2 screenrecord >/dev/null 2>&1 || true
       wait "$pid" 2>/dev/null || true
       sleep 2
-      adb pull "/sdcard/u1425-$s.mp4" "$OUT/uat-release/u1425-$s.mp4" >/dev/null 2>&1 || true
-      [ -s "$OUT/uat-release/u1425-$s.mp4" ] || missing="$missing $s.mp4"
+      adb pull "/sdcard/u1425-film-$c.mp4" "$OUT/uat-release/u1425-film-$c.mp4" >/dev/null 2>&1 || true
+      [ -s "$OUT/uat-release/u1425-film-$c.mp4" ] || missing="$missing film-$c"
     done
     for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 0 >/dev/null 2>&1 || true; done
     adb shell cmd uimode night no >/dev/null 2>&1 || true; sleep 3
-    uat_flow u1425look_light u1425-look.yaml -e STAGE=a -e TAG=light || rc=1
+    for c in dark orange; do u1425_one "$c" light || rc=1; done
     adb shell cmd uimode night yes >/dev/null 2>&1 || true
     adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true; sleep 3
-    for s in a b; do uat_flow "u1425look_13_$s" u1425-look.yaml -e STAGE="$s" -e TAG=13 || rc=1; done
+    for c in dark orange; do u1425_one "$c" 13 || rc=1; done
   else
     rc=1
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1425-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1425-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  for s in $U1425_PICS; do [ -s "$OUT/uat-release/u1425-$s.png" ] || missing="$missing $s"; done
+  for c in dark orange; do for s in $U1425_PICS; do [ -s "$OUT/uat-release/u1425-$c-$s.png" ] || missing="$missing $c-$s"; done; done
   if [ -n "$missing" ]; then log "U1425LOOK MISSING:$missing"; rc=1; else log "U1425LOOK: all pictures and both films"; fi
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi

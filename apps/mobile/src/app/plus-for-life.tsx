@@ -5,7 +5,7 @@
  * the Workout tab. It is a reward: the member card comes in, light goes over it once, confetti from both sides, one strong
  * vibration, all in under 2.5 seconds and one time. With less motion on, the end picture. The price shows only while Plus for
  * life is really on sale on this phone. iPhone says nothing about Plus while it is not there, so the page never opens there.
- * Two designs for the owner's choice: A the card, B a gift box to open first (lifeLookQa, this branch only).
+ * The gift box comes first (owner, 30 Dec 2026). Two looks of the card for his choice: lifeLookQa, this branch only.
  */
 import { MEMBER_PAYMENTS_LIVE, plusBuyShown } from '@forgeai/theme';
 import Constants from 'expo-constants';
@@ -42,8 +42,8 @@ export default function PlusForLife() {
   const params = useLocalSearchParams<{ next?: string | string[]; see?: string }>();
   // Only in the "MettleUp Preview" test app: Settings opens each design to look at. No gift is given and nothing is kept.
   const [see] = useState(() => {
-    const on = isPreviewBuild(Constants.expoConfig?.extra) && (params.see === 'a' || params.see === 'b');
-    if (on) setLifeLookQa({ look: params.see, buy: '1', lifeday: todayISO() });
+    const on = isPreviewBuild(Constants.expoConfig?.extra) && (params.see === 'dark' || params.see === 'orange');
+    if (on) setLifeLookQa({ look: 'b', card: params.see, buy: '1', lifeday: todayISO() });
     return on;
   });
   const asked = Array.isArray(params.next) ? params.next[0] : params.next;

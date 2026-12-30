@@ -1,84 +1,60 @@
-# R-1425 (F666): the pictures and films of the new gift page (part u1425look, run-device-qa.sh). One run for each STAGE:
-#  a = design A, "See all", then the Plan page with the small card; noname, long, noprice = design A with those facts;
-#  b = design B closed and open; filma, filmb = the movement, 5 times slower (the runner films the screen).
-# TAG = dark, light or 13 (text 1.3). The server's answer is made up (qa-plan?life=given); no place of the offer is taken.
+# R-1425 (F666), round 3: pictures and one film of the gift page with the new card (part u1425look, run-device-qa.sh).
+# CARD = dark or orange (the two looks). STAGE: main = the closed box, the card, "See all", the Plan page; light and 13 = the
+# card and the Plan page on a light phone and at text 1.3; long, noname, noprice = the card with those facts; film = the
+# movement, 5 times slower (the runner films the screen). LN = the name on the card (real = the profile's own). BUY = 1 shows
+# the price. FILM = how many times slower. The server's answer is made up; no place of the offer is taken.
 # Lab branch only. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
 - runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=b&card=${CARD}&buy=${BUY}&film=${FILM}&lifename=${LN}"
+# in-view: a page over the whole screen, just opened
+- extendedWaitUntil:
+    visible:
+      id: "life-open"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 2000
+    optional: true
 - runFlow:
     when:
-      true: ${STAGE == 'a'}
+      true: ${STAGE == 'film'}
     commands:
-      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=a&buy=1"
-- runFlow:
-    when:
-      true: ${STAGE == 'noname'}
-    commands:
-      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=a&buy=1&lifename=none"
-- runFlow:
-    when:
-      true: ${STAGE == 'long'}
-    commands:
-      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=a&buy=1&lifename=Venkatanarasimha%20Subramaniam%20Iyer"
-- runFlow:
-    when:
-      true: ${STAGE == 'noprice'}
-    commands:
-      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=a"
-- runFlow:
-    when:
-      true: ${STAGE == 'b'}
-    commands:
-      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=b&buy=1"
-- runFlow:
-    when:
-      true: ${STAGE == 'filma'}
-    commands:
-      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=a&buy=1&film=5"
-- runFlow:
-    when:
-      true: ${STAGE == 'filmb'}
-    commands:
-      - openLink: "mettleup://qa-plan?reset=1&gate=1&day=2&life=given&look=b&buy=1&film=5"
-- runFlow:
-    when:
-      true: ${STAGE == 'a' || STAGE == 'noname' || STAGE == 'long' || STAGE == 'noprice'}
-    commands:
-      # in-view: a page over the whole screen, just opened
       - extendedWaitUntil:
-          visible:
-            id: "life-card"
-          timeout: 30000
+          visible: "^__never__$"
+          timeout: 4000
+          optional: true
+- runFlow:
+    when:
+      true: ${STAGE == 'main'}
+    commands:
+      - takeScreenshot: u1425-${CARD}-0-box
+# in-view: it stands still on the page just opened
+- tapOn:
+    id: "life-open"
+# in-view: a page over the whole screen, just opened
+- extendedWaitUntil:
+    visible:
+      id: "life-done"
+    timeout: 60000
+- runFlow:
+    when:
+      true: ${STAGE == 'film'}
+    commands:
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 18000
+          optional: true
+- runFlow:
+    when:
+      true: ${STAGE != 'film'}
+    commands:
       - extendedWaitUntil:
           visible: "^__never__$"
           timeout: 2500
           optional: true
-- runFlow:
-    when:
-      true: ${STAGE == 'a' && TAG == 'dark'}
-    commands:
-      - takeScreenshot: u1425-01-a
-- runFlow:
-    when:
-      true: ${STAGE == 'a' && TAG == 'light'}
-    commands:
-      - takeScreenshot: u1425-09-a-light
-- runFlow:
-    when:
-      true: ${STAGE == 'a' && TAG == '13'}
-    commands:
-      - takeScreenshot: u1425-11-a-13
-- runFlow:
-    when:
-      true: ${STAGE == 'noname'}
-    commands:
-      - takeScreenshot: u1425-04-a-noname
-- runFlow:
-    when:
-      true: ${STAGE == 'long'}
-    commands:
-      - takeScreenshot: u1425-05-a-long
+      - takeScreenshot: u1425-${CARD}-1-${STAGE}
 - runFlow:
     when:
       true: ${STAGE == 'noprice'}
@@ -86,10 +62,9 @@ appId: com.mettleup.app
       # why: the price shows only while Plus for life is on sale on this phone
       - assertNotVisible:
           id: "life-worth"
-      - takeScreenshot: u1425-06-a-noprice
 - runFlow:
     when:
-      true: ${STAGE == 'a' && TAG == 'dark'}
+      true: ${STAGE == 'main'}
     commands:
       # below: under the 4 things; the page is longer than a small screen
       - scrollUntilVisible:
@@ -103,93 +78,7 @@ appId: com.mettleup.app
           visible: "^__never__$"
           timeout: 2000
           optional: true
-      - takeScreenshot: u1425-02-a-all
-- runFlow:
-    when:
-      true: ${STAGE == 'b'}
-    commands:
-      # in-view: a page over the whole screen, just opened
-      - extendedWaitUntil:
-          visible:
-            id: "life-open"
-          timeout: 30000
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 2000
-          optional: true
-- runFlow:
-    when:
-      true: ${STAGE == 'b' && TAG == 'dark'}
-    commands:
-      - takeScreenshot: u1425-07-b-closed
-      # in-view: it stands still on the page just opened
-      - tapOn:
-          id: "life-open"
-      # in-view: a page over the whole screen, just opened
-      - extendedWaitUntil:
-          visible:
-            id: "life-card"
-          timeout: 30000
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 2500
-          optional: true
-      - takeScreenshot: u1425-08-b-open
-- runFlow:
-    when:
-      true: ${STAGE == 'b' && TAG == '13'}
-    commands:
-      - takeScreenshot: u1425-12-b-closed-13
-      # in-view: it stands still on the page just opened
-      - tapOn:
-          id: "life-open"
-      # in-view: a page over the whole screen, just opened
-      - extendedWaitUntil:
-          visible:
-            id: "life-card"
-          timeout: 30000
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 1500
-          optional: true
-- runFlow:
-    when:
-      true: ${STAGE == 'filma'}
-    commands:
-      # in-view: a page over the whole screen, just opened
-      - extendedWaitUntil:
-          visible:
-            id: "life-done"
-          timeout: 60000
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 16000
-          optional: true
-- runFlow:
-    when:
-      true: ${STAGE == 'filmb'}
-    commands:
-      # in-view: a page over the whole screen, just opened
-      - extendedWaitUntil:
-          visible:
-            id: "life-open"
-          timeout: 30000
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 6000
-          optional: true
-      # in-view: it stands still on the page just opened
-      - tapOn:
-          id: "life-open"
-      # in-view: a page over the whole screen, just opened
-      - extendedWaitUntil:
-          visible:
-            id: "life-done"
-          timeout: 60000
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 18000
-          optional: true
+      - takeScreenshot: u1425-${CARD}-2-all
 # in-view: fixed at the bottom of the page
 - tapOn:
     id: "life-done"
@@ -197,7 +86,7 @@ appId: com.mettleup.app
 # ---------------------------------------------------------------- the Plan page keeps the card
 - runFlow:
     when:
-      true: ${STAGE == 'a'}
+      true: ${STAGE == 'main' || STAGE == 'light' || STAGE == '13'}
     commands:
       - openLink: "mettleup://plus"
       # in-view: a page over the whole screen, just opened
@@ -214,20 +103,20 @@ appId: com.mettleup.app
           visible: "^__never__$"
           timeout: 1500
           optional: true
+      - takeScreenshot: u1425-${CARD}-3-plan-${STAGE}
 - runFlow:
     when:
-      true: ${STAGE == 'a' && TAG == 'dark'}
+      true: ${STAGE == 'main'}
     commands:
-      - takeScreenshot: u1425-03-plan
-- runFlow:
-    when:
-      true: ${STAGE == 'a' && TAG == 'light'}
-    commands:
-      - takeScreenshot: u1425-10-plan-light
-- runFlow:
-    when:
-      true: ${STAGE == 'a' && TAG == '13'}
-    commands:
-      - takeScreenshot: u1425-13-plan-13
-- openLink: "mettleup://qa-plan?reset=1"
+      # below: under the Basic plan
+      - scrollUntilVisible:
+          element:
+            id: "plan-plus"
+          visibilityPercentage: 60
+          timeout: 20000
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 1000
+          optional: true
+      - takeScreenshot: u1425-${CARD}-4-plan-mark
 - runFlow: sub-back-to-tabs.yaml

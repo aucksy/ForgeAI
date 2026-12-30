@@ -26,6 +26,7 @@ import { goBack } from '@/lib/goBack';
 import { onIphone } from '@/lib/onIphone';
 import { tell } from '@/lib/tell';
 import { PlusPageGate } from '@/plan/PlusPageGate';
+import { PlusMark } from '@/components/brand/PlusMark';
 import { LifeCard, lifeCardHeight } from '@/plan/life/LifeCard';
 import { useLifeCard } from '@/plan/life/useLifeCard';
 import { planCards } from '@/plan/memberPlan';
@@ -66,19 +67,25 @@ function Line({ text, on }: { text: string; on: boolean }) {
 }
 
 /** One plan: its name, "Active" when it is the member's, and what it has. */
-function PlanCard({ title, lines, on, active, testID }: { title: string; lines: readonly string[]; on: boolean; active: boolean; testID: string }) {
+function PlanCard({ title, mark = false, lines, on, active, testID }: { title: string; /** The "MettleUp Plus" mark in place of the words. */ mark?: boolean; lines: readonly string[]; on: boolean; active: boolean; testID: string }) {
   return (
     // Card (frozen ui kit) takes no testID, so a plain View carries it.
     <View testID={testID}>
       <Card style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-          <Text
-            accessibilityRole="header"
-            accessibilityLabel={active ? `${title}, ${PLAN_PAGE.active}` : title}
-            style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}
-          >
-            {title}
-          </Text>
+          {mark ? (
+            <View accessible accessibilityRole="header" accessibilityLabel={active ? `${title}, ${PLAN_PAGE.active}` : title} style={{ flex: 1, minHeight: 24, justifyContent: 'center' }}>
+              <PlusMark height={22} />
+            </View>
+          ) : (
+            <Text
+              accessibilityRole="header"
+              accessibilityLabel={active ? `${title}, ${PLAN_PAGE.active}` : title}
+              style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}
+            >
+              {title}
+            </Text>
+          )}
           {active ? (
             <View
               testID={`${testID}-active`}
@@ -343,7 +350,7 @@ function PlusScreen() {
         </Text>
 
         <PlanCard title={W.freeTitle} lines={W.free} on active={active === 'basic'} testID="plan-basic" />
-        <PlanCard title={W.paidTitle} lines={plusPaidLines(iphone)} on={access.all} active={active === 'plus'} testID="plan-plus" />
+        <PlanCard title={W.paidTitle} mark lines={plusPaidLines(iphone)} on={access.all} active={active === 'plus'} testID="plan-plus" />
 
         {/* R-899: on iPhone the buy section comes first, so the gym card does not stand in front of Apple's purchase. */}
         {iphone ? (
