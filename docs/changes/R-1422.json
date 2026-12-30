@@ -42,8 +42,8 @@
    "evidence": "openspec/changes/offer-numbers-free/design.md; the same boxes, one plain line under them"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/offer-numbers-free/review.md: a fresh critic, 30 Dec 2026; 7 points, each answered there"
   },
   "G3_tests_first": {
    "done": true,

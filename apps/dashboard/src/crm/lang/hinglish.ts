@@ -2604,6 +2604,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   // Workout offer: the line under the three boxes (F662).
   '{workouts} workouts within {window} days = 1 extra day': '{window} din mein {workouts} workouts = 1 din extra',
   '{workouts} workouts within {window} days = {days} extra days': '{window} din mein {workouts} workouts = {days} din extra',
+  '{min} to {max}. The day of joining is day 1.': '{min} se {max}. Join karne ka din pehla din hai.',
+  'The offer shows here when the numbers are right.': 'Number sahi hone par offer yahan dikhega.',
+  'You cannot change these numbers after the start. Members who join keep them.': 'Shuru hone ke baad yeh numbers nahi badalte. Jo member join karte hain, unke liye yahi rehte hain.',
+  'Give {days} extra days to each member who does {workouts} workouts?': '{workouts} workouts karne wale har member ko {days} din extra dein?',
   // Workout offer: how many of the days are by location only.
   '1 of the {total} workouts was checked in by location only.': '{total} workouts mein se 1 ka check-in sirf location se hua.',
   '{n} of the {total} workouts were checked in by location only.': '{total} workouts mein se {n} ka check-in sirf location se hua.',

@@ -11,7 +11,7 @@
 **What you asked.** "I don't think we have a hard limit, and I think in the admin panel, the admin user should be able to change how many extra days they can give. ... the admin user should be able to just change it themselves. You know, how many days free on how many workout logs. This all should be configurable. Have it changed." (30 Dec 2026, 06:56, your chat "Needs you")
 **Before.** 4 to 30 workouts, within 7 to 60 days, 1 to 7 extra days.
 **After.** 2 to 60 workouts, within 2 to 90 days, 1 to 30 extra days. Your offer of the reel, 20 workouts in 2 months for 10 extra days, fits.
-**What the owner sees.** The same 3 boxes. Under them one new line with the owner's own numbers: "20 workouts within 60 days = 10 extra days". So a slip is seen before the start.
+**What the owner sees.** The same 3 boxes. Under them one new line with the owner's own numbers: "20 workouts within 60 days = 10 extra days". So a slip is seen before the start. When a member would get more extra days than workouts, one question comes first, for example "Give 10 extra days to each member who does 2 workouts?"
 **What a member sees.** The offer, with the same card as today, also on older app versions.
 **An offer that runs now** keeps its numbers.
 **Cost.** Rs 0. One small database file and a panel deploy, both on your yes. No app release.

@@ -32,6 +32,7 @@ import {
   modeWords,
   offerErrorWords,
   offerRuleLine,
+  bigGiftQuestion,
   offerSum,
   offerTitle,
   progressLine,
@@ -359,9 +360,12 @@ function StartOfferForm({
   const digits = (v: string) => v.replace(/\D/g, '').slice(0, 3);
   const sum = offerSum(draft);
   const L = OFFER_LIMITS;
-  const preview = checked.ok
-    ? checked.offer
-    : { workouts: Number(draft.workouts) || L.workouts.start, windowDays: Number(draft.windowDays) || L.windowDays.start, rewardDays: Number(draft.rewardDays) || L.rewardDays.start };
+  const go = () => {
+    if (!checked.ok) return;
+    const ask = bigGiftQuestion(checked.offer);
+    if (ask && !window.confirm(ask)) return;
+    onStart(checked.offer);
+  };
 
   return (
     <Card style={{ marginBottom: space.lg }}>
@@ -377,7 +381,7 @@ function StartOfferForm({
           value={draft.windowDays}
           inputMode="numeric"
           onChange={(v) => set({ windowDays: digits(v) })}
-          hint={`${L.windowDays.min} to ${L.windowDays.max}`}
+          hint={t('{min} to {max}. The day of joining is day 1.', { min: L.windowDays.min, max: L.windowDays.max })}
         />
         <TextField label="Reward (extra days)" value={draft.rewardDays} inputMode="numeric" onChange={(v) => set({ rewardDays: digits(v) })} hint={`${L.rewardDays.min} to ${L.rewardDays.max}`} />
       </div>
@@ -417,10 +421,16 @@ function StartOfferForm({
       <div style={{ marginTop: space.lg, fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>What members see</div>
       <div style={{ background: '#07080C', borderRadius: 12, padding: space.lg, border: `1px solid ${color.border}` }}>
         <div style={{ fontFamily: font.body, fontSize: 11, fontWeight: 700, letterSpacing: 0.4, color: '#FF8B4A', marginBottom: 4 }}>OFFER</div>
-        <div style={{ fontFamily: font.display, fontSize: 15, fontWeight: 600, color: '#F4F5F8', overflowWrap: 'anywhere' }}>
-          {offerTitle(preview.workouts, preview.windowDays, preview.rewardDays)}
-        </div>
-        <div style={{ marginTop: 4, fontFamily: font.body, fontSize: 13, color: '#B9BFCC' }}>{offerRuleLine()}</div>
+        {sum ? (
+          <>
+            <div style={{ fontFamily: font.display, fontSize: 15, fontWeight: 600, color: '#F4F5F8', overflowWrap: 'anywhere' }}>
+              {offerTitle(Number(draft.workouts), Number(draft.windowDays), Number(draft.rewardDays))}
+            </div>
+            <div style={{ marginTop: 4, fontFamily: font.body, fontSize: 13, color: '#B9BFCC' }}>{offerRuleLine()}</div>
+          </>
+        ) : (
+          <div style={{ fontFamily: font.body, fontSize: 13, color: '#B9BFCC' }}>{t('The offer shows here when the numbers are right.')}</div>
+        )}
       </div>
 
       {!checked.ok && (
@@ -428,8 +438,9 @@ function StartOfferForm({
           {checked.problem}
         </p>
       )}
+      <p style={{ ...quiet, marginTop: space.md }}>{t('You cannot change these numbers after the start. Members who join keep them.')}</p>
       <div style={{ marginTop: space.lg }}>
-        <Button disabled={busy || !checked.ok} onClick={() => checked.ok && onStart(checked.offer)}>
+        <Button disabled={busy || !checked.ok} onClick={go}>
           {busy ? 'Starting…' : 'Start offer'}
         </Button>
       </div>

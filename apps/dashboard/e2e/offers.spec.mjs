@@ -131,10 +131,20 @@ test('F662 the owner types the numbers of the gym: a slip is seen, 20 / 60 / 10 
   await expect(sum).toHaveText('');
   await see(page.getByText('Reward: a whole number of days from 1 to 30.'));
   await expect(start).toBeDisabled();
+  await expect(page.getByRole('main')).not.toContainText('get 100 extra days');
+  await see(page.getByText('The offer shows here when the numbers are right.'));
   await shot(page, 'slip-phone-dark', start);
   await type('20', '14', '10');
   await see(page.getByText('One workout a day counts. Give at least as many days as workouts.'));
   await expect(start).toBeDisabled();
+
+  // A lost zero: 2 in place of 20. One question, and "Cancel" starts nothing.
+  await type('2', '60', '10');
+  const asked = [];
+  page.once('dialog', (d) => { asked.push(d.message()); void d.dismiss(); });
+  await start.click();
+  await expect.poll(() => asked).toEqual(['Give 10 extra days to each member who does 2 workouts?']);
+  expect(server.offers).toHaveLength(0);
 
   // The biggest numbers fit on the phone.
   await type('60', '90', '30');

@@ -39,6 +39,14 @@ The panel and the server SHALL refuse a number outside the range, and more worko
 - **WHEN** the owner types 20 workouts within 14 days
 - **THEN** the words are "One workout a day counts. Give at least as many days as workouts." and the button is off
 
+#### Scenario: S6b a lost or an extra zero
+- **WHEN** the extra days are more than the workouts, and the owner taps "Start offer"
+- **THEN** one question comes, for example "Give 10 extra days to each member who does 2 workouts?"; "Cancel" starts nothing
+
+#### Scenario: S6c no false picture
+- **WHEN** a number is wrong
+- **THEN** "What members see" says "The offer shows here when the numbers are right."
+
 #### Scenario: S7 a call past the panel
 - **WHEN** somebody sends 61 workouts, 91 days, 31 extra days or 0 extra days straight to the server
 - **THEN** the server says INVALID and saves nothing; the table itself refuses them too
@@ -68,3 +76,7 @@ The member app SHALL show an offer that it does not understand with its title an
 #### Scenario: S12 a number that the app does not know
 - **WHEN** an offer has a number above what the app reads
 - **THEN** the card shows the title and "Ask at your front desk.", with no "Join the offer"
+
+#### Scenario: S13 more than 60 workout days
+- **WHEN** a member has 70 workout days in the offer and an early one is not counted yet
+- **THEN** the app sends that early day again

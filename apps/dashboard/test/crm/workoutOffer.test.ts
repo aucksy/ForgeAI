@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  bigGiftQuestion,
   byLocationLine,
   canGive,
   checkDraft,
@@ -241,6 +242,13 @@ describe("the owner's form", () => {
     expect(offerSum({ workouts: '20', windowDays: '60', rewardDays: '100' })).toBeNull();
     expect(offerSum({ workouts: '20', windowDays: '6', rewardDays: '10' })).toBeNull();
     expect(offerSum({ workouts: '', windowDays: '60', rewardDays: '10' })).toBeNull();
+  });
+
+  it('F662: asks once when a member would get more days than workouts, the look of a lost or an extra zero', () => {
+    expect(bigGiftQuestion({ workouts: 2, rewardDays: 10 })).toBe('Give 10 extra days to each member who does 2 workouts?');
+    expect(bigGiftQuestion({ workouts: 10, rewardDays: 30 })).toBe('Give 30 extra days to each member who does 10 workouts?');
+    expect(bigGiftQuestion({ workouts: 20, rewardDays: 10 })).toBeNull();
+    expect(bigGiftQuestion({ workouts: 10, rewardDays: 10 })).toBeNull();
   });
 
   it('the name reads naturally for one', () => {

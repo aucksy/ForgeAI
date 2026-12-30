@@ -388,6 +388,15 @@ export function offerSum(d: Numbers): string | null {
     : t('{workouts} workouts within {window} days = {days} extra days', said);
 }
 
+/**
+ * One question before the start when a member would get more days than workouts: that is how a lost or an extra zero looks
+ * (2 in place of 20, 30 in place of 3). Null when there is nothing to ask. PURE.
+ */
+export function bigGiftQuestion(o: Pick<CheckedDraft, 'workouts' | 'rewardDays'>): string | null {
+  if (o.rewardDays <= o.workouts) return null;
+  return t('Give {days} extra days to each member who does {workouts} workouts?', { days: o.rewardDays, workouts: o.workouts });
+}
+
 /** The form checked: the numbers to send, or the first problem in plain words. PURE. */
 export function checkDraft(d: OfferDraft, today: DateISO): { ok: true; offer: CheckedDraft } | { ok: false; problem: string } {
   const L = OFFER_LIMITS;
