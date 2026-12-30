@@ -131,6 +131,12 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: 'Workout offer: you now choose the numbers more freely. Ask for 2 to 60 workouts within 2 to 90 days, and give 1 to 30 extra days. An offer that already runs keeps its numbers.',
         go: { label: 'Open Workout offer', path: '/messages/offer' },
       },
+      {
+        // R-1424 (F664), R-1208 (F221): only when app 0.89.0 is public on Android and 0235 is live before this panel. No
+        // `feature` dot: "Set up your gym" is not in the menu.
+        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
+        go: { label: 'Set the spot', path: '/setup/location' },
+      },
     ],
   },
   {
@@ -1344,19 +1350,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     lines: [
       {
         text: 'Joined online: before you make someone a member, the panel now checks if they already paid online, so nobody pays two times.',
-      },
-    ],
-  },
-  {
-    // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
-    // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android (main chat, 30 Dec 2026:
-    // iPhone members come with the iPhone app). R-1424: it opens the step in "Set up your gym".
-    id: 'pending-checkin-by-location',
-    lines: [
-      {
-        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
-        go: { label: 'Set the spot', path: '/setup/location' },
-        feature: true,
       },
     ],
   },

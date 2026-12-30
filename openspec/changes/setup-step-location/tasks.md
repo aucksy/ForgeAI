@@ -15,6 +15,6 @@
 - [x] 3.1 A fresh critic, openspec/changes/setup-step-location/review.md. Proof: each point answered there.
 - [ ] 3.2 Cloud check with the database, openspec/changes/setup-step-location/verify.md. Proof: the run id there.
 - [ ] 3.3 docs/OWNER-INBOX.md row F664 with the landing. Proof: same push.
-- [ ] 3.4 Live after Aakash's yes, and not before app 0.89.0 is public (docs/release/store-truth.json); then the waiting news line moves to the day of the deploy: supabase/migrations/0235_setup_step_location.sql and the panel. Proof: the line in docs/qa/live-db-changes.txt.
+- [ ] 3.4 Live after Aakash's yes, and not before app 0.89.0 is public (docs/release/store-truth.json); its news line stands in the list of 31 December (30 Dec; another day = the id changes): supabase/migrations/0235_setup_step_location.sql and the panel. Proof: the line in docs/qa/live-db-changes.txt.
 
 ## Open from build
