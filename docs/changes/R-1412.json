@@ -5,7 +5,7 @@
  "lane": "full",
  "family": "A question comes at a moment that this member never sees, so the thing stays off without a word (QUESTION-AT-A-MOMENT-NOBODY-SEES)",
  "findings": [
-  "openspec/changes/watch-rest-offers"
+  "openspec/changes/archive/2026-12-31-watch-rest-offers"
  ],
  "touches": [
   "watch",
@@ -22,7 +22,7 @@
  "approved_by": "\"Keep working till 99% / Tell all\" (29 Dec 2026, 20:24 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217); the row: \"No heart rate showing on watch... Not urgent\" (29 Dec 2026, 12:11 IST, the same chat)",
  "status": "active",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
- "also_sessions": [],
+ "also_sessions": ["9590f02e-b3e7-4cf6-b396-f38b60197bd3"],
  "dark": false,
  "case": "A member starts and ends each workout on the phone. The watch never got an answer about steps, so the rest screen shows the heart rate alone and says nothing about steps. With the change a small button \"Turn on\" stands at the place of the steps; one tap opens the watch's own question, and the steps show in the same rest.",
  "screens": [
@@ -45,7 +45,7 @@
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
   "apps/mobile/test/tracker/watchContract.test.ts",
   "scripts/ci/watch_feel.sh",
-  "openspec/changes/watch-rest-offers/",
+  "openspec/changes/archive/2026-12-31-watch-rest-offers/",
   "docs/system-map/features.json",
   "docs/ios/PARITY.yaml",
   "docs/OWNER-INBOX.md",
@@ -56,15 +56,15 @@
  "gates": {
   "G0_family": {
    "done": true,
-   "evidence": "openspec/changes/watch-rest-offers/proposal.md (root cause)"
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/proposal.md (root cause)"
   },
   "G1_design": {
    "done": true,
-   "evidence": "openspec/changes/watch-rest-offers/design.md; no new design: one button in the outline style that the calm page has already"
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/design.md; no new design: one button in the outline style that the calm page has already"
   },
   "G2_goldfish": {
    "done": true,
-   "evidence": "openspec/changes/watch-rest-offers/review.md (goldfish-critic, 29 Dec 2026: 15 finds, 6 major, all answered in the plan)"
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/review.md (goldfish-critic, 29 Dec 2026: 15 finds, 6 major, all answered in the plan)"
   },
   "G3_tests_first": {
    "done": true,
@@ -76,7 +76,7 @@
   },
   "G5_review": {
    "done": true,
-   "evidence": "openspec/changes/watch-rest-offers/code-review.md (7 finds, all repaired) and fresh-eyes.md (10 points, all answered); drawn pictures L75 to L78 read on 4 sizes, cloud pictures d-offer* on both watches",
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/code-review.md (7 finds, all repaired) and fresh-eyes.md (10 points, all answered); drawn pictures L75 to L78 read on 4 sizes, cloud pictures d-offer* on both watches",
    "feel_findings": [
     {
      "screen": "Watch: rest screen",
@@ -123,8 +123,8 @@
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/verify.md: 44 scenarios, 44 PASS, graded by three fresh checkers. Whole run 52772413472 green, on main as 63d8809d9. Watch runs 52764871532 and 52821014969 green on both pretend watches. Not proven, accepted: the button for heart rate on a real watch with a heart sensor"
   },
   "G7_delivered": {
    "done": false,
@@ -132,5 +132,5 @@
   }
  },
  "escapes": [],
- "commits": []
+ "commits": ["63d8809d9"]
 }
