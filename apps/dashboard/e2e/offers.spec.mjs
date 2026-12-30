@@ -189,6 +189,34 @@ test('F662 the owner types the numbers of the gym: a slip is seen, 20 / 60 / 10 
   await expect(page.getByRole('main')).toContainText('Extended free by 10 days (reward)');
 });
 
+test('F662 the days given by themselves: 20 workouts in 60 days, 10 extra days, and nobody taps', async ({ page }) => {
+  test.setTimeout(120_000);
+  const server = await onlineGymWithMember(page);
+  await page.goto('./#/messages/offer');
+  await see(page.getByTestId('offer-sum'), { timeout: 15_000 });
+  await page.getByLabel('Workouts', { exact: true }).fill('20');
+  await page.getByLabel('Within (days of joining)', { exact: true }).fill('60');
+  await page.getByLabel('Reward (extra days)', { exact: true }).fill('10');
+  const byItself = page.getByRole('button', { name: 'MettleUp gives them when a member qualifies' });
+  await byItself.click();
+  await expect(byItself).toHaveAttribute('aria-pressed', 'true');
+  await see(page.getByText(/^When a member reaches the target, the days are added to their plan at once\./));
+  await shot(page, 'by-itself-phone', byItself);
+  await page.getByRole('button', { name: 'Start offer' }).click();
+  await see(page.getByText('Offer started. Members see it in the MettleUp app now.'));
+  expect(server.log.find((c) => c.fn === 'owner_save_offer').args.p_offer).toMatchObject({ workouts: 20, windowDays: 60, rewardDays: 10, autoGive: true });
+
+  // The 20th workout came: the server gave the days (supabase/tests/0234, part 5); the owner reads it, with no button to give.
+  const m = server.joinOffer(rosterIdOf(server, 'Asha Verma'), 20);
+  Object.assign(m, { givenAt: m.earnedAt, givenAuto: true, givenDays: 10, oldEnd: '2026-11-16', newEnd: '2026-11-26' });
+  await page.reload();
+  const row = page.getByRole('group', { name: 'Asha Verma: Rewarded' });
+  await see(row, { timeout: 15_000 });
+  await expect(row).toContainText('Extended free by 10 days (reward) · automatic · new last day 26 Nov 2026');
+  await expect(row.getByRole('button', { name: /^Give/ })).toHaveCount(0);
+  await shot(page, 'by-itself-given-phone', row);
+});
+
 test('F662 a server without 0234 refuses the bigger numbers in plain words, and nothing starts', async ({ page }) => {
   const server = await onlineGymWithMember(page);
   const base = server.answer.bind(server);

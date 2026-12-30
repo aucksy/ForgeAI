@@ -29,13 +29,6 @@ not protected.
   (About and Credits). List: `docs/exercise-library/repdb-match.json`.
 - Our own, for exercises that RepDB has no picture of: `apps/mobile/assets/exercise-pictures-own`.
 
-## Pictures in 3D: two free sets (MIT)
-- The body and the movements: https://github.com/cihataykas/talktofit-3d-exercises, MIT, Copyright (c) 2026 Mustafa Cihat Aykaş.
-- The machines and weights: https://github.com/devteamdrew/gym3d, MIT, Copyright (c) 2026 devteamdrew.
-- What we changed: the main muscle is orange, some movements are made by us, the pictures are resized (384 px, list picture 144 px).
-- MIT asks that the copyright line and the licence text travel with every copy: both are in full on the Credits page
-  (`apps/mobile/src/lib/credits.ts`). The files are in `apps/mobile/assets/exercise-pictures-own` (docs/changes/R-1351.json).
-
 ## Rejected: free-exercise-db (yuhonas) and wrkout/exercises.json
 Labelled "public domain", but the photos and the instruction text were copied from
 bodybuilding.com: the upstream author says so (wrkout CONTRIBUTING.md, 2020), a reverse image

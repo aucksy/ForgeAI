@@ -23,6 +23,8 @@
     "apps/mobile/src/cloud/account.ts",
     "apps/mobile/src/cloud/accountWords.ts",
     "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/shop/termsTickRun.ts",
+    "apps/mobile/test/cloud/plusLifeBroughtBack.test.ts",
     "apps/mobile/src/components/UpdatePrompt.tsx",
     "apps/mobile/src/components/WatchUpdatePrompt.tsx",
     "apps/mobile/src/components/brand/PlanLabel.tsx",
@@ -50,8 +52,20 @@
     "apps/mobile/test/plan/plusForLife.test.ts",
     "apps/mobile/test/plan/plusForLifeAsk.test.ts",
     "apps/mobile/test/plan/plusForLifeRead.test.ts",
+    "apps/mobile/test/plan/plusLifeHostDrawn.test.ts",
+    "apps/mobile/test/plan/plusForLifePlans.test.ts",
+    "apps/mobile/test/plan/plusForLifeRealCount.test.ts",
+    "apps/mobile/test/plan/plusForLifeStart.test.ts",
+    "apps/hq/test/plusLifeCard.test.mjs",
     "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/u1405-gym.yaml",
     "apps/mobile/qa/u1405-look.yaml",
+    "apps/mobile/qa/u1405-real.yaml",
+    "apps/mobile/qa/life_server.py",
+    "scripts/ci/test_life_server.py",
+    "apps/mobile/src/app/qa-backup.tsx",
+    "apps/mobile/src/cloud/ownServer.ts",
+    ".maestro/ios/plus-sub-quiet-workout.yaml",
     "apps/mobile/qa/uat-rel-r1405-life.yaml",
     "scripts/ci/whole-run-allowlist.json",
     "apps/mobile/src/cloud/under18Run.ts",
@@ -90,7 +104,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "Design board https://claude.ai/artifact/BrQB9ptJsoRbJXTrBt3yYL (12 real pictures, run 52408843883). Owner yes to the look: \"I'm good with everything\" (29 Dec 2026, 08:18:06 IST)."
+      "evidence": "Real cloud pictures of the build, run 52408843883; board https://claude.ai/artifact/BrQB9ptJsoRbJXTrBt3yYL; owner yes: \"I'm good with everything\" (29 Dec 2026, 08:18:06 IST, question 69 A)"
     },
     "G2_goldfish": {
       "done": true,
@@ -102,16 +116,23 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Server part: 1a968d4da (database file 0228, HQ card and alerts, terms and privacy of 29 Dec). The offer stays off. APP PART: its own proof is added here before the tag of 0.89.0; this tick is for the server part only."
+      "evidence": "Whole code check 52453288995 on 98f36af6f (29 Dec 2026): 12 of 12 parts green (app tests in 3 time zones, database, panel, HQ, 4 journeys, watch). Before it 52449118768 was red for one page that loaded the cloud client too early (TF-569), repaired in a11b5069c. Server part: 1a968d4da (database file 0228, HQ card and alerts, terms and privacy of 29 Dec), on main with 3cf56f6f1."
     },
     "G5_review": {
       "done": true,
-      "evidence": "Server part: a fresh reader of the database file and of HQ, 29 Dec 2026, 00:35 IST: GO for both; the papers were repaired after it (terms: the offer opens after the version is on Google Play for everyone; privacy names all that is kept). APP PART: its own proof is added here before the tag of 0.89.0; this tick is for the server part only.",
-      "feel_findings": []
+      "evidence": "Plan: fresh critic, 13 finds, all answered (review.md). App part: a fresh reader of the finished code on 29 Dec 2026, 3 small finds repaired in 4a9683d14. The pages were then drawn with the real pop-ups: one serious find (the terms page could cover \"MettleUp Plus is yours.\"), repaired in 3eb8d3d02; MAIN read that repair again on 98f36af6f. All pictures (light, dark, the owner's phone size) read by MAIN. Server part: a fresh reader of the database file and of HQ, 29 Dec 2026, 00:35 IST: GO for both; the papers were repaired after it.",
+      "feel_findings": [
+        {
+          "screen": "MettleUp Plus is yours (new)",
+          "what": "The page \"Our terms changed\" could open over it",
+          "status": "fixed",
+          "fix": "the terms page waits until the gift page is closed"
+        }
+      ]
     },
     "G6_proven": {
       "done": true,
-      "evidence": "Server part: database round 52369139144 green (96 checks of 0228, 482 cells of the access matrix, two phones that ask for the last place, restore drill); HQ and panel tests green in run 52432512749. APP PART: its own proof is added here before the tag of 0.89.0; this tick is for the server part only."
+      "evidence": "openspec/changes/plus-for-life/verify.md: 79 of 79 rows PASS (Android runs 52408843883, 52449420795, the real-server test, iPhone run 52450151754). The last 3 rows were filled after the live step of 29 Dec 2026 (database file 0228 live 20:04, gym panel 20:12, HQ 20:18, all from 3cf56f6f1): the look after 0228 is right, the live server answers in 0.1 to 0.3 seconds, and the card in the live HQ says 0 of 200, the offer is off. The offer is off, so the first real gift is looked at on the day it starts. Server part: database round 52369139144 green (96 checks of 0228, 482 cells of the access matrix, two phones that ask for the last place, restore drill); HQ and panel tests green in run 52432512749. Again on the joined version b1bf83d3b, 29 Dec 2026: parts u1405, u1405look, u1208d and uf649 green on both phone sizes (52488973185, 52489012910); pictures of the owner size read by Mobile and by MAIN: 3 more, 1 more, \"MettleUp Plus is yours. Free for life.\", no line after it."
     },
     "G7_delivered": {
       "done": false,

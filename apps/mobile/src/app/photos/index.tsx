@@ -53,6 +53,7 @@ import {
   type ProgressPhoto,
 } from '@/tracker/services/progressPhotos';
 import { useBubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 const COLS = 3;
 const GAP = 8;
@@ -87,6 +88,7 @@ function ViewerAction({ label, icon, onPress, danger }: { label: string; icon: R
 }
 
 export default function ProgressPhotosScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -337,6 +339,7 @@ export default function ProgressPhotosScreen() {
       scroll={false}
     >
       <FlatList
+        {...pageFill}
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={({ item }: { item: PhotoRow<ProgressPhoto> }) => (

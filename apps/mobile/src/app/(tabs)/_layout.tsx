@@ -1,10 +1,14 @@
 import { Tabs } from 'expo-router';
+import type { ReactElement } from 'react';
 
+import { PageFillContext, usePageFillState } from '@/components/ui/PageFill';
 import { PageFront } from '@/components/ui/PageFront';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { WatchUpdatePrompt } from '@/components/WatchUpdatePrompt';
 import { PlanNotice } from '@/plan/PlanNotice';
 import { APP_TABS, HIDDEN_TAB_ROUTES } from '@/lib/appTabs';
+import { tabFills } from '@/lib/feedbackButton';
+import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { TrackerTabBar } from '@/tracker/components/TrackerTabBar';
 
 /**
@@ -14,6 +18,12 @@ import { TrackerTabBar } from '@/tracker/components/TrackerTabBar';
  */
 export const unstable_settings = { initialRouteName: 'workout' };
 
+/** R-1410: a tab page runs down to the tab bar; its list keeps the round Help button's room at its end (ui/PageFill.tsx). */
+function TabFill({ tab, children }: { tab: string; children: ReactElement }) {
+  const rests = useFeedbackButton((s) => s.loaded && s.enabled);
+  return <PageFillContext.Provider value={usePageFillState(rests, tabFills(tab))}>{children}</PageFillContext.Provider>;
+}
+
 export default function TabsLayout() {
   return (
     <>
@@ -21,7 +31,11 @@ export default function TabsLayout() {
         tabBar={(props) => <TrackerTabBar {...props} />}
         screenOptions={{ headerShown: false }}
         // R-1156: a tab behind another tab or page makes no room for a keyboard that is not its own.
-        screenLayout={({ children }) => <PageFront>{children}</PageFront>}
+        screenLayout={({ children, route }) => (
+          <PageFront>
+            <TabFill tab={route.name}>{children}</TabFill>
+          </PageFront>
+        )}
         backBehavior="firstRoute"
       >
         {APP_TABS.map((t) => (

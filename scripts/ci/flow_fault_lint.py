@@ -45,8 +45,10 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
   tick-under-bar   (TF-460, run 52024725096; R-943, run 48081111780; run 47042792015) on the iPhone a scroll can leave
                    a set's tick under the top bar, where it still counts as visible; the round help button is on the
                    same place, so the tap opens "Help and feedback" while the app is right. From the second tick on,
-                   and in every repeat, tap only a tick 'below: "This workout so far: .*"' (that line is there after
-                   the first working set), or say why the page cannot move in '# tick-ok: <reason>'.
+                   in every repeat, and after any look DOWN (TF-562, run 52368243190: the FIRST tick, tapped by its
+                   test name), tap only a tick 'below: "This workout so far: .*"' (that line is there after the
+                   first working set), or centre UP before it (scrollUntilVisible direction: UP, centerElement:
+                   true), or say why the page cannot move in '# tick-ok: <reason>'.
   countdown-loop   (R-1099, TF-120, run 49940427270) a repeat whose while reads the rest countdown ('seconds left')
                    holds more than 2 s of optional waits a round (with the sub-flows it calls): each is spent in full
                    when its thing does not show, and the 90 s rest ran out before the loop saw 39 s. Waiver
@@ -792,24 +794,39 @@ def saved_line_taps(cmds, lines, file):
 # ------------------------------------------------------------------ tick-under-bar (TF-460)
 
 TICK = re.compile(r"^\^?Mark .*complete\$?$")  # the spoken name of a set's tick that is not done yet
+TICK_ID = re.compile(r"^set-tick-")  # its test name
+LOOKS_DOWN = {"sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml"}  # they do not move a thing above the middle
+
+
+def _is_tick(val) -> bool:
+    by_id = str(val.get("id") or "") if isinstance(val, dict) else ""
+    return bool(TICK.search((text_target(val) or "").strip()) or TICK_ID.search(by_id))
 
 
 def ticks_under_bar(cmds, lines, file):
     if "ios" not in file:  # Android's scroll stops before the top bar; no such red there
         return []
-    out, seen = [], False
+    out, seen, down, up = [], False, False, False
     for c in cmds:
-        if c.name != "tapOn" or not TICK.search((text_target(c.val) or "").strip()):
+        v = c.val if isinstance(c.val, dict) else {}
+        if c.name == "runFlow" and os.path.basename(str(v.get("file") or (c.val if isinstance(c.val, str) else ""))) in LOOKS_DOWN:
+            down, up = True, False
+        elif c.name == "scrollUntilVisible":
+            if str(v.get("direction") or "DOWN").upper() != "UP":
+                down, up = True, False
+            elif v.get("centerElement") is True:
+                up = True
+        if c.name != "tapOn" or not _is_tick(c.val):
             continue
         p, loop = c.parent, False
         while p is not None:
             loop, p = loop or p.name == "repeat", p.parent
-        safe = isinstance(c.val, dict) and "below" in c.val
-        if (seen or loop) and not safe and not waived(lines, c.line, "tick-ok"):
+        if (seen or loop or down) and not up and "below" not in v and not waived(lines, c.line, "tick-ok"):
             out.append(f"{file}:{c.line}: tick-under-bar: this tick can stand under the top bar, where the round help "
                        f"button takes the tap. Add 'below: \"This workout so far: .*\"' to the tap (ios-store-c.yaml "
-                       f"shows the pull-down before it), or '# tick-ok: <why the page cannot move>'")
-        seen = True
+                       f"shows the pull-down before it), or centre UP before it (step-ios-tick-set.yaml), or "
+                       f"'# tick-ok: <why the page cannot move>'")
+        seen, up = True, False
     return out
 
 

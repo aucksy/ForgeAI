@@ -1,15 +1,16 @@
 # Tasks: offer-numbers-free (R-1422, F662)
 
 ## 1. Tests
-- [x] 1.1 supabase/tests/0234_offer_numbers_free.sql (S1, S2, S3, S7, S8, S9). Proof: each rule both ways in the cloud check.
+- [x] 1.1 supabase/tests/0234_offer_numbers_free.sql (S1, S2, S3, S3b, S3c, S7, S8, S9). Proof: each rule both ways in the cloud check.
 - [x] 1.2 supabase/tests/0025_workout_offer.sql: the two refused numbers are now 1 workout and 31 days. Proof: the cloud check.
 - [x] 1.3 apps/dashboard/test/crm/workoutOffer.test.ts (S1, S2, S4, S5, S6, S6b, S10) and apps/dashboard/test/crm/whatsNew.test.ts. Proof: the cloud check.
-- [x] 1.4 apps/dashboard/e2e/offers.spec.mjs (S1, S4, S5, S6, S6b, S6c, S11) and the pretend server apps/dashboard/e2e/support.mjs. Proof: the cloud check and its pictures.
+- [x] 1.4 apps/dashboard/e2e/offers.spec.mjs (S1, S3b, S4, S5, S6, S6b, S6c, S11) and the pretend server apps/dashboard/e2e/support.mjs. Proof: the cloud check and its pictures.
 
 ## 2. Build
 - [x] 2.1 supabase/migrations/0234_offer_numbers_free.sql. Proof: 1.1.
 - [x] 2.2 apps/dashboard/src/crm/logic/workoutOffer.ts, shop/OffersSection.tsx, lang/hinglish.ts. Proof: 1.3, 1.4.
 - [x] 2.3 apps/dashboard/src/crm/logic/whatsNew.ts: one line in the news of 31 December. The help article "Reward members who train" names the boxes and no number, so it stays true. Proof: 1.3.
+- [x] 2.4 Join the main code of 30 December (84236a643). It brings the landed work of other chats in .github, .maestro, apps/hq, apps/mobile, packages, scripts, supabase, tools, docs, deploy/hq and deploy/panel; this change writes nothing there except its own files above. One conflict: deploy/panel/helpArticles.js, the article about Plus: main's words are taken as they are. Proof: `git diff origin/main -- deploy/panel/helpArticles.js` shows no change in that article.
 
 ## 3. Check and land
 - [x] 3.1 A fresh critic, openspec/changes/offer-numbers-free/review.md. Proof: each point answered there.

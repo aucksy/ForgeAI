@@ -61,6 +61,7 @@
         "apps/mobile/src/app/shop/*",
         "apps/mobile/src/app/(tabs)/shop.tsx",
         "apps/mobile/src/app/plus.tsx",
+        "apps/mobile/src/app/plus-for-life.tsx",
         "apps/mobile/src/app/credits.tsx",
         "apps/mobile/src/lib/credits.ts",
         "apps/mobile/ios-storekit/*",

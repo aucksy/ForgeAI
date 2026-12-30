@@ -19,3 +19,30 @@
 **D8. The part of the member app (for the version after 0.89.0; Mobile builds it).** `offerFrom` reads 1 to 180 workouts, 1 to 180 days and 1 to 90 extra days, `meFrom` reads 1 to 90 given days. An offer with an id, a title and a last day to join, but with a number that the app does not understand, is not hidden: the card shows the title and "Ask at your front desk." There is no "Join the offer" and there are no dots; a member who joined keeps "Leave the offer". Before the cut at 60 dates, the app leaves out the dates that already count (`me.days`), so an early date can go again. Such an offer sends no dates when the minutes or sets are not understood. The words for one: "Train 1 time in 1 day". When most phones have that version, the panel and the server can go up in a new change.
 
 **D9. Not touched.** Challenges and the leaderboard. A challenge is 7 to 31 days long; the app counts at most 31 days there.
+
+## Who sees what
+| Who | Sees | Can do |
+| --- | --- | --- |
+| Owner | The 3 boxes with the wider range, and the plain line under them | Start the offer with the gym's own numbers |
+| Front desk | "Ready for reward", with the days of the offer | Give the days with one tap, as before |
+| Trainer | No change | No change |
+| Member who can join | "Train 20 times in 60 days, get 10 extra days" | Join, as before |
+| Member who joined already | The same numbers as on the day they joined | Go on, or leave |
+| Member with no plan running | The offer, and "You can join while your plan is running. Ask at the desk." | As before |
+| HQ | No change | No change |
+
+## Other side
+| When this happens | Who must know | How | How fast |
+| --- | --- | --- | --- |
+| The owner starts the offer | Members of the gym | One notice on the phone, and the card on the Gym tab | The notice within minutes; the card when the app comes to the front |
+| A member reaches the number of workouts | The desk, or nobody when the days are given by themselves | "Ready for reward" | At the next look of the page |
+| The days are given | The member | "Added: your plan now ends on ..." on the card, and the new last day of the plan | When the app comes to the front |
+
+## Impact map
+| Touched part | Also used by | Still-works scenario | Proof |
+| --- | --- | --- | --- |
+| owner_save_offer and the 3 checks of gym_offers | The start of an offer, a change of a running offer | still works: a running offer keeps its numbers when the owner changes how the days are given | supabase/tests/0234_offer_numbers_free.sql |
+| member_join_offer, member_offer_days, the giving of days | Every offer | still works: a member joins, reaches the number, and gets the days one time | supabase/tests/0025_workout_offer.sql |
+| logic/workoutOffer.ts | The form, the list of members, the desk page | still works: a member reaches 10, and the desk gives 3 days with one tap; still works: the form opens on 10, 30 and 3; still works: the list of members shows who is ready | apps/dashboard/e2e/offers.spec.mjs |
+| The plan's history and the receipt line "+10 days (Reward - Workout offer)" | The member page, a printed receipt | still works: the history says "Extended free by 3 days (reward)"; still works: the member page shows the new last day; still works: a printed receipt shows the last day that was paid for | apps/dashboard/test/crm/workoutOffer.test.ts |
+| The member app (reads only) | The offer card, its dots, the join page | still works: the app reads each number that the panel can send; still works: its dots show the count of the target; still works: the join page says the numbers of the offer | apps/dashboard/test/crm/workoutOffer.test.ts, apps/mobile/test/shop/offer.test.ts |

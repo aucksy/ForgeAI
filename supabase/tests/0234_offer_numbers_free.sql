@@ -96,9 +96,52 @@ begin
   fails := fails || pg_temp.t234_is('4 plan line', (select data->>'notes' from public.crm_records where gym_id = g and id = 'ms-a'),
     '+30 days (Reward - Workout offer): ' || to_char(ends, 'YYYY-MM-DD') || ' -> ' || to_char(ends + 30, 'YYYY-MM-DD'));
 
-  -- 5. Who may call it is as before.
+  perform public.owner_stop_offer('t234-owner', o);
+
+  -- 5. The owner's own example, given BY ITSELF: 20 workouts in 60 days, 10 extra days. Bilal has the desk or the QR poster on
+  -- each day; Chand came one time by location only (F221), so his days wait for one tap of the desk.
+  insert into public.gym_members(gym_id, name, phone, checkin_phone, key_hash, phone_checked_at) values
+    (g, 'Bilal', null, '+919829023402', public._hash_key('t234-bilal'), now()),
+    (g, 'Chand', null, '+919829023403', public._hash_key('t234-chand'), now());
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g, 'member', 'm-bilal', '{"fullName":"Bilal Khan","phone":"98290 23402","archived":false,"createdAt":2}', 1),
+    (g, 'member', 'm-chand', '{"fullName":"Chand Rao","phone":"98290 23403","archived":false,"createdAt":3}', 1);
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    select g, 'membership', 'ms-' || x, jsonb_build_object('memberId', 'm-' || x, 'planName', 'Yearly', 'startsOn', to_char(td - 100, 'YYYY-MM-DD'),
+       'endsOn', to_char(ends, 'YYYY-MM-DD'), 'cancelled', false, 'notes', null), 1 from unnest(array['bilal', 'chand']) x;
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    select g, 'visit', 'm-' || x || case when x = 'chand' and i = 7 then ':near:' else ':' end || to_char(td - i, 'YYYY-MM-DD'),
+       jsonb_build_object('memberId', 'm-' || x, 'visitedOn', to_char(td - i, 'YYYY-MM-DD'), 'source', case when i % 2 = 1 then 'app' else 'desk' end)
+         || case when x = 'chand' and i = 7 then '{"how":"near"}'::jsonb else '{}'::jsonb end, 1
+      from unnest(array['bilal', 'chand']) x, generate_series(0, 19) i;
+  r := public.owner_save_offer('t234-owner', jsonb_build_object('title', 'Train 20 times in 60 days, get 10 extra days', 'workouts', 20,
+         'windowDays', 60, 'rewardDays', 10, 'joinUntil', to_char(td + 30, 'YYYY-MM-DD'), 'autoGive', true));
+  o := (r->>'id')::uuid;
+  perform public.member_join_offer('t234-bilal', o, 'offer-consent-v1');
+  perform public.member_join_offer('t234-chand', o, 'offer-consent-v1');
+  update public.offer_members set joined_on = td - 30, window_ends_on = td + 29 where offer_id = o;
+  -- 19 workouts: nothing yet.
+  select jsonb_agg(to_char(td - i, 'YYYY-MM-DD')) into days from generate_series(1, 19) i;
+  r := public.member_offer_days('t234-bilal', o, days);
   checks := checks + 1;
-  if not has_function_privilege('anon', 'public.owner_save_offer(text, jsonb)', 'execute') then fails := fails || ' 5 grant'; end if;
+  fails := fails || pg_temp.t234_is('5 at 19', (r->'me'->>'counted') || ':' || (r->'me'->>'given'), '19:false');
+  -- The 20th: 10 days on the plan, nobody taps.
+  select jsonb_agg(to_char(td - i, 'YYYY-MM-DD')) into days from generate_series(0, 19) i;
+  r := public.member_offer_days('t234-bilal', o, days);
+  checks := checks + 2;
+  fails := fails || pg_temp.t234_is('5 by itself', (r->'me'->>'given') || ':' || (r->'me'->>'givenAuto') || ':' || (r->'me'->>'givenDays') || ':' || (r->'me'->>'newEnd'), 'true:true:10:' || to_char(ends + 10, 'YYYY-MM-DD'));
+  fails := fails || pg_temp.t234_is('5 plan', (select data->>'endsOn' from public.crm_records where gym_id = g and id = 'ms-bilal'), to_char(ends + 10, 'YYYY-MM-DD'));
+  -- Chand: all 20 count, one by location only. He waits; one tap of the desk gives the same 10 days.
+  r := public.member_offer_days('t234-chand', o, days);
+  r := public.member_offers('t234-chand');
+  checks := checks + 2;
+  fails := fails || pg_temp.t234_is('5 location waits', (r->'me'->>'counted') || ':' || (r->'me'->>'earned') || ':' || (r->'me'->>'given'), '20:true:false');
+  r := public.staff_give_reward('t234-desk', o, 'm-chand');
+  fails := fails || pg_temp.t234_is('5 one tap', (r->>'days') || ':' || (select data->>'endsOn' from public.crm_records where gym_id = g and id = 'ms-chand'), '10:' || to_char(ends + 10, 'YYYY-MM-DD'));
+
+  -- 6. Who may call it is as before.
+  checks := checks + 1;
+  if not has_function_privilege('anon', 'public.owner_save_offer(text, jsonb)', 'execute') then fails := fails || ' 6 grant'; end if;
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;

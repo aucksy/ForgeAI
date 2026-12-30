@@ -23,6 +23,8 @@ import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { BodyPartArt } from './BodyPartArt';
 
 const HEADING = 'Which body parts do you want to train?';
+// F649 (R-1406): the full card's heading while "We make your workout plan" stands above it.
+const UNDER_PLAN_HEADING = 'Or pick the body parts to train';
 const SLIM_LINE = 'Pick body parts for a different workout';
 // F438 (owner yes 19 Dec 2026, R-1103 #13): the short card for members with saved routines.
 const SHORT_HEADING = 'Train by body part';
@@ -108,7 +110,7 @@ function StartEmptyLink({ onPress, testID }: { onPress: () => void; testID: stri
   );
 }
 
-export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 'short' | 'slim' | 'closed'; onNext: () => void; onStartEmpty: () => void }) {
+export function BodyPartCard({ size, onNext, onStartEmpty, underPlan }: { size: 'full' | 'short' | 'slim' | 'closed'; onNext: () => void; onStartEmpty: () => void; underPlan?: boolean }) {
   const parts = usePickStore((s) => s.parts);
   const togglePart = usePickStore((s) => s.togglePart);
   const figure = useTrackerPrefs((s) => s.bodyFigure);
@@ -287,7 +289,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
           </Pressable>
         ) : (
           <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-            {HEADING}
+            {underPlan ? UNDER_PLAN_HEADING : HEADING}
           </Text>
         )}
         {full ? tiles : startLink}

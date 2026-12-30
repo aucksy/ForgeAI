@@ -42,12 +42,12 @@ appId: com.mettleup.app
 # iOS closed it and the app started again on the Workout tab. That is iOS, not the app: open the Plan page again, as a
 # member does. The strict check below stays the same.
 - extendedWaitUntil:
-    visible: "^Your plan$|^Get MettleUp Plus$|^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$|^Which body parts do you want to train\\?$"
+    visible: "^Your plan$|^Get MettleUp Plus$|^[^0-9 ]{1,4} ?[0-9][0-9.,]* a month$|^Which body parts do you want to train\\?$|^Or pick the body parts to train$"
     timeout: 30000
     optional: true  # the strict check follows
 - runFlow:
     when:
-      visible: "^Which body parts do you want to train\\?$"
+      visible: "^Which body parts do you want to train\\?$|^Or pick the body parts to train$"
     commands:
       - takeScreenshot: plus-life-01a-ios-closed-the-app
       - openLink: "mettleup://plus"

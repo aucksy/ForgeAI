@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414 u1410look"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4269,6 +4269,58 @@ part_uf438b() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# F649 (R-1406, OpenSpec make-my-plan, task 4.2): "We make your workout plan" on a new member's Workout tab, its 2
+# questions, the finished plan, "Start workout 1", "Save, start later", "Change my answers" and Basic's 3 day rows.
+# From a fresh install with the demo, removed in the flow. Runs alone with only=uf649. Pictures rel-f649-*.png.
+part_uf649() {
+  local rc=0
+  gate_flow uf649_seed gate-demo.yaml || { status=1; return 1; }
+  # Each STEP starts from its own erase, so a red one does not stop the next: all faults come out in one run.
+  uat_flow uatf649 uat-rel-f649-make-my-plan.yaml -e STEP=main || { rc=1; status=0; }
+  uat_flow uatf649l uat-rel-f649-make-my-plan.yaml -e STEP=later || { rc=1; status=0; }
+  uat_flow uatf649c uat-rel-f649-make-my-plan.yaml -e STEP=change || rc=1
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-f649-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-f649-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT F649: $(find "$OUT/uat-release" -name 'rel-f649-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1406 (make-my-plan): "Make my plan" as the owner sees it: dark, 360 x 800 dp, once at text 1.0 and once at text 1.3 (his phone),
+# for the design board and his own phone settings. The same flow as part uf649, so each step is checked again at his size.
+# Runs alone with only=uf649look (one try). Pictures f649look-<text size>-<name>.png.
+part_uf649look() {
+  local rc=0 was dpi font s t f n QA_ONE_TRY_PART=uf649look  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  for t in 1.0 1.3; do
+    # The demo again for each text size: STEP=main removes it, and STEP=change leaves the member on Basic (run 52414355565).
+    if gate_flow "uf649look_seed_${t#1.}" gate-demo.yaml; then
+      for s in main later change; do
+        adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
+        rm -f "$PWD"/rel-f649-*.png
+        uat_flow "uf649look_${s}_${t#1.}" uat-rel-f649-make-my-plan.yaml -e STEP="$s" || { rc=1; status=0; }  # each STEP starts from its own erase
+        { find "$OUT/part-uf649look_${s}_${t#1.}" -name "rel-f649-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-f649-*.png" 2>/dev/null; } | while read -r f; do
+          n=$(basename "$f"); cp "$f" "$OUT/uat-release/f649look-$t-${n#rel-f649-}" 2>/dev/null
+        done
+      done
+    else
+      rc=1; status=0
+    fi
+  done
+  n=$(find "$OUT/uat-release" -name 'f649look-*.png' | wc -l | tr -d ' ')
+  if [ "$n" -lt 42 ]; then log "UF649LOOK: only $n of 42 pictures"; rc=1; else log "UF649LOOK: all $n pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-1208 (checkin-by-location, tasks 0.2 and 3.18): 13 pictures of check-in by location for the owner's yes, dark, 360 x 800 dp, text
 # size 1.0: u1208d-01 .. 13 (copied into uat-release), one flow for each group of states (u1208d-near.yaml), so a red one
 # does not stop the others; the last lines name every picture that is missing. The gym is a real test gym; the member's
@@ -4307,6 +4359,165 @@ part_u1208d() {
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
   adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1405 (plus-for-life, task 1.10): the pictures of "MettleUp Plus free for life" for the owner's yes: dark, 360 x 800 dp, once at
+# text 1.0 and once at text 1.3 (his phone), one flow for each group of pictures (u1405-look.yaml), so a red one does not stop
+# the others; the last line names every picture that is missing. The server's answers are made up (qa-plan?life=). Runs alone
+# with only=u1405look (one try). The order counts: "one" needs fewer than 4 finished workouts.
+U1405_PICS="01-promise 02-taken 03-finish-four 04-celebration 05-what-you-get 06-workout-pill 07-settings 08-plan-page 09-celebration-gym 10-plan-page-gym"
+part_u1405look() {
+  local rc=0 was dpi font s t p missing="" QA_ONE_TRY_PART=u1405look  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if gate_flow u1405look_seed gate-demo.yaml; then
+    for s in one taken; do
+      for t in 1.0 1.3; do
+        adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
+        uat_flow "u1405look_${s}_${t#1.}" u1405-look.yaml -e STAGE="$s" -e TAG="$t" || rc=1
+      done
+    done
+    for t in 1.0 1.3; do
+      for s in four gym; do
+        adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
+        uat_flow "u1405look_${s}_${t#1.}" u1405-look.yaml -e STAGE="$s" -e TAG="$t" || rc=1
+      done
+    done
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for p in $U1405_PICS; do
+    for t in 1.0 1.3; do
+      [ -s "$OUT/uat-release/u1405-$p-$t.png" ] || missing="$missing $p-$t"
+    done
+  done
+  if [ -n "$missing" ]; then log "U1405LOOK MISSING PICTURES:$missing"; rc=1; else log "U1405LOOK: all 20 pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1410 (29 Dec 2026): the pictures of the pages without the black bar above the tabs, for the owner: dark, 360 x 800 dp, at text
+# 1.0 and 1.3 (u1410-look.yaml). Runs alone with only=u1410look (one try); the last line names every picture that is missing.
+U1410_PICS="01-workout-rest 02-workout-down 03-workout-end 04-profile-rest 05-profile-down 06-profile-up 07-gym-rest 08-gym-end 09-settings-rest 10-settings-down 11-settings-end 12-new-exercise"
+part_u1410look() {
+  local rc=0 was dpi font t p missing="" QA_ONE_TRY_PART=u1410look  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if gate_flow u1410look_seed gate-demo.yaml; then
+    for t in 1.0 1.3; do
+      adb shell settings put system font_scale $t >/dev/null 2>&1 || true; sleep 3
+      uat_flow "u1410look_${t#1.}" u1410-look.yaml -e TAG="$t" || rc=1
+    done
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1410-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1410-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for p in $U1410_PICS; do
+    for t in 1.0 1.3; do
+      [ -s "$OUT/uat-release/u1410-$p-$t.png" ] || missing="$missing $p-$t"
+    done
+  done
+  if [ -n "$missing" ]; then log "U1410LOOK MISSING PICTURES:$missing"; rc=1; else log "U1410LOOK: all 24 pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1405 (plus-for-life, task 6.2): 4 workouts with the line 3, 2, 1 and then the celebration; no internet at the finish; all
+# places taken, once, told by an answer that comes while the finish page is open; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
+# In the fence (ALONE_PARTS, only=u1405) until 2 clean runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1405-*.png.
+part_u1405() {
+  local rc=0 s line more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+  gate_flow u1405_seed gate-demo.yaml || { status=1; return 1; }
+  mkdir -p "$OUT/uat-release"
+  for s in w1 w2 w3 w4 offline taken after full history; do
+    case "$s" in
+      w1) line="^3 more workouts $more" ;;
+      w2) line="^2 more workouts $more" ;;
+      w3) line="^1 more workout $more" ;;
+      taken) line="^All 200 places for MettleUp Plus for life are taken[.]$" ;;
+      *) line="none" ;;
+    esac
+    uat_flow "u1405_$s" uat-rel-r1405-life.yaml -e STAGE="$s" -e LINE="$line" || { rc=1; break; }
+  done
+  # A gym (u1405-gym.yaml): a join with the gift. The gym logo offer after the celebration is part u1405logo (live server).
+  if [ "$rc" = 0 ] && qa_gym shop && gate_flow u1405_seed2 gate-demo.yaml; then uat_flow u1405_join u1405-gym.yaml -e STAGE=join -e CODE="$TCODE" -e GYM="$TGYM" || rc=1; else rc=1; fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1405 (tasks 2.3, 6.2): the gym logo offer comes after the celebration. A part of its own on the LIVE test server
+# (own_server.py LIVE_ONLY): the app takes a gym's logo only from an https address, and the phone's own small server has none
+# (run 52364235949). In the fence with only=u1405logo until 2 clean runs in a row. Pictures u1405-g01 to g03.
+part_u1405logo() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if gate_flow u1405logo_seed gate-demo.yaml && qa_gym brand; then
+    uat_flow u1405logo_gym u1405-gym.yaml -e STAGE=logo -e CODE="$BCODE" -e GYM="$BGYM" || rc=1
+  else
+    log "u1405logo: no brand gym"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1405-g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1405-g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1405: the app and the REAL function member_plus_life_ask together, with no made-up answer. ONLY on the phone's own small
+# server (start it with own_server=true): life_server.py refuses every other one, so the live offer is never touched. Robot 1:
+# the offer is on, 4 workouts with the line 3, 2, 1, then the celebration; one gift row and one place taken; the same number
+# on a fresh phone has the gift, no second celebration and no second place. Robot 2: the offer is off, 4 workouts, no line,
+# no page, no gift. In the fence (only=u1405real) until 2 clean runs in a row. Pictures rel-r1405-*.png.
+life_server() {
+  local out rc=0
+  out=$(python3 "$QA_DIR/life_server.py" "$@" 2>&1) || rc=1
+  echo "$out" | sed 's/^TOKEN=.*/TOKEN=(hidden)/;s/^/[u1405real server] /' | tee -a "$OUT/timeline.txt"
+  LIFE_TOKEN=$(echo "$out" | sed -n 's/^TOKEN=//p' | tail -1)
+  [ "$rc" = 0 ] || log "U1405REAL: the server step failed: $1"
+  return $rc
+}
+life_real_in() {  # $1 = flow name, $2 = STAGE, $3 = the robot's number: a fresh phone, signed in with this number
+  life_server sign-in "$3" "QA" || return 1
+  uat_flow "$1" u1405-real.yaml -e STAGE="$2" -e TOKEN="$LIFE_TOKEN" -e END="${3#98765001}" || return 1
+  life_server signed-in "$3"
+}
+part_u1405real() {
+  local rc=0 one=9876500141 two=9876500142 more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+  mkdir -p "$OUT/uat-release"
+  { life_server ready && life_server reset && life_server offer on \
+    && life_real_in u1405real_in1 setup "$one" \
+    && uat_flow u1405real_r1 uat-rel-r1405-life.yaml -e STAGE=r1 -e LINE="^3 more workouts $more" \
+    && uat_flow u1405real_r2 uat-rel-r1405-life.yaml -e STAGE=r2 -e LINE="^2 more workouts $more" \
+    && uat_flow u1405real_r3 uat-rel-r1405-life.yaml -e STAGE=r3 -e LINE="^1 more workout $more" \
+    && uat_flow u1405real_r4 uat-rel-r1405-life.yaml -e STAGE=r4 -e LINE=none \
+    && life_server gift "$one" count 1 \
+    && life_real_in u1405real_back back "$one" \
+    && life_server gift "$one" count 1 \
+    && life_server offer off \
+    && life_real_in u1405real_in2 setup "$two" \
+    && uat_flow u1405real_off1 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
+    && uat_flow u1405real_off2 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
+    && uat_flow u1405real_off3 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
+    && uat_flow u1405real_off4 uat-rel-r1405-life.yaml -e STAGE=roff -e LINE=none \
+    && life_server gift "$two" none 1; } || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1405-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1405-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6206,6 +6417,23 @@ part_u194() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1414 (owner, 29 Dec 2026): the small plates are off, so a cable goes from 50 to 55 kg, never 52.5: flow a of F194 (its
+# history), the phone clock one day on, then uat-rel-r1414-plates.yaml. In the fence (ALONE_PARTS, only=u1414) until 2 clean
+# runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1414-*.png.
+part_u1414() {
+  local rc=0 now
+  uat_flow uatr1414a uat-rel-f194-a-history.yaml || { status=1; return 1; }
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  adb shell "su 0 date @$((now + 86400))" >/dev/null 2>&1 || true
+  log "UAT R-1414: phone clock moved to $(adb shell date '+%F %T %z' | tr -d '\r') (one day on)"
+  uat_flow uatr1414 uat-rel-r1414-plates.yaml || rc=1
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell "su 0 date @$((now - 86400))" >/dev/null 2>&1 || true
+  adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-366 (owner, 5 Nov 2026): a reps-only Pull-Up names last time's total when beaten. Also runs alone
 # with only=u366 (a fresh install with the demo). Pictures rel-r366-*.png.
 part_u366() {
@@ -6428,7 +6656,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6532,6 +6760,7 @@ qa_runs u366 && ! qa_runs uat && { upart u366 part_u366; }
 qa_runs usel && ! qa_runs uat && { upart usel part_usel; }
 qa_runs u198 && ! qa_runs uat && { upart u198 part_u198; }
 qa_runs u194 && ! qa_runs uat && { upart u194 part_u194; }
+qa_runs u1414 && ! qa_runs uat && { upart u1414 part_u1414; }
 qa_runs u401 && ! qa_runs uat && { upart u401 part_u401; }
 qa_runs u199 && ! qa_runs uat && { upart u199 part_u199; }
 qa_runs u404 && ! qa_runs uat && { upart u404 part_u404; }
@@ -6568,8 +6797,15 @@ qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
 qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
+qa_runs uf649 && ! qa_runs uat && { upart uf649 part_uf649; }
+qa_runs uf649look && ! qa_runs uat && { upart uf649look part_uf649look; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
+qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
+qa_runs u1410look && ! qa_runs uat && { upart u1410look part_u1410look; }
+qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
+qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }
+qa_runs u1405real && ! qa_runs uat && { upart u1405real part_u1405real; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

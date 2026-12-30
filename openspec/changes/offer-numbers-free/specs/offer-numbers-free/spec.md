@@ -24,6 +24,14 @@ The owner SHALL be able to start an offer with 2 to 60 workouts, within 2 to 90 
 - **WHEN** a member of the biggest offer has 59 workouts that count, and then the 60th
 - **THEN** at 59 nothing is given, and at 60 the plan gets 30 days one time, with the line "+30 days (Reward - Workout offer)"
 
+#### Scenario: S3b given by themselves, 20 workouts in 60 days for 10 days
+- **WHEN** the owner picks "MettleUp gives them when a member qualifies", and a member logs the 20th workout that counts
+- **THEN** 10 days are on the plan at once, one time, and nobody taps
+
+#### Scenario: S3c one of the days came by location only
+- **WHEN** the same offer runs, and at least one of the 20 check-ins came by location only
+- **THEN** the member waits under "Ready for reward", and one tap of the desk gives the same 10 days
+
 ### Requirement: A slip is seen and stopped
 The panel and the server SHALL refuse a number outside the range, and more workouts than days.
 
@@ -69,6 +77,50 @@ A running offer, older apps and an older server SHALL work as before.
 #### Scenario: S11 the server file is not there yet
 - **WHEN** the new panel sends 10 extra days to a server without the file
 - **THEN** the panel says "The server did not accept these numbers. Check them and try again." and no offer starts
+
+#### Scenario: still works: a running offer keeps its numbers when the owner changes how the days are given
+- **WHEN** an offer of 10 workouts in 30 days for 3 days runs, and the owner changes how the days are given
+- **THEN** its numbers stay 10, 30 and 3
+
+#### Scenario: still works: a member joins, reaches the number, and gets the days one time
+- **WHEN** a member of an old offer reaches its number, and the phone sends the same dates again
+- **THEN** the days are on the plan one time
+
+#### Scenario: still works: a member reaches 10, and the desk gives 3 days with one tap
+- **WHEN** the desk taps "Give 3 days"
+- **THEN** the plan's last day moves 3 days, and the button is gone
+
+#### Scenario: still works: the history says "Extended free by 3 days (reward)"
+- **WHEN** the owner opens the page of a member who got the reward
+- **THEN** the plan's history says "Extended free by 3 days (reward)"
+
+#### Scenario: still works: the app reads each number that the panel can send
+- **WHEN** a member with an app from 0.80.0 to 0.89.0 opens the Gym tab
+- **THEN** the card of the offer shows with its numbers
+
+#### Scenario: still works: the form opens on 10, 30 and 3
+- **WHEN** the owner opens "Workout offer" and no offer runs
+- **THEN** the boxes say 10, 30 and 3
+
+#### Scenario: still works: the list of members shows who is ready
+- **WHEN** a member reached the number
+- **THEN** the list says "Ready for reward" with the count, for example "10 of 10 workouts"
+
+#### Scenario: still works: the member page shows the new last day
+- **WHEN** the days were given
+- **THEN** the member page shows the new last day of the plan
+
+#### Scenario: still works: a printed receipt shows the last day that was paid for
+- **WHEN** a receipt is printed again after the reward
+- **THEN** it shows the plan as it was paid, without the free days
+
+#### Scenario: still works: its dots show the count of the target
+- **WHEN** a member joined and has 4 of 20 workouts
+- **THEN** the card shows 4 of 20
+
+#### Scenario: still works: the join page says the numbers of the offer
+- **WHEN** the member opens "Join the offer"
+- **THEN** the page says how many workouts, in how many days, for how many extra days
 
 ### Requirement: The member app never hides an offer (later, with the version after 0.89.0)
 The member app SHALL show an offer that it does not understand with its title and the way to the desk.

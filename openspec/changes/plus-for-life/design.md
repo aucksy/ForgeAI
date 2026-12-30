@@ -106,6 +106,7 @@ come after the page was drawn.
 free-month pop-ups (never for a gift member). `PlusLifeHost` opens only when `plusLifeMayShow` is true: the app is set up (`status === 'ready'`, never on the welcome or error screen), the 600 ms start step is finished, a tab
 is in front, and none of these is up: a workout, the terms page (`termsPageUp()`), a gym opening, a confirm box, the verify ask, the restore choice, the gym logo sheet, `UpdatePrompt`, `WatchUpdatePrompt`. Otherwise it waits
 and looks again when one of these changes. `PlanNotice` waits from the launch until the start ask has settled, at most 8 seconds, so "Your free month has ended" never comes just before "free for life".
+The page says that it is up (`openPopUps.lifePage`), and the terms check (`termsTickRun.ts`) opens the terms page only after it is closed (29 Dec).
 
 **D14. The page.** Middle of the screen, air above and below: `MettleUpLogo` (height 56), under it the outlined PLUS pill (the look of `PlanLabel`,
 not a button), then "MettleUp Plus is yours." and "Free for life." as the title, then "You finished 4 workouts." A member with gym or staff Plus also reads
