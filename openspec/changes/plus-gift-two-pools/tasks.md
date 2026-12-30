@@ -20,7 +20,7 @@ Part 1 needs nothing. Part 2 starts when R-1408 ("Get the app") and version 0.89
 - [x] 2.2 (apps/hq) `apps/hq/public/logic.js` `plusLifeWords(p)`: answers `lines` (a list) in place of `places`; the words of D9; "at most 400" only when `most` is a number; without `pools` the present words. `apps/hq/public/app.js` `plusLifeCard`: one `p` for each line. Tests: the present test of `plusLifeWords` plus the scenarios of "HQ shows both pools".
 - [x] 2.3 (deploy/hq) `deploy/hq/plusLifeStatus.js`: `{ open, iphone }` of D11, the same 10-minute memory. Test `deploy/hq/plusLifeStatus.test.mjs`: both on, only one, off, without `pools`, failed look.
 
-- [x] 2.4 (deploy/hq, apps/hq) The limit in HQ (MAIN, 29 Dec 22:41): `hq_plus_life_most` in 0231 and its test (block 7b); `POST /api/plus-life` takes `{ most }`; the button "Change the gift limit" with its form (D9). Tests: `deploy/hq/plusLife.test.mjs`, `apps/hq/test/plusLifeLimit.test.mjs`, `logic.test.mjs`.
+- [x] 2.4 (deploy/hq, apps/hq) The limit in HQ (MAIN, 29 Dec 22:41): `hq_plus_life_most` in 0231 and its test (block 7b); `POST /api/plus-life` takes `{ most }`; the button "Change the gift limit" with its form (D9). Tests: `deploy/hq/plusLife.test.mjs`, `apps/hq/test/plusLifeCard.test.mjs`, `logic.test.mjs`.
 
 ## 3. Page and papers (part 2)
 

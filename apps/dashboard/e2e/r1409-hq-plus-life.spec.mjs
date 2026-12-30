@@ -4,7 +4,7 @@
 //  R1409-1 the numbers of both phone types, the paused gifts, the start question, on a phone (light, dark) and a computer.
 //  R1409-2 "Change the gift limit": a number that does not fit, Cancel, a good number, and a save that fails.
 //  R1409-3 a gym server without the two pools: the card of today, with no "Change the gift limit".
-// The card's code with a made-up page: apps/hq/test/plusLifeLimit.test.mjs. The database: supabase/tests/0231_plus_gift_two_pools.sql.
+// The card's code with a made-up page: apps/hq/test/plusLifeCard.test.mjs. The database: supabase/tests/0231_plus_gift_two_pools.sql.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
