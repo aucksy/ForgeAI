@@ -126,7 +126,7 @@ test('wrangler.jsonc names every switch with its value today, and has no keep_va
   assert.equal(vars.JOIN_PAY, 'off', 'R-1113 (21 Dec 2026 19:40 IST, "Yes, desk only"): join payments off until F429-F432 ship (was live since R-625)');
   assert.equal(vars.GYM_PAGES, 'off');
   assert.equal(vars.PAGE_AI, 'off', 'F208: the AI helper chat waits for the owner');
-  assert.equal(vars.LOCATION_APP_OUT, 'off', 'until app 0.89.0 is on Google Play for everyone');
+  assert.equal(vars.LOCATION_APP_OUT, 'live', 'R-1424: the setup step names check-in by location, so its 2 help articles are open too; only after app 0.89.0 is on Google Play for everyone');
   assert.equal(vars.PAY_LIVE, 'off');
   assert.equal(vars.PAY_OAUTH_RAZORPAY, 'off');
   assert.equal(vars.PAY_OAUTH_CASHFREE, 'off');
