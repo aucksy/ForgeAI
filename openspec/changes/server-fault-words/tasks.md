@@ -10,7 +10,7 @@ Card R-1302. Read design.md first ("point 2" = its part 1, number 2). Folder `D:
 - [x] 2.3 Point 3. Files: apps/mobile/src/components/settings/GymSettings.tsx, apps/mobile/src/app/settings/gym-sees.tsx, apps/mobile/src/shop/boardWords.ts, apps/mobile/src/shop/useBoardLive.ts, apps/mobile/src/shop/useMatesLive.ts, apps/mobile/src/shop/leaderboardSync.ts, apps/mobile/src/lib/newDotsStore.ts. Proof: test T5 green
 
 ## 3. Proof and papers
-- [ ] 3.1 The quick check on `check/server-fault-words` (52637118247, green), and one whole run of ci.yml on `check/phone-repairs-all`, which stands on this change and holds all of it. Proof: green, run id
+- [x] 3.1 The quick check on `check/server-fault-words` (52637118247, green), and one whole run of ci.yml on `check/phone-repairs-all`, which stands on this change and holds all of it. Proof: green, run id 52677545878 (da0d9cd10)
 - [x] 3.2 A fresh code review: "Can a change of a member wait longer than before, or a line be untrue?" Proof: code-review.md, each find answered
 - [x] 3.3 The card docs/changes/R-1302.json and docs/system-map/features.json. Proof: card_check.py says ok
 - [ ] 3.4 A phone picture of "What my gym can see" (part u1023) and the gym chain that opens this page (uatr551, uatr872, uatr910s), with a GO of the main manager. Files: apps/mobile/qa/uat-rel-r1278-choices.yaml, apps/mobile/qa/uat-rel-r551-gym-sees.yaml, apps/mobile/qa/uat-rel-r872-strip.yaml, apps/mobile/qa/uat-rel-r910-sees-switches.yaml. Proof: run id, picture read

@@ -41,6 +41,14 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Workout tab. Phone runs and his yes to the pictures: not done yet.
   What's new draft: "New here? Tap "Make my plan" on the "Workout" tab, answer a few questions and get your workout plan."
   with `go: { label: 'Open Workout', href: '/workout' }`.
+- R-1301, R-1302, R-1303 (openspec/changes/phone-true-words, server-fault-words, small-true-parts; Android and iPhone, the widget on
+  Android only): words and small parts that are now true. For the version after 0.89.0, with R-1277 and R-1300. The code is green with
+  all five together (ci.yml 52677545878). Phone parts not run yet.
+  - "Renew at the desk" shows the price of each plan. Button and page names are the real ones.
+  - A fault of our server no longer reads as "no internet". The row "What my gym can see" is there with no answer of the gym too.
+  - A shared routine text carries the rep ranges that the member sees. "Open Profile" opens "Your profile". The widget "Gym right now"
+    says what its tap does. The screen reader reads results and the days of the monthly report.
+  - What's new draft: "When you renew your plan, you now see the price of each plan."
 - R-1300 (openspec/changes/phone-small-faults-2; Android and iPhone, the reminders on Android only): four small repairs. For the version
   after 0.89.0, with R-1277. Phone part not run yet.
   - The question "Send your report to the gym?" names all that the file holds. After a restore with workout reminders on, the member

@@ -86,8 +86,8 @@
    "evidence": "ci.yml 52638972099 on red/small-true-parts: the 8 test files of the plan red (22 tests), 817 files green"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "repairs 230aad0f8, 6d92b16ff and the join 27f5eabcc; joined with R-1277, R-1300, R-1301 and R-1302: quick check 52660826386 and whole ci.yml run 52677545878 green on da0d9cd10 (main 84236a643 inside)"
   },
   "G5_review": {
    "done": false,
