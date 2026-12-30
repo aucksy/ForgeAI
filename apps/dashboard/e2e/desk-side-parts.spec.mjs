@@ -391,6 +391,138 @@ test('R-1189 part: phone and computer, front desk: one-time code -> "Save my PIN
   expect(deskSaves(server)).toBe(saves);
 });
 
+/** A gym where four people wait: Neha joins, Om asks the desk, Meena typed her number at the poster, Asha asks for a pause. */
+async function fourWait(page) {
+  const { server, box, t } = await gym(page, { desk: true, pin: true });
+  await addMember(page, { name: 'Meena Gupta', phone: '98290 71111' });
+  await addMember(page, { name: 'Asha Verma', phone: '98290 72222' });
+  await expect.poll(() => server.rows('member').length, { timeout: 15_000 }).toBe(2);
+  asksToJoin(server, box, { ...NEHA, at: t - 20 * MIN });
+  asksDesk(server, box, { n: 2, id: 'ask-om', name: 'Om Prakash', phone: '+919000077006', at: t - 15 * MIN });
+  const links = [{ id: 'l1', rosterId: memberOf(server, 'Meena Gupta').id, phone: '+919829071111', status: 'pending', memberName: 'Meena Gupta', appName: 'Meena', createdAt: t - 9 * MIN, decidedAt: null, decidedBy: null }];
+  const plans = [{ id: 'pr1', kind: 'freeze', from: '2026-10-20', to: '2026-10-27', planId: null, planName: null, status: 'pending', createdAt: t - 6 * MIN, decidedAt: null, rosterId: memberOf(server, 'Asha Verma').id, memberName: 'Asha Verma', decidedBy: null, membershipId: null, startsOn: null, endsOn: null }];
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => {
+    if (fn === 'owner_phone_links') return links;
+    if (fn === 'owner_plan_requests') return plans;
+    return base(fn, args);
+  };
+  box.list.push(
+    { id: uuid(3), kind: 'phone_link', ref: 'l1', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', urgent: true, at: t - 9 * MIN },
+    { id: uuid(4), kind: 'plan_request', ref: 'pr1', line: 'Asha asked to pause their plan. Answer it on Today.', route: '/', urgent: true, at: t - 6 * MIN },
+  );
+  return server;
+}
+
+/**
+ * The front desk opens `route` while signed out, and signs in with a one-time code. One read of the gym's records waits until
+ * the PIN question is saved or closed, so the page always has the slow internet case. `slowRead` 1: the first read, and Today
+ * is not drawn yet. `slowRead` 2: Today is drawn, and the request is read again (only a request has this second read).
+ */
+async function signInSlowly(browser, server, { size, pin, route, slowRead }) {
+  server.people.get(DESK.phone.replace(/\s/g, '')).code = SIGN_IN_CODE; // the owner made a code; each code works one time
+  const desk = await secondPhone(browser, server);
+  await payServer(desk);
+  await sizeAndColours(desk, size);
+  let reads = 0;
+  let go = () => undefined;
+  const held = new Promise((done) => {
+    go = done;
+  });
+  await desk.route(/\/rest\/v1\/rpc\/crm_pull/, async (r) => {
+    reads += 1;
+    if (reads >= slowRead) await held;
+    await r.fallback();
+  });
+  await desk.goto('about:blank');
+  await desk.goto(`./#${route}`);
+  await see(desk.getByRole('button', { name: 'Sign in', exact: true }), { timeout: 15_000 });
+  await typeSignIn(desk, DESK.phone, SIGN_IN_CODE);
+  const ask = desk.getByRole('dialog', { name: /^(Set your own PIN|Choose a new PIN\?)$/ });
+  await see(ask, { timeout: 15_000 });
+  if (pin === 'saved') await fillNewPin(ask, '730518');
+  await ask.getByRole('button', { name: pin === 'saved' ? 'Save my PIN' : /^(Not now|Keep my old PIN)$/ }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(anyForm(desk), 'no form before the records are read').toHaveCount(0);
+  await expect.poll(() => reads, { message: `read ${slowRead} of the records waits` }).toBeGreaterThanOrEqual(slowRead);
+  go();
+  return desk;
+}
+const anyForm = (page) => page.locator('[aria-modal="true"]');
+
+/** No form is open, also none that nobody can see, and the page scrolls. */
+async function pageMoves(page, size) {
+  await expect(anyForm(page)).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).overflowY)).not.toBe('hidden');
+  if (size !== 'phone') return; // on a computer this short page has nothing to scroll
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.move(180, 400);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+}
+
+for (const size of ['phone', 'computer']) {
+  for (const pin of ['saved', 'closed']) {
+    test(`R-1415 (TF-625): ${size}, slow internet, the PIN question ${pin} before the records are read: every alert opens where it can be seen`, async ({ page, browser }) => {
+      const server = await fourWait(page);
+      const saves = deskSaves(server);
+      const line = (desk, kind) => desk.getByTestId(`needs-you-${kind}`);
+
+      // 1. A join request: its form. Closed, the page scrolls, and "Review" opens it again.
+      const join = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(1)}`, slowRead: 2 });
+      const request = sheet(join, 'Membership request');
+      await requestOpensAt(request, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+      await shot(join, `${size}-pin-${pin}-join-form`);
+      await closeForm(request);
+      await expect(line(join, 'online-join')).toHaveAttribute('aria-expanded', 'true');
+      await pageMoves(join, size);
+      await line(join, 'online-join').click(); // closes the line
+      await expect(line(join, 'online-join')).toHaveAttribute('aria-expanded', 'false');
+      await line(join, 'online-join').click();
+      await requestOpensAt(request, 'payment');
+      await closeForm(request);
+      await pageMoves(join, size);
+
+      // 2. "Add me": the Add member form with the name.
+      const asked = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(2)}`, slowRead: 2 });
+      const add = sheet(asked, 'Add member');
+      await see(add, { timeout: 15_000 });
+      await formStep(add, 'name');
+      await expect(add.getByLabel('Full name')).toHaveValue('Om Prakash');
+      await closeForm(add);
+      await pageMoves(asked, size);
+
+      // 3. A number typed at the poster, and a pause: no form, their row.
+      for (const [n, kind, row] of [[3, 'phone-link', 'l1'], [4, 'plan-request', 'pr1']]) {
+        const desk = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(n)}`, slowRead: 2 });
+        await see(desk.locator(`[data-request-row="${row}"]`), { timeout: 15_000 });
+        await expect(line(desk, kind)).toHaveAttribute('aria-expanded', 'true');
+        await expect(desk.locator(`[data-request-row="${row}"]`)).toBeInViewport(); // in-view: the alert lands here
+        await shot(desk, `${size}-pin-${pin}-${kind}-row`);
+        await pageMoves(desk, size);
+      }
+
+      // 4. Slower still: the PIN question ends before Today is drawn at all. The join request's form opens too.
+      const slowest = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(1)}`, slowRead: 1 });
+      await requestOpensAt(sheet(slowest, 'Membership request'), 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+      await closeForm(sheet(slowest, 'Membership request'));
+      await pageMoves(slowest, size);
+      expect(deskSaves(server)).toBe(saves);
+    });
+
+    test(`R-1415 (TF-625): ${size}, slow internet, the PIN question ${pin}: an alert about money, a message, a question, "stopped coming" or the news opens nothing over Today`, async ({ page, browser }) => {
+      const server = await fourWait(page);
+      for (const route of ['/money', '/member-messages/question', '/questions', '/attendance/risk', '/news']) {
+        const desk = await signInSlowly(browser, server, { size, pin, route, slowRead: 1 });
+        await see(desk.getByRole('heading', { level: 1, name: 'Today', exact: true }), { timeout: 15_000 });
+        await see(desk.getByTestId('needs-you-online-join'), { timeout: 15_000 });
+        await desk.waitForTimeout(1_000); // what opens by itself does so within this time after the records
+        await pageMoves(desk, size);
+      }
+    });
+  }
+}
+
 test('R-1189 part: phone and computer, owner: who asked is seen at once over the payment; the plan fails once and then the photo: the form says so, and the plan is saved one time', async ({ page }) => {
   await payServer(page);
   const { server, box, t } = await gym(page);
