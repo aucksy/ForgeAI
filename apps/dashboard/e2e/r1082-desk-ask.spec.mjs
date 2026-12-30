@@ -16,7 +16,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { JOIN_JPEG, NOW, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, formStep, installAlertInbox, keepPhotos, openApp, requestOpensAt, see, sell, sheet, startOnlineGym } from './support.mjs';
+import { JOIN_JPEG, NOW, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, formStep, installAlertInbox, keepPhotos, openApp, requestOpensAt, see, sell, sheet, startOnlineGym, openRequests } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -107,6 +107,7 @@ test.describe('Members not on your list', () => {
     await page.reload();
 
     const card = page.getByTestId('desk-ask-card');
+    await openRequests(page, 'desk-ask');
     await expect(card).toContainText('Members not on your list', { timeout: 15_000 });
     const rows = card.getByTestId('desk-ask-row');
     await expect(rows).toHaveCount(5);
@@ -155,6 +156,7 @@ test.describe('Members not on your list', () => {
     await mohan.getByTestId('desk-ask-same-open').tap();
     await expect(page).toHaveURL(new RegExp(`/members/${mohanId}`));
     await openToday(page);
+    await openRequests(page, 'desk-ask');
     await expect(rows).toHaveCount(4, { timeout: 15_000 });
 
     // Kavita: the record is used in the app on another phone: said so, and nothing to change it with.
@@ -170,6 +172,7 @@ test.describe('Members not on your list', () => {
     await ravi.getByTestId('desk-ask-open-record').tap();
     await expect(page).toHaveURL(new RegExp(`/members/${raviId}`));
     await openToday(page);
+    await openRequests(page, 'desk-ask');
     await expect(rows).toHaveCount(4, { timeout: 15_000 });
 
     // Neha: "Close as not a member" asks first. Keep, then close: the usual decline, so the app tells her.

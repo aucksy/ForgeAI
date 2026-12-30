@@ -21,6 +21,7 @@ import {
   tile,
 } from './support.mjs';
 import { see, sellSave, sellTo } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 /** One person's row in Money -> Dues (phone layout): name, amount, Collect. */
 function duesRow(page, name) {
@@ -111,6 +112,7 @@ test('J2 sell the plan three ways: full, part Rs 1,000, Rs 0 now', async ({ page
 
   // Today: Rs 3,000 came in today (Rs 2,000 + Rs 1,000), and Rs 3,000 is still due from 2 members.
   await open(page, 'Today');
+  await openTodayRow(page, 'numbers');
   await expect(tile(page, "Today's collection")).toContainText('₹3,000');
   await expect(tile(page, "Today's collection")).toContainText('This month ₹3,000');
   await expect(tile(page, 'Fees due')).toContainText('₹3,000');
@@ -159,6 +161,7 @@ test('J3 collect the rest of a due; more than the due is refused', async ({ page
   await expect(tile(page, 'Total due')).toContainText('1 member');
   // Rs 4,000 has come in today: Rs 2,000 + Rs 1,000 + the Rs 1,000 just collected.
   await open(page, 'Today');
+  await openTodayRow(page, 'numbers');
   await expect(tile(page, "Today's collection")).toContainText('₹4,000');
   await expect(tile(page, 'Fees due')).toContainText('₹2,000');
   // One person owes now: "1 member", not "1 members" (U-A8).
@@ -213,6 +216,7 @@ test('J4 cancel a receipt with a reason: the due comes back, CANCELLED, number n
 
   // Money: the cancelled receipt is not counted. Rs 2,000 came in today, not Rs 3,000.
   await open(page, 'Today');
+  await openTodayRow(page, 'numbers');
   await expect(tile(page, "Today's collection")).toContainText('₹2,000');
   await expect(tile(page, 'Fees due')).toContainText('₹4,000');
   await tile(page, "Today's collection").tap();

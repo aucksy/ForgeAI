@@ -24,6 +24,7 @@ import {
   fixClock,
   open,
   openApp,
+  openRequests,
   secondPhone,
   see,
   sell,
@@ -36,6 +37,7 @@ import {
   typeSignIn,
   wait,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -403,6 +405,7 @@ test.describe('back on the list', () => {
     const { server, id } = await gymWithAsha(page);
     const reqs = renewRequest(server, id, { hoursAgo: 1 });
     await fresh(page, 'computer', '/');
+    await openRequests(page, 'plan-request');
     await see(requestRow(page).getByTestId('plan-request-approve'), { timeout: 15_000 });
     await requestRow(page).getByTestId('plan-request-approve').click();
     await expect(requestRow(page)).toContainText(`Renewed by ${OWNER.name}: 21 Oct 2026 - 20 Nov 2026.`, { timeout: 15_000 });
@@ -534,6 +537,7 @@ test.describe('back on the list', () => {
     renewRequest(server, id, { hoursAgo: 1, gone: true });
     const no = refuse(server, 'INVALID', (r) => r.k === 'member');
     await fresh(page, 'phone', '/');
+    await openRequests(page, 'plan-request');
     await see(requestRow(page).getByTestId('plan-request-approve'), { timeout: 15_000 });
     await requestRow(page).getByTestId('plan-request-approve').click();
     // No request is left, and the card stays for this line.
@@ -598,6 +602,7 @@ test.describe('back on the list', () => {
 
 /** Today -> Approve -> the question about the plan sold by hand -> "Yes, close the request". */
 async function closeByHand(page) {
+  await openRequests(page, 'plan-request');
   await see(requestRow(page).getByTestId('plan-request-approve'), { timeout: 15_000 });
   await requestRow(page).getByTestId('plan-request-approve').click();
   const ask = requestRow(page).getByTestId('plan-request-ask');
@@ -698,6 +703,7 @@ for (const size of SIZES) {
       await expect(box).toBeHidden({ timeout: 15_000 });
       await expect(enquiryChip(page, 'Follow up today')).toHaveText(/1/);
       await expect(enquiryChip(page, 'Later')).toHaveText(/1/);
+      // This is Enquiries. "2 people to call today" is a line of Today, so the two never stand on one page.
       await expect(page.getByRole('link', { name: `Call ${KIRAN}` })).toHaveCount(0);
       await enquiryChip(page, 'Later').click();
       await see(page.getByRole('link', { name: `Call ${KIRAN}` }));
@@ -721,12 +727,14 @@ test.describe('after a call', () => {
     enquiry(server, 'enq-meera', 'Meera Shah', '+919876543202');
     const desk = await secondPhone(browser, server);
     await signIn(desk, DESK.phone);
+    await openTodayRow(desk, 'numbers');
     await expect(tile(desk, 'Enquiries to call')).toContainText('2', { timeout: 15_000 });
     await openEnquiries(page, 'phone');
     await contact(page, 'Call', KIRAN, 'tel:+919876543201');
     await callBox(page).getByRole('button', { name: 'Tomorrow', exact: true }).click();
     await expect(callBox(page)).toBeHidden({ timeout: 15_000 });
     await goTo(page, '/');
+    await openTodayRow(page, 'numbers');
     await expect(tile(page, 'Enquiries to call')).toContainText('1');
     expect(daySaves(server)).toEqual(['2026-10-18']);
     await wait(desk, 16_000);

@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, NOW, Refusal, SIGN_IN_CODE, TODAY, addDeskPerson, addMember, addPlan, openApp, openMember, secondPhone, see, sell, sheet, signIn, startOnlineGym } from './support.mjs';
+import { DESK, NOW, Refusal, SIGN_IN_CODE, TODAY, addDeskPerson, addMember, addPlan, openApp, openMember, secondPhone, see, sell, sheet, signIn, startOnlineGym, openRequests } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -352,6 +352,7 @@ for (const look of LOOKS) {
   test(`requests, ${look.size}, ${look.theme}: the plan ends first (the reported case)`, async ({ page }) => {
     const { server, rows } = await pauseAfterThePlan(page);
     await fresh(page, look, '/');
+    await openRequests(page, 'plan-request');
     const r = requestRow(page);
     await see(r.getByTestId('plan-request-approve'), { timeout: 15_000 });
     await r.getByTestId('plan-request-approve').click();
@@ -401,7 +402,7 @@ async function twoStopped(page) {
 /** Each place that says who stopped coming: `n` members, with Asha only when `asha`. */
 async function whoStopped(page, look, n, asha, name) {
   await fresh(page, look, '/');
-  const rows = main(page).getByText(/^Away 15 days/);
+  const rows = main(page).getByText(/^15 days away/);
   await expect(rows).toHaveCount(n, { timeout: 15_000 });
   // The menu number stands beside "Visits" in the side menu of a computer.
   if (look.size === 'computer') await expect(page.getByRole('link', { name: /^Visits/ }).first()).toContainText(new RegExp(`(^|\\D)${n}(\\D|$)`));
@@ -481,6 +482,7 @@ test('requests, phone: the front desk', async ({ page, browser }) => {
   await addDeskPerson(page);
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone, SIGN_IN_CODE);
+  await openRequests(desk, 'plan-request');
   await see(requestRow(desk).getByTestId('plan-request-decline'), { timeout: 15_000 });
   await expect(requestRow(desk).getByTestId('plan-request-approve')).toHaveCount(0);
   await expect(requestRow(desk)).toContainText('Only the owner can approve a pause.');

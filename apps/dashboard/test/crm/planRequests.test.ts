@@ -28,7 +28,6 @@ import {
   requestKindWords,
   requestMark,
   requestName,
-  requestTitle,
   savedFromRequest,
   requestWhat,
   sortRequests,
@@ -54,14 +53,11 @@ describe('F402: a request says what it is and who asks', () => {
   it('names the kind and the member', () => {
     expect(requestKindWords('freeze')).toBe('Pause request');
     expect(requestKindWords('renew')).toBe('Renewal request');
-    expect(requestTitle(freezeRow({ memberName: 'Ravi Kumar' }))).toBe('Pause request from Ravi Kumar');
-    expect(requestTitle(renewRow({ memberName: 'Asha Rao' }))).toBe('Renewal request from Asha Rao');
   });
 
   it('a missing name reads well inside the sentence', () => {
     const row = planRequestRowFrom({ id: 'a', kind: 'freeze', from: '2026-11-03', to: '2026-11-09', status: 'pending', rosterId: 'm1' })!;
     expect(requestName(row)).toBe('a member');
-    expect(requestTitle(row)).toBe('Pause request from a member');
   });
 
   it('knows what is saved from the request itself', () => {

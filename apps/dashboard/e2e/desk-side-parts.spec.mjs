@@ -27,6 +27,7 @@ import {
   open,
   openApp,
   openMember,
+  openRequests,
   personSteps,
   requestOpensAt,
   secondPhone,
@@ -661,6 +662,7 @@ test('R-1189 part: phone and computer, owner: another desk handled the "Ask the 
   asksDesk(server, box, { n: 3, id: 'ask-sita', name: 'Sita Devi', phone: '+919876543213', at: t - 10 * MIN });
   const saves = await ready(page, server, { size: 'phone', n: 3 });
   const card = page.getByTestId('desk-ask-card');
+  await openRequests(page, 'desk-ask');
   const askRow = (name) => card.getByTestId('desk-ask-row').filter({ hasText: name });
   /** The other desk's save reaches the gym server while this desk still looks at its own page. */
   const otherDesk = (id) => put(server, { ...enquiryOf(server, id), status: 'joined', memberId: 'member-of-the-other-desk' });

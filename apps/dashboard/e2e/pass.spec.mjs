@@ -25,6 +25,7 @@ import {
   formNext,
 } from './support.mjs';
 import { sellSave, sellTo } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -139,7 +140,9 @@ for (const size of ['phone', 'computer']) {
       // Today: both came in, neither is "No plan bought", nobody to renew.
       await open(page, 'Today');
       await expect(main).not.toContainText('No plan bought');
+      await openTodayRow(page, 'numbers');
       await expect(tile(page, 'Ending in 1-3 days')).toContainText('0');
+      await openTodayRow(page, 'trends');
       // Your numbers -> Renewals due must not count Chetan's old plan either (the 5 Nov picture showed 1).
       await expect(tile(page, 'Renewals due').locator('div').first()).toHaveText('0');
       await shot(page, `${size}-pass-4-today`);

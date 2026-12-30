@@ -20,6 +20,7 @@ import {
   type AlertSettings,
   type PushSupport,
   type SendTestAnswer,
+  type StoppedWhen,
   type TestAlertAnswer,
 } from '../logic/webPush';
 import { isNoSuchFunction } from '../logic/workoutOffer';
@@ -65,6 +66,28 @@ export async function saveAlertSettings(key: string, s: Pick<AlertSettings, 'mod
 }
 
 /** What this browser can do. */
+/** F658 (0230): the owner's choice for "Members who stopped coming". The whole settings come back. */
+export async function saveStoppedAlert(key: string, when: StoppedWhen): Promise<AlertSettings> {
+  const s = alertSettingsFrom(await call<unknown>('owner_save_stopped_alert', { p_key: key, p_when: when }));
+  if (s?.stopped !== when) throw new Error('not saved');
+  return s;
+}
+
+/**
+ * F658 (0230): the record ids of the members who were in an alert of the last 7 days ("Just added" on the list). No answer, no
+ * internet or an older gym server: nobody, and the list stands as before.
+ */
+export async function stoppedJustAdded(key: string): Promise<ReadonlySet<string>> {
+  if (isDemoLocked()) return new Set();
+  try {
+    const r = await call<{ ok?: boolean; ids?: unknown }>('owner_stopped_new', { p_key: key });
+    return new Set(Array.isArray(r?.ids) ? r.ids.filter((x): x is string => typeof x === 'string') : []);
+  } catch (e) {
+    if (!isNoSuchFunction(e)) console.warn('[web push] who is new on the list was not answered', e);
+    return new Set();
+  }
+}
+
 export function browserPushSupport(): PushSupport {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'no';
   const ua = navigator.userAgent || '';

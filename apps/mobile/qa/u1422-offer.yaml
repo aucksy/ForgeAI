@@ -1,0 +1,206 @@
+# R-1422 (openspec offer-numbers-free): the Workout offer card of the member app with the owner's own numbers, against the real
+# server functions on the phone test's own small server. Part u1422real (run-device-qa.sh, only=u1422real with own_server=true)
+# runs this file once for each STAGE; the gym's side between them is qa/offer_server.py.
+#  join   a fresh phone joins the run's shop gym (GYM, CODE); only the Google and WhatsApp answers are made up
+#  see    Gym tab: the offer N workouts, W days, D extra days on the card; "Join the offer"; the same numbers on the page that
+#         opens; join; the card counts C of N, with the last day UNTIL
+#  start  a workout with set 1        set  set S of it        end  the finish and its "Done"
+#  count  Gym tab: the card counts C of N
+#  leave  "Leave the offer": the card is an offer to join again
+# The phone's clock moves 5 minutes after each set (run-device-qa.sh), so the workout is longer than 20 minutes.
+# Pictures u1422-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- join
+- runFlow:
+    when:
+      true: ${STAGE == 'join'}
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the first screen of a fresh phone
+      - extendedWaitUntil:
+          visible: "^Skip$|Get stronger every week|Sign in to join.*"
+          timeout: 60000
+      # in-view: the button of the first page; it is not there when the app opened on another page
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+      - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+      - openLink: "mettleup://j/${CODE}"
+      # in-view: the page opens at its top, where its heading is
+      - extendedWaitUntil:
+          visible: "^Sign in to join ${GYM}$"
+          timeout: 60000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - tapOn: "I.m 18 or older.*"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Continue with Google$"
+      - tapOn: "^Continue with Google$"
+      # in-view: the join page opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 60000
+      - runFlow:
+          file: sub-join-quiet-form.yaml
+          env:
+            FIRST: "Priya"
+            LAST: "Sharma"
+            PHONE: "9876500102"
+      - runFlow: sub-after-join.yaml
+# ---------------------------------------------------------------- see: the numbers, the page, the join
+- runFlow:
+    when:
+      true: ${STAGE == 'see'}
+    commands:
+      - runFlow: sub-back-to-tabs.yaml
+      # Another tab first: the card asks the gym each time that the Gym tab opens. Then "My gym": this gym has a shop.
+      - runFlow: sub-my-gym.yaml
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Train ${N} times in ${W} days, get ${D} extra days$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Check in at the gym and log a workout of 20[+] minutes with 6[+] sets[.]$"
+      # below: the button is the last line of the card
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Join the offer$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1422-${N}-1-card
+      # in-view: brought to the middle just above
+      - tapOn: "^Join the offer$"
+      # in-view: a sheet over the page; its title is at its top
+      - extendedWaitUntil:
+          visible: "^Join: ${N} workouts, ${D} extra days$"
+          timeout: 15000
+      # in-view: the first lines of the sheet, under its title
+      - assertVisible: "^How it works: .* Log ${N} of them within ${W} days of joining, and ${D} days are added to your membership[.]$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1422-${N}-2-page
+      # in-view: the button stands at the foot of the sheet
+      - tapOn:
+          id: "offer-card-join"
+      - extendedWaitUntil:
+          notVisible:
+            id: "offer-card-join"
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^${C} of ${N} workouts$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Until ${UNTIL}$"
+      # below: the button is the last line of the card
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Leave the offer$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1422-${N}-3-joined
+# ---------------------------------------------------------------- the workout: 6 sets, 5 minutes between them
+- runFlow:
+    when:
+      true: ${STAGE == 'start'}
+    commands:
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow:
+          file: sub-uat-r358-start.yaml
+          env:
+            COUNTING: "keep"
+      - runFlow:
+          file: sub-uat-r358-set.yaml
+          env:
+            N: "1"
+            KG: "10"
+            REPS: "10"
+- runFlow:
+    when:
+      true: ${STAGE == 'set'}
+    commands:
+      - runFlow: sub-uat-r439-clear.yaml
+      - runFlow:
+          file: sub-uat-r358-set.yaml
+          env:
+            N: "${S}"
+            KG: "10"
+            REPS: "10"
+- runFlow:
+    when:
+      true: ${STAGE == 'end'}
+    commands:
+      - runFlow: sub-uat-r358-finish.yaml
+      - takeScreenshot: u1422-workout-done
+      # below: "Done" is under the exercises on the finish page
+      - scrollUntilVisible:
+          element:
+            id: "finish-done"
+          direction: DOWN
+          timeout: 40000
+      - tapOn:
+          id: "finish-done"
+# ---------------------------------------------------------------- count: one more on the card
+- runFlow:
+    when:
+      true: ${STAGE == 'count'}
+    commands:
+      - runFlow: sub-back-to-tabs.yaml
+      # Another tab first: the card asks the gym each time that the Gym tab opens. Then "My gym": this gym has a shop.
+      - runFlow: sub-my-gym.yaml
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^${C} of ${N} workouts$"
+      # below: the button is the last line of the card
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Leave the offer$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1422-${N}-4-counted
+# ---------------------------------------------------------------- leave
+- runFlow:
+    when:
+      true: ${STAGE == 'leave'}
+    commands:
+      # below: the button is the last line of the card
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Leave the offer$"
+      - tapOn: "^Leave the offer$"
+      # in-view: a question over the page
+      - extendedWaitUntil:
+          visible: "^Leave the offer[?]$"
+          timeout: 10000
+      # in-view: the question's own button; the card behind it has the same words
+      - tapOn:
+          text: "^Leave the offer$"
+          below:
+            text: "^Leave the offer[?]$"
+      - extendedWaitUntil:
+          notVisible: "^Leave the offer[?]$"
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Join the offer$"

@@ -122,7 +122,7 @@ function everywhere(member: Member, plans: Membership[], visits: Visit[], day: n
   const seen = visits.filter((v) => v.visitedOn <= D(day));
   const snapshot: CrmSnapshot = { ...fixtureGym(), members: [member], memberships: plans, payments: [], visits: seen };
   const d = answerData({ snapshot, today: D(day), now: noon(day) });
-  const away: ToolInputs['list_members'] = { group: 'away', days: 10 } as ToolInputs['list_members'];
+  const away: ToolInputs['list_members'] = { group: 'away', days: 7 } as ToolInputs['list_members'];
   return {
     lists: stoppedComingOn([member], plans, visits, D(day)).length,
     messages: audienceMembers({ type: 'away' }, { views: d.views, members: [member], memberships: plans, visits: seen, today: D(day) }).length,
@@ -141,16 +141,16 @@ describe('a member and a closed gym (design D2)', () => {
     expect(riskBandFor(attendanceProfile(asha(), YEAR, mine, D(5), NO_QUIET_DAYS))).toBe('slipping');
   });
 
-  it('she still does not come: listed after 10 days that count, everywhere on the same day', () => {
-    expect(everywhere(asha(), YEAR, visits, 8)).toEqual({ lists: 0, messages: 0, assistant: 0 });
-    expect(everywhere(asha(), YEAR, visits, 9)).toEqual({ lists: 1, messages: 1, assistant: 1 });
-    expect(stoppedComingOn([asha()], YEAR, visits, D(9))[0].profile).toMatchObject({ daysSinceVisit: 18, awayDaysN: 10 });
+  it('she still does not come: listed after 7 days that count, everywhere on the same day', () => {
+    expect(everywhere(asha(), YEAR, visits, 5)).toEqual({ lists: 0, messages: 0, assistant: 0 });
+    expect(everywhere(asha(), YEAR, visits, 6)).toEqual({ lists: 1, messages: 1, assistant: 1 });
+    expect(stoppedComingOn([asha()], YEAR, visits, D(6))[0].profile).toMatchObject({ daysSinceVisit: 15, awayDaysN: 7 });
   });
 
-  it('a usual gym: the same day as before this change', () => {
+  it('a usual gym: 7 days after her last visit (she comes every other day)', () => {
     const open = [...register(-100, 40), ...upTo(-9)];
-    expect(everywhere(asha(), YEAR, open, 0)).toEqual({ lists: 0, messages: 0, assistant: 0 });
-    expect(everywhere(asha(), YEAR, open, 1)).toEqual({ lists: 1, messages: 1, assistant: 1 });
+    expect(everywhere(asha(), YEAR, open, -3)).toEqual({ lists: 0, messages: 0, assistant: 0 });
+    expect(everywhere(asha(), YEAR, open, -2)).toEqual({ lists: 1, messages: 1, assistant: 1 });
   });
 
   it('a freeze that ends inside the closure: counted from its end, without the closed days after it', () => {
@@ -162,7 +162,7 @@ describe('a member and a closed gym (design D2)', () => {
     expect(attendanceProfile(asha(), plans, mine, D(0), quietDays(all, D(0))).awayDaysN).toBe(1);
   });
 
-  it('a new member with one visit is not "Not settled in" because of the closed days', () => {
+  it('a new member with one visit is not "New, few visits" because of the closed days', () => {
     const ravi = asha({ joinedOn: D(-12) });
     const plans = [makeMembership({ memberId: 'asha', startsOn: D(-12), endsOn: D(200) })];
     const mine = [visit('asha', -9)];
@@ -196,15 +196,15 @@ describe('"Last visit" says the same as the label (design D3)', () => {
   it('a weekly member after 15 days: "Training", not red; after 18 days both are a warning', () => {
     const weekly = (last: number) => range(0, 7).map((i) => visit('asha', last - 7 * i));
     expect(late(weekly(-15))).toEqual({ red: false, label: 'Training' });
-    expect(late(weekly(-18))).toEqual({ red: true, label: 'Slipping' });
+    expect(late(weekly(-18))).toEqual({ red: true, label: 'Coming less' });
   });
-  it('a member with no rhythm after 12 days: "Slipping" and red', () => {
-    expect(late([visit('asha', -12), visit('asha', -40)])).toEqual({ red: true, label: 'Slipping' });
+  it('a member with no rhythm after 12 days: "Coming less" and red', () => {
+    expect(late([visit('asha', -12), visit('asha', -40)])).toEqual({ red: true, label: 'Coming less' });
   });
-  it('a new member who stopped: "Not settled in" and red from 14 days on', () => {
+  it('a new member who stopped: "New, few visits" and red from 14 days on', () => {
     const plans = [makeMembership({ memberId: 'asha', startsOn: D(-20), endsOn: D(200) })];
-    expect(late([visit('asha', -16)], { member: { joinedOn: D(-20) }, plans })).toEqual({ red: true, label: 'Not settled in' });
-    expect(late([visit('asha', -10)], { member: { joinedOn: D(-20) }, plans })).toEqual({ red: false, label: 'Not settled in' });
+    expect(late([visit('asha', -16)], { member: { joinedOn: D(-20) }, plans })).toEqual({ red: true, label: 'New, few visits' });
+    expect(late([visit('asha', -10)], { member: { joinedOn: D(-20) }, plans })).toEqual({ red: false, label: 'New, few visits' });
   });
   it('no plan runs: from 14 days on, as before; never came, or on a freeze: never red', () => {
     const over = [makeMembership({ memberId: 'asha', startsOn: D(-90), endsOn: D(-20) })];

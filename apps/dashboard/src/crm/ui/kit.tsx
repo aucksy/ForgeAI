@@ -73,6 +73,18 @@ export function useIsCompact(): boolean {
 
 // ---------------------------------------------------------------- surfaces
 
+/**
+ * F658: a card that stands inside another card or under a row that is its title already (Today's request cards and closed
+ * rows). 'card' and 'titled': the next Card draws no box of its own; under 'card' its title is only for screen readers.
+ * A sheet, and a card inside that card, are drawn as always.
+ */
+type Plain = 'no' | 'card' | 'titled' | 'hide-title';
+const PlainContext = createContext<Plain>('no');
+
+export function PlainCard({ title = false, children }: { title?: boolean; children: ReactNode }) {
+  return <PlainContext.Provider value={title ? 'titled' : 'card'}>{children}</PlainContext.Provider>;
+}
+
 export function Card({
   children,
   style,
@@ -82,6 +94,14 @@ export function Card({
   style?: CSSProperties;
   pad?: number;
 }) {
+  const plain = useContext(PlainContext);
+  if (plain === 'card' || plain === 'titled') {
+    return (
+      <PlainContext.Provider value={plain === 'card' ? 'hide-title' : 'no'}>
+        <div style={{ minWidth: 0, ...style, margin: undefined, marginTop: undefined, marginBottom: undefined, borderColor: undefined }}>{children}</div>
+      </PlainContext.Provider>
+    );
+  }
   return (
     <div
       style={{
@@ -93,7 +113,7 @@ export function Card({
         ...style,
       }}
     >
-      {children}
+      {plain === 'no' ? children : <PlainContext.Provider value="no">{children}</PlainContext.Provider>}
     </div>
   );
 }
@@ -127,14 +147,18 @@ export const PageMarkContext = createContext<ReactNode>(null);
 export function PageHeader({
   title,
   subtitle,
+  beside = false,
   actions,
 }: {
   title: string;
   subtitle?: string;
+  /** F658: on a phone the subtitle stands at the right of the title, so the page starts one line higher. */
+  beside?: boolean;
   actions?: ReactNode;
 }) {
   const compact = useIsCompact();
   const mark = useContext(PageMarkContext);
+  const oneLine = beside && compact;
   const heading = (
     <h1
       style={{
@@ -160,7 +184,7 @@ export function PageHeader({
         marginBottom: space.xl,
       }}
     >
-      <div style={{ minWidth: 0 }}>
+      <div style={oneLine ? { width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md } : { minWidth: 0 }}>
         {mark ? (
           // Beside the heading, outside the h1: the heading's name stays the page's name.
           <div style={{ display: 'flex', alignItems: 'center', gap: space.sm }}>
@@ -171,7 +195,7 @@ export function PageHeader({
           heading
         )}
         {subtitle && (
-          <p style={{ margin: '4px 0 0', color: color.inkSecondary, fontFamily: font.body, fontSize: 14 }}>
+          <p style={{ margin: oneLine ? 0 : '4px 0 0', color: color.inkSecondary, fontFamily: font.body, fontSize: 14, whiteSpace: oneLine ? 'nowrap' : undefined }}>
             {subtitle}
           </p>
         )}
@@ -195,6 +219,14 @@ export function PageHeader({
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  if (useContext(PlainContext) === 'hide-title') {
+    return (
+      <>
+        <h2 style={visuallyHidden}>{children}</h2>
+        {action ? <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: space.sm }}>{action}</div> : null}
+      </>
+    );
+  }
   return (
     <div
       style={{
@@ -1112,7 +1144,8 @@ export function Sheet({
           }}
           style={{ padding: `${space.md}px ${space.xl}px ${space.xl}px`, overflowY: 'auto', flex: 1 }}
         >
-          {children}
+          {/* F658: a form opened from a card without a box of its own keeps its own cards and titles. */}
+          <PlainContext.Provider value="no">{children}</PlainContext.Provider>
         </div>
 
         {ask ? (

@@ -77,6 +77,11 @@ export function onCallList(v: MemberView, today: DateISO): boolean {
   return needsAttentionToday(v) || (v.state === 'upcoming' && endingSoon(v, today));
 }
 
+/** The row "Plans to renew" is on Today: words that name the row show only then. */
+export function hasPlansToRenew(views: readonly MemberView[], today: DateISO): boolean {
+  return views.some((v) => onCallList(v, today));
+}
+
 /** The order of that list: a booked plan that ends soon stands with the plans that end soon, by its days left. */
 export function compareCalls(today: DateISO): (a: MemberView, b: MemberView) => number {
   const as = (v: MemberView): MemberView => (v.state === 'upcoming' && endingSoon(v, today) ? { ...v, state: 'expiring', daysRemaining: endsInDays(v, today) } : v);

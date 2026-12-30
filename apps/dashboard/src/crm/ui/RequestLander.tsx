@@ -16,6 +16,7 @@ import { alertPerson, historyLine, INBOX_WORDS } from '../logic/alertInbox';
 import { freshAt } from '../logic/freshness';
 import { alertShown } from '../logic/gymAlerts';
 import { donePage, findRequest, finishedLine, findRow, requestIdOf, REQUEST_WORDS as W } from '../logic/openRequest';
+import { slotOfAnchor, type SlotKind } from '../logic/todayCalm';
 import { useCrm } from '../store';
 import { pathFromHash } from './addressChanges';
 import { Button, Card, Row, color, font, space } from './kit';
@@ -45,11 +46,14 @@ export function RequestLander({
   onShow,
   onJoin,
   onDesk,
+  onPlace,
 }: {
   request?: string;
   onShow: (j: JoinToOpen) => void;
   onJoin: (j: JoinToOpen) => void;
   onDesk: (j: JoinToOpen) => void;
+  /** F658: the card this request stands in, as soon as it is known: Today opens it, so the row can be drawn and found. */
+  onPlace: (slot: SlotKind) => void;
 }) {
   const asked = useAskedRequest();
   const { snapshot, refreshNow } = useCrm();
@@ -65,8 +69,8 @@ export function RequestLander({
   const [early, setEarly] = useState<AskedRequest | null>(null);
   const [slow, setSlow] = useState<AskedRequest | null>(null);
   const [undrawn, setUndrawn] = useState<AskedRequest | null>(null);
-  const live = useRef({ refreshNow, refreshAll, offline, onShow, onJoin, onDesk });
-  live.current = { refreshNow, refreshAll, offline, onShow, onJoin, onDesk };
+  const live = useRef({ refreshNow, refreshAll, offline, onShow, onJoin, onDesk, onPlace });
+  live.current = { refreshNow, refreshAll, offline, onShow, onJoin, onDesk, onPlace };
   const undo = useRef<(() => void) | null>(null);
 
   // The address of a push alert: the same ask, and "/" in the address, so Refresh and Back never open it again.
@@ -108,6 +112,13 @@ export function RequestLander({
   useEffect(() => {
     if (asked && rowId && join) live.current.onShow({ id: rowId, at: Date.now() });
   }, [asked, rowId, join]);
+
+  const listAnchor = found?.state === 'list' ? found.anchor : null;
+  const slot: SlotKind | null = rowId ? (join ? 'online-join' : desk ? 'desk-ask' : askedKind === 'phone-link' || askedKind === 'phone_link' ? 'phone-link' : 'plan-request') : listAnchor ? slotOfAnchor(listAnchor) : null;
+  // Never while a form is open: it stands in the card of another line, and that card would close with what is typed in it.
+  useEffect(() => {
+    if (asked && slot && !formIsOpen()) live.current.onPlace(slot);
+  }, [asked, slot]);
 
   // The desk touched the page after the tap: from then on nothing scrolls, takes the keyboard or opens by itself.
   const touched = useRef(false);
@@ -193,11 +204,20 @@ export function RequestLander({
     if ((!rowId && !anchor) || !mayLand) return undefined;
     let looks = 0;
     let waited = false;
+    // A form was open (also the PIN question), so the line of this alert is not open yet.
+    let placed = !formIsOpen();
     let timer: number | undefined;
     const look = () => {
       if (formIsOpen()) {
         if (!pinPromptIsOpen()) waited = true;
         timer = window.setTimeout(look, 3 * LOOK_MS);
+        return;
+      }
+      // The form is closed now: its line may still be the open one. One look later the row is on the page.
+      if (!placed && slot) {
+        placed = true;
+        live.current.onPlace(slot);
+        timer = window.setTimeout(look, LOOK_MS);
         return;
       }
       const place = rowId
@@ -228,7 +248,7 @@ export function RequestLander({
     };
     timer = window.setTimeout(look, 0);
     return () => window.clearTimeout(timer);
-  }, [asked, rowId, anchor, join, desk, onlyToday, mayLand]);
+  }, [asked, rowId, anchor, slot, join, desk, onlyToday, mayLand]);
 
   // The card is at the top of the page: a tap made further down must not leave it out of sight.
   const box = useRef<HTMLDivElement>(null);

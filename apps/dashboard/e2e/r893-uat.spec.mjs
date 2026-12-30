@@ -198,8 +198,8 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   // Today: one line for the fees due today, and the way to the list.
   const dueToday = owner.getByTestId('fees-due-today');
   await see(dueToday, { timeout: 15_000 });
-  await expect(dueToday).toContainText('Fees due today: 1 member');
-  await see(dueToday.getByRole('button', { name: 'See who' }));
+  await expect(dueToday).toContainText(/: fees due today/);
+  await expect(dueToday).toContainText('Collect');
   await shot(owner, '20-phone-owner-today-fees-due', false);
   await owner.getByRole('button', { name: /^Notifications/ }).tap();
   const card = owner.getByTestId('fee-due-card');
