@@ -275,18 +275,18 @@ export async function checkInAtGym(code: string, phone: string | null): Promise<
   return { kind: 'failed', error: await whyCheckInFailed(r.error, Date.now() - sentAt) };
 }
 
-/** A phone with no internet fails at once. A call that failed only after this wait (ms) had a line, and the line stood still. */
-const LINE_STOOD_STILL_MS = 5000;
+/** After this wait (ms) the phone's "no internet" is no proof: its own look at the internet can stand still on the same line. */
+const LONG_WAIT_MS = 5000;
 
 /**
  * R-1142 (TF-595): an iPhone ends a line that stands still by itself, before our own limit, and calls it "connection
  * lost". That reads as 'offline' (gym.ts classifyRpcError), so the page said "Your phone is offline" on a phone with
- * internet. 'offline' stays only when the phone itself says that it has no internet; else it is a gym that did not answer.
+ * internet. 'offline' stays only when the phone itself says so; else it is a gym that did not answer. A long wait alone
+ * proves nothing: in airplane mode a sign-in that must be renewed is tried for about 25 seconds first.
  */
 async function whyCheckInFailed(error: GymError, waitedMs: number): Promise<GymError> {
   if (error.kind !== 'offline' || error.answered) return error;
-  if (waitedMs >= LINE_STOOD_STILL_MS) return { kind: 'timeout' };
-  return (await whyNoAnswer()) === 'offline' ? error : { kind: 'timeout' };
+  return (await whyNoAnswer(waitedMs >= LONG_WAIT_MS)) === 'offline' ? error : { kind: 'timeout' };
 }
 
 /** When member_me was last asked (epoch ms), for the once-an-hour check on return to the app. */

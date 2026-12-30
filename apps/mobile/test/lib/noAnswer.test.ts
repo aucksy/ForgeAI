@@ -31,6 +31,16 @@ describe('why a call got no answer', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('after a long wait only "on no network" counts: a network with no internet is no answer', async () => {
+    h.fetch = async () => ({ isConnected: false, isInternetReachable: false });
+    expect(await whyNoAnswer(true)).toBe('offline');
+    h.fetch = async () => ({ isConnected: true, isInternetReachable: false });
+    expect(await whyNoAnswer(true)).toBe('noAnswer');
+    h.fetch = async () => ({ isConnected: null, isInternetReachable: null });
+    expect(await whyNoAnswer(true)).toBe('noAnswer');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('the phone cannot say it: no answer, with a log line, and no throw', async () => {
     h.fetch = async () => {
       throw new Error('no such part');

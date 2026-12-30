@@ -22,13 +22,13 @@ let answer: unknown = null;
 let now = 1_000_000;
 /** How long the call takes before it fails (ms on the clock of the app). */
 let takes = 0;
-/** What the phone says of its internet (test/lib/noAnswer.test.ts tests how it is read). */
-let phoneSays: 'offline' | 'noAnswer' = 'noAnswer';
+/** What the phone has (test/lib/noAnswer.test.ts tests how it is read). */
+let phoneHas: 'internet' | 'a network with no internet' | 'no network' = 'internet';
 let phoneAsked = 0;
 vi.mock('@/lib/noAnswer', () => ({
-  whyNoAnswer: async () => {
+  whyNoAnswer: async (noNetworkOnly = false) => {
     phoneAsked++;
-    return phoneSays;
+    return phoneHas === 'no network' || (phoneHas === 'a network with no internet' && !noNetworkOnly) ? 'offline' : 'noAnswer';
   },
 }));
 vi.mock('@/shop/gymApi', () => ({
@@ -239,7 +239,7 @@ describe('checking in (the action)', () => {
     answer = null;
     takes = 0;
     phoneAsked = 0;
-    phoneSays = 'noAnswer';
+    phoneHas = 'internet';
     useGymShop.getState().setLink(link);
   });
 
@@ -257,7 +257,7 @@ describe('checking in (the action)', () => {
   });
 
   it('passes a failed call on, and asks nothing of a phone in no gym', async () => {
-    phoneSays = 'offline';
+    phoneHas = 'no network';
     answer = { ok: false, error: { kind: 'offline' } };
     expect(await checkInAtGym('RAMS01', null)).toEqual({ kind: 'failed', error: { kind: 'offline' } });
     useGymShop.getState().unlink(null);
@@ -288,7 +288,7 @@ describe('checking in (the action)', () => {
       takes = 14_500;
       expect(await words()).toBe(NO_ANSWER);
       // Also when the phone's own look at the internet stands still on the same line, and so says "no internet".
-      phoneSays = 'offline';
+      phoneHas = 'a network with no internet';
       expect(await words()).toBe(NO_ANSWER);
       expect(sent).toHaveLength(2); // one call for each tap: nothing is sent again by itself
     });
@@ -300,10 +300,19 @@ describe('checking in (the action)', () => {
       expect(phoneAsked).toBe(1);
     });
 
+    it('airplane mode and a sign-in that must be renewed: the call ends after 25 seconds, and the phone is offline', async () => {
+      answer = { ok: false, error: { kind: 'offline' }, unreached: true };
+      takes = 25_500;
+      phoneHas = 'no network';
+      expect(await words()).toBe(OFFLINE);
+    });
+
     it('no internet: the phone is offline', async () => {
       answer = { ok: false, error: { kind: 'offline' }, unreached: true };
       takes = 20;
-      phoneSays = 'offline';
+      phoneHas = 'no network';
+      expect(await words()).toBe(OFFLINE);
+      phoneHas = 'a network with no internet';
       expect(await words()).toBe(OFFLINE);
     });
 
