@@ -73,8 +73,8 @@
    "evidence": "openspec/changes/small-true-parts/review.md (goldfish-critic, 30 Dec 2026: 3 serious and 7 other finds, all answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "ci.yml 52638972099 on red/small-true-parts: the 8 test files of the plan red (22 tests), 817 files green"
   },
   "G4_build": {
    "done": false,
