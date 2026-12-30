@@ -15,7 +15,7 @@
 ## 3. Check and land
 - [x] 3.1 A fresh critic, openspec/changes/offer-numbers-free/review.md. Proof: each point answered there.
 - [x] 3.2 Cloud check with the database, openspec/changes/offer-numbers-free/verify.md. Proof: the run id there.
-- [ ] 3.3 docs/OWNER-INBOX.md row F662 with the landing. Proof: same push.
+- [x] 3.3 docs/OWNER-INBOX.md row F662 with the landing. Proof: same push.
 - [x] 3.5 The member app with these numbers, on one phone with its own small server: apps/mobile/qa/u1422-offer.yaml, apps/mobile/qa/offer_server.py, part u1422real in apps/mobile/qa/run-device-qa.sh, scripts/ci/test_offer_server.py, scripts/ci/whole-run-allowlist.json, .github/workflows/ci.yml. Offers 20 / 60 / 10 and 60 / 90 / 30: the card, the page, the join, and the count goes from 0 to 1 after a workout. Start: `python scripts/ci/qa_dispatch.py --ref <branch> --only u1422real --profile owner --own-server`, only after 0.89.0 is out. Proof: the run id and the pictures u1422-*.png in openspec/changes/offer-numbers-free/verify.md.
 - [ ] 3.4 Live after Aakash's yes: supabase/migrations/0234_offer_numbers_free.sql first, then the panel. Proof: the line in docs/qa/live-db-changes.txt.
 
