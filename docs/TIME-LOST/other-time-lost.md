@@ -26,6 +26,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - PROCESS, 16 minutes of 1 cloud machine: TF-605 (run 52654265094). An old test pinned a line that my join changed. The same check runs on the laptop before a push now.
 - PROCESS, about 2 hours of my own work: 3 repairs of batches 2 and 3 stood already on my own waiting branch. Now I look at my waiting branches first.
 - REAL BUGS: the ones that these batches repair; no new one came from a red run.
+- PROCESS, 8 minutes of 1 cloud machine, evening of the same day: TF-614 (run 52745208578). The help texts were one letter too long after the join with main. The letters are counted after each join now.
 - Next time: a test of a kept answer changes the line before the time in which the next try runs.
 
 ## 30 Dec 2026 (00:00 to 05:05 IST): the last night of 0.89.0, main chat
