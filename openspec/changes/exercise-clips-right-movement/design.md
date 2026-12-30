@@ -74,7 +74,7 @@ Commit 3b7329fcb has 45/8 and 60/8 for the declines (the chest looks away there:
 | Cloud machines | test runs and releases of the other chats | still works: other cloud work | max-parallel 20 in exercise-clips.yml, [skip ci] on the head commit; the release has the same files |
 
 ## Who sees what
-none: no screen of the app, the panel or HQ changes; only Aakash sees the folder.
+none: no screen of the app, the panel or HQ changes; only the owner sees the folder.
 
 ## Other side
 none: no action of a member, a gym or HQ is part of this change.

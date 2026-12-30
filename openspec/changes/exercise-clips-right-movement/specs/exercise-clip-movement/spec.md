@@ -1,6 +1,6 @@
 # exercise-clip-movement
 
-User states: no member, owner of a gym or HQ user sees anything of this change, so the states (new, signed out, offline, no gym and the others) do not apply. The users here are Aakash and the chat that draws.
+User states: no member, owner of a gym or HQ user sees anything of this change, so the states (new, signed out, offline, no gym and the others) do not apply. The users here are the owner and the chat that draws.
 
 ## ADDED Requirements
 

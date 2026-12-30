@@ -83,13 +83,15 @@ DATE: "I need all the exercise animations finished by January 11th, 3 p.m." (29 
 - [x] 6.1 Films, pictures, full copy of the set and our code for it: moved to "D:/Apps/Exercise Animations/NOT USED - 3D set". Proof: list of the folder. What was made and why it stopped: C/STATE.md, 28 Dec 2026
 - [x] 6.2 Our own start, end and list pictures for the 13 pictures of the set that are in 0.88.0 (keys in C/FOR-MOBILE-0.88.0/pictures), made from our recipes that pass now, given to the chat Mobile for the version after 0.88.0. Proof: pictures looked at against the steps of the app, and the answer of Mobile. Done 29 Dec 2026: 13 of 13 passed by a helper that did not draw them (reviewed.json beside the pictures); Mobile looked at all 38 files at 01:18 and takes them into build/version-089 when 0.88.0 is on main. They are not in the app yet
 
-## Open from build
+## 7. After the check of 31 December 2026
 The check of 31 Dec 2026 (verify.md) found these. None is a dangerous movement. The films are not in the app; the rows marked "before the app" must be closed first.
 - [ ] 7.1 (before the app) Flat back, scenario 10: four bent-over films with a weight are only as flat as a standing man, not 2.5 degrees flatter: single_leg_romanian_deadlift, kettlebell_swing, cable_pull_through, kettlebell_clean_and_press. Repair: spine03 -2 and spine02 -3 as in the deadlifts, new film, new look. Proof: T/backflat.py says PASS
-- [ ] 7.2 Fourteen upright squats have the same standing back (list in verify.md, "After the check"). Decide: the same repair, or the rule holds only for a bent-over trunk
 - [ ] 7.3 (before the app) Cameras: close_grip_bench_press shows the triceps only at the bottom; flat_bench_cable_fly looks 34 degrees head-down (limit 31). New camera, new film, new look
 - [ ] 7.4 (before the app) A second expert for the clips in one-source.txt (64 names now, 7 were missing)
-- [ ] 7.5 How the looks were done: 6 steps and near pictures, not 12 or 24 steps, and the card of the drawer was read first. Decide: a second look for the most risky exercises, or an honest change of the scenario
 - [ ] 7.6 Limits without an expert source: rack pull lean 58 to 67 degrees, calf raise hand at the wall 10 to 16 cm
 - [x] 7.7 The new app text of cable_skull_crusher step 2 did not fit the film. Mended in the word list
 - [x] 7.8 Scenario "Usage of the week": the owner had lifted the limit; the scenario says so now
+
+## Open from build
+- [ ] 7.2 Fourteen upright squats have the same standing back (list in verify.md, "After the check"). Decide: the same repair, or the rule holds only for a bent-over trunk. Recommended by the chat that draws: the rule holds only for a bent-over trunk; in an upright squat the standing back is right
+- [ ] 7.5 How the looks were done: 6 steps and near pictures, not 12 or 24 steps, and the card of the drawer was read first. Decide: a second look for the most risky exercises, or an honest change of the scenario. Recommended: an honest change of the scenario, and a second look only for the films of 7.1 and 7.3

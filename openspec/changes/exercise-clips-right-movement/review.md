@@ -18,7 +18,7 @@ First verdict: not ready, 16 finds. I checked each find in the files before I ch
 | 13 | The program clips had no list | true, and the right number is 47 | list in NOT-DRAWN.md, task 4.0; clips with a recipe only in 3.9 |
 | 14 | 57 passed clips name one source | true | design 10: second source before a clip goes to the app |
 | 15 | Version numbers | true | design 2: two keys go on at v7 |
-| 16 | The yes is older than the page; cost too low | true | The Gate says it openly; about 16 million tokens. MAIN told me to use these words; Aakash gets the page and can stop it at any time |
+| 16 | The yes is older than the page; cost too low | true | The Gate says it openly; about 16 million tokens. MAIN told me to use these words; the owner gets the page and can stop it at any time |
 
 ## Second round (20:31 to 20:33): "pass after the changes"
 Closed: 1, 2, 4, 5, 7, 8, 9, 12, 13, 14. What it still wanted, and what I did:
@@ -30,7 +30,7 @@ Closed: 1, 2, 4, 5, 7, 8, 9, 12, 13, 14. What it still wanted, and what I did:
 | 10: a tool writes a recipe only when all checks pass | impact map: zero FAIL and Error lines for every relative |
 | 11: the one old line in again.jsonl | task 1.4 |
 | 15: lateral_raise never becomes v7 | task 1.4 |
-| 16: Aakash has not read the page | stays open and is said in the Gate; he gets the page with the next report. The work itself is his own order (two quotes, typed by him). MAIN told me to go on |
+| 16: the owner has not read the page | stays open and is said in the Gate; he gets the page with the next report. The work itself is his own order (two quotes, typed by him). MAIN told me to go on |
 | New 1: 65 for flat dumbbells hides the chest | true: 130/13, proven by a picture |
 | New 2: CAM_ in presses.py writes the old angles back | tasks 2.2, 3.1, 3.2 name CAM_ and smith.py |
 | New 3: benches in other checks | task 1.2: one function for all four checks |
