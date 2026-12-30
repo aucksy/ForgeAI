@@ -1,0 +1,20 @@
+# Tasks: setup-step-location (R-1424, F664)
+
+## 1. Tests
+- [ ] 1.1 supabase/tests/0235_setup_step_location.sql (S8, S11, the mark, an unknown name, two runs) and supabase/tests/0155_setup_ticks.sql (the first look leaves the mark out). Proof: the cloud check.
+- [ ] 1.2 apps/dashboard/test/crm/getStarted.test.ts, setupState.test.ts, checkinSpot.test.ts, browserOnlyGymChoices.test.ts, whatsNew.test.ts (S1, S3, S5, S6, S7, S10). Proof: the cloud check.
+- [ ] 1.3 apps/dashboard/e2e/setup-location-uat.spec.mjs (S1 to S10, S12 to S14; 360 dark and computer; Hinglish) and apps/dashboard/e2e/checkin-spot.spec.mjs, r1000-setup-ticks-uat.spec.mjs, support.mjs. Proof: the cloud check and its pictures.
+
+## 2. Build
+- [ ] 2.1 supabase/migrations/0235_setup_step_location.sql. Proof: 1.1.
+- [ ] 2.2 apps/dashboard/src/crm/logic/getStarted.ts, setupState.ts, setup/api.ts, shop/checkinSpotApi.ts, ui/useSpotStep.ts, ui/GetStartedCard.tsx. Proof: 1.2, 1.3.
+- [ ] 2.3 apps/dashboard/src/crm/ui/CheckinSpotCard.tsx, ui/screens/LocationStep.tsx, CrmApp.tsx, logic/checkinSpot.ts, lang/hinglish.ts. Proof: 1.3.
+- [ ] 2.4 apps/dashboard/src/crm/logic/whatsNew.ts (one line with a go button), deploy/panel/helpArticles.js (2 articles), docs/system-map/features.json. Proof: 1.2.
+
+## 3. Check and land
+- [ ] 3.1 A fresh critic, openspec/changes/setup-step-location/review.md. Proof: each point answered there.
+- [ ] 3.2 Cloud check with the database, openspec/changes/setup-step-location/verify.md. Proof: the run id there.
+- [ ] 3.3 docs/OWNER-INBOX.md row F664 with the landing. Proof: same push.
+- [ ] 3.4 Live after Aakash's yes: supabase/migrations/0235_setup_step_location.sql and the panel. Proof: the line in docs/qa/live-db-changes.txt.
+
+## Open from build
