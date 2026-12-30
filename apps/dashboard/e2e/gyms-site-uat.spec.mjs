@@ -363,6 +363,32 @@ for (const [name, path, en, hi] of [
   });
 }
 
+test('G7 R-1423: the gym page offers setup support and promises no visit, English and Hindi, 360 wide', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const errors = await serve(page);
+  await page.goto('https://gyms.mettleup.fit/');
+  await page.addStyleTag({ content: '#dock, .dock { display: none !important; }' });
+  const ask = page.locator('details').filter({ has: page.locator('summary[data-hi*="सेटअप सपोर्ट"], summary[data-hi*="सेटअप में मदद"]') });
+  const start = page.locator('#start');
+  for (const [lang, q, answer, line, form] of [
+    ['en', 'Do you help with setup?', 'Yes, we provide setup support. Leave your number below.', 'Set it up yourself in 2 minutes. We also provide setup support.', 'Need setup support?'],
+    ['hi', 'क्या आप सेटअप में मदद करते हैं?', 'हाँ, हम सेटअप सपोर्ट देते हैं। नीचे अपना नंबर दीजिए।', 'खुद 2 मिनट में सेटअप करें। हम सेटअप सपोर्ट भी देते हैं।', 'सेटअप सपोर्ट चाहिए?'],
+  ]) {
+    if (lang === 'hi') await page.locator('#lang').click();
+    await expect(ask.locator('summary')).toHaveText(q);
+    await expect(ask.locator('p')).toHaveText(answer);
+    await expect(start.locator('.lede')).toHaveText(line);
+    await expect(start.locator('.f-h')).toHaveText(form);
+    await expect(page.locator('body')).not.toContainText(lang === 'hi' ? 'आपके जिम में आपके साथ' : /set it up with (you|me)/);
+    await ask.scrollIntoViewIfNeeded();
+    if (lang === 'en') await ask.locator('summary').click();
+    await noSideways(page);
+    await ask.screenshot({ path: `${DIR}/r1423-question-${lang}.png` });
+    await start.screenshot({ path: `${DIR}/r1423-start-${lang}.png` });
+  }
+  expect(errors).toEqual([]);
+});
+
 test('G7 R-1246: the Pro mark in the list of the member app, English and Hindi, 360 wide', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const errors = await serve(page);
