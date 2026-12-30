@@ -54,13 +54,10 @@ with it behaves oddly, push without it. First real upload with it: try/apple-wat
 9 minutes 47 seconds with the checks on the laptop. The sending alone was not timed, so the gain is not proven yet.
 
 **Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
-due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds each
-land branch whose own files touch that lock's area ("held: ... TF-nnn ..."; wait-guard, 17 Dec 2026): a phone test
-fault holds branches that change app code or phone tests (apps/mobile/src/, apps/dashboard/src/,
-apps/dashboard/e2e-live/, apps/mobile/qa/, .maestro/); another test fault, branches that change apps/, deploy/,
-packages/, supabase/ or a .test/.spec file; a card fault, branches that change docs/changes/; a checker fault,
-branches that change checks; any other cause, every branch. It holds them until a branch builds that lock (the
-check, plus its commit as the row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See
+due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). An overdue lock holds NO branch since 30 Dec
+2026 (owner: "We made them, we can change them ... Anything that is blocking it, we can change it"). The robot prints a
+WARNING on a land branch whose own files touch the lock's area and whose commits name the card that owes it, and lands
+it. The weekly review reads the list. See
 what is due:
 `python scripts/ci/test_faults.py report` (each OWED line shows its due day) or `test_faults.py overdue`.
 
