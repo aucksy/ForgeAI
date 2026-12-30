@@ -13,11 +13,11 @@ A clip SHALL count as finished only when somebody who did not draw it learned th
 
 #### Scenario: The checker does not lean on the card of the drawer
 - **WHEN** the independent look starts
-- **THEN** the checker first writes its own start, end and must-not lines from the app's steps and both source links, and only after that opens the film and the card; a difference between the two cards is not OK
+- **THEN** the checker first writes its own start, end and must-not lines from the app's steps and both source links, and only after that opens the film and the card; a difference between the two cards is not OK; this holds for every look from 31 Dec 2026 on (before, the reader got the film, the steps and the card together; those looks are not done again)
 
 #### Scenario: The film is judged, not five pictures
 - **WHEN** a clip is judged
-- **THEN** the checker sees 12 frames over the whole loop, 24 frames for a movement with phases, and for each loaded hinge, squat or row also an exact side view at the lowest point
+- **THEN** the checker sees 12 frames over the whole loop, 24 frames for a movement with phases, and for each loaded hinge, squat or row also an exact side view at the lowest point; this holds for every look from 31 Dec 2026 on (before, the reader saw 5 or 6 steps of the film and near pictures of the start, the middle and the end; those looks are not done again)
 
 #### Scenario: A film made again under the same number
 - **WHEN** the film in READY is not the film of the OK (another fingerprint), or a newer version of the clip is there
@@ -47,8 +47,12 @@ A clip SHALL count as finished only when somebody who did not draw it learned th
 Each clip SHALL show a flat back under load, straight wrists, supported bodies and no cable near the throat, in every frame.
 
 #### Scenario: Back in a hinge
-- **WHEN** a deadlift, a good morning or a squat is measured
+- **WHEN** a hinge with a weight is measured (deadlift, Romanian deadlift, good morning, kettlebell swing, cable pull-through, kettlebell clean)
 - **THEN** the spine is at least 2.5 degrees flatter than in the standing body and is bent forward at no joint, and with a weight in the hands the shoulder joints stay at least 6 mm behind the spine line; a row is judged by an exact side view at its lowest point
+
+#### Scenario: Back in a squat
+- **WHEN** a squat, a split squat or a lunge is measured
+- **THEN** the spine is at no joint rounder than in the standing body, from the top to the lowest point (decided 31 Dec 2026; source: Squat University, "How To Squat Correctly", https://youtu.be/my0tLDaWyDU?t=43, the spine carries load best when it is neutral; Renaissance Periodization, https://youtu.be/fEuYM-miK5U?t=144, no rounding)
 
 #### Scenario: Cable near the neck
 - **WHEN** a loaded cable runs from one side of the body to the other in front of it
@@ -56,7 +60,7 @@ Each clip SHALL show a flat back under load, straight wrists, supported bodies a
 
 #### Scenario: Limits come from an expert
 - **WHEN** a limit of a check does not fit a repaired movement
-- **THEN** the limit changes only with an expert source, written in the CARDS.md of the tool before the next measuring
+- **THEN** the limit changes only with an expert source, written in the CARDS.md of the tool before the next measuring; this holds from 31 Dec 2026 on. Limits that were changed before stand in design.md; the two without an expert (rack pull lean, calf raise hand at the wall) are open task 7.6
 
 ### Requirement: The picture shows what is meant
 The camera SHALL show the set-up as it is.

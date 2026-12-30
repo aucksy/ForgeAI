@@ -62,14 +62,14 @@
    "sleeve": 0.42,
    "shaft_r": 0.016,
    "plates": [
-    0.225
+    0.15
    ],
    "plate_t": 0.045
   }
  },
  "camera": {
-  "yaw": 157,
-  "pitch": 14,
+  "yaw": 110,
+  "pitch": 7,
   "lens": 50,
   "fill": 0.9,
   "res": 768,
@@ -388,6 +388,7 @@
   "FA_BORDER": ".0026",
   "FA_MIN_STROKE": "19",
   "FA_EQ_STROKE": "5",
-  "FA_FRONT": "1"
+  "FA_FRONT": "1",
+  "FA_TRI": "1"
  }
 }

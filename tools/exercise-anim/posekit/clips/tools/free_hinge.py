@@ -13,9 +13,10 @@ def hang(th,l,n,x):   # hold = [out, forward, up] in the trunk's frame of arms n
     a=rad(th+l); return [x,n*math.sin(a),-n*math.cos(a)]
 def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     SE=["start","end"]; U=lambda a,b,c,d:[[0,"start"],[a,"end"],[a+b,"end"],[a+b+c,"start"],[a+b+c+d,"start"]]; J=lambda n:[f"p{i}" for i in range(n)]; HAM={**LEG,"FA_HAM":"1"}
+    import os; FLB={"spine03":[-2,0,0],"spine02":[-3,0,0]}; CA,ZA,CB,ZB,XB=map(float,os.environ.get("CLV","-11.2,0,-9.5,0,.046").split(",")); LA,HA,LB,HB=map(float,os.environ.get("SWG","0,3,1,6").split(",")); NA,PA,NB,PB=map(float,os.environ.get("ELB",".6275,-.6,.619,-.45").split(","))   # 31 Dec 2026: flat back as in the deadlifts (T/backflat.py: bend -5, shoulders behind the line of the spine)
     # ---- kettlebell swing: the hips snap first, the arms are ropes, the bell floats up
     def ks(u):
-        eo=lambda b:(lambda x:x*(2-x))(min(1,u/b)); ei=max(0,(u-.15)/.85)**2; tb,sh=20.5*(1-eo(.80))+1.2,3.5*(1-eo(.80))+1.5; l=62*(1-eo(.88)); hy,hz=hips(tb,sh,.175); th=(22+51*ei)-l; return dict(root=root(hy,hz,l),lean=l,foot=[.302,0,.074,0,0,22,0],knee=[.56,-.90,0],hold=hang(th,l,.6275,.045),handle=[-1,0,0],pole=[.8,-.6,0],bones={**NECK,"clavicle.L":[0,-13*(1-u),0],"neck01":[-5*(1-u),0,0],"head":[-6*(1-u),0,0]})
+        eo=lambda b:(lambda x:x*(2-x))(min(1,u/b)); ei=max(0,(u-.15)/.85)**2; tb,sh=20.5*(1-eo(.80))+1.2,3.5*(1-eo(.80))+1.5; l=(62+LA)*(1-eo(.88)); hy,hz=hips(tb,sh,.175); th=(22+HA+51*ei)-l; return dict(root=root(hy,hz,l),lean=l,foot=[.302,0,.074,0,0,22,0],knee=[.56,-.90,0],hold=hang(th,l,NA,.045),handle=[-1,0,0],pole=[.8,PA,0],bones={**NECK,**FLB,"clavicle.L":[CA,-13*(1-u),ZA],"neck01":[-5*(1-u),0,0],"head":[-6*(1-u),0,0]})
     def kt(q,I):
         h=np.asarray(q["hand.L"][:3],float)*[0,1,1]; s=(np.asarray(I["L"]["sh"],float)+I["R"]["sh"])/2*[0,1,1]; d=un(h-s); g=lambda k,x=0:(h+d*k+[x,0,0]).tolist(); return {"b":g(.165),"hl":g(0,.088),"hr":g(0,-.088),"kl":g(.09,.062),"kr":g(.09,-.062)}
     CH["kettlebell_swing"]=C_("Kettlebell Swing","glutes hamstrings","lower_back abs",82,8,[[0,"start"],[.70,"end"],[.80,"end"],[1.60,"start"]],SE,{},fn=ks,parts=5,knots=49,at={"start":0,"end":1},env=HAM,track=kt,place="free",hand="bar",
@@ -23,7 +24,7 @@ def add(CH,C_,LEG,NECK,CROSS,EAR,PLATE,LATS):
     # ---- cable pull-through: hips back, the rope draws the straight arms between the legs
     PL=np.array([0,1.22,.17])
     def pt(u):
-        tb,sh=21*u+2.5,1.5-1.5*u; l=68*u; hy,hz=hips(tb,sh,.219); th=25-54*u; return dict(root=root(hy,hz,l),lean=l,foot=[.338,0,.074,0,0,23,0],knee=[.57,-.84,0],hold=hang(th,l,.619,.046),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,-.45,0],bones={**NECK,"clavicle.L":[0,-9-4*u,0],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
+        tb,sh=21*u+2.5,1.5-1.5*u; l=(68+LB)*u; hy,hz=hips(tb,sh,.219); th=25+HB-54*u; return dict(root=root(hy,hz,l),lean=l,foot=[.338,0,.074,0,0,23,0],knee=[.57,-.84,0],hold=hang(th,l,NB,XB),square=True,handle=[0,-math.cos(rad(th)),math.sin(rad(th))],pole=[1,PB,0],bones={**NECK,**FLB,"clavicle.L":[CB,-9,ZB],"neck01":[-5*u,0,0],"head":[-6*u,0,0]})
     def rope(q,I):
         o={}; l,r=(np.array(q["hand."+s][:3])*[m,1,1] for s,m in(("L",1),("R",-1))); m=(l+r)/2; k=m+un(PL-m)*.24; o["k"]=k.tolist()
         for s,h,m_ in(("l",l,1),("r",r,-1)):

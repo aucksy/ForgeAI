@@ -10,7 +10,7 @@ import sys,os,json,time,copy
 T0=time.time(); KEY=sys.argv[1]; HERE="D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/"; WT="D:/Apps/ForgeAI/wt-tbar-clip/tools/exercise-anim/"
 CH={
  "wide_grip_bench_press":dict(base="barbell_bench_press",name="Wide-Grip Bench Press",primary=["chest"],secondary=["front_delts","triceps"],gx=.395,touch=.10,end=dict(upright=1)),
- "close_grip_bench_press":dict(base="barbell_bench_press",name="Close-Grip Bench Press",primary=["triceps"],secondary=["chest","front_delts"],gx=.23,touch=.19,set={"camera.yaw":157,"camera.pitch":14},start=dict(pole=[.5,-.4,-.7]),end=dict(upright=1)),
+ "close_grip_bench_press":dict(base="barbell_bench_press",name="Close-Grip Bench Press",primary=["triceps"],secondary=["chest","front_delts"],gx=.23,touch=.19,set={"camera.yaw":110,"camera.pitch":7,"props.bar.plates":[0.15],"env.FA_TRI":"1"},start=dict(pole=[.5,-.4,-.7]),end=dict(upright=1)),
  "reverse_grip_bench_press":dict(base="barbell_bench_press",name="Reverse-Grip Bench Press",primary=["triceps","chest"],secondary=["front_delts"],gx=.235,palms="face",touch=.14,set={"camera.yaw":157,"camera.pitch":14,"env.FA_MIN_STROKE":"9"},start=dict(pole=[.46,-.046,-.885]),end=dict(pole=[-.03,-.75,-.66])),
  "reverse_grip_lat_pulldown":dict(base="lat_pulldown",name="Reverse-Grip Lat Pulldown",primary=["lats"],secondary=["biceps","upper_back"],
    copy={"env.FA_SHAPES.mid_back":"env.FA_SHAPES.lower_traps"},gx=.235,palms="face",start=dict(pole=[.26,.76,-.59],elbow=20),end=dict(clavicle=[-10,0,-16],pole=[.16,-.17,-.96])),
@@ -125,7 +125,7 @@ def diff(a,z,p=""):
     if isinstance(a,list) and isinstance(z,list) and len(a)==len(z) and any(isinstance(x,dict) for x in a): return [x for i,(m,n) in enumerate(zip(a,z)) for x in diff(m,n,f"{p}[{i}]")]
     return [] if a==z else [p[1:]]
 def machine(c):
-    o=barbell(c) if not LAT else [(K.cyl(a,z,bar["r"],16),COL["rubber"]) for l in[BG.lat_line(c,bar)] for a,z in zip(l,l[1:])]; mv=lambda p:np.array(p["rest"])+[0,0,p["from"]-c[2]] if "counter" in p else np.array(c)+p["loc"]
+    o=barbell(c,S["props"]["bar"]["plates"][0],S["props"]["bar"]["shaft"]) if not LAT else [(K.cyl(a,z,bar["r"],16),COL["rubber"]) for l in[BG.lat_line(c,bar)] for a,z in zip(l,l[1:])]; mv=lambda p:np.array(p["rest"])+[0,0,p["from"]-c[2]] if "counter" in p else np.array(c)+p["loc"]
     for p in S.get("machine",{}).get("parts",[]):
         for sx in((1,-1) if p.get("mirror") else(1,)):
             f=lambda v:mv(v) if isinstance(v,dict) else np.array(v,float)*[sx,1,1]
