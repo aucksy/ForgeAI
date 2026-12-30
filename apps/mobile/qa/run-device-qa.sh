@@ -4374,7 +4374,7 @@ part_u1428look() {
   sleep 3
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
-    for k in 1 b old; do uat_flow "u1428look_$k" u1428-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; done
+    for k in 1 b old; do uat_flow "u1428look_$k" u1428-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; uat_flow "u1428look_gym_$k" u1428-gym-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; done
   else
     log "u1428look: no shop gym, flows skipped"; rc=1
   fi

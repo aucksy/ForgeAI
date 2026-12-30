@@ -111,7 +111,7 @@ This is one change in two parts and one app release (37 tasks): a part alone wou
 
 ## Gate
 Lane: Full
-Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217
+Chat: f53e6344-7efc-43bd-8093-a9f1de8f4dfd
 Source: new work
 Critic review: openspec/changes/plus-for-life/review.md (goldfish-critic, 28 Dec 2026, 13 finds, all answered in the plan)
 Owner yes: "I'm good with everything" (29 Dec 2026 08:18:06 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217; his answer to question 69, the look of both features, with the real pictures of both boards. His order to build: "So you have to get this made and tested by Wednesday afternoon.", 28 Dec 2026 22:56:54 IST)

@@ -193,6 +193,7 @@
     "u1410-look.yaml": "R-1410 pictures for the owner only (part u1410look, only=u1410look, ALONE_PARTS); the flow of the rule itself is uat-rel-r872-strip.yaml in part uat.",
     "u1425-look.yaml": "R-1425 pictures and films for the owner's choice only (part u1425look, only=u1425look, ALONE_PARTS), with made-up server answers; the flows of part u1405 prove the behaviour.",
     "u1177-look.yaml": "R-1177 one picture of an open workout for the website only (part u1177look, only=u1177look, ALONE_PARTS), lab branch only; no check of the app.",
+    "u1428-gym-look.yaml": "R-1428 the last picture of the small video button, for the owner's choice only (part u1428look, only=u1428look, ALONE_PARTS), lab branch only, with made-up links; the flows of part u1131g prove the behaviour.",
     "u1428-look.yaml": "R-1428 pictures of the small video button for the owner's choice only (part u1428look, only=u1428look, ALONE_PARTS), lab branch only, with made-up links; the flows of part u1131g prove the behaviour.",
     "u1405-look.yaml": "R-1405 pictures for the owner's yes only (part u1405look, only=u1405look, ALONE_PARTS), with made-up server answers; the flows of part u1405 prove the behaviour.",
     "u1208d-near.yaml": "R-1208 pictures for the owner's yes only (part u1208d, only=u1208d, ALONE_PARTS), with a made-up spot and made-up answers; the flows of task 3.12 prove the real parts.",

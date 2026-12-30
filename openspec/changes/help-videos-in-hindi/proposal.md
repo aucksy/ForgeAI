@@ -64,7 +64,7 @@ Out of scope: the address `/api/videos`, the web join page and the help article 
 ## Gate
 
 - Lane: Standard
-- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
+- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3, f53e6344-7efc-43bd-8093-a9f1de8f4dfd (the new Mobile Apps chat took it over, swap of the chats, 30 Dec 2026)
 - Source: new work
 - Critic review: done 25 Dec 2026, go after repairs, 11 finds, all taken in (review.md)
 - Preview: no: he asked for it in this release and sees real pictures first

@@ -50,21 +50,23 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^(Import 49 workouts|Add 49 new workouts|Replace with 49 workouts)$'
-- tapOn: '^(Import 49 workouts|Add 49 new workouts|Replace with 49 workouts)$'
+      FIND: '^(Import|Add|Replace with) [0-9]+ (new )?workouts$'
+- takeScreenshot: u1177-9-import-count
+- tapOn: '^(Import|Add|Replace with) [0-9]+ (new )?workouts$'
 # in-view: a confirm pop-up over the page; it does not scroll
 - tapOn:
     text: "^Replace$"
     optional: true
 # in-view: the result takes the page's place, at its top
 - extendedWaitUntil:
-    visible: "^49 workouts imported$"
+    visible: "^[0-9]+ workouts imported$"
     timeout: 300000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^49 workouts imported$'
+      FIND: '^[0-9]+ workouts imported$'
+- takeScreenshot: u1177-9-imported
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- the open workout
 - runFlow:
