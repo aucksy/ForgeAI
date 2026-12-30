@@ -49,6 +49,7 @@ import {
 import { withOnce } from './once.js';
 import { HELP_ARTICLES, helpArticlesFor } from './helpArticles.js';
 import { pagesAnswer, whyLine } from './helpPages.js';
+import { withNewApp } from './switches.js';
 import { giveBack, keyOf, takeQuestion } from './questionCredits.js';
 import { noteService } from './aiService.js';
 import { whoIsAsking } from './aiMatch.js';
@@ -354,6 +355,7 @@ async function answerHelp(request, env, now, opts) {
   const extra = request.method === 'POST' ? await extras(request) : { key: '', pushTo: '', memberKey: '' };
   const taken = await takeMessage(request, env, now);
   if (taken.refused) return taken.refused;
+  env = await withNewApp(env); // R-1408: the articles of the new app, from the day that it is out
   // The secret first: a phone that gives up waiting for the AI can still find the answer later.
   if (taken.id && (extra.key || extra.pushTo)) {
     try {

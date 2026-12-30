@@ -86,7 +86,7 @@ import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
 import { videosAnswer, videosNow } from './helpVideos.js';
-import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
+import { appBoot, deviceOf, goTo, handleAppLink, handleGetApp, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
 import { wellKnownResponse } from './wellKnown.js';
 
 const SUPABASE = 'https://hdxzqbdiokjklnypfisq.supabase.co';
@@ -161,6 +161,7 @@ export default {
     // R-411: the update screen's What's new lines, from our own server (GitHub's India download edge failed).
     if (url.pathname === '/app/whats-new.json') return handleWhatsNew(request, ctx);
     if (url.pathname === '/app' || url.pathname === '/app/') return handleAppLink(request, env);
+    if (url.pathname === '/get-app' || url.pathname === '/get-app/') return handleGetApp(request, env); // R-1408: the page for everyone
     if (url.pathname === '/app/apk') return latestApk(ctx);
     const bundle = /^\/dl\/(v[0-9]+\.[0-9]+\.[0-9]+)\.aab$/.exec(url.pathname);
     if (bundle) return playBundle(request, bundle[1], `mettleup-${bundle[1]}.aab`, 'application/octet-stream');
