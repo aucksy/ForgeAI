@@ -4,6 +4,15 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 30 Dec 2026 (00:30 to 05:08 IST): the last tests of version 0.89.0, Mobile chat
+- The version reached main at 05:08. The first plan was 05:45, so nothing was late.
+- Faulty tests, no app fault: TF-591 (two parts at the big text size) and TF-594 (phone conditions), in time-lost-to-faulty-tests.md. TF-594 is repaired on lab/checkin-offline-test and lands after the release.
+- REAL BUG, small, iPhone only: TF-595, runs 52557974669 and 52617818602. With a dead internet line the check-in page says "Your phone is offline" in place of "We could not reach the gym". The button stays and nothing is lost. Repaired in 0.89.0 (R-1142, 13a0d5897 and 213d69509), because the release check does not let a fault of a card of the version pass. That costs both whole phone rounds one more time, about 3 hours.
+- PROCESS, about 7 minutes of 26 phones: a lab push without [skip ci] started a try-out by itself; stopped by hand. PROCESS, about 8 minutes: the push check refused a new flow, because its small guards were not run on the laptop first.
+- PROCESS: 11 new parts are not in the whole phone round, so the release check wants them alone on the commit of the release. I saw that only at the release check of 05:32.
+- CLOUD, 29 Dec, TF-602, run 52505652336: one cloud Mac had no safe connection to the internet (ios-gate-qr), and Apple's test shop gave no prices to one phone (ios-r899-plus). No app fault.
+- Stops next time: a phone test that is written but never run may not stay open when its change goes into a version. A flow that scrolls is tried at both sizes before a round. A changed flow goes through the flow guards on the laptop before its push.
+
 ## 29 Dec 2026 (16:55 to 17:38 IST): the next gym panel landed later, Admin and HQ chat
 - Faulty test, 30 machine minutes on 1 phone, and about 40 minutes of waiting: TF-582, in time-lost-to-faulty-tests.md.
 - REAL BUG: none that stops the desk. Rows of the page More move when the server answers; that is a small thing for later.
