@@ -4,11 +4,20 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 31 Dec 2026 (00:00 to 03:30 IST): the night of three landings for the evening step, main chat
+- No release and no live step was late. The first landing (calm Today page, free offer numbers) came to main at 03:23, about 2.5 hours later than planned.
+- FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-622, two red whole runs of the first landing (52810081702, 49 machine minutes of red parts; 52822100047, 31), and TF-623, a try-out of the look at the database (52822882697, 1 machine minute, 6 minutes of waiting).
+- REAL BUG, 20 machine minutes, found before main: run 52805486865, the whole run of the new gift rule (30 Dec, 23:14). On a small Android phone, in Hinglish, the Google Play button of the page "Get the app" ended 24 points under the first screen. Repaired in e21915552; the next whole run (52814635587) is green.
+- PROCESS, 8 machine minutes: run 52839079890, the quick check of the second landing. Two join commits change a test file, but their titles named no row. The card of R-1424 names both commits now.
+- PROCESS, about 35 minutes of waiting: one push of a try-out branch did not go up, because one check on the laptop took more than its limit of 10 minutes. The same tests ran on a build branch.
+- Stops next time: a change of the pretend gym server runs all browser tests in a try-out before the landing; each join commit names its row in the title; the slow laptop check is measured in the weekly review of 1 January.
+
 ## 30 Dec 2026 (04:22 to 04:45 IST): two red quick checks of three small desk batches, Admin and HQ chat
 - PROCESS, 15 machine minutes and about 25 minutes of waiting. No release and no landing was held up.
 - Run 52631526494 (TF-598): the list of counts that are never 1, a hidden name used by no test, and a button that could stay grey. Run 52633990833: only the three work cards were missing; all tests were green.
 - REAL BUG: none that a user would meet. The grey button is written in a safer way now.
 - Stops next time: my push script runs the five cheap checks at home before the push (browser test lint, grey buttons, hidden names, cards, fault log).
+- TF-607, PROCESS, 10 machine minutes: run 52664110961, a try-out of the daily alert. Two word rules rightly stopped my own new lines; the words are right now. In the same run the time test of a big gym asked before the database had counted its 120,000 rows; it counts them first now (19c4635d7, row TF-610).
 
 ## 30 Dec 2026 (04:03 to 05:36 IST): two red quick checks of two server batches, Websites chat
 - Run 52628434137 (R-1416): CHECKER, 9 machine minutes. Our guard for old words read a price writer inside a test as a text to look for. TF-597, in time-lost-to-faulty-tests.md. Repaired in 3bf56e421, with a test.
@@ -794,6 +803,7 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - TF-577, run 52474167050 (release build of the first tag of 0.88.0): PROCESS. The build stopped at its gate because the check of the tagged commit was red (TF-572). The repair touched a panel file, so the release check also wanted the journeys test (70 minutes); nobody had read the list of needed runs first. 0.88.0 was stopped; all of it is in 0.89.0. From now on the phone gate is read in the minute the release commit is up, not after the runs.
 - Film run 52513968554 (no number: the films are no app test; drawing of 12 exercise films, 17:17): PROCESS. The drawing code used a module that it did not import, so 1 of 12 films stopped; 27 minutes. The code is repaired, and a check for names that do not exist runs before each upload of the film code.
 - 28 Dec 2026, evening (no run was red): PROCESS. (a) A push to main had "[skip ci]" in its title, so no check started and the next chat waited about 50 minutes for a run that never came. (b) The Websites chat cancelled a run that another step still needed; it ran again, about 1 hour. Proposed locks: the push check refuses "[skip ci]" on main (waits for MAIN); the cancel tool asks who needs the run.
+- TF-589, runs 52577629242 and 52577726310 (quick checks of two website branches, 29 Dec, 23:20): PROCESS. All tests were green. Two rows of the test-fault log had a cause name that is not in the list, so the check of the log was red; about 15 minutes of two cloud machines and one more round. The push scripts of the Websites chat now run the check of the log first.
 - TF-586, run 52551510325 (iPhone tests of 0.89.0): PROCESS. The run did not start: GitHub refuses a run group name of 400 letters or more, and our list of 28 tests made 407. Repaired in 543bd5ab2 with a test. Price: the night runs started 35 minutes later.
 - TF-590, run 52579761956 (quick check of safe buying): PROCESS. The date guard was not run on the laptop first. Repaired; one command runs all small guards now. Price: 5 minutes of one machine.
 - TF-595, runs 52557974669 and 52617818602 (iPhone test of a dead internet line, 0.89.0): APP_BUG, small, iPhone only. The check-in page says "Your phone is offline" in place of "We could not reach the gym". Known problem of 0.89.0; repair is the first job after the release (R-1142). Price: about 75 minutes of one iPhone machine.

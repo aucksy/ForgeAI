@@ -108,3 +108,13 @@ The fresh reader read 9de4b6134: 32 PASS, 7 not proven, 2 faults. The builder re
 Nothing of the older page is lost. No line or button that opens a wrong page was found. The desk still sees what one person owes, and the price of a plan that somebody asks for, as before; no sum of the gym was found for the desk in the code.
 
 Before the landing (31 Dec 2026): two whole runs were red because of the pretend gym server of the browser tests, not because of this change (52810081702 and 52822100047, TF-622). After the repair: the small run 52828636986, 224 of 224 browser tests in 32 files; the quick check 52832571569; the whole big check 52833889389 on commit 49eaf5b4e, all green: all browser tests, unit tests, database tests, watch tests. The same commit then landed. Desk and phone together: 52810678930 (before the repair of the tests), green.
+
+After the landing (31 Dec 2026): a second whole run of the landed page was red (52848042030, TF-625). A real fault of this change: the front desk opens the alert of a join request, signs in with a one-time code, and the PIN question ends before the records are read again. The form then opened in a closed card: nobody saw it, and the page did not scroll. A tap on "Review" showed it (tried on the old page, phone and computer, run 52855362421). Repaired in 00107e4cc. The plan had the state "a form is open when an alert is tapped" (scenario 7), but not the order "the form closes first, the records come after it"; the old test had an answer at once, so 5 of 6 whole runs were green.
+
+| Scenario | Proof | Result |
+| --- | --- | --- |
+| The PIN question is closed before the records are read | desk-side-parts "TF-625", 8 tests: phone and computer, PIN saved and closed. The old page: all 4 request tests red. The repaired page: 24 of 24 green, each test 3 times (run 52857242036). 12 pictures read | PASS |
+| An alert about money, a message, a question, "stopped coming" or the news | the same 8 tests: nothing opens over Today, and the page scrolls | PASS |
+| Still works: the pages beside it | desk-side-parts, r1124-see-request, r1189-desk-side, today-jobs, desk-request-parts, each 2 times, green (runs 52854447413 and 52855362421) | PASS |
+
+Quick check of the repair with the setup step (commit cdd399728): 52858367604, green. Four of the new tests were wrong at first (52854894650, TF-627): they waited for a second read that only a request has.

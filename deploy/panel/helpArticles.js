@@ -312,7 +312,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Open "Messages & offers" (on a phone, under More). Only the owner can send. ' +
       '2. Under "Pick a message", choose a message and change the words if you want. ' +
       '3. Under "Who gets it", pick the group. ' +
-      '4. To send in the app, tap "Send in the app", then "Yes, send". You can also pick a day and time. ' +
+      '4. To send in the app, tap "Send in the app", then "Yes, send". You can pick a day and time. ' +
       '5. For members without the app, tap "WhatsApp one by one". Your WhatsApp opens with the words typed in. ' +
       '"Sent in the app" shows sent and planned messages, with a WhatsApp button until 7 days after they go out. Automatic reminders are under Reminders. App limits: 10 messages a day; offers and events 1 a day, 3 a week.',
     screens: ['apps/dashboard/src/crm/ui/screens/Messages.tsx'],
@@ -1201,9 +1201,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'On iPhone, everything is open: no "Plan" page. On Android phones: Profile, Settings, "Plan". ' +
       'Basic: workouts, history, 4 routines and 7 exercises of your own, rest timer, backup, export, 3 months of charts. Gym or trainer routines never count. ' +
-      'MettleUp Plus adds the watch app, older charts, suggested weight and reps, 1-rep max and plate calculators, unlimited routines and exercises. ' +
-      'New members get it free for 30 days. If you see the free-for-life offer, finish 4 workouts in the app to get it. Imported or typed-in ones do not count. ' +
-      'Members of a MettleUp gym, owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
+      'Plus adds the watch app, older charts, suggested weight and reps, 1-rep max and plate calculators, unlimited routines and exercises. ' +
+      'Your first 30 days are free. If you see the free-for-life offer, finish 4 workouts in the app to get it. Imported or typed-in ones never count. ' +
+      'MettleUp gyms give members, owners and desk staff Plus; they can get the offer when that ends. ' +
+      'Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
       'Your workouts never lock.',
     screens: ['apps/mobile/src/app/plus.tsx', 'apps/mobile/src/app/plus-for-life.tsx'],
   },

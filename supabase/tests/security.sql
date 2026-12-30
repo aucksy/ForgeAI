@@ -276,7 +276,7 @@ begin
   end loop;
   checks := checks + 1;
 
-  -- 4e. 0228: MettleUp Plus for life. The two tables, the helpers and the HQ functions are for the server only.
+  -- 4e. 0228, 0231: MettleUp Plus for life. The two tables, the helpers and the HQ functions are for the server only.
   foreach x in array array['anon', 'authenticated'] loop
     if has_table_privilege(x, 'public.plus_life_offer', 'select, insert, update, delete')
        or has_table_privilege(x, 'public.member_plus_life', 'select, insert, update, delete')
@@ -284,8 +284,14 @@ begin
        or has_function_privilege(x, 'public._plus_life_twin(uuid)', 'execute')
        or has_function_privilege(x, 'public._plus_life_counted(jsonb, date)', 'execute')
        or has_function_privilege(x, 'public._plus_life_given(public.member_plus_life)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_phone()', 'execute')
+       or has_function_privilege(x, 'public._plus_life_gym_plan(public.gym_members, boolean)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_by_gym(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_asleep(text)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_free(text)', 'execute')
        or has_function_privilege(x, 'public._plus_rows_go_with_copy()', 'execute')
        or has_function_privilege(x, 'public.hq_plus_life()', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life_most(int, text)', 'execute')
        or has_function_privilege(x, 'public.hq_plus_life_set(boolean, text)', 'execute') then
       fails := fails || ' 4e:' || x || ' can reach Plus for life'; end if;
   end loop;

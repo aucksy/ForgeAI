@@ -757,7 +757,7 @@ test('R-1408 /get-app: nobody is sent on, and each device sees its own first lin
     assert.deepEqual(p.went, []);
     assert.deepEqual([p.shown('ios'), p.shown('play'), p.shown('appstore-soon'), p.shown('computer'), p.shown('plain')], [true, true, true, false, false]);
     assert.deepEqual(p.els.stores.kids, [p.els.play], 'Google Play goes under the iPhone line');
-    assert.equal(p.els.shot.src, '/member-site/shot-last-time.webp');
+    assert.equal(p.els.shot.src, '/member-site/shot-workout.webp');
     assert.deepEqual(p.els.ios.before, [p.els['plus-iphone'], p.els['ios-now']], 'the gift card goes inside the iPhone part, above "What you can do now"');
     assert.equal(p.els.play.href, PLAY);
     assert.ok(p.els['appstore-soon'].classes.has('quiet'), '"Coming soon" is no button: it is grey on an iPhone too');
@@ -816,6 +816,13 @@ test('R-1408 MettleUp Plus: no line while the offer is off; each line only on it
   const on = { android: true, iphone: true };
   assert.deepEqual([lines(android, on), lines(iphone, on), lines(WINDOWS_PC, on)], [[true, false], [false, true], [true, true]]);
   assert.deepEqual(lines(iphone, { android: true, iphone: false }), [false, false], 'the 200 Android places are never told to an iPhone');
+  // R-1409 (30 Dec 2026): who trains at a MettleUp gym reads that Plus comes from the gym: one time on each device.
+  const gymLines = (opts, plus) => {
+    const p = openPage('get-app.html', '/get-app', { ...opts, app: forAll({ plus }) });
+    return (p.shown('plus-android') ? 1 : 0) + (p.shown('plus-iphone') && p.shown('plus-gym-iphone') ? 1 : 0);
+  };
+  assert.deepEqual([gymLines(android, on), gymLines(iphone, on), gymLines(WINDOWS_PC, on), gymLines(WINDOWS_PC, { android: false, iphone: true })], [1, 1, 1, 1]);
+  assert.match(page('get-app.html').match(/id="plus-android">.*<\/div>/)[0], /data-t="plusGym"/);
   // The same page at /app, where nobody asked for it.
   const old = openPage('get-app.html', '/app', { ...WINDOWS_PC, app: { device: 'other', play: PLAY } });
   assert.deepEqual([old.shown('plus-android'), old.shown('plus-iphone'), old.shown('peek')], [false, false, false]);
