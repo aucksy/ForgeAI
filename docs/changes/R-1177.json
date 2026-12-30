@@ -22,7 +22,7 @@
  "approved_by": "\"I want to remove the phrase set x of x to reduce the amount of information. So whenever we show the previous and then next, it says what set number it is. That can go.\" (24 Dec 2026, 10:42 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
  "status": "active",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
- "also_sessions": [],
+ "also_sessions": ["a0ba3353-c77b-4dc1-82e6-4af4abebe935"],
  "dark": false,
  "case": "A member lifts, taps Done and reads the watch for one second. Before, the page said \"Set 2 of 4\" between the name and the previous line, and the rest page said \"Next: set 3 of 4, 62.5 kg × 8\". With the change it says only what they need for the next set: \"Next: 62.5 kg × 8\".",
  "screens": [
@@ -61,6 +61,9 @@
   "docs/system-map/features.json",
   "docs/OWNER-INBOX.md",
   "PROGRESS.md",
+  "apps/dashboard/public/member-site/",
+  "apps/dashboard/public/home/",
+  "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
   "docs/changes/R-1177.json"
  ],
  "gates": {

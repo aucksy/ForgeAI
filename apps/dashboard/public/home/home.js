@@ -317,7 +317,7 @@
     });
   })();
 
-  // The watch (R-325): next set, the dial turned (20 -> 22.5 kg), the tick: saved and resting. Real screens.
+  // The watch (R-325): next set, the crown turned (20 -> 22.5 kg), the tick: saved and resting. Real screens.
   (function () {
     var stage = $('watch-scene');
     if (!stage) return;

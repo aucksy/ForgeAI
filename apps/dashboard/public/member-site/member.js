@@ -16,7 +16,7 @@
 //  1. English / Hindi (kept per browser; the same switch as the gym page, public/home/home.js);
 //  2. on an iPhone, say the iPhone app is coming soon (the app is Android only for now);
 //  3. the scorecard scene: Previous, then Next lights up, then the "Beaten" stamp lands (loops while seen);
-//  4. the watch scene: real watch screens step through next set > dial > saved > rest over (loops while seen);
+//  4. the watch scene: real watch screens step through next set > crown > saved > rest over (loops while seen);
 //  5. "Send to my gym": the phone's share sheet, else WhatsApp / copy the link. The link opens the gym
 //     page with ?from=member, which its demo form saves as the lead's source (deploy/panel/leads.js);
 //  6. the header line on scroll and the phone-only bottom bar;

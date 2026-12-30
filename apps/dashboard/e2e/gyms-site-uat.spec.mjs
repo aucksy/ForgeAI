@@ -337,6 +337,32 @@ for (const [name, path, sel, en, hi] of [
   });
 }
 
+// R-1177: the watch says "Turn the crown" and no longer counts the sets. Both pages show its real screens of today.
+for (const [name, path, en, hi] of [
+  ['gyms', '/', 'They turn the crown.', 'वे क्राउन घुमाते हैं।'],
+  ['members', '/member-site/index.html', 'Turn the crown.', 'क्राउन घुमाएं।'],
+]) {
+  test(`G7 R-1177: the watch on the ${name} page, English and Hindi, 360 wide`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const errors = await serve(page);
+    await page.goto(`https://gyms.mettleup.fit${path}`);
+    await page.addStyleTag({ content: '#dock, .dock { display: none !important; }' });
+    const part = page.locator('section[aria-labelledby="watch-h"]');
+    for (const [lang, words] of [['en', en], ['hi', hi]]) {
+      if (lang === 'hi') await page.locator('#lang').click();
+      await part.scrollIntoViewIfNeeded();
+      await expect(part.locator('#watch-beats')).toContainText(words);
+      await expect(part.locator('#watch-scene .watch')).not.toHaveAttribute('aria-label', /[0-9] of [0-9]/);
+      const sizes = await part.locator('.face img').evaluateAll((all) => Promise.all(all.map(async (i) => { i.loading = 'eager'; await i.decode(); return i.naturalWidth; })));
+      expect(sizes.length).toBeGreaterThan(2);
+      expect(sizes.every((w) => w === 360)).toBe(true);
+      await noSideways(page);
+      await part.screenshot({ path: `${DIR}/r1177-watch-${name}-${lang}.png` });
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
 test('G7 R-1246: the Pro mark in the list of the member app, English and Hindi, 360 wide', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const errors = await serve(page);
