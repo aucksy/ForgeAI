@@ -24,7 +24,7 @@ The card was put where its setting belongs, and nobody asked how a new owner fin
 
 ## Gate
 - Lane: Standard
-- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
+- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8, taken over on 30 Dec 2026 (chat swap) by e2744821-a99c-4af6-b39c-9b21261fe330
 - Source: his own request
 - Owner yes: "Before I forget, we have to add the location configuration, or sorry, the location enablement in the admin user as part of the initial setup. So today we have like 9 steps in the set up your gym journey. So add the enable location, telling them the reason that it's for users to basically mark their attendance automatically when they log their workout in the gym." (30 Dec 2026, 08:21 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
 - Preview: no: it changes the gym panel and the server, not the Android app
