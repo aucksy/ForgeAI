@@ -24,6 +24,7 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
@@ -107,6 +108,7 @@ export function InviteScreen() {
   const [look, setLook] = useState<Look>(code ? { state: 'loading' } : { state: 'none' });
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [quietWaits, setQuietWaits] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   // R-917 (owner, 18:35 IST "On by default"): the shown switches start ON; a hidden one is never saved on.
@@ -490,8 +492,21 @@ export function InviteScreen() {
     if (standing === 'same') void claimIfJoined(link);
   }, [standing, link]);
 
+  // R-1428: the join page of a gym this phone is not in yet (JoinQuiet with host "app" below) has a video button.
+  const quietShows = look.state === 'found' && hydrated && !opening && !heldTitle && !quietVerified && quietFresh && Boolean(code);
+
   return (
-    <Screen title={(quietVerified || quietFresh || heldTitle) && look.state === 'found' ? undefined : 'Join your gym'} onBack={onBackPress}>
+    <Screen
+      title={(quietVerified || quietFresh || heldTitle) && look.state === 'found' ? undefined : 'Join your gym'}
+      onBack={onBackPress}
+      right={
+        quietShows ? (
+          <View style={{ alignSelf: 'center' }}>
+            <HelpVideoButton kind="join" spot="quiet" busy={quietWaits} />
+          </View>
+        ) : undefined
+      }
+    >
       {look.state === 'loading' || !hydrated || opening ? (
         <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }}>
           <ActivityIndicator color={color.accent} />
@@ -526,6 +541,7 @@ export function InviteScreen() {
           route={heldRoute(routeWord(params.then), routeWord(params.from))}
           beforeJoin={under18Stop}
           onLater={(_gym, names) => laterWith(names ?? null)}
+          onWait={setQuietWaits}
           onNames={(n) => {
             quietNames.current = n;
           }}

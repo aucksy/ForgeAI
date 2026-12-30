@@ -29,8 +29,8 @@ export function useLifeCard(): { name: string; day: string; words: LifeCardWords
     };
   }, []);
   const shown = lifeLookQa().name ?? name ?? '';
-  // Always with the year: it is the date on a card. "30 Dec 2026".
-  const day = givenOn ? `${tinyDate(givenOn)} ${givenOn.slice(0, 4)}` : '';
+  // Always with the year: it is the date on a card. "Since 30 Dec 2026".
+  const day = givenOn ? LIFE_CARD.since(`${tinyDate(givenOn)} ${givenOn.slice(0, 4)}`) : '';
   return {
     name: shown,
     day,

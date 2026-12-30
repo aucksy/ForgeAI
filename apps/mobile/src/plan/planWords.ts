@@ -29,7 +29,8 @@ const PAID_LINE = {
   // R-698 (owner yes, 5 Dec 2026 ~23:15 IST): "every exercise" was untrue (a move never done has nothing to suggest from).
   weights: 'Suggested weight and reps, from your own past workouts',
   calculators: 'The 1-rep max and plate calculators',
-  exercises: `More than ${FREE_OWN_EXERCISES} exercises of your own`,
+  // Not "More than 7": on the page of the gift nobody has read of a limit yet (2 fresh readers, 30 and 31 Dec 2026).
+  exercises: 'As many exercises of your own as you like',
 } as const;
 
 export const PLUS_WORDS = {
@@ -247,9 +248,14 @@ export const LIFE = {
 /**
  * R-1425: the words on the member card (the page of the gift, and the Plan page). "First members" with no number: a place of
  * a paused gift goes to a second member (plus-gift-two-pools), and the card stays for life. "Free for life" is not on it: the
- * headline of the gift page and the line under the card on the Plan page say it.
+ * headline of the gift page and the line under the card on the Plan page say it. "Since", because a day alone on a bank card
+ * reads as the day it ends (fresh reader, 30 Dec 2026).
  */
-export const LIFE_CARD = { line: 'One of our first members', spoken: `Your ${PLUS_NAME} card` } as const;
+export const LIFE_CARD = {
+  line: 'One of our first members',
+  since: (day: string): string => `Since ${day}`,
+  spoken: `Your ${PLUS_NAME} card`,
+} as const;
 
 /**
  * R-1425: the 4 best things, open on the page of the gift; `line` = the line of the Plus list that says the same. iPhone has

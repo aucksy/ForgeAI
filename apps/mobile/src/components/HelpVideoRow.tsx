@@ -127,7 +127,7 @@ function SmallButton({ kind, spot, words = 'join', busy = false, url, hidden = f
       testID={hidden ? undefined : `help-video-${kind}-${spot}`}
     >
       {look === 'b' ? (
-        <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: color.accentSoft, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 36, height: 36, marginRight: space.xs, borderRadius: radius.pill, backgroundColor: color.accentSoft, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
           <PlaySign size={16} />
           <View style={{ position: 'absolute', top: -4, right: -4, width: 17, height: 17, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Text allowFontScaling={false} style={{ fontFamily: type.bodySemi, fontSize: 11, lineHeight: 15, color: color.onAccent }}>

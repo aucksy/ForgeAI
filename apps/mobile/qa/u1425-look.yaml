@@ -81,7 +81,7 @@ appId: com.mettleup.app
       # in-view: the list opened just under the tap; a longer page moves to it by itself
       - assertVisible: "^The 1-rep max and plate calculators$"
       # in-view: the line right under it
-      - assertVisible: "^More than 7 exercises of your own$"
+      - assertVisible: "^As many exercises of your own as you like$"
       # why: a thing that a tile says does not stand in the list too
       - assertNotVisible: "^Charts older than 3 months$"
       - takeScreenshot: u1425-2-all

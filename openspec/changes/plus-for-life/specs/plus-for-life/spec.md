@@ -262,7 +262,7 @@ On iPhone the server SHALL count and keep the gift in the same way, and the app 
 - **THEN** the celebration shows once
 
 ### Requirement: The member card says no number of members
-The member card (on the gift page and on Your plan) SHALL show the logo, the PLUS label, the member's name, "One of our first members" and the day of the gift. It SHALL NOT say "the first 200 members", because the place of a paused gift can go to a second member and the card stays for life (plus-gift-two-pools). It SHALL NOT say "Free for life": the headline of the gift page and the line under the card on Your plan say it (MAIN, 30 Dec 2026).
+The member card (on the gift page and on Your plan) SHALL show the logo, the PLUS label, the member's name, "One of our first members" and the day of the gift with the word "Since" ("Since 30 Dec 2026"), because a day alone on a bank card reads as the day it ends. It SHALL NOT say "the first 200 members", because the place of a paused gift can go to a second member and the card stays for life (plus-gift-two-pools). It SHALL NOT say "Free for life": the headline of the gift page and the line under the card on Your plan say it (MAIN, 30 Dec 2026).
 
 #### Scenario: the card of a member who got a place that came back
 - **WHEN** a member opens the gift or Your plan
@@ -285,7 +285,7 @@ The gift page SHALL show 4 tiles and a button "See N more", where N is the count
 
 #### Scenario: open the rest on Android
 - **WHEN** a gift member taps "See 2 more"
-- **THEN** only "The 1-rep max and plate calculators" and "More than 7 exercises of your own" open, and the button says "See less"
+- **THEN** only "The 1-rep max and plate calculators" and "As many exercises of your own as you like" open, right under the 4 tiles, and the button under them says "See less"
 
 #### Scenario: Plus for life is not on sale
 - **WHEN** the gift page opens while Plus for life cannot be bought on this phone

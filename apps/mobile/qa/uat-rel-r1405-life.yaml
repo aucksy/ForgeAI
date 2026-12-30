@@ -165,7 +165,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: "^More than 7 exercises of your own$"
+            FIND: "^As many exercises of your own as you like$"
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -173,7 +173,7 @@ appId: com.mettleup.app
       - tapOn:
           id: "life-more"
       - extendedWaitUntil:
-          notVisible: "^More than 7 exercises of your own$"
+          notVisible: "^As many exercises of your own as you like$"
           timeout: 10000
 - runFlow:
     when:

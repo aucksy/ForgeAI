@@ -462,12 +462,15 @@ export default function FindGymScreen() {
 
   const helpButton =
     formShown || step.kind === 'none' ? (
-      <HelpVideoButton
-        kind="join"
-        spot="find"
-        words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}
-        busy={wait}
-      />
+      // In the middle of the title's line, and close enough that "Find my gym" stays on one line at 360 dp.
+      <View style={{ alignSelf: 'center', marginLeft: -space.md }}>
+        <HelpVideoButton
+          kind="join"
+          spot="find"
+          words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}
+          busy={wait}
+        />
+      </View>
     ) : undefined;
 
   return (

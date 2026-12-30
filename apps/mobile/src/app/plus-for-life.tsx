@@ -278,6 +278,19 @@ function Gift({ onDone }: { onDone: () => void }) {
             </Rise>
 
             <Rise t={words} i={3}>
+              {/* The 2 things stand right under the tiles, as one list; the button closes them from below. */}
+              {more || !folds ? (
+                <View style={{ gap: space.md, paddingTop: space.lg, paddingBottom: folds ? 0 : space.md }}>
+                  {rest.map((line) => (
+                    <View key={line} style={{ flexDirection: 'row', gap: space.md }}>
+                      <View style={{ marginTop: 2 }}>
+                        <Icon name="check" size={16} color={LIFE_LOOK.ember} />
+                      </View>
+                      <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.body, color: LIFE_LOOK.ink }}>{line}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {folds ? (
                 <Pressable
                   testID="life-more"
@@ -291,18 +304,6 @@ function Gift({ onDone }: { onDone: () => void }) {
                     <Icon name="chevron-right" size={16} color={LIFE_LOOK.peach} />
                   </View>
                 </Pressable>
-              ) : null}
-              {more || !folds ? (
-                <View style={{ gap: space.md, paddingTop: folds ? 0 : space.lg, paddingBottom: space.md }}>
-                  {rest.map((line) => (
-                    <View key={line} style={{ flexDirection: 'row', gap: space.md }}>
-                      <View style={{ marginTop: 2 }}>
-                        <Icon name="check" size={16} color={LIFE_LOOK.ember} />
-                      </View>
-                      <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.body, color: LIFE_LOOK.ink }}>{line}</Text>
-                    </View>
-                  ))}
-                </View>
               ) : null}
             </Rise>
           </ScrollView>

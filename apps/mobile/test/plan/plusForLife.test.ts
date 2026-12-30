@@ -301,7 +301,7 @@ describe('the words', () => {
       'Charts older than 3 months',
       'Suggested weight and reps, from your own past workouts',
       'The 1-rep max and plate calculators',
-      'More than 7 exercises of your own',
+      'As many exercises of your own as you like',
     ]);
     expect(lifeLine(1)).toBe('1 more workout and MettleUp Plus is yours, free for life. 200 places.');
     expect(accessLine({ all: true, why: 'gift' }, '2026-12-28')).toBe('MettleUp Plus is yours, free for life. Every feature is open.');
@@ -309,12 +309,12 @@ describe('the words', () => {
   });
   it('"See 2 more" opens only what the 4 tiles do not say, and counts it from the list', () => {
     expect(lifeBest(false).map((b) => b.text)).toEqual(['Suggested weights', 'MettleUp on your watch', 'Unlimited routines', 'Full chart history']);
-    expect(lifeMore(false)).toEqual(['The 1-rep max and plate calculators', 'More than 7 exercises of your own']);
+    expect(lifeMore(false)).toEqual(['The 1-rep max and plate calculators', 'As many exercises of your own as you like']);
     expect(LIFE.more(lifeMore(false).length)).toBe('See 2 more');
   });
   it('iPhone: no watch on the page; the calculators are a tile there, so 1 thing is left and it needs no button', () => {
     expect(lifeBest(true).map((b) => b.text)).toEqual(['Suggested weights', '1-rep max and plate calculators', 'Unlimited routines', 'Full chart history']);
-    expect(lifeMore(true)).toEqual(['More than 7 exercises of your own']);
+    expect(lifeMore(true)).toEqual(['As many exercises of your own as you like']);
   });
   it('each phone: the tiles and the opened lines are the whole Plus list, each line one time', () => {
     for (const iphone of [false, true]) {
@@ -323,7 +323,9 @@ describe('the words', () => {
     }
   });
   it('the member card names no number of members: a place of a paused gift goes to a second member', () => {
-    expect(LIFE_CARD).toEqual({ line: 'One of our first members', spoken: 'Your MettleUp Plus card' });
+    expect(LIFE_CARD).toMatchObject({ line: 'One of our first members', spoken: 'Your MettleUp Plus card' });
+    // A day alone on a bank card reads as the day it ends.
+    expect(LIFE_CARD.since('30 Dec 2026')).toBe('Since 30 Dec 2026');
     for (const n of [1, 2, 3]) expect(lifeLine(n)).not.toMatch(/first \d/i);
   });
   it('joining a gym with the gift: no word that joining unlocks Plus', () => {

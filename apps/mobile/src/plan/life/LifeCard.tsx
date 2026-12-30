@@ -100,9 +100,10 @@ export function LifeCard({ width, name, day, words, shine }: { width: number; na
         <Text allowFontScaling={false} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.display, fontSize: 22 * k, lineHeight: 28 * k, letterSpacing: -0.2, color: LIFE_LOOK.ink }}>
           {name || words.line}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 * k }}>
+        {/* One line; at big text the day goes under the words. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 * k }}>
           {name ? (
-            <Text allowFontScaling={false} numberOfLines={1} style={[small, { flexShrink: 1 }]}>
+            <Text allowFontScaling={false} numberOfLines={1} style={small}>
               {words.line}
             </Text>
           ) : null}
