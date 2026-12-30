@@ -55,7 +55,8 @@
   },
   "G5_review": {
    "done": true,
-   "evidence": "openspec/changes/offer-numbers-free/verify.md: a fresh verifier on 30 Dec 2026, code, tests and 8 pictures; no serious find, 3 paper points repaired. Skills for the pictures: impeccable, ui-ux-pro-max"
+   "evidence": "openspec/changes/offer-numbers-free/verify.md: a fresh verifier on 30 Dec 2026, code, tests and 8 pictures; no serious find, 3 paper points repaired. Skills for the pictures: impeccable, ui-ux-pro-max",
+   "feel_findings": [{"screen": "Messages & offers, Workout offer", "what": "The words about a wrong number stand under the boxes and not at the box itself", "status": "not_a_problem", "why": "The words name the number, the box keeps what the owner typed, and the button is off until it is right (picture r1422-slip-phone-dark)"}]
   },
   "G6_proven": {
    "done": false,
