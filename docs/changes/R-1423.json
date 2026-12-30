@@ -52,12 +52,13 @@
       "evidence": "apps/dashboard/public/home/index.html, 3 lines"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "The 4 cloud pictures of run 52661437675 (30 Dec 2026, 360 wide, English and Hindi) are read by the builder: question, start line and form title show whole, no cut word, no visit, no city promise. The words are the owner's own.",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Browser test \"G7 R-1423\" and the lead form tests are green in run 52661437675 (its only red was a line in the fault list, TF-608)."
     },
     "G7_delivered": {
       "done": false,
