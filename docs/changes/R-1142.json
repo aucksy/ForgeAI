@@ -90,7 +90,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "landing code check 52422886292 green, first attempt"
+      "evidence": "landing code check 52422886292 green, first attempt | 30 Dec 2026, on the code of 0.89.0: whole code check 52664975238 (d6d48473f) green, first attempt."
     },
     "G5_review": {
       "done": true,
@@ -99,7 +99,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "PARTLY. openspec/changes/slow-line-never-hangs/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 15 PASS, 9 PARTLY, 2 OPEN. Not shown: a big clip on a slow line, and two scans of the same poster, have no test in this change. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
+      "evidence": "PARTLY. openspec/changes/slow-line-never-hangs/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 15 PASS, 9 PARTLY, 2 OPEN. Not shown: a big clip on a slow line, and two scans of the same poster, have no test in this change. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code) | 30 Dec 2026, on the app code of 0.89.0: iPhone ios-r1142 52647953163 (a line that gives no data, first try); no internet and a stalled line, Android conditions 52651261789; whole Android round 52653373843 (default phone, 7f9c00bc4) green, first attempt; the round at the owner's phone settings 52653411115 green in 10 of 11 pieces, its rest timer parts stopped by a fault of the cloud phone (TF-609) and green alone in 52677066640."
     },
     "G7_delivered": {
       "done": false,

@@ -153,7 +153,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Whole run 52004121133 on 0b790e1f8 (27 Dec 2026, 02:31), joined with the next panel and main's tested code: all green: 4,711 panel unit tests, 831 + 573 server tests, 169 database test files, 1,141 browser tests | landing code check 52422886292 green, first attempt"
+      "evidence": "Whole run 52004121133 on 0b790e1f8 (27 Dec 2026, 02:31), joined with the next panel and main's tested code: all green: 4,711 panel unit tests, 831 + 573 server tests, 169 database test files, 1,141 browser tests | landing code check 52422886292 green, first attempt | 30 Dec 2026, on the code of 0.89.0: whole code check 52664975238 (d6d48473f) green, first attempt."
     },
     "G5_review": {
       "done": true,
@@ -187,7 +187,7 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "PARTLY. openspec/changes/checkin-by-location/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: app: 41 PASS, 10 PARTLY, 0 OPEN; panel and server (verify-panel.md, 27 Dec 2026): 35 of 37 PASS. Not shown: a real GPS place and the real question of the phone: the owner tests them on his own phone. Pictures: run 52257377846, part u1208d, 9 of 9 green. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
+      "evidence": "PARTLY. openspec/changes/checkin-by-location/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: app: 41 PASS, 10 PARTLY, 0 OPEN; panel and server (verify-panel.md, 27 Dec 2026): 35 of 37 PASS. Not shown: a real GPS place and the real question of the phone: the owner tests them on his own phone. Pictures: run 52257377846, part u1208d, 9 of 9 green. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code) | 30 Dec 2026, on the app code of 0.89.0: Android conditions 52651261789 (check-in with no internet and on a stalled line); part u1208d green at both sizes on its first try in 52650911082 and 52651132982 (red only for another part, TF-604); whole Android round 52653373843 (default phone, 7f9c00bc4) green, first attempt; the round at the owner's phone settings 52653411115 green in 10 of 11 pieces, its rest timer parts stopped by a fault of the cloud phone (TF-609) and green alone in 52677066640."
     },
     "G7_delivered": {
       "done": false,
