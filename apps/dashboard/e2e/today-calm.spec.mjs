@@ -2,7 +2,7 @@
 // a ready message, and closed rows for the rest. The made-up gyms are in today-calm.seed.mjs.
 import { expect, test } from '@playwright/test';
 
-import { DESK, FakeServer, NOW, Refusal, SIGN_IN_CODE, addDeskPerson, installAlertInbox, openTodayRow, secondPhone, see, signIn } from './support.mjs';
+import { COUNT_FNS, DESK, FakeServer, NOW, NoSuchFunction, Refusal, SIGN_IN_CODE, addDeskPerson, installAlertInbox, openTodayRow, secondPhone, see, signIn } from './support.mjs';
 import { calmGym, every, person, show } from './today-calm.seed.mjs';
 
 test.describe.configure({ timeout: 180_000 });
@@ -17,11 +17,10 @@ const TILES = [
 ];
 
 // TF-622: the pretend gym server of every browser test gave no answer to these two counts, so "Refresh" rightly said that
-// it could not refresh, in tests with nothing wrong. The real server always gives a number (0053, 0137).
-test('the pretend gym server answers the two counts of each look: a new gym, nobody waits', () => {
+// it could not refresh, in tests with nothing wrong. It now says what a real server without these parts says.
+test('the pretend gym server says that it does not have the two counts, never nothing', () => {
   const server = new FakeServer();
-  expect(server.answer('owner_talk_count', {})).toEqual({ ok: true, waiting: 0 });
-  expect(server.answer('owner_question_count', {})).toEqual({ ok: true, open: 0 });
+  for (const fn of COUNT_FNS) expect(() => server.answer(fn, {}), fn).toThrow(NoSuchFunction);
 });
 
 test('a busy day: 3 lines first, who stopped coming on the first screen, the rest in closed rows', async ({ page }) => {

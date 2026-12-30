@@ -44,6 +44,9 @@ export class Refusal extends Error {}
 /** A function this server does not have (PostgREST: 404, code PGRST202), e.g. before 0025. */
 export class NoSuchFunction extends Error {}
 
+/** The counts that every look of the panel reads: each one stands here (scripts/ci/e2e_lint.py, rule 6). */
+export const COUNT_FNS = ['owner_talk_count', 'owner_question_count'];
+
 /** #41 (0031): the branch calls. A FakeServer alone is a server before 0031; e2e/branchNet.mjs answers them. */
 export const BRANCH_FNS = [
   'owner_branches', 'owner_add_branch', 'owner_open_branch', 'owner_rename_group',
@@ -679,6 +682,11 @@ export class FakeServer {
     // R-506: a server before 0075 / 0076 (the live server today) has no alerts list and no alerts with the app closed;
     // alerts-uat.spec.mjs answers them itself.
     if (fn === 'owner_alerts' || WEB_PUSH_FNS.includes(fn) || TEST_ALERT_FNS.includes(fn) || ALERT_INBOX_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
+    // TF-622: a gym without Questions (0053) and Member messages (0069), as it always was here. installTalk, installQuestions
+    // and today-calm.seed.mjs answer them themselves. No answer at all is a failed look: "Could not refresh" (R-1415).
+    if (COUNT_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (BRANCH_FNS.includes(fn) || (!this.termsServer && TERMS_FNS.includes(fn))) {
@@ -1432,13 +1440,6 @@ export class FakeServer {
         this.madeLinks.push(link);
         return { ok: true, ticket: link.ticket, endsOn: link.endsOn };
       }
-      // R-1415: two COUNTS that every look of the panel reads. The real server always answers a number (0053, 0137);
-      // the default below answers nothing, and then Refresh rightly says "Could not refresh". A new gym: nobody waits.
-      // installTalk and installQuestions answer them themselves.
-      case 'owner_talk_count':
-        return { ok: true, waiting: 0 };
-      case 'owner_question_count':
-        return { ok: true, open: 0 };
       default:
         // Orders, messages, app members: an empty list, as for a new gym.        return [];
     }

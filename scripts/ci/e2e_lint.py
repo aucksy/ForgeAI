@@ -20,9 +20,10 @@
 5. R-1125: a gym's logo in a test sits in our own picture store (.../storage/v1/object/public/gym-logos/...). The panel
    drops a logo from any other address (LOGO_URL_RE, and img-src in public/_headers), so the picture never shows (try-out
    run 50986095466: the receipt without its logo, read as a fault that was not there).
-6. TF-622: each count that the panel asks the server for ('..._count') has its own answer in the pretend gym server
-   (support.mjs, FakeServer.answer). Without one the panel gets no number and says "Could not refresh", as it must (CI
-   run 52810081702: 6 tests red in files that the change did not touch, so the quick check did not run them).
+6. TF-622: each count that the panel asks the server for ('..._count') stands in COUNT_FNS of support.mjs: the pretend gym
+   server then says "I do not have that", as an older real server does. With no answer at all the panel says "Could not
+   refresh", as it must (CI run 52810081702: 11 tests red in files that the change did not touch, so the quick check did
+   not run them). A number is no way out: it switches the page of that count on in every test (CI run 52822100047).
 
   python3 scripts/ci/e2e_lint.py            check (ci.yml)
   python3 scripts/ci/e2e_lint.py --write    rewrite the baseline to today's counts (only ever lower it by hand)
@@ -122,11 +123,11 @@ def pin_server_problems(name, text):
 
 
 def count_problems(source, support):
-    """PURE. Rule 6: the counts that the panel's own files (one text) ask for, and that support.mjs gives no number for."""
-    return [f"apps/dashboard/e2e/support.mjs: the panel asks for '{fn}' and the pretend gym server gives no number for it. "
-            f"Add to the switch of FakeServer.answer: case '{fn}': return {{ ok: true, <name>: 0 }}; (TF-622)"
-            for fn in sorted(set(COUNT_CALL.findall(source)))
-            if not re.search(rf"case '{fn}':\s*return \{{ ok: true, \w+: \d+ \}};", support)]
+    """PURE. Rule 6: the counts that the panel's own files (one text) ask for, and that are not in COUNT_FNS of support.mjs."""
+    known = re.search(r"COUNT_FNS = \[([^\]]*)\]", support)
+    return [f"apps/dashboard/e2e/support.mjs: the panel asks for '{fn}' and the pretend gym server gives no answer to it. "
+            f"Add '{fn}' to COUNT_FNS (TF-622)"
+            for fn in sorted(set(COUNT_CALL.findall(source))) if not known or f"'{fn}'" not in known.group(1)]
 
 
 def bare_count(text):
