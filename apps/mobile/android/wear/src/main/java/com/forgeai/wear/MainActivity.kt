@@ -85,6 +85,9 @@ class MainActivity : ComponentActivity() {
   /** That page says "Open settings": Android shows no box for it any more. */
   private var offerSettings by mutableStateOf(false)
 
+  /** R-1412: what the rest screen offers: heart rate or steps, never answered ([WatchAsks.restOffer]; null = nothing). */
+  private var restOffer by mutableStateOf<WatchAsks.Offer?>(null)
+
   /** When the watch's own box was asked for (time since start-up). */
   private var boxAt = 0L
 
@@ -264,7 +267,7 @@ class MainActivity : ComponentActivity() {
    * nothing is saved, and the question comes back ([WatchAsks.isAnswer]).
    */
   private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-    boxOpen = false
+    boxGone()
     if (!WatchAsks.isAnswer(result, hasHeartPermission())) return@registerForActivityResult
     hrAllowed = hasHeartPermission()
     if (!hrAllowed) {
@@ -282,7 +285,7 @@ class MainActivity : ComponentActivity() {
   }
 
   private val askNotif = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-    boxOpen = false
+    boxGone()
     if (!WatchAsks.isAnswer(result, notificationsOn())) return@registerForActivityResult
     val granted = result.values.any { it }
     if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -297,7 +300,7 @@ class MainActivity : ComponentActivity() {
 
   /** F378: any answer to the system question about steps is the answer: it never comes again. */
   private val askStepsPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-    boxOpen = false
+    boxGone()
     if (!WatchAsks.isAnswer(result, hasStepsPermission())) return@registerForActivityResult
     stepsAllowed = hasStepsPermission()
     prefs().edit().putBoolean("stepsBlocked", !stepsAllowed && !shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION)).apply()
@@ -680,7 +683,7 @@ class MainActivity : ComponentActivity() {
           news = emptyList()
         },
         askSteps = stepsPage,
-        onAllowSteps = if (openedOffer != null) ::allowOffer else ::allowSteps,
+        onAllowSteps = if (openedOffer != null) ::allowOffer else { { allowSteps() } },
         onSkipSteps = if (openedOffer != null) ::skipOffer else ::stepsAnswered,
         steps = StepsRule.shown(qaSteps ?: daySteps, now, TimeZone.getDefault()),
         // Allowed, and the watch has not said that it cannot count: never "there is a number now", or the heart rate
@@ -688,6 +691,8 @@ class MainActivity : ComponentActivity() {
         stepsCan = qaSteps != null || (stepsAllowed && stepsCan != false),
         // [now] can be a second old at a draw; the first second of the rest's bottom line needs the real time.
         wallClock = { System.currentTimeMillis() },
+        restOffer = restOffer,
+        onRestOffer = ::allowInRest,
         offer = offer,
         offerReady = offerReady,
         onOffer = { offer?.let(::openOffer) },
@@ -832,7 +837,7 @@ class MainActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     // R-1171: in front again, so the watch's own Allow box is gone.
-    boxOpen = false
+    boxGone()
     // R-297: the screen is in front now (Android lets a foreground service start only then): an open
     // workout gets WorkoutService, which keeps MettleUp up instead of the watch face to the end.
     WorkoutLive.onScreenUp(this)
@@ -905,7 +910,8 @@ class MainActivity : ComponentActivity() {
     // R-437: Battery Saver (or Always-on off) is the watch's own reason for a black screen: named in the
     // diary, and with Battery Saver no rebuild (it cannot bring the dim screen back).
     val cause = if (!screenOn && !ambient && open) AmbientDiag.watchCause(this) else ""
-    if (AmbientDiag.Heal.blackout(screenOn, ambient, ambientWorked, open, isFinishing || isChangingConfigurations, saverOn = cause == "battery-saver")) {
+    // R-1412: not with the watch's own box over MettleUp: then it could not dim, and that is no fault of the screen.
+    if (!boxOpen && AmbientDiag.Heal.blackout(screenOn, ambient, ambientWorked, open, isFinishing || isChangingConfigurations, saverOn = cause == "battery-saver")) {
       blackoutSeen = true
     }
     // R-557: held= says whether the app was keeping the screen on itself at this moment (written before the
@@ -914,7 +920,7 @@ class MainActivity : ComponentActivity() {
     AmbientDiag.push(this)
     // R-442: a black screen where it should have dimmed, on a watch whose Always-on setting cannot be read:
     // from the next wake of this workout the app dims itself.
-    if (!screenOn && !ambient && open && !isFinishing && !isChangingConfigurations && cause != "battery-saver" &&
+    if (!boxOpen && !screenOn && !ambient && open && !isFinishing && !isChangingConfigurations && cause != "battery-saver" &&
       SelfDim.aodOn(this) == null
     ) {
       blackedWorkout = AmbientDiag.workoutCount
@@ -943,7 +949,10 @@ class MainActivity : ComponentActivity() {
     val pausedNow = WatchCopy.paused(WatchState.setLine(this))
     // R-1171: read at each check, so the hold ends within RECHECK_MS after alerts were allowed. A diary line with aod=1
     // and hold=1 can only be this hold.
-    val mode = SelfDim.wanted(
+    // R-1412: MettleUp does not dim under the watch's own box ([dimNow]), so a box that nobody answers must not keep the
+    // screen fully bright: after BOX_HOLD_MS the watch's own timeout decides. [onResume] holds the screen again.
+    val boxLeft = boxOpen && SystemClock.elapsedRealtime() - boxAt > BOX_HOLD_MS
+    val mode = !boxLeft && SelfDim.wanted(
       workoutOpen = open, onScreen = onScreen, aodOn = aod, saverOn = saver, blackedOut = blacked,
       canPost = Bridging.canPost(this),
     )
@@ -1137,7 +1146,8 @@ class MainActivity : ComponentActivity() {
 
   /** Dims the screen (the app's own dim state): lowest brightness, the dim screens. */
   private fun dimNow(why: String) {
-    if (!selfDimOn || selfDim || ambient) return
+    // R-1412: never under the watch's own box: its touches do not come here, and the member would be back on a dim screen.
+    if (!selfDimOn || selfDim || ambient || boxOpen) return
     selfDim = true
     setBrightness(SelfDim.DIM_BRIGHTNESS)
     AmbientDiag.note(this, "self-dim-enter", why)
@@ -1321,6 +1331,21 @@ class MainActivity : ComponentActivity() {
     }
     if (offered?.let { it !in now } == true) offered = null // it is on now
     off = now.filterNot { WatchAsks.offerRests(prefs(), it, System.currentTimeMillis()) }.toSet()
+    restOffer = WatchAsks.restOffer(
+      heartLeft = askHeartRate,
+      heartSensor = packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HEART_RATE),
+      stepsLeft = !hasStepsPermission() && !stepsAsked(),
+      stepsCan = stepsCan,
+    )
+  }
+
+  /** R-1412: a tap on "Turn on" in a rest: the watch's own box, with no page of ours before it. */
+  private fun allowInRest(what: WatchAsks.Offer) {
+    when (what) {
+      WatchAsks.Offer.HEART_RATE -> requestAll(heartPermissions(), inRest = true)
+      WatchAsks.Offer.STEPS -> allowSteps(inRest = true)
+      WatchAsks.Offer.ALERTS, WatchAsks.Offer.ALARMS -> Unit // never offered in a rest
+    }
   }
 
   private fun openOffer(what: WatchAsks.Offer) {
@@ -1493,11 +1518,12 @@ class MainActivity : ComponentActivity() {
    * R-1171: may the watch's own Allow box open now? One box at a time (two quick taps), and none over a workout: true is
    * noted in [boxOpen] BEFORE the saved workout is read, and [WatchState.onWorkout] saves before it reads [boxOpen], so
    * for a workout that comes in this moment one of the two always sees the other.
+   * R-1412, [inRest]: they tapped "Turn on" in a rest themselves, so the open workout is no reason to say no.
    */
-  private fun mayOpenBox(): Boolean {
+  private fun mayOpenBox(inRest: Boolean = false): Boolean {
     if (boxOpen) return false
     boxOpen = true
-    if (!WatchState.workoutOpen(this)) {
+    if (inRest || !WatchState.workoutOpen(this)) {
       boxAt = SystemClock.elapsedRealtime()
       return true
     }
@@ -1505,8 +1531,20 @@ class MainActivity : ComponentActivity() {
     return false
   }
 
-  private fun requestAll(perms: List<String>) {
-    if (!mayOpenBox()) return
+  /**
+   * The watch's own box is gone: with an answer, or MettleUp is in front again; whichever comes first. R-1412: the box can
+   * stand over a rest or a set now, so the second tap of a double tap on its answer must not hit Done or the line that
+   * ends the rest, and the screen under it is bright.
+   */
+  private fun boxGone() {
+    if (!boxOpen) return
+    boxOpen = false
+    dropTouches()
+    brighten("box")
+  }
+
+  private fun requestAll(perms: List<String>, inRest: Boolean = false) {
+    if (!mayOpenBox(inRest)) return
     try {
       ask.launch(perms.toTypedArray())
     } catch (e: Exception) {
@@ -1541,8 +1579,8 @@ class MainActivity : ComponentActivity() {
   }
 
   /** "Allow": the watch's own question; its answer comes back in [askStepsPermission]. */
-  private fun allowSteps() {
-    if (!mayOpenBox()) return
+  private fun allowSteps(inRest: Boolean = false) {
+    if (!mayOpenBox(inRest)) return
     try {
       askStepsPermission.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION))
     } catch (e: Exception) {
@@ -1661,6 +1699,9 @@ class MainActivity : ComponentActivity() {
 
     /** F378, R-1171: how long no new touch counts after a question comes or goes. */
     private const val STEPS_NO_TOUCH_MS = 500L
+
+    /** R-1412: how long the watch's own box may stand open in a workout before MettleUp lets the screen go. */
+    private const val BOX_HOLD_MS = 120_000L
 
     /** The scheme of the link the phone opens this app with (AndroidManifest.xml, WearSync.WATCH_OPEN_URI). */
     internal const val LINK_SCHEME = "mettleup-watch"
