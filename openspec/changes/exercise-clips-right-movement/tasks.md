@@ -71,7 +71,8 @@ DATE: "I need all the exercise animations finished by January 11th, 3 p.m." (29 
 ## 5. Close
 - [ ] 5.1 C/make_folder.py after each group. Proof: its run line in C/last-count.txt (test: the three numbers add up to the newest films in READY). Scenario: still works: his folder
 - [x] 5.2 A page for his own look, each clip beside its expert video with "Right" and "Wrong": D:/Apps/Exercise Animations/WATCH ALL.html. Proof: picture of the page
-- [ ] 5.3 docs/system-map/gaps.json: tools/exercise-anim is known. Proof: the archive check (ci)
+- [x] 5.3 docs/system-map/gaps.json: tools/exercise-anim is known. Proof: the archive check (ci)
+  - Proof (30 Dec 2026): nothing to write. gaps.json is made by scripts/ci/system_map.py, never by hand, and it lists app code only (USER_ROOTS = apps/, packages/, deploy/, supabase/). The clip tools are not app code, so they can not be a gap there.
 - [ ] 5.4 A fresh agent runs openspec-verify-change and writes verify.md, one row for each scenario. Proof: review with PASS rows
 
 ## 6. Put away: the free 3D set
