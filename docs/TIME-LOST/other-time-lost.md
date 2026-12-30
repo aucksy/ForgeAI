@@ -4,13 +4,6 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
-## 30 Dec 2026 (04:30 to 05:06 IST): audit batches 2 and 3 of the phone app, Watch chat
-- Faulty test, 6 minutes of 1 cloud machine, nobody waited: TF-600 (run 52632861979), in time-lost-to-faulty-tests.md.
-- Red on purpose, tests before the repair: runs 52627110172 (R-1301) and 52633714404 (R-1302). Only the tests of the plan were red.
-- WAITING, 15 minutes for 1 push: the push of the last papers of 0.89.0 had the disk. The review and the code of batch 3 were done in that time.
-- REAL BUGS: the ones that these batches repair; no new one came from a red run.
-- Next time: a test of a kept answer changes the line before the time in which the next try runs.
-
 ## 29 Dec 2026 (16:55 to 17:38 IST): the next gym panel landed later, Admin and HQ chat
 - Faulty test, 30 machine minutes on 1 phone, and about 40 minutes of waiting: TF-582, in time-lost-to-faulty-tests.md.
 - REAL BUG: none that stops the desk. Rows of the page More move when the server answers; that is a small thing for later.
