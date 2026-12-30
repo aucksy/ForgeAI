@@ -5,6 +5,7 @@
  * never on iPhone. Tapping it opens the Plan page. Only the Workout tab passes it to BrandCorner, so the other
  * tabs' corners stay as they were.
  */
+import { color as darkLook } from '@forgeai/theme';
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
@@ -21,7 +22,7 @@ export function usePlanLabelShown(): boolean {
 }
 
 /** The pill's colours on MettleUp's own dark card, the same as in the app's dark look; a gym or a light phone never changes them. */
-const ON_CARD = { accent: '#F0662A', soft: 'rgba(240, 102, 42, 0.14)' } as const;
+const ON_CARD = { accent: darkLook.accent, soft: darkLook.accentSoft } as const;
 
 /**
  * The pill alone: only the look, no tap. Also on the card of Plus for life (R-1425): there `onCard` is the card's own scale,
