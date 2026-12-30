@@ -1076,18 +1076,23 @@ class SameFiles(unittest.TestCase):
     def setUp(self):
         for n in ("api", "say", "run_list", "is_ancestor"):
             self.addCleanup(setattr, pg, n, getattr(pg, n))
-        for c in (pg._HEADS, pg._TWINS, pg._TREES, pg._SCOPE):
+        for c in (pg._HEADS, pg._TWINS, pg._TREES):
             c.clear()
             self.addCleanup(c.clear)
         self.commits, self.parents, self.cut, self.said = {"S": dict(self.BASE)}, {}, set(), []
-        self.runs = []
+        self.runs, self.calls, self.api_down = [], [], False
         pg.say, pg.api = self.said.append, self.api
-        pg.run_list = lambda path: self.runs if "/qa-device.yml/" in path else []
-        pg.is_ancestor = lambda a, b: False
+        pg.run_list = lambda path: self.runs if "/qa-device.yml/" in path and "head_sha=" not in path else []
+        pg.is_ancestor = lambda a, b: a == b
 
     def ran(self, sha, conclusion="success", **files):
         self.commits[sha] = {k: v for k, v in {**self.BASE, **files}.items() if v is not None}
-        self.runs.append({"id": len(self.runs), "head_sha": sha, "status": "completed", "conclusion": conclusion})
+        self.runs.append({"id": len(self.runs), "head_sha": sha, "status": "completed", "conclusion": conclusion,
+                          "head_branch": "land/x", "created_at": f"2026-12-30T1{len(self.runs)}:00:00Z",
+                          "head_commit": {"tree_id": self.key(sha, ""), "timestamp": "2026-12-30T09:00:00Z"}})
+
+    def found(self, kind="default"):
+        return [(r["id"], r["head_sha"]) for r in pg.runs_on(["S"], kind)]
 
     def folder(self, sha, at):
         out = {}
@@ -1103,11 +1108,16 @@ class SameFiles(unittest.TestCase):
 
     def api(self, path):
         import base64
-        kind = next(k for k in ("commits", "blobs", "trees") if f"/{k}/" in path)
-        last = path.split(f"/{kind}/", 1)[1]
+        if self.api_down:
+            raise OSError("HTTP 403")
+        self.calls.append(path)
+        kind = next((k for k in ("commits", "blobs", "trees") if f"/{k}/" in path), "")
+        last = path.split(f"/{kind}/", 1)[-1]
+        if "/runs?head_sha=" in path:
+            return {"workflow_runs": []}
         if kind == "commits":
             return {"parents": [{"sha": p} for p in self.parents.get(last, ["m1", "m2"])],
-                    "commit": {"tree": {"sha": self.key(last, "")}}}
+                    "commit": {"tree": {"sha": self.key(last, "")}, "committer": {"date": "2026-12-30T08:00:00Z"}}}
         if kind == "blobs":
             return {"content": base64.b64encode(last.split("=", 1)[1].encode()).decode()}
         if kind == "trees":
@@ -1121,14 +1131,29 @@ class SameFiles(unittest.TestCase):
 
     def test_the_same_files_with_other_parents_count(self):
         self.ran("T")
-        self.assertEqual(pg.paperwork_heads("S"), ["S", "T"])
-        self.assertTrue(pg.holds("T", "S"))
-        self.assertEqual(pg.release_scope_of("T", "S"), {"whole": [], "parts": [], "journeys": []})
+        self.runs[0]["head_branch"] = "check/any"  # the same tree id: any branch, and no folder is read
+        self.assertEqual(self.found(), [(0, "S")])
+        self.assertFalse([c for c in self.calls if "/git/" in c])
+        self.assertEqual(self.found("journeys"), [], "each workflow has its own runs")
+
+    def test_a_red_there_counts_and_the_newest_result_wins(self):
+        """Fresh review of 30 Dec 2026: a twin that was committed later hid a newer red of the release itself."""
+        self.ran("T", "failure")
+        self.ran("U")
+        self.runs[0]["head_commit"]["timestamp"] = "2026-12-30T23:00:00Z"
+        got = sorted(pg.runs_on(["S"], "default"), key=pg.round_order, reverse=True)
+        self.assertEqual([(r["id"], r["conclusion"]) for r in got], [(1, "success"), (0, "failure")])
+        self.assertEqual({r["head_commit"]["timestamp"] for r in got}, {"2026-12-30T08:00:00Z"})
+        self.assertEqual(self.runs[0]["head_sha"], "T", "the list itself is not changed")
+
+    def test_a_commit_of_the_line_is_not_taken_twice(self):
+        self.ran("T")
+        self.assertEqual([r["id"] for r in pg.runs_on(["S", "T"], "default")], [])  # its own read is faked empty
 
     def test_notes_the_version_line_and_this_check_may_differ(self):
         self.ran("T", **{"docs/a.md": "2", "docs/new/b.md": "1", "scripts/ci/phone_gate.py": "2",
                          "apps/mobile/app.json": 'x\n  "version": "0.88.0",\ny'})
-        self.assertEqual(pg.paperwork_heads("S"), ["S", "T"])
+        self.assertEqual(self.found(), [(0, "S")])
 
     def test_any_other_difference_does_not_count(self):
         for n, change in enumerate(({"apps/mobile/src/a.ts": "2"}, {"apps/mobile/src/b.ts": "1"},
@@ -1137,20 +1162,30 @@ class SameFiles(unittest.TestCase):
                                     {"apps/mobile/app.json": 'x\n  "version": "0.89.0",\nz'},
                                     {"apps/mobile/src/docs/a.md": "1"})):
             self.ran(f"T{n}", **change)
-        self.assertEqual(pg.paperwork_heads("S"), ["S"])
-        self.assertFalse(pg.holds("T0", "S"))
+        self.assertEqual(self.found(), [])
+        self.assertFalse([m for m in self.said if "stopped" in m], self.said)
 
-    def test_a_list_cut_short_or_a_commit_that_is_gone_proves_nothing(self):
+    def test_the_look_has_an_end(self):
+        for n in range(pg.TWIN_LOOK + 5):
+            self.ran(f"T{n}", **{"apps/mobile/src/a.ts": f"{n}x"})
+        self.ran("LATE", **{"docs/a.md": "9"})  # not looked at: too many before it
+        self.ran("SAME")  # the same tree id is always seen
+        self.assertEqual(self.found(), [(pg.TWIN_LOOK + 6, "S")])
+
+    def test_a_list_cut_short_or_a_github_that_says_no_proves_nothing(self):
         self.ran("T", **{"docs/a.md": "2"})
         self.cut.add("T")
-        self.runs.append({"id": 9, "head_sha": "GONE", "status": "completed", "conclusion": "success"})
-        self.assertEqual(pg.paperwork_heads("S"), ["S"])
-        self.assertTrue(any("GONE" in m and "do not count" in m for m in self.said), self.said)
+        self.assertEqual(self.found(), [])
+        self.assertTrue([m for m in self.said if "stopped" in m], self.said)
+        pg._TWINS.clear()
+        self.cut.clear()
+        self.api_down = True
+        self.assertEqual(pg.twin_runs("S", "default", ["S"]), [])
 
     def test_a_running_run_is_no_proof_yet(self):
         self.ran("T")
         self.runs[0].update(status="in_progress", conclusion=None)
-        self.assertEqual(pg.paperwork_heads("S"), ["S"])
+        self.assertEqual(self.found(), [])
 
     def test_a_commit_that_changes_no_file_is_paperwork(self):
         self.commits["T"] = dict(self.BASE)

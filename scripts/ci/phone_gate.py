@@ -629,7 +629,6 @@ def paperwork_heads(sha):
     build check (only_paperwork(build_check=True)), plus the files of this check (CHECK_ITSELF); the walk stops at the
     first commit that is not."""
     if sha not in _HEADS:
-        _TWINS[sha] = set()
         out, cur = [sha], sha
         for _ in range(MAX_WALK):
             parents = [x["sha"] for x in api(f"/repos/{REPO}/commits/{cur}").get("parents", [])]
@@ -639,8 +638,7 @@ def paperwork_heads(sha):
             if only_paperwork(cur, sha, build_check="round") is not True:
                 break
             out.append(cur)
-        _TWINS[sha] = twins_of(sha, out)
-        _HEADS[sha] = out + sorted(_TWINS[sha])
+        _HEADS[sha] = out
     return _HEADS[sha]
 
 
@@ -690,43 +688,44 @@ def same_files(a, b, folder=""):
     return True
 
 
-def twins_of(sha, known):
-    """The commits of the newest finished runs that hold the same files as `sha` and are not in `known`. A commit that
-    cannot be read is no twin: then the check asks for a run, as before."""
-    out, seen = set(), set(known)
-    mine = None
-    for kind in ("default", "journeys", CONDITIONS, "iphone"):
+TWIN_LOOK = 15  # commits with other files that one look compares, folder by folder (a few API calls each)
+
+
+def twin_runs(sha, kind, known):
+    """The newest finished runs of this workflow on a commit outside `known` that holds the same files as `sha`, each
+    one written as a run ON `sha`: the newest result wins, and a red counts as well as a green, as for any run there.
+    The same tree id costs no call; other trees are compared only for main and the landings. A commit that cannot be
+    read, or a GitHub that says no, is no proof: then the check asks for a run, as before."""
+    key = (sha, workflow_of(kind))
+    if key not in _TWINS:
+        _TWINS[key], same, looked = [], {}, 0
         try:
-            runs = run_list(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?status=completed&per_page=100")
+            c = api(f"/repos/{REPO}/commits/{sha}")["commit"]
+            runs = run_list(f"/repos/{REPO}/actions/workflows/{key[1]}/runs?status=completed&per_page=100")
+            for r in runs:
+                at, tree = r.get("head_sha"), (r.get("head_commit") or {}).get("tree_id")
+                if not tree or at in known or not finished(r):
+                    continue
+                if tree not in same:
+                    branch = r.get("head_branch") or ""
+                    if tree != c["tree"]["sha"] and (looked >= TWIN_LOOK or branch != "main" and not branch.startswith("land/")):
+                        continue
+                    looked += tree != c["tree"]["sha"]
+                    same[tree] = same_files(tree, c["tree"]["sha"])
+                    if same[tree]:
+                        say(f"{at[:12]} holds the same files as {sha[:12]}: its runs count for this release")
+                if same[tree]:
+                    _TWINS[key].append({**r, "head_sha": sha, "head_commit": {**r["head_commit"], "id": sha,
+                                                                              "timestamp": c["committer"]["date"]}})
         except Exception as e:  # noqa: BLE001 an extra proof only
-            say(f"the newest runs of {kind} could not be read for the same-files look ({type(e).__name__})")
-            continue
-        for r in runs:
-            at = r.get("head_sha")
-            if not at or at in seen or not finished(r):
-                continue
-            seen.add(at)
-            try:
-                mine = mine or tree_of(sha)
-                if same_files(tree_of(at), mine):
-                    say(f"{at[:12]} holds the same files as {sha[:12]}: its runs count for this release")
-                    out.add(at)
-            except Exception as e:  # noqa: BLE001
-                say(f"{at[:12]} could not be compared ({type(e).__name__}): its runs do not count")
-    return out
-
-
-def holds(at, sha):
-    """The release `sha` holds what a run on commit `at` tested: `at` is in its line, or has the same files."""
-    return at in _TWINS.get(sha, ()) or is_ancestor(at, sha)
+            say(f"the look for runs on the same files stopped ({type(e).__name__}: {str(e)[:80]})")
+    return _TWINS[key]
 
 
 _SCOPE = {}
 
 
 def release_scope_of(base, sha):
-    if base in _TWINS.get(sha, ()):
-        return {"whole": [], "parts": [], "journeys": []}  # the same files: nothing was touched
     if (base, sha) not in _SCOPE:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import release_scope as rs
@@ -1069,13 +1068,14 @@ def finished(run):
 
 
 def runs_on(heads, kind):
-    """Every finished run of this workflow on these commits, on any branch: whole rounds, partial runs, journeys."""
+    """Every finished run of this workflow on these commits (heads[0] = the release), on any branch: whole rounds,
+    partial runs, journeys; and the runs on other commits with the same files as the release (twin_runs)."""
     out = []
     for h in heads:
         path = f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?head_sha={h}&per_page=100"
         runs = run_list(path) if h != heads[0] else api(path).get("workflow_runs", [])  # new runs start on the release
         out += [r for r in runs if r.get("head_sha") == h and finished(r)]
-    return out
+    return out + twin_runs(heads[0], kind, heads)
 
 
 CUT = "its run was cancelled"  # its reds count, its greens prove nothing
@@ -1201,7 +1201,7 @@ def judge(sha, lane, strict, rows):
     heads, whole, recs, again, touched = paperwork_heads(sha), [], [], set(), set()
     here = [r for r in runs_on(heads, lane) if ", env " not in (r.get("display_title") or "")]
     rounds = {r["id"]: r for r in lane_runs(lane) + [r for r in here if run_kind(r.get("display_title")) == lane]}
-    base, info, cut, notes = newest_round(list(rounds.values()), sha, holds, round_reader)
+    base, info, cut, notes = newest_round(list(rounds.values()), sha, is_ancestor, round_reader)
     for n in notes[:6]:
         say(f"{lane}: passed over {n}")
     if isinstance(info, str):
@@ -1297,7 +1297,7 @@ def other_lines(runs, base, sha, read):
     out, held = [], []
     for r in sorted(runs, key=round_order, reverse=True):
         at = r.get("head_sha")
-        if r["id"] == base["id"] or round_order(r) > round_order(base) or not finished(r) or not holds(at, sha):
+        if r["id"] == base["id"] or round_order(r) > round_order(base) or not finished(r) or not is_ancestor(at, sha):
             continue
         if is_ancestor(at, base["head_sha"]):
             break
@@ -1335,7 +1335,7 @@ def judge_journeys(sha, rows, today):
     runs = {r["id"]: r for r in lane_runs("journeys") + [r for r in runs_on(heads, "journeys")
                                                          if journey_run(r.get("display_title"))]}
     done = [r for r in sorted(runs.values(), key=round_order, reverse=True)
-            if finished(r) and holds(r.get("head_sha"), sha) and (
+            if finished(r) and is_ancestor(r.get("head_sha"), sha) and (
                 r["conclusion"] != "cancelled" or (r.get("created_at") or "") >= week_start(today) and cut_red(r))]
     for i, r in enumerate(done):
         if not plain_green(r) and (i == 0 or (r.get("created_at") or "") >= week_start(today)):
@@ -1576,7 +1576,7 @@ def judge_ios(sha, strict, rows):
         for title in (nightly.IOS_WHOLE_TITLE, *(f"iPhone trial only={n}" for n in nightly.IOS_NIGHT)):
             whole = title == nightly.IOS_WHOLE_TITLE
             base = next((r for r in runs if LAND_KEY.sub("", r.get("display_title") or "") == title
-                         and holds(r.get("head_sha"), sha) and read(r, whole)), None)
+                         and is_ancestor(r.get("head_sha"), sha) and read(r, whole)), None)
             if base:
                 say(f"iPhone: newest finished run of '{title}': {base['id']} on {base['head_sha'][:12]} "
                     f"({base.get('html_url')})")
