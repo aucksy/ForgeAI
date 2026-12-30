@@ -115,7 +115,7 @@ def add(CH,C_,LEG,NECK,QUAD):
     CH["plate_pinch"]=C_("Plate Pinch","forearms","",16,8,[[0,"start"],[1.9,"end","linear"],[4.2,"hold","linear"],[PT_,"start2","linear"]],["start","end"],{},fn=pip,parts=7,knots=81,us=[0,.7/PT_,1.1/PT_,1.5/PT_,1.9/PT_,3/PT_,5.1/PT_],at={"start":0,"end":1.9/PT_,"hold":4.2/PT_,"start2":1},env={"FA_FORE":"1","FA_ONE_SIDE":"L"},track=lambda q,I:{"c":(np.array(q["hand.L"][:3],float)+PC).tolist()},place="free",hand="bar",
         machine=[rod("plate 1",P("c",-.0222,0,0),P("c",-.0008,0,0),RPL,"iron",held=True),rod("plate 2",P("c",.0008,0,0),P("c",.0222,0,0),RPL,"iron",held=True)])
     # ==== hand gripper, left hand: forearm level, thumb and spring up, one handle in the palm, the other in the fingers; only the fingers close (tools/gripfit.py). Close-up camera
-    GG=RG["gripper"]; GX=np.array(GG["axis"],float); GSP=np.array(GG["spring"],float); GO=GG["w"][-1]
+    GG=RG["gripper"]; GX=np.array(GG["axis"],float); GSP=np.array(GG["spring"],float); GO=.7
     def grp(u):
         w=GO*(1-u); AW["gw"]=w; S=shs(0,.990,1); f0=un([.02,-1,.42]); aim,d,n=turned_hand(f0,[-1,0,0],-8); z=np.cross(n,d)
         return dict(root=root(0,.990,1),lean=1,foot=[.13,0,.074,0,0,8,0],knee=[.12,-1,0],upperL=[.10,-.52,-.85],foreL=f0.tolist(),exact=True,handleL=(np.stack([n,d,z],1)@np.array([-.06744,.29604,.95279])).tolist(),fist_aimL=aim,poleL=[.3,.9,-.4],armR=dict(up=7,fwd=4,bend=14),handleR=[0,-1,0],poleR=[.4,-.9,0],bones={"neck01":[12,10,0],"head":[13,10,0],"clavicle.L":[0,0,0],"clavicle.R":[0,0,0],**fing("gripper",w),**fing("barroll",.8,"R")})
@@ -227,10 +227,10 @@ def add(CH,C_,LEG,NECK,QUAD):
     FL_=.24
     # goggles with a strap and an open mouth: they show which way the face looks (29 Dec 2026: the face was an empty shape, nobody could see that he breathes)
     import pk; b=pk.b; HI=b.i["head"]; HP=b.R[HI][:3,3].copy(); HV=(pk.HEAD&pk.isb); b.reset(); HQ=1.09*(b.P[HV]-HP); EY=1.09*(np.mean([b.R[b.i["eye."+s_]][:3,3]*[m_,1,1] for s_,m_ in(("L",1),("R",-1))],0)-HP); near_=lambda x,z,r:float(HQ[np.hypot(np.abs(HQ[:,0])-x,HQ[:,2]-z)<r][:,1].min())
-    ey_y=near_(EY[0],EY[2],.012); HB_=HQ[np.abs(HQ[:,2]-EY[2])<.012]; cy=float((HB_[:,1].min()+HB_[:,1].max())/2); RG=[]
+    ey_y=near_(EY[0],EY[2],.012); HB_=HQ[np.abs(HQ[:,2]-EY[2])<.012]; cy=float((HB_[:,1].min()+HB_[:,1].max())/2); RGO=[]
     for i in range(33):
-        a_=2*math.pi*i/32-math.pi/2; d_=np.array([math.cos(a_),math.sin(a_)]); bk=(1+d_[1])/2; r_=float((HB_[:,:2]@d_-cy*d_[1]).max())+.004+.012*bk; RG.append([r_*d_[0],cy+r_*d_[1],EY[2]+.012*bk])
-    STR=[[x,y,z+h] for h in(-.009,.009) for x,y,z in RG]; MZ=1.09*(1.6430-HP[2]); my=near_(0,MZ,.012); LE=lambda m_,k:[m_*(EY[0]+.10*k),ey_y+.006-k,EY[2]]
+        a_=2*math.pi*i/32-math.pi/2; d_=np.array([math.cos(a_),math.sin(a_)]); bk=(1+d_[1])/2; r_=float((HB_[:,:2]@d_-cy*d_[1]).max())+.004+.012*bk; RGO.append([r_*d_[0],cy+r_*d_[1],EY[2]+.012*bk])
+    STR=[[x,y,z+h] for h in(-.009,.009) for x,y,z in RGO]; MZ=1.09*(1.6430-HP[2]); my=near_(0,MZ,.012); LE=lambda m_,k:[m_*(EY[0]+.10*k),ey_y+.006-k,EY[2]]
     def lane(q,I):
         d=AT_S["u"]*6*FL_; o={f"f{i}":[-.72,-1.80+FL_*i+d%(2*FL_),ZW] for i in range(14)}; o_=b.M[HI][:3,3]; T_=b.M[HI][:3,:3]@b.R[HI][:3,:3].T; g=lambda v:(o_+T_@np.array(v,float)).tolist()
         return {**o,"h0":g([0,0,0]),"h1":g([0,1,0]),"h2":g([0,0,1]),"la":g(LE(1,0)),"lb":g(LE(1,.017)),"ra":g(LE(-1,0)),"rb":g(LE(-1,.017)),"ma":g([0,my+.004,MZ]),"mb":g([0,my-.003,MZ])}
