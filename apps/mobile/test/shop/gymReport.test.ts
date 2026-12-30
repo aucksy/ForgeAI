@@ -11,7 +11,7 @@ import {
   GYM_REPORT_WORDS,
   REPORT_MAX_CHARS,
   reportAnswerFromRow,
-  reportAskLines,
+  reportAskLine,
   reportRefusedWords,
   reportRequestsFromRow,
   reportTooBig,
@@ -80,48 +80,17 @@ describe('the words', () => {
   it('plain, and never "volume", "PR" or "session"', () => {
     const all = [
       ...Object.values(GYM_REPORT_WORDS),
-      ...reportAskLines('Iron Den', '2026-03-10', '2026-03-20'),
+      reportAskLine('Iron Den', '2026-03-10', '2026-03-20'),
       ...['GONE', 'TOO_BIG', 'SUSPENDED', 'NOT_AGREED', 'TOO_EARLY', 'BAD_FILE'].map(reportRefusedWords),
     ];
     for (const w of all) {
       expect(w).not.toMatch(/volume|\bPRs?\b|session/i);
       expect(w.length).toBeLessThan(200);
     }
-    const [who] = reportAskLines('Iron Den', '2026-03-10', '2026-03-20');
-    expect(who).toContain('Iron Den wants a copy of your workouts');
-    expect(who).toContain('10 Mar');
-    expect(reportAskLines('  ', '2026-03-10', '2026-03-20')[0]).toMatch(/^Your gym wants a copy/);
+    expect(reportAskLine('Iron Den', '2026-03-10', '2026-03-20')).toContain('Iron Den wants a copy of your workouts');
+    expect(reportAskLine('Iron Den', '2026-03-10', '2026-03-20')).toContain('10 Mar');
+    expect(reportAskLine('  ', '2026-03-10', '2026-03-20')).toMatch(/^Your gym wants a copy/);
     expect(reportRefusedWords('SOMETHING_NEW')).toBe(GYM_REPORT_WORDS.failed);
-  });
-
-  // R-1300 (T1): the member says yes to all that the file holds. A new column in the file needs its word here.
-  it.each(['metric', 'imperial'] as const)('G1, G1b: the question names every column of the file (%s)', async (units) => {
-    const WORD: Record<string, string> = {
-      title: 'name',
-      start_time: 'start',
-      end_time: 'end',
-      description: 'notes',
-      exercise_notes: 'all your notes',
-      exercise_title: 'exercises',
-      superset_id: 'supersets',
-      set_index: 'each set',
-      set_type: 'kind',
-      weight_kg: 'weight',
-      weight_lbs: 'weight',
-      reps: 'reps',
-      distance_km: 'distance',
-      distance_miles: 'distance',
-      duration_seconds: 'time',
-      rpe: 'effort',
-      speed_kmh: 'speed',
-      speed_mph: 'speed',
-      incline_percent: 'incline',
-      level: 'level',
-    };
-    const { hevyColumns } = await import('@/tracker/services/historyExport');
-    const what = reportAskLines('Iron Den', '2026-03-10', '2026-03-20')[1];
-    const words = what.toLowerCase();
-    expect(hevyColumns(units).filter((c) => !WORD[c] || !new RegExp(`\\b${WORD[c]}\\b`).test(words))).toEqual([]);
   });
 
   it('the size limit matches the server', () => {

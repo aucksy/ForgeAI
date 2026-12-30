@@ -33,7 +33,7 @@ import { PLAN_EQUIPMENT, PLAN_EQUIPMENT_LABEL, SORE_AREA_INFO, SORE_AREA_LABEL, 
 import { setsAndReps } from '@/tracker/plans/programs';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { dayTypeLabel } from '@/tracker/services/finishSummary';
-import { hiddenKeys, saveBuiltPlan } from '@/tracker/services/plansService';
+import { saveBuiltPlan } from '@/tracker/services/plansService';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { BUILDER_STEPS, usePlanBuilder } from '@/tracker/store/planBuilderStore';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
@@ -79,12 +79,12 @@ export default function BuildPlanScreen() {
   const [weeklyOpen, setWeeklyOpen] = useState(false);
   const saving = useRef(false);
 
-  // Start from the member's own goal and level (the profile has both). R-1277: the exercises that they hid stay out.
+  // Start from the member's own goal and level (the profile has both).
   useEffect(() => {
     let alive = true;
-    void Promise.all([getProfile().catch(() => null), hiddenKeys()]).then(
-      ([p, hidden]) => alive && usePlanBuilder.getState().start({ goal: p?.goal ?? null, level: p?.experience ?? null, hidden }),
-    );
+    void getProfile()
+      .then((p) => alive && usePlanBuilder.getState().start({ goal: p.goal, level: p.experience }))
+      .catch(() => alive && usePlanBuilder.getState().start({ goal: null, level: null }));
     return () => {
       alive = false;
     };
@@ -129,7 +129,7 @@ export default function BuildPlanScreen() {
     if (!plan) return;
     const ex = plan.routines[r].exercises[x];
     const exclude = plan.routines[r].exercises.map((e) => e.key);
-    setSwapping({ r, x, name: ex.name, options: alternativesFor(ex.key, { level: input.level, exclude, equipment: input.equipment, sore: input.sore, avoid: [...input.avoid, ...s.hidden] }) });
+    setSwapping({ r, x, name: ex.name, options: alternativesFor(ex.key, { level: input.level, exclude, equipment: input.equipment, sore: input.sore, avoid: input.avoid }) });
   };
 
   // ---------------------------------------------------------------- the plan

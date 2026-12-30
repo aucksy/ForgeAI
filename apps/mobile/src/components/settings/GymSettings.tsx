@@ -22,7 +22,6 @@ import { BOARD_WORDS } from '@/shop/boardWords';
 import { cancelGymReminders, refreshGymReminders } from '@/shop/gymReminders';
 import { GYM_ICON_WORDS } from '@/shop/gymIconWords';
 import { addGymShortcut, canAddGymShortcut, confirmPinAsked, gymShortcutWords, markShortcutOffered } from '@/shop/gymShortcut';
-import { gymSeesSub } from '@/shop/gymSeesParts';
 import { askAndLeaveGym } from '@/shop/leaveFlow';
 import type { GymLink } from '@/shop/types';
 import { NOTICE_ASK_SUB, NOTICE_ASK_TITLE, NOTICE_BLOCKED_SUB, NOTICE_BLOCKED_TITLE, NOTICE_SWITCH_TITLE, noticeSwitchCaption } from '@/shop/noticeAlertWords';
@@ -38,7 +37,7 @@ import { color } from '@/theme/tokens';
 export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key: 'gymLogo' | 'gymSees' | 'gymLeave') => ReactNode }) {
   const router = useRouter();
   const showName = usePhonePrefs((s) => s.showNameOnBoard);
-  // R-133: has the gym's leaderboard answered in this app session? The row then says how the name shows there.
+  // R-133: shown once the gym's leaderboard has answered in this app session.
   const boardLive = useBoardLive(link);
   const [words, setWords] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
@@ -91,14 +90,15 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
           onPress={() => void Linking.openSettings().catch((e) => console.warn('[ForgeErr] gym icon: open settings', e))}
         />
       ) : null}
-      {/* R-133: what this member shares with the gym. R-1277: always here, so a switch that is on can be switched off. */}
-      <LinkRow
-        title={BOARD_WORDS.seesRow}
-        sub={gymSeesSub(boardLive, showName)}
-        leading={leading?.('gymSees')}
-        onPress={() => router.push('/settings/gym-sees')}
-        testID="gym-sees-row"
-      />
+      {/* R-133: what the gym's leaderboard shows of this member (one switch, off by default). */}
+      {boardLive ? (
+        <LinkRow
+          title={BOARD_WORDS.seesRow}
+          sub={showName ? BOARD_WORDS.seesRowSubOn : BOARD_WORDS.seesRowSub}
+          leading={leading?.('gymSees')}
+          onPress={() => router.push('/settings/gym-sees')}
+        />
+      ) : null}
       <LinkRow title={`Leave ${link.gymName}`} sub={BOARD_WORDS.leaveSub} leading={leading?.('gymLeave')} onPress={() => void leave()} danger />
     </>
   );

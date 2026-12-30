@@ -23,23 +23,6 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   has another number, change it there first. Cloud and phone runs not done yet.
   What's new draft (his pick at release): "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before."
   with `go: { label: 'Open the leaderboard', href: '/shop', section: 'board' }`.
-- R-1300 (openspec/changes/phone-small-faults-2; Android and iPhone, the reminders on Android only): four small repairs. For the version
-  after 0.88.0, with R-1277. Phone part not run yet.
-  - The question "Send your report to the gym?" names all that the file holds. After a restore with workout reminders on, the member
-    hears when the phone blocks them. The second "Not now" on a suggestion reads "Don't show again". Two "OK" buttons read "Close".
-  - What's new draft: "When you bring back a backup on a new phone, the app now tells you if your phone blocks your workout reminders."
-- R-1277 (openspec/changes/phone-small-faults-1; audit D-32, A-26, D-68, D-47, C-59, A-65; Android and iPhone, the photo card, the widget
-  and the watch row on Android only): six small groups of the audit. For the version after 0.88.0. Phone parts not run yet.
-  - "What my gym can see" always shows in Settings, and each switch that is on shows there, with no leaderboard and with no internet.
-  - A member who still has "Include photos in my backup" on gets its card on "Backup and restore". The demo stays out of the history
-    file, the gym's report and the text for an AI. The gym widget opens what its words say. A plan's folder takes the trainer's new
-    name. A shared routine carries the rep ranges that the member sees. "Build a plan" leaves out hidden exercises.
-  - The help article "What your gym can see" names no app version for this change. Not in 0.89.0 (Plus gift and "Make my plan" only).
-  What's new drafts (his pick at release): "You can now always turn off what you share with your gym, even with no internet." with
-  `go: { label: 'What my gym can see', href: '/settings/gym-sees' }`; "When your trainer renames your plan, you see the new name.";
-  "The plan builder no longer picks exercises that you have hidden."; and with `androidOnly: true`: "Settings tells you when your watch
-  has an older version of MettleUp." and "Did you turn on photos in your phone's backup? You can turn it off again under Backup and
-  restore."
 - R-1143 part A: the goal of the plan on the Workout tab, and the trainer's new bests follow the phone. What's new: "When
   you follow a ready plan or a plan that you built, Up next shows your week: "This week: 1 of 3 workouts"."
   - With no own goal, Settings says "From your plan: 3 a week", not "Off", and the Weekly goal page says that the number comes from
@@ -67,7 +50,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   gives the app a new folder (an app update, or a new iPhone set up from an iCloud Backup). iPhone trial not done yet.
   What's new draft: "Your photos now stay in place after an app update, and on a new iPhone set up from your iCloud Backup."
 - R-1278 (openspec/changes/gym-choices-stay; Android and iPhone; for 0.88.0): gym settings after set-up. The switches of the
-  join page stay when the set-up ends. Phone run green (52257286184). What's new: in "Small fixes".
+  join page stay when the set-up ends. Phone run not done yet. What's new: in "Small fixes".
 - R-1340 (openspec/changes/new-phone-keeps-units-and-gym; Android and iPhone; first in the version after 0.87.0): on a new
   phone the app keeps kg or lb, and the gym that the member is in now. Phone runs not done yet.
   What's new draft: "When you sign in on a new phone, the app keeps your kg or lb."

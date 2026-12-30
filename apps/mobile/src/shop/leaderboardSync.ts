@@ -158,13 +158,10 @@ export async function readBoard(link: GymLink): Promise<BoardRead> {
 /**
  * Settings opened before the Gym tab: ask so the row can appear. Nothing when the server has
  * answered already, or is known to have no leaderboard (an offline try is made again next time).
- * R-1277: says how it ended: 'live', 'hidden' (the gym has none), or 'none' (no answer this time).
  */
-export async function ensureBoardRead(link: GymLink): Promise<'live' | 'hidden' | 'none'> {
-  if (boardLive) return 'live';
-  if (boardMissing) return 'hidden';
-  const r = await readBoard(link);
-  return r.kind === 'board' ? 'live' : r.kind === 'hidden' ? 'hidden' : 'none';
+export async function ensureBoardRead(link: GymLink): Promise<void> {
+  if (boardLive || boardMissing) return;
+  await readBoard(link);
 }
 
 /** Tests only. */
