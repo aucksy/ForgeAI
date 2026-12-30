@@ -74,7 +74,7 @@
   "G5_review": {
    "done": true,
    "evidence": "openspec/changes/setup-step-location/verify.md; 19 pictures (phone and computer) read",
-   "feel_findings": [{"screen": "Let members check in by location", "what": "The word then in the line about the check-in button points at nothing", "status": "fixed"}]
+   "feel_findings": [{"screen": "Set up your gym, Let members check in by location", "what": "The word then in the line about the check-in button points at nothing", "status": "fixed", "fix": "5fcc16aa8"}]
   },
   "G6_proven": {
    "done": false,
