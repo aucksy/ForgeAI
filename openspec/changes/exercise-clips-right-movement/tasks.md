@@ -15,7 +15,8 @@ DATE: "I need all the exercise animations finished by January 11th, 3 p.m." (29 
 - [x] 1.6 T/cloudkit.py, A/posekit/pose_cloud.py, .github/workflows/exercise-clips.yml (mode pose), T/run.py (command "pose"): design decision 11. Proof: test output: one clip measured on the laptop and in the cloud gives the same lines. Scenario: still works: other cloud work
 
 ## 2. Repairs, DANGER
-- [ ] 2.0 Second look at finished clips with an open doubt: dumbbell_squat, air_squat, box_squat, diamond_push_up, incline_dumbbell_skull_crusher (drawn 21 degrees too upright), barbell_preacher_curl, single_arm_cable_pushdown, dumbbell_upright_row, dumbbell_pullover, the 5 rows with a free or guided bar and dumbbells (barbell_row, reverse_grip_barbell_row, smith_machine_row, dumbbell_bent_over_row, pendlay_row; same trunk as the old deadlifts), and each passed clip that fails 1.1 to 1.3. LOOK lines in C/REVIEW-2026-12-27/again.jsonl first, so the folder shows them "In check now"; then an exact side view of the lowest point and an independent look. A clip that is not OK joins its group of section 3. Proof: lines in again.jsonl and side pictures. Scenario: A doubt about a finished clip
+- [x] 2.0 Second look at finished clips with an open doubt: dumbbell_squat, air_squat, box_squat, diamond_push_up, incline_dumbbell_skull_crusher (drawn 21 degrees too upright), barbell_preacher_curl, single_arm_cable_pushdown, dumbbell_upright_row, dumbbell_pullover, the 5 rows with a free or guided bar and dumbbells (barbell_row, reverse_grip_barbell_row, smith_machine_row, dumbbell_bent_over_row, pendlay_row; same trunk as the old deadlifts), and each passed clip that fails 1.1 to 1.3. LOOK lines in C/REVIEW-2026-12-27/again.jsonl first, so the folder shows them "In check now"; then an exact side view of the lowest point and an independent look. A clip that is not OK joins its group of section 3. Proof: lines in again.jsonl and side pictures. Scenario: A doubt about a finished clip
+  - Proof (30 Dec 2026): each of the 14 clips has an OK of the independent look after its LOOK line (again.jsonl), and its film stands in "1 Finished".
   - Proof so far (28 Dec 2026, run 52236179596): exact side pictures of the 7 clips with a doubt about the back show no round back. The wider check still said FAIL for the old air_squat and dumbbell_squat, so both get the straight trunk of the other repairs and a new film.
 - [x] 2.1 Group A: T/hinge.py and T/smith.py, recipes A/specs/<key>.json of the 9 clips, numbers of design decisions 4 and 5. Proof: checks PASS, exact side picture of each at the bottom shows a straight back
   - Proof (29 Dec 2026): group A, 9 of 9 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
@@ -39,22 +40,32 @@ DATE: "I need all the exercise animations finished by January 11th, 3 p.m." (29 
   - Proof (29 Dec 2026): group H, 4 of 4 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
 - [x] 3.6 Groups I and J: T/hinge.py, calf limits of the table, A/specs of the 6 clips. Proof: test output foot angles and place of the bar, pictures
   - Proof (29 Dec 2026): group I and J, 6 of 6 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
-- [ ] 3.7 Groups K, N and O: T/pulleys.py, T/pullups.py, T/hinge.py, A/specs of the 8 clips. Proof: test output hands meet, trunk angle; pictures
+- [x] 3.7 Groups K, N and O: T/pulleys.py, T/pullups.py, T/hinge.py, A/specs of the 8 clips. Proof: test output hands meet, trunk angle; pictures
+  - Proof (30 Dec 2026): groups K, N and O, 8 of 8 films passed the independent look and stand in "1 Finished" (C/group_state.py).
 - [x] 3.8 Group L: A/specs of the 8 clips, repair words in C/REVIEW-2026-12-27/expert-*.jsonl; pendlay_row with a side picture first (design decision 9). Proof: checks PASS and pictures
   - Proof (29 Dec 2026): group L, 8 of 8 films drawn again from the repaired recipe (a recipe is written only when all its checks pass), passed the independent look and stand in "1 Finished" (C/group_state.py).
-- [ ] 3.9 The 5 clips in check now and the 14 recipes that exist without a film (stars in C/NOT-DRAWN.md; section 4 leaves them out). Proof: cards in C/REVIEW-2026-12-27/experts/new.md and pictures
+- [x] 3.9 The 5 clips in check now and the 14 recipes that exist without a film (stars in C/NOT-DRAWN.md; section 4 leaves them out). Proof: cards in C/REVIEW-2026-12-27/experts/new.md and pictures
+  - Proof (30 Dec 2026): all of them passed the independent look and stand in "1 Finished".
 
 ## 4. Missing clips (list and numbers: C/NOT-DRAWN.md)
-- [ ] 4.0 The 46 clips of our programs without a recipe (list at the end of C/NOT-DRAWN.md; zottman_curl is in 3.9), in the order of that list: A/specs, cards in C/REVIEW-2026-12-27/experts/new.md. They need a body that moves freely, so first the recipe field "flow" (every joint goes through its own places): A/pipeline/forgeanim/arc.py, animate.py, muscle_map.py (stomach, side stomach, outer hip), flow_checks.py, A/pipeline/flow_check.py, .github/workflows/exercise-clips.yml, and the drawing tools T/flowkit.py, T/free.py, T/free_clips.py, T/freejobs.py. Proof: checks PASS, pictures. The tasks below are what is left of each group after this one
-- [ ] 4.1 Machines and calves for the legs: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
-- [ ] 4.2 Squat, lunge and step: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
-- [ ] 4.3 Hinge and row, back extension: A/specs, cards in experts/new.md. Proof: checks PASS with 1.1, pictures
-- [ ] 4.4 Hanging from a bar, dips: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
-- [ ] 4.5 Machines for the upper body: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+- [x] 4.0 The 46 clips of our programs without a recipe (list at the end of C/NOT-DRAWN.md; zottman_curl is in 3.9), in the order of that list: A/specs, cards in C/REVIEW-2026-12-27/experts/new.md. They need a body that moves freely, so first the recipe field "flow" (every joint goes through its own places): A/pipeline/forgeanim/arc.py, animate.py, muscle_map.py (stomach, side stomach, outer hip), flow_checks.py, A/pipeline/flow_check.py, .github/workflows/exercise-clips.yml, and the drawing tools T/flowkit.py, T/free.py, T/free_clips.py, T/freejobs.py. Proof: checks PASS, pictures. The tasks below are what is left of each group after this one
+  - Proof (30 Dec 2026): 47 of 47 films passed the independent look and stand in "1 Finished" (C/group_state.py).
+- [x] 4.1 Machines and calves for the legs: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+  - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
+- [x] 4.2 Squat, lunge and step: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+  - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
+- [x] 4.3 Hinge and row, back extension: A/specs, cards in experts/new.md. Proof: checks PASS with 1.1, pictures
+  - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
+- [x] 4.4 Hanging from a bar, dips: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+  - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
+- [x] 4.5 Machines for the upper body: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+  - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
 - [ ] 4.6 Cables, triceps and press: A/specs, cards in experts/new.md. Proof: checks PASS with 1.3, pictures
 - [ ] 4.7 Curl and forearm: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
-- [ ] 4.8 Crunch and sit-up, hips and legs on the floor: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
-- [ ] 4.9 Plank and push-up: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+- [x] 4.8 Crunch and sit-up, hips and legs on the floor: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+  - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
+- [x] 4.9 Plank and push-up: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+  - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
 - [ ] 4.10 Carry, whole body and cardio: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
 
 ## 5. Close
