@@ -1,0 +1,55 @@
+name: Today counts (try-out)
+
+# Only on try/today-counts, never landed: the 6 red browser tests of CI run 52810081702 and their neighbours (TF-622).
+on:
+  push:
+    branches: ['try/today-counts']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: today-counts
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Build
+        id: build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: The unit tests of these parts
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: npx vitest run test/crm/freshness.test.ts test/crm/needsYou.test.ts
+      - name: The browser files
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test --retries=0 --shard=${{ matrix.part }}/2 friend-live-uat join-answer-bell desk-money-true r1124-see-request r1189-desk-side today-calm.spec today-jobs r561-uat looks-direct stopped-alert ai-questions-uat alerts-uat assistant-uat bell-a-life-uat bell-a-uat bell-inbox-uat desk-alerts-reach-someone desk-request-parts desk-side-parts folded-news help-videos-uat member-messages-uat message-recipient-uat newdots-uat progress-trend-uat r1123-help-person-uat r1320-replies-uat r534-training-progress-uat r946-once-uat today-handled-uat whatsnew.spec demo.spec
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: today-counts-${{ matrix.part }}
+          path: |
+            apps/dashboard/e2e/.results/**/*.png
+            apps/dashboard/e2e/.results/**/*.md
+          retention-days: 3
+          if-no-files-found: ignore
+          include-hidden-files: true
