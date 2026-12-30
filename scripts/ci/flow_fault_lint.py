@@ -82,6 +82,11 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    page comes up already moved down: what stands at its top is out of sight for the next steps. Wait
                    for the page first (extendedWaitUntil on its first words), then look down. No waiver.
 
+  keyboard-back    (R-1428, TF-621, run 52791610797) hideKeyboard with no typing in the 12 steps before it (sub-flows are
+                   opened). With no keyboard on the screen this step is Android's Back: the flow left Find my gym and its
+                   picture showed another page. Type first, or say what proves the keyboard in '# keyboard-up: <reason>'.
+                   Android flows only.
+
   centre-on-sheet  (R-1050, TF-617, run 52744726869) a scrollUntilVisible with centerElement: true right after a wait for a
                    question ("Leave .+\\?"). The question is a small sheet at the bottom. The swipe that brings its button
                    to the middle starts above the sheet and closes it, so the button is gone. Use sub-see.yaml, which
@@ -1145,6 +1150,33 @@ def save_hurries(cmds, lines, file):
     return out
 
 
+# ------------------------------------------------------------------ keyboard-back
+
+TYPING = {"inputText", "eraseText", "inputRandomText", "inputRandomNumber", "pressKey"}
+TYPING_BACK = 12
+
+
+def keyboard_backs(cmds, lines, file, qa: Path = QA):
+    if file.startswith(("ios-", "sub-ios")):
+        return []
+    out = []
+
+    def types(c):
+        if c.name in TYPING:
+            return True
+        f = _sub_file(c)
+        return bool(f) and any(d.name in TYPING for d in inline(f, qa))
+
+    for i, c in enumerate(cmds):
+        if c.name != "hideKeyboard" or waived(lines, c.line, "keyboard-up"):
+            continue
+        if not any(types(d) for d in cmds[max(0, i - TYPING_BACK):i]):
+            out.append(f"{file}:{c.line}: keyboard-back: nothing is typed in the {TYPING_BACK} steps before this hideKeyboard; "
+                       f"with no keyboard it is Android's Back and the flow leaves the page. Type first, or "
+                       f"'# keyboard-up: <what on the screen proves the keyboard>'")
+    return out
+
+
 # ------------------------------------------------------------------ early-swipe
 
 SETUP_END = re.compile(r"Start training|welcome-screen-start")
@@ -1179,6 +1211,7 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += centre_on_sheets(cmds, file)
     out += save_hurries(cmds, lines, file)
     out += early_swipes(cmds, file)
+    out += keyboard_backs(cmds, lines, file, qa)
     return out
 
 
@@ -1212,7 +1245,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, tick-under-bar, countdown-loop, inuse-late, inside-start, centre-hurry, centre-on-sheet, save-hurry, early-swipe)")
+          "standin-restart, merged-label, saved-line-tap, tick-under-bar, countdown-loop, inuse-late, inside-start, centre-hurry, centre-on-sheet, save-hurry, early-swipe, keyboard-back)")
     return 0
 
 
