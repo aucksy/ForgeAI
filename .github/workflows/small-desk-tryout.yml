@@ -1,0 +1,61 @@
+name: Small desk repairs (try-out)
+
+# Only on try/small-desk, never landed: the changed and neighbour browser tests that the quick check has no place for.
+on:
+  push:
+    branches: ['try/small-desk']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: small-desk
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        id: build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: Types
+        if: ${{ !cancelled() && matrix.half == 1 && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npm run typecheck
+      - name: The unit tests of the assistant
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npx vitest run test/crm/assistant
+      - name: The browser files
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test --retries=0 more-rows-stay-uat trainers-uat
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: small-desk-${{ matrix.half }}
+          path: |
+            apps/dashboard/e2e/.results/**/*.png
+            apps/dashboard/e2e/.results/**/*.md
+          retention-days: 7
+          if-no-files-found: ignore
+          include-hidden-files: true
+
