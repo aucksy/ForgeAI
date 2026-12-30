@@ -45,11 +45,8 @@ async function hold(page) {
   await page.route(which, wait);
   return {
     asked,
+    // The handler stays: taking it away while a call waits makes Playwright send that call on by itself, a second time.
     letGo: () => open(),
-    stop: async () => {
-      open();
-      await page.unroute(which, wait);
-    },
   };
 }
 
@@ -123,7 +120,7 @@ test('the owner on a phone: a tap opens the row that stood there, before and aft
   expect(await page.getByTestId('invite-fab').boundingBox()).toEqual(invite);
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await see(heading(page, 'Shop'));
-  await late.stop();
+  late.letGo();
 
   // 2. A gym whose server has no trainer pages and no AI: this device knows it from the last answer.
   qs.on = false;
@@ -143,7 +140,7 @@ test('the owner on a phone: a tap opens the row that stood there, before and aft
   expect(Object.keys(short)).not.toContain('#/questions');
   // It is switched on: the row comes with the answer, as every new row does.
   qs.on = true;
-  await late.stop();
+  late.letGo();
   await expect(main.locator('a[href="#/trainer"]')).toHaveCount(1);
   await expect(main.locator('a[href="#/questions"]')).toHaveCount(1);
   await expectFitsPhone(page, 'on More');
@@ -173,7 +170,7 @@ test('the front desk: no trainer rows without the tick, and from the first momen
     expect(Object.keys(before)).not.toContain('#/assistant');
     expect(Object.keys(before).includes('#/trainer')).toBe(tick);
     expect(Object.keys(before).includes('#/questions')).toBe(tick);
-    await late.stop();
+    late.letGo();
     await see(main.getByRole('link', { name: /^Member messages.*2/ }));
     if (tick) await see(main.getByRole('link', { name: /^Member questions.*1/ }));
     expect(await places(main)).toEqual(before);
@@ -194,7 +191,7 @@ test('the side menu of a computer: no row moves', async ({ page }) => {
   await page.screenshot({ path: `${DIR}/more-rows-2-side-menu-1280.png` });
   await menu.locator('a[href="#/shop"]').click();
   await see(heading(page, 'Shop'));
-  await late.stop();
+  late.letGo();
   await expect(menu.getByRole('link', { name: /^Member messages.*2/ })).toHaveCount(1);
   await expect(menu.getByRole('link', { name: /^Member questions.*1/ })).toHaveCount(1);
   expect(await places(menu)).toEqual(before);
@@ -231,7 +228,7 @@ test('two branches: "All branches" keeps its place, and its page waits for the l
   await see(heading(page, 'All branches'));
   await see(main.getByText('Loading…'));
   await expect(main.getByText('One branch')).toHaveCount(0);
-  await late.stop();
+  late.letGo();
   await expect(main).toContainText('Shakti Gym · 2 branches');
 
   // A computer: the list of branches comes over the side menu, and no row of the menu goes down.
@@ -244,7 +241,7 @@ test('two branches: "All branches" keeps its place, and its page waits for the l
   await expect(page.getByRole('combobox', { name: 'Branch' })).toHaveCount(0);
   const beside = await places(menu);
   expect(Object.keys(beside)).toContain('#/branches');
-  await wide.stop();
+  wide.letGo();
   await expect(page.getByRole('combobox', { name: 'Branch' })).toHaveCount(1);
   expect(await places(menu)).toEqual(beside);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -259,7 +256,7 @@ test('two branches: "All branches" keeps its place, and its page waits for the l
   await goTo(page, '/more');
   await see(heading(page, 'More'));
   await expect(main.locator('a[href="#/branches"]')).toHaveCount(1);
-  await again.stop();
+  again.letGo();
   await goTo(page, '/branches');
   await expect(main).toContainText('Shakti Gym · 2 branches');
 
