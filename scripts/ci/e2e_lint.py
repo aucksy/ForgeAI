@@ -20,6 +20,9 @@
 5. R-1125: a gym's logo in a test sits in our own picture store (.../storage/v1/object/public/gym-logos/...). The panel
    drops a logo from any other address (LOGO_URL_RE, and img-src in public/_headers), so the picture never shows (try-out
    run 50986095466: the receipt without its logo, read as a fault that was not there).
+6. TF-622: each count that the panel asks the server for ('..._count') has its own answer in the pretend gym server
+   (support.mjs, FakeServer.answer). Without one the panel gets no number and says "Could not refresh", as it must (CI
+   run 52810081702: 6 tests red in files that the change did not touch, so the quick check did not run them).
 
   python3 scripts/ci/e2e_lint.py            check (ci.yml)
   python3 scripts/ci/e2e_lint.py --write    rewrite the baseline to today's counts (only ever lower it by hand)
@@ -36,6 +39,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 E2E = os.path.join(ROOT, "apps", "dashboard", "e2e")
 BASELINE = os.path.join(E2E, "scroll-baseline.json")
 DOOR = "support.mjs"
+PANEL = os.path.join(ROOT, "apps", "dashboard", "src", "crm")
+COUNT_CALL = re.compile(r"'((?:owner|staff|gym)_\w*count)'")
 
 CLOCK = re.compile(r"\.clock\s*\.\s*\w+\s*\(")
 DAY_BY_PLACE = re.compile(r"getByLabel\(\s*'Day'.*selectOption\(\s*\{\s*index:\s*[1-9]")
@@ -116,6 +121,14 @@ def pin_server_problems(name, text):
     return []
 
 
+def count_problems(source, support):
+    """PURE. Rule 6: the counts that the panel's own files (one text) ask for, and that support.mjs gives no number for."""
+    return [f"apps/dashboard/e2e/support.mjs: the panel asks for '{fn}' and the pretend gym server gives no number for it. "
+            f"Add to the switch of FakeServer.answer: case '{fn}': return {{ ok: true, <name>: 0 }}; (TF-622)"
+            for fn in sorted(set(COUNT_CALL.findall(source)))
+            if not re.search(rf"case '{fn}':\s*return \{{ ok: true, \w+: \d+ \}};", support)]
+
+
 def bare_count(text):
     """Bare visible-checks in one file (comment lines and `// in-view` lines do not count). PURE."""
     return sum(len(BARE.findall(line)) for line in text.splitlines()
@@ -137,6 +150,11 @@ def read_all():
     return out
 
 
+def panel_source():
+    names = [n for pat in ("*.ts", "*.tsx") for n in glob.glob(os.path.join(PANEL, "**", pat), recursive=True)]
+    return "\n".join(open(n, encoding="utf-8").read() for n in sorted(names))
+
+
 def main(argv):
     files = read_all()
     counts = {n: bare_count(t) for n, t in files.items()}
@@ -152,7 +170,8 @@ def main(argv):
                 + [p for n, t in files.items() for p in reconnect_problems(n, t)]
                 + [p for n, t in files.items() for p in request_close_problems(n, t)]
                 + [p for n, t in files.items() for p in logo_link_problems(n, t)]
-                + [p for n, t in files.items() for p in pin_server_problems(n, t)])
+                + [p for n, t in files.items() for p in pin_server_problems(n, t)]
+                + count_problems(panel_source(), files[DOOR]))
     for p in problems:
         print(f"::error::{p}")
     lower = [n for n, c in counts.items() if c < baseline.get(n, 0)]
