@@ -20,7 +20,7 @@ The server SHALL give MettleUp Plus for life to a signed-in member when 4 of the
 
 #### Scenario: a member with no gym and a member with a gym
 - **WHEN** a member with no gym and a member with a gym plan each finish the 4th workout
-- **THEN** both get the gift, and the gym member still reads the gym's name on the Plan page while the gym plan runs
+- **THEN** the member with no gym gets the gift; the gym member hears nothing of it until the gym plan ends (changed 30 Dec 2026, plus-gift-two-pools D15)
 
 #### Scenario: workouts from before this version
 - **GIVEN** a member finished 6 workouts in the app before this version and is signed in
@@ -224,7 +224,7 @@ The app SHALL show the full page "MettleUp Plus is yours." once for each gift, a
 - **THEN** the celebration waits until it is closed
 
 #### Scenario: a member with gym Plus
-- **WHEN** a member with gym Plus gets the gift
+- **WHEN** a member with a gift that is on the phone already joins a gym before the page was shown
 - **THEN** the page also says "It stays yours when your gym plan ends."
 
 #### Scenario: less motion
@@ -297,7 +297,7 @@ The change SHALL leave every connected journey as it is.
 - **THEN** the same page opens as before
 
 #### Scenario: still works: the gym logo offer
-- **WHEN** a gym member gets the gift at the first workout after joining
+- **WHEN** a member gets the gift and joins a gym before the celebration is closed
 - **THEN** the gym logo offer comes after the celebration is closed
 
 #### Scenario: still works: verify after a join

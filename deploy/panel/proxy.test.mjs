@@ -36,6 +36,11 @@ test('apikey and Authorization go on; our cookies and Cloudflare headers do not'
   assert.equal(h.get('host'), null);
 });
 
+test('R-1409: the phone names its own type; the gym server reads it to pick the pool of the Plus gift', () => {
+  const says = 'MettleUp/89 CFNetwork/1568.200.51 Darwin/24.1.0';
+  assert.equal(forwardHeaders(new Headers({ 'User-Agent': says, Cookie: 'x=1' })).get('user-agent'), says);
+});
+
 test('a POST is passed on with its body, method and status; the answer comes back as it is', async () => {
   let seen;
   const fake = async (target, init) => {

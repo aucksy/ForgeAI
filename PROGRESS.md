@@ -100,6 +100,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Plus free for life. The offer is off until he taps "Start the offer" in HQ. Order: database 0228 (needs his yes naming it), then
   HQ, then the app. The terms, the privacy notice and the help article are in the next panel deploy. Cloud, phone and database
   runs not done yet. No line in What's new and none in the Play text, because the offer is off at the release (D20).
+- R-1409 (F652; openspec/changes/plus-gift-two-pools; server, HQ, gym panel; no app change): 200 places for Android and 200 for
+  iPhone, a place is free while the member has a gym plan, at most 400 gifts for each phone type (his "A", 29 Dec 2026, 22:44:18
+  IST), changed in HQ. Built and tested; the live step (HQ, panel, then file 0231) waits for his own yes.
 - R-1354 (docs/changes/R-1354.json; Android and iPhone; for 0.89.0, NOT in 0.88.0): our own drawn pictures take the place of the 13
   pictures of the 3D set, so all exercise pictures have one look again; the two 3D cards on Credits go away. Step 1 of
   "Single-Arm Cable Hammer Curl" now says to face the pulley, as the picture shows. Phone pictures not read yet.
