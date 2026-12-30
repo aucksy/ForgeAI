@@ -391,6 +391,49 @@ test('R-1189 part: phone and computer, front desk: one-time code -> "Save my PIN
   expect(deskSaves(server)).toBe(saves);
 });
 
+test('R-1415: slow internet: the PIN question is closed before the gym\'s records are read: the request opens where it can be seen', async ({ page, browser }) => {
+  const { server, box, t } = await gym(page, { desk: true, pin: true });
+  asksToJoin(server, box, { ...NEHA, at: t - 20 * MIN });
+  const person = server.people.get(DESK.phone.replace(/\s/g, ''));
+  const saves = deskSaves(server);
+  for (const { size, button } of [
+    { size: 'phone', button: 'Not now' },
+    { size: 'computer', button: 'Save my PIN' },
+  ]) {
+    person.code = SIGN_IN_CODE; // the owner made a code; each code works one time
+    const desk = await secondPhone(browser, server);
+    await payServer(desk);
+    await sizeAndColours(desk, size);
+    // The sign-in reads the records one time. The next reading gets no answer until the test lets it go.
+    let reads = 0;
+    let go = () => undefined;
+    const held = new Promise((done) => {
+      go = done;
+    });
+    await desk.route(/\/rest\/v1\/rpc\/crm_pull/, async (route) => {
+      reads += 1;
+      if (reads > 1) await held;
+      await route.fallback();
+    });
+    await desk.goto('about:blank');
+    await desk.goto(`./#/request/${uuid(1)}`);
+    await see(desk.getByRole('button', { name: 'Sign in', exact: true }), { timeout: 15_000 });
+    await typeSignIn(desk, DESK.phone, SIGN_IN_CODE);
+    const ask = sheet(desk, 'Set your own PIN');
+    const form = sheet(desk, 'Membership request');
+    await see(ask, { timeout: 15_000 });
+    if (button === 'Save my PIN') await fillNewPin(ask, '730518');
+    await ask.getByRole('button', { name: button, exact: true }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(desk.locator('[aria-modal="true"]'), 'no form before the records are read').toHaveCount(0);
+    expect(reads, 'the second reading waits').toBeGreaterThan(1);
+    go();
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await shot(desk, `${size}-records-after-the-pin-question`);
+  }
+  expect(deskSaves(server)).toBe(saves);
+});
+
 test('R-1189 part: phone and computer, owner: who asked is seen at once over the payment; the plan fails once and then the photo: the form says so, and the plan is saved one time', async ({ page }) => {
   await payServer(page);
   const { server, box, t } = await gym(page);
