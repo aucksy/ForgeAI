@@ -129,7 +129,7 @@ No gap reached a member or Aakash: buying was never on.
 ## Gate
 
 - Lane: Full
-- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
+- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3, f53e6344-7efc-43bd-8093-a9f1de8f4dfd (the new Mobile Apps chat took it over, swap of the chats, 30 Dec 2026)
 - Source: card R-870 (second review of R-633, 3 Dec 2026)
 - Critic review: done 29 Dec 2026, 21:03 IST, 21 finds; promise check 21:22 IST, 15 finds; all answered in review.md
 - Preview: no: buying is off, so no member sees or does anything new

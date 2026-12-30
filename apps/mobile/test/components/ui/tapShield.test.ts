@@ -9,7 +9,12 @@ import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', async () => (await import('../../helpers/draw')).nativePart());
+vi.mock('@/components/NewDot', () => ({ NewDot: 'NewDot' }));
+vi.mock('@/components/ui', () => ({ Icon: 'Icon' }));
+vi.mock('@/lib/haptics', () => ({ tap: () => undefined }));
+vi.mock('@/theme/brandTokens', () => ({ isLightLook: () => false }));
 
+import { ToggleRow } from '@/components/settings/SettingRow';
 import { TapShield } from '@/components/ui/TapShield';
 import { countSheet, resetSheetClockForTests, SHEET_RECENT_MS } from '@/components/ui/sheetClock';
 
@@ -57,17 +62,34 @@ describe('two quick taps on a row of a pop-up', () => {
   });
 });
 
+describe('an on/off switch of a settings row under the second tap', () => {
+  const changed = vi.fn<(on: boolean) => void>();
+  const row = ToggleRow({ title: 'Rest sound', value: false, onChange: changed }) as unknown as { props: { right: { props: { onValueChange: (on: boolean) => void } } } };
+  const flip = (): void => row.props.right.props.onValueChange(true);
+  beforeEach(() => changed.mockClear());
+
+  it('100 ms after the pop-up closed the setting stays as it was; 300 ms after it the switch works', () => {
+    countSheet(true)?.();
+    vi.advanceTimersByTime(100);
+    flip();
+    expect(changed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(SHEET_RECENT_MS - 100);
+    flip();
+    expect(changed.mock.calls).toEqual([[true]]);
+  });
+
+  it('with no pop-up the switch works at once', () => {
+    flip();
+    expect(changed.mock.calls).toEqual([[true]]);
+  });
+});
+
 describe('where the shield stands', () => {
   const layout = readFileSync(join(__dirname, '..', '..', '..', 'src', 'app', '_layout.tsx'), 'utf8').replace(/\r\n/g, '\n');
 
   it('around all pages, and it fills the screen', () => {
     expect(layout).toMatch(/<TapShield>\n\s*<Stack\n[\s\S]*<\/Stack>\n\s*<\/TapShield>/);
     expect(shield.props.style).toEqual({ flex: 1 });
-  });
-
-  it('a switch of a settings row does not flip for that second tap', () => {
-    const row = readFileSync(join(__dirname, '..', '..', '..', 'src', 'components', 'settings', 'SettingRow.tsx'), 'utf8');
-    expect(row).toContain('if (locked || sheetWaitNow() > 0) return;');
   });
 
   it('the questions, the feedback button and the saving banner stay outside of it', () => {

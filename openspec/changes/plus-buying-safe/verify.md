@@ -1,6 +1,8 @@
 # Verify: plus-buying-safe
 
-29 Dec 2026, commit c542316a3, fresh agent, did not build it. 85 scenarios: 83 PASS, 0 FAIL, 2 NOT PROVEN. Names like 6grace are checks in supabase/tests/0229_plus_buyers.sql; names like r870-check are test files in apps/mobile/test/plan.
+29 Dec 2026, commit c542316a3, fresh agent, did not build it. 85 scenarios: 84 PASS, 0 FAIL, 1 NOT PROVEN (state of 30 Dec 2026, 22:20). Names like 6grace are checks in supabase/tests/0229_plus_buyers.sql; names like r870-check are test files in apps/mobile/test/plan.
+
+30 Dec 2026, commit 4b8b4f6f2, another fresh agent: only the 2 open rows were checked again, with the phone runs. The named phone flows are green, but none of them finishes a purchase, so both rows stayed NOT PROVEN. After it the builder's chat (not a fresh agent) wrote the missing small test for the first row: see that row.
 
 | Scenario | Result | Proof |
 |---|---|---|
@@ -82,9 +84,9 @@
 | A notice that no repeat can help | PASS | r870-server "Google calls the question wrong or gives an unknown state: 200" |
 | The old secret address | PASS | r870-server "NEGATIVE: the old address opens nothing" |
 | still works: the Plan page with buying off | PASS | r870-page "NEGATIVE, buying off", Android and iPhone; f462PlusStays "with payments off ... asks nothing"; both switches are false in packages/theme/src/memberPlan.ts lines 39 and 47 |
-| still works: test builds | NOT PROVEN | No small test buys with the made-up store. Read only: buy() in playBilling.ts returns before it asks for a code. Needs the phone flow uat-rel-r461-plus |
+| still works: test builds | PASS | r870-buy "the made-up store of test builds": each option is bought at once, and no code, no store and no server is asked, also with a sign-in that never answers; "no" in its box buys nothing. With the code question put before it on purpose, the test does not end. On the phone the flow uat-rel-r461-plus (part U461) is green on the first try in 52744726869 and 52759425270; it checks only that nothing is for sale |
 | Each phone reads its own switch | PASS | r870-switches, all 3 tests |
-| still works: buying on iPhone | NOT PROVEN | The Swift part changed on 29 Dec and no iPhone run of this commit was found. Read, not run: the 5 arguments fit. Needs the iPhone flows plus-sub-buy, plus-monthly, plus-yearly, plus-lifetime, plus-restore. App half: r899-apple-buy, all pass |
+| still works: buying on iPhone | NOT PROVEN | Run 52744804248, all flows green, so the Swift part with 5 arguments builds and runs. Seen in the pictures: Apple's 3 prices; month and year open Apple's sign-in box, and after "Cancel" the page says "You did not pay. Nothing was charged."; "Restore purchases" says "This Apple Account has no MettleUp Plus". For life: Apple's box did not open in 60 seconds, the page said "The App Store is not available right now. Try again later.", and the flow accepts that. Not proven on an iPhone: a finished purchase, a restore that finds one, a plan that ends, and the account code going to Apple (nobody is signed in there). These are proven only with a made-up Apple store in r899-apple-buy and r870-buy. Needs a purchase with an Apple sandbox account on a real iPhone or in TestFlight |
 | still works: the iPhone words | PASS | r899-words; r870-page (apple). The spec now names the waiting line |
 | still works: the older calls | PASS | Database run 52579356829, green: 7ten, 7thirteen |
 | still works: the lists of the server | PASS | Database run 52579356829, green: 8anon, 8authenticated, 8server; also security.sql and uat_access_matrix.sql |

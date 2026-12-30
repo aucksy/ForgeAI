@@ -32,7 +32,7 @@ the finger when the pop-up goes"). Gap type: a tap that lands on the next thing.
 
 - Lane: Standard
 - Source: red phone test after the tag of 0.89.0 (TF-612, U436)
-- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
+- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3, f53e6344-7efc-43bd-8093-a9f1de8f4dfd (the new Mobile Apps chat took it over, swap of the chats, 30 Dec 2026)
 - Critic review: done (review.md)
 - Preview: no: nothing new to look at; one wrong jump goes away
 - Owner yes: "So you do not have to ask me to fix something. That is wasting our time" (28 Dec 2026, 08:54:18 IST)

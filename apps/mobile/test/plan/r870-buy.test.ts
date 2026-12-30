@@ -217,6 +217,32 @@ describe('R-870: with no code yet', () => {
   });
 });
 
+describe('R-870: the made-up store of test builds', () => {
+  beforeEach(async () => {
+    h.s.server = NOTHING;
+    expect(await pb.checkOwned()).toBe('none'); // this account has a code, so a purchase could ask for it
+    h.askPlusCheck.mockClear();
+    Object.assign(h.s, { live: false, stuck: true }); // buying is off, and the sign-in never answers
+    plan.setQaPlanBuild(true);
+    expect(pb.storeKind()).toBe('standIn');
+  });
+
+  it('each option is bought at once: no code, no store and no server is asked', async () => {
+    for (const o of ['monthly', 'yearly', 'lifetime'] as const) {
+      expect(await pb.buy(o, async () => true)).toBe('bought');
+      expect(plan.useMemberPlan.getState().bought?.option).toBe(o);
+    }
+    expect(h.buy).not.toHaveBeenCalled();
+    expect(h.askPlusCheck).not.toHaveBeenCalled();
+  });
+
+  it('NEGATIVE: "no" in its box buys nothing', async () => {
+    expect(await pb.buy('yearly', async () => false)).toBe('cancelled');
+    expect(plan.useMemberPlan.getState().bought).toBeNull();
+    expect(h.buy).not.toHaveBeenCalled();
+  });
+});
+
 describe('R-870 iPhone: a purchase that waits for a parent (Ask to Buy)', () => {
   // Apple's list never names such a purchase: the real list stays empty, so the phone itself remembers it.
   const HOUR = 60 * 60_000;
