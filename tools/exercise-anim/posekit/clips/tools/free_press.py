@@ -76,10 +76,12 @@ def add(CH,C_,LEG,NECK):
     CH["landmine_press"]=C_("Landmine Press","front_delts","chest triceps",-30,12,U(1.1,.4,2.1,.2),J(9),G(lm,9),at=AT,armroll=.9,env={"FA_CAP":"1","FA_TRI":"0","FA_ONE_SIDE":"L"},track=lt,**FR,
         machine=[rod("bar",P("s"),P("j"),.014,"chrome"),rod("sleeve",P("e"),P("s"),.0245,"chrome",hold="L"),rod("collar",P("c"),P("c2"),.036,"chrome"),rod("plate",P("p"),P("q"),.105,"iron"),box("floor joint",[.30,.34,.03],[.20,float(PV[0])-.02,.015]),box("joint",[.07,.09,.06],[.20,float(PV[0])-.02,.055])])
     # ---- push press: dip, drive, press, hold, lower with soft knees
-    T=5.4
+    T=5.4; RB,RZ,RP,RG,RC=.122,.084,[1.0,.86],.31,12
+    # the bar rests on the front of the shoulders (RB forward, RZ up from the shoulder joint), the shoulders come forward (RC deg) and the elbows are under the bar or a little in front of it (Catalyst Athletics, CrossFit; look 5q)
     def pp(u):
-        t=u*T; k=[(0,.990),(.35,.990),(.85,.864),(1.29,.990),(3.0,.990),(3.9,.990),(4.35,.955),(4.9,.990),(T,.990)]; hz=ways(k,t); hy=.010+.085*(.991-hz)/.127; l=2-0*t; s=shs(hy,hz,l); by=ways([(0,-.153),(.85,-.153),(1.35,-.168),(1.95,.030),(2.9,.030),(3.6,-.165),(4.25,-.153),(T,-.153)],t); bz=ways([(0,.0965),(.88,.0965),(2.0,.688),(2.9,.688),(4.25,.0965),(T,.0965)],t); m=min(1,max(0,(bz-.088)/.598)); hb=math.sin(math.pi*min(1,m*1.25))
-        return dict(root=root(hy,hz,l),lean=l,foot=[.15,0,.074,0,0,12,0],knee=[.20,-1,0],hand=[.300,float(s[0])+by,float(s[1])+bz],handle=[-1,0,0],pole=[1.0-.8*m**2,.1+.7*m**2,-1+.6*m**2],bones={**NECK,"neck01":[-7*hb,0,0],"head":[-7*hb,0,0],"clavicle.L":[2*(1-m),0,6+8*m]})
+        t=u*T; k=[(0,.990),(.35,.990),(.85,.864),(1.29,.990),(3.0,.990),(3.9,.990),(4.35,.955),(4.9,.990),(T,.990)]; hz=ways(k,t); hy=.010+.085*(.991-hz)/.127; l=2-0*t; s=shs(hy,hz,l); by=ways([(0,-RB),(.86,-RB),(1.18,-.162),(1.40,-.172),(1.95,.030),(2.9,.030),(3.55,-.172),(3.92,-.170),(4.25,-RB),(T,-RB)],t); bz=ways([(0,RZ),(.88,RZ),(2.0,.686),(2.9,.686),(4.25,RZ),(T,RZ)],t); m=min(1,max(0,(bz-.088)/.598)); hb=math.sin(math.pi*min(1,m*1.25))
+        r=max(0,1-m/.30); r=r*r*(3-2*r); po=[RP[0]+(.2-RP[0])*(1-r)**2,RP[1]+(.8-RP[1])*(1-r)**2,-1+.6*m**2]; h=np.array([RG,float(s[0])+by,float(s[1])+bz])
+        return dict(root=root(hy,hz,l),lean=l,foot=[.15,0,.074,0,0,12,0],knee=[.20,-1,0],hand=h.tolist(),handle=[-1,0,0],pole=po,bones={**NECK,"neck01":[-7*hb,0,0],"head":[-7*hb,0,0],"clavicle.L":[2*(1-m)+(RC-2)*r,0,6+8*m]})
     CH["push_press"]=C_("Push Press","front_delts","triceps side_delts quads",42,8,[[0,"start"],[.85,"low","linear"],[2.4,"top","linear"],[T,"end","linear"]],SE,{},fn=pp,parts=8,knots=109,us=[0,.6/T,.85/T,1.1/T,1.5/T,1.95/T,3.2/T,3.9/T,4.35/T,1],at={"start":0,"low":.85/T,"top":2.4/T,"end":1},armroll=.9,env={"FA_FRONT":"1","FA_CAP":"1",**LEG},track=lambda q,I:{"m":[0,*W(q,"L")[0][1:].tolist()]},**FR,
         machine=[rod("bar",P("m",-.66,0,0),P("m",.66,0,0),.014,"chrome",held=True)]+two(lambda s,m:rod("sleeve "+s,P("m",m*.66,0,0),P("m",m*.98,0,0),.025,"chrome"))+two(lambda s,m:rod("plate "+s,P("m",m*.68,0,0),P("m",m*.72,0,0),.16,"iron")))
     # ---- Svend press: two small plates between the palms
