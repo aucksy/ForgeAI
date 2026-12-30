@@ -703,6 +703,7 @@ for (const size of SIZES) {
       await expect(box).toBeHidden({ timeout: 15_000 });
       await expect(enquiryChip(page, 'Follow up today')).toHaveText(/1/);
       await expect(enquiryChip(page, 'Later')).toHaveText(/1/);
+      // This is Enquiries. "2 people to call today" is a line of Today, so the two never stand on one page.
       await expect(page.getByRole('link', { name: `Call ${KIRAN}` })).toHaveCount(0);
       await enquiryChip(page, 'Later').click();
       await see(page.getByRole('link', { name: `Call ${KIRAN}` }));

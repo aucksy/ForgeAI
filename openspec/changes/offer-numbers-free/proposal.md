@@ -49,7 +49,7 @@
 
 ## Gate
 - Lane: Full
-- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
+- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8, taken over on 30 Dec 2026 (chat swap) by e2744821-a99c-4af6-b39c-9b21261fe330
 - Source: his own request
 - Owner yes: "the admin user should be able to just change it themselves. You know, how many days free on how many workout logs. This all should be configurable. Have it changed." (30 Dec 2026, 06:56 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
 - Preview: no: it changes the gym panel and the server, not the Android app

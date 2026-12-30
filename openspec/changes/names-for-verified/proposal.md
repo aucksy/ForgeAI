@@ -41,7 +41,7 @@ Right problem: the app promises "other members see your name", and a stranger wi
 ## Gate
 
 Lane: Full
-Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
+Chat: 11d67284-c9be-4198-8f6c-df36abea49a8, taken over on 30 Dec 2026 (chat swap) by e2744821-a99c-4af6-b39c-9b21261fe330
 Source: order of the main chat, 28 Dec 2026, 09:59 IST; tracker card R-1427
 Owner yes: "Yes, put it live" (29 Dec 2026, 20:28:56 IST, main chat, to the question about the next gym panel, HQ, 0224 and 0225 on 30 December after 20:00) and "Yes" (30 Dec 2026, 06:28:18 IST, question 90)
 Critic review: openspec/changes/names-for-verified/review.md (30 Dec 2026)

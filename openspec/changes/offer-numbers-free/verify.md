@@ -17,7 +17,7 @@ Cloud run 52669312136 (30 Dec 2026, commit 21845a495 on the main code of that mo
 | S7 a call past the panel | 0234 test "2 refused ...", "2 none saved", and the table's own 3 checks | PASS |
 | S8 the desk | 0234 test "2 desk": OWNER_ONLY | PASS |
 | S9 a running offer | 0234 test "3 keeps" | PASS |
-| S10 every member app can read it | workoutOffer.test.ts "never above what the member app can read" reads the app's own file; only the app in this code, older apps by reading (proposal.md) | PASS |
+| S10 every member app can read it | workoutOffer.test.ts "never above what the member app can read" holds the panel to 60 / 90 / 30, and apps/mobile/test/shop/offer.test.ts "the biggest offer of the gym panel" gives these to the app's own reader; phone run 52768580963; only the app in this code, older apps by reading (proposal.md) | PASS |
 | S11 the server file is not there yet | offers.spec.mjs, "F662 a server without 0234". The refusal is made up by the pretend server, not by the real old server | PASS |
 | S12, S13 the member app | Not built: tasks 4.1 and 4.2, for the app version after 0.89.0 | LATER |
 

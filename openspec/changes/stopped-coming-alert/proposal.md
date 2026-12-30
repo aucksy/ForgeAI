@@ -67,7 +67,7 @@ Source: tracker row F658, his own words of 29 Dec 2026. Read in the code of 29 D
 ## Gate
 
 - Lane: Full
-- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
+- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8, taken over on 30 Dec 2026 (chat swap) by e2744821-a99c-4af6-b39c-9b21261fe330
 - Source: his own request
 - Away: 29 Dec 2026 (MAIN gave the word to build at about 21:12; the pictures and each live step wait for his own yes)
 - Critic review: openspec/changes/stopped-coming-alert/review.md
