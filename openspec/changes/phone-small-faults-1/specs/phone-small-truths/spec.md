@@ -1,11 +1,10 @@
 ## ADDED Requirements
 
 ### Requirement: The sharing switches can always be reached
-While the member is in a gym, Settings SHALL show the row "What my gym can see". On its page each switch SHALL show by its own condition, or while it is on, also offline. The conditions: the name switch when the leaderboard answered, or when the gym mates switch shows; the gym mates switch when the leaderboard answered and the gym can hold shared workouts; the machines switch when the gym has Busy machines on, or while it is on and the question about it ended with no answer; the trainers switch when the gym has the trainer view. A switch that was on when the page opened SHALL stay until the page is left. The page SHALL say "nothing to switch" only after every question to the gym has ended. The paragraph about what the gym always sees SHALL be on the page in each case. The line under the trainers switch SHALL name everything that the phone can send, and be the short one only when the gym's server said that it takes no recent workouts.
+While the member is in a gym, Settings SHALL show the row "What my gym can see". Its line SHALL speak of the leaderboard only after the leaderboard answered in this run of the app; before that, and at a gym with no leaderboard, it says "What you share with your gym". Each switch that is on SHALL show on its page, also offline, and SHALL stay until the page is left. The page itself (which switch shows when, and what it says with no answer) is the page of R-1302 (openspec/changes/server-fault-words). The paragraph about what the gym always sees SHALL be on the page in each case. The line under the trainers switch SHALL name everything that the phone can send, and be the short one only when the gym's server said that it takes no recent workouts.
 #### Scenario: F1 a gym with no leaderboard
 - **WHEN** the gym has no leaderboard, it has the trainer view, and the member opens Settings
 - **THEN** the row shows with "What you share with your gym" under it, and its page shows "Share my workouts with my trainers", which can be switched off
-- **AND** the page says that the leaderboard is not switched on yet
 #### Scenario: F1b offline with the name switch on
 - **WHEN** the phone is offline since the app opened, and the member's name switch is on
 - **THEN** the row and the name switch show, and switching it off is kept and sent later
@@ -13,18 +12,11 @@ While the member is in a gym, Settings SHALL show the row "What my gym can see".
 #### Scenario: F1d offline with trainer sharing on
 - **WHEN** the phone is offline since the app opened, and "Share my workouts with my trainers" is on
 - **THEN** that switch shows, and switching it off is kept and sent later
-- **AND** the page does not say that there is nothing to switch, and it says nothing about the leaderboard
+- **AND** the page does not say that the leaderboard is not switched on
 - **AND** the line under the switch says that the phone sends the workouts of up to 12 months
 #### Scenario: F1f the machines switch with no answer
 - **WHEN** the leaderboard answered earlier, the question about Busy machines ends with no answer, and "Share which machines I use" is on
 - **THEN** that switch shows and can be switched off
-#### Scenario: F1e the gym has not answered yet
-- **WHEN** the page opens, no switch is on, and the gym has not answered
-- **THEN** the page says "Asking your gym…" until the answers are there
-#### Scenario: F1c nothing to switch
-- **WHEN** the questions to the gym have ended with no answer, and every switch is off
-- **THEN** the page says that there is nothing to switch on or off right now, and what to do when the phone is offline
-- **AND** the paragraph about what the gym always sees stands above it
 #### Scenario: still works: a gym with a leaderboard
 - **WHEN** the leaderboard answered
 - **THEN** the row and the page have the same words and switches as before
@@ -104,8 +96,9 @@ While "Include photos in my backup" is on, the page "Backup and restore" SHALL s
 
 ### Requirement: Shared routines and new plans follow the member's choices
 #### Scenario: F8 a chosen rep range
-- **WHEN** the member chose a rep range in Settings and shares a routine as text or as a file
-- **THEN** each exercise has the range that the routine's page shows; a timed exercise has its own
+- **WHEN** the member chose a rep range in Settings and shares a routine
+- **THEN** in the text each exercise has the range that the routine's page shows; a timed exercise has its own
+- **AND** the file keeps the routine's own range, because the phone that opens it has its own setting
 #### Scenario: F9 a hidden exercise
-- **WHEN** the member hid an exercise and the app builds a plan or offers a swap in it
+- **WHEN** the member hid an exercise and the app builds a plan ("Build a plan" or "Make my plan") or offers a swap in it
 - **THEN** the exercise is in neither, and it is not in the member's own list of exercises to leave out

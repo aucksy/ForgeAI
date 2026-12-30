@@ -7,6 +7,8 @@
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TRAINER_WORDS } from '@/shop/trainerShare';
+
 import { draw, phone, type Drawn } from '../helpers/draw';
 
 const LINK = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: 'Iron Den', joinCode: 'ABC123', name: 'Asha', brand: null };
@@ -25,6 +27,9 @@ const h = vi.hoisted(() => ({
   /** A question named here waits until its gate opens. */
   gates: {} as Record<string, Promise<void> | undefined>,
   trainer: null as { trainer: string | null } | null,
+  /** The people of "Ask a trainer" (null: no answer), and whether the gym's server said that it has no such thing. */
+  choices: null as object | null,
+  noAsk: false,
   went: [] as string[],
   pushed: [] as string[],
 }));
@@ -49,7 +54,7 @@ vi.mock('@/components/settings/SettingRow', async () => {
 });
 vi.mock('@/components/stats/parts', async () => {
   const react = await import('react');
-  return { LinkRow: (p: { title: string; testID?: string; onPress: () => void }) => react.createElement('Pressable', { testID: p.testID ?? p.title, onPress: p.onPress } as object, react.createElement('Text', null, p.title)) };
+  return { LinkRow: (p: { title: string; sub?: string; testID?: string; onPress: () => void }) => react.createElement('Pressable', { testID: p.testID ?? p.title, onPress: p.onPress } as object, react.createElement('Text', null, p.title), react.createElement('Text', null, p.sub)) };
 });
 vi.mock('@/components/settings/AlertKindRow', () => ({ AlertKindRow: () => null }));
 vi.mock('@/components/ui/InlineError', () => ({ InlineError: () => null }));
@@ -105,7 +110,8 @@ vi.mock('@/shop/mateSync', () => ({
 vi.mock('@/shop/machineBusySync', () => ({ syncMachines: async () => (await h.gates.machines, h.machines) }));
 vi.mock('@/shop/trainerSync', () => ({
   readTrainerStatus: async () => (await h.gates.trainer, h.trainer),
-  readAskChoices: async () => null,
+  readAskChoices: async () => h.choices,
+  askServerKnownMissing: () => h.noAsk,
   shareWithTrainers: async () => void h.pushed.push('trainers'),
   askTrainerForHelp: async () => 'sent',
 }));
@@ -130,7 +136,7 @@ async function sees(choices: Record<string, unknown> = {}): Promise<Drawn> {
 
 beforeEach(async () => {
   phone.reset();
-  Object.assign(h, { link: LINK, board: 'keep', matesLive: null, gates: {}, machines: null, trainer: null, went: [], pushed: [] });
+  Object.assign(h, { link: LINK, board: 'keep', matesLive: null, gates: {}, machines: null, trainer: null, choices: null, noAsk: false, went: [], pushed: [] });
   (await prefs()).setState({
     showNameOnBoard: false, boardNamePending: false, shareWorkoutsWithGym: false, mateSharePending: false,
     shareMachineUse: true, shareWithTrainers: false, trainerSharePending: false,
@@ -149,7 +155,10 @@ describe('the row "What my gym can see" in Settings', () => {
       const drawn = draw(createElement(JoinedGymRows, { link: LINK as never }));
       page = drawn;
       await drawn.settle();
-      await drawn.tap('gym-settings-sees');
+      // R-1277: the row speaks of the leaderboard only once the leaderboard answered.
+      expect(drawn.text().includes('Your name on the leaderboard')).toBe(board === 'board');
+      expect(drawn.text().includes('What you share with your gym')).toBe(board !== 'board');
+      await drawn.tap('gym-sees-row');
       expect(h.went).toEqual(['/settings/gym-sees']);
       expect(drawn.has('Leave Iron Den')).toBe(true);
     });
@@ -206,6 +215,14 @@ describe('the page with no answer from the gym', () => {
     expect(h.pushed).toEqual(['trainers']);
   });
 
+  it('a member whose name is on can switch it off, and the change waits for the gym (R-1277)', async () => {
+    const p = await sees({ showNameOnBoard: true });
+    expect(p.byId(NAME).value).toBe(true);
+    await p.tap(NAME);
+    expect(p.byId(NAME).value).toBe(false);
+    expect((await prefs()).getState()).toMatchObject({ showNameOnBoard: false, boardNamePending: true });
+  });
+
   it('a stop that the gym has not heard yet: the switch is there, and off', async () => {
     const p = await sees({ trainerSharePending: true });
     expect(p.byId(TRAINERS).value).toBe(false);
@@ -250,6 +267,22 @@ describe('the answers come one after another', () => {
       const text = p.text();
       expect(text.indexOf(MATES)).toBeLessThan(text.indexOf('If your gym turns on Busy machines'));
       expect(text.indexOf(MATES)).toBeLessThan(text.indexOf(NO_ANSWER));
+    });
+  }
+});
+
+describe('the line under the trainers switch says all that the phone sends (R-1277)', () => {
+  const RECENT = TRAINER_WORDS.shareCaptionRecent;
+  for (const [name, state, line] of [
+    ['nobody could answer', { trainer: null }, RECENT],
+    ['only the question about "Ask a trainer" failed', { board: 'board', trainer: { trainer: null } }, RECENT],
+    ['the gym has "Ask a trainer"', { board: 'board', trainer: { trainer: null }, choices: { people: [] } }, RECENT],
+    ['the server said that it takes no recent workouts', { board: 'board', trainer: { trainer: null }, noAsk: true }, TRAINER_WORDS.shareCaption],
+  ] as const) {
+    it(name, async () => {
+      Object.assign(h, state);
+      const p = await sees({ shareWithTrainers: true });
+      expect(p.byId(TRAINERS).caption).toBe(line);
     });
   }
 });

@@ -88,6 +88,8 @@ export default function GymSeesPage() {
   // R-319 (0053): with "Ask a trainer" and recent workouts live, the caption says what trainers now see, and
   // the help button opens "Ask a trainer" instead of the old one-tap request.
   const [askLive, setAskLive] = useState(false);
+  // R-1277: the gym's server said that it takes no recent workouts. Not when a question failed: then the line says all that can be sent.
+  const [summaryOnly, setSummaryOnly] = useState(false);
   // R-505: "Ask a trainer" only for a member on a running paid plan. R-549: the button opens "Message your gym" on
   // "A trainer", which shows only to a member who may ask today, so the button does too (a plan that ended: no button;
   // the old replies stay in the Gym tab's "Message your gym").
@@ -101,6 +103,7 @@ export default function GymSeesPage() {
           if (!alive) return;
           setTrainer(s);
           setAskLive(choices !== null);
+          setSummaryOnly(m.askServerKnownMissing());
           setAskShown(access?.kind === 'open');
         })
         .catch((e: unknown) => {
@@ -191,8 +194,7 @@ export default function GymSeesPage() {
             <ToggleRow
               icon="trend"
               title={TRAINER_WORDS.shareSwitch}
-              // No answer: the longer caption, so nothing that can be sent is left out.
-              caption={askLive || !trainer ? TRAINER_WORDS.shareCaptionRecent : TRAINER_WORDS.shareCaption}
+              caption={summaryOnly ? TRAINER_WORDS.shareCaption : TRAINER_WORDS.shareCaptionRecent}
               value={trainersShared}
               onChange={flipTrainers}
             />

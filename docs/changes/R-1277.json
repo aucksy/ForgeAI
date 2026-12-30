@@ -77,6 +77,8 @@
   "openspec/changes/phone-small-faults-1/",
   "docs/system-map/features.json",
   "PROGRESS.md",
+  "apps/mobile/src/app/plan/make.tsx",
+  "apps/mobile/qa/",
   "docs/changes/R-1277.json"
  ],
  "gates": {

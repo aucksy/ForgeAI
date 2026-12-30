@@ -57,6 +57,15 @@
   "openspec/changes/small-true-parts/",
   "docs/system-map/features.json",
   "PROGRESS.md",
+  "apps/mobile/src/components/settings/GymSettings.tsx",
+  "apps/mobile/src/shop/gymSeesParts.ts",
+  "apps/mobile/src/shop/boardWords.ts",
+  "apps/mobile/src/shop/gymReport.ts",
+  "apps/mobile/src/app/settings/gym-sees.tsx",
+  "apps/mobile/src/tracker/store/planBuilderStore.ts",
+  "apps/mobile/src/app/plan/build.tsx",
+  "apps/mobile/src/app/plan/make.tsx",
+  "apps/mobile/qa/",
   "docs/changes/R-1303.json"
  ],
  "gates": {

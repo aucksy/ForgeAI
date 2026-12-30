@@ -4,8 +4,9 @@
 #  - The row "What my gym can see" is in Settings, "Your gym", and opens the page.
 #  - HAPPY PATH, no internet: "Share my workouts with my trainers" is on the page and switches off with a tap.
 #  - It stays on the page after the tap, off (before R-1277 the page said only that the leaderboard is not on yet).
+#  - R-1302: the page says that the gym's settings did not load, and what the app does with a change.
 #  - NEGATIVE: with no internet the page never says that the leaderboard is not switched on (nobody asked the gym).
-#  - Every switch off: the page says what to do.
+#  - The page opened again: the name switch is there, and the trainers switch is there, off, until the gym has heard it.
 #  - The photo copy: on, then "Backup and restore" shows its card; off, and the next visit has no card.
 # The runner puts the internet back, and uat-rel-r1277-online.yaml switches the trainers on again.
 appId: com.mettleup.app
@@ -28,6 +29,10 @@ appId: com.mettleup.app
     visible: "^What my gym can see$"
     timeout: 30000
 # ------------------------------------------------------------ 1. no internet: the switch that is on shows
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^We could not load your gym's settings\\. .*"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -58,7 +63,7 @@ appId: com.mettleup.app
 - assertVisible: "^Share my workouts with my trainers$"
 - takeScreenshot: rel-r1277-02-offline-trainers-off
 - back
-# ------------------------------------------------------------ 2. every switch off: what to do
+# ------------------------------------------------------------ 2. every switch off: the page opened again
 - openLink: "forgeai://settings/gym-sees"
 # in-view: the page title, as the page opens at its top
 - extendedWaitUntil:
@@ -66,12 +71,19 @@ appId: com.mettleup.app
     timeout: 30000
 # in-view: the paragraph at the top of the page: what the gym always sees
 - assertVisible: "^Your gym's staff always see your name, .*"
-# in-view: the only other line of the page
-- extendedWaitUntil:
-    visible: "^There is nothing to switch on or off here right now\\. If your phone is offline, open this page again when you are online\\.$"
-    timeout: 60000
-- assertNotVisible: "^Share my workouts with my trainers$"
-- takeScreenshot: rel-r1277-03-offline-nothing
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Show my name on my gym's leaderboard$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+# in-view: the switch of the row in view: off, and still there, because the gym has not heard it yet
+- assertNotVisible:
+    text: "^Share my workouts with my trainers$"
+    checked: true
+- takeScreenshot: rel-r1277-03-offline-again
 - back
 # ------------------------------------------------------------ 3. the photo copy
 - openLink: "forgeai://settings/phone-backup"

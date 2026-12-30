@@ -4,7 +4,7 @@
 The question before a workout report goes to the gym SHALL name every kind of detail that the file holds.
 #### Scenario: G1 the gym asks for a report
 - **WHEN** the gym asked for a copy and the member opens the question
-- **THEN** it names every column of the file by the table of design.md, part 3, and who can see it
+- **THEN** it names every column of the file by the table of design.md, part 3, who can open it and for how long
 #### Scenario: G1b the member said yes before and the sending failed
 - **WHEN** the button reads "Try again"
 - **THEN** the same full question stands above it, and "No" is still there

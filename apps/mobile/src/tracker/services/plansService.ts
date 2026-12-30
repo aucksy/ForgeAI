@@ -144,7 +144,7 @@ export async function routineFileOf(folder: string | null, routines: readonly (P
 const PROGRAM_KIT: Record<ProgramEquipment, PlanEquipment> = { gym: 'gym', dumbbells: 'dumbbells_bench', home: 'bar' };
 
 /** The catalogue keys of the exercises the member hid. A failed read: none, with a log line. */
-async function hiddenKeys(): Promise<string[]> {
+export async function hiddenKeys(): Promise<string[]> {
   try {
     const ids = [...(await getHiddenExerciseIds())];
     if (ids.length === 0) return [];

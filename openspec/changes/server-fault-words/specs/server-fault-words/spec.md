@@ -20,7 +20,7 @@ The member app SHALL, before a member sends a workout report to the gym, name ea
 
 #### Scenario: the gym asks for a report
 - **WHEN** a gym asks and the member opens the question
-- **THEN** it names the workouts' names, dates and times, exercises, cardio, notes, and each set with its type, weight, reps, time and effort, and says that the gym's owner and staff can open and download it for 30 days
+- **THEN** it says that the gym's owner and staff can open and download it for 30 days, and a second paragraph names every column of the file (the words of R-1300, openspec/changes/phone-small-faults-2)
 
 ### Requirement: The switches that stop sharing are always there
 The member app SHALL show "What my gym can see" to each member of a gym, and on it the name switch and, for a member who shares with trainers, the trainer switch, also when the gym has not answered.

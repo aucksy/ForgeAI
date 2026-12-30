@@ -159,6 +159,26 @@ describe('"Start workout 1"', () => {
   });
 });
 
+describe('an exercise that the member hid (R-1277)', () => {
+  const keys = async (): Promise<string[]> => (await plan())!.routines.flatMap((r) => r.exercises.map((x) => x.key));
+
+  it('is not in the plan of "Make my plan", and not in the plan after "Change my answers"', async () => {
+    await makePlan('3', 'gym');
+    // The first exercise of the plan with nothing hidden: hide exactly that one, as "Hide" on its page does.
+    const [key] = await keys();
+    page.unmount();
+    open = [];
+    const id = db.all<{ id: string }>('SELECT id FROM exercises WHERE catalog_key = ?', [key])[0]!.id;
+    await (await import('@/tracker/db/exerciseManage')).setExerciseHidden(id, true);
+    await makePlan('3', 'gym');
+    expect(await keys()).not.toContain(key);
+    await change();
+    for (let i = 0; i < 4; i += 1) await tap('build-next');
+    await tap('build-build-my-plan');
+    expect(await keys()).not.toContain(key);
+  });
+});
+
 describe('"Change my answers": the split follows a new place and new days', () => {
   it.each([5, 6])('home with no equipment and %s days, then "Full gym": as many workouts as days', async (days) => {
     await makePlan(String(days), 'none');

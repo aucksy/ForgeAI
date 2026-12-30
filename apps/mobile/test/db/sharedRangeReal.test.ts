@@ -1,6 +1,7 @@
 /**
  * R-1277 (F8), against REAL SQLite: a shared routine has the rep ranges that the member sees on the routine's page. With
- * "Rep range" on Strength, the page shows 3–6 for the bench, so the text and the file say 3–6 too.
+ * "Rep range" on Strength, the page shows 3–6 for the bench, so the text says 3–6 too. R-1303: the file keeps the routine's
+ * own range, because the phone that opens it has its own setting.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -29,26 +30,25 @@ beforeEach(async () => {
 const idOf = (name: string): string => db.all<{ id: string }>('SELECT id FROM exercises WHERE name = ?', [name])[0]!.id;
 
 /** A routine with a bench (8 to 12 in its row) and a timed exercise, as the other member gets it. */
-async function shared(choice: RepRangeChoice): Promise<{ bench: number[]; hold: number[]; ownHold: number[] }> {
+async function shared(choice: RepRangeChoice): Promise<{ bench: number[]; hold: number[]; ownHold: number[]; file: number[] }> {
   const r = await import('@/tracker/db/routineRepo');
   const day = await r.createRoutine({ name: 'Push 1', dayType: 'push', folderId: null });
   await r.addExerciseToRoutine(day, idOf('Barbell Bench Press'), { repRangeMin: 8, repRangeMax: 12 });
   const timed = db.all<{ id: string }>("SELECT id FROM exercises WHERE log_type = 'time' ORDER BY name LIMIT 1")[0]!.id;
   const row = await r.addExerciseToRoutine(day, timed, { repRangeMin: 1, repRangeMax: 1 });
-  const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
-  // The phone's own storage is not here (a native part): the choice stays in memory.
-  useTrackerPrefs.persist.setOptions({ storage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } });
-  useTrackerPrefs.getState().setRepRange(choice);
   const routine = (await r.getRoutine(day))!;
-  const { sharedRoutinesOf } = await import('@/tracker/services/plansService');
-  const [bench, hold] = (await sharedRoutinesOf([routine]))[0]!.exercises;
+  const { routineFileOf, sharedRoutinesOf } = await import('@/tracker/services/plansService');
+  const [bench, hold] = (await sharedRoutinesOf([routine], choice))[0]!.exercises;
+  const kept = (await routineFileOf(null, [routine])).routines[0]!.exercises[0]!;
   const own = db.all<{ a: number; b: number }>('SELECT rep_range_min AS a, rep_range_max AS b FROM plan_exercises WHERE id = ?', [row])[0]!;
-  return { bench: [bench!.repMin, bench!.repMax], hold: [hold!.repMin, hold!.repMax], ownHold: [own.a, own.b] };
+  return { bench: [bench!.repMin, bench!.repMax], hold: [hold!.repMin, hold!.repMax], ownHold: [own.a, own.b], file: [kept.repMin, kept.repMax] };
 }
 
 describe('the rep range of a shared routine', () => {
-  it('"Rep range" on Strength: the range of the routine page goes out', async () => {
-    expect((await shared('strength')).bench).toEqual([3, 6]);
+  it('"Rep range" on Strength: the text has the range of the routine page, the file the routine\'s own', async () => {
+    const s = await shared('strength');
+    expect(s.bench).toEqual([3, 6]);
+    expect(s.file).toEqual([8, 12]);
   });
 
   it('a timed exercise keeps its own row, as on the page', async () => {
