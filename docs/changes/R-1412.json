@@ -72,7 +72,7 @@
   },
   "G4_build": {
    "done": true,
-   "evidence": "wear-build 52573531266 on bb9088d07 (all unit tests, 3 cloud watches: 14 PASS each, 0 FAIL); quick check 52579897911 on 60751dc5b; watch-feel 52593566902 with that watch app: K-rest-offer, K-rest-offer-no, K-rest-offer-heart and K-rest-offer-end PASS on the large and the small watch, 42 PASS each, 0 FAIL"
+   "evidence": "wear-build 52573531266 on bb9088d07 (all unit tests, 3 cloud watches: 14 PASS each, 0 FAIL); quick check 52579897911 on 60751dc5b; watch-feel 52593566902 with that watch app: K-rest-offer, K-rest-offer-no, K-rest-offer-heart and K-rest-offer-end PASS on the large and the small watch, 42 PASS each, 0 FAIL. After the join with main: wear-build 52745210419, quick check 52764863050, watch-feel 52764871532 (47 PASS on each watch, 0 FAIL), the whole code run 52772413472, on main as 63d8809d9"
   },
   "G5_review": {
    "done": true,

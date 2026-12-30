@@ -1510,10 +1510,58 @@ d_offer_twice() { # check pictures answer(words) said granted(true|false): two q
   done
   result "$1" INFO "not decided in 2 tries: screen $D_IS, rest runs ${k:-?}, taps over ${gap:-?} ms after MettleUp was in front"
 }
+d_offer_quick() { # K-rest-offer-quick: "Allow", then tap after tap on the orange line of the page under the box, until about
+  # half a second after MettleUp is in front again. None of them may end the rest. [d_offer_twice] sends one second tap, and
+  # Android itself drops that one while the box closes (30 Dec 2026); here some taps come after Android lets them through.
+  local i j n=9 xy a b k all lost got late best=""
+  for i in 1 2 3 4 5 6; do
+    d_perm revoke || true
+    if ! d_offer_open d-offer-quick 'turn on steps'; then [ -n "$best" ] && break; result K-rest-offer-quick INFO "not decided: step $D_OFFER_STEP, screen $D_IS"; return; fi
+    d_look d-offer-quick-box
+    xy="$(d_offer_at d-offer-quick-box "$D_YES")"
+    if [ -z "$xy" ]; then log "K-rest-offer-quick: no Allow in the box"; continue; fi
+    d_mark
+    adb shell "input tap $xy; for i in \$(seq 1 $n); do log -p i -t ForgeUat quick-tap-; input tap $(d_x 228) $(d_x 275); done; log -p i -t ForgeUat quick-end-" >/dev/null 2>&1 || true
+    sleep 2
+    D_COPY="$(d_log)"
+    a="$(d_ms 'diag .* resume ')"; b="$(d_ms 'quick-end-')"; k="$(d_rest)"
+    # Android's own word for each tap that it did not hand on (lost). A tap reached MettleUp for sure (got) when it began after
+    # MettleUp came in front and after the last tap that Android dropped.
+    lost="$(adb logcat -d -v epoch -s ForgeWear:V ForgeUat:V InputDispatcher:V 2>/dev/null | tr -d '\r' \
+      | awk -v m="d-mark-$D_MARK-" 'index($0, m) { on = 1 } index($0, "quick-end-") { on = 0 } !on { next }
+        index($0, "quick-tap-") { g++ } / resume screen=/ { g = 0 } /Dropping untrusted touch event|No new touched window/ { n++; g = 0 }
+        END { print n + 0, g + 0 }')"
+    got="${lost#* }"; lost="${lost% *}"
+    all="$(grep -c 'quick-tap-' <<< "$D_COPY")" || true
+    late=$((b - a))
+    log "K-rest-offer-quick: $all taps, $lost dropped by Android, $got reached MettleUp, the last one over $late ms after MettleUp came, rest runs $k"
+    if [ "$a" = "0" ] || [ "$b" = "0" ] || e_box || ! d_perm_is true; then continue; fi
+    if [ "$k" = "0" ]; then # a tap after half a second is a new tap of its own, and it may end the rest
+      if [ "$late" -le 500 ]; then
+        d_pic d-offer-quick-after
+        result K-rest-offer-quick FAIL "a quick tap after \"Allow\" ended the rest ($late ms after MettleUp came in front, $all taps, $lost dropped by Android)"
+        return
+      fi
+      n=$((n - 1)); continue
+    fi
+    if [ "$k" != "1" ]; then continue; fi
+    if [ "$late" -lt 400 ]; then n=$((n + 2)); continue; fi
+    d_until 10 d-offer-quick-after rest logged set || true
+    d_pic d-offer-quick-after
+    if [ "$D_IS" != "rest" ]; then result K-rest-offer-quick INFO "not decided: the rest runs, but the screen shows $D_IS"; return; fi
+    for j in 1 2 3; do d_tap 228 275; d_wait 5 d_rest_gone && break; done # the same place must take a tap that comes later
+    if [ "$(d_rest)" != "0" ]; then result K-rest-offer-quick INFO "not decided: later taps on the line did not end the rest, so the place was wrong"; return; fi
+    best="$all taps on the orange line right after \"Allow\", the last one over $late ms after MettleUp came in front: none ended the rest. Android dropped $lost of them; $got reached MettleUp and did nothing. A later tap at the same place ended the rest"
+    [ "$got" -gt 0 ] && break
+    n=$((n + 2)) # Android dropped them all: a little longer, so that MettleUp's own half second is tried too
+  done
+  if [ -n "$best" ]; then result K-rest-offer-quick PASS "$best"; return; fi
+  result K-rest-offer-quick INFO "not decided in 6 tries: ${all:-?} taps, the last one over ${late:-?} ms after MettleUp came in front, rest runs ${k:-?}"
+}
 d_rest_offer_more() {
   local c b
   if [ "$D_CAN" != "yes" ] || ! d_perm revoke; then
-    for c in new again twice twice-no finish; do result "K-rest-offer-$c" INFO "not decided: this image counts steps: ${D_CAN:-?}; or the watch did not take the permission away"; done
+    for c in new again twice twice-no quick finish; do result "K-rest-offer-$c" INFO "not decided: this image counts steps: ${D_CAN:-?}; or the watch did not take the permission away"; done
     return
   fi
   d_aod 1
@@ -1543,6 +1591,7 @@ d_rest_offer_more() {
   fi
   d_offer_twice K-rest-offer-twice d-offer-twice "$D_YES" '"Allow"' true
   d_offer_twice K-rest-offer-twice-no d-offer-twice-no "^don.*t allow$" "\"Don't allow\"" false
+  d_offer_quick
   # Finish on the phone while the box is open: the box waits for its answer, then the page with no workout shows, bright.
   d_perm revoke || true
   if ! d_offer_late d-offer-finish "$E_CLOSE"; then
