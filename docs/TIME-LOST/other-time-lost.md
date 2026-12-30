@@ -4,6 +4,30 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 30 Dec 2026 (04:03 to 05:36 IST): two red quick checks of two server batches, Websites chat
+- Run 52628434137 (R-1416): CHECKER, 9 machine minutes. Our guard for old words read a price writer inside a test as a text to look for. TF-597, in time-lost-to-faulty-tests.md. Repaired in 3bf56e421, with a test.
+- Run 52632864433 (R-1416 and R-1418 together): PROCESS, 10 machine minutes (TF-599). The test was right: three new Hinglish lines translated words that only the server had, not the panel. Repaired in 42c3fe69f.
+- Cost: 19 machine minutes and about 1 hour of waiting. No release and no live step was late.
+- REAL BUG: the three Hinglish lines, found before main.
+- What stops it next time: the push script of the Websites chat runs the guard for old words and the dictionary test (6 seconds) before each push.
+- Run 52661437675 (30 Dec, 07:46; the websites with the news of the evening): PROCESS, 7 machine minutes (TF-608). All page tests were green. The list of test faults was red: a row that came with the news named a commit of a branch that is not on main yet. The row now says that its own card owes the lock. Next time: the push script of the Websites chat stops when a new row names a commit that is not in the branch.
+
+## 30 Dec 2026 (10:59 to 11:36 IST): paperwork held the tag of 0.89.0, main chat
+- All tests of 0.89.0 were green at 10:59. The tag came at 11:36. No release day was missed.
+- PROCESS, 8 minutes: the release tool stopped because 7 cards named old run numbers. The rehearsal of 10:38 did not look at that.
+- PROCESS, about 19 minutes: the release tool did the same long check that the rehearsal had passed 40 minutes before.
+- PROCESS, about 20 minutes of one push, nobody waited: the main chat typed a wrong branch name (check/release-no-paper-stop). Its push script takes the front part off now.
+- Fix (owner, 30 Dec, "We made them, we can change them"): old run numbers are notes, the long check is not done twice within 30 minutes, a red iPhone run does not stop Android, an old owed lock only warns (R-1050, land/release-no-paper-stop).
+
+## 30 Dec 2026 (00:00 to 05:05 IST): the last night of 0.89.0, main chat
+- 0.89.0 was on main at 05:05 (afbb1c765), in time for the release list of 08:00. No release was late.
+- FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-591 (run 52557970816, two old tests did not scroll far enough at the big text size), TF-594 (run 52597486618, 55 minutes, the no-internet test knew one of two correct messages).
+- REAL BUG: TF-595 (runs 52557974669 and 52617818602, about 75 minutes of one Mac): on an iPhone with a dead line, "Check in" says "Your phone is offline" in place of "We could not reach the gym". The test was written on 24 Dec and nobody ran it before its change went out. Repair: first job after the release (R-1142).
+- PROCESS: the iPhone group "join" ran 11 trials on one Mac for 5 hours; every other group was done in 2. Fix: the group goes on 3 Macs by measured minutes (972bb5a24, tests green on the laptop, cloud proof still to come).
+- PROCESS, about 8 minutes: the main chat's push ran beside the release push (04:48 to 04:56). Its waiter read only board lines with "-> all". Fix: the waiter also looks for a running git push.
+- PROCESS, short checks of the audit batches, nothing of the release waited: TF-596, TF-597, TF-598, TF-599, TF-600.
+- Stops next time: a new iPhone test runs one time before its change lands; a long group is seen by its minutes, not at the end of the night.
+
 ## 30 Dec 2026 (00:30 to 05:08 IST): the last tests of version 0.89.0, Mobile chat
 - The version reached main at 05:08. The first plan was 05:45, so nothing was late.
 - Faulty tests, no app fault: TF-591 (two parts at the big text size) and TF-594 (phone conditions), in time-lost-to-faulty-tests.md. TF-594 is repaired on lab/checkin-offline-test and lands after the release.
@@ -753,6 +777,7 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - TF-572, run 52474146302 (check of the version commit of 0.88.0, 13:06): PROCESS. Two hidden help pages were due at version 0.88.0; the test can see that only on the version commit. The tag was not set again: 0.88.0 was stopped at 14:39 (TF-577). Before each tag, the tests that read app.json now run on the laptop with the new number.
 - TF-577, run 52474167050 (release build of the first tag of 0.88.0): PROCESS. The build stopped at its gate because the check of the tagged commit was red (TF-572). The repair touched a panel file, so the release check also wanted the journeys test (70 minutes); nobody had read the list of needed runs first. 0.88.0 was stopped; all of it is in 0.89.0. From now on the phone gate is read in the minute the release commit is up, not after the runs.
 - Film run 52513968554 (no number: the films are no app test; drawing of 12 exercise films, 17:17): PROCESS. The drawing code used a module that it did not import, so 1 of 12 films stopped; 27 minutes. The code is repaired, and a check for names that do not exist runs before each upload of the film code.
+- 28 Dec 2026, evening (no run was red): PROCESS. (a) A push to main had "[skip ci]" in its title, so no check started and the next chat waited about 50 minutes for a run that never came. (b) The Websites chat cancelled a run that another step still needed; it ran again, about 1 hour. Proposed locks: the push check refuses "[skip ci]" on main (waits for MAIN); the cancel tool asks who needs the run.
 - TF-586, run 52551510325 (iPhone tests of 0.89.0): PROCESS. The run did not start: GitHub refuses a run group name of 400 letters or more, and our list of 28 tests made 407. Repaired in 543bd5ab2 with a test. Price: the night runs started 35 minutes later.
 - TF-590, run 52579761956 (quick check of safe buying): PROCESS. The date guard was not run on the laptop first. Repaired; one command runs all small guards now. Price: 5 minutes of one machine.
 - TF-595, runs 52557974669 and 52617818602 (iPhone test of a dead internet line, 0.89.0): APP_BUG, small, iPhone only. The check-in page says "Your phone is offline" in place of "We could not reach the gym". Known problem of 0.89.0; repair is the first job after the release (R-1142). Price: about 75 minutes of one iPhone machine.

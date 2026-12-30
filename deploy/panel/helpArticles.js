@@ -241,6 +241,7 @@ export const ALL_HELP_ARTICLES = [
       'The visit shows after the save, with a "Location" tag. An offer shows days by location only. ' +
       'A home next door can count as a visit: tap "Undo". ' +
       'A new spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
+    onlyWhen: 'LOCATION_APP_OUT',
   },
   {
     id: 'check-in-at-the-desk',
@@ -780,6 +781,7 @@ export const ALL_HELP_ARTICLES = [
       'No saved workout means no visit. ' +
       'Allow location when the app asks. Your gym sees only that you came, and when. ' +
       'To stop it, take the location away from MettleUp in your phone\'s settings.',
+    onlyWhen: 'LOCATION_APP_OUT',
   },
   {
     id: 'gym-shop-order',
@@ -1200,7 +1202,7 @@ export const ALL_HELP_ARTICLES = [
       'On iPhone, everything is open: no "Plan" page. On Android phones: Profile, Settings, "Plan". ' +
       'Basic: workouts, history, 4 routines and 7 exercises of your own, rest timer, backup, export, 3 months of charts. Gym or trainer routines never count. ' +
       'MettleUp Plus adds the watch app, older charts, suggested weight and reps, 1-rep max and plate calculators, unlimited routines and exercises. ' +
-      'New members get it free for 30 days. The first 200 members who finish 4 workouts in the app get it free for life. Imported or typed-in ones do not count. ' +
+      'New members get it free for 30 days. If you see the free-for-life offer, finish 4 workouts in the app to get it. Imported or typed-in ones do not count. ' +
       'Members of a MettleUp gym, owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
       'Your workouts never lock.',
     screens: ['apps/mobile/src/app/plus.tsx', 'apps/mobile/src/app/plus-for-life.tsx'],

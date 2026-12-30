@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { PLAY_URL, appBoot, appStoreUrl, deviceOf, inAppBrowser, iphoneTarget, iphoneTestUrl, joinPlayTarget, joinRedirect, joinSkipsPage, ownView, playForGym } from './appLink.js';
+import { PLAY_URL, appBoot, plusCards, appStoreUrl, deviceOf, inAppBrowser, iphoneTarget, iphoneTestUrl, joinPlayTarget, joinRedirect, joinSkipsPage, ownView, playForGym } from './appLink.js';
 import { LINKS, VISITORS } from './phoneVisitors.mjs';
 import worker from './worker.js';
 
@@ -184,6 +184,83 @@ test('/app: a missing page falls back to Google Play, and the old address and me
   const site = await worker.fetch(new Request('https://mettleup.fit/app', { headers: { 'User-Agent': UA.iphoneSafari } }), e2, ctx);
   assert.equal(site.status, 301);
   assert.equal(site.headers.get('Location'), 'https://app.mettleup.fit/app');
+});
+
+// ---------------------------------------------------------------- R-1408: /get-app, the page for everyone, and campaign codes
+
+const TEST_LINK = 'https://testflight.apple.com/join/g6kf32E3';
+
+test('R-1408 /get-app: every device gets the page, nobody is sent on, and the page is never told the TestFlight link', async () => {
+  for (const vars of [{ IPHONE_TEST_URL: TEST_LINK }, { APP_STORE_URL: STORE, IPHONE_TEST_URL: TEST_LINK }]) {
+    const { env } = fakeEnv(vars);
+    for (const [k, device] of [['androidChrome', 'android'], ['samsung', 'android'], ['facebookInApp', 'android'], ['instagram', 'android'], ['iphoneSafari', 'ios'], ['ipad', 'ios'], ['windows', 'other'], ['mac', 'other'], ['whatsappAndroid', 'bot']]) {
+      for (const p of ['/get-app', '/get-app/']) {
+        const res = await ask(env, p, UA[k]);
+        assert.equal(res.status, 200, `${k} ${p}`);
+        assert.equal(res.headers.get('Cache-Control'), 'no-store');
+        assert.equal(res.headers.get('Vary'), 'User-Agent');
+        const html = await res.text();
+        const app = JSON.parse(/window\.__APP__=(\{.*?\});<\/script><\/head>/.exec(html)[1]);
+        assert.equal(typeof app.plus.newYear, 'boolean');
+        delete app.plus.newYear;
+        assert.deepEqual(app, { device, play: PLAY_URL, appStore: vars.APP_STORE_URL ?? '', iphone: '', inApp: false, everyone: true, plus: { android: false, iphone: false } }, k);
+        assert.ok(!html.includes(TEST_LINK), `${k}: no TestFlight link`);
+      }
+    }
+  }
+});
+
+test('R-1408 the card about MettleUp Plus follows the switch in HQ; no answer, a slow or an older HQ = no card', async () => {
+  const hq = (reply) => ({ HQ_PUSH: { fetch: async (url, init) => { assert.equal(url, 'https://hq.mettleup.fit/plus-life/status'); return reply(init); } } });
+  const json = (body, status = 200) => async () => new Response(JSON.stringify(body), { status });
+  const JAN = Date.UTC(2027, 0, 10);
+  assert.deepEqual(await plusCards(hq(json({ open: true })), JAN), { android: true, iphone: false, newYear: true });
+  assert.equal((await plusCards(hq(json({ open: true })), Date.UTC(2027, 1, 1))).newYear, false, 'the label "New Year offer" ends');
+  const slow = (init) => new Promise((_, no) => init.signal.addEventListener('abort', () => no(new Error('slow'))));
+  const alive = setInterval(() => {}, 100); // AbortSignal.timeout alone does not keep node running
+  for (const env of [{}, hq(json({ open: false })), hq(json({ open: 'true' })), hq(json({ open: true }, 500)), hq(async () => new Response('<html>')), hq(async () => new Response(null, { status: 302 })), hq(slow)]) {
+    assert.equal((await plusCards(env, JAN)).android, false);
+  }
+  clearInterval(alive);
+  const { env } = fakeEnv(hq(json({ open: true })));
+  assert.match(await (await ask(env, '/get-app', UA.androidChrome)).text(), /"plus":\{"android":true,"iphone":false,/);
+});
+
+test('R-1408 a campaign code goes to Google Play, on both addresses; nothing else of the address does', async () => {
+  const REEL = `${PLAY_URL}&referrer=utm_source%3Dinstagram%26utm_campaign%3Dreel-1`;
+  const { env } = fakeEnv({ IPHONE_TEST_URL: TEST_LINK });
+  for (const [q, to] of [
+    ['?utm_source=instagram&utm_campaign=reel-1', REEL],
+    ['?utm_campaign=reel-1&phone=9800000000&utm_source=instagram&gym=QA0002', REEL],
+    ['?utm_source=a%26gym%3DQA0002', PLAY_URL],
+    ['?utm_source=%3C/script%3E', PLAY_URL],
+    [`?utm_source=${'x'.repeat(61)}`, PLAY_URL],
+    ['?gym=QA0002', PLAY_URL],
+    ['', PLAY_URL],
+  ]) {
+    assert.equal((await ask(env, `/app${q}`, UA.androidChrome)).headers.get('Location'), to, q);
+    const html = await (await ask(env, `/get-app${q}`, UA.androidChrome)).text();
+    assert.equal(JSON.parse(/window\.__APP__=(\{.*?\});<\/script><\/head>/.exec(html)[1]).play, to, q);
+  }
+  // Still works: an iPhone on /app goes to TestFlight as before, with or without a code.
+  assert.equal((await ask(env, '/app?utm_source=instagram', UA.iphoneSafari)).headers.get('Location'), TEST_LINK);
+  // mettleup.fit/get-app reaches the page with its code.
+  const site = await worker.fetch(new Request('https://mettleup.fit/get-app?utm_source=instagram', { headers: { 'User-Agent': UA.androidChrome } }), env, ctx);
+  assert.equal(site.headers.get('Location'), 'https://app.mettleup.fit/get-app?utm_source=instagram');
+  // The page is missing: Google Play, with the code.
+  const gone = { ASSETS: { fetch: async () => new Response('Not found', { status: 404 }) } };
+  assert.equal((await ask(gone, '/get-app?utm_source=instagram&utm_campaign=reel-1', UA.windows)).headers.get('Location'), REEL);
+});
+
+test('R-1408 the member website: "Get the app" opens the page for everyone, "Get it on Google Play" keeps /app; no word about TestFlight', () => {
+  const site = readFileSync(new URL('../../apps/dashboard/public/member-site/index.html', import.meta.url), 'utf8');
+  const links = [...site.matchAll(/<a class="btn[^"]*" href="(https:\/\/app\.mettleup\.fit\/[^"]*)" data-dl[^>]*>(?:<svg.*?<\/svg>)?(?:<span[^>]*>)?([^<]*)/g)].map((m) => [m[2], m[1]]);
+  assert.deepEqual(links, [
+    ['Get the app, free', 'https://app.mettleup.fit/get-app'],
+    ['Get it on Google Play', 'https://app.mettleup.fit/app'],
+    ['Get the app', 'https://app.mettleup.fit/get-app'],
+  ]);
+  assert.ok(!site.includes('TestFlight'));
 });
 
 // ---------------------------------------------------------------- the Worker, /j/<CODE> (the smart link with a gym)
@@ -393,9 +470,9 @@ test('R-1013 /j/<CODE> with the switch on, Android: a wrong code shows the page 
 test('R-1013 a gym server that never answers: Android gets Google Play within about 3 seconds, not a blank wait', async () => {
   const rt = serverSays('hang');
   try {
-    const t0 = Date.now();
+    const t0 = performance.now(); // a stopwatch, not a date
     const res = await ask(fakeEnv({ JOIN_LINK_PLAY: 'on' }).env, '/j/QA0002', UA.androidChrome);
-    const took = Date.now() - t0;
+    const took = performance.now() - t0;
     assert.equal(res.status, 302);
     assert.equal(res.headers.get('Location'), playForGym('QA0002'));
     assert.ok(took >= 2500 && took < 4500, `took ${took} ms`);

@@ -268,15 +268,17 @@ def frow(i, lock="owed:R-928", date="2026-12-05", cause="flow-scroll"):
     return {"id": f"TF-{i:03d}", "date": date, "cause": cause, "lock": lock, "verdict": "WRONG_TEST"}
 
 
-class OwedLocksHoldLanding(unittest.TestCase):
-    """R-993 (owner, 11 Dec 2026): a lock owed past 7 days holds every other land branch until it is built."""
+class OwedLocksOnlyWarn(unittest.TestCase):
+    """R-993 (owner, 11 Dec 2026) held land branches for a lock owed past 7 days. Owner, 30 Dec 2026 (R-1050): paperwork
+    holds no work, so every answer is None or a WARNING, and the branch lands."""
     LATE = "2026-12-19"
 
     def test_nothing_overdue_holds_nothing(self):
         self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/x", "msg", "2026-12-18"))
 
-    def test_overdue_holds_other_work_and_names_the_row(self):
+    def test_overdue_warns_and_names_the_row(self):
         why = land.owed_hold([frow(1)], [frow(1)], "land/x", "msg", self.LATE)
+        self.assertTrue(why.startswith("WARNING, not held"), why)
         self.assertIn("TF-001", why)
         self.assertIn("R-928", why)
         self.assertIn("2026-12-18", why)
@@ -293,11 +295,11 @@ class OwedLocksHoldLanding(unittest.TestCase):
         self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/x", "fix\n\nFixes red: 4812345", self.LATE))
 
 
-class OwedLocksHoldOnlyTheOwner(unittest.TestCase):
+class OwedLocksWarnOnlyTheOwner(unittest.TestCase):
     """Owner order (20 Dec 2026, "Anything that's blocking it, please fix it ... don't stop ... just holding the work"):
     on 20-21 Dec two overdue locks (TF-088 owed:R-1043, TF-097 owed:R-1048) held 9 app land branches, the onboarding
-    and workout journeys among them, for about a day. An overdue lock now holds only a branch whose own commits name
-    the card that owes it."""
+    and workout journeys among them, for about a day. Only a branch whose own commits name the card that owes the lock
+    hears of it, and since 30 Dec 2026 (R-1050) it is a warning there too."""
     LATE = "2026-12-19"
 
     def hold(self, messages, rows=None):
@@ -307,37 +309,35 @@ class OwedLocksHoldOnlyTheOwner(unittest.TestCase):
     def test_a_branch_of_another_card_is_not_held(self):
         self.assertIsNone(self.hold("R-1103 F438: body parts first\n\nR-1081 1a: sign-up fixes\n"))
 
-    def test_the_branch_that_owes_the_lock_is_held_and_named(self):
+    def test_the_branch_that_owes_the_lock_is_warned_not_held(self):
         why = self.hold("R-928: the card's own work\n")
+        self.assertTrue(why.startswith("WARNING, not held"), why)
         self.assertIn("TF-001", why)
         self.assertIn("R-928", why)
 
     def test_a_longer_card_number_is_not_the_owing_card(self):
         self.assertIsNone(self.hold("R-9281: another card\n"))
 
-    def test_a_journey_branch_is_never_held_only_warned(self):
-        # owner order 20 Dec 2026: nothing holds the onboarding and workout journeys
+    def test_no_branch_of_an_owing_card_is_ever_held(self):
+        # owner order 20 Dec 2026 for the journeys, 30 Dec 2026 for every branch
         for lock, branch, msgs in (("owed:R-1082", "land/x", "R-1082 1b: desk fix\n"),
                                    ("owed:R-1081", "land/x", "R-1081 1a: sign-up\n"),
                                    ("owed:R-1099", "land/x", "R-1099 F438: body parts first\n"),
                                    ("owed:R-1099", "land/f438-routines", "R-1099: a flow fix\n"),
-                                   ("owed:R-1082", "preview/onboarding-1a-1b", "R-1082 merge\n")):
+                                   ("owed:R-1082", "preview/onboarding-1a-1b", "R-1082 merge\n"),
+                                   ("owed:R-1334", "land/r1334-x", "R-1334: x\n"),
+                                   ("owed:R-1043", "land/r1043-x", "R-1043: x\n")):
             rows = [frow(1, lock=lock)]
             why = land.owed_hold(rows, rows, branch, "m", self.LATE, ["apps/mobile/src/a.tsx"], msgs)
             self.assertTrue(why and why.startswith("WARNING, not held"), (branch, msgs, why))
             self.assertIn("TF-001", why)
 
-    def test_a_non_journey_owing_branch_is_still_held(self):
-        rows = [frow(1, lock="owed:R-1043")]
-        why = land.owed_hold(rows, rows, "land/r1043-x", "m", self.LATE, ["apps/mobile/src/a.tsx"], "R-1043: x\n")
-        self.assertTrue(why.startswith("held:"))
-
     def test_messages_not_known_hold_as_before(self):
         self.assertIsNotNone(self.hold(None))
 
 
-class OwedLocksHoldOnlyWhatTheyTouch(unittest.TestCase):
-    """wait-guard (R-1073, F406, 17 Dec 2026): an overdue lock holds only a land branch whose own files touch the area
+class OwedLocksWarnOnlyWhatTheyTouch(unittest.TestCase):
+    """wait-guard (R-1073, F406, 17 Dec 2026): an overdue lock is named (a warning since R-1050) only on a land branch whose own files touch the area
     its fault comes back through. On 19 Dec 2026 the old rule would have held every waiting branch for TF-070/071."""
     LATE = "2026-12-19"
     PHONE_FILES = ("apps/mobile/src/app/a.tsx", "apps/dashboard/src/x.tsx", "apps/dashboard/e2e-live/support.mjs",
