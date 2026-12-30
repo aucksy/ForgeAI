@@ -7,7 +7,7 @@ for f in sorted(glob.glob(H+'look*/*.jsonl')):
     for l in open(f,encoding='utf8'):
         try: d=json.loads(l)
         except Exception: continue
-        if d.get('name') in ks: have.add(d['name']); o.append(f"- {d['name']} | {f.split(chr(92))[-1]} | {d.get('verdict')} | {d.get('what','')[:700]} | REPAIR ASKED: {str(d.get('repair',''))[:450]} | SOURCES: {'; '.join(d.get('sources',[]))[:400]}")
+        if d.get('name') in ks: have.add(d['name']); o.append(f"- {d['name']} | {f.split(chr(92))[-1]} | {d.get('verdict')} | {d.get('what','')[:700]} | REPAIR ASKED: {str(d.get('repair',''))[:1500]} | SOURCES: {'; '.join(d.get('sources',[]))[:400]}")
 o.append("No earlier look (new film, learn the movement from the web first): "+", ".join(k for k in ks if k not in have)); open(H+L+'/old.md','w',encoding='utf8').write("\n".join(o))
 b=open(H+'look5c/BRIEF.md',encoding='utf8').read().replace('look5c/answers.jsonl',L+'/answers.jsonl').replace('independent look 5c','independent look '+L[4:]); 
 if 'head lie' not in b: b=b.replace("(armpit at the top of a preacher pad,","(does the head lie on the pad when he lies on his back, armpit at the top of a preacher pad,")

@@ -62,7 +62,8 @@ DATE: "I need all the exercise animations finished by January 11th, 3 p.m." (29 
   - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
 - [x] 4.6 Cables, triceps and press: A/specs, cards in experts/new.md. Proof: checks PASS with 1.3, pictures
   - Proof (30 Dec 2026, 22:00): all films of this group passed the independent look and stand in "1 Finished" (401 of the 402 clips are finished; open is only hand_gripper).
-- [ ] 4.7 Curl and forearm: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+- [x] 4.7 Curl and forearm: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
+  - Proof (31 Dec 2026, 02:29): all films of this group passed the independent look and stand in "1 Finished" (402 of 402). The last one, hand_gripper, passed look 5y after two repairs (little finger, then the opening of the handles: 4.9 cm).
 - [x] 4.8 Crunch and sit-up, hips and legs on the floor: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
   - Proof (30 Dec 2026): all films of this group passed the independent look and stand in "1 Finished" (C/group_state.py: 200 of the 203 missing clips are finished; open are only push_press, hand_gripper, turkish_get_up).
 - [x] 4.9 Plank and push-up: A/specs, cards in experts/new.md. Proof: checks PASS, pictures
@@ -71,7 +72,8 @@ DATE: "I need all the exercise animations finished by January 11th, 3 p.m." (29 
   - Proof (30 Dec 2026, 22:00): all films of this group passed the independent look and stand in "1 Finished" (401 of the 402 clips are finished; open is only hand_gripper).
 
 ## 5. Close
-- [ ] 5.1 C/make_folder.py after each group. Proof: its run line in C/last-count.txt (test: the three numbers add up to the newest films in READY). Scenario: still works: his folder
+- [x] 5.1 C/make_folder.py after each group. Proof: its run line in C/last-count.txt (test: the three numbers add up to the newest films in READY). Scenario: still works: his folder
+  - Proof (31 Dec 2026, 02:29): C/last-count.txt says 402 finished, 0 in check, 0 to repair = 402 films in READY.
 - [x] 5.2 A page for his own look, each clip beside its expert video with "Right" and "Wrong": D:/Apps/Exercise Animations/WATCH ALL.html. Proof: picture of the page
 - [x] 5.3 docs/system-map/gaps.json: tools/exercise-anim is known. Proof: the archive check (ci)
   - Proof (30 Dec 2026): nothing to write. gaps.json is made by scripts/ci/system_map.py, never by hand, and it lists app code only (USER_ROOTS = apps/, packages/, deploy/, supabase/). The clip tools are not app code, so they can not be a gap there.
