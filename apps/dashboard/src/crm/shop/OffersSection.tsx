@@ -440,7 +440,7 @@ function StartOfferForm({
       )}
       <p style={{ ...quiet, marginTop: space.md }}>{t('You cannot change these numbers after the start. Members who join keep them.')}</p>
       <div style={{ marginTop: space.lg }}>
-        <Button disabled={busy || !checked.ok} onClick={go}>
+        <Button disabled={busy || !checked.ok} onClick={go} data-testid="offer-start">
           {busy ? 'Starting…' : 'Start offer'}
         </Button>
       </div>

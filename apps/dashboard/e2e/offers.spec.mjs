@@ -116,7 +116,8 @@ test('F662 the owner types the numbers of the gym: a slip is seen, 20 / 60 / 10 
   person(server, 90, { id: 'rhea', name: 'Rhea Anand', starts: -30, ends: 30 });
   await show(page, PHONE);
   const sum = page.getByTestId('offer-sum');
-  const start = page.getByRole('button', { name: 'Start offer' });
+  const start = page.getByTestId('offer-start');
+  await expect(start).toHaveText('Start offer');
   const type = async (workouts, within, reward) => {
     await page.getByLabel('Workouts', { exact: true }).fill(workouts);
     await page.getByLabel('Within (days of joining)', { exact: true }).fill(within);
