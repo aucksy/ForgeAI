@@ -197,6 +197,7 @@
     "sub-near-link.yaml": "R-1208: called only by u1208d-near.yaml (part u1208d, only=u1208d, ALONE_PARTS).",
     "sub-near-measure.yaml": "R-1208: called only by u1208d-near.yaml (part u1208d, only=u1208d, ALONE_PARTS).",
     "sub-near-offer.yaml": "R-1208: called only by u1208d-near.yaml (part u1208d, only=u1208d, ALONE_PARTS).",
+    "sub-my-gym.yaml": "R-1422: called only by u1422-offer.yaml (part u1422real, only=u1422real with own_server=true, ALONE_PARTS).",
     "sub-near-tab.yaml": "R-1208: called only by u1208d-near.yaml (part u1208d, only=u1208d, ALONE_PARTS).",
     "sub-near-save.yaml": "R-1208: called only by u1208d-near.yaml (part u1208d, only=u1208d, ALONE_PARTS).",
     "sub-near-workout.yaml": "R-1208: called only by u1208d-near.yaml (part u1208d, only=u1208d, ALONE_PARTS).",
