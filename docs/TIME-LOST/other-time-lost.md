@@ -4,6 +4,15 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 30 Dec 2026 (04:30 to 07:30 IST): audit batches 2 and 3 of the phone app, Watch chat
+- Faulty test, 6 minutes of 1 cloud machine, nobody waited: TF-600 (run 52632861979), in time-lost-to-faulty-tests.md.
+- Red on purpose, tests before the repair: runs 52627110172 (R-1301) and 52633714404 (R-1302). Only the tests of the plan were red.
+- WAITING, 15 minutes for 1 push: the push of the last papers of 0.89.0 had the disk. The review and the code of batch 3 were done in that time.
+- PROCESS, 16 minutes of 1 cloud machine: TF-605 (run 52654265094). An old test pinned a line that my join changed. The same check runs on the laptop before a push now.
+- PROCESS, about 2 hours of my own work: 3 repairs of batches 2 and 3 stood already on my own waiting branch. Now I look at my waiting branches first.
+- REAL BUGS: the ones that these batches repair; no new one came from a red run.
+- Next time: a test of a kept answer changes the line before the time in which the next try runs.
+
 ## 30 Dec 2026 (00:30 to 05:08 IST): the last tests of version 0.89.0, Mobile chat
 - The version reached main at 05:08. The first plan was 05:45, so nothing was late.
 - Faulty tests, no app fault: TF-591 (two parts at the big text size) and TF-594 (phone conditions), in time-lost-to-faulty-tests.md. TF-594 is repaired on lab/checkin-offline-test and lands after the release.
