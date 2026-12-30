@@ -32,6 +32,8 @@ What it does:
      unchanged test that speaks about the same page (two or more texts near the check are in that app file).
      Tried on the 125 newest changes of main with app files (Dec 2026): 4 of them give an alarm, one is TF-551.
   7. Unit tests that read a code file as text: a change may not add more of them than it takes out.
+  8. The finished web pages (public/*.html and public/*.js of the panel and HQ): a text that a page said before and says
+     no more is old text for each test that can open it (TF-611, 30 Dec 2026: the page /app got a better sentence).
 
 Run:  python3 scripts/ci/changed_words_guard.py [--base <sha>]     exit 1 lists file:line and the old text
 Test: python3 -m unittest discover -s scripts/ci -p 'test_changed_words_guard.py'
@@ -46,6 +48,7 @@ import posixpath
 import re
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -952,6 +955,96 @@ def tail(path: str) -> str:
     return "/".join(path.split("/")[-2:])
 
 
+# ---- The finished web pages (TF-611, 30 Dec 2026) -----------------------------------------------------------------
+PAGE_DIRS = ("apps/dashboard/public/", "apps/hq/public/")
+PAGE_EXT = (".html", ".js")
+INLINE = {"a", "b", "strong", "i", "em", "span", "small", "u", "br", "code", "sup", "sub", "mark"}
+
+
+def is_page(path: str) -> bool:
+    return path.startswith(PAGE_DIRS) and path.endswith(PAGE_EXT) and "/vendor/" not in path
+
+
+def script_texts(code: str) -> list[str]:
+    return [t for ln in code.splitlines() if not ln.strip().startswith(("//", "*", "/*"))
+            for t in literals(re.sub(r"(?:^|\s)//\s.*$", "", ln))]
+
+
+class PageText(HTMLParser):
+    """The texts of a page: each block with its inline tags taken out, each attribute, each text of a script."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out, self.block, self.skip = [], [], None
+
+    def end_block(self):
+        self.out.append("".join(self.block))
+        self.block = []
+
+    def handle_starttag(self, tag, attrs):
+        self.out.extend(v for _, v in attrs if v)
+        if tag in ("script", "style"):
+            self.skip = tag
+        if tag not in INLINE:
+            self.end_block()
+        elif tag == "br":
+            self.block.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == self.skip:
+            self.skip = None
+        if tag not in INLINE:
+            self.end_block()
+
+    def handle_data(self, data):
+        if self.skip == "script":
+            self.out.extend(script_texts(data))
+        elif self.skip is None:
+            self.block.append(data)
+
+
+def page_texts(path: str, text: str) -> set[str]:
+    """PURE. What a page file says, each text on one line."""
+    if path.endswith(".js"):
+        found = script_texts(text)
+    else:
+        p = PageText()
+        p.feed(text)
+        p.close()
+        p.end_block()
+        found = p.out
+    return {" ".join(t.split()) for t in found if t.strip()}
+
+
+def pages_corpus(pages: dict[str, str], rest: str = "") -> str:
+    """What all pages say now, and `rest` (the panel's own source, the server's words)."""
+    return norm("\n".join(t for p, x in pages.items() for t in sorted(page_texts(p, x))) + "\n" + rest)
+
+
+def page_hits(old: dict[str, str], now: dict[str, str], tests: dict[str, str], corpus) -> list[str]:
+    """PURE. old and now = {changed page: its text}. The checks that still look for a text no page says now."""
+    gone = {t for p, x in old.items() for t in page_texts(p, x) - (page_texts(p, now[p]) if p in now else set())}
+    words = sorted(t for t in gone if is_words(t))
+    return stale_hits(words, "", {p: t for p, t in tests.items() if not p.startswith(("apps/mobile/", ".maestro/"))}, corpus)
+
+
+def run_pages(root: Path, base: str) -> list[str]:
+    def read(f: str) -> str:
+        return (root / f).read_text(encoding="utf-8", errors="replace")
+
+    names = [n for n in git("diff", "--name-only", "--no-renames", "--diff-filter=MD", base, "--", *PAGE_DIRS,
+                            cwd=root).splitlines() if is_page(n)]
+    if not names:
+        return []
+
+    def corpus() -> str:
+        pages = {f: read(f) for f in git("ls-files", "--", *PAGE_DIRS, cwd=root).splitlines()
+                 if is_page(f) and (root / f).is_file()}
+        return pages_corpus(pages, corpus_now(root, ("apps/dashboard/src/", "packages/", "deploy/")))
+    return page_hits({n: git("show", f"{base}:{n}", cwd=root) for n in names},
+                     {n: read(n) for n in names if (root / n).is_file()}, test_files(root), corpus)
+
+
 REL_IMPORT = re.compile(r"""['"](\.{1,2}/[^'"\n]+)['"]""")
 
 
@@ -1050,6 +1143,12 @@ def main(argv=None) -> int:
             print("  " + h)
         print("Such a test goes red at each rewrite with no fault in the app. Call the code and look at its answer, or "
               "open the page. If only the text can show it, change one old text test into a real one in this change.")
+    pages = run_pages(root, base)
+    if pages:
+        print(f"web-page check: {len(pages)} test check(s) still look for text that no web page says now:")
+        for h in pages:
+            print("  " + h)
+        print("Update the test in this change: name the text the page has now.")
     if hits:
         print(f"changed-words guard: {len(hits)} test check(s) still expect text the app no longer has "
               f"(diff {base[:12]}..working tree, {n} app file(s)):")
@@ -1057,7 +1156,7 @@ def main(argv=None) -> int:
             print("  " + h)
         print("Update this test in the same commit (or make it a negative check that the old text is gone).")
         return 1
-    if pins or fresh or readers:
+    if pins or fresh or readers or pages:
         return 1
     print(f"changed-words guard: no test expects removed app text ({n} app file(s) changed since {base[:12]}).")
     return 0

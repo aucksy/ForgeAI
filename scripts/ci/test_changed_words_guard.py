@@ -504,6 +504,52 @@ class NewWordsAgainstNotThere(unittest.TestCase):
         self.assertEqual(len(self.hits(self.OLD_TEST, elsewhere='<Row label="Mark ready, order 7" />'.lower())), 1)
 
 
+class FinishedWebPages(unittest.TestCase):
+    """TF-611 (30 Dec 2026, run 52701644475): the page /app got a better sentence, and an old browser test still looked
+    for the old one. The finished pages (public/*.html, public/*.js) were not read before the push."""
+
+    OLD = ('<main><p class="note" data-hi="\u091c\u093f\u092e">If you go to a gym, its front desk can add you as a member '
+           '<b>without the app</b>.</p><a href="/x">Get the app</a></main>')
+    NEW = OLD.replace("If you go to a gym, its front desk can add you as a member <b>without the app</b>.",
+                      "Do you go to a gym? Its front desk can add you, also <b>without the app</b>.")
+    E2E = "apps/dashboard/e2e/r579-uat.spec.mjs"
+    SEES = ("await expect(page.getByText('If you go to a gym, its front desk can add you as a member "
+            "without the app.')).toBeVisible();\n")
+
+    def hits(self, test, old=None, new=None, name=None, rest="", page="apps/dashboard/public/get-app.html"):
+        old, new = old or self.OLD, new or self.NEW
+        return G.page_hits({page: old}, {page: new}, {name or self.E2E: test}, lambda: G.pages_corpus({page: new}, rest))
+
+    def test_the_real_case_is_found(self):
+        got = self.hits(self.SEES)
+        self.assertEqual(len(got), 1)
+        self.assertIn(self.E2E + ":1", got[0])
+
+    def test_the_repaired_test_and_a_not_there_check_pass(self):
+        self.assertEqual(self.hits("await expect(page.getByText('Do you go to a gym?')).toBeVisible();\n"), [])
+        self.assertEqual(self.hits(self.SEES.replace("toBeVisible()", "toHaveCount(0)")), [])
+
+    def test_a_text_that_stays_or_moves_passes(self):
+        self.assertEqual(self.hits("await expect(page.getByText('Get the app')).toBeVisible();\n"), [])
+        self.assertEqual(self.hits("await expect(page.getByText('without the app')).toBeVisible();\n"), [])
+        self.assertEqual(self.hits(self.SEES, rest="If you go to a gym, its front desk can add you as a member without the app."), [])
+        self.assertEqual(self.hits(self.SEES, new="<div>\n  " + self.OLD.replace("<p ", "<p id='k' ") + "\n</div>"), [])
+
+    def test_a_phone_app_test_does_not_open_a_web_page(self):
+        self.assertEqual(self.hits(self.SEES, name="apps/mobile/test/a.test.ts"), [])
+
+    def test_words_of_a_page_script_and_marks_in_the_text(self):
+        old = "<p>Fish &amp; rice&nbsp;day</p><script>say('Your visit is saved now'); // Old remark stays out\n</script>"
+        new = "<p>Rice day</p><script>say('We saved it');</script>"
+        see = "await expect(page.getByText('{0}')).toBeVisible();\n"
+        self.assertEqual(len(self.hits(see.format("Your visit is saved now"), old, new)), 1)
+        self.assertEqual(len(self.hits(see.format("Fish & rice day"), old, new)), 1)
+        self.assertEqual(self.hits(see.format("Old remark stays out"), old, new), [])
+        hq = "apps/hq/public/logic.js"
+        self.assertEqual(len(self.hits(see.format("Places are given one by one"), "const a = 'Places are given one by one';",
+                                       "const a = 'One place each';", page=hq)), 1)
+
+
 class TestsThatReadCodeAsText(unittest.TestCase):
     """The owner's yes of 29 Dec 2026: the number of tests that read the text of our code may only go down."""
 
