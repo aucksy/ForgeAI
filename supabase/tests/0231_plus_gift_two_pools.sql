@@ -43,6 +43,21 @@ begin
   return (v->>'state') || coalesce(' ' || (v->>'promise'), '');
 end $$;
 
+-- The shortest of three times, in ms. A machine that is slow for one moment does not count. The first call loads the functions.
+create or replace function pg_temp.t231_best(p_sql text) returns numeric
+  language plpgsql as $$
+declare t0 timestamptz; took numeric; best numeric;
+begin
+  execute p_sql;
+  for n in 1..3 loop
+    t0 := clock_timestamp();
+    execute p_sql;
+    took := round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric, 1);
+    best := least(best, took);
+  end loop;
+  return best;
+end $$;
+
 -- The offer: on, with these given gifts. (plpgsql: its columns are looked up when it runs, so the check for 0231 below comes first.)
 create or replace function pg_temp.t231_offer(p_android int, p_iphone int) returns void
   language plpgsql as $$ begin update public.plus_life_offer set is_on = true, places = 200, iphone_places = 200, most = 400, taken = p_android, iphone_taken = p_iphone where id; end $$;
@@ -66,8 +81,8 @@ $$;
 
 do $$
 declare
-  gym uuid; a uuid; b uuid; c uuid; g0 uuid; u uuid; r jsonb; e text; i int; ms int; t0 timestamptz; line0 bigint;
-  row1 public.gym_members; mm jsonb; slow int;
+  gym uuid; a uuid; b uuid; c uuid; g0 uuid; u uuid; r jsonb; e text; i int; ms numeric; ms4 numeric; line0 bigint;
+  row1 public.gym_members; mm jsonb; slow numeric; slow4 numeric; part int; had int := 0;
   fails text := ''; checks int := 0;
 begin
   if to_regprocedure('public._plus_life_asleep(text)') is null then raise exception 'RESULT FAIL: 0231 not there (_plus_life_asleep)'; end if;
@@ -340,34 +355,39 @@ begin
     checks := checks + 1; fails := fails || pg_temp.t231_is('8 ' || e, has_function_privilege('authenticated', e, 'execute')::text || has_function_privilege('anon', e, 'execute')::text, 'falsefalse');
   end loop;
 
-  -- 9. With 10,000 gym members and 200 gifts that all sleep, the count stays quick (design D4).
-  insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash)
-    select gym, 'Asha', case when g <= 200 then (9000232000 + g)::text else '80' || lpad(g::text, 8, '0') end, now(), public._hash_key('t231-many-' || g)
-      from generate_series(1, 10000) g;
-  insert into public.crm_records(gym_id, kind, id, data, version) select gym, 'member', 't231-m' || (1000 + g),
-      jsonb_build_object('fullName', 'Asha Verma', 'phone', (9000232000 + g)::text, 'archived', false, 'createdAt', 1), 1 from generate_series(1, 200) g;
-  perform pg_temp.t231_sale(gym, 1000 + g, -5, 25) from generate_series(1, 200) g;
-  insert into public.member_plus_life(user_id, via) select pg_temp.t231_user('many' || g, 1000 + g), 'count' from generate_series(1, 200) g;
-  -- As on the live server, where autovacuum keeps the counts of the tables fresh. Without it the planner can walk through the
-  -- whole gym for each person: 6 seconds in run 52576523537.
-  analyze public.crm_records; analyze public.gym_members; analyze public.member_plus_life; analyze public.phone_backups;
-  t0 := clock_timestamp();
-  i := public._plus_life_asleep('android');
-  ms := round(extract(epoch from clock_timestamp() - t0) * 1000);
-  checks := checks + 1; fails := fails || pg_temp.t231_is('9all found', i::text, '200');
-  checks := checks + 1; fails := fails || pg_temp.t231_is('9quick (' || ms || ' ms)', (ms < 3000)::text, 'true');
+  -- 9. The count grows with the people, not faster (design D4): first a quarter (2,500 gym members, 50 gifts that all sleep), then
+  -- all (10,000 and 200). Four times the people is about four times the work. A count that walks through the whole gym for each
+  -- person is sixteen times the work. No limit in seconds: the cloud machines are not equally fast (TF-610).
+  foreach part in array array[50, 200] loop
+    insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash)
+      select gym, 'Asha', case when g <= 200 then (9000232000 + g)::text else '80' || lpad(g::text, 8, '0') end, now(), public._hash_key('t231-many-' || g)
+        from generate_series(had * 50 + 1, part * 50) g;
+    insert into public.crm_records(gym_id, kind, id, data, version) select gym, 'member', 't231-m' || (1000 + g),
+        jsonb_build_object('fullName', 'Asha Verma', 'phone', (9000232000 + g)::text, 'archived', false, 'createdAt', 1), 1 from generate_series(had + 1, part) g;
+    perform pg_temp.t231_sale(gym, 1000 + g, -5, 25) from generate_series(had + 1, part) g;
+    insert into public.member_plus_life(user_id, via) select pg_temp.t231_user('many' || g, 1000 + g), 'count' from generate_series(had + 1, part) g;
+    -- As on the live server, where autovacuum keeps the counts of the tables fresh. Without it the planner can walk through the
+    -- whole gym for each person: 6 seconds in run 52576523537.
+    analyze public.crm_records; analyze public.gym_members; analyze public.member_plus_life; analyze public.phone_backups;
+    checks := checks + 1; fails := fails || pg_temp.t231_is('9all found of ' || part, public._plus_life_asleep('android')::text, part::text);
+    ms4 := ms; ms := pg_temp.t231_best($q$select public._plus_life_asleep('android')$q$);
+    had := part;
+  end loop;
+  checks := checks + 1; fails := fails || pg_temp.t231_is('9quick (' || ms || ' ms, a quarter ' || ms4 || ' ms)', (ms < 8 * ms4)::text, 'true');
 
-  -- 9b. One ask of a member with a number and no gym, with 5,000 open gym members (the slowest way: every number is coded once).
-  update public.gym_members set left_at = now() where key_hash in (select public._hash_key('t231-many-' || g) from generate_series(5001, 10000) g);
-  analyze public.gym_members;
+  -- 9b. One ask of a member with a number and no gym (the slowest way: every number is coded once), with 5,000 open gym members
+  -- and with a quarter of them.
   perform pg_temp.t231_offer(20, 0);
   b := pg_temp.t231_user('alone', 110);
-  t0 := clock_timestamp();
-  e := pg_temp.t231_ask(b, 1);
-  slow := round(extract(epoch from clock_timestamp() - t0) * 1000);
-  checks := checks + 1; fails := fails || pg_temp.t231_is('9b answer', e, 'open true');
-  checks := checks + 1; fails := fails || pg_temp.t231_is('9b quick (' || slow || ' ms)', (slow < 1000)::text, 'true');
+  foreach part in array array[5000, 1250] loop
+    update public.gym_members m set left_at = now()
+      from generate_series(part + 1, 10000) g where m.key_hash = public._hash_key('t231-many-' || g) and m.left_at is null;
+    analyze public.gym_members;
+    checks := checks + 1; fails := fails || pg_temp.t231_is('9b answer, ' || part, pg_temp.t231_ask(b, 1), 'open true');
+    slow := slow4; slow4 := pg_temp.t231_best(format('select pg_temp.t231_ask(%L, 1)', b));
+  end loop;
+  checks := checks + 1; fails := fails || pg_temp.t231_is('9b quick (' || slow || ' ms, a quarter ' || slow4 || ' ms)', (slow < 8 * slow4)::text, 'true');
 
-  if fails = '' then raise exception 'RESULT PASS (% checks, 200 sleeping gifts counted in % ms, one ask with 5,000 gym members % ms)', checks, ms, slow;
+  if fails = '' then raise exception 'RESULT PASS (% checks, 200 sleeping gifts counted in % ms and a quarter in % ms, one ask with 5,000 gym members % ms and with a quarter % ms)', checks, ms, ms4, slow, slow4;
   else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;
