@@ -33,12 +33,12 @@ class Counts(unittest.TestCase):
     def test_a_count_without_an_answer_is_refused(self):
         # support.mjs as it was until 31 Dec 2026 (TF-622, CI run 52810081702)
         self.assertEqual(len(el.count_problems(self.ASKS, "switch (fn) { default: }")), 1)
-        # a list is not a number, and an answer in installTalk alone does not help the other tests
-        self.assertEqual(len(el.count_problems(self.ASKS, "case 'owner_talk_count':\n  return [];")), 1)
+        self.assertEqual(len(el.count_problems(self.ASKS, "export const COUNT_FNS = ['owner_question_count'];")), 1)
+        # an answer in installTalk alone does not help the other tests
         self.assertEqual(len(el.count_problems(self.ASKS, "if (fn === 'owner_talk_count') return { ok: true, waiting };")), 1)
 
-    def test_a_count_with_its_number_passes(self):
-        self.assertEqual(el.count_problems(self.ASKS, "case 'owner_talk_count':\n        return { ok: true, waiting: 0 };"), [])
+    def test_a_count_on_the_list_passes(self):
+        self.assertEqual(el.count_problems(self.ASKS, "export const COUNT_FNS = ['owner_talk_count', 'owner_question_count'];"), [])
         self.assertEqual(el.count_problems("await call('owner_talk_list')", ""), [])
 
     def test_the_panel_of_today_asks_for_counts(self):
