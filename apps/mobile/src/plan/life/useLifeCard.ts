@@ -35,6 +35,6 @@ export function useLifeCard(): { name: string; day: string; words: LifeCardWords
     name: shown,
     day,
     ready: name !== null,
-    words: { line: LIFE_CARD.line, tag: LIFE_CARD.tag, spoken: [LIFE_CARD.spoken, shown, LIFE_CARD.line, day].filter(Boolean).join('. ') },
+    words: { line: LIFE_CARD.line, spoken: [LIFE_CARD.spoken, shown, LIFE_CARD.line, day].filter(Boolean).join('. ') },
   };
 }

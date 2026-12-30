@@ -27,7 +27,7 @@ vi.mock('react-native', async () => {
   return (await import('../helpers/draw')).nativePart({ Modal });
 });
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: 'View', useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-vi.mock('react-native-svg', () => ({ default: 'View', Circle: 'View', Defs: 'View', LinearGradient: 'View', Path: 'View', Rect: 'View', Stop: 'View' }));
+vi.mock('react-native-svg', () => ({ default: 'View', Circle: 'View', ClipPath: 'View', Defs: 'View', G: 'View', LinearGradient: 'View', Path: 'View', RadialGradient: 'View', Rect: 'View', Stop: 'View' }));
 vi.mock('react-native-reanimated', () => {
   const move = (to: unknown): unknown => {
     h.moves += 1;
@@ -394,7 +394,7 @@ describe('less motion', () => {
     await giftComes();
     await later(400);
     expect(up()).toBe(true);
-    expect(p.words()).toEqual([LIFE.title1, LIFE.title2, LIFE.body, LIFE.more, LIFE.done]);
+    expect(p.words()).toEqual([LIFE.title1, LIFE.title2, LIFE.body, LIFE.more(2), LIFE.done]);
     expect(h.moves).toBe(0);
     p.unmount();
     h.lessMotion = false;

@@ -32,7 +32,7 @@ import { lifeLookQa, setLifeLookQa } from '@/plan/life/lifeLookQa';
 import { useLifeCard } from '@/plan/life/useLifeCard';
 import { lifeShown, useMemberAccess, useMemberPlan } from '@/plan/memberPlanStore';
 import { buyingLiveHere, playPrices, shownPrices } from '@/plan/playBilling';
-import { LIFE, lifeBest, plusPaidLines } from '@/plan/planWords';
+import { LIFE, lifeBest, lifeMore } from '@/plan/planWords';
 import { space, type } from '@/theme/tokens';
 
 const EDGE = space.xl;
@@ -119,7 +119,7 @@ function Gift({ onDone }: { onDone: () => void }) {
   const cardW = Math.min(width - EDGE * 2, 380);
   const cardH = lifeCardHeight(cardW);
   const cardTop = insets.top + space.xl;
-  // Longer than the screen (large text, or the whole list open): the words go soft above "Done", so nobody misses the rest.
+  // Longer than the screen (large text, or the last things open): the words go soft above "Done", so nobody misses the rest.
   const [room, setRoom] = useState(0);
   const [long, setLong] = useState(0);
   const cut = room > 0 && long > room + space.lg; // the last 16 are only empty space
@@ -179,7 +179,7 @@ function Gift({ onDone }: { onDone: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one time, when the page opens
   }, []);
 
-  // "See all": the whole list comes into view. After a short wait, because the phone knows the new length a moment later.
+  // "See 2 more": the lines that open come into view. After a short wait, because the phone knows the new length a moment later.
   useEffect(() => {
     if (!more) return;
     const t = setTimeout(() => list.current?.scrollTo({ y: long, animated: !reduced }), 120);
@@ -205,8 +205,10 @@ function Gift({ onDone }: { onDone: () => void }) {
   });
   const closedStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - lid.value * 3) }));
 
-  const gets = plusPaidLines(onIphone()).slice(1);
   const best = lifeBest(onIphone());
+  const rest = lifeMore(onIphone());
+  // One line needs no button: it stands there at once (iPhone).
+  const folds = rest.length > 1;
 
   return (
     <View testID="life-page" style={{ flex: 1, backgroundColor: LIFE_LOOK.room }}>
@@ -276,21 +278,23 @@ function Gift({ onDone }: { onDone: () => void }) {
             </Rise>
 
             <Rise t={words} i={3}>
-              <Pressable
-                testID="life-more"
-                onPress={() => setMore((o) => !o)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: more }}
-                style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 48, paddingHorizontal: space.lg, marginTop: space.sm, opacity: pressed ? 0.6 : 1 })}
-              >
-                <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: LIFE_LOOK.peach }}>{more ? LIFE.less : LIFE.more}</Text>
-                <View style={{ transform: [{ rotate: more ? '-90deg' : '90deg' }] }}>
-                  <Icon name="chevron-right" size={16} color={LIFE_LOOK.peach} />
-                </View>
-              </Pressable>
-              {more ? (
-                <View style={{ gap: space.md, paddingBottom: space.md }}>
-                  {gets.map((line) => (
+              {folds ? (
+                <Pressable
+                  testID="life-more"
+                  onPress={() => setMore((o) => !o)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: more }}
+                  style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 48, paddingHorizontal: space.lg, marginTop: space.sm, opacity: pressed ? 0.6 : 1 })}
+                >
+                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: LIFE_LOOK.peach }}>{more ? LIFE.less : LIFE.more(rest.length)}</Text>
+                  <View style={{ transform: [{ rotate: more ? '-90deg' : '90deg' }] }}>
+                    <Icon name="chevron-right" size={16} color={LIFE_LOOK.peach} />
+                  </View>
+                </Pressable>
+              ) : null}
+              {more || !folds ? (
+                <View style={{ gap: space.md, paddingTop: folds ? 0 : space.lg, paddingBottom: space.md }}>
+                  {rest.map((line) => (
                     <View key={line} style={{ flexDirection: 'row', gap: space.md }}>
                       <View style={{ marginTop: 2 }}>
                         <Icon name="check" size={16} color={LIFE_LOOK.ember} />
@@ -302,7 +306,7 @@ function Gift({ onDone }: { onDone: () => void }) {
               ) : null}
             </Rise>
           </ScrollView>
-          {/* With the full list open the page scrolls: nothing shows under the clock. */}
+          {/* With the last things open the page can scroll: nothing shows under the clock. */}
           {more ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: LIFE_LOOK.room }} /> : null}
           {cut ? (
             <View pointerEvents="none" style={{ height: 36, marginTop: -36 }}>
@@ -365,18 +369,18 @@ function Rise({ t, i, style, children }: { t: SharedValue<number>; i: number; st
   return <Animated.View style={[style, move]}>{children}</Animated.View>;
 }
 
-/** What the gift is worth, like a bill: the price with a line through it, and what the member pays. */
+/** What the gift is worth, like a bill: the usual price with a line through it, and what the member pays. The two labels stand on one line. */
 function Worth({ price }: { price: string }) {
   return (
     <View
       testID="life-worth"
       accessible
       accessibilityLabel={LIFE.worthSpoken(price)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: 16, borderWidth: 1, borderColor: LIFE_LOOK.line, backgroundColor: LIFE_LOOK.plate }}
+      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: 16, borderWidth: 1, borderColor: LIFE_LOOK.line, backgroundColor: LIFE_LOOK.plate }}
     >
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: LIFE_LOOK.soft }}>{LIFE.worth}</Text>
-        <Text style={{ fontFamily: type.bodyBold, fontSize: 20, color: LIFE_LOOK.soft, textDecorationLine: 'line-through' }}>{price}</Text>
+        <Text style={{ fontFamily: type.bodyBold, fontSize: 20, lineHeight: 34, color: LIFE_LOOK.soft, textDecorationLine: 'line-through' }}>{price}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: LIFE_LOOK.soft }}>{LIFE.youPay}</Text>

@@ -1,6 +1,6 @@
 # R-1425 (F666), round 3: pictures and one film of the gift page with the new card (part u1425look, run-device-qa.sh).
-# STAGE: main = the closed box, the card, "See all", the Plan page; light and 13 = the
-# card and the Plan page on a light phone and at text 1.3; long, noname, noprice = the card with those facts; film = the
+# STAGE: main = the closed box, the card, "See 2 more", the Plan page; light and 13 = the
+# card and the Plan page on a light phone and at text 1.3; long, longer, noname, noprice = the card with those facts; film = the
 # movement, 5 times slower (the runner films the screen). LN = the name on the card (real = the profile's own). BUY = 1 shows
 # the price. FILM = how many times slower. The server's answer is made up; no place of the offer is taken.
 # Lab branch only. No `env:` default here (trap 22).
@@ -78,6 +78,12 @@ appId: com.mettleup.app
           visible: "^__never__$"
           timeout: 2000
           optional: true
+      # in-view: the list opened just under the tap; a longer page moves to it by itself
+      - assertVisible: "^The 1-rep max and plate calculators$"
+      # in-view: the line right under it
+      - assertVisible: "^More than 7 exercises of your own$"
+      # why: a thing that a tile says does not stand in the list too
+      - assertNotVisible: "^Charts older than 3 months$"
       - takeScreenshot: u1425-2-all
 # in-view: fixed at the bottom of the page
 - tapOn:
@@ -86,7 +92,7 @@ appId: com.mettleup.app
 # ---------------------------------------------------------------- the Plan page keeps the card
 - runFlow:
     when:
-      true: ${STAGE == 'main' || STAGE == 'light' || STAGE == '13'}
+      true: ${STAGE == 'main' || STAGE == 'light' || STAGE == '13' || STAGE == 'longer' || STAGE == 'noname'}
     commands:
       - openLink: "mettleup://plus"
       # in-view: a page over the whole screen, just opened

@@ -262,11 +262,34 @@ On iPhone the server SHALL count and keep the gift in the same way, and the app 
 - **THEN** the celebration shows once
 
 ### Requirement: The member card says no number of members
-The member card (on the gift page and on Your plan) SHALL say "One of our first members" and "Free for life". It SHALL NOT say "the first 200 members", because the place of a paused gift can go to a second member and the card stays for life (plus-gift-two-pools).
+The member card (on the gift page and on Your plan) SHALL show the logo, the PLUS label, the member's name, "One of our first members" and the day of the gift. It SHALL NOT say "the first 200 members", because the place of a paused gift can go to a second member and the card stays for life (plus-gift-two-pools). It SHALL NOT say "Free for life": the headline of the gift page and the line under the card on Your plan say it (MAIN, 30 Dec 2026).
 
 #### Scenario: the card of a member who got a place that came back
 - **WHEN** a member opens the gift or Your plan
 - **THEN** the card says "One of our first members" with the day of the gift, and a screen reader says the same words
+
+#### Scenario: a long name
+- **WHEN** the name does not fit on one line of the card
+- **THEN** it goes on to a second line (a very long one to a third) in letters of the same size, and no letter is cut
+
+#### Scenario: no name in the profile
+- **WHEN** the profile has no name
+- **THEN** "One of our first members" stands in the place and the size of the name, with the day of the gift under it, and it stands on the card only once
+
+#### Scenario: the card on Your plan
+- **WHEN** a gift member opens Your plan at text 1.0 and at text 1.3
+- **THEN** the card is as wide as the cards under it, its small words follow the text setting, and no word is cut
+
+### Requirement: The gift page says each thing one time
+The gift page SHALL show 4 tiles and a button "See N more", where N is the count of the lines of the Plus list that the tiles do not say. The price SHALL have the label "Usual price" and SHALL show only while Plus for life is really on sale on this phone.
+
+#### Scenario: open the rest on Android
+- **WHEN** a gift member taps "See 2 more"
+- **THEN** only "The 1-rep max and plate calculators" and "More than 7 exercises of your own" open, and the button says "See less"
+
+#### Scenario: Plus for life is not on sale
+- **WHEN** the gift page opens while Plus for life cannot be bought on this phone
+- **THEN** no price and no "Usual price" show
 
 ### Requirement: The papers say the same
 The terms, the privacy notice and the help article SHALL say who gets the offer, what "for life" means, that it is one for each person and that it can stop before 200.

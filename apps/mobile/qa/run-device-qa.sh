@@ -4393,7 +4393,7 @@ part_u1428look() {
 # R-1425 (F666): the pictures and the two films of the new gift page, for the owner's choice: design A (the card) and B (the box).
 # 360 x 800 dp, dark, text 1.0; the last ones light and at text 1.3 (his phone). Movement is off for the pictures (= the page with
 # less motion) and on for the films; `film=5` runs the show 5 times slower, because the cloud phone draws few pictures a second.
-U1425_PICS="0-box 1-main 2-all 3-plan-main 4-workout-corner 1-long 1-noname 1-noprice 1-light 3-plan-light 1-13 3-plan-13"
+U1425_PICS="0-box 1-main 2-all 3-plan-main 4-workout-corner 1-long 1-longer 3-plan-longer 1-noname 3-plan-noname 1-noprice 1-light 3-plan-light 1-13 3-plan-13"
 u1425_one() { # stage [name] [buy] [slower]
   uat_flow "u1425look_$1" u1425-look.yaml -e STAGE="$1" -e LN="${2:-real}" -e BUY="${3:-1}" -e FILM="${4:-1}"
 }
@@ -4410,6 +4410,7 @@ part_u1425look() {
   if gate_flow u1425look_seed gate-demo.yaml; then
     u1425_one main || rc=1
     u1425_one long "Venkatanarasimha%20Subramaniam%20Iyer" || rc=1
+    u1425_one longer "Thiruvenkatanathan%20Balasubramaniam%20Krishnamurthy%20Iyer" || rc=1
     u1425_one noname none || rc=1
     u1425_one noprice real 0 || rc=1
     for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 1 >/dev/null 2>&1 || true; done

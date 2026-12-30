@@ -114,6 +114,10 @@ not a button), then "MettleUp Plus is yours." and "Free for life." as the title,
 under 2 seconds: the logo grows from 0.8 to 1, the pill fades in, and the app's own `Confetti` part (used for records) falls once. No new
 package. With less motion on: the still end picture. A screen reader hears the title first. The phone's back key = "Done".
 
+**D14b. The new page (R-1425, MAIN's list of 30 Dec 2026, about 23:27; it replaces the look in D14).** A closed gift box first, then the member card (dark steel, clear orange
+glow and hexagon), the title, the body line, "Usual price" crossed out next to "You pay" (only while it is on sale), 4 tiles, "See N more", "Done". The same card stands on Your plan, full width.
+Aakash has not said yes to this look yet; it stays on `lab/r1425-design` until then.
+
 **D15. Plan page, Settings, pill, watch (MAIN 9).** Words in tasks 2.3. The gym card on the Plan page does not show for a gift member (as for gym and staff today),
 because it sells "Plus free". Gym join screens use their plain words for a gift member (they say "unlock MettleUp Plus free" today). The card "Link your membership" stays hidden too. The verify ask after a join stays for a gift member: its words do not
 name Plus, and the gym still needs the member linked. The watch opens at once through the present `followWatch`.
