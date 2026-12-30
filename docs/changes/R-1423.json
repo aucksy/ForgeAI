@@ -61,8 +61,8 @@
       "evidence": "Browser test \"G7 R-1423\" and the lead form tests are green in run 52661437675 (its only red was a line in the fault list, TF-608)."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live since 30 Dec 2026, 20:18: gym panel b1f3b8f8, commit 9e7d6b87b. gyms.mettleup.fit says \"Need setup support?\" and names no visit at the gym (read 20:26)."
     }
   },
   "escapes": []
