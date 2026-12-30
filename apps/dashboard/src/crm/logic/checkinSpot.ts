@@ -18,7 +18,7 @@ export const CHECKIN_SPOT_WORDS = {
   /** The reason (F664): also the hint of the step in "Set up your gym". */
   why: 'When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once.',
   /** Aakash, 27 Dec 2026 (question 34): with this on, the app has no check-in button; the owner reads it before the tap. */
-  noButton: 'The newest member app then has no check-in button. Members can still scan your QR poster or check in at the desk.',
+  noButton: 'When this is on, the newest member app has no check-in button. Members can still scan your QR poster or check in at the desk.',
   needsApp: 'Members need the newest MettleUp app.',
   how: 'How it works',
   /** Under "How it works". */

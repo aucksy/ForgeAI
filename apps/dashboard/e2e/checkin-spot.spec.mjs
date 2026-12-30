@@ -24,7 +24,7 @@ const NEAR = { source: 'app', how: 'near' };
 
 // F664 (R-1424): the reason, one line about the button and one about the app stand open; the two long texts are under "How it works".
 const NO_SPOT = 'When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once.';
-const NO_BUTTON = 'The newest member app then has no check-in button. Members can still scan your QR poster or check in at the desk.';
+const NO_BUTTON = 'When this is on, the newest member app has no check-in button. Members can still scan your QR poster or check in at the desk.';
 const IN_THE_APP = 'When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk.';
 const ALWAYS = 'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.';
 const BLOCKED = 'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.';

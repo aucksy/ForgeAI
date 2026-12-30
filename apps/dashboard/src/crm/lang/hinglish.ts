@@ -2563,8 +2563,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Check-in by location': 'Location se check-in',
   'When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once.':
     'Jab member aapke gym mein workout karke use MettleUp app mein save karta hai, MettleUp uski hazri laga deta hai. Use location sirf ek baar allow karni hai.',
-  'The newest member app then has no check-in button. Members can still scan your QR poster or check in at the desk.':
-    'Phir naye member app mein check-in ka button nahi hota. Members tab bhi aapka QR poster scan kar sakte hain ya desk par check-in kar sakte hain.',
+  'When this is on, the newest member app has no check-in button. Members can still scan your QR poster or check in at the desk.':
+    'Jab yeh on hai, naye member app mein check-in ka button nahi hota. Members tab bhi aapka QR poster scan kar sakte hain ya desk par check-in kar sakte hain.',
   'Members need the newest MettleUp app.': 'Members ke paas sabse naya MettleUp app hona chahiye.',
   'How it works': 'Yeh kaise kaam karta hai',
   'Let members check in by location': 'Members ka check-in location se hone dein',

@@ -69,7 +69,7 @@ The card SHALL show the reason, one short line and the 2 buttons first, and the 
 
 #### Scenario: S12 before the tap
 - **WHEN** no spot is saved
-- **THEN** the owner reads "The newest member app then has no check-in button. Members can still scan your QR poster or check in at the desk." above the buttons, and "How it works" is closed
+- **THEN** the owner reads "When this is on, the newest member app has no check-in button. Members can still scan your QR poster or check in at the desk." above the buttons, and "How it works" is closed
 
 #### Scenario: S13 how it works
 - **WHEN** the owner opens "How it works"

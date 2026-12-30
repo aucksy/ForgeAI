@@ -68,12 +68,13 @@
    "evidence": "supabase/tests/0235_setup_step_location.sql, getStarted, setupState, checkinSpot and spotStep tests, setup-location-uat.spec.mjs"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "cloud run 52672430725: types, unit tests, 49 of 49 browser tests, all database tests"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/setup-step-location/verify.md; 19 pictures (phone and computer) read",
+   "feel_findings": [{"screen": "Let members check in by location", "what": "The word then in the line about the check-in button points at nothing", "status": "fixed"}]
   },
   "G6_proven": {
    "done": false,

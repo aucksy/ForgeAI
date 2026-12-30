@@ -20,7 +20,7 @@ const SPOT = { latitude: 19.076, longitude: 72.8777 };
 
 const TITLE = 'Let members check in by location';
 const WHY = 'When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once.';
-const NO_BUTTON = 'The newest member app then has no check-in button. Members can still scan your QR poster or check in at the desk.';
+const NO_BUTTON = 'When this is on, the newest member app has no check-in button. Members can still scan your QR poster or check in at the desk.';
 const NEEDS_APP = 'Members need the newest MettleUp app.';
 const NOT_HERE = 'Not at your gym now? Leave this step open and do it there.';
 const DONE = 'This step is done. You can come back here at any time.';

@@ -1,0 +1,26 @@
+# Verify: setup-step-location (R-1424, F664)
+
+Cloud run 52672430725 (30 Dec 2026, commit 789e118f4; the run's own commit 5c2a29078 is the same code with the try-out workflow file): types and build; all unit tests of the panel; the browser files of the step and its neighbours 49 of 49; all database tests, with 0235 11 of 11 and 0234 30 of 30.
+
+| Scenario | Proof | Result |
+| --- | --- | --- |
+| S1 a new gym | setup-location-uat.spec.mjs, "the step stands before the poster"; pictures 1-list (phone, computer) read: step 8 of 10, right before "Print the check-in poster" | PASS |
+| S2 the owner saves the spot from the step | same test; pictures 5-saved and 6-list-ticked read: the tick, "Saved on 17 Oct 2026", the ring in the menu goes from 0/10 to 1/10 | PASS |
+| S3 the spot was saved before, or is turned off | getStarted.test.ts, spotStep.test.ts | PASS |
+| S4 the owner had finished the list | getStarted.test.ts | PASS |
+| S5, S6c more than one branch | setup-location-uat.spec.mjs, "a second branch"; picture 10-branches read | PASS |
+| S6, S6b no calls on the server, or no answer | same test; getStarted.test.ts | PASS |
+| S6d the other device | same test, "another device" | PASS |
+| S7 no jump at the second visit | spotStep.test.ts, setup-location-uat.spec.mjs | PASS |
+| S8, S9 skip, and a later yes | setup-location-uat.spec.mjs, "Skip this step" on phone and computer; pictures 7-skipped and 8-list-skipped read; 0235 test | PASS |
+| S10 a server without 0235 | setup-location-uat.spec.mjs, "a server that cannot keep the skip" | PASS |
+| S11 the desk | 0235 test: OWNER_ONLY | PASS |
+| S12 before the tap | pictures 2-page (phone, computer) read: the two buttons stand above the folded text; the line about the check-in button stands above the buttons | PASS |
+| S13 how it works | picture 4-how-it-works read | PASS |
+| S14 the page cannot load | picture 9-not-loaded read: "Try again" | PASS |
+
+Neighbours (still works): getstarted, r1000-setup-ticks-uat, r526-uat, r561-uat, checkin-spot, offers, demo, whatsnew and online browser files green in the same run.
+
+Pictures judged with the skills impeccable and ui-ux-pro-max (rules read earlier the same week): order, spacing and tap sizes are good. One repair after the pictures: "The newest member app then has no check-in button" had a "then" that points at nothing; it is now "When this is on, the newest member app has no check-in button". The second cloud run proves it: see the last line.
+
+Not proven here: a real owner's phone that gives its location (the browser gives a made-up one), and the live server.
