@@ -1581,6 +1581,14 @@
    "sha": "7f9c00bc45ccf47110a98bf96b854aa7cb0b2696",
    "green_after": true,
    "why": "uat-rel-r576-b-normal-and-step: UNKNOWN: no Maestro step record (the flow may not have started): 1/1 Flow Failed"
+  },
+  {
+   "flow": "uat-rel-r436-a-memory.yaml",
+   "part": null,
+   "date": "2026-12-30",
+   "run": 52691893959,
+   "sha": "e15a103e177e1e1ee4bd9350c1f53349edc6feb1",
+   "green_after": false
   }
  ],
  "nights": [
@@ -1620,7 +1628,8 @@
   51710615697,
   52207524909,
   52207508462,
-  52691889026
+  52691889026,
+  52691893959
  ],
  "read": {
   "iphone": [
