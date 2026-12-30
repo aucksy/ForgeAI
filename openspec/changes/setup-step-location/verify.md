@@ -21,6 +21,8 @@ Cloud run 52672430725 (30 Dec 2026, commit 789e118f4; the run's own commit 5c2a2
 
 Neighbours (still works): getstarted, r1000-setup-ticks-uat, r526-uat, r561-uat, checkin-spot, offers, demo, whatsnew and online browser files green in the same run.
 
-Pictures judged with the skills impeccable and ui-ux-pro-max (rules read earlier the same week): order, spacing and tap sizes are good. One repair after the pictures: "The newest member app then has no check-in button" had a "then" that points at nothing; it is now "When this is on, the newest member app has no check-in button". The second cloud run proves it: see the last line.
+Pictures judged with the skills impeccable and ui-ux-pro-max (rules read earlier the same week): order, spacing and tap sizes are good. One repair after the pictures: "The newest member app then has no check-in button" had a "then" that points at nothing; it is now "When this is on, the newest member app has no check-in button". The second cloud run (52678583714) shows it, in English and in Hinglish.
 
 Not proven here: a real owner's phone that gives its location (the browser gives a made-up one), and the live server.
+
+Second cloud run 52678583714 (30 Dec 2026, commit 3cb2ab16c, joined with R-1422): unit tests 4,998 of 4,998; browser 49 of 49; 0234 30 of 30; 0235 11 of 11. One database test of another change was red: the speed test in 0230 had a limit in seconds and the cloud machine was slow (TF-610). It is repaired in 39e6af68d; the run after the join with version 0.89.0 has to show it green.
