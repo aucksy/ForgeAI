@@ -3,56 +3,6 @@
  "entries": [
   {
    "kind": "panel",
-   "flow": "hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-23",
-   "last_seen": "2026-12-26",
-   "runs": [
-    51463602358,
-    51478769551,
-    51535011281,
-    51563104224,
-    51565909209,
-    51617475830,
-    51820276530,
-    51901264365
-   ],
-   "sha": "b54803f41e76c4c49bac0b6de2fa0a3357d9fa27",
-   "why": "FLAKY hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
-   "group": null,
-   "green_dates": [
-    "2026-12-26",
-    "2026-12-27",
-    "2026-12-28",
-    "2026-12-29"
-   ],
-   "last_flaky_at": "2026-12-26T05:11:35Z"
-  },
-  {
-   "kind": "panel",
-   "flow": "invite-button-uat.spec.mjs > R-1190 the invite button: on every page, above the AI Assistant, one tap to the QR poster",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-23",
-   "last_seen": "2026-12-26",
-   "runs": [
-    51467759416,
-    51901264365
-   ],
-   "sha": "6a4dc4d40cc4fcd49c2aa9c87e86a77138bc62fa",
-   "why": "FLAKY invite-button-uat.spec.mjs > R-1190 the invite button: on every page, above the AI Assistant, one tap to the QR poster",
-   "group": null,
-   "green_dates": [
-    "2026-12-26",
-    "2026-12-27",
-    "2026-12-28",
-    "2026-12-29"
-   ],
-   "last_flaky_at": "2026-12-26T05:11:35Z"
-  },
-  {
-   "kind": "panel",
    "flow": "r1189-desk-side.spec.mjs > the form opens at the step that needs the desk > F593 phone, owner: the plan gets no answer; the form never says to press again, the photo is saved, and one plan arrives",
    "part": null,
    "area": null,
@@ -67,7 +17,8 @@
    "green_dates": [
     "2026-12-27",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
    ],
    "last_flaky_at": "2026-12-27T15:11:37Z"
   },
@@ -87,7 +38,8 @@
    "green_dates": [
     "2026-12-27",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
    ],
    "last_flaky_at": "2026-12-27T20:48:07Z"
   },
@@ -106,7 +58,8 @@
    "group": null,
    "green_dates": [
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
    ],
    "last_flaky_at": "2026-12-28T04:38:00Z"
   },
@@ -125,7 +78,8 @@
    "group": null,
    "green_dates": [
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
    ],
    "last_flaky_at": "2026-12-28T14:19:27Z"
   }
@@ -1586,6 +1540,36 @@
    "sha": "b531552d5f2466dcbd033c69960a7a5f6944b593",
    "green_after": true,
    "why": "FLAKY ios-r950-not-on-list (group join)"
+  },
+  {
+   "flow": "uat-rel-r1278-choices.yaml",
+   "part": null,
+   "date": "2026-12-29",
+   "run": 52557970816,
+   "sha": "543bd5ab2d71ff6ca70db9527ef411f1252761c2",
+   "green_after": false
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r1060-door-light.yaml",
+   "part": "ios-gate-qr",
+   "date": "2026-12-30",
+   "run": 52648044239,
+   "red_run": 52648044239,
+   "sha": "7f9c00bc45ccf47110a98bf96b854aa7cb0b2696",
+   "green_after": true,
+   "why": "FLAKY ios-r1060-door-light (group gym)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-saved-workout.yaml",
+   "part": "ios-r1132",
+   "date": "2026-12-29",
+   "run": 52557986010,
+   "red_run": 52557986010,
+   "sha": "543bd5ab2d71ff6ca70db9527ef411f1252761c2",
+   "green_after": true,
+   "why": "FLAKY ios-saved-workout (group join)"
   }
  ],
  "nights": [
@@ -1842,20 +1826,29 @@
    "52368257669.1",
    "52368260793.1",
    "52423099723.1",
-   "52505652336.1"
+   "52505652336.1",
+   "52648044239.1",
+   "52551510325.1",
+   "52551514356.1",
+   "52551518023.1",
+   "52551521784.1",
+   "52551525644.1",
+   "52551529317.1",
+   "52551532950.1",
+   "52551536191.1",
+   "52557974669.1",
+   "52557978696.1",
+   "52557982575.1",
+   "52557986010.1",
+   "52557989714.1",
+   "52557993428.1",
+   "52557996582.1",
+   "52557999587.1",
+   "52617818602.1",
+   "52646108042.1",
+   "52647953163.1"
   ],
   "panel": [
-   "50374213792.1",
-   "50389759148.1",
-   "50395646096.1",
-   "50399903830.1",
-   "50403413112.1",
-   "50408507627.1",
-   "50412258978.1",
-   "50418693960.1",
-   "50423205322.1",
-   "50431329230.1",
-   "50431422130.1",
    "50434740897.1",
    "50438917445.1",
    "50439087856.1",
@@ -2844,7 +2837,18 @@
    "52509887598.1",
    "52510511014.1",
    "52517368599.1",
-   "52519137287.1"
+   "52519137287.1",
+   "52524984261.1",
+   "52526222773.1",
+   "52532575628.1",
+   "52551349596.1",
+   "52557799727.1",
+   "52603836485.1",
+   "52612652837.1",
+   "52637118253.1",
+   "52638338106.1",
+   "52646000076.1",
+   "52647923898.1"
   ]
  }
 }
