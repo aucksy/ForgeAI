@@ -1223,7 +1223,7 @@ export class FakeServer {
         const w = Number(p.workouts);
         const wd = Number(p.windowDays);
         const rd = Number(p.rewardDays);
-        if (!(w >= 4 && w <= 30 && wd >= 7 && wd <= 60 && rd >= 1 && rd <= 7 && w <= wd)) throw new Refusal('INVALID');
+        if (!(w >= 2 && w <= 60 && wd >= 2 && wd <= 90 && rd >= 1 && rd <= 30 && w <= wd)) throw new Refusal('INVALID');
         const o = {
           id: `offer-${this.offers.length + 1}`,
           kind: 'workout',

@@ -19,10 +19,15 @@ import type { Membership } from '../types';
 import { extensionLine, SERVER_REWARD } from './membership';
 import { isPtMembership } from './pt';
 
+/**
+ * F662 (30 Dec 2026, 0234): the owner types what the gym wants; the range only stops a typing slip. The top is what every
+ * member app out there can read (0.80.0 to 0.89.0: 60 / 90 / 30, apps/mobile/src/shop/offer.ts); above it the member sees
+ * no offer. The same numbers stand in owner_save_offer and in the 3 checks of gym_offers.
+ */
 export const OFFER_LIMITS = {
-  workouts: { min: 4, max: 30, start: 10 },
-  windowDays: { min: 7, max: 60, start: 30 },
-  rewardDays: { min: 1, max: 7, start: 3 },
+  workouts: { min: 2, max: 60, start: 10 },
+  windowDays: { min: 2, max: 90, start: 30 },
+  rewardDays: { min: 1, max: 30, start: 3 },
   /** Joining stays open at most this many days ahead. */
   joinAheadMax: 90,
   joinAheadStart: 30,
@@ -355,8 +360,10 @@ export interface CheckedDraft {
   autoGive: boolean;
 }
 
-/** The form checked: the numbers to send, or the first problem in plain words. PURE. */
-export function checkDraft(d: OfferDraft, today: DateISO): { ok: true; offer: CheckedDraft } | { ok: false; problem: string } {
+type Numbers = Pick<OfferDraft, 'workouts' | 'windowDays' | 'rewardDays'>;
+
+/** The three numbers checked, or the first problem in plain words. PURE. */
+function checkNumbers(d: Numbers): { ok: true; workouts: number; windowDays: number; rewardDays: number } | { ok: false; problem: string } {
   const L = OFFER_LIMITS;
   const workouts = whole(d.workouts);
   const windowDays = whole(d.windowDays);
@@ -367,7 +374,26 @@ export function checkDraft(d: OfferDraft, today: DateISO): { ok: true; offer: Ch
     return { ok: false, problem: `Within: a whole number of days from ${L.windowDays.min} to ${L.windowDays.max}.` };
   if (rewardDays === null || rewardDays < L.rewardDays.min || rewardDays > L.rewardDays.max)
     return { ok: false, problem: `Reward: a whole number of days from ${L.rewardDays.min} to ${L.rewardDays.max}.` };
-  if (workouts > windowDays) return { ok: false, problem: 'At most one workout counts a day: give more days than workouts.' };
+  if (workouts > windowDays) return { ok: false, problem: 'One workout a day counts. Give at least as many days as workouts.' };
+  return { ok: true, workouts, windowDays, rewardDays };
+}
+
+/** The plain line under the three boxes, so a slip is seen before the start; null while a number is wrong. PURE. */
+export function offerSum(d: Numbers): string | null {
+  const n = checkNumbers(d);
+  if (!n.ok) return null;
+  const said = { workouts: n.workouts, window: n.windowDays, days: n.rewardDays };
+  return n.rewardDays === 1
+    ? t('{workouts} workouts within {window} days = 1 extra day', said)
+    : t('{workouts} workouts within {window} days = {days} extra days', said);
+}
+
+/** The form checked: the numbers to send, or the first problem in plain words. PURE. */
+export function checkDraft(d: OfferDraft, today: DateISO): { ok: true; offer: CheckedDraft } | { ok: false; problem: string } {
+  const L = OFFER_LIMITS;
+  const n = checkNumbers(d);
+  if (!n.ok) return n;
+  const { workouts, windowDays, rewardDays } = n;
   if (!isValidDateISO(d.joinUntil) || d.joinUntil < today || d.joinUntil > addDays(today, L.joinAheadMax))
     return { ok: false, problem: `Members can join until: today or a day in the next ${L.joinAheadMax} days.` };
   const title = offerTitle(workouts, windowDays, rewardDays);

@@ -2601,6 +2601,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'We could not load this. Check your internet.': 'Yeh load nahi hua. Internet dekhein.',
   'In by location': 'Location se aaye',
   'Checked in by location with the MettleUp app': 'MettleUp app se, location se check-in hua',
+  // Workout offer: the line under the three boxes (F662).
+  '{workouts} workouts within {window} days = 1 extra day': '{window} din mein {workouts} workouts = 1 din extra',
+  '{workouts} workouts within {window} days = {days} extra days': '{window} din mein {workouts} workouts = {days} din extra',
   // Workout offer: how many of the days are by location only.
   '1 of the {total} workouts was checked in by location only.': '{total} workouts mein se 1 ka check-in sirf location se hua.',
   '{n} of the {total} workouts were checked in by location only.': '{total} workouts mein se {n} ka check-in sirf location se hua.',

@@ -4,6 +4,9 @@
  * old-server signal, the reward in a plan's history and on a reprinted receipt, and timed / group
  * messages.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -20,7 +23,9 @@ import {
   modeWords,
   offerErrorWords,
   offerFromRow,
+  OFFER_LIMITS,
   offersFromAnswer,
+  offerSum,
   offerTitle,
   progressLine,
   rewardsToGive,
@@ -201,13 +206,41 @@ describe("the owner's form", () => {
 
   it('refuses numbers out of range in plain words', () => {
     const d = startingDraft(TODAY);
-    expect(checkDraft({ ...d, workouts: '3' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/4 to 30/) });
-    expect(checkDraft({ ...d, windowDays: '61' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/7 to 60/) });
-    expect(checkDraft({ ...d, rewardDays: '8' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/1 to 7/) });
-    expect(checkDraft({ ...d, workouts: '20', windowDays: '14' }, TODAY)).toMatchObject({ ok: false });
+    expect(checkDraft({ ...d, workouts: '1' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/2 to 60/) });
+    expect(checkDraft({ ...d, workouts: '61', windowDays: '90' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/2 to 60/) });
+    expect(checkDraft({ ...d, windowDays: '1' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/2 to 90/) });
+    expect(checkDraft({ ...d, windowDays: '180' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/2 to 90/) });
+    expect(checkDraft({ ...d, rewardDays: '31' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/1 to 30/) });
+    expect(checkDraft({ ...d, rewardDays: '0' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/1 to 30/) });
+    expect(checkDraft({ ...d, workouts: '20', windowDays: '14' }, TODAY)).toMatchObject({ ok: false, problem: 'One workout a day counts. Give at least as many days as workouts.' });
     expect(checkDraft({ ...d, joinUntil: '2026-10-22' }, TODAY)).toMatchObject({ ok: false });
     expect(checkDraft({ ...d, joinUntil: '2027-02-01' }, TODAY)).toMatchObject({ ok: false });
     expect(checkDraft({ ...d, workouts: 'ten' }, TODAY)).toMatchObject({ ok: false });
+  });
+
+  it('F662: takes the numbers of the gym, from the smallest to the biggest', () => {
+    const d = startingDraft(TODAY);
+    const start = (workouts: string, windowDays: string, rewardDays: string) => checkDraft({ ...d, workouts, windowDays, rewardDays }, TODAY);
+    expect(start('20', '60', '10')).toMatchObject({ ok: true, offer: { workouts: 20, windowDays: 60, rewardDays: 10, title: 'Train 20 times in 60 days, get 10 extra days' } });
+    expect(start('60', '90', '30')).toMatchObject({ ok: true, offer: { title: 'Train 60 times in 90 days, get 30 extra days' } });
+    expect(start('2', '2', '1')).toMatchObject({ ok: true, offer: { workouts: 2, windowDays: 2, rewardDays: 1 } });
+  });
+
+  it('F662: never above what the member app can read, or the member sees no offer', () => {
+    const app = readFileSync(resolve(__dirname, '../../../mobile/src/shop/offer.ts'), 'utf8');
+    const top = (key: string) => Number(new RegExp(`const ${key} = int\\(v\\.${key}, 1, (\\d+)\\)`).exec(app)?.[1]);
+    for (const key of ['workouts', 'windowDays', 'rewardDays'] as const) {
+      expect(top(key), key).toBeGreaterThan(0);
+      expect(OFFER_LIMITS[key].max, key).toBeLessThanOrEqual(top(key));
+    }
+  });
+
+  it('F662: the line under the boxes says the numbers, and says nothing while one is wrong', () => {
+    expect(offerSum({ workouts: '20', windowDays: '60', rewardDays: '10' })).toBe('20 workouts within 60 days = 10 extra days');
+    expect(offerSum({ workouts: '4', windowDays: '7', rewardDays: '1' })).toBe('4 workouts within 7 days = 1 extra day');
+    expect(offerSum({ workouts: '20', windowDays: '60', rewardDays: '100' })).toBeNull();
+    expect(offerSum({ workouts: '20', windowDays: '6', rewardDays: '10' })).toBeNull();
+    expect(offerSum({ workouts: '', windowDays: '60', rewardDays: '10' })).toBeNull();
   });
 
   it('the name reads naturally for one', () => {

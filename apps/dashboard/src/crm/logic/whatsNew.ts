@@ -126,6 +126,11 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         text: 'Visits, “Stopped coming”: members from the alerts of the last 7 days stand first and say “Just added”. “Message” now opens a ready message, not an empty chat.',
       },
+      {
+        // R-1422 (F662): only when 0234 is live before this panel.
+        text: 'Workout offer: you now choose the numbers more freely. Ask for 2 to 60 workouts within 2 to 90 days, and give 1 to 30 extra days. An offer that already runs keeps its numbers.',
+        go: { label: 'Open Workout offer', path: '/messages/offer' },
+      },
     ],
   },
   {

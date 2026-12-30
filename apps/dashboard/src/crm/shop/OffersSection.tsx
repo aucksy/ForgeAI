@@ -32,6 +32,7 @@ import {
   modeWords,
   offerErrorWords,
   offerRuleLine,
+  offerSum,
   offerTitle,
   progressLine,
   runningOffer,
@@ -354,7 +355,9 @@ function StartOfferForm({
   const [draft, setDraft] = useState<OfferDraft>(() => startingDraft(today));
   const checked = checkDraft(draft, today);
   const set = (patch: Partial<OfferDraft>) => setDraft((d) => ({ ...d, ...patch }));
-  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 2);
+  // 3 digits, so 180 stays 180 and is refused in words, and never turns into 18.
+  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 3);
+  const sum = offerSum(draft);
   const L = OFFER_LIMITS;
   const preview = checked.ok
     ? checked.offer
@@ -378,6 +381,9 @@ function StartOfferForm({
         />
         <TextField label="Reward (extra days)" value={draft.rewardDays} inputMode="numeric" onChange={(v) => set({ rewardDays: digits(v) })} hint={`${L.rewardDays.min} to ${L.rewardDays.max}`} />
       </div>
+      <p data-testid="offer-sum" aria-live="polite" style={{ margin: `${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, minHeight: 20 }}>
+        {sum}
+      </p>
       <DayField
         label="Members can join until"
         value={draft.joinUntil}
