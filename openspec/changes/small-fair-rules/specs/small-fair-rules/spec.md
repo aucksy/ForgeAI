@@ -44,3 +44,22 @@ The server SHALL answer TASK_DONE when every part of the task is saved since its
 #### Scenario: S8 the work was not saved, or only a part of it
 - **WHEN** a part of the task is not there, or the server cannot recognise it
 - **THEN** the credit comes back, once
+
+### Requirement: The neighbours work as before
+Each part that also uses the changed code SHALL work as before.
+
+#### Scenario: still works: HQ marks a new gym as checked, and a pause closes the gym
+- **WHEN** HQ marks a new gym as checked, and later pauses it
+- **THEN** the gym is active, and after the pause it is closed
+
+#### Scenario: still works: a class is booked, the same press again makes no second one, and a member with no class left is booked as before
+- **WHEN** the desk books a class two times with the same press, and books a member who has no class left
+- **THEN** one booking stands for the press, and the member with no class left is booked
+
+#### Scenario: still works: a task that did not save gives its credit back once
+- **WHEN** the panel asks two times for the credit of a task that did not save
+- **THEN** the credit comes back one time
+
+#### Scenario: still works: a payment is saved after its credit was taken
+- **WHEN** the owner says yes to a payment that the assistant wrote
+- **THEN** the credit is taken first, and then the payment is saved

@@ -14,34 +14,8 @@
 3. The pages "All branches" and "AI Assistant" say "Loading…" until their answer is there. If it does not come, they say so and have "Try again".
 **What can still move, one time.** A new device learns two things with the first answer: "All branches" for an owner with 2 branches or more, and the trainer rows for a person with the "Trainer" tick. Also "Set up your gym", when the owner moved it down on another device. From the second visit they stand still.
 **Cost.** Rs 0. No database step, no app release, no new screen.
+The tables "Who sees what", "Other side" and "Impact map" stand in design.md.
 **Questions for you.** None.
-
-### Who sees what
-| Who | Sees | Can do |
-| --- | --- | --- |
-| Owner, any visit | AI Assistant, Member messages, Training progress and Member questions from the first moment | Tap any row at once |
-| Owner with 2 or more branches | "All branches" from the second visit on that device | Open it; the page waits for the list |
-| Front desk without the Trainer tick | Member messages from the first moment, no trainer rows | As before |
-| Front desk with the Trainer tick | The trainer rows from the second visit on that device | As before |
-| Demo gym, or a gym kept only in one browser | No change | No change |
-| Member | No change | No change |
-
-### Other side
-| When this happens | Who must know | How | How fast |
-| --- | --- | --- | --- |
-| The owner takes the "Trainer" tick away | The person at the desk | The trainer rows go with the next answer of the server; until then the page itself says that it is not for them | In a second or two |
-| MettleUp switches a part off for a gym | The owner | Its row goes with the next answer | In a second or two |
-
-## Impact map
-| Touched part | Also used by | Still-works scenario | Proof |
-| --- | --- | --- | --- |
-| ui/screens/More.tsx | Every phone of a gym | still works: a gym without Member messages has no such row | apps/dashboard/e2e/member-messages-uat.spec.mjs |
-| CrmApp.tsx side menu and bottom bar | Every page | still works: the number on Member messages goes down after a reply | apps/dashboard/e2e/member-messages-uat.spec.mjs |
-| assistant/useAssistant.ts, ui/screens/Assistant.tsx | The round AI button, Today, the assistant page | still works: a gym without the assistant goes back to Today | apps/dashboard/e2e/assistant-uat.spec.mjs |
-| branches/BranchProvider.tsx, AllBranches.tsx | The branch list at the top, import | still works: two branches are added up on All branches | apps/dashboard/e2e/branches.spec.mjs |
-| ui/InviteFab.tsx | Every page of a phone | still works: the front desk has the button in the place of the assistant's | apps/dashboard/e2e/invite-button-uat.spec.mjs |
-| gympage/pageState.ts, pagesOpen.ts | The web page editor, Set up your gym | still works: the row shows when gym web pages are open | apps/dashboard/e2e/webpage-uat.spec.mjs |
-| ui/QuestionParts.tsx | Today, the trainer pages | still works: an answer takes the number down | apps/dashboard/e2e/alerts-uat.spec.mjs |
 
 ## Root cause
 Each row was hidden until its own answer came. The tests waited for the answers, so nobody saw the moment before. Stage: user states (the moment before an answer). Type: LATE-ANSWER-MOVES-THE-PAGE.

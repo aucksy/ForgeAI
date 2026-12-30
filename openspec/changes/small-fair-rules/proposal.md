@@ -13,32 +13,8 @@
 2. Two people at the desk book the last personal-training class of one member at the same moment: the first one gets it. The second one reads "All the personal-training classes this member has left are already booked. Sell more first, or cancel a booking. If you sold a pack just now, try again in a minute.", and sees the other booking in the schedule.
 3. AI Assistant: the credit comes back when the work was not saved. When the work is there and only the answer was lost, the card says "This was saved."
 **Cost.** Rs 0. One small database file, which waits for your yes. No app release.
+The tables "Who sees what", "Other side" and "Impact map" stand in design.md.
 **Questions for you.** None now.
-
-### Who sees what
-| Who | Sees | Can do |
-| --- | --- | --- |
-| HQ | The status from before the pause; a second press of "Un-pause" changes nothing | Mark the gym as checked, as before |
-| Owner | A clear line when the last class is taken; true AI credits | Sell a pack, or cancel a booking |
-| Front desk | The same line when the last class is taken | Sell a pack, or cancel a booking |
-| Trainer | The same bookings | As before |
-| Member with one class left | One booking, not two | As before |
-| Member with no class left | As before | As before |
-
-### Other side
-| When this happens | Who must know | How | How fast |
-| --- | --- | --- | --- |
-| HQ un-pauses a gym | The gym | Its panel opens again, as before | At the next page |
-| The last class is booked at one desk | The other desk | The line at the press, and the booking in the schedule | At once |
-| An AI task did not save | The owner | The credit is back in the wallet | At once |
-
-## Impact map
-| Touched part | Also used by | Still-works scenario | Proof |
-| --- | --- | --- | --- |
-| hq_set_gym_status | Pause and Un-pause in HQ, and the mark "checked" | still works: HQ marks a new gym as checked, and a pause closes the gym | supabase/tests/0232_small_fair_rules.sql |
-| owner_book_pt | The trainer schedule and the member page | still works: a class is booked, the same press again makes no second one, and a member with no class left is booked as before | supabase/tests/0065_trainer_schedule.sql |
-| owner_ai_refund | Every task of the AI Assistant | still works: a task that did not save gives its credit back once | supabase/tests/0232_small_fair_rules.sql |
-| assistant/execute.ts, the record of a task | The list of done AI tasks | still works: a payment is saved after its credit was taken | apps/dashboard/test/crm/assistant/planExecute.test.ts |
 
 ## Root cause
 The page counted or decided, and the server did not look at its own rows. Stage: impact map. Type: SERVER-TRUSTS-THE-PAGE.

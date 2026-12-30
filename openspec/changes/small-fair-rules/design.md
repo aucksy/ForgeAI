@@ -9,3 +9,28 @@
 - **D7. The panel reads TASK_DONE as "saved".** The card says "This was saved." and is done. A message is asked once more with its once-only id: that sends nothing twice, and the list for WhatsApp still opens.
 - **D8. Order.** The panel and HQ first, then this file: an older panel has no own words for NO_CLASSES and shows its general line.
 - **D9. Undo.** Run the three functions again from 0027, 0065 and 0071, and drop the helper. No row changes.
+
+## Who sees what
+| Who | Sees | Can do |
+| --- | --- | --- |
+| HQ | The status from before the pause; a second press of "Un-pause" changes nothing | Mark the gym as checked, as before |
+| Owner | A clear line when the last class is taken; true AI credits | Sell a pack, or cancel a booking |
+| Front desk | The same line when the last class is taken | Sell a pack, or cancel a booking |
+| Trainer | The same bookings | As before |
+| Member with one class left | One booking, not two | As before |
+| Member with no class left | As before | As before |
+
+## Other side
+| When this happens | Who must know | How | How fast |
+| --- | --- | --- | --- |
+| HQ un-pauses a gym | The gym | Its panel opens again, as before | At the next page |
+| The last class is booked at one desk | The other desk | The line at the press, and the booking in the schedule | At once |
+| An AI task did not save | The owner | The credit is back in the wallet | At once |
+
+## Impact map
+| Touched part | Also used by | Still-works scenario | Proof |
+| --- | --- | --- | --- |
+| hq_set_gym_status | Pause and Un-pause in HQ, and the mark "checked" | still works: HQ marks a new gym as checked, and a pause closes the gym | supabase/tests/0232_small_fair_rules.sql |
+| owner_book_pt | The trainer schedule and the member page | still works: a class is booked, the same press again makes no second one, and a member with no class left is booked as before | supabase/tests/0065_trainer_schedule.sql |
+| owner_ai_refund | Every task of the AI Assistant | still works: a task that did not save gives its credit back once | supabase/tests/0232_small_fair_rules.sql |
+| assistant/execute.ts, the record of a task | A payment of the assistant | still works: a payment is saved after its credit was taken | apps/dashboard/test/crm/assistant/planExecute.test.ts |

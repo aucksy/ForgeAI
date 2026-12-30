@@ -45,3 +45,34 @@ A page that opens before its answer SHALL say that it loads, and SHALL have a wa
 #### Scenario: S10 the round Invite button
 - **WHEN** the assistant's button comes on a phone
 - **THEN** the Invite button stands where it stood
+
+### Requirement: The neighbours work as before
+Each part that also uses the changed code SHALL work as before.
+
+#### Scenario: still works: a gym without Member messages has no such row
+- **WHEN** a gym has no Member messages, and its owner opens More after the first answer
+- **THEN** the menu has no row Member messages
+
+#### Scenario: still works: the number on Member messages goes down after a reply
+- **WHEN** the owner answers a message
+- **THEN** the number beside Member messages is one less
+
+#### Scenario: still works: a gym without the assistant goes back to Today
+- **WHEN** the server says that this gym has no assistant, and somebody opens its page
+- **THEN** the page Today opens
+
+#### Scenario: still works: two branches are added up on All branches
+- **WHEN** an owner with 2 branches opens All branches
+- **THEN** the page shows the total of both
+
+#### Scenario: still works: the front desk has the button in the place of the assistant's
+- **WHEN** the front desk opens Today on a phone
+- **THEN** the round Invite button stands where the owner has the assistant's button
+
+#### Scenario: still works: the row shows when gym web pages are open
+- **WHEN** gym web pages are open and the owner opens the menu
+- **THEN** the row Your web page is there
+
+#### Scenario: still works: an answer takes the number down
+- **WHEN** the trainer answers a question
+- **THEN** the number beside Member questions is one less
