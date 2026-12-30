@@ -118,3 +118,5 @@ Looked for and not found: a name in the alert, two alerts on one day, a wrong da
 5. Repaired: the undo text must run 0197's function again, and the cloud ran it.
 6. Later card: more than about 120 gyms.
 7. Repaired: "only when one more member stops coming".
+
+Before the landing (31 Dec 2026): two whole runs were red because of the pretend gym server of the browser tests, not because of this change (52810081702 and 52822100047, TF-622). After the repair: the small run 52828636986, 224 of 224 browser tests in 32 files; the quick check 52832571569; the whole big check 52833889389 on commit 49eaf5b4e, all green: all browser tests, unit tests, database tests, watch tests. The same commit then landed. Desk and phone together: 52810678930 (before the repair of the tests), green.

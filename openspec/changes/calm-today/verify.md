@@ -106,3 +106,5 @@ The fresh reader read 9de4b6134: 32 PASS, 7 not proven, 2 faults. The builder re
 | Install card | Last row of "Your gym" | 1 |
 
 Nothing of the older page is lost. No line or button that opens a wrong page was found. The desk still sees what one person owes, and the price of a plan that somebody asks for, as before; no sum of the gym was found for the desk in the code.
+
+Before the landing (31 Dec 2026): two whole runs were red because of the pretend gym server of the browser tests, not because of this change (52810081702 and 52822100047, TF-622). After the repair: the small run 52828636986, 224 of 224 browser tests in 32 files; the quick check 52832571569; the whole big check 52833889389 on commit 49eaf5b4e, all green: all browser tests, unit tests, database tests, watch tests. The same commit then landed. Desk and phone together: 52810678930 (before the repair of the tests), green.

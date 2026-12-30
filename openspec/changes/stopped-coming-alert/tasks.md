@@ -22,7 +22,7 @@ Do not start before MAIN writes "BUILD R-1415 ALERT". The calm Today page is on 
 
 ## 4. Land
 - [x] 4.1 docs/system-map/features.json (7 rows and the new F-server-stopped-coming-alert) and entities.json, done 30 Dec; docs/OWNER-INBOX.md row F658 with the landing. Proof: same push.
-- [ ] 4.2 land/stopped-alert with the whole cloud run, openspec/changes/stopped-coming-alert/verify.md. Proof: run id there.
+- [x] 4.2 land/stopped-alert with the whole cloud run, openspec/changes/stopped-coming-alert/verify.md. Proof: run id there.
 
 ## 5. Live (each step on his own yes)
 - [ ] 5.1 Panel deploy by Websites, then 0230, docs/qa/live-db-changes.txt. Proof: a look with function texts and rights before and after.
