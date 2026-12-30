@@ -778,6 +778,10 @@ test('R-1408 /get-app with the App Store set: an iPhone gets the button and stil
   assert.deepEqual(p.went, []);
   assert.deepEqual([p.shown('appstore'), p.shown('appstore-soon'), p.shown('ios'), p.shown('plain')], [true, false, false, true]);
   assert.equal(p.els.appstore.href, store);
+  const pc = openPage('get-app.html', '/get-app', { ...WINDOWS_PC, app: forAll({ device: 'other', appStore: store }) });
+  assert.deepEqual(pc.went, []);
+  assert.deepEqual([pc.shown('appstore'), pc.shown('appstore-soon'), pc.shown('play')], [true, false, true], 'a computer has the button too');
+  assert.equal(pc.els.appstore.href, store);
 });
 
 test('R-1408 the campaign code is in every way to Google Play: the app, the web page, a scanner', () => {
