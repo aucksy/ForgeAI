@@ -208,10 +208,11 @@ test('R-1408 the 2 articles open without a deploy: HQ says that the new app is o
   assert.equal(asked, 6);
   // HQ is slow: the help waits 1.5 seconds, not longer, and answers as before.
   const t0 = Date.now();
-  const slow = { ...env(), HQ_PUSH: { fetch: (_url, init) => new Promise((_ok, no) => { init.signal.addEventListener('abort', () => no(init.signal.reason)); }) } };
-  const keepAlive = setTimeout(() => {}, 4_000);
+  const slow = { ...env(), HQ_PUSH: { fetch: (_url, init) => new Promise((_ok, no) => {
+    const keepAlive = setInterval(() => {}, 100);
+    init.signal.addEventListener('abort', () => { clearInterval(keepAlive); no(init.signal.reason); });
+  }) } };
   assert.equal((await withNewApp(slow)).LOCATION_APP_OUT, 'off');
-  clearTimeout(keepAlive);
   assert.ok(Date.now() - t0 < 3_500, 'no longer wait');
   await withNewApp(env(() => assert.fail('the var says it already'), { LOCATION_APP_OUT: 'live' }));
   assert.equal(await withNewApp(undefined), undefined);
