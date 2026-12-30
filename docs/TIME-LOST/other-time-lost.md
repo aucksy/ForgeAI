@@ -4,6 +4,22 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 30 Dec 2026 (10:59 to 11:36 IST): paperwork held the tag of 0.89.0, main chat
+- All tests of 0.89.0 were green at 10:59. The tag came at 11:36. No release day was missed.
+- PROCESS, 8 minutes: the release tool stopped because 7 cards named old run numbers. The rehearsal of 10:38 did not look at that.
+- PROCESS, about 19 minutes: the release tool did the same long check that the rehearsal had passed 40 minutes before.
+- PROCESS, about 20 minutes of one push, nobody waited: the main chat typed a wrong branch name (check/release-no-paper-stop). Its push script takes the front part off now.
+- Fix (owner, 30 Dec, "We made them, we can change them"): old run numbers are notes, the long check is not done twice within 30 minutes, a red iPhone run does not stop Android, an old owed lock only warns (R-1050, land/release-no-paper-stop).
+
+## 30 Dec 2026 (00:00 to 05:05 IST): the last night of 0.89.0, main chat
+- 0.89.0 was on main at 05:05 (afbb1c765), in time for the release list of 08:00. No release was late.
+- FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-591 (run 52557970816, two old tests did not scroll far enough at the big text size), TF-594 (run 52597486618, 55 minutes, the no-internet test knew one of two correct messages).
+- REAL BUG: TF-595 (runs 52557974669 and 52617818602, about 75 minutes of one Mac): on an iPhone with a dead line, "Check in" says "Your phone is offline" in place of "We could not reach the gym". The test was written on 24 Dec and nobody ran it before its change went out. Repair: first job after the release (R-1142).
+- PROCESS: the iPhone group "join" ran 11 trials on one Mac for 5 hours; every other group was done in 2. Fix: the group goes on 3 Macs by measured minutes (972bb5a24, tests green on the laptop, cloud proof still to come).
+- PROCESS, about 8 minutes: the main chat's push ran beside the release push (04:48 to 04:56). Its waiter read only board lines with "-> all". Fix: the waiter also looks for a running git push.
+- PROCESS, short checks of the audit batches, nothing of the release waited: TF-596, TF-597, TF-598, TF-599, TF-600.
+- Stops next time: a new iPhone test runs one time before its change lands; a long group is seen by its minutes, not at the end of the night.
+
 ## 30 Dec 2026 (00:30 to 05:08 IST): the last tests of version 0.89.0, Mobile chat
 - The version reached main at 05:08. The first plan was 05:45, so nothing was late.
 - Faulty tests, no app fault: TF-591 (two parts at the big text size) and TF-594 (phone conditions), in time-lost-to-faulty-tests.md. TF-594 is repaired on lab/checkin-offline-test and lands after the release.
