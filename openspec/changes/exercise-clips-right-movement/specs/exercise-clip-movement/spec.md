@@ -90,7 +90,7 @@ A change for one clip SHALL not change another clip.
 
 #### Scenario: Usage of the week reaches 80 percent
 - **WHEN** the weekly usage is at 80 percent or more
-- **THEN** no new group starts, the group in work is saved in STATE.md, and at 90 percent the work stops
+- **THEN** no new group starts, the group in work is saved in STATE.md, and at 90 percent the work stops, unless the owner lifts the limit in his own words for a named time (he did: "Keep working till 99%", 29 to 30 Dec 2026)
 
 ### Requirement: One look for all exercises
 All exercise films and pictures SHALL be our own drawing (white, black lines, orange muscles). From 28 Dec 2026, 20:59, nothing of the free 3D set is used.

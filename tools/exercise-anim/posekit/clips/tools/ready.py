@@ -1,4 +1,4 @@
-"""ready.py <film folder> <answers.jsonl> [go]: every film with an independent OK (9 points, two sources) goes to READY, the older film of the clip to parked/, its line to again.jsonl. FIX / DANGER lines are written too when that film is the newest in READY. Without "go" it only tells (28 Dec 2026)."""
+"""ready.py <film folder> <answers.jsonl> [go]: every film with an independent OK (9 points, two sources) goes to READY, the older film of the clip to parked/, its line to again.jsonl. FIX / DANGER lines are only counted: when a film that is already in READY fails later, write that line to again.jsonl by hand. Without "go" it only tells (28 Dec 2026)."""
 import sys,json,glob,os,re,shutil,hashlib
 C="D:/Brain/Projects/mettleup-exercise-clips/"; D=C+"clips-2026-12-25/"+sys.argv[1]; GO="go" in sys.argv; A=C+"REVIEW-2026-12-27/again.jsonl"
 have={json.loads(l)["file"] for l in open(A,encoding="utf8") if l.strip() and json.loads(l)["verdict"]=="OK"}; n=[0,0,0]
