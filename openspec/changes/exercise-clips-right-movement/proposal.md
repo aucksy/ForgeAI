@@ -66,7 +66,7 @@ Only `tools/exercise-anim` on the branch lab/tbar-machine, and the drawing tools
 ## Gate
 - Lane: Standard (no money, no member data, no login)
 - Source: his test
-- Chat: 5941b765-8f44-4485-880c-198f7f342089
+- Chat: dd039468-544a-4f6f-a0be-2c2e84273264 (takes over from chat 5941b765-8f44-4485-880c-198f7f342089, chat swap of 30 Dec 2026)
 - Critic review: goldfish-critic, two rounds on 27 Dec 2026 (20:25 and 20:33). Round 1: 16 finds. Round 2: "pass after the changes"; all its changes are in the text (review.md)
 - Owner yes: "Someone needs to review all to correct the exercise movements...this is serious because some new comer can do things wrongly...we are responsible here" (27 Dec 2026, 19:14, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217). These words and lock point 1 order this work. He has not read this page. They are no yes to show a clip to members or to put an address live.
 - Owner yes (back to our own drawing): "Discard everything that is new, like just put it in some folder and forget about it. Continue what you were making ... Let's stick to the previous approach." (28 Dec 2026, 20:59, chat 5941b765-8f44-4485-880c-198f7f342089). It covers making the clips. It is no yes to show them to members.
