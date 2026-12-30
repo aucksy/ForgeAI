@@ -21,6 +21,7 @@ Env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF, GITHUB_REF_TYPE, G
      QA_WORKFLOW (default qa-device.yml), GITHUB_STEP_SUMMARY (optional).
 Exit 0 = pass, 1 = blocked.
 """
+import base64
 import datetime
 import http.client
 import json
@@ -282,6 +283,9 @@ def only_paperwork(base, head, build_check=False):
         say(f"tested commit -> tag is not a short straight line (status {cmp.get('status')}, ahead_by {cmp.get('ahead_by')})")
         return False
     files = cmp.get("files") or []
+    if not files and tree_of(base) == tree_of(head):
+        say(f"{base[:12]} and {head[:12]} hold exactly the same files")
+        return True
     if not files or len(files) >= 300:
         say(f"compare returned {len(files)} files; cannot prove the change is paperwork only")
         return False
@@ -625,6 +629,7 @@ def paperwork_heads(sha):
     build check (only_paperwork(build_check=True)), plus the files of this check (CHECK_ITSELF); the walk stops at the
     first commit that is not."""
     if sha not in _HEADS:
+        _TWINS[sha] = set()
         out, cur = [sha], sha
         for _ in range(MAX_WALK):
             parents = [x["sha"] for x in api(f"/repos/{REPO}/commits/{cur}").get("parents", [])]
@@ -634,14 +639,94 @@ def paperwork_heads(sha):
             if only_paperwork(cur, sha, build_check="round") is not True:
                 break
             out.append(cur)
-        _HEADS[sha] = out
+        _TWINS[sha] = twins_of(sha, out)
+        _HEADS[sha] = out + sorted(_TWINS[sha])
     return _HEADS[sha]
+
+
+# Question 81 = A (his words, 29 Dec 2026 21:08): a round that ran on exactly the same files proves the release, also
+# when the release commit was made again with other parents (30 Dec 2026: a second try of a tag cost whole rounds).
+_TWINS, _TREES = {}, {}
+
+
+def tree_of(sha):
+    return api(f"/repos/{REPO}/commits/{sha}")["commit"]["tree"]["sha"]
+
+
+def tree_entries(tree):
+    """{name: (type, id)} of one folder. A list that GitHub cut short raises: it proves nothing."""
+    if tree not in _TREES:
+        got = api(f"/repos/{REPO}/git/trees/{tree}")
+        if got.get("truncated"):
+            raise ValueError(f"the file list of {tree[:12]} is cut short")
+        _TREES[tree] = {e["path"]: (e["type"], e["sha"], e.get("mode")) for e in got["tree"]}
+    return _TREES[tree]
+
+
+def version_only(a, b):
+    """The two app.json files differ in their version lines only."""
+    def lines_of(blob):
+        text = base64.b64decode(api(f"/repos/{REPO}/git/blobs/{blob}")["content"]).decode("utf-8")
+        return [l for l in text.splitlines() if not VERSION_LINE.match(l)]
+    return lines_of(a) == lines_of(b)
+
+
+def same_files(a, b, folder=""):
+    """True when two trees hold the same files, apart from what a round never needs to see again
+    (is_round_paperwork_path, the version line). Walks only into folders that differ; stops at the first other file."""
+    if a == b:
+        return True
+    x, y = tree_entries(a), tree_entries(b)
+    for name in sorted(set(x) | set(y)):
+        one, two, path = x.get(name), y.get(name), folder + name
+        if one == two or is_round_paperwork_path(path) or is_round_paperwork_path(path + "/"):
+            continue
+        if one and two and one[0] == two[0] == "tree":
+            if not same_files(one[1], two[1], path + "/"):
+                return False
+        elif not (path == APP_JSON and one and two and one[0] == two[0] == "blob" and one[2] == two[2]
+                  and version_only(one[1], two[1])):
+            return False
+    return True
+
+
+def twins_of(sha, known):
+    """The commits of the newest finished runs that hold the same files as `sha` and are not in `known`. A commit that
+    cannot be read is no twin: then the check asks for a run, as before."""
+    out, seen = set(), set(known)
+    mine = None
+    for kind in ("default", "journeys", CONDITIONS, "iphone"):
+        try:
+            runs = run_list(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?status=completed&per_page=100")
+        except Exception as e:  # noqa: BLE001 an extra proof only
+            say(f"the newest runs of {kind} could not be read for the same-files look ({type(e).__name__})")
+            continue
+        for r in runs:
+            at = r.get("head_sha")
+            if not at or at in seen or not finished(r):
+                continue
+            seen.add(at)
+            try:
+                mine = mine or tree_of(sha)
+                if same_files(tree_of(at), mine):
+                    say(f"{at[:12]} holds the same files as {sha[:12]}: its runs count for this release")
+                    out.add(at)
+            except Exception as e:  # noqa: BLE001
+                say(f"{at[:12]} could not be compared ({type(e).__name__}): its runs do not count")
+    return out
+
+
+def holds(at, sha):
+    """The release `sha` holds what a run on commit `at` tested: `at` is in its line, or has the same files."""
+    return at in _TWINS.get(sha, ()) or is_ancestor(at, sha)
 
 
 _SCOPE = {}
 
 
 def release_scope_of(base, sha):
+    if base in _TWINS.get(sha, ()):
+        return {"whole": [], "parts": [], "journeys": []}  # the same files: nothing was touched
     if (base, sha) not in _SCOPE:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import release_scope as rs
@@ -848,8 +933,11 @@ def pack_runs(parts, k=RERUN_RUNS):
         return qa_shards.PART_MINUTES.get(p) or OLD_MINUTES.get(p) or UNKNOWN_MINUTES
 
     parts = sorted({p.lower() for p in parts}, key=_part_order)
+    own = [p for p in parts if p in OWN_SERVER_ONLY]  # their own run: qa_dispatch.py starts it with --own-server
+    parts = [p for p in parts if p not in OWN_SERVER_ONLY]
     if not parts:
-        return []
+        return [",".join(own)] if own else []
+    k = max(1, k - bool(own))
     runs = []  # [minutes, [parts]]
     chain = [p for p in parts if p in ftc.CHAIN]
     if chain:
@@ -864,7 +952,7 @@ def pack_runs(parts, k=RERUN_RUNS):
             low[1].append(p)
     if max(r[0] for r in runs) > RUN_MINUTES_MAX:
         return None
-    return [",".join(sorted(r[1], key=_part_order)) for r in runs]
+    return [",".join(sorted(r[1], key=_part_order)) for r in runs] + ([",".join(own)] if own else [])
 
 
 # ------------------------------------------------------------------ R-1099: one verdict per part
@@ -1113,7 +1201,7 @@ def judge(sha, lane, strict, rows):
     heads, whole, recs, again, touched = paperwork_heads(sha), [], [], set(), set()
     here = [r for r in runs_on(heads, lane) if ", env " not in (r.get("display_title") or "")]
     rounds = {r["id"]: r for r in lane_runs(lane) + [r for r in here if run_kind(r.get("display_title")) == lane]}
-    base, info, cut, notes = newest_round(list(rounds.values()), sha, is_ancestor, round_reader)
+    base, info, cut, notes = newest_round(list(rounds.values()), sha, holds, round_reader)
     for n in notes[:6]:
         say(f"{lane}: passed over {n}")
     if isinstance(info, str):
@@ -1209,7 +1297,7 @@ def other_lines(runs, base, sha, read):
     out, held = [], []
     for r in sorted(runs, key=round_order, reverse=True):
         at = r.get("head_sha")
-        if r["id"] == base["id"] or round_order(r) > round_order(base) or not finished(r) or not is_ancestor(at, sha):
+        if r["id"] == base["id"] or round_order(r) > round_order(base) or not finished(r) or not holds(at, sha):
             continue
         if is_ancestor(at, base["head_sha"]):
             break
@@ -1247,7 +1335,7 @@ def judge_journeys(sha, rows, today):
     runs = {r["id"]: r for r in lane_runs("journeys") + [r for r in runs_on(heads, "journeys")
                                                          if journey_run(r.get("display_title"))]}
     done = [r for r in sorted(runs.values(), key=round_order, reverse=True)
-            if finished(r) and is_ancestor(r.get("head_sha"), sha) and (
+            if finished(r) and holds(r.get("head_sha"), sha) and (
                 r["conclusion"] != "cancelled" or (r.get("created_at") or "") >= week_start(today) and cut_red(r))]
     for i, r in enumerate(done):
         if not plain_green(r) and (i == 0 or (r.get("created_at") or "") >= week_start(today)):
@@ -1488,7 +1576,7 @@ def judge_ios(sha, strict, rows):
         for title in (nightly.IOS_WHOLE_TITLE, *(f"iPhone trial only={n}" for n in nightly.IOS_NIGHT)):
             whole = title == nightly.IOS_WHOLE_TITLE
             base = next((r for r in runs if LAND_KEY.sub("", r.get("display_title") or "") == title
-                         and is_ancestor(r.get("head_sha"), sha) and read(r, whole)), None)
+                         and holds(r.get("head_sha"), sha) and read(r, whole)), None)
             if base:
                 say(f"iPhone: newest finished run of '{title}': {base['id']} on {base['head_sha'][:12]} "
                     f"({base.get('html_url')})")

@@ -348,6 +348,8 @@ class RoundParts(unittest.TestCase):
 
     def test_reruns_pack_into_at_most_three_runs_side_by_side(self):
         self.assertEqual(pg.pack_runs([]), [])
+        self.assertEqual(pg.pack_runs(["u1405real"]), ["u1405real"])
+        self.assertEqual(pg.pack_runs(["u1405real", "u750"]), ["u750", "u1405real"], "the small server: a run of its own")
         self.assertEqual(pg.pack_runs(["j", "c", "u750"], k=3), ["c,j", "u750"])
         runs = pg.pack_runs(["uatc", "u725", "u344", "u701", "u942", "w"], k=3)
         self.assertEqual(len(runs), 3)
@@ -1063,6 +1065,100 @@ def log_of(greens="", reds="", flaky="", end=GREEN_END):
 
 def row(verdict, run, what, **more):
     return {"id": "TF-900", "date": "2026-12-23", "verdict": verdict, "runs": [run], "signature": "", "what": what, **more}
+
+
+class SameFiles(unittest.TestCase):
+    """Question 81 = A (his words, 29 Dec 2026 21:08): a run on exactly the same files proves the release."""
+
+    BASE = {"docs/a.md": "1", "scripts/ci/phone_gate.py": "1", "apps/mobile/app.json": 'x\n  "version": "0.89.0",\ny',
+            "apps/mobile/src/a.ts": "1", "apps/mobile/qa/run.sh": "1"}
+
+    def setUp(self):
+        for n in ("api", "say", "run_list", "is_ancestor"):
+            self.addCleanup(setattr, pg, n, getattr(pg, n))
+        for c in (pg._HEADS, pg._TWINS, pg._TREES, pg._SCOPE):
+            c.clear()
+            self.addCleanup(c.clear)
+        self.commits, self.parents, self.cut, self.said = {"S": dict(self.BASE)}, {}, set(), []
+        self.runs = []
+        pg.say, pg.api = self.said.append, self.api
+        pg.run_list = lambda path: self.runs if "/qa-device.yml/" in path else []
+        pg.is_ancestor = lambda a, b: False
+
+    def ran(self, sha, conclusion="success", **files):
+        self.commits[sha] = {k: v for k, v in {**self.BASE, **files}.items() if v is not None}
+        self.runs.append({"id": len(self.runs), "head_sha": sha, "status": "completed", "conclusion": conclusion})
+
+    def folder(self, sha, at):
+        out = {}
+        for f, text in self.commits[sha].items():
+            if f.startswith(at):
+                name, _, rest = f[len(at):].partition("/")
+                out.setdefault(name, []).append((rest, text))
+        return out
+
+    def key(self, sha, at):
+        """Like git: the same content has the same id."""
+        return at + "|" + repr(sorted((f, t) for f, t in self.commits[sha].items() if f.startswith(at)))
+
+    def api(self, path):
+        import base64
+        kind = next(k for k in ("commits", "blobs", "trees") if f"/{k}/" in path)
+        last = path.split(f"/{kind}/", 1)[1]
+        if kind == "commits":
+            return {"parents": [{"sha": p} for p in self.parents.get(last, ["m1", "m2"])],
+                    "commit": {"tree": {"sha": self.key(last, "")}}}
+        if kind == "blobs":
+            return {"content": base64.b64encode(last.split("=", 1)[1].encode()).decode()}
+        if kind == "trees":
+            at = last.split("|", 1)[0]
+            sha = next(s for s in self.commits if self.key(s, at) == last)
+            return {"truncated": sha in self.cut, "tree": [
+                {"path": n, "type": "blob", "mode": "100644", "sha": "b=" + got[0][1]} if got[0][0] == "" else
+                {"path": n, "type": "tree", "mode": "040000", "sha": self.key(sha, at + n + "/")}
+                for n, got in self.folder(sha, at).items()]}
+        raise AssertionError(path)
+
+    def test_the_same_files_with_other_parents_count(self):
+        self.ran("T")
+        self.assertEqual(pg.paperwork_heads("S"), ["S", "T"])
+        self.assertTrue(pg.holds("T", "S"))
+        self.assertEqual(pg.release_scope_of("T", "S"), {"whole": [], "parts": [], "journeys": []})
+
+    def test_notes_the_version_line_and_this_check_may_differ(self):
+        self.ran("T", **{"docs/a.md": "2", "docs/new/b.md": "1", "scripts/ci/phone_gate.py": "2",
+                         "apps/mobile/app.json": 'x\n  "version": "0.88.0",\ny'})
+        self.assertEqual(pg.paperwork_heads("S"), ["S", "T"])
+
+    def test_any_other_difference_does_not_count(self):
+        for n, change in enumerate(({"apps/mobile/src/a.ts": "2"}, {"apps/mobile/src/b.ts": "1"},
+                                    {"apps/mobile/src/a.ts": None}, {"apps/mobile/qa/run.sh": "2"},
+                                    {"scripts/ci/qa_shards.py": "1"}, {".github/workflows/qa-device.yml": "1"},
+                                    {"apps/mobile/app.json": 'x\n  "version": "0.89.0",\nz'},
+                                    {"apps/mobile/src/docs/a.md": "1"})):
+            self.ran(f"T{n}", **change)
+        self.assertEqual(pg.paperwork_heads("S"), ["S"])
+        self.assertFalse(pg.holds("T0", "S"))
+
+    def test_a_list_cut_short_or_a_commit_that_is_gone_proves_nothing(self):
+        self.ran("T", **{"docs/a.md": "2"})
+        self.cut.add("T")
+        self.runs.append({"id": 9, "head_sha": "GONE", "status": "completed", "conclusion": "success"})
+        self.assertEqual(pg.paperwork_heads("S"), ["S"])
+        self.assertTrue(any("GONE" in m and "do not count" in m for m in self.said), self.said)
+
+    def test_a_running_run_is_no_proof_yet(self):
+        self.ran("T")
+        self.runs[0].update(status="in_progress", conclusion=None)
+        self.assertEqual(pg.paperwork_heads("S"), ["S"])
+
+    def test_a_commit_that_changes_no_file_is_paperwork(self):
+        self.commits["T"] = dict(self.BASE)
+        api = self.api
+        pg.api = lambda path: {"status": "ahead", "ahead_by": 1, "files": []} if "/compare/" in path else api(path)
+        self.assertIs(pg.only_paperwork("T", "S", build_check="round"), True)
+        self.commits["T"]["apps/mobile/src/a.ts"] = "2"  # GitHub names no file, but they are not the same: no proof
+        self.assertIs(pg.only_paperwork("T", "S", build_check="round"), False)
 
 
 class Fakes(unittest.TestCase):
