@@ -18,7 +18,7 @@ import {
   spotProblem,
   spotRefusal,
 } from '../../src/crm/logic/checkinSpot';
-import { SPOT_SEEN_KEY, checkinSpotServer, getCheckinSpot, resetCheckinSpotForTest, saveCheckinSpot, setCheckinSpotOn, spotSeenBefore } from '../../src/crm/shop/checkinSpotApi';
+import { SPOT_SEEN_KEY, checkinSpotServer, getCheckinSpot, onSpotAnswer, resetCheckinSpotForTest, saveCheckinSpot, setCheckinSpotOn, spotSeenBefore } from '../../src/crm/shop/checkinSpotApi';
 import { makeVisit } from './fixtures';
 
 beforeEach(() => {
@@ -199,6 +199,41 @@ describe('the calls', () => {
       callMock.mockResolvedValueOnce(answer);
       expect(await getCheckinSpot('k1')).toEqual(read);
       expect(spotSeenBefore()).toBe(false);
+    });
+  });
+
+  describe('R-1424: who shows the spot hears each answer', () => {
+    const heard: unknown[] = [];
+    let stop = () => {};
+    beforeEach(() => {
+      heard.length = 0;
+      stop = onSpotAnswer((key, a) => heard.push([key, a]));
+    });
+    afterEach(() => stop());
+
+    it('a read, a save and a switch are told with the key that asked; a failed read is not', async () => {
+      callMock.mockResolvedValueOnce({ spot: null, branches: false }).mockResolvedValueOnce(answer).mockRejectedValueOnce(new Error('Failed to fetch'));
+      await getCheckinSpot('k1');
+      await saveCheckinSpot('k2', { lat: 19.076, lng: 72.8777, how: 'here', accuracyM: 12 });
+      await expect(getCheckinSpot('k1')).rejects.toThrow();
+      expect(heard).toEqual([['k1', { spot: null, branches: false }], ['k2', read]]);
+    });
+
+    it('a read that started before a save of the same gym is not told: it can be older', async () => {
+      let late: (v: unknown) => void = () => {};
+      callMock.mockReturnValueOnce(new Promise((ok) => { late = ok; })).mockResolvedValueOnce(answer);
+      const slow = getCheckinSpot('k1');
+      await saveCheckinSpot('k1', { lat: 19.076, lng: 72.8777, how: 'here', accuracyM: 12 });
+      late({ spot: null, branches: false });
+      await slow;
+      expect(heard).toEqual([['k1', read]]);
+    });
+
+    it('S6c: the refusal BRANCHES is told as a gym with branches; another failure of a save is not told', async () => {
+      callMock.mockRejectedValueOnce(new Error('BRANCHES')).mockRejectedValueOnce(new Error('Failed to fetch'));
+      await expect(setCheckinSpotOn('k1', true)).rejects.toThrow();
+      await expect(setCheckinSpotOn('k1', true)).rejects.toThrow();
+      expect(heard).toEqual([['k1', { spot: null, branches: true }]]);
     });
   });
 

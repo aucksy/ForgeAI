@@ -290,7 +290,7 @@ describe('a member who booked their next plan is renewed', () => {
     expect(renewalsDue([riya], [oct, back], { from: '2026-10-01', to: '2026-10-31' }, TODAY)).toHaveLength(1);
   });
 
-  it('Losing the habit: a renewed member who stopped coming is judged like everybody else', () => {
+  it('Stopped coming: a renewed member who stopped coming is judged like everybody else', () => {
     const riya = makeMember({ id: 'riya', joinedOn: '2026-06-01' });
     const regular = makeMember({ id: 'regular', joinedOn: '2026-06-01' });
     const visits: Visit[] = [];

@@ -6,7 +6,8 @@
  *   gym without it), this button stands in its place, so no empty gap shows.
  * - Computer: always with its words. Phone: always the small round button with the QR sign (R-1210): it covers as little
  *   as it can and never changes its form.
- * - Hidden: on Invite members itself, on the check-in poster's page, on the AI Assistant's page, beside the open side panel, while a sheet, a toast or
+ * - Hidden: on a phone's Today page (F658, MAIN 29 Dec 2026: both corner buttons stood on the buttons of the list; the row
+ *   "Gym code & QR poster" is there), on Invite members itself, on the check-in poster's page, on the AI Assistant's page, beside the open side panel, while a sheet, a toast or
  *   the undo bar shows, on a phone while the keyboard is up, and in a gym with no real link to give: the demo gym, and
  *   a gym that is kept only in this browser.
  * - It sets --invite-fab-space, which AppShell adds to the page's bottom padding, so the last row is never hidden.
@@ -33,8 +34,17 @@ export function inviteBottom(compact: boolean, aboveAssistant: boolean): string 
   return compact ? `calc(${base + up}px + env(safe-area-inset-bottom))` : `${base + up}px`;
 }
 
-/** The pages with no button: the page it opens, the AI Assistant's page, and the check-in poster (another QR). PURE. */
-export function inviteHiddenOn(segments: readonly string[]): boolean {
+/** Today, also when an alert opened it for one request ("/request/<id>"). PURE. */
+export function isToday(segments: readonly string[]): boolean {
+  return segments.length === 0 || segments[0] === 'request';
+}
+
+/**
+ * The pages with no button: the page it opens, the AI Assistant's page, the check-in poster (another QR), and on a phone
+ * Today, where it stood on the buttons of "Needs you". PURE.
+ */
+export function inviteHiddenOn(segments: readonly string[], compact = false): boolean {
+  if (compact && isToday(segments)) return true;
   if (segments[0] === 'assistant') return true;
   return (segments[0] === 'settings' && segments[1] === 'invite') || (segments[0] === 'attendance' && segments[1] === 'qr');
 }
@@ -47,7 +57,7 @@ export function InviteFab() {
   const demo = useDemo() !== null;
   // The demo that starts on the Welcome page is such a gym too: it lives in this browser and has no link.
   const online = useAuth().session?.online === true;
-  const hiddenHere = demo || !online || inviteHiddenOn(segments);
+  const hiddenHere = demo || !online || inviteHiddenOn(segments, compact);
   const overlay = useOverlayShowing(!hiddenHere);
   const typing = useTyping(compact && !hiddenHere);
   const panelOpen = assistantOn && panel && !compact;

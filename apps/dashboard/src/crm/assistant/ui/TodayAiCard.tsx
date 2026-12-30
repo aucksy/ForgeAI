@@ -14,7 +14,7 @@ import { color, font, space, useIsCompact } from '../../ui/kit';
 import { navigate } from '../../ui/router';
 import { todaySuggestions } from '../suggestions';
 import { useAssistant } from '../useAssistant';
-import { CreditsPill, IdeaRow, SparkleIcon, queueRequest, queueShow, say, setPanelOpen, type ShowList } from './parts';
+import { CreditsPill, IdeaRow, queueRequest, queueShow, say, setPanelOpen, type ShowList } from './parts';
 
 export function TodayAiCard() {
   const { on, wallet } = useAssistant();
@@ -45,15 +45,10 @@ export function TodayAiCard() {
     <section
       aria-label={t('AI Assistant')}
       // R-593: one column that never grows past the card (a long button inside used to push the card off a phone).
-      style={{ marginBottom: space.lg, padding: space.lg, borderRadius: 16, background: color.surface, border: `1px solid ${color.border}`, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.md, minWidth: 0 }}
+      style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.md, minWidth: 0 }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm }}>
-        <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, fontFamily: font.display, fontSize: 18, fontWeight: 700, color: color.ink }}>
-          <span aria-hidden style={{ color: color.accentBright }}>
-            <SparkleIcon size={20} />
-          </span>
-          {t('AI Assistant')}
-        </h2>
+      {/* F658: it stands under its closed row on Today, which is its title and its frame. */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <CreditsPill balance={wallet.balance} onOpen={() => open(null)} />
       </div>
       <button

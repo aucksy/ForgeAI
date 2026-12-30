@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, NOW, open, openApp, see, sell, startOnlineGym, TODAY } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, NOW, open, openRequests, openApp, see, sell, startOnlineGym, TODAY } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -159,6 +159,7 @@ for (const size of SIZES) {
     joinRequest(server, { id: 'join-new', name: 'Neha Rao', phone: '+919829022222' });
     await look(page, size);
     await freshToday(page);
+    await openRequests(page, 'online-join');
     const line = page.getByTestId('join-on-list');
     await expect(line).toHaveText('Already on your list: Asha Verma. Monthly until 16 Nov 2026.', { timeout: 15_000 });
     // Only her row can be closed; the new person's row is as before.
@@ -214,6 +215,7 @@ test('R-1369: a request that is paid online has no "Close the request", and a fa
   const asha = recordOf(server, 'member', (d) => d.fullName === 'Asha Verma');
   server.records.set('member:m-karan', { k: 'member', id: 'm-karan', x: false, ver: server.version, d: { ...asha.d, id: 'm-karan', fullName: 'Karan Verma' } });
   await freshToday(page);
+  await openRequests(page, 'online-join');
   await expect(page.getByTestId('join-on-list')).toHaveText('Already on your list: Asha Verma. Monthly until 16 Nov 2026.', { timeout: 15_000 });
   await see(page.getByRole('button', { name: 'Decline Rohan Verma’s request' }));
   await expect(page.getByTestId('join-close')).toHaveCount(0);
@@ -239,6 +241,7 @@ for (const size of SIZES) {
     server.answer = (fn, args) => (fn === 'owner_plan_requests' ? rows : base(fn, args));
     await look(page, size);
     await freshToday(page);
+    await openRequests(page, 'plan-request');
     const over = page.locator(`[data-request-row="${rows[0].id}"]`);
     await see(over, { timeout: 15_000 });
     await expect(over.getByTestId('plan-request-over')).toHaveText('These dates are over. Approve only if they really stayed away: it adds the days to their plan.');

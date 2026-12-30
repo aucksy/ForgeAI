@@ -15,13 +15,17 @@ const INDIA = { latMin: 6, latMax: 38, lngMin: 68, lngMax: 98 } as const;
 
 export const CHECKIN_SPOT_WORDS = {
   title: 'Check-in by location',
-  noSpot:
-    'Set the spot of {gym} once. After that, a member who allows location, works out at your gym and saves the workout in MettleUp is checked in automatically. They do not need to tap anything.',
+  /** The reason (F664): also the hint of the step in "Set up your gym". */
+  why: 'When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once.',
   /** Aakash, 27 Dec 2026 (question 34): with this on, the app has no check-in button; the owner reads it before the tap. */
+  noButton: 'When this is on, the newest member app has no check-in button. Members can still scan your QR poster or check in at the desk.',
+  needsApp: 'Members need the newest MettleUp app.',
+  how: 'How it works',
+  /** Under "How it works". */
   inTheApp:
     'When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk.',
   always:
-    'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.',
+    'A new or changed spot reaches your members’ phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.',
   here: 'Use this spot',
   finding: 'Finding this spot…',
   paste: 'Paste it from Google Maps',
@@ -52,6 +56,10 @@ export const CHECKIN_SPOT_WORDS = {
   failed: 'Could not save. Check your internet, then tap again.',
   notLoaded: 'We could not load this. Check your internet.',
   tryAgain: 'Try again',
+  /** Only on the page of the step in "Set up your gym" (ui/screens/LocationStep.tsx). */
+  notHere: 'Not at your gym now? Leave this step open and do it there.',
+  skip: 'Skip this step',
+  skipped: 'You skipped this step. You can turn it on here at any time.',
 } as const;
 
 /** What the gym's server answers: the saved spot (or none), and whether the gym has more than one branch. */

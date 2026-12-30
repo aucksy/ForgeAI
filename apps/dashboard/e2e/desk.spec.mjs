@@ -17,6 +17,7 @@ import {
   formNext,
   toCheck,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 /** One enquiry row: name, number, follow-up line, buttons. */
 function enquiryRow(page, name) {
@@ -66,6 +67,7 @@ test('J6 enquiry -> member; another marked not interested, then reopened', async
 
   // Today counts the call due today.
   await open(page, 'Today');
+  await openTodayRow(page, 'numbers');
   await expect(tile(page, 'Enquiries to call')).toContainText('1');
 
   // Make Deepak a member: the Add member form opens with his name and number filled in.
