@@ -43,8 +43,16 @@
    "evidence": "Quick check 52633990833 on ecea060d1 (30 Dec 2026): 4,976 unit tests of the panel, 889 of the panel server, 661 of HQ, 21 browser tests, all green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/offer-saving-true/review.md and verify.md (fresh readers of plan, code and tests, 30 Dec 2026); the picture of the line at 360 wide read by the Admin and HQ chat on 30 Dec 2026",
+   "feel_findings": [
+    {
+     "screen": "Messages & offers",
+     "what": "The new line was half under the bottom bar in the picture",
+     "status": "fixed",
+     "fix": "a93ec37d6: the test puts the line in the middle; on a phone the page scrolls"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,

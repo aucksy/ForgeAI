@@ -87,8 +87,16 @@
    "evidence": "Quick check 52633990833 on ecea060d1 (30 Dec 2026): 4,976 unit tests of the panel, 889 of the panel server, 661 of HQ, 21 browser tests, all green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/small-desk-repairs/review.md and verify.md (fresh readers of plan, code and tests, 30 Dec 2026); the pictures of Payments with a fault and of HQ signed out at 360 wide read by the Admin and HQ chat on 30 Dec 2026",
+   "feel_findings": [
+    {
+     "screen": "HQ Messages",
+     "what": "The word 'It' stood alone beside the button to the sign-in page",
+     "status": "fixed",
+     "fix": "b286a5a34: the words stand under the button"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,

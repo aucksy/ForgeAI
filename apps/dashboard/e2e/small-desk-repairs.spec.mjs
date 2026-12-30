@@ -101,7 +101,7 @@ test.describe('the gym panel', () => {
     await page.route(/\/rest\/v1\/rpc\/owner_confirm_challenge_reward/, (route) => {
       const { p_member: who, p_give: give } = route.request().postDataJSON();
       asked.push([who, give]);
-      if (who === refuse) return json(route, 400, { code: 'P0001', message: 'BUSY', details: null, hint: null });
+      if (who === refuse) return json(route, 400, { code: 'P0001', message: 'GONE', details: null, hint: null });
       const h = challenge.hitters.find((x) => x.memberId === who);
       h.reward = { state: 'added', reason: null, days: 7, newEnd: '2026-11-16' };
       return json(route, 200, h.reward);
@@ -117,7 +117,7 @@ test.describe('the gym panel', () => {
     if (!(await all.isVisible())) await main.getByText('September challenge').first().click();
     await see(all);
     await all.click();
-    const left = main.getByText(/^Done for 6 of 7 winners\. Each line says what happened\. Not done: Bilal\. /);
+    const left = main.getByText(/^Done for 6 of 7 winners\. Each line says what happened\. Not done: Bilal\. This is no longer there\./);
     await see(left);
     expect(asked.map(([who]) => who).sort()).toEqual(names.map((n) => `u-${n}`));
     expect(asked.every(([, give]) => give)).toBe(true);

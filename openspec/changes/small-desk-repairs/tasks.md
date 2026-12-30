@@ -12,7 +12,7 @@
 
 ## 3. Check and land
 - [x] 3.1 A fresh reader of plan and code, openspec/changes/small-desk-repairs/review.md. Proof: each point answered there.
-- [ ] 3.2 Cloud check, openspec/changes/small-desk-repairs/verify.md. Proof: the run id there.
+- [x] 3.2 Cloud check, openspec/changes/small-desk-repairs/verify.md. Proof: the run id there.
 - [ ] 3.3 With the landing: one line in apps/dashboard/src/crm/logic/whatsNew.ts and in READY-FOR-MY-YES.md. Proof: the lines.
 
 ## Open from build

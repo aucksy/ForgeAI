@@ -70,8 +70,16 @@
    "evidence": "Quick check 52633990833 on ecea060d1 (30 Dec 2026): 4,976 unit tests of the panel, 889 of the panel server, 661 of HQ, 21 browser tests, all green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/arrow-keys-and-open-pages/review.md and verify.md (fresh readers of plan, code and tests, 30 Dec 2026); the pictures of HQ was updated and of one winner left at 360 wide read by the Admin and HQ chat on 30 Dec 2026",
+   "feel_findings": [
+    {
+     "screen": "Challenges",
+     "what": "A long page: the round QR button covers the number of one winner",
+     "status": "not_a_problem",
+     "why": "It was there before this change, and a small scroll shows the number"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,
