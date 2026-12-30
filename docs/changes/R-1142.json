@@ -22,6 +22,7 @@
     "apps/mobile/src/shop/gymApi.ts",
     "apps/mobile/src/shop/findGymApi.ts",
     "apps/mobile/src/shop/checkIn.ts",
+    "apps/mobile/src/shop/gymActions.ts",
     "apps/mobile/src/shop/CheckInScreen.tsx",
     "apps/mobile/src/onboarding/numberTakenApi.ts",
     "apps/mobile/src/tracker/clips/clipFs.ts",
