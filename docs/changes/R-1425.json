@@ -1,0 +1,76 @@
+{
+  "id": "R-1425",
+  "title": "The gift page of MettleUp Plus for life feels like a reward and shows what it is worth",
+  "lane": "standard",
+  "family": "F666 (gift page)",
+  "findings": [
+    "F666",
+    "docs/changes/R-1405.json"
+  ],
+  "approved_by": "Owner, 30 Dec 2026 about 14:00 IST: \"for the next app release, design a much better looking gift page.\" Two designs with real phone pictures first; his choice opens the build.",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/plus-for-life.tsx",
+    "apps/mobile/src/app/plus.tsx",
+    "apps/mobile/src/plan/life/",
+    "apps/mobile/src/plan/planWords.ts",
+    "apps/mobile/src/plan/memberPlanStore.ts",
+    "apps/mobile/src/lib/haptics.ts",
+    "apps/mobile/test/plan/",
+    "apps/mobile/qa/",
+    "scripts/ci/whole-run-allowlist.json"
+  ],
+  "screens": [
+    "Plus for life",
+    "Your plan"
+  ],
+  "neighbour_screens": [
+    "Finish"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the page stays closed on iPhone, as today",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": "Brief of 30 Dec 2026: the page has no price, no name and nothing to keep. Designs first, plan after the choice."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

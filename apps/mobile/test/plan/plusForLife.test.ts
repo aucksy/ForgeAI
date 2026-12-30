@@ -280,14 +280,21 @@ describe('the quiet lines (design D11)', () => {
 
 describe('the words', () => {
   it('are the words of the plan', () => {
-    expect(LIFE).toEqual({
+    expect(LIFE).toMatchObject({
       title1: 'MettleUp Plus is yours.',
       title2: 'Free for life.',
       body: 'You finished 4 workouts.',
       gym: 'It stays yours when your gym plan ends.',
-      more: 'What you get',
+      more: 'See all',
+      less: 'See less',
       done: 'Done',
+      boxTitle: 'You have a gift',
+      open: 'Open your gift',
+      worth: 'MettleUp Plus for life',
+      youPay: 'You pay',
     });
+    expect([LIFE.zero('₹2,499'), LIFE.zero('$29.99')]).toEqual(['₹0', 'Nothing']);
+    expect(LIFE.worthSpoken('₹2,499')).toBe('MettleUp Plus for life costs ₹2,499. You pay nothing.');
     expect(LIFE_GETS).toEqual([
       'As many routines of your own as you like',
       'MettleUp on your watch',

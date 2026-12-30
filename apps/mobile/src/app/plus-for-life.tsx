@@ -293,7 +293,6 @@ function Gift({ onDone }: { onDone: () => void }) {
             <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: LIFE_LOOK.soft, textAlign: 'center', marginTop: space.sm }}>{LIFE.body}</Text>
           </Animated.View>
           <Pressable
-            testID="life-box"
             accessible={false}
             importantForAccessibility="no"
             onPress={() => setOpened(true)}

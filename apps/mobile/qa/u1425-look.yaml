@@ -83,6 +83,9 @@ appId: com.mettleup.app
     when:
       true: ${STAGE == 'noprice'}
     commands:
+      # why: the price shows only while Plus for life is on sale on this phone
+      - assertNotVisible:
+          id: "life-worth"
       - takeScreenshot: u1425-06-a-noprice
 - runFlow:
     when:
