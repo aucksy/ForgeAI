@@ -137,7 +137,7 @@ describe('R-1156: only the page in front makes room', () => {
   });
   it('both navigators say which page is in front; outside them (welcome, restore) a page counts as in front', () => {
     expect(code.get('app/_layout.tsx')).toMatch(/<PageFront>\s*<ButtonStrip/);
-    expect(code.get('app/(tabs)/_layout.tsx')).toContain('screenLayout={({ children }) => <PageFront>{children}</PageFront>}');
+    expect(code.get('app/(tabs)/_layout.tsx')).toMatch(/screenLayout=\{\(\{ children, route \}\) => \(\s*<PageFront>/);
     expect(code.get('components/ui/PageFront.tsx')).toContain('value={useIsFocused()}');
     expect(hook).toContain('createContext(true)');
   });

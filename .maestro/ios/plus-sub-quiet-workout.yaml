@@ -1,0 +1,99 @@
+# Sub-flow of plus-gift-quiet.yaml (R-1405), iPhone; not a part of its own. Workout number N: an empty workout with Chest Dip and
+# one set (the steps of ios-share-r858-a.yaml; a fresh phone has "Chest Dip", only the demo has "Dips", run 52420978283), finished; no line about MettleUp Plus on the finish page; "Done" goes to the
+# Workout tab and no celebration opens. Call it with the tab bar on screen. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: ../../apps/mobile/qa/sub-workout-fresh.yaml
+# in-view: the step above ends with this button in the middle
+- tapOn: "Start empty workout"
+# in-view: the phone's own question about notifications, in front of everything
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# in-view: the bar on top of an open number pad, never a part of the page
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+# The iPhone label too (ios-share-r858-a.yaml). A first workout has nothing remembered: optional.
+- extendedWaitUntil:
+    visible: "^Start blank$|^Remove these exercises and start with none$"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "^Start blank$|^Remove these exercises and start with none$"
+    commands:
+      - tapOn: "^Start blank$|^Remove these exercises and start with none$"
+      - extendedWaitUntil:
+          notVisible: "^Start blank$|^Remove these exercises and start with none$"
+          timeout: 10000
+# in-view: an empty workout opens with its Add exercise button at the top
+- extendedWaitUntil:
+    visible: "Add exercise"
+    timeout: 30000
+# The steps of ios-sub-r858-add.yaml with the name that a fresh phone has.
+- tapOn: "Add exercise"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: "chest dip"
+- pressKey: Enter
+# in-view: the best match stands at the top of the short list, under the search box
+- extendedWaitUntil:
+    visible: "^Select Chest Dip$"
+    timeout: 15000
+- tapOn:
+    text: "^Select Chest Dip$"
+    index: 0
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "^Add 1$"
+- tapOn: "^Add 1$"
+# in-view: the only card of the workout, at its top
+- extendedWaitUntil:
+    visible: "More for Chest Dip"
+    timeout: 20000
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
+    env:
+      EX: "Chest Dip"
+      N: "1"
+      REPS: "8"
+- runFlow: ../../apps/mobile/qa/ios-sub-r858-finish.yaml
+# The line would sit near the top of the finish page; a late one gets its time.
+- extendedWaitUntil:
+    visible:
+      id: "life-line"
+    timeout: 4000
+    optional: true
+# in-view: the finish page stands at its top, where the line would be
+- assertNotVisible:
+    id: "life-line"
+- assertNotVisible: ".*free for life.*"
+- takeScreenshot: plus-gift-quiet-${N}-finish
+# below: "Done" is under the exercises on the finish page
+- scrollUntilVisible:
+    element:
+      id: "finish-done"
+    direction: DOWN
+    timeout: 40000
+- tapOn:
+    id: "finish-done"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+# in-view: a page over everything
+- extendedWaitUntil:
+    visible:
+      id: "life-page"
+    timeout: 5000
+    optional: true
+# in-view: a page over everything
+- assertNotVisible:
+    id: "life-page"
+- takeScreenshot: plus-gift-quiet-${N}-tab

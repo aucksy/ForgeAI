@@ -96,7 +96,7 @@ import { getTodaysWorkout } from '@/services/coach';
 import { phoneAfterWorkout } from '@/tracker/phone/phoneSync';
 // Packet C (TG-03 / TG-06 / TG-08 / TG-11): Targets loaded with the cards, counting conversion.
 import { convertCounting } from '@/tracker/engine/logTypes';
-import { loadTargets, preloadTargets, seedTargets, targetQuery } from '@/tracker/store/targetStore';
+import { gymPlatesNow, loadTargets, preloadTargets, seedTargets, targetQuery } from '@/tracker/store/targetStore';
 import { useTrackerPrefs, type PreviousFrom } from '@/tracker/store/trackerPrefsStore';
 // Packet E (LW-12 / LW-26 / LW-31): order, supersets and the swap split.
 import { dropCard, joinSuperset, moveCard, nextSupersetGroup, swapSplit, tidySupersets } from '@/tracker/services/workoutOrder';
@@ -3144,7 +3144,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       if (!ex || !row) return false;
       const patch = stepPatch(row, fill, field, dir, {
         logType: ex.logType ?? 'weight_reps',
-        incrementKg: memberStepKg(ex, useTrackerPrefs.getState().machineStep),
+        incrementKg: memberStepKg(ex, useTrackerPrefs.getState().machineStep, gymPlatesNow(displayUnits())),
         units: displayUnits(),
       });
       if (!patch) return false;

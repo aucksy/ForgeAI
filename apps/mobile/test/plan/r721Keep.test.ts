@@ -122,6 +122,9 @@ describe('R-721 item 22: Plus words never reach an iPhone member', () => {
     const b = block(readRepo('deploy/panel/helpArticles.js'), 'mettleup-plus');
     expect(b).not.toBe('');
     expect(/On Android phones/.test(b)).toBe(true);
+    // R-1405, R-1408: the gift stands there only for a member who sees the offer, with no number of places; it is not the price "for life".
+    expect(b).toContain('If you see the free-for-life offer, finish 4 workouts in the app to get it.');
+    expect(b).not.toMatch(/first 200/);
     expect(/₹|a month|a year|for life/.test(b)).toBe(false);
   });
 

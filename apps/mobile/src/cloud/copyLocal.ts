@@ -14,6 +14,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { COPY_COUNTING_KEY, COPY_DETAIL_KEY, COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
 import { joinRows, keysWithSets, noteBroughtBack, readBook, takeCounting } from './copyCounting';
 import { inOneStep } from '@/db/oneStep';
@@ -385,7 +386,7 @@ export async function applyMerge(plan: MergePlan): Promise<ApplyResult> {
 /** The same, for a caller already inside a queued job. `profileOnly` (R-1340): only the saved profile is in the plan. */
 export async function applyExclusive(plan: MergePlan, o: { profileOnly?: boolean } = {}): Promise<ApplyResult> {
   let result: ApplyResult | null = null;
-  await getDb().withExclusiveTransactionAsync(async (tx) => {
+  await exclusiveWrite(async (tx) => {
     result = await applyInTransaction(tx, plan, undefined, o.profileOnly);
   });
   if (!result) throw new Error('bring-back transaction ended without a result');

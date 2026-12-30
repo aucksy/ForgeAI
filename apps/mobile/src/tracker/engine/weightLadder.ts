@@ -186,6 +186,12 @@ export function buildLadder(
      * `own` ladder in kg only (a pound history keeps its own steps).
      */
     stackStepKg?: number | null;
+    /**
+     * R-1414: the smallest jump the gym's plates say for this machine or cable (`plateMachineStepKg`), read only
+     * with no `stackStepKg`. It counts when it is bigger than the grid of his weights (22.5 kg or 18 kg logged or
+     * not); a stack of its own, seen in his weights (12, 19, 26 kg: 7 kg each time), keeps them.
+     */
+    plateStepKg?: number | null;
   } = {},
 ): Ladder {
   const u = opts.units ?? displayUnits();
@@ -197,8 +203,14 @@ export function buildLadder(
   // typed once. The grid is 5 kg when the catalogue says 5 and nearly all his weights sit on it,
   // else 2.5 kg; weights off the grid are not rungs.
   // F194: the member's own "Machine and cable steps" wins over the guess.
-  const chosen = kind === 'own' && !imperial(u) && opts.stackStepKg != null && opts.stackStepKg > EPS ? r3(opts.stackStepKg) : null;
-  const stack = chosen ?? (kind === 'own' && !imperial(u) ? stackGrid(seen, opts.catalogStepKg) : null);
+  const picked = kind === 'own' && !imperial(u) && opts.stackStepKg != null && opts.stackStepKg > EPS ? r3(opts.stackStepKg) : null;
+  const guess = kind === 'own' && !imperial(u) ? stackGrid(seen, opts.catalogStepKg) : null;
+  // R-1414: with the small plates off, a guess of 2.5 kg steps is a weight this gym cannot make. No guess at all (18 kg
+  // logged once) is no stack of its own: that needs the same jump two times, at least as big as the plates.
+  const plateStep = kind === 'own' && !imperial(u) ? (opts.plateStepKg ?? 0) : 0;
+  const itsOwn = guess == null && (ownSpacing(seen) ?? 0) >= plateStep - EPS;
+  const chosen = picked ?? (plateStep > (guess ?? 0) + EPS && !itsOwn ? r3(plateStep) : null);
+  const stack = chosen ?? guess;
   const own = stack == null ? seen : seen.filter((v) => isMultiple(v, stack));
   const thin = own.length < THIN_LADDER;
   const plates = kind === 'plates' && opts.gym && opts.gym.platesKg.some((p) => p > EPS) ? opts.gym : null;

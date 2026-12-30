@@ -56,6 +56,7 @@ import { IMPORT_FLOW_WORDS, NO_ROUTINES_BUILT, exportSteps, routinesAheadText, r
 import { readProblemText } from '@/tracker/services/importProblem';
 import { looksLikeStrong, parseStrongText, strongFileInfo, unitsExample, type FileUnits } from '@/tracker/services/strongImport';
 import { NewNamesCard, RenamedList } from '@/tracker/components/NewNamesCard';
+import { BubbleRoom } from '@/components/BubbleRoom';
 import { RoutineImportSteps } from '@/tracker/components/RoutineImportSteps';
 import { removeWorkoutsFromHealth, sendWorkoutsToHealth } from '@/tracker/phone/healthConnect';
 import { shareProblemText, sharedFileKind } from '@/tracker/phone/sharedImport';
@@ -977,6 +978,8 @@ export default function ImportScreen() {
       {phase === 'routines' && parsed ? (
         <RoutineImportSteps app={strong ? 'strong' : 'hevy'} workouts={parsed.workouts} onClose={close} backRef={stepsBack} />
       ) : null}
+      {/* The steps scroll in their own list, with their own room (R-1410). */}
+      {phase !== 'importing' && phase !== 'routines' ? <BubbleRoom /> : null}
     </Screen>
   );
 }

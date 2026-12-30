@@ -171,6 +171,20 @@ function accessNow(): MemberAccess {
 }
 
 /**
+ * R-1406: how many more routines of the member's own fit now, or null = no limit (Plus, the free month, a gym, an
+ * iPhone, or a count that cannot be read: never limit on a doubt).
+ */
+export async function routineRoom(): Promise<number | null> {
+  if (accessNow().all) return null;
+  try {
+    return Math.max(0, FREE_OWN_ROUTINES - (await countOwnRoutines()));
+  } catch (e) {
+    console.warn('[plan] routine count failed; nothing is limited', e);
+    return null;
+  }
+}
+
+/**
  * The store's check BEFORE a write that adds `adding` routines of the member's own (inside its queued job).
  * Throws RoutineLimitError when Basic would go over; a failed count refuses nothing.
  */

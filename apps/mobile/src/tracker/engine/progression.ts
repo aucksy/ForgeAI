@@ -35,7 +35,7 @@
  * All weights kg. History is newest first, sessions BEFORE today, warm-ups excluded.
  */
 import { displayUnits, fmtW, isImperial, roundToShownStep, stepFor } from '@/lib/units';
-import type { GymPlates } from '@/tracker/services/plateMath';
+import { plateMachineStepKg, type GymPlates } from '@/tracker/services/plateMath';
 import type { Exercise, OverloadTarget, UserProfile } from '@/types/models';
 
 import { fmtDurationWords, isBodyweightFamily, type LoadMode, type LogType } from './logTypes';
@@ -418,8 +418,9 @@ export interface ProgressionInput {
   jump?: WeightJump;
   /**
    * The gym's bar and plates (kg), ONLY when the member set up Plates and bars (`gymPlatesFor`).
-   * Used for a barbell's ladder only: every suggested weight is one they can load. Absent = his
-   * own steps from his history, as before (review fix, Oct 2026).
+   * Used for a barbell's ladder: every suggested weight is one they can load. R-1414: and, with the small
+   * plates off, for the steps of machines and cables. Absent = his own steps from his history, as before
+   * (review fix, Oct 2026).
    */
   gym?: GymPlates | null;
   /**
@@ -579,7 +580,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       ...(gym ? { gym } : {}),
       // F194: a machine's or cable's stack moves in the member's chosen steps.
       ...((exercise.equipment === 'machine' || exercise.equipment === 'cable') && logType === 'weight_reps' && !assisted && per === 1
-        ? { stackStepKg: machineStepKg(input.machineStep) }
+        ? { stackStepKg: machineStepKg(input.machineStep), plateStepKg: plateMachineStepKg(input.gym, exercise.name) }
         : {}),
     },
   );

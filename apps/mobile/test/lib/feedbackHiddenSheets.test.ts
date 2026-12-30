@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { HIDDEN_ON_SHEETS, listEndRoom, showsFloatingButton } from '@/lib/feedbackButton';
+import { buttonRestsOn, HIDDEN_ON_SHEETS, showsFloatingButton } from '@/lib/feedbackButton';
 
 const APP = resolve(__dirname, '../../src/app');
 const on = { enabled: true, keyboardOpen: false, unread: 0, undoBars: 0 };
@@ -32,7 +32,8 @@ describe('R-908: no round help button on consent and join screens', () => {
     expect(showsFloatingButton({ ...on, unread: 2, pathname: path })).toBe(false);
     expect(showsFloatingButton({ ...on, pathname: `${path}/` })).toBe(false);
     expect(showsFloatingButton({ ...on, pathname: `${path}?from=link` })).toBe(false);
-    expect(listEndRoom(path, 24)).toBe(0);
+    // R-1410: the button does not rest here, so the page keeps no room for it at its end.
+    expect(buttonRestsOn({ routeName: file.replace(/\.tsx$/, ''), enabled: true })).toBe(false);
   });
 
   it('normal screens keep the button, including ones whose names only start the same', () => {

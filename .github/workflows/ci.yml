@@ -172,7 +172,7 @@ jobs:
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/download_retry.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ .maestro/ apps/mobile/src/"
+          READS: "scripts/ci/download_retry.sh scripts/ci/install_playwright.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ .maestro/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 -m unittest discover -s scripts/ci -p 'test_download_retry.py'
@@ -260,6 +260,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_journeys.py'
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
           python3 -m unittest discover -s scripts/ci -p 'test_own_server.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_life_server.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           # TF-242: a new run only when Apple's test tool died
           python3 -m unittest discover -s scripts/ci -p 'test_ios_tool_died.py'

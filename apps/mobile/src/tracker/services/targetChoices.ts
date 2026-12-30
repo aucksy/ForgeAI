@@ -96,9 +96,16 @@ export function choiceDetail<T extends string>(choices: readonly PrefChoice<T>[]
   return (choices.find((c) => c.value === value) ?? choices[0]).detail;
 }
 
-/** R-1145: the line of the row "Machine and cable steps", in the member's own unit. PURE. */
-export function machineStepLine(step: MachineStep, units: UnitSystem): string {
-  const kg = machineStepKg(step);
+/** R-1414: said under the row while it is on Automatic and the plates that are on say the step. */
+export const MACHINE_STEP_FROM_PLATES = 'Most machines and cables go up 5 kg at a time, because your smaller plates are off. Tap to change it.';
+
+/**
+ * R-1145: the line of the row "Machine and cable steps", in the member's own unit. R-1414: `plateKg` = the step that
+ * the plates say (`plateMachineStepKg`), read on Automatic only. PURE.
+ */
+export function machineStepLine(step: MachineStep, units: UnitSystem, plateKg: number | null = null): string {
+  const kg = machineStepKg(step) ?? plateKg;
+  if (machineStepKg(step) == null && plateKg != null && units !== 'imperial') return MACHINE_STEP_FROM_PLATES;
   if (units !== 'imperial' || kg == null) return choiceDetail(MACHINE_STEP_CHOICES, step);
   return `In pounds, the + and − buttons and the warm-up sets use steps of ${weightStepShown(kg, units)} lb on machines and cables.`;
 }

@@ -1,26 +1,87 @@
-# Part UAT, gym chain (right after uatr551): R-872 family fix (6 Dec 2026). The round Help button used to float over
-# every screen and covered whatever scrolled under it: the "Share my workouts with my trainers" switch on What my gym
-# can see (release run 47626599069, feel/r783-sees-home-back.png) and the Gym tab card (Device QA 46892192339).
-# Now every screen where the button shows keeps a clear strip at its bottom (id feedback-strip) and the button rests
-# inside it. The phone is Uma, a member of "QA UAT Gym" (the trainer switch is on).
-#  - HAPPY PATH: What my gym can see has the strip and the button at its top (picture 01) and with the trainer switch
-#    scrolled into view (picture 02, the switch must be clear of the button); the Gym tab and the Workout tab have the
-#    tab bar's strip (pictures 03, 04).
-#  - NEGATIVE: the strip never shows on a screen where the button never shows (the feedback page).
+# Part UAT, gym chain (right after uatr551): R-872 (6 Dec 2026), changed by R-1410 (29 Dec 2026, owner, with a picture of
+# Profile: "There is a persistent black bar right above the navigation bar which does not go away").
+# R-872 kept an empty strip (id feedback-strip) under every page so the round Help button never covered a row. Now a page
+# that scrolls runs down to the tab bar or the phone's edge, its list keeps the room at its end, and the button steps
+# aside while the member scrolls down. The phone is Uma, a member of "QA UAT Gym" (the trainer switch is on).
+#  - HAPPY PATH: no strip on Workout, Gym, Profile, Settings and What my gym can see; the button is there at rest
+#    (01, 05, 06, 07), away after a scroll down (02), back after a scroll up (03) and at the very end of the page (04: the
+#    last row ends above it).
+#  - REGRESSION: the trainer switch on What my gym can see is clear of the button (08); a page with a fixed button at the
+#    bottom keeps its strip (09).
+#  - NEGATIVE: the feedback page has no button and no strip.
 appId: com.mettleup.app
 ---
+- openLink: "forgeai://settings"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^Settings$"
+    timeout: 30000
+# in-view: the strip would sit at the bottom of the screen, always in view
+- assertNotVisible:
+    id: "feedback-strip"
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+- takeScreenshot: rel-r872-01-settings-top
+# Scroll down by a part of the page (Settings is longer than two screens): the button steps aside.
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: rel-r872-02-settings-scrolled-down
+# in-view: the button would float at the bottom of the screen
+- assertNotVisible:
+    id: "feedback-button"
+# Scroll up a little: it is back.
+- runFlow: sub-help-back.yaml
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+- takeScreenshot: rel-r872-03-settings-scrolled-up
+# The very end of the page: swipe until nothing moves any more. The button is back and the last row ends above it.
+# 10, not 6: at a large display size 6 scrolls ended 4 pixels before the end of Settings of a gym member (run 52557970816).
+- repeat:
+    times: 10
+    commands:
+      - scroll
+- waitForAnimationToEnd:
+    timeout: 2000
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+- takeScreenshot: rel-r872-04-settings-end
+- back
+- tapOn: "^Gym$"
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+# in-view: the strip would sit right above the tab bar, always in view
+- assertNotVisible:
+    id: "feedback-strip"
+- takeScreenshot: rel-r872-05-gym-tab
+- tapOn: "^Profile$"
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+# in-view: the strip would sit right above the tab bar, always in view
+- assertNotVisible:
+    id: "feedback-strip"
+- takeScreenshot: rel-r872-06-profile-tab
+- tapOn: "^Workout$"
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+# in-view: the strip would sit right above the tab bar, always in view
+- assertNotVisible:
+    id: "feedback-strip"
+- takeScreenshot: rel-r872-07-workout-tab
 - openLink: "forgeai://settings/gym-sees"
 # in-view: the page title, as the page opens at its top
 - extendedWaitUntil:
     visible: "^What my gym can see$"
     timeout: 30000
-# in-view: the strip and the button sit at the bottom of the screen, always in view (they do not scroll)
-- assertVisible:
-    id: "feedback-strip"
-# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
-- assertVisible:
-    id: "feedback-button"
-- takeScreenshot: rel-r872-01-gym-sees-top
 - runFlow:
     file: sub-see.yaml
     env:
@@ -29,21 +90,22 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '.*MettleUp deletes what your trainers can see as soon as your phone is online\.$'
-- takeScreenshot: rel-r872-02-gym-sees-trainer-switch
+- takeScreenshot: rel-r872-08-gym-sees-trainer-switch
 - back
-- tapOn: "^Gym$"
-# in-view: the tab bar and its strip are always in view
+# REGRESSION: New exercise has a fixed button at the bottom: the strip stays under it and the round button rests in it.
+- openLink: "forgeai://library/new"
+# in-view: the fixed button at the bottom of the page
+- extendedWaitUntil:
+    visible: "^Type a name$|^Save exercise$"
+    timeout: 30000
+# in-view: the strip sits at the bottom of the screen, always in view
 - assertVisible:
     id: "feedback-strip"
 # in-view: the round button floats at the bottom of the screen, it never scrolls with the page
 - assertVisible:
     id: "feedback-button"
-- takeScreenshot: rel-r872-03-gym-tab
-- tapOn: "^Workout$"
-# in-view: the tab bar and its strip are always in view
-- assertVisible:
-    id: "feedback-strip"
-- takeScreenshot: rel-r872-04-workout-tab
+- takeScreenshot: rel-r872-09-new-exercise
+- back
 # NEGATIVE: the feedback page has no round button, so no strip either.
 - openLink: "forgeai://settings/feedback"
 # in-view: the page title, as the page opens at its top
@@ -53,4 +115,7 @@ appId: com.mettleup.app
 # in-view: the strip would sit at the bottom of the screen, always in view
 - assertNotVisible:
     id: "feedback-strip"
+# in-view: the button would float at the bottom of the screen
+- assertNotVisible:
+    id: "feedback-button"
 - back

@@ -17,6 +17,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { exportSnapshot, parseSnapshot, replaceForUndo } from '@/cloud/snapshot';
 import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
@@ -188,7 +189,7 @@ export async function restoreSafetyCopy(
   // ONE queued job: read what is newer, replace, write it back, flags — nothing can be saved
   // in between and lost. The records note stands before it (R-1132): a close right after it leaves no record wrong.
   const recordsDone = await enqueueWrite(() =>
-    withRecordsNote(() => getDb().withExclusiveTransactionAsync(async (tx) => {
+    withRecordsNote(() => exclusiveWrite(async (tx) => {
       if (copy.mark !== undefined) stopIfErased(copy.mark);
       let newer: string[] = [];
       if (copy.sessionIds) {

@@ -29,7 +29,7 @@ vi.mock('expo-router', async () => {
   };
 });
 vi.mock('@/components/ui', async () => ({ ...(await import('../helpers/draw')).kitPart(), Chip: () => null, EmptyState: () => null, LoadError: () => null, Skeleton: () => null, askConfirm: async () => false }));
-vi.mock('@/components/ui/useTypingRoom', () => ({ useTypingRoom: () => ({ room: 0, scrollProps: {}, onScroll: () => undefined, onLayout: () => undefined }) }));
+vi.mock('@/components/ui/useTypingRoom', async () => ({ PageInFront: (await import('react')).createContext(true), useTypingRoom: () => ({ room: 0, scrollProps: {}, onScroll: () => undefined, onLayout: () => undefined }) }));
 vi.mock('@/components/BubbleRoom', () => ({ BubbleRoom: () => null }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined, thud: () => undefined, tap: () => undefined, select: () => undefined }));
 vi.mock('@/plan/routineLimitPrompt', () => ({ showIfRoutineLimit: () => false }));

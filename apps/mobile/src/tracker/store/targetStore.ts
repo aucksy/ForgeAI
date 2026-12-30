@@ -263,6 +263,13 @@ useMemberPlan.subscribe(() => {
   }
 });
 
+// R-1414: plates switched on or off while the workout is minimised: the watch and the card on the lock screen follow.
+usePlateSetup.subscribe(() => {
+  if (!lastQuery) return;
+  const q = { ...lastQuery, gym: gymPlatesNow(lastQuery.units) };
+  if (querySignature(q) !== querySignature(lastQuery)) void loadTargets(q);
+});
+
 /**
  * R-308 (owner, 3 Nov 2026): the member's answer to a step-back offer on a card. "Try" makes today's
  * Target the lighter one (the open rows hint its weight and goals; remembered for today, so a reload

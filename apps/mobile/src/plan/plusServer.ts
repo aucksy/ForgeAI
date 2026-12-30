@@ -10,9 +10,18 @@
  * so it asks nothing. It keeps Google Play's own answer on the phone (A4: a server that is never reached can never
  * lock a paying member). Every call has its own time limit and never throws.
  */
-import { isCloudConfigured } from '@/cloud/config';
+import Constants from 'expo-constants';
 
+import { isCloudConfigured } from '@/cloud/config';
+import { onOwnServer } from '@/cloud/ownServer';
+import { todayISO } from '@/lib/date';
+import { isPreviewBuild } from '@/lib/installSource';
+
+import { QA_LIFE_BY } from './memberPlan';
+import { isQaPlanBuild } from './memberPlanStore';
 import { withTimeout } from './playBilling';
+import { readLifeAnswer, type LifeAnswer } from './plusForLife';
+import { qaLifeAnswer, qaLifeSet } from './plusForLifeQa';
 
 const SERVER_LIMIT_MS = 8_000;
 
@@ -134,6 +143,51 @@ export async function askPlanDay(trialStart: string | null): Promise<{ today: st
     }
   } catch (e) {
     console.warn('[plan] member_plan_day failed', e);
+    return null;
+  }
+}
+
+/**
+ * R-1405 (design D16): a test build and the preview app use made-up answers and never ask the live server. A test build on
+ * its own small server (part u1405real) asks the real function there, unless a link set a made-up answer.
+ */
+function lifeIsMadeUp(): boolean {
+  return isQaPlanBuild() || isPreviewBuild(Constants.expoConfig?.extra);
+}
+
+/** R-1405: who is signed in, as currentUserId; a test build has its made-up account once a link gave an answer. */
+export async function lifeUserId(): Promise<string | null | undefined> {
+  if (lifeIsMadeUp()) {
+    if (qaLifeSet()) return QA_LIFE_BY;
+    // Nobody signed in = "could not tell", as in every test build: the made-up gift of another part is never dropped.
+    return onOwnServer() ? ((await currentUserId()) ?? undefined) : undefined;
+  }
+  return currentUserId();
+}
+
+/**
+ * R-1405: asks for MettleUp Plus for life. Sends the workouts that count (an id, the start and the end; the server does not
+ * keep them) and whether the page was shown. No answer, a server without the function or an odd answer = null.
+ */
+export async function askPlusLife(rows: readonly { i: string; s: number; e: number }[], shown: boolean): Promise<LifeAnswer | null> {
+  try {
+    if (lifeIsMadeUp() && (qaLifeSet() || !onOwnServer())) return qaLifeAnswer(rows.length, shown, todayISO());
+    if ((await mayAsk()) !== true) return null;
+    const { getSupabase } = await import('@/cloud/client');
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), SERVER_LIMIT_MS);
+    try {
+      const { data, error } = await getSupabase().rpc('member_plus_life_ask', { p_workouts: rows, p_shown: shown }).abortSignal(ac.signal);
+      if (error) {
+        console.warn('[plan] member_plus_life_ask failed', error.code ?? error.message);
+        return null;
+      }
+      return readLifeAnswer(data);
+    } finally {
+      clearTimeout(t);
+    }
+  } catch (e) {
+    console.warn('[plan] member_plus_life_ask failed', e);
     return null;
   }
 }
