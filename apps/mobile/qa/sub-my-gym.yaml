@@ -1,0 +1,22 @@
+# Sub-flow (called with runFlow; not a part of its own): from any tab to the part "My gym" of the Gym tab, at its top.
+# TF-615 (run 52747964657; before it 47123191486 and TF-033): a gym with a shop opens its tab on "Shop", so the plan, "Check in"
+# and the Workout offer are not on the page until "My gym" is tapped. Another tab first: the cards ask the gym on each visit.
+# The page keeps its scroll between visits, so look UP for the three small tabs until they are in view as a whole.
+appId: com.mettleup.app
+---
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- scrollUntilVisible:
+    element: "^My gym$"
+    direction: UP
+    timeout: 40000
+    visibilityPercentage: 100
+- tapOn: "^My gym$"
+# in-view: the first card of "My gym" stands right under the three small tabs
+- extendedWaitUntil:
+    visible: "^My membership$"
+    timeout: 20000

@@ -141,10 +141,8 @@ describe('the server calls', () => {
 describe('the card', () => {
   const src = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
-  it('sits on Today, after the app requests', () => {
-    const today = src('../../src/crm/ui/screens/Today.tsx');
-    expect(today).toContain('<PhoneLinksCard />');
-    expect(today.indexOf('<PhoneLinksCard />')).toBeGreaterThan(today.indexOf('<PlanRequestsCard />'));
+  it('F658: opens on Today under its own line of "Needs you"', () => {
+    expect(src('../../src/crm/ui/TodayNeeds.tsx')).toContain("'phone-link': <PhoneLinksCard />");
   });
 
   it('shows pending ones only, hides itself when there are none, and is read again with Today', () => {

@@ -72,7 +72,10 @@ export type GymAlertKind =
   | 'support_open'
   // R-1235 (F569, supabase 0192): MettleUp confirmed or refused the payment that the owner sent (Pay MettleUp). Owners only, urgent.
   | 'plan_paid'
-  | 'plan_payment_refused';
+  | 'plan_payment_refused'
+  // F658 (supabase 0230): a member is new on the list "Stopped coming". Once a day at most, in the morning; every login of the
+  // gym, urgent. The line is a count, never a name; it opens Visits, "Stopped coming", where the new ones stand first.
+  | 'stopped_coming';
 
 export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'trainer_question',
@@ -98,6 +101,7 @@ export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'support_open',
   'plan_paid',
   'plan_payment_refused',
+  'stopped_coming',
 ];
 
 export interface GymAlert {
@@ -164,8 +168,9 @@ export function alertNotice(fresh: readonly GymAlert[]): { title: string; body: 
   if (answer) {
     return { title: ALERT_WORDS.paymentTitle, body: `${answer.line}${alsoFromMembers(fresh)}`, route: answer.route };
   }
-  // R-893 (A3): fee_due's notice is always the server's count words, never a name (it can show on a locked screen).
-  if (fresh.length === 1 && fresh[0].kind === 'fee_due') {
+  // R-893 (A3): fee_due's notice is always the server's count words, never a name (it can show on a locked screen). F658: the
+  // same for "Stopped coming".
+  if (fresh.length === 1 && (fresh[0].kind === 'fee_due' || fresh[0].kind === 'stopped_coming')) {
     return { title: ALERT_WORDS.noticeTitle, body: fresh[0].line, route: fresh[0].route };
   }
   if (fresh.length === 1) {

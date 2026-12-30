@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, Refusal, SIGN_IN_CODE, addDeskPerson, addMember, addPlan, expectFitsPhone, openApp, openMember, secondPhone, see, sell, setClock, sheet, signIn, startOnlineGym } from './support.mjs';
+import { DESK, Refusal, SIGN_IN_CODE, addDeskPerson, addMember, addPlan, expectFitsPhone, openApp, openMember, secondPhone, see, sell, setClock, sheet, signIn, startOnlineGym, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -216,6 +216,7 @@ for (const size of SIZES) {
 
     await page.setViewportSize(size.box);
     await go(page, '/');
+    await openTodayRow(page, 'trends');
     const due = page.getByRole('region', { name: 'Your numbers' }).getByRole('button', { name: /^Fees due/ });
     await due.scrollIntoViewIfNeeded();
     await see(due.getByText(/₹2,000 written off \(plan cancelled\)/));

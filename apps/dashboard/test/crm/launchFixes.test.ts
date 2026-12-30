@@ -1,6 +1,6 @@
 /**
  * Launch audit 3 Nov 2026 (gym owner side): the UPI pay link, the longer-plan line in renewal
- * messages, "came in today with an ended plan or fees due", Monday's summary, and where an enquiry
+ * messages, "came in today" with an ended plan or fees due, Monday's summary, and where an enquiry
  * heard about the gym.
  */
 import { describe, expect, it } from 'vitest';
@@ -185,7 +185,7 @@ describe('the saving names the member’s own plan', () => {
   });
 });
 
-describe('came in today with an ended plan or fees due', () => {
+describe('came in today: their plan ended or fees are due', () => {
   const visit = (memberId: string, visitedOn = TODAY) => ({ id: `${memberId}${visitedOn}`, gymId: 'g', memberId, visitedOn, checkedInAt: 1, source: 'app' }) as Visit;
   it('lists ended plans first, then dues; ignores paid-up members and other days', () => {
     const views = [

@@ -31,6 +31,7 @@ import {
   openApp,
   openMember,
   openPageAfterSave,
+  openRequests,
   secondPhone,
   see,
   sell,
@@ -145,11 +146,12 @@ const row = (page, id) => page.locator(`[data-request-row="${id}"]`);
 const ask = (page, id) => row(page, id).getByTestId('plan-request-ask');
 
 /** Today, read fresh from the server. */
-async function freshToday(page) {
+async function freshToday(page, kind = 'plan-request') {
   await page.evaluate(() => {
     window.location.hash = '/';
   });
   await page.reload();
+  await openRequests(page, kind);
 }
 
 /** An online gym with one plan (Monthly, Rs 1,500) and one member. */
@@ -228,6 +230,7 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
     await sellByHand(page, 'Asha Verma');
     await open(page, 'Today');
     await page.setViewportSize(size.box);
+    await openRequests(page, 'plan-request');
     const r = row(page, REQ);
     await expect(r).toContainText('Renewed by Ramesh Sharma: 17 Oct 2026 - 16 Nov 2026.', { timeout: 15_000 });
     await expect(r).toContainText('This plan is fully paid, so there is nothing to collect.');
@@ -469,6 +472,7 @@ test('R-1182 phone: a pause at the front desk, 3 states', async ({ page, browser
 
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone, SIGN_IN_CODE);
+  await openRequests(desk, 'plan-request');
   await see(row(desk, REQ), { timeout: 15_000 });
   await expect(row(desk, REQ)).toContainText('Only the owner can approve a pause.');
   await expect(row(desk, REQ).getByTestId('plan-request-approve')).toHaveCount(0);
@@ -544,7 +548,7 @@ test('R-1182 phone: joined online, then sold a plan by hand: Approve and Make me
     id: 'pr_aaaaaaaaaaaaaaaaaaaa', ref: 'join-neha', kind: 'join', memberId: null, amountP: 150000, label: 'Joining: Monthly', note: '', upiId: null, payee: 'Shakti Gym', provider: 'razorpay', providerName: 'Razorpay',
     testMode: false, url: null, status: 'paid', failed: false, paidP: 150000, method: 'upi', paymentId: 'pay_JOIN1', paidAt: '2026-10-17T03:40:00.000Z', late: false, receiptNo: null, recorded: false, createdAt: '2026-10-17T03:30:00.000Z', expiresAt: null, said: false,
   });
-  await freshToday(page);
+  await freshToday(page, 'online-join');
   const card = page.locator('#needs-online-joins');
   await expect(card.getByRole('button', { name: 'Approve Neha Singh' })).toHaveCount(1, { timeout: 20_000 });
   const words = (name) => `${name} already has a plan that was sold at the desk: Monthly, until 16 Nov 2026. If you approve, they get one more plan. Do you want one more plan?`;

@@ -98,6 +98,7 @@ test('XJ2a owner sees the order the member cancelled', async ({ page }, testInfo
   const c = card(page, n);
   await expect(c).toContainText(`1 × ${TOWEL}`);
   await expect(c).toContainText('Cancelled by member');
+  // This is the Shop page. "1 new shop order to get ready" is a line of Today, so the two never stand on one page.
   await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(0);
   await shot(page, testInfo, 'xj2a-cancelled-by-member');
 });

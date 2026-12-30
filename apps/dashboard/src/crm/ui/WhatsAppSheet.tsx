@@ -74,7 +74,7 @@ export function WhatsAppSheet({
   const [lang, setLang] = useMessageLang();
   const kinds = useMemo(() => {
     // "Haven't seen you" only for a member on the Away list (logic/attendance.ts), the same rule as
-    // Visits → Losing the habit; "Years with us" only on the day they joined, a year or more ago.
+    // Visits → Stopped coming; "Years with us" only on the day they joined, a year or more ago.
     const away = atRiskList(snapshot.members, snapshot.memberships, snapshot.visits, today).some((r) => r.member.id === view.member.id);
     return messageKindsFor(view, isBirthdayToday(view.member.dateOfBirth, today), {
       away,

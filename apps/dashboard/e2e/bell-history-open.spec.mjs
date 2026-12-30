@@ -389,7 +389,7 @@ test('Phone with the AI Assistant on: its button never lies over the open bell',
   const t = await page.evaluate(() => Date.now());
   box.list.push(...historyItems(t));
   await page.reload();
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   const fab = fabOf(page);
   await expect(fab).toBeVisible({ timeout: 15_000 });
   await openHistory(page, tap);

@@ -151,6 +151,8 @@ describe('the translated screens are complete', () => {
       ...[true, false].flatMap((pagePart) =>
         getStartedSteps({ plans: [], members: [] }, new Set(), { pagePart, published: false, takenDown: false, pageNotNow: false, linkShared: false }).flatMap((s) => [s.title, s.hint]),
       ),
+      // R-1424: check-in by location, open and skipped.
+      ...[true, false].flatMap((skipped) => getStartedSteps({ plans: [], members: [] }, new Set(), null, { saved: false, skipped }).flatMap((s) => [s.title, s.hint])),
       ...QUICK_ACTIONS.map((a) => a.label),
       ...TILE_FILTERS.filter((f) => f !== 'visited-today').map(tileLabel),
       ...Object.values(STATE_LABEL),

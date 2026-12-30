@@ -244,6 +244,13 @@ describe('R-1007: one kind table for the bell groups', () => {
     expect(g.bellBand?.({ kind: 'fee_due', route: '/money/dues', at: Date.UTC(2026, 11, 12, 4, 0) }, now, true)).toBe('info');
   });
 
+  it('F658: "Stopped coming" is a job for its own day only, and its notice is the words of the server', () => {
+    const now = Date.UTC(2026, 11, 30, 6, 0); // 11:30 am in India
+    expect(g.bellBand?.({ kind: 'stopped_coming', route: '/attendance/risk', at: Date.UTC(2026, 11, 30, 4, 35) }, now)).toBe('today');
+    expect(g.bellBand?.({ kind: 'stopped_coming', route: '/attendance/risk', at: Date.UTC(2026, 11, 29, 4, 35) }, now)).toBe('info');
+    expect(g.BELL_VERB?.stopped_coming).toBe('See who');
+  });
+
   it('every job has one verb; news has none', () => {
     for (const k of GYM_ALERT_KINDS) {
       const verb = g.BELL_VERB?.[k];

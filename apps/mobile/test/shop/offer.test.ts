@@ -150,6 +150,13 @@ describe("the server's answers", () => {
     expect(a.me?.counted).toBe(6);
     expect(offersFromRow(JSON.parse(JSON.stringify(offersToRow(a))))).toEqual(a);
   });
+  it('R-1422: reads the biggest offer of the gym panel, and the smallest', () => {
+    // The gym panel lets an owner choose up to these numbers (apps/dashboard/test/crm/workoutOffer.test.ts, "never above what
+    // the member app can read"). An app that cannot read one of them shows no offer at all.
+    for (const [workouts, windowDays, rewardDays] of [[60, 90, 30], [2, 2, 1]]) {
+      expect(answer({ offer: { ...OFFER, workouts, windowDays, rewardDays } }).offer).toMatchObject({ workouts, windowDays, rewardDays });
+    }
+  });
   it('junk is null, never half a card', () => {
     for (const junk of [null, 'x', 1, [], {}, { ok: false }, { ok: true }, server({ canJoin: 'MAYBE' }), server({ offer: { id: 'o' } }), server({ me: { counted: 'six' } })]) {
       expect(offersFromRow(junk)).toBeNull();

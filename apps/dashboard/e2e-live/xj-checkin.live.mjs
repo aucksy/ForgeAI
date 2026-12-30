@@ -73,7 +73,17 @@ async function confirmTypedNumber(page, slot, member, testInfo, shotName) {
   }
   await openAsOwner(page, slot);
   const card = page.getByRole('region', { name: 'Numbers to confirm' });
-  await waitFor(page, () => card.isVisible(), { what: 'the "Numbers to confirm" card on Today', timeoutMs: 60_000 });
+  // F658 (R-1415): the numbers stand under their line of "Needs you", the last one of the list. The line opens them.
+  const line = page.locator('[data-job="phone-link"] > button');
+  await waitFor(
+    page,
+    async () => {
+      if (await card.isVisible()) return true;
+      if ((await line.count()) === 1 && !(await line.isVisible())) await page.getByTestId('needs-show-more').tap();
+      if (await line.isVisible()) await line.tap();
+      return card.isVisible();
+    },
+    { what: 'the "Numbers to confirm" card on Today', timeoutMs: 60_000 });
   await expect(card).toContainText(member.name);
   await expect(card).toContainText('typed this number at check-in. Is it their number?');
   const yes = card.getByRole('button', { name: new RegExp(`^Yes, it.s theirs: ${member.name} · `) });

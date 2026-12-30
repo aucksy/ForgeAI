@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { TODAY, addMember, expectFitsPhone, openApp, see, settle, sheet, startOnlineGym, themeByEvents } from './support.mjs';
+import { TODAY, addMember, expectFitsPhone, openApp, see, settle, sheet, startOnlineGym, themeByEvents, openRequests } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -161,6 +161,7 @@ for (const size of ['phone', 'computer']) {
         await go(page, '/');
         await page.reload();
         const request = page.locator('[data-request-row="ask-zoya"]');
+        await openRequests(page, 'desk-ask');
         await see(request, { timeout: 15_000 });
 
         // Scroll to her row, tap, confirm.

@@ -30,6 +30,8 @@ import {
   expectFitsPhone,
   installAlertInbox,
   openApp,
+  openRequests,
+  openTodayRow,
   openSettings,
   secondPhone,
   see,
@@ -288,9 +290,13 @@ async function lookEverywhere(page, asha, end, name) {
   await collect.getByRole('button', { name: 'Cancel' }).click();
   await expect(collect).toBeHidden();
 
-  // Today: the fee rows, "Came in today with an ended plan or fees due", and "Talk to these members" (her plan ends).
+  // Today: her lines "came in today" and "fees due today", and her place in the rows "Plans to renew" and "Fees to collect".
   await go(page, '/');
-  await expect(mark(page.getByRole('main'))).toHaveText([SHORT, SHORT, SHORT], { timeout: 15_000 });
+  await expect(mark(page.getByTestId('needs-you-came-in'))).toHaveText(SHORT, { timeout: 15_000 });
+  await expect(mark(page.getByTestId('fees-due-today'))).toHaveText(SHORT);
+  await openTodayRow(page, 'renew');
+  await openTodayRow(page, 'dues');
+  await expect(mark(page.getByRole('main'))).toHaveText([SHORT, SHORT, SHORT, SHORT], { timeout: 15_000 });
   await shot(page, `${name}-today`);
   await go(page, '/numbers/renewals');
   await expect(mark(page.getByRole('main'))).toHaveText([SHORT], { timeout: 15_000 });
@@ -541,6 +547,7 @@ test('R-1183 phone: a renewal request on Today and the payment and renewal cards
   await go(page, '/');
   await page.reload();
   const row = (id) => page.locator(`[data-request-row^="${id}"]`);
+  await openRequests(page, 'plan-request');
   await see(row('1a2b3c4d'), { timeout: 15_000 });
   await expect(row('1a2b3c4d')).toContainText('Asha Verma');
   await expect(line(page)).toHaveCount(0); // nothing was refused yet
@@ -554,6 +561,7 @@ test('R-1183 phone: a renewal request on Today and the payment and renewal cards
 
   // Today: the line on her request, beside Approve; none on his.
   await go(page, '/');
+  await openRequests(page, 'plan-request');
   await see(row('1a2b3c4d').getByTestId('plan-request-approve'), { timeout: 15_000 });
   await expect(line(row('1a2b3c4d'))).toHaveText(LINE + OWNER_END);
   await see(row('2b3c4d5e').getByTestId('plan-request-approve'));

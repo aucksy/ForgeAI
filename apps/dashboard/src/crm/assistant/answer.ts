@@ -1,7 +1,7 @@
 /**
  * F201 (03-design §2 A): the "ask" tools, answered HERE in the browser from the gym's own records. The AI only
  * picks the report and its filters; every number below comes from the function the rest of the panel already
- * uses for it (the same Dues list, the same "Losing the habit" rule, the same week numbers), so the assistant
+ * uses for it (the same Dues list, the same "Stopped coming" rule, the same week numbers), so the assistant
  * can never disagree with a page. Free: no credit, no server. PURE.
  */
 import type { CrmSnapshot } from '../data/adapter';
@@ -364,7 +364,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
             )
           : oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
       } else {
-        // The same list as Visits -> Losing the habit.
+        // The same list as Visits -> Stopped coming.
         const ids = stoppedComingOn(s.members, s.memberships, s.visits, today).map((r) => r.member.id);
         const byId = new Map(views.map((v) => [v.member.id, v]));
         group = ids.map((id) => byId.get(id)).filter((v): v is MemberView => v !== undefined);
