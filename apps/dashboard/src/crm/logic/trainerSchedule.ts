@@ -2,7 +2,7 @@
  * F105 "Trainer profiles and schedules" (plan docs/plans/F105-trainer-profiles.md; server
  * supabase/migrations/0065_trainer_schedule.sql, NOT APPLIED). PURE: the server's answer read defensively, the
  * week and its time grid, working hours, the clash rules the desk sees BEFORE pressing Book (the server checks
- * the same ones again, except classes left, which only the app can count), each trainer's personal-training
+ * the same ones again, classes left too since 0232), each trainer's personal-training
  * members with classes left, and every word on the screen.
  *
  * Words: never "session" to the reader (member-words): "personal-training classes left".
@@ -403,8 +403,8 @@ export function scheduleErrorWords(err: unknown, trainerName = 'This trainer'): 
   const t = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err);
   if (/\bTRAINER_BUSY\b/.test(t)) return `${trainerName} was just booked at this time on another screen. Pick another time.`;
   if (/\bMEMBER_BUSY\b/.test(t)) return 'This member was just booked at this time on another screen. Pick another time.';
-  // R-1421 (0232): the last class was booked on another screen a moment ago.
-  if (/\bNO_CLASSES\b/.test(t)) return 'The last personal-training class of this member was just booked on another screen. Sell more first, or cancel a booking.';
+  // R-1421 (0232): another screen booked the last class, marked one, or a pack ended; a pack sold here may still be on its way.
+  if (/\bNO_CLASSES\b/.test(t)) return 'All the personal-training classes this member has left are already booked. Sell more first, or cancel a booking. If you sold a pack just now, try again in a minute.';
   if (/\bOUTSIDE_HOURS\b/.test(t)) return `This is outside ${trainerName}’s working hours.`;
   if (/\bPAST\b/.test(t)) return TRAINER_WORDS.past;
   if (/\bTOO_FAR\b/.test(t)) return TRAINER_WORDS.tooFar;

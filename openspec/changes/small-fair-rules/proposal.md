@@ -10,15 +10,15 @@
 **What it is.** Three rules of the server, in one small file.
 **After:**
 1. HQ presses "Un-pause" on a gym: the gym gets back the status it had before the pause.
-2. Two people at the desk book the last personal-training class of one member at the same moment: the first one gets it. The second one reads "The last personal-training class of this member was just booked on another screen. Sell more first, or cancel a booking."
-3. AI Assistant: the credit comes back when the work was not saved. When the work is there, the task counts as done.
+2. Two people at the desk book the last personal-training class of one member at the same moment: the first one gets it. The second one reads "All the personal-training classes this member has left are already booked. Sell more first, or cancel a booking. If you sold a pack just now, try again in a minute.", and sees the other booking in the schedule.
+3. AI Assistant: the credit comes back when the work was not saved. When the work is there and only the answer was lost, the card says "This was saved."
 **Cost.** Rs 0. One small database file, which waits for your yes. No app release.
 **Questions for you.** None now.
 
 ### Who sees what
 | Who | Sees | Can do |
 | --- | --- | --- |
-| HQ | The status from before the pause | Mark the gym as checked, as before |
+| HQ | The status from before the pause; a second press of "Un-pause" changes nothing | Mark the gym as checked, as before |
 | Owner | A clear line when the last class is taken; true AI credits | Sell a pack, or cancel a booking |
 | Front desk | The same line when the last class is taken | Sell a pack, or cancel a booking |
 | Trainer | The same bookings | As before |
@@ -58,4 +58,4 @@ The page counted or decided, and the server did not look at its own rows. Stage:
 - `small-fair-rules`: the status after a pause, the last class, and the credit of an AI task come from the server's own rows.
 
 ## Impact
-supabase/migrations/0232_small_fair_rules.sql; apps/dashboard/src/crm/assistant/execute.ts; apps/dashboard/src/crm/logic/trainerSchedule.ts.
+supabase/migrations/0232_small_fair_rules.sql; apps/dashboard/src/crm/assistant/execute.ts; apps/dashboard/src/crm/logic/trainerSchedule.ts; ui/screens/Trainers.tsx; lang/hinglish.ts; apps/hq/public/app.js; docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md.

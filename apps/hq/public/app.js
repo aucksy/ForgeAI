@@ -637,7 +637,7 @@ async function gymPage(id, flash = '', ownerBack = null) {
       await gymPage(id, 'The gym is paused.');
     }, { tone: 'danger', out, sure: () => `Pause ${g.name}? Nobody at the gym can add or change anything until you un-pause it.` })));
   } else {
-    statusActions.push(action('Un-pause the gym', async () => { await api('/api/gym/status', { gymId: id, status: 'active' }); await gymPage(id, 'The gym is working again.'); }, { out }));
+    statusActions.push(action('Un-pause the gym', async () => { await api('/api/gym/status', { gymId: id, status: 'active', reason: 'Un-pause' }); await gymPage(id, 'The gym is working again.'); }, { out }));
   }
 
   const reset = resetCard(g, id, ownerBack);

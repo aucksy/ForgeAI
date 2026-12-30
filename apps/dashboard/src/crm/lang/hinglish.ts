@@ -1600,6 +1600,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'A member with this mobile number already exists.': 'Is mobile number ka member pehle se hai.',
   'You have no AI credits left. Ask MettleUp for credits to send this.': 'Aapke AI credits khatam ho gaye. Ise bhejne ke liye MettleUp se credits maango.',
   'This was done already.': 'Yeh pehle hi ho chuka hai.',
+  'This was saved.': 'Yeh save ho gaya.',
   'The AI credits could not be checked. Check the internet and try again.': 'AI credits check nahi ho paaye. Internet check karke phir try karo.',
   'Birthdays today: {n}': 'Aaj birthday: {n}',
   // R-608 (owner, 16 Nov 2026): the automatic birthday wish is on, so only the members it will not reach.

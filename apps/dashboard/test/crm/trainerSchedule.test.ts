@@ -272,7 +272,7 @@ describe('the server’s answer', () => {
   it('turns the server’s refusals into plain words', () => {
     expect(scheduleErrorWords(new Error('TRAINER_BUSY'), 'Rohit')).toBe('Rohit was just booked at this time on another screen. Pick another time.');
     // R-1421 (0232): two desks, one class left.
-    expect(scheduleErrorWords(new Error('NO_CLASSES'))).toBe('The last personal-training class of this member was just booked on another screen. Sell more first, or cancel a booking.');
+    expect(scheduleErrorWords(new Error('NO_CLASSES'))).toBe('All the personal-training classes this member has left are already booked. Sell more first, or cancel a booking. If you sold a pack just now, try again in a minute.');
     expect(scheduleErrorWords({ message: 'OWNER_ONLY' })).toBe('Only the gym owner can do this.');
     expect(scheduleErrorWords(new Error('Failed to fetch'))).toBeNull();
   });

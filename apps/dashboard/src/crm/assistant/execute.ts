@@ -9,6 +9,7 @@
  * A step that already saved is never saved again when the owner tries the task again.
  */
 import { isPlanChanged } from '../logic/deskAsk';
+import { addDays } from '../logic/dates';
 import { oneOrMany } from '../logic/plural';
 import { enquiriesFindPath, validateEnquiry } from '../logic/enquiries';
 import { validateMember } from '../logic/members';
@@ -121,7 +122,7 @@ async function once(stepKey: string, run: () => Promise<string>): Promise<string
 /** The server's error code in an RPC error ("NO_CREDITS"), or ''. */
 export function errorCode(err: unknown): string {
   const text = err instanceof Error ? err.message : typeof err === 'object' && err ? String((err as { message?: unknown }).message ?? '') : String(err ?? '');
-  return /\b(NO_CREDITS|ALREADY_SPENT|ALREADY_REFUNDED|ALREADY_DONE|TOO_LATE|NOT_FOUND|SUSPENDED|INVALID|TOO_MANY|BAD_KEY)\b/.exec(text)?.[1] ?? '';
+  return /\b(NO_CREDITS|ALREADY_SPENT|ALREADY_REFUNDED|ALREADY_DONE|TASK_DONE|TOO_LATE|NOT_FOUND|SUSPENDED|INVALID|TOO_MANY|BAD_KEY)\b/.exec(text)?.[1] ?? '';
 }
 
 const CALM_FAIL = 'This did not save. Check the internet and try again.';
@@ -326,7 +327,7 @@ function resultOf(task: Task): Record<string, unknown> {
     drafts: task.drafts.map((d) => ({
       tool: d.tool,
       requestId: d.requestId,
-      ...(d.tool === 'extend' ? { membershipId: d.membershipId } : {}),
+      ...(d.tool === 'extend' && d.seenEndsOn ? { membershipId: d.membershipId, endsOn: addDays(d.seenEndsOn, d.days) } : {}),
       ...(d.tool === 'draft_message' ? { once: sendAction(d.requestId) } : {}),
     })),
   };
@@ -384,6 +385,16 @@ async function run(task: Task, d: PlanData, deps: ExecuteDeps): Promise<ExecuteR
           if (errorCode(err) === 'ALREADY_REFUNDED') {
             refunded = true;
             paidTasks.delete(taskId);
+          } else if (errorCode(err) === 'TASK_DONE') {
+            // R-1421 (0232): only the answer of the save was lost; the server found all of the work. A message is asked once
+            // more: its once-only id gives the first answer, and the members without the app still get to the WhatsApp list.
+            const found: StepResult | null = dr.tool === 'draft_message'
+              ? await runStep(dr, d, deps).catch(() => null)
+              : { tool: dr.tool, ok: true, words: line('This was saved.') };
+            if (found?.ok) {
+              steps[steps.length - 1] = found;
+              continue;
+            }
           } else console.warn('[assistant] refund failed', taskId, err);
         }
       }

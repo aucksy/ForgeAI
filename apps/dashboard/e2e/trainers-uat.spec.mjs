@@ -17,7 +17,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, addMember, addPlan, expectFitsPhone, open, openApp, secondPhone, see, sell, sheet, signIn, startOnlineGym } from './support.mjs';
+import { DESK, Refusal, addDeskPerson, addMember, addPlan, expectFitsPhone, open, openApp, secondPhone, see, sell, sheet, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -391,6 +391,39 @@ test('R-1267: a lost answer, another desk, a started session and a member with n
   await book.getByRole('button', { name: 'Book', exact: true }).tap();
   await see(page.getByText('Booked: Bilal Khan with Rohit Sharma, Sat 17 Oct, 8:00 pm to 9:00 pm.'));
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+// R-1421 (0232): one class left, and another desk books it while this sheet is open.
+test('R-1421: the last class goes to one desk; the other one reads why and sees the booking', async ({ page }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await sell(page, { received: '1500' });
+  ptPack(server, 'Asha Verma', { classes: 3, used: 2, trainer: 'Rohit' });
+  server.scheduleServer = true;
+  server.ptTrainers = [{ id: 'st-rohit', name: 'Rohit Sharma' }];
+  const main = page.getByRole('main');
+  await page.reload();
+  await go(page, '/trainers/st-rohit');
+  await see(page.getByRole('heading', { name: 'Rohit Sharma', exact: true }));
+  await main.getByRole('button', { name: 'Book with Rohit Sharma' }).tap();
+  const book = sheet(page, 'Book personal training');
+  await book.getByRole('button', { name: /^Asha Verma/ }).tap();
+  await book.getByLabel('Start time').selectOption({ label: '5:00 pm' });
+  // The other desk is faster; the server has the rule of 0232.
+  server.ptBookings.push({ id: 'pt-other-desk', trainerId: 'st-rohit', memberId: rosterIdOf(server, 'Asha Verma'), day: '2026-10-17', start: 1140, length: 60, byName: 'Desk', requestId: null, cancelled: false });
+  const answer = server.answer.bind(server);
+  server.answer = (fn, args) => {
+    if (fn === 'owner_book_pt') throw new Refusal('NO_CLASSES');
+    return answer(fn, args);
+  };
+  await book.getByRole('button', { name: 'Book', exact: true }).tap();
+  await expect(book.getByTestId('book-problem')).toContainText('All the personal-training classes this member has left are already booked.');
+  await shot(page, 'r1421-phone-last-class', false);
+  await book.getByRole('button', { name: 'Close' }).first().tap();
+  await see(main.getByRole('button', { name: /7:00 pm to 8:00 pm/ }));
+  expect(server.ptBookings).toHaveLength(1);
 });
 
 // R-1267: the message always goes to the person and in the language it is about, also in the rare cases.

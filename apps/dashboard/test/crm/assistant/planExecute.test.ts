@@ -6,6 +6,7 @@ import type { Action, ToolInputs } from '../../../src/crm/assistant/catalogue';
 import { cardsFor, chooseOnCard } from '../../../src/crm/assistant/conversation';
 import { executeTask, resetExecuteMemory, saveTask, type AssistWriter, type ExecuteDeps } from '../../../src/crm/assistant/execute';
 import { UNREAD_AMOUNT, UNREAD_AMOUNT_WORDS, checkDraft, messageReach, messageWords, pickedPlan, planAction, type AddMemberDraft, type Draft, type MessageDraftA, type PlanData, type RenewDraft } from '../../../src/crm/assistant/plan';
+import { addDays } from '../../../src/crm/logic/dates';
 import { unpaidForMembership } from '../../../src/crm/logic/membership';
 import { formatINR } from '../../../src/crm/logic/money';
 import type { PayRequest } from '../../../src/crm/pay/payApi';
@@ -465,11 +466,14 @@ describe('doing a confirmed task', () => {
     expect(sent.once.startsWith(`${String(first.once)}-`)).toBe(true);
     const ext = draftOf({ tool: 'extend', input: { member: 'Pooja', days: 7, reason: 'travel' } });
     await executeTask({ id: 't-look-2', drafts: [ext] }, d, deps);
-    expect(resultSent(1).drafts[0]).toEqual({ tool: 'extend', requestId: ext.requestId, membershipId: (ext as { membershipId?: string }).membershipId });
+    expect(resultSent(1).drafts[0]).toEqual({
+      tool: 'extend', requestId: ext.requestId, membershipId: (ext as { membershipId?: string }).membershipId,
+      endsOn: addDays((ext as { seenEndsOn: string }).seenEndsOn, 7),
+    });
     expect((ext as { membershipId?: string }).membershipId).toBeTruthy();
   });
 
-  it('the server found the work: no credit comes back, and the next try takes none', async () => {
+  it('the server found the work: the card says that it was saved, and nothing is asked again', async () => {
     const asked: string[] = [];
     const { deps, writer } = fakeDeps({
       rpc: vi.fn(async (fn: string) => {
@@ -480,9 +484,28 @@ describe('doing a confirmed task', () => {
     });
     (writer.addExpense as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => { throw new Error('offline'); });
     const expense = draftOf({ tool: 'add_expense', input: { amount: 1500, category: 'repairs', date: '', method: 'none', note: '' } });
-    expect(await executeTask({ id: 't-look-3', drafts: [expense] }, d, deps)).toMatchObject({ ok: false, refunded: false, paid: true });
+    const r = await executeTask({ id: 't-look-3', drafts: [expense] }, d, deps);
+    expect(r).toMatchObject({ ok: true, balance: 41 });
+    expect(r.steps).toEqual([{ tool: 'add_expense', ok: true, words: { text: 'This was saved.' } }]);
     expect(await executeTask({ id: 't-look-3', drafts: [expense] }, d, deps)).toMatchObject({ ok: true });
+    expect(writer.addExpense).toHaveBeenCalledTimes(1);
     expect(asked).toEqual(['owner_ai_spend', 'owner_ai_refund']);
+  });
+
+  it('a message whose answer was lost: asked once more with the same id, and the WhatsApp list still opens', async () => {
+    const { deps, calls } = fakeDeps({
+      rpc: vi.fn(async (fn: string) => {
+        if (fn === 'owner_ai_refund') throw new Error('TASK_DONE');
+        return { balance: 41 } as never;
+      }) as unknown as ExecuteDeps['rpc'],
+    });
+    const send = deps.sendMessage as unknown as ReturnType<typeof vi.fn>;
+    send.mockImplementationOnce(async () => { throw new Error('offline'); });
+    const msg = draftOf(message({ audience: { group: 'members', days: 0, plan: '', batch: '', trainer: '', names: ['Preeti', 'Pooja'] } }));
+    expect(await executeTask({ id: 't-look-4', drafts: [msg] }, d, deps)).toMatchObject({ ok: true });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][2].once).toBe(send.mock.calls[0][2].once);
+    expect(calls).toEqual(['sendMessage', 'queueWhatsApp']);
   });
 
   it('R-1253: a group message is sent with its members without the app; a message to everyone without them', async () => {

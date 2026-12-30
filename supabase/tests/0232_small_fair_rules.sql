@@ -45,6 +45,9 @@ begin
   r := public.hq_set_gym_status(hq, a, 'active', null);
   checks := checks + 1; fails := fails || pg_temp.t232_is('1new stays new', (select status from public.gyms where gym_id = a), 'trial');
   checks := checks + 1; fails := fails || pg_temp.t232_is('1word in log', (select action || '/' || (detail->>'from') || '/' || (detail->>'to') from public.hq_audit where gym_id = a order by audit_id desc limit 1), 'restore_gym/suspended/trial');
+  -- A second press of "Un-pause" (a lost answer, a second tab) changes nothing.
+  r := public.hq_set_gym_status(hq, a, 'active', 'Un-pause');
+  checks := checks + 1; fails := fails || pg_temp.t232_is('1second press', (select status from public.gyms where gym_id = a) || (select count(*) from public.hq_audit where gym_id = a and action = 'approve_gym'), 'trial0');
   -- HQ can still mark it as checked, and then a pause keeps that.
   perform public.hq_set_gym_status(hq, a, 'active', null);
   checks := checks + 1; fails := fails || pg_temp.t232_is('1checked', (select status from public.gyms where gym_id = a), 'active');
@@ -52,10 +55,10 @@ begin
   perform public.hq_set_gym_status(hq, a, 'active', null);
   checks := checks + 1; fails := fails || pg_temp.t232_is('1checked stays', (select status from public.gyms where gym_id = a), 'active');
   -- A pause that HQ's log does not know: as before.
-  perform public.hq_set_gym_status(hq, b, 'active', null);
-  perform public.hq_set_gym_status(hq, b, 'suspended', 'Test of the pause');
-  delete from public.hq_audit where gym_id = b;
-  perform public.hq_set_gym_status(hq, b, 'active', null);
+  perform set_config('forgeai.hq', 'on', true);
+  update public.gyms set status = 'suspended' where gym_id = b;
+  perform set_config('forgeai.hq', 'off', true);
+  perform public.hq_set_gym_status(hq, b, 'active', 'Un-pause');
   checks := checks + 1; fails := fails || pg_temp.t232_is('1no log', (select status from public.gyms where gym_id = b), 'active');
 
   -- ---------------------------------------------------------------- B. the last class
@@ -80,6 +83,16 @@ begin
   for i in 1..3 loop
     checks := checks + 1; fails := fails || pg_temp.t232_is('2two packs ' || i, pg_temp.t232_try(format('select public.owner_book_pt(%L, %L, %L, %L::date, 720, 60, false, null)', 't232-desk', tr, 'm-two', tm + i)), case when i < 3 then 'ok' else 'NO_CLASSES' end);
   end loop;
+  -- A pack that is cancelled, over or not started gives no class; a class of the past takes none.
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (a, 'member', 'm-mix', '{"fullName":"Ravi Mehta","phone":"+919829023204"}', 1),
+    (a, 'membership', 'k-mix', pack || '{"memberId":"m-mix","ptSessions":1}', 1),
+    (a, 'membership', 'k-mix-c', pack || '{"memberId":"m-mix","ptSessions":5,"cancelled":true}', 1),
+    (a, 'membership', 'k-mix-o', jsonb_build_object('memberId', 'm-mix', 'ptSessions', 5, 'startsOn', to_char(td - 60, 'YYYY-MM-DD'), 'endsOn', to_char(td - 1, 'YYYY-MM-DD')), 1),
+    (a, 'membership', 'k-mix-f', jsonb_build_object('memberId', 'm-mix', 'ptSessions', 5, 'startsOn', to_char(td + 10, 'YYYY-MM-DD'), 'endsOn', to_char(td + 60, 'YYYY-MM-DD')), 1);
+  insert into public.gym_pt_bookings(gym_id, staff_id, roster_id, day, start_min, length_min) values (a, tr, 'm-mix', td - 1, 600, 60);
+  checks := checks + 1; fails := fails || pg_temp.t232_is('2past class', pg_temp.t232_try(format('select public.owner_book_pt(%L, %L, %L, %L::date, 1020, 60, false, null)', 't232-desk', tr, 'm-mix', tm)), 'ok');
+  checks := checks + 1; fails := fails || pg_temp.t232_is('2only the running pack', pg_temp.t232_try(format('select public.owner_book_pt(%L, %L, %L, %L::date, 1020, 60, false, null)', 't232-desk', tr, 'm-mix', tm + 1)), 'NO_CLASSES');
   -- No class left at all: as before.
   checks := checks + 1; fails := fails || pg_temp.t232_is('2none left', pg_temp.t232_try(format('select public.owner_book_pt(%L, %L, %L, %L::date, 900, 60, false, null)', 't232-desk', tr, 'm-none', tm)), 'ok');
   checks := checks + 1; fails := fails || pg_temp.t232_is('2none left again', pg_temp.t232_try(format('select public.owner_book_pt(%L, %L, %L, %L::date, 960, 60, false, null)', 't232-desk', tr, 'm-none', tm)), 'ok');
@@ -95,9 +108,11 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t232_is('3no mark', pg_temp.t232_back(a, '{"drafts":[{"tool":"add_member","requestId":"rq-t232-mem-1"}]}', 'member', 'm-9', '{"fullName":"Chand Rao"}'), 'ok');
   -- Two things in one task and only one is there: the task did not finish.
   checks := checks + 1; fails := fails || pg_temp.t232_is('3half', pg_temp.t232_back(a, '{"drafts":[{"tool":"add_enquiry","requestId":"rq-t232-enq-1"},{"tool":"add_expense","requestId":"rq-t232-exp-1"}]}', 'enquiry', 'q-1', '{"requestId":"rq-t232-enq-1"}'), 'ok');
-  checks := checks + 1; fails := fails || pg_temp.t232_is('3days saved', pg_temp.t232_back(a, '{"drafts":[{"tool":"extend","requestId":"rq-t232-ext-1","membershipId":"k-8"}]}', 'membership', 'k-8', '{"memberId":"m-8"}'), 'TASK_DONE');
+  checks := checks + 1; fails := fails || pg_temp.t232_is('3days saved', pg_temp.t232_back(a, '{"drafts":[{"tool":"extend","requestId":"rq-t232-ext-1","membershipId":"k-8","endsOn":"2027-03-08"}]}', 'membership', 'k-8', '{"memberId":"m-8","endsOn":"2027-03-08"}'), 'TASK_DONE');
+  -- The plan changed, but not to the day that the task asked for: that is other work.
+  checks := checks + 1; fails := fails || pg_temp.t232_is('3other days', pg_temp.t232_back(a, '{"drafts":[{"tool":"extend","requestId":"rq-t232-ext-3","membershipId":"k-8","endsOn":"2027-03-15"}]}', 'membership', 'k-8', '{"memberId":"m-8","endsOn":"2027-03-10"}'), 'ok');
   update public.crm_records set updated_at = now() - interval '1 hour' where gym_id = a and id = 'k-8';
-  checks := checks + 1; fails := fails || pg_temp.t232_is('3days not saved', pg_temp.t232_back(a, '{"drafts":[{"tool":"extend","requestId":"rq-t232-ext-2","membershipId":"k-8"}]}', null, null, null), 'ok');
+  checks := checks + 1; fails := fails || pg_temp.t232_is('3days not saved', pg_temp.t232_back(a, '{"drafts":[{"tool":"extend","requestId":"rq-t232-ext-2","membershipId":"k-8","endsOn":"2027-03-10"}]}', null, null, null), 'ok');
   insert into public.once_keys(scope, gym_id, actor, key, state, at) values ('owner_send_message', a, 'owner', 'ai1111111122222222-33333333', 'done', now());
   checks := checks + 1; fails := fails || pg_temp.t232_is('3message sent', pg_temp.t232_back(a, '{"drafts":[{"tool":"draft_message","requestId":"rq-t232-msg-1","once":"ai1111111122222222"}]}', null, null, null), 'TASK_DONE');
   checks := checks + 1; fails := fails || pg_temp.t232_is('3message not sent', pg_temp.t232_back(a, '{"drafts":[{"tool":"draft_message","requestId":"rq-t232-msg-2","once":"ai4444444422222222"}]}', null, null, null), 'ok');

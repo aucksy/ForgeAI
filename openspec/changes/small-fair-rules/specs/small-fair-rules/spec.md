@@ -7,6 +7,10 @@ The server SHALL give an un-paused gym the status that HQ's log holds from befor
 - **WHEN** HQ pauses a gym with the status "trial" and un-pauses it
 - **THEN** its status is "trial", also when it was paused two times
 
+#### Scenario: S1b a second press
+- **WHEN** "Un-pause" is pressed again on a gym that works already
+- **THEN** nothing changes and nothing is written in the log
+
 #### Scenario: S2 a checked gym
 - **WHEN** HQ pauses a checked gym and un-pauses it
 - **THEN** its status is "active"
@@ -20,7 +24,7 @@ The server SHALL refuse a booking with NO_CLASSES when classes are left and all 
 
 #### Scenario: S4 two desks, one class
 - **WHEN** a second desk books the member's last class after the first desk
-- **THEN** the second booking is refused, and the panel says that the last class was just booked on another screen
+- **THEN** the second booking is refused, the panel says that all classes left are already booked, and the schedule shows the first booking
 
 #### Scenario: S5 the class is free again
 - **WHEN** the first booking is cancelled
@@ -35,7 +39,7 @@ The server SHALL answer TASK_DONE when every part of the task is saved since its
 
 #### Scenario: S7 the work was saved
 - **WHEN** the answer of a save was lost and the panel asks for the credit
-- **THEN** the server keeps it, and the next try of the same task takes no second credit
+- **THEN** the server keeps it, and the card says "This was saved."
 
 #### Scenario: S8 the work was not saved, or only a part of it
 - **WHEN** a part of the task is not there, or the server cannot recognise it

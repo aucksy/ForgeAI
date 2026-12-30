@@ -216,3 +216,6 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   clip go back to the day's speaking time, for at most 20 clips a day; a clip that is not sound keeps its seconds used. The credits are the same.
 - 28 Dec 2026, R-1392: a how-to question goes along to Help and feedback: the box there starts with it, and nothing is sent by itself. When the free
   questions of the day are used up, a whole line above the ask box says so. The AI's tools and the credits are the same. No new data goes to any AI.
+- 30 Dec 2026, R-1421: the credit of a task comes back when its work was not saved. When only the answer was lost, the server finds the work and the
+  card says "This was saved." For that the panel sends the plan's new last day and the once-only id of a message with the task. The AI's tools and
+  the credits are the same. No new data goes to any AI. The server part (file 0232) is not live yet.

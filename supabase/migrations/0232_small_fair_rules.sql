@@ -5,12 +5,14 @@
 --
 -- WHAT.
 --   A. hq_set_gym_status: "Un-pause" gives the gym back the status it had before the pause (HQ's own log says which).
---      No such line in the log: "active", as before.
+--      No such line in the log: "active", as before. HQ's button says "Un-pause" as its reason: on a gym that is not paused
+--      it changes nothing (a second press, a second tab).
 --   B. owner_book_pt: personal-training classes booked from now on are at most the classes left (NO_CLASSES). The bookings
 --      of a gym are decided one after the other already. A member with no class left at all: as before (the panel asks
 --      the desk to sell first; the server lets it pass).
 --   C. owner_ai_refund: the server looks if the work of the task is there, saved since its credit was taken (TASK_DONE).
 --      A task that the server cannot recognise (a member without a plan, a workout or diet plan): as before.
+-- ORDER. The gym panel and HQ of the same commit go live BEFORE this file: they have the words for NO_CLASSES and TASK_DONE.
 -- SAFE. No table, row or right changes. Each swap adds lines at one place of the live text, and stops when that place is
 --   not there exactly once.
 -- UNDO. A: run hq_set_gym_status of 0027. B: run owner_book_pt of 0065. C: run owner_ai_refund of 0071, then
@@ -33,6 +35,7 @@ create or replace function public._ai_task_saved(p_gym uuid, p_task uuid, p_sinc
         when d.v->>'tool' = 'extend' then
           exists (select 1 from public.crm_records r
                    where r.gym_id = p_gym and r.kind = 'membership' and r.id = d.v->>'membershipId' and not r.deleted
+                     and r.data->>'endsOn' = d.v->>'endsOn'
                      and r.updated_at >= p_since)
         else
           exists (select 1 from public.crm_records r
@@ -60,6 +63,7 @@ declare
     '  -- The refund belongs to the spend''s month, so "free left" of that month comes back too.'];
   v_add text[] := array[
     $a$  -- 0232: "Un-pause" gives back the status from before the pause.
+  if p_status = 'active' and cur <> 'suspended' and why = 'Un-pause' then return public._hq_gym_counts(p_gym); end if;
   if cur = 'suspended' and p_status = 'active' then
     p_status := coalesce((select a.detail->>'from' from public.hq_audit a
                            where a.gym_id = p_gym and a.action = 'suspend_gym' and a.detail->>'from' in ('trial', 'active')

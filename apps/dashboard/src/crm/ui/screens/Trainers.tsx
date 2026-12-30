@@ -512,6 +512,7 @@ function WeekCalendar({ schedule, ownerKey, week, setWeek, reload, toast }: Week
           start={booking}
           days={days}
           onClose={() => setBooking(null)}
+          reload={reload}
           onBooked={async (t) => {
             setBooking(null);
             tellOr(t);
@@ -559,6 +560,7 @@ function BookSheet({
   days,
   onClose,
   onBooked,
+  reload,
 }: {
   schedule: TrainerSchedule;
   ownerKey: string;
@@ -566,6 +568,8 @@ function BookSheet({
   days: readonly DateISO[];
   onClose: () => void;
   onBooked: (tell: PtTell) => Promise<void>;
+  /** Reads the week again, so the desk sees the booking that took the last class (R-1421). */
+  reload: () => Promise<void>;
 }) {
   const { today } = useCrm();
   const nowMin = useNowMin();
@@ -653,6 +657,7 @@ function BookSheet({
       triedBefore.current = true;
       if (/\bOUTSIDE_HOURS\b/.test(String((e as { message?: unknown })?.message ?? e))) setWarnOutside(true);
       else setProblem(failWords(e, trainer.name));
+      if (/\bNO_CLASSES\b/.test(String((e as { message?: unknown })?.message ?? e))) void reload();
     } finally {
       setBusy(false);
     }
@@ -1031,6 +1036,7 @@ function TrainerPage({ schedule, trainer, ownerKey, week, setWeek, reload, toast
           start={booking}
           days={days}
           onClose={() => setBooking(null)}
+          reload={reload}
           onBooked={async (t) => {
             setBooking(null);
             tellOr(t);
