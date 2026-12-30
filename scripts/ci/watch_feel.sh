@@ -1448,6 +1448,16 @@ d_offer_late() { # name json: a rest with the button; the phone's item goes out 
   if ! d_wait 20 d_line "diag .* qa-workout seq $DSEQ"; then D_LATE="the item did not come"; return 1; fi
   return 0
 }
+d_box_reopen() { # HOME while the box is open, then MettleUp in the normal way. 0 = the watch showed both
+  # Not e_reopen: MettleUp's own "stop" line came already when the box covered it (run 52745205135).
+  adb shell input keyevent KEYCODE_HOME || true
+  d_wait 12 e_away || return 1
+  if e_box; then return 1; fi
+  sleep 2
+  d_mark
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  d_wait 12 d_line 'diag .* resume '
+}
 d_offer_back() { # name: the next rest, with the answers that are saved on the watch now. 0 = the button is there again
   KEEP_UI=1 D_OFFER_ONLY=1 d_offer_open "$1" 'turn on steps'
 }
@@ -1515,13 +1525,14 @@ d_rest_offer_more() {
     d_until 15 d-offer-new-set set rest logged || true
     d_pic d-offer-new-set
     if e_box; then result K-rest-offer-new FAIL "a new workout began, and the box still stands over it (picture d-offer-new-set)"
-    elif [ "$D_IS" != "set" ]; then result K-rest-offer-new INFO "not decided: the first set was not read after the box (screen: $D_IS)"
+    # The rest of [load] names no workout of its own, so it may go on: its page or the first set, both without the box.
+    elif [ "$D_IS" != "set" ] && [ "$D_IS" != "rest" ]; then result K-rest-offer-new INFO "not decided: no page of the workout was read after the box (screen: $D_IS)"
     else d_offer_unsaved K-rest-offer-new d-offer-new "a new workout"; fi
   fi
   # They leave to the watch face and open MettleUp again.
   if ! d_offer_open d-offer-again 'turn on steps'; then
     result K-rest-offer-again INFO "not decided: step $D_OFFER_STEP, screen $D_IS"
-  elif ! e_reopen; then
+  elif ! d_box_reopen; then
     result K-rest-offer-again INFO "not decided: the watch's log does not show that MettleUp was left and came back"
   else
     d_until 15 d-offer-again-rest rest set logged || true
