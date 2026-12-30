@@ -60,7 +60,6 @@ export const CHECKIN_SPOT_WORDS = {
   notHere: 'Not at your gym now? Leave this step open and do it there.',
   skip: 'Skip this step',
   skipped: 'You skipped this step. You can turn it on here at any time.',
-  toList: 'Back to “Set up your gym”',
 } as const;
 
 /** What the gym's server answers: the saved spot (or none), and whether the gym has more than one branch. */

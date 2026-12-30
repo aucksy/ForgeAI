@@ -44,7 +44,7 @@ export function LocationStepScreen() {
             <p style={{ ...line, color: color.good, fontWeight: 700 }}>✓ {t('This step is done. You can come back here at any time.')}</p>
           )}
           <Button variant="ghost" onClick={() => navigate('/setup')} data-testid="location-step-list">
-            {t(W.toList)}
+            {t('Back to “{step}”', { step: t('Set up your gym') })}
           </Button>
         </div>
       ) : step ? (

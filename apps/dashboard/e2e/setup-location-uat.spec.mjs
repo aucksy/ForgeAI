@@ -34,7 +34,9 @@ const card = (page) => page.getByTestId('checkin-spot-card');
 const skip = (page) => page.getByTestId('location-step-skip');
 const row = (page) => main(page).getByRole('button', { name: `${TITLE}. Open`, exact: true });
 const doneRow = (page) => main(page).getByRole('button', { name: `${TITLE} (done). Open`, exact: true });
-const count = (page, done, total) => main(page).getByText(`${done} of ${total} done`, { exact: true });
+const count = (page, total, done = '\\d+') => main(page).getByText(new RegExp(`^${done} of ${total} done$`));
+/** How many steps are done now: a new gym can start with one, for example its phone number. */
+const doneNow = async (page, total) => Number((await count(page, total).innerText()).split(' ')[0]);
 const head = (page) => main(page).getByRole('heading', { name: TITLE, level: 1 });
 const reads = (server) => server.calls.filter((c) => c === 'owner_checkin_spot').length;
 
@@ -95,16 +97,17 @@ for (const look of LOOKS) {
       // S6b: the panel learned about the step on Today: the count on the More page does not move until the list is opened.
       await open(page, 'More');
       const line = main(page).getByRole('link', { name: /^Set up your gym/ });
-      await expect(line).toContainText('0 of 9');
+      await expect(line).toContainText(/\d+ of 9/);
       await line.tap();
-      await see(count(page, 0, 10));
+      await see(count(page, 10));
       await open(page, 'More');
-      await expect(line).toContainText('0 of 10');
+      await expect(line).toContainText(/\d+ of 10/);
     }
 
     // S1: the place in the list and the reason.
     await fresh(page, look, '/setup', row(page));
-    await see(count(page, 0, 10));
+    await see(count(page, 10));
+    const before = await doneNow(page, 10);
     const rows = await main(page).getByRole('listitem').allInnerTexts();
     const at = rows.findIndex((r) => r.includes(TITLE));
     expect(rows[at - 1]).toContain('online');
@@ -149,7 +152,7 @@ for (const look of LOOKS) {
     await page.getByTestId('location-step-list').tap();
     await expect(page).toHaveURL(/#\/setup$/);
     await see(doneRow(page));
-    await see(count(page, 1, 10));
+    await see(count(page, 10, before + 1));
     await shot(page, look, '6-list-ticked', doneRow(page));
 
     // S3: turned off later, the step stays ticked, and its page turns it on again.
@@ -166,7 +169,10 @@ for (const look of LOOKS) {
     const { server, setup } = await newGym(page);
     await page.context().grantPermissions(['geolocation']);
     await page.context().setGeolocation({ ...SPOT, accuracy: 12 });
-    await fresh(page, look, '/setup/location', skip(page));
+    await fresh(page, look, '/setup', row(page));
+    const before = await doneNow(page, 10);
+    await row(page).tap();
+    await see(skip(page));
     await skip(page).tap();
     await see(main(page).getByText(SKIPPED));
     await expect(skip(page)).toHaveCount(0);
@@ -176,7 +182,7 @@ for (const look of LOOKS) {
     await page.getByTestId('location-step-list').tap();
     await see(doneRow(page));
     await see(main(page).getByText(LIST_SKIPPED));
-    await see(count(page, 1, 10));
+    await see(count(page, 10, before + 1));
     await shot(page, look, '8-list-skipped', doneRow(page));
 
     if (look.size === 'phone') {
@@ -224,7 +230,7 @@ test('R1424 no internet, another device, a second branch, and a server without t
 
   // S5, S6c: a second branch takes the step away. Its address still says why.
   server.spotBranches = true;
-  await fresh(page, look, '/setup', count(page, 0, 9));
+  await fresh(page, look, '/setup', count(page, 9));
   await expect(main(page).getByText(TITLE)).toHaveCount(0);
   await fresh(page, look, '/setup/location', card(page));
   await expect(card(page)).toContainText('Check-in by location is for gyms with one branch for now.', { timeout: 15_000 });
@@ -234,7 +240,7 @@ test('R1424 no internet, another device, a second branch, and a server without t
   // S6: a server without the calls: no step, and its address opens the list.
   server.spotBranches = false;
   server.spotServer = false;
-  await fresh(page, look, '/setup/location', count(page, 0, 9));
+  await fresh(page, look, '/setup/location', count(page, 9));
   await expect(page).toHaveURL(/#\/setup$/);
   await expect(main(page).getByText(TITLE)).toHaveCount(0);
 });
