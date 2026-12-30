@@ -394,7 +394,7 @@ def report(rows, today=None, days=30, lock_dates=None):
     for r in rs:
         if str(r.get("lock", "")).startswith("owed:"):
             lines.append(f"OWED: {r['id']} ({r['cause']}) lock owed by {r['lock'][5:]}, due {owed_due(r)}"
-                         + (f" OVERDUE: the landing robot holds land branches that change "
+                         + (f" OVERDUE: the landing robot warns land branches that change "
                             f"{AREA_NAMES[lock_area(r)]}" if owed_due(r) < today else ""))
     return lines
 
@@ -776,7 +776,7 @@ def main(argv=None):
     if a.cmd == "overdue":
         late = overdue(rows, today_ist())
         for r in late:
-            print(f"OVERDUE: {r['id']} ({r['cause']}) lock {r['lock']} was due {owed_due(r)}; it holds land branches "
+            print(f"OVERDUE: {r['id']} ({r['cause']}) lock {r['lock']} was due {owed_due(r)}; the robot warns land branches "
                   f"that change {AREA_NAMES[lock_area(r)]}")
         print("no lock is past its 7 days" if not late else f"{len(late)} locks past their 7 days")
         return 1 if late else 0

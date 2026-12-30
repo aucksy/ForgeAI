@@ -56,6 +56,10 @@ class FakeOps:
         return {"ok": self.ready, "missing": [] if self.ready else ["R-901: G4 (a green build check, ci.yml) names no run id"],
                 "code_ids": ["R-901"], "notes": []}
 
+    fresh = None  # the commit of a rehearsal that passed in the last 30 minutes, with only papers after it
+
+    def fresh_pass(self, sha): self._c("fresh_pass", sha); return self.fresh
+
     known = ()  # the phones that have a known problem: the real phone_gate.owner_go decides on the message
 
     def _phone(self, name, sha, message):
@@ -130,6 +134,23 @@ class ReleaseCommand(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("STOPPED at step 3", text)
         self.assertFalse(MUTATING & {c[0] for c in ops.calls})
+
+    def test_the_long_check_is_not_done_twice_after_a_passed_rehearsal(self):
+        """R-1050, 30 Dec 2026: 0.89.0 did the same 20-minute check twice within an hour."""
+        ops = FakeOps(gate=False)  # a gate that would stop: proves that it is not asked
+        ops.fresh = "d" * 40
+        rc, text = run(ops, go=True)
+        self.assertEqual(rc, 0, text)
+        self.assertIn("passed in the last 30 minutes on dddddddddddd", text)
+        names = {c[0] for c in ops.calls}
+        self.assertNotIn("phone_gate", names)
+        self.assertIn("tag_and_push", names)
+
+    def test_without_a_fresh_rehearsal_the_long_check_runs(self):
+        ops = FakeOps()
+        run(ops, go=True)
+        names = [c[0] for c in ops.calls]
+        self.assertLess(names.index("fresh_pass"), names.index("phone_gate"))
 
     def test_known_problems_need_his_go_before_the_tag(self):
         """R-1099: the tag used to be made first and refused by the build after it."""
@@ -361,6 +382,38 @@ class CardRuns(unittest.TestCase):
 
 
 # ---------------------------------------------------------------- D2 card fill
+
+class OldRunNumbersOnCards(unittest.TestCase):
+    """R-1050 (owner, 30 Dec 2026): 7 cards that named old runs stopped 0.89.0 after its release check had passed."""
+
+    def readiness(self, card_check=()):
+        from unittest import mock
+        c = card("R-901", g4="run 1")
+        fakes = [mock.patch.object(cr, "git", lambda *a, **k: "a" * 40),
+                 mock.patch.object(cr, "card_check_lines", lambda *a, **k: (1 if card_check else 0, list(card_check))),
+                 mock.patch.object(cc, "load_cards", lambda *a, **k: ({"R-901": c}, [])),
+                 mock.patch.object(cc, "last_release_tag_before_head", lambda sha: "v0.84.0"),
+                 mock.patch.object(cc, "release_commits", lambda *a: []),
+                 mock.patch.object(cc, "release_scope", lambda *a: {"code_ids": {"R-901"}, "dark_ok": []}),
+                 mock.patch.object(cc, "files_by_card", lambda *a: {}),
+                 mock.patch.object(cr, "last_code_commit", lambda *a: "b" * 40),
+                 mock.patch.object(cr, "card_run_problems", lambda cid, *a: [f"{cid}: G4 names run 1, which is older"])]
+        for f in fakes:
+            f.start()
+            self.addCleanup(f.stop)
+        return cr.readiness("HEAD", "HEAD", iphone=False, fetch_run=lambda i: None)
+
+    def test_an_old_run_number_is_a_note_and_the_release_goes_on(self):
+        r = self.readiness()
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["missing"], [])
+        self.assertTrue(any("does not stop the release: R-901: G4 names run 1" in n for n in r["notes"]), r["notes"])
+
+    def test_the_check_that_the_store_build_makes_still_stops(self):
+        r = self.readiness(card_check=["R-901: gate G5_review is empty"])
+        self.assertFalse(r["ok"])
+        self.assertTrue(any("R-901" in m for m in r["missing"]), r["missing"])
+
 
 class CardFill(unittest.TestCase):
     def test_picks_first_green_run_at_or_after_the_code_never_overwrites(self):
