@@ -37,6 +37,9 @@ def tap(x, word):
     return False
 
 
+print("cpu:", adb("shell", "getprop", "ro.product.cpu.abilist").strip())
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+time.sleep(60)  # the launcher of a fresh cloud phone needs a minute; its own "isn't responding" hid the app
 print(adb("install", "-r", sys.argv[1]).strip()[-300:])
 adb("logcat", "-c")
 adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
@@ -46,6 +49,8 @@ for _ in range(12):
     x = look("1-first-page")
     if "Google" in x:
         break
+    if "Wait" in x and "responding" in x:
+        tap(x, "Wait")
 tap(x, "18 or older")
 time.sleep(3)
 x = look("2-ticked")
@@ -56,6 +61,10 @@ alive = adb("shell", "pidof", PKG).strip()
 log = adb("logcat", "-d", "-v", "brief")
 with open("out/log.txt", "w", encoding="utf-8") as f:
     f.write(log[-400000:])
+crash = adb("logcat", "-d", "-b", "crash", "-v", "brief")
+with open("out/crash.txt", "w", encoding="utf-8") as f:
+    f.write(crash)
+print("CRASH TEXT:\n" + "\n".join("crash> " + ln[:260] for ln in crash.splitlines()[:40]))
 bad = [ln for ln in log.splitlines() if "FATAL EXCEPTION" in ln or f"Process: {PKG}" in ln]
 print("alive:", alive or "NO", "| crash lines:", bad[:5])
 sys.exit(0 if alive and not bad and "Google" in x else 1)
