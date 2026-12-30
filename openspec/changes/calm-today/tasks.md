@@ -17,6 +17,7 @@
 ## 3. Check and land
 - [x] 3.1 A fresh critic of this plan, openspec/changes/calm-today/review.md. Proof: each point answered there.
 - [x] 3.2 A fresh reader proves each scenario, openspec/changes/calm-today/verify.md. Proof: PASS rows with a picture.
+- [x] 3.2b A request form never opens inside a closed card (TF-625): RequestLander.tsx, test in desk-side-parts.spec.mjs that holds the records back. Proof: red on the old code and green on the new code in one small run; the run id stands in verify.md of the next join.
 - [x] 3.3 Whole cloud run and the desk-and-phone test, openspec/changes/calm-today/verify.md. Proof: run ids there.
 
 ## Open from build
