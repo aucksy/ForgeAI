@@ -1,0 +1,19 @@
+# What must be true before "payments live"
+
+Buying MettleUp Plus is OFF in the app (both switches in `packages/theme/src/memberPlan.ts` are false). Nobody turns a switch on
+while a row of this list is open. The main chat and Aakash decide the day.
+
+## iPhone (from the proof page of `plus-buying-safe`, 30 Dec 2026, run 52744804248)
+
+| # | What is not proven | What a member would feel | How we close it | State |
+|---|---|---|---|---|
+| 1 | A finished purchase on a real iPhone: pay, Plus opens, "Restore purchases" finds it, the plan ends, and the code of the account goes to Apple | Somebody pays and Plus does not open | One purchase with a test account of Apple on a real iPhone, from TestFlight | open |
+| 2 | Apple's box for "Plus for life" did not open in 60 seconds on the cloud iPhone. The page said "The App Store is not available right now. Try again later." Month and year did open Apple's box | Nobody can buy Plus for life on an iPhone | Find the reason on the cloud iPhone; then see the box open for all three | open |
+| 3 | The message after "Restore purchases" was cut at the edge of the screen on the cloud iPhone | The member cannot read what to do next | Find the place, let the message use as many lines as it needs, take a new picture | open |
+
+## Both phones
+
+| # | What | Why | State |
+|---|---|---|---|
+| 4 | A refund of the first month can leave Plus open for 16 days at most | Aakash must know it before the first sale | open |
+| 5 | The link "Manage your plan in Google Play" and the line "cancel the paid plan" when a gym gives Plus are new on the page | His yes on the words | open |
