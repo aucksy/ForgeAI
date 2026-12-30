@@ -1,0 +1,29 @@
+name: Database tests (try-out)
+# Only on this branch, never landed: every migration, then the database tests. First without the newest file (red), then with it.
+on:
+  push:
+    branches: ['try/plus-pools-db']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The good count is green, the slow count is red in 9quick only
+        shell: bash
+        run: |
+          F=supabase/tests/0231_plus_gift_two_pools.sql
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f $F > /tmp/good.txt 2>&1 || true; echo "== good"; grep RESULT /tmp/good.txt
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f slow-count.sql
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f $F > /tmp/slow.txt 2>&1 || true; echo "== slow on purpose"; grep RESULT /tmp/slow.txt
+          grep -q "RESULT PASS" /tmp/good.txt && grep -q "RESULT FAIL: 9quick" /tmp/slow.txt && ! grep -q "9all\|9b\| [1-8][a-z ]" /tmp/slow.txt
