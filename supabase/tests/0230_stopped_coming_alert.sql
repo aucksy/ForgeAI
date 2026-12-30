@@ -90,7 +90,7 @@ declare
   fails text := ''; checks int := 0; c jsonb; gid uuid; n int := 0; got jsonb; bad int := 0;
   ga uuid; gb uuid; gc uuid; gd uuid; ge uuid; gf uuid; big uuid; s_owner uuid; s_desk uuid;
   ko text := 't230-owner-session'; kd text := 't230-desk-session';
-  mon date := date '2026-12-28'; d date; t0 timestamptz; took numeric; took2 numeric; r public.gym_stopped_runs; a public.gym_alerts;
+  mon date := date '2026-12-28'; d date; t0 timestamptz; took numeric; took2 numeric; took4 numeric; quarter uuid; r public.gym_stopped_runs; a public.gym_alerts;
   td date := (now() at time zone 'Asia/Kolkata')::date; v_from date;
 begin
   -- 1. ONE RULE: the database names the same members as the admin app, gym by gym.
@@ -361,33 +361,43 @@ begin
   fails := fails || pg_temp.t230_is('13summary', (select string_agg((sent_at is not null)::text || ' ' || (sent_how = 'digest')::text, ', ')
     from public.gym_alerts where gym_id = gf and kind = 'stopped_coming'), 'true false');
 
-  -- 11. A BIG GYM: 2,000 members with 60 visits each, in less than 5 seconds.
+  -- 11. A BIG GYM: 2,000 members with 60 visits each. The cloud machines are not equally fast: the same work took 2.7 to 8.7
+  -- seconds, so a limit in seconds went red with no fault (runs 52664110961 and 52678583714). The test measures the same machine
+  -- at the same time: 4 times the members may take at most 8 times as long (a list that reads everything for each member takes
+  -- 16 times as long), and the alert at most 2.5 times as long as its list alone (it was 1.6 in each of 3 runs).
   update public.gym_stopped_runs set last_on = date '9999-01-01';
+  insert into public.gyms(name, join_code) values ('T230 quarter', 'T230BQ') returning gym_id into quarter;
+  insert into public.gym_stopped_runs(gym_id, last_on) values (quarter, date '9999-01-01');
   insert into public.gyms(name, join_code) values ('T230 big', 'T230BG') returning gym_id into big;
   set constraints all immediate; -- the rows above still wait for their late triggers
   alter table public.crm_records disable trigger user;
   insert into public.crm_records(gym_id, kind, id, data, version)
-    select big, 'member', 'b' || k, jsonb_build_object('fullName', 'b' || k, 'joinedOn', to_char(mon - 200, 'YYYY-MM-DD')), 1 from generate_series(1, 2000) k;
+    select x.g, 'member', 'b' || k, jsonb_build_object('fullName', 'b' || k, 'joinedOn', to_char(mon - 200, 'YYYY-MM-DD')), 1
+      from (values (big, 2000), (quarter, 500)) x(g, members), generate_series(1, x.members) k;
   insert into public.crm_records(gym_id, kind, id, data, version)
-    select big, 'membership', 'b' || k || '-p', jsonb_build_object('memberId', 'b' || k, 'startsOn', to_char(mon - 200, 'YYYY-MM-DD'), 'endsOn', to_char(mon + 100, 'YYYY-MM-DD')), 1
-      from generate_series(1, 2000) k;
+    select x.g, 'membership', 'b' || k || '-p', jsonb_build_object('memberId', 'b' || k, 'startsOn', to_char(mon - 200, 'YYYY-MM-DD'), 'endsOn', to_char(mon + 100, 'YYYY-MM-DD')), 1
+      from (values (big, 2000), (quarter, 500)) x(g, members), generate_series(1, x.members) k;
   insert into public.crm_records(gym_id, kind, id, data, version)
-    select big, 'visit', 'b' || k || '-' || v, jsonb_build_object('memberId', 'b' || k, 'visitedOn', to_char(mon - (k % 10) - v * 2, 'YYYY-MM-DD')), 1
-      from generate_series(1, 2000) k, generate_series(0, 59) v;
+    select x.g, 'visit', 'b' || k || '-' || v, jsonb_build_object('memberId', 'b' || k, 'visitedOn', to_char(mon - (k % 10) - v * 2, 'YYYY-MM-DD')), 1
+      from (values (big, 2000), (quarter, 500)) x(g, members), generate_series(1, x.members) k, generate_series(0, 59) v;
   alter table public.crm_records enable trigger user;
-  -- The live database counts its rows by itself (autovacuum); this one transaction is over before that, and a plan made for
-  -- an empty table takes 2 times as long on a slow machine (8.7 s, run 52664110961).
+  -- The live database counts its rows by itself (autovacuum); this one transaction is over before that.
   analyze public.crm_records;
+  perform count(*) from public._stopped_members(quarter, mon); -- the first call also loads the function
+  t0 := clock_timestamp();
+  perform count(*) from public._stopped_members(quarter, mon);
+  took4 := extract(epoch from clock_timestamp() - t0);
   t0 := clock_timestamp();
   perform count(*) from public._stopped_members(big, mon);
   took2 := extract(epoch from clock_timestamp() - t0);
   t0 := clock_timestamp();
   n := public.stopped_alerts_run(pg_temp.t230_at(mon));
   took := extract(epoch from clock_timestamp() - t0);
-  checks := checks + 2;
+  checks := checks + 3;
   fails := fails || pg_temp.t230_is('11alert', n || pg_temp.t230_line(big), '11 600 members are on');
-  if took >= 5 then fails := fails || format(' 11:it took %s seconds, the list alone %s', round(took, 1), round(took2, 1)); end if;
+  if took2 > 8 * took4 then fails := fails || format(' 11:the list took %s seconds, for a quarter of the members %s', round(took2, 1), round(took4, 2)); end if;
+  if took > 2.5 * took2 then fails := fails || format(' 11:the alert took %s seconds, its list alone %s', round(took, 1), round(took2, 1)); end if;
 
-  if fails = '' then raise exception 'RESULT PASS (% checks, the big gym in % s, its list in % s)', checks, round(took, 1), round(took2, 1);
+  if fails = '' then raise exception 'RESULT PASS (% checks, the big gym in % s, its list in % s, a quarter of it in % s)', checks, round(took, 1), round(took2, 1), round(took4, 2);
   else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;
