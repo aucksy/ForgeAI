@@ -50,12 +50,12 @@
    "evidence": "supabase/tests/0234_offer_numbers_free.sql, workoutOffer.test.ts and offers.spec.mjs; each rule both ways"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Commit 21845a495; cloud run 52669312136 green: 57 browser tests, 4,981 unit tests, 181 database tests, types"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/offer-numbers-free/verify.md: a fresh verifier on 30 Dec 2026, code, tests and 8 pictures; no serious find, 3 paper points repaired. Skills for the pictures: impeccable, ui-ux-pro-max"
   },
   "G6_proven": {
    "done": false,
