@@ -375,6 +375,9 @@ begin
     select big, 'visit', 'b' || k || '-' || v, jsonb_build_object('memberId', 'b' || k, 'visitedOn', to_char(mon - (k % 10) - v * 2, 'YYYY-MM-DD')), 1
       from generate_series(1, 2000) k, generate_series(0, 59) v;
   alter table public.crm_records enable trigger user;
+  -- The live database counts its rows by itself (autovacuum); this one transaction is over before that, and a plan made for
+  -- an empty table takes 2 times as long on a slow machine (8.7 s, run 52664110961).
+  analyze public.crm_records;
   t0 := clock_timestamp();
   perform count(*) from public._stopped_members(big, mon);
   took2 := extract(epoch from clock_timestamp() - t0);

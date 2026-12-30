@@ -56,6 +56,7 @@ const ALLOWED: readonly (readonly [file: string, text: string, why: string])[] =
   ['crm/logic/ownerNumbers.ts', '${kind} days', 'the presets 7 / 30 / 90'],
   ['crm/logic/ownerNumbers.ts', '${range.kind} days', 'the presets 7 / 30 / 90'],
   ['crm/logic/ownerNumbers.ts', '${range.kind} days', 'the presets 7 / 30 / 90'],
+  ['crm/logic/workoutOffer.ts', '{workouts} workouts', 'an offer asks for 2 workouts or more (OFFER_LIMITS)'],
   ['crm/logic/readyChallenges.ts', '{goal} workouts', 'askWorkouts is for a goal of 2 or more; askWorkout says "1 workout"'],
   ['crm/logic/readyChallenges.ts', '{days} days', 'a challenge runs for its minimum days or more'],
   ['crm/logic/readyChallenges.ts', '{days} days', 'a challenge runs for its minimum days or more'],
