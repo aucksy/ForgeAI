@@ -14,10 +14,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Icon, PrimaryButton, type IconName } from '@/components/ui';
-import { useReduceMotion } from '@/components/ui/useReduceMotion';
+import { motionMode, useReduceMotion } from '@/components/ui/useReduceMotion';
 import { strong } from '@/lib/haptics';
 import { onIphone } from '@/lib/onIphone';
 import { useSaysOpen } from '@/lib/openPopUps';
@@ -108,7 +108,11 @@ function Gift({ onDone }: { onDone: () => void }) {
 
   const cardW = Math.min(width - EDGE * 2, 380);
   const cardH = lifeCardHeight(cardW);
-  const cardTop = insets.top + space.xxl;
+  const cardTop = insets.top + space.xl;
+  // Longer than the screen (large text, or the whole list open): the words go soft above "Done", so nobody misses the rest.
+  const [room, setRoom] = useState(0);
+  const [long, setLong] = useState(0);
+  const cut = room > 0 && long > room + space.lg; // the last 16 are only empty space
 
   const glow = useSharedValue(reduced ? 1 : 0);
   const come = useSharedValue(reduced && !boxed ? 1 : 0);
@@ -133,12 +137,14 @@ function Gift({ onDone }: { onDone: () => void }) {
     }
     const from = (boxed ? SHOW.boxMs : 0) * slow;
     const ms = (n: number): number => n * slow;
-    glow.value = withTiming(1, { duration: ms(SHOW.glowMs) });
-    if (boxed) lid.value = withTiming(1, { duration: ms(SHOW.boxMs * 1.7), easing: Easing.out(Easing.quad) });
-    come.value = withDelay(from + ms(SHOW.cardAt), withTiming(1, { duration: ms(SHOW.cardMs), easing: Easing.out(Easing.back(1.25)) }));
-    shine.value = withDelay(from + ms(SHOW.shineAt), withTiming(1, { duration: ms(SHOW.shineMs), easing: Easing.inOut(Easing.quad) }));
-    burst.value = withDelay(from + ms(SHOW.landAt), withTiming(1, { duration: ms(SHOW.burstMs), easing: Easing.linear }));
-    words.value = withDelay(from + ms(SHOW.wordsAt), withTiming(WORDS_END, { duration: ms(WORDS_END), easing: Easing.linear }));
+    // The live setting of the phone, not Reanimated's copy from the start of the app.
+    const m = motionMode(false);
+    glow.value = withTiming(1, { duration: ms(SHOW.glowMs), reduceMotion: m });
+    if (boxed) lid.value = withTiming(1, { duration: ms(SHOW.boxMs * 1.7), easing: Easing.out(Easing.quad), reduceMotion: m });
+    come.value = withDelay(from + ms(SHOW.cardAt), withTiming(1, { duration: ms(SHOW.cardMs), easing: Easing.out(Easing.back(1.25)), reduceMotion: m }), m);
+    shine.value = withDelay(from + ms(SHOW.shineAt), withTiming(1, { duration: ms(SHOW.shineMs), easing: Easing.inOut(Easing.quad), reduceMotion: m }), m);
+    burst.value = withDelay(from + ms(SHOW.landAt), withTiming(1, { duration: ms(SHOW.burstMs), easing: Easing.linear, reduceMotion: m }), m);
+    words.value = withDelay(from + ms(SHOW.wordsAt), withTiming(WORDS_END, { duration: ms(WORDS_END), easing: Easing.linear, reduceMotion: m }), m);
     const t = setTimeout(strong, from + ms(SHOW.landAt));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one time, when the gift is open and the name is here
@@ -147,18 +153,28 @@ function Gift({ onDone }: { onDone: () => void }) {
   // Design B, closed: the box hops one time, so it says "open me". Then it stands still.
   useEffect(() => {
     if (!boxed || reduced) return;
-    glow.value = withTiming(0.62, { duration: 500 * slow });
+    const m = motionMode(false);
+    glow.value = withTiming(0.62, { duration: 500 * slow, reduceMotion: m });
     hop.value = withDelay(
       450 * slow,
       withSequence(
-        withTiming(1, { duration: 160 * slow, easing: Easing.out(Easing.quad) }),
-        withTiming(-0.45, { duration: 170 * slow, easing: Easing.inOut(Easing.quad) }),
-        withTiming(0.2, { duration: 130 * slow, easing: Easing.inOut(Easing.quad) }),
-        withTiming(0, { duration: 130 * slow, easing: Easing.out(Easing.quad) }),
+        m,
+        withTiming(1, { duration: 160 * slow, easing: Easing.out(Easing.quad), reduceMotion: m }),
+        withTiming(-0.45, { duration: 170 * slow, easing: Easing.inOut(Easing.quad), reduceMotion: m }),
+        withTiming(0.2, { duration: 130 * slow, easing: Easing.inOut(Easing.quad), reduceMotion: m }),
+        withTiming(0, { duration: 130 * slow, easing: Easing.out(Easing.quad), reduceMotion: m }),
       ),
+      m,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one time, when the page opens
   }, []);
+
+  // "See all": the whole list comes into view. After a short wait, because the phone knows the new length a moment later.
+  useEffect(() => {
+    if (!more) return;
+    const t = setTimeout(() => list.current?.scrollTo({ y: long, animated: !reduced }), 120);
+    return () => clearTimeout(t);
+  }, [more, long, reduced]);
 
   const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
   // A: the card turns in from below. B: it comes up out of the box.
@@ -209,18 +225,16 @@ function Gift({ onDone }: { onDone: () => void }) {
           <ScrollView
             ref={list}
             style={{ flex: 1 }}
-            contentContainerStyle={{ flexGrow: 1, paddingTop: cardTop, paddingHorizontal: EDGE, paddingBottom: space.lg }}
+            contentContainerStyle={{ flexGrow: 1, paddingTop: cardTop, paddingHorizontal: EDGE, paddingBottom: more ? space.xxl : space.lg }}
             showsVerticalScrollIndicator={false}
-            // Open and longer than the screen: the whole list comes into view.
-            onContentSizeChange={() => {
-              if (more) list.current?.scrollToEnd({ animated: !reduced });
-            }}
+            onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
+            onContentSizeChange={(_w, h) => setLong(h)}
           >
             <Animated.View style={[{ alignSelf: 'center' }, cardStyle]}>
               <LifeCard width={cardW} name={card.name} day={card.day} words={card.words} shine={reduced ? undefined : shine} />
             </Animated.View>
 
-            <Rise t={words} i={0} style={{ marginTop: space.xxl, alignItems: 'center' }}>
+            <Rise t={words} i={0} style={{ marginTop: space.xl, alignItems: 'center' }}>
               <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: LIFE_LOOK.ink, textAlign: 'center' }}>
                 {LIFE.title1}
               </Text>
@@ -231,12 +245,12 @@ function Gift({ onDone }: { onDone: () => void }) {
             </Rise>
 
             {price ? (
-              <Rise t={words} i={1} style={{ marginTop: space.xl }}>
+              <Rise t={words} i={1} style={{ marginTop: space.lg }}>
                 <Worth price={price} />
               </Rise>
             ) : null}
 
-            <Rise t={words} i={2} style={{ marginTop: space.xl, gap: space.md }}>
+            <Rise t={words} i={2} style={{ marginTop: space.lg, gap: space.md }}>
               {[0, 2].map((row) => (
                 <View key={row} style={{ flexDirection: 'row', gap: space.md }}>
                   {best.slice(row, row + 2).map((b) => (
@@ -278,6 +292,19 @@ function Gift({ onDone }: { onDone: () => void }) {
               ) : null}
             </Rise>
           </ScrollView>
+          {cut ? (
+            <View pointerEvents="none" style={{ height: 36, marginTop: -36 }}>
+              <Svg width={width} height={36}>
+                <Defs>
+                  <LinearGradient id="lifeCut" x1={0} y1={0} x2={0} y2={36} gradientUnits="userSpaceOnUse">
+                    <Stop offset={0} stopColor={LIFE_LOOK.room} stopOpacity={0} />
+                    <Stop offset={1} stopColor={LIFE_LOOK.room} stopOpacity={0.9} />
+                  </LinearGradient>
+                </Defs>
+                <Rect x={0} y={0} width={width} height={36} fill="url(#lifeCut)" />
+              </Svg>
+            </View>
+          ) : null}
           <Rise t={words} i={4} style={{ paddingHorizontal: EDGE, paddingTop: space.sm, paddingBottom: insets.bottom + space.lg }}>
             <PrimaryButton label={LIFE.done} onPress={onDone} testID="life-done" />
           </Rise>

@@ -4379,6 +4379,10 @@ part_u1425look() {
   if gate_flow u1425look_seed gate-demo.yaml; then
     for s in a noname long noprice b; do uat_flow "u1425look_$s" u1425-look.yaml -e STAGE="$s" -e TAG=dark || rc=1; done
     for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 1 >/dev/null 2>&1 || true; done
+    # The animation library reads the setting only when the app starts (round 1: both films stood still).
+    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+    sleep 8
     for s in filma filmb; do
       adb shell screenrecord --bit-rate 16000000 --time-limit 100 "/sdcard/u1425-$s.mp4" >/dev/null 2>&1 &
       pid=$!

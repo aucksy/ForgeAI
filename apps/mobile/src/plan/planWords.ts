@@ -240,10 +240,10 @@ export const LIFE_CARD = { tag: 'Free for life', line: 'One of the first 200 mem
 /** R-1425: the 4 best things, open on the page of the gift. iPhone has no watch app, so it names the calculators. PURE. */
 export function lifeBest(iphone: boolean): readonly { icon: 'trend' | 'watch' | 'list' | 'chart' | 'scale'; text: string }[] {
   return [
-    { icon: 'trend', text: 'Suggested weight and reps' },
-    iphone ? { icon: 'scale', text: '1-rep max and plate calculators' } : { icon: 'watch', text: 'MettleUp on your watch' },
-    { icon: 'list', text: 'As many routines as you like' },
-    { icon: 'chart', text: 'Charts of all your months' },
+    { icon: 'trend', text: 'Suggested weights' },
+    iphone ? { icon: 'scale', text: '1-rep max calculator' } : { icon: 'watch', text: 'MettleUp on your watch' },
+    { icon: 'list', text: 'Unlimited routines' },
+    { icon: 'chart', text: 'Full chart history' },
   ];
 }
 
