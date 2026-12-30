@@ -1,0 +1,48 @@
+name: The workout offer, the live step (try-out)
+
+# Only on try/offer-looks, never landed: the look file, the database file and the way back.
+on:
+  push:
+    branches: ['try/offer-looks']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offer-looks
+  cancel-in-progress: true
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: 0234 waits outside, so that the database stands as before it
+        run: mkdir -p later && mv supabase/migrations/0234_offer_numbers_free.sql later/
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase (applies every migration)
+        shell: bash
+        timeout-minutes: 16
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Look, 0234, look, a running offer, undo, look, 0234 again, look
+        run: |
+          U="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          q() { echo "=== $1"; psql "$U" -X -At -v ON_ERROR_STOP=1 -f "$2" | sed 's/^/LOOK /'; }
+          q before look-0234.sql
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f later/0234_offer_numbers_free.sql
+          q after look-0234.sql
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -c "insert into public.gyms(name, join_code) values ('T234 Way back', 'T234WB')" -c "insert into public.gym_offers(gym_id, title, workouts, window_days, reward_days, starts_on, join_until) select gym_id, 'Big', 60, 90, 30, current_date, current_date + 30 from public.gyms where join_code = 'T234WB'"
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f undo-0234.sql
+          q undone look-0234.sql
+          psql "$U" -X -At -v ON_ERROR_STOP=1 -c "update public.gym_offers set auto_give = true, stopped_at = now() where title = 'Big' returning 'LOOK the big offer can still change and stop: ' || workouts || '/' || window_days || '/' || reward_days"
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f later/0234_offer_numbers_free.sql
+          q again look-0234.sql
