@@ -58,7 +58,8 @@
   },
   "G5_review": {
    "done": true,
-   "evidence": "openspec/changes/small-fair-rules/verify.md; picture of the last class at 360 px read"
+   "evidence": "openspec/changes/small-fair-rules/verify.md; picture of the last class at 360 px read",
+   "feel_findings": []
   },
   "G6_proven": {
    "done": false,
