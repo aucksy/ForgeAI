@@ -1024,8 +1024,27 @@ def pages_corpus(pages: dict[str, str], rest: str = "") -> str:
 def page_hits(old: dict[str, str], now: dict[str, str], tests: dict[str, str], corpus) -> list[str]:
     """PURE. old and now = {changed page: its text}. The checks that still look for a text no page says now."""
     gone = {t for p, x in old.items() for t in page_texts(p, x) - (page_texts(p, now[p]) if p in now else set())}
+    seen: list[str] = []
+
+    def says() -> str:  # read one time, and only when a check touches old text
+        if not seen:
+            seen.append(corpus() if callable(corpus) else corpus)
+        return seen[0]
+
+    def still_said(t: str) -> bool:
+        """A page script builds a text from parts ("2 things" + " to do." + " Tap one to open it."). When each sentence
+        of the old text is still there, the page can still say it (983d259fa, 24 Dec 2026: a false alarm)."""
+        parts = [norm(x) for x in re.split(r"(?<=[.!?])\s+", t) if norm(x)]
+        return len(parts) > 1 and all(x in says() for x in parts)
+
+    from_html = {t for p, x in old.items() if p.endswith(".html") for t in page_texts(p, x)}
     words = sorted(t for t in gone if is_words(t))
-    return stale_hits(words, "", {p: t for p, t in tests.items() if not p.startswith(("apps/mobile/", ".maestro/"))}, corpus)
+    web = {p: t for p, t in tests.items() if not p.startswith(("apps/mobile/", ".maestro/"))}
+    hits = stale_hits(words, "", web, says)
+    if not hits:
+        return []
+    keep = [t for t in words if t in from_html or not still_said(t)]
+    return hits if len(keep) == len(words) else stale_hits(keep, "", web, says)
 
 
 def run_pages(root: Path, base: str) -> list[str]:

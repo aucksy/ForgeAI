@@ -549,6 +549,21 @@ class FinishedWebPages(unittest.TestCase):
         self.assertEqual(len(self.hits(see.format("Places are given one by one"), "const a = 'Places are given one by one';",
                                        "const a = 'One place each';", page=hq)), 1)
 
+    def test_a_script_that_now_builds_the_same_text_from_parts_passes(self):
+        """983d259fa (24 Dec 2026): the line of HQ was cut in two parts, and the page still said the same."""
+        hq = "apps/hq/public/app.js"
+        old = "const a = `${n} to do. Tap one to open it.`;"
+        see = "await expect(page.locator('#main')).toContainText('1 thing to do. Tap one to open it.');\n"
+        parts = "const a = `${n} to do.`; const b = open ? ' Tap one to open it.' : ' Tap one with an arrow to open it.';"
+        self.assertEqual(self.hits(see, old, parts, page=hq), [])
+        self.assertEqual(len(self.hits(see, old, "const a = `${n} to do.`; const b = ' Open one of them.';", page=hq)), 1)
+
+    def test_a_page_with_the_sentences_in_a_new_order_is_found(self):
+        """76c20cf82 (28 Dec 2026): the test wants the Apple line first; the page had it second for 12 minutes."""
+        old = "<p>What changed: section 3 names Apple. Section 2 is shorter.</p>"
+        new = "<p>What changed: section 2 is shorter. Section 3 names Apple.</p>"
+        self.assertEqual(len(self.hits("expect(agreement).toMatch(/What changed: section 3 names Apple/);\n", old, new)), 1)
+
 
 class TestsThatReadCodeAsText(unittest.TestCase):
     """The owner's yes of 29 Dec 2026: the number of tests that read the text of our code may only go down."""
