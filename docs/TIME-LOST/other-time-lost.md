@@ -4,6 +4,14 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 30 Dec 2026 (04:03 to 05:36 IST): two red quick checks of two server batches, Websites chat
+- Run 52628434137 (R-1416): CHECKER, 9 machine minutes. Our guard for old words read a price writer inside a test as a text to look for. TF-597, in time-lost-to-faulty-tests.md. Repaired in 3bf56e421, with a test.
+- Run 52632864433 (R-1416 and R-1418 together): PROCESS, 10 machine minutes (TF-599). The test was right: three new Hinglish lines translated words that only the server had, not the panel. Repaired in 42c3fe69f.
+- Cost: 19 machine minutes and about 1 hour of waiting. No release and no live step was late.
+- REAL BUG: the three Hinglish lines, found before main.
+- What stops it next time: the push script of the Websites chat runs the guard for old words and the dictionary test (6 seconds) before each push.
+- Run 52661437675 (30 Dec, 07:46; the websites with the news of the evening): PROCESS, 7 machine minutes (TF-608). All page tests were green. The list of test faults was red: a row that came with the news named a commit of a branch that is not on main yet. The row now says that its own card owes the lock. Next time: the push script of the Websites chat stops when a new row names a commit that is not in the branch.
+
 ## 30 Dec 2026 (10:59 to 11:36 IST): paperwork held the tag of 0.89.0, main chat
 - All tests of 0.89.0 were green at 10:59. The tag came at 11:36. No release day was missed.
 - PROCESS, 8 minutes: the release tool stopped because 7 cards named old run numbers. The rehearsal of 10:38 did not look at that.
