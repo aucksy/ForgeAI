@@ -32,6 +32,7 @@ import {
   type PlanBlob,
 } from './memberPlan';
 import type { LifeAnswer } from './plusForLife';
+import { setLifeLookQa } from './life/lifeLookQa';
 import { setQaLife } from './plusForLifeQa';
 
 interface PlanState extends PlanBlob {
@@ -367,6 +368,7 @@ export function applyQaPlan(params: Record<string, string | undefined>): boolean
   const next = qaPlanFrom(blob(), params, todayISO());
   // R-1405: the made-up server gives the same answer to each later ask (plusServer.askPlusLife).
   if (params.life !== undefined || params.reset === '1') setQaLife(params.life);
+  setLifeLookQa(params);
   useMemberPlan.getState().setBlob(next);
   return true;
 }

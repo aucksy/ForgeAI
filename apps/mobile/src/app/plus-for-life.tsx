@@ -1,29 +1,38 @@
 /**
- * R-1405 (F617): "MettleUp Plus is yours. Free for life." The page a member sees once, when the server gave Plus for
- * life for 4 finished workouts. It comes after the finish page (session/finish.tsx) or over the tabs (PlusLifeHost). `next`
- * = where "Done" and the phone's back key go: /workout or /profile. No gift on this phone: straight to the Workout tab.
- * Movement once, under 2 seconds: the logo grows, the PLUS pill fades in, the confetti of a record falls. With less
- * motion on, the end picture. iPhone says nothing about Plus while it is not there, so the page never opens there.
+ * R-1405 (F617), new look R-1425 (F666): "MettleUp Plus is yours. Free for life." The page a member sees once, when the server
+ * gave Plus for life for 4 finished workouts. It comes after the finish page (session/finish.tsx) or over the tabs
+ * (PlusLifeHost). `next` = where "Done" and the phone's back key go: /workout or /profile. No gift on this phone: straight to
+ * the Workout tab. It is a reward: the member card comes in, light goes over it once, confetti from both sides, one strong
+ * vibration, all in under 2.5 seconds and one time. With less motion on, the end picture. The price shows only while Plus for
+ * life is really on sale on this phone. iPhone says nothing about Plus while it is not there, so the page never opens there.
+ * Two designs for the owner's choice: A the card, B a gift box to open first (lifeLookQa, this branch only).
  */
+import { MEMBER_PAYMENTS_LIVE, plusBuyShown } from '@forgeai/theme';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
-import { PlanPill } from '@/components/brand/PlanLabel';
-import { Icon, PrimaryButton, Screen } from '@/components/ui';
-import { usePinnedBarEnd } from '@/components/ui/Screen';
+import { Icon, PrimaryButton, type IconName } from '@/components/ui';
 import { useReduceMotion } from '@/components/ui/useReduceMotion';
+import { strong } from '@/lib/haptics';
+import { onIphone } from '@/lib/onIphone';
 import { useSaysOpen } from '@/lib/openPopUps';
+import { GIFT_H, GiftBox } from '@/plan/life/GiftBox';
+import { LifeBurst } from '@/plan/life/LifeBurst';
+import { LifeCard, lifeCardHeight } from '@/plan/life/LifeCard';
+import { LIFE_LOOK, SHOW } from '@/plan/life/lifeLook';
+import { lifeLookQa } from '@/plan/life/lifeLookQa';
+import { useLifeCard } from '@/plan/life/useLifeCard';
 import { lifeShown, useMemberAccess, useMemberPlan } from '@/plan/memberPlanStore';
-import { LIFE, LIFE_GETS } from '@/plan/planWords';
-import { color, space, type } from '@/theme/tokens';
-import { Confetti } from '@/tracker/components/Confetti';
+import { buyingLiveHere, playPrices, shownPrices } from '@/plan/playBilling';
+import { LIFE, lifeBest, plusPaidLines } from '@/plan/planWords';
+import { space, type } from '@/theme/tokens';
 
-const LOGO_FROM = 0.8;
-const LOGO_MS = 600;
-const PILL_MS = 400;
+const EDGE = space.xl;
 
 export default function PlusForLife() {
   const router = useRouter();
@@ -36,10 +45,6 @@ export default function PlusForLife() {
   useEffect(() => useMemberPlan.persist.onFinishHydration(() => setLoaded(true)), []);
   const shows = gift && access.why !== 'off';
   useSaysOpen('lifePage', shows);
-  const reduced = useReduceMotion();
-  const barEnd = usePinnedBarEnd();
-  const [open, setOpen] = useState(false);
-  const list = useRef<ScrollView>(null);
 
   // Drawn: never again on this phone, also when the app is closed while the page is open.
   useEffect(() => {
@@ -57,118 +62,300 @@ export default function PlusForLife() {
     }, [leave]),
   );
 
-  const logo = useSharedValue(reduced ? 1 : 0);
-  const pill = useSharedValue(reduced ? 1 : 0);
-  useEffect(() => {
-    if (!shows) return;
-    logo.value = reduced ? 1 : withTiming(1, { duration: LOGO_MS, easing: Easing.out(Easing.cubic) });
-    pill.value = reduced ? 1 : withDelay(LOGO_MS, withTiming(1, { duration: PILL_MS }));
-  }, [shows, reduced, logo, pill]);
-  const logoStyle = useAnimatedStyle(() => ({
-    opacity: logo.value,
-    transform: [{ scale: LOGO_FROM + (1 - LOGO_FROM) * logo.value }],
-  }));
-  const pillStyle = useAnimatedStyle(() => ({ opacity: pill.value }));
-
   // Opened by a link with no gift: back to the tabs. Not a <Redirect>, which stacks a second copy of them (R-336).
   useEffect(() => {
     if (loaded && !shows) router.dismissTo('/workout');
   }, [loaded, shows, router]);
 
   if (!loaded || !shows) return null;
+  return <Gift onDone={leave} />;
+}
+
+/** The price of Plus for life in the words of the store, or null while it is not on sale on this phone. */
+function useLifePrice(): string | null {
+  const iphone = onIphone();
+  const sells = lifeLookQa().buy || (iphone ? buyingLiveHere() : plusBuyShown(MEMBER_PAYMENTS_LIVE));
+  const store = iphone ? 'apple' : 'play';
+  const [price, setPrice] = useState<string | null>(() => (sells ? (shownPrices(store, {})?.lifetime ?? null) : null));
+  useEffect(() => {
+    if (!sells) return;
+    let live = true;
+    playPrices()
+      .then((p) => {
+        const real = shownPrices(store, p)?.lifetime ?? null;
+        if (live && real) setPrice(real);
+      })
+      .catch((e: unknown) => console.warn('[plan] the price for the gift page did not load', e));
+    return () => {
+      live = false;
+    };
+  }, [sells, store]);
+  return price;
+}
+
+function Gift({ onDone }: { onDone: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const reduced = useReduceMotion();
+  const [qa] = useState(lifeLookQa);
+  const slow = qa.slow;
+  const boxed = qa.look === 'b';
+  const [opened, setOpened] = useState(!boxed);
+  const [more, setMore] = useState(false);
+  const list = useRef<ScrollView>(null);
+  const card = useLifeCard();
+  const price = useLifePrice();
+
+  const cardW = Math.min(width - EDGE * 2, 380);
+  const cardH = lifeCardHeight(cardW);
+  const cardTop = insets.top + space.xxl;
+
+  const glow = useSharedValue(reduced ? 1 : 0);
+  const come = useSharedValue(reduced && !boxed ? 1 : 0);
+  const shine = useSharedValue(0);
+  const burst = useSharedValue(0);
+  const words = useSharedValue(reduced && !boxed ? WORDS_END : 0);
+  const lid = useSharedValue(0);
+  const hop = useSharedValue(0);
+  const started = useRef(false);
+
+  // The show, one time. It waits for the name, so the card never changes while it moves.
+  useEffect(() => {
+    if (!opened || !card.ready || started.current) return;
+    started.current = true;
+    if (reduced) {
+      glow.value = 1;
+      come.value = 1;
+      lid.value = 1;
+      words.value = WORDS_END;
+      strong();
+      return;
+    }
+    const from = (boxed ? SHOW.boxMs : 0) * slow;
+    const ms = (n: number): number => n * slow;
+    glow.value = withTiming(1, { duration: ms(SHOW.glowMs) });
+    if (boxed) lid.value = withTiming(1, { duration: ms(SHOW.boxMs * 1.7), easing: Easing.out(Easing.quad) });
+    come.value = withDelay(from + ms(SHOW.cardAt), withTiming(1, { duration: ms(SHOW.cardMs), easing: Easing.out(Easing.back(1.25)) }));
+    shine.value = withDelay(from + ms(SHOW.shineAt), withTiming(1, { duration: ms(SHOW.shineMs), easing: Easing.inOut(Easing.quad) }));
+    burst.value = withDelay(from + ms(SHOW.landAt), withTiming(1, { duration: ms(SHOW.burstMs), easing: Easing.linear }));
+    words.value = withDelay(from + ms(SHOW.wordsAt), withTiming(WORDS_END, { duration: ms(WORDS_END), easing: Easing.linear }));
+    const t = setTimeout(strong, from + ms(SHOW.landAt));
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one time, when the gift is open and the name is here
+  }, [opened, card.ready, reduced]);
+
+  // Design B, closed: the box hops one time, so it says "open me". Then it stands still.
+  useEffect(() => {
+    if (!boxed || reduced) return;
+    glow.value = withTiming(0.62, { duration: 500 * slow });
+    hop.value = withDelay(
+      450 * slow,
+      withSequence(
+        withTiming(1, { duration: 160 * slow, easing: Easing.out(Easing.quad) }),
+        withTiming(-0.45, { duration: 170 * slow, easing: Easing.inOut(Easing.quad) }),
+        withTiming(0.2, { duration: 130 * slow, easing: Easing.inOut(Easing.quad) }),
+        withTiming(0, { duration: 130 * slow, easing: Easing.out(Easing.quad) }),
+      ),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one time, when the page opens
+  }, []);
+
+  const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
+  // A: the card turns in from below. B: it comes up out of the box.
+  const fromY = boxed ? height * 0.44 - cardTop - cardH / 2 : 150;
+  const cardStyle = useAnimatedStyle(() => {
+    const c = come.value;
+    const rest = 1 - c;
+    return {
+      opacity: Math.min(1, c * 3),
+      transform: [
+        { perspective: 900 },
+        { translateY: fromY * rest },
+        { scale: boxed ? 0.36 + 0.64 * c : 0.72 + 0.28 * c },
+        { rotateY: `${(boxed ? 0 : -64) * rest}deg` },
+        { rotateX: `${(boxed ? 38 : 16) * rest}deg` },
+      ],
+    };
+  });
+  const closedStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - lid.value * 3) }));
+
+  const gets = plusPaidLines(onIphone()).slice(1);
+  const best = lifeBest(onIphone());
 
   return (
-    <View testID="life-page" style={{ flex: 1 }}>
-      <Screen scroll={false}>
-        <ScrollView
-          ref={list}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: space.xl }}
-          showsVerticalScrollIndicator={false}
-          // Open and longer than the screen: the 6 lines come into view.
-          onContentSizeChange={() => {
-            if (open) list.current?.scrollToEnd({ animated: !reduced });
-          }}
-        >
-          {/* The logo and the pill are the picture of the title, so a screen reader starts at the title. */}
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center' }}>
-            <Animated.View style={logoStyle}>
-              <MettleUpLogo height={56} />
-            </Animated.View>
-            <Animated.View style={[{ marginTop: space.md }, pillStyle]}>
-              <PlanPill />
-            </Animated.View>
-          </View>
+    <View testID="life-page" style={{ flex: 1, backgroundColor: LIFE_LOOK.room }}>
+      <StatusBar style="light" />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, glowStyle]}>
+        <Svg width={width} height={height}>
+          <Defs>
+            <RadialGradient id="lifeWarm" cx={width / 2} cy={opened ? cardTop + cardH * 0.62 : height * 0.44} rx={width * 0.95} ry={height * 0.42} gradientUnits="userSpaceOnUse">
+              <Stop offset={0} stopColor={LIFE_LOOK.ember} stopOpacity={0.5} />
+              <Stop offset={0.35} stopColor={LIFE_LOOK.glow} stopOpacity={0.27} />
+              <Stop offset={0.7} stopColor={LIFE_LOOK.glow} stopOpacity={0.08} />
+              <Stop offset={1} stopColor={LIFE_LOOK.glow} stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id="lifeLow" cx={width / 2} cy={height * 1.06} rx={width * 1.1} ry={height * 0.34} gradientUnits="userSpaceOnUse">
+              <Stop offset={0} stopColor={LIFE_LOOK.glow} stopOpacity={0.3} />
+              <Stop offset={1} stopColor={LIFE_LOOK.glow} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={width} height={height} fill="url(#lifeWarm)" />
+          <Rect x={0} y={0} width={width} height={height} fill="url(#lifeLow)" />
+        </Svg>
+      </Animated.View>
 
-          <View style={{ alignItems: 'center', marginTop: space.xxxl }}>
-            <Text
-              accessibilityRole="header"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: color.ink, textAlign: 'center' }}
-            >
-              {LIFE.title1}
-            </Text>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              style={{ fontFamily: type.display, fontSize: type.size.hero, color: color.ink, letterSpacing: -0.5, textAlign: 'center', marginTop: space.xs }}
-            >
-              {LIFE.title2}
-            </Text>
-            <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, textAlign: 'center', marginTop: space.lg }}>
-              {LIFE.body}
-            </Text>
-            {access.why === 'gym' || access.why === 'staff' ? (
-              <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, textAlign: 'center', marginTop: space.xs }}>
-                {LIFE.gym}
-              </Text>
-            ) : null}
-          </View>
-
-          <Pressable
-            testID="life-more"
-            onPress={() => setOpen((o) => !o)}
-            accessibilityRole="button"
-            accessibilityLabel={LIFE.more}
-            accessibilityState={{ expanded: open }}
-            style={({ pressed }) => ({
-              alignSelf: 'center',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: space.sm,
-              minHeight: 48,
-              paddingHorizontal: space.lg,
-              marginTop: space.xl,
-              opacity: pressed ? 0.6 : 1,
-            })}
+      {opened ? (
+        <>
+          <ScrollView
+            ref={list}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ flexGrow: 1, paddingTop: cardTop, paddingHorizontal: EDGE, paddingBottom: space.lg }}
+            showsVerticalScrollIndicator={false}
+            // Open and longer than the screen: the whole list comes into view.
+            onContentSizeChange={() => {
+              if (more) list.current?.scrollToEnd({ animated: !reduced });
+            }}
           >
-            <Text style={{ flexShrink: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{LIFE.more}</Text>
-            <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
-              <Icon name="chevron-right" size={18} color={color.accent} />
-            </View>
-          </Pressable>
-          {open ? (
-            <View style={{ gap: space.md, marginTop: space.sm, paddingHorizontal: space.sm }}>
-              {LIFE_GETS.map((line) => (
-                <View key={line} style={{ flexDirection: 'row', gap: space.md }}>
-                  <View style={{ marginTop: 2 }}>
-                    <Icon name="check" size={16} color={color.accent} />
-                  </View>
-                  <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.body, color: color.ink }}>{line}</Text>
+            <Animated.View style={[{ alignSelf: 'center' }, cardStyle]}>
+              <LifeCard width={cardW} name={card.name} day={card.day} words={card.words} shine={reduced ? undefined : shine} />
+            </Animated.View>
+
+            <Rise t={words} i={0} style={{ marginTop: space.xxl, alignItems: 'center' }}>
+              <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.displaySemi, fontSize: type.size.h2, color: LIFE_LOOK.ink, textAlign: 'center' }}>
+                {LIFE.title1}
+              </Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.display, fontSize: type.size.hero, color: LIFE_LOOK.ember, letterSpacing: -0.8, textAlign: 'center' }}>
+                {LIFE.title2}
+              </Text>
+              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: LIFE_LOOK.soft, textAlign: 'center', marginTop: space.xs }}>{LIFE.body}</Text>
+            </Rise>
+
+            {price ? (
+              <Rise t={words} i={1} style={{ marginTop: space.xl }}>
+                <Worth price={price} />
+              </Rise>
+            ) : null}
+
+            <Rise t={words} i={2} style={{ marginTop: space.xl, gap: space.md }}>
+              {[0, 2].map((row) => (
+                <View key={row} style={{ flexDirection: 'row', gap: space.md }}>
+                  {best.slice(row, row + 2).map((b) => (
+                    <View key={b.text} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                      <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 138, 76, 0.16)' }}>
+                        {b.icon === 'watch' ? <WatchIcon /> : <Icon name={b.icon as IconName} size={20} color={LIFE_LOOK.peach} />}
+                      </View>
+                      <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: type.size.sub * 1.35, color: LIFE_LOOK.ink }}>{b.text}</Text>
+                    </View>
+                  ))}
                 </View>
               ))}
+            </Rise>
+
+            <Rise t={words} i={3}>
+              <Pressable
+                testID="life-more"
+                onPress={() => setMore((o) => !o)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: more }}
+                style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 48, paddingHorizontal: space.lg, marginTop: space.sm, opacity: pressed ? 0.6 : 1 })}
+              >
+                <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: LIFE_LOOK.peach }}>{more ? LIFE.less : LIFE.more}</Text>
+                <View style={{ transform: [{ rotate: more ? '-90deg' : '90deg' }] }}>
+                  <Icon name="chevron-right" size={16} color={LIFE_LOOK.peach} />
+                </View>
+              </Pressable>
+              {more ? (
+                <View style={{ gap: space.md, paddingBottom: space.md }}>
+                  {gets.map((line) => (
+                    <View key={line} style={{ flexDirection: 'row', gap: space.md }}>
+                      <View style={{ marginTop: 2 }}>
+                        <Icon name="check" size={16} color={LIFE_LOOK.ember} />
+                      </View>
+                      <Text style={{ flex: 1, fontFamily: type.body, fontSize: type.size.body, color: LIFE_LOOK.ink }}>{line}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </Rise>
+          </ScrollView>
+          <Rise t={words} i={4} style={{ paddingHorizontal: EDGE, paddingTop: space.sm, paddingBottom: insets.bottom + space.lg }}>
+            <PrimaryButton label={LIFE.done} onPress={onDone} testID="life-done" />
+          </Rise>
+        </>
+      ) : null}
+
+      {boxed ? (
+        <View pointerEvents={opened ? 'none' : 'box-none'} style={StyleSheet.absoluteFill}>
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: EDGE, right: EDGE, top: height * 0.44 - GIFT_H / 2 - 132, alignItems: 'center' }, closedStyle]}>
+            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.display, fontSize: 30, letterSpacing: -0.4, color: LIFE_LOOK.ink, textAlign: 'center' }}>
+              {LIFE.boxTitle}
+            </Text>
+            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: LIFE_LOOK.soft, textAlign: 'center', marginTop: space.sm }}>{LIFE.body}</Text>
+          </Animated.View>
+          <Pressable
+            testID="life-box"
+            accessible={false}
+            importantForAccessibility="no"
+            onPress={() => setOpened(true)}
+            style={{ position: 'absolute', alignSelf: 'center', top: height * 0.44 - GIFT_H / 2 }}
+          >
+            <GiftBox open={lid} hop={hop} />
+          </Pressable>
+          {opened ? null : (
+            <View style={{ position: 'absolute', left: EDGE, right: EDGE, bottom: insets.bottom + space.lg }}>
+              <PrimaryButton label={LIFE.open} onPress={() => setOpened(true)} testID="life-open" />
             </View>
-          ) : null}
-        </ScrollView>
-        <View style={{ paddingTop: space.md, paddingBottom: barEnd }}>
-          <PrimaryButton label={LIFE.done} onPress={leave} testID="life-done" />
+          )}
         </View>
-      </Screen>
-      <Confetti burst={1} />
+      ) : null}
+
+      {reduced ? null : <LifeBurst t={burst} y={cardTop + cardH * 0.7} />}
     </View>
+  );
+}
+
+const WORDS_END = SHOW.wordsStep * 4 + SHOW.wordsMs;
+
+/** One part of the page under the card: it comes up a little and gets clear, each a moment after the one above it. */
+function Rise({ t, i, style, children }: { t: SharedValue<number>; i: number; style?: object; children: ReactNode }) {
+  const move = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, (t.value - i * SHOW.wordsStep) / SHOW.wordsMs));
+    const out = 1 - (1 - p) * (1 - p) * (1 - p);
+    return { opacity: out, transform: [{ translateY: 18 * (1 - out) }] };
+  });
+  return <Animated.View style={[style, move]}>{children}</Animated.View>;
+}
+
+/** What the gift is worth, like a bill: the price with a line through it, and what the member pays. */
+function Worth({ price }: { price: string }) {
+  return (
+    <View
+      testID="life-worth"
+      accessible
+      accessibilityLabel={LIFE.worthSpoken(price)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: 16, borderWidth: 1, borderColor: LIFE_LOOK.line, backgroundColor: LIFE_LOOK.plate }}
+    >
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: LIFE_LOOK.soft }}>{LIFE.worth}</Text>
+        <Text style={{ fontFamily: type.bodyBold, fontSize: 20, color: LIFE_LOOK.soft, textDecorationLine: 'line-through' }}>{price}</Text>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: LIFE_LOOK.soft }}>{LIFE.youPay}</Text>
+        <Text style={{ fontFamily: type.bodyBold, fontSize: 28, lineHeight: 34, color: LIFE_LOOK.peach }}>{LIFE.zero(price)}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** A small watch, in the line style of the app's own icons (which have none). */
+function WatchIcon() {
+  const line = { stroke: LIFE_LOOK.peach, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24">
+      <Path d="M8.6 6.6 9.3 3h5.4l.7 3.6" {...line} />
+      <Path d="M8.6 17.4 9.3 21h5.4l.7-3.6" {...line} />
+      <Circle cx={12} cy={12} r={6.2} {...line} />
+      <Path d="M12 9.2V12l1.8 1.2" {...line} />
+    </Svg>
   );
 }

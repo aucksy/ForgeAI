@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414 u1410look"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1425look u1405 u1405logo u1405real u1414 u1410look"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4362,6 +4362,51 @@ part_u1208d() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1425 (F666): the pictures and the two films of the new gift page, for the owner's choice: design A (the card) and B (the box).
+# 360 x 800 dp, dark, text 1.0; the last ones light and at text 1.3 (his phone). Movement is off for the pictures (= the page with
+# less motion) and on for the films; `film=5` runs the show 5 times slower, because the cloud phone draws few pictures a second.
+U1425_PICS="01-a 02-a-all 03-plan 04-a-noname 05-a-long 06-a-noprice 07-b-closed 08-b-open 09-a-light 10-plan-light 11-a-13 12-b-closed-13 13-plan-13"
+part_u1425look() {
+  local rc=0 was dpi font s k f missing="" pid QA_ONE_TRY_PART=u1425look  # one try (NO_RETRY)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if gate_flow u1425look_seed gate-demo.yaml; then
+    for s in a noname long noprice b; do uat_flow "u1425look_$s" u1425-look.yaml -e STAGE="$s" -e TAG=dark || rc=1; done
+    for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 1 >/dev/null 2>&1 || true; done
+    for s in filma filmb; do
+      adb shell screenrecord --bit-rate 16000000 --time-limit 100 "/sdcard/u1425-$s.mp4" >/dev/null 2>&1 &
+      pid=$!
+      uat_flow "u1425look_$s" u1425-look.yaml -e STAGE="$s" -e TAG=dark || rc=1
+      adb shell pkill -2 screenrecord >/dev/null 2>&1 || true
+      wait "$pid" 2>/dev/null || true
+      sleep 2
+      adb pull "/sdcard/u1425-$s.mp4" "$OUT/uat-release/u1425-$s.mp4" >/dev/null 2>&1 || true
+      [ -s "$OUT/uat-release/u1425-$s.mp4" ] || missing="$missing $s.mp4"
+    done
+    for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 0 >/dev/null 2>&1 || true; done
+    adb shell cmd uimode night no >/dev/null 2>&1 || true; sleep 3
+    uat_flow u1425look_light u1425-look.yaml -e STAGE=a -e TAG=light || rc=1
+    adb shell cmd uimode night yes >/dev/null 2>&1 || true
+    adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true; sleep 3
+    for s in a b; do uat_flow "u1425look_13_$s" u1425-look.yaml -e STAGE="$s" -e TAG=13 || rc=1; done
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1425-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1425-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for s in $U1425_PICS; do [ -s "$OUT/uat-release/u1425-$s.png" ] || missing="$missing $s"; done
+  if [ -n "$missing" ]; then log "U1425LOOK MISSING:$missing"; rc=1; else log "U1425LOOK: all pictures and both films"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-1405 (plus-for-life, task 1.10): the pictures of "MettleUp Plus free for life" for the owner's yes: dark, 360 x 800 dp, once at
 # text 1.0 and once at text 1.3 (his phone), one flow for each group of pictures (u1405-look.yaml), so a red one does not stop
 # the others; the last line names every picture that is missing. The server's answers are made up (qa-plan?life=). Runs alone
@@ -6656,7 +6701,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look u1425look uf649look u1410look"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6802,6 +6847,7 @@ qa_runs uf649look && ! qa_runs uat && { upart uf649look part_uf649look; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
+qa_runs u1425look && ! qa_runs uat && { upart u1425look part_u1425look; }
 qa_runs u1410look && ! qa_runs uat && { upart u1410look part_u1410look; }
 qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }

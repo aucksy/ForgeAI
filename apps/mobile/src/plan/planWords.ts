@@ -221,9 +221,31 @@ export const LIFE = {
   title2: 'Free for life.',
   body: 'You finished 4 workouts.',
   gym: 'It stays yours when your gym plan ends.',
-  more: 'What you get',
+  more: 'See all',
+  less: 'See less',
   done: 'Done',
+  /** R-1425: the closed gift (design B). */
+  boxTitle: 'You have a gift',
+  open: 'Open your gift',
+  /** R-1425: what it is worth. Shown only with a price of the store or our own approved one (never typed here). */
+  worth: `${PLUS_NAME} for life`,
+  youPay: 'You pay',
+  zero: (price: string): string => (price.startsWith('₹') ? '₹0' : 'Nothing'),
+  worthSpoken: (price: string): string => `${PLUS_NAME} for life costs ${price}. You pay nothing.`,
 } as const;
+
+/** R-1425: the words on the member card (the page of the gift, and small on the Plan page). */
+export const LIFE_CARD = { tag: 'Free for life', line: 'One of the first 200 members', spoken: `Your ${PLUS_NAME} card. Free for life` } as const;
+
+/** R-1425: the 4 best things, open on the page of the gift. iPhone has no watch app, so it names the calculators. PURE. */
+export function lifeBest(iphone: boolean): readonly { icon: 'trend' | 'watch' | 'list' | 'chart' | 'scale'; text: string }[] {
+  return [
+    { icon: 'trend', text: 'Suggested weight and reps' },
+    iphone ? { icon: 'scale', text: '1-rep max and plate calculators' } : { icon: 'watch', text: 'MettleUp on your watch' },
+    { icon: 'list', text: 'As many routines as you like' },
+    { icon: 'chart', text: 'Charts of all your months' },
+  ];
+}
 
 /** R-1405: "What you get": the Plus list without "Everything in Basic". */
 export const LIFE_GETS: readonly string[] = PLUS_WORDS.paid.slice(1);

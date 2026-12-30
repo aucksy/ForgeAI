@@ -26,6 +26,8 @@ import { goBack } from '@/lib/goBack';
 import { onIphone } from '@/lib/onIphone';
 import { tell } from '@/lib/tell';
 import { PlusPageGate } from '@/plan/PlusPageGate';
+import { LifeCard, lifeCardHeight } from '@/plan/life/LifeCard';
+import { useLifeCard } from '@/plan/life/useLifeCard';
 import { planCards } from '@/plan/memberPlan';
 import { planTodayNow, useMemberAccess } from '@/plan/memberPlanStore';
 import { accessLine, buyLabel, connectCardWords, freeMonthEndsLine, PLAN_PAGE, plusGymCard, plusPaidLines, plusWordsFor } from '@/plan/planWords';
@@ -50,6 +52,9 @@ import { BubbleRoom } from '@/components/BubbleRoom';
 const BUYING = plusBuyShown(MEMBER_PAYMENTS_LIVE);
 /** R-899: how long the iPhone waits for Apple's prices before saying they did not load. */
 const APPLE_PRICES_LIMIT_MS = 10_000;
+
+/** R-1425: the member card on this page. Small: the plans below are what the page is for. */
+const KEPT_CARD_W = 248;
 
 function Line({ text, on }: { text: string; on: boolean }) {
   return (
@@ -124,6 +129,15 @@ export default function PlusScreenRoute() {
     <PlusPageGate page="The Plan page" kind="plus">
       <PlusScreen />
     </PlusPageGate>
+  );
+}
+
+function KeptCard() {
+  const card = useLifeCard();
+  return (
+    <View style={{ alignItems: 'center', minHeight: lifeCardHeight(KEPT_CARD_W), paddingVertical: space.sm }}>
+      {card.ready ? <LifeCard width={KEPT_CARD_W} name={card.name} day={card.day} words={card.words} /> : null}
+    </View>
   );
 }
 
@@ -322,6 +336,8 @@ function PlusScreen() {
   return (
     <Screen title={PLAN_PAGE.title} onBack={() => goBack(router, '/settings')}>
       <View style={{ gap: space.lg, paddingBottom: space.xxl }} testID="plus-screen">
+        {/* R-1425: the member card of Plus for life stays here, small. */}
+        {access.why === 'gift' ? <KeptCard /> : null}
         <Text testID="plus-status" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
           {accessLine(access, today)}
         </Text>
