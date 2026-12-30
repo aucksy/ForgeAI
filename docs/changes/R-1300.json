@@ -1,0 +1,100 @@
+{
+ "id": "R-1300",
+ "framework": 3,
+ "title": "Small faults of the phone app, part 2",
+ "lane": "full",
+ "family": "Words or a switch say one thing, and the part behind them does another, and no test compares the two (WORDS-BEHIND-THE-CODE, SETTING-WITHOUT-ITS-PERMISSION)",
+ "findings": [
+  "openspec/changes/phone-small-faults-2"
+ ],
+ "touches": [
+  "screen",
+  "words",
+  "member_data",
+  "settings"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The shared code brings the report's question, the second \"Not now\" and the two \"Close\" buttons to the iPhone too. The notice about the reminders is Android only: the iPhone app has no workout reminders of its own.",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member brings back a backup on a new phone. Workout reminders were on, so the switch is on, but the phone blocks the pop-ups and no reminder ever comes. With the change the phone asks once the app is open on their data, and one notice says it if pop-ups stay blocked.",
+ "screens": [
+  "Gym tab: Send your report to the gym?",
+  "Backup and restore",
+  "Workout tab: Smart suggestion"
+ ],
+ "neighbour_screens": [
+  "First pages: bring back a backup",
+  "Settings: Reminders",
+  "Gym tab: leave my gym",
+  "Remove the demo"
+ ],
+ "file_boundary": [
+  "apps/mobile/src/shop/gymReport.ts",
+  "apps/mobile/src/shop/GymReportPanel.tsx",
+  "apps/mobile/src/shop/leaveFlow.ts",
+  "apps/mobile/src/backup/remindersAfterRestore.ts",
+  "apps/mobile/src/backup/backupSettings.ts",
+  "apps/mobile/src/components/settings/BackupFilePanels.tsx",
+  "apps/mobile/src/components/settings/BackupCard.tsx",
+  "apps/mobile/src/onboarding/components/WelcomeGoogle.tsx",
+  "apps/mobile/src/tracker/engine/muscleBalance.ts",
+  "apps/mobile/src/tracker/components/MuscleTipNote.tsx",
+  "apps/mobile/src/tracker/components/TrackerTabBar.tsx",
+  "apps/mobile/test/",
+  "apps/mobile/qa/",
+  "openspec/changes/phone-small-faults-2/",
+  "deploy/panel/helpArticles.js",
+  "docs/system-map/features.json",
+  "docs/system-map/journeys/F-phone-315.json",
+  "scripts/ci/qa_shards.py",
+  ".github/workflows/qa-device.yml",
+  "PROGRESS.md",
+  "docs/changes/R-1300.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/phone-small-faults-2/proposal.md (root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/phone-small-faults-2/design.md; no new design: the same question, notice and buttons as today, with other words"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/phone-small-faults-2/review.md (goldfish-critic, 28 Dec 2026: 12 finds, 1 blocker and 6 major, all answered in the plan)"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "red on purpose on red/phone-small-faults-2: run 52231507278 (15 red tests, only T1, T2, T2b, T3 and T4, 12190 passed)"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "repairs aec4f224d and, after the code read, da20ccef4; quick check 52249702409 green; whole ci.yml run 52250782841 (on ef751466b, main a019daa79 inside) green"
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

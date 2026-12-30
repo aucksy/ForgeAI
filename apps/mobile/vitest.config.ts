@@ -18,6 +18,8 @@ const sqliteStub = resolve(__dirname, 'test/stubs/expo-sqlite.ts');
 const cryptoStub = resolve(__dirname, 'test/stubs/expo-crypto.ts');
 // expo-constants stops a test file while it loads; the app reads only the build settings (version, extra).
 const constantsStub = resolve(__dirname, 'test/stubs/expo-constants.ts');
+// expo-sharing does the same (R-1277): 31 test files had each their own stand-in for it.
+const sharingStub = resolve(__dirname, 'test/stubs/expo-sharing.ts');
 
 export default defineConfig({
   define: {
@@ -33,6 +35,7 @@ export default defineConfig({
       { find: 'expo-secure-store', replacement: nativeStub },
       { find: 'expo-crypto', replacement: cryptoStub },
       { find: 'expo-constants', replacement: constantsStub },
+      { find: 'expo-sharing', replacement: sharingStub },
       { find: '@react-native-async-storage/async-storage', replacement: nativeStub },
       // Phase 1 workout screen: notifications, sounds and their audio files are
       // device-only; the pure rest/record/routine rules never reach them.

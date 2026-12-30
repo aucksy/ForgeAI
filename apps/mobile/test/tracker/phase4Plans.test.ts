@@ -517,4 +517,29 @@ describe("the builder's answers (in memory until the plan is followed)", () => {
     s.start({ goal: null, level: null });
     expect(usePlanBuilder.getState().input).toEqual(DEFAULT_INPUT);
   });
+
+  it("R-1277: an exercise that the member hid is not in the plan, and not on the member's own list", () => {
+    const s = usePlanBuilder.getState();
+    s.start({ goal: 'strength', level: 'advanced' });
+    s.build();
+    // The first exercise of the plan as it is with nothing hidden: hide exactly that one.
+    const key = usePlanBuilder.getState().plan!.routines[0].exercises[0].key;
+    s.start({ goal: 'strength', level: 'advanced', hidden: [key] });
+    s.build();
+    const now = usePlanBuilder.getState();
+    expect(keysOf(now.plan!)).not.toContain(key);
+    expect(now.input.avoid).toEqual([]);
+    expect(now.avoidNames).toEqual({});
+    // The next member, or the next start with nothing hidden, has it again.
+    s.start({ goal: 'strength', level: 'advanced' });
+    s.build();
+    expect(keysOf(usePlanBuilder.getState().plan!)).toContain(key);
+    s.clearPlan();
+  });
+
+  it("R-1277: the builder's page reads the hidden exercises, and its swap list leaves them out", () => {
+    const page = fs.readFileSync(path.join(__dirname, '../../src/app/plan/build.tsx'), 'utf8');
+    expect(page).toContain('hiddenKeys()');
+    expect(page).toContain('avoid: [...input.avoid, ...s.hidden]');
+  });
 });

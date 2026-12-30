@@ -28,6 +28,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { askAboutRestoredReminders } from '@/backup/remindersAfterRestore';
 import { accountOffered } from '@/cloud/accountGate';
 import { ACCOUNT_WORDS, welcomeRefusal } from '@/cloud/accountWords';
 import { RestoredUntidyError, welcomeDriveError } from '@/cloud/backupWords';
@@ -229,6 +230,7 @@ export function WelcomeGoogle({
       success();
       await refreshAfterRestore();
       await useOnboarding.getState().boot();
+      void askAboutRestoredReminders(); // R-1300: only when the app opened on it (status "ready")
       // A backup without a profile leaves the welcome up: say so instead of spinning.
       if (welcomeRestoreOutcome(useOnboarding.getState().status) === 'needs-name') {
         setPhase({ kind: 'nothing' });
@@ -239,6 +241,7 @@ export function WelcomeGoogle({
         // The data WAS replaced: open the app on it (the next start finishes the tidy-up).
         await refreshAfterRestore();
         await useOnboarding.getState().boot();
+        void askAboutRestoredReminders();
         // UAT 1 Nov 2026: a backup without a profile leaves the welcome up. Without this the button kept
         // spinning and the whole start view (and Back) stayed held for good.
         if (welcomeRestoreOutcome(useOnboarding.getState().status) === 'needs-name') {

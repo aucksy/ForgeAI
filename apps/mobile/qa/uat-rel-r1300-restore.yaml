@@ -1,0 +1,121 @@
+# Part UAT, R-1300 (openspec/changes/phone-small-faults-2, point 2), part u1300.
+# A new phone where nobody answered Android's pop-up question yet. The member brings back qa-r1300-reminders.zip (qa/tools/make_r482_backups.py):
+# the same plan as qa-r482-ppl.zip, with "Workout reminders" on.
+#  - NEGATIVE: no question and no notice stands on the first pages or before the app shows the restored data.
+#  - The phone's own question comes over the restored app. "Don't allow".
+#  - One notice says that the reminders are silent and why.
+#  - HAPPY PATH: "Open settings" opens the phone's page of MettleUp's notifications. Back: the app, with no notice.
+# The runner gives the permission back. Pictures rel-r1300-*.png.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: unset
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
+# in-view: the intro's Skip stands at the top of a page that does not scroll
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
+- runFlow: sub-other-ways.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Bring workouts$"
+- tapOn: "^Bring workouts$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^A MettleUp backup$"
+- tapOn: "^A MettleUp backup$"
+- extendedWaitUntil:
+    visible: "^Choose backup file$"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "backup-file-panels-choose-backup-file"
+- tapOn:
+    id: "backup-file-panels-choose-backup-file"
+- extendedWaitUntil:
+    visible: '(?i).*(recent|downloads|files|qa-r1300).*'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '(?i).*(recent|downloads|files|qa-r1300).*'
+- runFlow:
+    file: sub-picker-downloads.yaml
+    env:
+      FILE: 'qa-r1300-reminders\.zip'
+- extendedWaitUntil:
+    visible: 'qa-r1300-reminders\.zip'
+    timeout: 15000
+- tapOn: 'qa-r1300-reminders\.zip'
+- extendedWaitUntil:
+    visible: "^In this backup$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^In this backup$'
+- assertNotVisible: "^Your workout reminders are silent$"
+# below: the "Restore" button sits under the summary of what is in the file
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Restore$"
+- tapOn: "^Restore$"
+# ---------------------------------------------------------------- the phone asks, over the restored app
+# in-view: Android's own question stands in the middle of the screen
+- extendedWaitUntil:
+    visible: '(?i).*allow.*mettleup.*(send you )?notifications.*'
+    timeout: 90000
+- assertNotVisible: "^Restore from a backup$"
+- takeScreenshot: rel-r1300-01-phone-asks
+- tapOn: "(?i)^don.t allow$"
+# in-view: the notice is a sheet at the bottom of the screen
+- extendedWaitUntil:
+    visible: "^Your workout reminders are silent$"
+    timeout: 15000
+# in-view: the text of the same sheet, under its title
+- assertVisible: "^They were on in your backup, but this phone blocks pop-ups from MettleUp\\. Allow them to get your reminders\\.$"
+# in-view: a button of the same sheet
+- assertVisible: "^Not now$"
+- takeScreenshot: rel-r1300-02-notice
+# in-view: a button of the same sheet
+- tapOn: "^Open settings$"
+# ---------------------------------------------------------------- the phone's page, and back
+# in-view: the page's own switch line at its top
+- extendedWaitUntil:
+    visible: '(?i).*all mettleup notifications.*'
+    timeout: 15000
+- takeScreenshot: rel-r1300-03-phone-settings
+- back
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+- assertNotVisible: "^Your workout reminders are silent$"
+- takeScreenshot: rel-r1300-04-app-again

@@ -269,8 +269,14 @@ export function rowsFromDay(rows: readonly HistorySetRow[], fromDay: string): Hi
   return rows.filter((r) => r.date_iso >= fromDay && toISO(new Date(realStartOf(r.started_at, r.date_iso))) >= fromDay);
 }
 
-/** Workouts the export holds (at least one set of a known exercise), in its order. Reads only. */
+/**
+ * Workouts the export holds (at least one set of a known exercise), in its order. Reads only.
+ * R-1277 (D-68): never the demo's workouts, nobody did them. If the demo mark cannot be read, this throws: no file is
+ * better than a file with made-up workouts in it.
+ */
 async function exportedSessionIds(fromDay?: string): Promise<string[]> {
+  const { demoSessionIds } = await import('@/onboarding/db/dataActions');
+  const demo = await demoSessionIds();
   const rows = await getDb().getAllAsync<{ id: string }>(
     `SELECT s.id FROM workout_sessions s
       WHERE EXISTS (SELECT 1 FROM set_entries se JOIN exercises e ON e.id = se.exercise_id WHERE se.session_id = s.id)
@@ -278,7 +284,7 @@ async function exportedSessionIds(fromDay?: string): Promise<string[]> {
       ORDER BY s.started_at, s.id`,
     fromDay ? [fromDay] : [],
   );
-  return rows.map((r) => r.id);
+  return rows.map((r) => r.id).filter((id) => !demo.has(id));
 }
 
 /** The rows of these workouts, in `readHistoryRows`' order. Reads only. */

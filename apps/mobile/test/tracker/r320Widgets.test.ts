@@ -104,7 +104,8 @@ describe('[source-text check] the native half', () => {
     expect(kt).toContain('private const val GYM_FRESH_MS = 30L * 60_000L');
     expect(kt).toContain('"Last checked " + GymReading.whenWords(at, System.currentTimeMillis(), clockOf(ctx, at), TimeZone.getDefault())');
     expect(kt).toContain('"as of " + clockOf(ctx, at)');
-    expect(kt).toContain('open(ctx, "scan", 23)');
+    // R-1277: the words "Check in" open the camera; the rest of the widget opens what it says (GymTap.kt).
+    expect(kt).toContain('open(ctx, "scan", 25)');
     expect(kt).toContain('"Join your gym in the app to see how busy it is"');
   });
   it('R-1303: with no fresh reading the words name where to look, never something that the tap does not open', () => {
