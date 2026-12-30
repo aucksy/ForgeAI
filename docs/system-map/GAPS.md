@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**2,111 app code files: 1,577 in the map, 461 linked, 73 need a person; 9 map entries name a file that is gone.**
+**2,112 app code files: 1,578 in the map, 461 linked, 73 need a person; 9 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -26,11 +26,11 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | HQ server | 35 | 31 | 4 | 0 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Mail server | 3 | 2 | 0 | 1 |
-| Database changes (Supabase) | 198 | 116 | 72 | 10 |
+| Database changes (Supabase) | 199 | 117 | 72 | 10 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 44 | 27 | 0 | 17 |
-| All | 2111 | 1577 | 461 | 73 |
+| All | 2112 | 1578 | 461 | 73 |
 
 ## Needs a person (73)
 
