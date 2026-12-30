@@ -499,7 +499,7 @@ jobs:
       - name: Browser test lint (R-887)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/e2e_lint.py scripts/ci/test_e2e_lint.py apps/dashboard/e2e/"
+          READS: "scripts/ci/e2e_lint.py scripts/ci/test_e2e_lint.py apps/dashboard/e2e/ apps/dashboard/src/crm/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_e2e_lint.py'
           python3 scripts/ci/e2e_lint.py

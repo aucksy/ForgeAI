@@ -27,6 +27,25 @@ class Clock(unittest.TestCase):
         self.assertEqual(el.clock_problems("a.spec.mjs", "  await main.getByRole('button', { name: 'Next week' }).tap();\n" + pick), [])
 
 
+class Counts(unittest.TestCase):
+    ASKS = "const n = talkCountFrom(await call<unknown>('owner_talk_count', { p_key: key }));"
+
+    def test_a_count_without_an_answer_is_refused(self):
+        # support.mjs as it was until 31 Dec 2026 (TF-622, CI run 52810081702)
+        self.assertEqual(len(el.count_problems(self.ASKS, "switch (fn) { default: }")), 1)
+        # a list is not a number, and an answer in installTalk alone does not help the other tests
+        self.assertEqual(len(el.count_problems(self.ASKS, "case 'owner_talk_count':\n  return [];")), 1)
+        self.assertEqual(len(el.count_problems(self.ASKS, "if (fn === 'owner_talk_count') return { ok: true, waiting };")), 1)
+
+    def test_a_count_with_its_number_passes(self):
+        self.assertEqual(el.count_problems(self.ASKS, "case 'owner_talk_count':\n        return { ok: true, waiting: 0 };"), [])
+        self.assertEqual(el.count_problems("await call('owner_talk_list')", ""), [])
+
+    def test_the_panel_of_today_asks_for_counts(self):
+        # the rule must find something, or it guards nothing
+        self.assertIn("owner_question_count", el.COUNT_CALL.findall(el.panel_source()))
+
+
 class RequestClose(unittest.TestCase):
     def test_the_old_mistake_fails(self):
         # e2e/r1124-see-request.spec.mjs as it was on 3cc428d3b (CI run 50982783377)
