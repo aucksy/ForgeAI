@@ -1,0 +1,61 @@
+"""Try-out: install the Preview APK, open it as a new member and take pictures. Exit 1 when it closes by itself."""
+import os
+import re
+import subprocess
+import sys
+import time
+
+PKG = "com.mettleup.app.preview"
+os.makedirs("out", exist_ok=True)
+
+
+def adb(*a, binary=False):
+    r = subprocess.run(["adb", *a], capture_output=True, timeout=240)
+    return r.stdout if binary else (r.stdout + r.stderr).decode("utf-8", "replace")
+
+
+def look(name):
+    with open(f"out/{name}.png", "wb") as f:
+        f.write(adb("exec-out", "screencap", "-p", binary=True))
+    adb("shell", "uiautomator", "dump", "/sdcard/w.xml")
+    x = adb("shell", "cat", "/sdcard/w.xml")
+    with open(f"out/{name}.xml", "w", encoding="utf-8") as f:
+        f.write(x)
+    words = [w for w in re.findall(r'(?:text|content-desc)="([^"]+)"', x)]
+    print(name, "|", " / ".join(dict.fromkeys(words))[:900], flush=True)
+    return x
+
+
+def tap(x, word):
+    for node in re.findall(r"<node [^>]+>", x):
+        if re.search(r'(?:text|content-desc)="[^"]*' + re.escape(word), node):
+            b = [int(n) for n in re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups()]
+            adb("shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2))
+            print("tap", word, b, flush=True)
+            return True
+    print("NOT FOUND:", word, flush=True)
+    return False
+
+
+print(adb("install", "-r", sys.argv[1]).strip()[-300:])
+adb("logcat", "-c")
+adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+x = ""
+for _ in range(12):
+    time.sleep(10)
+    x = look("1-first-page")
+    if "Google" in x:
+        break
+tap(x, "18 or older")
+time.sleep(3)
+x = look("2-ticked")
+tap(x, "Continue with Google")
+time.sleep(12)
+look("3-google")
+alive = adb("shell", "pidof", PKG).strip()
+log = adb("logcat", "-d", "-v", "brief")
+with open("out/log.txt", "w", encoding="utf-8") as f:
+    f.write(log[-400000:])
+bad = [ln for ln in log.splitlines() if "FATAL EXCEPTION" in ln or f"Process: {PKG}" in ln]
+print("alive:", alive or "NO", "| crash lines:", bad[:5])
+sys.exit(0 if alive and not bad and "Google" in x else 1)
