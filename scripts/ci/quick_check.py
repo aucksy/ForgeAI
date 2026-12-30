@@ -287,6 +287,17 @@ def wait(sha, kind, get=gh, sleep=time.sleep, now=time.time):
     return None
 
 
+def text_tests(root, base):
+    """The new unit tests that read our code as text, when more came than went (changed_words_guard.py, 7 seconds); None
+    when this laptop cannot tell. 31 Dec 2026 (TF-624): a cloud check of 7 minutes went red on this rule alone."""
+    try:
+        from pathlib import Path
+        import changed_words_guard
+        return changed_words_guard.run_readers(Path(root), base)
+    except Exception:  # noqa: BLE001 the cloud asks the same rule again
+        return None
+
+
 def start_big(names, branch, sha, get=gh, start=None):
     """The big checks after a PASS (TF-526). A run started by hand takes the newest commit of the branch, so the branch
     must still stand on the commit that passed. (None, names) when all have started, else (why not, those that did)."""
@@ -335,6 +346,13 @@ def main(argv=None):
         print(f"{topic!r} is no name for this: one short name without a slash, and not land, try, build or lab (use --to)")
         return 2
     sha = git("rev-parse", "HEAD")
+    readers = text_tests(git("rev-parse", "--show-toplevel"), git("merge-base", "refs/remotes/origin/main", sha))
+    if readers is None:
+        print("NOTE: the new tests were not looked at here; the cloud looks for tests that read our code as text.")
+    elif readers:
+        print(f"NOT PUSHED: more tests read our code as text than before: {', '.join(readers)}. Call the code or draw "
+              "the page (apps/mobile/test/helpers/draw.ts), commit, run this again.")
+        return 2
     if git("status", "--porcelain", "--untracked-files=no"):
         print("NOTE: this folder has changes that are not committed; only the commit is checked.")
     print(f"Quick check of {sha[:9]} on {branch} (public, like every branch of this repository)", flush=True)

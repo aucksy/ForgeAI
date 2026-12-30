@@ -13,6 +13,7 @@ import sys
 import tempfile
 import types
 import unittest
+from pathlib import Path
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -411,10 +412,13 @@ class Workflow(unittest.TestCase):
 class Command(unittest.TestCase):
     jobs = [{"id": 7, "name": qc.JOB, "conclusion": "failure"}]
 
+    readers = []
+
     def go(self, argv, answer=None, pushed=0, why=None):
         calls, out = [], io.StringIO()
         real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=pushed))[1]  # noqa: E731
         with contextlib.redirect_stdout(out), mock.patch.object(qc.subprocess, "run", real), \
+                mock.patch.object(qc, "text_tests", lambda root, base: self.readers), \
                 mock.patch.object(qc, "git", lambda *a: "" if a[0] == "status" else SHA), \
                 mock.patch.object(qc, "wait", lambda sha, kind: answer), mock.patch.object(qc, "log_row") as self.log, \
                 mock.patch.object(qc, "missing_proof", lambda s, b, k: (why, None)), \
@@ -422,6 +426,24 @@ class Command(unittest.TestCase):
                 mock.patch.object(qc, "gh_text", lambda p, t=0: "the push is stopped\n- Words\n##[error]Process completed with exit code 1."):
             code = qc.main(argv)
         return code, out.getvalue(), calls
+
+    def test_a_new_test_that_reads_our_code_as_text_stops_the_push(self):
+        """TF-624 (31 Dec 2026): a cloud check of 7 minutes went red on a rule that takes 7 seconds here."""
+        self.readers = ["apps/mobile/test/a.test.ts"]
+        code, out, calls = self.go(["t"], run())
+        self.assertEqual((code, calls), (2, []))
+        self.assertIn("NOT PUSHED: more tests read our code as text than before: apps/mobile/test/a.test.ts.", out)
+        self.readers = None  # this laptop cannot tell: the cloud asks the same rule
+        code, out, calls = self.go(["t"], run())
+        self.assertEqual((code, len(calls)), (0, 1))
+        self.assertIn("were not looked at here", out)
+
+    def test_the_rule_is_asked_with_the_folder_and_the_base(self):
+        import changed_words_guard as g
+        with mock.patch.object(g, "run_readers", lambda root, base: [str(root), base]):
+            self.assertEqual(qc.text_tests(ROOT, BASE), [str(Path(ROOT)), BASE])
+        with mock.patch.object(g, "run_readers", side_effect=OSError):
+            self.assertIsNone(qc.text_tests(ROOT, BASE))
 
     def test_pass_pushes_only_to_check_and_prints_the_next_push(self):
         self.assertEqual(self.go(["topic"], run())[2], [["git", "push", "--no-thin", "origin", f"+{SHA}:refs/heads/check/topic"]])
