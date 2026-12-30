@@ -1,0 +1,51 @@
+name: The setup step, the live step (try-out)
+
+# Only on try/setup-looks, never landed: the look file, the database file and the way back.
+on:
+  push:
+    branches: ['try/setup-looks']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: setup-looks
+  cancel-in-progress: true
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: 0235 waits outside, so that the database stands as before it
+        run: mkdir -p later && mv supabase/migrations/0235_setup_step_location.sql later/
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase (applies every migration)
+        shell: bash
+        timeout-minutes: 16
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Look, 0235, look, a skipped step, undo, look, 0235 again, look
+        run: |
+          U="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          q() { echo "=== $1"; psql "$U" -X -At -v ON_ERROR_STOP=1 -f "$2" | sed 's/^/LOOK /'; }
+          state() { psql "$U" -X -At -v ON_ERROR_STOP=1 -c "select 'LOOK $1: ' || public._setup_state_json(setup_state)::text from public.gyms where join_code = 'T235WB'"; }
+          q before look-0235.sql
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f later/0235_setup_step_location.sql
+          q after look-0235.sql
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -c "insert into public.gyms(name, join_code, setup_state) values ('T235 Way back', 'T235WB', '{\"ticked\": [\"brand\", \"location\"], \"linkShared\": true}')"
+          state "skipped"
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f undo-0235.sql
+          q undone look-0235.sql
+          state "after the way back, the other ticks stay"
+          psql "$U" -X -q -v ON_ERROR_STOP=1 -f later/0235_setup_step_location.sql
+          q again look-0235.sql
+          state "again"
