@@ -78,7 +78,7 @@ CAUSES = {
                             "row 5 is not) before the first step that needs it",
     "stand-in-gives-no-true-answer": "the pretend server of the browser tests answered a call in a way the real server never "
                                      "does (an empty answer where a number belongs), and new app code rightly noticed; lock: a "
-                                     "unit test reads the pretend answer with the app's own reader (pretendServerCounts.test.ts)",
+                                     "test asks the pretend server itself (e2e/today-calm.spec.mjs, \"the pretend gym server\")",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
     "wrong-run-input": "a run was started by hand with a wrong input (a trial or part name that does not exist); lock: the "
                        "name check at the start of the workflow stops it before the build",
