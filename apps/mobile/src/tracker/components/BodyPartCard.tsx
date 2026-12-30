@@ -8,7 +8,7 @@
  *    It starts closed each time the tab is drawn anew; "Start empty workout" stays under the row.
  * The ticks live in pickStore (kept while the app stays open; cleared when a workout starts from them).
  */
-import { useContext, useRef, useState } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { GhostButton, Icon, PrimaryButton, ScreenReveal } from '@/components/ui';
@@ -110,7 +110,7 @@ function StartEmptyLink({ onPress, testID }: { onPress: () => void; testID: stri
   );
 }
 
-export function BodyPartCard({ size, onNext, onStartEmpty, underPlan }: { size: 'full' | 'short' | 'slim' | 'closed'; onNext: () => void; onStartEmpty: () => void; underPlan?: boolean }) {
+export function BodyPartCard({ size, onNext, onStartEmpty, underPlan, help }: { size: 'full' | 'short' | 'slim' | 'closed'; onNext: () => void; onStartEmpty: () => void; underPlan?: boolean; help?: ReactNode }) {
   const parts = usePickStore((s) => s.parts);
   const togglePart = usePickStore((s) => s.togglePart);
   const figure = useTrackerPrefs((s) => s.bodyFigure);
@@ -228,9 +228,12 @@ export function BodyPartCard({ size, onNext, onStartEmpty, underPlan }: { size: 
         style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, padding: space.md, gap: space.sm }}
         testID="body-part-short"
       >
-        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-          {SHORT_HEADING}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+            {SHORT_HEADING}
+          </Text>
+          {help}
+        </View>
         {smallGrid}
         {hint}
         {actions}
@@ -288,9 +291,12 @@ export function BodyPartCard({ size, onNext, onStartEmpty, underPlan }: { size: 
             </View>
           </Pressable>
         ) : (
-          <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-            {underPlan ? UNDER_PLAN_HEADING : HEADING}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+              {underPlan ? UNDER_PLAN_HEADING : HEADING}
+            </Text>
+            {help}
+          </View>
         )}
         {full ? tiles : startLink}
       </View>

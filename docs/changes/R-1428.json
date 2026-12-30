@@ -1,0 +1,82 @@
+{
+  "id": "R-1428",
+  "title": "A small video button in the title line takes the place of the full-width video bar",
+  "lane": "standard",
+  "family": "F668 (help videos)",
+  "findings": [
+    "F668",
+    "docs/changes/R-1334.json"
+  ],
+  "approved_by": "Owner, 30 Dec 2026 about 20:03 IST: \"I would like you to collapse that in a side button that looks like a button to play a video.\" Real phone pictures of two looks first; his choice opens the build.",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/components/HelpVideoRow.tsx",
+    "apps/mobile/src/lib/helpVideosStandIn.ts",
+    "apps/mobile/src/onboarding/components/",
+    "apps/mobile/src/shop/",
+    "apps/mobile/src/app/",
+    "apps/mobile/src/tracker/components/",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "scripts/ci/whole-run-allowlist.json",
+    "openspec/",
+    "docs/system-map/"
+  ],
+  "screens": [
+    "Sign in",
+    "Workout",
+    "Gym",
+    "Find my gym",
+    "Join your gym",
+    "Verify your gym membership"
+  ],
+  "neighbour_screens": [
+    "Help and feedback"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": "The bar stands at eight places; Settings, Help and feedback keeps the two rows as a list."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

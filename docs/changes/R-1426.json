@@ -1,0 +1,73 @@
+{
+  "id": "R-1426",
+  "title": "The first page shows the video \"How to join your gym\" only to a person with a gym code",
+  "lane": "light",
+  "family": "F667 (first page)",
+  "findings": [
+    "F667",
+    "docs/changes/R-1334.json"
+  ],
+  "approved_by": "Owner, 30 Dec 2026 about 19:55 IST: \"I think we should remove it from the screen if someone is joining the app without a gym membership.\"",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/onboarding/components/SignFirst.tsx",
+    "apps/mobile/src/components/HelpVideoRow.tsx",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "openspec/",
+    "docs/system-map/"
+  ],
+  "screens": [
+    "Sign in"
+  ],
+  "neighbour_screens": [
+    "Join your gym",
+    "Gym"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": "The row stood on the first page for everybody. All other places of the video stay."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

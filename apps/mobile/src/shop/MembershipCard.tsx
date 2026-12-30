@@ -11,7 +11,7 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
 import { Card, PrimaryButton } from '@/components/ui';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { NamedGhost } from './VerifyMembership';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
@@ -269,9 +269,12 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
         My membership
       </Text>
-      <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: v.big ? type.size.h2 : type.size.h3, color: color.ink }}>
-        {v.title}
-      </WholeWordsText>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+        <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: v.big ? type.size.h2 : type.size.h3, color: color.ink }}>
+          {v.title}
+        </WholeWordsText>
+        {joinVideoOnMembership(shown.answer) ? <HelpVideoButton kind="join" spot="membership" words={joinWordsOnMembership(shown.answer)} /> : null}
+      </View>
       {v.when ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: toneColor(v.tone) }}>{v.when}</Text> : null}
       <View style={{ gap: 2, marginTop: space.xs }}>
         {deskAskLines(shown.answer, v.lines, deskLine).map((line) => (

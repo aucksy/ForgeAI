@@ -17,7 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
 import { Card, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -437,6 +437,11 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
   return (
     <View style={{ flexGrow: 1, gap: space.lg }} testID={verified ? 'join-quiet-verified' : 'join-quiet'}>
       <View style={{ alignItems: 'center', gap: space.sm, paddingTop: space.sm }}>
+        {verified ? null : (
+          <View style={{ position: 'absolute', top: space.sm, right: 0, zIndex: 1 }}>
+            <HelpVideoButton kind="join" spot="quiet" busy={wait} />
+          </View>
+        )}
         {back?.photoUrl ? (
           <BackPhoto uri={back.photoUrl} fallback={code ? <QuietLogo gym={gym} /> : <BackInitial name={back.firstName} />} />
         ) : code ? (

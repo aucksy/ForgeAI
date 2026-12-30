@@ -332,6 +332,7 @@ function Gift({ onDone }: { onDone: () => void }) {
           <Pressable
             accessible={false}
             importantForAccessibility="no"
+            testID="life-box-tap"
             onPress={() => setOpened(true)}
             style={{ position: 'absolute', alignSelf: 'center', top: height * 0.44 - GIFT_H / 2 }}
           >

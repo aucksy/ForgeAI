@@ -15,7 +15,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
 import { STAFF_DOOR_ON } from '@/shop/staffDoor';
@@ -129,7 +129,15 @@ function JoinGymDoor() {
   const addedYou = useGymAddedYou((s) => s.shown.length > 0);
   const parts = doorParts({ remembered: remembered != null, otherOpen, addedYou });
   return (
-    <Screen title="Gym" right={<BrandCorner />}>
+    <Screen
+      title="Gym"
+      right={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <HelpVideoButton kind="join" spot="door" />
+          <BrandCorner />
+        </View>
+      }
+    >
       <View style={{ gap: space.lg, paddingBottom: space.xl }}>
         {parts.notice && notice ? <DemoNote text={notice} /> : null}
         {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the remembered gym and the code box. */}

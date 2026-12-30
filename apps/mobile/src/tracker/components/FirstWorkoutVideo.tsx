@@ -7,7 +7,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { MERGE_PENDING_KEY } from '@/cloud/accountMeta';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
 import { getMeta } from '@/db';
 import { todayISO } from '@/lib/date';
 import { firstWorkoutStep } from '@/lib/helpVideos';
@@ -18,7 +18,7 @@ import { getWorkoutCounts } from '../services/upNextService';
 const AGAIN_MS = 3000;
 const AGAIN_MOST = 20;
 
-export function FirstWorkoutVideo({ active, refreshKey }: { active: boolean; refreshKey: number }) {
+export function FirstWorkoutVideo({ active, refreshKey, bar = false }: { active: boolean; refreshKey: number; /** Lab only: the bar, for the "before" pictures. */ bar?: boolean }) {
   const [isNew, setIsNew] = useState<boolean | null>(null);
   useFocusEffect(
     useCallback(() => {
@@ -56,5 +56,5 @@ export function FirstWorkoutVideo({ active, refreshKey }: { active: boolean; ref
     }, [refreshKey, active]),
   );
   if (isNew !== true || active) return null;
-  return <HelpVideoRow kind="workout" spot="tab" />;
+  return bar ? <HelpVideoRow kind="workout" spot="tab" /> : <HelpVideoButton kind="workout" spot="tab" />;
 }

@@ -29,7 +29,7 @@ import { hasQaGoogleStandIn, QA_COPY_MS, qaAccount, qaGoogleAnswer, qaPhoneRefus
 import { unpackProfile } from '@/cloud/pack';
 import { welcomeRefusal } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
 import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { PressScale } from '@/components/ui/PressScale';
@@ -407,8 +407,10 @@ export function SignFirst({
 
   return (
     <View style={{ flexGrow: 1 }} testID="sign-first">
-      <View style={{ minHeight: 48, justifyContent: 'center' }}>
+      <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <MettleUpLogo height={26} />
+        {/* R-1426 (F667): "how to join your gym" only for a person with a gym's code. R-1428: in the logo's line. */}
+        {code && !restore && !retry ? <HelpVideoButton kind="join" spot="first" firstPage busy={signing !== null} /> : null}
       </View>
 
       <View style={{ paddingTop: face.gym ? space.xl : space.xxl, gap: space.sm }}>
