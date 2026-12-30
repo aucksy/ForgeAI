@@ -82,6 +82,11 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    page comes up already moved down: what stands at its top is out of sight for the next steps. Wait
                    for the page first (extendedWaitUntil on its first words), then look down. No waiver.
 
+  centre-on-sheet  (R-1050, TF-617, run 52744726869) a scrollUntilVisible with centerElement: true right after a wait for a
+                   question ("Leave .+\\?"). The question is a small sheet at the bottom. The swipe that brings its button
+                   to the middle starts above the sheet and closes it, so the button is gone. Use sub-see.yaml, which
+                   does not swipe when the button is in view. No waiver.
+
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
 
@@ -1094,6 +1099,25 @@ def centre_hurries(cmds, file):
     return out
 
 
+# ------------------------------------------------------------------ centre-on-sheet
+
+
+def centre_on_sheets(cmds, file):
+    out = []
+    for c, d in zip(cmds, cmds[1:]):
+        if c.name not in ("extendedWaitUntil", "assertVisible") or d.name != "scrollUntilVisible":
+            continue
+        if not isinstance(d.val, dict) or d.val.get("centerElement") is not True:
+            continue
+        seen = c.val.get("visible") if c.name == "extendedWaitUntil" and isinstance(c.val, dict) else c.val
+        if isinstance(seen, dict):
+            seen = seen.get("text")
+        if str(seen or "").rstrip("$").endswith("\\?"):
+            out.append(f"{file}:{d.line}: centre-on-sheet: the question is a small sheet, and the swipe that brings its "
+                       f"button to the middle closes it. Use sub-see.yaml, without centerElement")
+    return out
+
+
 # ------------------------------------------------------------------ save-hurry
 
 SAVING_LINK = re.compile(r"^(?:mettleup|forgeai):///?qa-(?:videos|referrer|draft|backup|update)\b|^(?:mettleup|forgeai):///?qa-plan\?(?:.*&)?desk(?:Next)?=")
@@ -1152,6 +1176,7 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += inuse_late(cmds, lines, file)
     out += inside_links(cmds, lines, file)
     out += centre_hurries(cmds, file)
+    out += centre_on_sheets(cmds, file)
     out += save_hurries(cmds, lines, file)
     out += early_swipes(cmds, file)
     return out
@@ -1187,7 +1212,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, tick-under-bar, countdown-loop, inuse-late, inside-start, centre-hurry, save-hurry, early-swipe)")
+          "standin-restart, merged-label, saved-line-tap, tick-under-bar, countdown-loop, inuse-late, inside-start, centre-hurry, centre-on-sheet, save-hurry, early-swipe)")
     return 0
 
 

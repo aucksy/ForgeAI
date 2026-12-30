@@ -563,6 +563,26 @@ class CentreHurry(unittest.TestCase):
         self.assertEqual(self.found("    centerElement: true\n    timeout: 15000\n    optional: true\n"), [])
 
 
+class CentreOnSheet(unittest.TestCase):
+    """TF-617: the swipe that brought "Leave gym" to the middle closed the small sheet that held it."""
+
+    ASK = "- extendedWaitUntil:\n    visible: 'Leave .+\\?'\n    timeout: 15000\n"
+    LOOK = '- scrollUntilVisible:\n    element: "^Leave gym$"\n    timeout: 40000\n'
+
+    def found(self, body):
+        return F.centre_on_sheets(F.parse(HEAD + body), "f.yaml")
+
+    def test_the_real_look_of_tf_617_fails(self):
+        self.assertEqual(len(self.found(self.ASK + self.LOOK + "    centerElement: true\n")), 1)
+
+    def test_a_look_without_the_middle_passes(self):
+        self.assertEqual(self.found(self.ASK + self.LOOK), [])
+
+    def test_a_page_line_in_the_middle_passes(self):
+        page = '- extendedWaitUntil:\n    visible: "^Your profile$"\n'
+        self.assertEqual(self.found(page + self.LOOK + "    centerElement: true\n"), [])
+
+
 _VIDEOS = '- openLink: "mettleup://qa-videos?join=1&workout=1"\n- assertVisible: "^Get stronger every week$"\n'
 _PAUSE = '- extendedWaitUntil:\n    visible: "^__never__$"\n    timeout: 5000\n    optional: true\n'
 
