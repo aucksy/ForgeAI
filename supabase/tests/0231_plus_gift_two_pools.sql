@@ -289,7 +289,8 @@ begin
   c := pg_temp.t231_user('tester', 106); perform pg_temp.t231_person(gym, 106); perform pg_temp.t231_sale(gym, 106, -5, 25);
   update public.phone_code_settings set owner_test_codes = public._plus_life_codes(c) where id;
   update public.plus_life_offer set is_on = false where id;
-  checks := checks + 1; fails := fails || pg_temp.t231_is('8a test number in a gym', pg_temp.t231_ask(c, 4) || ' ' || (select count(*) from public.member_plus_life where user_id = c), 'off false 0');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a test number in a gym', pg_temp.t231_ask(c, 4), 'off false');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8a test number in a gym, no gift row', (select count(*)::text from public.member_plus_life where user_id = c), '0');
   update public.crm_records set data = data || jsonb_build_object('endsOn', pg_temp.t231_day(-1)) where gym_id = gym and id = 't231-s106';
   checks := checks + 1; fails := fails || pg_temp.t231_is('8a test number, no plan', pg_temp.t231_ask(c, 4) || ' ' || pg_temp.t231_taken(), 'given 7 7');
   update public.plus_life_offer set is_on = true where id;
@@ -315,7 +316,9 @@ begin
   insert into public.phone_backups(code, user_id, name_key, via) select p.code, b, 'k2', 'link' from public.phone_backups p where p.user_id = u;
   checks := checks + 1; fails := fails || pg_temp.t231_is('8b second account', pg_temp.t231_ask(b, 4), 'off false');
   update public.crm_records set data = data || jsonb_build_object('endsOn', pg_temp.t231_day(-1)) where gym_id = gym and id = 't231-s107';
-  checks := checks + 1; fails := fails || pg_temp.t231_is('8b second account, plan ended', pg_temp.t231_ask(b, 0) || ' ' || (select via from public.member_plus_life where user_id = b), 'given number');
+  -- Two statements: one statement does not see the row that it writes itself (TF-618).
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b second account, plan ended', pg_temp.t231_ask(b, 0), 'given');
+  checks := checks + 1; fails := fails || pg_temp.t231_is('8b second account, how', (select via from public.member_plus_life where user_id = b), 'number');
 
   -- 8c. The team of a gym (owner, desk, trainer) by the number of the account; after they left the team: as everybody.
   b := pg_temp.t231_user('team', 108);
