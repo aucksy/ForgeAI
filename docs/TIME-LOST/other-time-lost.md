@@ -12,6 +12,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - PROCESS: 11 new parts are not in the whole phone round, so the release check wants them alone on the commit of the release. I saw that only at the release check of 05:32.
 - CLOUD, 29 Dec, TF-602, run 52505652336: one cloud Mac had no safe connection to the internet (ios-gate-qr), and Apple's test shop gave no prices to one phone (ios-r899-plus). No app fault.
 - PROCESS, about 80 machine minutes, nothing waited for it: TF-604, runs 52650911082 and 52651132982. The part u1405real was started without the small server that it needs. The release check named the run in that way and could not count the right one; repaired in R-1293 (ba78bb46aee54db755d688da2da94f7d54d49dae).
+- CLOUD, about 30 minutes: TF-609, round 52653411115, part h and part h3. The cloud phone's own Bluetooth app stopped, and its window lay over the rest timer. No app fault. Only these two parts run again (52677066640).
 - Stops next time: a phone test that is written but never run may not stay open when its change goes into a version. A flow that scrolls is tried at both sizes before a round. A changed flow goes through the flow guards on the laptop before its push.
 
 ## 29 Dec 2026 (16:55 to 17:38 IST): the next gym panel landed later, Admin and HQ chat
