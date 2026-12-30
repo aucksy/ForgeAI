@@ -1,7 +1,7 @@
-/** R-950: "Renew my plan" with "Pay now" - reading the Worker, the sheet's words, the plan card's line. */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
+/**
+ * R-950: "Renew my plan" with "Pay now" - reading the Worker, the sheet's words, the plan card's line.
+ * What the list shows on the screen: drawnRenewList.test.ts.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
@@ -105,8 +105,6 @@ describe('the renew sheet', () => {
     expect(help(false, null, { noPlanYet: false, anyPrice: false }), 'no price in the list').toBe(W.renewHelp);
     expect(help(false, null, { noPlanYet: true, anyPrice: false }), 'no price in the list').toBe(W.renewHelp);
     expect(help(true, 'link', { noPlanYet: true, anyPrice: true }), 'the online list is as before').toBe(W.renewHelpPay);
-    const panel = readFileSync(resolve(__dirname, '../../src/shop/PlanRequestPanel.tsx'), 'utf8');
-    expect(panel).toContain('{ noPlanYet, anyPrice: answer.plans.some((p) => p.priceP != null) }');
   });
 });
 
@@ -125,18 +123,10 @@ describe('R-1303: "No joining fee." only when the app knows it', () => {
   ])('%s', (_name, current, next, known) => {
     expect(joiningFeeDone({ current, next })).toBe(known);
   });
-  it('the list shows the line only then', () => {
-    const read = (f: string): string => readFileSync(resolve(__dirname, '../../src/shop', f), 'utf8');
-    expect(read('PlanRequestPanel.tsx')).toContain('{feeDone ? <Text style={small}>{W.noJoiningFee}</Text> : null}');
-    expect(read('PlanRequestPanel.tsx').split('W.noJoiningFee')).toHaveLength(2);
-    expect(read('MembershipCard.tsx')).toContain('feeDone={joiningFeeDone(shown.answer)}');
-  });
   it('a first plan paid online: the list says that the desk may add a fee, with the words of the desk list', () => {
     // The desk's approval adds the fee to a first plan (dashboard planRequests.ts planRenewal), after the member paid.
     expect(W.feeMayCome).toBe('The desk may add a joining fee.');
     expect(W.renewHelpFirst).toContain(W.feeMayCome);
-    const panel = readFileSync(resolve(__dirname, '../../src/shop/PlanRequestPanel.tsx'), 'utf8');
-    expect(panel).toContain('{noPlanYet ? <Text style={small}>{W.feeMayCome}</Text> : null}');
   });
 });
 

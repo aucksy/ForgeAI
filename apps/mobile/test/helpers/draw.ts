@@ -378,6 +378,8 @@ export interface Drawn {
   type: (idOrLabel: string, text: string) => Promise<void>;
   /** What stands in the box with this testID or label. */
   value: (idOrLabel: string) => unknown;
+  /** The words of each part that Android reads out by itself when it changes (a live region). */
+  live: () => string[];
   /** Draws the page with new properties. */
   redraw: (element: ReactElement) => Promise<void>;
   /** Lets every answer that is ready arrive. The false clock does not move. */
@@ -437,6 +439,7 @@ export function draw(element: ReactElement): Drawn {
       if (!f) throw new Error(`draw: no "${testID}" on this page:\n${words().join('\n')}`);
       return f.props;
     },
+    live: () => hosts().filter((f) => f.props.accessibilityLiveRegion === 'polite' || f.props.accessibilityLiveRegion === 'assertive').map(said),
     tap: async (idOrLabel) => {
       // TF-464: a part whose own module still loads stands there with its name and no tap yet (Apple's button). A person
       // taps when it answers. One that never answers is still an error, from `find`.
