@@ -3,7 +3,7 @@ import sys,json,glob,os,re,shutil,hashlib
 C="D:/Brain/Projects/mettleup-exercise-clips/"; D=C+"clips-2026-12-25/"+sys.argv[1]; GO="go" in sys.argv; A=C+"REVIEW-2026-12-27/again.jsonl"
 have={json.loads(l)["file"] for l in open(A,encoding="utf8") if l.strip() and json.loads(l)["verdict"]=="OK"}; n=[0,0,0]
 ver=lambda p:int(re.search(r"\.v+(\d+)\.mp4$",p)[1])
-for l in open(C+"clips-2026-12-25/"+sys.argv[2],encoding="utf8"):
+for l in {json.loads(x)["name"].split(".")[0]:x for x in open(C+"clips-2026-12-25/"+sys.argv[2],encoding="utf8") if x.strip()}.values():   # the newest line of each film counts: a reader may change a verdict (31 Dec 2026)
     if not l.strip(): continue
     a=json.loads(l); k=a["name"].split(".")[0]; fs=glob.glob(f"{D}/{k}.v*.mp4")
     if a["verdict"]!="OK": n[2]+=1; continue

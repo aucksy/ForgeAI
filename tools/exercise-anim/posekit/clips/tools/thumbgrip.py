@@ -1,8 +1,8 @@
-"""thumbgrip.py: hand gripper: turn the thumb so that it lies ON the handles and does not go into them, at every opening the film uses (0 to .7) (30 Dec 2026). Writes the new thumb into hinge/gripper.json."""
+"""thumbgrip.py: hand gripper: turn the thumb so that it lies ON the handles and does not go into them, at every opening the film uses (0 to 1.05) (30 Dec 2026). Writes the new thumb into hinge/gripper.json."""
 import json,math; from pk import *
 F="D:/Brain/Projects/mettleup-exercise-clips/clips-2026-12-25/hinge/gripper.json"; G=json.load(open(F)); R_=.010
 b.reset(); Wi=np.linalg.inv(b.R[b.i["wrist.L"]]); T=np.where(isb&(b.P[:,0]>0)&np.array([x.startswith("finger1") for x in nm]))[0]; loc=lambda P:(Wi@np.c_[P,np.ones(len(P))].T).T[:,:3]
-h1=np.array(G["h1"]); H2=[np.array([[np.interp(w,G["w"],[v[j][i] for v in G["h2"]]) for i in range(3)] for j in(0,1)]) for w in(0,.25,.5,.7)]
+h1=np.array(G["h1"]); H2=[np.array([[np.interp(w,G["w"],[v[j][i] for v in G["h2"]]) for i in range(3)] for j in(0,1)]) for w in(0,.3,.6,.9,1.05)]
 top=lambda h:np.stack([np.array(G["spring"]),h[0]]); gap=lambda P,a,c,r:float((np.linalg.norm(P-a-np.clip((P-a)@((c-a)/np.linalg.norm(c-a)),0,np.linalg.norm(c-a))[:,None]*((c-a)/np.linalg.norm(c-a)),axis=1)-r).min())
 def put(q): b.reset(); b.eul("finger1-1.L",tuple(q[:3])); b.eul("finger1-2.L",(q[3],0,0)); b.eul("finger1-3.L",(q[4],0,0)); return loc(b.skin(T))
 q0=np.array([*G["angles"][0]["1"][0],*G["angles"][0]["1"][1:]],float)

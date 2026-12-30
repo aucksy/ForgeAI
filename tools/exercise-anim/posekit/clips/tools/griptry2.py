@@ -20,10 +20,10 @@ def cover(f,h1,h2,full=False):
     pen=np.where(ok,cv,-99); i=int(pen.argmax()); return (float(pen[i]),i)
 if __name__=="__main__":
     i,n=[int(v) for v in (sys.argv[1] if len(sys.argv)>1 else "1/1").split("/")]
-    grid=list(itertools.product([.030,.022,.014,.006,-.002],[10,25,40,55],[-16,-8,0,8,16],[-10,0,10]))[i-1::n]; out=[]; t=time.time()
+    grid=list(itertools.product(*(json.loads(os.environ["GRID"]) if "GRID" in os.environ else ([.030,.022,.014,.006,-.002],[10,25,40,55],[-16,-8,0,8,16],[-10,0,10]))))[i-1::n]; out=[]; t=time.time()
     for g_ in grid:
         A,e,C=place(*g_); r=[]
-        for w in(0,.55): h1,h2=handles(A,e,C,w); r+=[cover(f,h1,h2) for f in "5432"]
+        for w in(0,float(os.environ.get("WO",".55"))): h1,h2=handles(A,e,C,w); r+=[cover(f,h1,h2) for f in "5432"]
         out.append(((min(r[0][0],r[1][0]),min(v[0] for v in r)),g_,[round(v[0],1) for v in r],[QS[v[1]].astype(int).tolist() for v in(r[0],r[4])]))
         if time.time()-t>75: print("stopped at",len(out),"of",len(grid)); break
     out.sort(key=lambda o:-(min(o[2][0],8)+min(o[2][4],3)*2+min(o[2][1],8)*.5+min(o[2][5],3)+min(min(o[2]),2)*2)); 
