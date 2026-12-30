@@ -1,0 +1,52 @@
+name: Browser tests (gift rule try-out)
+# Only on this branch, never landed: the browser tests of ci.yml "journeys", no phone.
+on:
+  push:
+    branches: ['try/gift-browser']
+permissions:
+  contents: read
+jobs:
+  journeys:
+    name: browser ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - run: npm run build
+        working-directory: apps/dashboard
+      - name: The page's words and links
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        run: node --test deploy/panel/linkPages.test.mjs deploy/panel/appLink.test.mjs
+      - name: Browser tests
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test r1408-app-page gift-site-try
+      - name: Tests that passed on the second try
+        if: always()
+        run: python3 scripts/ci/playwright_flaky.py apps/dashboard/e2e/.results/results.json
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: traces-${{ matrix.shard }}
+          path: apps/dashboard/e2e/.results
+          retention-days: 3
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.shard }}
+          path: apps/dashboard/e2e/.results/uat
+          retention-days: 3
+          include-hidden-files: true
