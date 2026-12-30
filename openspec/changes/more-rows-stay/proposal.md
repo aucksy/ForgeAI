@@ -40,7 +40,7 @@
 | assistant/useAssistant.ts, ui/screens/Assistant.tsx | The round AI button, Today, the assistant page | still works: a gym without the assistant goes back to Today | apps/dashboard/e2e/assistant-uat.spec.mjs |
 | branches/BranchProvider.tsx, AllBranches.tsx | The branch list at the top, import | still works: two branches are added up on All branches | apps/dashboard/e2e/branches.spec.mjs |
 | ui/InviteFab.tsx | Every page of a phone | still works: the front desk has the button in the place of the assistant's | apps/dashboard/e2e/invite-button-uat.spec.mjs |
-| gympage/pageState.ts, pagesOpen.ts | The web page editor, Set up your gym | still works: the row shows when gym web pages are open | apps/dashboard/e2e/web-page-uat.spec.mjs |
+| gympage/pageState.ts, pagesOpen.ts | The web page editor, Set up your gym | still works: the row shows when gym web pages are open | apps/dashboard/e2e/webpage-uat.spec.mjs |
 | ui/QuestionParts.tsx | Today, the trainer pages | still works: an answer takes the number down | apps/dashboard/e2e/alerts-uat.spec.mjs |
 
 ## Root cause
