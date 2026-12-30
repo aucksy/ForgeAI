@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**2,100 app code files: 1,575 in the map, 453 linked, 72 need a person; 7 map entries name a file that is gone.**
+**2,102 app code files: 1,575 in the map, 455 linked, 72 need a person; 7 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -23,14 +23,14 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | HQ | 8 | 7 | 1 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
 | Panel server | 53 | 43 | 10 | 0 |
-| HQ server | 33 | 31 | 2 | 0 |
+| HQ server | 35 | 31 | 4 | 0 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Mail server | 3 | 2 | 0 | 1 |
 | Database changes (Supabase) | 194 | 115 | 70 | 9 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 44 | 27 | 0 | 17 |
-| All | 2100 | 1575 | 453 | 72 |
+| All | 2102 | 1575 | 455 | 72 |
 
 ## Needs a person (72)
 
@@ -133,7 +133,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (453)
+## Linked: check, then add to the map (455)
 
 ### Member app (230)
 
@@ -166,7 +166,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/src/cloud/appleSignIn.ts`: F-phone-1623 MettleUp account (sign in with Google to keep workouts on…; F-phone-welcome-account-stuck Welcome: when the read of the account does not end, a card…; F-phone-100 App start-up and frame: open the database, welcome or error…; F-phone-115 Join a gym from its invite link (kept through setup if the…; F-phone-116 Check in at the gym by QR (poster link or the app's own…; and 4 more. Used by `apps/mobile/src/store/accountStore.ts`, `apps/mobile/src/app/_layout.tsx` (1 step away).
 - `apps/mobile/src/cloud/backupStopped.ts`: F-phone-102 Workout tab: Up next card (resume, start, done today; F438…; F-phone-1520 MettleUp account: Continue with Google, and sign out…. Used by `apps/mobile/src/components/BackupStoppedCard.tsx` (1 step away).
 - `apps/mobile/src/cloud/copyCounting.ts`: F-phone-1521 Keep your workouts on MettleUp: every saved change is…; F-phone-1522 Bring back my workouts: after signing in on a new phone…. Named in their sources, not in their entry list.
-- `apps/mobile/src/cloud/deadAccountLook.ts`: F-phone-310 Join a gym from its invite link or code, or switch to…; F-phone-join-comes-back A join comes back with its waiting card when the phone…; F-phone-303 Bag and place an order with the gym (change quantity…; F-phone-304 My orders (status of each order, refreshed every 10…; F-phone-308 Check in by QR (the gym's poster link opens 'Check in', one…; and 6 more. Used by `apps/mobile/src/shop/gymActions.ts`, `apps/mobile/src/store/accountStore.ts`, `apps/mobile/src/onboarding/gymFirstApi.ts` and 1 more (1 step away).
+- `apps/mobile/src/cloud/deadAccountLook.ts`: F-phone-310 Join a gym from its invite link or code, or switch to…; F-phone-join-comes-back A join comes back with its waiting card when the phone…; F-phone-1623 MettleUp account (sign in with Google to keep workouts on…; F-phone-303 Bag and place an order with the gym (change quantity…; F-phone-304 My orders (status of each order, refreshed every 10…; and 6 more. Used by `apps/mobile/src/shop/gymActions.ts`, `apps/mobile/src/store/accountStore.ts`, `apps/mobile/src/onboarding/gymFirstApi.ts` and 1 more (1 step away).
 - `apps/mobile/src/cloud/forgetSession.ts`: F-phone-1527 Old gym link: sign in with email and password, then join a…; F-phone-1529 Old gym link: delete my cloud data and disconnect from the…; F-phone-1520 MettleUp account: Continue with Google, and sign out…; F-phone-1523 Delete my MettleUp account and the saved copy of my…. Used by `apps/mobile/src/cloud/session.ts`, `apps/mobile/src/cloud/account.ts` (1 step away).
 - `apps/mobile/src/cloud/googleHere.ts`: F-phone-1600 First welcome screen: pick a way in (phone number, Google…; F-phone-1606 Continue with Google on the welcome (finds the newest…; F-phone-131 Your data: backup and restore, download my data, save as a…; F-phone-219 Backup and restore: MettleUp account backup, Download my…; F-phone-1602 Set up the app in 3 steps (name and optional mobile number…; and 2 more. Used by `apps/mobile/src/onboarding/welcomeStart.ts`, `apps/mobile/src/app/settings/backup.tsx`, `apps/mobile/src/onboarding/components/WelcomeScreen.tsx` (1 step away).
 - `apps/mobile/src/cloud/ownServer.ts`: F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…; F-phone-1610 Erase all data (this phone only, or this phone and the…. Used by `apps/mobile/src/plan/playBilling.ts`, `apps/mobile/src/plan/planSync.ts`, `apps/mobile/src/onboarding/eraseDevice.ts` (2 steps away).
@@ -513,8 +513,10 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `deploy/panel/renewPay.js`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-125 Connect a payment company by signing in (Razorpay or…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-128 Member pays in the app: the member sees what can be paid…; F-server-130 Payment company webhook: the company tells us a link was…; and 7 more. Used by `deploy/panel/pay.js` (1 step away).
 - `deploy/panel/wellKnown.d.ts`: F-web-105 Get the app: one smart link (/app) sends Android to Play…. Named in their sources, not in their entry list.
 
-### HQ server (2)
+### HQ server (4)
 
+- `deploy/hq/newAppOut.js`: F-server-200 Sign in to HQ with the owner's Google account (or…; F-server-201 Install HQ on a phone and see "You're offline" (install…; F-server-225 Gym owner buys a MettleUp plan online: a payment link is…; F-server-226 Nightly billing jobs: plans that ran out are downgraded…; F-server-227 Nightly backup of all gym data (kept 7 days), and a public…; and 12 more. Used by `deploy/hq/worker.js` (1 step away).
+- `deploy/hq/plusLifeStatus.js`: F-server-200 Sign in to HQ with the owner's Google account (or…; F-server-201 Install HQ on a phone and see "You're offline" (install…; F-server-225 Gym owner buys a MettleUp plan online: a payment link is…; F-server-226 Nightly billing jobs: plans that ran out are downgraded…; F-server-227 Nightly backup of all gym data (kept 7 days), and a public…; and 12 more. Used by `deploy/hq/worker.js` (1 step away).
 - `deploy/hq/pushHealth.js`: F-server-206 Reply to a help question; the person's phone gets "The…; F-server-alarm-app-phone HQ rings the owner's phone through the MettleUp app…; F-server-230 Pop-ups on members' phones: the gym's messages, new offers…; F-server-apple-popups HQ sends iPhone pop-ups straight to Apple (APNs): a…; F-server-needs-email Waiting email: every 10 minutes HQ counts what waits in…; and 38 more. Used by `deploy/hq/push.js`, `deploy/hq/needsMail.js`, `deploy/hq/api.js` and 1 more (1 step away).
 - `deploy/hq/r2s3.js`: F-server-227 Nightly backup of all gym data (kept 7 days), and a public…. Used by `deploy/hq/backup.js` (1 step away).
 

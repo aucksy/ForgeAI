@@ -172,4 +172,25 @@ class RestTickTest {
     assertFalse("the old count-up wait", code.contains("delay(250L)"))
     assertFalse("the old countdown wait", code.contains("else 200L"))
   }
+
+  /** R-1412, T5: the watch's own box can stand over a rest now. The cloud checks K-rest-offer-* prove it on a watch. */
+  @Test
+  fun theBoxInARestGuardsTheScreenUnderIt() {
+    val code = File("src/main/java/com/forgeai/wear/MainActivity.kt").readText()
+    val lines = listOf(
+      // No dimming and no "black screen" note under the box; after it: bright, and no second tap of a double tap.
+      "if (!selfDimOn || selfDim || ambient || boxOpen) return",
+      "if (!boxOpen && AmbientDiag.Heal.blackout(",
+      "if (!boxOpen && !screenOn && !ambient && open && !isFinishing",
+      "restOffer = WatchAsks.restOffer(",
+      "private fun mayOpenBox(inRest: Boolean = false): Boolean {",
+      "if (inRest || !WatchState.workoutOpen(this)) {",
+      // A box that nobody answers lets the screen go after 2 minutes: nothing dims under it.
+      "val boxLeft = boxOpen && SystemClock.elapsedRealtime() - boxAt > BOX_HOLD_MS",
+      "val mode = !boxLeft && SelfDim.wanted(",
+    )
+    for (line in lines) assertTrue("not in MainActivity.kt: $line", code.contains(line))
+    assertTrue("boxGone", Regex("private fun boxGone\\(\\) \\{\\s+if \\(!boxOpen\\) return\\s+boxOpen = false\\s+dropTouches\\(\\)\\s+brighten\\(\"box\"\\)").containsMatchIn(code))
+    assertEquals("both answers of the rest, the alerts and onResume", 4, Regex("^\\s+boxGone\\(\\)", RegexOption.MULTILINE).findAll(code).count())
+  }
 }
