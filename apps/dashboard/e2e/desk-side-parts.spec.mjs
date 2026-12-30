@@ -415,10 +415,11 @@ async function fourWait(page) {
 }
 
 /**
- * The front desk opens `route` while signed out, and signs in with a one-time code. The gym's records are read a second time
- * then; that answer waits until the PIN question is saved or closed, so the page always has the slow internet case.
+ * The front desk opens `route` while signed out, and signs in with a one-time code. One read of the gym's records waits until
+ * the PIN question is saved or closed, so the page always has the slow internet case. `slowRead` 1: the first read, and Today
+ * is not drawn yet. `slowRead` 2: Today is drawn, and the request is read again (only a request has this second read).
  */
-async function signInSlowly(browser, server, { size, pin, route }) {
+async function signInSlowly(browser, server, { size, pin, route, slowRead }) {
   server.people.get(DESK.phone.replace(/\s/g, '')).code = SIGN_IN_CODE; // the owner made a code; each code works one time
   const desk = await secondPhone(browser, server);
   await payServer(desk);
@@ -430,7 +431,7 @@ async function signInSlowly(browser, server, { size, pin, route }) {
   });
   await desk.route(/\/rest\/v1\/rpc\/crm_pull/, async (r) => {
     reads += 1;
-    if (reads > 1) await held;
+    if (reads >= slowRead) await held;
     await r.fallback();
   });
   await desk.goto('about:blank');
@@ -443,7 +444,7 @@ async function signInSlowly(browser, server, { size, pin, route }) {
   await ask.getByRole('button', { name: pin === 'saved' ? 'Save my PIN' : /^(Not now|Keep my old PIN)$/ }).click();
   await expect(ask).toHaveCount(0);
   await expect(anyForm(desk), 'no form before the records are read').toHaveCount(0);
-  await expect.poll(() => reads, { message: 'the second reading waits' }).toBeGreaterThan(1);
+  await expect.poll(() => reads, { message: `read ${slowRead} of the records waits` }).toBeGreaterThanOrEqual(slowRead);
   go();
   return desk;
 }
@@ -468,7 +469,7 @@ for (const size of ['phone', 'computer']) {
       const line = (desk, kind) => desk.getByTestId(`needs-you-${kind}`);
 
       // 1. A join request: its form. Closed, the page scrolls, and "Review" opens it again.
-      const join = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(1)}` });
+      const join = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(1)}`, slowRead: 2 });
       const request = sheet(join, 'Membership request');
       await requestOpensAt(request, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
       await shot(join, `${size}-pin-${pin}-join-form`);
@@ -483,7 +484,7 @@ for (const size of ['phone', 'computer']) {
       await pageMoves(join, size);
 
       // 2. "Add me": the Add member form with the name.
-      const asked = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(2)}` });
+      const asked = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(2)}`, slowRead: 2 });
       const add = sheet(asked, 'Add member');
       await see(add, { timeout: 15_000 });
       await formStep(add, 'name');
@@ -493,20 +494,26 @@ for (const size of ['phone', 'computer']) {
 
       // 3. A number typed at the poster, and a pause: no form, their row.
       for (const [n, kind, row] of [[3, 'phone-link', 'l1'], [4, 'plan-request', 'pr1']]) {
-        const desk = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(n)}` });
+        const desk = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(n)}`, slowRead: 2 });
         await see(desk.locator(`[data-request-row="${row}"]`), { timeout: 15_000 });
         await expect(line(desk, kind)).toHaveAttribute('aria-expanded', 'true');
         await expect(desk.locator(`[data-request-row="${row}"]`)).toBeInViewport(); // in-view: the alert lands here
         await shot(desk, `${size}-pin-${pin}-${kind}-row`);
         await pageMoves(desk, size);
       }
+
+      // 4. Slower still: the PIN question ends before Today is drawn at all. The join request's form opens too.
+      const slowest = await signInSlowly(browser, server, { size, pin, route: `/request/${uuid(1)}`, slowRead: 1 });
+      await requestOpensAt(sheet(slowest, 'Membership request'), 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+      await closeForm(sheet(slowest, 'Membership request'));
+      await pageMoves(slowest, size);
       expect(deskSaves(server)).toBe(saves);
     });
 
     test(`R-1415 (TF-625): ${size}, slow internet, the PIN question ${pin}: an alert about money, a message, a question, "stopped coming" or the news opens nothing over Today`, async ({ page, browser }) => {
       const server = await fourWait(page);
       for (const route of ['/money', '/member-messages/question', '/questions', '/attendance/risk', '/news']) {
-        const desk = await signInSlowly(browser, server, { size, pin, route });
+        const desk = await signInSlowly(browser, server, { size, pin, route, slowRead: 1 });
         await see(desk.getByRole('heading', { level: 1, name: 'Today', exact: true }), { timeout: 15_000 });
         await see(desk.getByTestId('needs-you-online-join'), { timeout: 15_000 });
         await desk.waitForTimeout(1_000); // what opens by itself does so within this time after the records
