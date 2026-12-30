@@ -13,7 +13,7 @@ CH={
  "wide_grip_pull_up":dict(base="pull_up",name="Wide-Grip Pull-Up",move="wide_pull_up",secondary=["upper_back","biceps"],gx=.405,half=.64,pole=((.9,.1,-.4),(.9,0,-.5))),
  "neutral_grip_pull_up":dict(base="pull_up",name="Neutral-Grip Pull-Up",move="neutral_pull_up",gx=.265,neutral=True,over=.12,gap=-.003,pole=((.7,.45,-.6),(.45,.08,-.9))),
  "weighted_pull_up":dict(base="pull_up",name="Weighted Pull-Up",move="weighted_pull_up",belt=.13,chain=.60,spread=.13,yaw=166,plate_y=-.02,belt_mat="frame"),
- "weighted_chin_up":dict(base="chin_up",name="Weighted Chin-Up",cam={"fill":1.5,"offset":[0,0,.42]},move="weighted_chin_up",belt=.145,chain=.44,spread=.06,hip=-2,knee=35,yaw=121,plate_y=-.045,belt_mat="frame",plate_mat="chrome")   # 29 Dec 2026: seen from the side, the light plate hangs in front of the thighs: before, shorts and legs hid it,
+ "weighted_chin_up":dict(base="chin_up",name="Weighted Chin-Up",cam={"fill":1.2,"offset":[0,0,.31]},move="weighted_chin_up",belt=.115,chain=.575,spread=.13,yaw=166,plate_y=-.02,belt_mat="frame")   # 30 Dec 2026: from behind, as the weighted pull-up: the plate hangs on its chain between the thighs, just under the shorts, and the palms look at the viewer (from the side the chain was hidden and the head was cut off)
 }
 def merged(k): c=copy.deepcopy(CH[k]); return {**merged(c["base"]),**c} if "base" in c else c
 C=merged(KEY); [C.update(json.loads(x[4:])) for x in ARGV if x.startswith("try=")]; NEU=C.get("neutral",False)
