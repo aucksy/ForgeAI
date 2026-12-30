@@ -9,20 +9,9 @@ export const LIFE_LOOK = {
   soft: '#C9CED6',
   ember: '#FF8A4C',
   peach: '#FFB88C',
-  /** Words on the ember card. */
-  onCard: '#1B0C05',
   line: 'rgba(255, 184, 140, 0.22)',
   plate: 'rgba(255, 184, 140, 0.08)',
 } as const;
-
-/** The metal letters P, L, U and S, each with its place from the left (the reel's word, 322 x 111 with its thickness). */
-export const PLUS_LETTERS: readonly { x: number; d: string }[] = [
-  { x: 0, d: 'M9 0L61 0L76 9L76 51L61 60L25 60L25 100L9 100L0 95L0 5ZM25 35L51 35L51 25L25 25Z' },
-  { x: 84, d: 'M9 0L25 0L25 75L66 75L66 100L9 100L0 95L0 5Z' },
-  { x: 158, d: 'M0 0L25 0L25 75L55 75L55 0L80 0L80 91L65 100L15 100L0 91Z' },
-  { x: 246, d: 'M76 0L76 25L25 25L25 38.5L67 38.5L76 43.5L76 95L67 100L0 100L0 75L51 75L51 61.5L9 61.5L0 56.5L0 5L9 0Z' },
-];
-export const PLUS_BOX = { w: 326, h: 115 } as const;
 
 /** When each part moves, in ms from the start of the show. All of it is over in under 2.5 seconds. */
 export const SHOW = {
