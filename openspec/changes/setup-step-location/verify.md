@@ -28,3 +28,7 @@ Not proven here: a real owner's phone that gives its location (the browser gives
 Second cloud run 52678583714 (30 Dec 2026, commit 3cb2ab16c, joined with R-1422): unit tests 4,998 of 4,998; browser 49 of 49; 0234 30 of 30; 0235 11 of 11. One database test of another change was red: the speed test in 0230 had a limit in seconds and the cloud machine was slow (TF-610). It is repaired in 39e6af68d; the run after the join with version 0.89.0 has to show it green.
 
 Cloud run 52680515430 (30 Dec 2026, an empty database): the look, file 0235, the way back and file 0235 again all worked. After the way back the other ticks of the setup list stayed.
+
+Third cloud run 52812937783 (30 Dec 2026, commit f9118ba41, joined with main and the free offer numbers): unit tests of the panel 4,998 of 4,998; browser 49 of 49; all database tests green, with 0230 340 checks, 0234 30 of 30 and 0235 11 of 11. The speed test of 0230 (TF-610) is green now. New pictures read after the three repairs: phone 2-page, 3-page-below and 5-saved, computer 2-page. The app line stands once, "Not at your gym now?" stands in the card, "Skip this step" stands on the left line.
+
+Seen and left: on a phone, in the saved state with "How it works" open, the round corner button can stand over a word in the middle of the page. The page scrolls, so the word can be read (known result of R-1410).
