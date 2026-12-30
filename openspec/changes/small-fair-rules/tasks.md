@@ -11,7 +11,7 @@
 
 ## 3. Check and land
 - [x] 3.1 A fresh reader, openspec/changes/small-fair-rules/review.md. Proof: each point answered there.
-- [ ] 3.2 Cloud check with the database, openspec/changes/small-fair-rules/verify.md. Proof: the run id there.
+- [x] 3.2 Cloud check with the database, openspec/changes/small-fair-rules/verify.md. Proof: the run id there.
 - [ ] 3.3 Live after Aakash's yes: supabase/migrations/0232_small_fair_rules.sql on the live database, after the panel and HQ of the same commit. Proof: the line in docs/live-db-changes.
 
 ## Open from build

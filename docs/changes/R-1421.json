@@ -53,12 +53,12 @@
    "evidence": "supabase/tests/0232_small_fair_rules.sql and planExecute.test.ts; each rule both ways"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "cloud run 52655150237: types, 4,910 unit tests, all database tests (0232: 33 of 33), trainer and AI Assistant browser tests"
   },
   "G5_review": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/small-fair-rules/verify.md; picture of the last class at 360 px read"
   },
   "G6_proven": {
    "done": false,
