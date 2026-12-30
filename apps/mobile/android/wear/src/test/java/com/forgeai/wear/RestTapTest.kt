@@ -74,6 +74,10 @@ class RestTapTest {
   private var heartOn by mutableStateOf(true)
   private var stepsOn by mutableStateOf(true)
 
+  /** R-1412: what the rest screen offers, and what taps opened. */
+  private var offer by mutableStateOf<WatchAsks.Offer?>(null)
+  private val opened = mutableListOf<WatchAsks.Offer>()
+
   // What the taps did.
   private var ended = 0
   private var minus = 0
@@ -133,6 +137,8 @@ class RestTapTest {
         steps = if (stepsOn) 6420L else null,
         stepsCan = stepsOn,
         wallClock = { wall ?: now },
+        restOffer = offer,
+        onRestOffer = { opened += it },
       )
     }
     controller.start().postCreate(null).resume().visible()
@@ -387,6 +393,114 @@ class RestTapTest {
     assertEquals("All sets done", TextFit.shown["restExercise"])
     assertEquals("Tap Finish on your phone", TextFit.shown["status"])
     assertEquals("${WatchCopy.END_REST} ›", TextFit.shown["next"])
+  }
+
+  // ---- R-1412 (F655): "Turn on" at the place of the number that was never answered
+
+  /** The button "Turn on", or null when it is not on the screen. */
+  private fun offerButton(): SemanticsNode? {
+    pass(50L)
+    return root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
+      .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "restOffer" }
+  }
+
+  /** Everything that the screen gives a screen reader about something to turn on (merged: as a screen reader gets it). */
+  private fun saidAboutTheOffer(): List<String> {
+    pass(50L)
+    return root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).flatMap { node ->
+      node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    }.filter { "urn on" in it || it == "steps" || it == "heart rate" }
+  }
+
+  /** The watch never got an answer about steps: heart rate left, the button right. Red when a tap is lost or ends the rest. */
+  @Test
+  fun aTapOnTheOfferOpensItsBox() {
+    stepsOn = false
+    offer = WatchAsks.Offer.STEPS
+    pass(50L)
+    at(start + 1_100L)
+    val right = listOf(300f to 325f, 300f to 362f, 250f to 340f)
+    for ((i, p) in right.withIndex()) {
+      tap(p.first, p.second)
+      assertEquals("after $p", List(i + 1) { WatchAsks.Offer.STEPS }, opened)
+    }
+    assertEquals("a screen reader hears one button", listOf("Turn on steps"), saidAboutTheOffer())
+    tap(152f, 330f)
+    assertEquals("a tap on the heart rate", 3, opened.size)
+    // A new watch: heart rate is offered first, alone in the middle. A new thing waits its own second.
+    heartOn = false
+    offer = WatchAsks.Offer.HEART_RATE
+    pass(50L)
+    tap(228f, 340f)
+    assertEquals("the first second of the new button", 3, opened.size)
+    at(start + 2_300L)
+    tap(228f, 340f)
+    assertEquals(WatchAsks.Offer.HEART_RATE, opened.last())
+    assertEquals(listOf("Turn on heart rate"), saidAboutTheOffer())
+    assertEquals("the rest goes on, and no other button", 0, ended + minus + plus + others)
+  }
+
+  /** Done stands at the same place: red when the second tap of a double tap on it opens the watch's box. */
+  @Test
+  fun theFirstSecondOfTheOfferOpensNothing() {
+    stepsOn = false
+    offer = WatchAsks.Offer.STEPS
+    // The rest starts now, from Done: the screen before it was the set page.
+    snap = resting.copy(rest = WatchState.Rest(startedAt = start, endsAt = start + 120_000L, next = ""))
+    at(start + 300L)
+    assertNotNull("the button is drawn", offerButton())
+    tap(240f, 368f)
+    tap(300f, 340f)
+    assertEquals(emptyList<WatchAsks.Offer>(), opened)
+    assertEquals("the rest goes on", 0, ended + others)
+    at(start + 1_400L)
+    tap(300f, 340f)
+    assertEquals(listOf(WatchAsks.Offer.STEPS), opened)
+  }
+
+  /** Red when the button shows dim, beside its own number, or on a screen that is no rest. */
+  @Test
+  fun noOfferWhereItDoesNotBelong() {
+    stepsOn = false
+    offer = WatchAsks.Offer.STEPS
+    at(start + 1_100L)
+    assertNotNull("bright, in a rest", offerButton())
+    dim = true
+    assertNull("dim", offerButton())
+    tap(300f, 340f)
+    dim = false
+    stepsOn = true
+    assertNull("the steps show already", offerButton())
+    offer = WatchAsks.Offer.HEART_RATE
+    assertNull("the heart rate shows already", offerButton())
+    stepsOn = false
+    offer = WatchAsks.Offer.STEPS
+    snap = resting.copy(rest = null)
+    assertNull("the set page", offerButton())
+    ui = LogUi(phase = LogPhase.EFFORT, phaseAt = start)
+    assertNull("the effort question", offerButton())
+    ui = LogUi()
+    snap = resting.copy(rest = null, overAt = start + 1_000L)
+    assertNull("Rest over", offerButton())
+    assertEquals(emptyList<WatchAsks.Offer>(), opened)
+  }
+
+  /** Still works: the orange line ends the rest, also with the button under it. */
+  @Test
+  fun theLineStillEndsTheRestAboveTheOffer() {
+    heartOn = false
+    stepsOn = false
+    offer = WatchAsks.Offer.STEPS
+    pass(50L)
+    at(start + 1_100L)
+    assertNotNull(offerButton())
+    for (p in onTheLine) tap(p.first, p.second)
+    assertEquals(3, ended)
+    // A tap a little under the line: 8 px that take it and do nothing.
+    tap(228f, 308f)
+    assertEquals("between the line and the button", 3, ended)
+    assertEquals(emptyList<WatchAsks.Offer>(), opened)
   }
 
   /** Red when the effort screen loses its Skip (it had the same name on the rest screen). */
