@@ -42,6 +42,9 @@ import { newBadgeLine } from '@/tracker/engine/badges';
 import { getBadgesEarnedIn } from '@/tracker/services/badgesService';
 import { applyRoutineOffer, takeRoutineOffer, takeRoutineSave } from '@/tracker/services/routineOffer';
 import { copySoon } from '@/cloud/copySync';
+import { lifeLineDrawn, lifePageDue, useMemberAccess, useMemberPlan } from '@/plan/memberPlanStore';
+import { lifeLineFor, type LifeLine } from '@/plan/plusForLife';
+import { lifeAccountHere, readLifeRows } from '@/plan/plusForLifeRead';
 import { isRoutineLimitError } from '@/plan/routineLimit';
 import { updateRoutine } from '@/tracker/db/routineRepo';
 import { RoutineSaveCard, type RoutineCardMode } from '@/tracker/components/RoutineSaveCard';
@@ -315,6 +318,49 @@ export default function FinishScreen() {
     };
   }, [data, id, units]);
 
+  // R-1405: the quiet line about MettleUp Plus for life. The page listens to the kept record, so a server answer that
+  // comes after the page was drawn still draws its line. A drawn line stays until the page closes; only "all places are
+  // taken" may replace the promise, so the page never keeps a promise that is not true any more.
+  const access = useMemberAccess();
+  const lifeAsk = useMemberPlan((s) => s.giftAsk);
+  const lifePromise = useMemberPlan((s) => s.lifePromise);
+  const lifeFrom = useMemberPlan((s) => s.lifeFrom);
+  const giftKept = useMemberPlan((s) => s.gift != null);
+  const [life, setLife] = useState<LifeLine | null>(null);
+  const lifeKind = life?.kind;
+  useEffect(() => {
+    if (!data || !id || !lifeAsk || lifeKind === 'taken') return;
+    let alive = true;
+    void (async () => {
+      const [rows, by] = await Promise.all([readLifeRows(lifeAsk.since, lifeFrom), lifeAccountHere()]);
+      const line = lifeLineFor({
+        counted: rows.length,
+        thisCounts: rows.some((r) => r.id === id),
+        ask: lifeAsk,
+        promise: lifePromise,
+        by,
+        now: Date.now(),
+        access,
+        giftKept,
+        iphoneOff: access.why === 'off',
+      });
+      if (!alive || !line || !by || line.kind === lifeKind) return;
+      setLife(line);
+      lifeLineDrawn(line.kind, by);
+    })().catch((e: unknown) => console.warn('[finish] the line about Plus for life could not be read', e));
+    return () => {
+      alive = false;
+    };
+    // `access` is a new object at each draw; only its reason counts here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, id, lifeAsk, lifePromise, lifeFrom, giftKept, access.why, lifeKind]);
+
+  // R-1405: each way out of this page goes through the page "MettleUp Plus is yours." when that was not shown yet.
+  const leave = (next: '/workout' | '/profile'): void => {
+    if (lifePageDue()) router.replace({ pathname: '/plus-for-life', params: { next } });
+    else router.dismissTo(next);
+  };
+
   const comparison = data ? volumeComparison(data.totalVolumeKg) : null;
   // R-147: the big card compares with last time (it then holds the exercise list).
   const heroCompared = hero?.hero != null && hero.hero.tone !== 'first';
@@ -334,7 +380,7 @@ export default function FinishScreen() {
   };
 
   return (
-    <Screen title="Workout complete" subtitle="Saved to your history." onBack={() => router.dismissTo('/workout')}>
+    <Screen title="Workout complete" subtitle="Saved to your history." onBack={() => leave('/workout')}>
       {loading ? (
         <View style={{ gap: space.lg }}>
           <Skeleton width="100%" height={128} radius={radius.xl} />
@@ -395,6 +441,11 @@ export default function FinishScreen() {
               ) : null}
             </View>
           </HeroCard>
+          {life ? (
+            <Text testID="life-line" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>
+              {life.text}
+            </Text>
+          ) : null}
           {/* R-1208: no visit by location with this workout: the QR scan, once a day. */}
           <NearScanOffer startedAt={data.session.startedAt} />
 
@@ -437,7 +488,7 @@ export default function FinishScreen() {
               "Share as text" an off-centre link. The words stay short so the row never wraps;
               each says its whole name to a screen reader (and to the phone tests). */}
           <View style={{ gap: space.md, marginTop: space.sm }}>
-            <PrimaryButton label="Done" icon="check" onPress={() => router.dismissTo('/workout')} testID="finish-done" />
+            <PrimaryButton label="Done" icon="check" onPress={() => leave('/workout')} testID="finish-done" />
             <View style={{ flexDirection: 'row', gap: space.md }}>
               <ShareButton
                 glyph="image"
@@ -453,7 +504,7 @@ export default function FinishScreen() {
                 onPress={() => shareText(workoutName(data), () => workoutText(data))}
               />
             </View>
-            <GhostButton label="View history" icon="calendar" onPress={() => router.dismissTo('/profile')} />
+            <GhostButton label="View history" icon="calendar" onPress={() => leave('/profile')} testID="finish-history" />
           </View>
           {scene ? (
             <ShareSheet
@@ -471,7 +522,7 @@ export default function FinishScreen() {
             title="Summary unavailable"
             body="Your workout was saved — we just couldn't load its summary."
           />
-          <PrimaryButton label="Done" icon="check" onPress={() => router.dismissTo('/workout')} testID="finish-done-2" />
+          <PrimaryButton label="Done" icon="check" onPress={() => leave('/workout')} testID="finish-done-2" />
         </View>
       )}
     </Screen>

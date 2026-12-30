@@ -26,6 +26,7 @@ import { prevForSet, type DraftExercise, type DraftSet, type SetFill } from '../
 import { PAUSED_PREFIX } from './liveClock';
 import { cardDoneTarget, restTarget, rowLabel, type CardDone, type RowFill } from './restDone';
 import { afterSetCompleted } from './restRules';
+import type { GymPlates } from './plateMath';
 import { boxWeight, shownValues, weightStepShown } from './setEntry';
 import { tickValues } from './setTick';
 
@@ -88,6 +89,8 @@ export interface WatchEntry {
 export interface WatchOpts {
   rpe?: boolean;
   machineStep?: unknown;
+  /** R-1414: the plates that are on, when the member set up Plates and bars (absent = not set up). */
+  gym?: GymPlates | null;
 }
 
 /** The row's boxes for the watch (`WatchEntry`); rest 0 until the plan fills it. PURE. */
@@ -102,7 +105,7 @@ export function watchEntry(ex: DraftExercise, s: DraftSet, fill: SetFill | null,
     w: wOn && shown.weightKg != null ? boxWeight(shown.weightKg, units) : null,
     r: rOn && shown.reps != null ? Math.round(shown.reps) : null,
     unit: weightUnitOf(units),
-    step: weightStepShown(memberStepKg(ex, opts.machineStep), units),
+    step: weightStepShown(memberStepKg(ex, opts.machineStep, opts.gym ?? null), units),
     warm: s.isWarmup === true,
     rpe: opts.rpe === true && !s.isWarmup,
     rest: 0,

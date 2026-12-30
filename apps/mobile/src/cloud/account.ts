@@ -327,6 +327,10 @@ export async function forgetAccountHere(): Promise<void> {
   // R-1340: the next account does not know this phone's unit, and has not met its profile.
   await setMeta(UNIT_SENT_KEY, '');
   await setMeta(PROFILE_MET_KEY, '');
+  // R-1405: before the sign-out drops the gift: this phone's old workouts never earn a second one.
+  await import('@/plan/memberPlanStore')
+    .then((m) => m.lifeGone())
+    .catch((e: unknown) => console.warn('[account] could not close Plus for life', e));
   await signOutAccount();
 }
 

@@ -1,0 +1,80 @@
+{
+  "id": "R-1408",
+  "title": "\"Get the app\" on the website opens one page: Google Play, and \"iPhone app coming soon\"",
+  "lane": "light",
+  "family": "the website sent each phone away by itself, so nobody read what there is for their phone",
+  "findings": [
+    "F651"
+  ],
+  "approved_by": "\"And for the website where they go and click on get the free app, I feel like they should be redirected to a page which, gives them a button to go to Google Play Store, and for iPhone it says coming soon.\" (owner, 29 Dec 2026, 09:44:13 IST). Live step: \"Yes, both\" (owner, 29 Dec 2026, 10:32 IST, question 79: the page goes live, and the TestFlight words on mettleup.fit go away).",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/appLink.js",
+    "deploy/panel/worker.js",
+    "deploy/panel/appLink.test.mjs",
+    "deploy/hq/plusLifeStatus.js",
+    "deploy/hq/plusLifeStatus.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/panel/linkPages.test.mjs",
+    "apps/dashboard/public/get-app.html",
+    "apps/dashboard/public/member-site",
+    "apps/dashboard/e2e/r1408-app-page.spec.mjs",
+    "docs/changes/R-1408.json",
+    "openspec/changes/app-page-for-everyone",
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+    "apps/dashboard/test/crm/accessWords.test.ts"
+  ],
+  "screens": [
+    "Get the app page (web, /get-app)"
+  ],
+  "neighbour_screens": [
+    "App link /app",
+    "Member website"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "a web page only",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/app-page-for-everyone/proposal.md: the cause, and the list of who uses /app today (gym WhatsApp messages, the check-in page, posters, TestFlight notes). They all keep /app and its straight way."
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "proposal.md; the page that exists, at its own address /get-app, one new strong button"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "The new link and page tests ask for /get-app, handleGetApp and the campaign code; none of these is in the code before this change"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "appLink.js handleGetApp and campaignRef, get-app.html APP.everyone, member-site: the two buttons \"Get the app\""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Seen by the builder on 29 Dec 2026 at 360, 390 and 1280 wide, offer off and on. Repaired: \"Coming soon\" was stronger than Google Play; the empty lower half (now the app's picture); the gift line was weak (now a card); the iPhone page stopped halfway (a card in the wrong part). The 13 cloud pictures of run 52553951591 (29 Dec 2026, 21:17) are read: buttons in the right order, no gift card while the offer is off, no word about TestFlight. A first-time reader (fresh helper, 29 Dec 2026) found no blocker and three weak points; repaired in e07a6425b: a computer now says what the app does, \"Coming soon\" is grey on an iPhone too, and the line about the front desk is a question with a next step. The 13 new cloud pictures of run 52560151308 (green, 21:46) are read.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

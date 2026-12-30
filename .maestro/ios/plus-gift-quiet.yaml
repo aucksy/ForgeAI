@@ -1,0 +1,36 @@
+# iPhone, R-1405 (openspec plus-for-life, task 6.2): while MettleUp Plus is not sold on the iPhone, nothing there speaks of
+# "free for life". A fresh install with no account, started as a member starts it (no forgeStoreKitTest, so Plus is off as
+# in the store app): 4 finished workouts, one after the other, each with no line on the finish page and no celebration.
+# What it cannot show: this build has no made-up answer of our server (mettleup://qa-plan needs the 'memberPlan' stand-in)
+# and nobody is signed in. That a kept answer gives no line on an iPhone is checked in test/plan/plusForLife.test.ts.
+# Pictures plus-gift-quiet-*.png.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|^Other ways to start$|Get stronger every week|^Sign in to Apple.Account$"
+# A fresh install opens slowly: wait for the first page before the welcome steps.
+- extendedWaitUntil:
+    visible: "^Skip$|^Other ways to start$|Get stronger every week"
+    timeout: 120000
+- runFlow: ../../apps/mobile/qa/ios-sub-welcome.yaml
+- runFlow:
+    file: plus-sub-quiet-workout.yaml
+    env:
+      N: "1"
+- runFlow:
+    file: plus-sub-quiet-workout.yaml
+    env:
+      N: "2"
+- runFlow:
+    file: plus-sub-quiet-workout.yaml
+    env:
+      N: "3"
+- runFlow:
+    file: plus-sub-quiet-workout.yaml
+    env:
+      N: "4"

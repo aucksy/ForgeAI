@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 
+import { whileLocked } from '@/db/locked';
 import { DDL, SCHEMA_VERSION } from '@/db/schema';
 import { startupStep } from '@/db/startupError';
 
@@ -45,8 +46,9 @@ export async function initDb(): Promise<SQLite.SQLiteDatabase> {
         return h;
       });
       const opened = handle;
+      // R-1407: the same rows each time, so the whole step may run again while another save holds the database.
       await startupStep('upgrade', () =>
-        opened.withExclusiveTransactionAsync(async (tx) => {
+        whileLocked(() => opened.withExclusiveTransactionAsync(async (tx) => {
           await tx.execAsync(DDL);
           await tx.runAsync(
             `INSERT INTO meta(key, value) VALUES('schema_version', ?)
@@ -61,7 +63,7 @@ export async function initDb(): Promise<SQLite.SQLiteDatabase> {
              ON CONFLICT(key) DO NOTHING`,
             [String(Date.now())],
           );
-        }),
+        })),
       );
       db = opened;
       return opened;

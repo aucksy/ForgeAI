@@ -65,6 +65,7 @@ export function LibraryList({
 
   return (
     <ExercisePickerList
+      fills
       onSelect={onSelectExercise}
       actionLabel="View"
       trailing="chevron-right"

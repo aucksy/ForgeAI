@@ -548,7 +548,7 @@ describe('R-1320: my questions on every device', () => {
       expect(f.calls[0].body.gym).toBe('IRON42');
       expect(Object.keys(f.calls[0].body).sort()).toEqual(['app', 'device', 'gym', 'once', 'replyKey', 'screen', 'sender', 'source', 'text']);
       expect(f.calls[1].body).not.toHaveProperty('gym');
-      expect(JSON.stringify(f.calls.map((c) => c.body))).not.toMatch(/session-key|Test Desk|9000000001|g1/);
+      expect(JSON.stringify(f.calls.map((c) => c.body))).not.toMatch(/session-key|Test Desk|9000000001|\bg1\b/);   // a whole word: a random key can hold "g1" (TF-580)
     });
   });
 

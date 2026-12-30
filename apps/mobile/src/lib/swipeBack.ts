@@ -4,7 +4,7 @@
  * "Leave without saving?"). Each one keeps its own on-screen back, close or minimise control, which still asks.
  * Android has no edge swipe-back, so nothing changes there. Used by the root Stack in app/_layout.tsx.
  */
-export const NO_SWIPE_BACK = ['session/active', 'plan/build', 'routines/first', 'import/routines'] as const;
+export const NO_SWIPE_BACK = ['session/active', 'plan/build', 'plan/make', 'routines/first', 'import/routines'] as const;
 
 /**
  * R-716 (30 Nov 2026): the import screen (import/index) changes with its step, so it sets the swipe itself.

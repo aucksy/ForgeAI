@@ -69,6 +69,7 @@ import { currentWorkoutSets } from '@/tracker/services/currentInHistory';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { exercisesChanged } from '@/tracker/store/exerciseListStore';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { NoPageFill, usePageFill } from '@/components/ui/PageFill';
 import { WholeWordsText } from '@/components/WholeWordsText';
 
 /** The Set records table stops at 12 reps (a tidy strength table, as before). */
@@ -119,6 +120,7 @@ function VersionLink({ label, name, onPress }: { label: string; name: string; on
 }
 
 export default function ExerciseScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[]; from?: string | string[] }>();
   const id = typeof params.id === 'string' ? params.id : params.id?.[0];
@@ -376,7 +378,7 @@ export default function ExerciseScreen() {
   return (
     <Screen scroll={false}>
       {/* R-934: the BubbleRoom at the end of this list keeps the last control clear of the phone's bottom bar. */}
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.xxl }}>
+      <ScrollView {...pageFill} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.xxl }}>
         {/* header: back chevron + name + muscle + equipment */}
         <Animated.View
           entering={FadeInDown.duration(motion.slow)}
@@ -710,7 +712,11 @@ function MergePicker({
           </View>
           <IconButton icon="close" onPress={onClose} accessibilityLabel="Close" testID="exercise-close" />
         </View>
-        {visible ? <ExercisePickerList onSelect={onPick} only={only} actionLabel="Merge into" trailing="chevron-right" recentIds={[]} /> : null}
+        {visible ? (
+          <NoPageFill>
+            <ExercisePickerList onSelect={onPick} only={only} actionLabel="Merge into" trailing="chevron-right" recentIds={[]} />
+          </NoPageFill>
+        ) : null}
       </View>
     </Modal>
   );

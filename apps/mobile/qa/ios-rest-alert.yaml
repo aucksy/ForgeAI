@@ -69,6 +69,13 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: 'Mark .* complete'
+# TF-562: the look above can end with the tick behind the top bar, where the round help button takes the tap. The page
+# comes down until the tick is near the middle.
+- scrollUntilVisible:
+    element: 'Mark .* complete'
+    direction: UP
+    centerElement: true
+    timeout: 40000
 - tapOn:
     text: 'Mark .* complete'
     index: 0

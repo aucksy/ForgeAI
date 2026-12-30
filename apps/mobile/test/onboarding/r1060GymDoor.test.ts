@@ -77,6 +77,16 @@ describe('R-1060 Gym tab door (SPEC e2), both phones', () => {
     expect(call(m, 'gymDoorLine', true, true)).toBe(call(m, 'gymDoorLine', false, false));
   });
 
+  it('R-1405: a member with MettleUp Plus for life never reads that the free features end with a gym plan', async () => {
+    const m = await load('@/onboarding/connectGym');
+    for (const [iphone, live] of [[false, false], [true, false], [true, true]] as const) {
+      expect(call(m, 'gymDoorLine', iphone, live, true)).toBe('If your gym uses MettleUp gym software, verify your membership.');
+    }
+    const card = src('components/settings/JoinGymCard.tsx');
+    expect(card).toContain("useMemberAccess().why === 'gift'");
+    expect(card).toContain('gymDoorLine(onIphone(), iphonePaymentsLiveHere(), gift)');
+  });
+
   it('words in the prototype order', async () => {
     const m = await load('@/onboarding/connectGym');
     const w = m.GYM_DOOR as Record<string, string | string[]>;

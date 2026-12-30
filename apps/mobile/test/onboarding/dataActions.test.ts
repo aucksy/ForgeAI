@@ -285,8 +285,9 @@ describe('completeOnboarding — the W1 guarantee', () => {
     h.state.profileCount = 1;
     h.state.sessionCount = 1;
     await completeOnboarding(INPUT).catch(() => undefined);
-    // Only BEGIN was recorded (the guard read is not a recorded statement).
-    expect(sqls()).toEqual(['BEGIN']);
+    // Only BEGIN and the empty save that takes the write place (R-1407) were recorded; the guard read is not a recorded
+    // statement.
+    expect(sqls()).toEqual(['BEGIN', 'UPDATE meta SET value = value WHERE 0']);
   });
 
   it('deletes NOTHING, all inside one transaction (a member’s folders and body weight kept after Remove demo)', async () => {
