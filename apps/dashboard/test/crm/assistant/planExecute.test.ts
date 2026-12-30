@@ -1,6 +1,6 @@
 // F201: drafts and their checks (plan.ts), and doing a confirmed task with credits spent first and given
 // back on failure, once only (execute.ts).
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Action, ToolInputs } from '../../../src/crm/assistant/catalogue';
 import { cardsFor, chooseOnCard } from '../../../src/crm/assistant/conversation';
@@ -15,6 +15,14 @@ import { makeMember, makeMembership, makePayment, makePlan } from '../fixtures';
 import { fixtureGym, NOW, planData, TODAY } from './gym';
 
 const d = planData();
+
+// The day of the made-up gym, for every read of the clock (only the date; the timers stay real).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 function draftOf(action: Action, data: PlanData = d, chosen?: string): Draft {
   const r = planAction(action, data, `req-${action.tool}`, chosen);
