@@ -503,6 +503,43 @@ class Command(unittest.TestCase):
         self.assertFalse([n for n, s in steps.items() if s.get("continue-on-error")])
 
 
+class HelpTexts(unittest.TestCase):
+    """TF-614: two branches fitted alone; after the join all help texts had one letter too many."""
+
+    def go(self, got, changed=qc.HELP_TEXTS):
+        out, calls = io.StringIO(), []
+        real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=1))[1]  # noqa: E731
+        with contextlib.redirect_stdout(out), mock.patch.object(qc, "help_texts", lambda root: got), \
+                mock.patch.object(qc.subprocess, "run", real), \
+                mock.patch.object(qc, "git", lambda *a: {"status": "", "diff": changed}.get(a[0], SHA)):
+            qc.main(["topic"])
+        return out.getvalue(), calls
+
+    def test_too_many_letters_stop_the_push(self):
+        out, calls = self.go({"chars": 47500, "max": 47500, "long": []})
+        self.assertEqual(calls, [])
+        self.assertIn("47,500 letters; the limit is fewer than 47,500", out)
+        out, calls = self.go({"chars": 10, "max": 47500, "long": ["pay-dues"]})
+        self.assertEqual(calls, [])
+        self.assertIn("too many words in: pay-dues", out)
+
+    def test_texts_that_fit_and_other_changes_go_up(self):
+        self.assertEqual(len(self.go({"chars": 47499, "max": 47500, "long": []})[1]), 1)
+        self.assertEqual(len(self.go({"chars": 99999, "max": 47500, "long": []}, "PROGRESS.md")[1]), 1)
+        out, calls = self.go(None)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("were not counted here", out)
+
+    def test_the_real_texts_are_counted_with_the_limits_of_their_own_test(self):
+        got = qc.help_texts(ROOT)
+        if got is None:
+            self.skipTest("no node here")
+        with open(os.path.join(ROOT, "deploy", "panel", "helpArticles.test.mjs"), encoding="utf-8") as f:
+            self.assertIn(f"const MAX_TOTAL_CHARS = {got['max']};", f.read())
+        self.assertGreater(got["chars"], 10000)
+        self.assertEqual(qc.help_fault(got), "")
+
+
 class UploadLog(unittest.TestCase):
     def row(self, start, end, branch, where, result, sha=SHA):
         return {"start": start, "end": end, "branch": branch, "sha": sha, "where": where, "result": result}
