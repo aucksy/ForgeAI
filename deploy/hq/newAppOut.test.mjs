@@ -13,8 +13,10 @@ function store() {
 }
 
 test('the new app is out from the day that the offer starts, and it stays out when the offer stops', () => {
-  const row = (more) => ({ places: 200, taken: 0, on: false, changedAt: 'x', ...more });
-  const cases = [[row(), false], [row({ on: true }), true], [row({ taken: 1 }), true], [row({ on: true, taken: 200 }), true], [row({ on: 'true' }), false], [row({ taken: null }), false], [null, false], [{}, false],
+  const row = (more) => ({ places: 200, taken: 0, on: false, changedAt: '2026-12-29T15:05:00.123456+00:00', ...more });
+  const cases = [[row(), false], [row({ on: true }), true], [row({ taken: 1 }), true], [row({ on: true, taken: 200 }), true], [row({ on: 'true' }), false], [row({ taken: null }), false], [null, false],
+    // Started and stopped before the first gift: the app is out all the same. No date, or a strange one, says nothing.
+    [row({ changedAt: '2027-01-02T04:30:00.5+00:00' }), true], [row({ changedAt: null }), false], [row({ changedAt: 'x' }), false], [{}, false],
     // 0231: every gift is paused, so no place is in use, and the offer is off.
     [row({ pools: [{ phone: 'android', given: 3 }, { phone: 'iphone', given: 0 }] }), true], [row({ pools: [{ phone: 'android', given: 0 }, null] }), false]];
   for (const [seen, out] of cases) assert.equal(newAppOut(seen), out, JSON.stringify(seen));
