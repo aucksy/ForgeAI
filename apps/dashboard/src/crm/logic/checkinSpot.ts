@@ -25,7 +25,7 @@ export const CHECKIN_SPOT_WORDS = {
   inTheApp:
     'When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk.',
   always:
-    'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.',
+    'A new or changed spot reaches your members’ phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.',
   here: 'Use this spot',
   finding: 'Finding this spot…',
   paste: 'Paste it from Google Maps',

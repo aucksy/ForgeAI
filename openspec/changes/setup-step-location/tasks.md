@@ -14,6 +14,7 @@
 ## 3. Check and land
 - [x] 3.1 A fresh critic, openspec/changes/setup-step-location/review.md. Proof: each point answered there.
 - [ ] 3.2 Cloud check with the database, openspec/changes/setup-step-location/verify.md. Proof: the run id there.
+- [ ] 3.2b Three repairs after the pictures (MAIN, 30 Dec): the app line stands once, "Not at your gym now?" stands in the card, "Skip this step" stands on the left line: apps/dashboard/src/crm/ui/CheckinSpotCard.tsx, apps/dashboard/src/crm/ui/screens/LocationStep.tsx. Proof: apps/dashboard/e2e/setup-location-uat.spec.mjs in the next cloud run, and new pictures of the page and the saved state.
 - [ ] 3.3 docs/OWNER-INBOX.md row F664 with the landing. Proof: same push.
 - [ ] 3.4 Live after Aakash's yes, and not before app 0.89.0 is public (docs/release/store-truth.json); its news line stands in the list of 31 December (30 Dec; another day = the id changes): supabase/migrations/0235_setup_step_location.sql and the panel. Proof: the line in docs/qa/live-db-changes.txt.
 

@@ -34,7 +34,7 @@ export function LocationStepScreen() {
   return (
     <>
       <PageHeader title={t(LOCATION_TITLE)} subtitle={t(LOCATION_HINT)} />
-      <CheckinSpotCard page />
+      <CheckinSpotCard page note={step && !step.done ? t(W.notHere) : undefined} />
       {step?.done ? (
         <div role="status">
           {/* Only a skipped step has the "skipped" hint: a saved spot is stronger. */}
@@ -47,15 +47,13 @@ export function LocationStepScreen() {
             {t('Back to “{step}”', { step: t('Set up your gym') })}
           </Button>
         </div>
-      ) : step ? (
-        <>
-          <p style={line}>{t(W.notHere)}</p>
-          {canSkipLocation && (
-            <Button variant="quiet" onClick={() => tickGetStarted(gymId, 'location')} data-testid="location-step-skip">
-              {t(W.skip)}
-            </Button>
-          )}
-        </>
+      ) : step && canSkipLocation ? (
+        // 19 = the button's own side padding and border (kit.tsx): its words start on the same left line as the page.
+        <div style={{ marginLeft: -19 }}>
+          <Button variant="quiet" onClick={() => tickGetStarted(gymId, 'location')} data-testid="location-step-skip">
+            {t(W.skip)}
+          </Button>
+        </div>
       ) : null}
     </>
   );

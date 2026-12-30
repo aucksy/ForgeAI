@@ -64,8 +64,11 @@ function HowItWorks() {
   );
 }
 
-/** `page`: the page of the step. Its head says the title and the reason, and the card also says that it loads or could not. */
-export function CheckinSpotCard({ page = false }: { page?: boolean }) {
+/**
+ * `page`: the page of the step. Its head says the title and the reason, and the card also says that it loads or could not.
+ * `note`: one line of that page, directly under the two ways to set the spot (under the card, the round QR button hid it).
+ */
+export function CheckinSpotCard({ page = false, note }: { page?: boolean; note?: string }) {
   const { session } = useAuth();
   const { snapshot, today } = useCrm();
   const gym = snapshot.gym.name;
@@ -346,6 +349,7 @@ export function CheckinSpotCard({ page = false }: { page?: boolean }) {
                     {t(W.paste)}
                   </Button>
                 </Row>
+                {note && <p style={small}>{note}</p>}
               </div>
             )}
             {spot && <p style={small}>{t(W.needsApp)}</p>}

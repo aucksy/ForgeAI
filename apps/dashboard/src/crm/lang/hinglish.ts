@@ -2574,8 +2574,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Skip this step': 'Yeh step chhod dein',
   'When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk.':
     'Jab yeh on hai, naye member app ke Gym tab mein check-in ka button nahi hota. Agar member location allow nahi karta, ya app ko woh aapke gym mein nahi milta, to workout ke baad app QR poster scan karne ka option deta hai. Jo member workout save nahi karta, woh phone ke camera se QR poster scan kare ya front desk par check-in kare.',
-  'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.':
-    'Members ke paas sabse naya MettleUp app hona chahiye. Nayi ya badli hui jagah 12 ghante ke andar unke phone tak pahunchti hai. Yeh visits workout offer mein bhi gini jaati hain, aur aapko dikhta hai ki kitni location se aayi hain.',
+  'A new or changed spot reaches your members’ phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.':
+    'Nayi ya badli hui jagah 12 ghante ke andar aapke members ke phone tak pahunchti hai. Yeh visits workout offer mein bhi gini jaati hain, aur aapko dikhta hai ki kitni location se aayi hain.',
   'Use this spot': 'Yahi jagah use karein',
   'Finding this spot…': 'Jagah dhoondh rahe hain…',
   'Paste it from Google Maps': 'Google Maps se paste karein',

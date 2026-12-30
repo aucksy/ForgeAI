@@ -27,7 +27,7 @@ const DONE = 'This step is done. You can come back here at any time.';
 const SKIPPED = 'You skipped this step. You can turn it on here at any time.';
 const LIST_SKIPPED = 'You skipped this step. You can turn it on at any time.';
 const IN_THE_APP = 'When this is on, the Gym tab of the newest member app has no check-in button.';
-const ALWAYS = 'A new or changed spot reaches their phones within 12 hours.';
+const ALWAYS = 'A new or changed spot reaches your members’ phones within 12 hours.';
 
 const main = (page) => page.getByRole('main');
 const card = (page) => page.getByTestId('checkin-spot-card');
@@ -124,7 +124,7 @@ for (const look of LOOKS) {
     await expect(main(page).getByText(WHY)).toHaveCount(1);
     await see(page.getByTestId('checkin-spot-here'));
     for (const words of [NO_BUTTON, NEEDS_APP]) await see(card(page).getByText(words, { exact: true }));
-    await see(main(page).getByText(NOT_HERE));
+    await see(card(page).getByText(NOT_HERE));
     await see(skip(page));
     await expect(card(page).getByText(IN_THE_APP)).toBeHidden();
     const how = card(page).getByTestId('checkin-spot-how');
@@ -132,6 +132,16 @@ for (const look of LOOKS) {
     expect(said.y + said.height, 'the line stands above the button').toBeLessThanOrEqual(here.y);
     expect(here.y + here.height, 'the button stands above "How it works"').toBeLessThanOrEqual(fold.y);
     expect(fold.y + fold.height, 'the way to skip stands under the card').toBeLessThanOrEqual(skipBox.y);
+    // The line stands under the two buttons, and the round QR button does not touch it (MAIN read the pictures, 30 Dec).
+    const [note, paste, title] = await Promise.all([card(page).getByText(NOT_HERE), page.getByTestId('checkin-spot-paste'), head(page)].map((l) => l.boundingBox()));
+    expect(paste.y + paste.height, 'the line stands under the buttons').toBeLessThanOrEqual(note.y);
+    expect(note.y + note.height, 'the line stands above "How it works"').toBeLessThanOrEqual(fold.y);
+    const round = await page.getByTestId('invite-fab').boundingBox();
+    const apart = !round || note.y + note.height <= round.y || round.y + round.height <= note.y || note.x + note.width <= round.x || round.x + round.width <= note.x;
+    expect(apart, 'the round button does not cover the line').toBe(true);
+    // The words of "Skip this step" start on the left line of the title.
+    const skipWords = await skip(page).evaluate((b) => b.getBoundingClientRect().left + parseFloat(getComputedStyle(b).paddingLeft) + parseFloat(getComputedStyle(b).borderLeftWidth));
+    expect(Math.abs(skipWords - title.x), 'one left line').toBeLessThanOrEqual(1);
     await see(page.getByRole('navigation', { name: 'Set up your gym' }).getByRole('button', { name: /^Next step: Print the check-in poster/ }));
     await shot(page, look, '2-page');
     await shot(page, look, '3-page-below', skip(page));
@@ -148,6 +158,8 @@ for (const look of LOOKS) {
     await see(main(page).getByText(DONE));
     await expect(skip(page)).toHaveCount(0);
     await expect(main(page).getByText(NOT_HERE)).toHaveCount(0);
+    // "How it works" is still open here: the line about the app stands once, and not again inside it.
+    await expect(main(page).getByText(NEEDS_APP)).toHaveCount(1);
     await shot(page, look, '5-saved');
     await page.getByTestId('location-step-list').tap();
     await expect(page).toHaveURL(/#\/setup$/);
