@@ -1,0 +1,75 @@
+name: Small desk repairs (try-out)
+
+# Only on try/offer-numbers, never landed: the changed and neighbour browser tests that the quick check has no place for.
+on:
+  push:
+    branches: ['try/offer-numbers']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: small-desk
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        id: install
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Types and build
+        id: build
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: Types
+        if: ${{ !cancelled() && matrix.half == 1 && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npm run typecheck
+      - name: The unit tests of the panel
+        if: ${{ !cancelled() && matrix.half == 1 && steps.install.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: npx vitest run test/crm
+      - name: The browser files
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/dashboard
+        run: |
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test --retries=0 offers.spec whatsnew.spec reminders checkin-spot done-another-way r526-uat today-calm.spec stopped-alert.spec
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offer-numbers-${{ matrix.half }}
+          path: |
+            apps/dashboard/e2e/.results/**/*.png
+            apps/dashboard/e2e/.results/**/*.md
+          retention-days: 7
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+      - uses: supabase/setup-cli@v1
+        if: ${{ !cancelled() }}
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase
+        id: db
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The words of the database functions
+        if: ${{ !cancelled() && steps.db.outcome == 'success' }}
+        run: supabase db lint --level error --fail-on error
+      - name: The database tests
+        if: ${{ !cancelled() && steps.db.outcome == 'success' }}
+        run: bash scripts/ci/db_checks.sh
