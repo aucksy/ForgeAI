@@ -107,7 +107,7 @@ export function LifeCard({ width, name, day, words, shine }: { width: number; na
       <View style={{ position: 'absolute', left: 20 * k, right: 20 * k, bottom: 16 * k, flexDirection: 'row', alignItems: 'flex-end', gap: 12 * k }}>
         <View style={{ flex: 1 }}>
           {name ? (
-            <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: type.display, fontSize: 16 * k, lineHeight: 21 * k, color: LIFE_LOOK.onCard }}>
+            <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.display, fontSize: 16 * k, lineHeight: 21 * k, color: LIFE_LOOK.onCard }}>
               {name}
             </Text>
           ) : null}

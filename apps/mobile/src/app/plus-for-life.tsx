@@ -302,6 +302,8 @@ function Gift({ onDone }: { onDone: () => void }) {
               ) : null}
             </Rise>
           </ScrollView>
+          {/* With the full list open the page scrolls: nothing shows under the clock. */}
+          {more ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: LIFE_LOOK.room }} /> : null}
           {cut ? (
             <View pointerEvents="none" style={{ height: 36, marginTop: -36 }}>
               <Svg width={width} height={36}>
