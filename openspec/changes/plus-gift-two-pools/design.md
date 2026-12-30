@@ -83,6 +83,15 @@ HQ and gym panel first: both read the old and the new answer. The database file 
 Proof in the cloud: offer on, 60 gifts, 12 asleep, then 0231, counts right, new asks right, the undo, counts right, 0231 again (task 4.2a). Way back: `undo-0231.sql` (one pool again, no member loses a gift). The gym panel goes back in the same hour, because the terms and the privacy notice name two pools.
 The name of an iPhone request is proved on the live server (29 Dec 2026, 22:09 to 23:10, counts only): the iPhone app of the cloud tests sent 585 member calls, all with "Darwin" and "CFNetwork"; Android sent 2,588 with "okhttp"; 75 had no name (they count as Android).
 
+**D15. No offer while Plus comes from a gym (30 Dec 2026).** "my app is set up with the gym membership ... and after updation I got the banner for getting the plus membership for life. That doesn't make sense." (Aakash, 30 Dec 2026, 13:40 IST) This replaces plus-for-life D9 for new gifts.
+- `_plus_life_by_gym(account)`: a running plan or a pass by one of the two bridges of D3 (the sign-in first; it needs no coding of numbers), or a live row in `gym_staff` with the number of the account. A trainer or owner whose app account has no number, or another number, is not known here: as before.
+- The answer is `{ok, since, state "off", promise false}`. 0.89.0 knows it: no line (`lifeLineFor` needs "open" or "full"), no page (it needs a gift), and it asks again at each start, each finished workout, and after 1 hour when it comes to the front (`lifeAskDue`). So the gift comes by itself after the plan.
+- It comes before the second-account way, the test number and the count.
+- A gift that was not shown yet answers "off" too, not "given, do not show": 0.89.0 keeps `giftTold` for the second one and then never asks again, so its page would never open.
+- With the offer off, no test number and no second account the answer is "off" anyway: the gyms are not looked at.
+- Time: every open gym member's number is coded once for an account with a number (measured with 5,000: test 9b). From 20,000 gym members on: keep the code with the member (D4).
+- The 7 extra days after a plan: the server says "plan ended" on day 1, so the gift can come then. The next app version holds the page back until the app itself has no gym Plus any more.
+
 ## Source of truth and refresh
 
 | Data | Truth | Read by |
@@ -99,6 +108,10 @@ The name of an iPhone request is proved on the live server (29 Dec 2026, 22:09 t
 | Android member, Android pool has places, iPhone pool full | line and celebration as planned | gets the gift |
 | iPhone member, iPhone pool has places, Android pool full | nothing yet | gets the gift, kept quietly |
 | Gift member with a running gym plan | gym Plus, as today | nothing to do |
+| Member with a running gym plan or a pass, no gift | gym Plus; no line, no page, no word about the gift | nothing to do |
+| That member after the plan ended, places free | the page, at the next ask of the app | gets the gift |
+| Gym owner, desk, trainer in the member app | Plus from the gym; nothing about the gift | nothing to do |
+| Visitor of "Get the app" whose gym uses MettleUp | "Does your gym use MettleUp? Then you have Plus from your gym while your plan runs." | - |
 | Gift member whose gym plan ended | "MettleUp Plus, free for life" | nothing to do |
 | Member, all places of the own pool in use | nothing, or one time "All 200 places ... are taken." | asks again by itself each day |
 | Visitor on an iPhone, "Get the app", iPhone places free | "iPhone members get their own 200 places. Finish 4 workouts when the app is out." | - |
@@ -119,6 +132,7 @@ The name of an iPhone request is proved on the live server (29 Dec 2026, 22:09 t
 | Touched part | Also used by | Still-works scenario | Proof |
 | --- | --- | --- | --- |
 | `member_plus_life_ask` | app 0.89.0, Android and iPhone | still works: the app of 0.89.0 | `supabase/tests/0228_plus_for_life.sql` |
+| `gym_members`, `gym_member_signins`, `gym_staff` (read only) | joining, check-in, panel sign-in | still works: a member with no gym | `0231` test, blocks 8a to 8c, 9b |
 | `plus_life_offer` row and rule | race test, access matrix | still works: two phones for one place | `scripts/ci/plus_life_race.sh` |
 | `hq_plus_life` | HQ of 29 Dec (card, alarm, page status) | still works: the HQ of today with the new file | `0231` test, block 6; `deploy/hq/plusLife.test.mjs` |
 | `hq_plus_life_set` | HQ switch and HQ log | still works: the switch and its log line | `0228` test, block 13 |

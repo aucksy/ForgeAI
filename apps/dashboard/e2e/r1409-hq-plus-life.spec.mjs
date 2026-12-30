@@ -67,7 +67,7 @@ for (const [name, scheme, viewport] of [['phone-light', 'light', { width: 390, h
     await sees(card, [...LINES(400), 'The offer is off.']);
     await card.screenshot({ path: `${DIR}/r1409-hq-card-${name}.png` });
     await tap(card, 'Start the offer');
-    await sees(card, ['Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: 163 on Android, 197 on iPhone.']);
+    await sees(card, ['Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Members with a running gym plan do not get it, because they have Plus from the gym. Free places now: 163 on Android, 197 on iPhone.']);
     await card.screenshot({ path: `${DIR}/r1409-hq-start-${name}.png` });
     await tap(card, 'Not now');
     await tap(card, 'Change the gift limit');

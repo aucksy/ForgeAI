@@ -131,7 +131,7 @@
 
   <div class="stores" id="stores">
     <!-- R-1408: hidden until the offer runs (HQ's switch, appLink.js plusCards). -->
-    <div class="plus hide" id="plus-android"><span class="tag" data-new-year data-t="plusTag"></span><h2 data-t="plusTitle"></h2><p data-t="plusAndroid"></p></div>
+    <div class="plus hide" id="plus-android"><span class="tag" data-new-year data-t="plusTag"></span><h2 data-t="plusTitle"></h2><p data-t="plusAndroid"></p><p data-t="plusGym"></p></div>
     <a class="store" id="play" href="https://play.google.com/store/apps/details?id=com.mettleup.app">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L21 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6Z" fill="currentColor"/></svg>
       <span><small>GET IT ON</small><b>Google Play</b></span>
@@ -145,7 +145,7 @@
       <span><small>iPhone</small><b>App Store</b></span>
       <span class="tag" data-t="storeSoon">Coming soon</span>
     </div>
-    <div class="plus hide" id="plus-iphone"><span class="tag" data-new-year data-t="plusTag"></span><h2 data-t="plusTitle"></h2><p data-t="plusIphone"></p></div>
+    <div class="plus hide" id="plus-iphone"><span class="tag" data-new-year data-t="plusTag"></span><h2 data-t="plusTitle"></h2><p data-t="plusIphone"></p><p id="plus-gym-iphone" data-t="plusGym"></p></div>
   </div>
   <!-- F480: an Android phone on which the button opened nothing. -->
   <p class="lead hide" id="by-hand" data-t="byHand"></p>
@@ -180,6 +180,7 @@
       plusTag: 'New Year offer',
       plusTitle: 'MettleUp Plus, free for life',
       plusAndroid: '200 places for members who finish 4 workouts.',
+      plusGym: 'Does your gym use MettleUp? Then you have Plus from your gym while your plan runs.',
       plusIphone: 'iPhone members get their own 200 places. Finish 4 workouts when the app is out.',
       shotAlt: 'A workout in the MettleUp app: each set of the bench press shows the weight and reps from the previous workout.',
       qrAria: 'QR code for the MettleUp app link',
@@ -203,6 +204,7 @@
       plusTag: 'Naye saal ka offer',
       plusTitle: 'MettleUp Plus, hamesha ke liye free',
       plusAndroid: '200 jagah, un members ke liye jo 4 workouts poore karenge.',
+      plusGym: 'Kya aapka gym MettleUp use karta hai? Tab jab tak aapka plan chal raha hai, Plus aapko gym se milta hai.',
       plusIphone: 'iPhone members ke liye alag 200 jagah hain. App aane ke baad 4 workouts poore karein.',
       shotAlt: 'MettleUp app mein ek workout: bench press ke har set par pichhle workout ka weight aur reps dikhte hain.',
       qrAria: 'MettleUp app link ka QR code',
@@ -369,6 +371,7 @@
     var PLUS = APP.plus || {};
     show('plus-android', PLUS.android === true && kind !== 'ios');
     show('plus-iphone', PLUS.iphone === true && kind !== 'android');
+    show('plus-gym-iphone', PLUS.android !== true || kind === 'ios'); // R-1409: with both cards the line stands once
     if (PLUS.newYear !== true) Array.prototype.forEach.call(document.querySelectorAll('[data-new-year]'), function (n) { n.classList.add('hide'); });
     // 'wide' goes by the device: a phone in computer mode has a wide page too (F480).
     document.querySelector('main').classList.add('all', kind === 'computer' ? 'wide' : 'phone');

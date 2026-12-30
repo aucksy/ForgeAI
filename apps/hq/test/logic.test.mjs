@@ -893,7 +893,7 @@ test('R-1409: the card says both phone types, the paused gifts and the limit', (
     '12 gifts are paused, because these members now have a gym plan. Their places are free for others.',
     'Gifts given in all: Android 49 of 400, iPhone 3 of 400.',
   ]);
-  assert.equal(w.question, 'Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: 163 on Android, 197 on iPhone.');
+  assert.equal(w.question, 'Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Members with a running gym plan do not get it, because they have Plus from the gym. Free places now: 163 on Android, 197 on iPhone.');
   assert.equal(words(pool('android', 1, 0), pool('iphone', 0, 0), true).question, 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.');
   assert.deepEqual(words(pool('android', 1, 1), pool('iphone', 0, 0)).lines, [
     'Android: 0 of 200 places in use, 200 free.', 'iPhone: 0 of 200 places in use, 200 free.',

@@ -29,6 +29,49 @@ The server SHALL give the gift from the pool of the phone that sends the 4th cou
 - **WHEN** the member has no account, or the ask does not reach the server
 - **THEN** no place is taken; the next ask with an account and internet counts as planned in plus-for-life
 
+### Requirement: A member who has Plus from a gym gets no offer and takes no place
+While an account has Plus from a MettleUp gym (a running plan, a pass, or a place in the gym's team), the server SHALL answer "off": no page, no line, no place, and nothing is written. When that ends, the next ask SHALL count as for every other member.
+
+#### Scenario: a gym member with a running plan finishes the 4th workout
+- **WHEN** a member whose gym plan covers this day has 4 workouts and the app asks
+- **THEN** the app shows no page and no line about the gift, and no place is taken
+
+#### Scenario: the gym plan ends and a place is free
+- **WHEN** the plan ended, or the member left the gym, and the app asks again
+- **THEN** the member gets the gift and the page, with the workouts finished before too
+
+#### Scenario: the gym plan ends and all places are taken
+- **WHEN** the plan ended and no place is free
+- **THEN** the member gets no gift, and the app asks again each day
+
+#### Scenario: a pass, or a Google sign-in without a number
+- **WHEN** the member comes on a pass, or the gym knows the member only by the sign-in that joined
+- **THEN** the answer is "off" as for every running plan
+
+#### Scenario: the number is not proved
+- **WHEN** nobody proved the number at the gym and the desk did not name the person
+- **THEN** the member gets the offer as a member with no gym
+
+#### Scenario: the team of a gym
+- **WHEN** the number of the account belongs to an owner, a trainer or the desk of a gym
+- **THEN** the answer is "off" until the person leaves the team
+
+#### Scenario: a test number of the owner
+- **WHEN** a test number has a running gym plan
+- **THEN** the phone shows nothing, as for every member; without a plan the page can still be tried while the offer is off
+
+#### Scenario: a gift that the member never saw
+- **WHEN** a gift exists, the page was not shown yet, and a gym plan runs
+- **THEN** the answer is "off"; after the plan ends the page shows one time
+
+#### Scenario: a gift that the member saw
+- **WHEN** a member with a shown gift joins a gym
+- **THEN** the answer stays "given", and the member keeps the gift
+
+#### Scenario: still works: a member with no gym
+- **WHEN** a member with no gym asks
+- **THEN** each answer is the same as before, in under 1 second with 5,000 gym members on the server
+
 ### Requirement: A gift sleeps while the member has a running gym plan
 A gift SHALL not hold its place while the gym's own list shows a running plan or a pass for that member. The server SHALL count this at the moment of the ask and SHALL keep no list of it.
 
@@ -141,11 +184,11 @@ The terms and the privacy notice (English and Hindi) SHALL say how the places wo
 
 #### Scenario: a member reads the terms
 - **WHEN** a member opens section 3a
-- **THEN** it says 200 places for Android and 200 for iPhone, that the place is free for another member during a gym plan, that the gift stays for life, and that at most 400 gifts are given for each phone type
+- **THEN** it says 200 places for Android and 200 for iPhone, that a person with a running gym plan does not get the gift until the plan ends, that the place is free for another member during a gym plan, that the gift stays for life, and that at most 400 gifts are given for each phone type
 
 #### Scenario: a member reads the privacy notice
 - **WHEN** a member opens section 4A
-- **THEN** it says that we keep the phone type of the gift, and that we count how many gift members have a running gym plan
+- **THEN** it says that we keep the phone type of the gift, that we count how many gift members have a running gym plan, and that we look if the member has one
 
 ### Requirement: What works now keeps working
 The change SHALL not alter an answer that the present app, the owner or the member uses.

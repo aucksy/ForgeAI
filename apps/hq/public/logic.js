@@ -1300,7 +1300,7 @@ export function plusLifeWords(p) {
       question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.' }
     : { state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
       question: pools
-        ? `Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: ${pools.map((x) => `${x.free} on ${phoneName(x.phone)}`).join(', ')}.`
+        ? `Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Members with a running gym plan do not get it, because they have Plus from the gym. Free places now: ${pools.map((x) => `${x.free} on ${phoneName(x.phone)}`).join(', ')}.`
         : `Start the offer? The next members with 4 workouts get MettleUp Plus for life, until ${p.places} places are given.` };
   return pools ? { lines: poolLines(pools), limit: limitWords(pools), ...switchWords } : { lines: [one], limit: null, ...switchWords };
 }
