@@ -1,0 +1,74 @@
+{
+  "id": "R-1353",
+  "title": "A quick second tap on a pop-up never reaches the page behind it",
+  "lane": "standard",
+  "family": "B-27 (two quick taps)",
+  "findings": [
+    "openspec/changes/second-tap-stays",
+    "TF-612",
+    "B-27"
+  ],
+  "approved_by": "\"So you do not have to ask me to fix something. That is wasting our time\" (28 Dec 2026, 08:54:18 IST)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/components/settings/SettingRow.tsx",
+    "apps/mobile/src/components/ui/TapShield.tsx",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/test/components/ui/tapShield.test.ts",
+    "docs/system-map/features.json",
+    "docs/qa/test-faults.jsonl",
+    "openspec/changes/second-tap-stays"
+  ],
+  "screens": [
+    "Profile",
+    "Workout",
+    "Saved workout"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript, the same shield on both phones",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/second-tap-stays/proposal.md, Root cause: every pop-up of the app, not only the folder list"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/second-tap-stays/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/second-tap-stays/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "U436 was red 2 of 2 tries on the tagged app (run 52691893959); tapShield.test.ts and sheetClock.test.ts"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
