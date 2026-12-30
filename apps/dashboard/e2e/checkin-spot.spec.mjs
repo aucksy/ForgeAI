@@ -22,7 +22,9 @@ const GYM = 'Shakti Gym';
 const SPOT = { latitude: 19.076, longitude: 72.8777 };
 const NEAR = { source: 'app', how: 'near' };
 
-const NO_SPOT = `Set the spot of ${GYM} once. After that, a member who allows location, works out at your gym and saves the workout in MettleUp is checked in automatically. They do not need to tap anything.`;
+// F664 (R-1424): the reason, one line about the button and one about the app stand open; the two long texts are under "How it works".
+const NO_SPOT = 'When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once.';
+const NO_BUTTON = 'The newest member app then has no check-in button. Members can still scan your QR poster or check in at the desk.';
 const IN_THE_APP = 'When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk.';
 const ALWAYS = 'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.';
 const BLOCKED = 'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.';
@@ -82,9 +84,10 @@ const takenOver = (server, memberId) => ({
 });
 
 /** An online gym whose server knows the spot, with Asha and Kabir on its list. */
-async function gymWithTwo(page) {
+async function gymWithTwo(page, before = () => {}) {
   const server = await openApp(page);
   server.spotServer = true;
+  before(server);
   await startOnlineGym(page);
   putMember(server, 'asha', 'Asha Verma', '+919829011111');
   putMember(server, 'kabir', 'Kabir Shah', '+919829022222');
@@ -113,8 +116,14 @@ for (const look of LOOKS) {
 
       await fresh(page, look, '/settings', card(page));
       await expect(card(page)).toContainText(NO_SPOT);
-      await expect(card(page)).toContainText(IN_THE_APP);
-      await expect(card(page)).toContainText(ALWAYS);
+      await expect(card(page)).toContainText(NO_BUTTON);
+      const how = card(page).getByTestId('checkin-spot-how');
+      await expect(card(page).getByText(IN_THE_APP)).toBeHidden();
+      await how.getByText('How it works', { exact: true }).tap();
+      await see(card(page).getByText(IN_THE_APP));
+      await see(card(page).getByText(ALWAYS));
+      await how.getByText('How it works', { exact: true }).tap();
+      await expect(card(page).getByText(ALWAYS)).toBeHidden();
       await expect(card(page)).toContainText('Stand inside your gym with your phone, then tap “Use this spot”.');
       await expect(page.getByTestId('checkin-spot-here')).toHaveText('Use this spot');
       await shot(page, look, '1-no-spot', card(page));
@@ -186,9 +195,9 @@ for (const look of LOOKS) {
     });
 
     test('Settings: the browser blocks location, a device that knows only the area, no internet, more than one branch', async ({ page }) => {
-      const server = await gymWithTwo(page);
       // The first read ever fails on this device: no card, and no half card. The next opening of Settings reads again.
-      server.offline.add('owner_checkin_spot');
+      // (The panel asks for the spot at its first opening too, for "Set up your gym", so the internet is off from the start.)
+      const server = await gymWithTwo(page, (s) => s.offline.add('owner_checkin_spot'));
       const other = main(page).getByRole('heading', { name: 'Gym timings', exact: true });
       let asked = 0;
       page.on('request', (r) => { if (r.url().includes('/rpc/owner_checkin_spot')) asked += 1; });
@@ -320,7 +329,8 @@ for (const look of LOOKS) {
       const waits = main(page).getByText('When a workout was checked in by location only, the member waits under “Ready for reward” for your tap.');
       server.spotServer = true;
       let before = server.calls.length;
-      const spotRead = () => server.calls.slice(before).includes('owner_checkin_spot');
+      // Two parts of the panel read the spot at an opening: "Set up your gym" and this form.
+      const spotRead = () => server.calls.slice(before).filter((c) => c === 'owner_checkin_spot').length > 1;
       await fresh(page, look, '/messages/offer', auto);
       await expect.poll(spotRead, { timeout: 15_000 }).toBe(true);
       await settle(page);

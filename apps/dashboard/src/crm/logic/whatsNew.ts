@@ -1349,12 +1349,13 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   },
   {
     // R-1208 (F221, openspec/changes/checkin-by-location): moves to ADMIN_NEWS at the first admin panel deploy AFTER database part
-    // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android and iPhone.
+    // 0208 is live AND the member app version that looks for the gym (its section 3) is public on Android (main chat, 30 Dec 2026:
+    // iPhone members come with the iPhone app). R-1424: it opens the step in "Set up your gym".
     id: 'pending-checkin-by-location',
     lines: [
       {
         text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
-        go: { label: 'Open Settings', path: '/settings' },
+        go: { label: 'Set the spot', path: '/setup/location' },
         feature: true,
       },
     ],

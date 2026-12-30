@@ -68,8 +68,8 @@ export const ALL_HELP_ARTICLES = [
       'While steps are left, it is under Today in the menu, with a green ring that fills (on a phone, on More). ' +
       'The step for joining online holds your join link, poster and how people pay. ' +
       'To move it down the menu, tap "Move this page to the bottom of the menu". When every step is done, it moves to "Your gym" at the bottom.',
-    // R-950: the phone step (/setup/phone).
-    screens: ['apps/dashboard/src/crm/ui/screens/SetupGym.tsx', 'apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx', 'apps/dashboard/src/crm/ui/screens/GymPhoneStep.tsx'],
+    // R-950: the phone step (/setup/phone). R-1424: the location step (/setup/location) is told in check-in-by-location.
+    screens: ['apps/dashboard/src/crm/ui/screens/LocationStep.tsx', 'apps/dashboard/src/crm/ui/screens/SetupGym.tsx', 'apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx', 'apps/dashboard/src/crm/ui/screens/GymPhoneStep.tsx'],
   },
   {
     id: 'needs-you-alerts',
@@ -237,9 +237,9 @@ export const ALL_HELP_ARTICLES = [
     text:
       'A member who saves a workout at your gym is checked in automatically. At the first workout, the newest app asks for location. ' +
       'The Gym tab then has no check-in button. If the app does not find them, it offers a QR poster scan after the workout. ' +
-      'Set your spot once: stand inside your gym with your phone. In Settings, under "Check-in by location", tap "Use this spot", then "Yes, save". ' +
+      'Stand inside your gym with your phone. In Settings, under "Check-in by location" (or in "Set up your gym"), tap "Use this spot", then "Yes, save". ' +
       'The visit shows after the save, with a "Location" tag. An offer shows days by location only. ' +
-      'A home next door can count as a visit: tap "Undo". ' +
+      'A home next door can count: tap "Undo". ' +
       'A new spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
   },
   {

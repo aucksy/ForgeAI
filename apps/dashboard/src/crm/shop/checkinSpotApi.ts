@@ -10,9 +10,10 @@
 
 import { isDemoLocked } from '../../lib/demoLock';
 import { demoServer } from '../../lib/demoServerSlot';
-import { checkinSpotFrom, type CheckinSpotAnswer } from '../logic/checkinSpot';
+import { checkinSpotFrom, spotRefusal, type CheckinSpotAnswer } from '../logic/checkinSpot';
 import { isNoSuchFunction } from '../logic/workoutOffer';
 import { call } from './api';
+import { errorText } from './logic';
 
 export type CheckinSpotServer = 'unknown' | 'yes' | 'no';
 
@@ -44,19 +45,60 @@ export function checkinSpotServer(): CheckinSpotServer {
   return isDemoLocked() && !demoServer() ? 'no' : server;
 }
 
+/**
+ * R-1424: everyone who shows the spot hears each answer, with the key that asked: the step in "Set up your gym" ticks when
+ * the card saves. A read that started before a change of the same gym says nothing: it may be older than the change.
+ */
+type SpotListener = (key: string, answer: CheckinSpotAnswer | 'missing') => void;
+const listeners = new Set<SpotListener>();
+const changes = new Map<string, number>();
+
+export function onSpotAnswer(fn: SpotListener): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+function tell(key: string, answer: CheckinSpotAnswer | 'missing'): void {
+  for (const fn of listeners) fn(key, answer);
+}
+
+/** One change (save, on, off). The refusal BRANCHES is an answer too: this gym has more than one branch now. */
+async function change(key: string, run: () => Promise<unknown>): Promise<CheckinSpotAnswer> {
+  const count = () => changes.set(key, (changes.get(key) ?? 0) + 1);
+  count();
+  try {
+    const answer = checkinSpotFrom(await run());
+    count();
+    tell(key, answer);
+    return answer;
+  } catch (e) {
+    count();
+    if (spotRefusal(errorText(e)) === 'BRANCHES') tell(key, { spot: null, branches: true });
+    throw e;
+  }
+}
+
 /** The gym's spot, or 'missing' while the server does not have the calls (then remembered). */
 export async function getCheckinSpot(key: string): Promise<CheckinSpotAnswer | 'missing'> {
-  if (checkinSpotServer() === 'no') return 'missing';
+  if (checkinSpotServer() === 'no') {
+    tell(key, 'missing');
+    return 'missing';
+  }
+  const before = changes.get(key);
   try {
     const answer = checkinSpotFrom(await call<unknown>('owner_checkin_spot', { p_key: key }));
     server = 'yes';
     markSeen(true);
+    if (changes.get(key) === before) tell(key, answer);
     return answer;
   } catch (e) {
     if (isNoSuchFunction(e)) {
       if (server !== 'no') console.info('[check-in spot] this gym server has no check-in by location yet; the card stays hidden');
       server = 'no';
       markSeen(false);
+      tell(key, 'missing');
       return 'missing';
     }
     throw e;
@@ -73,15 +115,16 @@ export interface NewSpot {
 
 /** Save the spot and switch it on. The server refuses with BRANCHES, BAD_SPOT or NOT_EXACT. */
 export async function saveCheckinSpot(key: string, s: NewSpot): Promise<CheckinSpotAnswer> {
-  return checkinSpotFrom(await call<unknown>('owner_save_checkin_spot', { p_key: key, p_lat: s.lat, p_lng: s.lng, p_accuracy_m: s.accuracyM, p_how: s.how }));
+  return change(key, () => call<unknown>('owner_save_checkin_spot', { p_key: key, p_lat: s.lat, p_lng: s.lng, p_accuracy_m: s.accuracyM, p_how: s.how }));
 }
 
 /** Turn it off (the spot stays saved) or on again. */
 export async function setCheckinSpotOn(key: string, on: boolean): Promise<CheckinSpotAnswer> {
-  return checkinSpotFrom(await call<unknown>('owner_set_checkin_spot_on', { p_key: key, p_on: on }));
+  return change(key, () => call<unknown>('owner_set_checkin_spot_on', { p_key: key, p_on: on }));
 }
 
 /** Tests only: back to a fresh page. */
 export function resetCheckinSpotForTest(): void {
   server = 'unknown';
+  changes.clear();
 }

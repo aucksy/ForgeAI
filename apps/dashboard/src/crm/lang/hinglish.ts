@@ -2561,8 +2561,18 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
   // F221, check-in by location (words: openspec checkin-by-location, design.md)
   'Check-in by location': 'Location se check-in',
-  'Set the spot of {gym} once. After that, a member who allows location, works out at your gym and saves the workout in MettleUp is checked in automatically. They do not need to tap anything.':
-    '{gym} ki jagah ek baar set karein. Uske baad jo member location allow karega, aapke gym mein workout karega aur use MettleUp mein save karega, uska check-in apne aap ho jayega. Use kuch dabana nahi hai.',
+  'When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once.':
+    'Jab member aapke gym mein workout karke use MettleUp app mein save karta hai, MettleUp uski hazri laga deta hai. Use location sirf ek baar allow karni hai.',
+  'The newest member app then has no check-in button. Members can still scan your QR poster or check in at the desk.':
+    'Phir naye member app mein check-in ka button nahi hota. Members tab bhi aapka QR poster scan kar sakte hain ya desk par check-in kar sakte hain.',
+  'Members need the newest MettleUp app.': 'Members ke paas sabse naya MettleUp app hona chahiye.',
+  'How it works': 'Yeh kaise kaam karta hai',
+  'Let members check in by location': 'Members ka check-in location se hone dein',
+  'You skipped this step. You can turn it on at any time.': 'Aapne yeh step chhod diya. Aap ise kabhi bhi on kar sakte hain.',
+  'You skipped this step. You can turn it on here at any time.': 'Aapne yeh step chhod diya. Aap ise yahan kabhi bhi on kar sakte hain.',
+  'Not at your gym now? Leave this step open and do it there.': 'Abhi gym mein nahi hain? Yeh step khula chhod dein aur gym mein jaakar karein.',
+  'Skip this step': 'Yeh step chhod dein',
+  'Back to “Set up your gym”': '“Set up your gym” par wapas jayein',
   'When this is on, the Gym tab of the newest member app has no check-in button. If a member does not allow location, or the app cannot find them at your gym, the app offers to scan the QR poster after the workout. A member who does not save a workout can scan the QR poster with the phone’s camera, or check in at the front desk.':
     'Jab yeh on hai, naye member app ke Gym tab mein check-in ka button nahi hota. Agar member location allow nahi karta, ya app ko woh aapke gym mein nahi milta, to workout ke baad app QR poster scan karne ka option deta hai. Jo member workout save nahi karta, woh phone ke camera se QR poster scan kare ya front desk par check-in kare.',
   'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.':

@@ -3,6 +3,8 @@
  *
  * The owner saves the gym's one spot: with this phone inside the gym, or as two numbers from Google Maps. Both ways ask
  * "Is this {gym}?" first. When it is on, the card counts the visits by location of 7 days, so a wrong spot shows as 0.
+ * F664 (R-1424): the same card is the page of the step in "Set up your gym" (`page`, ui/screens/LocationStep.tsx). The
+ * buttons come first, and the long lines are closed under "How it works" (his rule of 28 Dec 2026).
  * Owner only (Settings shows the front desk another page). Hidden until the gym's server has the calls
  * (shop/checkinSpotApi.ts), and for a gym that is not online. No position is ever written to the console.
  */
@@ -29,6 +31,7 @@ import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { checkinSpotServer, getCheckinSpot, saveCheckinSpot, setCheckinSpotOn, spotSeenBefore, type NewSpot } from '../shop/checkinSpotApi';
 import { errorText } from '../shop/logic';
 import { useCrm } from '../store';
+import { Redirect } from './router';
 import { Button, Card, ErrorBanner, Row, SectionTitle, Sheet, TOUCH, TextField, color, font, space } from './kit';
 
 const quiet = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
@@ -48,13 +51,29 @@ function MapLink({ lat, lng }: { lat: number; lng: number }) {
   );
 }
 
-export function CheckinSpotCard() {
+/** The two long texts, closed until tapped (as "How is this worked out?" in ProgressView.tsx). */
+function HowItWorks() {
+  return (
+    <details data-testid="checkin-spot-how" style={{ marginTop: space.md }}>
+      <summary style={{ cursor: 'pointer', fontFamily: font.body, fontSize: 14, lineHeight: `${TOUCH - 16}px`, color: color.ink, textDecoration: 'underline', textUnderlineOffset: 3, padding: `${space.sm}px 0` }}>
+        {t(W.how)}
+      </summary>
+      <p style={{ ...small, marginTop: 0 }}>{t(W.inTheApp)}</p>
+      <p style={small}>{t(W.always)}</p>
+    </details>
+  );
+}
+
+/** `page`: the page of the step. Its head says the title and the reason, and the card also says that it loads or could not. */
+export function CheckinSpotCard({ page = false }: { page?: boolean }) {
   const { session } = useAuth();
   const { snapshot, today } = useCrm();
   const gym = snapshot.gym.name;
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [answer, setAnswer] = useState<CheckinSpotAnswer | null>(null);
   const [notLoaded, setNotLoaded] = useState(false);
+  /** This gym's server does not have check-in by location. */
+  const [gone, setGone] = useState(false);
   const [finding, setFinding] = useState(false);
   /** A saved spot is being replaced: the two ways to set it show again. */
   const [again, setAgain] = useState(false);
@@ -77,22 +96,28 @@ export function CheckinSpotCard() {
   }, [key]);
 
   const load = useCallback(async () => {
-    if (!key || checkinSpotServer() === 'no') return;
+    if (!key) return;
+    if (checkinSpotServer() === 'no') {
+      setGone(true);
+      return;
+    }
     try {
       const r = await getCheckinSpot(key);
       if (keyNow.current !== key) return;
       setAnswer(r === 'missing' ? null : r);
+      setGone(r === 'missing');
       setNotLoaded(false);
     } catch (e) {
       console.warn('[check-in spot] reading the spot', e);
       // A device that never had an answer cannot know if this gym's server has the calls: the card stays hidden.
-      if (keyNow.current === key && spotSeenBefore()) setNotLoaded(true);
+      if (keyNow.current === key && (page || spotSeenBefore())) setNotLoaded(true);
     }
-  }, [key]);
+  }, [key, page]);
 
   useEffect(() => {
     setAnswer(null);
     setNotLoaded(false);
+    setGone(false);
     setFinding(false);
     setAgain(false);
     setPasting(false);
@@ -107,7 +132,15 @@ export function CheckinSpotCard() {
 
   const nearN = useMemo(() => nearVisitsIn7Days(snapshot.visits, today), [snapshot.visits, today]);
 
-  if (!key || (!answer && !notLoaded)) return null;
+  if (page && (!key || gone)) return <Redirect to="/setup" />;
+  if (!key) return null;
+  if (!answer && !notLoaded) {
+    return page ? (
+      <Card style={{ marginBottom: space.lg }}>
+        <p style={quiet}>{t('Loading…')}</p>
+      </Card>
+    ) : null;
+  }
 
   const findHere = () => {
     setError(null);
@@ -235,7 +268,7 @@ export function CheckinSpotCard() {
   return (
     <div data-testid="checkin-spot-card">
       <Card style={{ marginBottom: space.lg }}>
-        <SectionTitle>{t(W.title)}</SectionTitle>
+        {!page && <SectionTitle>{t(W.title)}</SectionTitle>}
         {!answer ? (
           <>
             <p style={quiet}>{t(W.notLoaded)}</p>
@@ -249,15 +282,17 @@ export function CheckinSpotCard() {
           <p style={quiet}>{t(W.branches)}</p>
         ) : (
           <>
-            <p style={quiet}>
-              {!spot
-                ? t(W.noSpot, { gym })
-                : spot.on
-                  ? t(W.set, { gym, day: spot.savedAt === null ? '—' : formatDay(dateISOFromEpoch(spot.savedAt)), n: nearN })
-                  : t(W.off)}
-            </p>
-            <p style={small}>{t(W.inTheApp)}</p>
-            <p style={small}>{t(W.always)}</p>
+            {spot ? (
+              <p style={quiet}>
+                {spot.on ? t(W.set, { gym, day: spot.savedAt === null ? '—' : formatDay(dateISOFromEpoch(spot.savedAt)), n: nearN }) : t(W.off)}
+              </p>
+            ) : (
+              <>
+                {!page && <p style={quiet}>{t(W.why)}</p>}
+                <p style={{ ...quiet, marginTop: page ? 0 : space.sm }}>{t(W.noButton)}</p>
+              </>
+            )}
+            {!spot && <p style={small}>{t(W.needsApp)}</p>}
             {spot && <MapLink lat={spot.lat} lng={spot.lng} />}
             {error && !sheetOpen && (
               <div style={{ marginTop: space.lg }}>
@@ -302,6 +337,7 @@ export function CheckinSpotCard() {
             )}
             {waysShown && (
               <div style={{ marginTop: space.lg }}>
+                <p style={{ ...quiet, marginBottom: space.sm }}>{t(W.underHere)}</p>
                 <Row gap={space.sm}>
                   <Button needsInternet disabled={finding || busy} onClick={findHere} data-testid="checkin-spot-here">
                     {finding ? t(W.finding) : t(W.here)}
@@ -310,9 +346,10 @@ export function CheckinSpotCard() {
                     {t(W.paste)}
                   </Button>
                 </Row>
-                <p style={small}>{t(W.underHere)}</p>
               </div>
             )}
+            {spot && <p style={small}>{t(W.needsApp)}</p>}
+            <HowItWorks />
           </>
         )}
       </Card>

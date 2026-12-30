@@ -1,4 +1,4 @@
--- R-1424 test (0235): "Not now" for check-in by location is one more hand tick that the gym's server keeps.
+-- R-1424 test (0235): "Skip this step" for check-in by location is one more hand tick that the gym's server keeps.
 -- Runs in CI after every migration (scripts/ci/db_checks.sh). It ALWAYS ends in an error:
 --   "RESULT PASS (n checks)" or "RESULT FAIL: ..." (the error undoes the test rows).
 
@@ -25,7 +25,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t235_is('1none', r->>'ticked', '[]');
   checks := checks + 1; fails := fails || pg_temp.t235_is('1mark', r->>'locationTick', 'true');
 
-  -- 2. "Not now": kept, beside another tick, and an unknown name is still dropped.
+  -- 2. Skipped: kept, beside another tick, and an unknown name is still dropped.
   r := public.owner_save_setup_state(ka, '{"ticked": ["location", "staff", "phone"]}');
   checks := checks + 1; fails := fails || pg_temp.t235_is('2saved', r->>'ticked', '["location", "staff"]');
   checks := checks + 1; fails := fails || pg_temp.t235_is('2mark', r->>'locationTick', 'true');

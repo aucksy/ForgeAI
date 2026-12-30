@@ -21,6 +21,7 @@ const ALLOWED: Record<string, string> = {
   'forgeai.messageLang.': 'the language this device last wrote member messages in; one for the whole gym was left out of R-1211 as a rare need',
   'forgeai.quickActions.': 'read only while the gym has no buttons of its own (R-1211)',
   'forgeai.todayFolds.v1.': 'which closed rows of Today this browser left open, for each role (a device fact, R-1415)',
+  'mettleup.spotStep.v1.': 'a copy of the server answer about check-in by location, so the first steps do not jump (R-1424)',
   'mettleup.lastDownload.': 'when this device last downloaded the gym data (a device fact)',
 };
 

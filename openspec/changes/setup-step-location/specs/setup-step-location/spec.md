@@ -7,11 +7,11 @@
 
 #### Scenario: S1 a new gym
 - **WHEN** the owner of an online gym with one branch and no spot opens "Set up your gym"
-- **THEN** the step stands before "Print the check-in poster", not ticked, with the hint "When a member allows location and logs a workout at your gym, MettleUp marks their attendance. They do not tap anything."
+- **THEN** the step stands before "Print the check-in poster", not ticked, with the hint "When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once."
 
 #### Scenario: S2 the owner saves the spot from the step
 - **WHEN** the owner opens the step, taps "Use this spot" and "Yes, save"
-- **THEN** the card says "Members check in by location at ...", the step is ticked at once with no reload, and the bar offers the next step
+- **THEN** the card says "Members check in by location at ...", the step is ticked at once with no reload, and the page says "This step is done. You can come back here at any time." with a way back to the list
 
 #### Scenario: S3 the spot was saved before, or is turned off
 - **WHEN** the gym has a spot, on or off
@@ -29,24 +29,36 @@
 - **WHEN** the gym's server has no check-in by location, or the first read fails
 - **THEN** there is no such step and no empty line; a failed read later keeps the step as it was
 
+#### Scenario: S6b a finished owner after the update
+- **WHEN** this browser learns for the first time that the step exists, on another page than "Set up your gym"
+- **THEN** no row of the menu moves in this visit; the ring is there when he opens "Set up your gym", or at the next opening
+
+#### Scenario: S6c a branch was added later
+- **WHEN** the gym has a saved spot and then gets a second branch
+- **THEN** the step goes with the next answer
+
+#### Scenario: S6d the other device
+- **WHEN** the owner saves the spot on the phone and comes back to the panel on the computer
+- **THEN** the step is ticked there with no reload
+
 #### Scenario: S7 no jump at the second visit
 - **WHEN** the owner opens the panel again and the answer about the spot is late
 - **THEN** the step stands in the list from the first moment
 
-### Requirement: The owner can say "Not now"
+### Requirement: The owner can skip the step
 A gym that does not want check-in by location SHALL be able to finish the list.
 
-#### Scenario: S8 Not now
-- **WHEN** the owner taps "Not now" on the page of the step
-- **THEN** the step is ticked here and on the owner's other phone, and the page and the list say "You chose “Not now”. You can turn it on at any time."
+#### Scenario: S8 skip
+- **WHEN** the owner taps "Skip this step" on its page
+- **THEN** the step is ticked here and on the owner's other phone, and the page and the list say that the owner skipped it and can turn it on at any time
 
 #### Scenario: S9 later yes
-- **WHEN** the owner saves the spot after "Not now"
-- **THEN** the words "You chose “Not now”" are gone and the step stays ticked
+- **WHEN** the owner saves the spot after skipping
+- **THEN** the words "You skipped this step" are gone and the step stays ticked
 
 #### Scenario: S10 a server without 0235
 - **WHEN** the gym's server does not keep the tick `location`
-- **THEN** "Not now" is not shown, and the rest of the page works
+- **THEN** "Skip this step" is not shown, and the rest of the page works
 
 #### Scenario: S11 the desk
 - **WHEN** a front desk key sends the tick `location` to the server
@@ -57,7 +69,7 @@ The card SHALL show the reason, one short line and the 2 buttons first, and the 
 
 #### Scenario: S12 before the tap
 - **WHEN** no spot is saved
-- **THEN** the owner reads "When this is on, the newest member app has no check-in button." above the buttons, and "How it works" is closed
+- **THEN** the owner reads "The newest member app then has no check-in button. Members can still scan your QR poster or check in at the desk." above the buttons, and "How it works" is closed
 
 #### Scenario: S13 how it works
 - **WHEN** the owner opens "How it works"

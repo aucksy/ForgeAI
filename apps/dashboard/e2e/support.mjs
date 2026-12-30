@@ -1945,6 +1945,45 @@ export async function secondPhone(browser, server, time = NOW) {
   return page;
 }
 
+const HAND_TICKS = ['brand', 'staff', 'timings', 'poster'];
+
+/**
+ * The choices of "Set up your gym" on the pretend server, with the rules of the SQL (0155): ticks only add, "link shared" only
+ * turns on, "move down" and "Not now" keep the newer change. `on` false = no 0155 yet (PGRST202). `location` = 0235 is there:
+ * it also keeps the tick `location`, and says so with `locationTick`.
+ */
+export function installSetupState(server, { on = true, location = false } = {}) {
+  const hand = location ? [...HAND_TICKS, 'location'] : HAND_TICKS;
+  const kept = { ticked: [], linkShared: false, hidden: false, hiddenAt: 0, pageNotNow: false, pageNotNowAt: 0 };
+  const extra = { kept, saves: 0, reads: 0 };
+  const base = server.answer.bind(server);
+  const at = (v) => (typeof v === 'number' && v > 0 ? Math.min(Math.floor(v), Date.now()) : 0);
+  const answer = () => ({ ...kept, ticked: [...kept.ticked], ...(location ? { locationTick: true } : {}) });
+  server.answer = (fn, args) => {
+    if (fn === 'owner_setup_state' || fn === 'owner_save_setup_state') {
+      server.calls.push(fn);
+      if (!on) throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+      server.checkKey(args.p_key);
+      if (fn === 'owner_setup_state') {
+        extra.reads += 1;
+        return answer();
+      }
+      server.ownerOnly(args.p_key);
+      extra.saves += 1;
+      const s = args.p_state ?? {};
+      kept.ticked = hand.filter((k) => kept.ticked.includes(k) || (Array.isArray(s.ticked) && s.ticked.includes(k))).sort();
+      kept.linkShared = kept.linkShared || s.linkShared === true;
+      const h = at(s.hiddenAt);
+      if (h > kept.hiddenAt) Object.assign(kept, { hidden: s.hidden === true, hiddenAt: h });
+      const p = at(s.pageNotNowAt);
+      if (p > kept.pageNotNowAt) Object.assign(kept, { pageNotNow: s.pageNotNow === true, pageNotNowAt: p });
+      return answer();
+    }
+    return base(fn, args);
+  };
+  return extra;
+}
+
 /** The owner of the online journeys; `pin` is the PIN he chooses at Create my gym (R-117). */
 export const OWNER = { name: 'Ramesh Sharma', phone: '98290 12345', gym: 'Shakti Gym', pin: '271828' };
 export const DESK = { name: 'Sunita Verma', phone: '98290 54321' };

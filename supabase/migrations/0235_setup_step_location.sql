@@ -1,7 +1,7 @@
 -- 0235 R-1424 (F664): "Set up your gym" has the step "Let members check in by location". An owner who does not want it
--- taps "Not now", and the gym's server keeps that as one more hand tick, `location` (0155 knew only four names).
+-- taps "Skip this step", and the gym's server keeps that as one more hand tick, `location` (0155 knew only four names).
 -- The three functions of 0155 again, with 3 changed places: the name in the list, and `locationTick: true` in both answers,
--- so the panel shows "Not now" only when the server can keep it. The mark is never stored.
+-- so the panel shows the button only when the server can keep it. The mark is never stored.
 -- No table and no row changes. Safe to run twice. The panel and this file can go live in any order: an older panel leaves
 -- out a name that it does not know, and the merge here never loses a tick.
 -- Undo: run the three functions of 0155 again. A kept `location` is then left out at the next read.
