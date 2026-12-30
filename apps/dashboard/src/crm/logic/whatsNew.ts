@@ -102,6 +102,42 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1390 to R-1396, live after 0224 on Aakash's yes of 29 Dec 2026, 20:28 ("Yes, put it live"). If it goes out on a later
+    // day, this id becomes that day. Not said here: R-1360 (it waits for the online payments). Words: member-words.
+    id: '2026-12-30',
+    lines: [
+      {
+        text: 'Shop: if an order was marked “Collected” by mistake, the owner can put it back within 7 days. In the Shop, choose “Collected”, then tap “Mark as not collected” on that order.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'When you cancel a plan that still had money to pay, “Fees due” in “Your numbers” now shows how much was written off.',
+      },
+      {
+        text: 'Messages: “Plans ended in the last 45 days” now counts the same members as Today. Before, it counted only the last 30 days.',
+      },
+      {
+        // R-1391 (kept-words).
+        text: 'AI Assistant: when you change the words of a message yourself, “Shorter”, “Hindi” and “Both” now work on your words. A request that you typed but did not send stays in the box when you close the AI Assistant.',
+      },
+      {
+        // R-1392 (not-twice-in-sight).
+        text: 'Before you send a WhatsApp message, the box now says when the member’s MettleUp app sends them the same reminder by itself. So you do not have to tell them twice.',
+      },
+      {
+        // R-1395 (small-lists-and-words).
+        text: 'Members: when you add a batch for a member, “+ New batch” is now the first choice, so it is always on your screen.',
+      },
+      {
+        text: 'On weak internet, the admin app opens after 6 seconds with the copy that is on your device. Before, the screen could stay white for much longer.',
+      },
+      {
+        // R-1393 (folded-news).
+        text: 'Notifications: “What’s new” is now one closed line. A small dot shows when there is something new.',
+      },
+    ],
+  },
+  {
     // R-1329, the first panel deploy after the one of 27 Dec 2026. R-1253, R-1251 and R-1250 are live since 25 Dec 2026;
     // their lines were forgotten in that deploy, so they stand here. If it goes out on a later day, this id becomes that day. Words: member-words.
     // With it, after 0219 to 0223: R-1363, R-1364, R-1366 to R-1369, R-1380. Not said here: the online payments (R-1381), they are switched off.
@@ -1270,41 +1306,6 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
-  {
-    // R-1390 (small-true-numbers): moves to ADMIN_NEWS at the first admin panel deploy with it, after 0224.
-    id: 'pending-true-numbers',
-    lines: [
-      {
-        text: 'Shop: if an order was marked “Collected” by mistake, the owner can put it back within 7 days. In the Shop, choose “Collected”, then tap “Mark as not collected” on that order.',
-        go: { label: 'Open Shop', path: '/shop' },
-      },
-      {
-        text: 'When you cancel a plan that still had money to pay, “Fees due” in “Your numbers” now shows how much was written off.',
-      },
-      {
-        text: 'Messages: “Plans ended in the last 45 days” now counts the same members as Today. Before, it counted only the last 30 days.',
-      },
-      {
-        // R-1391 (kept-words).
-        text: 'AI Assistant: when you change the words of a message yourself, “Shorter”, “Hindi” and “Both” now work on your words. A request that you typed but did not send stays in the box when you close the AI Assistant.',
-      },
-      {
-        // R-1392 (not-twice-in-sight).
-        text: 'Before you send a WhatsApp message, the box now says when the member’s MettleUp app sends them the same reminder by itself. So you do not have to tell them twice.',
-      },
-      {
-        // R-1395 (small-lists-and-words).
-        text: 'Members: when you add a batch for a member, “+ New batch” is now the first choice, so it is always on your screen.',
-      },
-      {
-        text: 'On weak internet, the admin app opens after 6 seconds with the copy that is on your device. Before, the screen could stay white for much longer.',
-      },
-      {
-        // R-1393 (folded-news).
-        text: 'Notifications: “What’s new” is now one closed line. A small dot shows when there is something new.',
-      },
-    ],
-  },
   {
     // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
     id: 'pending-paid-or-not-known',
