@@ -204,7 +204,9 @@ q_at=lambda u:arc.flow(FLOW,u); K_=C["keys"]; hands=any(k.startswith("hand.") fo
 S={"key":KEY,"name":C["name"],"style":"muscle","primary":C["primary"],"secondary":C["secondary"],"grip_fit":{k:HF_[k] for k in("r","angles","c","axis")},"props":C.get("props") or {"hands":{"type":"free","lead":True}},"camera":{"yaw":C["yaw"],"pitch":C["pitch"],"lens":C.get("lens",50),"fill":C.get("fill",.9),"res":768,"still_res":1024,"samples":16,**({"offset":C["offset"]} if "offset" in C else {})},
  "timing":{"fps":30,"keys":K_},"effort":effort_of(KEY,C),"check":{"move":C.get("move",KEY)},"leg_solver":"direct",**({"roll":C["armroll"]} if "armroll" in C else {}),"defaults":{"bones":{k[5:]:[0,0,0] for k,_ in NAMES if k.startswith("bone:")},"toes":{"L":0,"R":0},"feet":{s:{"at":QS[0]["foot."+s][:3],"rot":QS[0]["foot."+s][3:6]} for s in "LR"},**({"hands":{s:{"lever":True,"axis":[-1,0,0],**({"aim":QS[0]["aim."+s]} if "aim."+s in QS[0] else {})} for s in "LR"}} if hands else {})},
  "poses":{n:{"flow":{"u":u},**({"lever":{"pole":[0,1,0]}} if hands else {})} for n,u in C.get("at",{"start":0,"end":1}).items()},"flow":FLOW,"machine":{"parts":C.get("machine",[])},"env":env}
-_a,_z=(S["poses"][K_[i][1]]["flow"]["u"] for i in(0,-1)); _a,_z=q_at(_a),q_at(_z); _d=max((float(np.abs(np.array(_a[n],float)-np.array(_z[n],float)).max()),n) for n in _a if not n.startswith("pt.b"))   # pt.b.. = marks that run along with a moving floor
+_a,_z=(S["poses"][K_[i][1]]["flow"]["u"] for i in(0,-1)); _a,_z=q_at(_a),q_at(_z); _d=max((float(np.abs(np.array(_a[n],float)-np.array(_z[n],float)).max()),n) for n in _a if not re.match(r"pt\.(b|[ab]\d+$)",n))   # pt.b.., pt.a0, pt.a1 .. = marks that run along with a moving floor
+for _g in "ab":   # each line of the floor must stand where another line stood at the start (one line may leave the picture while a new one comes in)
+    _s,_e=([np.array(x[n],float) for n in sorted(x) if re.match(rf"pt\.{_g}\d+$",n)] for x in(_a,_z)); _m=sum(min(float(np.abs(v-w).max()) for w in _s)>.004 for v in _e) if _s else 0; assert _m<=1,f"LOOP: {_m} floor lines stand at a new place when the film starts again"
 assert _d[0]<.004,f"LOOP: the last pose is not the first one: {_d[1]} is {_d[0]:.3f} away"   # the film starts again without a jump (30 Dec 2026: box jump arms, toes of the negative pull-up)
 assert np.abs(np.array(S["effort"][K_[0][1]],float)-np.array(S["effort"][K_[-1][1]],float)).max()<.02,"LOOP: the muscle colour at the end is not the colour at the start"
 ease=lambda x:x*x*x*(x*(6*x-15)+10) if C.get("ease")=="smoother" else x*x*(3-2*x)
@@ -256,6 +258,10 @@ def measure(step):
         else:
             c_=[k for k in rows[0] if isinstance(rows[0][k],(int,float)) and any(abs(float(r[k])-(v if isinstance(v,(int,float)) else 1e9))<2e-5 for r in rows)]
             if c_: print("  WHERE",n_[:40],[(k,"frame %d u %.3f"%(f,u_at(f/30))) for k in c_[:2] for r,f in zip(rows,fs) if abs(float(r[k])-v)<2e-5][:3])
+    # 30 Dec 2026 (look 5r, landmine press): a clip limit of 60 let a loaded wrist of 27 degrees pass. Over 20 degrees is always said aloud: bend it straight, or write the coach's reason in free_limits.py
+    for c in ch:
+        m_=re.match(r"wrist ([LR]) off straight",str(c[0])); v_=c[1] if m_ else None
+        if m_ and isinstance(v_,(int,float)) and v_>20: print(f"LOOK wrist {m_[1]} {v_:.0f} deg off straight: does this hand carry a weight?")
     print("times",tm); print(len(fs),"frames;",bad,"of",len(ch),"checks fail")
 def scene(body,u):
     P,I=FK.state(q_at(u)); q=q_at(u); wh=lambda p:[a+b_ for a,b_ in zip(q["pt."+p["track"]],p.get("off",(0,0,0)))] if isinstance(p,dict) and "track" in p else p; o=[body(bighead(P))]+draw_parts([{**p,**{k:wh(p[k]) for k in("at","a","b") if k in p},**({"frame":[wh(v) for v in p["frame"]]} if "frame" in p else {})} for p in S["machine"]["parts"]]); pr=C.get("draw")
