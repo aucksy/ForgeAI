@@ -1432,6 +1432,13 @@ export class FakeServer {
         this.madeLinks.push(link);
         return { ok: true, ticket: link.ticket, endsOn: link.endsOn };
       }
+      // R-1415: two COUNTS that every look of the panel reads. The real server always answers a number (0053, 0137);
+      // the default below answers nothing, and then Refresh rightly says "Could not refresh". A new gym: nobody waits.
+      // installTalk and installQuestions answer them themselves.
+      case 'owner_talk_count':
+        return { ok: true, waiting: 0 };
+      case 'owner_question_count':
+        return { ok: true, open: 0 };
       default:
         // Orders, messages, app members: an empty list, as for a new gym.        return [];
     }
