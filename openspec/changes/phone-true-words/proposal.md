@@ -56,7 +56,7 @@ Found by our own audit (Nov 2026), not by a member.
 
 ## Gate
 - Lane: Full (a price that a member reads)
-- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb
+- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb, 9590f02e-b3e7-4cf6-b396-f38b60197bd3 (new Watch chat since 30 Dec 2026)
 - Source: new work (the audit list, small words of the phone app)
 - Critic review: done 30 Dec 2026 03:40 (goldfish-critic, fresh reader): 13 finds, 1 blocker and 4 major; each has its answer in review.md
 - Preview: no: each change is a line of words or a price on a row that exists

@@ -49,7 +49,7 @@ Found by our own audit (Nov 2026), not by a member.
 
 ## Gate
 - Lane: Full (what a member agrees to send)
-- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb
+- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb, 9590f02e-b3e7-4cf6-b396-f38b60197bd3 (new Watch chat since 30 Dec 2026)
 - Source: new work (audit finds FN-B-words-phone-shop-2-02, FN-B-alerts-phone-cloud-backup-ai-a-02, FN-L9-phone-tracker-components-1-05, FN-A5-phone-components-2-3-01)
 - Critic review: done 28 Dec 2026 10:24 (goldfish-critic, fresh reader): 12 finds, 1 blocker and 6 major; each has its answer in review.md
 - Preview: no: each change is a line, a label or the phone's own question on a page that exists

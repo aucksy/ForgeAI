@@ -53,7 +53,7 @@ Found by our own audit (Nov 2026), not by a member.
 
 ## Gate
 - Lane: Full
-- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb
+- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb, 9590f02e-b3e7-4cf6-b396-f38b60197bd3 (new Watch chat since 30 Dec 2026)
 - Source: new work (the audit list, small finds of the phone app)
 - Critic review: review.md (goldfish-critic, 30 Dec 2026: 3 serious and 7 other finds, all answered)
 - Preview: no: words, one target of a button, and spoken lines on screens that exist

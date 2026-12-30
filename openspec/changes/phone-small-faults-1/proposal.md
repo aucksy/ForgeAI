@@ -60,7 +60,7 @@ Found by our own audit (Nov 2026), not by a member.
 
 ## Gate
 - Lane: Full (member data that leaves the phone)
-- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb
+- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb, 9590f02e-b3e7-4cf6-b396-f38b60197bd3 (new Watch chat since 30 Dec 2026)
 - Source: new work (audit finds FN-L4-phone-components-2-01, FN-B-switch-phone-screens-2-a-03, FN-B-switch-phone-tracker-services-1-a-02, FN-B-words-phone-native-01, FN-B-words-phone-onboarding-db-03, FN-B-words-phone-tracker-components-1-01, FN-B-words-phone-tracker-components-2-01, FN-B-truth-phone-tracker-services-1-a-01, FN-A3-notes-claude-1-07, FN-B-switch-phone-tracker-services-2-a-02, FN-B-switch-phone-screens-1-a-04, FN-B-words-phone-tracker-services-2-01)
 - Critic review: done 28 Dec 2026 00:51 (goldfish-critic, fresh reader): 14 finds, 1 blocker and 6 major; each has its answer in review.md
 - Preview: no: each change is a row, a line or a tap on a page that exists
