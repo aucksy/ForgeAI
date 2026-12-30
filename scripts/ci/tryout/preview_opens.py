@@ -41,6 +41,21 @@ print("cpu:", adb("shell", "getprop", "ro.product.cpu.abilist").strip())
 adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 time.sleep(60)  # the launcher of a fresh cloud phone needs a minute; its own "isn't responding" hid the app
 print(adb("install", "-r", sys.argv[1]).strip()[-300:])
+# The app holds only real-phone (arm64) parts and reads them from inside the APK by the name of the FIRST chip of the
+# phone, here x86_64: "couldn't find DSO to load: libreactnative.so" (run 52752055299). Put the arm64 parts beside the
+# app, where it looks first. The APK itself stays as it is.
+import tempfile
+import zipfile
+print(adb("root").strip())
+time.sleep(5)
+base = adb("shell", "pm", "path", PKG).strip().split("package:")[-1].rsplit("/", 1)[0]
+with tempfile.TemporaryDirectory() as t, zipfile.ZipFile(sys.argv[1]) as z:
+    for n in [n for n in z.namelist() if n.startswith("lib/arm64-v8a/")]:
+        z.extract(n, t)
+    adb("shell", "mkdir", "-p", f"{base}/lib/arm64")
+    print(adb("push", f"{t}/lib/arm64-v8a/.", f"{base}/lib/arm64/").strip()[-200:])
+adb("shell", "chmod", "-R", "755", f"{base}/lib")
+adb("shell", "restorecon", "-R", f"{base}/lib")
 adb("logcat", "-c")
 adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 x = ""
