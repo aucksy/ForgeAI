@@ -168,11 +168,11 @@ The app SHALL show one line on the finish page after a counted workout number 1,
 #### Scenario: after the first workout
 - **GIVEN** the server said "open" on this phone less than 24 hours ago
 - **WHEN** the member finishes the first workout that counts
-- **THEN** the finish page says "3 more workouts and MettleUp Plus is yours, free for life. First 200 members only."
+- **THEN** the finish page says "3 more workouts and MettleUp Plus is yours, free for life. 200 places."
 
 #### Scenario: after the third workout
 - **WHEN** the member finishes the third workout that counts, with the same answer
-- **THEN** the line says "1 more workout and MettleUp Plus is yours, free for life. First 200 members only."
+- **THEN** the line says "1 more workout and MettleUp Plus is yours, free for life. 200 places."
 
 #### Scenario: no fresh answer
 - **WHEN** the previous answer is 24 hours old or older, is "full" or "off", is for another account, or fewer than 10 places are left
@@ -260,6 +260,13 @@ On iPhone the server SHALL count and keep the gift in the same way, and the app 
 #### Scenario: the same member on Android, or when Plus starts on iPhone
 - **WHEN** that member signs in on Android, or Plus starts on iPhone
 - **THEN** the celebration shows once
+
+### Requirement: The member card says no number of members
+The member card (on the gift page and on Your plan) SHALL say "One of our first members" and "Free for life". It SHALL NOT say "the first 200 members", because the place of a paused gift can go to a second member and the card stays for life (plus-gift-two-pools).
+
+#### Scenario: the card of a member who got a place that came back
+- **WHEN** a member opens the gift or Your plan
+- **THEN** the card says "One of our first members" with the day of the gift, and a screen reader says the same words
 
 ### Requirement: The papers say the same
 The terms, the privacy notice and the help article SHALL say who gets the offer, what "for life" means, that it is one for each person and that it can stop before 200.

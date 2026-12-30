@@ -4375,11 +4375,14 @@ part_u1428look() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     for k in 1 b old; do uat_flow "u1428look_$k" u1428-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; uat_flow "u1428look_gym_$k" u1428-gym-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; done
+    adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true; sleep 3
+    uat_flow u1428look_13 u1428-big-look.yaml -e LOOK=1 || rc=1
   else
     log "u1428look: no shop gym, flows skipped"; rc=1
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1428-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1428-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   for k in 1 b old; do for s in 1-first-alone 2-workout-tab 3-gym-tab 4-find-gym 5-join-page 6-not-on-list 7-membership 8-first-gym; do [ -s "$OUT/uat-release/u1428-$k-$s.png" ] || missing="$missing $k-$s"; done; done
+  for s in 2-workout-tab 3-gym-tab; do [ -s "$OUT/uat-release/u1428-13-$s.png" ] || missing="$missing 13-$s"; done
   if [ -n "$missing" ]; then log "U1428LOOK MISSING:$missing"; rc=1; else log "U1428LOOK: all pictures"; fi
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
@@ -4556,7 +4559,7 @@ part_u1410look() {
 # places taken, once, told by an answer that comes while the finish page is open; "View history" (uat-rel-r1405-life.yaml, one run for each stage, in this order: each workout counts).
 # In the fence (ALONE_PARTS, only=u1405) until 2 clean runs in a row; then it moves to GATE_PARTS and a shard. Pictures rel-r1405-*.png.
 part_u1405() {
-  local rc=0 s line more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+  local rc=0 s line more="and MettleUp Plus is yours, free for life[.] 200 places[.]$"
   gate_flow u1405_seed gate-demo.yaml || { status=1; return 1; }
   mkdir -p "$OUT/uat-release"
   for s in w1 w2 w3 w4 offline taken after full history; do
@@ -4611,7 +4614,7 @@ life_real_in() {  # $1 = flow name, $2 = STAGE, $3 = the robot's number: a fresh
   life_server signed-in "$3"
 }
 part_u1405real() {
-  local rc=0 one=9876500141 two=9876500142 more="and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+  local rc=0 one=9876500141 two=9876500142 more="and MettleUp Plus is yours, free for life[.] 200 places[.]$"
   mkdir -p "$OUT/uat-release"
   { life_server ready && life_server reset && life_server offer on \
     && life_real_in u1405real_in1 setup "$one" \

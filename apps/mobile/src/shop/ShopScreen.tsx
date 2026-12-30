@@ -131,12 +131,7 @@ function JoinGymDoor() {
   return (
     <Screen
       title="Gym"
-      right={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <HelpVideoButton kind="join" spot="door" />
-          <BrandCorner />
-        </View>
-      }
+      right={<BrandCorner />}
     >
       <View style={{ gap: space.lg, paddingBottom: space.xl }}>
         {parts.notice && notice ? <DemoNote text={notice} /> : null}
@@ -149,7 +144,7 @@ function JoinGymDoor() {
         ) : null}
         {/* R-782 (owner, 2 Dec 2026: "One way in"): the join card is the only way in here. The R-721 "Connect your gym
             membership" card is gone; Find my gym still opens from the Plan page and the verify pop-up. */}
-        {parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}
+        {parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} help={!parts.pending} /> : null}
         {/* R-1334: how to join, in Hindi: under the way in. */}
         <HelpVideoRow kind="join" spot="door" />
         {parts.perks ? (
@@ -190,9 +185,13 @@ function PendingGymCard({ gym }: { gym: PendingGym }) {
   return (
     <Card style={{ gap: space.md, backgroundColor: color.surface }}>
       <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-          {w.title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+            {w.title}
+          </Text>
+          {/* R-1428: the video button stands beside the title of the thing that it explains. */}
+          <HelpVideoButton kind="join" spot="door" />
+        </View>
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{w.body}</Text>
       </View>
       <PrimaryButton label={w.button} onPress={() => router.push(pendingGymPath(gym) as never)} testID="gym-door-pending-verify" />

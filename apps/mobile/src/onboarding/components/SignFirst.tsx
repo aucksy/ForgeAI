@@ -409,18 +409,17 @@ export function SignFirst({
     <View style={{ flexGrow: 1 }} testID="sign-first">
       <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <MettleUpLogo height={26} />
-        {/* R-1426 (F667): "how to join your gym" only for a person with a gym's code. R-1428: in the logo's line. */}
-        {code && !restore && !retry ? <HelpVideoButton kind="join" spot="first" firstPage busy={signing !== null} /> : null}
       </View>
 
       <View style={{ paddingTop: face.gym ? space.xl : space.xxl, gap: space.sm }}>
         {face.gym && preview ? <GymFace gym={preview} codeLine={face.gym.codeLine} /> : null}
-        <WholeWordsText
-          accessibilityRole="header"
-          style={{ fontFamily: type.display, fontSize: 30, lineHeight: 36, color: color.ink, letterSpacing: -0.3, marginTop: face.gym ? space.lg : 0 }}
-        >
-          {shown.title}
-        </WholeWordsText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: face.gym ? space.lg : 0 }}>
+          <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.display, fontSize: 30, lineHeight: 36, color: color.ink, letterSpacing: -0.3 }}>
+            {shown.title}
+          </WholeWordsText>
+          {/* R-1426 (F667): "how to join your gym" only for a person with a gym's code. R-1428: beside the title. */}
+          {code && !restore && !retry ? <HelpVideoButton kind="join" spot="first" firstPage busy={signing !== null} /> : null}
+        </View>
         <Text style={{ fontFamily: type.body, fontSize: 16, color: color.inkMuted, lineHeight: 23 }}>{shown.line}</Text>
         {face.finding ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="sign-first-finding">

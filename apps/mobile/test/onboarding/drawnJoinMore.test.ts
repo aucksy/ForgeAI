@@ -98,7 +98,7 @@ vi.mock('@/components/ui/PressScale', () => ({ PressScale: 'Pressable' }));
 vi.mock('@/components/ui/useAnnounce', () => ({ useAnnounce: () => undefined }));
 vi.mock('@/components/ui/useAboveKeyboard', () => ({ useAboveKeyboard: () => ({ partRef: null, look: () => undefined, onFocus: () => undefined, onBlur: () => undefined }) }));
 vi.mock('@/components/WholeWordsText', () => ({ WholeWordsText: 'Text' }));
-vi.mock('@/components/HelpVideoRow', () => ({ HelpVideoRow: () => null }));
+vi.mock('@/components/HelpVideoRow', () => ({ HelpVideoRow: () => null, HelpVideoButton: () => null }));
 vi.mock('@/components/BubbleRoom', () => ({ BubbleRoom: () => null }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined, thud: () => undefined, tap: () => undefined, select: () => undefined }));
 vi.mock('@/lib/helpVideosStore', () => ({ askHelpVideos: async () => undefined }));

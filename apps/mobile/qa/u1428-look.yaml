@@ -1,89 +1,15 @@
 # R-1428 (F668) and R-1426 (F667): pictures of the small video button for the owner's choice (part u1428look, only=u1428look).
 # One run for each LOOK: old = the bar of 0.89.0 (before), 1 = A, the pill with "Help", b = B, the round button with "?".
 # A person alone: the first page, the Workout tab, the Gym tab, Find my gym, "Join <gym>", "Your number is not on the list",
-# My membership. The new phone with the gym's link is u1428-gym-look.yaml. The links are made up (qa-videos), the
-# number is made up and no server is asked about it. Lab branch only. No `env:` default here (trap 22).
+# My membership. Each picture is taken only with the page's own video button in it (sub-u1428-shot.yaml). The new phone with
+# the gym's link is u1428-gym-look.yaml; his text size is u1428-big-look.yaml. The links and the number are made up; no server
+# is asked about the number. Lab branch only. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
-# ================ A person alone
-- launchApp:
-    clearState: true
-- tapOn:
-    text: "Wait"
-    optional: true
-# in-view: the title at the top of the first screen of a new phone
-- extendedWaitUntil:
-    visible: "^Get stronger every week$"
-    timeout: 60000
-- openLink: "mettleup://qa-videos?join=${LOOK}&workout=${LOOK}"
-# in-view: a pause of 10 s for the save of the made-up links; nothing on this page says that they are kept
-- extendedWaitUntil:
-    visible: "^__never__$"
-    timeout: 10000
-    optional: true
-- launchApp:
-    stopApp: true
-- tapOn:
-    text: "Wait"
-    optional: true
-# in-view: the title at the top of the first screen of a new phone
-- extendedWaitUntil:
-    visible: "^Get stronger every week$"
-    timeout: 60000
-- waitForAnimationToEnd:
-    timeout: 4000
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: u1428-${LOOK}-1-first-alone
-- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
-- runFlow: sub-agree.yaml
 - runFlow:
-    file: sub-see-id.yaml
+    file: sub-u1428-start.yaml
     env:
-      FIND: "sign-first-google"
-- tapOn:
-    id: "sign-first-google"
-# in-view: the tab bar is pinned at the bottom of every tab
-- extendedWaitUntil:
-    visible: "^Gym$"
-    timeout: 60000
-- openLink: "mettleup://qa-videos?join=${LOOK}&workout=${LOOK}"
-# in-view: the tab bar is pinned at the bottom of every tab
-- extendedWaitUntil:
-    visible: "^Gym$"
-    timeout: 60000
-# in-view: the title line of the card at the top of the tab, before any scroll
-- extendedWaitUntil:
-    visible:
-      id: "help-video-workout-tab"
-    timeout: 20000
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: u1428-${LOOK}-2-workout-tab
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "help-video-workout-tab"
-- openLink: "mettleup://qa-plan?find=none"
-# in-view: the tab bar is pinned at the bottom of every tab
-- extendedWaitUntil:
-    visible: "^Gym$"
-    timeout: 60000
-- tapOn:
-    text: "^Gym$"
-    index: 0
-# in-view: the door's title at the top of the Gym tab
-- extendedWaitUntil:
-    visible: "^Join your gym$"
-    timeout: 30000
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: u1428-${LOOK}-3-gym-tab
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "help-video-join-door"
+      TAG: "${LOOK}"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -102,9 +28,11 @@ appId: com.mettleup.app
 - inputText: "9876501131"
 # why: only with the keyboard open; with no keyboard this step goes one page back (run 52791610797)
 - hideKeyboard
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: u1428-${LOOK}-4-find-gym
+- runFlow:
+    file: sub-u1428-shot.yaml
+    env:
+      FIND: "help-video-join-find"
+      NAME: u1428-${LOOK}-4-find-gym
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -152,9 +80,11 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 45000
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: u1428-${LOOK}-5-join-page
+- runFlow:
+    file: sub-u1428-shot.yaml
+    env:
+      FIND: "help-video-join-quiet"
+      NAME: u1428-${LOOK}-5-join-page
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -165,13 +95,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Your number is not on the list$"
     timeout: 45000
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: u1428-${LOOK}-6-not-on-list
 - runFlow:
-    file: sub-see-id.yaml
+    file: sub-u1428-shot.yaml
     env:
       FIND: "help-video-join-verify"
+      NAME: u1428-${LOOK}-6-not-on-list
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -217,9 +145,7 @@ appId: com.mettleup.app
 # in-view: the parts are pinned under the page title
 - tapOn: "^My gym$"
 - runFlow:
-    file: sub-see-id.yaml
+    file: sub-u1428-shot.yaml
     env:
       FIND: "help-video-join-membership"
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: u1428-${LOOK}-7-membership
+      NAME: u1428-${LOOK}-7-membership

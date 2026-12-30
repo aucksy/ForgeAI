@@ -91,7 +91,7 @@ const LINK: GymLink = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: '
 const QA = { qaStandIns: ['gymNote'] };
 const PLAN_CARD = 'make-plan-card-open';
 const OLD_HEADING = 'Which body parts do you want to train?';
-const UNDER_PLAN_HEADING = 'Or pick the body parts to train';
+const UNDER_PLAN_HEADING = 'Or pick body parts';
 const START = Date.parse('2026-12-28T10:00:00+05:30');
 const MIN = 60_000;
 let db: RealDb;

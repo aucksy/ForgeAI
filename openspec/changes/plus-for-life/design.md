@@ -87,7 +87,7 @@ One ask at a time; a finish during an ask asks once more after it. Limit 8 secon
 
 **D11. The quiet lines (MAIN 7, and MAIN after the plan).** One line on the finish page under the orange card, in the secondary ink colour, no card, no button. The page listens to the kept record, because the answer can
 come after the page was drawn.
-- **Promise:** "3 more workouts and MettleUp Plus is yours, free for life. First 200 members only." (2 more workouts, 1 more workout.) Shows when this workout counts, 1 to 3 workouts count, the kept answer is for this account,
+- **Promise:** "3 more workouts and MettleUp Plus is yours, free for life. 200 places." (2 more workouts, 1 more workout.) Shows when this workout counts, 1 to 3 workouts count, the kept answer is for this account,
   `open` with `promise: true` and less than 24 hours old, no gift is kept, and the member did not buy Plus for life. When it is drawn, `lifePromise = { by, told: false }` is kept.
 - **Taken:** "All 200 places for MettleUp Plus for life are taken." Shows when this workout counts (any number), the kept answer is `full` for this account, no gift is kept, and `lifePromise` is for this account with
   `told: false`. When it is drawn, `told` becomes true, and the line stays until the member leaves this page. So a member who saw the promise reads it one time; others never.

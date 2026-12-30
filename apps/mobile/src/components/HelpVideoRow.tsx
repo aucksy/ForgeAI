@@ -104,11 +104,12 @@ function PlaySign({ size }: { size: number }) {
 }
 
 /**
- * R-1428 (F668): the small video button at the right end of a title line: a play sign with "Help" (A), or a round play
- * sign with a small "?" (B, lab only). The touch area is 48 dp; the negative margins give the line only the drawn
- * 32 dp, so the button never makes a title line higher. The screen reader says the whole title.
+ * R-1428 (F668): the small video button at the right side of the title of the thing that it explains: a play sign with
+ * "Help" (A), or a round play sign with a small "?" (B, lab only). The touch area is 48 dp; the negative margins give the
+ * line only the drawn 32 dp. A long title goes over two lines; the button stays whole. The screen reader says the whole
+ * title. `hidden`: only its place, for a link that can still come.
  */
-function SmallButton({ kind, spot, words = 'join', busy = false, url }: RowProps & { url: string }) {
+function SmallButton({ kind, spot, words = 'join', busy = false, url, hidden = false }: RowProps & { url: string; hidden?: boolean }) {
   const w = HELP_VIDEO_WORDS[kind === 'join' ? words : 'workout'];
   const look = helpLookOf(url);
   if (look === 'before') return null;
@@ -119,8 +120,11 @@ function SmallButton({ kind, spot, words = 'join', busy = false, url }: RowProps
       }}
       accessibilityRole="button"
       accessibilityLabel={`${w.title}. ${w.sub}`}
-      style={({ pressed }) => ({ minWidth: 48, height: 48, marginVertical: -8, alignItems: 'flex-end', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-      testID={`help-video-${kind}-${spot}`}
+      pointerEvents={hidden ? 'none' : 'auto'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      style={({ pressed }) => ({ flexShrink: 0, minWidth: 48, height: 48, marginVertical: -8, alignItems: 'flex-end', justifyContent: 'center', opacity: hidden ? 0 : pressed ? 0.6 : 1 })}
+      testID={hidden ? undefined : `help-video-${kind}-${spot}`}
     >
       {look === 'b' ? (
         <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: color.accentSoft, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
@@ -153,13 +157,14 @@ function ButtonOnWelcome(p: RowProps) {
   return url ? <SmallButton {...p} url={url} /> : null;
 }
 
-/** The first page (SignFirst): the button stands in the logo's line, so a late link moves nothing. */
+/** The first page (SignFirst): its place beside the title is kept while the link can still come, so the title never moves. */
 function ButtonOnFirstPage(p: RowProps) {
   const [welcome] = useState(() => useOnboarding.getState().status === 'welcome');
   const page = useFirstPage(welcome);
-  if (firstPageRow(page) !== 'show') return null;
+  const look = firstPageRow(page);
+  if (look === 'nothing') return null;
   const saved = page.saved && page.saved !== 'reading' ? page.saved.join : '';
-  return <SmallButton {...p} url={saved || page.link} />;
+  return <SmallButton {...p} url={saved || page.link} hidden={look === 'place'} />;
 }
 
 export function HelpVideoButton({ firstPage = false, ...p }: RowProps & { firstPage?: boolean }) {

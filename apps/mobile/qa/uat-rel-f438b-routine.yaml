@@ -60,13 +60,13 @@ appId: com.mettleup.app
       # ---------------------------------------------------------------- (a) a first workout: the save choice
       # in-view: the heading sits near the top of the Workout tab just opened (the page may still be loading)
       - extendedWaitUntil:
-          visible: 'Which body parts do you want to train\?|Or pick the body parts to train'
+          visible: 'Which body parts do you want to train\?|Or pick body parts'
           timeout: 30000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train'
+            FIND: 'Which body parts do you want to train\?|Or pick body parts'
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -565,13 +565,13 @@ appId: com.mettleup.app
       - runFlow: sub-f438b-welcome.yaml
       # in-view: the heading sits near the top of the Workout tab just opened (the page may still be loading)
       - extendedWaitUntil:
-          visible: 'Which body parts do you want to train\?|Or pick the body parts to train'
+          visible: 'Which body parts do you want to train\?|Or pick body parts'
           timeout: 30000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train'
+            FIND: 'Which body parts do you want to train\?|Or pick body parts'
       # (i) before the first workout: no guide card on the tab (task 4.3)
       # below: "Find a plan" ends the Routines rows, under the body-part card
       - runFlow:

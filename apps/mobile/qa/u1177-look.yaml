@@ -68,6 +68,22 @@ appId: com.mettleup.app
       FIND: '^[0-9]+ workouts imported$'
 - takeScreenshot: u1177-9-imported
 - runFlow: sub-back-to-tabs.yaml
+# The count of all workouts after the demo went away: 49 in the file, so 49 here (the page before said "Add 23 new").
+# in-view: the tab bar is pinned at the bottom of every tab
+- tapOn:
+    text: "^Profile$"
+    index: 0
+# in-view: the numbers beside the photo at the top of Profile
+- extendedWaitUntil:
+    visible: "^Workouts: [0-9,]+$"
+    timeout: 30000
+    optional: true
+- takeScreenshot: u1177-9-profile-count
+- runFlow: sub-back-to-tabs.yaml
+# in-view: the tab bar is pinned at the bottom of every tab
+- tapOn:
+    text: "^Workout$"
+    index: 0
 # ---------------------------------------------------------------- the open workout
 - runFlow:
     file: sub-r709-start.yaml

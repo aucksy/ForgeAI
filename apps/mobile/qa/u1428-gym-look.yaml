@@ -35,9 +35,7 @@ appId: com.mettleup.app
     visible: "^Sign in to join ${TGYM}$"
     timeout: 60000
 - runFlow:
-    file: sub-see-id.yaml
+    file: sub-u1428-shot.yaml
     env:
       FIND: "help-video-join-first"
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: u1428-${LOOK}-8-first-gym
+      NAME: u1428-${LOOK}-8-first-gym

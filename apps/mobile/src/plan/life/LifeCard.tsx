@@ -1,8 +1,8 @@
 /**
  * R-1425 (F666): the member card of MettleUp Plus for life. Big on the page of the gift, small on Settings > Plan. It is a
- * picture of a card: its words keep their size, and a screen reader hears one sentence for all of it. The logo with
- * the small PLUS label is the one in the corner of the Workout tab (the same parts); the member's name is the biggest word
- * (owner, 30 Dec 2026).
+ * picture of a card: its words keep their size, and a screen reader hears one sentence for all of it. The logo and the
+ * small PLUS label are the ones in the corner of the Workout tab (the same parts); here the label stands on the logo's own
+ * line, because the logo starts at the card's left edge. The member's name is the biggest word (owner, 30 Dec 2026).
  */
 import { LinearGradient as Fade } from 'expo-linear-gradient';
 import { useId } from 'react';
@@ -33,7 +33,7 @@ const HEX: readonly { d: string; o: number; dark?: boolean }[] = [
 ];
 
 export interface LifeCardWords {
-  /** "One of the first 200 members". */
+  /** "One of our first members". */
   line: string;
   /** "Free for life". */
   tag: string;
@@ -79,12 +79,12 @@ export function LifeCard({ width, name, day, words, shine }: { width: number; na
         <Rect x={0.7} y={0.7} width={W - 1.4} height={H - 1.4} rx={17.3} fill="none" stroke={`url(#${id}rim)`} strokeWidth={1.4} />
       </Svg>
 
-      <View style={{ position: 'absolute', left: 20 * k, right: 20 * k, top: 19 * k, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <View style={{ alignItems: 'flex-end', gap: space.sm * k }}>
+      <View style={{ position: 'absolute', left: 20 * k, right: 20 * k, top: 19 * k, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm * k }}>
           <MettleUpLogo height={CORNER_MARK * k} cap={CORNER_CAP * k} onLight={false} />
           <PlanPill onCard={k} />
         </View>
-        <Text allowFontScaling={false} numberOfLines={1} style={[small, { marginTop: 3.5 * k }]}>
+        <Text allowFontScaling={false} numberOfLines={1} style={small}>
           {words.tag}
         </Text>
       </View>

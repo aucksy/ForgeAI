@@ -269,7 +269,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
         My membership
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: v.big ? type.size.h2 : type.size.h3, color: color.ink }}>
           {v.title}
         </WholeWordsText>

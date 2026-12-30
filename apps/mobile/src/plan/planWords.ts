@@ -234,8 +234,11 @@ export const LIFE = {
   worthSpoken: (price: string): string => `${PLUS_NAME} for life costs ${price}. You pay nothing.`,
 } as const;
 
-/** R-1425: the words on the member card (the page of the gift, and small on the Plan page). */
-export const LIFE_CARD = { tag: 'Free for life', line: 'One of the first 200 members', spoken: `Your ${PLUS_NAME} card. Free for life` } as const;
+/**
+ * R-1425: the words on the member card (the page of the gift, and small on the Plan page). "First members" with no number: a
+ * place of a paused gift goes to a second member (plus-gift-two-pools), and the card stays for life.
+ */
+export const LIFE_CARD = { tag: 'Free for life', line: 'One of our first members', spoken: `Your ${PLUS_NAME} card. Free for life` } as const;
 
 /** R-1425: the 4 best things, open on the page of the gift. iPhone has no watch app, so it names the calculators. PURE. */
 export function lifeBest(iphone: boolean): readonly { icon: 'trend' | 'watch' | 'list' | 'chart' | 'scale'; text: string }[] {
@@ -252,7 +255,7 @@ export const LIFE_GETS: readonly string[] = PLUS_WORDS.paid.slice(1);
 
 /** R-1405: the quiet line on the finish page; `n` = the workouts still to do (1 to 3). PURE. */
 export function lifeLine(n: number): string {
-  return `${n} more ${n === 1 ? 'workout' : 'workouts'} and ${PLUS_NAME} is yours, free for life. First 200 members only.`;
+  return `${n} more ${n === 1 ? 'workout' : 'workouts'} and ${PLUS_NAME} is yours, free for life. 200 places.`;
 }
 
 /** R-1405: one time, to a member who saw the line above. */

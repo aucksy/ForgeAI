@@ -91,6 +91,25 @@ describe('the join row', () => {
   });
 });
 
+describe('the small video button (R-1428)', () => {
+  const JOIN_CARD = read('components/settings/JoinGymCard.tsx');
+  const PARTS = read('tracker/components/BodyPartCard.tsx');
+  it('Gym tab: in the card, beside "Join your gym" or "Join <gym>", never in the top line', () => {
+    expect(SHOP).toMatch(/title="Gym"\n\s*right=\{<BrandCorner \/>\}/);
+    inOrder(JOIN_CARD, '{GYM_DOOR.title}', '</WholeWordsText>', '{help ? <HelpVideoButton kind="join" spot="door" /> : null}');
+    inOrder(SHOP.slice(SHOP.indexOf('function PendingGymCard')), '{w.title}', '</Text>', '<HelpVideoButton kind="join" spot="door" />', '{w.body}');
+    expect(SHOP).toContain('help={!parts.pending}');
+  });
+  it('first page: beside the title and not in the line of the logo; its place is kept while the link can still come', () => {
+    inOrder(SIGN, '<MettleUpLogo height={26} />', '{shown.title}', '</WholeWordsText>', '{code && !restore && !retry ? <HelpVideoButton kind="join" spot="first" firstPage busy={signing !== null} /> : null}', '{shown.line}');
+    expect(ROW).toContain("hidden={look === 'place'}");
+  });
+  it('Workout tab: beside a title that fits on one line', () => {
+    expect(PARTS).toContain("const UNDER_PLAN_HEADING = 'Or pick body parts';");
+    inOrder(PARTS, '{underPlan ? UNDER_PLAN_HEADING : HEADING}', '</Text>', '{help}');
+  });
+});
+
 describe('the workout row', () => {
   it('stands under the body-part card, or under the two buttons of the short layout, never with an open workout', () => {
     inOrder(

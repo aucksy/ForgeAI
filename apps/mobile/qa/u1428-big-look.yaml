@@ -1,0 +1,9 @@
+# R-1428 (F668): the small video button at his text size (part u1428look, only=u1428look; the runner sets text 1.3): the
+# Workout tab and the Gym tab. The title may go over two lines; the button stays whole. Lab branch only.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-u1428-start.yaml
+    env:
+      TAG: "13"

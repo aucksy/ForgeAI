@@ -54,7 +54,7 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "life-line"
-      - assertVisible: "^[123] more workouts? and MettleUp Plus is yours, free for life[.] First 200 members only[.]$"
+      - assertVisible: "^[123] more workouts? and MettleUp Plus is yours, free for life[.] 200 places[.]$"
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: u1405-01-promise-${TAG}
@@ -156,6 +156,7 @@ appId: com.mettleup.app
           env:
             FIND: "^MettleUp Plus, free for life$"
       - takeScreenshot: u1405-07-settings-${TAG}
+      # in-view: the row found right above, before the picture
       - tapOn: "^MettleUp Plus, free for life$"
       # in-view: the top of the page just opened
       - extendedWaitUntil:

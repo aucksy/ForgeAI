@@ -89,7 +89,7 @@ after the welcome without a look. The old heading in the words is the other kind
 
 | Flow | Line | Why it breaks | Repair |
 | --- | --- | --- | --- |
-| qa/uat-rel-f438a-pick.yaml | 153, 159, 572 | heading words of a new member | add `\|Or pick the body parts to train` |
+| qa/uat-rel-f438a-pick.yaml | 153, 159, 572 | heading words of a new member | add `\|Or pick body parts` |
 | qa/uat-rel-f438a-pick.yaml | 675, 743, 971, 978, 1169, 1197, 1268 | same words, other states | same, so the check stays true in both states |
 | qa/uat-rel-f438b-routine.yaml | 63, 69, 550, 556 | heading words of a new member | same |
 | .maestro/ios/f438a-pick.yaml | 30 | heading words | same |

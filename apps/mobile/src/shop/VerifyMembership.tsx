@@ -181,7 +181,7 @@ export function VerifyMembership({
   return (
     <View style={{ gap: space.lg }} testID="verify-membership">
       <View style={{ gap: space.xs }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
             {title ?? GYM_FIRST_WORDS.verifyTitle}
           </WholeWordsText>
@@ -416,7 +416,7 @@ function NotOnListCard({
     return (
       <View style={{ gap: space.md }}>
         <Card style={{ gap: space.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Text accessibilityRole="header" style={[head, { flex: 1 }]} testID="verify-membership-declined">
               {FRONT_DESK_WORDS.askDeclinedTitle(gymName)}
             </Text>
@@ -461,7 +461,7 @@ function NotOnListCard({
   return (
     <View style={{ gap: space.md }}>
       <Card style={{ gap: space.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 25, color: color.ink }}>
             {FRONT_DESK_WORDS.title}
           </Text>

@@ -55,7 +55,7 @@ import {
   type LifeRow,
 } from '@/plan/plusForLife';
 import { qaLifeAnswer, qaLifeSet, setQaLife } from '@/plan/plusForLifeQa';
-import { accessLine, LIFE, LIFE_GETS, LIFE_TAKEN, lifeLine, planSubLine } from '@/plan/planWords';
+import { accessLine, LIFE, LIFE_CARD, LIFE_GETS, LIFE_TAKEN, lifeLine, planSubLine } from '@/plan/planWords';
 import { plusWords } from '@/onboarding/plusWords';
 import { verifyPromptShows } from '@/shop/verifyPrompt';
 
@@ -243,9 +243,9 @@ describe('the quiet lines (design D11)', () => {
   };
   const line = (p: Partial<Parameters<typeof lifeLineFor>[0]> = {}): string | null => lifeLineFor({ ...base, ...p })?.text ?? null;
   it('after the first, second and third workout', () => {
-    expect(line()).toBe('3 more workouts and MettleUp Plus is yours, free for life. First 200 members only.');
-    expect(line({ counted: 2 })).toBe('2 more workouts and MettleUp Plus is yours, free for life. First 200 members only.');
-    expect(line({ counted: 3 })).toBe('1 more workout and MettleUp Plus is yours, free for life. First 200 members only.');
+    expect(line()).toBe('3 more workouts and MettleUp Plus is yours, free for life. 200 places.');
+    expect(line({ counted: 2 })).toBe('2 more workouts and MettleUp Plus is yours, free for life. 200 places.');
+    expect(line({ counted: 3 })).toBe('1 more workout and MettleUp Plus is yours, free for life. 200 places.');
   });
   it('no fresh answer: 24 hours old, off, 9 places left, another account, nobody signed in, iPhone', () => {
     expect(line({ ask: ask({ at: now - DAY + 1 }) })).not.toBeNull();
@@ -303,9 +303,13 @@ describe('the words', () => {
       'The 1-rep max and plate calculators',
       'More than 7 exercises of your own',
     ]);
-    expect(lifeLine(1)).toBe('1 more workout and MettleUp Plus is yours, free for life. First 200 members only.');
+    expect(lifeLine(1)).toBe('1 more workout and MettleUp Plus is yours, free for life. 200 places.');
     expect(accessLine({ all: true, why: 'gift' }, '2026-12-28')).toBe('MettleUp Plus is yours, free for life. Every feature is open.');
     expect(planSubLine({ all: true, why: 'gift' }, '2026-12-28')).toBe('MettleUp Plus, free for life');
+  });
+  it('the member card names no number of members: a place of a paused gift goes to a second member', () => {
+    expect(LIFE_CARD).toEqual({ tag: 'Free for life', line: 'One of our first members', spoken: 'Your MettleUp Plus card. Free for life' });
+    for (const n of [1, 2, 3]) expect(lifeLine(n)).not.toMatch(/first \d/i);
   });
   it('joining a gym with the gift: no word that joining unlocks Plus', () => {
     const w = plusWords(false, false, true);

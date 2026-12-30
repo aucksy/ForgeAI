@@ -24,7 +24,8 @@ import { BodyPartArt } from './BodyPartArt';
 
 const HEADING = 'Which body parts do you want to train?';
 // F649 (R-1406): the full card's heading while "We make your workout plan" stands above it.
-const UNDER_PLAN_HEADING = 'Or pick the body parts to train';
+// R-1428: short, so it stays on one line beside the small video button.
+const UNDER_PLAN_HEADING = 'Or pick body parts';
 const SLIM_LINE = 'Pick body parts for a different workout';
 // F438 (owner yes 19 Dec 2026, R-1103 #13): the short card for members with saved routines.
 const SHORT_HEADING = 'Train by body part';
