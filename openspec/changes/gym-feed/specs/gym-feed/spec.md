@@ -208,7 +208,7 @@ SHALL never hold body weight, a number from which body weight can be worked out,
 
 #### Scenario: member with pounds
 - **WHEN** the reader's app is set to pounds
-- **THEN** the post shows "Lb lifted" and each weight in pounds
+- **THEN** the post shows "Total lb lifted" and each weight in pounds
 
 #### Scenario: hide one workout after finishing
 - **WHEN** the member taps "Hide" beside "In the Gym feed at 10:00 pm" on the finished-workout page
@@ -232,7 +232,7 @@ Feed SHALL show posts newest first and SHALL ask the server only when the member
 #### Scenario: feed with posts
 - **WHEN** a member who shares opens Feed
 - **THEN** the cards start right under the ranking row (or under the tabs, where the gym has no ranking), newest first, with no count, no own page and no day heading above them; each card has its date under the name, never "Last"
-- **AND** the numbers are labelled "Time", "Kg lifted" and "Records"
+- **AND** the numbers are labelled "Time", "Total kg lifted" and "Records" (F680)
 
 #### Scenario: empty feed
 - **WHEN** nobody else shares yet
