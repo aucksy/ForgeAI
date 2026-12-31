@@ -10,7 +10,7 @@ import { mobileInput } from '@forgeai/theme';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
-import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
@@ -239,8 +239,6 @@ export function VerifyMembership({
           </Text>
           <NamedGhost label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
         </Card>
-        {/* R-1334: how to join, in Hindi, under the form. */}
-        {joinVideoOnVerify(shows, null) ? <HelpVideoRow kind="join" spot="verify" busy={wait} /> : null}
         </>
       ) : null}
 
@@ -420,7 +418,7 @@ function NotOnListCard({
             <Text accessibilityRole="header" style={[head, { flex: 1 }]} testID="verify-membership-declined">
               {FRONT_DESK_WORDS.askDeclinedTitle(gymName)}
             </Text>
-            {joinVideoOnVerify('notOnList', show.view) ? <HelpVideoButton kind="join" spot="verify" words="notOnList" busy={busy || asking || reading} /> : null}
+            {joinVideoOnVerify('notOnList', show.view) ? <HelpVideoButton kind="join" spot="verify" busy={busy || asking || reading} /> : null}
           </View>
           {show.lines.map((l) => (
             <Text key={l} style={body}>
@@ -432,7 +430,6 @@ function NotOnListCard({
           {deskButton}
         </Card>
         <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
-        {joinVideoOnVerify('notOnList', show.view) ? <HelpVideoRow kind="join" spot="verify" words="notOnList" busy={busy || asking || reading} /> : null}
       </View>
     );
   }
@@ -465,7 +462,7 @@ function NotOnListCard({
           <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 25, color: color.ink }}>
             {FRONT_DESK_WORDS.title}
           </Text>
-          {joinVideoOnVerify('notOnList', show.view) ? <HelpVideoButton kind="join" spot="verify" words="notOnList" busy={busy || asking || reading} /> : null}
+          {joinVideoOnVerify('notOnList', show.view) ? <HelpVideoButton kind="join" spot="verify" busy={busy || asking || reading} /> : null}
         </View>
         <View
           style={{
@@ -520,7 +517,6 @@ function NotOnListCard({
         {show.askAtDesk ? <Text style={{ ...body, color: color.ink }}>{FRONT_DESK_WORDS.askAtDesk}</Text> : null}
       </Card>
       <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
-      {joinVideoOnVerify('notOnList', show.view) ? <HelpVideoRow kind="join" spot="verify" words="notOnList" busy={busy || asking || reading} /> : null}
     </View>
   );
 }

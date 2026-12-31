@@ -1,7 +1,6 @@
 /**
  * R-1334 and R-1428: where the help videos stand: a source check, for a page draws only on a phone. Since R-1428 each page has
- * the small button beside the title. The bar of 0.89.0 is on this branch only for the "before" pictures: each block with
- * "LAB BAR" in its name goes with it.
+ * the small round button beside the title, and the bar of 0.89.0 is gone; the two rows stand only in Settings.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -46,7 +45,7 @@ const part = (s: string, from: string, to: string): string => {
 
 describe('HelpVideoRow', () => {
   it('is the app’s LinkRow with a play sign, a test name and both lines in its spoken name', () => {
-    const row = part(ROW, 'function Row(', 'function InApp(');
+    const row = part(ROW, 'function Row(', 'function HelpVideoRow(');
     expect(row).toContain('<LinkRow');
     expect(row).toContain('name="play"');
     expect(row).toContain('`help-video-${kind}-${spot}`');
@@ -60,12 +59,12 @@ describe('HelpVideoRow', () => {
   it('picks the hook one time, by the app’s status', () => {
     expect(ROW).toContain("const [inApp] = useState(() => useOnboarding.getState().status === 'ready');");
   });
-  it('the invisible place of the first page is hidden from touch, the screen reader and the phone tests', () => {
-    expect(ROW).toContain("pointerEvents={hidden ? 'none' : 'auto'}");
-    expect(ROW).toContain('accessibilityElementsHidden={hidden}');
-    expect(ROW).toContain("importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}");
-    expect(ROW).toContain('opacity: hidden ? 0 : 1');
-    expect(ROW).toContain('testID={hidden ? undefined :');
+  it('the bar of 0.89.0 is on no page: the row is not even given out', () => {
+    expect(ROW).not.toContain('export function HelpVideoRow');
+    for (const s of [SIGN, QUIET, INVITE, JOIN_CARD, SHOP, FIND, VERIFY, CARD, FIRST, ROUTINES, TAB]) expect(s).not.toContain('<HelpVideoRow');
+  });
+  it('first page: a new person’s phone asks after the page is drawn, one time', () => {
+    expect(SIGN).toMatch(/useEffect\(\(\) => \{\n\s*if \(useOnboarding\.getState\(\)\.status === 'welcome'\) void askHelpVideos\('welcome'\);\n\s*\}, \[\]\);/);
   });
   it('the Help section: no link gives nothing, one link gives one row', () => {
     const s = ROW.slice(ROW.indexOf('export function HelpVideosSection'));
@@ -73,49 +72,15 @@ describe('HelpVideoRow', () => {
   });
 });
 
-describe('LAB BAR: the join row', () => {
-  it('stands the planned number of times on each page', () => {
-    expect([SIGN, QUIET, SHOP, FIND, VERIFY, CARD, ROUTINES, TAB, FEEDBACK, SETTINGS].map((s) => count(s, '<HelpVideoRow'))).toEqual([1, 1, 1, 1, 3, 1, 0, 0, 0, 0]);
-  });
-  it('first page: the last thing under the sign-in buttons, not on the restore screen and not on "Try again"', () => {
-    inOrder(SIGN, 'testID="sign-first-google"', 'testID="sign-first-under18-link"', '{restore || retry ? null : <HelpVideoRow kind="join" spot="first" keepPlace busy={signing !== null} />}');
-    expect(SIGN.slice(SIGN.indexOf('<HelpVideoRow'))).toMatch(/^<HelpVideoRow [^>]*\/>\}\n\s*<\/View>\n\s*\)\}/);
-  });
-  it('first page: a new person’s phone asks after the page is drawn, one time', () => {
-    expect(SIGN).toMatch(/useEffect\(\(\) => \{\n\s*if \(useOnboarding\.getState\(\)\.status === 'welcome'\) void askHelpVideos\('welcome'\);\n\s*\}, \[\]\);/);
-  });
-  it('"Join <gym>": the last thing, under "Verify later", never on the verified look', () => {
-    inOrder(QUIET, 'testID="join-quiet-go"', 'testID="join-quiet-later"', '{verified ? null : <HelpVideoRow kind="join" spot="quiet" busy={wait} />}');
-    expect(QUIET.slice(QUIET.indexOf('<HelpVideoRow'))).toMatch(/^<HelpVideoRow [^>]*\/>\}\n\s*<\/View>\n\s*\);\n\}/);
-  });
-  it('Gym tab with no gym: after the join card, before the perks', () => {
-    inOrder(SHOP, '{parts.pending && remembered', '{parts.joinCard ?', '<HelpVideoRow kind="join" spot="door" />', '{parts.perks ?');
-  });
-  it('Find my gym: the last thing, with the "not on the list" words only on the card with that title', () => {
-    inOrder(FIND, 'testID="find-gym-go"', 'testID="find-gym-none-in-gym"', 'testID="find-gym-none-scan"', "{formShown || step.kind === 'none' ? (", '<HelpVideoRow', 'spot="find"', "words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}", 'busy={wait}');
-  });
-  it('verify page: under the form, and under "Skip for now" of the two "not on the list" views', () => {
-    inOrder(VERIFY, 'testID="verify-membership-later"', "{joinVideoOnVerify(shows, null) ? <HelpVideoRow kind=\"join\" spot=\"verify\" busy={wait} /> : null}", "show.view === 'declined'", 'testID="verify-membership-skip"', "joinVideoOnVerify('notOnList', show.view)", "show.view === 'sent'", 'testID="verify-membership-ask-desk"', 'testID="verify-membership-skip"', "joinVideoOnVerify('notOnList', show.view)");
-  });
-  it('verify page: each of the two rows has the words of its card', () => {
-    const rows = VERIFY.split('<HelpVideoRow').slice(1).map((r) => r.slice(0, r.indexOf('/>')));
-    expect(rows.filter((r) => r.includes('words="notOnList"')).length).toBe(2);
-    for (const r of rows.slice(1)) expect(r).toContain('busy={busy || asking || reading}');
-  });
-  it('My membership: inside the card, right after the desk button', () => {
-    inOrder(CARD, 'testID="membership-verify"', 'testID="membership-ask-desk"', 'testID="membership-desk"', '{joinVideoOnMembership(shown.answer) ? (', '<HelpVideoRow kind="join" spot="membership" words={joinWordsOnMembership(shown.answer)} />', '<GymReportPanel');
-  });
-});
-
 describe('the small video button (R-1428)', () => {
   const small = part(ROW, 'function SmallButton(', 'function ButtonInApp(');
-  it('says the whole title to a screen reader, has a touch area of 48, and only its one word stays on one line', () => {
+  it('says the language and YouTube to a screen reader, has a touch area of 48, and is a play sign with a small question mark (B)', () => {
     expect(small).toContain('accessibilityRole="button"');
-    expect(small).toContain('accessibilityLabel={`${w.title}. ${w.sub}`}');
+    expect(small).toContain('accessibilityLabel={HELP_VIDEO_SPOKEN}');
     expect(small).toContain('testID={hidden ? undefined : `help-video-${kind}-${spot}`}');
     expect(small).toContain('minWidth: 48, height: 48');
-    expect(count(small, 'numberOfLines')).toBe(1);
-    expect(small).toMatch(/<Text numberOfLines=\{1\}[^\n]*\n\s*Help\n\s*<\/Text>/);
+    inOrder(small, '<PlaySign size={16} />', '<Text allowFontScaling={false}', '?\n', '</Text>');
+    expect(small).not.toMatch(/\n\s*Help\n/);
   });
   it('opens the video the same safe way as the row, and not while the page is at work', () => {
     expect(small).toMatch(/onPress=\{\(\) => \{\n\s*if \(!busy\) openVideo\(url\);\n\s*\}\}/);
@@ -151,9 +116,9 @@ describe('the small video button (R-1428)', () => {
     expect(INVITE).toMatch(/const quietShows = look\.state === 'found' && [^\n]*!quietVerified/);
     inOrder(INVITE, 'right={', 'quietShows ? (', '<HelpVideoButton kind="join" spot="quiet" busy={quietWaits} />', 'onWait={setQuietWaits}');
   });
-  it('Find my gym: on the line of the title, with the "not on the list" words only on the card with that title', () => {
+  it('Find my gym: on the line of the title', () => {
     const help = part(FIND, 'const helpButton =', '  return (\n    <Screen');
-    inOrder(help, "formShown || step.kind === 'none' ? (", '<HelpVideoButton', 'spot="find"', "words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}", 'busy={wait}', ') : undefined;');
+    inOrder(help, "formShown || step.kind === 'none' ? (", '<HelpVideoButton kind="join" spot="find" busy={wait} />', ') : undefined;');
     expect(FIND).toMatch(/<Screen title=[^\n]* right=\{helpButton\}>/);
   });
   it('verify page: beside the title of the page and of the two "not on the list" cards', () => {
@@ -165,14 +130,14 @@ describe('the small video button (R-1428)', () => {
       "show.view === 'declined'",
       '{FRONT_DESK_WORDS.askDeclinedTitle(gymName)}',
       '</Text>',
-      `{joinVideoOnVerify('notOnList', show.view) ? <HelpVideoButton kind="join" spot="verify" words="notOnList" busy={busy || asking || reading} /> : null}`,
+      `{joinVideoOnVerify('notOnList', show.view) ? <HelpVideoButton kind="join" spot="verify" busy={busy || asking || reading} /> : null}`,
       '{FRONT_DESK_WORDS.title}',
       '</Text>',
-      `{joinVideoOnVerify('notOnList', show.view) ? <HelpVideoButton kind="join" spot="verify" words="notOnList" busy={busy || asking || reading} /> : null}`,
+      `{joinVideoOnVerify('notOnList', show.view) ? <HelpVideoButton kind="join" spot="verify" busy={busy || asking || reading} /> : null}`,
     );
   });
   it('My membership: beside the title of the card', () => {
-    inOrder(CARD, '{v.title}', '</WholeWordsText>', '{joinVideoOnMembership(shown.answer) ? <HelpVideoButton kind="join" spot="membership" words={joinWordsOnMembership(shown.answer)} /> : null}', 'testID="membership-verify"');
+    inOrder(CARD, '{v.title}', '</WholeWordsText>', '{joinVideoOnMembership(shown.answer) ? <HelpVideoButton kind="join" spot="membership" /> : null}', 'testID="membership-verify"');
   });
   it('Workout tab: beside a title that fits on one line', () => {
     expect(PARTS).toContain("const UNDER_PLAN_HEADING = 'Or pick body parts';");
@@ -182,22 +147,6 @@ describe('the small video button (R-1428)', () => {
     inOrder(ROUTINES, "{!active && bodySize && !tidy ? <BodyPartCard size={bodySize} ", 'help={helpButton} /> : null}', '          Routines\n', '</WholeWordsText>', '{!active && bodySize && tidy ? helpButton : null}');
     expect(count(ROUTINES, '={helpButton}') + count(ROUTINES, '? helpButton :')).toBe(2);
     expect(TAB).toContain('helpButton={<FirstWorkoutVideo active={active} refreshKey={tick} />}');
-  });
-});
-
-describe('LAB BAR: the workout row', () => {
-  it('stands under the body-part card, or under the two buttons of the short layout, never with an open workout', () => {
-    inOrder(
-      ROUTINES,
-      '<BodyPartCard size={bodySize}',
-      '{!active && bodySize && !tidy ? helpVideo : null}',
-      '          Routines\n',
-      '      {buttons}\n',
-      '{!active && bodySize && tidy ? helpVideo : null}',
-      '<NotSavedCard',
-    );
-    expect(TAB).toContain('helpVideo={<FirstWorkoutVideo active={active} refreshKey={tick} bar />}');
-    expect(FIRST).toContain('bar ? <HelpVideoRow kind="workout" spot="tab" /> :');
   });
 });
 

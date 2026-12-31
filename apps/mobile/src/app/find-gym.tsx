@@ -51,7 +51,7 @@ import { clearsOfflineLine } from '@/shop/offlineLine';
 import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
-import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
 import { CONNECT_GYM, findNoneCard, findNoneShows, joinPathFromFind } from '@/onboarding/connectGym';
 import { clearFindGymAsk } from '@/onboarding/findGymAsk';
@@ -464,12 +464,7 @@ export default function FindGymScreen() {
     formShown || step.kind === 'none' ? (
       // In the middle of the title's line, and close enough that "Find my gym" stays on one line at 360 dp.
       <View style={{ alignSelf: 'center', marginLeft: -space.md }}>
-        <HelpVideoButton
-          kind="join"
-          spot="find"
-          words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}
-          busy={wait}
-        />
+        <HelpVideoButton kind="join" spot="find" busy={wait} />
       </View>
     ) : undefined;
 
@@ -635,16 +630,6 @@ export default function FindGymScreen() {
             </View>
             <Text style={small}>{FIND_GYM.noneSmall}</Text>
           </Card>
-        ) : null}
-
-        {/* R-1334: how to join, in Hindi; the card titled "Your number is not on the list" has its own words. */}
-        {formShown || step.kind === 'none' ? (
-          <HelpVideoRow
-            kind="join"
-            spot="find"
-            words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}
-            busy={wait}
-          />
         ) : null}
       </View>
       <BubbleRoom />

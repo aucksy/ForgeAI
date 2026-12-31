@@ -4375,14 +4375,14 @@ part_u1428look() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     # "old" (before) is on file from run 52805023438 and does not change: U1428_LOOKS="1 b old" takes it again.
-    for k in ${U1428_LOOKS:-1 b}; do uat_flow "u1428look_$k" u1428-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; uat_flow "u1428look_gym_$k" u1428-gym-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; done
+    for k in ${U1428_LOOKS:-1}; do uat_flow "u1428look_$k" u1428-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; uat_flow "u1428look_gym_$k" u1428-gym-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; done
     adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true; sleep 3
     uat_flow u1428look_13 u1428-big-look.yaml -e LOOK=1 || rc=1
   else
     log "u1428look: no shop gym, flows skipped"; rc=1
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1428-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1428-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  for k in ${U1428_LOOKS:-1 b}; do for s in 1-first-alone 2-workout-tab 3-gym-tab 4-find-gym 5-join-page 6-not-on-list 7-membership 8-first-gym; do [ -s "$OUT/uat-release/u1428-$k-$s.png" ] || missing="$missing $k-$s"; done; done
+  for k in ${U1428_LOOKS:-1}; do for s in 1-first-alone 2-workout-tab 3-gym-tab 4-find-gym 5-join-page 6-not-on-list 7-membership 8-first-gym; do [ -s "$OUT/uat-release/u1428-$k-$s.png" ] || missing="$missing $k-$s"; done; done
   for s in 2-workout-tab 3-gym-tab; do [ -s "$OUT/uat-release/u1428-13-$s.png" ] || missing="$missing 13-$s"; done
   if [ -n "$missing" ]; then log "U1428LOOK MISSING:$missing"; rc=1; else log "U1428LOOK: all pictures"; fi
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true

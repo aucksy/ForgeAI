@@ -617,7 +617,6 @@ export default function WorkoutScreen() {
             onPickNext={onPickNext}
             onChanged={() => setTick((t) => t + 1)}
             makePlan={{ finished, start: makeStart, failedAt: readFailedAt, onOpen: onMakePlan }}
-            helpVideo={<FirstWorkoutVideo active={active} refreshKey={tick} bar />}
             helpButton={<FirstWorkoutVideo active={active} refreshKey={tick} />}
           />
 

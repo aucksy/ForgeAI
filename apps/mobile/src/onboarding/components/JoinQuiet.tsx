@@ -17,7 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
-import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { Card, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -689,8 +689,6 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
           </View>
         ) : null}
       </View>
-      {/* R-1334: how to join, in Hindi: the last thing on the page, while she still has to join. */}
-      {verified ? null : <HelpVideoRow kind="join" spot="quiet" busy={wait} />}
     </View>
   );
 }

@@ -29,7 +29,7 @@ import { hasQaGoogleStandIn, QA_COPY_MS, qaAccount, qaGoogleAnswer, qaPhoneRefus
 import { unpackProfile } from '@/cloud/pack';
 import { welcomeRefusal } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
-import { HelpVideoButton, HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { PressScale } from '@/components/ui/PressScale';
@@ -541,8 +541,6 @@ export function SignFirst({
                 ) : null}
               </View>
             )}
-            {/* R-1334: how to join, in Hindi. Its place is kept from the first draw, so no button moves when the link comes. */}
-            {restore || retry ? null : <HelpVideoRow kind="join" spot="first" keepPlace busy={signing !== null} />}
           </View>
         )}
       </View>

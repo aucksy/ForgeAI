@@ -1,16 +1,16 @@
 /**
- * R-1334: one quiet row that opens a Hindi help video on YouTube, where a new member stops. The big line is in Hindi
- * letters (the phone's own Hindi font draws them), the small line in English, so the front desk can point at it. No
- * link = nothing is drawn and no space is kept. The one exception is `keepPlace` (the first page): there the same row
- * stands invisible while the first answer is open, so the sign-in buttons over it never move. Android and iPhone alike.
+ * R-1334, R-1428: the Hindi help videos on YouTube. On a page where a new member stops: one small round button beside the
+ * title of the thing that it explains. In Settings, "Help and feedback": a quiet row for each video, the big line in Hindi
+ * letters (the phone's own Hindi font draws them), the small line in English. No link = nothing is drawn and no space is
+ * kept. The one exception is `firstPage`: there the button's place is kept while the first answer is open, so the title
+ * never moves. Android and iPhone alike.
  */
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { LinkRow } from '@/components/stats/parts';
-import { firstPageRow, HELP_VIDEO_WORDS, HELP_VIDEOS_HEADING, HELP_VIDEOS_LINE, type HelpVideoKind, type JoinWords } from '@/lib/helpVideos';
-import { helpLookOf } from '@/lib/helpVideosStandIn';
+import { firstPageRow, HELP_VIDEO_SPOKEN, HELP_VIDEO_WORDS, HELP_VIDEOS_HEADING, HELP_VIDEOS_LINE, type HelpVideoKind } from '@/lib/helpVideos';
 import { useFirstPage, useHelpVideoLinks, useHelpVideoLinksWelcome } from '@/lib/helpVideosStore';
 import { tell } from '@/lib/tell';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
@@ -22,8 +22,6 @@ interface RowProps {
   kind: HelpVideoKind;
   /** The place, for the test name help-video-<kind>-<spot>. */
   spot: string;
-  /** Only for the join video: which words the row has. */
-  words?: JoinWords;
   /** The page is at work: a tap does nothing. */
   busy?: boolean;
 }
@@ -39,59 +37,24 @@ function openVideo(url: string): void {
   });
 }
 
-function Row({ kind, spot, words = 'join', busy = false, url, hidden = false }: RowProps & { url: string; hidden?: boolean }) {
-  const w = HELP_VIDEO_WORDS[kind === 'join' ? words : 'workout'];
-  // Lab only (R-1428): outside Settings the bar is drawn only for the "before" pictures.
-  if (spot !== 'help' && helpLookOf(url) !== 'before') return null;
+function Row({ kind, spot, url }: RowProps & { url: string }) {
+  const w = HELP_VIDEO_WORDS[kind];
   return (
     <LinkRow
       title={w.title}
       sub={w.sub}
       spoken={`${w.title}. ${w.sub}`}
       leading={<Glyph name="play" size={22} color={color.accent} />}
-      onPress={() => {
-        if (!busy) openVideo(url);
-      }}
-      testID={hidden ? undefined : `help-video-${kind}-${spot}`}
+      onPress={() => openVideo(url)}
+      testID={`help-video-${kind}-${spot}`}
     />
   );
 }
 
-function InApp(p: RowProps) {
+/** The row of a video; only in Settings. */
+function HelpVideoRow(p: RowProps) {
   const url = useHelpVideoLinks()[p.kind];
   return url ? <Row {...p} url={url} /> : null;
-}
-
-function OnWelcome(p: RowProps) {
-  const url = useHelpVideoLinksWelcome()[p.kind];
-  return url ? <Row {...p} url={url} /> : null;
-}
-
-/** The first page (SignFirst): the same row, invisible in its place until the first answer brings the link. */
-function OnFirstPage(p: RowProps) {
-  const [welcome] = useState(() => useOnboarding.getState().status === 'welcome');
-  const page = useFirstPage(welcome);
-  const look = firstPageRow(page);
-  if (look === 'nothing') return null;
-  const hidden = look === 'place';
-  const saved = page.saved && page.saved !== 'reading' ? page.saved.join : '';
-  return (
-    <View
-      style={{ opacity: hidden ? 0 : 1 }}
-      pointerEvents={hidden ? 'none' : 'auto'}
-      accessibilityElementsHidden={hidden}
-      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
-    >
-      <Row {...p} url={saved || page.link} hidden={hidden} />
-    </View>
-  );
-}
-
-export function HelpVideoRow({ keepPlace = false, ...p }: RowProps & { /** Only the first page. */ keepPlace?: boolean }) {
-  // Fixed at the first draw: the join pages are drawn on the welcome (no pages with a focus) and in the app.
-  const [inApp] = useState(() => useOnboarding.getState().status === 'ready');
-  if (keepPlace) return <OnFirstPage {...p} />;
-  return inApp ? <InApp {...p} /> : <OnWelcome {...p} />;
 }
 
 /** The play sign, filled, in the accent. */
@@ -104,45 +67,33 @@ function PlaySign({ size }: { size: number }) {
 }
 
 /**
- * R-1428 (F668): the small video button at the right side of the title of the thing that it explains: a play sign with
- * "Help" (A), or a round play sign with a small "?" (B, lab only). The touch area is 48 dp; the negative margins give the
- * line only the drawn 32 dp. A long title goes over two lines; the button stays whole. The screen reader says the whole
- * title. `hidden`: only its place, for a link that can still come.
+ * R-1428 (F668; owner, 31 Dec 2026: "B"): the small video button at the right side of the title of the thing that it
+ * explains: a round play sign with a small "?". The touch area is 48 dp; the negative margins give the line only 32 dp of it.
+ * A long title goes over two lines; the button stays whole. The screen reader says what the eye cannot see: the language
+ * and YouTube. `hidden`: only its place, for a link that can still come.
  */
-function SmallButton({ kind, spot, words = 'join', busy = false, url, hidden = false }: RowProps & { url: string; hidden?: boolean }) {
-  const w = HELP_VIDEO_WORDS[kind === 'join' ? words : 'workout'];
-  const look = helpLookOf(url);
-  if (look === 'before') return null;
+function SmallButton({ kind, spot, busy = false, url, hidden = false }: RowProps & { url: string; hidden?: boolean }) {
   return (
     <Pressable
       onPress={() => {
         if (!busy) openVideo(url);
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${w.title}. ${w.sub}`}
+      accessibilityLabel={HELP_VIDEO_SPOKEN}
       pointerEvents={hidden ? 'none' : 'auto'}
       accessibilityElementsHidden={hidden}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
       style={({ pressed }) => ({ flexShrink: 0, minWidth: 48, height: 48, marginVertical: -8, alignItems: 'flex-end', justifyContent: 'center', opacity: hidden ? 0 : pressed ? 0.6 : 1 })}
       testID={hidden ? undefined : `help-video-${kind}-${spot}`}
     >
-      {look === 'b' ? (
-        <View style={{ width: 36, height: 36, marginRight: space.xs, borderRadius: radius.pill, backgroundColor: color.accentSoft, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <PlaySign size={16} />
-          <View style={{ position: 'absolute', top: -4, right: -4, width: 17, height: 17, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Text allowFontScaling={false} style={{ fontFamily: type.bodySemi, fontSize: 11, lineHeight: 15, color: color.onAccent }}>
-              ?
-            </Text>
-          </View>
-        </View>
-      ) : (
-        <View style={{ minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 10, paddingRight: space.md, borderRadius: radius.pill, backgroundColor: color.accentSoft, borderWidth: 1, borderColor: color.accent }}>
-          <PlaySign size={13} />
-          <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink }}>
-            Help
+      <View style={{ width: 36, height: 36, marginRight: space.xs, borderRadius: radius.pill, backgroundColor: color.accentSoft, borderWidth: 1, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <PlaySign size={16} />
+        <View style={{ position: 'absolute', top: -4, right: -4, width: 17, height: 17, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Text allowFontScaling={false} style={{ fontFamily: type.bodySemi, fontSize: 11, lineHeight: 15, color: color.onAccent }}>
+            ?
           </Text>
         </View>
-      )}
+      </View>
     </Pressable>
   );
 }

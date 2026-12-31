@@ -39,14 +39,6 @@ export function joinVideoOnMembership(a: MembershipAnswer): boolean {
   return a.deskAskDeclined === true || !a.joinDeclined;
 }
 
-/** Which words the join row has. */
-export type JoinWords = 'join' | 'notOnList';
-
-/** 'notOnList' for NOT_ON_ROSTER, plain or with deskAskDeclined; else 'join'. PURE. */
-export function joinWordsOnMembership(a: MembershipAnswer): JoinWords {
-  return !a.ok && a.problem === 'NOT_ON_ROSTER' && joinVideoOnMembership(a) ? 'notOnList' : 'join';
-}
-
 /** The Workout tab: 'show', 'hide', or 'wait' (draw nothing, read again). PURE. */
 export function firstWorkoutStep(i: { active: boolean; total: number; pending: boolean }): 'show' | 'hide' | 'wait' {
   if (i.active) return 'wait';
@@ -65,7 +57,7 @@ export interface FirstPage {
 }
 
 /**
- * The first page's row: 'show', 'place' (the same row, invisible, so the buttons over it never move) or 'nothing'.
+ * The first page's button: 'show', 'place' (the same button, invisible, so the title beside it never moves) or 'nothing'.
  * A kept copy decides alone; only a phone with none keeps a place for the answer. PURE.
  */
 export function firstPageRow(p: FirstPage): 'show' | 'place' | 'nothing' {
@@ -75,12 +67,12 @@ export function firstPageRow(p: FirstPage): 'show' | 'place' | 'nothing' {
   return p.ask === 'ended' && p.link ? 'show' : 'place';
 }
 
-export const HELP_VIDEO_WORDS: Record<JoinWords | 'workout', { title: string; sub: string }> = {
+export const HELP_VIDEO_WORDS: Record<HelpVideoKind, { title: string; sub: string }> = {
   join: { title: 'जिम कैसे जॉइन करें', sub: 'How to join your gym. Hindi video, opens YouTube' },
-  /** The same join video, on each card titled "Your number is not on the list". */
-  notOnList: { title: 'नंबर लिस्ट में नहीं है? वीडियो देखें', sub: 'What to do when your number is not on the list. Hindi video, opens YouTube' },
   workout: { title: 'वर्कआउट कैसे शुरू करें', sub: 'How to start a workout and make a routine. Hindi video, opens YouTube' },
 };
+/** What a screen reader says for the small button: the sign alone does not tell the language or that YouTube opens. */
+export const HELP_VIDEO_SPOKEN = 'Help video in Hindi, opens YouTube';
 export const HELP_VIDEOS_HEADING = 'हिंदी में वीडियो';
 export const HELP_VIDEOS_LINE = 'Videos in Hindi';
 /** The grey line of "Help and feedback" in Settings. */

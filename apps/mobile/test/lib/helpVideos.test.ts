@@ -1,7 +1,7 @@
 /** R-1334: the two Hindi help videos, the pure rules (design D1 to D4 of openspec/changes/help-videos-in-hindi). */
 import { describe, expect, it } from 'vitest';
 
-import { firstPageRow, firstWorkoutStep, HELP_VIDEO_WORDS, HELP_VIDEOS_HEADING, HELP_VIDEOS_LINE, HELP_VIDEOS_SETTINGS_LINE, HELP_VIDEOS_URL, joinVideoOnMembership, joinVideoOnVerify, joinWordsOnMembership, readHelpVideos } from '@/lib/helpVideos';
+import { firstPageRow, firstWorkoutStep, HELP_VIDEO_SPOKEN, HELP_VIDEO_WORDS, HELP_VIDEOS_HEADING, HELP_VIDEOS_LINE, HELP_VIDEOS_SETTINGS_LINE, HELP_VIDEOS_URL, joinVideoOnMembership, joinVideoOnVerify, readHelpVideos } from '@/lib/helpVideos';
 import type { MembershipAnswer } from '@/shop/membership';
 
 const JOIN = 'https://youtu.be/abcDEF12345';
@@ -45,18 +45,17 @@ const PLAN = { planName: 'Monthly', startsOn: '2026-12-01', endsOn: '2026-12-31'
 const OK: Extract<MembershipAnswer, { ok: true }> = { ok: true, gymName: 'Iron Gym', memberName: 'Priya', day: '2026-12-25', current: null, next: null, lastEndedOn: null, visitsThisMonth: 0, pass: null, desk: null };
 const NOT_LISTED: Extract<MembershipAnswer, { ok: false }> = { ok: false, problem: 'NOT_ON_ROSTER', gymName: 'Iron Gym' };
 
-describe('joinVideoOnMembership and joinWordsOnMembership', () => {
-  const yes: [string, MembershipAnswer, 'join' | 'notOnList'][] = [
-    ['No plan yet', OK, 'join'],
-    ['not verified', { ok: false, problem: 'NO_PHONE', gymName: 'Iron Gym' }, 'join'],
-    ['another name on the list', { ok: false, problem: 'NAME_MISMATCH', gymName: 'Iron Gym' }, 'join'],
-    ['not on the list', NOT_LISTED, 'notOnList'],
-    ['the desk could not find her', { ...NOT_LISTED, deskAskDeclined: true }, 'notOnList'],
-    ['the desk could not find her, online joining open', { ...NOT_LISTED, deskAskDeclined: true, joinOpen: true }, 'notOnList'],
+describe('joinVideoOnMembership', () => {
+  const yes: [string, MembershipAnswer][] = [
+    ['No plan yet', OK],
+    ['not verified', { ok: false, problem: 'NO_PHONE', gymName: 'Iron Gym' }],
+    ['another name on the list', { ok: false, problem: 'NAME_MISMATCH', gymName: 'Iron Gym' }],
+    ['not on the list', NOT_LISTED],
+    ['the desk could not find her', { ...NOT_LISTED, deskAskDeclined: true }],
+    ['the desk could not find her, online joining open', { ...NOT_LISTED, deskAskDeclined: true, joinOpen: true }],
   ];
-  it.each(yes)('yes: %s', (_name, answer, words) => {
+  it.each(yes)('yes: %s', (_name, answer) => {
     expect(joinVideoOnMembership(answer)).toBe(true);
-    expect(joinWordsOnMembership(answer)).toBe(words);
   });
   const no: [string, MembershipAnswer][] = [
     ['a running plan', { ...OK, current: { ...PLAN, ptSessions: null, ptUsed: 0, trainer: null } }],
@@ -114,18 +113,18 @@ describe('the words', () => {
   it('are exactly those of the plan', () => {
     expect(HELP_VIDEO_WORDS).toEqual({
       join: { title: 'जिम कैसे जॉइन करें', sub: 'How to join your gym. Hindi video, opens YouTube' },
-      notOnList: { title: 'नंबर लिस्ट में नहीं है? वीडियो देखें', sub: 'What to do when your number is not on the list. Hindi video, opens YouTube' },
       workout: { title: 'वर्कआउट कैसे शुरू करें', sub: 'How to start a workout and make a routine. Hindi video, opens YouTube' },
     });
+    expect(HELP_VIDEO_SPOKEN).toBe('Help video in Hindi, opens YouTube');
     expect(HELP_VIDEOS_HEADING).toBe('हिंदी में वीडियो');
     expect(HELP_VIDEOS_LINE).toBe('Videos in Hindi');
     expect(HELP_VIDEOS_SETTINGS_LINE).toBe('हिंदी वीडियो · Videos in Hindi');
   });
   it('promise nothing about the desk and use no banned word', () => {
-    for (const [name, w] of Object.entries(HELP_VIDEO_WORDS)) {
+    for (const w of Object.values(HELP_VIDEO_WORDS)) {
       const all = `${w.title} ${w.sub}`;
       expect(all).not.toMatch(/\b(desk|volume|PR|session|Last|Today)\b/i);
-      if (name !== 'notOnList') expect(all).not.toMatch(/\blist\b/i);
+      expect(all).not.toMatch(/\blist\b/i);
     }
   });
 });

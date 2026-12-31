@@ -306,7 +306,6 @@ export function WorkoutRoutines({
   cardSize,
   onPickNext,
   onChanged,
-  helpVideo,
   helpButton,
   makePlan,
 }: {
@@ -327,8 +326,6 @@ export function WorkoutRoutines({
   onPickNext: () => void;
   /** Something that can change Up next was saved (follow, delete, a move…): read it again. */
   onChanged: () => void;
-  /** R-1334: the Hindi workout video's row: once, under the body-part card, or under the two buttons of the short layout. */
-  helpVideo?: ReactNode;
   /** R-1428: the small video button: in the body-part card's title line, or beside "Routines" once a routine is saved. */
   helpButton?: ReactNode;
   /** F649 (R-1406): what "We make your workout plan" needs: the finished workouts, the Profile's goal (null until read), and whether a read of the tab gave up. */
@@ -706,7 +703,6 @@ export function WorkoutRoutines({
         <MakePlanCard line={planCardLine(makePlan.start.goal, makePlan.start.askGoal)} onOpen={makePlan.onOpen} />
       ) : null}
       {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} underPlan={makeCard === 'show'} help={helpButton} /> : null}
-      {!active && bodySize && !tidy ? helpVideo : null}
       {layout === 'bodyFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
@@ -760,7 +756,6 @@ export function WorkoutRoutines({
       {tidy ? <InlineError message={startError ? startError.message : null} /> : null}
 
       {buttons}
-      {!active && bodySize && tidy ? helpVideo : null}
 
       {/* F438 part B: no routines of their own and a workout not saved: "Monday’s workout", Do it again / Save as routine. */}
       <NotSavedCard active={active} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />
