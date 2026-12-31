@@ -26,8 +26,8 @@ export function LocationStepScreen() {
   // Opened from anywhere (What's new, a typed address): the bar on top still belongs to this step.
   useEffect(() => {
     rememberOpened('location');
-    openedSetup(gymId);
     readSetupAgain();
+    return openedSetup(gymId);
   }, [gymId]);
   if (!owner) return null;
 

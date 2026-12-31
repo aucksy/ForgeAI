@@ -232,7 +232,8 @@ begin
   select * into o from public.plus_life_offer where id for update;
   if p_most < greatest(o.taken, o.iphone_taken, o.places, o.iphone_places) then raise exception 'TOO_LOW'; end if;
   if o.most is distinct from p_most then
-    update public.plus_life_offer set most = p_most, changed_at = now() where id;
+    -- Not changed_at: that is the day of the last start or stop, and HQ reads it as "the new app is out" (deploy/hq/newAppOut.js).
+    update public.plus_life_offer set most = p_most where id;
     perform public._hq_log(a, 'plus_life_limit', null, null, jsonb_build_object('from', o.most, 'to', p_most));
   end if;
   return public.hq_plus_life();

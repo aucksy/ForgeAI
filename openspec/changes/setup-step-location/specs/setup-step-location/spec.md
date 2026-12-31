@@ -45,6 +45,37 @@
 - **WHEN** the owner opens the panel again and the answer about the spot is late
 - **THEN** the step stands in the list from the first moment
 
+### Requirement: The step waits for the app
+The step SHALL not show to an owner without a saved spot until the panel's server says that the new member app is out.
+
+#### Scenario: S15 the app is not out
+- **WHEN** the server says `newApp: false`, or gives no answer, and the gym has no spot
+- **THEN** "Set up your gym" has 9 steps, the ring in the menu counts 9, and no news line and no help article names check-in by location
+
+#### Scenario: S16 the app comes out while the panel is live
+- **WHEN** the owner of MettleUp taps "Start the offer" in HQ, and the gym's owner opens the panel and "Set up your gym" 10 minutes later or more
+- **THEN** the step stands in the list with no deploy; a panel that was open all the time has it within 85 minutes
+
+#### Scenario: S16b the signal comes on another page
+- **WHEN** the owner looked at the list, went to another page, and the signal comes there
+- **THEN** the menu does not move; the step is there when the list is opened again
+
+#### Scenario: S16c a new gift limit is no signal
+- **WHEN** the owner of MettleUp saves a new gift limit in HQ while the offer never ran
+- **THEN** HQ still says that the new app is not out
+
+#### Scenario: S17 the spot was saved before the app is out
+- **WHEN** the gym has a spot and the server says `newApp: false`
+- **THEN** the step stands in the list, ticked, the card in Settings works as before, and the saved spot does not change
+
+#### Scenario: S18 one bad answer later
+- **WHEN** this browser showed the open step, and a later answer says `newApp: false` because HQ was down
+- **THEN** the step stays
+
+#### Scenario: S19 the answer of the gym comes before the answer about the app
+- **WHEN** the owner stands on "Set up your gym", the gym's server says "no spot" first, and `newApp: true` comes later
+- **THEN** the step shows with no reload
+
 ### Requirement: The owner can skip the step
 A gym that does not want check-in by location SHALL be able to finish the list.
 

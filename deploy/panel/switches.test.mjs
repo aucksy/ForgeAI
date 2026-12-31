@@ -28,7 +28,7 @@ test('only GYM_PAGES = "live" opens gym web pages', () => {
   assert.equal(switchOn(ON, 'SOMETHING_ELSE'), false);
 });
 
-const NONE_ON = { gymPages: false, joinPay: false, aiCharge: false, pageAi: false };
+const NONE_ON = { gymPages: false, joinPay: false, aiCharge: false, pageAi: false, newApp: false };
 
 test('GET /api/switches says gymPages false while off and true once on, never cached', async () => {
   for (const env of [{}, { GYM_PAGES: 'off' }]) {
@@ -126,7 +126,7 @@ test('wrangler.jsonc names every switch with its value today, and has no keep_va
   assert.equal(vars.JOIN_PAY, 'off', 'R-1113 (21 Dec 2026 19:40 IST, "Yes, desk only"): join payments off until F429-F432 ship (was live since R-625)');
   assert.equal(vars.GYM_PAGES, 'off');
   assert.equal(vars.PAGE_AI, 'off', 'F208: the AI helper chat waits for the owner');
-  assert.equal(vars.LOCATION_APP_OUT, 'live', 'R-1424: the setup step names check-in by location, so its 2 help articles are open too; only after app 0.89.0 is on Google Play for everyone');
+  assert.equal(vars.LOCATION_APP_OUT, 'off', 'R-1424: this panel may be live before app 0.89.0 is on Google Play for everyone; the setup step and its 2 help articles wait for HQ (withNewApp)');
   assert.equal(vars.PAY_LIVE, 'off');
   assert.equal(vars.PAY_OAUTH_RAZORPAY, 'off');
   assert.equal(vars.PAY_OAUTH_CASHFREE, 'off');
@@ -216,6 +216,12 @@ test('R-1408 the 2 articles open without a deploy: HQ says that the new app is o
   assert.ok(Date.now() - t0 < 3_500, 'no longer wait');
   await withNewApp(env(() => assert.fail('the var says it already'), { LOCATION_APP_OUT: 'live' }));
   assert.equal(await withNewApp(undefined), undefined);
+  // The admin app hears the same signal: the step "Let members check in by location" waits for it (R-1424, S15, S16).
+  const tells = async (e) => (await worker.fetch(new Request('https://app.mettleup.fit/api/switches'), e, ctx)).json();
+  assert.deepEqual(await tells(env(says({ out: true }))), { ...NONE_ON, newApp: true });
+  assert.deepEqual(await tells(env(says({ out: false }), { AI_CREDITS_CHARGE: 'on' })), { ...NONE_ON, aiCharge: true });
+  assert.deepEqual(await tells(env(() => { throw new Error('down'); }, { AI_CREDITS_CHARGE: 'on' })), { ...NONE_ON, aiCharge: true }, 'HQ is down: the other switches are told as before');
+  assert.deepEqual(await tells({ LOCATION_APP_OUT: 'live' }), { ...NONE_ON, newApp: true });
   // The help asks before it reads its articles.
   assert.match(readFileSync(new URL('./help.js', import.meta.url), 'utf8'), /if \(taken\.refused\) return taken\.refused;\s+env = await withNewApp\(env\);/);
 });
