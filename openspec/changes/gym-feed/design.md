@@ -298,8 +298,8 @@ The builder writes the list from these sources only: the public "List of Dirty, 
 ## D1.6 Leaving, deletes, tidy
 | Event | What happens | Where |
 |---|---|---|
-| Member switches off | people row, posts, likes given, waiting like note go. Blocks and reports stay. Of a post that the gym or MettleUp removed, or that two reports hid, an EMPTY row stays while its day is not older than 7 days, so "off and on" does not bring the workout back | `member_feed_off` -> `_feed_forget(member, true)` -> `_feed_hold` |
-| Member deletes a workout that was removed or hidden | the same empty row, so "delete and save again" does not bring it back. Sent again it gets `kept`; "Show in the Gym feed" on a removed one gets `kept` too | `member_feed_send`, `_feed_hold`, `_feed_show` |
+| Member switches off | people row, posts, likes given, waiting like note go. Blocks and reports stay. Of a post that the gym or MettleUp removed, that two reports hid, or that has an open report, an EMPTY row stays while its day is not older than 7 days, so "off and on" does not bring the workout back | `member_feed_off` -> `_feed_forget(member, true)` -> `_feed_hold` |
+| Member deletes such a workout | the same empty row, so "delete and save again" does not bring it back. Sent again it gets `kept`; "Show in the Gym feed" on a removed one gets `kept` too | `member_feed_send`, `_feed_hold`, `_feed_show` |
 | Leaves the gym (each way that sets `left_at`) | the same | trigger `gym_members_feed` |
 | Account deleted | `_feed_forget` for each entry in `gym_member_signins` of this account, and the blocks that this person made | `member_account_delete`, text of 0183 plus one block right after the first delete of `member_items` (so also when the account is 'kept'). The phone sends nothing of its own: when the deletion fails, posts and account both stay |
 | Under 18 | `_feed_forget`, blocks made by and about the person, reports made by and about the person | `gym_member_under18_delete`, text of 0167 plus these lines |
@@ -309,7 +309,7 @@ The builder writes the list from these sources only: the public "List of Dirty, 
 | Plan over | hidden 15 days after the end; name, photo, line and the switch deleted 90 days after that | `_feed_tidy` |
 | Feed off for the gym | hidden at once; people and posts deleted after 30 days, the gym's row stays | `_feed_tidy` |
 | Removed post | can be put back for 30 days, then deleted | `_feed_tidy` |
-| Block or stop whose person is no longer on the list (deleted, not archived) and whose number stands on no other entry | deleted | `_feed_tidy` |
+| Block or stop whose person is no longer on the list (deleted, not archived) and whose number stands on no other entry | deleted; a stop by MettleUp stays | `_feed_tidy` |
 The text of a live function is taken from the newest file named here, and compared with the live text before the live run; a difference = stop.
 Size of a try-out gym: `_try_out_used` (0202, line 135; the sum of the shared workouts at line 149) gets `sum(pg_column_size(body) + coalesce(pg_column_size(sum), 0) + 300)` of posts and `sum(octet_length(photo) + coalesce(pg_column_size(base), 0) + coalesce(pg_column_size(sum), 0) + 300)` of people.
 The demo of the panel makes its people in the page itself; a try-out gym has made-up members, whose posts come from nowhere: its page shows the empty state.

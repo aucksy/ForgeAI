@@ -85,7 +85,8 @@ Found right by the critic: kg without body weight, the limits of a day, names an
 | A | A workout that the gym removed, or that two reports hid, came back by "off and on" or "delete and save again" | Repaired: an empty row holds its place for 7 days (D1.6). Test block "back" |
 | B | The ids of blocks were 1, 2, 3 | Repaired: random |
 | C | One person counted as two reporters after a change of branch | Repaired: counted by number, kept only as a hash |
-| D | A stop stayed for ever after the person was deleted from the list | Repaired: goes in the night, as a block does |
+| D | A stop stayed for ever after the person was deleted from the list | Repaired: goes in the night, as a block does. A stop by MettleUp stays |
+| A2 | Second read, of the repairs: a post with ONE open report still came back as a new one | Repaired the same way |
 | E | More than about 2,000 sharing people in one gym: the old list, a very large save and the night can become slow | Not for tomorrow. Before a gym has 1,000 sharing people: time the old list and one save of 2,000 plans |
 
 **Words, 31 Dec:** a fresh reader got only the words, no plan and no code (Gemini has no credit). 20 of 35 lines were clear. 14 of the other 15 and 2 of the clear ones have better words now (D2.5, D2.4, D3.2 to D3.5; tasks 3.6, 3.11). Two of them promised too much: "Other members see nothing about you" (older apps still show numbers without a name) and "Your posts are deleted" (likes and the photo go too). Kept, with the reason: "You will not see each other in Feed and in the ranking", because the name stands in the title over it.

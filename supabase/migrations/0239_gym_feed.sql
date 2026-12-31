@@ -414,19 +414,26 @@ create or replace function public._feed_page(p_me public.gym_feed_people, p_day 
 $$;
 
 -- ================================================================== [1.3] keeping gym_feed_people true
--- What the gym, MettleUp or two reports took away does not come back by "off and on" or by "delete and save again": while the
--- workout could still be posted (7 days), an empty row holds its place, as after "Hide from the Gym feed". p_workout null: all.
+-- Removed by the gym or MettleUp, hidden by two reports, or with a report that nobody answered yet.
+create or replace function public._feed_taken(p_q public.gym_feed_posts) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select p_q.removed_at is not null or p_q.hidden_at is not null
+      or exists (select 1 from public.gym_feed_reports r where r.kind = 'post' and r.post_id = p_q.post_id and r.decided_at is null)
+$$;
+
+-- Such a post does not come back as a new one by "off and on" or by "delete and save again": while the workout could still be
+-- posted (7 days), an empty row holds its place, as after "Hide from the Gym feed". p_workout null: all.
 create or replace function public._feed_hold(p_member uuid, p_workout text) returns int
   language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
   delete from public.gym_feed_likes l using public.gym_feed_posts q
    where q.post_id = l.post_id and q.member_id = p_member and (p_workout is null or q.workout_id = p_workout)
-     and (q.removed_at is not null or q.hidden_at is not null) and q.day >= public._feed_today() - 7;
+     and q.day >= public._feed_today() - 7 and public._feed_taken(q);
   update public.gym_feed_posts q
      set kept_at = coalesce(q.kept_at, now()), name = '', muscles = '', body = '', sum = null, minutes = 0, kg = 0, records = 0, v = q.v + 1
    where q.member_id = p_member and (p_workout is null or q.workout_id = p_workout)
-     and (q.removed_at is not null or q.hidden_at is not null) and q.day >= public._feed_today() - 7;
+     and q.day >= public._feed_today() - 7 and public._feed_taken(q);
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -440,7 +447,7 @@ begin
   delete from public.gym_feed_people where member_id = p_member;
   delete from public.gym_feed_likes where member_id = p_member;
   delete from public.gym_feed_posts q where q.member_id = p_member
-     and not (p_hold and q.kept_at is not null and (q.removed_at is not null or q.hidden_at is not null) and q.day >= public._feed_today() - 7);
+     and not (p_hold and q.kept_at is not null and q.day >= public._feed_today() - 7 and public._feed_taken(q));
   delete from public.member_push_notes where member_id = p_member and kind = 'feed_like' and done_at is null;
   perform public._feed_like_notes(told);   -- a waiting pop-up of somebody else that names this member
 end $$;
@@ -590,10 +597,11 @@ begin
     delete from public.gym_feed_posts q where q.gym_id = p_gym
        and (q.removed_at < now() - interval '30 days'
             or (not exists (select 1 from public.gym_feed_people p where p.member_id = q.member_id)
-                and not (q.kept_at is not null and (q.removed_at is not null or q.hidden_at is not null) and q.day >= today - 7)));
+                and not (q.kept_at is not null and q.day >= today - 7 and public._feed_taken(q))));
     delete from public.gym_feed_blocks b where (b.by_gym = p_gym and public._feed_unlisted(b.by_gym, b.by_roster, b.by_phone))
                                             or (b.of_gym = p_gym and public._feed_unlisted(b.of_gym, b.of_roster, b.of_phone));
-    delete from public.gym_feed_stops s where s.gym_id = p_gym and public._feed_unlisted(s.gym_id, s.roster_id, s.phone);
+    -- A stop by MettleUp stays: the desk could lift it by deleting the person and adding them again.
+    delete from public.gym_feed_stops s where s.gym_id = p_gym and s.by_side = 'gym' and public._feed_unlisted(s.gym_id, s.roster_id, s.phone);
     -- Hidden by reports that are gone (180 days, or the person who reported deleted the account): nobody could show it again.
     perform set_config('forgeai.hq', 'on', true);
     update public.gym_feed_posts q set hidden_at = null where q.gym_id = p_gym and q.hidden_at is not null

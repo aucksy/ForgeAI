@@ -836,6 +836,8 @@ begin
   update public.crm_records set deleted = true where gym_id = g and id = 'd-x'; perform public._feed_tidy(g); got := got || ' ' || pg_temp.f_counts(g);
   update public.crm_records set deleted = true where gym_id = g and id = 'd-x2'; perform public._feed_tidy(g);
   fails := fails || pg_temp.f_is('deletes stop', got || ' ' || pg_temp.f_counts(g), '0/0/0/0/1/0/1 0/0/0/0/1/0/1 0/0/0/0/0/0/1');
+  insert into public.gym_feed_stops(gym_id, roster_id, by_side, reason, phone) values (g, 'd-x', 'hq', 'test', '9829022689'); perform public._feed_tidy(g);
+  fails := fails || pg_temp.f_is('deletes stop by MettleUp', pg_temp.f_counts(g), '0/0/0/0/1/0/1');
   fails := fails || pg_temp.f_is('deletes no fault', (select string_agg(distinct s.fn || ' ' || s.state, ',') from public.server_faults s where s.fn like '%feed%' and s.fn <> '_feed_list_changed'), null);
   insert into t239 values (fails, 0);
 exception when others then get stacked diagnostics fails_at = pg_exception_context;
@@ -889,10 +891,21 @@ begin
   -- One person who reports from two branches is one person; a second person hides it.
   p1 := pg_temp.f_post('b-e', 'e1', 0); perform pg_temp.f_report('b-c', 'post', p1);
   c2 := pg_temp.f_person(g2, 'b-c2', 'Chitra Sen', '9829022502'); perform pg_temp.f_on('b-c2');
-  got := pg_temp.f_report('b-c2', 'post', p1) || (select count(*) from public.gym_feed_reports where post_id = p1) || pg_temp.f_has(d, p1);
-  got := got || pg_temp.f_report('b-d', 'post', p1) || (select (hidden_at is not null)::text from public.gym_feed_posts where post_id = p1);
+  got := pg_temp.f_report('b-c2', 'post', p1);   -- the call and the look in two steps: one statement would read the rows as they were before
+  got := got || (select count(*) from public.gym_feed_reports where post_id = p1) || pg_temp.f_has(d, p1);
+  got := got || pg_temp.f_report('b-d', 'post', p1);
+  got := got || (select (hidden_at is not null)::text from public.gym_feed_posts where post_id = p1);
   fails := fails || pg_temp.f_is('back one reporter', got, '{"saved": true}2true{"saved": true}true');
   fails := fails || pg_temp.f_is('back no number in clear', (select string_agg(distinct (reporter_who ~ '^[0-9a-f]{32}$')::text, ',') from public.gym_feed_reports where post_id = p1), 'true');
+
+  -- One report that nobody answered: off and on, or delete and save again, makes no new post; "Show" brings the old one back
+  -- with its report, and only the one who reported does not see it.
+  p2 := pg_temp.f_post('b-e', 'e2', 1); perform pg_temp.f_report('b-c', 'post', p2);
+  perform public.member_feed_off('t239-b-e'); perform pg_temp.f_on('b-e');
+  got := split_part(pg_temp.f_send('b-e', pg_temp.f_item('put', 'e2', 1)), ' ', 1); got := got || ' ' || pg_temp.f_has(d, p2);
+  got := got || ' ' || split_part(pg_temp.f_send('b-e', pg_temp.f_item('show', 'e2', 1)), ' ', 1);
+  update public.gym_feed_posts set show_at = now() - interval '1 minute' where post_id = p2;
+  fails := fails || pg_temp.f_is('back one report', concat_ws(' ', got, pg_temp.f_has(d, p2), pg_temp.f_has(c, p2)), 'kept false ok true false');
 
   -- The ids of blocks are random, not 1, 2, 3.
   perform public.member_feed_block('t239-b-c', pg_temp.f_person_id(d)); perform public.member_feed_block('t239-b-c', pg_temp.f_person_id(e)); perform public.member_feed_block('t239-b-d', pg_temp.f_person_id(e));
