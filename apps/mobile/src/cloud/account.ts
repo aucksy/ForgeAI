@@ -406,6 +406,10 @@ export async function deleteAccount(): Promise<'deleted' | 'kept'> {
     resume();
     throw new AccountError(copyFailureWords(r.failure), `member_account_delete: ${r.failure}`);
   }
+  // F153: the server deleted the feed's data with the account; the phone's copy and the photos go too. Nothing waits for it.
+  void import('@/shop/feed/feedStore')
+    .then((m) => m.forgetFeed())
+    .catch((e: unknown) => console.warn('[account] the feed could not be forgotten', e));
   try {
     // The copy is gone on the server: this phone's record of it means nothing now.
     await forgetAccountHere();
