@@ -88,7 +88,7 @@ async function pushBoardLater(trigger: 'workout' | 'start' | 'active'): Promise<
   }
 }
 
-/** F153: the switches of the old ranking end at the start (feedOldSwitches.ts). Never throws, never waited on. */
+/** F153: the switches of the old ranking end at the start or a return (feedOldSwitches.ts). Never throws, never waited on. */
 async function endOldSwitchesLater(): Promise<void> {
   try {
     await (await import('@/shop/feed/feedOldSwitches')).endOldSwitches();
@@ -217,6 +217,8 @@ export function startPhoneSync(): void {
       void refreshReminders();
       void retryOwedLater();
       void readWeightsLater();
+      // Android can stay open for days: a yes that did not come at the start is asked for again.
+      void endOldSwitchesLater();
       // R-133: back in the app: a name switch the gym has not heard yet is sent again.
       void pushBoardLater('active');
       void tellFeed((f) => f.wake());

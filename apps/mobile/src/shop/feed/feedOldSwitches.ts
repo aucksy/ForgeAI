@@ -1,8 +1,9 @@
 /**
- * F153: the end of the two switches of the old ranking, at each start of the app until the server said yes (design D3.3).
+ * F153: the end of the two switches of the old ranking, at each start of the app and each return to it, until the server said
+ * yes (design D3.3).
  *  - "Show my name on my gym's leaderboard" on, or its change not told yet: the day totals go at once, with the name off.
  *  - "Let my gym mates see my workouts" on, or its change not told yet: the server deletes what was shared in the old way.
- * A setting is cleared only after a yes; a failure tries again at the next start. The new switch of the feed is not touched.
+ * A setting is cleared only after a yes; a failure tries again at the next start or return. The new switch of the feed is not touched.
  */
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
@@ -49,15 +50,22 @@ const real: OldSwitchParts = {
   },
 };
 
+/** What is asked right now: a return to the app does not ask a second time. */
+const asking = new Set<string>();
+
 async function end(what: string, ask: () => Promise<boolean>, clear: () => void): Promise<void> {
+  if (asking.has(what)) return;
+  asking.add(what);
   try {
     if (await ask()) clear();
   } catch (e) {
     console.warn(`[feed] the old switch was not ended: ${what}`, e);
+  } finally {
+    asking.delete(what);
   }
 }
 
-/** Called one time at each start (phoneSync.ts). Never throws. */
+/** Called at each start and each return to the app (phoneSync.ts). Never throws. */
 export async function endOldSwitches(parts: OldSwitchParts = real): Promise<void> {
   try {
     const { key, name, mates } = await parts.read();

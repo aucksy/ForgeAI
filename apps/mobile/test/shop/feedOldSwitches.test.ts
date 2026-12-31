@@ -6,8 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => {
   const mem = new Map<string, string>();
+  const back: ((s: string) => void)[] = [];
   const store = { getItem: async (k: string) => mem.get(k) ?? null, setItem: async (k: string, v: string) => void mem.set(k, v), removeItem: async (k: string) => void mem.delete(k) };
-  return { mem, native: { default: store, AppState: { addEventListener: () => ({ remove: () => undefined }) } }, asked: [] as string[], board: 'ok', stop: 'ok' };
+  return { mem, native: { default: store, AppState: { addEventListener: (_: string, f: (s: string) => void) => (back.push(f), { remove: () => undefined }) } }, asked: [] as string[], back, board: 'ok', stop: 'ok' };
 });
 vi.mock('react-native', () => h.native);
 vi.mock('@react-native-async-storage/async-storage', () => h.native);
@@ -106,6 +107,19 @@ describe('the old switches end at the start', () => {
     expect(await four()).toEqual(OFF);
   });
 
+  it('no yes at the start: a return to the app asks again, and a second return in the same moment does not', async () => {
+    await saved(ON);
+    h.stop = 'offline';
+    await start();
+    h.asked = [];
+    h.stop = 'ok';
+    h.back.at(-1)!('active');
+    h.back.at(-1)!('active');
+    await settle();
+    expect(h.asked.filter((x) => x.startsWith('stop'))).toEqual(['stop key-1']);
+    expect(await four()).toEqual(OFF);
+  });
+
   it('one of the two fails: only that one is asked again', async () => {
     await saved(ON);
     h.stop = 'offline';
@@ -128,11 +142,12 @@ describe('the old switches end at the start', () => {
   });
 
   it('the new switch stays off', async () => {
-    const { useFeedStore } = await import('@/shop/feed/feedStore');
-    const before = JSON.stringify(useFeedStore.getState());
     await saved(ON);
     await start();
-    expect(JSON.stringify((await import('@/shop/feed/feedStore')).useFeedStore.getState())).toBe(before);
+    // Not the whole store: the feed also writes down in which gym the phone is, at its own moment.
+    const { on, state, outbox } = (await import('@/shop/feed/feedStore')).useFeedStore.getState();
+    expect({ on, state, outbox }).toEqual({ on: null, state: null, outbox: [] });
+    expect(await four()).toEqual(OFF);
   });
 });
 
