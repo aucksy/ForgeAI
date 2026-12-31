@@ -452,7 +452,7 @@ Every tap target is 48 high.
 
 **Switch card** (`ShareSwitchCard`, state `off`), first thing under the tabs in Feed, one `Card`, nothing else on the page:
 1. `ToggleRow` "Share my workouts with gym mates", caption "They see your name, profile and workouts. You see theirs." One tap turns it on; no second question. While the server works, the switch shows its new place and cannot be tapped; a failure puts it back and shows under it "We couldn't turn it on. Please try again."
-2. One muted line: "12 people at Iron House share." / 1: "1 person at Iron House shares." / 0: "Be the first at Iron House to share."
+2. One muted line: "12 people at Iron House share their workouts." / 1: "1 person at Iron House shares workouts." / 0: "Be the first at Iron House to share."
 3. One fold row, closed at the start, 48 high, chevron down or up: "What gym mates see about you". Open:
    - the short example card with the newest workout (7 days): face, name, workout name, the three numbers, the muscle figure; without one: name and photo with "Your next workout will be your first post.";
    - the switch "Show my photo", only when the member has a photo; on at the start;
