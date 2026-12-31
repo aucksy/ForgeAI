@@ -66,6 +66,7 @@ appId: com.mettleup.app
     env:
       FIND: '^Add 5 kilograms to .*'
 - takeScreenshot: rel-r1414-5-plus-5
+# keyboard-up: the button "Add 5 kilograms" stands on the keyboard, seen right above
 - hideKeyboard
 # Regression: the standard set again, and the weight is as before.
 - runFlow: xc-sub-back-to-tabs.yaml

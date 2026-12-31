@@ -33,15 +33,17 @@ appId: com.mettleup.app
     commands:
       - tapOn: "^Stay at .+$"
       - runFlow: sub-leave-gym.yaml
-      # in-view: the "Leave <gym>?" question is a sheet over the page; its button is scrolled to below
+      # in-view: the "Leave <gym>?" question is a sheet over the page
       - extendedWaitUntil:
           visible: 'Leave .+\?'
           timeout: 15000
       # As brand-theme.yaml: an open or ready order turns the button into "Cancel order and leave" / "Leave anyway".
-      - scrollUntilVisible:
-          element: "^Leave gym$|^Cancel order and leave$|^Leave anyway$"
-          centerElement: true
-          timeout: 40000
+      # TF-617: never centred. The question is a small sheet: the swipe that centres its button starts above the sheet
+      # and closes it.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Leave gym$|^Cancel order and leave$|^Leave anyway$'
       - tapOn: "^Leave gym$|^Cancel order and leave$|^Leave anyway$"
       # Release A: in no gym, Settings offers "Join your gym" (a branded gym's app redraw ends first).
       - extendedWaitUntil:
