@@ -43,20 +43,50 @@ create or replace function pg_temp.t236_line(p_key text, p_ch uuid, p_member uui
     from jsonb_array_elements(public.owner_challenges(p_key)->'challenges') c, jsonb_array_elements(c->'hitters') h
    where c->>'id' = p_ch::text and h->>'memberId' = p_member::text
 $$;
+-- A gym of p_n members, each with 12 days, and its challenge. -> challenge id
+create or replace function pg_temp.t236_crowd(p_gym uuid, p_tag text, p_phone text, p_n int) returns uuid language plpgsql as $$
+declare td date := (now() at time zone 'Asia/Kolkata')::date; c uuid;
+begin
+  insert into public.crm_records(gym_id, kind, id, data, version)
+    select p_gym, 'member', 'b-' || i, jsonb_build_object('fullName', 'Big' || i || ' Test', 'phone', p_phone || to_char(i, 'FM00000')), 1 from generate_series(1, p_n) i;
+  insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash, roster_id)
+    select p_gym, 'Big' || i || ' Test', '+91' || p_phone || to_char(i, 'FM00000'), now(), public._hash_key(p_tag || i), 'b-' || i from generate_series(1, p_n) i;
+  insert into public.gym_member_days(gym_id, member_id, day, workouts, kg)
+    select p_gym, m.member_id, td - k, 1, 10 from public.gym_members m, generate_series(1, 12) k where m.gym_id = p_gym;
+  insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (p_gym, 'Big', 'workouts', 12, td - 12, td + 5, 7) returning id into c;
+  return c;
+end $$;
+-- The shortest of three times, in ms (TF-645). A machine that is slow for one moment does not count. The first call loads the functions.
+create or replace function pg_temp.t236_best(p_sql text) returns numeric language plpgsql as $$
+declare t0 timestamptz; took numeric; best numeric;
+begin
+  execute p_sql;
+  for i in 1..3 loop
+    t0 := clock_timestamp(); execute p_sql; took := round((extract(epoch from clock_timestamp() - t0) * 1000)::numeric, 1);
+    best := least(best, took);
+  end loop;
+  return best;
+end $$;
+-- Four times the people: about 4 times the time is right, 16 times is "each person with each person". More than 8 times = a fault.
+create or replace function pg_temp.t236_grows(p_label text, p_quarter numeric, p_all numeric) returns text language sql as $$
+  select case when p_all > 8 * greatest(p_quarter, 0.1) then format(' %s: %s ms, for a quarter of the members %s ms', p_label, p_all, p_quarter) else '' end
+$$;
 
 do $$
 declare
-  g uuid; g2 uuid; g3 uuid; s uuid; own constant text := 't236-owner'; desk constant text := 't236-desk'; own2 constant text := 't236-owner2'; own3 constant text := 't236-owner3';
+  g uuid; g2 uuid; g3 uuid; g4 uuid; s uuid; own constant text := 't236-owner'; desk constant text := 't236-desk'; own2 constant text := 't236-owner2'; own3 constant text := 't236-owner3'; own4 constant text := 't236-owner4';
   td date := (now() at time zone 'Asia/Kolkata')::date;
   c4row public.gym_challenges;
-  fails text := ''; checks int := 0; r jsonb; q jsonb; c1 uuid; c2 uuid; c3 uuid; c4 uuid; n int; ms numeric; t0 timestamptz;
+  fails text := ''; checks int := 0; r jsonb; q jsonb; c1 uuid; c2 uuid; c3 uuid; c4 uuid; n int; t0 timestamptz;
+  look4 numeric; look numeric; list4 numeric; list_all numeric; today4 numeric; today numeric;
   asha uuid; bina uuid; late uuid; p1 uuid; p2 uuid; dad uuid; kid uuid; old1 uuid; new1 uuid; h1 uuid; h2 uuid;
   pass uuid; both_ uuid; mark uuid; ended uuid; k uuid; def text;
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T236 Gym', 'T236GA', 1) returning gym_id into g;
   insert into public.gyms(name, join_code, crm_version) values ('T236 Two', 'T236GB', 1) returning gym_id into g2;
   insert into public.gyms(name, join_code, crm_version) values ('T236 Big', 'T236GC', 1) returning gym_id into g3;
-  insert into public.gym_owner_keys(gym_id, key_hash) values (g, public._hash_key(own)), (g2, public._hash_key(own2)), (g3, public._hash_key(own3));
+  insert into public.gyms(name, join_code, crm_version) values ('T236 Quarter', 'T236GD', 1) returning gym_id into g4;
+  insert into public.gym_owner_keys(gym_id, key_hash) values (g, public._hash_key(own)), (g2, public._hash_key(own2)), (g3, public._hash_key(own3)), (g4, public._hash_key(own4));
   insert into public.gym_staff(gym_id, name, phone, role) values (g, 'Ravi', '9876523601', 'staff') returning staff_id into s;
   insert into public.gym_sessions(staff_id, key_hash) values (s, public._hash_key(desk));
 
@@ -330,20 +360,18 @@ begin
   update public.gym_offers set stopped_at = now() where gym_id = g2;
   checks := checks + 1; fails := fails || pg_temp.t236_is('6stopped', public.owner_challenges(own2)->>'offerRuns', 'false');
 
-  -- ---------------------------------------------------------------- 7. a gym of 1,000, each with 12 days. The bounds are for a slow test machine.
-  insert into public.crm_records(gym_id, kind, id, data, version)
-    select g3, 'member', 'b-' || i, jsonb_build_object('fullName', 'Big' || i || ' Test', 'phone', '98292' || to_char(i, 'FM00000')), 1 from generate_series(1, 1000) i;
-  insert into public.gym_members(gym_id, name, checkin_phone, phone_checked_at, key_hash, roster_id)
-    select g3, 'Big' || i || ' Test', '+9198292' || to_char(i, 'FM00000'), now(), public._hash_key('t236-big-' || i), 'b-' || i from generate_series(1, 1000) i;
-  insert into public.gym_member_days(gym_id, member_id, day, workouts, kg)
-    select g3, m.member_id, td - k2, 1, 10 from public.gym_members m, generate_series(1, 12) k2 where m.gym_id = g3;
-  insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g3, 'Big', 'workouts', 12, td - 12, td + 5, 7) returning id into c4;
+  -- ---------------------------------------------------------------- 7. a gym of 1,000, each with 12 days, beside a gym of 250. The cloud
+  -- machines are not equally fast, so the big gym is compared with the small one on the same machine, never with a number of ms.
+  c4 := pg_temp.t236_crowd(g3, 't236-big-', '98292', 1000);
+  perform pg_temp.t236_crowd(g4, 't236-qtr-', '98293', 250);
   -- As the live database does by itself after many new rows: count them, so the plans fit the size.
   analyze public.crm_records; analyze public.gym_members; analyze public.gym_member_days;
-  t0 := clock_timestamp(); q := public.member_board('t236-big-500')->'challenge'; ms := extract(epoch from clock_timestamp() - t0) * 1000;
-  checks := checks + 2; fails := fails || pg_temp.t236_is('7look', q->>'myValue', '12') || case when ms < 300 then '' else ' 7slowLook:' || round(ms) end;
-  t0 := clock_timestamp(); r := public.owner_challenges(own3)->'challenges'->0; ms := extract(epoch from clock_timestamp() - t0) * 1000;
-  checks := checks + 2; fails := fails || pg_temp.t236_is('7owner', (r->>'entrants') || '/' || jsonb_array_length(r->'hitters'), '1000/1000') || case when ms < 1500 then '' else ' 7slowOwner:' || round(ms) end;
+  look4 := pg_temp.t236_best($q$select public.member_board('t236-qtr-100')$q$); look := pg_temp.t236_best($q$select public.member_board('t236-big-500')$q$);
+  q := public.member_board('t236-big-500')->'challenge';
+  checks := checks + 2; fails := fails || pg_temp.t236_is('7look', q->>'myValue', '12') || pg_temp.t236_grows('7slowLook', look4, look);
+  list4 := pg_temp.t236_best(format('select public.owner_challenges(%L)', own4)); list_all := pg_temp.t236_best(format('select public.owner_challenges(%L)', own3));
+  r := public.owner_challenges(own3)->'challenges'->0;
+  checks := checks + 2; fails := fails || pg_temp.t236_is('7owner', (r->>'entrants') || '/' || jsonb_array_length(r->'hitters'), '1000/1000') || pg_temp.t236_grows('7slowOwner', list4, list_all);
   -- Too slow somewhere: say which part (ms): the ranking (0037), one person, all persons, the winners, one look at the free days.
   if fails like '%7slow%' then
     select * into c4row from public.gym_challenges where id = c4;
@@ -354,11 +382,13 @@ begin
     t0 := clock_timestamp(); perform * from public._challenge_hitters(c4row); fails := fails || ' winners ' || round(extract(epoch from clock_timestamp() - t0) * 1000);
     t0 := clock_timestamp(); perform public._challenge_can_add(c4row, p1); fails := fails || ' canAdd ' || round(extract(epoch from clock_timestamp() - t0) * 1000) || ']';
   end if;
-  update public.gym_challenges set goal = 13, ends_on = td - 1 where id = c4;
-  update public.gym_member_days d set workouts = 2 from public.gym_members m where m.member_id = d.member_id and m.gym_id = g3 and d.day = td - 1 and m.roster_id in (select 'b-' || i from generate_series(1, 50) i);
-  perform public.owner_challenges(own3);
-  t0 := clock_timestamp(); r := public.owner_offers(own3); ms := extract(epoch from clock_timestamp() - t0) * 1000;
-  checks := checks + 2; fails := fails || pg_temp.t236_is('7today', r->>'challengeWinners', '50') || case when ms < 500 then '' else ' 7slowToday:' || round(ms) end;
+  update public.gym_challenges set goal = 13, ends_on = td - 1 where gym_id in (g3, g4);
+  -- 50 winners in the big gym, 12 in the small one.
+  update public.gym_member_days d set workouts = 2 from public.gym_members m where m.member_id = d.member_id and d.day = td - 1
+     and ((m.gym_id = g3 and m.roster_id in (select 'b-' || i from generate_series(1, 50) i)) or (m.gym_id = g4 and m.roster_id in (select 'b-' || i from generate_series(1, 12) i)));
+  perform public.owner_challenges(own3); perform public.owner_challenges(own4);
+  today4 := pg_temp.t236_best(format('select public.owner_offers(%L)', own4)); today := pg_temp.t236_best(format('select public.owner_offers(%L)', own3));
+  checks := checks + 2; fails := fails || pg_temp.t236_is('7today', (public.owner_offers(own3)->>'challengeWinners') || '/' || (public.owner_offers(own4)->>'challengeWinners'), '50/12') || pg_temp.t236_grows('7slowToday', today4, today);
 
   -- ---------------------------------------------------------------- 8. who may call
   checks := checks + 1; fails := fails || pg_temp.t236_is('8closed', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
@@ -366,5 +396,5 @@ begin
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), null);
   checks := checks + 1; fails := fails || pg_temp.t236_is('8job', (select string_agg(schedule || ' ' || command, ',') from cron.job where jobname = 'mettleup-challenge-winners'), '*/10 6-14 * * * select public.challenge_winners_run()');
 
-  if fails = '' then raise exception 'RESULT PASS (% checks)', checks; else raise exception 'RESULT FAIL:%', fails; end if;
+  if fails = '' then raise exception 'RESULT PASS (% checks). 1,000 members beside 250, in ms: one look % and %, the owner % and %, Today % and %', checks, look, look4, list_all, list4, today, today4; else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;
