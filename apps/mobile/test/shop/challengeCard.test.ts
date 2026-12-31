@@ -126,7 +126,7 @@ describe('the challenge card', () => {
   it('a kg challenge says what counts while it runs; a challenge that counts visits shows visits', async () => {
     h.board = () => says({ measure: 'kg', goal: 60_000, myValue: 41_200 });
     const p = await open();
-    expect(words(p)).toMatch(/41,200 of 60,000 kg · ends 31 Dec\|Your number here counts the weight on the bar/);
+    expect(words(p)).toMatch(/41,200 of 60,000 kg · ends 31 Dec\|This number is weight × reps/);
     h.board = () => says({ measure: 'checkins', goal: 12, myValue: 5 });
     await p.redraw(el(ChallengeCard, { link, refreshKey: 1 } as never));
     expect(words(p)).toBe('16 workouts in December|5 of 12 visits · ends 31 Dec');

@@ -124,7 +124,7 @@ export function blockToo(name: string): string {
 
 /** The question before a block. */
 export function blockAsk(name: string): { title: string; body: string } {
-  return { title: `Block ${name}?`, body: `You will not see each other in Feed and in the ranking. We do not tell ${stop(name)}` };
+  return { title: `Block ${name}?`, body: `You will not see each other in Feed and in the ranking. We do not tell ${stop(name)} You can unblock them in Gym feed settings.` };
 }
 
 /** A post of this member was removed: by the gym's team or by MettleUp. */
@@ -250,7 +250,7 @@ export const FEED_WORDS = {
   /** The question before an own workout is hidden. */
   hide: {
     title: 'Hide this workout?',
-    body: 'Gym mates will not see it, and its likes are deleted. It stays in your own app.',
+    body: 'Gym mates will not see it, and its likes are deleted. It stays in your own app. You can share it again.',
     yes: 'Hide',
     no: 'Cancel',
   },

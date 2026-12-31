@@ -186,7 +186,7 @@ describe('report', () => {
     expect(all(p)).not.toContain('Push 11');
     await p.tap('Block Asha R. too');
     await later(300);
-    expect(all(p)).toContain('Block Asha R.?|You will not see each other in Feed and in the ranking. We do not tell Asha R.');
+    expect(all(p)).toContain('Block Asha R.?|You will not see each other in Feed and in the ranking. We do not tell Asha R. You can unblock them in Gym feed settings.');
   });
 
   it('a second report of the same: "We have your report."; a post that is gone: the thanks', async () => {
