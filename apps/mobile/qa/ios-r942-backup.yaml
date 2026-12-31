@@ -165,11 +165,13 @@ appId: com.mettleup.app
 # in-view: the title of the same card; the page says one thing only
 - assertNotVisible: "^Sign in again(, .*)?$"
 - takeScreenshot: ios-r942-05-settings-good-${TAG}
+# TF-644 (R-1277): the page above says "Backed up" for about 8 seconds only. Then the app tries a copy, the stand-in member
+# has no real sign-in, and the page rightly says "Sign in again" before the 25 seconds end. So both words are right here.
 - openLink: "mettleup://qa-backup?lost=1&after=25"
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
-      WAIT: ".*Backed up with your phone number ending in 43[.].*"
+      WAIT: ".*Backed up with your phone number ending in 43[.].*|^Sign in again(, .*)?$"
 # in-view: the account card's title sits at the top of the screen
 - extendedWaitUntil:
     visible: "^Sign in again(, .*)?$"
