@@ -58,6 +58,11 @@ begin
   -- 6. After leaving: refused as before.
   update public.gym_members set left_at = now() where member_id = b;
   checks := checks + 1; fails := fails || pg_temp.t225_is('6left', pg_temp.t225_run('select public.member_mate_board(''t225-bina'')'), 'BAD_KEY');
+  -- The way the app does it: the server also changes the key, so the old key opens nothing at all.
+  update public.gym_members set left_at = null where member_id = b;
+  perform public.member_leave('t225-bina');
+  checks := checks + 1; fails := fails || pg_temp.t225_is('6leftboard', pg_temp.t225_run('select public.member_board(''t225-bina'')'), 'BAD_KEY');
+  checks := checks + 1; fails := fails || pg_temp.t225_is('6leftprofile', pg_temp.t225_run(format('select public.member_mate_profile(%L, %L)', 't225-bina', id)), 'BAD_KEY');
   -- 7. The two helpers are not callable from outside; the three doors still are.
   checks := checks + 1; fails := fails || pg_temp.t225_is('7grants', (select coalesce(string_agg(has_function_privilege('anon', p.oid, 'execute')::text || has_function_privilege('authenticated', p.oid, 'execute')::text, ','), 'none')
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('_sees_gym_mates', '_board_for')), 'falsefalse,falsefalse');

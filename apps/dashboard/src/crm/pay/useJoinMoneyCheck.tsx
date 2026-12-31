@@ -10,7 +10,7 @@ import { firstName } from '../logic/decline';
 import { JOIN_MONEY_WORDS } from '../logic/joinPay';
 import type { Enquiry } from '../types';
 import { JoinMoneySheet, type JoinMoneySheetKind } from '../ui/JoinMoneySheet';
-import { askRow } from '../ui/openRequest';
+import { askRow, formIsOpen } from '../ui/openRequest';
 import { navigate } from '../ui/router';
 import { closeAfterAll, heldMoneyStep, joinMoneyStep, type JoinMoneyAnswer } from './joinMoneyStep';
 import { cancelRequest, type JoinPay } from './payApi';
@@ -72,14 +72,16 @@ export function useJoinMoneyCheck(o: {
   const settle = (enquiry: Enquiry, go: Go, answer: JoinMoneyAnswer, again: boolean) => {
     const { place, tell } = live.current;
     const sheet = (kind: JoinMoneySheetKind) => setAsk({ enquiry, go, kind, again, checking: false });
-    if (answer === 'unsure') return sheet('unsure');
+    // R-1415: the desk opened another form while the payments were read: it is not covered. The row says "Make member" again.
+    const busyElsewhere = place === 'today' && !again && formIsOpen();
+    if (answer === 'unsure') return busyElsewhere ? undefined : sheet('unsure');
     if (answer === 'says' && place === 'enquiries') return sheet('says');
     if (answer === 'paid' && place === 'enquiries') return sheet('paid');
     setAsk(null);
     if (answer === 'failed') return tell(t('Could not check their online payment. Check your internet and try again.'));
     if (place === 'today' && (answer === 'paid' || answer === 'test')) return tell(t('{name} has just paid online. Tap Approve instead.', { name: enquiry.name }));
     if (place === 'today' && answer === 'says') return tell(t(JOIN_MONEY_WORDS.saysToday, { name: enquiry.name }));
-    return go(undefined);
+    return busyElsewhere ? undefined : go(undefined);
   };
   /** The company was slow: money that came in is told also when the question stands already. */
   const lateFor = (mine: number, enquiry: Enquiry, go: Go) => (answer: JoinMoneyAnswer) => {

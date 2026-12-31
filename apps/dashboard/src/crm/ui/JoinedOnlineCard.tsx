@@ -260,6 +260,10 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
     if (!join.paid && !join.trial && canApprove(joinPayFor(enquiry.id, known))) return; // they paid: the row shows "Approve" now
     go();
   };
+  /** R-1415: the payments were read first, and the desk may have opened another form by then: that form is not covered. */
+  const openIfFree = (show: () => void) => {
+    if (!formIsOpen()) show();
+  };
   /** At "Yes, decline": read once more, so money that came in while the box was open is never declined unseen. */
   const beforeDecline = async (row: OnlineJoin, shown: boolean, paidWords: string = DECLINE_WORDS.paidJustNow) => {
     if (!mayPay) return;
@@ -434,7 +438,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                       <Button
                         needsInternet
                         disabled={waits !== null}
-                        onClick={() => void whenPaysKnown(row, true, () => void closeRequest(row, closable))}
+                        onClick={() => void whenPaysKnown(row, true, () => openIfFree(() => void closeRequest(row, closable)))}
                         data-testid="join-close"
                         ariaLabel={t('Close the request of {name}', { name: enquiry.name })}
                       >
@@ -446,7 +450,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                         variant="ghost"
                         needsInternet
                         disabled={waits !== null}
-                        onClick={() => void whenPaysKnown(row, false, () => setLater(enquiry))}
+                        onClick={() => void whenPaysKnown(row, false, () => openIfFree(() => setLater(enquiry)))}
                         data-testid="join-later"
                         ariaLabel={t('Call {name} later', { name: enquiry.name })}
                       >
@@ -459,7 +463,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                         tone="danger"
                         needsInternet
                         disabled={waits !== null}
-                        onClick={() => void whenPaysKnown(row, true, () => setDeclining(row))}
+                        onClick={() => void whenPaysKnown(row, true, () => openIfFree(() => setDeclining(row)))}
                         data-testid="join-decline"
                         ariaLabel={t('Decline {name}’s request', { name: enquiry.name })}
                       >
