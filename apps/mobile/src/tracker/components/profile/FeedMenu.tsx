@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { tell } from '@/lib/tell';
+import { useFeedRow } from '@/shop/feed/feedEnds';
 import { color, space, type } from '@/theme/tokens';
 
 import { useWorkoutActions } from '../../lib/useWorkoutActions';
@@ -40,6 +41,8 @@ export function FeedMenu({ request, onClose, onDeleted }: { request: FeedMenuReq
   const [failed, setFailed] = useState(false);
   const [sharing, setSharing] = useState(false);
   const figure = useTrackerPrefs((s) => s.bodyFigure);
+  // F153: hide it from the Gym feed, or share it again.
+  const feedRow = useFeedRow(data?.session.id, data?.session.dateISO);
   const scene = useMemo(() => (data ? workoutShareScene({ ...workoutShareInput(data), figure }) : null), [data, figure]);
 
   // HI-13: a failed action says so (a card has no room under it, so the app's own sheet does).
@@ -125,6 +128,7 @@ export function FeedMenu({ request, onClose, onDeleted }: { request: FeedMenuReq
                   onPress={() => close(() => void actions.onEdit(data))}
                 />
                 {shareRows}
+                {feedRow ? <SheetRow label={feedRow.label} leading={<Glyph name="gym" size={20} color={color.accent} />} onPress={() => close(feedRow.press)} /> : null}
                 <SheetRow
                   label="Delete workout"
                   danger

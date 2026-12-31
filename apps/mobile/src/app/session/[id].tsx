@@ -16,6 +16,7 @@ import { goBack } from '@/lib/goBack';
 import { navigateOnce } from '@/lib/guardedAction';
 import { useLoad } from '@/lib/useLoad';
 import { useUnits } from '@/lib/useUnits';
+import { useFeedRow } from '@/shop/feed/feedEnds';
 import { color, radius, space } from '@/theme/tokens';
 
 import type { Folder } from '@/tracker/db/folderRepo';
@@ -86,6 +87,8 @@ export default function SessionDetailScreen() {
   const [menu, setMenu] = useState<'menu' | 'share' | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [sharing, setSharing] = useState(false);
+  // F153: hide it from the Gym feed, or share it again.
+  const feedRow = useFeedRow(data?.session.id, data?.session.dateISO);
   // v0.25.1: the body figure chosen in Settings → Units.
   const figure = useTrackerPrefs((s) => s.bodyFigure);
   // Phase 3: the same picture the finish screen shares.
@@ -165,6 +168,7 @@ export default function SessionDetailScreen() {
                   <SheetRow label="Rename workout" leading={<Glyph name="pencil" size={20} color={color.accent} />} onPress={() => close(() => setRenaming(true))} />
                   <SheetRow label="Edit workout" leading={<Glyph name="pencil" size={20} color={color.accent} />} onPress={() => close(() => void actions.onEdit(data))} />
                   {shareRows}
+                  {feedRow ? <SheetRow label={feedRow.label} leading={<Glyph name="gym" size={20} color={color.accent} />} onPress={() => close(feedRow.press)} /> : null}
                   <SheetRow label="Delete workout" danger leading={<Glyph name="trash" size={20} color={color.criticalText} />} onPress={() => close(() => void onDelete())} />
                 </>
               )}
