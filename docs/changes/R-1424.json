@@ -74,11 +74,18 @@
   "G5_review": {
    "done": true,
    "evidence": "openspec/changes/setup-step-location/verify.md; 19 pictures (phone and computer) read",
-   "feel_findings": [{"screen": "Set up your gym, Let members check in by location", "what": "The word then in the line about the check-in button points at nothing", "status": "fixed", "fix": "5fcc16aa8"}]
+   "feel_findings": [
+    {
+     "screen": "Set up your gym, Let members check in by location",
+     "what": "The word then in the line about the check-in button points at nothing",
+     "status": "fixed",
+     "fix": "5fcc16aa8"
+    }
+   ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/setup-step-location/verify.md: every scenario and every line still works PASS on 3036a9bb2 (52862353065) and a4673efc6, whole run 52874849665, green; database test 0235 11 of 11; 19 pictures looked at, phone and computer. Not proven: the location of a real phone; the live server"
   },
   "G7_delivered": {
    "done": false,
@@ -86,5 +93,8 @@
   }
  },
  "escapes": [],
- "commits": ["5f2c3e157", "a24eab32b"]
+ "commits": [
+  "5f2c3e157",
+  "a24eab32b"
+ ]
 }
