@@ -26,7 +26,8 @@ What it does:
      piece still appears somewhere else (G5 review, 13 Dec 2026).
   5. Files that are not app source (workflows, workers, scripts): a unit test that names such a file and holds a text
      that was in it before this change, and is now in no file that test names, fails too (TF-250, 23 Dec 2026: the watch
-     tests moved from release-apk.yml to ci.yml and an old test still looked for them in the old file).
+     tests moved from release-apk.yml to ci.yml and an old test still looked for them in the old file). A test that
+     imports the file by a path of its own ("./helpArticles.js") names it too (TF-643, 31 Dec 2026: a help line).
   6. New words (owner yes 29 Dec 2026, TF-551: a new button "Mark as not collected, order 12" against an old test that
      says "no button for order 12 is left"): each text on an ADDED line is held against each "not there" check of an
      unchanged test that speaks about the same page (two or more texts near the check are in that app file).
@@ -1082,10 +1083,10 @@ def pin_hits(old: dict[str, str], now: dict[str, str], tests: dict[str, str]) ->
     out = []
     for path, text in sorted(tests.items()):
         tails = set(FILE_NAME.findall(text))
-        gone = [f for f in old if tail(f) in tails]
+        own = imported(path, text)
+        gone = [f for f in old if tail(f) in tails or f in own]
         if not gone:
             continue
-        own = imported(path, text)
         named = "\n".join(t for f, t in now.items() if tail(f) in tails or f in own)
         negative = {s + k for s, part in js_assertions(text) if JS_NEG.search("\n".join(part)) for k in range(len(part))}
         for n, line in enumerate(text.splitlines(), 1):
@@ -1106,11 +1107,11 @@ def run_pins(root: Path, base: str) -> list[str]:
              if not n.startswith(SRC_DIRS + ("docs/", "openspec/")) and not n.endswith(".md") and not TEST_NAME.search(n)]
     tests = {p: t for p, t in test_files(root).items() if TEST_NAME.search(p)} if names else {}
     tails = {x for t in tests.values() for x in FILE_NAME.findall(t)}
-    names = [n for n in names if tail(n) in tails]
+    own = {f for p, t in tests.items() for f in imported(p, t)}
+    names = [n for n in names if tail(n) in tails or n in own]
     if not names:
         return []
     old = {n: git("show", f"{base}:{n}", cwd=root) for n in names}
-    own = {f for p, t in tests.items() for f in imported(p, t)}
     now = {f: (root / f).read_text(encoding="utf-8", errors="replace") for f in git("ls-files", cwd=root).splitlines()
            if (tail(f) in tails or f in own) and (root / f).is_file()}
     return pin_hits(old, now, tests)

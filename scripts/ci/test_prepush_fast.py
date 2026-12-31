@@ -471,6 +471,11 @@ class ChecksMetOnlyInCi(unittest.TestCase):
             self.assertEqual(self.plan([f]), want, f)
         self.assertEqual(self.plan(["apps/dashboard/public/home/index.html"]), ([], []))
 
+    def test_a_changed_database_test_is_read_for_limits_in_seconds(self):   # TF-646
+        want = ["python3 -m unittest discover -s scripts/ci -p 'test_db_test_time_limits.py'"]
+        self.assertEqual(self.plan(["supabase/tests/0236_challenge_days_right.sql"]), (want, []))
+        self.assertEqual(self.plan(["supabase/migrations/0236_challenge_days_right.sql"]), ([], []))
+
     def test_a_whats_new_push_plans_the_two_release_notes_lines_with_app_json_version(self):
         import json
         with open(os.path.join(ROOT, "apps", "mobile", "app.json"), encoding="utf-8") as f:

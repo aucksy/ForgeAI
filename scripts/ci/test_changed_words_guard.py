@@ -383,6 +383,15 @@ class ChangedFile(unittest.TestCase):
                                                     "expect(x).toContain('the words that moved today')"})
         self.assertEqual(got, [])
 
+    def test_an_old_help_line_is_found_in_the_test_that_imports_the_help(self):   # TF-643, the real lines
+        test = {"deploy/panel/helpArticles.test.mjs": "import { HELP_ARTICLES } from './helpArticles.js';\n"
+                                                      "has('challenges', '\"Copy this list\" copies the winners');\n"}
+        was = {"deploy/panel/helpArticles.js": "text: '\"Copy this list\" copies the winners for WhatsApp. '"}
+        got = G.pin_hits(was, {"deploy/panel/helpArticles.js": "text: '\"Copy this list\" copies names and results. '"}, test)
+        self.assertEqual(len(got), 1, got)
+        self.assertIn(":2 looks for", got[0])
+        self.assertEqual(G.pin_hits(was, was, test), [])
+
     def test_a_negative_check_over_two_lines_passes(self):
         self.assertEqual(self.hits(self.OLD.splitlines()[0] + "\nexpect(t).not.toContain(\n  'run: the watch tests of today',\n)"), [])
 

@@ -491,6 +491,9 @@ def extra_plan(files, node, version, quick_names, base, sha, path=CI):
             notes.append("help-article test: land CI runs it (node not found)")
     if any(f.startswith(LEGAL_PATHS) or f in {f"apps/dashboard/public/{p}.html" for p in LEGAL_PAGES} for f in files):
         cmds.append("python3 scripts/legal_pages.py --check")
+    # TF-646 (31 Dec 2026): a new database test had limits in ms; only the whole run said so, and it cost one landing.
+    if any(f.startswith("supabase/tests/") and f.endswith(".sql") for f in files):
+        cmds.append("python3 -m unittest discover -s scripts/ci -p 'test_db_test_time_limits.py'")
     if WHATS_NEW in files:
         cmds.append("python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'")
         cmds.append(f'python3 scripts/ci/release_notes_check.py "{version}" {WHATS_NEW}')
