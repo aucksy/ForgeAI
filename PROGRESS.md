@@ -126,7 +126,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   402 exercises show another word in the routine than before. The picture with the longest names (part `u637`) is not read yet.
   What's new draft: "Each exercise now shows the same body part in your routine and in your workout."
 - R-1098 (iPhone): gym pop-ups through Apple are in the code with the switch OFF. No What's new line until the switch goes on.
-- R-1334 (openspec/changes/help-videos-in-hindi; Android and iPhone): a quiet row that opens a Hindi video on YouTube
+- R-1334 (openspec/changes/help-videos-in-hindi; Android and iPhone): a small round button that opens a Hindi video on YouTube
   where a new member stops: how to join (first page, "Join <gym>", Gym tab with no gym, Find my gym, the verify page, "My
   membership") and how to start a workout (Workout tab until the first finished workout); both stay in Settings, "Help and
   feedback". No link at app.mettleup.fit/api/videos = no row. Phone runs not done yet.

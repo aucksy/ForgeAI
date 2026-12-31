@@ -4,7 +4,7 @@
   "lane": "standard",
   "family": "B-27 (two quick taps)",
   "findings": [
-    "openspec/changes/second-tap-stays",
+    "openspec/changes/archive/2026-12-31-second-tap-stays",
     "TF-612",
     "B-27"
   ],
@@ -19,7 +19,8 @@
     "apps/mobile/test/components/ui/tapShield.test.ts",
     "docs/system-map/features.json",
     "docs/qa/test-faults.jsonl",
-    "openspec/changes/second-tap-stays"
+    "openspec/changes/archive/2026-12-31-second-tap-stays",
+    "openspec/specs/phone-pop-ups/"
   ],
   "screens": [
     "Profile",
@@ -38,15 +39,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/second-tap-stays/proposal.md, Root cause: every pop-up of the app, not only the folder list"
+      "evidence": "openspec/changes/archive/2026-12-31-second-tap-stays/proposal.md, Root cause: every pop-up of the app, not only the folder list"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/second-tap-stays/design.md"
+      "evidence": "openspec/changes/archive/2026-12-31-second-tap-stays/design.md"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/second-tap-stays/review.md"
+      "evidence": "openspec/changes/archive/2026-12-31-second-tap-stays/review.md"
     },
     "G3_tests_first": {
       "done": true,
@@ -58,7 +59,7 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "Critic review in openspec/changes/second-tap-stays/review.md, all finds answered; fresh agent that built nothing, 30 Dec 2026: 6 scenarios, 6 PASS (verify.md). No page, word or picture changes",
+      "evidence": "Critic review in openspec/changes/archive/2026-12-31-second-tap-stays/review.md, all finds answered; fresh agent that built nothing, 30 Dec 2026: 6 scenarios, 6 PASS (verify.md). No page, word or picture changes",
       "feel_findings": []
     },
     "G6_proven": {
@@ -67,7 +68,7 @@
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "On main since 31 Dec 2026 (4b8b4f6f2, landed with 254cd0f79). Not in 0.89.0; goes to the phones with the next version."
     }
   },
   "escapes": []
