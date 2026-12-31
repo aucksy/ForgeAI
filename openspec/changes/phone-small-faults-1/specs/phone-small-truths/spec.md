@@ -22,7 +22,7 @@ While the member is in a gym, Settings SHALL show the row "What my gym can see".
 - **THEN** the row and the page have the same words and switches as before
 
 ### Requirement: The photo copy can always be stopped
-While "Include photos in my backup" is on, the page "Backup and restore" SHALL show its card with the switch. A member who has it off SHALL see no card there.
+While "Include photos in my backup" is on, the page "Backup and restore" SHALL show its card with the switch. A member who has it off SHALL see no card there. While it is on, the card SHALL say that it can not be switched on again after the page is left. The account's line about privacy SHALL say of progress photos only that they are not saved to the account.
 #### Scenario: F2 a member who has it on
 - **WHEN** the photo copy is on and the member opens "Backup and restore" and switches it off
 - **THEN** the copies on the phone are deleted, and the card stays until they leave the page
@@ -48,7 +48,7 @@ While "Include photos in my backup" is on, the page "Backup and restore" SHALL s
 ### Requirement: A tap opens what its words say
 A tap on the gym widget, on the note about the two setup answers and on the rest alerts row SHALL open the page that its words name. The share sheet of a routine SHALL say where the other member opens the file.
 #### Scenario: F4 an old reading on the gym widget
-- **WHEN** the widget says that MettleUp must be opened to see how busy the gym is, and the member taps it
+- **WHEN** the widget says "Not known now" and that the Gym tab in MettleUp shows how busy the gym is now, and the member taps it
 - **THEN** the Gym tab opens; a tap on "Check in" opens the camera to check in
 #### Scenario: F4b the member left the gym
 - **WHEN** the widget says "Join your gym" or "Open"
@@ -64,7 +64,7 @@ A tap on the gym widget, on the note about the two setup answers and on the rest
 - **THEN** the rest alerts row says what to do on the page that it opens: open "Battery" and let MettleUp run in the background
 #### Scenario: F5c a routine file
 - **WHEN** the member opens the share sheet of a routine
-- **THEN** it says where the other member opens the file
+- **THEN** it says where the other member opens the file, in a line that is never cut, also with a large text size
 
 ### Requirement: A trainer's new plan name reaches the phone
 A plan's folder SHALL take the trainer's new plan name only while it still has the name that the gym sent. A name that the member gave, or that the phone cannot explain, SHALL stay.

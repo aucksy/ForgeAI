@@ -24,7 +24,7 @@ The member app SHALL open, from a button or a widget, the page that its words na
 
 #### Scenario: the widget "Gym right now" has no fresh reading
 - **WHEN** the widget has no reading, or one older than 30 minutes
-- **THEN** it says "Not known yet" or "Not known now", and for an old reading that the Gym tab in MettleUp shows how busy the gym is now; with no reading it says "It shows here as soon as we know"; the button still says "Check in" and the tap opens the scanner
+- **THEN** it says "Not known yet" or "Not known now", and for an old reading that the Gym tab in MettleUp shows how busy the gym is now; with no reading it says "It shows here as soon as we know"; the button still says "Check in" and a tap on the button opens the scanner (a tap on the rest of the widget: phone-small-truths, F4)
 
 ### Requirement: Results are read aloud
 The member app SHALL give a screen reader the result that a sighted member sees appear.

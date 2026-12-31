@@ -6494,6 +6494,14 @@ part_u1300() {
   adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed >/dev/null 2>&1 || true
   adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u1300-grant.txt" 2>&1 || true
   [ "$(uat_notif)" = "true" ] || { log "PART U1300 FAILED: the notification permission could not be given back ($(tr -d '\r' < "$OUT/u1300-grant.txt"))"; rc=1; }
+  # R-1277 (F5b, F5c): the same member shares a routine, and Android holds MettleUp back. Taken away again, red or green.
+  if [ "$rc" = 0 ]; then
+    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    adb shell appops set "$PKG" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1 || true
+    uat_flow uatr1300b uat-rel-r1300-b-share-and-battery.yaml || rc=1
+    adb shell appops set "$PKG" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1 || true
+    adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
+  fi
   mkdir -p "$OUT/uat-release"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1300-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1300-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1

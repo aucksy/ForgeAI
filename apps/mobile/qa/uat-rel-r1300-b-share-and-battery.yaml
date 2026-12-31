@@ -1,0 +1,88 @@
+# Part UAT, R-1277 (openspec/changes/phone-small-faults-1, F5b and F5c), second flow of part u1300.
+# The restored member of uat-rel-r1300-restore.yaml has routines. The runner gave the notification permission back and
+# told Android to hold MettleUp back in the background (battery "Restricted").
+#  - "Share routine": the whole line about "Find a plan" and "Import a routine file" is on the sheet (picture: no "...").
+#  - Settings, Rest timer and sounds: the row says what to do. Its tap opens the phone's page of the app, with "Battery".
+# Pictures rel-r1300-05 to -07.
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 90000
+# in-view: the tab bar is always on screen
+- tapOn: "^Workout$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start routine Push$"
+- scrollUntilVisible:
+    element: "^Push, .*"
+    direction: UP
+    centerElement: true
+    timeout: 40000
+- tapOn: "^Push, .*"
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Edit routine$"
+- tapOn: "^Edit routine$"
+# in-view: the button stands in the bar at the top of the page
+- extendedWaitUntil:
+    visible: "^More for this routine$"
+    timeout: 15000
+# in-view: the button stands in the bar at the top of the page
+- tapOn: "^More for this routine$"
+- extendedWaitUntil:
+    visible: "^Share routine$"
+    timeout: 10000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share routine$"
+- tapOn: "^Share routine$"
+# in-view: a sheet at the bottom of the screen
+- extendedWaitUntil:
+    visible: "^Share Push$"
+    timeout: 10000
+# in-view: the same short sheet
+- assertVisible: "^To open the file, the other member taps .Find a plan. in MettleUp, then .Import a routine file.\\.$"
+- takeScreenshot: rel-r1300-05-share-sheet
+- tapOn:
+    id: "sheet-close"
+- openLink: "forgeai://settings/rest"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Rest alerts: May be late.*"
+- assertVisible: 'Rest alerts: May be late.*open "Battery" and let MettleUp run in the background\.'
+- takeScreenshot: rel-r1300-06-held-back
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "rest-alerts-status-row-open-fix-for"
+- tapOn:
+    id: "rest-alerts-status-row-open-fix-for"
+# The phone's own page of the app. Its list scrolls on a small phone.
+# in-view: the buttons of the app stand at the top of that page
+- extendedWaitUntil:
+    visible: "(?i)^(force stop|open|uninstall)$"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "(?i)^(app )?battery( usage)?$"
+- takeScreenshot: rel-r1300-07-battery
+- back
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Rest alerts: May be late.*"

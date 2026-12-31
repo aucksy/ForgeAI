@@ -8,6 +8,7 @@ Card R-1300. Read design.md first ("point 3" = its part 2, number 3). Folder `D:
 - [x] 2.1 Point 1 (G1, G1b; still works: the member says no). Files: apps/mobile/src/shop/gymReport.ts, apps/mobile/src/shop/GymReportPanel.tsx. Proof: test T1 green in run 52250782841 (whole ci.yml on ef751466b, main a019daa79 inside) green
 - [x] 2.2 Point 2 (G2, G2b, G2c, G2d; still works: nothing to say). Files: apps/mobile/src/backup/remindersAfterRestore.ts, apps/mobile/src/backup/backupSettings.ts, apps/mobile/src/components/settings/BackupFilePanels.tsx, apps/mobile/src/components/settings/BackupCard.tsx, apps/mobile/src/onboarding/components/WelcomeGoogle.tsx. Proof: tests T2 and T2b green in run 52250782841 (whole ci.yml on ef751466b, main a019daa79 inside) green
 - [x] 2.3 Points 3 and 4 (G3, G4). Files: apps/mobile/src/tracker/engine/muscleBalance.ts, apps/mobile/src/tracker/components/MuscleTipNote.tsx, apps/mobile/src/shop/leaveFlow.ts, apps/mobile/src/tracker/components/TrackerTabBar.tsx. Proof: tests T3 and T4 green in run 52250782841 (whole ci.yml on ef751466b, main a019daa79 inside) green
+- [x] 2.9 After the first check of the scenarios (verify.md, 31 Dec): drawn tests for the open rows; the notice says "notifications", as the other lines of the app (flow of u1300 too)
 
 ## 3. Proof and papers
 - [x] 3.1 One whole run of ci.yml on the check branch. Proof: green, run 52250782841 (whole ci.yml on ef751466b, main a019daa79 inside) green

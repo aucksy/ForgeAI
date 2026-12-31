@@ -10,6 +10,7 @@ Card R-1301. Read design.md first ("point 3" = its part 1, number 3). Folder `D:
 - [x] 2.3 Point 7. Files: apps/mobile/src/tracker/services/folderChoice.ts, apps/mobile/src/tracker/lib/useWorkoutActions.ts, apps/mobile/src/tracker/services/saveFirstRoutine.ts, apps/mobile/src/tracker/components/RoutineSaveCard.tsx, apps/mobile/test/tracker/r1141ProfileMenu.test.ts. Proof: test T5 green
 - [x] 2.4 Points 8 and 9. Files: apps/mobile/src/lib/feedback.ts, apps/mobile/src/shop/gym.ts, apps/mobile/src/shop/GymNotFoundCard.tsx, apps/mobile/src/components/ScreenErrorBoundary.tsx, apps/mobile/src/plan/planWords.ts. Proof: test T6 green
 - [x] 2.5 Point 10 and the two flows with the price. Files: deploy/panel/helpArticles.js, apps/mobile/qa/uat-r1014-declined.yaml, apps/mobile/qa/ios-r1014-declined.yaml. Proof: the help tests green, the flow lints of scripts/ci say 0 problems
+- [x] 2.9 After the first check of the scenarios (verify.md, 31 Dec): drawn tests for the open rows, and src/backup/backupOpen.ts says "damaged" for a backup file whose end is missing. Proof: drawnDamagedBackup.test.ts, red before
 
 ## 3. Proof and papers
 - [x] 3.1 One whole run of ci.yml on `check/phone-true-words`. Proof: green, run id (52629432803, quick check 52628579160)

@@ -30,6 +30,10 @@ The member app SHALL name a button, page or folder only when it exists at that m
 - **WHEN** Google says that the Drive is full, or a backup from Drive or from a file cannot be read
 - **THEN** the words name no "Back up now" and, for Drive, no file to pick; the damaged one says that nothing was changed and gives contact@mettleup.fit
 
+#### Scenario: a backup file whose end is missing
+- **WHEN** a member picks a MettleUp backup file that is cut off, as after a download that stopped
+- **THEN** the page says the same as for a damaged file, and does not tell them to pick the file that starts with "mettleup-backup"
+
 #### Scenario: setup, sounds and reminders
 - **WHEN** a member reads the kilograms or pounds page, the "Workout sounds" row, or the phone's own page for workout reminders
 - **THEN** they read "Settings", "A sound when rest is over" and "Settings → Reminders"

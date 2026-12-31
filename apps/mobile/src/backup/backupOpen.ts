@@ -39,7 +39,8 @@ export function driveBackupWords(why: string): string {
 const MAX_JSON_BYTES = 64 * 1024 * 1024;
 
 function words(e: unknown): string {
-  if (e instanceof ZipError) return e.problem === 'compressed' ? REPACKED_BACKUP : e.problem === 'not-zip' ? NOT_A_BACKUP : DAMAGED_BACKUP;
+  // R-1301: 'not-zip' too: the file begins as a ZIP (looksLikeZip), so its end is missing, as after a download that stopped.
+  if (e instanceof ZipError && e.problem === 'compressed') return REPACKED_BACKUP;
   return DAMAGED_BACKUP;
 }
 
