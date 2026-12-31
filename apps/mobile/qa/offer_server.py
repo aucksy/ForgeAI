@@ -7,7 +7,7 @@
   offer <workouts> <window> <days>  the owner stops the running offer and starts this one, with the owner's own functions;
                                     prints UNTIL=<the last day that the app must show to a member who joins now>
   visit                             the desk marks this person's visit of this day
-  yesterday                         the counted day and the joining move one day back, and the old phone is quiet for 5 days (0240)
+  yesterday                         the counted day, the joining and the last day move one day back (a new joining would show a later last day), and the old phone is quiet for 5 days (0240)
   verify <10 digits>                the member verifies this number on the NEW phone: the two entries become one, and the offer
                                     waits for "Join the offer" on it; prints UNTIL=<the first last day>
   count <workouts> <n>              waits until the server counts n workouts for this person in the offer of <workouts>
@@ -95,7 +95,7 @@ def visit(st):
 
 def yesterday(st):
     moved = life.sql("""with a as (update public.offer_days set day = day - 1 where offer_id = :'offer'::uuid and roster_id = :'person' returning 1),
-        b as (update public.offer_members set joined_on = joined_on - 1 where offer_id = :'offer'::uuid and roster_id = :'person' returning 1),
+        b as (update public.offer_members set joined_on = joined_on - 1, window_ends_on = window_ends_on - 1 where offer_id = :'offer'::uuid and roster_id = :'person' returning 1),
         c as (update public.gym_members set joined_at = joined_at - interval '5 days', last_seen = now() - interval '5 days'
                where gym_id = :'gym'::uuid and left_at is null returning 1)
         select (select count(*) from a) || ' day, ' || (select count(*) from b) || ' member, ' || (select count(*) from c) || ' phone'""",

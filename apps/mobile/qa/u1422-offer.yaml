@@ -181,14 +181,14 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: "^${C} of ${N} workouts$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: u1422-${PIC}-4-counted
       # below: the button is the last line of the card
       - runFlow:
           file: sub-find.yaml
           env:
             FIND: "^Leave the offer$"
-      - waitForAnimationToEnd:
-          timeout: 3000
-      - takeScreenshot: u1422-${PIC}-4-counted
 # ---------------------------------------------------------------- leave
 - runFlow:
     when:
