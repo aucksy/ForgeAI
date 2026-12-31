@@ -75,7 +75,10 @@ export type GymAlertKind =
   | 'plan_payment_refused'
   // F658 (supabase 0230): a member is new on the list "Stopped coming". Once a day at most, in the morning; every login of the
   // gym, urgent. The line is a count, never a name; it opens Visits, "Stopped coming", where the new ones stand first.
-  | 'stopped_coming';
+  | 'stopped_coming'
+  // F673 (supabase 0236): the winners of an ended challenge are final and wait for the owner's Give. Once for each challenge, at
+  // 12 noon on the day after its end. Owners only, urgent. The line has a count and the challenge's name, never a member's name.
+  | 'challenge_winners';
 
 export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'trainer_question',
@@ -102,6 +105,7 @@ export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'plan_paid',
   'plan_payment_refused',
   'stopped_coming',
+  'challenge_winners',
 ];
 
 export interface GymAlert {
@@ -204,7 +208,8 @@ export function alertsFor(list: readonly GymAlert[], role: 'owner' | 'staff'): G
   if (role === 'owner') return [...list];
   // R-893 (owner, 4 Dec 2026, "I'm okay with second"): fee_due goes to every staff key, also one ticked as Trainer
   // (a trainer here is always front-desk staff too; 0127 does the same on the server).
-  return list.filter((a) => a.kind !== 'member_complaint');
+  // F673: the free days of a challenge are the owner's to give (0236 audience 'owner').
+  return list.filter((a) => a.kind !== 'member_complaint' && a.kind !== 'challenge_winners');
 }
 
 /** What an order is now, for its line on Today (shop/logic.ts Order: only what is needed). */

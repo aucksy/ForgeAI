@@ -377,6 +377,10 @@ describe('a pause that was given by hand (D5)', () => {
     expect(staffPause(pauseRow(), [offer]), 'the front desk keeps Decline').toBe('owner');
     const friend = running({ notes: line(7, 'Reward - Bring a friend: Ravi Kumar'), extraDays: 7, extraDaysAt: ASKED + HOUR });
     expect(handPauseFor(pauseRow(), [friend])).toBeNull();
+    // F673: the days of a gym challenge are a present too, and do not hide a pause that was given by hand.
+    const prize = line(7, 'Reward - Gym challenge');
+    expect(handPauseFor(pauseRow(), [running({ notes: prize, updatedAt: ASKED + HOUR })])).toBeNull();
+    expect(handPauseFor(pauseRow(), [running({ notes: `${line(5)}\n${prize}`, extraDays: 5, extraDaysAt: ASKED + HOUR })])).toMatchObject({ days: 5 });
     // Days by hand, then the server's reward on the same plan: the days by hand still count.
     const both = running({ notes: `${line(7)}\n${line(3, 'Reward - Workout offer')}`, extraDays: 7, extraDaysAt: ASKED + HOUR });
     expect(handPauseFor(pauseRow(), [both])).toMatchObject({ days: 7 });

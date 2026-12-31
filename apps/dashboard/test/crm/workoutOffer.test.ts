@@ -384,6 +384,22 @@ describe('R-1369: the desk gave the days by hand', () => {
     expect(handDaysFor(parsed(), [{ ...freeze, notes: `${freeze.notes}\n${prize}` }])).toBeNull();
   });
 
+  it('F673, for a challenge the reason says nothing: "medical" counts too, days from the app, a friend or the server do not', () => {
+    const any = { anyReason: true };
+    for (const reason of ['Freeze', 'Freeze - medical', 'Freeze - travel', 'Gift - extra days']) expect(handDaysFor(parsed(), [gift({}, reason)], any)?.reason, reason).toBe(reason);
+    for (const reason of ['Reward - Bring a friend', 'Reward - Gym challenge', 'Pause, app #1a2b3c4d']) expect(handDaysFor(parsed(), [gift({}, reason)], any), reason).toBeNull();
+    // Only days given after the challenge was made.
+    expect(handDaysFor(parsed(), [gift({}, 'Freeze - medical')], { ...any, since: at('2026-11-10T09:00:01') })).toBeNull();
+    expect(handDaysFor(parsed(), [gift({}, 'Freeze - medical')], { ...any, since: at('2026-11-10T09:00:00') })?.days).toBe(3);
+  });
+
+  it('F673: the answer says how many winners wait, and which challenge gives free days too', () => {
+    expect(offersFromAnswer({ offers: [], members: [], today: TODAY, challengeWinners: 2, challengePrize: 'January challenge' })).toEqual({
+      offers: [], members: [], today: TODAY, challengeWinners: 2, challengePrize: 'January challenge',
+    });
+    expect(offersFromAnswer({ offers: [], members: [], today: TODAY, challengeWinners: 0, challengePrize: null })).toEqual({ offers: [], members: [], today: TODAY });
+  });
+
   it('a mark that the owner took back is asked about again', () => {
     expect(handDaysFor(parsed({ undoneAt: '2026-11-12T04:30:00Z' }), [gift()])?.days).toBe(3);
   });

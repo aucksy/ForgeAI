@@ -8,6 +8,9 @@
  * owner can hide a member from what members see. Saved on the gym's server (0037), per branch, so it
  * needs the gym online. The owner changes things; the front desk reads. Rules and words:
  * logic/challenges.ts.
+ * F673 (31 Dec 2026): winners that wait stand first ("Check the winners"); an ended challenge says when its winners are
+ * final; days that were given by hand are asked about before Give; the running challenge can be replaced in one step
+ * (logic/challengeReplace.ts).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +18,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { useBranches } from '../../branches/context';
 import { t } from '../../lang/lang';
-import { diffDays, formatDay, formatDayShort, todayISO } from '../../logic/dates';
+import {
+  blockedWords,
+  endsWords,
+  isSavedAlready,
+  gapWords,
+  laterChoices,
+  laterWords,
+  pastStartWords,
+  replaceDraft,
+  replacePlan,
+  replacedToast,
+  saveQuestions,
+  type ReplacePlan,
+} from '../../logic/challengeReplace';
+import { dateISOFromEpoch, diffDays, formatDay, formatDayShort, todayISO } from '../../logic/dates';
+import { countOf } from '../../logic/plural';
 import {
   READY_WORDS,
   readyAsk,
@@ -23,6 +41,7 @@ import {
   readyMatch,
   readyOnToast,
   readyReward,
+  readySettling,
   readyShown,
   readyStart,
   readyState,
@@ -34,30 +53,41 @@ import {
 import {
   MEMBERS_SEE_CHALLENGE,
   MEMBERS_SEE_LEADERBOARD,
+  OLD_LIMITS,
   askWords,
+  canGiveNow,
   challengeErrorWords,
   challengePayload,
+  challengesToCheck,
   confirmedWords,
   countedWords,
   draftFromChallenge,
   giveAllLabel,
   giveLabel,
+  goalReach,
   measureLabel,
   needsConfirm,
   needsHand,
   markedPrize,
   newDraft,
   pastChallenges,
+  lastDayWords,
   pastSummary,
+  renewHint,
   periodWords,
   prizeNote,
+  prizeWords,
   reachedWords,
   rewardWords,
   runningChallenge,
+  settlingChallenges,
+  settlingWords,
   statusLabel,
   upcomingChallenges,
   valueWords,
+  waitsForOwner,
   whenWords,
+  winnerValue,
   winnersText,
   withMeasure,
   type BoardAnswer,
@@ -68,9 +98,10 @@ import {
   type ChallengeMeasure,
   type ChallengePayload,
   type ChallengesAnswer,
+  type Hitter,
 } from '../../logic/challenges';
 import { ownChallenge } from '../../logic/ownForms';
-import { isNoSuchFunction } from '../../logic/workoutOffer';
+import { handDaysFor, isNoSuchFunction } from '../../logic/workoutOffer';
 import * as challengesApi from '../../shop/challengesApi';
 import { copyText } from '../../shop/JoinCode';
 import { errorWords } from '../../shop/logic';
@@ -91,6 +122,7 @@ import {
   radius,
   space,
 } from '../kit';
+import { useCrm } from '../../store';
 import { AppReachLine } from '../AppReachLine';
 import { DayField } from '../DayField';
 import { navigate } from '../router';
@@ -120,7 +152,7 @@ export function ChallengesScreen() {
   const flash = useCallback((m: string) => {
     setToast(m);
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3500);
+    toastTimer.current = window.setTimeout(() => setToast(null), Math.max(3500, m.length * 60));
   }, []);
 
   const fetchAll = useCallback(async () => {
@@ -147,7 +179,7 @@ export function ChallengesScreen() {
         subtitle={
           branchName
             ? t('A challenge for {branch}’s members. Each branch has its own.', { branch: branchName })
-            : t('A challenge for your members. Everyone who reaches the goal wins.')
+            : t('A challenge for your members. Set a goal, and see who reaches it.')
         }
       />
       {!online || !key ? (
@@ -196,10 +228,17 @@ function Ready({
   const today = todayISO();
   const canEdit = challenges.canEdit;
   const running = runningChallenge(challenges.challenges);
+  // F673: ended, and final at 12 noon today. It has its own card, so a new challenge of the same day never hides it.
+  const settling = settlingChallenges(challenges.challenges);
   const next = upcomingChallenges(challenges.challenges);
-  const past = pastChallenges(challenges.challenges);
-  // The form is either a challenge of the owner's own, or a ready-made card's (`ready`: name and measure fixed).
-  const [form, setForm] = useState<{ draft: ChallengeDraft; ready: boolean } | null>(null);
+  // F673: the winners that wait for the owner stand first, and then not in "Past challenges" too.
+  const toCheck = canEdit ? challengesToCheck(challenges.challenges) : [];
+  const past = pastChallenges(challenges.challenges).filter((c) => !toCheck.includes(c));
+  const limits = challenges.limits ?? OLD_LIMITS;
+  const offerRuns = challenges.offerRuns === true;
+  // The form is either a challenge of the owner's own, or a ready-made card's (`ready`: name and measure fixed), or the
+  // one that replaces the running challenge (`replaces`).
+  const [form, setForm] = useState<{ draft: ChallengeDraft; ready: boolean; replaces?: Challenge } | null>(null);
   // `ready`: turned off from a ready-made card (its own words), else cancelled from the challenge's card.
   const [cancelling, setCancelling] = useState<{ c: Challenge; ready: boolean } | null>(null);
   const closeForm = useCallback(() => setForm(null), []);
@@ -227,8 +266,9 @@ function Ready({
     if (busy) return;
     const start = readyStart(challenges.challenges, r.days, today);
     if (!start) return flash(t(READY_WORDS.blocked));
-    const { payload, problem } = challengePayload(readyDraft(r, start.startsOn), today);
+    const { payload, problem } = challengePayload(readyDraft(r, start.startsOn), today, { limits });
     if (!payload) return flash(problem ?? '');
+    if (!saveQuestions(payload, null, offerRuns).every((q) => window.confirm(q))) return;
     setBusy(r.id);
     try {
       await challengesApi.saveChallenge(ownerKey, payload);
@@ -244,6 +284,17 @@ function Ready({
 
   return (
     <>
+      {toCheck.length > 0 && (
+        <Card style={{ marginBottom: space.lg }}>
+          <SectionTitle>{t('Check the winners')}</SectionTitle>
+          <div data-testid="check-winners" style={{ display: 'grid', gap: space.md }}>
+            {toCheck.map((c) => (
+              <PastRow key={c.id} c={c} open canEdit={canEdit} autoRewards={challenges.autoRewards} flash={flash} ownerKey={ownerKey} reload={reload} />
+            ))}
+          </div>
+        </Card>
+      )}
+
       <ReadyList
         cards={cards}
         list={challenges.challenges}
@@ -278,6 +329,7 @@ function Ready({
           today={today}
           canEdit={canEdit}
           autoRewards={challenges.autoRewards}
+          onReplace={challenges.canReplace ? () => setForm({ draft: replaceDraft(running, today, limits), ready: false, replaces: running }) : undefined}
           onCancel={() => setCancelling({ c: running, ready: false })}
           flash={flash}
           ownerKey={ownerKey}
@@ -291,11 +343,15 @@ function Ready({
             {canEdit
               ? cards.length > 0
                 ? t('Turn on a ready-made challenge above, or make your own with “New challenge”.')
-                : t('Start one to give members a goal for the month. Everyone who reaches it wins free days.')
+                : t('Start one to give members a goal for the month. Members who reach it win free days on their membership.')
               : t('The owner has not started one.')}
           </p>
         </Card>
       )}
+
+      {settling.map((c) => (
+        <ChallengeCard key={c.id} c={c} today={today} canEdit={canEdit} autoRewards={challenges.autoRewards} flash={flash} ownerKey={ownerKey} reload={reload} showWinners />
+      ))}
 
       {!running && next.length > 0 && <AppReachLine margin={`0 0 ${space.md}px`} />}
       {next.map((c) => (
@@ -331,14 +387,16 @@ function Ready({
           ownerKey={ownerKey}
           start={form.draft}
           ready={form.ready}
-          checkins={challenges.checkins}
+          replaces={form.replaces ?? null}
+          answer={challenges}
           today={today}
+          reload={reload}
           onClose={closeForm}
-          onSaved={async (p) => {
+          onSaved={async (p, said) => {
             const ready = form.ready;
             setForm(null);
             await reload();
-            flash(ready ? tl(readyOnToast(p.title, p.startsOn, today, Boolean(p.id))) : t('Challenge saved. Members see it in the MettleUp app within 10 minutes.'));
+            flash(said ? said : ready ? tl(readyOnToast(p.title, p.startsOn, today, Boolean(p.id))) : t('Challenge saved. Members see it in the MettleUp app within 10 minutes.'));
           }}
         />
       )}
@@ -443,6 +501,7 @@ function ReadyCard({
 }) {
   const on = readyMatch(r, list);
   const start = on ? null : readyStart(list, r.days, today);
+  const ended = on ? null : readySettling(r, list);
   // An "on" card shows the numbers the owner saved; an "off" card the ready-made ones.
   const goal = on ? on.goal : r.goal;
   const days = on ? diffDays(on.startsOn, on.endsOn) + 1 : r.days;
@@ -471,6 +530,7 @@ function ReadyCard({
         {tl(readyAsk(r.measure, goal, days))} {tl(readyReward(prize))}
       </p>
       <p style={{ ...small, fontWeight: on ? 700 : 400, color: on ? color.ink : color.inkSecondary }}>{tl(readyState(on))}</p>
+      {ended && <p style={small}>{settlingWords(ended.measure)}</p>}
       {canEdit && waits && <p style={small}>{tl(waits)}</p>}
       {canEdit && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs }}>
@@ -499,6 +559,12 @@ function ReadyCard({
 
 type WinnerLinks = { ownerKey: string; reload: () => Promise<void> };
 
+/** F673: somebody gave this winner days by hand since the challenge began: asked first if these were the reward. */
+interface HandQuestion {
+  h: Hitter;
+  hand: { days: number; at: number; reason: string };
+}
+
 function Winners({
   c,
   canEdit,
@@ -515,9 +581,11 @@ function Winners({
   // F143: under the list, how the free days reach the winners (by themselves, or by hand).
   const note = prizeNote(c, canEdit, autoRewards);
   // 0048: a finished challenge's winners wait for the owner's Give or Skip (the desk only reads).
-  const waiting = canEdit ? c.hitters.filter(needsConfirm) : [];
+  const waiting = canEdit ? c.hitters.filter(waitsForOwner) : [];
+  const { freshSnapshot } = useCrm();
+  const [question, setQuestion] = useState<HandQuestion | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const confirm = async (who: Challenge['hitters'], give: boolean, one: string | null) => {
+  const confirm = async (who: readonly Hitter[], give: boolean, one: string | null, left = 0) => {
     setBusy(one ?? 'all');
     let last = '';
     try {
@@ -525,7 +593,15 @@ function Winners({
         const r = await challengesApi.confirmChallengeReward(ownerKey, c.id, h.memberId, give);
         last = confirmedWords(h.name, r);
       }
-      flash(who.length === 1 ? last : t('Done for {n} winners. Each line says what happened.', { n: who.length }));
+      const all = who.length === 1 ? last : t('Done for {n} winners. Each line says what happened.', { n: who.length });
+      const said = left === 0 ? all : who.length === 1 ? t('1 winner is done.') : t('{n} winners are done.', { n: who.length });
+      const more =
+        left === 0
+          ? null
+          : left === 1
+            ? t('1 more got free days by hand before, so nothing was added for that member. Tap Give on that line to decide.')
+            : t('{m} more got free days by hand before, so nothing was added for them. Tap Give on their line to decide.', { m: left });
+      flash([who.length > 0 ? said : null, more].filter(Boolean).join(' '));
     } catch (e) {
       console.warn('[ForgeErr] challenges: giving free days', e);
       flash(failWords(e));
@@ -534,8 +610,42 @@ function Winners({
       setBusy(null);
     }
   };
+  // A skip is final on the server, and the button stands next to Give: ask first.
+  const skip = (h: Hitter) => {
+    if (busy !== null || !window.confirm(t('Skip {name}? This member gets no free days for this challenge, and you cannot change it here later.', { name: h.name }))) return;
+    void confirm([h], false, h.memberId);
+  };
+  /**
+   * F673: Give. The records are read again first: when a winner got days by hand since the challenge began, the owner is
+   * asked if these were the reward, so nobody gets them two times. When they can not be read, nothing is given.
+   */
+  const give = async (who: readonly Hitter[], one: string | null) => {
+    if (busy !== null) return;
+    // "Give all" stands next to "Copy this list", and days that were given have no undo here: ask first.
+    if (one === null && !window.confirm(t('Give {prize} to all {n} winners? You cannot undo this here.', { prize: prizeWords(c.prizeDays).toLowerCase(), n: who.length }))) return;
+    setBusy(one ?? 'all');
+    const byHand: HandQuestion[] = [];
+    try {
+      if (who.some((h) => h.rosterId)) {
+        const { memberships } = await freshSnapshot();
+        for (const h of who) {
+          const hand = h.rosterId ? handDaysFor({ rosterId: h.rosterId, joinedOn: c.startsOn }, memberships, { anyReason: true, since: c.createdAt }) : null;
+          if (hand) byHand.push({ h, hand });
+        }
+      }
+    } catch (e) {
+      console.warn('[ForgeErr] challenges: reading the records before giving free days', e);
+      setBusy(null);
+      return flash(failWords(e));
+    }
+    if (one !== null && byHand[0]) {
+      setBusy(null);
+      return setQuestion(byHand[0]);
+    }
+    await confirm(who.filter((h) => !byHand.some((q) => q.h === h)), true, one, byHand.length);
+  };
   // R-1369 (0222): a prize that the owner gave by hand is marked, so nobody gives it again. No plan changes.
-  const mark = async (h: Challenge['hitters'][number], undo: boolean) => {
+  const mark = async (h: Hitter, undo: boolean) => {
     if (undo && !window.confirm(t('Take the mark back? {name} keeps the days that you gave by hand.', { name: h.name }))) return;
     setBusy(h.memberId);
     try {
@@ -558,24 +668,34 @@ function Winners({
       <p style={{ ...quiet, color: color.ink, fontWeight: 700 }}>{reachedWords(c)}</p>
       {c.hitters.length > 0 && (
         <>
-          <ul aria-label={t('Members who reached the goal of {title}', { title: c.title })} style={{ margin: `${space.sm}px 0 0`, padding: 0, listStyle: 'none', display: 'grid', gap: space.xs }}>
+          {(c.status !== 'ended' || c.hitters.some((h) => needsConfirm(h) || canGiveNow(h) || needsHand(h))) && (
+            <p style={{ ...small, marginTop: space.xs }}>{countedWords(c.measure)}</p>
+          )}
+          <ul aria-label={t('Members who reached the goal of {title}', { title: c.title })} style={{ margin: `${space.sm}px 0 0`, padding: 0, listStyle: 'none', display: 'grid', gap: c.hitters.some((h) => canEdit && h.reward) ? space.lg : space.xs }}>
             {c.hitters.map((h) => {
               const ask = canEdit && needsConfirm(h);
-              const reward = ask ? null : rewardWords(h);
+              const now = canEdit && canGiveNow(h);
+              const reward = ask ? null : rewardWords(h, canEdit);
               return (
                 <li
                   key={h.memberId}
                   style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, justifyContent: 'space-between', fontFamily: font.body, fontSize: 14, color: color.ink }}
                 >
                   <span style={{ fontWeight: 700 }}>{h.name}</span>
-                  <span style={{ color: color.inkSecondary }}>{[h.phone, valueWords(c.measure, h.value)].filter(Boolean).join(' · ')}</span>
+                  <span style={{ color: color.inkSecondary }}>{[h.phone, winnerValue(c.measure, h)].filter(Boolean).join(' · ')}</span>
                   {reward && (
                     <span style={{ flexBasis: '100%', fontSize: 13, fontWeight: needsHand(h) ? 700 : 400, color: needsHand(h) ? color.ink : color.inkSecondary }}>
                       {reward}
                     </span>
                   )}
+                  {canEdit && renewHint(h) && <span style={{ ...small, flexBasis: '100%' }}>{renewHint(h)}</span>}
                   {canEdit && (needsHand(h) || markedPrize(h)) && (
-                    <span style={{ flexBasis: '100%' }}>
+                    <span style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
+                      {now && h.reward && (
+                        <Button data-testid="prize-give" needsInternet disabled={busy !== null} onClick={() => void give([h], h.memberId)} ariaLabel={`${giveLabel(h.reward.days)}: ${h.name}`}>
+                          {busy === h.memberId ? t('Saving…') : giveLabel(h.reward.days)}
+                        </Button>
+                      )}
                       <Button
                         variant={needsHand(h) ? 'ghost' : 'quiet'}
                         needsInternet
@@ -584,21 +704,22 @@ function Winners({
                         data-testid={needsHand(h) ? 'prize-mark-given' : 'prize-mark-undo'}
                         ariaLabel={`${needsHand(h) ? t('Mark as given') : t('Undo')}: ${h.name}`}
                       >
-                        {busy === h.memberId ? t('Saving…') : needsHand(h) ? t('Mark as given') : t('Undo')}
+                        {busy === h.memberId && !now ? t('Saving…') : needsHand(h) ? t('Mark as given') : t('Undo')}
                       </Button>
                     </span>
                   )}
                   {ask && h.reward && (
                     <span style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
                       <Button
+                        data-testid="prize-give"
                         needsInternet
                         disabled={busy !== null}
-                        onClick={() => void confirm([h], true, h.memberId)}
+                        onClick={() => void give([h], h.memberId)}
                         ariaLabel={`${giveLabel(h.reward.days)}: ${h.name}`}
                       >
                         {busy === h.memberId ? t('Saving…') : giveLabel(h.reward.days)}
                       </Button>
-                      <Button variant="ghost" needsInternet disabled={busy !== null} onClick={() => void confirm([h], false, h.memberId)} ariaLabel={`${t('Skip')}: ${h.name}`}>
+                      <Button data-testid="prize-skip" variant="ghost" needsInternet disabled={busy !== null} onClick={() => skip(h)} ariaLabel={`${t('Skip')}: ${h.name}`}>
                         {t('Skip')}
                       </Button>
                     </span>
@@ -607,10 +728,10 @@ function Winners({
               );
             })}
           </ul>
-          <p style={{ ...small, marginTop: space.sm }}>{countedWords(c.measure)}</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.md }}>
+          {/* For the whole list: away from the last winner's own Give, and not in its colour. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg, paddingTop: space.md, borderTop: `1px solid ${color.border}` }}>
             {waiting.length > 1 && (
-              <Button needsInternet disabled={busy !== null} onClick={() => void confirm(waiting, true, null)}>
+              <Button data-testid="prize-give-all" variant="ghost" needsInternet disabled={busy !== null} onClick={() => void give(waiting, null)}>
                 {busy === 'all' ? t('Saving…') : giveAllLabel(waiting.length)}
               </Button>
             )}
@@ -626,6 +747,49 @@ function Winners({
           {note && <p style={{ ...small, marginTop: space.sm }}>{note}</p>}
         </>
       )}
+      {question && question.h.reward && (
+        <Sheet
+          title={t('Was this the reward?')}
+          onClose={() => setQuestion(null)}
+          footer={
+            <>
+              <Button
+                wrap
+                needsInternet
+                data-testid="challenge-by-hand-yes"
+                onClick={() => {
+                  setQuestion(null);
+                  void mark(question.h, false);
+                }}
+              >
+                {t('Yes, it is done')}
+              </Button>
+              <Button
+                wrap
+                variant="ghost"
+                needsInternet
+                data-testid="challenge-by-hand-no"
+                onClick={() => {
+                  setQuestion(null);
+                  void confirm([question.h], true, question.h.memberId);
+                }}
+              >
+                {t('No, give {days}', { days: countOf(question.h.reward.days, 'more day') })}
+              </Button>
+            </>
+          }
+        >
+          <p data-testid="challenge-by-hand" style={{ ...quiet, color: color.ink, overflowWrap: 'anywhere' }}>
+            {t('{name} got {days} by hand on {day} ({reason}).', {
+              name: question.h.name,
+              days: countOf(question.hand.days, 'extra day'),
+              day: formatDay(dateISOFromEpoch(question.hand.at)),
+              reason: question.hand.reason,
+            })}
+          </p>
+          <p style={{ ...quiet, marginTop: space.sm, color: color.ink }}>{t('If this was the reward for “{title}”, no more days are needed. If it was for something else, tap “No”.', { title: c.title })}</p>
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -636,6 +800,7 @@ function ChallengeCard({
   canEdit,
   autoRewards,
   onChange,
+  onReplace,
   onCancel,
   flash,
   showWinners,
@@ -647,7 +812,10 @@ function ChallengeCard({
   canEdit: boolean;
   autoRewards: boolean;
   onChange?: () => void;
-  onCancel: () => void;
+  /** F673: end this one and start a new one in one step. */
+  onReplace?: () => void;
+  /** Missing on one that has ended (F673). */
+  onCancel?: () => void;
   flash: (m: string) => void;
   showWinners?: boolean;
 } & WinnerLinks) {
@@ -655,19 +823,25 @@ function ChallengeCard({
     <Card style={{ marginBottom: space.lg }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', justifyContent: 'space-between' }}>
         <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, fontWeight: 700, color: color.ink }}>{c.title}</h2>
-        <Pill tone={c.status === 'running' ? 'good' : 'accent'}>{statusLabel(c.status)}</Pill>
+        <Pill tone={c.settling ? 'muted' : c.status === 'running' ? 'good' : 'accent'}>{c.settling ? t('Ended') : statusLabel(c.status)}</Pill>
       </div>
       <p style={{ ...quiet, marginTop: space.xs, color: color.ink }}>{askWords(c)}</p>
       <p style={{ ...small, marginTop: space.xs }}>
         {periodWords(c)} · {whenWords(c, today)}
       </p>
+      {c.settling && <p style={{ ...quiet, marginTop: space.sm, color: color.ink }}>{settlingWords(c.measure)}</p>}
       {showWinners && <Winners c={c} canEdit={canEdit} autoRewards={autoRewards} flash={flash} ownerKey={ownerKey} reload={reload} />}
-      <p style={{ ...small, marginTop: space.md }}>{t(MEMBERS_SEE_CHALLENGE)}</p>
-      {canEdit && (
+      {!c.settling && <p style={{ ...small, marginTop: space.md }}>{t(MEMBERS_SEE_CHALLENGE)}</p>}
+      {canEdit && onCancel && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.md }}>
           {onChange && (
             <Button variant="ghost" needsInternet onClick={onChange}>
               {t('Change')}
+            </Button>
+          )}
+          {onReplace && (
+            <Button data-testid="challenge-replace" variant="ghost" needsInternet onClick={onReplace}>
+              {t('Replace this challenge')}
             </Button>
           )}
           <Button variant="quiet" tone="danger" needsInternet onClick={onCancel}>
@@ -681,21 +855,22 @@ function ChallengeCard({
 
 function PastRow({
   c,
+  open = false,
   canEdit,
   autoRewards,
   flash,
   ownerKey,
   reload,
-}: { c: Challenge; canEdit: boolean; autoRewards: boolean; flash: (m: string) => void } & WinnerLinks) {
+}: { c: Challenge; /** Its winners wait: the list is open. */ open?: boolean; canEdit: boolean; autoRewards: boolean; flash: (m: string) => void } & WinnerLinks) {
   return (
-    <details style={{ borderTop: `1px solid ${color.border}`, paddingTop: space.sm }}>
+    <details open={open || undefined} style={{ borderTop: `1px solid ${color.border}`, paddingTop: space.sm }}>
       <summary style={{ cursor: 'pointer', fontFamily: font.body, fontSize: 15, color: color.ink }}>
         <strong>{c.title}</strong>
         <span style={{ color: color.inkSecondary }}>
           {' · '}
           {periodWords(c)}
           {' · '}
-          {c.status === 'cancelled' ? t('Cancelled') : pastSummary(c)}
+          {c.status === 'cancelled' ? t('Cancelled') : pastSummary(c, canEdit)}
         </span>
       </summary>
       <p style={{ ...small, marginTop: space.sm }}>{askWords(c)}</p>
@@ -710,8 +885,10 @@ function ChallengeForm({
   ownerKey,
   start,
   ready,
-  checkins,
+  replaces,
+  answer,
   today,
+  reload,
   onClose,
   onSaved,
 }: {
@@ -719,17 +896,28 @@ function ChallengeForm({
   start: ChallengeDraft;
   /** A ready-made card's form: its name and what counts stay as they are; Save turns it on. */
   ready: boolean;
-  /** 0223: the gym's server can count visits, so "Visits" is offered. */
-  checkins: boolean;
+  /** F673: opened with "Replace this challenge". */
+  replaces: Challenge | null;
+  /** The newest list: what is in the way, what this server takes, and if it counts visits (0223). */
+  answer: ChallengesAnswer;
   today: string;
+  reload: () => Promise<void>;
   onClose: () => void;
-  onSaved: (payload: ChallengePayload) => Promise<void>;
+  /** `said`: the words for a replace. */
+  onSaved: (payload: ChallengePayload, said?: string) => Promise<void>;
 }) {
+  const { checkins, limits = OLD_LIMITS, canReplace = false } = answer;
+  const free = limits.pastDays > 0;
   const [d, setD] = useState<ChallengeDraft>(start);
   const [tried, setTried] = useState<ChallengePayload[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const checked = useMemo(() => challengePayload(d, today), [d, today]);
+  const [way, setWay] = useState<'move' | 'cancel'>('move');
+  const checked = useMemo(() => challengePayload(d, today, { limits, savedStart: start.id ? start.startsOn : null }), [d, today, limits, start]);
+  // F673: what is in the way of a NEW challenge. One that is being changed keeps the server's own "these days are taken".
+  const plan = useMemo(() => (canReplace && checked.payload && !checked.payload.id ? replacePlan(answer.challenges, checked.payload) : null), [canReplace, checked, answer]);
+  const blocked = plan && checked.payload ? blockedWords(plan, checked.payload, today) : null;
+  const replacing = plan !== null && blocked === null && (plan.old !== null || plan.later.length > 0);
   const set = (next: ChallengeDraft) => {
     setError(null);
     setD(next);
@@ -738,6 +926,10 @@ function ChallengeForm({
   const save = async () => {
     if (saving) return;
     if (!checked.payload) return setError(checked.problem);
+    if (blocked) return setError(blocked);
+    const savedPrize = start.id ? Number(start.prizeDays) : null;
+    if (!saveQuestions(checked.payload, savedPrize, answer.offerRuns === true).every((q) => window.confirm(q))) return;
+    if (replacing && plan) return replace(checked.payload, plan);
     setSaving(true);
     setError(null);
     try {
@@ -745,13 +937,38 @@ function ChallengeForm({
       const now = start.id ? await challengesApi.getChallenges(ownerKey) : null;
       if (now && !now.canEdit) throw new Error('no answer for the challenges');
       const newest = now?.challenges.find((c) => c.id === start.id);
-      const sent = ownChallenge(start, checked.payload, newest, today, tried);
+      const sent = ownChallenge(start, checked.payload, newest, today, tried, limits);
       setTried([...tried, checked.payload]);
       await challengesApi.saveChallenge(ownerKey, sent);
       await onSaved(sent);
     } catch (e) {
       console.warn('[ForgeErr] challenges: saving', e);
       setError(failWords(e));
+      setSaving(false);
+    }
+  };
+
+  const replace = async (sent: ChallengePayload, now: ReplacePlan) => {
+    const said = replacedToast(sent, now, way);
+    const oldId = now.old?.id ?? null;
+    const later = now.later.length > 0 ? { do: way, seen: now.later.map(({ c }) => ({ id: c.id, startsOn: c.startsOn, endsOn: c.endsOn })) } : null;
+    setSaving(true);
+    setError(null);
+    try {
+      await challengesApi.replaceChallenge(ownerKey, oldId, sent, later);
+      await onSaved(sent, said);
+    } catch (e) {
+      console.warn('[ForgeErr] challenges: replacing', e);
+      // The answer can be lost after the server did it, and a second tap is told GONE: the list knows.
+      try {
+        const list = await challengesApi.getChallenges(ownerKey);
+        if (isSavedAlready(list.challenges, sent, oldId)) return await onSaved(sent, said);
+        await reload();
+      } catch (again) {
+        console.warn('[ForgeErr] challenges: reading the list after a replace', again);
+      }
+      setError(failWords(e));
+    } finally {
       setSaving(false);
     }
   };
@@ -770,6 +987,7 @@ function ChallengeForm({
     { value: 'kg', label: t('Kg lifted') },
     ...(checkins || d.measure === 'checkins' ? [{ value: 'checkins', label: t('Visits') }] : []),
   ];
+  const days = p ? diffDays(p.startsOn, p.endsOn) + 1 : null;
   const goalLabel =
     d.measure === 'kg' ? t('Goal (kg lifted in total)') : d.measure === 'checkins' ? t('Goal (number of days with a visit)') : t('Goal (number of workouts)');
   const goalHint =
@@ -777,19 +995,21 @@ function ChallengeForm({
       ? t('Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.')
       : d.measure === 'checkins'
         ? t('A member counts once a day, however they check in.')
-        : t('The app counts up to 3 workouts a day for each member.');
+        : free && days !== null
+          ? t('The app counts up to 3 workouts a day for each member, so {days} days can reach {max} at most.', { days, max: goalReach(days) })
+          : t('The app counts up to 3 workouts a day for each member.');
 
   return (
     <Sheet
-      title={ready ? d.title : d.id ? t('Change the challenge') : t('New challenge')}
+      title={replaces ? t('Replace the running challenge') : ready ? d.title : d.id ? t('Change the challenge') : t('New challenge')}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
             {t('Not now')}
           </Button>
-          <Button needsInternet disabled={saving} onClick={save}>
-            {saving ? t('Saving…') : d.id ? t('Save changes') : ready ? t(READY_WORDS.turnOn) : t('Start challenge')}
+          <Button data-testid="challenge-save" wrap needsInternet disabled={saving} onClick={save}>
+            {saving ? t('Saving…') : replaces ? t('Replace challenge') : replacing && plan?.old ? t('Replace “{title}” instead', { title: plan.old.title }) : d.id ? t('Save changes') : ready ? t(READY_WORDS.turnOn) : t('Start challenge')}
           </Button>
         </>
       }
@@ -812,17 +1032,43 @@ function ChallengeForm({
         </>
       )}
       <TextField label={goalLabel} value={d.goal} onChange={(v) => set({ ...d, goal: v })} inputMode={d.measure === 'kg' ? 'decimal' : 'numeric'} hint={goalHint} />
-      <DayField label={t('First day')} value={d.startsOn} onChange={(v) => set({ ...d, startsOn: v })} hint={t('Today or a later day, up to 60 days from today.')} />
-      <TextField label={t('How many days')} value={d.days} onChange={(v) => set({ ...d, days: v })} inputMode="numeric" hint={t('From 7 to 31 days.')} />
+      <DayField label={t('First day')}
+        value={d.startsOn}
+        onChange={(v) => set({ ...d, startsOn: v })}
+        hint={
+          (free ? pastStartWords(d.measure, d.startsOn, today) : null) ??
+          (free ? t('Pick a day from {n} days ago to 60 days from today.', { n: limits.pastDays }) : t('Today or a later day, up to 60 days from today.'))
+        }
+      />
+      <TextField label={t('How many days')} value={d.days} onChange={(v) => set({ ...d, days: v })} inputMode="numeric" hint={[t('From 7 to 31 days.'), lastDayWords(d)].filter(Boolean).join(' ')} />
       <TextField
-        label={t('Free days for everyone who reaches the goal')}
+        label={t('Free days for each member who reaches the goal')}
         value={d.prizeDays}
         onChange={(v) => set({ ...d, prizeDays: v })}
         inputMode="numeric"
-        hint={t('From 0 to 60. You check each winner before the days are added.')}
+        hint={`${t('From 0 to {max}. You check each winner before the days are added.', { max: limits.prizeMax })} ${t('Pass members (Fitpass, Cult) take part, but get no free days.')}`}
       />
+      {replacing && plan && p && (
+        <div data-testid="replace-box" style={{ display: 'grid', gap: space.xs, marginTop: space.md, padding: space.md, border: `1px solid ${color.accent}`, borderRadius: radius.md }}>
+          {plan.old && endsWords(plan.old, p).map((line) => (
+            <p key={line} style={{ ...quiet, color: color.ink, overflowWrap: 'anywhere' }}>
+              {line}
+            </p>
+          ))}
+          {laterWords(plan.later).map((line) => (
+            <p key={line} style={{ ...quiet, color: color.ink, overflowWrap: 'anywhere' }}>
+              {line}
+            </p>
+          ))}
+          {plan.later.length > 0 && (
+            <ChipToggle label={t('The later challenge')} wrap options={laterChoices(plan.later)} value={way} onChange={(v) => setWay(v as 'move' | 'cancel')} />
+          )}
+          {plan.later.length > 0 && way === 'move' && <p style={quiet}>{gapWords()}</p>}
+        </div>
+      )}
+      {blocked && <p style={{ ...quiet, marginTop: space.md, color: color.ink, fontWeight: 700 }}>{blocked}</p>}
       <p aria-live="polite" style={{ ...quiet, marginTop: space.md, color: color.ink }}>
-        {preview ?? t('Fill in the boxes above to see what members will read.')}
+        {preview ?? t('Fill in the boxes above to see your challenge in words.')}
       </p>
     </Sheet>
   );

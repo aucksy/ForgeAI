@@ -93,6 +93,10 @@ export interface OffersAnswer {
   members: OfferMember[];
   /** The server's India day, when it said. */
   today: DateISO | null;
+  /** F673 (0236): winners of challenges that wait for the owner (0 for everybody else). Missing = a server of before. */
+  challengeWinners?: number;
+  /** F673 (0236): the name of a running or coming challenge with free days. */
+  challengePrize?: string;
 }
 
 type Row = Record<string, unknown>;
@@ -178,7 +182,9 @@ export function offersFromAnswer(raw: unknown): OffersAnswer {
   const members = (Array.isArray(raw.members) ? raw.members : [])
     .map(offerMemberFromRow)
     .filter((m): m is OfferMember => m !== null);
-  return { offers, members, today: day(raw.today) };
+  const winners = int(raw.challengeWinners, 0);
+  const prize = str(raw.challengePrize);
+  return { offers, members, today: day(raw.today), ...(winners > 0 ? { challengeWinners: winners } : {}), ...(prize ? { challengePrize: prize } : {}) };
 }
 
 export interface GiveAnswer {
@@ -277,19 +283,28 @@ export function markedByHand(m: Pick<OfferMember, 'givenAt' | 'givenAuto' | 'old
 /** Days that are no reward for an offer: a freeze with no words, a pause from the app, a friend, a gym challenge. */
 const NO_REWARD = /^(Freeze( - (medical|travel))?$|Reward - (Bring a friend|Gym challenge))|app #/;
 
+/** F673: days that nobody gave by hand as a present: a pause from the app, a friend, a gym challenge. */
+const NOT_BY_HAND = /^Reward - (Bring a friend|Gym challenge)|app #/;
+
 /**
  * R-1369 (D-10): extra days that somebody gave this member by hand since they joined the offer, or null. The desk is asked if these were the reward, so nobody gets the days twice. A question, never a
- * block. Only the newest hand-given days of a plan have a time (`extraDaysAt`, `extraDays`), so only these count. PURE.
+ * block. Only the newest hand-given days of a plan have a time (`extraDaysAt`, `extraDays`), so only these count.
+ * F673, a challenge: `anyReason` = the reason says nothing there (the form opens with "medical" picked), so only days from the
+ * app, for a friend or by the server are left out; `since` = not before this moment (when the challenge was made). PURE.
  */
-export function handDaysFor(m: Pick<OfferMember, 'rosterId' | 'joinedOn'>, memberships: readonly Membership[]): { days: number; at: number; reason: string } | null {
-  const since = Date.parse(`${m.joinedOn}T00:00:00+05:30`) || 0;
+export function handDaysFor(
+  m: Pick<OfferMember, 'rosterId' | 'joinedOn'>,
+  memberships: readonly Membership[],
+  { anyReason = false, since: from = 0 }: { anyReason?: boolean; since?: number } = {},
+): { days: number; at: number; reason: string } | null {
+  const since = Math.max(from, Date.parse(`${m.joinedOn}T00:00:00+05:30`) || 0);
   let best: { days: number; at: number; reason: string } | null = null;
   for (const x of memberships) {
     const at = x.extraDaysAt;
     if (x.memberId !== m.rosterId || x.cancelled || isPtMembership(x) || typeof at !== 'number' || at < since) continue;
     const lines = (x.notes ?? '').split('\n').map(extensionLine).filter((l): l is NonNullable<typeof l> => l !== null && !SERVER_REWARD.test(l.reason));
     const line = lines.filter((l) => x.extraDays === undefined || x.extraDays === null || l.days === x.extraDays).pop();
-    if (!line || NO_REWARD.test(line.reason)) continue;
+    if (!line || (anyReason ? NOT_BY_HAND : NO_REWARD).test(line.reason)) continue;
     if (!best || at > best.at) best = { days: line.days, at, reason: line.reason };
   }
   return best;
