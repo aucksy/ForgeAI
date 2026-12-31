@@ -173,7 +173,7 @@ export function laterChoices(later: readonly LaterMove[]): { value: 'move' | 'ca
 }
 
 /** Under "Move": why the moved one does not start on the next day. PURE. */
-export const gapWords = (): string => t('Members see the result of a challenge in the app for {n} days. So the next one starts after that.', { n: RESULT_DAYS });
+export const gapWords = (): string => t('Members see the result of a challenge in the app for 7 days. So the next one starts after that.');
 
 /** With more than one later challenge, where each would go. PURE. */
 export function movedWords(later: readonly Pick<LaterMove, 'c' | 'startsOn' | 'endsOn'>[]): string[] {
