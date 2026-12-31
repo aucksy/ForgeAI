@@ -76,6 +76,7 @@ import {
   renewHint,
   periodWords,
   prizeNote,
+  prizeWords,
   reachedWords,
   rewardWords,
   runningChallenge,
