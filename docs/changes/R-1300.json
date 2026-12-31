@@ -82,9 +82,40 @@
    "evidence": "repairs aec4f224d and, after the code read, da20ccef4; quick check 52249702409 green; whole ci.yml run 52250782841 (on ef751466b, main a019daa79 inside) green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "Code: a fresh reader of the finished code (openspec, code-review.md), all answered. Pictures of the phone rounds of 31 Dec 2026 (Android on two sizes, iPhone on two sizes for the plan list) read by two fresh readers: a first-time user (23 remarks) and a product designer (15 remarks, no blocker). The builder answered each one after a look at the code. The new pictures of part u1300 (52911574695, 52911629820) were read after the repairs.",
+   "feel_findings": [
+    {
+     "screen": "Backup and restore",
+     "what": "The notice said \"pop-ups\"; the phone says \"notifications\"",
+     "status": "fixed",
+     "fix": "the notice says \"this phone blocks notifications from MettleUp\", picture rel-r1300-02, phone runs 52911574695 and 52911629820"
+    },
+    {
+     "screen": "Backup and restore",
+     "what": "\"Your workout reminders are silent\" can sound like reminders without a sound",
+     "status": "not_a_problem",
+     "why": "the line below says that the phone blocks the notifications, and the button opens the right page of the phone"
+    },
+    {
+     "screen": "First pages: bring back a backup",
+     "what": "The phone asks for notifications with no reason first, over an empty list of routines",
+     "status": "not_a_problem",
+     "why": "the member had reminders on in the backup, so the phone question is the first step to have them again; the routines come in behind it one moment after, picture rel-r1300-02"
+    },
+    {
+     "screen": "Backup and restore",
+     "what": "After a return without \"Allow\", nothing says again that the reminders are off",
+     "status": "not_a_problem",
+     "why": "the notice comes one time by design, so that it does not nag; Settings says \"Reminders on, but your phone blocks them\""
+    },
+    {
+     "screen": "First pages: bring back a backup",
+     "what": "After a restore the card \"you could lose them with this phone\" is alarming",
+     "status": "not_a_problem",
+     "why": "it is true: in that picture the workouts are not in a MettleUp account, and the card gives the way to keep them there"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,

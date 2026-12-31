@@ -92,9 +92,34 @@
    "evidence": "commit abed8d00d; quick check 52628579160 and whole ci.yml 52629432803 on check/phone-true-words green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "Code: a fresh reader of the finished code (openspec, code-review.md), all answered. Pictures of the phone rounds of 31 Dec 2026 (Android on two sizes, iPhone on two sizes for the plan list) read by two fresh readers: a first-time user (23 remarks) and a product designer (15 remarks, no blocker). The builder answered each one after a look at the code. The new pictures of part u1300 (52911574695, 52911629820) were read after the repairs.",
+   "feel_findings": [
+    {
+     "screen": "Download my data",
+     "what": "The file says \"ready\", not \"saved\"",
+     "status": "not_a_problem",
+     "why": "the phone hands the file to the app that the member picks; MettleUp is not told if it was kept, so it does not say so"
+    },
+    {
+     "screen": "Download my data",
+     "what": "Two colons in one sentence, \"0 photos\", straight quotes near curly quotes, and a send icon on \"Save\"",
+     "status": "not_a_problem",
+     "why": "the sentence is read right and the numbers are true; this is taste"
+    },
+    {
+     "screen": "Restore from a backup",
+     "what": "The text for an AI says \"31 Dec to 31 Dec\", \"1 workout in 1 day\" and lists 19 muscles after one workout",
+     "status": "not_a_problem",
+     "why": "the text is made for an AI, not for a reader; it holds only the own workout of the member, which was the point of the change"
+    },
+    {
+     "screen": "Restore from a backup",
+     "what": "A backup file whose end is missing said \"re-packed\" and not \"damaged\" (found by the builder)",
+     "status": "fixed",
+     "fix": "a file that is cut off says that it is damaged (b5a2c8042), test drawnDamagedBackup"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,

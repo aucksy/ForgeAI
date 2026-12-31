@@ -80,9 +80,40 @@
    "evidence": "repairs 71c4a133c and, after the code read, 0a7eaddd9 and ca2288aec; quick check 52637118247 green; joined with R-1277, R-1300, R-1301 and R-1303: quick check 52660826386 and whole ci.yml run 52677545878 green on da0d9cd10 (main 84236a643 inside)"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "Code: a fresh reader of the finished code (openspec, code-review.md), all answered. Pictures of the phone rounds of 31 Dec 2026 (Android on two sizes, iPhone on two sizes for the plan list) read by two fresh readers: a first-time user (23 remarks) and a product designer (15 remarks, no blocker). The builder answered each one after a look at the code. The new pictures of part u1300 (52911574695, 52911629820) were read after the repairs.",
+   "feel_findings": [
+    {
+     "screen": "Settings: What my gym can see",
+     "what": "With no internet, the switch for gym mates is not on the page",
+     "status": "not_a_problem",
+     "why": "it was off in those pictures; when it is on, or when a stop is not sent, the switch is there with no internet too (test seesAlwaysThere)"
+    },
+    {
+     "screen": "Settings: What my gym can see",
+     "what": "After a switch goes off with no internet, nothing on its row says that the change waits",
+     "status": "not_a_problem",
+     "why": "the note on the page says that the app keeps the change and sends it when it reaches the gym"
+    },
+    {
+     "screen": "Settings: What my gym can see",
+     "what": "The note \"We could not load your gym's settings\" stands under the first card",
+     "status": "not_a_problem",
+     "why": "the note comes after the first answer; above the card it would move a switch under a finger"
+    },
+    {
+     "screen": "Settings: What my gym can see",
+     "what": "\"Off: the app sends nothing about the machines\" stands above \"If your gym turns on Busy machines, the app sends ...\"",
+     "status": "not_a_problem",
+     "why": "the first line is the state of the switch, the second says what the switch is about; the words were approved by the owner on 3 Nov 2026"
+    },
+    {
+     "screen": "Settings: Your account, the line about saving",
+     "what": "With one waiting change the line said \"They are saved by themselves\" (found by a tester)",
+     "status": "fixed",
+     "fix": "one change is \"It is saved by itself when you are online.\" (0a8bf4a94)"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,

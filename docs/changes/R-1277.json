@@ -103,9 +103,52 @@
    "evidence": "repairs 7f00c0e5e, d059f0361, 1ed6685b4 and, after the code read, 33768d781; whole ci.yml run 52189199101 green on 4a5ea7c45 (main 35f683847 inside); wear-build.yml run 52178994975 green on 0278b7edd, no Kotlin file changed since"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "Code: a fresh reader of the finished code (openspec, code-review.md), all answered. Pictures of the phone rounds of 31 Dec 2026 (Android on two sizes, iPhone on two sizes for the plan list) read by two fresh readers: a first-time user (23 remarks) and a product designer (15 remarks, no blocker). The builder answered each one after a look at the code. The new pictures of part u1300 (52911574695, 52911629820) were read after the repairs.",
+   "feel_findings": [
+    {
+     "screen": "Backup and restore",
+     "what": "The line \"Progress photos stay on this phone\" stood on the page while the photo copy to Google was on",
+     "status": "fixed",
+     "fix": "the line says \"Progress photos are not saved to your account.\", which is true in each state (7e7a0ba09)"
+    },
+    {
+     "screen": "Backup and restore",
+     "what": "Nothing said that the photo card goes away after it is switched off",
+     "status": "fixed",
+     "fix": "the card says \"Once you leave this page, you cannot turn it on again.\"; until the member leaves, the switch can go back on (7e7a0ba09)"
+    },
+    {
+     "screen": "Backup and restore",
+     "what": "\"As far as room allows\" and the 25 MB line say nearly the same; \"My backup\" is not clear",
+     "status": "not_a_problem",
+     "why": "the first line says what happens, the second says why older photos may be missing; the card shows only to a member who already has this switch on and knows its name"
+    },
+    {
+     "screen": "Settings: Your gym",
+     "what": "\"Ask about your workout\" and the round chat button show the same icon",
+     "status": "not_a_problem",
+     "why": "both start a message, one to the trainer and one to MettleUp, and each has its own words; this change did not touch them"
+    },
+    {
+     "screen": "What my gym can see",
+     "what": "The text of the trainers switch is long (12 lines, 22 with large text)",
+     "status": "not_a_problem",
+     "why": "it names each thing that a trainer sees, and the member decides on that; a shorter text would leave a part out"
+    },
+    {
+     "screen": "Share a routine",
+     "what": "The new line about \"Find a plan\" was cut off after three lines (found by the checker)",
+     "status": "fixed",
+     "fix": "the line has its own place under the two buttons and is complete on both phones, picture rel-r1300-05, phone runs 52911574695 and 52911629820"
+    },
+    {
+     "screen": "Workout tab: plans from the gym",
+     "what": "The chat button covers the arrow of the row \"More workout choices\" at one scroll place",
+     "status": "not_a_problem",
+     "why": "the whole row takes the tap, and one small scroll moves the row clear of the button"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,
