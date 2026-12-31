@@ -18,6 +18,7 @@
 - [x] 3.1 A fresh critic of this plan, openspec/changes/calm-today/review.md. Proof: each point answered there.
 - [x] 3.2 A fresh reader proves each scenario, openspec/changes/calm-today/verify.md. Proof: PASS rows with a picture.
 - [x] 3.2b A request form never opens inside a closed card (TF-625): RequestLander.tsx, 8 tests in desk-side-parts.spec.mjs that hold the records back (4 kinds of requests that open, 5 alerts that open nothing, the PIN saved and closed, phone and computer; a request waits for its second read of the records, and all others for the first read). Proof: red on the old code and green on the new code in one small run; the run id stands in verify.md of the next join.
+- [ ] 3.2c Every way in, one rule (D16): apps/dashboard/src/crm/ui/kit.tsx, TodayNeeds.tsx, RequestLander.tsx, JoinedOnlineCard.tsx, apps/dashboard/src/crm/pay/useJoinMoneyCheck.tsx, apps/dashboard/src/crm/store.tsx. Tests: desk-side-parts.spec.mjs (two alerts, a late form, phone and computer), today-calm.spec.mjs (the records are not answered), today-calm-rest.spec.mjs and offline-money-said.spec.mjs (the parts of the scenarios with no proof). Proof: a try-out where the old page is red and the new one green.
 - [x] 3.3 Whole cloud run and the desk-and-phone test, openspec/changes/calm-today/verify.md. Proof: run ids there.
 
 ## Open from build

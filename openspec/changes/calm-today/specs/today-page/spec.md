@@ -39,6 +39,18 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 - WHEN the front desk opens the alert of a join request, signs in with a one-time code, and closes or saves the PIN question while the gym's records are still being read
 - THEN the line of the request opens first, and the request's form opens in it, where it can be seen and used, on a phone and on a computer
 
+#### Scenario: a form that opens late
+- WHEN the desk taps "Make member", "Call later" or "Decline", and opens another line or closes the line before the state of the online payments is known
+- THEN the form opens where the desk sees it, its line is the open one, and after it is closed the page scrolls
+
+#### Scenario: a late form and another form
+- WHEN the desk has the form of another person open when that answer comes
+- THEN nothing opens over it, nothing typed is lost, and the request still has its button
+
+#### Scenario: two alerts, one after the other
+- WHEN the desk taps an alert, and then a second alert before the form of the first one is open
+- THEN the page goes to the request of the second alert, and the form of the first one does not open
+
 #### Scenario: a pause at the front desk
 - WHEN one member asks for a pause and the front desk looks at Today
 - THEN the button says "Open" and the small line says "Only the owner can approve a pause."
@@ -62,6 +74,10 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 #### Scenario: no internet
 - WHEN the panel has no internet
 - THEN the card says so, and never says that nobody is waiting
+
+#### Scenario: the records of the gym are not answered
+- WHEN the newest read of the gym's records failed, and the lists were answered
+- THEN the card says "Could not look for new requests." with "Try again", never that nobody is waiting, and "Try again" reads the records too
 
 #### Scenario: no answer from the server
 - WHEN the first look has no answer in 10 seconds

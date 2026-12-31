@@ -39,7 +39,7 @@ import { AlertsRow, type AlertsHere } from './AlertsHere';
 import { DeskAskCard } from './DeskAskCard';
 import { JoinedOnlineCard } from './JoinedOnlineCard';
 import { gradients } from '../../theme';
-import { Button, Card, PlainCard, TOUCH, color, font, radius, space } from './kit';
+import { Button, Card, PlainCard, SheetHomeContext, TOUCH, color, font, radius, space } from './kit';
 import { MessagedMark } from './MessagedMark';
 import { useNeedsYou } from './NeedsYou';
 import { HeldMoneyMark } from './offline';
@@ -130,8 +130,10 @@ function useRewardCount(): number {
 function useFirstLook(): { state: 'read' | 'looking' | 'failed'; again: () => void } {
   const online = useAuth().session?.online === true;
   const { refreshAll } = useNeedsYou();
+  const { refreshNow } = useCrm();
   const at = useSyncExternalStore(subscribeFresh, () => freshAt('needs'), () => null);
-  const broke = useSyncExternalStore(subscribeFresh, () => lastLookFailed('needs'), () => false);
+  // A request to join or to be added comes with the gym's records, the others with the lists: both must be answered.
+  const broke = useSyncExternalStore(subscribeFresh, () => lastLookFailed('needs') || lastLookFailed('records'), () => false);
   const [round, setRound] = useState(0);
   const [late, setLate] = useState(-1);
   // The shop's orders have their own look (ShopProvider): a waiting order must not hide behind "nobody waits" either.
@@ -146,6 +148,7 @@ function useFirstLook(): { state: 'read' | 'looking' | 'failed'; again: () => vo
   const again = () => {
     setRound((r) => r + 1);
     void refreshAll();
+    void refreshNow();
   };
   // Read before, and the newest look was not answered: what stands here may be old, so nobody says "nobody waits".
   if (!waits) return { state: (online && broke) || (shop && ordersError !== null) ? 'failed' : 'read', again };
@@ -446,6 +449,16 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   ];
 
   const toggle = (id: string) => onOpen(open === id ? null : id);
+  // R-1415: how many sheets are open in each request card. A card with one is never closed, and its line is the open one.
+  const [forms, setForms] = useState<Partial<Record<SlotKind, number>>>({});
+  const holdsForm = (id: string): boolean => isSlot(id) && (forms[id] ?? 0) > 0;
+  const onForm = useCallback(
+    (kind: SlotKind, opened: boolean) => {
+      setForms((f) => ({ ...f, [kind]: Math.max(0, (f[kind] ?? 0) + (opened ? 1 : -1)) }));
+      if (opened) onOpen(kind);
+    },
+    [onOpen],
+  );
   // F478: one waiting request opens as "See request" in the bell does (RequestLander.tsx); several show their list.
   const openLine = (l: NeedsLine): void => {
     if (!isSlot(l.kind)) return navigate(l.to);
@@ -591,7 +604,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   const hasRecords = gymHasRecords(snapshot);
   const nobodyWaits = waiting === 0 && look.state === 'read' && !offline;
   // Unless this device has something to say about its alerts: "This device now gets the alerts" is the answer to a tap.
-  const newGym = !hasRecords && jobs.length === 0 && !here.lost && !here.lostOn;
+  const newGym = !hasRecords && jobs.length === 0 && !here.lost && !here.lostOn && !SLOTS.some(holdsForm);
   return (
     <Card pad={space.lg} style={{ marginBottom: space.lg, display: newGym ? 'none' : undefined }}>
       <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{t(W.title)}</h2>
@@ -618,10 +631,10 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
           // One list and one shape for all: a card keeps what it holds (Undo, an error, "saved, but still archived") when its
           // last request is answered and its line goes. Then it has no line, and stays in view as long as it has something to say.
           return (
-            <li key={id} data-job={id} style={j && at < 0 ? { display: 'none' } : { ...(at > 0 || (waiting === 0 && at === 0) ? rowLine : {}), scrollMarginBottom: 80 }}>
+            <li key={id} data-job={id} style={j && at < 0 && !holdsForm(id) ? { display: 'none' } : { ...(at > 0 || (waiting === 0 && at === 0) ? rowLine : {}), scrollMarginBottom: 80 }}>
               {j ? <JobLine job={j} first={at === 0 && waiting > 0} open={isOpen} /> : null}
               {isSlot(id) ? (
-                <Slot kind={id} shown={j === null || isOpen === true}>{slots[id]}</Slot>
+                <Slot kind={id} shown={j === null || isOpen === true || holdsForm(id)} onForm={onForm}>{slots[id]}</Slot>
               ) : isOpen ? (
                 <div className="fold-in" style={slotStyle}>
                   <CameInRows rows={came} onMessage={(r) => setMessage({ view: r.view, kind: r.dueP > 0 ? 'fees' : 'ended' })} />
@@ -661,12 +674,16 @@ const slotStyle: CSSProperties = { padding: `${space.xs}px 0 ${space.lg}px` };
 
 /**
  * One request card under its line. It is never taken off the page while it is closed: a half-filled form, an Undo or an
- * error in it would be lost (and an alert must find the row again). The id is where an alert lands.
+ * error in it would be lost (and an alert must find the row again). The id is where an alert lands. A form that opens in it
+ * says so (kit.tsx SheetHomeContext), so the card is always open around it.
  */
-function Slot({ kind, shown, children }: { kind: SlotKind; shown: boolean; children: ReactNode }) {
+function Slot({ kind, shown, onForm, children }: { kind: SlotKind; shown: boolean; onForm: (kind: SlotKind, opened: boolean) => void; children: ReactNode }) {
+  const home = useCallback((opened: boolean) => onForm(kind, opened), [kind, onForm]);
   return (
     <div id={SLOT_ANCHOR[kind]} className={shown ? 'needs-slot fold-in' : 'needs-slot'} style={shown ? { scrollMarginTop: 80 } : { display: 'none' }}>
-      <PlainCard>{children}</PlainCard>
+      <SheetHomeContext.Provider value={home}>
+        <PlainCard>{children}</PlainCard>
+      </SheetHomeContext.Provider>
     </div>
   );
 }

@@ -32,6 +32,8 @@ The designer's note (layouts A and B, words, states) is in Handoffs/2026-12-23-n
 
 **D15. "Put the admin app on your phone"** is the last closed row of "Your gym", also for a new gym. Set-up cards no longer take turns on Today, so ui/SetupSlot.tsx and logic/setupCards.ts are gone.
 
+**D16. A form that opens is always in an open card** (31 Dec 2026, TF-625 and the fresh reader). The cards of the lines stay on the page while they are closed, so a form that opened late could open where nobody sees it, and the page did not scroll. Now each sheet of the panel says to the part around it that it is open (kit.tsx `SheetHomeContext`), and a card of Today with an open sheet is never closed; its line becomes the open one. This holds for every way in: a tap, an alert, a second alert, a late answer about the payments. The newest alert wins: the form of an older one does not open any more. A late answer never opens a form over a form that the desk has open. "Nobody is waiting for you" needs a good read of the gym's records and of the lists.
+
 ## Who sees what
 
 | Who | Sees | Can do |
