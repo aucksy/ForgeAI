@@ -272,6 +272,6 @@ test('Hinglish, light, on a phone', async ({ page }) => {
   await expect(line(page, 'Aditi Rao')).toContainText('4 alag din mein 12 workouts');
   await shot(page, 'list-phone-hinglish', line(page, 'Vikram Shah'));
   await line(page, 'Karan Malhotra').getByRole('button').first().click();
-  await expect(page.getByRole('dialog', { name: 'Kya yahi reward tha?' })).toContainText('Agar yahi challenge ka reward tha');
+  await expect(page.getByRole('dialog', { name: 'Kya yahi reward tha?' })).toContainText('Agar yahi “September challenge” ka reward tha');
   await shot(page, 'question-phone-hinglish');
 });
