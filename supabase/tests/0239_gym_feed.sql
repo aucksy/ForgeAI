@@ -1130,9 +1130,11 @@ begin
   ms_upd := round(extract(epoch from clock_timestamp() - t0) * 1000);
   fails := fails || pg_temp.f_is('speed whole', concat_ws('/', r->>'state', r->>'count', jsonb_array_length(r->'posts'), jsonb_array_length(r->'photos'), (select count(*) from public.gym_feed_posts where gym_id = g),
     (select count(*) from public.gym_feed_people where gym_id = g and ends_on = public._feed_today() + 40), r->'rank'->>1, r2->'workouts'->>'of', jsonb_array_length(r2->'kg'->'top')), 'on/300/40/20/10000/300/300/300/10');
-  fails := fails || pg_temp.f_is('speed import', case when ms_on - ms_off <= 1000 then 'ok' else ms_off || ' to ' || ms_on || ' ms' end, 'ok');
-  fails := fails || pg_temp.f_is('speed read', case when md <= 150 then 'ok' else md || ' ms' end, 'ok');
-  fails := fails || pg_temp.f_is('speed ranking', case when mdr <= 150 then 'ok' else mdr || ' ms' end, 'ok');
+  -- No fixed milliseconds (TF-610: the cloud machines are not equally fast). The measure is ms_off, the same import on this machine
+  -- without our triggers (about 920 ms where one read takes 86 ms): the import at most twice as long, one read at most a quarter of it.
+  fails := fails || pg_temp.f_is('speed import', case when ms_on <= 2 * ms_off then 'ok' else ms_off || ' to ' || ms_on || ' ms' end, 'ok');
+  fails := fails || pg_temp.f_is('speed read', case when md * 4 <= ms_off then 'ok' else md || ' ms, import ' || ms_off || ' ms' end, 'ok');
+  fails := fails || pg_temp.f_is('speed ranking', case when mdr * 4 <= ms_off then 'ok' else mdr || ' ms, import ' || ms_off || ' ms' end, 'ok');
   perform set_config('t239.times', format('import of 2,000 people and plans: triggers off %s ms, on %s ms; change of 2,000 plans with 300 sharing %s ms; member_feed %s ms (middle of %s); member_ranking %s ms (middle of %s)', ms_off, ms_on, ms_upd, md, array_to_string(reads, ', '), mdr, array_to_string(ranks, ', ')), false);
   insert into t239 values (fails, 0);
 exception when others then get stacked diagnostics fails_at = pg_exception_context;
