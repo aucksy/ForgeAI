@@ -278,8 +278,8 @@ export const FEED_WORDS = {
   state: {
     tell: 'Tell a gym mate',
     /** People share, but nobody has a workout in the feed. */
-    noPosts: 'No workouts yet',
-    noPostsBody: 'New workouts show here by themselves.',
+    /** Others share, and none of their posts shows yet. */
+    noPosts: 'New workouts show here at 10:00 am, 3:00 pm and 10:00 pm.',
     needsInternet: "You need internet to see your gym's feed.",
     failed: "Couldn't load your gym's feed.",
     tryAgain: 'Try again',

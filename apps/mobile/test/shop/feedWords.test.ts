@@ -160,9 +160,11 @@ describe('the rules for words, over every text of the feed', () => {
   });
 
   it('no hour of a workout: a clock time stands only in the lines about when gym mates see it', () => {
-    // The three times of the day at which new workouts show, under the ranking: nobody's hour.
+    // The three times of the day at which new workouts show, under the ranking and in an empty feed: nobody's hour.
     expect(W.FEED_WORDS.ranking.times).toBe('Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm.');
-    for (const { from, text } of all) if (!CLOCK.includes(from) && text !== W.FEED_WORDS.ranking.times) expect(text, from).not.toMatch(/\d{1,2}:\d{2}|\b\d{1,2} ?[ap]m\b/i);
+    expect(W.FEED_WORDS.state.noPosts).toBe('New workouts show here at 10:00 am, 3:00 pm and 10:00 pm.');
+    const times: string[] = [W.FEED_WORDS.ranking.times, W.FEED_WORDS.state.noPosts];
+    for (const { from, text } of all) if (!CLOCK.includes(from) && !times.includes(text)) expect(text, from).not.toMatch(/\d{1,2}:\d{2}|\b\d{1,2} ?[ap]m\b/i);
   });
 
   it('no text is empty, has a double full stop or a gap', () => {

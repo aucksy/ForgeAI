@@ -73,7 +73,10 @@ export interface FeedPartProps {
 export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }: FeedPartProps) {
   const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const list = view.kind === 'on' ? view.list : null;
-  const alone = list != null && !list.posts.some((p) => p.person !== list.me.person) && list.count <= 1;
+  const onlyMine = list != null && !list.posts.some((p) => p.person !== list.me.person);
+  const alone = onlyMine && list.count <= 1;
+  // Others share, but none of their posts shows yet: when new ones come, under the own waiting posts too.
+  const noneYet = onlyMine && !alone && !list.more;
   const rows: Item[] = [...(frame.tabs ? (['tabs'] as const) : []), 'above', ...(list?.posts ?? [])];
   return (
     <FlatList<Item>
@@ -102,7 +105,12 @@ export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }:
       }}
       scrollEventThrottle={pageFill.scrollEventThrottle}
       contentOffset={frame.startAt}
-      ListFooterComponent={<BubbleRoom />}
+      ListFooterComponent={
+        <View>
+          {noneYet ? <FeedNote title={FEED_WORDS.state.noPosts} /> : null}
+          <BubbleRoom />
+        </View>
+      }
       style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
@@ -159,8 +167,6 @@ function Above({ view, around, act, alone, ranking }: { view: FeedView; around: 
               </Text>
               <GhostButton label={FEED_WORDS.state.tell} icon="send" onPress={act.tell} testID="feed-tell" />
             </View>
-          ) : view.list.posts.length === 0 ? (
-            <FeedNote title={FEED_WORDS.state.noPosts} body={FEED_WORDS.state.noPostsBody} />
           ) : null}
         </View>
       );

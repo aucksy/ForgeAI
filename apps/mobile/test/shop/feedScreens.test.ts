@@ -367,9 +367,15 @@ describe('the other states', () => {
     expect(did).toEqual(['tell undefined']);
   });
 
-  it('people share, but there is no workout yet: never an empty page', () => {
+  it('others share, but none of their posts shows yet: when new ones come, also under the own waiting post, and never "You are the first"', () => {
     const on = sample('five').view as Extract<FeedView, { kind: 'on' }>;
-    expect(part({ ...on, list: { ...on.list, posts: [] } }, around(), null).words()).toEqual(['No workouts yet', 'New workouts show here by themselves.']);
+    expect(part({ ...on, list: { ...on.list, posts: [] } }, around(), null).words()).toEqual(['New workouts show here at 10:00 am, 3:00 pm and 10:00 pm.']);
+    const mine = part({ ...on, list: { ...on.list, posts: on.list.posts.filter((p) => p.person === on.list.me.person) } }, around(), null).words();
+    expect(mine[0]).toBe('Arjun M.');
+    expect(mine.at(-1)).toBe('New workouts show here at 10:00 am, 3:00 pm and 10:00 pm.');
+    expect(mine.join('|')).not.toContain('You are the first');
+    // A post of a gym mate shows: no line of words around it.
+    expect(all(shown('five'))).not.toContain('New workouts show here');
   });
 
   it('first load, no internet with and without posts, and a fault', async () => {
