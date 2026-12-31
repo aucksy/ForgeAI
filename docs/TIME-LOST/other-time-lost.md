@@ -4,6 +4,25 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 1 Jan 2027 (00:04 to 01:10 IST): the new year broke a test, and two quick checks of my own work were red, Mobile chat
+- No release and no live step was late.
+- FAULTY TEST, 13 machine minutes: run 53017861309 (the robot's landing of the system map). Since midnight a test of "Share as text" waited for "(9 Oct)", and the app rightly writes "(9 Oct 2026)" for an earlier year. TF-654. It would have stopped every landing of this night; the repair (84b83276c) went to the Watch chat a few minutes after it was found.
+- PROCESS, 16 machine minutes: run 53018855874, the sixth quick check of the Gym feed. The new iPhone test was on none of the lists.
+- PROCESS, 7 machine minutes: run 53023815665, the app package. Three fault rows named a commit of another branch as their lock. The same kind as TF-608.
+- PROCESS, 15 machine minutes: run 53025767093, the seventh quick check of the Gym feed. The same three rows, the new iPhone test had no line in the verdict step, one reason stood one line too low, and one help sentence of the challenge days got lost in a join. All tests of the member app were green.
+- CLOUD, 4 machine minutes: run 53021386470 (Admin's try-out of the challenge days). The store of the test database refused the download ("Data limit exceeded"). Admin pushed it again at 00:46.
+- REAL BUG: none that a member would meet. The lost help sentence was found before main.
+- Stops next time: my push script runs the check of the lock commits, the fault lint of each changed phone flow and the list test of the iPhone names before the push.
+
+## 1 Jan 2027 (31 Dec 23:34 to 1 Jan 01:00 IST): slow start of the cloud and one list that was too long, exercise films chat
+- No release and no live step was late. None of the five cloud runs of this chat was red.
+- CLOUD, about 9 minutes of waiting: run 53013676725 (one film) was asked for at 23:34 and its first machine started at 23:44. GitHub reported no problem at that time. The four later runs started within 10 seconds.
+- PROCESS, 0 machine minutes, about 20 minutes of waiting: the test of the older films did not start at 00:08, because its list had 158,918 letters and the start of a cloud run takes 60,000. Twelve changed tools travelled inside the list. They went to the test branch first, and then run 53021437456 was green.
+- FAULTY TESTS of this date are in time-lost-to-faulty-tests.md: TF-652 (27 machine minutes) and TF-653 (28), both of the Mobile chat, no app fault.
+- NOT READ by this chat: four more red runs of this night belong to other chats: 53017861309 (landing of the system map), 53018855874 and 53023815665 (quick checks), 53021386470 (try-out of the challenge days). The chat that started each run adds its cause here.
+- REAL BUG: none in the runs of this chat.
+- Stops next time: the script of the film tests pushes the changed tools first and then sends only the list (pose_after_push.sh).
+
 ## 31 Dec 2026 (about 09:00 IST): why the Android phone tests are slow, measured by the Blood research chat
 - PROCESS, no red run. Last 40 finished runs of qa-device.yml: short runs build 19 min (15 of 34) and slowest phone 39 min; full runs slowest phone 170 min.
 - Causes: a fixed 10-second pause before almost every flow (about 4 min of run 52883702962, about 12 min of the slowest full group); the report job reads old runs again (161 s in that run); uneven groups (108 to 170 min in run 52691889026, and 5 parts in one 75-min piece in run 52861970745); the app build keeps no finished steps (938 of 938 run).
