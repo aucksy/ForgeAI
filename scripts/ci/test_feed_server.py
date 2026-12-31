@@ -55,6 +55,25 @@ class Words(unittest.TestCase):
         self.assertEqual(F.seen_by_asha({"people": [me], "posts": [{"p": 7}, {"p": 8}]}, "Priya S."), "photo, 1 posts")
         self.assertEqual(F.seen_by_asha({"people": [[7, "Priya S.", None, None]], "posts": []}, "Priya S."), "no photo, 0 posts")
 
+    def test_the_next_time_comes_now_and_not_before_the_numbers_of_the_phone(self):
+        # TF-663: 0239 takes the newest numbers of a member. "A minute ago" was older than what the phone had just sent.
+        self.assertIn("set show_at = now()\n", F.TIME)
+        self.assertNotIn("interval", F.TIME)
+        with mock.patch.object(L, "on_own_server", return_value=True), mock.patch.object(F.xj, "load", return_value={}), \
+                mock.patch.object(F, "ask", return_value="1") as ask, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(F.main(["time"]), 0)
+        self.assertEqual(ask.call_args.args[1], F.TIME)
+
+    def test_slow_down_keeps_the_number_that_was_seen(self):
+        feed, page = {"people": [[7, "Priya S.", None, 1]]}, {"sum": "0,0,0;2026-12-28;0,0,0,0"}
+        slow = RuntimeError('member_feed_person answered 400: {"message":"SLOW_DOWN"}')
+        with mock.patch.object(F, "key_of", return_value="k"):
+            with mock.patch.object(F.xj, "rpc", side_effect=[feed, page, feed, slow, {"people": []}, RuntimeError("BAD_KEY")]):
+                before = {}
+                self.assertEqual([F.workouts_seen("Priya S.", before) for _ in range(3)], ["0", "0", "nobody"])
+                with self.assertRaises(RuntimeError):
+                    F.workouts_seen("Priya S.", before)
+
     def test_a_post_as_the_app_sends_it(self):
         p = F.item("asha", 1, F.MATES[0][3][1], "2027-01-01")
         self.assertEqual((p["op"], p["id"], p["day"], p["kg"]), ("put", "asha-1", "2026-12-30", 5100))

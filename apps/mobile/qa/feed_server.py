@@ -115,6 +115,10 @@ MINE = f"""select coalesce((select 'on ' || case when p.photo is null then 'no p
     from public.gym_feed_people p where p.member_id = {ME}), 'off')"""
 POST = f"""select coalesce((select case when q.kept_at is not null then 'kept' when q.show_at > now() then 'waits' else 'shows' end
     from public.gym_feed_posts q where q.member_id = {ME} order by q.made_at desc limit 1), 'none')"""
+# The next time of the feed comes NOW, not a minute ago: the newest numbers of a member count (_feed_sum_now), and the phone sent its
+# numbers without this post only seconds before. With "a minute ago" those older numbers won, and the page said 0 workouts (TF-663).
+TIME = f"""with x as (update public.gym_feed_posts set show_at = now()
+    where member_id = {ME} and kept_at is null and show_at > now() returning 1) select count(*) from x"""
 COUNTS = {
     "likes": f"select count(*) from public.gym_feed_likes where member_id = {ME}",
     "reports": f"select count(*) from public.gym_feed_reports where reporter = {ME}",
@@ -147,11 +151,18 @@ def seen_by_asha(answer, name):
     return f"{'photo' if len(person) > 3 and person[3] is not None else 'no photo'}, {len(posts)} posts"
 
 
-def workouts_seen(name):
-    """The number of workouts on the page of `name`, as Asha R. gets it; "nobody" = she has no such person."""
-    who = [p for p in (xj.rpc("member_feed", {"p_key": key_of("asha"), "p_ask": {}}) or {}).get("people") or [] if p[1] == name]
-    page = xj.rpc("member_feed_person", {"p_key": key_of("asha"), "p_person": who[0][0], "p_ask": {}}) if who else None
-    return "nobody" if page is None else str(page.get("sum") or "no numbers").split(",")[0]
+def workouts_seen(name, before={}):
+    """The number of workouts on the page of `name`, as Asha R. gets it; "nobody" = she has no such person. A member may ask 60 times
+    in 10 minutes: when the server says SLOW_DOWN, the answer before it stays, so the red line still names what was seen (TF-663)."""
+    try:
+        who = [p for p in (xj.rpc("member_feed", {"p_key": key_of("asha"), "p_ask": {}}) or {}).get("people") or [] if p[1] == name]
+        page = xj.rpc("member_feed_person", {"p_key": key_of("asha"), "p_person": who[0][0], "p_ask": {}}) if who else None
+    except RuntimeError as e:
+        if "SLOW_DOWN" not in str(e):
+            raise
+        return before.get(name, "no answer, the server says SLOW_DOWN")
+    before[name] = "nobody" if page is None else str(page.get("sum") or "no numbers").split(",")[0]
+    return before[name]
 
 
 def main(argv):
@@ -172,8 +183,7 @@ def main(argv):
             print("KG=" + kg_words(ask(xj.load(SLOT), f"select kg from public.gym_feed_posts where member_id = {ME} order by made_at desc limit 1")))
         return rc
     if what == "time" and not given:
-        n = ask(xj.load(SLOT), f"""with x as (update public.gym_feed_posts set show_at = now() - interval '1 minute'
-            where member_id = {ME} and kept_at is null and show_at > now() returning 1) select count(*) from x""")
+        n = ask(xj.load(SLOT), TIME)
         print(f"CHECK OK the next time came for {n} post" if n == "1" else f"CHECK FAILED posts that waited: {n} (wanted 1)")
         return 0 if n == "1" else 1
     if what == "mate" and len(given) == 2:
