@@ -220,7 +220,8 @@ def start(plan: list[tuple], ref: str, sha: str) -> list[str]:
             out.append(f"started the cross-role journeys ({pg.JOURNEY_WORKFLOW}) on {ref}")
         else:
             _, only, profile = item
-            rc = qd.main(["--ref", ref, "--sha", sha, "--only", only, "--profile", profile])
+            own = ["--own-server"] if qd.needs_own_server(only) else []
+            rc = qd.main(["--ref", ref, "--sha", sha, "--only", only, "--profile", profile, *own])
             out.append(f"phone run only={only or '(whole run)'} profile={profile}: "
                        + {0: "started", 3: "a twin is already queued or running (see above)"}.get(rc, "could not start"))
     return out

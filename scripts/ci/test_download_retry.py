@@ -77,7 +77,7 @@ class BrowserInstall(unittest.TestCase):
             text = (HERE / "install_playwright.sh").read_text(encoding="utf-8")
             (d / "in.sh").write_text(text, encoding="utf-8", newline="\n")
             r = subprocess.run(["bash", "-c", 'PATH="$PWD:$PATH" bash in.sh'], cwd=d, capture_output=True, text=True,
-                               env={**os.environ, "INSTALL_LIMIT": "1"})
+                               env={**os.environ, "INSTALL_LIMIT": "1" if mode == "slow" else "60"})  # a busy laptop needs over 1 s to start bash
             asked = ["parts" if "with-deps" in l else "browser" for l in (d / "asked").read_text().splitlines()]
             return r.returncode, asked, r.stdout.count("longer than 1 seconds")
 

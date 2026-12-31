@@ -5,6 +5,7 @@
 # Send). Nothing is sent: Send is never tapped.
 appId: com.mettleup.app
 ---
+# keyboard-up: the part before leaves the keyboard open in the sheet
 - hideKeyboard
 # Back only while the sheet is open: on the tabs, Back would send the app away (review, 3 Dec 2026).
 - runFlow:
