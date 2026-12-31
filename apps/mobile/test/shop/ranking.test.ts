@@ -85,19 +85,31 @@ describe('the answer of member_ranking', () => {
   it('the own line stands under the ten only when no row is the own one', () => {
     const r = R.rankingFrom(good)!;
     expect(R.meUnderTheTen(r.workouts, 1)).toBeNull();
-    expect(R.meUnderTheTen(rankingSample([4, 15_640], 16)!.workouts, 1)).toEqual({ place: 14, value: 4 });
+    expect(R.meUnderTheTen(rankingSample([4, 15_640], 16, TODAY)!.workouts, 1)).toEqual({ place: 14, value: 4 });
   });
 });
 
 describe('the made-up ranking of the pictures', () => {
-  it('three people have 12 workouts at the places 3, 4 and 5, each a place of its own, by the kg', () => {
+  it('three people have as many workouts at the places 3, 4 and 5, each a place of its own, by the kg', () => {
     const r = feedSample('five', TODAY, NOW)!.ranking!;
     const rows = r.workouts.top.slice(2, 5);
-    expect(rows.map((x) => [x.place, x.value])).toEqual([[3, 12], [4, 12], [5, 12]]);
+    expect(rows.map((x) => [x.place, x.value])).toEqual([[3, 23], [4, 23], [5, 23]]);
     const kg = (p: number) => r.kg.top.find((x) => x.person === p)!.value;
     expect(kg(rows[0]!.person)).toBeGreaterThan(kg(rows[1]!.person));
     expect(kg(rows[1]!.person)).toBeGreaterThan(kg(rows[2]!.person));
     expect(rows[0]!.person).toBe(r.person);
+  });
+  it('the numbers of the pictures agree: the ranking, the challenge of the month and the page of a gym mate', () => {
+    const s = feedSample('five', '2026-12-31', Date.parse('2026-12-31T11:00:00+05:30'), { w: 23, kg: 250_260, month: 24 })!;
+    expect(s.challenge).toMatchObject({ title: '25 workouts in December', goal: 25, myValue: 24, hit: false, endsOn: '2026-12-31' });
+    expect(s.ranking!.workouts.me).toEqual({ place: 3, value: 23 });
+    for (const [id, a] of Object.entries(s.persons)) {
+      if (a.state !== 'on') throw new Error('no page for ' + id);
+      const place = s.ranking!.workouts.top.find((x) => String(x.person) === id);
+      // 30 days that end on the 31st lie inside December, so the month has at least as many.
+      if (place) expect(a.months['2026-12'], id).toBeGreaterThanOrEqual(place.value);
+    }
+    expect(feedSample('five', '2027-01-01', NOW, { w: 23, kg: 9, month: 1 })!.challenge).toMatchObject({ title: '5 workouts in January', myValue: 1 });
   });
   it('the row and the page have the same place; alone = one person in the list', () => {
     for (const name of ['five', 'rank14', 'empty']) {

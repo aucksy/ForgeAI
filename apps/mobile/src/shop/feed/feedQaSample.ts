@@ -13,14 +13,14 @@ import type { FeedView } from './FeedPart';
 import { QA_FACES } from './feedQaPictures';
 import { readBody } from './feedText';
 import type { FeedClosedState } from './feedTypes';
-import { rankingFrom, type Ranking } from './ranking';
+import { rankingFrom, RANKING_DAYS, type Ranking } from './ranking';
 
 export const QA_GYM = 'Iron House';
 const ME = 1;
 const ASHA = 2;
 const RAHUL = 3;
 const NEHA = 4;
-const ARJUN = 5;
+const KABIR = 5;
 const jpeg = (b: string): string => `data:image/jpeg;base64,${b}`;
 /** Neha's photo is broken on purpose: her initials show. */
 const FACES = { [ME]: jpeg(QA_FACES.me!), [ASHA]: jpeg(QA_FACES.asha!), [RAHUL]: jpeg(QA_FACES.rahul!), [NEHA]: 'data:image/jpeg;base64,AAAA' };
@@ -72,9 +72,10 @@ const PEOPLE = [
   [ASHA, 'Asha R.', null, 1],
   [RAHUL, 'Rahul S.', null, 1],
   [NEHA, 'Neha K.', null, 1],
-  [ARJUN, 'Arjun M.', null, null],
+  [KABIR, 'Kabir D.', null, null],
 ] as const;
-const ME_RAW = { person: ME, name: 'Kabir D.', branch: null, photoV: 1, line: 'Training for my first 100 kg squat.', likesPush: true };
+/** The member of the demo workouts, Arjun Mehra, by the name that gym mates see. */
+const ME_RAW = { person: ME, name: 'Arjun M.', branch: null, photoV: 1, line: 'Training for my first 100 kg squat.', likesPush: true };
 
 type Kind = readonly [name: string, muscles: string, lines: readonly string[]];
 const K: Record<'push' | 'legs' | 'pull' | 'core' | 'whole', Kind> = {
@@ -104,7 +105,7 @@ const MATES: Record<number, Mate> = {
   [ASHA]: { id: 12, ago: 0, min: 52, rec: 2, turn: [K.push, K.legs, K.pull], weeks: [2, 3, 3, 4, 3, 3, 2, 3, 4, 3, 3, 0, 3, 2], ever: [214, 96], bio: 'Mornings are for lifting. Say hello at the rack.' },
   [RAHUL]: { id: 13, ago: 1, min: 64, rec: 0, turn: [K.legs, K.push, K.pull], weeks: [1, 3, 2, 0, 2, 3, 1, 2, 0, 0, 2, 3, 2, 1], ever: [58, 21], bio: null },
   [NEHA]: { id: 14, ago: 1, min: 24, rec: 0, turn: [K.core, K.pull, K.legs], weeks: [2, 2, 3, 2, 1, 2, 2, 3, 0, 2, 2, 1, 2, 2], ever: [87, 34], bio: 'Learning the pull-up.' },
-  [ARJUN]: { id: 15, ago: 2, min: 95, rec: 3, turn: [K.whole, K.core], weeks: [1, 2, 2, 2, 0, 1, 2, 2, 1, 2, 2, 2, 1, 2], ever: [130, 61], bio: null },
+  [KABIR]: { id: 15, ago: 2, min: 95, rec: 3, turn: [K.whole, K.core], weeks: [1, 2, 2, 2, 0, 1, 2, 2, 1, 2, 2, 2, 1, 2], ever: [130, 61], bio: null },
 };
 /** Mon; Mon, Wed; Mon, Wed, Fri; Mon, Wed, Fri, Sat: the newest first. */
 const DAYS = [[], [0], [2, 0], [4, 2, 0], [5, 4, 2, 0]] as const;
@@ -142,12 +143,12 @@ function sumOf(person: number, today: string, done: ReturnType<typeof history>):
 /** The feed: a mate's post first, then the own one that they do not see yet. */
 function posts(today: string, now: number) {
   const own = post(11, ME, today, 'Pull 1', 58, 1, M.pull, PULL, feedShowAt(now));
-  const [asha, ...others] = [ASHA, RAHUL, NEHA, ARJUN].map((p) => history(p, today)[0]!);
+  const [asha, ...others] = [ASHA, RAHUL, NEHA, KABIR].map((p) => history(p, today)[0]!);
   return { own, all: [asha!, own, ...others] };
 }
-const LIKES: Record<number, readonly number[]> = { 12: [RAHUL, NEHA, ARJUN], 13: [ASHA, ME], 15: [ASHA] };
+const LIKES: Record<number, readonly number[]> = { 12: [RAHUL, NEHA, KABIR], 13: [ASHA, ME], 15: [ASHA] };
 const rowOf = (p: { id: number; p: number }): [number, number, number, readonly number[]] => {
-  const others = [ASHA, RAHUL, NEHA, ARJUN].filter((x) => x !== p.p);
+  const others = [ASHA, RAHUL, NEHA, KABIR].filter((x) => x !== p.p);
   const likers = LIKES[p.id] ?? (p.id < 1000 ? [] : p.id % 4 === 1 ? [ME, others[0]!] : p.id % 4 === 2 ? [others[1]!] : []);
   return [p.id, 1, likers.length, likers];
 };
@@ -179,17 +180,36 @@ function person(id: number, today: string) {
   });
 }
 
-/** Workouts and kg of the past 30 days; the member's own ones come in `ranking`. Three people have 12 workouts. */
-const RANKED: readonly (readonly [person: number, name: string, workouts: number, kg: number])[] = [
-  [ASHA, 'Asha R.', 17, 61_240], [ARJUN, 'Arjun M.', 14, 58_900], [RAHUL, 'Rahul S.', 12, 38_450], [NEHA, 'Neha K.', 12, 21_700],
-  [21, 'Priya N.', 11, 26_300], [22, 'Karan B.', 10, 44_180], [23, 'Meera J.', 9, 19_950], [24, 'Vikram T.', 8, 47_600],
-  [25, 'Sana K.', 6, 12_480], [26, 'Rohit P.', 5, 23_760], [27, 'Divya L.', 3, 5_120],
-  [28, 'Imran A.', 7, 30_900], [29, 'Pooja V.', 7, 14_300], [30, 'Dev C.', 6, 28_150], [31, 'Nisha G.', 4, 9_870],
-];
+/** The member's own numbers, read from the phone (app/shop/feed/index.tsx), so that every page of the pictures says the same. */
+export interface SampleOwn {
+  /** Workouts and kg of the past 30 days. */
+  w: number;
+  kg: number;
+  /** Workouts in this calendar month. */
+  month: number;
+}
+const DEMO_OWN: SampleOwn = { w: 23, kg: 250_260, month: 24 };
+
+type Ranked = readonly [person: number, name: string, workouts: number, kg: number];
+/** The people of the ranking: two stand over the member, two have as many workouts, the four with a page count their own ones. */
+function ranked(own: SampleOwn, today: string): readonly Ranked[] {
+  const share = (part: number): number => Math.round((own.kg * part) / 10) * 10;
+  const from = addDays(today, -(RANKING_DAYS - 1));
+  const four = PEOPLE.map(([id, name]): Ranked => {
+    const done = history(id, today).filter((p) => p.day >= from);
+    return [id, name, done.length, Math.round(done.reduce((n, p) => n + p.k, 0))];
+  });
+  return [
+    [24, 'Vikram T.', own.w + 4, share(1.12)], [23, 'Meera J.', own.w + 2, share(0.55)], [21, 'Priya N.', own.w, share(0.9)], [22, 'Karan B.', own.w, share(0.78)],
+    ...four,
+    [25, 'Sana K.', 6, 12_480], [26, 'Rohit P.', 5, 23_760], [27, 'Divya L.', 3, 5_120],
+    [28, 'Imran A.', 7, 30_900], [29, 'Pooja V.', 7, 14_300], [30, 'Dev C.', 6, 28_150], [31, 'Nisha G.', 4, 9_870],
+  ];
+}
 
 /** The two lists as the server makes them: one place for each person, equal numbers by the other number. PURE. */
-export function rankingSample(mine: readonly [workouts: number, kg: number], people: number): Ranking | null {
-  const all = [...RANKED.slice(0, people - 1), [ME, ME_RAW.name, ...mine] as const];
+export function rankingSample(mine: readonly [workouts: number, kg: number], people: number, today: string, own: SampleOwn = DEMO_OWN): Ranking | null {
+  const all = [...ranked(own, today).slice(0, people - 1), [ME, ME_RAW.name, ...mine] as const];
   const list = (at: 2 | 3) => {
     const other = at === 2 ? 3 : 2;
     const rows = [...all].filter((r) => r[at] > 0).sort((a, b) => b[at] - a[at] || b[other] - a[other]);
@@ -201,36 +221,40 @@ export function rankingSample(mine: readonly [workouts: number, kg: number], peo
 
 const CLOSED: readonly FeedClosedState[] = ['verify', 'not_on_list', 'shared', 'minor', 'no_plan', 'ended', 'stopped', 'hold'];
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 /** The feed of one state; null for a name that is not known. PURE. */
-export function feedSample(name: string, today: string, now: number): FeedNow | null {
+export function feedSample(name: string, today: string, now: number, mineNow: SampleOwn = DEMO_OWN): FeedNow | null {
   const on = onView(today, now, false);
   const me = on?.kind === 'on' ? on.list.me : null;
   const { own } = posts(today, now);
+  // The next 5 over the workouts of this month: the challenge runs, and its number is the one of the Profile.
+  const goal = (Math.floor(mineNow.month / 5) + 1) * 5;
   const base: FeedNow = {
     ...NO_FEED,
     me,
     faces: FACES,
     visited: true,
     now,
-    persons: Object.fromEntries([ASHA, RAHUL, NEHA, ARJUN].flatMap((id) => {
+    persons: Object.fromEntries([ASHA, RAHUL, NEHA, KABIR].flatMap((id) => {
       const p = person(id, today);
       return p ? [[String(id), p]] : [];
     })),
-    challenge: { id: 'qa', title: '12 workouts in December', measure: 'workouts', goal: 12, startsOn: `${today.slice(0, 7)}-01`, endsOn: addDays(`${addDays(`${today.slice(0, 7)}-28`, 4).slice(0, 7)}-01`, -1), prizeDays: 7, myValue: 9, hit: false },
+    challenge: { id: 'qa', title: `${goal} workouts in ${MONTHS[Number(today.slice(5, 7)) - 1]}`, measure: 'workouts', goal, startsOn: `${today.slice(0, 7)}-01`, endsOn: addDays(`${addDays(`${today.slice(0, 7)}-28`, 4).slice(0, 7)}-01`, -1), prizeDays: 7, myValue: mineNow.month, hit: false },
   };
   const example = feedPersonFrom({ state: 'on', person: { person: ME, name: ME_RAW.name }, list: [rowOf(own)], posts: [{ ...own, w: null }], people: [] });
   const preview = example?.state === 'on' ? (postsOf([], example)[0] ?? null) : null;
-  const off = (p: typeof preview): FeedView => ({ kind: 'off', gym: QA_GYM, count: 12, preview: p, photo: FACES[ME]!, busy: false, failed: false });
-  // 12 workouts each at the places 3, 4 and 5; `rank14`: the own place under the ten rows.
-  const ranked = (mine: readonly [number, number], people: number): Partial<FeedNow> => {
-    const r = rankingSample(mine, people);
+  const off = (p: typeof preview): FeedView => ({ kind: 'off', gym: QA_GYM, count: 11, preview: p, photo: FACES[ME]!, busy: false, failed: false });
+  // Equal workouts at the places 3, 4 and 5; `rank14`: another member, whose place is under the ten rows.
+  const placed = (mine: readonly [number, number], people: number): Partial<FeedNow> => {
+    const r = rankingSample(mine, people, today, mineNow);
     return { ranking: r, rank: r?.workouts.me ? [r.workouts.me.place, r.workouts.of] : null };
   };
-  if (name === 'five') return on && { ...base, view: on, ...ranked([12, 41_320], 12) };
-  if (name === 'rank14') return on && { ...base, view: on, ...ranked([4, 15_640], 16) };
+  if (name === 'five') return on && { ...base, view: on, ...placed([mineNow.w, mineNow.kg], 12) };
+  if (name === 'rank14') return on && { ...base, view: on, ...placed([4, 15_640], 16) };
   if (name === 'first') return { ...base, visited: false, view: off(preview) };
   if (name === 'first-none') return { ...base, visited: false, view: off(null) };
-  if (name === 'empty') return { ...base, view: onView(today, now, true), ...ranked([12, 41_320], 1) };
+  if (name === 'empty') return { ...base, view: onView(today, now, true), ...placed([mineNow.w, mineNow.kg], 1) };
   if (name === 'loading' || name === 'offline' || name === 'failed') return { ...base, view: { kind: name } };
   const state = CLOSED.find((s) => s === name);
   return state ? { ...base, view: { kind: 'closed', state, wasOn: state === 'hold' } } : null;

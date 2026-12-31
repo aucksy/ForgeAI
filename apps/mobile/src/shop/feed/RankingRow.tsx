@@ -29,7 +29,7 @@ export function RankingRow({ rank, onPress, testID }: { rank: RankPair | null | 
       testID={testID}
     >
       <Icon name="trophy" size={20} color={color.accent} />
-      <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{words}</Text>
+      <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{words.replace(/(\S+) of (\d+)$/, '$1\u00a0of\u00a0$2')}</Text>
       <Icon name="chevron-right" size={16} color={color.inkMuted} />
     </Pressable>
   );

@@ -25,7 +25,7 @@ appId: com.mettleup.app
           id: "share-details"
       # in-view: the example card opens right under the row; the closed card has no name of a member
       - extendedWaitUntil:
-          visible: ".*Kabir D[.].*"
+          visible: ".*Arjun M[.].*"
           timeout: 15000
       - waitForAnimationToEnd:
           timeout: 4000
@@ -162,7 +162,7 @@ appId: com.mettleup.app
       - tapOn: "^My gym$"
       # below: the card stands under "My membership"
       - scrollUntilVisible:
-          element: ".*12 workouts in December.*"
+          element: "[0-9]+ workouts in [A-Z][a-z]+[.].*"
           visibilityPercentage: 60
           timeout: 20000
       - waitForAnimationToEnd:

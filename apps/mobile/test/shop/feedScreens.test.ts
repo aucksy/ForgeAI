@@ -121,7 +121,7 @@ describe('the feed with posts', () => {
     const t = all(p);
     // The ranking is one row over the cards (owner, 31 Dec 2026).
     expect(p.words().slice(1, 3)).toEqual(['Asha R.', 'Monday, 28 Dec 2026']);
-    expect(t.indexOf('Push 1')).toBeLessThan(t.indexOf('Kabir D.'));
+    expect(t.indexOf('Push 1')).toBeLessThan(t.indexOf('Arjun M.'));
     expect(t).toContain('See all 12 exercises');
     expect(t).not.toMatch(/people share|My page|past 90 days/);
     expect(t).not.toMatch(/volume|session|leaderboard|\bToday\b|\bLast\b/i);
@@ -136,7 +136,7 @@ describe('the feed with posts', () => {
     const post = findPost(sample('five'), 11)!;
     const own = draw(createElement(FeedPost, { post, around: around(), act }));
     expect(own.has('feed-like')).toBe(false);
-    expect(own.words()).toEqual(expect.arrayContaining(['Kabir D.', 'Pull 1', '58 min', 'Kg lifted', 'Pull-Up', 'See all 4 exercises']));
+    expect(own.words()).toEqual(expect.arrayContaining(['Arjun M.', 'Pull 1', '58 min', 'Kg lifted', 'Pull-Up', 'See all 4 exercises']));
     expect(own.words()[1]).toMatch(/^Gym mates see it (at|tomorrow at) /);
     expect(all(own)).not.toContain('Monday, 28 Dec 2026');
     const later = draw(createElement(FeedPost, { post, around: around('five', { now: NOW + 24 * 3600_000 }), act }));
@@ -206,7 +206,7 @@ const SWITCH = 'Share my workouts with gym mates';
 describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain English summary")', () => {
   it('off: only the switch, its line, how many share and one closed row; no name and no place of anybody', async () => {
     const p = shown('first');
-    expect(p.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', '12 people at Iron House share their workouts.', 'What gym mates see about you']);
+    expect(p.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', '11 people at Iron House share their workouts.', 'What gym mates see about you']);
     expect(p.byId('share-details').accessibilityState).toEqual({ expanded: false });
     expect(p.has('feed-ranking')).toBe(false);
     await p.tap(SWITCH);
@@ -217,9 +217,9 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     const p = shown('first');
     await p.tap('share-details');
     const t = all(p);
-    for (const s of ['Kabir D.', 'Pull 1', 'the numbers and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', 'Terms', '58 min', 'figure']) expect(t).toContain(s);
+    for (const s of ['Arjun M.', 'Pull 1', 'the numbers and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', 'Terms', '58 min', 'figure']) expect(t).toContain(s);
     expect(t).not.toMatch(/Gym mates see it|Pull-Up|Seated Cable Row|\d sets|See all/);
-    expect(p.byId('feed-post-short').accessibilityLabel).toBe('Kabir D., Pull 1, Time 58 min, Kg lifted 3,072, Records 1');
+    expect(p.byId('feed-post-short').accessibilityLabel).toBe('Arjun M., Pull 1, Time 58 min, Kg lifted 3,072, Records 1');
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
     await p.tap('share-terms');
     expect(did).toEqual(['terms undefined']);
@@ -246,7 +246,7 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     expect(all(p)).not.toContain('KD');
     expect(p.has('share-photo')).toBe(true);
     await p.tap('Show my photo');
-    expect(all(p)).toContain('KD');
+    expect(all(p)).toContain('AM');
     expect(all(p)).toMatch(/They see:\|? your name and bio/);
     await p.tap(SWITCH);
     expect(did).toEqual(['yes false']);
@@ -274,7 +274,9 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
 describe('the ranking inside Feed (F241)', () => {
   it('one row over the posts with the own place; a tap opens the page', async () => {
     const p = shown('five');
-    expect(p.words()[0]).toBe('Ranking: you are 3rd of 12');
+    // "3rd of 12" stays together when large text needs a second line; a screen reader hears plain spaces.
+    expect(p.words()[0]).toBe('Ranking: you are 3rd\u00a0of\u00a012');
+    expect(p.byId('feed-ranking').accessibilityLabel).toBe('Ranking: you are 3rd of 12');
     await p.tap('feed-ranking');
     expect(did).toEqual(['ranking undefined']);
   });
@@ -292,12 +294,15 @@ describe('the ranking inside Feed (F241)', () => {
     const p = page(onPage('five'));
     const t = all(p);
     expect(p.has('ranking-row')).toBe(true);
-    expect(t).toMatch(/Asha R\..*17 workouts.*Arjun M\..*14 workouts.*You.*12 workouts.*Rahul S\..*12 workouts.*Neha K\..*12 workouts/);
+    expect(t).toMatch(/Vikram T\..*27 workouts.*Meera J\..*25 workouts.*You.*23 workouts.*Priya N\..*23 workouts.*Karan B\..*23 workouts.*Asha R\./);
     expect(t).not.toContain('Divya L.');
     expect(t).toContain('12 people at Iron House share their workouts.');
     expect(t).toContain('Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm.');
     await p.tap('Kg lifted');
-    expect(all(p)).toContain('61,240 kg');
+    // 250,260 or 2,50,260: the phone's own way to write a number.
+    expect(all(p)).toMatch(/2,?50,260 kg/);
+    // The line over the list never ends with a "0." alone.
+    expect(all(p)).toContain('dips count\u00a00.');
   });
 
   it('the own place stands under the ten when it is not one of them', () => {
@@ -395,7 +400,7 @@ describe('the other states', () => {
 describe('the sheets', () => {
   it('likers: the names, a tap opens one', async () => {
     const p = draw(createElement(FeedLikersSheet, { post: findPost(sample('five'), 13), around: around(), onPerson: (n: number) => void did.push(`p${n}`), onClose: () => undefined }));
-    expect(p.words()).toEqual(expect.arrayContaining(['Liked by', 'Asha R.', 'Kabir D.']));
+    expect(p.words()).toEqual(expect.arrayContaining(['Liked by', 'Asha R.', 'Arjun M.']));
     await p.tap('Asha R.');
     expect(did).toEqual(['p2']);
   });

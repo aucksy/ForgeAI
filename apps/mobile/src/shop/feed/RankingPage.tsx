@@ -3,7 +3,7 @@
  * each person. Only people who share stand in it. Data as props; `FeedRankingPage` (FeedPages.tsx) joins it to the phone.
  */
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { GhostButton, Skeleton } from '@/components/ui';
 import type { UnitSystem } from '@/lib/units';
@@ -74,7 +74,7 @@ export function RankingPage({ view, units, faceOf, onPerson, onTell, onTryAgain,
         value={tab}
         onChange={setTab}
       />
-      {tab === 'kg' ? <Text style={{ ...quiet(), marginBottom: space.md }}>{BOARD_WORDS.kgNote}</Text> : null}
+      {tab === 'kg' ? <Text style={{ ...quiet(), marginBottom: space.md }}>{BOARD_WORDS.kgNote.replace(/ (\S+)$/, '\u00a0$1')}</Text> : null}
       {list.top.length === 0 && !list.me ? <Text style={quiet()}>{tab === 'kg' ? BOARD_WORDS.kgEmpty : BOARD_WORDS.empty}</Text> : null}
       <View style={{ gap: space.xs }}>
         {list.top.map((x) => (
@@ -103,6 +103,8 @@ export function RankingPage({ view, units, faceOf, onPerson, onTell, onTryAgain,
 
 function Row({ row, me, name, branch, uri, value, onPress, testID }: { row: RankingRow; me: boolean; name: string; branch: string | null; uri: string | null; value: string; onPress: () => void; testID: string }) {
   const shown = me ? BOARD_WORDS.you : name;
+  // "10th" stays on one line at every text size, and all names begin at the same place.
+  const placeWidth = Math.ceil(42 * Math.max(1, useWindowDimensions().fontScale));
   return (
     <Pressable
       onPress={onPress}
@@ -111,7 +113,7 @@ function Row({ row, me, name, branch, uri, value, onPress, testID }: { row: Rank
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.sm, borderRadius: radius.sm, backgroundColor: me ? color.accentSoft : 'transparent' }}
       testID={testID}
     >
-      <Text style={{ width: 40, fontFamily: type.monoBold, fontSize: type.size.body, color: me ? color.accentBright : color.inkMuted }}>{rankText(row.place)}</Text>
+      <Text numberOfLines={1} style={{ width: placeWidth, fontFamily: type.monoBold, fontSize: type.size.body, color: me ? color.accentBright : color.inkMuted }}>{rankText(row.place)}</Text>
       <FeedFace name={name || shown} uri={uri} size={40} />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={{ fontFamily: me ? type.bodySemi : type.bodyMedium, fontSize: type.size.body, color: color.ink }}>
