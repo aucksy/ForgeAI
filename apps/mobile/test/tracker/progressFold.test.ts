@@ -46,6 +46,13 @@ describe('F679: the bar "Your progress"', () => {
     expect(expanded()).toBe(false);
   });
 
+  it('the arrow points down when closed and up when open, never to the right as a row that opens a page', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../../src/tracker/components/profile/ProgressFold.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('name="chevron-right"');
+    expect(src).toContain("rotate: open ? '-90deg' : '90deg'");
+  });
+
   it('stays as the member left it while the app runs, and is closed after a new start', async () => {
     await show(Fold).tap(BAR);
     page?.unmount();
