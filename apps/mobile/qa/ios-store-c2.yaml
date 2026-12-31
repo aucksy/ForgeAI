@@ -1,4 +1,4 @@
-# iPhone only (R-902, 4 Dec 2026): App Store pictures, step C2: today's workout on top of Profile's list (pictures ios-s7-history-top, ios-s7-history).
+# iPhone only (R-902, 4 Dec 2026): App Store pictures, step C2: today's workout on top of Profile's list (pictures ios-s7-history-top, ios-s7-history, ios-s9-profile-chart).
 # Its own flow so one failed picture does not lose the others (fail-soft, try 4). Run only by ios.yml's
 # "App Store pictures (R-902)" step.
 appId: com.mettleup.app
@@ -60,3 +60,18 @@ appId: com.mettleup.app
       - takeScreenshot: ios-s7-history
 # Fail-soft (try 4): this screen's picture whatever it shows; the checked one below is preferred.
 - takeScreenshot: ios-s7-history-any
+# Store picture 8 (R-1283): the chart of Profile without the card "Back up your workouts", which belongs on no store page.
+# Last in this flow, so a miss here costs no other picture. The three buttons under the chart go to the middle of the
+# screen; then the chart stands under the title, and that card is above it, off the screen.
+- scrollUntilVisible:
+    element: "^Reps$"
+    direction: UP
+    centerElement: true
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+# in-view: the button brought to the middle just above.
+- assertVisible: "^Reps$"
+# NEGATIVE, in-view: the button of the card stands above the chart when it is on the screen.
+- assertNotVisible: "^Back up now$"
+- takeScreenshot: ios-s9-profile-chart
