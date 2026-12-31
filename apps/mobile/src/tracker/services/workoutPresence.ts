@@ -39,6 +39,7 @@ import { countWord } from '@/lib/words';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { useRestTimer } from '../store/restTimerStore';
 import { useRestAlertPrefs } from '../store/restAlertPrefsStore';
+import { usePlateSetup } from '../store/plateSetupStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import {
   dismissRestOver,
@@ -57,7 +58,7 @@ import {
 import { cancelRestEnd, clearWorkoutOngoing, showWorkoutOngoing } from './workoutAlerts';
 import { displayUnits } from '@/lib/units';
 
-import { useTargets } from '../store/targetStore';
+import { gymPlatesNow, useTargets } from '../store/targetStore';
 import { clearLiveWorkoutCard, hideLiveWorkoutCard, liveWorkoutCardAvailable, showLiveWorkoutCard } from './restCard';
 import { liveCardContent, liveCardKey, type LiveCard } from './liveCard';
 import { liveCardImage } from './liveCardImage';
@@ -178,7 +179,8 @@ export function startWorkoutPresence(): () => void {
     const w = useActiveWorkout.getState();
     const units = displayUnits();
     // Watch logging (3 Nov 2026): the watch asks for effort only when "Track RPE" is on.
-    const watchOpts = { rpe: useTrackerPrefs.getState().advancedSets };
+    // R-1143: and its dial moves in the member's own machine step.
+    const watchOpts = { rpe: useTrackerPrefs.getState().advancedSets, machineStep: useTrackerPrefs.getState().machineStep, gym: gymPlatesNow(units) };
     const card = liveCardContent(w, rowFill, units, watchOpts);
     const image = liveCardImage(w.exercises.find((e) => e.key === card.exKey));
     const shown = liveCardShown(useRestTimer.getState(), restCardHolds());
@@ -364,7 +366,11 @@ export function startWorkoutPresence(): () => void {
     if (p.restSound !== prev.restSound) setRestSoundNative(p.restSound);
     // Watch logging: "Track RPE" turned on or off: the watch's effort question follows.
     if (p.advancedSets !== prev.advancedSets) update();
+    // R-1143: a new machine step counts on the watch at once.
+    if (p.machineStep !== prev.machineStep) update();
   });
+  // R-1414: so do the plates that are switched on or off.
+  const u7 = usePlateSetup.subscribe(update);
   const u4 = useRestAlertPrefs.subscribe((p, prev) => {
     if (p.ringThroughDnd !== prev.ringThroughDnd) setRestRingThroughDnd(p.ringThroughDnd);
     if (p.watchOpen !== prev.watchOpen) setWatchOpenNative(p.watchOpen);
@@ -380,6 +386,7 @@ export function startWorkoutPresence(): () => void {
     u4();
     u5();
     u6();
+    u7();
     stopLiveTimer();
     offCard();
     appState.remove();

@@ -193,7 +193,7 @@
     "Live database: apply supabase/migrations/0124_plus_purchases.sql (never applied by this chat).",
     "Deploy the plus-check Edge Function with verify_jwt off (it checks the sign-in itself).",
     "Play Console (simpleapps108 window only): a service account with the Android Publisher read right; its key as the GOOGLE_PLAY_SA secret (only he: a key).",
-    "Real-time notices: the RTDN_SECRET secret and the Pub/Sub topic pointing at plus-check (Play Console, simpleapps108 window).",
+    "Real-time notices (changed by R-870): a Pub/Sub push subscription with Google's signature pointing at plus-check?google=1, with its sender and address in RTDN_PUSH_EMAIL and RTDN_AUDIENCE (Play Console, simpleapps108 window). No secret in the address.",
     "Before MEMBER_PAYMENTS_LIVE is turned on: UAT of all types on the Plus page, charts, Statistics and a workout (pictures, fresh-eyes-screens feel review, life events, phone+watch), and the HIM-1, HIM-4 and HIM-5 wording.",
     "PAY_LIVE stays off until he says so."
   ],

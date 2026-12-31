@@ -68,7 +68,20 @@ export const PLUS_WORDS = {
   unclear: `Google Play did not answer in time. We are checking your payment. If it went through, ${PLUS_NAME} opens by itself.`,
   // R-633: a payment is still waiting at Google Play (UPI or cash at a shop); no Buy buttons meanwhile.
   waiting: `Your payment is still waiting at Google Play. ${PLUS_NAME} opens when it goes through.`,
+  // R-870: the payment waits, but not in this phone's own store (paid on another phone).
+  waitingElsewhere: `A payment for ${PLUS_NAME} is still waiting. Plus opens when it goes through.`,
+  // R-870: the store or our server gave no answer: no Buy buttons, so nobody pays a second time.
+  notChecked: `We could not check if you already have ${PLUS_NAME}. Try again before you buy, so you do not pay two times.`,
+  tryAgain: 'Try again',
+  // R-870: this Google account paid while another MettleUp account was signed in.
+  otherAccount: `This Google account's ${PLUS_NAME} belongs to another MettleUp account. Sign in to that account, or write to us from Settings > Help.`,
+  writeToUs: 'Write to us',
 } as const;
+
+/** R-870: the message "Write to us" starts with; the member can change it. The code names nobody. PURE. */
+export function otherAccountMessage(helpCode: string): string {
+  return `My ${PLUS_NAME} is on another MettleUp account. My code is ${helpCode}.`;
+}
 
 /** R-899: the Plan page words with every line a string (so the Apple words fit the same shape). */
 type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : readonly string[] };
@@ -77,10 +90,8 @@ type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : readon
 export interface AppleOnlyWords {
   pricesLoading: string;
   pricesFailed: string;
-  tryAgain: string;
   askToBuy: string;
   cancelAppleLine: string;
-  otherAccount: string;
   termsLink: string;
   privacyLink: string;
 }
@@ -107,7 +118,6 @@ export const APPLE_PLUS_WORDS: Widen<typeof PLUS_WORDS> & AppleOnlyWords = {
   waiting: `Your payment is still waiting at Apple. ${PLUS_NAME} opens when it goes through.`,
   pricesLoading: 'Loading prices from Apple...',
   pricesFailed: "Apple's prices did not load. Check your internet and try again.",
-  tryAgain: 'Try again',
   askToBuy: "Waiting for approval in Apple's Family Sharing. Plus starts when it is approved.",
   cancelAppleLine: "If your gym gives you Plus, cancel your Apple plan in your Apple Account settings, so you don't pay twice.",
   otherAccount: "This Apple Account's MettleUp Plus belongs to another MettleUp account. Sign in to that account, or write to us from Settings > Help.",
@@ -164,6 +174,8 @@ export function accessLine(a: MemberAccess, today: string): string {
       // R-633: a plan type Google named but we do not know: never say "every month" or "every year".
       if (a.known === false) return `You have ${PLUS_NAME}. Thank you!`;
       return `You have ${PLUS_NAME}, paid every ${a.option === 'monthly' ? 'month' : 'year'}. Thank you!`;
+    case 'gift':
+      return `${PLUS_NAME} is yours, free for life. Every feature is open.`;
     case 'free':
       // R-721: no buy hint ("or get MettleUp Plus" is gone): Plus comes only from a gym.
       if (a.gymEnded) return `Your plan at ${a.gymEnded.gymName} has ended, so you are on Basic. Renew there to get every feature free again.`;
@@ -188,6 +200,8 @@ export function planSubLine(a: MemberAccess, today: string): string {
       return `${PLUS_NAME} from ${a.gymName}`;
     case 'bought':
       return PLUS_NAME;
+    case 'gift':
+      return `${PLUS_NAME}, free for life`;
     case 'free':
       return a.gymEnded ? `${BASIC_NAME}, your plan at ${a.gymEnded.gymName} has ended` : BASIC_NAME;
   }
@@ -210,6 +224,27 @@ export function connectCardWords(a: MemberAccess): { title: string; body: string
 
 /** R-721: the pill under the logo in the Workout tab's corner, and what a screen reader says for it. */
 export const PLAN_LABEL = { text: 'PLUS', spoken: `${PLUS_NAME} is on. Opens your plan.` } as const;
+
+/** R-1405: the page a member sees once, when MettleUp Plus for life is given (app/plus-for-life.tsx). */
+export const LIFE = {
+  title1: `${PLUS_NAME} is yours.`,
+  title2: 'Free for life.',
+  body: 'You finished 4 workouts.',
+  gym: 'It stays yours when your gym plan ends.',
+  more: 'What you get',
+  done: 'Done',
+} as const;
+
+/** R-1405: "What you get": the Plus list without "Everything in Basic". */
+export const LIFE_GETS: readonly string[] = PLUS_WORDS.paid.slice(1);
+
+/** R-1405: the quiet line on the finish page; `n` = the workouts still to do (1 to 3). PURE. */
+export function lifeLine(n: number): string {
+  return `${n} more ${n === 1 ? 'workout' : 'workouts'} and ${PLUS_NAME} is yours, free for life. First 200 members only.`;
+}
+
+/** R-1405: one time, to a member who saw the line above. */
+export const LIFE_TAKEN = `All 200 places for ${PLUS_NAME} for life are taken.`;
 
 /** R-721: the Plan page (Settings, Plan). */
 export const PLAN_PAGE = {

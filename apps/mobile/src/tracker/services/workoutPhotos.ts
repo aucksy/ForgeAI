@@ -37,6 +37,7 @@ import {
   type WorkoutPhoto,
 } from '@/tracker/db/workoutPhotoRepo';
 
+import { presentDocDir, rebasePath } from './photoPaths';
 import { photoExtension } from './progressPhotos';
 
 export { WORKOUT_PHOTO_LIMIT, type WorkoutPhoto };
@@ -201,7 +202,9 @@ export async function deleteWorkoutPhoto(photo: Pick<WorkoutPhoto, 'id' | 'uri'>
 async function deleteFiles(uris: readonly string[]): Promise<void> {
   const dir = workoutPhotoDir(FileSystem.documentDirectory);
   for (const uri of uris) {
-    if (isOwnWorkoutPhotoPath(uri, dir)) await FileSystem.deleteAsync(uri, { idempotent: true }).catch(warn);
+    // R-1152: the row may still hold the app's old folder (the address step at the start failed).
+    const here = rebasePath(uri, presentDocDir());
+    if (isOwnWorkoutPhotoPath(here, dir)) await FileSystem.deleteAsync(here, { idempotent: true }).catch(warn);
   }
 }
 

@@ -24,6 +24,7 @@ import { addDays, daysBetween, fromISO, tinyDateWithYear, toISO } from '@/lib/da
 import { FRESH, isFresh, REFRESH_GYM_FACTS_MS, RETRY_GYM_FACTS_MS } from '@/lib/freshness';
 
 import type { MembershipAnswer } from './membership';
+import type { NearWay } from './nearCheckIn';
 import type { OffersAnswer } from './offer';
 
 /** Every case, in priority order (first wins a crowded day). The server knows the same keys (0029). */
@@ -179,6 +180,8 @@ export function fallbackAnswer(): AutoRemindersAnswer {
 
 const many = (n: number, one: string, more: string): string => (n === 1 ? `1 ${one}` : `${n} ${more}`);
 
+const NEAR_WORDS = { save: 'Save a workout at the gym today.', scan: 'Scan the QR at the gym and train today.', none: 'Check in and train today.' } as const;
+
 /** What each reminder says (the title is the gym's name). Never volume, PR, session or money. PURE. */
 export const AUTO_WORDS = {
   planEndsSoon: (n: number, endsOn: string, today: string): string =>
@@ -194,8 +197,9 @@ export const AUTO_WORDS = {
     `${many(days, 'extra day', 'extra days')} added to your plan for your workouts. It now ends on ${tinyDateWithYear(newEnd, today)}.`,
   offerEnding: (endsOn: string, left: number, reward: number, today: string): string =>
     `Your workout offer ends on ${tinyDateWithYear(endsOn, today)}: ${many(left, 'more workout', 'more workouts')} for ${many(reward, 'extra day', 'extra days')}.`,
-  offerNear: (left: number, reward: number): string =>
-    `${many(left, 'more workout', 'more workouts')} for your ${many(reward, 'extra day', 'extra days')}. Check in and train today.`,
+  // R-1208: `way` = this gym checks in by location, so this member has no "Check in" in the Gym tab.
+  offerNear: (left: number, reward: number, way: NearWay | null = null): string =>
+    `${many(left, 'more workout', 'more workouts')} for your ${many(reward, 'extra day', 'extra days')}. ${NEAR_WORDS[way ?? 'none']}`,
   ptLow: (left: number, total: number): string => `Personal training: ${left} of ${total} left. Ask the desk to add more.`,
   missYou: (days: number, name: string): string => `We haven't seen you for ${days} days${name ? `, ${name}` : ''}. Come in when you can.`,
   // R-893: the day only, never the amount; "or on UPI" only when the gym has a UPI ID.
@@ -301,6 +305,8 @@ export interface PlanInput {
    * the phone always passes it).
    */
   readAt?: GymFactsReadAt;
+  /** R-1208: this gym checks this member in by location (nearIsFor of nearCheckIn.ts). Left out: no. */
+  near?: NearWay | null;
 }
 
 /** R-763: the kept copies a reminder can depend on. */
@@ -473,7 +479,9 @@ export function planGymReminders(o: PlanInput): PlanOutput {
         const n = s.offer_ending.days[0] ?? 3;
         fixed.push({ kase: 'offer_ending', day: addDays(me.windowEndsOn, -n), body: AUTO_WORDS.offerEnding(me.windowEndsOn, left, reward, today) });
       }
-      if (on('offer_near') && left <= 2) once.push({ kase: 'offer_near', key: onceFor(`near:${off.id}:${left}`, o.memberId), earliest: first, body: () => AUTO_WORDS.offerNear(left, reward) });
+      // An offer that counts the desk only does not count a visit by location, so it keeps "Check in".
+      const way = off.countAppCheckins ? (o.near ?? null) : null;
+      if (on('offer_near') && left <= 2) once.push({ kase: 'offer_near', key: onceFor(`near:${off.id}:${left}`, o.memberId), earliest: first, body: () => AUTO_WORDS.offerNear(left, reward, way) });
     }
   }
 

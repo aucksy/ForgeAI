@@ -289,7 +289,8 @@ export async function saveImportedFolder(
 ): Promise<ImportSaveResult> {
   const db = getDb();
   const erased = eraseMark();
-  const marks = readMarks(await getMeta(ROUTINE_MARKS_KEY).catch(() => null));
+  // Not readable: the save stops here, before it writes, so the member's own edits are never written over.
+  const marks = readMarks(await getMeta(ROUTINE_MARKS_KEY));
   const keptEdits: string[] = [];
   const keptIn: string[] = [];
   let folderId = before?.id ?? uuid();

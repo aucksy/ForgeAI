@@ -2,8 +2,79 @@
 
 Copied on 25 Dec 2026 from openspec/changes/join-one-journey, where this part was planned and read by a critic. The code has changed since then: read each file again before the build, and correct this page first.
 
+No new design: no new page; two lines of words, one label and one error line change.
+
+## Impact map
+
+| Touched part | Also used by | Check |
+|---|---|---|
+| A the start question of the gate (restoreGateRun askRestoreGate) | normal start, lost sign-in on this phone, start with no internet | still works: normal start asks the server nothing; lost sign-in on this phone keeps its card; start with no internet shows "Welcome back" |
+| A the erase (useOnboarding erase, keepLinksOver) | Erase and start fresh, erase in Settings, delete my account | still works: Erase and start fresh, erase in Settings and delete my account do as before |
+| A forgetDeadAccount | join after the gym started her again | still works: join after the gym started her again |
+| C fault 4 the link of the join form (JoinQuiet) | join from a gym link, join from the Gym tab | still works: join from a gym link and join from the Gym tab keep "Not your gym? Other ways to start" |
+| C fault 5 the join of a found gym (gymFirstApi joinBackGym) | one gym found with the saved name | still works: one gym found with the saved name joins with no form |
+| C fault 6 the end of the setup (finishOnGymTab, onFound) | Verify later for a new member, join of a new member | still works: Verify later for a new member and join of a new member ask the 2 setup questions when the save fails |
+
+Panel, HQ, watch and website: no code. The panel's "Start as a new member" is read only.
+
+## Who sees what
+
+| State | Sees |
+|---|---|
+| Real member, Android, old data came back, account exists | "Welcome back", as now |
+| The same, no internet, or the server is slow, wrong or old | "Welcome back"; asked once more when the internet comes back |
+| Person of a test gym, started again by the owner, no workout after it | the new member pages; nothing of the old person |
+| The same, with a workout after it | the app with all data, then once the sign-in page with "Not now" |
+| Member who deleted the account on another phone | the app with all data, then once the sign-in page with "Not now" |
+| Under 18 | the app as now: this gate never asks them |
+| iPhone | the gate never runs; only the kept "Welcome back, {name}" page asks (fault 1) |
+| "Welcome back", another gym found | "Join {gym}" and "Skip for now" |
+| "Welcome back", no gym found | the note with the next step: scan the QR code |
+| "Welcome back", the save fails | "We could not save your setup. Nothing is lost. Try again." |
+| "Welcome back", the proof is too old | the form, with "Too much time has passed. Verify your number with WhatsApp again." |
+
+## Other side
+
+| Act | Who sees it | How fast |
+|---|---|---|
+| The owner of a test gym taps "Start as a new member" | the phone, at its next start | 3 seconds after the start |
+| The member's app asks if the account exists | nobody: nothing is written | - |
+
+## D0. Read against the code of 27 Dec 2026 (this part wins over D3 and D6)
+
+Already there, do not build again:
+- Server: migration 0175 holds `test_account_resets`, `member_account_state` and the row that `_test_account_reset` writes. Only a gym with `owner_test_gym` can reset a person (`NOT_TEST_GYM`), so no member of a normal gym can get the answer `reset`.
+- App: `apiAccountState(userId, limitMs)` in src/cloud/copyApi.ts (3 seconds, never throws, odd answers are a failure). `forgetAccountHere()` and `forgetDeadAccount()` in src/cloud/account.ts. `keepLinksOver` in src/shop/pendingInvite.ts. Fault 2 of D6 is built. Fault 3 is covered by the new question of the gate.
+
+To build:
+
+**A. The gate asks (Android).** `goneStep({ state, newerWorkouts, open })` in src/onboarding/restoreGate.ts, pure, answers `'erase'`, `'forget'` or `'stay'`: `reset` with 0 newer workouts and no workout in progress = erase; `reset` with 1 or more, with a workout in progress, or with a count or a look that failed = forget; `gone` = forget; `here` and every failure = stay.
+`settleGone(account)` in src/onboarding/restoreGateRun.ts asks `apiAccountState(account.userId)`, counts `workout_sessions` with `started_at` after `at`, asks `workoutInProgress()` (onboarding/db/dataActions.ts; a workout in progress stands only in `meta`), and acts. It returns `'left'` (the page is left), `'stay'` (a clear `here`, or the step did not work) or `'noanswer'`.
+- Before an erase or a forget: look again that the gate's store holds this account, that `phoneWay` is false and that `useAccount` is not busy; if one is wrong = stay. Then set the view to `checking` with `settling: true`, so no button of "Welcome back" can be tapped in this time.
+- erase: `keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }))`. Only a THROW = back to `signFirst` (nothing was deleted). Each returned list, also one with failed steps, = `openRestoreGate(true)`: the phone is empty then, and `erase` itself finishes the failed steps at the next start.
+- forget: `forgetDeadAccount()`. True: clear `UPGRADE_SEEN_KEY`, then `openRestoreGate(true)`. False = back to `signFirst`.
+`askRestoreGate`: when the answer is `signFirst`, it writes the account into the store together with view `checking` and `settling: true`, calls `settleGone`, and shows `signFirst` for `'stay'` and `'noanswer'` (`'noanswer'` also sets `askAgain: true`).
+Time: the question takes 3 seconds at most. A forget can take 11 seconds more, an erase 8 seconds more. While `settling` is true, app/_layout.tsx draws a spinner (testID `restore-settling`) in place of the empty page. This is only on a phone that would show "Welcome back".
+
+**B. "Welcome back" asks once more** when `askAgain` is true: at the moment the internet comes back; or, when the phone was online, when the app comes back to the front. RestoreSignIn clears `askAgain` and calls `settleGone` one time, only while `phoneWay` is false and `useAccount` is not busy. The page stays usable during the question; A closes it before anything goes.
+
+**C. The faults of D6** (both phones):
+- 1: WelcomeScreen, where it reads the mark: `settleBackMark()` in src/onboarding/welcomeBackMark.ts asks for the stored account. Only `erase` acts: `keepLinksOver(erase({ lastTry: true }))`, then `welcomeRound` in the onboarding store goes up by 1. app/_layout.tsx gives it to the welcome as its `key`, so the page starts new: no old count, answers, unit or name stay. All other answers: as now.
+- 4: `otherWaysLabel` in onboarding/components/JoinQuiet.tsx, used in all 3 places of the link (offline or failed, gym not found, found). WelcomeScreen passes "Skip for now" from the found-gym page and from the page with no code.
+- 5: onboarding/gymFirstApi.ts: `joinBackFound` and `joinBackGym` write the words in `error` in the same `setState` that changes the form.
+- 6: new `stayInWelcomeBack()` in onboarding/gymFirstApi.ts: when `readWelcomeBack()` holds a mark, it sets `error` to the words below and answers true. Both ends use it before the setup questions: `finishOnGymTab` in WelcomeScreen, and the catch of `onFound` in gymFirstApi.ts (rows 8 and 9, the main way: no `needsSteps`). "Continue without a gym" goes to the page `main` first, because the error line stands there.
+- 7: `BACK_FIND_WORDS.none` in onboarding/welcomeBack.ts.
+
+**Limits, on purpose:**
+- Only a workout that started after the reset, or one in progress, stops an erase. A new routine, a photo, a weight, or a workout written for an earlier day does not. An erase can only follow the reset of a person of a TEST gym.
+- When the old sign-in still works for some minutes, or cannot be renewed because there is no internet, the gate opens the app and writes its mark, as now. That phone is not asked again.
+- An iPhone that was set up from an iCloud backup is not asked. Only the kept "Welcome back, {name}" page asks there.
+- Before the build: migration 0175 must be live (task 0.2). Without it every answer is a failure, and all stays as now.
+
 <!-- from design-answers.md -->
 ## D3. F474: ask the server before "Welcome back" (apps/mobile, supabase)
+
+D0 wins where this part differs.
 
 Proven in code: the screen shows when the phone has a stored account, no install mark and no sign-in. Phone backup keeps the first and drops the other two. The mark is new since 0.85.0. So there are two ways to this screen, and neither is proven as his case:
 - (a) 0.84 was on the phone and 0.86.0 was installed over it: a stored account, no mark, and a sign-in that the server refuses because the account is deleted;
@@ -39,7 +110,7 @@ iPhone: this gate never runs there. A new iPhone install starts on the welcome. 
 
 ## D6. "Welcome back": the whole journey (apps/mobile)
 
-Read in code, not seen on a phone. "Kept phone" = the app data is still there (case a or b of D3). "Empty phone" = a new or cleared phone where the person signs in and their saved copy names a gym; the mark `welcome_back` holds it. The empty phone works on Android and iPhone.
+D0 wins where this part differs. Read in code, not seen on a phone. "Kept phone" = the app data is still there (case a or b of D3). "Empty phone" = a new or cleared phone where the person signs in and their saved copy names a gym; the mark `welcome_back` holds it. The empty phone works on Android and iPhone.
 
 | # | Way in | Button or event | Ends at |
 |---|---|---|---|
@@ -78,7 +149,17 @@ Words (final; Gemini pass 22 Dec 2026, shortened by hand):
 | Where | Text |
 |---|---|
 | fault 4, link | Skip for now |
+| fault 5, too old | Too much time has passed. Verify your number with WhatsApp again. |
 | fault 6 | We could not save your setup. Nothing is lost. Try again. |
-| fault 7, BACK_FIND_WORDS.none | No gym on MettleUp has {number} on its member list. To join your gym, scan the QR code at its front desk. |
+| fault 7, BACK_FIND_WORDS.none | No gym on MettleUp has {number} on its member list. Your gym may not use MettleUp yet. If it does, scan the QR code at its front desk to join. |
 
 Limit: if the server gave no answer on "Welcome back", a person with a deleted account still gets "Sign in as ..." or erase. The next start asks again.
+
+## Which test proves which scenario
+
+| Scenario | Test |
+|---|---|
+| reset, gone, here, no answer, a workout after the reset, a workout in progress, the erase fails, internet comes back | restoreGate.test.ts, and the phone flow uat-restore-reset.yaml for reset, gone and here |
+| old app updated, old data put back | the phone flow: `qa-backup?reinstall=1&state=reset` is a phone with the old data, no sign-in and no mark |
+| faults 1, 4, 5, 6, 7 | r1061WelcomeBack.test.ts, r1061BackNoCode.test.ts, gymFirst store test welcomeBackKeeps.test.ts, and the flows uat-welcome-back.yaml and ios-welcome-back.yaml |
+| each "still works" | the parts uupgrade1, u1131c and u1023 of the whole round, and the tests that exist now |

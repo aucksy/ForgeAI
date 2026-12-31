@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { chargedView, type AiWallet } from '../../src/crm/assistant/api';
-import { ALL_OFF, CHECK_GAP_MS, checkPagesOpen, LOOK_MS, pagesOpenFrom, pagesOpenNow, setSwitchesForTests, startPagesLook, switchesFrom, switchesNow } from '../../src/crm/gympage/pagesOpen';
+import { ALL_OFF, CHECK_GAP_MS, checkPagesOpen, joinPayHeldNow, LOOK_MS, pagesOpenFrom, pagesOpenNow, setSwitchesForTests, startPagesLook, switchesFrom, switchesNow } from '../../src/crm/gympage/pagesOpen';
 import type { PollHost } from '../../src/crm/logic/visiblePoll';
 
 const answer = (body: unknown, type = 'application/json') =>
@@ -80,6 +80,37 @@ describe('the other Worker switches (R-555)', () => {
     expect(switchesNow()).toEqual(ALL_OFF);
     setSwitchesForTests({ aiCharge: true });
     expect(switchesNow()).toEqual({ ...ALL_OFF, aiCharge: true });
+  });
+
+  it('R-1360: join payments are held until a real answer says live; then this device remembers it for a bad network', async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const fail = (async () => {
+      throw new Error('no net');
+    }) as unknown as typeof fetch;
+    try {
+      expect(joinPayHeldNow()).toBe(true);
+      await checkPagesOpen(fail);
+      expect(joinPayHeldNow(), 'never answered: as every gym was').toBe(true);
+      await checkPagesOpen(answer({ joinPay: true }));
+      expect(joinPayHeldNow()).toBe(false);
+      setSwitchesForTests(undefined); // the panel is opened again
+      expect(joinPayHeldNow()).toBe(false);
+      await checkPagesOpen(fail);
+      expect(joinPayHeldNow()).toBe(false);
+      // A real "on", then a Wi-Fi sign-in page in place of the answer: that says nothing about the switch.
+      await checkPagesOpen(answer({ joinPay: true }));
+      await checkPagesOpen(answer('<html>Sign in to the Wi-Fi</html>', 'text/html'));
+      expect(joinPayHeldNow()).toBe(false);
+      await checkPagesOpen(answer({ joinPay: false }));
+      expect(joinPayHeldNow()).toBe(true);
+      setSwitchesForTests(undefined);
+      expect(joinPayHeldNow()).toBe(true);
+    } finally {
+      info.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('with charging off the wallet shows nothing about counted questions; with it on, the same wallet', () => {

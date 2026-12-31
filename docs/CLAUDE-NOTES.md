@@ -11,6 +11,18 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 He said (Mobile chat, about 19:54): "Yes, you can start with the polish build, But do let me know if you replace any text or any functionality changes. For all polish decisions, go ahead and do it. There's one specific polish that I need that I've experienced in the app at this point of time. In the current state, the pages do not load, appropriately. It's all kind of stuttery, something would load and then after some time something else would load. That's an analysis you'll have to do and go on research and find out what are some elements can be added in UI enhancement that increases user satisfaction."
 Done: rows F626 (R-1287, smooth loading: measure first) and F627 (R-1288, first polish group). Both for the release after the coming one. Duty: a list of every replaced text and every change of what something does goes to him.
 
+## R-1262 RESUME (chat "Metal Up AWS migration evaluation", 24 Dec 2026 15:30)
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. He talks in ELI5 style (short simple English).
+
+- His words 24 Dec: AWS move researched (answer: stay on Supabase). "Yes, fix it", then "Build it, but just double check with the MetalUp Agents Manager chat ... get that permission from the manager."
+- Manager (local_df4b6dfa-d4b0-4ca1-aa2f-fedf6704cf9f) said YES: build here; land only after land/websites-together is on main; push queue = D:/Brain/Handoffs/2026-12-23-new-setup/CLOUD-SLOTS.md (I am 5th; write "My push runs now" and "UP"/"NOT up"); no land/ 22:30 tonight until "HQ and panel are done"; no HQ deploy by me (Websites chat, 25 Dec+, his yes); no Supabase opening by me for the live proof; next tracker rows from F620; write no more F605 detail on public GitHub; messages to manager = one line in ANSWERS.md "- [24 Dec HH:MM | AWS chat -> MAIN] ...".
+- Plan openspec/changes/log-reader-reads-less (tasks.md is the list). Worktree D:/Apps/ForgeAI/wt-aws-r1262, branch work/r1262-log-reads, not pushed.
+- Done: critic + promise check; tests added (tasks 1.1, 1.2). Next: code in deploy/hq/readLog.js (1.3), comments (1.4), features.json (2.1), card docs/changes/R-1262.json (2.2), run the two test files, fresh review, push in turn.
+- F605 decided by him 24 Dec about 16:12: "Change the words". Sent to the manager in ANSWERS.md; waiting for who builds it. No F605 detail on public GitHub until repaired.
+- F605 words written for the Websites chat (D:/Brain/Handoffs/2026-12-23-new-setup/private-plans/f605-words.md); the privacy page was already true.
+- 16:14: R-1262 built and reviewed, tests not run, place 7 in the push line; a background watcher (bmz75h3ub) wakes this chat.
+
 ## R-1262. Fix the Supabase log reading - 24 Dec 2026
 
 He said "Yes, fix it". F604, plan openspec/changes/log-reader-reads-less. Plan written; not built, not live.

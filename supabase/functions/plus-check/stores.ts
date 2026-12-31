@@ -51,6 +51,19 @@ export function readStoreAsks(raw: unknown): StoreAsk[] {
   return out;
 }
 
+/**
+ * R-870: did the phone send a purchase that readStoreAsks left out (a token too long, an odd form, more than 5)? Then the
+ * answer may never be "owns nothing". The same purchase sent twice is no trouble.
+ */
+export function unreadAsks(raw: unknown, asks: readonly StoreAsk[]): boolean {
+  if (!Array.isArray(raw)) return false;
+  const read = new Set(asks.map((a) => (a.store === 'apple' ? a.jws : a.token)));
+  return raw.some((row) => {
+    const r = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>;
+    return !read.has(String(r.store === 'apple' ? r.jws : r.token));
+  });
+}
+
 /** Which store re-checks a kept row: 'apple' only for a row saved as Apple's; every other row is Google's. */
 export function recheckStore(row: { store?: unknown } | null | undefined): Store {
   return row?.store === 'apple' ? 'apple' : 'play';

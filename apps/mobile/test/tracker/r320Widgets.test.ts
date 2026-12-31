@@ -102,7 +102,7 @@ describe('[source-text check] the native half', () => {
   });
   it('an old reading never says "now"; the tap checks in, or joins a gym', () => {
     expect(kt).toContain('private const val GYM_FRESH_MS = 30L * 60_000L');
-    expect(kt).toContain('"Last checked " + clockOf(ctx, at)');
+    expect(kt).toContain('"Last checked " + GymReading.whenWords(at, System.currentTimeMillis(), clockOf(ctx, at), TimeZone.getDefault())');
     expect(kt).toContain('"as of " + clockOf(ctx, at)');
     expect(kt).toContain('open(ctx, "scan", 23)');
     expect(kt).toContain('"Join your gym in the app to see how busy it is"');

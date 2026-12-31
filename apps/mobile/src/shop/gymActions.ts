@@ -8,6 +8,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PLAN_GATE_ON } from '@forgeai/theme';
 
 import { eraseMark } from '@/db/eraseMark';
+import { whyNoAnswer } from '@/lib/noAnswer';
+import { onIphone } from '@/lib/onIphone';
 import { uuid } from '@/lib/uuid';
 import { prefetchGymLogo } from '@/theme/logoPrefetch';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
@@ -83,8 +85,23 @@ function forgetGymRemindersQuietly(): void {
 }
 
 /** R-86: ask the gym for the reminder switches and the plan, then set the reminders (background). */
-function syncGymRemindersQuietly(): void {
+export function syncGymRemindersQuietly(): void {
   void import('./gymReminders').then((m) => m.syncGymReminders()).catch((e: unknown) => console.warn('[ForgeErr] gym check: the gym reminders', e));
+}
+
+/** R-1208: the gym's spot for check-in by location is read with every gym check (background). */
+function askNearSpotQuietly(): void {
+  void import('./nearCheckInRun').then((m) => m.nearGymAsked()).catch((e: unknown) => console.warn('[ForgeErr] gym check: the spot of the gym', e));
+}
+
+/** R-1208: what check-in by location kept goes with the gym link (background). A gym joined since is asked anew. */
+function forgetNearCheckInQuietly(): void {
+  void import('./nearCheckInRun').then((m) => m.forgetNearCheckIn()).catch((e: unknown) => console.warn('[ForgeErr] check-in by location: forgetting after the link went', e));
+}
+
+/** R-1208: a scan that worked (new or already in): the app does not look for this day any more. */
+function noteScanQuietly(): void {
+  void import('./nearCheckInRun').then((m) => m.nearGymScanned()).catch((e: unknown) => console.warn('[ForgeErr] check-in: noting the scan', e));
 }
 
 /**
@@ -110,6 +127,7 @@ function lostKey(err: GymError, told = false): boolean {
   forgetGymDietsQuietly();
   forgetGymHoursQuietly();
   forgetGymRemindersQuietly();
+  forgetNearCheckInQuietly();
   // F475: the gym may have deleted her account too. In the background: no page waits for it.
   void lookForDeadAccount();
   return true;
@@ -175,7 +193,9 @@ export async function joinGym(rawCode: string, rawName: string): Promise<ActionW
   }
   // The logo starts downloading now, while the opening is still being laid out (D13).
   prefetchGymLogo(r.data.brand?.logoUrl);
+  const keyBefore = useGymShop.getState().link?.memberKey;
   useGymShop.getState().setLink(r.data);
+  if (keyBefore !== r.data.memberKey) forgetNearCheckInQuietly();
   // join-one-journey A2: in a gym now (every join and switch passes here): an old answer of Play brings no other gym.
   void closeReferrer();
   // join-one-journey A3: nor does the iPhone ask for her gym again.
@@ -243,14 +263,30 @@ export type CheckInOutcome =
 export async function checkInAtGym(code: string, phone: string | null): Promise<CheckInOutcome> {
   const key = useGymShop.getState().link?.memberKey;
   if (!key) return { kind: 'not-joined' };
+  const sentAt = Date.now();
   const r = await apiCheckIn(key, cleanJoinCode(code), phone);
   if (r.ok) {
     // R-86: a check-in moves "last visit" (and may match the member's number for the first time).
     syncGymRemindersQuietly();
+    if (r.data.ok) noteScanQuietly();
     return { kind: 'answer', answer: r.data };
   }
   if (lostKey(r.error)) return { kind: 'unlinked' };
-  return { kind: 'failed', error: r.error };
+  return { kind: 'failed', error: await whyCheckInFailed(r.error, Date.now() - sentAt) };
+}
+
+/** After this wait (ms) the phone's "no internet" is no proof: its own look at the internet can stand still on the same line. */
+const LONG_WAIT_MS = 5000;
+
+/**
+ * R-1142 (TF-595): an iPhone ends a line that stands still by itself, before our own limit, and calls it "connection
+ * lost". That reads as 'offline' (gym.ts classifyRpcError), so the page said "Your phone is offline" on a phone with
+ * internet. 'offline' stays only when the phone itself says so; else it is a gym that did not answer. A long wait alone
+ * proves nothing: in airplane mode a sign-in that must be renewed is tried for about 25 seconds first.
+ */
+async function whyCheckInFailed(error: GymError, waitedMs: number): Promise<GymError> {
+  if (error.kind !== 'offline' || error.answered) return error;
+  return (await whyNoAnswer(waitedMs >= LONG_WAIT_MS)) === 'offline' ? error : { kind: 'timeout' };
 }
 
 /** When member_me was last asked (epoch ms), for the once-an-hour check on return to the app. */
@@ -299,6 +335,7 @@ async function checkGymNow(): Promise<void> {
   syncOfferQuietly();
   // R-86: the automatic reminders (the owner's switches, the plan, the member's dates).
   syncGymRemindersQuietly();
+  askNearSpotQuietly();
 }
 
 /**
@@ -574,6 +611,7 @@ export async function leaveGym(): Promise<void> {
   retireGymPlans();
   forgetGymDietsQuietly();
   forgetGymHoursQuietly();
+  forgetNearCheckInQuietly();
   // R-917: no "verify your membership" step left for a gym the member left (a join to another gym since is kept).
   import('@/onboarding/gymFirstApi')
     .then((m) => {
@@ -584,5 +622,8 @@ export async function leaveGym(): Promise<void> {
   if (!link) return;
   const told = await leaveOnServer(link.memberKey);
   // A join in the meantime owns the card now: its words win.
-  if (!told && !useGymShop.getState().link) useGymShop.getState().setNotice(leavePendingText(link.gymName));
+  if (told || useGymShop.getState().link) return;
+  useGymShop.getState().setNotice(leavePendingText(link.gymName));
+  // F444: the gym server does not know yet, so it could still send. Apple shows a pop-up without asking the app.
+  if (onIphone()) await import('./pushToken').then((m) => m.stopIphonePopups()).catch((e: unknown) => console.warn('[ForgeErr] leave: stopping pop-ups', e));
 }

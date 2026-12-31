@@ -21,6 +21,14 @@ describe('the server answer', () => {
   });
 });
 
+describe('R-1424: the tick of a skipped location step', () => {
+  it('S8: it is read, kept and added like every hand tick; the mark of the server is no part of the choices', () => {
+    const answer = setupFromServer({ ticked: ['location', 'poster'], hidden: false, hiddenAt: 0, pageNotNow: false, pageNotNowAt: 0, linkShared: false, locationTick: true });
+    expect(answer).toEqual(s({ ticked: ['location', 'poster'] }));
+    expect(mergeSetup(s({ ticked: ['location'] }), s({ ticked: ['brand'] })).ticked).toEqual(['brand', 'location']);
+  });
+});
+
 describe('the merge', () => {
   it('ticks only add, from both sides', () => {
     expect(mergeSetup(s({ ticked: ['staff'] }), s({ ticked: ['brand', 'poster'] })).ticked).toEqual(['brand', 'poster', 'staff']);

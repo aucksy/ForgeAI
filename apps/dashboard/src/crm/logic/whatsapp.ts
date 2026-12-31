@@ -17,11 +17,12 @@
  * The receipt message stays English: the printed receipt is the record.
  */
 
-import { formatDay, partsOf, type DateISO } from './dates';
+import { SETTLING_IN_DAYS } from './attendance';
+import { diffDays, formatDay, partsOf, type DateISO } from './dates';
 import { isBirthdayToday } from './homeTiles';
 import { formatDayHi, type MessageLang } from './messageWords';
 import { IMPORTED_PLAN_NAME } from './importTerms';
-import { unpaidForMembership } from './membership';
+import { endsInDays, lastPlanDay, unpaidForMembership } from './membership';
 import { formatINR } from './money';
 import { methodLabel } from './payments';
 import { isPtMembership } from './pt';
@@ -132,16 +133,23 @@ export function asksForMoney(kind: MessageKind): boolean {
   return kind === 'fees' || kind === 'ending' || kind === 'ended';
 }
 
+/** In their first month (attendance.ts SETTLING_IN_DAYS, the same line as "New" in "Stopped coming"). */
+function isNewMember(v: MemberView, today: DateISO): boolean {
+  return diffDays(v.member.joinedOn, today) <= SETTLING_IN_DAYS;
+}
+
 /** The messages that fit this member today, most useful first. */
 export function messageKindsFor(
   v: MemberView,
   birthday: boolean,
-  more: { away?: boolean; yearsWithGym?: number | null } = {},
+  /** `today` finds a booked plan that ends soon (R-1390); without it only a running plan is looked at. */
+  more: { away?: boolean; yearsWithGym?: number | null; today?: DateISO } = {},
 ): MessageKind[] {
   const kinds: MessageKind[] = [];
   if (v.dueNowP > 0) kinds.push('fees');
   // R-1186: a member whose next plan is booked is renewed, so nobody asks them to renew.
-  if (v.renewsOn === null && v.coversUntil && v.daysRemaining !== null && v.daysRemaining >= 0 && v.daysRemaining <= 15) kinds.push('ending');
+  const left = endsInDays(more.today ? v : { ...v, bookedUntil: null }, more.today ?? '');
+  if (left !== null && left <= 15) kinds.push('ending');
   if (v.state === 'expired') kinds.push('ended');
   if (more.away) kinds.push('away');
   if (birthday) kinds.push('birthday');
@@ -188,10 +196,10 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
       ];
     }
     case 'ending': {
-      const end = v.coversUntil ?? today;
-      const when = v.daysRemaining === 0 ? 'today' : `on ${formatDay(end)}`;
+      const end = lastPlanDay(v) ?? today; // R-1390: a booked plan's own last day, never "today"
+      const when = end === today ? 'today' : `on ${formatDay(end)}`;
       // R-1207: the day is the end of all their plans; when that is another plan's day, no plan is named.
-      const ending = v.current?.endsOn === v.coversUntil ? plan : 'membership';
+      const ending = v.current?.endsOn === end ? plan : 'membership';
       return [`${hi} your ${ending} plan ends ${when}. Renew at the desk to keep training without a break.`, ...renewLines(v, gym, 'en'), sign];
     }
     case 'ended': {
@@ -218,8 +226,9 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
       // About training only, never money or an offer (R-offers-notices §2, frequency rules).
       const n = v.daysSinceVisit;
       const since = n === null ? 'we haven’t seen you at the gym yet.' : `we haven’t seen you in ${n === 1 ? '1 day' : `${n} days`}.`;
-      const runs = v.coversUntil ? ` Your plan runs till ${formatDay(v.coversUntil)}.` : '';
-      return [`${hi} ${since} All well?${runs} See you soon.`, sign];
+      // F658: no plan date and no fee here. A new member did not stop: they are asked if they need help to start.
+      if (isNewMember(v, today)) return [`${hi} how is your training going? If you need help to start, ask us at the gym.`, sign];
+      return [`${hi} ${since} All well? See you soon.`, sign];
     }
     case 'anniversary': {
       const years = yearsWithGym(v.member.joinedOn, today) ?? 1;
@@ -248,9 +257,9 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
       ];
     }
     case 'ending': {
-      const end = v.coversUntil ?? today;
-      const when = v.daysRemaining === 0 ? 'आज' : `${formatDayHi(end)} को`;
-      const ending = v.current?.endsOn === v.coversUntil ? plan : 'आपका प्लान';
+      const end = lastPlanDay(v) ?? today;
+      const when = end === today ? 'आज' : `${formatDayHi(end)} को`;
+      const ending = v.current?.endsOn === end ? plan : 'आपका प्लान';
       return [`${hi} ${ending} ${when} ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें।`, ...renewLines(v, gym, 'hi'), sign];
     }
     case 'ended': {
@@ -274,8 +283,8 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
     case 'away': {
       const n = v.daysSinceVisit;
       const since = n === null ? 'आप अभी तक जिम नहीं आए।' : `${n} दिन से आप जिम नहीं आए।`;
-      const runs = v.coversUntil ? ` आपका प्लान ${formatDayHi(v.coversUntil)} तक है।` : '';
-      return [`${hi} ${since} सब ठीक है?${runs} जल्द मिलते हैं।`, sign];
+      if (isNewMember(v, today)) return [`${hi} आपकी ट्रेनिंग कैसी चल रही है? शुरू करने में मदद चाहिए तो जिम में हमसे पूछिए।`, sign];
+      return [`${hi} ${since} सब ठीक है? जल्द मिलते हैं।`, sign];
     }
     case 'anniversary': {
       const years = yearsWithGym(v.member.joinedOn, today) ?? 1;

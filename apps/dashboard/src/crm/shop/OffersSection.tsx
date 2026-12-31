@@ -32,6 +32,8 @@ import {
   modeWords,
   offerErrorWords,
   offerRuleLine,
+  bigGiftQuestion,
+  offerSum,
   offerTitle,
   progressLine,
   runningOffer,
@@ -255,7 +257,7 @@ export function OffersSection() {
             key &&
             void act(`mode:${o.id}`, async () => {
               await api.saveOffer(key, { id: o.id, autoGive: auto });
-              return auto ? 'The days are now given by themselves.' : 'The desk now gives the days with one tap.';
+              return auto ? 'MettleUp now gives the days when a member qualifies.' : 'The desk now gives the days with one tap.';
             })
           }
           onStop={() => {
@@ -279,7 +281,7 @@ export function OffersSection() {
               });
               return;
             }
-            if (!key || !window.confirm(`Take back the ${m.givenDays ?? o.rewardDays} reward days from ${name}? Their plan's last day goes back.`)) return;
+            if (!key || !window.confirm(`Take back ${countOf(m.givenDays ?? o.rewardDays, 'reward day')} from ${name}? Their plan's last day goes back.`)) return;
             void act(`undo:${m.rosterId}`, async () => {
               const r = await api.undoReward(key, o.id, m.rosterId);
               return `Reward taken back. Last day: ${formatDay(r.endsOn)}.`;
@@ -354,11 +356,16 @@ function StartOfferForm({
   const [draft, setDraft] = useState<OfferDraft>(() => startingDraft(today));
   const checked = checkDraft(draft, today);
   const set = (patch: Partial<OfferDraft>) => setDraft((d) => ({ ...d, ...patch }));
-  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 2);
+  // 3 digits, so 180 stays 180 and is refused in words, and never turns into 18.
+  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 3);
+  const sum = offerSum(draft);
   const L = OFFER_LIMITS;
-  const preview = checked.ok
-    ? checked.offer
-    : { workouts: Number(draft.workouts) || L.workouts.start, windowDays: Number(draft.windowDays) || L.windowDays.start, rewardDays: Number(draft.rewardDays) || L.rewardDays.start };
+  const go = () => {
+    if (!checked.ok) return;
+    const ask = bigGiftQuestion(checked.offer);
+    if (ask && !window.confirm(ask)) return;
+    onStart(checked.offer);
+  };
 
   return (
     <Card style={{ marginBottom: space.lg }}>
@@ -374,10 +381,13 @@ function StartOfferForm({
           value={draft.windowDays}
           inputMode="numeric"
           onChange={(v) => set({ windowDays: digits(v) })}
-          hint={`${L.windowDays.min} to ${L.windowDays.max}`}
+          hint={t('{min} to {max}. The day of joining is day 1.', { min: L.windowDays.min, max: L.windowDays.max })}
         />
         <TextField label="Reward (extra days)" value={draft.rewardDays} inputMode="numeric" onChange={(v) => set({ rewardDays: digits(v) })} hint={`${L.rewardDays.min} to ${L.rewardDays.max}`} />
       </div>
+      <p data-testid="offer-sum" aria-live="polite" style={{ margin: `${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, minHeight: 20 }}>
+        {sum}
+      </p>
       <DayField
         label="Members can join until"
         value={draft.joinUntil}
@@ -398,7 +408,7 @@ function StartOfferForm({
       <div style={{ marginTop: space.md, fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>How the days are given</div>
       <div role="group" aria-label="How the days are given" style={{ display: 'grid', gridTemplateColumns: compact ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: space.sm }}>
         <Choice label="I give them (the desk gives with one tap)" pressed={!draft.autoGive} onClick={() => set({ autoGive: false })} />
-        <Choice label="Give the days by themselves when a member qualifies" pressed={draft.autoGive} onClick={() => set({ autoGive: true })} />
+        <Choice label="MettleUp gives them when a member qualifies" pressed={draft.autoGive} onClick={() => set({ autoGive: true })} />
       </div>
       <p style={{ ...quiet, marginTop: space.sm }}>
         {draft.autoGive
@@ -411,10 +421,16 @@ function StartOfferForm({
       <div style={{ marginTop: space.lg, fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>What members see</div>
       <div style={{ background: '#07080C', borderRadius: 12, padding: space.lg, border: `1px solid ${color.border}` }}>
         <div style={{ fontFamily: font.body, fontSize: 11, fontWeight: 700, letterSpacing: 0.4, color: '#FF8B4A', marginBottom: 4 }}>OFFER</div>
-        <div style={{ fontFamily: font.display, fontSize: 15, fontWeight: 600, color: '#F4F5F8', overflowWrap: 'anywhere' }}>
-          {offerTitle(preview.workouts, preview.windowDays, preview.rewardDays)}
-        </div>
-        <div style={{ marginTop: 4, fontFamily: font.body, fontSize: 13, color: '#B9BFCC' }}>{offerRuleLine()}</div>
+        {sum ? (
+          <>
+            <div style={{ fontFamily: font.display, fontSize: 15, fontWeight: 600, color: '#F4F5F8', overflowWrap: 'anywhere' }}>
+              {offerTitle(Number(draft.workouts), Number(draft.windowDays), Number(draft.rewardDays))}
+            </div>
+            <div style={{ marginTop: 4, fontFamily: font.body, fontSize: 13, color: '#B9BFCC' }}>{offerRuleLine()}</div>
+          </>
+        ) : (
+          <div style={{ fontFamily: font.body, fontSize: 13, color: '#B9BFCC' }}>{t('The offer shows here when the numbers are right.')}</div>
+        )}
       </div>
 
       {!checked.ok && (
@@ -422,8 +438,9 @@ function StartOfferForm({
           {checked.problem}
         </p>
       )}
+      <p style={{ ...quiet, marginTop: space.md }}>{t('You cannot change these numbers after the start. Members who join keep them.')}</p>
       <div style={{ marginTop: space.lg }}>
-        <Button disabled={busy || !checked.ok} onClick={() => checked.ok && onStart(checked.offer)}>
+        <Button disabled={busy || !checked.ok} onClick={go} data-testid="offer-start">
           {busy ? 'Starting…' : 'Start offer'}
         </Button>
       </div>

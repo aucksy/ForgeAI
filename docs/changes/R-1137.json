@@ -1,0 +1,70 @@
+{
+  "id": "R-1137",
+  "title": "Share picture: the gym's name always stays on it",
+  "lane": "standard",
+  "family": "WISH: the gym pays for the app",
+  "findings": [
+    "openspec/changes/share-always-names-gym",
+    "F589"
+  ],
+  "approved_by": "\"That option gotta go because it's the gym that is paying us and not the members, and the gym is paying for their app usage too.\" (23 Dec 2026, 22:39 IST)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/ShareSheet.tsx",
+    "apps/mobile/src/tracker/components/BeforeAfterShare.tsx",
+    "apps/mobile/src/tracker/share/gymBrand.ts",
+    "apps/mobile/src/tracker/store/trackerPrefsStore.ts",
+    "apps/mobile/src/backup/backupFormat.ts",
+    "apps/mobile/test/tracker/f146Share.test.ts",
+    "apps/mobile/test/backup/backupFormat.test.ts",
+    "apps/mobile/qa/uat-rel-f146-share-gym.yaml",
+    "apps/mobile/qa/phase3-d.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "docs/system-map/features.json",
+    "docs/system-map/journeys/F-phone-807.json",
+    "docs/system-map/journeys/F-phone-1132.json",
+    "openspec/changes/share-always-names-gym"
+  ],
+  "screens": [
+    "Share as a picture"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design (Gate line in the proposal)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md of the change, 24 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

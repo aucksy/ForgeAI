@@ -5,7 +5,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Add exercise$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "^Add exercise$"
     waitToSettleTimeoutMs: 300

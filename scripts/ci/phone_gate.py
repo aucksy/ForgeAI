@@ -21,6 +21,7 @@ Env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF, GITHUB_REF_TYPE, G
      QA_WORKFLOW (default qa-device.yml), GITHUB_STEP_SUMMARY (optional).
 Exit 0 = pass, 1 = blocked.
 """
+import base64
 import datetime
 import http.client
 import json
@@ -36,6 +37,7 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 QA_WORKFLOW = os.environ.get("QA_WORKFLOW", "qa-device.yml")
 JOURNEY_WORKFLOW = os.environ.get("JOURNEY_WORKFLOW", "qa-journeys.yml")
+CONDITIONS, CONDITIONS_WORKFLOW = "conditions", "qa-conditions.yml"  # the phone conditions: no internet, a stalled line
 CI_WORKFLOW = os.environ.get("CI_WORKFLOW", "ci.yml")
 CI_WAIT_SECONDS = int(os.environ.get("CI_WAIT_SECONDS", "3600"))
 CI_DISPATCH_REF = os.environ.get("CI_DISPATCH_REF", "")
@@ -210,7 +212,7 @@ def tag_commit(tag, fallback):
 # 38921849919 (+ Monkey), default 38921852434. The default stays too: two parallel free runs.
 PHONES = ("default", "owner")
 def workflow_of(kind):
-    return JOURNEY_WORKFLOW if kind == "journeys" else "ios.yml" if kind == "iphone" else QA_WORKFLOW
+    return JOURNEY_WORKFLOW if kind == "journeys" else CONDITIONS_WORKFLOW if kind == CONDITIONS else "ios.yml" if kind == "iphone" else QA_WORKFLOW
 
 
 def run_kind(title):
@@ -232,11 +234,24 @@ def journey_run(title):
     return (title or "").startswith("Cross-role journeys")
 
 
+# These parts refuse to run on the live gym server, so that a test never touches a live offer (apps/mobile/qa/life_server.py).
+# A run with the phone's own small server is their only proof (R-1405, 30 Dec 2026). No other part may join a run like that.
+OWN_SERVER_ONLY = frozenset({"u1405real"})
+OWN_SERVER_RUN = ", own server on Android 34,"
+
+
+def own_server_proof(title):
+    """PURE. A partial run on the phone's own small server (own_server.py) that ran only parts of OWN_SERVER_ONLY."""
+    parts = partial_parts(title) - {"noaffected"}
+    return OWN_SERVER_RUN in (title or "") and bool(parts) and parts <= OWN_SERVER_ONLY
+
+
 def partial_kind(title):
     """PURE. Which phone a PARTIAL qa-device.yml run on API 34 proved ("Device QA (partial u344 u15, api 34,
-    profile owner)"), or None. It proves the parts whose own end line is green."""
+    profile owner)"), or None. It proves the parts whose own end line is green. A run on the phone's own small server
+    proves only the parts that can run nowhere else (own_server_proof)."""
     t = title or ""
-    if "(partial" not in t or "api 34" not in t or journey_run(t):
+    if "(partial" not in t or "api 34" not in t and not own_server_proof(t) or journey_run(t):
         return None
     return "owner" if "profile owner" in t else "default" if "profile default" in t else None
 
@@ -244,7 +259,7 @@ def partial_kind(title):
 def partial_parts(title):
     """PURE. The parts a partial qa-device.yml run ran, from its name ("Device QA (partial u401,u438, api 34,
     profile owner)" -> {"u401", "u438"}). Empty when the name says none."""
-    m = re.search(r"\(partial (.*?), api \d+", title or "")
+    m = re.search(r"\(partial (.*?), (?:api|own server on Android) \d+", title or "")
     return set(m.group(1).replace(",", " ").split()) if m else set()
 
 
@@ -268,6 +283,9 @@ def only_paperwork(base, head, build_check=False):
         say(f"tested commit -> tag is not a short straight line (status {cmp.get('status')}, ahead_by {cmp.get('ahead_by')})")
         return False
     files = cmp.get("files") or []
+    if not files and tree_of(base) == tree_of(head):
+        say(f"{base[:12]} and {head[:12]} hold exactly the same files")
+        return True
     if not files or len(files) >= 300:
         say(f"compare returned {len(files)} files; cannot prove the change is paperwork only")
         return False
@@ -438,7 +456,7 @@ def running_runs(sha, kind):
         if r.get("head_sha") != sha or r.get("status") not in RUNNING:
             continue
         t = r.get("display_title")
-        if kind == "journeys" and journey_run(t):
+        if kind == CONDITIONS or kind == "journeys" and journey_run(t):
             out.append(r)
         elif kind != "journeys" and not journey_run(t) and (run_kind(t) == kind or partial_kind(t) == kind):
             out.append(r)
@@ -622,6 +640,86 @@ def paperwork_heads(sha):
             out.append(cur)
         _HEADS[sha] = out
     return _HEADS[sha]
+
+
+# Question 81 = A (his words, 29 Dec 2026 21:08): a round that ran on exactly the same files proves the release, also
+# when the release commit was made again with other parents (30 Dec 2026: a second try of a tag cost whole rounds).
+_TWINS, _TREES = {}, {}
+
+
+def tree_of(sha):
+    return api(f"/repos/{REPO}/commits/{sha}")["commit"]["tree"]["sha"]
+
+
+def tree_entries(tree):
+    """{name: (type, id)} of one folder. A list that GitHub cut short raises: it proves nothing."""
+    if tree not in _TREES:
+        got = api(f"/repos/{REPO}/git/trees/{tree}")
+        if got.get("truncated"):
+            raise ValueError(f"the file list of {tree[:12]} is cut short")
+        _TREES[tree] = {e["path"]: (e["type"], e["sha"], e.get("mode")) for e in got["tree"]}
+    return _TREES[tree]
+
+
+def version_only(a, b):
+    """The two app.json files differ in their version lines only."""
+    def lines_of(blob):
+        text = base64.b64decode(api(f"/repos/{REPO}/git/blobs/{blob}")["content"]).decode("utf-8")
+        return [l for l in text.splitlines() if not VERSION_LINE.match(l)]
+    return lines_of(a) == lines_of(b)
+
+
+def same_files(a, b, folder=""):
+    """True when two trees hold the same files, apart from what a round never needs to see again
+    (is_round_paperwork_path, the version line). Walks only into folders that differ; stops at the first other file."""
+    if a == b:
+        return True
+    x, y = tree_entries(a), tree_entries(b)
+    for name in sorted(set(x) | set(y)):
+        one, two, path = x.get(name), y.get(name), folder + name
+        if one == two or is_round_paperwork_path(path) or is_round_paperwork_path(path + "/"):
+            continue
+        if one and two and one[0] == two[0] == "tree":
+            if not same_files(one[1], two[1], path + "/"):
+                return False
+        elif not (path == APP_JSON and one and two and one[0] == two[0] == "blob" and one[2] == two[2]
+                  and version_only(one[1], two[1])):
+            return False
+    return True
+
+
+TWIN_LOOK = 15  # commits with other files that one look compares, folder by folder (a few API calls each)
+
+
+def twin_runs(sha, kind, known):
+    """The newest finished runs of this workflow on a commit outside `known` that holds the same files as `sha`, each
+    one written as a run ON `sha`: the newest result wins, and a red counts as well as a green, as for any run there.
+    The same tree id costs no call; other trees are compared only for main and the landings. A commit that cannot be
+    read, or a GitHub that says no, is no proof: then the check asks for a run, as before."""
+    key = (sha, workflow_of(kind))
+    if key not in _TWINS:
+        _TWINS[key], same, looked = [], {}, 0
+        try:
+            c = api(f"/repos/{REPO}/commits/{sha}")["commit"]
+            runs = run_list(f"/repos/{REPO}/actions/workflows/{key[1]}/runs?status=completed&per_page=100")
+            for r in runs:
+                at, tree = r.get("head_sha"), (r.get("head_commit") or {}).get("tree_id")
+                if not tree or at in known or not finished(r):
+                    continue
+                if tree not in same:
+                    branch = r.get("head_branch") or ""
+                    if tree != c["tree"]["sha"] and (looked >= TWIN_LOOK or branch != "main" and not branch.startswith("land/")):
+                        continue
+                    looked += tree != c["tree"]["sha"]
+                    same[tree] = same_files(tree, c["tree"]["sha"])
+                    if same[tree]:
+                        say(f"{at[:12]} holds the same files as {sha[:12]}: its runs count for this release")
+                if same[tree]:
+                    _TWINS[key].append({**r, "head_sha": sha, "head_commit": {**r["head_commit"], "id": sha,
+                                                                              "timestamp": c["committer"]["date"]}})
+        except Exception as e:  # noqa: BLE001 an extra proof only
+            say(f"the look for runs on the same files stopped ({type(e).__name__}: {str(e)[:80]})")
+    return _TWINS[key]
 
 
 _SCOPE = {}
@@ -834,8 +932,11 @@ def pack_runs(parts, k=RERUN_RUNS):
         return qa_shards.PART_MINUTES.get(p) or OLD_MINUTES.get(p) or UNKNOWN_MINUTES
 
     parts = sorted({p.lower() for p in parts}, key=_part_order)
+    own = [p for p in parts if p in OWN_SERVER_ONLY]  # their own run: qa_dispatch.py starts it with --own-server
+    parts = [p for p in parts if p not in OWN_SERVER_ONLY]
     if not parts:
-        return []
+        return [",".join(own)] if own else []
+    k = max(1, k - bool(own))
     runs = []  # [minutes, [parts]]
     chain = [p for p in parts if p in ftc.CHAIN]
     if chain:
@@ -850,7 +951,7 @@ def pack_runs(parts, k=RERUN_RUNS):
             low[1].append(p)
     if max(r[0] for r in runs) > RUN_MINUTES_MAX:
         return None
-    return [",".join(sorted(r[1], key=_part_order)) for r in runs]
+    return [",".join(sorted(r[1], key=_part_order)) for r in runs] + ([",".join(own)] if own else [])
 
 
 # ------------------------------------------------------------------ R-1099: one verdict per part
@@ -967,13 +1068,14 @@ def finished(run):
 
 
 def runs_on(heads, kind):
-    """Every finished run of this workflow on these commits, on any branch: whole rounds, partial runs, journeys."""
+    """Every finished run of this workflow on these commits (heads[0] = the release), on any branch: whole rounds,
+    partial runs, journeys; and the runs on other commits with the same files as the release (twin_runs)."""
     out = []
     for h in heads:
         path = f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?head_sha={h}&per_page=100"
         runs = run_list(path) if h != heads[0] else api(path).get("workflow_runs", [])  # new runs start on the release
         out += [r for r in runs if r.get("head_sha") == h and finished(r)]
-    return out
+    return out + twin_runs(heads[0], kind, heads)
 
 
 CUT = "its run was cancelled"  # its reds count, its greens prove nothing
@@ -1001,6 +1103,8 @@ def partial_records(run):
         ends = {(m.group(1) or m.group(2)).lower() for rx in (UPART_GREEN, UPART_RED) for m in rx.finditer(log or "")}
         why, states, finds = read_piece({p.lower() for p in partial_parts(run.get("display_title"))} | ends, log,
                                         j.get("conclusion"))
+        if OWN_SERVER_RUN in (run.get("display_title") or ""):  # a part the runner ran first says nothing there
+            states = {p: s if p in OWN_SERVER_ONLY else "none" for p, s in states.items()}
         out.append(record(run, states, finds, why, again=reran(j, run)))
     return out
 
@@ -1251,6 +1355,33 @@ def judge_journeys(sha, rows, today):
     return v
 
 
+CONDITION_ROW = re.compile(r"\| (C\w+) \| [^|\n]* \| (PASS \(\d+ steps\)|PASS with|FAILED)")
+
+
+def judge_conditions(sha, want, rows):
+    """The phone conditions that hold new tests of the release's items (card_ready.conditions_in): each one's newest
+    result on the release code is a plain PASS, read from the table that run-conditions.sh prints. A red one has its
+    cause row. A run that ran again proves nothing; the conditions of no release item are only printed."""
+    v = {"fix": [], "need": [], "runs": [], "soft": [], "unread": False}
+    last = {}
+    for r in sorted(runs_on(paperwork_heads(sha), CONDITIONS), key=lambda r: r.get("created_at") or ""):
+        for j in run_jobs(r["id"]):
+            if j.get("name") != CONDITIONS:
+                continue
+            for c, said in CONDITION_ROW.findall(job_log_or_none(j) or ""):
+                red = said == "FAILED"
+                say(f"conditions: {c} {'was red' if red else 'passed'} in run {r['id']}")
+                if c in want:
+                    last[c] = "red" if red else "green" if said[5:6] == "(" and int(r.get("run_attempt") or 1) == 1 else "none"
+                    why = cause_missing(rows, r["id"], c) if red else None
+                    if why:
+                        v["fix"].append(f"conditions: {c} was red in run {r['id']}: {why}")
+    bad = sorted(c for c in want if last.get(c) != "green")
+    if bad:
+        v["need"].append(f"conditions: {', '.join(bad)} not proven; start '{CONDITIONS_WORKFLOW}' on {sha[:12]}")
+    return v
+
+
 def bug_blocks(rows, items, sha):
     """Serious app bugs that this release does not fix (they block wherever the test is), and what stops an item
     picked for this release: an open bug that names it, or a card that cannot be read (D4, D16)."""
@@ -1302,10 +1433,13 @@ def android_verdict(sha):
     today = fix_me.today_ist()
     for l in fix_me.report_lines(fix_me.load(), today, "android"):  # report lines only: the list no longer blocks
         say(l)
-    rows, _, strict, fix = bugs_and_items(sha, today, "parts")
+    rows, items, strict, fix = bugs_and_items(sha, today, "parts")
     lanes = {} if rows is None else {
         lane: judge_journeys(sha, rows, today) if lane == "journeys" else judge(sha, lane, strict, rows)
         for lane in NIGHTLY_LANES}
+    want = {c for i in items for c in i.get("conditions") or ()}
+    if rows is not None and want:
+        lanes[CONDITIONS] = judge_conditions(sha, want, rows)
     return lanes, fix + [b for v in lanes.values() for b in v["fix"]], rows, today
 
 
@@ -1399,10 +1533,11 @@ def ios_asks(names):
     that ios.yml wants beside another one come with it."""
     import flows_to_check as ftc
     import nightly
+    import tryout_plan
     want = set(names) | {ftc.IOS_NEEDS[n] for n in names if n in ftc.IOS_NEEDS}
     if {"ios-r862-help", "ios-gate-qr"} <= want:  # R-1060
         want.add("ios-share-r858")
-    alone = sorted(want & {n for n in nightly.IOS_NIGHT if "," not in n})
+    alone = sorted(want & ({n for n in nightly.IOS_NIGHT if "," not in n} | set(tryout_plan.RUN_ALONE)))
     rest = sorted(want - set(alone))
     return alone + ([",".join(rest)] if rest else [])
 

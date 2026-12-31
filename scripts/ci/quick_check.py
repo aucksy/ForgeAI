@@ -12,6 +12,8 @@ seconds was found only inside the whole round. That stays: a commit is still che
   2. .github/workflows/quick-check.yml runs `prepush_fast.py --cloud <topic>` there: the laptop's own check_push(),
      as for a push to land/<topic> (or try/, build/, lab/), but strict (a crash, a time-out or an unknown range is red). When it is clean it
      prints a note with the commit and the base it was checked on.
+     Beside it, on a second machine, run all unit tests of the member app when the change can touch them (29 Dec 2026);
+     the run is green only when both are.
   3. This prints PASS and the push command, or what failed. It never pushes to land/ itself: the chat types that push,
      so every laptop guard that reads push commands still sees it.
   4. On that push the hook (prepush_fast.check_push) asks missing_proof(): only a green newest quick check of this exact
@@ -46,10 +48,17 @@ TARGETS = ("land/", "try/", "build/", "lab/")
 TITLE = "quick-check proof"
 NOTE = re.compile(r"^sha=([0-9a-f]{40}) base=([0-9a-f]{40})$")
 TOPIC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
-NEVER = "the member app's whole unit test set, the unchanged browser tests, the phone tests and the builds"
+NEVER = "the unchanged browser tests, the member app's unit tests in other time zones, the phone tests and the builds"
 GIVE_UP = 27 * 60  # seconds without an answer: longer than the job's own limit (25 minutes)
 BROWSER_TEST = re.compile(r"^apps/dashboard/(e2e/[A-Za-z0-9._-]+\.spec\.(?:mjs|ts))$")
 BROWSER_MAX = 5  # changed browser test files that run on their own
+HELP_TEXTS = "deploy/panel/helpArticles.js"
+HELP_COUNT = """const [f, t] = process.argv.slice(1); const { readFileSync } = await import('node:fs');
+const { pathToFileURL } = await import('node:url'); const { ALL_HELP_ARTICLES: A } = await import(pathToFileURL(f).href);
+const limit = (n) => Number(readFileSync(t, 'utf8').match(new RegExp('const ' + n + ' = ([0-9]+);'))[1]);
+const words = (s) => s.trim().split(/\\s+/).filter(Boolean).length;
+console.log(JSON.stringify({ chars: A.reduce((n, a) => n + a.text.length, 0), max: limit('MAX_TOTAL_CHARS'),
+  long: A.filter((a) => words(a.text) > limit('MAX_WORDS')).map((a) => a.id) }));"""
 LOG = os.environ.get("MU_UPLOAD_LOG") or "D:/Brain/Projects/mettleup-manager/upload-log.jsonl"
 
 
@@ -124,9 +133,12 @@ def newest_run(sha, kind, get=gh):
     return max(mine, key=lambda r: (r["created_at"], r["id"]), default=None)
 
 
+def run_jobs(run, get=gh):
+    return get(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+
+
 def quick_job(run, get=gh):
-    jobs = get(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
-    return next((j for j in jobs if j.get("name") == JOB), None)
+    return next((j for j in run_jobs(run, get) if j.get("name") == JOB), None)
 
 
 def missing_proof(sha, base, kind, get=gh):
@@ -265,6 +277,29 @@ def not_run(steps, files=()):
             + (f"\nSkipped, because no file of that part changed: {', '.join(skipped)}." if skipped else ""))
 
 
+def help_fault(got):
+    """PURE. Why these help texts would turn the panel server's tests red, or "" when they fit."""
+    out = []
+    if got["chars"] >= got["max"]:
+        out.append(f"all help texts together have {got['chars']:,} letters; the limit is fewer than {got['max']:,}")
+    if got["long"]:
+        out.append(f"too many words in: {', '.join(got['long'])}")
+    return "; ".join(out)
+
+
+def help_texts(root="."):
+    """The length of the help texts in this folder, counted by the file itself; None when this laptop cannot count.
+    30 Dec 2026 (TF-614): a join brought the texts of two branches to one letter too many, and a cloud check went red."""
+    node = shutil.which("node") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "nodejs", "node.exe")
+    text = os.path.join(root, *HELP_TEXTS.split("/"))
+    try:
+        r = subprocess.run([node, "--input-type=module", "-e", HELP_COUNT, text, text.replace(".js", ".test.mjs")],
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        return json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def wait(sha, kind, get=gh, sleep=time.sleep, now=time.time):
     """The finished run of this commit, or None after GIVE_UP seconds. A lost connection is asked again."""
     end = now() + GIVE_UP
@@ -303,6 +338,13 @@ def main(argv=None):
     sha = git("rev-parse", "HEAD")
     if git("status", "--porcelain", "--untracked-files=no"):
         print("NOTE: this folder has changes that are not committed; only the commit is checked.")
+    if HELP_TEXTS in git("diff", "--name-only", f"{git('merge-base', 'refs/remotes/origin/main', sha)}..{sha}").splitlines():
+        got = help_texts(git("rev-parse", "--show-toplevel"))
+        if got is None:
+            print("NOTE: the help texts were not counted here (no answer from node); the cloud counts them.")
+        elif help_fault(got):
+            print(f"NOT PUSHED: {help_fault(got)}. Make {HELP_TEXTS} shorter, commit, run this again.")
+            return 2
     print(f"Quick check of {sha[:9]} on {branch} (public, like every branch of this repository)", flush=True)
     start = time.time()
     # --no-thin: git's search for old objects took 385 of 407 seconds (docs/LANDING.md).
@@ -322,7 +364,7 @@ def main(argv=None):
               f"  git push --no-thin origin {sha}:{HEADS}{to}{topic}")
         files = git("diff", "--name-only", "--diff-filter=AMR", f"{git('merge-base', 'refs/remotes/origin/main', sha)}..{sha}").splitlines()
         try:
-            print(not_run((quick_job(run) or {}).get("steps"), files))
+            print(not_run([s for j in run_jobs(run) for s in j.get("steps") or []], files))
         except Exception:  # noqa: BLE001 without an answer it still says what never runs here
             print(not_run(None, files))
         if why:
@@ -332,7 +374,9 @@ def main(argv=None):
     print(f"RED after {took:.1f} minutes: {run.get('conclusion')} (run {run['id']}). Repair, commit, run this again. "
           f"Not a fault of your change (a lost connection)? gh run rerun {run['id']}, then run this again.")
     try:
-        print(failed_part(gh_text(f"repos/{REPO}/actions/jobs/{quick_job(run)['id']}/logs", 60)))
+        for j in run_jobs(run):
+            if j.get("conclusion") not in ("success", "skipped"):
+                print(failed_part(gh_text(f"repos/{REPO}/actions/jobs/{j['id']}/logs", 60)))
     except Exception as e:  # noqa: BLE001
         print(f"  (its log cannot be read: {type(e).__name__}); gh run view {run['id']} --log-failed")
     return 1

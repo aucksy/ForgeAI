@@ -23,10 +23,14 @@ on:
       # T74 (R-356): the gym shortcut icon's tests and pictures (:forge-phone, ShortcutArt / GymShortcut).
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ShortcutArt.kt'
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/GymShortcut.kt'
+      # R-1145: the day of an old reading on the gym widget (GymReadingTest).
+      - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/GymReading.kt'
       # R-775: the quiet Play install's rules (QuietInstallTest).
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/QuietInstall.kt'
       - 'apps/mobile/modules/forge-phone/android/src/test/**'
       - 'apps/mobile/modules/forge-phone/android/build.gradle'
+      # R-1139: the crashes our screen code cannot see (:forge-crash).
+      - 'apps/mobile/modules/forge-crash/**'
       - '.github/workflows/wear-build.yml'
       - 'scripts/ci/watch_first_open_uat.sh'
       - 'scripts/ci/watch_keep_screen_uat.sh'
@@ -118,7 +122,7 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
-          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest --no-daemon --stacktrace
+          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest :forge-crash:testDebugUnitTest --no-daemon --stacktrace
 
       # R-897 (4 Dec 2026): release-apk.yml runs the RELEASE unit tests (:wear / :forge-rest testReleaseUnitTest). A
       # test that only the debug build can compile (it read a src/debug resource) was green here for 4 days and stopped

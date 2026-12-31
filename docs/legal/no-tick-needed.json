@@ -2,6 +2,20 @@
   "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device (not saved, not sent), or for data that a gym or MettleUp has already and sends only to the person it is about, or, since R-1208, for a feature that is off until the member says yes to it on its own page in the app; then the reason says what is sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
   "notices": [
     {
+      "notice": "2026-12-31",
+      "tick": "2026-12-28",
+      "why": "R-1409: two pools of places for MettleUp Plus for life, one for Android and one for iPhone. No new tick, because it uses only data that MettleUp has already, for the same one thing: to give a member MettleUp Plus with no charge. New is one word in the member's own short record (Android or iPhone), deleted with the account. To know how many places are free, the server counts how many of these members have a running plan at a gym. The answer is a number, it is not kept, it names nobody, and it takes nothing away from a member. The server also looks at whether the member who asks has MettleUp Plus from a gym, so that the app does not offer a gift that the member cannot get yet; this answer is not kept. No gym, no other member and no other company gets anything.",
+      "en": "b78840bc00f74cb9f73b4d37f2d6782d504775e0384873831b3022a921dbe7b2",
+      "hi": "2c06eccb5019cb49620615eeb9e63b2a818cddee38c223260187fe6744efff60"
+    },
+    {
+      "notice": "2026-12-29",
+      "tick": "2026-12-28",
+      "why": "R-1405: MettleUp Plus for life for the first members who finish 4 workouts. No new tick, because it uses only data that MettleUp has already for a signed-in member (the workouts of the saved copy, the coded number of the sign-in), for one thing: to give this member MettleUp Plus with no charge. New is one short record (that the member has it, since when, how, and when the app showed it); it goes only to that member and is deleted with the account. The start and end times that the app sends for the count are not kept. No gym, no other member and no other company gets anything. A person who is not signed in sends nothing.",
+      "en": "b3b4ba40777af4e47e720e8a8b66ee93f945fa6400140aaa665b80dd188302cd",
+      "hi": "d937161e361b20de8e7c4dfb6a5419c72c3539718a8f4367487817e977cd35c5"
+    },
+    {
       "notice": "2026-12-27",
       "tick": "2026-12-21",
       "why": "R-1208: check-in by location. This one goes further than the sentence at the top: the position stays on the phone and is not kept, but the visit (the gym and the time) is sent. No new tick, because it is off until the member says yes in the phone's own question, after the app's own message says what it is for, the gym already gets the date and time of a member's check-ins, and nothing changes for a member who does not allow it. The line in section 4E (the gym's spot) is only for a gym's owner. R-1327: the sum of what the AI Assistant costs in one month for all free-trial gyms of one owner, under a coded number, is only for gym owners; it changes nothing for a member. R-1265 (27 Dec 2026): in a demo gym, or in a new gym that we do not know yet, the server counts per hour how much is saved, by internet address, against misuse. It holds no name and no record, nobody else gets it, and it is gone after 1 day.",

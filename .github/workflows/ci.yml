@@ -97,6 +97,7 @@ jobs:
         with:
           name: dashboard-dist
           path: apps/dashboard/dist
+          include-hidden-files: true  # R-1378: the deploy gate asks for every file of the build
           retention-days: 3
       - name: Verdict
         id: verdict
@@ -171,7 +172,7 @@ jobs:
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/download_retry.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/download_retry.sh scripts/ci/install_playwright.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ .maestro/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 -m unittest discover -s scripts/ci -p 'test_download_retry.py'
@@ -179,7 +180,8 @@ jobs:
           # R-994 (flow-scroll TF-033/TF-070): no downward centring right after a two-way look (own baseline)
           python3 -m unittest discover -s scripts/ci -p 'test_flow_direction_lint.py'
           python3 scripts/ci/flow_direction_lint.py
-          # R-994 (checker-reads-system-ui TF-001): every phone screen check skips Android's own bars
+          # R-994 (checker-reads-system-ui TF-001): every phone screen check skips Android's own bars (R-1098: no iPhone
+          # test looks at Apple's home screen, dock or banners, TF-195)
           python3 -m unittest discover -s scripts/ci -p 'test_qa_system_ui.py'
 
       # R-886 / R-891 (owner rule 4 Dec 2026, "a red test must mean a real bug"): five test mistakes that turned
@@ -240,6 +242,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_soften.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_ios.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_store_pictures.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_crash_owner.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_mask.py'
 
       # 24 Dec 2026: the second half of the step above. One step had 21 scripts one after another, and a full laptop did not
@@ -257,6 +260,9 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_journeys.py'
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
           python3 -m unittest discover -s scripts/ci -p 'test_own_server.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_life_server.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_offer_server.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_db_test_time_limits.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           # TF-242: a new run only when Apple's test tool died
           python3 -m unittest discover -s scripts/ci -p 'test_ios_tool_died.py'
@@ -418,13 +424,20 @@ jobs:
           READS: "scripts/ci/test_faults.py scripts/ci/test_test_faults.py scripts/ci/fixtures/real_app_errors.txt docs/qa/test-faults.jsonl"
         run: python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
 
+      # R-1378: the list of the desk's money code names files that are there, and the robot runs the money test for them.
+      - name: The desk's money code always gets the desk-and-phone test (R-1378)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/money_files.py scripts/ci/test_money_files.py scripts/ci/land.py apps/dashboard/src/crm/ apps/mobile/src/shop/"
+        run: python3 -m unittest discover -s scripts/ci -p 'test_money_files.py'
+
       # R-929 / R-993 / F406: the landing robot's rules (and the guard that every workflow a push to main starts is
       # still started after a robot landing), the pre-push hook that runs every quick step of this job (read from this
       # file), the panel second try and the iPhone flow steps the simulator ignores. Seconds.
       - name: Landing robot and pre-push self-tests (R-929)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/behind_main.py scripts/ci/test_behind_main.py scripts/ci/test_behind_main_folder.py scripts/ci/qa_dispatch.py scripts/ci/land.py scripts/ci/test_land.py scripts/ci/only_red.py scripts/ci/test_only_red.py scripts/ci/flows_to_check.py scripts/ci/qa_shards.py scripts/ci/sweep_gaps.py scripts/ci/test_sweep_gaps.py scripts/ci/cancel_run.py scripts/ci/test_cancel_run.py scripts/ci/prepush_fast.py scripts/ci/test_prepush_fast.py scripts/ci/quick_check.py scripts/ci/test_quick_check.py .github/workflows/quick-check.yml scripts/ci/test_test_trust.py scripts/ci/test_ios_flow_lint.py scripts/ci/ios_wait_trust.sh scripts/ci/ios_net_probe.swift scripts/ci/test_ios_wait_trust.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/test_faults.py scripts/ci/ci_scope.py scripts/githooks/ .gitattributes .github/workflows/ci.yml .github/workflows/ios.yml apps/dashboard/playwright.config.mjs apps/dashboard/e2e-live/live.config.mjs apps/mobile/qa/ .maestro/ios/"
+          READS: "scripts/ci/behind_main.py scripts/ci/test_behind_main.py scripts/ci/test_behind_main_folder.py scripts/ci/qa_dispatch.py scripts/ci/money_files.py scripts/ci/land.py scripts/ci/test_land.py scripts/ci/only_red.py scripts/ci/test_only_red.py scripts/ci/flows_to_check.py scripts/ci/qa_shards.py scripts/ci/sweep_gaps.py scripts/ci/test_sweep_gaps.py scripts/ci/cancel_run.py scripts/ci/test_cancel_run.py scripts/ci/prepush_fast.py scripts/ci/test_prepush_fast.py scripts/ci/quick_check.py scripts/ci/test_quick_check.py .github/workflows/quick-check.yml scripts/ci/test_test_trust.py scripts/ci/test_ios_flow_lint.py scripts/ci/ios_wait_trust.sh scripts/ci/ios_net_probe.swift scripts/ci/test_ios_wait_trust.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/test_faults.py scripts/ci/ci_scope.py scripts/githooks/ .gitattributes .github/workflows/ci.yml .github/workflows/ios.yml apps/dashboard/playwright.config.mjs apps/dashboard/e2e-live/live.config.mjs apps/mobile/qa/ .maestro/ios/"
         run: |
           python3 -m pip install --quiet pyyaml || true
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
@@ -486,7 +499,7 @@ jobs:
       - name: Browser test lint (R-887)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/e2e_lint.py scripts/ci/test_e2e_lint.py apps/dashboard/e2e/"
+          READS: "scripts/ci/e2e_lint.py scripts/ci/test_e2e_lint.py apps/dashboard/e2e/ apps/dashboard/src/crm/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_e2e_lint.py'
           python3 scripts/ci/e2e_lint.py
@@ -521,6 +534,8 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_release_run.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_previous_app.py'
           python3 -m unittest discover -s scripts/ci -p 'test_asc_beta.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_build_number.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_release_watch.py'
           python3 -m unittest discover -s scripts/ci -p 'test_notif_flags.py'
           python3 -m unittest discover -s scripts/ci -p 'test_owner_inbox_mod.py'
           python3 -m unittest discover -s scripts/ci -p 'test_owner_inbox_page.py'
@@ -602,6 +617,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_release_items.py'
           python3 scripts/test_feedback_inbox.py
           python3 scripts/test_shipped_by_card.py
+          python3 -m unittest discover -s scripts/audit -p 'test_fix_queue.py'
 
       - name: Set up Node
         id: node
@@ -759,6 +775,16 @@ jobs:
         working-directory: apps/dashboard
         run: npm test
 
+      # F658 (29 Dec 2026): the rule of "Stopped coming" changed: the new answers for the database test (stoppedCases.test.ts).
+      - name: Keep the new answers of the "Stopped coming" gyms
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: stopped-coming-cases
+          path: apps/dashboard/test/.out/stopped-coming-cases.json
+          if-no-files-found: ignore
+          retention-days: 7
+
       # Launch H7 (21 Oct 2026): the panel Worker's own code ("Send feedback", deploy/panel).
       - name: Panel Worker tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -780,6 +806,12 @@ jobs:
         working-directory: apps/dashboard
         run: npm run build
 
+      # R-1075 (27 Dec 2026): the deploy gate compares this stamp with the commit that goes up, so an old build in the
+      # deploy folder can never go live with a new server part again.
+      - name: Write into the built dashboard which code it is
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 scripts/ci/deploy_gate.py --stamp panel
+
       # Owner rule (nothing heavy on his laptop): the deploy takes this built copy, so the laptop
       # only uploads it (deploy/panel: npx wrangler deploy). Small; kept 3 days. A light push's `inherit` job
       # carries it over under the same name. Only when every panel step before it passed (plan review B2).
@@ -789,6 +821,7 @@ jobs:
         with:
           name: dashboard-dist
           path: apps/dashboard/dist
+          include-hidden-files: true  # R-1378: the deploy gate asks for every file of the build
           retention-days: 3
 
       # Audit toolkit pick 9 (15 Oct 2026): every panel page of a demo gym at 390 px and 1280 px,
@@ -965,6 +998,10 @@ jobs:
 
       - name: Security check and feature tests
         run: bash scripts/ci/db_checks.sh
+
+      # R-1405 (28 Dec 2026): two phones ask for the last place of "Plus for life" (0228) at the same moment, 20 times.
+      - name: Plus for life, never one place too many
+        run: bash scripts/ci/plus_life_race.sh
 
       # F463 (21 Dec 2026): the nightly backup's own time limit (0169) really applies through the Data API, as live.
       - name: Backup call time limit over the Data API

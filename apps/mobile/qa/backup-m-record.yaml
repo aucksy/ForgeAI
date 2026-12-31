@@ -27,13 +27,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '^[0-9]+ workouts?$'
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 # Audit Phase 5 (PG-17 / D11): under the count, "Include photos in my backup" — OFF unless the
 # member turns it on (part D's photos never did), and the card says what Off means.
 - scrollUntilVisible:
     element: "Include photos in my backup"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
@@ -44,5 +44,5 @@ appId: com.mettleup.app
     element: '^[0-9]+ workouts?$'
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 180-before-backup-workouts

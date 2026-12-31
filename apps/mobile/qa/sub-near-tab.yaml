@@ -1,0 +1,40 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: the Gym tab with the row "Check in" (ROW = yes) or without it
+# (ROW = no, a gym with check-in by location), then the picture SHOT. "Message your gym" is the row under it, so a tab that is
+# not drawn yet is red and never "no row". Both phones. Call it with the tab bar on screen. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the tab bar is pinned at the bottom of every tab
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Message your gym.*"
+# The phone counts a row that the bar at the bottom cuts off as whole (run 51837890171), so it must be whole.
+- scrollUntilVisible:
+    element:
+      text: "^Message your gym.*"
+    visibilityPercentage: 100
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      true: ${ROW == 'yes'}
+    commands:
+      # in-view: the row directly above the one that the scroll above brought whole on the screen
+      # no-shop: the gym of this test sells nothing, so its tab opens on "My gym" ("Message your gym" was found above)
+      - assertVisible: "^Check in(, Scan the gym.*)?$"
+      # in-view: the same row
+      - assertVisible:
+          id: "gym-check-in"
+- runFlow:
+    when:
+      true: ${ROW == 'no'}
+    commands:
+      - assertNotVisible: "^Check in(, Scan the gym.*)?$"
+      - assertNotVisible:
+          id: "gym-check-in"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${SHOT}

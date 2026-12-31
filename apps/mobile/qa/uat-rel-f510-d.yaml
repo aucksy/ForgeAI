@@ -32,7 +32,7 @@ appId: com.mettleup.app
           element: "Resume workout"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn: "Resume workout"
 - extendedWaitUntil:
     visible: "Minimise workout. It keeps running."

@@ -255,6 +255,15 @@ class Cloud(unittest.TestCase):
                                        "apps/mobile/qa/a.json", "apps/dashboard/src/a.ts", "deploy/panel/worker.js",
                                        "docs/a.json", "supabase/migrations/0001_a.sql", "scripts/ci/test_a.py"]))
 
+    def test_the_app_tests_run_for_the_app_and_for_what_they_read(self):
+        reads = ["readFileSync(join(root, 'docs/legal/privacy.md'))", "readdirSync('supabase/migrations')",
+                 "const shell = read('apps/dashboard/src/crm/Shell.tsx');"]
+        for f in ("apps/mobile/src/a.ts", "packages/theme/src/memberPlan.ts", "docs/legal/privacy.md",
+                  "supabase/migrations/0240_new.sql", "apps/dashboard/src/crm/Shell.tsx"):
+            self.assertTrue(pf.needs_app_tests(["docs/x.md", f], reads), f)
+        for f in ("scripts/ci/x.py", "docs/x.md", "README.md", "apps/dashboard/src/crm/Other.tsx", "apps/mobile/qa/a.yaml"):
+            self.assertFalse(pf.needs_app_tests([f], reads), f)
+
     def test_the_server_tests_run_for_what_they_read(self):
         for f in ("deploy/panel/payAngles.test.mjs", "deploy/panel/selfJoin.js", "deploy/hq/push.js", "deploy/mail/a.js",
                   "apps/hq/src/a.js", "apps/dashboard/public/join-online.html", "packages/theme/src/index.ts",
@@ -335,22 +344,39 @@ class Workflow(unittest.TestCase):
         self.assertNotIn("permissions", self.wf["jobs"][qc.JOB])
         self.assertNotIn("secrets", self.text)
 
-    def test_one_linux_job_with_the_name_the_hook_reads(self):
-        self.assertEqual(list(self.wf["jobs"]), [qc.JOB])
+    def test_two_linux_jobs_and_the_name_the_hook_reads(self):
+        self.assertEqual(list(self.wf["jobs"]), [qc.JOB, "app-tests"])
         self.assertEqual(self.wf["jobs"][qc.JOB]["name"], qc.JOB)
-        self.assertTrue(self.wf["jobs"][qc.JOB]["runs-on"].startswith("ubuntu"))
+        for j in self.wf["jobs"].values():
+            self.assertTrue(j["runs-on"].startswith("ubuntu"))
+            self.assertNotIn("needs", j)  # side by side: nobody waits longer
 
     def test_a_newer_push_stops_the_older_check(self):
         self.assertEqual(self.wf["concurrency"], {"group": "quick-check-${{ github.ref }}", "cancel-in-progress": True})
 
     def test_no_step_can_hide_a_red(self):
-        for s in self.wf["jobs"][qc.JOB]["steps"]:
-            self.assertNotIn("continue-on-error", s)
-            self.assertNotIn("|| true", s.get("run", ""))
+        for j in self.wf["jobs"].values():
+            self.assertNotIn("continue-on-error", j)
+            for s in j["steps"]:
+                self.assertNotIn("continue-on-error", s)
+                self.assertNotIn("|| true", s.get("run", ""))
         self.assertIn("prepush_fast.py --cloud ", self.wf["jobs"][qc.JOB]["steps"][-1]["run"])
 
     def test_the_job_ends_before_the_command_gives_up(self):
-        self.assertLess(self.wf["jobs"][qc.JOB]["timeout-minutes"] * 60, qc.GIVE_UP)
+        for j in self.wf["jobs"].values():
+            self.assertLess(j["timeout-minutes"] * 60, qc.GIVE_UP)
+
+    def test_the_app_tests_are_the_ones_of_the_big_check(self):
+        import yaml
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            big = next(s for s in yaml.safe_load(f)["jobs"]["mobile"]["steps"] if s.get("name") == "Unit tests (mobile)")
+        steps = {s.get("name"): s for s in self.wf["jobs"]["app-tests"]["steps"]}
+        mine = steps["Unit tests (member app)"]
+        self.assertEqual([mine[k] for k in ("run", "working-directory")], [big[k] for k in ("run", "working-directory")])
+        for name in ("Set up Node", "Install JS dependencies", "Exercise pictures (RepDB, fetched at build time)",
+                     "Unit tests (member app)"):
+            self.assertEqual(steps[name]["if"], "${{ steps.range.outputs.tests == 'true' }}", name)
+        self.assertIn("prepush_fast.py --cloud-app-tests", steps["Main and the history"]["run"])
 
     def test_changed_browser_tests_run_as_in_the_big_check(self):
         steps = self.wf["jobs"][qc.JOB]["steps"]
@@ -383,6 +409,8 @@ class Workflow(unittest.TestCase):
 
 
 class Command(unittest.TestCase):
+    jobs = [{"id": 7, "name": qc.JOB, "conclusion": "failure"}]
+
     def go(self, argv, answer=None, pushed=0, why=None):
         calls, out = [], io.StringIO()
         real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=pushed))[1]  # noqa: E731
@@ -390,7 +418,7 @@ class Command(unittest.TestCase):
                 mock.patch.object(qc, "git", lambda *a: "" if a[0] == "status" else SHA), \
                 mock.patch.object(qc, "wait", lambda sha, kind: answer), mock.patch.object(qc, "log_row") as self.log, \
                 mock.patch.object(qc, "missing_proof", lambda s, b, k: (why, None)), \
-                mock.patch.object(qc, "quick_job", lambda r: {"id": 7}), \
+                mock.patch.object(qc, "run_jobs", lambda r: self.jobs), \
                 mock.patch.object(qc, "gh_text", lambda p, t=0: "the push is stopped\n- Words\n##[error]Process completed with exit code 1."):
             code = qc.main(argv)
         return code, out.getvalue(), calls
@@ -405,7 +433,7 @@ class Command(unittest.TestCase):
 
     def test_pass_names_what_it_did_not_run(self):
         out = self.go(["t"], run())[1]
-        self.assertIn("NOT RUN here: the member app's whole unit test set", out)
+        self.assertIn("NOT RUN here: the unchanged browser tests, the member app's unit tests in other time zones", out)
         self.assertNotIn("Skipped", out)
         text = qc.not_run([{"name": "Typecheck (member app)", "conclusion": "skipped"},
                            {"name": "Unit tests (gym panel)", "conclusion": "success"},
@@ -422,6 +450,15 @@ class Command(unittest.TestCase):
             self.assertIn("- Words", out)
             self.assertNotIn("git push", out)
             self.assertEqual(self.log.call_args.kwargs["result"], "refused")
+
+    def test_a_red_app_test_is_shown_when_the_quick_job_is_green(self):
+        read = []
+        self.jobs = [{"id": 7, "name": qc.JOB, "conclusion": "success"},
+                     {"id": 8, "name": "app-tests", "conclusion": "failure"}]
+        with mock.patch.object(qc, "failed_part", lambda log: read.append(log) or "FAIL test/a.test.ts"):
+            code, out, _ = self.go(["topic"], run(conclusion="failure"))
+        self.assertEqual((code, len(read)), (1, 1))
+        self.assertIn("FAIL test/a.test.ts", out)
 
     def test_no_answer_and_a_refused_push(self):
         self.assertEqual(self.go(["topic"], None)[0], 3)
@@ -501,6 +538,43 @@ class Command(unittest.TestCase):
         for name in ("Unit tests (gym panel)", "The quick checks"):
             self.assertIn("!cancelled()", steps[name]["if"], name)
         self.assertFalse([n for n, s in steps.items() if s.get("continue-on-error")])
+
+
+class HelpTexts(unittest.TestCase):
+    """TF-614: two branches fitted alone; after the join all help texts had one letter too many."""
+
+    def go(self, got, changed=qc.HELP_TEXTS):
+        out, calls = io.StringIO(), []
+        real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=1))[1]  # noqa: E731
+        with contextlib.redirect_stdout(out), mock.patch.object(qc, "help_texts", lambda root: got), \
+                mock.patch.object(qc.subprocess, "run", real), \
+                mock.patch.object(qc, "git", lambda *a: {"status": "", "diff": changed}.get(a[0], SHA)):
+            qc.main(["topic"])
+        return out.getvalue(), calls
+
+    def test_too_many_letters_stop_the_push(self):
+        out, calls = self.go({"chars": 47500, "max": 47500, "long": []})
+        self.assertEqual(calls, [])
+        self.assertIn("47,500 letters; the limit is fewer than 47,500", out)
+        out, calls = self.go({"chars": 10, "max": 47500, "long": ["pay-dues"]})
+        self.assertEqual(calls, [])
+        self.assertIn("too many words in: pay-dues", out)
+
+    def test_texts_that_fit_and_other_changes_go_up(self):
+        self.assertEqual(len(self.go({"chars": 47499, "max": 47500, "long": []})[1]), 1)
+        self.assertEqual(len(self.go({"chars": 99999, "max": 47500, "long": []}, "PROGRESS.md")[1]), 1)
+        out, calls = self.go(None)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("were not counted here", out)
+
+    def test_the_real_texts_are_counted_with_the_limits_of_their_own_test(self):
+        got = qc.help_texts(ROOT)
+        if got is None:
+            self.skipTest("no node here")
+        with open(os.path.join(ROOT, "deploy", "panel", "helpArticles.test.mjs"), encoding="utf-8") as f:
+            self.assertIn(f"const MAX_TOTAL_CHARS = {got['max']};", f.read())
+        self.assertGreater(got["chars"], 10000)
+        self.assertEqual(qc.help_fault(got), "")
 
 
 class UploadLog(unittest.TestCase):

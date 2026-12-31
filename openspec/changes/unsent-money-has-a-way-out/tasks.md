@@ -20,7 +20,7 @@ Read proposal.md, design.md and the spec first. Nothing heavy on the laptop. Cop
 ## 3. Check and land
 - [x] 3.1 Card docs/changes/R-1363.json and row F634 in docs/OWNER-INBOX.md. Proof: card_check.py, 0 problems.
 - [x] 3.2 A fresh code review with two questions: can the new read of the waiting list lose or change something in it? Can the page show a name or a sum to a signed-out person? Proof: review.md.
-- [ ] 3.3 Whole run on check/, then land/unsent-money. Proof: run ids in verify.md.
-- [ ] 3.4 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md; after the deploy the live look on the test gym. Proof: verify.md.
+- [x] 3.3 Whole run on check/, then land/unsent-money. Proof: run ids in verify.md.
+- [x] 3.4 One line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md; after the deploy the live look on the test gym. Proof: verify.md.
 
 ## Open from build

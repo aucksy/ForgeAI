@@ -175,6 +175,8 @@ describe('the other pop-ups on "Messages from your gym" (source checks)', () => 
 
   it('the native piece is in the module', () => {
     const mod = src('modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt');
-    expect(mod).toMatch(/Function\("ringIfMuted"\) \{ channelId: String ->[\s\S]*?AlertRing\.ringIfMuted\(c, channelId\)/);
+    // R-1136: with the importance the app asked for, so an OPPO that marked the sound as set still rings.
+    const fn = mod.slice(mod.indexOf('Function("ringIfMuted") { channelId: String ->'), mod.indexOf('Function("phoneTakesSound")'));
+    expect(fn).toContain('AlertRing.ringIfMuted(c, channelId, askedImportance = AlertRing.askedFor(channelId, Build.MANUFACTURER))');
   });
 });

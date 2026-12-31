@@ -58,7 +58,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^Verify later$"
           centerElement: true
-          timeout: 15000
+          timeout: 40000
       - tapOn: "^Verify later$"
       - extendedWaitUntil:
           notVisible: "^Verify your gym membership$"

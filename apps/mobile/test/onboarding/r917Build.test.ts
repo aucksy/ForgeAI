@@ -5,10 +5,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { GYM_FIRST_WORDS, parseJoined } from '@/onboarding/gymFirst';
 import { startButtons } from '@/onboarding/welcomeStart';
+import { setIphoneGymAlertsForTests } from '@/shop/iphoneGymAlerts';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { afterMembershipRead, shownNumber, verifyNumber, verifyPrivacyLine, verifyView } from '@/shop/verifyMembership';
 
@@ -56,9 +57,15 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
 });
 
 describe('R-917 the switches start ON; a hidden one is never saved ON', () => {
+  afterEach(() => setIphoneGymAlertsForTests(null));
   it('iPhone shows no news switch, so it is saved off there', () => {
     const shown = shownFeatures({ os: 'ios', machinesOn: true });
     expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: false });
+  });
+  it('F444, gym pop-ups on iPhone switched on: the iPhone shows the news switch too, so it is saved ON there', () => {
+    setIphoneGymAlertsForTests(true);
+    const shown = shownFeatures({ os: 'ios', machinesOn: true });
+    expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: true });
   });
   it('busy machines, off at the gym, is saved off after the join (dropHiddenMachines)', () => {
     const api = read('onboarding/phoneSignInApi.ts');
@@ -83,7 +90,7 @@ describe('R-917 the verify screen', () => {
   });
   it('one number box only (owner: no second name box)', () => {
     const v = read('shop/VerifyMembership.tsx');
-    expect(v.match(/<TextInput/g)?.length).toBe(1);
+    expect(v.match(/<TextInput\b(?!>)/g)?.length).toBe(1);
     expect(v).toContain('GYM_FIRST_WORDS.verifyButton');
     expect(v).toContain('GYM_FIRST_WORDS.verifyLater');
     expect(v).toContain('GYM_FIRST_WORDS.verifyBody(gymName)');
@@ -110,11 +117,15 @@ describe('R-917 the verify screen', () => {
     // R-950: one more claim only when member_not_on_list answers CLAIMABLE (the desk added the number a moment ago);
     // a NOT_ON_ROSTER claim never uses the proof, so it is still unused then.
     expect(api.match(/await apiClaimPhone\(/g)?.length).toBe(2);
-    expect(api).toMatch(/a\.problem === 'CLAIMABLE'\) \{[^}]*await apiClaimPhone\(/);
+    // R-1341: the one more claim stands in readList, which also reads the list again after a lost answer.
+    expect(api).toMatch(/a\.problem === 'CLAIMABLE' && \(await afterClaim\(await apiClaimPhone\(/);
   });
   it('the check signs in before the claim, never longer than 20 s, waiting for the R-680 question', () => {
     const api = read('onboarding/gymFirstApi.ts');
-    expect(api.indexOf('await signInWithProof(')).toBeLessThan(api.indexOf('await apiClaimPhone('));
+    // The first claim after the WhatsApp check is in onProof (R-1341 moved the second one, readList, above it).
+    const onProof = api.slice(api.indexOf('async function onProof('), api.indexOf('function goneAfterProof('));
+    expect(onProof.indexOf('await signInWithProof(')).toBeGreaterThan(0);
+    expect(onProof.indexOf('await signInWithProof(')).toBeLessThan(onProof.indexOf('await apiClaimPhone('));
     expect(api).toContain('const BACKUP_WAIT_MS = 20_000;');
     expect(api).toContain('if (useRestoreAsk.getState().open) await done;');
     expect(api).toContain('signInAfterVerify({ signedIn: acc.account != null, under18: await profileUnder18() })');
@@ -153,7 +164,7 @@ describe('R-917 after the verify', () => {
 
 describe('R-917 G: the welcome with no code', () => {
   it('"Join my gym" first, then "Other ways to start" (L9: no returning-member link)', () => {
-    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'otherWays']);
+    expect(startButtons({ phoneOn: true, others: false, googleShown: true, ownData: false })).toEqual(['joinGymMain', 'otherWays']);
     const w = read('onboarding/components/WelcomeScreen.tsx');
     expect(w).toContain("<OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} testID=\"welcome-join-gym\" />");
     // L9 (D11): NEGATIVE: the returning-member link and its testID are gone.

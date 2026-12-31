@@ -60,7 +60,7 @@ test('Training progress: "Well done" and "How\'s it going?" go in the app, never
   // 1. No WhatsApp anywhere; the hint says where it goes.
   await expect(main).not.toContainText('WhatsApp');
   await expect(main.getByRole('link', { name: /WhatsApp/ })).toHaveCount(0);
-  await expect(main.getByText('Goes to their MettleUp app, with a notification on their phone.').first()).toBeVisible();
+  await expect(main.getByText('Goes to their MettleUp app, with a notification if they allow it.').first()).toBeVisible();
   await expectFitsPhone(page, 'on Training progress');
   await shot(page, 'r534-01-training-progress-phone');
 
@@ -136,7 +136,7 @@ test('Training progress: "Well done" and "How\'s it going?" go in the app, never
   await go(page, '/trainer');
   const ashaHi = card(page, 'Asha Verma');
   await expect(ashaHi.getByRole('button', { name: 'Bhejo: Well done' })).toBeVisible({ timeout: 15_000 });
-  await expect(ashaHi.getByText('Unke MettleUp app mein jayega, phone par notification ke saath.')).toBeVisible();
+  await expect(ashaHi.getByText('Unke MettleUp app mein jayega, aur notification on hai to phone par bhi dikhega.')).toBeVisible();
   await shot(page, 'r534-05-hinglish');
   await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'en'));
   await page.reload();

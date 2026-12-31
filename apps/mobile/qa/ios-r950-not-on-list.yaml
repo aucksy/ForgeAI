@@ -4,6 +4,7 @@
 # CODE. TAG = big | smallxl.
 #  1. a clean install; mettleup://qa-plan?find=none (QA builds only) makes the verify step's answer "not on the
 #     list", at once and with no server (the card says it is a test answer)
+#     R-1341: list=lost = that answer gets lost one time: the reason and "Try again" first, then the card's buttons
 #  2. the gym's link: R-1059 (D1, D21) the Quiet join screen: name, number, "Join and verify with WhatsApp" (NEGATIVE: no
 #     "Join now, verify later")
 #  3. the card: its title, the number tried with Change, Become a member, 1b (desk-adds-missing-member, design E8):
@@ -26,7 +27,7 @@ appId: com.mettleup.app
     visible: "^Skip$|Get stronger every week"
     timeout: 120000
 # The test answer first (the app is open, so the link reaches it), then the gym's link.
-- openLink: "mettleup://qa-plan?find=none"
+- openLink: "mettleup://qa-plan?find=none&list=lost"
 # TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
 - runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:
@@ -49,6 +50,22 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Your number is not on the list$"
     timeout: 20000
+# R-1341: the list answer is lost one time. "Try again" then brings the buttons.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^The gym did not answer[.] Wait a moment, then tap “Try again”[.]$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-try-again"
+- takeScreenshot: ios-r950-${TAG}-00-list-no-answer
+- tapOn:
+    id: "verify-membership-try-again"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
 - takeScreenshot: ios-r950-${TAG}-01-not-on-list
 - runFlow:
     file: sub-see-id.yaml

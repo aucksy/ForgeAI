@@ -10,6 +10,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up$"
     timeout: 30000
+# A pause only (5 s): what the link saves is written before the app is closed (TF-442).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
 - launchApp:
     stopApp: true
     clearState: false

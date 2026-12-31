@@ -53,7 +53,7 @@ describe('F370: the sign-in page stays until its sign-in is over', () => {
     expect(s).toMatch(/countAgain\.current = \(\) => \{[^}]*clearTimeout\(down\.timer\);\s*down\.timer = null;\s*startDownCount\(\);/);
     expect(s).toMatch(/inFlight\.current = false;\s*countAgain\.current = null;/);
     expect(s).toContain('testID="sign-first-slow"');
-    expect(src('cloud/client.ts')).toContain('fetch: endsSignIn(routedFetch(');
+    expect(src('cloud/client.ts')).toContain('endsSignIn(routedFetch(');
   });
   it('iPhone: the name of Apple is kept before the request, so a second try still has it', () => {
     const a = src('cloud/appleSignIn.ts');

@@ -25,6 +25,7 @@ import { getRecentSessionDetailsAndModes } from '../db/sessionDetails';
 import { nameKey } from '../plans/todayPlan';
 import { isLoadMode, type LoadMode } from '../engine/logTypes';
 import {
+  barSetKg,
   bodyweightOn,
   missesBodyweight,
   muscleSets,
@@ -425,6 +426,32 @@ export async function getSessionTotalsBetween(fromISO: string, toISO: string): P
       t.reps += Math.max(0, r.reps);
       t.sets += 1;
     }
+  }
+  return [...out.values()];
+}
+
+/** What the gym leaderboard counts for one workout: the kg on the bar, the dumbbells, the machine or the belt (`barSetKg`). */
+export interface LiftedTotals {
+  sessionId: string;
+  dateISO: string;
+  liftedKg: number;
+  /** Working sets (warm-ups never count; a plank or a run is a set too). */
+  sets: number;
+}
+
+/** Every workout between two days that has a working set, by the leaderboard's rule. The member's own totals keep `getSessionTotalsBetween`. */
+export async function getLiftedTotalsBetween(fromISO: string, toISO: string): Promise<LiftedTotals[]> {
+  const { rows, ctx } = await readRange(fromISO, toISO);
+  const out = new Map<string, LiftedTotals>();
+  for (const r of rows) {
+    if (r.is_warmup === 1) continue;
+    const t = out.get(r.session_id) ?? { sessionId: r.session_id, dateISO: r.date_iso, liftedKg: 0, sets: 0 };
+    t.liftedKg += barSetKg(
+      { weightKg: r.weight_kg, reps: r.reps, isWarmup: false, loadMode: isLoadMode(r.load_mode) ? r.load_mode : null },
+      ctx.exercises.get(r.exercise_id) ?? PLAIN,
+    );
+    t.sets += 1;
+    out.set(r.session_id, t);
   }
   return [...out.values()];
 }

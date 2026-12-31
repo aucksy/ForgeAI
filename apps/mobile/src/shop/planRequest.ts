@@ -182,7 +182,7 @@ export const PLAN_REQUEST_WORDS = {
   startFar: 'A pause can start up to 90 days from today.', // member-words
   endBeforeStart: 'The last day must be on or after the first day.', // member-words
   tooLong: 'A pause can be up to 365 days.', // member-words
-  failed: "Couldn't send it. Check your internet and try again.", // member-words
+  failed: "Couldn't send it. Try again in a moment. If it still does not work, tell the desk.", // member-words
   // R-950 (approved prototype words, 9 Dec 2026): the renew sheet when the gym can take money online.
   renewHelpPay: 'Pick a plan and how you pay. The desk sets it up.', // member-words
   howYouPay: 'How you pay', // member-words

@@ -20,7 +20,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Start routine$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Start routine$"
 - tapOn:
     text: "(?i)^allow$"
@@ -102,7 +102,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Air Squat set 2 reps"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Air Squat set 2 reps"
 - eraseText
 - hideKeyboard

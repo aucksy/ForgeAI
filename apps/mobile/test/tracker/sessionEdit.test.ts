@@ -46,15 +46,20 @@ vi.mock('@/tracker/db/trackerSets', () => ({
 }));
 
 vi.mock('@/tracker/services/prRebuild', () => ({
-  reconcilePrsForExercises: vi.fn(async (ids: string[]) => {
+  withRecordsNote: async (save: () => Promise<void>) => {
+    await save();
+    return async () => undefined;
+  },
+  rebuildRecordsSoon: vi.fn(async (ids: string[]) => {
     h.state.reconcileAt = h.state.calls.length;
     h.state.reconciledWith = ids;
+    return true;
   }),
 }));
 
 import { addSetsWithMeta } from '@/tracker/db/trackerSets';
 import type { RichSet } from '@/tracker/db/trackerSets';
-import { reconcilePrsForExercises } from '@/tracker/services/prRebuild';
+import { rebuildRecordsSoon } from '@/tracker/services/prRebuild';
 import { SessionGoneError, saveSessionEdits } from '@/tracker/db/sessionEdit';
 import type { SessionEdits } from '@/tracker/db/sessionEdit';
 
@@ -90,7 +95,7 @@ beforeEach(() => {
   h.state.reconcileAt = -1;
   h.state.reconciledWith = null;
   vi.mocked(addSetsWithMeta).mockClear();
-  vi.mocked(reconcilePrsForExercises).mockClear();
+  vi.mocked(rebuildRecordsSoon).mockClear();
 });
 
 describe('saveSessionEdits', () => {
@@ -186,7 +191,7 @@ describe('saveSessionEdits', () => {
   it('a reconcile failure does NOT fail the save — the edit already committed', async () => {
     // Throwing here would tell the member "the workout is unchanged" over a
     // workout that IS changed, and invite them to save it a second time.
-    vi.mocked(reconcilePrsForExercises).mockRejectedValueOnce(new Error('db busy'));
+    vi.mocked(rebuildRecordsSoon).mockResolvedValueOnce(false); // it never throws: false = the records come later
     await expect(saveSessionEdits('sess-1', edits())).resolves.toEqual({ reconciled: false });
     expect(sqls()).toContain('COMMIT');
   });

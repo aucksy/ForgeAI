@@ -27,6 +27,7 @@ import { PAY_UNKNOWN, mergePayAnswer, shopRequestsFor, withPayRequest, type Memb
 import { OrderPay } from './PayPanel';
 import type { GymOrder, Order, OrderLine } from './types';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 const STATUS_TONE: Record<Order['status'], 'accent' | 'good' | 'neutral'> = {
   ordered: 'accent',
@@ -53,6 +54,7 @@ export function OrdersScreen() {
 // ------------------------------------------------------------------ the gym's own orders
 
 function GymOrders() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const navigation = useNavigation();
   const orders = useGymShop((s) => s.orders);
@@ -79,7 +81,7 @@ function GymOrders() {
     if (!memberKey) return;
     const asked = payNews.current;
     const a = await apiPayMine(memberKey);
-    if (mounted.current && asked === payNews.current) setPay((old) => mergePayAnswer(old, a));
+    if (mounted.current && asked === payNews.current) setPay((old) => mergePayAnswer(old, a === 'missed' ? null : a));
   }, [memberKey]);
   const onPayChange = useCallback((r: MemberPayRequest) => {
     payNews.current += 1;
@@ -179,6 +181,7 @@ function GymOrders() {
   return (
     <Screen title="My orders" onBack={() => leave(router, '/shop')} scroll={false} noPad>
       <ScrollView
+        {...pageFill}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl, gap: space.md }}

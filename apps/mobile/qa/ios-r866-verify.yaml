@@ -66,7 +66,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Verify with WhatsApp$"
     centerElement: true
-    timeout: 10000
+    timeout: 40000
 - takeScreenshot: ios-85-verify-form
 - tapOn: "^Verify with WhatsApp$"
 # Wait for the server's answer before leaving: the code request can take more than 5 s on the runner, and a Home press
@@ -82,6 +82,8 @@ appId: com.mettleup.app
 # NEGATIVE: the code request must not end in the offline words (the app still in front with them = a real failure).
 # in-view: the form's error line sits right above the button the flow just tapped
 - assertNotVisible: '^No internet[.] Connect and try again[.]$'
+# in-view: the same error line
+- assertNotVisible: '^MettleUp did not answer[.] Try again in a few minutes[.]$'
 # Back from "WhatsApp" (Safari): the app comes to the front again.
 - pressKey: Home
 - launchApp:

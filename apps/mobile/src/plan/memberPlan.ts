@@ -33,6 +33,28 @@ export interface PlanBlob {
   qaToday: string | null;
   /** R-633 (A11): the server's India day at the last answer; the plan clock never runs more than a day behind it. */
   serverDay: string | null;
+  /** R-1405: MettleUp Plus for life. `by` = the account the server gave it to; it has no end and no re-check day. */
+  gift: { by: string; givenOn: string } | null;
+  /** The page "MettleUp Plus is yours." was not shown yet for this gift. */
+  giftShow: boolean;
+  /** The server knows that the page was shown. */
+  giftTold: boolean;
+  /** The server's newest answer while there is no gift. `since` = the first day whose workouts count; `at` = when it came (ms). */
+  giftAsk: PlanGiftAsk | null;
+  /** The member saw the promise line on the finish page; `told` = and then read that all places are taken. */
+  lifePromise: { by: string; told: boolean } | null;
+  /** The moment (ms) a gift member deleted the account: only workouts that start later count. An erase keeps it. */
+  lifeFrom: number | null;
+  /** R-870 (iPhone): the moment (ms) a purchase began to wait for a parent (Ask to Buy); null = none waits. */
+  askedAt: number | null;
+}
+
+export interface PlanGiftAsk {
+  by: string;
+  state: 'open' | 'full' | 'off';
+  promise: boolean;
+  since: string;
+  at: number;
 }
 
 export interface PlanBought {
@@ -62,12 +84,43 @@ export const EMPTY_PLAN: PlanBlob = {
   qaGateOn: false,
   qaToday: null,
   serverDay: null,
+  gift: null,
+  giftShow: false,
+  giftTold: false,
+  giftAsk: null,
+  lifePromise: null,
+  lifeFrom: null,
+  askedAt: null,
 };
 
 export const MEMBER_PLAN_STORAGE_KEY = 'mettleup-member-plan';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown, max = 80): string => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const ms = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
+
+/** R-1405: the kept facts of Plus for life, checked field by field; anything odd is dropped. PURE. */
+function cleanLife(raw: Record<string, unknown>): Pick<PlanBlob, 'gift' | 'giftShow' | 'giftTold' | 'giftAsk' | 'lifePromise' | 'lifeFrom'> {
+  const g = isObj(raw.gift) ? raw.gift : null;
+  const givenOn = planDay(g?.givenOn);
+  const gift = g && text(g.by, 64) && givenOn ? { by: text(g.by, 64), givenOn } : null;
+  const a = isObj(raw.giftAsk) ? raw.giftAsk : null;
+  const since = planDay(a?.since);
+  const at = ms(a?.at);
+  const giftAsk: PlanGiftAsk | null =
+    a && text(a.by, 64) && since && at !== null && (a.state === 'open' || a.state === 'full' || a.state === 'off')
+      ? { by: text(a.by, 64), state: a.state, promise: a.promise === true, since, at }
+      : null;
+  const p = isObj(raw.lifePromise) ? raw.lifePromise : null;
+  return {
+    gift,
+    giftShow: gift !== null && raw.giftShow === true,
+    giftTold: gift !== null && raw.giftTold === true,
+    giftAsk,
+    lifePromise: p && text(p.by, 64) ? { by: text(p.by, 64), told: p.told === true } : null,
+    lifeFrom: ms(raw.lifeFrom),
+  };
+}
 
 /**
  * A saved blob, checked field by field (anything odd is dropped, never trusted). PURE.
@@ -119,6 +172,8 @@ export function cleanPlan(raw: unknown, today?: string): PlanBlob {
     qaGateOn: raw.qaGateOn === true,
     qaToday: planDay(raw.qaToday),
     serverDay: planDay(raw.serverDay),
+    askedAt: ms(raw.askedAt),
+    ...cleanLife(raw),
   };
 }
 
@@ -264,15 +319,15 @@ export function plusRowShown(why: MemberAccess['why'], iphone: boolean, iphonePa
 
 /**
  * R-721: the PLUS pill in the Workout tab corner. Shown for Plus that is the member's own standing (a gym, its
- * grace week, a staff role, a purchase); never in the free month, so connecting a gym visibly changes the
+ * grace week, a staff role, a purchase, or R-1405 the gift for life); never in the free month, so connecting a gym visibly changes the
  * corner. iPhone: only with its switch on (R-899). PURE.
  */
 export function planLabelShown(a: MemberAccess, iphone: boolean, iphonePaymentsLive: boolean = iphonePaymentsLiveHere()): boolean {
   if (iphoneSplitOff(iphone, iphonePaymentsLive)) return false;
-  return a.why === 'gym' || a.why === 'staff' || a.why === 'bought';
+  return a.why === 'gym' || a.why === 'staff' || a.why === 'bought' || a.why === 'gift';
 }
 
-/** R-721: the "Connect your gym membership" card on the Gym tab: every plan except gym or staff Plus. iPhone: only with its switch on (R-899). PURE. */
+/** R-721: the "Connect your gym membership" card on the Gym tab: every plan except gym or staff Plus and Plus for life. iPhone: only with its switch on (R-899). PURE. */
 export function connectCardShown(a: MemberAccess, iphone: boolean, iphonePaymentsLive: boolean = iphonePaymentsLiveHere()): boolean {
   if (iphoneSplitOff(iphone, iphonePaymentsLive)) return false;
   return a.why === 'trial' || a.why === 'free' || a.why === 'bought';
@@ -310,6 +365,7 @@ function accessOnAndroid(b: PlanBlob, realToday: string, qaBuild: boolean, gateO
     bought: b.bought,
     staff: b.staff,
     gym: b.gym,
+    gift: b.gift,
   });
 }
 
@@ -342,6 +398,22 @@ export function duePopUp(a: MemberAccess, b: PlanBlob): { kind: 'soon'; lastDay:
   return null;
 }
 
+/** R-1405: the made-up account of the QA links, and the first day whose workouts count for it. */
+export const QA_LIFE_BY = 'qa';
+export const QA_LIFE_SINCE = '2020-01-01';
+
+/** R-1405, QA builds only: what the kept record holds after `life=<v>`. "offline" is no answer, so it changes nothing. PURE. */
+function qaLifeFacts(v: string, today: string, at: number): Partial<PlanBlob> {
+  if (v === 'given') return { gift: { by: QA_LIFE_BY, givenOn: today }, giftShow: true, giftTold: false, giftAsk: null };
+  if (v !== 'open' && v !== 'full' && v !== 'off') return {};
+  return {
+    gift: null,
+    giftShow: false,
+    giftTold: false,
+    giftAsk: { by: QA_LIFE_BY, state: v, promise: v === 'open', since: QA_LIFE_SINCE, at },
+  };
+}
+
 /**
  * QA builds only: mettleup://qa-plan?gate=1&day=26&bought=yearly&staff=Iron%20Temple&gym=Iron%20Temple&ends=2026-12-01
  * &lock=1&today=2026-12-15&reset=1 -> the blob it makes. `day` = which day of the free month today is (1-based;
@@ -370,6 +442,9 @@ export function qaPlanFrom(b: PlanBlob, p: Record<string, string | undefined>, r
       ? { memberId: 'qa', gymName: p.gym.slice(0, 80), endsOn: p.ends ? planDay(p.ends) : null, lockAfterEnd: p.lock === '1' ? true : p.lock === '0' ? false : null }
       : null;
   }
+  // R-1405: life=open|given|full|off|offline is the made-up answer of our server, seen=1 = the promise line was seen before.
+  if (p.life !== undefined) out = { ...out, ...qaLifeFacts(p.life, today, Date.now()) };
+  if (p.seen === '1') out.lifePromise = { by: QA_LIFE_BY, told: false };
   out = cleanPlan(out);
   return out;
 }

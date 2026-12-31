@@ -21,7 +21,7 @@ Android has a switch for each kind of alert. MettleUp makes the kinds "Messages 
 
 #### Scenario: "None" on an OPPO, OnePlus or realme phone
 - **WHEN** the member picked "None" as the sound of this kind in the settings of such a phone, and a gym message arrives
-- **THEN** the app still plays the sound, because the phone gives the same answer when it took the sound itself, and the Reminders page says under "Messages from my gym": "MettleUp plays the sound for these messages, so choosing "None" in your phone's settings will not mute them. To stop the sound and the pop-ups, turn off "Messages from my gym"."
+- **THEN** the app still plays the sound when the phone also lowered the kind, because the phone gives the same answer when it took the sound itself; when the kind was not lowered the app plays nothing; and in both cases the Reminders page says under "Messages from my gym": "MettleUp can play the sound for these messages itself, even if you choose "None" in your phone's settings. To stop the sound and the pop-ups, turn off "Messages from my gym"."
 
 #### Scenario: the app's own switch stops the sound
 - **WHEN** the member turns "Messages from my gym" off in MettleUp, on any Android phone, and the gym sends a message
@@ -70,8 +70,12 @@ Android has a switch for each kind of alert. MettleUp makes the kinds "Messages 
 - **THEN** the Reminders row in Settings says "Reminders on, but your phone blocks them"
 
 #### Scenario: only the rest alert is off
-- **WHEN** a member switched only the rest alert off in the phone's settings and starts a rest
-- **THEN** the workout shows the present "Alerts off" line, one time in this workout
+- **WHEN** an Android member switched only a rest alert off in the phone's settings and starts a rest
+- **THEN** the workout shows "One rest alert is off in your phone's settings." with "Turn on", one time in this workout, and a tap opens the phone's page of this alert
+
+#### Scenario: still works: all notifications are off in a workout
+- **WHEN** a member with all notifications of MettleUp off starts a rest
+- **THEN** the workout shows the "Alerts off" line as before, and "Turn on" opens the notification page of the app
 
 #### Scenario: iPhone lines do not change
 - **WHEN** an iPhone member opens Reminders or Settings

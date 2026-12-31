@@ -1,0 +1,31 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: opens LINK (mettleup://qa-plan?near..., test builds only) from
+# the tabs and ends on the tabs. HERE = yes: LINK has near=here and nearshow=1, so the page stays open; "Measure now" must say
+# "near", which proves that the phone gave its place and the made-up spot is set (one more try when it gave none). HERE = no: the
+# link goes straight back. Android only (Back). No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "${LINK}"
+- runFlow:
+    when:
+      true: ${HERE == 'no'}
+    commands:
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 2000
+          optional: true
+- runFlow:
+    when:
+      true: ${HERE == 'yes'}
+    commands:
+      - runFlow: sub-near-measure.yaml
+      - runFlow:
+          when:
+            notVisible: "^Test build: .*, near$"
+          commands:
+            - runFlow: sub-back-to-tabs.yaml
+            - openLink: "${LINK}"
+            - runFlow: sub-near-measure.yaml
+      # in-view: the only line of a page that does not scroll
+      - assertVisible: "^Test build: .*, near$"
+- runFlow: sub-back-to-tabs.yaml

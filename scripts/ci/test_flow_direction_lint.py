@@ -86,6 +86,34 @@ class DirectionLint(unittest.TestCase):
                                "# see below: the next step does it\n- runFlow:\n    file: sub-find.yaml")
         self.assertEqual(len(L.findings_in(marked)), 1)
 
+    # TF-615 before its repair: the Gym tab, then a line of the Workout offer, with no tap on "My gym".
+    TF615 = HEAD + """- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Train ${N} times in ${W} days, get ${D} extra days$"
+"""
+
+    def test_tf615_my_gym_words_on_the_shop_part_fail(self):
+        f = L.my_gym_findings(self.TF615, "u1422.yaml")
+        self.assertEqual([(x[0], x[1]) for x in f], [("u1422.yaml", 6)])
+        by_id = HEAD + '- tapOn: "^Gym$"\n- assertVisible:\n    id: "gym-check-in"\n'
+        self.assertEqual(len(L.my_gym_findings(by_id)), 1)
+
+    def test_tf615_the_right_forms_pass(self):
+        tap = self.TF615.replace("- runFlow:", '- tapOn: "^My gym$"\n- runFlow:')
+        self.assertEqual(L.my_gym_findings(tap), [])
+        sub = self.TF615.replace('- tapOn:\n    text: "^Gym$"\n    index: 0\n', "- runFlow: sub-my-gym.yaml\n")
+        self.assertEqual(L.my_gym_findings(sub), [])
+        marked = self.TF615.replace("- runFlow:", "# no-shop: this gym sells nothing\n- runFlow:")
+        self.assertEqual(L.my_gym_findings(marked), [])
+        self.assertEqual(len(L.my_gym_findings(self.TF615.replace("- runFlow:", "# no-shop: x\n- runFlow:"))), 1)
+
+    def test_tf615_every_flow_of_the_repository_keeps_it(self):
+        self.assertEqual(L.all_my_gym_findings([]), [])
+
     def test_ci_runs_it_in_the_quick_part(self):
         ci = open(os.path.join(L.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
         self.assertIn("python3 scripts/ci/flow_direction_lint.py", ci)

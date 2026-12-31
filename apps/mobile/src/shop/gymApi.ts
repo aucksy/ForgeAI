@@ -7,7 +7,10 @@
  * Kept out of the pure modules: the Supabase client is native-backed (AsyncStorage), and the
  * unit tests alias those packages to throwing stubs.
  */
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+
 import { getSupabase } from '@/cloud/client';
+import { orStopped } from '@/lib/fetchTimeout';
 import { OnceBook, onceHash } from '@/lib/onceId';
 
 import { classifyRpcError, failedRead, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
@@ -24,6 +27,7 @@ import { mateBoardFrom, mateProfileFrom, type MateBoard, type MateProfile, type 
 import type { GymHours } from '@forgeai/theme';
 import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer, type RelinkRead } from './membership';
 import { inboxFromRows, type InboxMessage } from './inbox';
+import { nearVisitFromRow, spotsFromRow, type NearSent, type NearSpot } from './nearCheckIn';
 import { offerErrorOf, offersFromRow, type OffersAnswer } from './offer';
 import { askAnswerFromRow, planRequestsFromRow, type PlanRequest, type PlanRequestsAnswer } from './planRequest';
 import { reportAnswerFromRow, reportRequestsFromRow, type ReportRequest, type ReportRequestsAnswer } from './gymReport';
@@ -63,11 +67,32 @@ const NO_SUCH_FUNCTION = 'PGRST202';
 
 type CallResult = GymResult<unknown> & { noSuchFunction?: boolean; message?: string };
 
+/**
+ * R-1142: calls that do harm without the sign-in of a signed-in member. For a minute after a renewal that got no answer
+ * the library sends calls without it: `member_join` would make a second entry of her at the gym, and `phone_account_gyms`
+ * would answer NOT_PHONE_ACCOUNT, which clears her "A gym added you" card. `phone_account_claim` would get the same refusal,
+ * and a refusal ends the later tries of an owed gym link (R-1140, gymLinkOwed.ts). All other calls work by the gym key or a
+ * proof.
+ */
+const NEEDS_SIGN_IN = new Set(['member_join', 'phone_account_gyms', 'phone_account_claim']);
+
 async function call(fn: string, args: Record<string, unknown>, timeoutMs: number): Promise<CallResult> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
   try {
-    const res = await getSupabase().rpc(fn, args).abortSignal(ac.signal);
+    const server = getSupabase();
+    let token: string | null = null;
+    if (NEEDS_SIGN_IN.has(fn)) {
+      const { data, error } = await orStopped(server.auth.getSession(), ac.signal);
+      if (!data.session && error && isAuthRetryableFetchError(error)) {
+        console.warn(`[gym] ${fn} not sent: the sign-in could not be renewed yet`);
+        return { ok: false, error: { kind: 'timeout' } };
+      }
+      token = data.session?.access_token ?? null;
+    }
+    const request = server.rpc(fn, args).abortSignal(ac.signal);
+    // orStopped: the client waits for the renewal of the sign-in before it looks at the stop signal.
+    const res = await orStopped(token ? request.setHeader('Authorization', `Bearer ${token}`) : request, ac.signal);
     if (res.error) {
       const noSuchFunction = (res.error as { code?: unknown }).code === NO_SUCH_FUNCTION;
       const message = (res.error as { message?: unknown }).message;
@@ -222,6 +247,29 @@ export async function apiCheckIn(key: string, code: string, phone: string | null
   const r = await call('member_check_in', { p_key: key, p_code: code, p_phone: phone }, WRITE_MS);
   if (!r.ok) return r;
   const answer = checkInFromRow(r.data);
+  return answer ? { ok: true, data: answer } : { ok: false, error: { kind: 'other' } };
+}
+
+/**
+ * R-1208 check-in by location (member_checkin_spots): the spot of the member's own gym, or an empty list when there is
+ * nothing for this member. `missing`: the server has not had the function yet, so the app has no such feature.
+ */
+export async function apiCheckinSpots(key: string): Promise<GymResult<NearSpot[]> | { ok: false; missing: true }> {
+  const r = await call('member_checkin_spots', { p_key: key }, READ_MS);
+  if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : r;
+  const spots = spotsFromRow(r.data);
+  return spots ? { ok: true, data: spots } : { ok: false, error: { kind: 'other' } };
+}
+
+/**
+ * R-1208: the visit of a member whose phone was at the gym `minutesAgo`, sent after the workout is saved
+ * (member_check_in_near). These three values are all that leaves the phone: never a place, never a distance.
+ */
+export async function apiCheckInNear(key: string, code: string, minutesAgo: number): Promise<NearSent> {
+  // The server takes whole minutes.
+  const r = await call('member_check_in_near', { p_key: key, p_code: code, p_minutes_ago: Math.round(minutesAgo) }, WRITE_MS);
+  if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : r;
+  const answer = nearVisitFromRow(r.data);
   return answer ? { ok: true, data: answer } : { ok: false, error: { kind: 'other' } };
 }
 
@@ -585,11 +633,13 @@ export async function apiTrainerHelp(key: string): Promise<TrainerCall<'sent' | 
 
 // ------------------------------------------------------------------ ask a trainer + recent workouts (0053, R-319)
 
-/** `refused`: the server said no on purpose (OPEN_QUESTION, TOO_MANY, NOT_TRAINER, INVALID, NOT_FOUND); `message` is its code. */
-export type AskCall<T> = { ok: true; data: T } | { ok: false; missing: true } | { ok: false; error: GymError; message?: string };
+/** `refused`: the server said no on purpose (OPEN_QUESTION, TOO_MANY, NOT_TRAINER, INVALID, NOT_FOUND); `message` is its code. `unreached` (R-1145): no server was reached. */
+export type AskCall<T> = { ok: true; data: T } | { ok: false; missing: true } | { ok: false; error: GymError; message?: string; unreached?: boolean };
 
-const askFail = (r: CallResult): { ok: false; missing: true } | { ok: false; error: GymError; message?: string } =>
-  r.noSuchFunction ? { ok: false, missing: true } : { ok: false, error: r.ok ? { kind: 'other' } : r.error, message: r.message?.trim() };
+const askFail = (r: CallResult): { ok: false; missing: true } | { ok: false; error: GymError; message?: string; unreached?: boolean } =>
+  r.noSuchFunction
+    ? { ok: false, missing: true }
+    : { ok: false, error: r.ok ? { kind: 'other' } : r.error, message: r.message?.trim(), ...(!r.ok && r.unreached ? { unreached: true } : {}) };
 
 /** The trainers to pick from and the member's own (member_ask_choices). `missing`: 0053 is not live yet. */
 export async function apiAskChoices(key: string): Promise<AskCall<AskChoices>> {
@@ -726,6 +776,12 @@ export async function apiTalkReply(key: string, threadId: string, text: string):
   return t ? { ok: true, data: t } : { ok: false, error: { kind: 'other' } };
 }
 
+/** R-1145: a search that failed: no server reached, no answer in time, or a refusal. */
+function noAnswerProblem(r: { error: GymError; unreached?: boolean }): { ok: false; problem: 'OFFLINE' | 'SLOW' | 'OTHER' } {
+  if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') return { ok: false, problem: 'OTHER' };
+  return { ok: false, problem: failedRead(r) === 'offline' ? 'OFFLINE' : 'SLOW' };
+}
+
 /**
  * "Find my gym with my number" (R-458 + F56, 0068): which MettleUp gyms list this PROVEN number with the member's
  * first name and a plan running today (or a pass). `proof` = the WhatsApp check's proof (purpose 'member').
@@ -735,8 +791,7 @@ export async function apiFindGyms(proof: string, firstName: string): Promise<Fin
   const r = await call('member_find_gyms', { p_proof: proof, p_name: firstName }, READ_MS);
   if (!r.ok) {
     console.warn('[gym] find my gym failed', r.error.kind, r.noSuchFunction ? '(no 0068 on this server)' : '');
-    if (failedRead(r) === 'offline') return { ok: false, problem: 'OFFLINE' };
-    return r.error.kind === 'offline' || r.error.kind === 'timeout' ? { ok: false, problem: 'SLOW' } : { ok: false, problem: 'OTHER' };
+    return noAnswerProblem(r);
   }
   return findAnswerFrom(r.data);
 }
@@ -745,7 +800,7 @@ export async function apiFindGyms(proof: string, firstName: string): Promise<Fin
  * F203 "Continue with your phone number" (0093 phone_sign_in_find): which MettleUp gyms know the PROVEN number, and as
  * whom (owner, trainer, desk staff, member). A server without 0093 (PGRST202: not applied yet) answers with 0068's
  * member search instead (members only, no brand), logged. Never throws. F475: 'OFFLINE' only when the call reached no
- * server; a slow or failing server is 'OTHER' ("That did not work. Try again.").
+ * server; a server that gives no answer is 'SLOW'.
  */
 export async function apiPhoneSignIn(proof: string, firstName: string): Promise<SignInAnswer | { ok: false; problem: 'OFFLINE' | 'SLOW' }> {
   const r = await call('phone_sign_in_find', { p_proof: proof, p_name: firstName }, READ_MS);
@@ -757,8 +812,7 @@ export async function apiPhoneSignIn(proof: string, firstName: string): Promise<
     return a.problem === 'OFFLINE' || a.problem === 'SLOW' || a.problem === 'BAD_PROOF' || a.problem === 'TOO_MANY' ? { ok: false, problem: a.problem } : { ok: false, problem: 'OTHER' };
   }
   console.warn('[gym] phone sign-in failed', r.error.kind);
-  if (failedRead(r) === 'offline') return { ok: false, problem: 'OFFLINE' };
-  return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'SLOW' : 'OTHER' };
+  return noAnswerProblem(r);
 }
 
 /**
@@ -804,7 +858,10 @@ export async function apiNotOnList(key: string, proof: string, adult: boolean): 
   const r = await call('member_not_on_list', { p_key: key, p_proof: proof, p_adult: adult }, WRITE_MS);
   if (!r.ok) {
     console.warn('[gym] not-on-list answer failed', r.error.kind);
-    return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
+    // R-1341: the same three as apiAskDesk, so the card says the true reason.
+    if (r.error.kind === 'BAD_KEY') return { ok: false, problem: 'GONE' };
+    if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') return { ok: false, problem: 'OTHER' };
+    return { ok: false, problem: failedRead(r) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
   }
   return notOnListFrom(r.data);
 }

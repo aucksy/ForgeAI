@@ -1,0 +1,10 @@
+# R-1410 (29 Dec 2026): the round Help button steps aside while a page scrolls down and comes back on a scroll up. A flow
+# that scrolled down to its row and now looks for the button pulls the page down a little first (finger down = scroll up).
+appId: com.mettleup.app
+---
+- swipe:
+    start: 50%, 45%
+    end: 50%, 60%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 2000

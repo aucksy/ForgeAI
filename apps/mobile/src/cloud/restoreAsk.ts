@@ -17,9 +17,10 @@
 import { create } from 'zustand';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { enqueueWrite } from '@/db/writeQueue';
 
-import { FRESH_PENDING_KEY, getStoredAccount, MERGE_PENDING_KEY, RESTORE_ASK_KEY, SETUP_WEIGHT_KEY } from './accountMeta';
+import { COPY_COUNTING_KEY, FRESH_PENDING_KEY, getStoredAccount, MERGE_PENDING_KEY, RESTORE_ASK_KEY, SETUP_WEIGHT_KEY } from './accountMeta';
 import type { ServerItem } from './copyPlan';
 import { initCloudCopySchema } from './copyLocal';
 import { packHash, unpackProfile } from './pack';
@@ -204,7 +205,7 @@ export async function shouldAsk(n: number): Promise<boolean> {
 export async function recordRestoreAnswer(userId: string, a: RestoreAnswer): Promise<void> {
   await initCloudCopySchema();
   await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+    exclusiveWrite(async (tx) => {
       const put = (key: string, value: string) =>
         tx.runAsync('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
       await put(RESTORE_ASK_KEY, '');
@@ -214,6 +215,7 @@ export async function recordRestoreAnswer(userId: string, a: RestoreAnswer): Pro
       await put(SETUP_WEIGHT_KEY, '');
       await tx.runAsync('DELETE FROM cloud_copy_queue');
       await tx.runAsync('DELETE FROM cloud_copy_state');
+      await tx.runAsync('DELETE FROM meta WHERE key = ?', [COPY_COUNTING_KEY]);
     }),
   );
   console.log(`[cloud copy] restore question answered: ${a.choice}`);

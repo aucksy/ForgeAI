@@ -1,7 +1,7 @@
 /**
  * F201 (03-design §2 A): the "ask" tools, answered HERE in the browser from the gym's own records. The AI only
  * picks the report and its filters; every number below comes from the function the rest of the panel already
- * uses for it (the same Dues list, the same "Losing the habit" rule, the same week numbers), so the assistant
+ * uses for it (the same Dues list, the same "Stopped coming" rule, the same week numbers), so the assistant
  * can never disagree with a page. Free: no credit, no server. PURE.
  */
 import type { CrmSnapshot } from '../data/adapter';
@@ -13,12 +13,12 @@ import { bucketCounts, filterEnquiries } from '../logic/enquiries';
 import { categoryLabel, gstInDays, monthSummary, shopOrdersCut, shopTakingsP, totalsByCategory, type ShopTakings } from '../logic/expenses';
 import { inTile, isBirthdayToday } from '../logic/homeTiles';
 import { attendanceSummary, awayFacts, hourLabel, quietDays, registerFor, RHYTHM_WINDOW_DAYS, visitDays } from '../logic/attendance';
-import { audienceMembers, endedRecently, endingSoon, hasApp } from '../logic/audience';
+import { audienceMembers, ENDED_WITHIN_DAYS, endedRecently, ENDING_WITHIN_DAYS, endingSoon, hasApp } from '../logic/audience';
 import { formatINR, paiseToRupees, sumPaise, type Paise } from '../logic/money';
 import { methodLabel, takenHere } from '../logic/payments';
 import { busyHours, newMembers, owedListOn, stoppedComingOn } from '../logic/ownerNumbers';
 import { isPassMember } from '../logic/passMembers';
-import { bookedP, coverageStartsOn } from '../logic/membership';
+import { bookedP, coverageStartsOn, lastPlanDay } from '../logic/membership';
 import { cleanTrainer, gymTerms, ptLeft, runningPtPacks } from '../logic/pt';
 import { countOf, oneOrMany } from '../logic/plural';
 import { lastWeek, weekNumbers } from '../logic/weekSummary';
@@ -190,6 +190,13 @@ export function periodRange(period: Period, from: string, to: string, today: Dat
   }
 }
 
+/** R-1390: a summary for days that start after today: nothing has happened yet, so there is no number to say. PURE. */
+function notComeYet(tool: AskTool, input: ToolInputs[AskTool], d: AnswerData): boolean {
+  if (tool !== 'money_summary' && tool !== 'attendance_summary' && tool !== 'growth_summary') return false;
+  const { period, from, to } = input as ToolInputs['growth_summary'];
+  return period === 'custom' && isValidDateISO(from) && isValidDateISO(to) && from > d.today && to > d.today;
+}
+
 /** "1 Nov – 12 Nov", or one day. */
 export function rangeWords(r: DayRange): string {
   return r.from === r.to ? formatDay(r.from) : `${formatDay(r.from)} – ${formatDay(r.to)}`;
@@ -262,11 +269,12 @@ function sameTrainer(raw: string | null | undefined, said: string): boolean {
 }
 
 function endsDetail(v: MemberView, today: DateISO): Line | null {
-  if (!v.coversUntil) return v.current ? line('Ended {day}', { day: formatDay(v.current.endsOn) }) : null;
-  const left = diffDays(today, v.coversUntil);
-  if (left < 0) return line('Ended {day}', { day: formatDay(v.coversUntil) });
+  const last = lastPlanDay(v);
+  if (!last) return v.current ? line('Ended {day}', { day: formatDay(v.current.endsOn) }) : null;
+  const left = diffDays(today, last);
+  if (left < 0) return line('Ended {day}', { day: formatDay(last) });
   if (left === 0) return line('Ends today');
-  return line('Ends {day}', { day: formatDay(v.coversUntil) });
+  return line('Ends {day}', { day: formatDay(last) });
 }
 
 function visitDetail(v: MemberView): Line {
@@ -286,7 +294,7 @@ export function awayDays(v: MemberView, memberships: readonly Membership[], toda
 
 // ------------------------------------------------------------------ list_members
 
-export const DEFAULT_DAYS = { ending: 7, ended: 30, away: 10, new_joins: 30 } as const;
+export const DEFAULT_DAYS = { ending: ENDING_WITHIN_DAYS, ended: ENDED_WITHIN_DAYS, away: 10, new_joins: 30 } as const;
 
 interface Listed {
   kind: 'list';
@@ -320,7 +328,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
       break;
     case 'ending': {
       const within = days || DEFAULT_DAYS.ending;
-      group = views.filter((v) => endingSoon(v, within)).sort((a, b) => (a.coversUntil ?? '').localeCompare(b.coversUntil ?? ''));
+      group = views.filter((v) => endingSoon(v, today, within)).sort((a, b) => (lastPlanDay(a) ?? '').localeCompare(lastPlanDay(b) ?? ''));
       headline = oneOrMany(within, line('Plans ending in the next 1 day'), line('Plans ending in the next {days} days', { days: within }));
       seeAll = page('renewals-due');
       followUps = [{ label: line('Send them a renewal reminder'), request: `Send a renewal reminder to members whose plan ends in the next ${countOf(within, 'day')}` }];
@@ -356,7 +364,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
             )
           : oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
       } else {
-        // The same list as Visits -> Losing the habit.
+        // The same list as Visits -> Stopped coming.
         const ids = stoppedComingOn(s.members, s.memberships, s.visits, today).map((r) => r.member.id);
         const byId = new Map(views.map((v) => [v.member.id, v]));
         group = ids.map((id) => byId.get(id)).filter((v): v is MemberView => v !== undefined);
@@ -460,7 +468,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
       seeAll = page('visits');
       break;
     case 'no_plan':
-      // Never bought a plan, or none running and none ended in the last 30 days.
+      // Never bought a plan, or none running and none ended in the last 45 days.
       group = views.filter((v) => !isPassMember(v.member) && (v.state === 'never' || (!running(v) && v.state !== 'upcoming' && !endedRecently(v, DEFAULT_DAYS.ended))));
       headline = line('Members with no plan');
       followUps = [{ label: line('Send them an offer'), request: 'Send an offer to members with no plan' }];
@@ -657,6 +665,12 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
 /** Treated as "inside now": checked in within this many minutes (a check-in has no check-out). */
 export const INSIDE_MINUTES = 90;
 
+/** R-1390: one row for each member, the first one (`registerFor` gives the newest check-in first). PURE. */
+function onceEach<R extends { visit: { memberId: string } }>(rows: readonly R[]): R[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => !seen.has(r.visit.memberId) && seen.add(r.visit.memberId));
+}
+
 function attendance(input: ToolInputs['attendance_summary'], d: AnswerData): AnswerResult {
   const { snapshot: s, today } = d;
   const r = periodRange(input.period, input.from, input.to, today);
@@ -672,7 +686,7 @@ function attendance(input: ToolInputs['attendance_summary'], d: AnswerData): Ans
     }
     case 'inside_now': {
       const since = d.now - INSIDE_MINUTES * 60_000;
-      const rows = registerFor(s.visits, s.members, today)
+      const rows = onceEach(registerFor(s.visits, s.members, today))
         .filter((x) => x.visit.checkedInAt >= since)
         .map((x) => ({ key: x.visit.id, label: x.member?.fullName ?? '—', detail: null, memberId: x.member?.id }));
       return card('attendance_summary', line('Checked in during the last {minutes} minutes', { minutes: INSIDE_MINUTES }), String(rows.length), rows, page('visits'));
@@ -683,7 +697,7 @@ function attendance(input: ToolInputs['attendance_summary'], d: AnswerData): Ans
       const people = new Map(s.members.map((m) => [m.id, m]));
       const oneDay = r.from === r.to;
       const rows = oneDay
-        ? registerFor(s.visits, s.members, r.from).map((x) => ({ key: x.visit.id, label: x.member?.fullName ?? '—', detail: null, memberId: x.member?.id }))
+        ? onceEach(registerFor(s.visits, s.members, r.from)).map((x) => ({ key: x.visit.id, label: x.member?.fullName ?? '—', detail: null, memberId: x.member?.id }))
         : [...byMember.entries()]
             .sort((a, b) => b[1] - a[1])
             .map(([id, n]) => ({ key: id, label: people.get(id)?.fullName ?? '—', detail: oneOrMany(n, line('1 visit'), line('{n} visits', { n })), memberId: id }));
@@ -844,6 +858,7 @@ function gymNumbers(input: ToolInputs['gym_numbers'], d: AnswerData): AnswerResu
  * Never throws: a broken input gives an empty card, not a crash in the chat.
  */
 export function answerAsk<K extends AskTool>(tool: K, input: ToolInputs[K], d: AnswerData, chosenId?: string | null): AnswerResult {
+  if (notComeYet(tool, input, d)) return card(tool, line('These days have not come yet.'), null, [], null);
   switch (tool as AskTool) {
     case 'list_members':
       return listMembers(input as ToolInputs['list_members'], d);

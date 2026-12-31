@@ -17,6 +17,13 @@
        WorkManager's library manifest adds FOREGROUND_SERVICE for setForeground(), which nothing here calls
        (no ongoing foreground notification), so it stays out of the merged manifest and the approved list. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove"/>
+  <!-- R-1208 (check-in by location): expo-location's own manifest adds ACCESS_COARSE_LOCATION and ACCESS_FINE_LOCATION. The
+       app looks only while it is open, so the background permission, the location service permission and the package's
+       service (below, in the application) stay out of the merged manifest. The feature line: without it Google Play would
+       hide the app from a phone or tablet with no location part. -->
+  <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove"/>
+  <uses-feature android:name="android.hardware.location" android:required="false"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion"/>
   <queries>
     <intent>
@@ -102,5 +109,7 @@
         <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
       </intent-filter>
     </activity>
+    <!-- R-1208: expo-location's service for looks in the background. The app never uses it. -->
+    <service android:name="expo.modules.location.services.LocationTaskService" tools:node="remove"/>
   </application>
 </manifest>

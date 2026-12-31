@@ -1,0 +1,56 @@
+{
+  "id": "R-1401",
+  "title": "The watch's page on Google Play says what is new on the watch, not on the phone",
+  "lane": "standard",
+  "family": "C-70: What's new notes with no check against the app they ship in",
+  "findings": [
+    "FN-B-truth-server-ci-workflows-a-02"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/play_upload.py",
+    "scripts/ci/test_play_scripts.py",
+    "docs/changes/R-1401.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Everywhere the What's new log is read for the watch: the watch's own card (watch_news.py) and the phone's watch pop-up (watchUpdateCard.ts) take only watch lines; the Play upload of the watch was the one that did not"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "release tool only; the same rule as the watch's own card (watch_shown), with no limit of 2 lines"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "28 Dec 2026: 4 tests that run the tool with a stand-in for Play; 2 red on the old tool (the watch got the phone's lines), 2 guard what stays (the phone keeps every line, a version with no entry still warns)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "play_upload.py --wear keeps only the watch lines (watch_shown); none = 'Small fixes and improvements.' with no warning"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "5 lines of a release tool: read a second time by the builder, no separate reader. Seen: the phone's upload is the same as before; a file run by hand finds watch_news beside it",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "28 Dec 2026: the tool run on the real notes with a stand-in for Play: 0.87.0 watch = the one watch line, phone = its 6 lines as before; 0.86.0 watch = the standard line. On Play itself it shows with the next release"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

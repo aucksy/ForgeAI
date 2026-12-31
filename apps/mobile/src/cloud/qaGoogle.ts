@@ -6,6 +6,8 @@
  * has no 'googleSignIn' in its list, so the link does nothing there. PURE apart from the one kept answer.
  */
 import { maskedAccount } from './accountLook';
+import type { ServerItem } from './copyPlan';
+import { packProfile } from './pack';
 
 /**
  * R-1081 (task 1.10 answer, 17 Dec 2026): 'phone' = the real S4 refused answer for a phone-number account ("This phone
@@ -33,6 +35,12 @@ export interface QaGoogle {
    * not come. Only in memory: no server is asked and nothing is kept on the phone.
    */
   then?: 'new' | 'back' | 'fail';
+  /**
+   * R-1340: units=lb (with then=back) = her saved profile says pounds, and it really comes in: it sets the app up and the
+   * bring-back reads it, as a saved profile of the server (qaSavedProfile). gym= names the gym in it.
+   */
+  units?: 'lb';
+  gym?: string;
 }
 
 export const QA_COPY_MS = 3_000;
@@ -44,7 +52,7 @@ export function qaAccount(way: 'google' | 'apple', name: string | null): { userI
 
 /** then=back: what a real sign-in says for a member whose saved profile names a gym. PURE. */
 export function qaWelcomeBack(qa: QaGoogle): { firstName: string; workouts: number; photoUrl: null; gymCode: null; gymName: string } {
-  return { firstName: qa.first ?? 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'QA Test Gym' };
+  return { firstName: qa.first ?? 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: qa.gym ?? 'QA Test Gym' };
 }
 
 /** Does this build carry the stand-in? Pass Constants.expoConfig?.extra. PURE. */
@@ -62,7 +70,7 @@ export function qaGoogleFrom(p: Record<string, string | undefined>): QaGoogle | 
     return t ? t : null;
   };
   const end = /^\d{4}$/.test((p.end ?? '').trim()) ? (p.end ?? '').trim() : '4321';
-  return { answer: a, first: name(p.first), last: name(p.last), ...(p.late === '1' ? { late: true } : {}), ...(a === 'phone' ? { end } : {}), ...(a === 'ok' && p.profile === 'nogym' ? { profile: 'nogym' as const } : {}), ...(a === 'ok' && (p.then === 'new' || p.then === 'back' || p.then === 'fail') ? { then: p.then } : {}) };
+  return { answer: a, first: name(p.first), last: name(p.last), ...(p.late === '1' ? { late: true } : {}), ...(a === 'phone' ? { end } : {}), ...(a === 'ok' && p.profile === 'nogym' ? { profile: 'nogym' as const } : {}), ...(a === 'ok' && (p.then === 'new' || p.then === 'back' || p.then === 'fail') ? { then: p.then } : {}), ...(a === 'ok' && p.then === 'back' && p.units === 'lb' ? { units: 'lb' as const } : {}), ...(a === 'ok' && p.then === 'back' && name(p.gym) ? { gym: name(p.gym) ?? undefined } : {}) };
 }
 
 /** answer=phone: the refused answer SignFirst gets, exactly as a real refused sign-in (accountStore S4). PURE. */
@@ -102,4 +110,40 @@ export function keepQaGoogle(qa: QaGoogle | null, extra: unknown): boolean {
 /** The made-up answer set by a qa-google link this run, or null (the real Google sign-in). */
 export function qaGoogleAnswer(): QaGoogle | null {
   return kept;
+}
+
+let keptItem: ServerItem | null = null;
+
+/** R-1340: the made-up saved profile of `then=back&units=lb`, kept for this run. Null in a build without the stand-in. */
+export function qaSavedProfile(qa: QaGoogle, extra: unknown): ServerItem | null {
+  if (qa.then !== 'back' || qa.units !== 'lb' || !hasQaGoogleStandIn(extra)) return null;
+  const data = packProfile({
+    name: [qa.first ?? 'Priya', qa.last].filter(Boolean).join(' '),
+    age: 30,
+    height_cm: 165,
+    goal: 'muscle',
+    experience: 'intermediate',
+    gym_name: qa.gym ?? 'QA Test Gym',
+    member_since_iso: '2026-01-05',
+    calorie_target: 2000,
+    protein_target_g: 110,
+    carbs_target_g: 230,
+    fat_target_g: 60,
+    unit_system: 'imperial',
+    language: 'en',
+    bio: null,
+    link: null,
+  });
+  keptItem = { kind: 'u', id: 'me', v: 1, data, editedAt: Date.now() };
+  return keptItem;
+}
+
+/** The kept made-up profile, or null. */
+export function keptQaItem(): ServerItem | null {
+  return keptItem;
+}
+
+/** Is this exactly that one made-up item, in a build with the stand-in? By the object itself, never by its words. */
+export function isKeptQaItem(items: readonly ServerItem[] | undefined, extra: unknown): boolean {
+  return keptItem !== null && items?.length === 1 && items[0] === keptItem && hasQaGoogleStandIn(extra);
 }

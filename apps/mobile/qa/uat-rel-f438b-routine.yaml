@@ -60,29 +60,47 @@ appId: com.mettleup.app
       # ---------------------------------------------------------------- (a) a first workout: the save choice
       # in-view: the heading sits near the top of the Workout tab just opened (the page may still be loading)
       - extendedWaitUntil:
-          visible: 'Which body parts do you want to train\?'
+          visible: 'Which body parts do you want to train\?|Or pick the body parts to train'
           timeout: 30000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train'
       - runFlow:
           file: sub-see-id.yaml
           env:
             FIND: "body-part-chest"
+      # below: this tile sits lower now, under the plan card (R-1406); centred, so the tap never lands on an edge
+      - scrollUntilVisible:
+          element:
+            id: "body-part-chest"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-chest"
       - runFlow:
           file: sub-see-id.yaml
           env:
             FIND: "body-part-arm"
+      # below: this tile sits lower now, under the plan card (R-1406); centred, so the tap never lands on an edge
+      - scrollUntilVisible:
+          element:
+            id: "body-part-arm"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-arm"
       - runFlow:
           file: sub-see-id.yaml
           env:
             FIND: "body-part-next"
+      # below: "Next" sits under the tiles, lower now with the plan card (R-1406); away from the edge and the Help button
+      - scrollUntilVisible:
+          element:
+            id: "body-part-next"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-next"
       # in-view: the title is the top of the page just opened
@@ -402,7 +420,7 @@ appId: com.mettleup.app
           element: "^Train by body part$"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn:
           id: "body-part-closed"
       - runFlow:
@@ -547,13 +565,13 @@ appId: com.mettleup.app
       - runFlow: sub-f438b-welcome.yaml
       # in-view: the heading sits near the top of the Workout tab just opened (the page may still be loading)
       - extendedWaitUntil:
-          visible: 'Which body parts do you want to train\?'
+          visible: 'Which body parts do you want to train\?|Or pick the body parts to train'
           timeout: 30000
           optional: true  # then sub-see
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|Or pick the body parts to train'
       # (i) before the first workout: no guide card on the tab (task 4.3)
       # below: "Find a plan" ends the Routines rows, under the body-part card
       - runFlow:
@@ -571,13 +589,19 @@ appId: com.mettleup.app
             id: "body-part-chest"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - tapOn:
           id: "body-part-chest"
       - runFlow:
           file: sub-see-id.yaml
           env:
             FIND: "body-part-next"
+      # below: "Next" sits under the tiles, lower now with the plan card (R-1406); away from the edge and the Help button
+      - scrollUntilVisible:
+          element:
+            id: "body-part-next"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "body-part-next"
       # in-view: the title is the top of the page just opened
@@ -697,7 +721,7 @@ appId: com.mettleup.app
           element: "^Find a plan$"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
       - assertNotVisible: 'Make your first routine'
       - assertNotVisible:
           id: "first-routine-card-open"
@@ -706,6 +730,12 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "workout-not-saved-again"
+      # below: the card's buttons end the page, lower now with the plan card (R-1406)
+      - scrollUntilVisible:
+          element:
+            id: "workout-not-saved-again"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "workout-not-saved-again"
       - tapOn:
@@ -780,6 +810,12 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "workout-not-saved-save"
+      # below: the card's buttons end the page, lower now with the plan card (R-1406)
+      - scrollUntilVisible:
+          element:
+            id: "workout-not-saved-save"
+          centerElement: true
+          timeout: 40000
       - tapOn:
           id: "workout-not-saved-save"
       - extendedWaitUntil:

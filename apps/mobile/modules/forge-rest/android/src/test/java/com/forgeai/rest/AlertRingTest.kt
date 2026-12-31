@@ -59,6 +59,50 @@ class AlertRingTest {
     assertEquals("no-channels", AlertRing.plan(oppo.copy(sdk = 25)))
   }
 
+  // ---------------------------------------------------------------- R-1136: gym messages on a phone that takes the sound
+
+  @Test
+  fun `OPPO, OnePlus and realme take the sound, no other phone does`() {
+    for (m in listOf("OPPO", "OnePlus", "realme", " Realme ")) assertEquals(m, true, AlertRing.takesSound(m))
+    for (m in listOf("Google", "samsung", "", null)) assertEquals("$m", false, AlertRing.takesSound(m))
+  }
+
+  @Test
+  fun `only the gym's kind on such a phone is compared with high importance`() {
+    assertEquals(4, AlertRing.askedFor("gym-messages", "OPPO"))
+    assertEquals(3, AlertRing.askedFor("gym-messages", "Google"))
+    assertEquals(3, AlertRing.askedFor("gym-reminders", "OPPO"))
+    assertEquals(3, AlertRing.askedFor("gym-reminders", "Google"))
+  }
+
+  /** The gym's kind with no sound and the sound marked as set by the member, on a phone of [maker]. */
+  private fun marked(maker: String, importance: Int) =
+    oppo.copy(importance = importance, userSetSound = true, askedImportance = AlertRing.askedFor("gym-messages", maker))
+
+  @Test
+  fun `a gym message rings on an OPPO that marked its sound as set, and not on a Pixel where the member did`() {
+    assertEquals("ring", AlertRing.plan(marked("OPPO", 3)))
+    assertEquals("member-set-sound", AlertRing.plan(marked("Google", 3)))
+    // The banner is still on: nobody lowered the kind, so the member picked "None".
+    assertEquals("member-set-sound", AlertRing.plan(marked("OPPO", 4)))
+    assertEquals("member-set-sound", AlertRing.plan(marked("Google", 4)))
+  }
+
+  @Test
+  fun `an OPPO on vibrate, on silent or in Do Not Disturb stays quiet for a gym message`() {
+    assertEquals("ringer-1", AlertRing.plan(marked("OPPO", 3).copy(ringerMode = 1)))
+    assertEquals("ringer-0", AlertRing.plan(marked("OPPO", 3).copy(ringerMode = 0)))
+    assertEquals("do-not-disturb", AlertRing.plan(marked("OPPO", 3).copy(interruptionFilter = 2)))
+  }
+
+  @Test
+  fun `a gym message never cuts off Rest is over`() {
+    assertEquals("rest-rings", AlertRing.plan(marked("OPPO", 3).copy(sinceRestRingMs = 0)))
+    assertEquals("rest-rings", AlertRing.plan(marked("OPPO", 3).copy(sinceRestRingMs = 500)))
+    assertEquals("ring", AlertRing.plan(marked("OPPO", 3).copy(sinceRestRingMs = 2_500)))
+    assertEquals("ring", AlertRing.plan(marked("OPPO", 3).copy(sinceRestRingMs = -1)))
+  }
+
   // ---------------------------------------------------------------- "Rest is over" (R-590, 15 Nov 2026)
 
   /** His OPPO's "Rest is over" (rest-over-sound, dumpsys 15 Nov 2026): made HIGH, reads 3, no sound, sound lock on. */

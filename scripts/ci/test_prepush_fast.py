@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
 """
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -549,6 +550,109 @@ class LongScripts(unittest.TestCase):
 REAL_GIT = pf.git
 
 
+class NothingIsLeftInTemp(unittest.TestCase):
+    """29 Dec 2026: 11,250 folders of our self-tests filled the C drive of the owner's laptop."""
+
+    CODE = ("import subprocess, sys, tempfile; sys.path.insert(0, sys.argv[1]); import prepush_fast as pf; "
+            "e = pf.clean_env(); subprocess.run([sys.executable, '-c', 'import tempfile, os; d = tempfile.mkdtemp(); "
+            "p = os.path.join(d, chr(97)); open(p, chr(119)).close(); os.chmod(p, 0o400); print(d)'], env=e, check=True)")
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        self.env = dict(os.environ, TMP=self.t.name, TEMP=self.t.name, TMPDIR=self.t.name)
+
+    def run_it(self):
+        r = subprocess.run([sys.executable, "-c", self.CODE, HERE], env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip()
+
+    def test_a_folder_that_a_self_test_leaves_goes_with_the_run(self):
+        left = self.run_it()
+        self.assertIn(pf.OWN_TEMP, left)
+        self.assertEqual(os.listdir(self.t.name), [])
+
+    def test_a_folder_of_a_killed_run_goes_a_day_later(self):
+        for name, days in (("old", 2), ("new", 0)):
+            d = os.path.join(self.t.name, pf.OWN_TEMP + name)
+            os.mkdir(d)
+            t = pf.time.time() - days * 86400 - 60
+            os.utime(d, (t, t))
+        self.run_it()
+        self.assertEqual(os.listdir(self.t.name), [pf.OWN_TEMP + "new"])
+
+
+class ALookBeforeTheCloudCheck(unittest.TestCase):
+    # 29 Dec 2026: check/plus-gift-two-pools and check/get-the-app-page went red on a fault row with a cause nobody knows
+    # (runs 52577629242, 52577726310), check/build/plus-buying-safe on a fixed date in its own new test (52579761956).
+    # Each chat waited about 5 minutes for words that this laptop says in 5 seconds.
+    SHA, BASE = "a" * 40, "b" * 40
+    GOOD = None
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(HERE, "fixtures", "one-fault-row.jsonl"), encoding="utf-8") as f:
+            cls.GOOD = f.read().strip().splitlines()[-1]
+
+    def look(self, ref="check/x", rows=None, guard=(0, ""), head=None, dirty="", git=None):
+        def fake(*a, **k):
+            return {"merge-base": self.BASE, "rev-parse": head or self.SHA, "status": dirty,
+                    "diff": pf.FAULT_LOG if rows is not None else "apps/mobile/x.ts", "show": rows}[a[0]]
+        self.ran = []
+
+        def run(cmd, **k):
+            self.ran.append(cmd)
+            return types.SimpleNamespace(returncode=guard[0], stdout=guard[1], stderr="")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.multiple(pf, git=git or fake, must_git=git or fake), \
+                mock.patch.object(pf.subprocess, "run", run):
+            code = pf.check_push({"sha": self.SHA, "ref": "refs/heads/" + ref, "remote_sha": ZERO}, sys.executable, "",
+                                 fetch=False)
+        return code, out.getvalue()
+
+    def test_a_row_with_a_cause_nobody_knows_stops_here(self):
+        row = json.loads(self.GOOD)
+        self.assertEqual(self.look(rows=self.GOOD)[0], 0)
+        code, said = self.look(rows=json.dumps({**row, "cause": "a story, not a key"}))
+        self.assertEqual(code, 1, said)
+        self.assertIn(row["id"], said)
+        self.assertIn("cause must be a key", said)
+
+    def test_a_try_branch_is_not_held_for_a_row(self):  # the cloud check does not hold it either
+        row = json.dumps({**json.loads(self.GOOD), "cause": "a story, not a key"})
+        self.assertEqual(self.look(ref="check/try/x", rows=row)[0], 0)
+
+    def test_a_fixed_date_in_a_new_test_stops_here(self):
+        code, said = self.look(guard=(1, "fixed-dates guard: 1 new fixed-date risk(s)\n  r870-server.test.ts: line 117"))
+        self.assertEqual(code, 1, said)
+        self.assertIn("r870-server.test.ts", said)
+        self.assertIn(self.BASE, self.ran[0])
+
+    def test_a_risky_line_in_a_new_test_stops_here(self):  # 30 Dec 2026, run 52727885051
+        code, said = self.look(guard=(1, "test_x.py:9: a test reads a live docs data file\nrisky lines: 1 file(s) read; 1 new"))
+        self.assertEqual(code, 1, said)
+        self.assertIn("test_x.py:9", said)
+        self.assertTrue(any("risky_lines.py" in c for c in self.ran[1]), self.ran)
+
+    def test_a_clean_push_goes_to_the_cloud(self):
+        code, said = self.look()
+        self.assertEqual(code, 0, said)
+        self.assertIn("run in the cloud", said)
+
+    def test_other_files_in_the_folder_are_not_judged(self):  # the guard reads the folder, not the commit
+        for kw in ({"head": "c" * 40}, {"dirty": " M x"}):
+            code, said = self.look(guard=(1, "1 new fixed-date risk(s)"), **kw)
+            self.assertEqual((code, self.ran), (0, []), said)
+
+    def test_a_look_that_breaks_never_holds_the_push(self):
+        def boom(*a, **k):
+            raise subprocess.TimeoutExpired("git", 60)
+        code, said = self.look(git=boom)
+        self.assertEqual(code, 0, said)
+        self.assertIn("could not finish", said)
+        self.assertEqual(self.look(guard=(2, "fixed-dates guard: base commit not found"))[0], 0)
+
+
 class ACrashNeverMeansYes(unittest.TestCase):
     # R-1222 (23 Dec 2026): on a full laptop the folder step took over 60 s, the check crashed and said "push allowed",
     # also for main. A crash stops a push to main; on another branch the push goes on, because land CI checks it.
@@ -698,6 +802,17 @@ class ACrashNeverMeansYes(unittest.TestCase):
                 returncode=2, stdout="refused", stderr="") if "direct-check" in cmd else real(cmd, **k)):
             rc, out = self.go(self.MAIN)
         self.assertEqual(rc, 2, out)
+
+    def test_the_hook_is_never_quiet_when_it_cannot_run(self):
+        """A folder that holds the hook but not the check: the push went up with no check and no word (28 Dec 2026)."""
+        hook = os.path.join(ROOT, "scripts", "githooks", "pre-push").replace(os.sep, "/")
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run(["sh", hook], cwd=d, input="", capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual((r.returncode, "the push is stopped" in r.stderr), (1, True), "no git folder: " + r.stderr)
+            subprocess.run(["git", "init", "-q", d], check=True)
+            r = subprocess.run(["sh", hook], cwd=d, input="", capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual((r.returncode, "does not hold scripts/ci/prepush_fast.py" in r.stderr), (1, True), r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -36,6 +36,7 @@ import { hasUpdateStandIn } from '@/lib/updatePrompt';
 import { popupBarsFollowLook } from '@/theme/appearance';
 import { useAppUpdate } from '@/lib/updateStore';
 import { color, darkColor, gradients, radius, space, type } from '@/theme/tokens';
+import { useSaysOpen } from '@/lib/openPopUps';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import {
   notePopup,
@@ -252,6 +253,7 @@ export function WatchUpdatePrompt() {
   const due = decision?.shows === true;
   // After the tap the member reads the answer even if the phone's own update turned up meanwhile.
   const visible = !closed && onTabs && !workout && found != null && (step !== 'offer' || due);
+  useSaysOpen('watchUpdate', visible);
   // R-575: why it is (not) up, once per change, for the watch log and the console.
   const reason =
     step !== 'offer'

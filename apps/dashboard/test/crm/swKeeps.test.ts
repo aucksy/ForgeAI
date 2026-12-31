@@ -13,8 +13,10 @@ const HTML = '<html><script type="module" src="/assets/main-NEW.js"></script></h
 const pageAnswer = () => new Response(HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const scriptAnswer = () => new Response('let a = 1;', { headers: { 'Content-Type': 'text/javascript' } });
 
-/** The worker in a stand-in browser. `answers`: what our site gives for a path; `kept`: what the worker holds. */
-function run(answers: Record<string, () => Response>, kept: string[] = []) {
+/** The worker in a stand-in browser. `answers`: what our site gives for a path; `kept`: what the worker holds. Its 6 seconds take 20 ms here. */
+function run(answers: Record<string, () => Response | Promise<Response>>, kept: string[] = []) {
+  const asked: string[] = [];
+  const soon = (fn: () => void, ms: number) => setTimeout(fn, ms === 6000 ? 20 : ms);
   const pathOf = (r: string | { url: string }) => new URL(typeof r === 'string' ? r : r.url, SITE).pathname;
   const store = new Map<string, Response>(kept.map((p) => [p, scriptAnswer()]));
   const cache = {
@@ -26,7 +28,11 @@ function run(answers: Record<string, () => Response>, kept: string[] = []) {
   const listeners: Record<string, (e: Record<string, unknown>) => void> = {};
   const self = { location: { origin: SITE }, addEventListener: (n: string, fn: (e: Record<string, unknown>) => void) => (listeners[n] = fn), skipWaiting: () => undefined };
   const caches = { open: async () => cache, match: cache.match, keys: async () => [], delete: async () => true };
-  new Function('self', 'caches', 'fetch', 'console', WORKER)(self, caches, async (r: string) => answers[pathOf(r)]!(), { ...console, warn: () => undefined });
+  const fetchIt = async (r: string) => {
+    asked.push(pathOf(r));
+    return answers[pathOf(r)]!();
+  };
+  new Function('self', 'caches', 'fetch', 'console', 'setTimeout', WORKER)(self, caches, fetchIt, { ...console, warn: () => undefined }, soon);
   const fire = async (name: string, e: Record<string, unknown> = {}) => {
     let done: unknown;
     listeners[name]!({ ...e, waitUntil: (p: unknown) => (done = p), respondWith: (p: unknown) => (done = p) });
@@ -37,7 +43,7 @@ function run(answers: Record<string, () => Response>, kept: string[] = []) {
   const get = (path: string) => fire('fetch', { request: { method: 'GET', mode: 'no-cors', url: SITE + path } });
   /** The person opens the panel. */
   const openPage = () => fire('fetch', { request: { method: 'GET', mode: 'navigate', url: `${SITE}/` } });
-  return { store, fire, get, openPage };
+  return { store, asked, fire, get, openPage };
 }
 
 describe('what the service worker keeps', () => {
@@ -108,5 +114,72 @@ describe('R-1264: the panel is opened on a limit day', () => {
     const w = run({ '/assets/main-OLD.js': error(429), '/icons/admin-192.png': error(429) }, ['/icons/admin-192.png']);
     expect((await w.get('/assets/main-OLD.js')).status).toBe(429);
     expect((await w.get('/icons/admin-192.png')).status).toBe(429);
+  });
+});
+
+// R-1392 (D5): weak internet. The page waited for our site for as long as the phone wanted, with a white screen.
+describe('R-1392: weak internet', () => {
+  const FILE = '/assets/main-Ab12_-9z.js';
+  const STYLE = '/assets/main-Cd34ef56.css';
+  const KEPT = `<html><link rel="stylesheet" href="${STYLE}" /><script type="module" src="${FILE}"></script></html>`;
+  const keptPage = () => new Response(KEPT, { headers: { 'Content-Type': 'text/html' } });
+  /** An answer that comes when the test says so. */
+  const late = () => {
+    let come!: (r: Response) => void;
+    const answer = new Promise<Response>((resolve) => (come = resolve));
+    return { answer: () => answer, come: () => come(pageAnswer()) };
+  };
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it('no answer in 6 seconds: the kept page opens, and the late answer is kept for the next time', async () => {
+    const site = late();
+    const w = run({ '/': site.answer, '/assets/main-NEW.js': scriptAnswer }, [FILE, STYLE]);
+    w.store.set('/', keptPage());
+    expect(await (await w.openPage()).text()).toBe(KEPT);
+    site.come();
+    await pause(20);
+    expect(await w.store.get('/')!.clone().text()).toBe(HTML);
+    expect([...w.store.keys()].sort()).toEqual(['/', '/assets/main-NEW.js']);
+  });
+
+  it('the kept page misses a file, a page stands in the place of a file, or nothing is kept: it waits for our site', async () => {
+    for (const make of [
+      (w: ReturnType<typeof run>) => void w.store.delete(STYLE),
+      (w: ReturnType<typeof run>) => void w.store.set(FILE, keptPage()),
+      (w: ReturnType<typeof run>) => void w.store.delete('/'),
+    ]) {
+      const site = late();
+      const w = run({ '/': site.answer, '/assets/main-NEW.js': scriptAnswer }, [FILE, STYLE]);
+      w.store.set('/', keptPage());
+      make(w);
+      const open = w.openPage();
+      let done = false;
+      void open.then(() => (done = true));
+      await pause(60);
+      expect(done).toBe(false);
+      site.come();
+      expect(await (await open).text()).toBe(HTML);
+    }
+  });
+
+  it('our site answers in time: its page opens (guard)', async () => {
+    const w = run({ '/': pageAnswer, '/assets/main-NEW.js': scriptAnswer }, [FILE, STYLE]);
+    w.store.set('/', keptPage());
+    expect(await (await w.openPage()).text()).toBe(HTML);
+  });
+
+  it('a kept build file is given at once, without a question to our site', async () => {
+    const w = run({ [FILE]: scriptAnswer }, [FILE]);
+    expect(await (await w.get(FILE)).text()).toBe('let a = 1;');
+    expect(w.asked).toEqual([]);
+  });
+
+  it('a page that is kept under the name of a build file is not given; fonts.css and the icons are asked each time', async () => {
+    const w = run({ [FILE]: scriptAnswer, '/assets/fonts/fonts.css': scriptAnswer, '/icons/admin-192.png': scriptAnswer }, ['/assets/fonts/fonts.css', '/icons/admin-192.png']);
+    w.store.set(FILE, keptPage());
+    expect(await (await w.get(FILE)).text()).toBe('let a = 1;');
+    await w.get('/assets/fonts/fonts.css');
+    await w.get('/icons/admin-192.png');
+    expect(w.asked).toEqual([FILE, '/assets/fonts/fonts.css', '/icons/admin-192.png']);
   });
 });

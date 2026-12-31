@@ -1,0 +1,973 @@
+# F649 (R-1406, OpenSpec make-my-plan, task 4.2): "We make your workout plan" on the Workout tab. Part uf649
+# (run-device-qa.sh) runs this file three times with STEP, after gate-demo:
+#  STEP=main     Settings, "Remove demo data" (an empty app = a new member), the welcome with no account (Build muscle,
+#                Intermediate), then:
+#                (the demo first: no plan card)
+#                (a) the card, its line, and "Or pick the body parts to train" under it
+#                (b) "How many days a week?" with no hint and no chosen row; the phone's Back leaves to the card
+#                (c) 3 days, "Where do you train?"; the page's Back shows 3 days as chosen
+#                (d) Gym: "Your plan is ready"; Back; Gym again; workout 2 opened in place
+#                (e) "Start workout 1": Full Body A opens; minimised, the tab has "Resume workout" and no plan card;
+#                opened again; a set, "Finish workout"
+#                (f) the tab names Full Body B; no plan card, the body parts are one slim row
+#  STEP=later    "Erase all data", the welcome; (g2) "Empty workout" opens, no plan card while it is open, discarded: the
+#                card is back; (h) Chest and "Next" open "Pick exercises"; (i) 6 days at home with no
+#                equipment make 3 workouts; (j) "Save, start later": a picture at once, then "Up next: Full Body A"
+#  STEP=change   "Erase all data", the welcome; (k0) the finished plan, the app stopped and opened: the card, no routine;
+#                (k) 5 days, Gym, "Change my answers": the full plan maker with the
+#                answers in it; Close keeps the card; (l) Basic (day 31): 2, 3 and 4 days only
+# Words as the app has them (src/app/plan/make.tsx, src/tracker/components/MakePlanCard.tsx, BodyPartCard.tsx). The
+# exercises are those of buildPlan for these answers (test/tracker/makePlanPage.test.ts uses the same maker).
+# Buttons with a hidden test name are tapped by it (tap lint). Pictures rel-f649-*.png, numbered in the order taken.
+# STEP is passed by the runner (-e STEP=...), no default here (trap 22).
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- the card, the questions, the plan, workout 1
+- runFlow:
+    when:
+      true: ${STEP == 'main'}
+    commands:
+      # ---------------------------------------------------------------- the demo: no plan card (its member follows a plan)
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # The demo's own card on top: the tab has read its routines, so the plan card had its chance.
+      - extendedWaitUntil:
+          visible: '(Up next|Done): .*'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '(Up next|Done): .*'
+      # NEGATIVE: neither the button nor the words of the plan card.
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - takeScreenshot: rel-f649-00-demo-tab
+      # The place where the card would stand: right above the body-part row.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Pick body parts for a different workout$'
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      # ---------------------------------------------------------------- an empty app: remove the demo
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Erase or start over"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Remove demo data$"
+      # As uat-rel-f438a-pick.yaml (run 50238638523): the page's first "danger-link-button" is "Remove demo data".
+      # in-view: sub-find just centred this button by its words
+      - tapOn:
+          id: "danger-link-button"
+          index: 0
+      # in-view: the question is a pop-up and its title is at its top
+      - extendedWaitUntil:
+          visible: 'Remove the demo\?'
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Remove demo$'
+      - tapOn: "^Remove demo$"
+      - runFlow: sub-f438b-welcome.yaml
+      # ---------------------------------------------------------------- (a) the card on the tab of a new member
+      # in-view: the card is the top of the Workout tab just opened (the page may still be loading)
+      - extendedWaitUntil:
+          visible: '^We make your workout plan$'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^We make your workout plan$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Goal: Build muscle\. 2 quick questions\.$'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Or pick the body parts to train$'
+      - assertNotVisible: 'Which body parts do you want to train\?'
+      - takeScreenshot: rel-f649-01-tab-card
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - takeScreenshot: rel-f649-02-tab-card-lower
+      # ---------------------------------------------------------------- (b) question 1, and Back leaves
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-card-open"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-card-open"
+      # in-view: the question is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^How many days a week\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^1 of 2$'
+      # NEGATIVE: the welcome chose "Intermediate", so no row has the beginner's hint, and no row looks chosen yet.
+      - assertNotVisible: '.*Good for a start.*'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-3"
+      # in-view: sub-see-id just brought the row on screen
+      - assertVisible:
+          id: "make-plan-answer-3"
+          selected: false
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-6"
+      # in-view: sub-see-id just brought the row on screen
+      - assertVisible:
+          id: "make-plan-answer-6"
+          selected: false
+      - takeScreenshot: rel-f649-03-question-days
+      - back
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      # ---------------------------------------------------------------- (c) question 2, Back shows the chosen row
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-card-open"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-card-open"
+      # in-view: the question is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^How many days a week\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-3"
+      - tapOn:
+          id: "make-plan-answer-3"
+      # in-view: the next question is the top of the page
+      - extendedWaitUntil:
+          visible: '^Where do you train\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^2 of 2$'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-gym"
+      # in-view: sub-see-id just brought the row on screen
+      - assertVisible:
+          id: "make-plan-answer-gym"
+          selected: false
+      - takeScreenshot: rel-f649-04-question-place
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Go back$'
+      - tapOn: "^Go back$"
+      # in-view: the question is the top of the page
+      - extendedWaitUntil:
+          visible: '^How many days a week\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-3"
+      # in-view: sub-see-id just brought the row on screen
+      - assertVisible:
+          id: "make-plan-answer-3"
+          selected: true
+      # NEGATIVE: only the tapped row looks chosen.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-4"
+      # in-view: sub-see-id just brought the row on screen
+      - assertVisible:
+          id: "make-plan-answer-4"
+          selected: false
+      - takeScreenshot: rel-f649-05-days-chosen
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-3"
+      - tapOn:
+          id: "make-plan-answer-3"
+      # in-view: the next question is the top of the page
+      - extendedWaitUntil:
+          visible: '^Where do you train\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-gym"
+      - tapOn:
+          id: "make-plan-answer-gym"
+      # in-view: the title is the top of the finished plan
+      - extendedWaitUntil:
+          visible: '^Your plan is ready$'
+          timeout: 20000
+      # ---------------------------------------------------------------- (d) the finished plan, Back, one more workout open
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Build muscle · 3 days a week · Gym$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Workout 1: Full Body A$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Squat$'
+      - takeScreenshot: rel-f649-06-plan-ready
+      - back
+      # in-view: the question is the top of the page
+      - extendedWaitUntil:
+          visible: '^Where do you train\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-gym"
+      # in-view: sub-see-id just brought the row on screen
+      - assertVisible:
+          id: "make-plan-answer-gym"
+          selected: true
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-gym"
+      # A fast double tap: the second tap lands where "Start workout 1" comes up, and must start and save nothing.
+      # in-view: the same answer, seen by the step above; nothing scrolled since
+      - doubleTapOn:
+          id: "make-plan-answer-gym"
+      # in-view: the title is the top of the finished plan
+      - extendedWaitUntil:
+          visible: '^Your plan is ready$'
+          timeout: 20000
+      # below: the closed workouts sit under the first one
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-workout-2"
+          centerElement: true
+          timeout: 40000
+      # NEGATIVE: a closed workout shows no exercises.
+      - assertNotVisible: '^Overhead Press$'
+      - tapOn:
+          id: "make-plan-workout-2"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Overhead Press$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Standing Calf Raise$'
+      - takeScreenshot: rel-f649-07-plan-workout-2-open
+      # below: the link is the last thing on the page
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-change"
+          centerElement: true
+          timeout: 40000
+      - takeScreenshot: rel-f649-08-plan-end
+      # ---------------------------------------------------------------- (e) "Start workout 1": the workout, one set, finish
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-start"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-start"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Barbell Squat set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Barbell Squat set 1 weight, .*'
+      - takeScreenshot: rel-f649-09-workout-1
+      # The workout is open but out of the way: "Resume workout" on the tab, no plan card and no body-part row.
+      # in-view: the button stands in the workout's fixed top bar
+      - tapOn:
+          id: "active-minimise-workout-it-keeps-running"
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Resume workout$'
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - assertNotVisible:
+          id: "body-part-slim"
+      - assertNotVisible:
+          id: "body-part-next"
+      - takeScreenshot: rel-f649-09b-tab-workout-open
+      - scrollUntilVisible:
+          element: '^Resume workout$'
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn: '^Resume workout$'
+      # in-view: the workout page's own top bar
+      - extendedWaitUntil:
+          visible: "Minimise workout. It keeps running."
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Barbell Squat set 1 weight, .*'
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Squat set 1 weight, .*"
+            VALUE: " 40"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Squat set 1 reps.*"
+            VALUE: " 8"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Barbell Squat set 1"
+      - runFlow: sub-uat-rest-clear.yaml
+      - runFlow: sub-finish.yaml
+      # in-view: sub-finish just brought the button on screen
+      - tapOn:
+          text: "Finish workout"
+          index: 0
+      # in-view: the finish sheet opens over the workout; its title is at its top
+      - extendedWaitUntil:
+          visible: 'Finish workout\?'
+          timeout: 10000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "finish-save"
+      - tapOn:
+          id: "finish-save"
+      - extendedWaitUntil:
+          visible: "Update routine|Workout complete"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Update routine|Workout complete'
+      # in-view: sub-see just found the question or the summary; the question is a pop-up
+      - runFlow:
+          when:
+            visible: "Update routine"
+          commands:
+            # in-view: a button of that pop-up
+            - tapOn:
+                text: "Keep original"
+                below:
+                  text: "Update routine"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Workout complete'
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
+      # ---------------------------------------------------------------- (f) the tab names workout 2, and the plan card is gone
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # The card's spoken name holds its lines: "Done: Full Body A. Next: Full Body B. This week: ... Done".
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '.*Next: Full Body B.*'
+      - takeScreenshot: rel-f649-10-tab-after-workout-1
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Pick body parts for a different workout$'
+      # NEGATIVE: no plan card and no big body-part card once a plan is followed.
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - assertNotVisible:
+          id: "body-part-next"
+      - takeScreenshot: rel-f649-11-tab-after-lower
+# ---------------------------------------------------------------- the body parts still work; "Save, start later"
+- runFlow:
+    when:
+      true: ${STEP == 'later'}
+    commands:
+      # ---------------------------------------------------------------- (g) a brand-new member again
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Erase or start over"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Erase all data$"
+      - tapOn: "^Erase all data$"
+      # in-view: a confirm pop-up over the page; it does not scroll
+      - extendedWaitUntil:
+          visible: 'Erase all data\?'
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Erase everything$'
+      - tapOn: "^Erase everything$"
+      - runFlow: sub-f438b-welcome.yaml
+      # in-view: the card is the top of the Workout tab just opened (the page may still be loading)
+      - extendedWaitUntil:
+          visible: '^We make your workout plan$'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^We make your workout plan$'
+      # ---------------------------------------------------------------- (g2) "Empty workout" under the plan card
+      # Before the Chest tick of (h), so that tick still stands when STEP=change erases it.
+      # below: the 2 buttons are the last row of the body-part card, under the plan card
+      - scrollUntilVisible:
+          element:
+            id: "body-part-start-empty"
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "body-part-start-empty"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      # in-view: the workout page's own top bar
+      - extendedWaitUntil:
+          visible: "Minimise workout. It keeps running."
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Add exercise$'
+      # NEGATIVE: an empty workout has no exercise in it.
+      - assertNotVisible: '.* set 1 weight, .*'
+      - takeScreenshot: rel-f649-11b-empty-workout
+      # This member has no plan, so only the open workout keeps the plan card and the body parts away.
+      # in-view: the button stands in the workout's fixed top bar
+      - tapOn:
+          id: "active-minimise-workout-it-keeps-running"
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Resume workout$'
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - assertNotVisible:
+          id: "body-part-slim"
+      - assertNotVisible:
+          id: "body-part-next"
+      - takeScreenshot: rel-f649-11c-tab-empty-workout-open
+      # The rest of the tab, down to the routines: still neither card.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "workout-new-routine"
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - assertNotVisible:
+          id: "body-part-slim"
+      - assertNotVisible:
+          id: "body-part-next"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Discard workout$'
+      - scrollUntilVisible:
+          element: '^Discard workout$'
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn: '^Discard workout$'
+      # in-view: a confirm pop-up over the page; it does not scroll
+      - extendedWaitUntil:
+          visible: 'Discard workout\?'
+          timeout: 10000
+      # The pop-up's own button (the link behind it says "Discard workout").
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Discard$'
+      - tapOn: '^Discard$'
+      # in-view: the pop-up closes and the tab draws anew
+      - extendedWaitUntil:
+          notVisible: '^Resume workout$'
+          timeout: 15000
+      # Nothing was finished, so the plan card is back.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - takeScreenshot: rel-f649-11d-card-after-discard
+      # ---------------------------------------------------------------- (h) the body parts under the card still open "Pick exercises"
+      # below: the body parts sit under the plan card
+      - scrollUntilVisible:
+          element:
+            id: "body-part-chest"
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "body-part-chest"
+      # below: the button is the last row of the body-part card
+      - scrollUntilVisible:
+          element:
+            id: "body-part-next"
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^Pick exercises$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      # in-view: the page's Back is pinned above the list
+      - assertVisible: "^Go back$"
+      - tapOn: "^Go back$"
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      # ---------------------------------------------------------------- (i) 6 days at home with no equipment: 3 workouts
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-card-open"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-card-open"
+      # in-view: the question is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^How many days a week\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-6"
+      - tapOn:
+          id: "make-plan-answer-6"
+      # in-view: the next question is the top of the page
+      - extendedWaitUntil:
+          visible: '^Where do you train\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-none"
+      - tapOn:
+          id: "make-plan-answer-none"
+      # in-view: the title is the top of the finished plan
+      - extendedWaitUntil:
+          visible: '^Your plan is ready$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Build muscle · 6 days a week · Home, no equipment$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Workout 1: Full Body A$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Push-Up$'
+      - takeScreenshot: rel-f649-12-plan-home-6-days
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Workout 3: Full Body C$'
+      - assertNotVisible: 'Workout 4: .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^With no equipment your back gets .*'
+      - takeScreenshot: rel-f649-13-plan-home-note
+      # ---------------------------------------------------------------- (j) "Save, start later": the tab at once, then "Up next"
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-save-later"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-save-later"
+          waitToSettleTimeoutMs: 200
+      - takeScreenshot: rel-f649-14-right-after-save
+      - extendedWaitUntil:
+          visible: 'Up next: Full Body A.*'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Up next: Full Body A.*'
+      - assertNotVisible:
+          id: "make-plan-card-open"
+      - assertNotVisible: 'We make your workout plan'
+      - takeScreenshot: rel-f649-15-tab-up-next
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Pick body parts for a different workout$'
+      - assertNotVisible:
+          id: "body-part-next"
+      - takeScreenshot: rel-f649-16-tab-up-next-lower
+# ---------------------------------------------------------------- "Change my answers", then Basic
+- runFlow:
+    when:
+      true: ${STEP == 'change'}
+    commands:
+      # ---------------------------------------------------------------- (k) a brand-new member again: 5 days, gym, "Change my answers"
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Erase or start over"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Erase all data$"
+      - tapOn: "^Erase all data$"
+      # in-view: a confirm pop-up over the page; it does not scroll
+      - extendedWaitUntil:
+          visible: 'Erase all data\?'
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Erase everything$'
+      - tapOn: "^Erase everything$"
+      - runFlow: sub-f438b-welcome.yaml
+      # in-view: the card is the top of the Workout tab just opened (the page may still be loading)
+      - extendedWaitUntil:
+          visible: '^We make your workout plan$'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^We make your workout plan$'
+      # NEGATIVE: STEP=later ticked "Chest"; the erase clears the tick, so the next member starts with nothing ticked.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      # in-view: sub-see-id just brought the tile on screen
+      - assertVisible:
+          id: "body-part-chest"
+          checked: false
+      # ---------------------------------------------------------------- (k0) the app is stopped on the finished plan
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-card-open"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-card-open"
+      # in-view: the question is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^How many days a week\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-3"
+      - tapOn:
+          id: "make-plan-answer-3"
+      # in-view: the next question is the top of the page
+      - extendedWaitUntil:
+          visible: '^Where do you train\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-gym"
+      - tapOn:
+          id: "make-plan-answer-gym"
+      # in-view: the title is the top of the finished plan
+      - extendedWaitUntil:
+          visible: '^Your plan is ready$'
+          timeout: 20000
+      - launchApp:
+          stopApp: true
+          clearState: false
+      # A member with no account can get the one-time sign-in question at the next start (R-1058), with "Not now".
+      # in-view: the first screen of a start; the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$|^Not now$"
+          timeout: 60000
+      # in-view: that question fills the page, and nothing scrolls it
+      - runFlow:
+          when:
+            visible:
+              id: "sign-first-not-now"
+          commands:
+            # in-view: the button just seen
+            - tapOn:
+                id: "sign-first-not-now"
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 60000
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # in-view: the card is the top of the Workout tab just opened (the page may still be loading)
+      - extendedWaitUntil:
+          visible: '^We make your workout plan$'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^We make your workout plan$'
+      - takeScreenshot: rel-f649-16b-card-after-app-stop
+      # Nothing was saved: the tab has no routine.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^No routines yet\. Make your own, or explore ready programs\.$'
+      - assertNotVisible: 'Full Body A.*'
+      - takeScreenshot: rel-f649-16c-no-routine-after-app-stop
+      # ---------------------------------------------------------------- 5 days, gym
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-card-open"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-card-open"
+      # in-view: the question is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^How many days a week\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-5"
+      - tapOn:
+          id: "make-plan-answer-5"
+      # in-view: the next question is the top of the page
+      - extendedWaitUntil:
+          visible: '^Where do you train\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-gym"
+      - tapOn:
+          id: "make-plan-answer-gym"
+      # in-view: the title is the top of the finished plan
+      - extendedWaitUntil:
+          visible: '^Your plan is ready$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Workout 5: Legs$'
+      # below: the link is the last thing on the page
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-change"
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-change"
+      # in-view: the step line is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^Step 1 of 5$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Build a plan$'
+      - takeScreenshot: rel-f649-17-change-step-1
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "build-next"
+      - tapOn:
+          id: "build-next"
+      # in-view: the step line is the top of the page
+      - extendedWaitUntil:
+          visible: '^Step 2 of 5$'
+          timeout: 20000
+      # The line under the split names the days chosen: 5 (a new plan would say 3).
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^For 5 days: .*'
+      - takeScreenshot: rel-f649-18-change-step-2
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "build-next"
+      - tapOn:
+          id: "build-next"
+      # in-view: the step line is the top of the page
+      - extendedWaitUntil:
+          visible: '^Step 3 of 5$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Full gym$'
+      - takeScreenshot: rel-f649-19-change-step-3
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "build-close-2"
+      - tapOn:
+          id: "build-close-2"
+      # in-view: the tab bar is always on screen
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      # Nothing was saved: the card is still there.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - takeScreenshot: rel-f649-20-card-after-close
+      # ---------------------------------------------------------------- (l) Basic (day 31): only the days that fit
+      # As uat-rel-f438b-routine.yaml STEP=limit: day 31 = the free month is over, the member is on Basic.
+      - openLink: "mettleup://qa-plan?day=31"
+      - extendedWaitUntil:
+          visible: "^Your free month has ended$"
+          timeout: 30000
+          optional: true
+      # The sheet's backdrop and its x are also called "Close": tap the button under "See your plan" (u461's trap).
+      # in-view: a pop-up sheet over the page
+      - runFlow:
+          when:
+            visible: "^Your free month has ended$"
+          commands:
+            # in-view: a pop-up sheet over the page, its buttons do not scroll
+            - tapOn:
+                text: "^Close$"
+                below:
+                  text: "^See your plan$"
+            - extendedWaitUntil:
+                notVisible: "^Your free month has ended$"
+                timeout: 10000
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-card-open"
+      - scrollUntilVisible:
+          element:
+            id: "make-plan-card-open"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+      - tapOn:
+          id: "make-plan-card-open"
+      # in-view: the question is the top of the page just opened
+      - extendedWaitUntil:
+          visible: '^How many days a week\?$'
+          timeout: 20000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-2"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-3"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "make-plan-answer-4"
+      - assertNotVisible:
+          id: "make-plan-answer-5"
+      - assertNotVisible:
+          id: "make-plan-answer-6"
+      - takeScreenshot: rel-f649-21-basic-days
+      - back

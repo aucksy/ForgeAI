@@ -34,7 +34,7 @@ export interface CheckStatus {
 /**
  * Why a start was refused (the Worker's error words; NOT_AVAILABLE = this check is not switched on yet; BUSY_HERE =
  * F465, too many starts from this network in an hour: the number itself is fine). OFFLINE = the phone reached no server;
- * SLOW (F475) = a server was there but gave no answer in time.
+ * SLOW (F475, R-1145) = the phone has internet and our server gave no answer in time, or a fault with no known word.
  */
 export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' | 'NOT_AVAILABLE' | 'OFFLINE' | 'SLOW' | 'TRY_AGAIN';
 
@@ -78,13 +78,25 @@ export function checkProblemFrom(status: number, raw: unknown): CheckProblem {
   if (e === 'BUSY_HERE') return 'BUSY_HERE';
   // F475: the Worker says TRY_AGAIN with a 503 too: that is a failure now, never "not open yet".
   if (e === 'TRY_AGAIN') return 'TRY_AGAIN';
-  if (e === 'NOT_AVAILABLE' || e === 'BAD_REQUEST' || status === 404 || status === 503) return 'NOT_AVAILABLE';
+  if (e === 'NOT_AVAILABLE' || e === 'BAD_REQUEST' || status === 404) return 'NOT_AVAILABLE';
+  if (status >= 500) return 'SLOW';
   return 'TRY_AGAIN';
 }
 
 /** wa.me to the business number with the message typed in. PURE. */
 export function whatsAppLink(start: Pick<CheckStart, 'waNumber' | 'waText'>): string {
   return `https://wa.me/${start.waNumber}?text=${encodeURIComponent(start.waText)}`;
+}
+
+/**
+ * F590 (R-1138): the message came from another WhatsApp number. The waiting card draws its own page for this line
+ * (WaCheckWaiting.tsx), so it is one sentence, and it never names the number that the message came from.
+ */
+export const OTHER_NUMBER_LINE = 'Your message came from another number.';
+
+/** Is this the line of F590? PURE. */
+export function isOtherNumber(error: string | null): boolean {
+  return error === OTHER_NUMBER_LINE;
 }
 
 /** "+91 90000 99999" from "919000099999". PURE. */
@@ -262,7 +274,7 @@ export const QA_PROOF = 'qa-not-on-list';
 
 /** The words for a check that ended without a proof. PURE. */
 export function stateWords(s: CheckState, hint?: 'no_code'): string | null {
-  if (s === 'wrong_number') return 'The message came from a different number. Send it from the WhatsApp of the number you typed.';
+  if (s === 'wrong_number' && hint !== 'no_code') return OTHER_NUMBER_LINE;
   if (s === 'expired') return 'This took too long. Tap Start again.';
   if (s === 'too_many') return 'Too many messages came from other numbers. Tap Start again.';
   if (hint === 'no_code') return 'The message arrived without its code. Send it again without changing it.';

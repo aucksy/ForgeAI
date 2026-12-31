@@ -121,3 +121,9 @@ test('the join form uses the same ceiling and has the note in English and Hindi'
   // The assistant prompt's list fence uses the ceiling, not its own number (it was fenceList(..., 120, 30)).
   assert.ok(!/fenceList\('plans'.*,\s*\d+\)\s*$/m.test(read('deploy/panel/assist.js')));
 });
+
+test('R-1390: the page helper says where a visitor pays, by the JOIN_PAY switch', () => {
+  const p = pageFrom({ ...raw(1), joinOnline: true });
+  assert.ok(factsOf(p, NOW).includes('on this page, then pays at the gym.'));
+  assert.ok(factsOf(p, NOW, true).includes('on this page, then pays online or at the gym.'));
+});

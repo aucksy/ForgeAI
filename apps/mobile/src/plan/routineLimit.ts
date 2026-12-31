@@ -126,7 +126,9 @@ async function ownInGymUnqueued(): Promise<string[]> {
 export async function noteOwnRoutineUnqueued(dayId: string, folderId: string): Promise<void> {
   try {
     if ((await folderKind(folderId)) !== 'gym') return;
-    const ids = await ownInGymUnqueued();
+    // Read here, not with ownInGymUnqueued(): a list that cannot be read is not written over (R-1132, D-87).
+    const row = await getDb().getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [OWN_IN_GYM_KEY]);
+    const ids = readOwnInGym(row?.value);
     if (ids.includes(dayId)) return;
     // Only ids still in a routine table row are kept (a deleted routine drops out here).
     const live = new Set(
@@ -165,6 +167,20 @@ function accessNow(): MemberAccess {
     return memberAccessNow();
   } catch {
     return { all: true, why: 'off' };
+  }
+}
+
+/**
+ * R-1406: how many more routines of the member's own fit now, or null = no limit (Plus, the free month, a gym, an
+ * iPhone, or a count that cannot be read: never limit on a doubt).
+ */
+export async function routineRoom(): Promise<number | null> {
+  if (accessNow().all) return null;
+  try {
+    return Math.max(0, FREE_OWN_ROUTINES - (await countOwnRoutines()));
+  } catch (e) {
+    console.warn('[plan] routine count failed; nothing is limited', e);
+    return null;
   }
 }
 

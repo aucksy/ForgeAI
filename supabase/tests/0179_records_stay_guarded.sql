@@ -208,6 +208,7 @@ begin
        'gym_members.join_hash',                -- only a hash of a random join number, of use for one day
        'gym_owner_keys.key_hash',              -- only a hash of a long random key; a very old owner key must still open its gym
        'gym_sessions.key_hash',                -- only a hash of 24 random bytes, and a restore ends each open sign-in
+       'gym_stopped_told.member_key',          -- the id of a member's record, not a secret; without it each old name is told again
        'gym_terms_acceptance.ip_hash',         -- only a hash; it is the proof that the gym accepted the terms
        'gym_web_push.key_hash',                -- only a hash of the sign-in's long random key
        'gym_web_push.p256dh',                  -- a browser's public key; a push also needs our own private push key

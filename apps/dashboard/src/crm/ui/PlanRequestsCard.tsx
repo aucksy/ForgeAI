@@ -426,11 +426,11 @@ export function PlanRequestsCard() {
               ) : null}
               {pending && !q && staff !== 'given' ? (
                 <Row gap={space.sm} wrap={false}>
-                  <Button variant="ghost" disabled={busy !== null} onClick={() => answer(r, 'decline')} ariaLabel={`${W.decline}: ${r.memberName}, ${requestWhat(r)}`} data-testid="plan-request-decline">
+                  <Button variant="ghost" needsInternet disabled={busy !== null} onClick={() => answer(r, 'decline')} ariaLabel={`${W.decline}: ${r.memberName}, ${requestWhat(r)}`} data-testid="plan-request-decline">
                     {staff === 'owner' && busy === r.id ? W.working : W.decline}
                   </Button>
                   {staff === 'open' ? (
-                    <Button disabled={busy !== null} onClick={() => answer(r, 'approve')} ariaLabel={`${W.approve}: ${r.memberName}, ${requestWhat(r)}`} data-testid="plan-request-approve">
+                    <Button needsInternet disabled={busy !== null} onClick={() => answer(r, 'approve')} ariaLabel={`${W.approve}: ${r.memberName}, ${requestWhat(r)}`} data-testid="plan-request-approve">
                       {busy === r.id ? W.working : W.approve}
                     </Button>
                   ) : null}
@@ -449,10 +449,10 @@ export function PlanRequestsCard() {
                   {q.days === null ? renewAskWords(r.memberName, q.plan) : pauseAskWords(r.memberName, q.days)}
                 </div>
                 <Row gap={space.sm}>
-                  <Button variant={short ? 'ghost' : 'primary'} disabled={busy !== null} onClick={() => closeDone(r, q)} wrap data-testid="plan-request-close">
+                  <Button variant={short ? 'ghost' : 'primary'} needsInternet disabled={busy !== null} onClick={() => closeDone(r, q)} wrap data-testid="plan-request-close">
                     {busy === r.id ? W.working : ASK.yes}
                   </Button>
-                  <Button variant={short ? 'primary' : 'ghost'} disabled={busy !== null} onClick={() => answer(r, q.how, true)} wrap data-testid="plan-request-again">
+                  <Button variant={short ? 'primary' : 'ghost'} needsInternet disabled={busy !== null} onClick={() => answer(r, q.how, true)} wrap data-testid="plan-request-again">
                     {q.how === 'decline' ? ASK.declineAnyway : q.days === null ? ASK.sellAgain : addDaysAgainButton(pauseDays(r.from!, r.to!))}
                   </Button>
                 </Row>

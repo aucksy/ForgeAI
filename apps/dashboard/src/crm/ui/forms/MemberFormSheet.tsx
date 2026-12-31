@@ -649,6 +649,7 @@ export function MemberFormSheet({
     }
     if (k === 'plan' && pass && !normalizePassCompany(passCompany)) {
       setPassError(t('Pick or type the pass company.'));
+      requestAnimationFrame(() => document.querySelector('[role="dialog"] [aria-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
       return;
     }
     // R-1097: no plan is picked for them, so Next on Plan asks for one (or "No plan now").
@@ -826,7 +827,7 @@ export function MemberFormSheet({
         />
       </Grid>
       <Grid min={220}>
-        <DayField label={t('Date of birth (optional)')} value={form.dateOfBirth} onChange={set('dateOfBirth')} error={errorFor('dateOfBirth')} />
+        <DayField label={t('Date of birth (optional)')} value={form.dateOfBirth} onChange={set('dateOfBirth')} error={errorFor('dateOfBirth')} hint={t('Needed for the birthday wish.')} />
         <TextField label={t('Email (optional)')} value={form.email} onChange={set('email')} type="email" inputMode="email" error={errorFor('email')} />
       </Grid>
       {guardian.show && (
@@ -1249,8 +1250,8 @@ const NEW_BATCH = '\u0000new';
 const NONE = '\u0000none';
 
 /**
- * The member's batch: chips of the batches already in use (most used first), "None", and
- * "+ New batch" which opens a text box. A gym with no batches yet gets the text box alone. On a
+ * The member's batch: "+ New batch" which opens a text box (first, R-1395: at the end it stood outside a phone's
+ * screen in a gym with many batches), chips of the batches already in use (most used first), and "None". A gym with no batches yet gets the text box alone. On a
  * phone the chips are one row that scrolls sideways, so the form grows by one line, not a grid.
  */
 function BatchField({
@@ -1303,9 +1304,9 @@ function BatchField({
           }
         }}
         options={[
+          { value: NEW_BATCH, label: t('+ New batch') },
           ...batches.map((b) => ({ value: b.key, label: b.name, count: b.countN })),
           { value: NONE, label: t('None') },
-          { value: NEW_BATCH, label: t('+ New batch') },
         ]}
       />
       {typing ? (
@@ -1367,7 +1368,8 @@ function PassField({
             {t('Pass company')}
           </div>
           {/* A long company name must not make the form wider than the phone: the row takes the width of the form and scrolls. */}
-          <div style={{ width: 0, minWidth: '100%' }}>
+          {/* R-1392: marked wrong, so a refused save finds it and brings it into view, as every other box. */}
+          <div style={{ width: 0, minWidth: '100%', outline: 'none' }} data-testid="pass-company-chips" tabIndex={-1} aria-invalid={!typing && error ? true : undefined}>
           <ChipToggle
             label={t('Pass company')}
             value={picked}

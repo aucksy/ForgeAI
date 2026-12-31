@@ -42,6 +42,13 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    while the app is right. Wait for the line to go first (extendedWaitUntil notVisible: <the same
                    text>), or say why nothing moves in '# saved-ok: <reason>' (the waiver also ends the watch on
                    that line).
+  tick-under-bar   (TF-460, run 52024725096; R-943, run 48081111780; run 47042792015) on the iPhone a scroll can leave
+                   a set's tick under the top bar, where it still counts as visible; the round help button is on the
+                   same place, so the tap opens "Help and feedback" while the app is right. From the second tick on,
+                   in every repeat, and after any look DOWN (TF-562, run 52368243190: the FIRST tick, tapped by its
+                   test name), tap only a tick 'below: "This workout so far: .*"' (that line is there after the
+                   first working set), or centre UP before it (scrollUntilVisible direction: UP, centerElement:
+                   true), or say why the page cannot move in '# tick-ok: <reason>'.
   countdown-loop   (R-1099, TF-120, run 49940427270) a repeat whose while reads the rest countdown ('seconds left')
                    holds more than 2 s of optional waits a round (with the sub-flows it calls): each is spent in full
                    when its thing does not show, and the 90 s rest ran out before the loop saw 39 s. Waiver
@@ -57,6 +64,33 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    exists, or the group that will write it ("waits"). For a row that starts outside the app the flow
                    holds no such link (waiver or not) and starts from a new phone; for S02 the app is also closed
                    after the gym's link and opened from its icon.
+
+  centre-hurry     (R-1334, TF-443, run 51852237836) a must-pass scrollUntilVisible with centerElement: true and less
+                   than 40 s. A line near the end of a page or sheet can never come to the middle. Maestro then takes
+                   it as found only at its sixth look, and a slow phone had time for four looks in 15 s: red, while
+                   the line was in full view. Give it 40 s (it costs nothing when the line is found), or look with
+                   sub-see.yaml when the middle does not matter. No waiver.
+
+  save-hurry       (R-1334, TF-442, run 51852247207) a QA link that SAVES something (mettleup://qa-videos, qa-referrer,
+                   qa-draft, qa-backup, qa-update, qa-plan with desk= or deskNext=), then a restart, with less than 5 s
+                   of optional waits and no tap between them. Nothing on the screen says that the save is done, so a
+                   slow machine closes the app first. Put a pause of 5 s before the restart, or say what on the screen
+                   proves the save in '# saved-by: <reason>' right above the link.
+
+  early-swipe      (R-1334, TF-444, run 51879628308) a scrollUntilVisible right after the tap on "Start training", the
+                   last tap of the setup. On a slow machine the next page is not drawn yet, so the look swipes, and the
+                   page comes up already moved down: what stands at its top is out of sight for the next steps. Wait
+                   for the page first (extendedWaitUntil on its first words), then look down. No waiver.
+
+  keyboard-back    (R-1428, TF-621, run 52791610797) hideKeyboard with no typing in the 12 steps before it (sub-flows are
+                   opened). With no keyboard on the screen this step is Android's Back: the flow left Find my gym and its
+                   picture showed another page. Type first, or say what proves the keyboard in '# keyboard-up: <reason>'.
+                   Android flows only.
+
+  centre-on-sheet  (R-1050, TF-617, run 52744726869) a scrollUntilVisible with centerElement: true right after a wait for a
+                   question ("Leave .+\\?"). The question is a small sheet at the bottom. The swipe that brings its button
+                   to the middle starts above the sheet and closes it, so the button is gone. Use sub-see.yaml, which
+                   does not swipe when the button is in view. No waiver.
 
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
@@ -767,6 +801,45 @@ def saved_line_taps(cmds, lines, file):
     return out
 
 
+# ------------------------------------------------------------------ tick-under-bar (TF-460)
+
+TICK = re.compile(r"^\^?Mark .*complete\$?$")  # the spoken name of a set's tick that is not done yet
+TICK_ID = re.compile(r"^set-tick-")  # its test name
+LOOKS_DOWN = {"sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml"}  # they do not move a thing above the middle
+
+
+def _is_tick(val) -> bool:
+    by_id = str(val.get("id") or "") if isinstance(val, dict) else ""
+    return bool(TICK.search((text_target(val) or "").strip()) or TICK_ID.search(by_id))
+
+
+def ticks_under_bar(cmds, lines, file):
+    if "ios" not in file:  # Android's scroll stops before the top bar; no such red there
+        return []
+    out, seen, down, up = [], False, False, False
+    for c in cmds:
+        v = c.val if isinstance(c.val, dict) else {}
+        if c.name == "runFlow" and os.path.basename(str(v.get("file") or (c.val if isinstance(c.val, str) else ""))) in LOOKS_DOWN:
+            down, up = True, False
+        elif c.name == "scrollUntilVisible":
+            if str(v.get("direction") or "DOWN").upper() != "UP":
+                down, up = True, False
+            elif v.get("centerElement") is True:
+                up = True
+        if c.name != "tapOn" or not _is_tick(c.val):
+            continue
+        p, loop = c.parent, False
+        while p is not None:
+            loop, p = loop or p.name == "repeat", p.parent
+        if (seen or loop or down) and not up and "below" not in v and not waived(lines, c.line, "tick-ok"):
+            out.append(f"{file}:{c.line}: tick-under-bar: this tick can stand under the top bar, where the round help "
+                       f"button takes the tap. Add 'below: \"This workout so far: .*\"' to the tap (ios-store-c.yaml "
+                       f"shows the pull-down before it), or centre UP before it (step-ios-tick-set.yaml), or "
+                       f"'# tick-ok: <why the page cannot move>'")
+        seen, up = True, False
+    return out
+
+
 # ------------------------------------------------------------------ countdown-loop (TF-120) and inuse-late (TF-119)
 
 COUNTDOWN = re.compile(r"seconds left", re.I)  # the rest bar's spoken countdown ("Rest, N seconds left. ...")
@@ -1010,6 +1083,117 @@ def start_file_faults(path: Path = STARTS, qa: Path = QA) -> list[str]:
 
 # ------------------------------------------------------------------ all
 
+# ------------------------------------------------------------------ centre-hurry
+
+CENTRE_MS = 40000  # six looks at 4 s each on the slow owner phone, with room (Maestro's own default is 20 s)
+
+
+def centre_hurries(cmds, file):
+    out = []
+    for c in cmds:
+        v = c.val
+        if c.name != "scrollUntilVisible" or not isinstance(v, dict) or v.get("optional") is True:
+            continue
+        if v.get("centerElement") is not True:
+            continue
+        t = v.get("timeout", 20000)
+        if str(t).isdigit() and int(t) < CENTRE_MS:
+            out.append(f"{file}:{c.line}: centre-hurry: a look for a line in the MIDDLE of the screen has {int(t) // 1000} s; "
+                       f"a line near the end of a page never gets there and a slow phone ends red. Give it {CENTRE_MS} "
+                       f"ms, or use sub-see.yaml")
+    return out
+
+
+# ------------------------------------------------------------------ centre-on-sheet
+
+
+def centre_on_sheets(cmds, file):
+    out = []
+    for c, d in zip(cmds, cmds[1:]):
+        if c.name not in ("extendedWaitUntil", "assertVisible") or d.name != "scrollUntilVisible":
+            continue
+        if not isinstance(d.val, dict) or d.val.get("centerElement") is not True:
+            continue
+        seen = c.val.get("visible") if c.name == "extendedWaitUntil" and isinstance(c.val, dict) else c.val
+        if isinstance(seen, dict):
+            seen = seen.get("text")
+        if str(seen or "").rstrip("$").endswith("\\?"):
+            out.append(f"{file}:{d.line}: centre-on-sheet: the question is a small sheet, and the swipe that brings its "
+                       f"button to the middle closes it. Use sub-see.yaml, without centerElement")
+    return out
+
+
+# ------------------------------------------------------------------ save-hurry
+
+SAVING_LINK = re.compile(r"^(?:mettleup|forgeai):///?qa-(?:videos|referrer|draft|backup|update)\b|^(?:mettleup|forgeai):///?qa-plan\?(?:.*&)?desk(?:Next)?=")
+SAVE_MS = 5000
+
+
+def save_hurries(cmds, lines, file):
+    out = []
+    for i, c in enumerate(cmds):
+        if not SAVING_LINK.search(link_of(c) or "") or waived(lines, c.line, "saved-by"):
+            continue
+        ms = 0
+        for d in cmds[i + 1:]:
+            if restart(d):
+                if ms < SAVE_MS:
+                    out.append(f"{file}:{c.line}: save-hurry: the link saves something and the app is closed at line "
+                               f"{d.line} with {ms} ms of pause; a slow machine closes it before the save. Put a pause "
+                               f"of {SAVE_MS} ms before the restart, or '# saved-by: <what on the screen proves it>'")
+                break
+            if d.name == "openLink":
+                break
+            if d.name in ("tapOn", "inputText") and not (isinstance(d.val, dict) and d.val.get("optional") is True):
+                break  # the flow uses the app: seconds pass, and the page came from the answer
+            ms += _optional_wait_ms(d)
+    return out
+
+
+# ------------------------------------------------------------------ keyboard-back
+
+TYPING = {"inputText", "eraseText", "inputRandomText", "inputRandomNumber", "pressKey"}
+TYPING_BACK = 12
+
+
+def keyboard_backs(cmds, lines, file, qa: Path = QA):
+    if file.startswith(("ios-", "sub-ios")):
+        return []
+    out = []
+
+    def types(c):
+        if c.name in TYPING:
+            return True
+        f = _sub_file(c)
+        return bool(f) and any(d.name in TYPING for d in inline(f, qa))
+
+    for i, c in enumerate(cmds):
+        if c.name != "hideKeyboard" or waived(lines, c.line, "keyboard-up"):
+            continue
+        if not any(types(d) for d in cmds[max(0, i - TYPING_BACK):i]):
+            out.append(f"{file}:{c.line}: keyboard-back: nothing is typed in the {TYPING_BACK} steps before this hideKeyboard; "
+                       f"with no keyboard it is Android's Back and the flow leaves the page. Type first, or "
+                       f"'# keyboard-up: <what on the screen proves the keyboard>'")
+    return out
+
+
+# ------------------------------------------------------------------ early-swipe
+
+SETUP_END = re.compile(r"Start training|welcome-screen-start")
+
+
+def early_swipes(cmds, file):
+    out = []
+    for c, d in zip(cmds, cmds[1:]):
+        if c.name != "tapOn" or d.name != "scrollUntilVisible":
+            continue
+        t = c.val.get("text") or c.val.get("id") or "" if isinstance(c.val, dict) else c.val or ""
+        if SETUP_END.search(str(t)):
+            out.append(f"{file}:{d.line}: early-swipe: this look swipes before the page after the setup is drawn, and the "
+                       f"top of the page is then out of sight. Wait for the page first (extendedWaitUntil), then look down")
+    return out
+
+
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     cmds = parse(text, file)
     if cmds is None:
@@ -1019,9 +1203,15 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += second_records(cmds, lines, file)
     out += standin_in_flow(cmds, file)
     out += saved_line_taps(cmds, lines, file)
+    out += ticks_under_bar(cmds, lines, file)
     out += countdown_loops(cmds, lines, file, qa)
     out += inuse_late(cmds, lines, file)
     out += inside_links(cmds, lines, file)
+    out += centre_hurries(cmds, file)
+    out += centre_on_sheets(cmds, file)
+    out += save_hurries(cmds, lines, file)
+    out += early_swipes(cmds, file)
+    out += keyboard_backs(cmds, lines, file, qa)
     return out
 
 
@@ -1055,7 +1245,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start)")
+          "standin-restart, merged-label, saved-line-tap, tick-under-bar, countdown-loop, inuse-late, inside-start, centre-hurry, centre-on-sheet, save-hurry, early-swipe, keyboard-back)")
     return 0
 
 

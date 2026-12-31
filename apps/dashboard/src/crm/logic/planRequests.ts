@@ -141,11 +141,6 @@ export function requestName(r: Pick<PlanRequestRow, 'memberName'>): string {
   return r.memberName === 'A member' ? 'a member' : r.memberName;
 }
 
-/** F402: "Pause request from Ravi Kumar" / "Renewal request from a member". PURE. */
-export function requestTitle(r: Pick<PlanRequestRow, 'kind' | 'memberName'>): string {
-  return `${requestKindWords(r.kind)} from ${requestName(r)}`; // member-words
-}
-
 /** The gym plan a pause goes on: the member's non-cancelled gym plan that ends last (F81's rule). PURE. */
 export function planToPause(memberships: readonly Membership[], memberId: string): Membership | null {
   let best: Membership | null = null;

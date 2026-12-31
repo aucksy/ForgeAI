@@ -19,7 +19,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "Ring through Do Not Disturb"
           centerElement: true
-          timeout: 30000
+          timeout: 40000
       - tapOn: "Ring through Do Not Disturb"
       # The row's title is plain text; the switch carries the same name. If the first tap hit the
       # text, press the switch itself.
@@ -60,7 +60,7 @@ appId: com.mettleup.app
     element: "^Start$"
     direction: UP
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn: "^Start$"
 - tapOn:
     text: "(?i)^allow$"

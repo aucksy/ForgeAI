@@ -58,6 +58,11 @@ function parseJsonArray(raw: string): string[] {
   }
 }
 
+/** How an exercise counts its weight: its stored choice, else the library's, else "as typed". PURE. */
+export function countingOf(stored: string | null, entry: Pick<CatalogEntry, 'loadMode'> | null): LoadMode {
+  return isLoadMode(stored) ? stored : entry?.loadMode ?? 'one';
+}
+
 /** Resolve one row (PURE — exported for tests). */
 export function resolveExercise(r: ExerciseInfoRow, entry: CatalogEntry | null = catalogEntry(r.catalog_key)): TrackerExercise {
   const base: Exercise = {
@@ -86,7 +91,7 @@ export function resolveExercise(r: ExerciseInfoRow, entry: CatalogEntry | null =
     ...base,
     catalogKey: entry ? entry.key : null,
     logType: isLogType(r.log_type) ? r.log_type : 'weight_reps',
-    loadMode: isLoadMode(r.load_mode) ? r.load_mode : entry?.loadMode ?? 'one',
+    loadMode: countingOf(r.load_mode, entry),
     bwShare: r.bw_share != null && Number.isFinite(r.bw_share) ? Math.max(0, r.bw_share) : entry?.bwShare ?? 0,
     muscles,
     distUnit: r.dist_unit === 'm' || r.dist_unit === 'km' ? r.dist_unit : entry?.distUnit ?? 'km',

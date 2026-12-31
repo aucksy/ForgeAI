@@ -281,6 +281,9 @@ const ACTIONS = {
   english_rewrite: 'Used the English helper on a reply',
   lead_status: 'Changed a lead status',
   ai_limit_set: 'Changed a gym’s AI limit',
+  plus_life_start: 'Started the offer “Plus for life”',
+  plus_life_stop: 'Stopped the offer “Plus for life”',
+  plus_life_limit: 'Changed the limit of the offer “Plus for life”',
   gym_page_on: 'Switched a gym’s web page on',
   gym_page_off: 'Switched a gym’s web page off',
   support_open: 'Opened support access (emergency)',
@@ -621,7 +624,7 @@ export const FILTERS = [
   ['look', 'Need a look'],
   ['trial', 'On free trial'],
   ['ending', `Free trial ends within ${ENDING_SOON_DAYS} days`],
-  ['ended', 'Free trial ended, not paid'],
+  ['ended', 'Trial or plan ended, not paid'],
   ['paying', 'Paying'],
   ['lifetime', 'Lifetime'],
   ['unchecked', 'New, not checked yet'],
@@ -1087,10 +1090,19 @@ export function readLogLines(r, now = Date.now()) {
 }
 
 /**
- * R-519: the week's Cloudflare free-limit alert as a Needs you line (or null). The free plan stops every Worker for
- * the rest of a UTC day past 100,000 requests (00:00 UTC = 05:30 India time). PURE.
+ * R-519: the week's (R-1396: or today's) Cloudflare free-limit alert as a Needs you line (or null). The free plan stops every
+ * Worker for the rest of a UTC day past 100,000 requests (00:00 UTC = 05:30 India time). `blind`: HQ cannot read the count. PURE.
  */
 export function usageLine(a) {
+  if (a && a.blind) {
+    const since = when(a.since);
+    return {
+      key: 'usage',
+      n: 1,
+      words: `Cloudflare free limit: HQ cannot read today's count${since ? ` since ${since}` : ', because its key is missing'}. You would not hear that the limit is near. Ask Claude to look at it now.`,
+      href: '#system',
+    };
+  }
   if (!a || !(Number(a.level) > 0)) return null;
   const n = (v) => Math.round(Number(v) || 0).toLocaleString('en-IN');
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(a.day || ''))
@@ -1272,6 +1284,45 @@ export function aiCostRows(cost) {
       name,
       words: c[key] ? `about ${rupeesExact(c[key].rupees)}, ${count(c[key].calls, one)}${c[key].failed ? `, ${c[key].failed} failed` : ''}` : 'could not be read right now',
     })),
+  };
+}
+
+/**
+ * R-1405, R-1409: the card "Plus for life" on System, from /api/system plusLife; null when HQ could not read it. `lines` = the
+ * places, `limit` = the form for the most gifts of each phone type. A gym server without 0231 has one pool and no limit. PURE.
+ */
+export function plusLifeWords(p) {
+  if (!p || !Number.isFinite(p.places) || !Number.isFinite(p.taken) || typeof p.on !== 'boolean') return null;
+  const pools = Array.isArray(p.pools) && p.pools.length ? p.pools : null;
+  const one = `${p.taken} of ${p.places} places given. ${Math.max(0, p.places - p.taken)} left.`;
+  const switchWords = p.on
+    ? { state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
+      question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.' }
+    : { state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
+      question: pools
+        ? `Start the offer? Members who finish 4 workouts get MettleUp Plus for life. People with a gym plan or pass, and gym staff, cannot get it until that ends: they have Plus from the gym. Free places now: ${pools.map((x) => `${x.free} on ${phoneName(x.phone)}`).join(', ')}.`
+        : `Start the offer? The next members with 4 workouts get MettleUp Plus for life, until ${p.places} places are given.` };
+  return pools ? { lines: poolLines(pools), limit: limitWords(pools), ...switchWords } : { lines: [one], limit: null, ...switchWords };
+}
+const phoneName = (phone) => (phone === 'iphone' ? 'iPhone' : 'Android');
+function poolLines(pools) {
+  const asleep = pools.reduce((n, x) => n + x.asleep, 0);
+  return [
+    ...pools.map((x) => `${phoneName(x.phone)}: ${x.inUse} of ${x.places} places in use, ${x.free} free.`),
+    ...(asleep === 1 ? ['1 gift is paused, because this member now has a gym plan. The place is free for others.'] : []),
+    ...(asleep > 1 ? [`${asleep} gifts are paused, because these members now have a gym plan. Their places are free for others.`] : []),
+    `Gifts given in all: ${pools.map((x) => `${phoneName(x.phone)} ${x.given}${Number.isInteger(x.most) ? ` of ${x.most}` : ''}`.replaceAll(' ', '\u00a0')).join(', ')}.`, // one phone type never breaks over two lines
+  ];
+}
+function limitWords(pools) {
+  // Never under the places that the page and the terms promise (0231 refuses it too).
+  const least = Math.max(1, ...pools.map((x) => Math.max(x.given, x.places)));
+  const now = pools[0].most;
+  return {
+    least, now: Number.isInteger(now) ? now : null, button: 'Change the gift limit', label: 'Most gifts in all, for each phone type',
+    hint: `The same number for Android and iPhone. The smallest number is ${least}.`,
+    save: 'Save the limit', no: 'Cancel', wrong: `Type a whole number from ${least} to 100,000.`,
+    failed: `The limit is not saved. It is still ${now}. Try again.`,
   };
 }
 

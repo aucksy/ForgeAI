@@ -22,6 +22,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import { DESK, NOW, NoSuchFunction, Refusal, addDeskPerson, expectFitsPhone, open, openApp, secondPhone, signIn, startOnlineGym, themeByEvents } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -228,6 +229,7 @@ test('AI questions on the credits: as before until 0078, then the price, who ask
   ];
   await go(page, '/');
   await page.reload();
+  await openTodayRow(page, 'latest');
   const latest = main.getByTestId('latest-alerts');
   await expect(latest).toContainText('Your gym has 8 AI credits left.', { timeout: 15_000 });
   await latest.scrollIntoViewIfNeeded();
@@ -374,6 +376,7 @@ test('R-531 phone: owner and staff ask free; members\' AI answers: the switch, t
   ];
   await go(page, '/');
   await page.reload();
+  await openTodayRow(page, 'latest');
   const latest = main.getByTestId('latest-alerts');
   await expect(latest).toContainText("Members have used this month's AI answers.", { timeout: 15_000 });
   await latest.scrollIntoViewIfNeeded();

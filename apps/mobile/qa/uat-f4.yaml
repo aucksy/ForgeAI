@@ -89,3 +89,5 @@ appId: com.mettleup.app
       visible: "^Workout complete$"
     commands:
       - takeScreenshot: uf-05-full-saved-anyway
+# R-1132 (D-14): one big write while the phone is still full; the log line says what the app calls that error (uat-wp4b.sh reads it).
+- openLink: "mettleup://qa-backup?room=write"

@@ -46,7 +46,10 @@ class Parts(unittest.TestCase):
 
     def test_the_live_only_parts_are_real_parts(self):
         import qa_shards
-        every = qa_shards.whole_round_parts() | {"uat"}
+        # A part in the fence (ALONE_PARTS) is a real part too: u1405logo until its 2 clean runs.
+        sh = (ROOT / "apps/mobile/qa/run-device-qa.sh").read_text(encoding="utf-8")
+        alone = set(re.search(r'^ALONE_PARTS="([^"]*)"', sh, re.M).group(1).split())
+        every = qa_shards.whole_round_parts() | {"uat"} | alone
         self.assertEqual([p for p in O.LIVE_ONLY if p not in every], [])
 
 
@@ -116,6 +119,19 @@ class Wiring(unittest.TestCase):
         self.assertEqual(own, D.want_key("u1140 u704", "owner", own=True))
         self.assertNotEqual(own, D.want_key("u1140 u704", "owner"))
         self.assertEqual(D.run_key("Device QA (partial u704, api 34, profile owner)"), D.want_key("u704", "owner"))
+
+    def test_a_part_that_needs_it_never_starts_without_it(self):
+        """30 Dec 2026: u1405real was started on the live server, where it always goes red."""
+        import contextlib
+        import io
+        import qa_dispatch as D
+        for only in ("u1405real", "u704,u1405real", "U1405REAL noaffected"):
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):  # no token and no network is needed: it stops before both
+                self.assertEqual(D.main(["--ref", "lab/x", "--only", only]), 6, only)
+            self.assertIn("--own-server", said.getvalue())
+        self.assertEqual(D.needs_own_server("u704 br"), [])
+        self.assertEqual(D.needs_own_server(""), [])
 
     def test_a_try_out_uses_it_in_all_three_calls_or_in_none(self):
         jobs = wf("qa-tryout.yml")["jobs"]

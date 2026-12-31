@@ -98,6 +98,8 @@ declare
     'owner_alert_list','owner_alerts_read','owner_alert_opened','owner_alert_remove',
     -- 0076: alerts with the admin app closed (each checks the key first; a browser is saved for that sign-in only; the OWNER changes when the rest come).
     'owner_save_web_push','owner_clear_web_push','owner_web_push_on','owner_alert_settings','owner_save_alert_settings',
+    -- 0230 (F658): the daily alert "a member stopped coming" (each checks the key first; the ids of the gym's own list only; the OWNER sets how often).
+    'owner_stopped_new','owner_save_stopped_alert',
     -- 0095: "Send a test alert". The two owner_ calls check the key first and act only on a browser saved with that very
     -- key (once a minute a browser, 20 an hour a gym). panel_test_alert_shown has no key (the service worker has none):
     -- it only stamps "shown" once on a TEST alert of the last day, found by its random id, and always answers {ok: true}.
@@ -211,7 +213,9 @@ declare
     -- 0143 (R-808): add the caller's own proven number to the caller's own account (auth.uid() only; refuses staff logins).
     'phone_account_link',
     -- 0164 (R-1059, J1/J11): is the caller's proven number already on another account (auth.uid() only; answers yes/no).
-    'member_number_taken'];
+    'member_number_taken',
+    -- 0228 (R-1405): MettleUp Plus for life: the caller's own ask (auth.uid() only; counts the sent workouts, keeps none).
+    'member_plus_life_ask'];
   fails text := ''; checks int := 0; x text; n bigint; t record;
   ga uuid; gb uuid; ka text := 'sec-test-owner-a'; kb text := 'sec-test-owner-b'; km text := 'sec-test-member-a';
   r jsonb; v bigint;
@@ -277,11 +281,44 @@ begin
   end loop;
   checks := checks + 1;
 
-  -- 4e. 0226: the tables of the Gym feed are for the server only.
+  -- 4f. 0229: the buyer code of an account and the limit for Plus checks: for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.plus_buyers', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public.plus_account_waits(uuid)', 'execute')
+       or has_function_privilege(x, 'public.plus_check_start(uuid)', 'execute') then
+      fails := fails || ' 4f:' || x || ' can reach the buyer codes'; end if;
+  end loop;
+  checks := checks + 1;
+
+  -- 4e. 0228, 0231: MettleUp Plus for life. The two tables, the helpers and the HQ functions are for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.plus_life_offer', 'select, insert, update, delete')
+       or has_table_privilege(x, 'public.member_plus_life', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public._plus_life_codes(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_twin(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_counted(jsonb, date)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_given(public.member_plus_life)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_phone()', 'execute')
+       or has_function_privilege(x, 'public._plus_life_gym_plan(public.gym_members, boolean)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_by_gym(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_asleep(text)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_free(text)', 'execute')
+       or has_function_privilege(x, 'public._plus_rows_go_with_copy()', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life()', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life_most(int, text)', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life_set(boolean, text)', 'execute') then
+      fails := fails || ' 4e:' || x || ' can reach Plus for life'; end if;
+  end loop;
+  if has_function_privilege('anon', 'public.member_plus_life_ask(jsonb, boolean)', 'execute')
+     or not has_function_privilege('authenticated', 'public.member_plus_life_ask(jsonb, boolean)', 'execute') then
+    fails := fails || ' 4e:member_plus_life_ask is not for signed-in members only'; end if;
+  checks := checks + 1;
+
+  -- 4g. 0239: the tables of the Gym feed are for the server only.
   foreach x in array array['gym_feed_gyms','gym_feed_people','gym_feed_posts','gym_feed_likes','gym_feed_blocks','gym_feed_stops','gym_feed_reports'] loop
     if has_table_privilege('anon', 'public.' || x, 'select, insert, update, delete')
        or has_table_privilege('authenticated', 'public.' || x, 'select, insert, update, delete') then
-      fails := fails || ' 4e:apps can use ' || x; end if;
+      fails := fails || ' 4g:apps can use ' || x; end if;
   end loop;
   checks := checks + 1;
 

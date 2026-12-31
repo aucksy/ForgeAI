@@ -10,11 +10,11 @@ import { onlyDigits } from '@forgeai/theme';
 import type { CrmSnapshot } from '../data/adapter';
 import type { KeyValueStore } from '../data/local';
 import { lateMembers } from '../logic/collections';
-import { addDays, dateISOFromEpoch, formatDay, type DateISO } from '../logic/dates';
-import { endingSoon } from '../logic/audience';
+import { dateISOFromEpoch, formatDay, type DateISO } from '../logic/dates';
+import { endedRecently, endingSoon } from '../logic/audience';
 import { collectedOn, inTile } from '../logic/homeTiles';
 import { numberHit } from '../logic/members';
-import { buildMemberView } from '../logic/membership';
+import { buildMemberView, endsInDays } from '../logic/membership';
 import type { Paise } from '../logic/money';
 import type { Member, MemberView } from '../types';
 import { takenHere } from '../logic/payments';
@@ -217,7 +217,7 @@ export function branchSummary(
     gymId,
     name,
     active: views.filter((v) => inTile(v, 'active', today)).length,
-    endingSoon: views.filter((v) => endingSoon(v)).length,
+    endingSoon: views.filter((v) => endingSoon(v, today)).length,
     expired: views.filter((v) => v.state === 'expired').length,
     owing: dues.length,
     dueP: dues.reduce((s, d) => s + d.totalP, 0),
@@ -253,14 +253,13 @@ export interface BranchMemberRow {
 
 export type AcrossList = 'ending' | 'expired' | 'owing';
 
-/** Who to call across every branch: plans ending in 7 days (soonest first), expired in the last 30 (newest first), or owing. PURE. */
+/** Who to call across every branch: plans ending in 7 days (soonest first), ended in the last 45 (newest first), or owing. PURE. */
 export function acrossBranches(
   branches: readonly { gymId: string; name: string; snap: CrmSnapshot }[],
   list: AcrossList,
   today: DateISO,
 ): (BranchMemberRow & { dueP: Paise })[] {
   const out: (BranchMemberRow & { dueP: Paise })[] = [];
-  const monthAgo = addDays(today, -30);
   for (const b of branches) {
     const views = branchViews(b.snap, today);
     if (list === 'owing') {
@@ -288,8 +287,8 @@ export function acrossBranches(
       const dueP = 0;
       const keep =
         list === 'ending'
-            ? endingSoon(view)
-            : view.state === 'expired' && view.current !== null && view.current.endsOn >= monthAgo;
+            ? endingSoon(view, today)
+            : endedRecently(view);
       if (keep) out.push({ gymId: b.gymId, branchName: b.name, view, dueP });
     }
   }
@@ -298,7 +297,7 @@ export function acrossBranches(
       ? b.dueP - a.dueP || a.view.member.fullName.localeCompare(b.view.member.fullName)
       : list === 'expired'
         ? (b.view.current?.endsOn ?? '').localeCompare(a.view.current?.endsOn ?? '') || a.view.member.fullName.localeCompare(b.view.member.fullName)
-        : (a.view.daysRemaining ?? 0) - (b.view.daysRemaining ?? 0) || a.view.member.fullName.localeCompare(b.view.member.fullName),
+        : (endsInDays(a.view, today) ?? 0) - (endsInDays(b.view, today) ?? 0) || a.view.member.fullName.localeCompare(b.view.member.fullName),
   );
 }
 

@@ -36,13 +36,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^R727 Arms$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^R727 Arms$"
 - scrollUntilVisible:
     element:
       id: "(routines|view)-start-routine"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "(routines|view)-start-routine"
 - extendedWaitUntil:

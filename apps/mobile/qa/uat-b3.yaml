@@ -4,8 +4,9 @@
 # the database back exactly as it was (tools/uat-root.sh db-restore).
 appId: com.mettleup.app
 ---
+# in-view: the error screen is short, and this note is right under its buttons
 - extendedWaitUntil:
-    visible: 'Keep this file somewhere safe\. If you need help, send it to your gym, who can pass it to MettleUp to open\.'
+    visible: 'Keep this file somewhere safe\. If you need help, write to contact@mettleup\.fit\. Send the file only if MettleUp asks you for it\.'
     timeout: 20000
 - runFlow:
     file: sub-see.yaml

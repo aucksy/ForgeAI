@@ -1,7 +1,7 @@
 name: Quick check
 
 # F614 (owner, 24 Dec 2026): the checks before a push run here, not on the laptop. A push to check/<topic> starts
-# this one job and nothing else (ci.yml leaves check/ out): no phone, no Mac, no build. It runs the laptop's own check,
+# these two jobs and nothing else (ci.yml leaves check/ out): no phone, no Mac, no build. It runs the laptop's own check,
 # scripts/ci/prepush_fast.py, as for a push to land/<topic> (check/lab/<topic>: lab/<topic>; try/ and build/ the same).
 # The laptop hook then lets the same commit go there without a second check. How and why: scripts/ci/quick_check.py.
 #
@@ -70,7 +70,7 @@ jobs:
         if: ${{ !cancelled() && steps.range.outputs.panel == 'true' }}
         working-directory: apps/dashboard
         run: npm test
-      # 27 Dec 2026: the same command as ci.yml, about half a minute. The app's whole unit test set (5 minutes) stays there.
+      # 27 Dec 2026: the same command as ci.yml, about half a minute. The app's unit tests run in the job below.
       - name: Typecheck (member app)
         if: ${{ !cancelled() && steps.range.outputs.app == 'true' }}
         working-directory: apps/mobile
@@ -94,7 +94,54 @@ jobs:
           npm run build
           bash ../../scripts/ci/install_playwright.sh
           npx playwright test $FILES
+      # R-1403, 28 Dec 2026: the pictures of these tests, so one picture of a panel card needs no whole run and no lab/ round
+      # (a lab/ round picks phone tests by the words of the screen).
+      - name: Pictures of the changed browser tests
+        if: ${{ !cancelled() && steps.range.outputs.browser != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-pictures
+          path: apps/dashboard/e2e/.results/uat/*.png
+          if-no-files-found: ignore
+          retention-days: 3
       # Also after a red typecheck, so one run shows every fault; the job stays red.
       - name: The quick checks
         if: ${{ !cancelled() && steps.range.outcome == 'success' }}
         run: python3 scripts/ci/prepush_fast.py --cloud "${GITHUB_REF_NAME#check/}"
+
+  # His yes, 29 Dec 2026 (question 81): all unit tests of the member app, beside the job above, so nobody waits longer. In
+  # December about 40 big checks (8 to 47 minutes each) went red on one such test. It ends in half a minute when the
+  # change can not touch them (prepush_fast.needs_app_tests).
+  app-tests:
+    name: app-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Main and the history
+        id: range
+        run: |
+          main=+refs/heads/main:refs/remotes/origin/main
+          git fetch --quiet --no-tags --depth=200 origin "$GITHUB_SHA" "$main"
+          git fetch --quiet --no-tags --filter=blob:none --unshallow origin "$GITHUB_SHA" "$main"
+          python3 -m pip install --quiet pyyaml
+          tests=$(python3 scripts/ci/prepush_fast.py --cloud-app-tests)
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        if: ${{ steps.range.outputs.tests == 'true' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install JS dependencies
+        if: ${{ steps.range.outputs.tests == 'true' }}
+        run: npm ci
+      - name: Exercise pictures (RepDB, fetched at build time)
+        if: ${{ steps.range.outputs.tests == 'true' }}
+        uses: ./.github/actions/exercise-pictures
+      # The same command as ci.yml.
+      - name: Unit tests (member app)
+        if: ${{ steps.range.outputs.tests == 'true' }}
+        working-directory: apps/mobile
+        run: npm test

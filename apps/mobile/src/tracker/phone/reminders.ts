@@ -255,10 +255,11 @@ export function reminderStampKey(triggers: unknown, body: string, accent: string
 
 /**
  * PURE. The caption under "Workout reminders" (PH-01: never a next time that cannot come; audit
- * H2: never "Set." when setting them failed).
+ * H2: never "Set." when setting them failed). R-1136: `kindOnly`: the phone blocks only the workout reminders.
  */
-export function reminderCaption(o: { on: boolean; blocked: boolean; next: string | null; days: number; failed?: boolean }): string {
+export function reminderCaption(o: { on: boolean; blocked: boolean; next: string | null; days: number; failed?: boolean; kindOnly?: boolean }): string {
   if (!o.on) return 'A quiet reminder on your usual training days, at your usual time.';
+  if (o.blocked && o.kindOnly) return 'This switch is on, but your phone blocks workout reminders, so you will not get any.';
   if (o.blocked) return 'Notifications are off for MettleUp, so no reminder can arrive.';
   if (o.days === 0) return 'Pick at least one day.';
   if (o.failed) return "Couldn't set reminders. Try again.";
@@ -280,6 +281,11 @@ function N(): NotificationsModule | null {
     mod = null;
   }
   return mod;
+}
+
+/** Tests only: a stand-in for expo-notifications (null: none; undefined: look again). */
+export function setRemindersModuleForTest(m: unknown): void {
+  mod = m as NotificationsModule | null | undefined;
 }
 
 async function scheduledIds(n: NotificationsModule): Promise<string[]> {
@@ -322,6 +328,16 @@ export async function remindersBlocked(): Promise<boolean | null> {
     // unknown channel state: the permission decides
   }
   return granted == null ? null : false;
+}
+
+/**
+ * R-1136: WHAT blocks the reminders: 'all' = all of MettleUp's notifications are off, 'kind' = only "Workout
+ * reminders" is off in the phone's settings; null = nothing blocks them, or not known.
+ */
+export async function remindersBlockedBy(): Promise<'all' | 'kind' | null> {
+  if ((await remindersBlocked()) !== true) return null;
+  if (nativeNotificationsEnabled() === false) return 'all';
+  return (await notificationsGranted()) === false ? 'all' : 'kind';
 }
 
 let chain: Promise<unknown> = Promise.resolve();

@@ -23,6 +23,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { WholeWordsText } from '@/components/WholeWordsText';
 import { tap } from '@/lib/haptics';
 import { gymInitial, previewErrorText, type GymPreview } from '@/shop/gym';
+import { memberAccessNow } from '@/plan/memberPlanStore';
 import { apiPreview } from '@/shop/gymApi';
 import { GymNotFoundCard } from '@/shop/GymNotFoundCard';
 import { withSwitch, type SharingChoice } from '@/shop/joinSharing';
@@ -32,7 +33,7 @@ import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { joinAsksWhatsApp, joinFormClosed, keptProof, keptProofEnds, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
+import { joinAsksWhatsApp, joinFormClosed, keptProof, keptProofEnds, numberAsked, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
 import { allBenefitsOn, benefitsSummary, gotNoAnswer, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietRetryMs, joinQuietStack, keptNumberFill, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
@@ -145,7 +146,7 @@ function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
 }
 
 export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified = null, host = 'welcome', route, beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
-  const plus = plusWords(Platform.OS === 'ios');
+  const plus = plusWords(Platform.OS === 'ios', undefined, memberAccessNow().why === 'gift');
   const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
   const number = useGymFirst((s) => s.number);
@@ -227,6 +228,14 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
     // One time for each tap; the boxes are open by then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nameAsk]);
+  // F590: "Use another number" brings this box back empty, with the cursor in it.
+  const askNumber = useGymFirst((s) => s.askNumber);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (!askNumber || here || !numberBox.current) return;
+    numberAsked();
+    numberBox.current.focus();
+  }, [askNumber, here]);
   const terms = useTermsAgreement('join');
   const features = joinFeatures(Platform.OS);
   const keys = features.map((f) => f.key);
@@ -541,6 +550,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
               <WithPadDone screen="join-quiet" testID="join-quiet-done">
                 {(barId) => (
                   <TextInput
+                    ref={numberBox}
                     value={number}
                     editable={!wait}
                     onChangeText={(t) => {

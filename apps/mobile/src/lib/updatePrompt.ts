@@ -158,9 +158,18 @@ export function standInVersion(current: string | null | undefined, behind: numbe
 }
 
 /**
- * How far behind, and the lines to show. The lines count only when they are about the newest version:
- * GitHub, the very version offered; Play (which gives only a build number), any version newer than this
- * app. PURE.
+ * R-1347 (D-76): the version of a build that Google Play offers ("0.87.0" from 87000), by the formula of
+ * android/app/build.gradle. Null = a number that is no release of ours. PURE.
+ */
+export function versionOfPlayBuild(code: number | null | undefined): string | null {
+  if (typeof code !== 'number' || !Number.isInteger(code) || code < 1_000) return null;
+  return `${Math.floor(code / 1_000_000)}.${Math.floor((code % 1_000_000) / 1_000)}.${code % 1_000}`;
+}
+
+/**
+ * How far behind, and the lines to show. The lines count only when they are about the very version that is offered:
+ * the news file is about the newest one on GitHub, and Google Play can still give an older one (R-1347). Only when
+ * Play's build number says no version, any version newer than this app counts. PURE.
  */
 export function newsFor(o: { kind: UpdateKind; version: string | null; current: string | null; news: ReleaseNews | null }): {
   version: string | null;
@@ -168,8 +177,9 @@ export function newsFor(o: { kind: UpdateKind; version: string | null; current: 
   lines: string[];
 } {
   const n = o.news;
-  const fits = n != null && (o.kind === 'github' ? n.version === o.version : isNewer(n.version, o.current));
-  const version = o.kind === 'github' ? o.version : fits ? n.version : null;
+  const known = o.kind === 'github' || o.version != null;
+  const fits = n != null && (known ? n.version === o.version : isNewer(n.version, o.current));
+  const version = known ? o.version : fits ? n.version : null;
   const behind = Math.max(1, versionsBehind(version, o.current));
   return { version, behind, lines: fits ? n.lines : [] };
 }

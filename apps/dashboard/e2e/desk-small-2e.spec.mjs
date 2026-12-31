@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 import qrcode from 'qrcode-generator';
 
 import {
-  DESK, NOW, OWNER, Refusal, TODAY, addDeskPerson, addMember, addPlan, expectFitsPhone, formNext, openApp, openSaleBox, personSteps, secondPhone, see, sell, sheet, signIn, startOnlineGym, tile, wait,
+  DESK, NOW, OWNER, Refusal, TODAY, addDeskPerson, addMember, addPlan, expectFitsPhone, formNext, openApp, openSaleBox, personSteps, secondPhone, see, sell, sheet, signIn, startOnlineGym, tile, wait, openRequests,
 } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -281,6 +281,7 @@ for (const look of LOOKS) {
       },
     });
     await fresh(page, look, '/');
+    await openRequests(page, 'online-join');
     const button = page.locator('[data-testid="join-row"][data-request-row="join-riya"]').getByRole('button').first();
     await see(button, { timeout: 20_000 });
     await button.click();

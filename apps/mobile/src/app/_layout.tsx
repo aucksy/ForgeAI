@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { Stack, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandOpening } from '@/components/BrandOpening';
 import { FeedbackButtonHost } from '@/components/feedback/FeedbackButton';
 import { GymIconOfferHost } from '@/shop/GymIconOffer';
+import { PlusLifeHost } from '@/plan/PlusLifeHost';
 import { RestoreChoiceHost } from '@/components/RestoreChoiceHost';
 import { VerifyPromptHost } from '@/shop/VerifyPromptHost';
 import { LaterNoteHost } from '@/onboarding/components/LaterNoteHost';
@@ -19,10 +20,14 @@ import { KeyboardRoom, useKeyboardFrame } from '@/components/KeyboardRoom';
 import { logScreenCrash, ScreenCrashFallback, ScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SaveProblemBanner } from '@/components/SaveProblemBanner';
 import { ConfirmHost } from '@/components/ui';
+import { NearCheckInHost } from '@/shop/NearCheckInHost';
 import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
-import { screenStrip } from '@/lib/feedbackButton';
+import { buttonRestsOn, screenStrip } from '@/lib/feedbackButton';
 import { bottomHeldBelow } from '@/lib/screenBottom';
+import { PageFillContext, usePageFillState } from '@/components/ui/PageFill';
+import { TapShield } from '@/components/ui/TapShield';
+import { PageFront } from '@/components/ui/PageFront';
 import { ScreenBottomHeld } from '@/components/ui/Screen';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { reportCaught } from '@/lib/reportCaught';
@@ -371,13 +376,17 @@ function ButtonStrip({ routeName, children }: { routeName: string; children: Rea
   const insets = useSafeAreaInsets();
   const enabled = useFeedbackButton((s) => s.loaded && s.enabled);
   const keyboardOpen = useKeyboardFrame() != null;
-  const strip = screenStrip({ routeName, enabled, keyboardOpen, insetBottom: insets.bottom });
+  // R-1410: a page that scrolls to the bottom has no strip under it; its own list keeps the room at its end.
+  const fill = usePageFillState(buttonRestsOn({ routeName, enabled }));
+  const strip = screenStrip({ routeName, enabled, keyboardOpen, insetBottom: insets.bottom, fills: fill.fills });
   // R-934: the screen's page frame learns whether the strip (or the tab bar) already holds the phone's bottom bar, so
   // its last row clears the bar exactly once. The wrapper never changes shape; only the value flips.
   return (
     <ScreenBottomHeld.Provider value={bottomHeldBelow({ strip, routeName })}>
       <View style={{ flex: 1, backgroundColor: color.bg }}>
-        <View style={{ flex: 1 }}>{children}</View>
+        <View style={{ flex: 1 }}>
+          <PageFillContext.Provider value={fill}>{children}</PageFillContext.Provider>
+        </View>
         {strip > 0 ? <View testID="feedback-strip" pointerEvents="none" style={{ height: strip }} /> : null}
       </View>
     </ScreenBottomHeld.Provider>
@@ -387,7 +396,9 @@ function ButtonStrip({ routeName, children }: { routeName: string; children: Rea
 /** Every screen of the navigator gets its own boundary: one crash never closes the app. */
 const screenLayout = ({ children, route }: { children: ReactElement; route: { name: string } }) => (
   <ScreenErrorBoundary>
-    <ButtonStrip routeName={route.name}>{children}</ButtonStrip>
+    <PageFront>
+      <ButtonStrip routeName={route.name}>{children}</ButtonStrip>
+    </PageFront>
   </ScreenErrorBoundary>
 );
 
@@ -419,6 +430,8 @@ export default function RootLayout() {
   const epoch = useGymTheme((s) => s.epoch);
   const themeReady = useGymTheme((s) => s.ready);
   const opening = useGymTheme((s) => s.opening);
+  // R-1405: the 600 ms start step below has opened what waited; before it, no page opens over the tabs by itself.
+  const [startStepDone, setStartStepDone] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -509,6 +522,10 @@ export default function RootLayout() {
     void import('@/shop/talkReplyAlerts')
       .then((m) => m.followTalkCount())
       .catch((e: unknown) => console.warn('[ForgeErr] gym reply pop-up: could not follow the count', e));
+    // R-1208: check-in by location (it asks for nothing by itself).
+    void import('@/shop/nearCheckInRun')
+      .then((m) => m.startNearCheckIn())
+      .catch((e: unknown) => console.warn('[ForgeErr] near check-in: could not start', e));
   }, [ready, status]);
   // R-630: an unfinished under-18 delete runs again; an age under 18 from before the update gets the sheet once.
   useEffect(() => {
@@ -644,9 +661,11 @@ export default function RootLayout() {
     // R-1081 owner bug 21 Dec: the gym link's name fills an empty Profile gym name, so the server copy carries the gym
     // and a sign-in on a new phone opens "Welcome back" with the verify step (D33). Again whenever the link changes.
     const gymName = (): string | null => useGymShop.getState().link?.gymName ?? null;
-    void applyGymName(deviceGymNameDeps(gymName));
+    const member = (): string | null => useGymShop.getState().link?.memberId ?? null;
+    void applyGymName(deviceGymNameDeps(gymName, member));
     return useGymShop.subscribe((s, prev) => {
-      if (s.link?.gymName !== prev.link?.gymName && !useOnboarding.getState().demo) void applyGymName(deviceGymNameDeps(gymName));
+      const changed = s.link?.gymName !== prev.link?.gymName || s.link?.memberId !== prev.link?.memberId;
+      if (changed && !useOnboarding.getState().demo) void applyGymName(deviceGymNameDeps(gymName, member));
     });
   }, [status]);
   // R-917 / R-912: Play's referrer at EVERY start (welcome or set up), once per run (readPlayReferrer).
@@ -766,10 +785,14 @@ export default function RootLayout() {
               });
             });
         });
-      }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e));
+      }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e))
+        .finally(() => {
+          if (live) setStartStepDone(true);
+        });
     }, 600);
     return () => {
       live = false;
+      setStartStepDone(false);
       clearTimeout(t);
     };
   }, [status]);
@@ -779,6 +802,8 @@ export default function RootLayout() {
       <PathNote />
       <RootFrame key={epoch} ready={ready} status={status} gate={gate} upView={upView} />
       {ready && opening ? <BrandOpening key={opening.id} opening={opening} onDone={dismissOpening} /> : null}
+      {/* R-1405: "MettleUp Plus is yours.", when the gift came anywhere but on the finish page. Before the gym logo offer. */}
+      {appOpen ? <PlusLifeHost setUp={status === 'ready'} started={startStepDone} /> : null}
       {/* R-77: after a join, once the welcome has gone, the gym's home-screen icon is offered. */}
       {appOpen ? <GymIconOfferHost /> : null}
       {/* R-680: "We found your saved workouts" after a sign-in on an empty phone; outside RootFrame so it stays
@@ -842,24 +867,29 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
       <StatusBar style={bar} />
       <KeyboardRoom>
-        <Stack
-          screenLayout={screenLayout}
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: color.bg },
-            animation: 'fade_from_bottom',
-          }}
-        >
-          {/* R-715: no edge swipe-back where it would skip the screen's own "are you sure" (iPhone; Android has none). */}
-          {NO_SWIPE_BACK.map((name) => (
-            <Stack.Screen key={name} name={name} options={{ gestureEnabled: false }} />
-          ))}
-        </Stack>
+        {/* R-1353: a quick second tap on a pop-up never reaches the page behind it. */}
+        <TapShield>
+          <Stack
+            screenLayout={screenLayout}
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: color.bg },
+              animation: 'fade_from_bottom',
+            }}
+          >
+            {/* R-715: no edge swipe-back where it would skip the screen's own "are you sure" (iPhone; Android has none). */}
+            {NO_SWIPE_BACK.map((name) => (
+              <Stack.Screen key={name} name={name} options={{ gestureEnabled: false }} />
+            ))}
+          </Stack>
+        </TapShield>
         <WorkoutPresenceHost />
         {/* R-149: the floating feedback button (testers, from 2 Nov) and its sheet, on every screen. */}
         <FeedbackButtonHost />
         {/* The app's own "Are you sure?" sheet (askConfirm) — mounted once, above every screen. */}
         <ConfirmHost />
+        {/* R-1208: the sheet of check-in by location, before the phone's own question. */}
+        <NearCheckInHost />
         {/* A failed save (e.g. phone storage full) is shown on every screen of the app. */}
         <SaveProblemBanner />
       </KeyboardRoom>

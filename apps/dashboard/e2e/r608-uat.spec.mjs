@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, expectNothingPastScreen, openApp, sell, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, expectNothingPastScreen, openApp, sell, startOnlineGym, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -76,6 +76,7 @@ async function gymWithBirthdays(page, on) {
   await go(page, '/');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
+  await openTodayRow(page, 'ai');
   return server;
 }
 
