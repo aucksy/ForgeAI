@@ -251,7 +251,7 @@ test('PAGE_AI off (today): no chat box on the page and both chat addresses are "
   const ownerOff = await (await host(new Request(`https://join.mettleup.fit/${RAW.slug}`), ON(), fakeServer({ page: { ...RAW, aiHelper: false } }), fakeNet())).text();
   assert.doesNotMatch(ownerOff, /id="chat-form"/);
   assert.doesNotMatch(renderGymPage(PAGE, { nowMs: NOW.getTime() }), /id="chat-form"/);
-  assert.deepEqual(await switchesAnswer(ON()).json(), { gymPages: true, joinPay: false, aiCharge: false, pageAi: true });
+  assert.deepEqual(await switchesAnswer(ON()).json(), { gymPages: true, joinPay: false, aiCharge: false, pageAi: true, newApp: false });
   assert.equal((await switchesAnswer(ON({ GYM_PAGES: 'off' })).json()).pageAi, false);
 }));
 
