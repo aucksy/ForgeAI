@@ -63,13 +63,25 @@ Two fresh readers, 31 Dec 2026. They saw only the plan and the code.
 | - | A replace on a future day? | No: today or earlier |
 | - | The question again on "Change"? | Only when the number changed |
 
-## D3, second version (31 Dec 2026, after MAIN gave D3 back)
-MAIN: a wrong workout that is deleted the next day must leave at once; the count may stay only when the phone is new. Done with a mark (design D3). The first version, with the sums on every push, is gone. The points 2 of the two looks above speak about that first version.
-**The case that breaks the mark:** an Android phone set up from Google's backup. The key and the workouts are both in the backup, so the phone comes with the SAME key and with the workouts up to the night of the backup. No join runs, and the server sees no new moment. Example: 9 workouts, backup on Monday night, one workout on Tuesday, new phone on Wednesday: the phone sends 8, the count goes to 8.
-Signs that were looked at and are not good enough:
+## D3, changed (31 Dec 2026, after MAIN gave D3 back)
+MAIN: a wrong workout that is deleted the next day must leave at once; the count may stay only when the phone is new. The first version (sums on every push) is gone. The points 1 and 2 of the looks above speak about it.
+The second version set one mark with a date on the member, and compared sums. A fresh reader (goldfish-critic, only this point, 31 Dec 13:55) broke it:
+| # | Point | Answer |
+| --- | --- | --- |
+| 1 | SERIOUS: a workout of the day of the change fills the sum, the mark goes, an old day is deleted: a winner loses the prize | Right. No sums any more: each day has its own kept number |
+| 2 | SERIOUS: a push and a join at the same moment can erase the mark, or lock each other | Right. The push takes the member's row first and looks at the key again |
+| 3 | A workout made on the new phone counts two times when its date changes; after a join by number the new phone's own days are frozen | Right. Only the numbers of the old phone are kept. Test: 5new, 5newMoved, 5newDeleted, 5join |
+| 4 | The kg of a kept day can fall | Right. The higher kg stays while the kept number stands. Test 5half |
+| 5 | A workout of today-30 can not be deleted any more | Right. The server deletes from today-30. Test 5edge |
+| 6 | Two ways without a mark: the owner removes a duplicate; a proof in a paused gym | Named as limits in D3 |
+| 7 | Four sentences did not agree with the code | Repaired: D22, the impact row, the spec, the help article |
+| 8 | The tests miss the real way | Right. 0151 now joins for real, signed in, and sends with the new key |
+| 9 | 0189 or 0217 run again would take the line out | Right. A line in the header, a clear first check for 0217, and a read after the live step |
+**The case that no server rule can see:** a phone set up from its own backup (Android with Google). The key and the workouts are both in the backup, so the phone comes with the SAME key and with the workouts up to the night of the backup. No join runs. Example: 9 workouts, backup on Monday night, one workout on Tuesday, new phone on Wednesday: the phone sends 9 without Tuesday's, the count goes from 10 to 9. (An iPhone: not tested; when its backup has the key too, it is the same case.)
+Signs that were looked at and are not good enough (the reader agrees):
 | Sign | Why not |
 | --- | --- |
-| A new address for pop-ups (member_push_tokens) | On a new phone the app gets it only after the member allows notifications. The days are sent before that |
+| A new address for pop-ups (member_push_tokens) | On a new phone the app gets it only after the member allows notifications. The days are sent before that. It can also change on the same phone |
 | The newest days are missing | The same picture as a member who deletes the newest workout: exactly the case that must work at once |
-| A number of the install, sent by the app | Needs a new app version. A good idea for step 2: then this case is closed too |
-Decision: no exception. The phone is the truth here, as today, and nothing gets worse than today. The member can add the missing workout again in the app, and the owner can give days by hand. So his Yes for the live step names no change of R-133.
+| A number of the install, sent by the app | Needs a new app version: step 2 |
+Decision (accepted by MAIN, 31 Dec 2026): no exception. The phone is the truth here, as today, and nothing gets worse than today. The member can add the missing workout again in the app, and the owner can give days by hand. So his Yes for the live step names no change of R-133.

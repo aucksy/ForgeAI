@@ -47,6 +47,8 @@ const ALLOWED: readonly (readonly [file: string, text: string, why: string])[] =
   ['crm/assistant/ui/VoiceSheet.tsx', '{n} seconds', 'MAX_CLIP_SECONDS'],
   ['crm/data/local.ts', '${days} days', 'the stored note format "+N days (reason)", read back by extensionLine; the page shows it through historyLine'],
   ['crm/logic/challenges.ts', '{n} days', 'L.aheadMax, a fixed limit'],
+  ['crm/logic/challenges.ts', '{n} days', 'pastDays of the server (21), a fixed limit'],
+  ['crm/logic/challenges.ts', '{days} days', 'said only for a length of 7 days or more (daysOk)'],
   ['crm/logic/challenges.ts', '{max} days', 'L.daysMax, a fixed limit'],
   ['crm/logic/dates.ts', '${days} days', 'describeSpan: 2 to 13 days (0 and 1 are today/tomorrow/yesterday)'],
   ['crm/logic/dates.ts', '${Math.round(days / 7)} weeks', 'describeSpan: 14 to 59 days = 2 weeks or more'],
@@ -92,6 +94,8 @@ const ALLOWED: readonly (readonly [file: string, text: string, why: string])[] =
   ['crm/ui/TodayNeeds.tsx', '{n} plans', '`one` is set for a single plan: "Ravi Kumar: plan ends today"'],
   ['crm/ui/forms/ExtendMembershipSheet.tsx', '${d} days', 'QUICK_DAYS 7 / 15 / 30'],
   ['crm/ui/forms/SellMembershipSheet.tsx', '{n} days', 'DESK_BACKDATE_DAYS (31), a fixed limit'],
+  ['crm/ui/screens/Challenges.tsx', '{days} days', 'the days of a form without a fault: 7 or more'],
+  ['crm/ui/screens/Challenges.tsx', '{n} days', 'pastDays of the server (21), a fixed limit'],
   ['crm/ui/screens/Today.tsx', '{days} days', 'WINBACK_WINDOW_DAYS'],
   ['crm/ui/screens/Trainers.tsx', '${l} minutes', 'LENGTHS, class lengths of 30 minutes or more'],
 ];

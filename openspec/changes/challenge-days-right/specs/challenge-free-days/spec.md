@@ -41,15 +41,23 @@ The count of a member SHALL NOT go down because a new install took over the entr
 - THEN the count is still 9 or more
 
 #### Scenario: a wrong workout made on the new phone
-- WHEN a member deletes a workout that was made after the day of the change to the new phone
-- THEN it leaves the count at the next look
+- WHEN a member deletes a workout that the new phone made, or gives it another date
+- THEN it leaves the count, or counts one time, at the next look
+
+#### Scenario: a workout on the day of the change
+- WHEN 11 of 12 old workouts are back on the new phone and the member trains on the day of the change
+- THEN the missing old workout still counts
+
+#### Scenario: a push and a join at the same moment
+- WHEN the new phone sends its days while its number is being verified
+- THEN the old numbers stay
 
 #### Scenario: the same workouts on the new phone
 - WHEN the new phone has the old workouts back and sends them
-- THEN no workout counts two times, and from then on this phone is the truth
+- THEN no workout counts two times, and from then on these days follow this phone
 
 #### Scenario: a workout deleted on a later day
-- WHEN a member deletes a workout of an earlier day on the same phone
+- WHEN a member deletes a workout of an earlier day on the phone that logged it
 - THEN it leaves the challenge and the leaderboard at the next look, as before this change
 
 #### Scenario: a workout deleted on the same day
@@ -68,8 +76,8 @@ The count of a member SHALL NOT go down because a new install took over the entr
 - WHEN the member joins on the new phone while the gym is paused, and the gym is on again later
 - THEN the count is as before
 
-#### Scenario: known limit: a new Android phone from a backup
-- WHEN Google sets up a new phone from a backup, and the workouts made after the backup are not on it
+#### Scenario: known limit: a phone set up from its own backup
+- WHEN a new phone is set up from a backup that has the key of the entry (Android with Google), and the workouts made after the backup are not on it
 - THEN these workouts leave the count until the phone has them again, as before this change
 
 ### Requirement: One person wins one time

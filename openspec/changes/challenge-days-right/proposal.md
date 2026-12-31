@@ -76,7 +76,7 @@ What: free days of a challenge were built in four steps (0037, 0047, 0048, 0223)
 | --- | --- | --- |
 | The owner says Give or Skip for each winner; only the owner | R-287, 0048 | Kept |
 | Everyone who reaches the goal wins | R-133, 0037 | **Changed for pass members only** (repair order, 31 Dec 2026): his Yes for the live step names it |
-| A deleted workout leaves the leaderboard too | R-133 | Kept. Only while a new phone has fewer workouts than the gym has, the days from before that phone stay (D3) |
+| A deleted workout leaves the leaderboard too | R-133 | Kept. Only the numbers of an OLD phone stay, until the new phone has the same workouts (D3) |
 | First name and initial only when switched on | R-133, 0037 | Kept |
 | A visit counts one time a day, any way of check-in | 27 Dec 2026, 0223 | Kept: visits are not touched |
 | One challenge at a time | R-561 | Kept |

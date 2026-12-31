@@ -48,6 +48,7 @@ do $$
 declare
   g uuid; g2 uuid; g3 uuid; s uuid; own constant text := 't236-owner'; desk constant text := 't236-desk'; own2 constant text := 't236-owner2'; own3 constant text := 't236-owner3';
   td date := (now() at time zone 'Asia/Kolkata')::date;
+  c4row public.gym_challenges;
   fails text := ''; checks int := 0; r jsonb; q jsonb; c1 uuid; c2 uuid; c3 uuid; c4 uuid; n int; ms numeric; t0 timestamptz;
   asha uuid; bina uuid; late uuid; p1 uuid; p2 uuid; dad uuid; kid uuid; old1 uuid; new1 uuid; h1 uuid; h2 uuid;
   pass uuid; both_ uuid; mark uuid; ended uuid; k uuid; def text;
@@ -258,44 +259,48 @@ begin
   -- The same phone is the truth (R-133): a workout deleted on a later day leaves at once, and a wrong weight goes down.
   perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[3,1,10],[1,1,10],[0,1,10]]');
   checks := checks + 1; fails := fails || pg_temp.t236_is('5deleted', pg_temp.t236_days(k) || '/' || (select trim_scale(kg)::text from public.gym_member_days where member_id = k and day = td - 7), '9:1 7:1 3:1 1:1 0:1/50');
-  -- A new install 2 days ago: no day up to that day goes down. A day after it follows the phone.
+  -- A new phone with nothing but one workout of this day: nothing goes down, also not when that workout fills the number of an old one.
   perform public._member_fresh_install(k);
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5mark', (select (new_phone_at is not null) || '/' || show_name from public.gym_member_board where member_id = k), 'true/false');
-  update public.gym_member_board set new_phone_at = new_phone_at - interval '2 days' where member_id = k;
-  perform pg_temp.t236_push('t236-push', '[[1,2,10],[0,1,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5newPhone', pg_temp.t236_days(k), '9:1 7:1 3:1 1:2 0:1');
-  perform pg_temp.t236_push('t236-push', '[[7,1,20],[0,1,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5afterMark', pg_temp.t236_days(k) || '/' || (select trim_scale(kg)::text from public.gym_member_days where member_id = k and day = td - 7) || '/' || (select new_phone_at is not null from public.gym_member_board where member_id = k), '9:1 7:1 3:1 0:1/50/true');
-  -- The phone has the old workouts back, one of them on another day: its days are the truth and the mark goes. No workout counts two times.
-  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[4,1,10],[0,1,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5back', pg_temp.t236_days(k) || '/' || (select new_phone_at is null from public.gym_member_board where member_id = k), '9:1 7:1 4:1 0:1/true');
-  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[0,1,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5again', pg_temp.t236_days(k), '9:1 7:1 0:1');
-  -- The first push 1 second after the new install is not skipped, and a workout of that day stays.
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5kept', (select string_agg(kept_workouts || '/' || trim_scale(kept_kg), ' ' order by day) from public.gym_member_days where member_id = k), '1/10 1/50 1/10 1/10 1/10');
+  perform pg_temp.t236_push('t236-push', '[[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5newPhone', pg_temp.t236_days(k) || '/' || (select count(kept_workouts) from public.gym_member_days where member_id = k), '9:1 7:1 3:1 1:1 0:1/4');
+  -- A workout made on the new phone gets another date: it counts one time. Deleted: it leaves.
+  perform pg_temp.t236_push('t236-push', '[[2,1,10],[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5new', pg_temp.t236_days(k), '9:1 7:1 3:1 2:1 1:1 0:1');
+  perform pg_temp.t236_push('t236-push', '[[4,1,10],[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5newMoved', pg_temp.t236_days(k), '9:1 7:1 4:1 3:1 1:1 0:1');
+  perform pg_temp.t236_push('t236-push', '[]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5newDeleted', pg_temp.t236_days(k), '9:1 7:1 3:1 1:1');
+  -- The phone has the old workouts back: no workout counts two times, nothing is kept any more, and the phone is the truth again.
+  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[3,1,10],[1,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5back', pg_temp.t236_days(k) || '/' || (select count(kept_workouts) from public.gym_member_days where member_id = k), '9:1 7:1 3:1 1:1/0');
+  perform pg_temp.t236_push('t236-push', '[[9,2,100],[7,1,50]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5again', pg_temp.t236_days(k), '9:2 7:1');
+  -- Two workouts of one day, and the new phone has one of them: two, with the higher kg. A second new phone changes nothing.
   perform public._member_fresh_install(k);
-  perform public.member_board_push('t236-push', '[]'::jsonb, false);
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5sameDay', pg_temp.t236_days(k) || '/' || (select updated_at = now() from public.gym_member_board where member_id = k), '9:1 7:1 0:1/true');
-  -- A mark of more than 30 days ago protects nothing and goes.
-  update public.gym_member_board set new_phone_at = now() - interval '31 days' where member_id = k;
-  perform pg_temp.t236_push('t236-push', '[[9,1,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5oldMark', pg_temp.t236_days(k) || '/' || (select new_phone_at is null from public.gym_member_board where member_id = k), '9:1/true');
-  -- The whole way of a member: signed in, 9:1 7:1 5:1, joins again on a new phone that has nothing. The gym can be paused at that moment.
-  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[5,1,10]]');
+  perform pg_temp.t236_push('t236-push', '[[9,1,60]]');
+  perform public._member_fresh_install(k);
+  perform pg_temp.t236_push('t236-push', '[]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5half', pg_temp.t236_days(k) || '/' || (select trim_scale(kg)::text from public.gym_member_days where member_id = k and day = td - 9), '9:2 7:1/100');
+  -- The gym is paused at the moment of the new install.
+  perform pg_temp.t236_push('t236-push', '[[9,2,100],[7,1,50]]');
   perform set_config('forgeai.hq', 'on', true); update public.gyms set status = 'suspended' where gym_id = g2; perform set_config('forgeai.hq', 'off', true);
   perform public._member_fresh_install(k);
   perform set_config('forgeai.hq', 'on', true); update public.gyms set status = 'active' where gym_id = g2; perform set_config('forgeai.hq', 'off', true);
   perform pg_temp.t236_push('t236-push', '[]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5paused', pg_temp.t236_days(k), '9:1 7:1 5:1');
-  -- Two entries join: the days of the old one are there, and the first look of the new phone keeps them.
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5paused', pg_temp.t236_days(k), '9:2 7:1');
+  -- The phone sends 31 days. A workout deleted on the first of them leaves; the day before it is never touched.
+  perform pg_temp.t236_push('t236-push', '[[31,1,1],[30,1,1],[9,2,100],[7,1,50]]');
+  perform pg_temp.t236_push('t236-push', '[[9,2,100],[7,1,50]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5edge', pg_temp.t236_days(k), '31:1 9:2 7:1');
+  delete from public.gym_member_days where member_id = k and day = td - 31;
+  -- Two entries join: the days of the old one are kept, the own days of the new phone follow the phone.
   p1 := pg_temp.t236_member(g2, 't236-join', 'Kiran Pal', null, null);
-  perform pg_temp.t236_push('t236-join', '[[4,2,10]]');
+  perform pg_temp.t236_push('t236-join', '[[9,1,5],[4,2,10]]');
   perform public._member_join_into(k, p1);
-  perform pg_temp.t236_push('t236-join', '[[4,2,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5joined', pg_temp.t236_days(p1) || '/' || (select show_name from public.gym_member_board where member_id = p1), '9:1 7:1 5:1 4:2/false');
-  -- A new install of a member without any day: no mark.
-  k := pg_temp.t236_member(g2, 't236-none', 'Nila Sen', null, null);
-  perform public._member_fresh_install(k);
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5noDays', (select count(*)::text from public.gym_member_board where member_id = k), '0');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5join', pg_temp.t236_days(p1) || '/' || (select string_agg(coalesce(kept_workouts::text, '-'), ' ' order by day) from public.gym_member_days where member_id = p1), '9:2 7:1 4:2/2 1 -');
+  perform pg_temp.t236_push('t236-join', '[[4,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5joined', pg_temp.t236_days(p1), '9:2 7:1 4:1');
   -- The clean-up of 62 days still takes a day that no phone sends any more.
   insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (g2, p1, td - 70, 1, 1);
   delete from public.gym_board_meta where gym_id = g2;
@@ -319,10 +324,22 @@ begin
   insert into public.gym_member_days(gym_id, member_id, day, workouts, kg)
     select g3, m.member_id, td - k2, 1, 10 from public.gym_members m, generate_series(1, 12) k2 where m.gym_id = g3;
   insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g3, 'Big', 'workouts', 12, td - 12, td + 5, 7) returning id into c4;
+  -- As the live database does by itself after many new rows: count them, so the plans fit the size.
+  analyze public.crm_records; analyze public.gym_members; analyze public.gym_member_days;
   t0 := clock_timestamp(); q := public.member_board('t236-big-500')->'challenge'; ms := extract(epoch from clock_timestamp() - t0) * 1000;
   checks := checks + 2; fails := fails || pg_temp.t236_is('7look', q->>'myValue', '12') || case when ms < 300 then '' else ' 7slowLook:' || round(ms) end;
   t0 := clock_timestamp(); r := public.owner_challenges(own3)->'challenges'->0; ms := extract(epoch from clock_timestamp() - t0) * 1000;
   checks := checks + 2; fails := fails || pg_temp.t236_is('7owner', (r->>'entrants') || '/' || jsonb_array_length(r->'hitters'), '1000/1000') || case when ms < 1500 then '' else ' 7slowOwner:' || round(ms) end;
+  -- Too slow somewhere: say which part (ms): the ranking (0037), one person, all persons, the winners, one look at the free days.
+  if fails like '%7slow%' then
+    select * into c4row from public.gym_challenges where id = c4;
+    t0 := clock_timestamp(); perform public._board_top(g3, 'kg', null, false); fails := fails || ' [top ' || round(extract(epoch from clock_timestamp() - t0) * 1000);
+    select member_id into p1 from public.gym_members where gym_id = g3 limit 1;
+    t0 := clock_timestamp(); perform * from public._challenge_people(g3, td - 12, td + 5, p1); fails := fails || ' one ' || round(extract(epoch from clock_timestamp() - t0) * 1000);
+    t0 := clock_timestamp(); perform * from public._challenge_people(g3, td - 12, td + 5, null); fails := fails || ' all ' || round(extract(epoch from clock_timestamp() - t0) * 1000);
+    t0 := clock_timestamp(); perform * from public._challenge_hitters(c4row); fails := fails || ' winners ' || round(extract(epoch from clock_timestamp() - t0) * 1000);
+    t0 := clock_timestamp(); perform public._challenge_can_add(c4row, p1); fails := fails || ' canAdd ' || round(extract(epoch from clock_timestamp() - t0) * 1000) || ']';
+  end if;
   update public.gym_challenges set goal = 13, ends_on = td - 1 where id = c4;
   update public.gym_member_days d set workouts = 2 from public.gym_members m where m.member_id = d.member_id and m.gym_id = g3 and d.day = td - 1 and m.roster_id in (select 'b-' || i from generate_series(1, 50) i);
   perform public.owner_challenges(own3);

@@ -157,7 +157,7 @@ begin
     (select jsonb_agg(jsonb_build_object('d', to_char(td - n, 'YYYY-MM-DD'), 'w', 1, 'kg', 1)) from generate_series(0, 39) n))), 'ok');
   checks := checks + 1; fails := fails || pg_temp.t37_is('3noshow', pg_temp.t37_run(format('select pg_temp.t37_push(%L, ''[]''::jsonb, null)', kzoya)), 'INVALID');
   checks := checks + 1; fails := fails || pg_temp.t37_is('3kept', (select count(*)::text from public.gym_member_days where member_id = mz), '32');
-  delete from public.gym_member_days where member_id = mz;  -- 0236: no push deletes a day of more than 29 days ago
+  delete from public.gym_member_days where member_id = mz;  -- 0236: no push deletes a day of more than 30 days ago
 
   -- 4. Names: opt-in. "Rahul S.", one word as it is, the LAST word's initial, otherwise 'A member'.
   perform pg_temp.t37_push(krahul, jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 1, 'kg', 500)), true);

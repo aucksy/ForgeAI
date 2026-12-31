@@ -819,7 +819,7 @@ export const ALL_HELP_ARTICLES = [
       'If your gym runs a challenge, you see it in the Gym tab, under "Ranking", with your count and the last day. ' +
       'Only workouts that reach your gym before 12 noon on the day after the last day count. So open the app with internet after your last workout. ' +
       'Did you reach the goal? Your gym then checks the winners and gives the reward. ' +
-      'New phone? Use the same mobile number in the app, and your count stays. ' +
+      'New phone? Sign in with the same account, or verify the same mobile number with WhatsApp, and your count stays. ' +
       'If you come with a pass (Fitpass, Cult), you can take part, but the free days are only for members with a gym membership.',
   },
   {

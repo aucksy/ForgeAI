@@ -65,6 +65,7 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
 
   await show(page, { ...PHONE, path: '/' });
   const job = main(page).getByTestId('needs-you-winners');
+  await main(page).getByTestId('needs-show-more').click({ timeout: 15_000 }); // Today shows 3 lines, the rest a tap later
   await see(job, { timeout: 15_000 });
   await expect(job).toContainText('3 challenge winners to check');
   await shot(page, 'today-phone-dark', job);
@@ -129,9 +130,9 @@ test('Give all leaves out who got days by hand; "No" gives them; without the rec
   await shot(page, 'list-computer', all);
 
   // The records can not be read: the owner is told, and nobody gets a day.
-  await page.route(/\/rpc\/crm_pull/, (route) => route.abort());
+  await page.route(/\/rpc\/crm_pull/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }));
   await all.click();
-  await see(page.locator('[data-floating="toast"]').filter({ hasText: /internet/i }), { timeout: 60_000 });
+  await see(page.locator('[data-floating="toast"]').filter({ hasText: /try again/i }), { timeout: 60_000 });
   expect(st.confirmed).toEqual([]);
   await page.unroute(/\/rpc\/crm_pull/);
   await expect(all).toBeEnabled({ timeout: 30_000 });
@@ -238,6 +239,7 @@ test('Hinglish, light, on a phone', async ({ page }) => {
   const look = { ...PHONE, theme: 'light', lang: 'hinglish' };
   await show(page, { ...look, path: '/' });
   const job = main(page).getByTestId('needs-you-winners');
+  await main(page).getByTestId('needs-show-more').click({ timeout: 15_000 }); // Today shows 3 lines, the rest a tap later
   await see(job, { timeout: 15_000 });
   await expect(job).toContainText('2 challenge winners ko check karna hai');
   await show(page, look);

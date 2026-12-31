@@ -3,7 +3,7 @@
 Nothing heavy on the laptop: every test runs in GitHub Actions. All words are in design.md; copy them letter by letter.
 
 ## 1. Database (supabase)
-- [ ] 1.1 Write `supabase/migrations/0236_challenge_days_right.sql`: header (NOT APPLIED, needs, undo), columns `told_at`, `active_days`, `new_phone_at`; reasons `same_person`, `by_hand` in the check of gym_challenge_hits; kind `challenge_winners` in the check of gym_alerts (the way of 0230). Serves D2, D3, D6, D7, D11.
+- [ ] 1.1 Write `supabase/migrations/0236_challenge_days_right.sql`: header (NOT APPLIED, needs, undo), columns `told_at`, `active_days`, `kept_workouts`, `kept_kg`; reasons `same_person`, `by_hand` in the check of gym_challenge_hits; kind `challenge_winners` in the check of gym_alerts (the way of 0230). Serves D2, D3, D6, D7, D11.
 - [ ] 1.2 In it: `_challenge_people`, and `_challenge_hitters`, `_challenge_value`, `_challenge_entrants` on top of it (D1). Scenarios: two phones in use; the workouts are on two phones; two people on one number.
 - [ ] 1.3 In it: `_board_new_phone`, one line in `_member_fresh_install` and in `_member_join_into`, and `member_board_push` (D3, D4). Every scenario of "A new phone keeps the count", and the first day of a 31-day challenge.
 - [ ] 1.4 In it: `_challenge_settles_at`, `_challenge_results`, and the swaps in `member_board` and `owner_challenges` (D5, D6, `settling`, `days`, `rosterId`, `reward.can`, `offerRuns`).

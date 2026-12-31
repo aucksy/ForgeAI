@@ -282,7 +282,7 @@ describe('words', () => {
   it('plain words for a refusal; null for anything else', () => {
     expect(challengeErrorWords(new Error('OWNER_ONLY'))).toBe('Only the owner can do this.');
     expect(challengeErrorWords({ message: 'OVERLAP' })).toMatch(/already uses some of these days/);
-    expect(challengeErrorWords({ message: 'INVALID' })).toMatch(/could not take this/);
+    expect(challengeErrorWords({ message: 'INVALID' })).toMatch(/^Not saved\. Check each box and try again\./);
     expect(challengeErrorWords(new Error('SUSPENDED'))).toBeNull();
     expect(challengeErrorWords(new Error('timed out'))).toBeNull();
   });
