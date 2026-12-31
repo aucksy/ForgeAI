@@ -109,8 +109,12 @@ appId: com.mettleup.app
           file: ios-sub-open-prompt.yaml
           env:
             WAIT: "^Gym(, New)?$"
+      # TF-651: the step "busy" leaves the page a little down, and then the tabs stand behind the title "Example Gym". The tool
+      # calls them visible there, and each tap hit the title. So the tab counts only when it stands under "Your gym".
       - scrollUntilVisible:
-          element: "^Ranking$"
+          element:
+            text: "^Ranking$"
+            below: "^Your gym$"
           direction: UP
           timeout: 20000
       # The page must stand still: a card that comes in above the tabs moves them away from the tap.
@@ -124,7 +128,9 @@ appId: com.mettleup.app
           times: 4
           commands:
             # in-view: the page stands at its top, with the tabs under the title
-            - tapOn: "^Ranking$"
+            - tapOn:
+                text: "^Ranking$"
+                below: "^Your gym$"
             - waitForAnimationToEnd:
                 timeout: 5000
       - runFlow:

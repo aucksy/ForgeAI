@@ -3175,7 +3175,9 @@ jobs:
           for i in 1 2 3 4 5 6 7 8 9 10; do curl -sf http://127.0.0.1:8787/ > /dev/null && break; sleep 1; done
           bad=0
           for stage in join gym busy ranking workout inbox checkin start; do
-            maestro --device "$UDID" test -e STAGE="$stage" -e CODE=EXGYM7 "$GITHUB_WORKSPACE/apps/mobile/qa/ios-store-gym.yaml" \
+            # TF-651: a second try of a later stage keeps the app and its member: a new install made every stage after it red.
+            keep=1; [ "$stage" = join ] && keep=0
+            KEEP_APP=$keep maestro --device "$UDID" test -e STAGE="$stage" -e CODE=EXGYM7 "$GITHUB_WORKSPACE/apps/mobile/qa/ios-store-gym.yaml" \
               --test-output-dir "$OUT/maestro-store-gym" --debug-output "$OUT/maestro-store-gym" > "$OUT/maestro-store-gym-$stage.log" 2>&1
             rc=$?
             save_tree "ios-store-gym-$stage" $rc
