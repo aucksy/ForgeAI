@@ -1,0 +1,45 @@
+name: Challenge days (try-out)
+# Only on try/challenge-days-db, never landed. F673: the database part alone, on one machine:
+# red without the two files, green with them, then every older database test.
+on:
+  push:
+    branches: ['try/challenge-days-db']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Put the two new files aside
+        run: mkdir -p /tmp/new && mv supabase/migrations/0236_*.sql supabase/migrations/0237_*.sql /tmp/new/
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Without the files, then with them
+        shell: bash
+        run: |
+          set +e; bad=0
+          one() { psql "$DB" -X -q -v ON_ERROR_STOP=1 -f "$1" > /tmp/out.txt 2>&1 || true; }
+          say() { grep -aE "NOTICE|RESULT|ERROR|CONTEXT|line [0-9]+" /tmp/out.txt | cut -c1-900 | tail -25; }
+          T6=supabase/tests/0236_challenge_days_right.sql
+          T7=supabase/tests/0237_challenge_free_numbers.sql
+          for t in $T6 $T7; do one $t; echo "== WITHOUT the files: $t"; say; grep -q "RESULT PASS" /tmp/out.txt && { echo "BAD: green without the files"; bad=1; }; done
+          echo "== apply 0236"; psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/new/0236_*.sql 2>&1 | tail -20; [ "${PIPESTATUS[0]}" = 0 ] || bad=1
+          one $T6; echo "== WITH 0236 only: $T6"; say; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          one $T7; echo "== WITH 0236 only: $T7"; say; grep -q "RESULT PASS" /tmp/out.txt && { echo "BAD: green without 0237"; bad=1; }
+          echo "== apply 0237"; psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/new/0237_*.sql 2>&1 | tail -20; [ "${PIPESTATUS[0]}" = 0 ] || bad=1
+          for t in $T6 $T7; do one $t; echo "== WITH both: $t"; say; grep -q "RESULT PASS" /tmp/out.txt || bad=1; done
+          exit $bad
+      - name: Broken function bodies
+        if: ${{ !cancelled() }}
+        run: supabase db lint --level error --fail-on error
+      - name: Every database test, with both files
+        if: ${{ !cancelled() }}
+        run: DB_URL="$DB" bash scripts/ci/db_checks.sh
