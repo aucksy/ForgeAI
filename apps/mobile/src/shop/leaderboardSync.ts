@@ -52,7 +52,8 @@ const pusher = createBoardPusher({
     const today = todayISO();
     return boardDays(await getLiftedTotalsBetween(boardFromDay(today), today), today);
   },
-  showName: () => usePhonePrefs.getState().showNameOnBoard,
+  // F153: the name never goes with the day totals. Who shares with gym mates stands in the feed's own ranking.
+  showName: () => false,
   namePending: () => usePhonePrefs.getState().boardNamePending,
   clearNamePending: () => usePhonePrefs.getState().setBoardNamePending(false),
   send: async (key, days, showName): Promise<SendResult> => {

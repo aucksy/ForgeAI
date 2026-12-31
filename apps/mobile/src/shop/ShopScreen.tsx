@@ -232,7 +232,6 @@ function GymShop({ link }: { link: GymLink }) {
   });
   const feed = useFeedNow((s) => feedTab(s.view));
   const feedSeen = useFeedNow((s) => s.visited);
-  const challenge = useFeedNow((s) => s.challenge);
   const section = gymSectionShown(open, shopOn, feed);
   const sections = gymSections(shopOn, feed);
   // Seen = the switch, the posts or why it is closed; not a wait or a fault.
@@ -436,7 +435,7 @@ function GymShop({ link }: { link: GymLink }) {
             {/* R-966 (F359): each pull re-reads the plan too (and links a number the desk just added). */}
             <MembershipCard link={link} refreshKey={pulls} />
             {/* F153: the gym's challenge, which stood over the leaderboard. */}
-            <ChallengeCard challenge={challenge} />
+            <ChallengeCard link={link} refreshKey={pulls} />
             {/* R-124: open or closed now, in India time (only once the gym has set its hours). */}
             <GymHoursRow hours={hours} />
             <ReportReady part="hours" ready={hours != null || hoursRead} />

@@ -10,14 +10,16 @@ let answer: unknown = null;
 let calls = 0;
 let totalsFail = false;
 const pushed: unknown[] = [];
+const names: boolean[] = [];
 vi.mock('@/shop/gymApi', () => ({
   apiBoard: async () => {
     calls += 1;
     if (answer instanceof Error) throw answer;
     return answer;
   },
-  apiBoardPush: async (_key: string, days: unknown) => {
+  apiBoardPush: async (_key: string, days: unknown, showName: boolean) => {
     pushed.push(days);
+    names.push(showName);
     return { ok: true, data: true };
   },
 }));
@@ -39,6 +41,7 @@ import { useGymShop } from '@/shop/gymStore';
 import { boardFromRow } from '@/shop/leaderboard';
 import { boardIsLive, ensureBoardRead, onBoardLiveChange, peekBoard, pushBoard, readBoard, resetBoardSyncForTests } from '@/shop/leaderboardSync';
 import { setUnder18Hold } from '@/shop/termsReask';
+import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 const LINK = { memberKey: 'k'.repeat(48), memberId: 'm1', gymId: 'g1', gymName: 'Iron Temple Fitness', joinCode: 'IRON01', name: 'Asha' };
 const BOARD = boardFromRow({ ok: true, gymName: 'Iron Temple', workouts: { top: [{ rank: 1, name: 'A member', value: 3, me: true }], me: { rank: 1, value: 3 } } })!;
@@ -125,6 +128,16 @@ describe('sending the day totals (R-1157)', () => {
     useGymShop.setState({ link: LINK });
     expect(await pushBoard('workout')).toBe('sent');
     expect(pushed).toEqual([[{ d: todayISO(), w: 1, kg: 2400 }]]);
+    useGymShop.setState({ link: null });
+  });
+
+  it('F153: the old name switch is on: the name still goes as false', async () => {
+    useGymShop.setState({ link: LINK });
+    usePhonePrefs.setState({ showNameOnBoard: true });
+    names.length = 0;
+    expect(await pushBoard('workout')).toBe('sent');
+    expect(names).toEqual([false]);
+    usePhonePrefs.setState({ showNameOnBoard: false });
     useGymShop.setState({ link: null });
   });
 
