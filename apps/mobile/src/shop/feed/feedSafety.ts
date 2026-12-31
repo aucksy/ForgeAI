@@ -139,7 +139,7 @@ export async function blockPerson(person: number): Promise<void> {
   if (S().away.some((x) => x.person === person && x.at == null)) return;
   const others = (s: FeedStore) => s.away.filter((x) => x.person !== person);
   useFeedStore.setState((s) => ({ away: [...others(s), { person, at: null }] }));
-  const back = (): void => useFeedStore.setState((s) => ({ away: others(s) }));
+  const back = (): void => void useFeedStore.setState((s) => ({ away: others(s) }));
   let { epoch } = S();
   try {
     const gym = await look();

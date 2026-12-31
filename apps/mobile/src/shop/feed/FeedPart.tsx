@@ -24,7 +24,7 @@ export type FeedView =
   | { kind: 'offline' }
   | { kind: 'failed' }
   | { kind: 'closed'; state: FeedClosedState; wasOn: boolean }
-  | { kind: 'off'; gym: string; count: number; preview: Post | null; photo: string | null; busy: boolean; failed: boolean; /** Off, and the server hears it later: the words for that stand in place of the switch. */ waiting?: boolean }
+  | { kind: 'off'; gym: string; count: number; preview: Post | null; photo: string | null; /** false = "Show my photo" was switched off before: that "no" stands. */ show?: boolean; busy: boolean; failed: boolean; /** Off, and the server hears it later: the words for that stand in place of the switch. */ waiting?: boolean }
   | {
       kind: 'on';
       list: FeedList;
@@ -171,7 +171,7 @@ function Above({ view, around, act, alone, ranking }: { view: FeedView; around: 
       return <FeedClosed state={view.state} wasOn={view.wasOn} figure={around.figure} onAction={act.closed} />;
     case 'off':
       if (view.waiting) return <OffWaiting onGotIt={act.offRead} />;
-      return <ShareSwitchCard ranking={ranking} gym={view.gym} count={view.count} preview={view.preview} around={around} photo={view.photo} busy={view.busy} failed={view.failed} onYes={act.yes} />;
+      return <ShareSwitchCard ranking={ranking} gym={view.gym} count={view.count} preview={view.preview} around={around} photo={view.photo} show={view.show} busy={view.busy} failed={view.failed} onYes={act.yes} />;
     case 'on':
       return (
         <View>

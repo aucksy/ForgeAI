@@ -111,7 +111,7 @@ describe("the prototype's exact words (joinW, ef9e5b51 v1796836800-d909)", () =>
     expect(w.review).toBe('Review benefits');
     expect(w.hide).toBe('Hide benefits');
     expect(w.stay).toBe(
-      'You stay in your gym even if you switch these off. Change them anytime in Settings. Each day your gym gets 2 numbers: how many workouts you did and the kg you lifted. Other members see your name and workouts only if you share with gym mates.',
+      'You stay in your gym even if you switch these off. You can change them anytime in Settings. Your gym always gets 2 numbers each day: how many workouts you did and the total weight you lifted. Other members see your name and workouts only if you share with gym mates.',
     );
     expect(w.notYourGym).toBe('Not your gym? Other ways to start');
     expect(w.button).toBe('Join and verify with WhatsApp');

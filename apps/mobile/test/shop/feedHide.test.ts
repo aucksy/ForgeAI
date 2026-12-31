@@ -7,7 +7,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The row says the time on the phone's own clock: a phone in India, also on a computer with another time zone.
+const zone = process.env.TZ;
+process.env.TZ = 'Asia/Kolkata';
+afterAll(() => {
+  if (zone === undefined) delete process.env.TZ;
+  else process.env.TZ = zone;
+});
 
 interface Own { id: string; day: string; started: number; source: string; name: string; kg: number }
 const h = vi.hoisted(() => ({
@@ -91,7 +99,7 @@ vi.mock('@/tracker/components/TrackerSheet', async () => {
   const { createElement: el } = await import('react');
   return {
     TrackerSheet: (p: { visible: boolean; children: unknown }) => (p.visible ? el('View', null, p.children as never) : null),
-    SheetRow: (p: { label: string; onPress: () => void }) => el('Pressable', { accessibilityLabel: p.label, onPress: p.onPress } as object, el('Text', null, p.label)),
+    SheetRow: (p: { label: string; testID?: string; onPress: () => void }) => el('Pressable', { accessibilityLabel: p.label, testID: p.testID, onPress: p.onPress } as object, el('Text', null, p.label)),
   };
 });
 vi.mock('@/components/ui', async () => {
@@ -157,7 +165,7 @@ async function postOf(id: string, n: number, more: Partial<FeedPost> = {}): Prom
   const i = feedItemFrom((await readOwnWorkout(id))!.post)!;
   return { id: n, person: 7, v: 1, day: i.day, name: i.name, minutes: i.min, kg: i.kg, records: i.rec, muscles: i.mus, body: i.ex, showAt: null, likes: 0, likers: [], ...more };
 }
-const withPosts = (posts: FeedPost[]): void => useFeedStore.setState({ list: { me: { person: 7, name: 'Arjun M.', branch: null, photoV: null, line: null, likesPush: true }, gym: 'Iron House', branches: 1, count: 5, more: false, posts, people: {} } });
+const withPosts = (posts: FeedPost[]): void => void useFeedStore.setState({ list: { me: { person: 7, name: 'Arjun M.', branch: null, photoV: null, line: null, likesPush: true }, gym: 'Iron House', branches: 1, count: 5, more: false, posts, people: {} } });
 const ids = (): number[] => S().list!.posts.map((p) => p.id);
 const question = () => useConfirmStore.getState().request;
 async function answer(yes: boolean): Promise<void> {
@@ -256,12 +264,13 @@ describe('the finished workout', () => {
   });
 });
 
-describe.each([['the menu in Profile', menu], ['the page of the workout', page]])('%s', (_, start) => {
+describe.each([['the menu in Profile', menu, 'card-feed-row'], ['the page of the workout', page, 'workout-feed-row']])('%s', (_, start, row) => {
   it('Hide asks first; Cancel changes nothing; yes takes the post out at once; Share asks nothing', async () => {
     h.own = [own('w0'), own('w1')];
     withPosts([await postOf('w1', 11), await postOf('w0', 12), await postOf('w1', 13, { person: 2 })]);
     useFeedStore.setState({ posted: { w1: { showAt: null, at: NOW } }, older: S().list });
     let p = await start();
+    expect(p.has(row)).toBe(true);
     await p.tap(HIDE);
     await later(300);
     expect(question()).toMatchObject({ title: 'Hide this workout?', confirmLabel: 'Hide', cancelLabel: 'Cancel' });

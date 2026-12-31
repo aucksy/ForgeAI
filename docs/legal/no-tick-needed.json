@@ -4,9 +4,9 @@
     {
       "notice": "2027-01-01",
       "tick": "2026-12-28",
-      "why": "R-1402: the Gym feed and the ranking for members who share. No new tick for all members, because it is off until the member turns on the switch \"Share my workouts with gym mates\". The line at the switch says that the member then agrees to the terms and the privacy notice, with a link to each, and the server keeps that yes with the version of the papers (FEED_TERMS_VERSION in joinTerms.ts). What is sent then: the name on the gym's list, the bio, the numbers and the chart of the Profile, each new workout (never the hour), likes, and a small copy of the profile photo if the member says so; reports and blocks when the member uses them. A member who does not turn it on sends nothing new, and other members see less than before: this version of the app has no list with the numbers of members who do not share. The gym still gets the same two numbers for each day.",
-      "en": "ae6dd4ce14d8c3534166a6887cbf712990e6e618943e86128c09b89b5dd02cc2",
-      "hi": "fdb43a9f776c90a873cf69a93de031bdb9031b344ae8abb4cf464e01a35d3c17"
+      "why": "R-1402: the Gym feed and the ranking for members who share. No new tick for all members, because it is off until the member turns on the switch \"Share my workouts with gym mates\". The line at the switch says that the member then agrees to the terms and the privacy notice, with a link to each, and the server keeps that yes with the version of the papers (FEED_TERMS_VERSION in joinTerms.ts). What is sent then: the name on the gym's list, the bio, the numbers and the chart of the Profile, each new workout (never the hour), likes, and a small copy of the profile photo while \"Show my photo\" is on (it starts on, and the line at the switch then names the photo); reports and blocks when the member uses them. The gym's team can see the posts and the photo of a member who shares. A member who does not turn it on sends nothing new, and other members see less than before: this version of the app has no list with the numbers of members who do not share. The gym still gets the same two numbers for each day.",
+      "en": "93f58f45f35351a6f53ed996e07695b99ca9ab24a092eebb0ab6bdc167d490a4",
+      "hi": "557bb19e867347a730dc69b39429f2fdb70bb18ff3f9c698a070d887dd766390"
     },
     {
       "notice": "2026-12-31",

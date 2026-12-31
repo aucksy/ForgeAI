@@ -107,6 +107,7 @@ One switch SHALL serve seeing and sharing, in Feed and in the ranking. It is off
 #### Scenario: first opening of Feed
 - **WHEN** an open member opens Feed and the switch is off
 - **THEN** the first thing is the switch "Share my workouts with gym mates" with "They see your name, profile and workouts. You see theirs.", and under it how many people of the gym share
+- **AND** that line names the photo ("They see your name, photo, profile and workouts. You see theirs.") while the photo goes too: the member has a profile photo and did not switch "Show my photo" off
 - **AND** all other reading matter is behind the closed row "What gym mates see about you": a short preview of the member's own post, the photo switch, what gym mates see and never see,
   that the gym's team can see and remove posts, and, where the gym has a ranking, that the name and the numbers stand in it
 - **AND** no name, no place and no post of another member is on the page or in the server's answer

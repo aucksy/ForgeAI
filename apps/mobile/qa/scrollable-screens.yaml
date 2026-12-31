@@ -135,7 +135,7 @@ screens:
   - {route: "apps/mobile/src/app/shop/feed/settings.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/hours.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/inbox.tsx", scrolls: true}
-  - {route: "apps/mobile/src/app/shop/mate/[id].tsx", scrolls: true}
+  - {route: "apps/mobile/src/app/shop/mate/[id].tsx", scrolls: false}
   - {route: "apps/mobile/src/app/shop/message.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/orders.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/stats.tsx", scrolls: true}

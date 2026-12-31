@@ -87,7 +87,7 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
         />
       ) : null}
       {/* What the gym's team and gym mates see, and the switches for it: there for every member of a gym. */}
-      <LinkRow title={BOARD_WORDS.seesRow} sub={BOARD_WORDS.seesRowSub} leading={leading?.('gymSees')} onPress={() => router.push('/settings/gym-sees')} />
+      <LinkRow testID="gym-sees-row" title={BOARD_WORDS.seesRow} sub={BOARD_WORDS.seesRowSub} leading={leading?.('gymSees')} onPress={() => router.push('/settings/gym-sees')} />
       <LinkRow title={`Leave ${link.gymName}`} sub={BOARD_WORDS.leaveSub} leading={leading?.('gymLeave')} onPress={() => void leave()} danger />
     </>
   );

@@ -129,12 +129,12 @@ describe('member words', () => {
     expect(BOARD_WORDS.seesRow).toBe('What my gym can see');
     expect(BOARD_WORDS.seesRowSub).toBe("What your gym's team and gym mates see");
     // F153: the two switches of the old leaderboard are gone, with their words.
-    for (const k of ['title', 'nameSwitch', 'nameCaption', 'seesRowSubOn', 'seesIntroShare', 'notLive']) expect(k in BOARD_WORDS, k).toBe(false);
+    for (const k of ['title', 'nameSwitch', 'nameCaption', 'seesIntroShare', 'notLive']) expect(k in BOARD_WORDS, k).toBe(false);
   });
 
   it('the page intro is the owner-approved paragraph, word for word (R-910, 5 Dec 2026; F153 for what other members see)', () => {
     expect(BOARD_WORDS.seesIntro).toBe(
-      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
+      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. The gym's team then sees your posts and photo too. Your body weight and progress photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
     );
   });
 
@@ -165,10 +165,10 @@ describe('member words', () => {
   it('nothing is long: each line fits a phone line or two (the page intro is a short paragraph)', () => {
     for (const [k, v] of Object.entries(BOARD_WORDS)) {
       // joinNote: read once while joining, and it must name both numbers the gym always gets (R-630 G5, 29 Nov 2026).
-      // seesIntro (F153): its line about other members names what they see.
+      // seesIntro (F153): its line about other members names what they see, and what the gym's team then sees.
       // leaveSub: the owner approved these exact words (R-910, 5 Dec 2026): they must say what is deleted, when, and
       // what the gym keeps, so they are a short paragraph under the Leave row; checked on his phone at font 2.0.
-      if (typeof v === 'string') expect(v.length, v).toBeLessThanOrEqual(k === 'seesIntro' ? 350 : k === 'joinNote' ? 190 : k === 'leaveSub' ? 210 : 160);
+      if (typeof v === 'string') expect(v.length, v).toBeLessThanOrEqual(k === 'seesIntro' ? 400 : k === 'joinNote' ? 190 : k === 'leaveSub' ? 210 : 160);
     }
   });
 });

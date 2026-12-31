@@ -67,7 +67,8 @@ async function server<T>(fn: string, sent: unknown, give: () => T | 'CLOSED' | '
   if (missing) return { ok: false, why: 'missing' };
   if (!online) return { ok: false, why: 'failed' };
   const a = give();
-  return a === 'CLOSED' || a === 'LINE' ? { ok: false, why: a } : { ok: true, data: a as T };
+  if (a === 'CLOSED' || a === 'LINE') return { ok: false, why: a as 'CLOSED' | 'LINE' };
+  return { ok: true, data: a as T };
 }
 const deps: FeedDeps = {
   now: () => real + wrong,

@@ -257,9 +257,9 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
   it('R-1402: each page has the times of the Gym feed and the ranking only for people who share', () => {
     const ranking: Record<string, string> = {
       'privacy.html': 'only members who share see it, and it shows only the names of members who share',
-      'terms.html': 'it shows only the names of members who share',
+      'terms.html': 'the ranking shows only the names of members who share',
       'delete-account.html': 'the ranking, which shows only members who share',
-      'data-agreement.html': 'with only the names of those who share',
+      'data-agreement.html': 'the ranking shows only the names of those who share',
     };
     for (const [p, words] of Object.entries(ranking)) {
       const html = readFileSync(pub(p), 'utf8');
@@ -270,7 +270,7 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     const terms = readFileSync(pub('terms.html'), 'utf8');
     expect(terms).toContain('There is no tolerance for abusive content or abusive members.');
     const hi = src('privacy-hi.body.html');
-    for (const w of ['हर एक 90 दिन', '180 दिन, तब भी', '105 दिन', 'सिर्फ़ शेयर करने वालों के नाम', 'किस घंटे वर्कआउट किया']) expect(hi, w).toContain(w);
+    for (const w of ['हर पोस्ट 90 दिन', '180 दिन, तब भी', '105 दिन', 'सिर्फ़ शेयर करने वालों के नाम', 'किस घंटे वर्कआउट किया']) expect(hi, w).toContain(w);
   });
 
   it('the panel’s offline worker never keeps them as its own page', () => {

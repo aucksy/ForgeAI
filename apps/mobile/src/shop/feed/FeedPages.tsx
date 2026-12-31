@@ -54,14 +54,13 @@ function Page({ title, subtitle, right, list, children }: { title?: string; subt
 
 /** What a page shows, with a pull. The page over it has `list`. */
 function Pulled({ pulling, onPull, children }: { pulling: boolean; onPull: () => void; children: ReactNode }) {
-  const fill = usePageFill();
+  const pageFill = usePageFill();
   return (
     <ScrollView
       style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: space.xxl }}
-      onScroll={fill.onScroll}
-      scrollEventThrottle={fill.scrollEventThrottle}
+      {...pageFill}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onPull} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />}
     >
       {children}
@@ -116,7 +115,7 @@ export function FeedRankingPage() {
       <Pulled pulling={asking} onPull={again}>
         <RankingPage view={view} units={around.units} faceOf={around.faceOf} onPerson={act.person} onTell={go.tell} onTryAgain={again}>
           {v?.kind === 'off' && v.waiting ? <OffWaiting onGotIt={offNoteRead} /> : null}
-          {v?.kind === 'off' && !v.waiting ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={(withPhoto) => void turnFeedOn(withPhoto)} /> : null}
+          {v?.kind === 'off' && !v.waiting ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} show={v.show} busy={v.busy} failed={v.failed} onYes={(withPhoto) => void turnFeedOn(withPhoto)} /> : null}
           {v?.kind === 'closed' ? <FeedClosed state={v.state} wasOn={v.wasOn} figure={around.figure} onAction={(a) => (a === 'off' ? setStopping(true) : go.closed(a))} /> : null}
         </RankingPage>
       </Pulled>
@@ -135,7 +134,7 @@ function NoAnswer({ fault, onAgain }: { fault: 'offline' | 'failed' | null; onAg
   );
 }
 
-const muted = { fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted } as const;
+const muted = () => ({ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }) as const;
 
 export function FeedPersonPage() {
   const { now, around, act, sheets, router } = useFeedPage();
@@ -161,7 +160,7 @@ export function FeedPersonPage() {
     );
   }
   const p = a.person;
-  const note = fault === 'offline' && at != null ? <Text style={muted}>{offlineLine(at)}</Text> : fault ? <NoteAgain onAgain={again} /> : null;
+  const note = fault === 'offline' && at != null ? <Text style={muted()}>{offlineLine(at)}</Text> : fault ? <NoteAgain onAgain={again} /> : null;
   return (
     <Page title={FEED_WORDS.profile.title} list right={<TopButton glyph="more" label={FEED_WORDS.menu.person} onPress={() => sheets.menuPerson(p.person, p.name)} testID="feed-more" />}>
       <FeedProfile name={p.name} bio={p.line} uri={around.faceOf(p.person)} sum={a.sum} months={a.months} posts={posts} today={todayISO()} around={around} act={act} note={note} pulling={asking} onPull={again} />
@@ -174,7 +173,7 @@ export function FeedPersonPage() {
 function NoteAgain({ onAgain }: { onAgain: () => void }) {
   return (
     <View style={{ gap: space.md }}>
-      <Text style={muted}>{FEED_WORDS.state.failed}</Text>
+      <Text style={muted()}>{FEED_WORDS.state.failed}</Text>
       <GhostButton label={FEED_WORDS.state.tryAgain} onPress={onAgain} testID="feed-person-again" />
     </View>
   );
@@ -274,7 +273,7 @@ export function FeedBlockedPage() {
           <FeedNote title={words} buttons={[{ label: FEED_WORDS.state.tryAgain, onPress: () => void ask(null), quiet: true }]} />
         </View>
       ) : null}
-      {people && words ? <Text accessibilityLiveRegion="polite" style={muted}>{words}</Text> : null}
+      {people && words ? <Text accessibilityLiveRegion="polite" style={muted()}>{words}</Text> : null}
       {(people ?? []).map((p) => (
         <View key={p.block} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64 }}>
           <FeedFace name={p.name} uri={null} />

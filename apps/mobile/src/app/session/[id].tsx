@@ -168,7 +168,7 @@ export default function SessionDetailScreen() {
                   <SheetRow label="Rename workout" leading={<Glyph name="pencil" size={20} color={color.accent} />} onPress={() => close(() => setRenaming(true))} />
                   <SheetRow label="Edit workout" leading={<Glyph name="pencil" size={20} color={color.accent} />} onPress={() => close(() => void actions.onEdit(data))} />
                   {shareRows}
-                  {feedRow ? <SheetRow label={feedRow.label} leading={<Glyph name="gym" size={20} color={color.accent} />} onPress={() => close(feedRow.press)} /> : null}
+                  {feedRow ? <SheetRow testID="workout-feed-row" label={feedRow.label} leading={<Glyph name="gym" size={20} color={color.accent} />} onPress={() => close(feedRow.press)} /> : null}
                   <SheetRow label="Delete workout" danger leading={<Glyph name="trash" size={20} color={color.criticalText} />} onPress={() => close(() => void onDelete())} />
                 </>
               )}

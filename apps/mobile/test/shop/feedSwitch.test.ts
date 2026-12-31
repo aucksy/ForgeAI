@@ -404,6 +404,7 @@ describe('the switch goes off', () => {
     await tap('settings', SHARE);
     await tap('settings', 'confirm');
     expect(all()).toEqual(same('waits'));
+    expect(open.ranking!.has('share-off-waiting')).toBe(true);
     await tap('ranking', 'share-off-got-it');
     expect(all()).toEqual(same('off'));
     expect(S().offWaiting).toBe(true);

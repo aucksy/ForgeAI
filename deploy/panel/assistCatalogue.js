@@ -136,7 +136,7 @@ export const PAGES = Object.freeze([
   { id: 'questions', path: '/questions', name: 'Member questions', does: 'Members\' workout questions ("Ask about your workout" in their app).' },
   { id: 'workouts', path: '/workouts', name: 'Workout plans', does: 'Make and send workout routines to members.' },
   { id: 'diet', path: '/diet', name: 'Diet plans', does: 'Make and send diet plans to members.' },
-  { id: 'challenges', path: '/challenges', name: 'Challenges', does: 'A monthly goal for members, and the leaderboard of all members. In the app, only members who share see a ranking.' },
+  { id: 'challenges', path: '/challenges', name: 'Challenges', does: 'A monthly goal for members, and the leaderboard of all members for your team.' },
   { id: 'shop', path: '/shop', name: 'Shop', does: 'Orders members placed in the app.' },
   { id: 'shop-products', path: '/shop/products', name: 'Products', does: 'What the shop sells, and prices.', owner: true },
   { id: 'branding', path: '/settings/branding', name: 'Branding', does: 'Your logo and colours in the member app.', owner: true },

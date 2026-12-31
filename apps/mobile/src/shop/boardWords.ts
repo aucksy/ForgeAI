@@ -25,13 +25,13 @@ export const BOARD_WORDS = {
   // The join screen (R-133, owner 26 Oct: automatic + a line at join).
   // R-630 G5 feel review (29 Nov 2026): say what joining alone sends, so it never reads as the share box's summary.
   joinNote:
-    "Each day your gym gets 2 numbers: how many workouts you did and the kg you lifted. Other members see your name and workouts only if you share with gym mates.",
+    "Each day your gym gets 2 numbers: how many workouts you did and the total weight you lifted. Other members see your name and workouts only if you share with gym mates.",
   seesRow: 'What my gym can see',
   seesRowSub: "What your gym's team and gym mates see",
   seesTitle: 'What my gym can see',
   // R-910 (owner approved, 5 Dec 2026): one true paragraph for every case (privacy notice 4B: what the gym always gets).
   seesIntro:
-    "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
+    "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. The gym's team then sees your posts and photo too. Your body weight and progress photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
   machinesLine:
     "If your gym turns on Busy machines, the app sends which of the gym's machines you used, and the day and hour. Your gym sees only totals, never your name.",
   machinesSwitch: 'Share which machines I use',

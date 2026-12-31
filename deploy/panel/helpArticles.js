@@ -803,7 +803,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees. You can turn these on or off there: "Share my workouts with gym mates" (other members see your name and workouts only while it is on) ' +
       'and "Share my workouts with my trainers". "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
-      'The ranking is in the Gym tab, in "Feed", for members who share. "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
+      'The ranking is in the Gym tab, in "Feed", for members who share. "Kg lifted" is the weight on the bar, dumbbells or machine × reps, all sets added up. ' +
       'From app version 0.88.0, pull-ups and dips count only added weight. The totals in Profile also count body weight.',
     screens: [
       'apps/mobile/src/app/settings/gym-sees.tsx',
@@ -817,11 +817,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Feed and ranking: see what your gym mates train',
     text:
-      'Open Gym, then "Feed", and turn on "Share my workouts with gym mates". Gym mates who share then see your name, profile and workouts, and you see theirs. The same switch is for the ranking. ' +
-      'Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm. Your own number goes up at once, so it can be ahead. People with equal numbers still have different places. ' +
-      'The three dots on your post have "Hide from the Gym feed". On other posts, you can report or block. ' +
+      'Open Gym, then "Feed", and turn on "Share my workouts with gym mates". Gym mates who also share then see your name, photo, profile and workouts, and you see theirs. You see the ranking only while you share. ' +
+      'Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm. Your own number goes up at once, and gym mates see it at the next of these times. People with equal numbers still have different places. ' +
+      'The three dots on your post have "Hide from the Gym feed". It deletes the post from the feed, and your workout stays in the app. On a gym mate\'s post, you can report the post or block the person. ' +
       'To stop, turn the switch off in "What my gym can see". ' +
-      'Older versions of the app have no switch for sharing. Update the app, then turn off sharing in Settings.',
+      'Older versions of the app cannot turn this sharing off. Update the app, then turn it off in Settings.',
     screens: [
       'apps/mobile/src/app/shop/feed/index.tsx',
       'apps/mobile/src/app/shop/feed/person/[id].tsx',

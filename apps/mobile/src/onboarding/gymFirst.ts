@@ -68,7 +68,7 @@ export const GYM_FIRST_WORDS = {
   // R-1059 (D2, SPEC joinSwitch `jointick`): the switch screen has no 18+ box (she ticked it at sign-in or at her
   // first join); this line says what joining sends instead.
   switchTickLine:
-    'Each day your gym gets 2 numbers: how many workouts you did and the kg you lifted. Other members see your name and workouts only if you share with gym mates.',
+    'Each day your gym gets 2 numbers: how many workouts you did and the total weight you lifted. Other members see your name and workouts only if you share with gym mates.',
 
   verifyTitle: 'Verify your gym membership',
   verifyBody: (gym: string) => `Use the phone number you gave ${gym}. It takes one WhatsApp message.`,
@@ -92,7 +92,7 @@ export const GYM_FIRST_WORDS = {
   nameError: 'Type your name, so the desk knows who you are.',
   agreeMore: [
     'You see your membership details and messages from your gym in the app.',
-    'Each day your gym gets 2 numbers: how many workouts you did and the kg you lifted.',
+    'Each day your gym gets 2 numbers: how many workouts you did and the total weight you lifted.',
     'Other members see your name and workouts only if you share with gym mates.',
   ],
   tryAgain: 'Try again',

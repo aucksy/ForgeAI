@@ -73,7 +73,7 @@ BETTER WITH YOUR GYM
 • See your gym's messages and offers, its opening hours, and how busy it is right now.
 • Ask the gym desk to pause or renew your plan from the app.
 • You also get your trainer's workout and diet plans, the gym's shop, and a monthly challenge, if your gym offers these.
-• See what your gym mates train, and where you stand.
+• If your gym uses MettleUp, share your workouts, see what your gym mates train, and find your place in the ranking.
 
 There are no ads. Download MettleUp and start your first workout.
 ```

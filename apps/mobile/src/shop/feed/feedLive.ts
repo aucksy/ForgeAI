@@ -79,7 +79,7 @@ export function feedViewOf(s: FeedStore, x: Pick<Live, 'asking' | 'fault' | 'bel
   }
   if (s.state === 'off') {
     const waiting = s.offWaiting && x.offNote === 'show';
-    return { kind: 'off', gym: s.gym ?? 'your gym', count: s.count, preview: x.preview?.post ?? null, photo: x.photo ?? null, busy: x.busy === true, failed: x.switchFailed === true, waiting };
+    return { kind: 'off', gym: s.gym ?? 'your gym', count: s.count, preview: x.preview?.post ?? null, photo: x.photo ?? null, ...(s.self.show === false ? { show: false } : {}), busy: x.busy === true, failed: x.switchFailed === true, waiting };
   }
   if (s.state != null && s.state !== 'on') return { kind: 'closed', state: s.state, wasOn: s.on === true };
   return { kind: x.fault && !x.asking ? x.fault : 'loading' };
@@ -423,6 +423,8 @@ export function askPerson(person: number, always: boolean): Promise<void> {
   return run;
 }
 
+const stillBelow = (): boolean => live.below === 'loading';
+
 /** The 40 posts under the final one. */
 export async function olderFeed(): Promise<void> {
   const have = S().older ?? S().list;
@@ -453,7 +455,7 @@ export async function olderFeed(): Promise<void> {
     },
     () => set({ below: 'failed' }),
   );
-  if (live.below === 'loading') set({ below: null });
+  if (stillBelow()) set({ below: null });
 }
 
 /** The part Feed is closed: the older pages go. */

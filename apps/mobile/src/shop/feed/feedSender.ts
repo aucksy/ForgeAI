@@ -53,7 +53,7 @@ export type FeedOutcome = 'sent' | 'nothing' | 'closed' | 'missing' | 'failed';
 export type FeedSwitched = 'on' | 'off' | 'waits' | 'failed';
 
 const S = (): FeedStore => useFeedStore.getState();
-const put = (next: Partial<FeedBlob>): void => useFeedStore.setState(next);
+const put = (next: Partial<FeedBlob>): void => void useFeedStore.setState(next);
 
 export function createFeedSender(deps: FeedDeps) {
   /** The gym's server has no feed. Asked again at the next start of the app. */

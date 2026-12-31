@@ -128,7 +128,7 @@ export function FeedMenu({ request, onClose, onDeleted }: { request: FeedMenuReq
                   onPress={() => close(() => void actions.onEdit(data))}
                 />
                 {shareRows}
-                {feedRow ? <SheetRow label={feedRow.label} leading={<Glyph name="gym" size={20} color={color.accent} />} onPress={() => close(feedRow.press)} /> : null}
+                {feedRow ? <SheetRow testID="card-feed-row" label={feedRow.label} leading={<Glyph name="gym" size={20} color={color.accent} />} onPress={() => close(feedRow.press)} /> : null}
                 <SheetRow
                   label="Delete workout"
                   danger

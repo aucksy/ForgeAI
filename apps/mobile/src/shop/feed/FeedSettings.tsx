@@ -9,7 +9,7 @@ import { color } from '@/theme/tokens';
 
 import type { FeedView } from './FeedPart';
 import type { FeedMe } from './feedTypes';
-import { closedWords, FEED_WORDS } from './feedWords';
+import { closedWords, FEED_WORDS, sharesCaption } from './feedWords';
 import { OffWaiting, ShareTerms } from './ShareSwitchCard';
 
 const arrow = () => <Icon name="chevron-right" size={16} color={color.inkMuted} />;
@@ -54,7 +54,7 @@ export function FeedSettings({ me, ranking = true, onOff, onPhoto, onLikes, onBl
   return (
     <View testID="feed-settings" collapsable={false}>
       <GlassCard style={{ backgroundColor: color.surface }}>
-        <ToggleRow title={FEED_WORDS.share.title} caption={FEED_WORDS.share.caption} value onChange={(v) => setAsking(!v)} />
+        <ToggleRow title={FEED_WORDS.share.title} caption={sharesCaption(me.photoV != null)} value onChange={(v) => setAsking(!v)} />
         <ToggleRow title={w.showPhoto} value={me.photoV != null} onChange={(v) => void send(onPhoto(v))} divider />
         <ToggleRow title={w.likes} value={me.likesPush} onChange={(v) => void send(onLikes(v))} divider />
         <InlineError message={failed ? w.failed : null} />
@@ -99,7 +99,7 @@ export function ShareRows({ view, ranking = true, onYes, onOff, onOffRead = () =
   if (view.kind === 'off')
     return (
       <View testID="share-switch" collapsable={false}>
-        <ToggleRow icon="person" title={w.title} caption={w.caption} value={view.busy} locked={view.busy} onChange={(v) => v && onYes(view.photo != null)} />
+        <ToggleRow icon="person" title={w.title} caption={sharesCaption(view.photo != null && view.show !== false)} value={view.busy} locked={view.busy} onChange={(v) => v && onYes(view.show !== false)} />
         <InlineError message={view.failed ? w.failed : null} />
         <ShareTerms />
       </View>
@@ -107,7 +107,7 @@ export function ShareRows({ view, ranking = true, onYes, onOff, onOffRead = () =
   const s = FEED_WORDS.settings;
   return (
     <View testID="share-switch" collapsable={false}>
-      <ToggleRow icon="person" title={w.title} caption={w.caption} value onChange={(v) => setAsking(!v)} />
+      <ToggleRow icon="person" title={w.title} caption={sharesCaption(view.kind === 'on' && view.list.me.photoV != null)} value onChange={(v) => setAsking(!v)} />
       <Pressable onPress={onSettings} accessibilityRole="button" accessibilityLabel={s.row} style={{ minHeight: 48 }} testID="feed-settings-open">
         <SettingRow icon="settings" title={s.row} caption={s.rowCaption} right={arrow()} divider />
       </Pressable>

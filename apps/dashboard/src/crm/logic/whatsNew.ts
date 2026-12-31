@@ -1344,10 +1344,10 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-gym-feed-members',
     lines: [
       {
-        text: "Members can now share their workouts. Your members now have a Feed under Gym. Members who share see each other's workouts and a ranking with names.",
+        text: "Members can now share their workouts with each other. In the members' app, it is under Gym, then Feed. Only members who share see each other's workouts and the ranking with names.",
       },
       {
-        text: 'Your monthly challenge is under Gym, then My gym. Shop is the second tab.',
+        text: "In the members' app, your monthly challenge is now under Gym, then My gym. Shop is the second tab.",
       },
     ],
   },

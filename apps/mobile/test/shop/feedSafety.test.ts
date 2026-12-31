@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   calls: [] as { fn: string; args: Record<string, unknown> }[],
   net: 'on' as 'on' | 'offline' | 'slow',
   params: {} as { id?: string },
-  answers: {} as Record<string, (args: Record<string, unknown>) => unknown>,
+  answers: {} as Record<string, ((args: Record<string, unknown>) => unknown) | undefined>,
 }));
 async function phonePart(): Promise<Raw> {
   const { createElement: el } = await import('react');
@@ -425,6 +425,15 @@ describe('the profile', () => {
     h.net = 'offline';
     const p = await openPerson();
     expect(all(p)).toMatch(/No internet\. As of 28 Dec, .*Leg day first/);
+    // The server gives no answer: what the phone has stays, with "Try again".
+    h.net = 'slow';
+    const slow = await openPerson();
+    expect(all(slow)).toMatch(/Leg day first/);
+    h.net = 'on';
+    await slow.tap('feed-person-again');
+    await rest();
+    expect(slow.has('feed-person-again')).toBe(false);
+    h.net = 'offline';
     const other = await openPerson('3');
     expect(all(other)).toContain('You need internet');
     h.net = 'on';

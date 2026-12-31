@@ -20,6 +20,11 @@ const plural = (n: number, one: string): string => countWord(n, one, fmtInt);
 
 // ------------------------------------------------------------------ words with a number, a name or a date in them
 
+/** The line under the switch. It names the photo when the photo goes too. PURE. */
+export function sharesCaption(withPhoto: boolean): string {
+  return withPhoto ? FEED_WORDS.share.captionPhoto : FEED_WORDS.share.caption;
+}
+
 /** The line under the switch and under the ranking: how many people share. */
 export function sharingCount(count: number, gym: string): string {
   if (count <= 0) return `Be the first at ${gym} to share.`;
@@ -28,7 +33,7 @@ export function sharingCount(count: number, gym: string): string {
 
 /** "They see: ..." in the details under the switch. */
 export function theySee(photo: boolean): string {
-  return `They see: your ${photo ? 'name, photo' : 'name'} and bio, the numbers and chart of your Profile, the day, your exercises and sets, and how long you trained.`;
+  return `They see: your ${photo ? 'name, photo' : 'name'} and bio, the totals and chart of your Profile, the day, your exercises and sets, and how long you trained.`;
 }
 
 /**
@@ -202,6 +207,8 @@ export const FEED_WORDS = {
   share: {
     title: 'Share my workouts with gym mates',
     caption: 'They see your name, profile and workouts. You see theirs.',
+    /** With "Show my photo" on: that switch stands in the closed row, so the first line names the photo. */
+    captionPhoto: 'They see your name, photo, profile and workouts. You see theirs.',
     /** The row that opens the rest. */
     details: 'What gym mates see about you',
     noWorkout: 'Your next workout will be your first post.',
@@ -213,9 +220,9 @@ export const FEED_WORDS = {
     ranking: "Your gym's ranking also shows your name, workouts and kg of the past 30 days.",
     wrongName: 'Wrong name? The front desk can change it.',
     /** Under the switch while it is off, in each place: the tap is the yes to the papers. Two names are links. */
-    agree: 'By turning this on, you agree to our ',
+    agree: 'By turning this on, you agree to our',
     terms: 'Terms',
-    and: ' and ',
+    and: 'and',
     privacy: 'Privacy notice',
     failed: "We couldn't turn it on. Please try again.",
   },

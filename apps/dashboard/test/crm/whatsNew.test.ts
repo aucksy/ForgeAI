@@ -278,10 +278,10 @@ it('the updates stand newest first, one per deploy', () => {
 
 describe('R-1402: owners hear that members can share their workouts', () => {
   it('names Feed, the ranking, and the new places of the challenge and the shop, on one list only', () => {
-    const entry = [...ADMIN_NEWS_PENDING, ...ADMIN_NEWS].filter((e) => e.lines.some((l) => l.text.startsWith('Members can now share their workouts.')));
+    const entry = [...ADMIN_NEWS_PENDING, ...ADMIN_NEWS].filter((e) => e.lines.some((l) => l.text.startsWith('Members can now share their workouts with each other.')));
     expect(entry).toHaveLength(1);
     const all = entry[0].lines.map((l) => l.text).join(' ');
-    for (const fact of ['a Feed under Gym', 'a ranking with names', 'Your monthly challenge is under Gym, then My gym.', 'Shop is the second tab.']) expect(all, fact).toContain(fact);
+    for (const fact of ['under Gym, then Feed', 'the ranking with names', 'your monthly challenge is now under Gym, then My gym.', 'Shop is the second tab.']) expect(all, fact).toContain(fact);
   });
 });
 

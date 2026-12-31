@@ -173,7 +173,7 @@ describe('R-630 G5: the join line, the share box and the privacy notice agree', 
     expect(note).toMatch(/^Each day your gym gets 2 numbers/);
     expect(note).toMatch(/only if you share with gym mates/);
     expect(note).toMatch(/how many workouts/);
-    expect(note).toMatch(/kg you lifted/);
+    expect(note).toMatch(/total weight you lifted/);
     // The phone sends exactly a day, a workout count and a weight total (leaderboard.ts BoardDay).
     expect(boardSrc).toMatch(/export interface BoardDay \{\s*d: string;\s*w: number;\s*kg: number;\s*\}/);
     expect(note).not.toMatch(/trainer|exercise|heaviest|machine/i);

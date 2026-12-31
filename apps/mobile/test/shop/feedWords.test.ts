@@ -25,7 +25,7 @@ describe('counts: 0, 1, 2', () => {
     ]);
   });
   it('what a person gives: with and without a photo', () => {
-    expect(W.theySee(true)).toMatch(/^They see: your name, photo and bio, the numbers and chart of your Profile, /);
+    expect(W.theySee(true)).toMatch(/^They see: your name, photo and bio, the totals and chart of your Profile, /);
     expect(W.theySee(false)).toMatch(/^They see: your name and bio, /);
   });
   it('"See all" only when there is more than the post shows', () => {
@@ -124,6 +124,7 @@ describe('the closed states', () => {
 describe('the rules for words, over every text of the feed', () => {
   /** Every function of feedWords with its texts; a new function without a line here fails. */
   const said: Record<string, unknown> = {
+    sharesCaption: [W.sharesCaption(true), W.sharesCaption(false)],
     sharingCount: [0, 1, 2].map((n) => W.sharingCount(n, 'Iron House')),
     theySee: [true, false].map(W.theySee),
     likedBy: [1, 2, 3].flatMap((n) => [W.likedBy(['Asha R.'], n, false), W.likedBy([], n, true)]),

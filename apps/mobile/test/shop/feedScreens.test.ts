@@ -207,7 +207,7 @@ const SWITCH = 'Share my workouts with gym mates';
 describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain English summary")', () => {
   it('off: only the switch, its line, how many share and one closed row; no name and no place of anybody', async () => {
     const p = shown('first');
-    expect(p.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', '11 people at Iron House share their workouts.', 'By turning this on, you agree to our Terms and Privacy notice.', 'What gym mates see about you']);
+    expect(p.words()).toEqual([SWITCH, 'They see your name, photo, profile and workouts. You see theirs.', '11 people at Iron House share their workouts.', 'By turning this on, you agree to our Terms and Privacy notice.', 'What gym mates see about you']);
     expect(p.byId('share-details').accessibilityState).toEqual({ expanded: false });
     expect(p.has('feed-ranking')).toBe(false);
     await p.tap(SWITCH);
@@ -216,6 +216,7 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
 
   it('off: the yes to the papers stands at the switch, and each paper opens', async () => {
     const p = shown('first');
+    expect(p.has('share-agree')).toBe(true);
     await p.tap('share-terms');
     await p.tap('share-privacy');
     expect(phone.opened).toEqual([TERMS_URL, PRIVACY_URL]);
@@ -226,7 +227,7 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     const p = shown('first');
     await p.tap('share-details');
     const t = all(p);
-    for (const s of ['Arjun M.', 'Pull 1', 'the numbers and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', '58 min', 'figure']) expect(t).toContain(s);
+    for (const s of ['Arjun M.', 'Pull 1', 'the totals and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', '58 min', 'figure']) expect(t).toContain(s);
     expect(t).not.toMatch(/Gym mates see it|Pull-Up|Seated Cable Row|\d sets|See all/);
     expect(p.byId('feed-post-short').accessibilityLabel).toBe('Arjun M., Pull 1, Time 58 min, Kg lifted 3,072, Records 1');
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
@@ -252,7 +253,9 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     await p.tap('share-details');
     expect(all(p)).not.toContain('KD');
     expect(p.has('share-photo')).toBe(true);
+    expect(all(p)).toContain('They see your name, photo, profile and workouts.');
     await p.tap('Show my photo');
+    expect(all(p)).toContain('They see your name, profile and workouts.');
     expect(all(p)).toContain('AM');
     expect(all(p)).toMatch(/They see:\|? your name and bio/);
     await p.tap(SWITCH);
@@ -534,7 +537,7 @@ describe('the settings and the finished workout', () => {
   it('the switch asks before it stops; blocked people open', async () => {
     const p = draw(createElement(FeedSettings, { me: { photoV: 1, likesPush: false }, onOff: () => void did.push('off'), onPhoto: (v: boolean) => void did.push(`photo ${v}`), onLikes: (v: boolean) => void did.push(`likes ${v}`), onBlocked: () => void did.push('blocked') }));
     expect(p.has('feed-settings')).toBe(true);
-    expect(p.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', 'Show my photo', 'Tell me about likes', 'Blocked people']);
+    expect(p.words()).toEqual([SWITCH, 'They see your name, photo, profile and workouts. You see theirs.', 'Show my photo', 'Tell me about likes', 'Blocked people']);
     for (const x of ['feed-settings-blocked', 'Show my photo', 'Tell me about likes', SWITCH]) await p.tap(x);
     expect(did).toEqual(['blocked', 'photo false', 'likes true']);
     expect(p.words()).toContain('Stop sharing?');
@@ -548,7 +551,7 @@ describe('the settings and the finished workout', () => {
 
   it('"What my gym can see": the same switch, the same question, and the way to the settings while it is on', async () => {
     const on = rows('five');
-    expect(on.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', 'Gym feed settings', 'Your photo, likes and blocked people']);
+    expect(on.words()).toEqual([SWITCH, 'They see your name, photo, profile and workouts. You see theirs.', 'Gym feed settings', 'Your photo, likes and blocked people']);
     await on.tap('feed-settings-open');
     await on.tap(SWITCH);
     expect(did).toEqual(['settings']);
@@ -558,6 +561,17 @@ describe('the settings and the finished workout', () => {
     expect(off.has('feed-settings-open')).toBe(false);
     await off.tap(SWITCH);
     expect(did[2]).toBe('yes true');
+  });
+
+  it('a photo that was switched off before stays off: the line does not name it, and it does not go', async () => {
+    const view = { ...sample('first').view!, show: false } as FeedView;
+    const p = draw(createElement(ShareRows, { view, onYes: (photo: boolean) => void did.push(`yes ${photo}`), onOff: () => undefined, onFeed: () => undefined, onSettings: () => undefined }));
+    expect(all(p)).toContain('They see your name, profile and workouts.');
+    await p.tap(SWITCH);
+    const card = part(view, around('first'));
+    expect(all(card)).toContain('They see your name, profile and workouts.');
+    await card.tap(SWITCH);
+    expect(did).toEqual(['yes false', 'yes false']);
   });
 
   it('"What my gym can see": a closed Feed says why and opens it; no feed, no answer = no row', async () => {

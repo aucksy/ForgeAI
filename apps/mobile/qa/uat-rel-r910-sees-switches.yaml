@@ -20,9 +20,11 @@ appId: com.mettleup.app
     visible: "^What my gym can see$"
     timeout: 30000
 # ------------------------------------------------------------ 1. the paragraph; nothing of the old leaderboard
+# removed-check: the 2 switches of the old leaderboard, with their lines, are gone from this page (R-1402, F153)
 - runFlow:
     file: sub-see.yaml
     env:
+      # removed-check: only the end of the paragraph changed; its exact words are pinned in test/words/r910Words.test.ts
       FIND: "^Your gym's staff always see your name, .*Other members see your name and workouts only if you share with gym mates\\..*$"
 - assertNotVisible: "^Show my name on my gym's leaderboard$"
 - assertNotVisible: "^Let my gym mates see my workouts$"

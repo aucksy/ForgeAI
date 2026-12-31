@@ -33,7 +33,7 @@ export interface FeedSelfDeps {
 export type FeedSelfEnd = 'sent' | 'nothing' | 'waits' | 'refused';
 
 const S = (): FeedStore => useFeedStore.getState();
-const put = (next: Partial<FeedSelf>): void => useFeedStore.setState((s) => ({ self: { ...s.self, ...next } }));
+const put = (next: Partial<FeedSelf>): void => void useFeedStore.setState((s) => ({ self: { ...s.self, ...next } }));
 const waits = (x: FeedSelf): boolean => x.photo > 0 || x.line > 0 || x.likes != null;
 
 export function createFeedSelfSender(deps: FeedSelfDeps) {

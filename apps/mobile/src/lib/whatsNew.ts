@@ -206,10 +206,11 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     // 0.90.0, a draft: the owner picks the lines at the release, and the release commit sets the version and the date.
     version: '0.90.0',
     date: '1 Jan 2027',
+    stability: true,
     lines: [
       // R-1402: the Gym feed, Android and iPhone.
       {
-        text: 'See what your gym mates train: open Gym, then Feed, and share your workouts. They see your name, profile and workouts.',
+        text: 'See what your gym mates train: open Gym, then Feed, and share your workouts. They see your name, photo, profile and workouts.',
         go: { label: 'Open Feed', href: '/shop', section: 'feed' },
       },
       { text: "The ranking is now in Feed, for members who share. Your gym's monthly challenge is under Gym, then My gym." },

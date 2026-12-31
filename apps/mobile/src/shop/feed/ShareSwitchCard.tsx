@@ -16,7 +16,7 @@ import { PRIVACY_URL, TERMS_URL } from '../joinTerms';
 import { FeedFace } from './FeedFace';
 import { FeedPost, type FeedAround } from './FeedPost';
 import type { FeedPost as Post } from './feedTypes';
-import { FEED_WORDS, sharingCount, theySee } from './feedWords';
+import { FEED_WORDS, sharesCaption, sharingCount, theySee } from './feedWords';
 
 /** Switched off without internet: these words stand in place of the switch until "Got it" or until the server heard it. */
 export function OffWaiting({ onGotIt, bare }: { onGotIt: () => void; /** Inside a card already. */ bare?: boolean }) {
@@ -48,11 +48,11 @@ export function ShareTerms() {
   const open = (url: string) => void Linking.openURL(url).catch((e: unknown) => console.warn('[feed] the paper did not open', url, e));
   return (
     <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary, paddingBottom: space.md }} testID="share-agree">
-      {w.agree}
+      {`${w.agree} `}
       <Text style={link} accessibilityRole="link" onPress={() => open(TERMS_URL)} testID="share-terms">
         {w.terms}
       </Text>
-      {w.and}
+      {` ${w.and} `}
       <Text style={link} accessibilityRole="link" onPress={() => open(PRIVACY_URL)} testID="share-privacy">
         {w.privacy}
       </Text>
@@ -69,6 +69,8 @@ export interface ShareSwitchCardProps {
   around: FeedAround;
   /** The member's profile photo; null = none, and no switch for it. */
   photo: string | null;
+  /** "Show my photo" as the member left it before; it starts on. */
+  show?: boolean;
   /** The gym has a ranking: the details say so. */
   ranking: boolean;
   busy: boolean;
@@ -77,8 +79,8 @@ export interface ShareSwitchCardProps {
   onYes: (withPhoto: boolean) => void;
 }
 
-export function ShareSwitchCard({ gym, count, preview, around, photo, ranking, busy, failed, onYes }: ShareSwitchCardProps) {
-  const [photoOn, setPhotoOn] = useState(true);
+export function ShareSwitchCard({ gym, count, preview, around, photo, show = true, ranking, busy, failed, onYes }: ShareSwitchCardProps) {
+  const [photoOn, setPhotoOn] = useState(show);
   const [open, setOpen] = useState(false);
   const w = FEED_WORDS.share;
   const me = around.me;
@@ -90,7 +92,7 @@ export function ShareSwitchCard({ gym, count, preview, around, photo, ranking, b
     <Card style={{ paddingVertical: space.sm }}>
       <View testID="share-switch" collapsable={false}>
         {/* While the server works the switch stands at its new place and cannot be tapped. */}
-        <ToggleRow title={w.title} caption={w.caption} value={busy} locked={busy} onChange={(v) => v && onYes(photoOn)} />
+        <ToggleRow title={w.title} caption={sharesCaption(withPhoto)} value={busy} locked={busy} onChange={(v) => v && onYes(photoOn)} />
       </View>
       <InlineError message={failed ? w.failed : null} />
       <Text style={{ ...small, paddingBottom: space.sm }}>{sharingCount(count, gym)}</Text>
