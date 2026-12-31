@@ -34,6 +34,9 @@ export const BOARD_WORDS = {
   // R-910 (owner approved, 5 Dec 2026): one true paragraph for every case (privacy notice 4B: what the gym always gets).
   seesIntro:
     "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see 'A member' unless you switch your name on. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
+  /** The same with Feed: "Other members see ..." follows the one switch. */
+  seesIntroShare:
+    "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
   machinesLine:
     "If your gym turns on Busy machines, the app sends which of the gym's machines you used, and the day and hour. Your gym sees only totals, never your name.",
   machinesSwitch: 'Share which machines I use',

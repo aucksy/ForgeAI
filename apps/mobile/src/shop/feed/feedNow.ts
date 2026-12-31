@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import type { BoardChallenge } from '../leaderboard';
 import type { FeedView } from './FeedPart';
 import type { FeedMe, FeedPersonAnswer, FeedPost } from './feedTypes';
+import type { Ranking, RankPair } from './ranking';
 
 export interface FeedNow {
   /** null = this phone has no feed. */
@@ -20,11 +21,15 @@ export interface FeedNow {
   /** The member opened Feed one time: no dot on the tab. */
   visited: boolean;
   challenge: BoardChallenge | null;
+  /** The own place for the row in Feed: undefined = not known yet, null = no workout in the 30 days. */
+  rank: RankPair | null | undefined;
+  /** The lists of the page "Ranking"; null = not read yet. */
+  ranking: Ranking | null;
   /** The time that the screens take as now; null = the phone's clock. */
   now: number | null;
 }
 
-export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, now: null };
+export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, now: null };
 
 export const useFeedNow = create<FeedNow>(() => NO_FEED);
 

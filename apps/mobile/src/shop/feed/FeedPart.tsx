@@ -1,17 +1,20 @@
 /**
- * F153 Gym feed: the part "Feed" of the Gym tab in each of its states (design D2.4 and D2.5). A list of its own: `top` is
- * the tab's header (gym, parts), and the posts start right under it. Data as props.
+ * F153 Gym feed: the part "Feed" of the Gym tab in each of its states (design D2.4 and D2.5). A list of its own: `head` (the
+ * gym) moves away, `tabs` stay under the title (D2.7), then the ranking row and the posts. Data as props.
  */
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import type { ReactElement } from 'react';
+import { FlatList, Pressable, RefreshControl, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { GhostButton, Skeleton } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { FeedClosed, FeedNote } from './FeedClosed';
-import { FeedFirstPage } from './FeedFirstPage';
 import { FeedPost, type FeedAround, type FeedPostActions } from './FeedPost';
 import type { FeedClosedState, FeedList, FeedNotice, FeedPost as Post } from './feedTypes';
+import { RankingRow } from './RankingRow';
+import type { RankPair } from './ranking';
+import { ShareSwitchCard } from './ShareSwitchCard';
 import { FEED_WORDS, firstAtGym, offlineLine, removedLine, removedWhich, type FeedClosedAction } from './feedWords';
 
 /** What the part shows. */
@@ -37,28 +40,63 @@ export interface FeedPartActions extends FeedPostActions {
   gotIt: (n: number) => void;
   tryAgain: () => void;
   older: () => void;
+  ranking: () => void;
 }
+
+/** Around the list: the parts of the Gym tab, and where the page starts (GymTabsRow.tsx). */
+export interface FeedFrame {
+  head: ReactElement;
+  /** null = one tab only, no row. */
+  tabs: ReactElement | null;
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  startAt?: { x: number; y: number };
+}
+
+/** The rows of the list: the tabs, what stands over the posts, the posts. */
+type Item = 'tabs' | 'above' | Post;
+const isPost = (i: Item): i is Post => typeof i === 'object';
 
 const quiet = () => ({ fontFamily: type.bodyMedium, fontSize: type.size.sub, lineHeight: 20, color: color.inkMuted }) as const;
 
-export function FeedPart({ view, around, act, top, pulling, onPull }: { view: FeedView; around: FeedAround; act: FeedPartActions; top: React.ReactElement | null; pulling: boolean; onPull: () => void }) {
+export interface FeedPartProps {
+  view: FeedView;
+  around: FeedAround;
+  act: FeedPartActions;
+  frame: FeedFrame;
+  /** The own place; null = the gym has no ranking in its pack. */
+  ranking: { rank: RankPair | null | undefined } | null;
+  pulling: boolean;
+  onPull: () => void;
+}
+
+export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }: FeedPartProps) {
   const list = view.kind === 'on' ? view.list : null;
   const alone = list != null && !list.posts.some((p) => p.person !== list.me.person) && list.count <= 1;
+  const rows: Item[] = [...(frame.tabs ? (['tabs'] as const) : []), 'above', ...(list?.posts ?? [])];
   return (
-    <FlatList<Post>
-      data={list?.posts ?? []}
-      keyExtractor={(p) => String(p.id)}
-      renderItem={({ item }) => (
-        <View style={{ marginBottom: space.lg }}>
-          <FeedPost post={item} around={around} act={act} />
-        </View>
-      )}
-      ListHeaderComponent={
-        <View>
-          {top}
-          <Above view={view} around={around} act={act} alone={alone} />
-        </View>
+    <FlatList<Item>
+      data={rows}
+      keyExtractor={(i) => (isPost(i) ? String(i.id) : i)}
+      renderItem={({ item }) =>
+        isPost(item) ? (
+          <View style={{ marginBottom: space.lg }}>
+            <FeedPost post={item} around={around} act={act} />
+          </View>
+        ) : item === 'tabs' ? (
+          frame.tabs
+        ) : (
+          <View style={{ paddingTop: space.lg }}>
+            {view.kind === 'on' && ranking ? <RankingRow rank={ranking.rank} onPress={act.ranking} /> : null}
+            <Above view={view} around={around} act={act} alone={alone} ranking={ranking != null} />
+          </View>
+        )
       }
+      ListHeaderComponent={frame.head}
+      // The head counts as 0, so 1 is the first row: the tabs.
+      stickyHeaderIndices={frame.tabs ? [1] : undefined}
+      onScroll={frame.onScroll}
+      scrollEventThrottle={16}
+      contentOffset={frame.startAt}
       ListFooterComponent={<BubbleRoom />}
       style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
@@ -72,7 +110,7 @@ export function FeedPart({ view, around, act, top, pulling, onPull }: { view: Fe
 }
 
 /** What stands over the posts, or in place of them. */
-function Above({ view, around, act, alone }: { view: FeedView; around: FeedAround; act: FeedPartActions; alone: boolean }) {
+function Above({ view, around, act, alone, ranking }: { view: FeedView; around: FeedAround; act: FeedPartActions; alone: boolean; ranking: boolean }) {
   switch (view.kind) {
     case 'loading':
       return (
@@ -95,7 +133,7 @@ function Above({ view, around, act, alone }: { view: FeedView; around: FeedAroun
     case 'closed':
       return <FeedClosed state={view.state} wasOn={view.wasOn} figure={around.figure} onAction={act.closed} />;
     case 'off':
-      return <FeedFirstPage gym={view.gym} count={view.count} preview={view.preview} around={around} photo={view.photo} busy={view.busy} failed={view.failed} onYes={act.yes} onTerms={act.terms} />;
+      return <ShareSwitchCard ranking={ranking} gym={view.gym} count={view.count} preview={view.preview} around={around} photo={view.photo} busy={view.busy} failed={view.failed} onYes={act.yes} onTerms={act.terms} />;
     case 'on':
       return (
         <View>

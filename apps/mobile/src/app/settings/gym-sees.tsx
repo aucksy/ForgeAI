@@ -28,7 +28,8 @@ import { ToggleRow } from '@/components/settings/SettingRow';
 import { GhostButton, GlassCard } from '@/components/ui';
 import { BOARD_WORDS } from '@/shop/boardWords';
 import { useFeedNow } from '@/shop/feed/feedNow';
-import { FeedSettingsRow } from '@/shop/feed/FeedSettings';
+import { turnFeedOff } from '@/shop/feed/feedActs';
+import { hasShareRows, ShareRows } from '@/shop/feed/FeedSettings';
 import { useGymShop } from '@/shop/gymStore';
 import { MATE_WORDS } from '@/shop/mateProfile';
 import { useGymHydrated } from '@/shop/shopSource';
@@ -45,8 +46,9 @@ export default function GymSeesPage() {
   const hydrated = useGymHydrated();
   const link = useGymShop((s) => s.link);
   const live = useBoardLive(link);
-  // F153: only while the member shares in the Gym feed.
-  const feedOn = useFeedNow((s) => s.view?.kind === 'on');
+  // F153: the one switch for Feed and the ranking stands in place of the two switches below.
+  const feed = useFeedNow((s) => s.view);
+  const shares = hasShareRows(feed);
   const matesLive = useMatesLive(link);
   const on = usePhonePrefs((s) => s.showNameOnBoard);
   const sharing = usePhonePrefs((s) => s.shareWorkoutsWithGym);
@@ -142,14 +144,19 @@ export default function GymSeesPage() {
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   return (
     <SettingsPage title={BOARD_WORDS.seesTitle}>
-      {live ? (
+      {live || shares ? (
         <>
           {/* R-910 (owner approved, 5 Dec 2026): one true paragraph whatever the gym has switched on. */}
-          <Text style={body}>{BOARD_WORDS.seesIntro}</Text>
+          <Text style={body}>{shares ? BOARD_WORDS.seesIntroShare : BOARD_WORDS.seesIntro}</Text>
           {machinesOn ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
           <GlassCard style={{ backgroundColor: color.surface }}>
-            <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} />
-            {matesLive || sharing ? (
+            {shares ? (
+              // The switch gets its work in task 2.10.
+              <ShareRows view={feed} onYes={() => undefined} onOff={turnFeedOff} onFeed={() => router.push('/shop/feed')} onSettings={() => router.push('/shop/feed/settings')} />
+            ) : (
+              <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} />
+            )}
+            {!shares && (matesLive || sharing) ? (
               <ToggleRow icon="person" title={MATE_WORDS.shareSwitch} caption={MATE_WORDS.shareCaption} value={sharing} onChange={flipShare} divider />
             ) : null}
             {machinesOn ? (
@@ -163,7 +170,7 @@ export default function GymSeesPage() {
               />
             ) : null}
           </GlassCard>
-          {sharing && !on ? <Text style={body}>{MATE_WORDS.needsName}</Text> : null}
+          {!shares && sharing && !on ? <Text style={body}>{MATE_WORDS.needsName}</Text> : null}
         </>
       ) : (
         <Text style={body}>{BOARD_WORDS.notLive}</Text>
@@ -188,7 +195,6 @@ export default function GymSeesPage() {
           {!askLive && trainersShared && helpWords ? <Text style={body}>{helpWords}</Text> : null}
         </>
       ) : null}
-      {feedOn ? <FeedSettingsRow onPress={() => router.push('/shop/feed/settings')} testID="feed-settings-open" /> : null}
     </SettingsPage>
   );
 }

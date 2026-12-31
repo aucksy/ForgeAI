@@ -1,10 +1,10 @@
-# F153 (openspec gym-feed, task 2.5): the pictures of the gym feed for the owner's yes, not a test. Part ulabfeed
-# (run-device-qa.sh) loads the demo workouts, joins a new test gym, sets dark, 360 x 800 dp, text 1.0, and runs this file
-# once for each STAGE, so one that fails does not stop the others. The people and the posts are made up by
+# F153, F241, F671 (openspec gym-feed, task 2.5): the pictures of Feed, the ranking and the tabs for the owner's yes, not a
+# test. Part ulabfeed (run-device-qa.sh) loads the demo workouts, joins a new test gym, sets dark, 360 x 800 dp, text 1.0,
+# and runs this file once for each STAGE, so one that fails does not stop the others. The people and the posts are made up by
 # mettleup://shop/feed?sample=... (test builds only, src/shop/feed/feedQaSample.ts). The first card is a gym mate's (Asha R.).
-# Proof for the owner that the present pages are used: 06 (his own Profile) beside 07, 09 (his own workout) beside 10, each
-# from the top of its page; 06b beside 08 and 09b beside 11, each lower on its page after the same scroll. "his" = the feed at the owner's own text size.
-# Pictures labgf-<number>-<name>. No `env:` default here (trap 22).
+# Proof for the owner that the present pages are used: 09 (his own Profile) beside 10, 11 (his own workout) beside 12, each
+# from the top of its page; 09b beside 10b and 11b beside 12b, each lower on its page after the same scroll.
+# Pictures labgf-<number>-<name>, the numbers of task 2.5. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
 - runFlow:
@@ -12,32 +12,32 @@ appId: com.mettleup.app
       true: ${STAGE == 'first'}
     commands:
       - openLink: "mettleup://shop/feed?look=1&sample=first"
-      # in-view: the button stands near the top of the page that just opened, and the picture shows it from the top
+      # in-view: the switch stands near the top of the page that just opened
       - extendedWaitUntil:
           visible:
-            id: "feed-first-yes"
+            id: "share-switch"
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-01-first-page
-      # in-view: the last row of the short closed page, under the button
+      - takeScreenshot: labgf-01-switch-off
+      # in-view: the last row of the short closed card, under the switch
       - tapOn:
-          id: "feed-first-details"
-      # in-view: the example card opens right under the row; the closed page has no name of a member
+          id: "share-details"
+      # in-view: the example card opens right under the row; the closed card has no name of a member
       - extendedWaitUntil:
           visible: ".*Kabir D[.].*"
           timeout: 15000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-02-first-page-open
+      - takeScreenshot: labgf-02-switch-off-open
       # below: the link is the last thing of the open details
       - scrollUntilVisible:
           element:
-            id: "feed-first-terms"
+            id: "share-terms"
           timeout: 20000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-02b-first-page-open-end
+      - takeScreenshot: labgf-02b-switch-off-open-end
 - runFlow:
     when:
       true: ${STAGE == 'feed'}
@@ -48,6 +48,11 @@ appId: com.mettleup.app
           visible:
             id: "feed-list"
           timeout: 40000
+      # in-view: the ranking is the first row over the cards
+      - extendedWaitUntil:
+          visible:
+            id: "feed-ranking"
+          timeout: 15000
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-03-feed
@@ -58,7 +63,7 @@ appId: com.mettleup.app
             FIND: ".*Gym mates see it (at|tomorrow at) .*"
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-04-feed-own-card
+      - takeScreenshot: labgf-07-feed-own-card
       # below: a card further down, liked by the member
       - runFlow:
           file: sub-find.yaml
@@ -66,7 +71,116 @@ appId: com.mettleup.app
             FIND: ".*Liked by you.*"
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-05-feed-liked-by-me
+      - takeScreenshot: labgf-08-feed-liked-by-me
+- runFlow:
+    when:
+      true: ${STAGE == 'ranking'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      # in-view: the list fills the page that just opened, and the picture shows it from the top
+      - extendedWaitUntil:
+          visible:
+            id: "feed-list"
+          timeout: 40000
+      # in-view: the ranking is the first row over the cards
+      - extendedWaitUntil:
+          visible:
+            id: "feed-ranking"
+          timeout: 15000
+      - tapOn:
+          id: "feed-ranking"
+      # in-view: the list starts at the top of the page that just opened
+      - extendedWaitUntil:
+          visible:
+            id: "ranking-page"
+          timeout: 30000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-04-ranking
+      # in-view: the two lists are named at the top of this page
+      - tapOn: "^Kg lifted$"
+      # in-view: the numbers of the list that just opened
+      - extendedWaitUntil:
+          visible: ".* kg$"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-04b-ranking-kg
+      - openLink: "mettleup://shop/feed?look=1&sample=rank14"
+      # in-view: the ranking is the first row over the cards
+      - extendedWaitUntil:
+          visible:
+            id: "feed-ranking"
+          timeout: 40000
+      - tapOn:
+          id: "feed-ranking"
+      # in-view: the list starts at the top of the page that just opened
+      - extendedWaitUntil:
+          visible:
+            id: "ranking-page"
+          timeout: 30000
+      # below: the own place stands under the ten rows
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^You: 14th.*"
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-04c-ranking-under-ten
+- runFlow:
+    when:
+      true: ${STAGE == 'tabs'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=five"
+      # in-view: the list fills the page that just opened, and the picture shows it from the top
+      - extendedWaitUntil:
+          visible:
+            id: "feed-list"
+          timeout: 40000
+      # A long page: six slow swipes bring it to its end; the names of the tabs must still be there (F671).
+      - repeat:
+          times: 6
+          commands:
+            - swipe:
+                start: 50%, 78%
+                end: 50%, 30%
+                duration: 500
+      # in-view: the tabs stay under the title
+      - extendedWaitUntil:
+          visible: "^Feed$"
+          timeout: 10000
+      # in-view: the tabs stay under the title
+      - extendedWaitUntil:
+          visible: "^My gym$"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-06b-feed-far-down
+      # in-view: the tabs stay under the title, so the tap needs no scroll; the other tab starts at its own top
+      - tapOn: "^My gym$"
+      # below: the card stands under "My membership"
+      - scrollUntilVisible:
+          element: ".*12 workouts in December.*"
+          visibilityPercentage: 60
+          timeout: 20000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-05-my-gym-challenge
+      # A long page: six slow swipes bring it to its end; the names of the tabs must still be there (F671).
+      - repeat:
+          times: 6
+          commands:
+            - swipe:
+                start: 50%, 78%
+                end: 50%, 30%
+                duration: 500
+      # in-view: the tabs stay under the title
+      - extendedWaitUntil:
+          visible: "^My gym$"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-06-my-gym-at-its-end
 - runFlow:
     when:
       true: ${STAGE == 'own'}
@@ -99,7 +213,7 @@ appId: com.mettleup.app
           optional: true
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-06-own-profile
+      - takeScreenshot: labgf-09-own-profile
       # below: the heading of the newest month, as a screen reader says it ("December 2026, dot, 12 workouts")
       - scrollUntilVisible:
           element: "^[A-Z][a-z]+ 20[0-9][0-9] . [0-9]+ workouts?$"
@@ -112,7 +226,7 @@ appId: com.mettleup.app
           duration: 1200
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-06b-own-profile-lower
+      - takeScreenshot: labgf-09b-own-profile-lower
       # below: the first card stands right under that heading
       - scrollUntilVisible:
           element:
@@ -129,7 +243,7 @@ appId: com.mettleup.app
           timeout: 30000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-09-own-workout
+      - takeScreenshot: labgf-11-own-workout
       # below: the first exercise; then one short slow swipe brings it near the top, the same way on both workout pages
       - scrollUntilVisible:
           element:
@@ -142,7 +256,7 @@ appId: com.mettleup.app
           duration: 1200
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-09b-own-workout-lower
+      - takeScreenshot: labgf-11b-own-workout-lower
       - runFlow: sub-back-to-tabs.yaml
 - runFlow:
     when:
@@ -169,7 +283,7 @@ appId: com.mettleup.app
           timeout: 15000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-07-mate-profile
+      - takeScreenshot: labgf-10-mate-profile
       # below: the heading of the newest month, as a screen reader says it ("December 2026, dot, 12 workouts")
       - scrollUntilVisible:
           element: "^[A-Z][a-z]+ 20[0-9][0-9] . [0-9]+ workouts?$"
@@ -182,7 +296,7 @@ appId: com.mettleup.app
           duration: 1200
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-08-mate-profile-lower
+      - takeScreenshot: labgf-10b-mate-profile-lower
 - runFlow:
     when:
       true: ${STAGE == 'workout'}
@@ -204,7 +318,7 @@ appId: com.mettleup.app
           timeout: 30000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-10-mate-workout
+      - takeScreenshot: labgf-12-mate-workout
       # below: the first exercise; then one short slow swipe brings it near the top, the same way on both workout pages
       - scrollUntilVisible:
           element:
@@ -217,7 +331,7 @@ appId: com.mettleup.app
           duration: 1200
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-11-mate-workout-lower
+      - takeScreenshot: labgf-12b-mate-workout-lower
 - runFlow:
     when:
       true: ${STAGE == 'settings'}
@@ -236,7 +350,16 @@ appId: com.mettleup.app
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-12-feed-settings
+      - takeScreenshot: labgf-13-feed-settings
+      - openLink: "mettleup://settings/gym-sees"
+      # in-view: the switch is the first row of the first card, under one paragraph
+      - extendedWaitUntil:
+          visible:
+            id: "share-switch"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-14-what-my-gym-sees
 - runFlow:
     when:
       true: ${STAGE == 'empty'}
@@ -248,7 +371,7 @@ appId: com.mettleup.app
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-14-empty
+      - takeScreenshot: labgf-16-empty
 - runFlow:
     when:
       true: ${STAGE == 'not_on_list'}
@@ -260,7 +383,26 @@ appId: com.mettleup.app
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-15-not-on-list
+      - takeScreenshot: labgf-17-not-on-list
+- runFlow:
+    when:
+      true: ${STAGE == 'oldlink'}
+    commands:
+      - openLink: "mettleup://shop/feed?look=1&sample=first"
+      # in-view: the switch stands near the top of the page that just opened
+      - extendedWaitUntil:
+          visible:
+            id: "share-switch"
+          timeout: 40000
+      # An old line of What's new opens this page too, also while the switch is off: the card and only the own numbers.
+      - openLink: "mettleup://shop/feed/ranking"
+      # in-view: the own line stands under the closed card
+      - extendedWaitUntil:
+          visible: "^Your past 30 days: [1-9].*"
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-18-old-link-switch-off
 - runFlow:
     when:
       true: ${STAGE == 'finish'}
@@ -316,7 +458,7 @@ appId: com.mettleup.app
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-13-finished
+      - takeScreenshot: labgf-15-finished
 - runFlow:
     when:
       true: ${STAGE == 'his'}
@@ -329,4 +471,15 @@ appId: com.mettleup.app
           timeout: 40000
       - waitForAnimationToEnd:
           timeout: 4000
-      - takeScreenshot: labgf-16-feed-his-text-size
+      - takeScreenshot: labgf-19-feed-his-text-size
+      # in-view: the row over the cards; the list is at its top
+      - tapOn:
+          id: "feed-ranking"
+      # in-view: the list starts at the top of the page that just opened
+      - extendedWaitUntil:
+          visible:
+            id: "ranking-page"
+          timeout: 30000
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: labgf-19b-ranking-his-text-size

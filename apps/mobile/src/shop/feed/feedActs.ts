@@ -45,12 +45,12 @@ export function setFeedMe(change: Partial<Pick<FeedMe, 'photoV' | 'likesPush'>>)
   });
 }
 
-/** The feed is off: the first page comes back. On the phone only: task 2.10 tells the server. */
+/** The switch is off: its card comes back. On the phone only: task 2.10 tells the server. */
 export function turnFeedOff(): void {
   useFeedNow.setState((s) => {
     if (s.view?.kind !== 'on') return s;
     const { gym, count, me } = s.view.list;
-    return { persons: {}, view: { kind: 'off', gym, count: Math.max(0, count - 1), preview: null, photo: s.faces[String(me.person)] ?? null, busy: false, failed: false } };
+    return { persons: {}, rank: undefined, ranking: null, view: { kind: 'off', gym, count: Math.max(0, count - 1), preview: null, photo: s.faces[String(me.person)] ?? null, busy: false, failed: false } };
   });
 }
 
@@ -80,6 +80,7 @@ export function useFeedPage() {
         if (p === s.me?.person) router.navigate('/profile');
         else router.push({ pathname: '/shop/feed/person/[id]', params: { id: String(p) } });
       },
+      ranking: () => router.push('/shop/feed/ranking'),
       settings: () => router.push('/shop/feed/settings'),
       write: () => router.push('/settings/feedback'),
       closed: (a: FeedClosedAction) => {

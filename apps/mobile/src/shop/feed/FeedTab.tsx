@@ -1,12 +1,14 @@
 /** F153 Gym feed: the part "Feed" inside the Gym tab, joined to the feed on this phone. */
-import type { ReactElement } from 'react';
+import { hasFeature } from '@forgeai/theme';
 
+import { useGymShop } from '../gymStore';
 import { useFeedPage } from './feedActs';
-import { FeedPart } from './FeedPart';
+import { FeedPart, type FeedFrame } from './FeedPart';
 
-export function FeedTab({ top, pulling, onPull }: { top: ReactElement | null; pulling: boolean; onPull: () => void }) {
+export function FeedTab({ frame, pulling, onPull }: { frame: FeedFrame; pulling: boolean; onPull: () => void }) {
   const { now, around, go, act, sheets } = useFeedPage();
-  if (!now.view) return top;
+  const link = useGymShop((s) => s.link);
+  if (!now.view) return null;
   // The switch, the notices, "Try again" and older posts get their work in tasks 2.9 and 2.10.
   const none = (): void => undefined;
   return (
@@ -14,10 +16,12 @@ export function FeedTab({ top, pulling, onPull }: { top: ReactElement | null; pu
       <FeedPart
         view={now.view}
         around={around}
-        top={top}
+        frame={frame}
+        // The rule of today: the ranking is in the pack of the gym.
+        ranking={link && hasFeature(link, 'challenge') ? { rank: now.rank } : null}
         pulling={pulling}
         onPull={onPull}
-        act={{ ...act, closed: go.closed, yes: none, terms: go.terms, tell: go.tell, gotIt: none, tryAgain: onPull, older: none }}
+        act={{ ...act, closed: go.closed, yes: none, terms: go.terms, tell: go.tell, gotIt: none, tryAgain: onPull, older: none, ranking: go.ranking }}
       />
       {sheets.node}
     </>

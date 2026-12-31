@@ -88,5 +88,6 @@ describe('both lists make the row stick', () => {
   });
   it('the other rows of tabs in the app are as before', () => {
     for (const f of ['src/tracker/components/SegmentedTabs.tsx']) expect(src(f)).toContain('marginBottom: flush ? 0 : space.lg');
+    expect(src('src/shop/feed/RankingPage.tsx')).not.toMatch(/flush|stickyHeaderIndices/);
   });
 });

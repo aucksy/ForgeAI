@@ -1,4 +1,5 @@
-/** F153 Gym feed: the pages over the Gym tab: a gym mate, a workout, "Gym feed settings", blocked people. */
+/** F153 Gym feed: the pages over the Gym tab: the ranking, a gym mate, a workout, "Gym feed settings", blocked people. */
+import { hasFeature } from '@forgeai/theme';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -12,25 +13,30 @@ import { TopButton } from '@/tracker/components/profile/FeedCard';
 import { getExerciseIdsByCatalogKey } from '@/tracker/db/exerciseInfo';
 
 import { GymOnly } from '../GymOnly';
+import { useGymShop } from '../gymStore';
 import { leave } from '../ShopParts';
 import { setFeedMe, turnFeedOff, useFeedPage } from './feedActs';
 import { postsOf } from './feedAnswer';
-import { FeedNote } from './FeedClosed';
-import { findPost, useFeedNow } from './feedNow';
+import { FeedClosed, FeedNote } from './FeedClosed';
+import { feedTab, findPost, useFeedNow } from './feedNow';
 import { FeedProfile } from './FeedProfile';
 import { FeedSettings } from './FeedSettings';
 import { readBody } from './feedText';
 import { FEED_WORDS } from './feedWords';
 import { FeedWorkout } from './FeedWorkout';
+import type { OwnNumbers } from './ranking';
+import { RankingPage, type RankingView } from './RankingPage';
+import { readOwnNumbers } from './rankingOwn';
+import { ShareSwitchCard } from './ShareSwitchCard';
 
 const idOf = (v: string | string[] | undefined): number => Number(typeof v === 'string' ? v : NaN);
 
 /** `list`: the page holds a list that scrolls by itself. */
-function Page({ title, right, list, children }: { title?: string; right?: ReactNode; list?: boolean; children: ReactNode }) {
+function Page({ title, subtitle, right, list, children }: { title?: string; subtitle?: string; right?: ReactNode; list?: boolean; children: ReactNode }) {
   const { router } = useFeedPage();
   return (
     <GymOnly>
-      <Screen title={title} right={right} onBack={() => leave(router, '/shop')} scroll={!list}>
+      <Screen title={title} subtitle={subtitle} right={right} onBack={() => leave(router, '/shop')} scroll={!list}>
         {children}
       </Screen>
     </GymOnly>
@@ -43,6 +49,38 @@ function Gone({ text, back }: { text: string; back?: () => void }) {
     <View style={{ paddingTop: space.xxxl }}>
       <FeedNote title={text} buttons={back ? [{ label: FEED_WORDS.profile.back, onPress: back, quiet: true }] : []} />
     </View>
+  );
+}
+
+/** The page "Ranking". An old link opens it too, also while the switch is off or Feed is closed: then only the own numbers. */
+export function FeedRankingPage() {
+  const { now, around, go, act } = useFeedPage();
+  const link = useGymShop((s) => s.link);
+  const [own, setOwn] = useState<OwnNumbers | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void readOwnNumbers()
+      .then((n) => {
+        if (alive) setOwn(n);
+      })
+      .catch((e: unknown) => console.warn('[feed] the own numbers were not read', e));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const v = now.view;
+  if (!v || feedTab(v) === 'none' || !link || !hasFeature(link, 'challenge')) return <Redirect href="/shop" />;
+  // The switch, "Try again" and the pull get their work in tasks 2.9b and 2.10.
+  const none = (): void => undefined;
+  const view: RankingView = v.kind === 'on' ? (now.ranking ? { kind: 'on', ranking: now.ranking, offlineAt: v.offlineAt } : { kind: 'loading' }) : v.kind === 'off' || v.kind === 'closed' ? { kind: 'own', own } : { kind: v.kind };
+  return (
+    <Page title={FEED_WORDS.ranking.title} subtitle={FEED_WORDS.ranking.days}>
+      <RankingPage view={view} units={around.units} faceOf={around.faceOf} onPerson={act.person} onTell={go.tell} onTryAgain={none}>
+        {v.kind === 'off' ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={none} onTerms={go.terms} /> : null}
+        {v.kind === 'closed' ? <FeedClosed state={v.state} wasOn={v.wasOn} figure={around.figure} onAction={go.closed} /> : null}
+      </RankingPage>
+      <BubbleRoom />
+    </Page>
   );
 }
 

@@ -1,15 +1,36 @@
-/** F153 Gym feed: the rows of "Gym feed settings", and the row that opens them from "What my gym can see". Data as props. */
+/** F153 Gym feed: the rows of "Gym feed settings", and the switch with its rows in "What my gym can see". Data as props. */
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { SettingRow, ToggleRow } from '@/components/settings/SettingRow';
 import { ConfirmSheet, GlassCard, Icon } from '@/components/ui';
+import { InlineError } from '@/components/ui/InlineError';
 import { color } from '@/theme/tokens';
 
+import type { FeedView } from './FeedPart';
 import type { FeedMe } from './feedTypes';
-import { FEED_WORDS } from './feedWords';
+import { closedWords, FEED_WORDS } from './feedWords';
 
 const arrow = () => <Icon name="chevron-right" size={16} color={color.inkMuted} />;
+
+/** The question before the sharing stops, the same wherever the switch stands. */
+function StopSharing({ visible, onStop, onClose }: { visible: boolean; onStop: () => void; onClose: () => void }) {
+  return (
+    <ConfirmSheet
+      visible={visible}
+      title={FEED_WORDS.off.title}
+      body={FEED_WORDS.off.body}
+      confirmLabel={FEED_WORDS.off.yes}
+      cancelLabel={FEED_WORDS.off.no}
+      destructive
+      onConfirm={() => {
+        onClose();
+        onStop();
+      }}
+      onCancel={onClose}
+    />
+  );
+}
 
 export interface FeedSettingsProps {
   me: Pick<FeedMe, 'photoV' | 'likesPush'>;
@@ -25,37 +46,58 @@ export function FeedSettings({ me, onOff, onPhoto, onLikes, onBlocked }: FeedSet
   return (
     <View testID="feed-settings" collapsable={false}>
       <GlassCard style={{ backgroundColor: color.surface }}>
-        <ToggleRow title={w.feed} value onChange={(v) => setAsking(!v)} />
+        <ToggleRow title={FEED_WORDS.share.title} caption={FEED_WORDS.share.caption} value onChange={(v) => setAsking(!v)} />
         <ToggleRow title={w.showPhoto} value={me.photoV != null} onChange={onPhoto} divider />
         <ToggleRow title={w.likes} value={me.likesPush} onChange={onLikes} divider />
         <Pressable onPress={onBlocked} accessibilityRole="button" accessibilityLabel={w.blocked} style={{ minHeight: 48 }} testID="feed-settings-blocked">
           <SettingRow title={w.blocked} right={arrow()} divider />
         </Pressable>
       </GlassCard>
-      <ConfirmSheet
-        visible={asking}
-        title={FEED_WORDS.off.title}
-        body={FEED_WORDS.off.body}
-        confirmLabel={FEED_WORDS.off.yes}
-        cancelLabel={FEED_WORDS.off.no}
-        destructive
-        onConfirm={() => {
-          setAsking(false);
-          onOff();
-        }}
-        onCancel={() => setAsking(false)}
-      />
+      <StopSharing visible={asking} onStop={onOff} onClose={() => setAsking(false)} />
     </View>
   );
 }
 
-export function FeedSettingsRow({ onPress, testID }: { onPress: () => void; testID: string }) {
-  const w = FEED_WORDS.settings;
-  return (
-    <GlassCard style={{ backgroundColor: color.surface }}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={w.row} style={{ minHeight: 48 }} testID={testID}>
-        <SettingRow icon="person" title={w.row} caption={w.rowCaption} right={arrow()} />
+/** The feed has a switch or a closed page to show here; else the page has no row of it. PURE. */
+export function hasShareRows(view: FeedView | null): view is Extract<FeedView, { kind: 'on' | 'off' | 'closed' }> {
+  return view != null && (view.kind === 'on' || view.kind === 'off' || (view.kind === 'closed' && closedWords(view.state, view.wasOn) != null));
+}
+
+export interface ShareRowsProps {
+  view: FeedView | null;
+  onYes: (withPhoto: boolean) => void;
+  onOff: () => void;
+  /** Feed is closed for this member: its page says why. */
+  onFeed: () => void;
+  onSettings: () => void;
+}
+
+/** The first rows of the card in "What my gym can see": the one switch, and "Gym feed settings" while it is on. */
+export function ShareRows({ view, onYes, onOff, onFeed, onSettings }: ShareRowsProps) {
+  const [asking, setAsking] = useState(false);
+  if (!hasShareRows(view)) return null;
+  const w = FEED_WORDS.share;
+  if (view.kind === 'closed')
+    return (
+      <Pressable onPress={onFeed} accessibilityRole="button" accessibilityLabel={w.title} style={{ minHeight: 48 }} testID="share-closed">
+        <SettingRow icon="person" title={w.title} caption={closedWords(view.state, view.wasOn)?.title} right={arrow()} />
       </Pressable>
-    </GlassCard>
+    );
+  if (view.kind === 'off')
+    return (
+      <View testID="share-switch" collapsable={false}>
+        <ToggleRow icon="person" title={w.title} caption={w.caption} value={view.busy} locked={view.busy} onChange={(v) => v && onYes(view.photo != null)} />
+        <InlineError message={view.failed ? w.failed : null} />
+      </View>
+    );
+  const s = FEED_WORDS.settings;
+  return (
+    <View testID="share-switch" collapsable={false}>
+      <ToggleRow icon="person" title={w.title} caption={w.caption} value onChange={(v) => setAsking(!v)} />
+      <Pressable onPress={onSettings} accessibilityRole="button" accessibilityLabel={s.row} style={{ minHeight: 48 }} testID="feed-settings-open">
+        <SettingRow icon="settings" title={s.row} caption={s.rowCaption} right={arrow()} divider />
+      </Pressable>
+      <StopSharing visible={asking} onStop={onOff} onClose={() => setAsking(false)} />
+    </View>
   );
 }

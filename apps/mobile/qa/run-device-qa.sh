@@ -4310,13 +4310,13 @@ part_u1208d() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# F153 (openspec gym-feed, task 2.5): pictures of the gym feed for the owner's yes, dark, 360 x 800 dp, text size 1.0, and the
-# feed once at his own text size (1.3): labgf-01 .. 16 (copied into uat-release), one flow run for each picture
-# (lab-gym-feed.yaml), so a red one does not stop the others. The demo workouts come first (they
-# clear the app), so that the member's own Profile (06) and workout (09) stand beside a gym mate's (07, 10) in the colours of
+# F153, F241, F671 (openspec gym-feed, task 2.5): pictures of Feed, the ranking and the tabs for the owner's yes, dark,
+# 360 x 800 dp, text size 1.0, and Feed with the ranking once at his own text size (1.3): labgf-01 .. 19b (copied into
+# uat-release), one flow run for each stage (lab-gym-feed.yaml), so a red one does not stop the others. The demo workouts come
+# first (they clear the app), so that the member's own Profile (09) and workout (11) stand beside a gym mate's (10, 12) in the colours of
 # the same gym. The gym is a real test gym; the people, the posts and the gym's logo are stand-ins of the QA build
 # (shop/feed/feedQaSample.ts). Runs alone with only=ulabfeed (one try).
-ULABFEED_PICS="01-first-page 02-first-page-open 02b-first-page-open-end 03-feed 04-feed-own-card 05-feed-liked-by-me 06-own-profile 06b-own-profile-lower 07-mate-profile 08-mate-profile-lower 09-own-workout 09b-own-workout-lower 10-mate-workout 11-mate-workout-lower 12-feed-settings 13-finished 14-empty 15-not-on-list 16-feed-his-text-size"
+ULABFEED_PICS="01-switch-off 02-switch-off-open 02b-switch-off-open-end 03-feed 04-ranking 04b-ranking-kg 04c-ranking-under-ten 05-my-gym-challenge 06-my-gym-at-its-end 06b-feed-far-down 07-feed-own-card 08-feed-liked-by-me 09-own-profile 09b-own-profile-lower 10-mate-profile 10b-mate-profile-lower 11-own-workout 11b-own-workout-lower 12-mate-workout 12b-mate-workout-lower 13-feed-settings 14-what-my-gym-sees 15-finished 16-empty 17-not-on-list 18-old-link-switch-off 19-feed-his-text-size 19b-ranking-his-text-size"
 part_ulabfeed() {
   local rc=0 was dpi font tz s missing="" QA_ONE_TRY_PART=ulabfeed  # one try (NO_RETRY): maestro() reads it (R-1069)
   was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
@@ -4330,7 +4330,7 @@ part_ulabfeed() {
   sleep 3
   mkdir -p "$OUT/uat-release"
   if gate_flow ulabfeed_seed gate-demo.yaml && qa_gym shop && uat_flow ulabfeed_join sub-join-gym.yaml -e "CODE=$TCODE" -e "NAME=QA Member" -e "GYM=$TGYM"; then
-    for s in first feed mate own workout settings empty not_on_list finish; do
+    for s in first feed ranking tabs mate own workout settings empty not_on_list oldlink finish; do
       uat_flow "ulabfeed_$s" lab-gym-feed.yaml -e STAGE="$s" || rc=1
     done
     adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true

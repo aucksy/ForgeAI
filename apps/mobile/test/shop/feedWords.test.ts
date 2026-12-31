@@ -16,8 +16,8 @@ const TOMORROW = india(new Date(2026, 11, 29, 10, 0));
 const set = (more: Partial<FeedSet>): FeedSet => ({ mark: null, load: 'none', kg: 0, reps: 0, sec: 0, metres: 0, ...more });
 
 describe('counts: 0, 1, 2', () => {
-  it('the first page', () => {
-    expect([0, 1, 2, 12].map((n) => W.firstPageCount(n, 'Iron House'))).toEqual([
+  it('how many share, under the switch and under the ranking', () => {
+    expect([0, 1, 2, 12].map((n) => W.sharingCount(n, 'Iron House'))).toEqual([
       'Be the first at Iron House to share.',
       '1 person at Iron House shares workouts.',
       '2 people at Iron House share their workouts.',
@@ -25,7 +25,6 @@ describe('counts: 0, 1, 2', () => {
     ]);
   });
   it('what a person gives: with and without a photo', () => {
-    expect([true, false].map(W.alsoSee)).toEqual(['They also see your name, photo and workouts.', 'They also see your name and workouts.']);
     expect(W.theySee(true)).toMatch(/^They see: your name, photo and bio, the numbers and chart of your Profile, /);
     expect(W.theySee(false)).toMatch(/^They see: your name and bio, /);
   });
@@ -101,7 +100,7 @@ describe('days and times', () => {
 
 describe('names in a sentence', () => {
   it('a name with a full stop gets no second one', () => {
-    expect(W.blockAsk('Asha R.')).toEqual({ title: 'Block Asha R.?', body: 'You will not see each other in the Gym feed. We do not tell Asha R.' });
+    expect(W.blockAsk('Asha R.')).toEqual({ title: 'Block Asha R.?', body: 'You will not see each other in Feed and in the ranking. We do not tell Asha R.' });
     expect(W.blockAsk('Asha').body).toMatch(/tell Asha\.$/);
   });
 });
@@ -116,7 +115,7 @@ describe('the closed states', () => {
       else expect(w!.buttons.length, s).toBeGreaterThan(0);
     }
   });
-  it('"Turn the Gym feed off" during a hold only for a member who shared', () => {
+  it('"Stop sharing" during a hold only for a member who shared', () => {
     expect(W.closedWords('hold', true)!.buttons.map((b) => b.action)).toEqual(['off']);
     expect(W.closedWords('hold', false)!.buttons).toEqual([]);
   });
@@ -125,8 +124,7 @@ describe('the closed states', () => {
 describe('the rules for words, over every text of the feed', () => {
   /** Every function of feedWords with its texts; a new function without a line here fails. */
   const said: Record<string, unknown> = {
-    firstPageCount: [0, 1, 2].map((n) => W.firstPageCount(n, 'Iron House')),
-    alsoSee: [true, false].map(W.alsoSee),
+    sharingCount: [0, 1, 2].map((n) => W.sharingCount(n, 'Iron House')),
     theySee: [true, false].map(W.theySee),
     likedBy: [1, 2, 3].flatMap((n) => [W.likedBy(['Asha R.'], n, false), W.likedBy([], n, true)]),
     postStats: [W.postStats({ minutes: 52, kg: 90, records: 1 }, 'metric'), W.postStats({ minutes: 52, kg: 90, records: 1 }, 'imperial')],
@@ -161,8 +159,10 @@ describe('the rules for words, over every text of the feed', () => {
     for (const { from, text } of all) for (const re of never) expect(re.test(text), `${from}: "${text}" has ${re}`).toBe(false);
   });
 
-  it('no hour of a workout: a clock time stands only in the four lines that are about the feed', () => {
-    for (const { from, text } of all) if (!CLOCK.includes(from)) expect(text, from).not.toMatch(/\d{1,2}:\d{2}|\b\d{1,2} ?[ap]m\b/i);
+  it('no hour of a workout: a clock time stands only in the lines about when gym mates see it', () => {
+    // The three times of the day at which new workouts show, under the ranking: nobody's hour.
+    expect(W.FEED_WORDS.ranking.times).toBe('Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm.');
+    for (const { from, text } of all) if (!CLOCK.includes(from) && text !== W.FEED_WORDS.ranking.times) expect(text, from).not.toMatch(/\d{1,2}:\d{2}|\b\d{1,2} ?[ap]m\b/i);
   });
 
   it('no text is empty, has a double full stop or a gap', () => {

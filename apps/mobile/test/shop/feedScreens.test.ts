@@ -11,9 +11,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 async function phonePart(): Promise<Record<string, unknown>> {
   const { createElement: el } = await import('react');
   const { nativePart } = await import('../helpers/draw');
-  type List = { data: { key: string }[]; renderItem: (x: { item: unknown }) => unknown; ListHeaderComponent?: unknown; ListFooterComponent?: unknown };
+  type List = { data: unknown[]; keyExtractor: (x: unknown) => string; renderItem: (x: { item: unknown }) => unknown; ListHeaderComponent?: unknown; ListFooterComponent?: unknown };
   return nativePart({
-    FlatList: (p: List) => el('View', null, p.ListHeaderComponent as never, ...p.data.map((d) => el('View', { key: d.key } as object, p.renderItem({ item: d }) as never)), p.ListFooterComponent as never),
+    FlatList: (p: List) => el('View', null, p.ListHeaderComponent as never, ...p.data.map((d) => el('View', { key: p.keyExtractor(d) } as object, p.renderItem({ item: d }) as never)), p.ListFooterComponent as never),
     RefreshControl: () => null,
     useRouter: () => ({ push: () => undefined, navigate: () => undefined }),
     Image: (p: { source: { uri: string }; onError: () => void }) => el('Image', { testID: `photo:${p.source.uri}`, onPress: p.onError } as object),
@@ -36,12 +36,13 @@ vi.mock('@/tracker/components/DateLineChart', async () => {
 vi.mock('@/tracker/services/historyFeed', () => ({ getWorkoutIdsBetween: async () => [] }));
 vi.mock('@/components/charts', () => ({ HBarList: () => null }));
 vi.mock('@/components/LookBadge', () => ({ Badge: () => null }));
-vi.mock('@/components/WholeWordsText', () => ({ WholeWordsText: 'Text' }));
+vi.mock('@/components/WholeWordsText', () => ({ WholeWordsText: 'Text', useWholeWordsRow: () => ({ factor: 1, onWordSplit: () => undefined }) }));
 vi.mock('@/components/settings/SettingRow', async () => {
   const { createElement: el } = await import('react');
   return {
-    SettingRow: (p: { title: string }) => el('Text', null, p.title),
-    ToggleRow: (p: { title: string; value: boolean; onChange: (v: boolean) => void }) => el('Pressable', { accessibilityLabel: p.title, onPress: () => p.onChange(!p.value) } as object, el('Text', null, p.title)),
+    SettingRow: (p: { title: string; caption?: string }) => el('View', null, el('Text', null, p.title), p.caption ? el('Text', null, p.caption) : null),
+    ToggleRow: (p: { title: string; caption?: string; value: boolean; locked?: boolean; onChange: (v: boolean) => void }) =>
+      el('Pressable', { accessibilityLabel: p.title, testID: `switch:${p.title}`, accessibilityState: { checked: p.value, disabled: p.locked === true }, onPress: () => (p.locked ? undefined : p.onChange(!p.value)) } as object, el('Text', null, p.title), p.caption ? el('Text', null, p.caption) : null),
   };
 });
 vi.mock('@/lib/useUnits', () => ({ useUnits: () => 'metric' }));
@@ -75,16 +76,17 @@ import { FeedFace } from '@/shop/feed/FeedFace';
 import { FeedFinishLine } from '@/shop/feed/FeedFinishLine';
 import { FeedLikersSheet } from '@/shop/feed/FeedLikersSheet';
 import { feedTab, findPost } from '@/shop/feed/feedNow';
-import { FeedPart, type FeedPartActions, type FeedView } from '@/shop/feed/FeedPart';
+import { FeedPart, type FeedPartActions, type FeedPartProps, type FeedView } from '@/shop/feed/FeedPart';
 import { FeedPost, type FeedAround } from '@/shop/feed/FeedPost';
 import { FeedPostMenu } from '@/shop/feed/FeedPostMenu';
 import { FeedProfile } from '@/shop/feed/FeedProfile';
 import { feedSample } from '@/shop/feed/feedQaSample';
 import { FeedReportSheet } from '@/shop/feed/FeedReportSheet';
-import { FeedSettings, FeedSettingsRow } from '@/shop/feed/FeedSettings';
+import { FeedSettings, hasShareRows, ShareRows } from '@/shop/feed/FeedSettings';
 import { readMuscles } from '@/shop/feed/feedText';
 import type { FeedList } from '@/shop/feed/feedTypes';
 import { FeedWorkout } from '@/shop/feed/FeedWorkout';
+import { RankingPage, type RankingView } from '@/shop/feed/RankingPage';
 
 import { draw, phone, type Drawn } from '../helpers/draw';
 
@@ -92,7 +94,7 @@ const TODAY = '2026-12-28';
 const NOW = Date.parse('2026-12-28T18:40:00+05:30');
 const did: string[] = [];
 const act = Object.fromEntries(
-  ['person', 'open', 'like', 'likers', 'menu', 'closed', 'yes', 'terms', 'tell', 'gotIt', 'tryAgain', 'older'].map((k) => [k, (x: unknown) => void did.push(`${k} ${typeof x === 'object' && x ? (x as { id: number }).id : String(x)}`)]),
+  ['person', 'open', 'like', 'likers', 'menu', 'closed', 'yes', 'terms', 'tell', 'gotIt', 'tryAgain', 'older', 'ranking'].map((k) => [k, (x: unknown) => void did.push(`${k} ${typeof x === 'object' && x ? (x as { id: number }).id : String(x)}`)]),
 ) as unknown as FeedPartActions;
 
 const sample = (name: string) => feedSample(name, TODAY, NOW)!;
@@ -101,8 +103,10 @@ function around(name = 'five', more: Partial<FeedAround> = {}): FeedAround {
   const five = sample('five').view as { list: FeedList };
   return { me: s.me!, people: five.list.people, branches: 1, units: 'metric', figure: 'male', now: NOW, faceOf: (p) => s.faces[String(p)] ?? null, ...more };
 }
-const part = (view: FeedView, a = around()): Drawn => draw(createElement(FeedPart, { view, around: a, act, top: null, pulling: false, onPull: () => void did.push('pull') }));
-const shown = (name: string): Drawn => part(sample(name).view!, around(name));
+const HEAD = createElement('View' as never, { testID: 'head' } as never);
+const part = (view: FeedView, a = around(), ranking: FeedPartProps['ranking'] = { rank: undefined }): Drawn =>
+  draw(createElement(FeedPart, { view, around: a, act, frame: { head: HEAD, tabs: null }, ranking, pulling: false, onPull: () => void did.push('pull') }));
+const shown = (name: string): Drawn => part(sample(name).view!, around(name), { rank: sample(name).rank });
 const all = (p: Drawn): string => p.words().join('|');
 
 beforeEach(() => {
@@ -114,7 +118,8 @@ describe('the feed with posts', () => {
   it('the cards start at once: no count, no day headings, no end line, and no word that must never be there', () => {
     const p = shown('five');
     const t = all(p);
-    expect(p.words().slice(0, 2)).toEqual(['Asha R.', 'Monday, 28 Dec 2026']);
+    // The ranking is one row over the cards (owner, 31 Dec 2026).
+    expect(p.words().slice(1, 3)).toEqual(['Asha R.', 'Monday, 28 Dec 2026']);
     expect(t.indexOf('Push 1')).toBeLessThan(t.indexOf('Kabir D.'));
     expect(t).toContain('See all 12 exercises');
     expect(t).not.toMatch(/people share|My page|past 90 days/);
@@ -195,70 +200,144 @@ describe('the photo', () => {
   });
 });
 
-describe('the first page', () => {
-  it('closed: the button first, one line of what they see, one row; nothing else to read', async () => {
+const SWITCH = 'Share my workouts with gym mates';
+
+describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain English summary")', () => {
+  it('off: only the switch, its line, how many share and one closed row; no name and no place of anybody', async () => {
     const p = shown('first');
-    expect(p.words()).toEqual(['See what your gym mates train', '12 people at Iron House share their workouts.', 'Enable workout feed', 'They also see your name, photo and workouts.', 'What gym mates see about you']);
-    expect(p.byId('feed-first-details').accessibilityState).toEqual({ expanded: false });
-    await p.tap('feed-first-yes');
+    expect(p.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', '12 people at Iron House share their workouts.', 'What gym mates see about you']);
+    expect(p.byId('share-details').accessibilityState).toEqual({ expanded: false });
+    expect(p.has('feed-ranking')).toBe(false);
+    await p.tap(SWITCH);
     expect(did).toEqual(['yes true']);
   });
 
   it('open: the own newest workout first, nothing to tap in it, then what they see and never see', async () => {
     const p = shown('first');
-    await p.tap('feed-first-details');
+    await p.tap('share-details');
     const t = all(p);
-    for (const s of ['Kabir D.', 'Pull 1', 'the numbers and chart of your Profile', 'They never see:', 'Wrong name? The front desk can change it.', 'Terms', '58 min', 'figure']) expect(t).toContain(s);
+    for (const s of ['Kabir D.', 'Pull 1', 'the numbers and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', 'Terms', '58 min', 'figure']) expect(t).toContain(s);
     expect(t).not.toMatch(/Gym mates see it|Pull-Up|Seated Cable Row|\d sets|See all/);
     expect(p.byId('feed-post-short').accessibilityLabel).toBe('Kabir D., Pull 1, Time 58 min, Kg lifted 3,072, Records 1');
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
-    await p.tap('feed-first-terms');
+    await p.tap('share-terms');
     expect(did).toEqual(['terms undefined']);
-    await p.tap('feed-first-details');
+    await p.tap('share-details');
     expect(p.has('feed-post-short')).toBe(false);
+  });
+
+  it('a gym without the ranking pack: the details do not name a ranking', async () => {
+    const p = part(sample('first').view!, around('first'), null);
+    await p.tap('share-details');
+    expect(all(p)).not.toMatch(/ranking/i);
   });
 
   it('no workout in the past 7 days: the name and what comes next', async () => {
     const p = shown('first-none');
-    await p.tap('feed-first-details');
+    await p.tap('share-details');
     expect(all(p)).toContain('Your next workout will be your first post.');
     expect(all(p)).not.toContain('Pull 1');
   });
 
-  it('"Show my photo" off: the example and the lines say so at once, and the photo does not go', async () => {
+  it('"Show my photo" off: the example and the line say so at once, and the photo does not go', async () => {
     const p = shown('first');
-    await p.tap('feed-first-details');
+    await p.tap('share-details');
     expect(all(p)).not.toContain('KD');
-    (p.byId('feed-first-photo').onValueChange as (v: boolean) => void)(false);
-    await p.settle();
+    await p.tap('Show my photo');
     expect(all(p)).toContain('KD');
-    expect(all(p)).toContain('They also see your name and workouts.');
-    await p.tap('feed-first-yes');
+    expect(all(p)).toMatch(/They see:\|? your name and bio/);
+    await p.tap(SWITCH);
     expect(did).toEqual(['yes false']);
   });
 
-  it('no profile photo: no switch, and no photo goes; a fault keeps the page and says it', async () => {
+  it('no profile photo: no switch for it, and no photo goes', async () => {
     const off = sample('first').view as Extract<FeedView, { kind: 'off' }>;
-    const p = part({ ...off, photo: null, failed: true });
-    expect(all(p)).toContain('They also see your name and workouts.');
-    await p.tap('feed-first-details');
-    expect(p.has('feed-first-photo')).toBe(false);
-    expect(all(p)).toContain("We couldn't turn it on. Please try again.");
-    await p.tap('feed-first-yes');
+    const p = part({ ...off, photo: null });
+    await p.tap('share-details');
+    expect(all(p)).not.toContain('Show my photo');
+    await p.tap(SWITCH);
     expect(did).toEqual(['yes false']);
+  });
+
+  it('while the server works it stands on and cannot be tapped; a fault puts it back and says it', async () => {
+    const off = sample('first').view as Extract<FeedView, { kind: 'off' }>;
+    const busy = part({ ...off, busy: true });
+    expect(busy.byId('switch:' + SWITCH).accessibilityState).toEqual({ checked: true, disabled: true });
+    const p = part({ ...off, failed: true });
+    expect(p.byId('switch:' + SWITCH).accessibilityState).toEqual({ checked: false, disabled: false });
+    expect(all(p)).toContain("We couldn't turn it on. Please try again.");
+  });
+});
+
+describe('the ranking inside Feed (F241)', () => {
+  it('one row over the posts with the own place; a tap opens the page', async () => {
+    const p = shown('five');
+    expect(p.words()[0]).toBe('Ranking: you are 3rd of 12');
+    await p.tap('feed-ranking');
+    expect(did).toEqual(['ranking undefined']);
+  });
+
+  it('no row without the ranking pack, and none on a closed page', () => {
+    expect(part(sample('five').view!, around(), null).has('feed-ranking')).toBe(false);
+    expect(shown('not_on_list').has('feed-ranking')).toBe(false);
+  });
+
+  const page = (view: RankingView, own: Partial<Parameters<typeof RankingPage>[0]> = {}): Drawn =>
+    draw(createElement(RankingPage, { view, units: 'metric', faceOf: () => null, onPerson: (n: number) => void did.push(`person ${n}`), onTell: () => void did.push('tell'), onTryAgain: () => void did.push('again'), ...own }));
+  const onPage = (name: string): RankingView => ({ kind: 'on', ranking: sample(name).ranking!, offlineAt: null });
+
+  it('ten rows, equal numbers each with a place of its own, and the three times', async () => {
+    const p = page(onPage('five'));
+    const t = all(p);
+    expect(t).toMatch(/Asha R\..*17 workouts.*Arjun M\..*14 workouts.*You.*12 workouts.*Rahul S\..*12 workouts.*Neha K\..*12 workouts/);
+    expect(t).not.toContain('Divya L.');
+    expect(t).toContain('12 people at Iron House share their workouts.');
+    expect(t).toContain('Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm.');
+    await p.tap('Kg lifted');
+    expect(all(p)).toContain('61,240 kg');
+  });
+
+  it('the own place stands under the ten when it is not one of them', () => {
+    expect(all(page(onPage('rank14')))).toContain('You: 14th');
+    expect(all(page(onPage('five')))).not.toContain('You: ');
+  });
+
+  it('alone: "You are the first"; five share and nobody has a number yet: when they show', async () => {
+    const alone = page(onPage('empty'));
+    expect(all(alone)).toContain('You are the first at Iron House');
+    await alone.tap('Tell a gym mate');
+    expect(did).toEqual(['tell']);
+    const r = sample('empty').ranking!;
+    expect(all(page({ kind: 'on', ranking: { ...r, count: 5 }, offlineAt: null }))).toContain('Gym mates show here after their next workout.');
+  });
+
+  it('switch off or closed: only the own numbers, no name and no place of another person', () => {
+    const t = all(page({ kind: 'own', own: { w: 6, kg: 18_400 } }));
+    expect(t).toContain('Your past 30 days: 6 workouts, 18,400 kg.');
+    expect(t).not.toMatch(/Asha|1st|2nd|3rd/);
+    // Never a false "0 workouts" while the phone reads them.
+    expect(all(page({ kind: 'own', own: null }))).toBe('');
+  });
+
+  it('no internet and a fault: its words, and "Try again"', async () => {
+    expect(all(page({ kind: 'offline' }))).toContain('You need internet to see the ranking.');
+    const p = page({ kind: 'failed' });
+    expect(all(p)).toContain("Couldn't load the ranking.");
+    await p.tap('Try again');
+    expect(did).toEqual(['again']);
   });
 });
 
 describe('the other states', () => {
   it.each([
-    ['verify', 'Verify your gym membership to open the feed', ['Verify with WhatsApp'], ['verify']],
+    ['verify', 'Verify your gym membership to see your gym mates', ['Verify with WhatsApp'], ['verify']],
     ['not_on_list', "Your gym's list does not have your number", ['Verify another number', 'Ask the front desk'], ['verifyOther', 'desk']],
     ['shared', 'Another person at your gym has the same number', ['Ask the front desk'], ['desk']],
-    ['minor', 'The Gym feed is for members of 18 or older', ['Ask the front desk'], ['desk']],
-    ['no_plan', 'The feed opens when your plan starts', ['Ask the front desk'], ['desk']],
+    ['minor', 'Feed is for members aged 18 or older', ['Ask the front desk'], ['desk']],
+    ['no_plan', 'Feed opens for you when your plan starts', ['Ask the front desk'], ['desk']],
     ['ended', 'Your plan ended', ['Renew my plan'], ['renew']],
     ['stopped', 'Your gym has stopped your posts', ['Ask the front desk', 'Write to MettleUp'], ['desk', 'help']],
-    ['hold', "Your gym's feed is resting right now", ['Turn the Gym feed off'], ['off']],
+    ['hold', 'Sharing at your gym is paused right now', ['Stop sharing'], ['off']],
   ])('%s: its words and its buttons', async (state, title, labels, actions) => {
     const p = shown(state);
     expect(p.words()).toContain(title);
@@ -278,7 +357,7 @@ describe('the other states', () => {
 
   it('people share, but there is no workout yet: never an empty page', () => {
     const on = sample('five').view as Extract<FeedView, { kind: 'on' }>;
-    expect(part({ ...on, list: { ...on.list, posts: [] } }).words()).toEqual(['No workouts yet', 'New workouts show here by themselves.']);
+    expect(part({ ...on, list: { ...on.list, posts: [] } }, around(), null).words()).toEqual(['No workouts yet', 'New workouts show here by themselves.']);
   });
 
   it('first load, no internet with and without posts, and a fault', async () => {
@@ -418,23 +497,41 @@ describe('never a look-alike of a page that the app has (owner, 28 Dec 2026)', (
 });
 
 describe('the settings and the finished workout', () => {
-  it('"Workout feed" off asks first; blocked people open', async () => {
+  it('the switch asks before it stops; blocked people open', async () => {
     const p = draw(createElement(FeedSettings, { me: { photoV: 1, likesPush: false }, onOff: () => void did.push('off'), onPhoto: (v: boolean) => void did.push(`photo ${v}`), onLikes: (v: boolean) => void did.push(`likes ${v}`), onBlocked: () => void did.push('blocked') }));
     expect(p.has('feed-settings')).toBe(true);
-    expect(p.words()).toEqual(['Workout feed', 'Show my photo', 'Tell me about likes', 'Blocked people']);
-    for (const x of ['feed-settings-blocked', 'Show my photo', 'Tell me about likes', 'Workout feed']) await p.tap(x);
+    expect(p.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', 'Show my photo', 'Tell me about likes', 'Blocked people']);
+    for (const x of ['feed-settings-blocked', 'Show my photo', 'Tell me about likes', SWITCH]) await p.tap(x);
     expect(did).toEqual(['blocked', 'photo false', 'likes true']);
-    expect(p.words()).toContain('Turn the Gym feed off?');
-    await p.tap('Turn it off');
+    expect(p.words()).toContain('Stop sharing?');
+    await p.tap('Stop sharing');
     expect(did[3]).toBe('off');
-    expect(p.words()).not.toContain('Turn the Gym feed off?');
+    expect(p.words()).not.toContain('Stop sharing?');
   });
 
-  it('the row in "What my gym can see" opens them', async () => {
-    const p = draw(createElement(FeedSettingsRow, { onPress: () => void did.push('open'), testID: 'feed-settings-open' }));
-    await p.tap('feed-settings-open');
-    expect(p.words()).toContain('Gym feed');
-    expect(did).toEqual(['open']);
+  const rows = (name: string): Drawn =>
+    draw(createElement(ShareRows, { view: sample(name).view, onYes: (photo: boolean) => void did.push(`yes ${photo}`), onOff: () => void did.push('off'), onFeed: () => void did.push('feed'), onSettings: () => void did.push('settings') }));
+
+  it('"What my gym can see": the same switch, the same question, and the way to the settings while it is on', async () => {
+    const on = rows('five');
+    expect(on.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', 'Gym feed settings', 'Your photo, likes and blocked people']);
+    await on.tap('feed-settings-open');
+    await on.tap(SWITCH);
+    expect(did).toEqual(['settings']);
+    await on.tap('Stop sharing');
+    expect(did).toEqual(['settings', 'off']);
+    const off = rows('first');
+    expect(off.has('feed-settings-open')).toBe(false);
+    await off.tap(SWITCH);
+    expect(did[2]).toBe('yes true');
+  });
+
+  it('"What my gym can see": a closed Feed says why and opens it; no feed, no answer = no row', async () => {
+    const p = rows('not_on_list');
+    expect(p.words()).toEqual([SWITCH, "Your gym's list does not have your number"]);
+    await p.tap('share-closed');
+    expect(did).toEqual(['feed']);
+    expect([null, { kind: 'loading' }, { kind: 'failed' }, { kind: 'closed', state: 'gym_off', wasOn: true }].map((v) => hasShareRows(v as FeedView | null))).toEqual([false, false, false, false]);
   });
 
   it('the finished workout: when it is in the feed, and "Hide"; then "Only you see this workout"', async () => {

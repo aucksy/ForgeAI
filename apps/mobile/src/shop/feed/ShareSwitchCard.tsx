@@ -1,61 +1,55 @@
 /**
- * F153 Gym feed: the first page (state `off`). The button first, one line of what the member gives, and all the rest in a
- * row that opens (owner, 28 Dec 2026: "the actionable buttons in focus and rest information tucked in"). The gym's logo and
- * name stand in the Gym tab's own header above it.
+ * F153: the one switch for Feed and the ranking (owner, 31 Dec 2026: "a simple toggle and a concise plain English summary of
+ * what it is"). The switch first, how many share, and all the rest in a row that opens. Data as props.
  */
 import { useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { PrimaryButton } from '@/components/ui';
+import { ToggleRow } from '@/components/settings/SettingRow';
+import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { tap } from '@/lib/haptics';
-import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 import { Glyph } from '@/tracker/components/TrackerGlyph';
 
 import { FeedFace } from './FeedFace';
 import { FeedPost, type FeedAround } from './FeedPost';
 import type { FeedPost as Post } from './feedTypes';
-import { alsoSee, FEED_WORDS, firstPageCount, theySee } from './feedWords';
+import { FEED_WORDS, sharingCount, theySee } from './feedWords';
 
-export interface FeedFirstPageProps {
+export interface ShareSwitchCardProps {
   gym: string;
   count: number;
   /** The member's newest workout as a post; null = none in the past 7 days. */
   preview: Post | null;
   around: FeedAround;
-  /** The member's profile photo; null = none, and no switch. */
+  /** The member's profile photo; null = none, and no switch for it. */
   photo: string | null;
+  /** The gym has a ranking: the details say so. */
+  ranking: boolean;
   busy: boolean;
   failed: boolean;
   onYes: (withPhoto: boolean) => void;
   onTerms: () => void;
 }
 
-export function FeedFirstPage({ gym, count, preview, around, photo, busy, failed, onYes, onTerms }: FeedFirstPageProps) {
+export function ShareSwitchCard({ gym, count, preview, around, photo, ranking, busy, failed, onYes, onTerms }: ShareSwitchCardProps) {
   const [photoOn, setPhotoOn] = useState(true);
   const [open, setOpen] = useState(false);
-  const w = FEED_WORDS.first;
+  const w = FEED_WORDS.share;
   const me = around.me;
   const withPhoto = photo != null && photoOn;
   const face = withPhoto ? photo : null;
   const mine: FeedAround = { ...around, faceOf: () => face };
   const small = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   return (
-    <View style={{ gap: space.lg }}>
-      <View style={{ gap: space.sm }}>
-        <Text accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, lineHeight: 36, color: color.ink }}>
-          {w.title}
-        </Text>
-        <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary }}>{firstPageCount(count, gym)}</Text>
+    <Card style={{ paddingVertical: space.sm }}>
+      <View testID="share-switch" collapsable={false}>
+        {/* While the server works the switch stands at its new place and cannot be tapped. */}
+        <ToggleRow title={w.title} caption={w.caption} value={busy} locked={busy} onChange={(v) => v && onYes(withPhoto)} />
       </View>
-
-      <View style={{ gap: space.md }}>
-        <InlineError message={failed ? w.failed : null} />
-        <PrimaryButton label={w.yes} loading={busy} onPress={() => onYes(withPhoto)} testID="feed-first-yes" />
-        <Text style={{ ...small, textAlign: 'center' }}>{alsoSee(withPhoto)}</Text>
-      </View>
-
+      <InlineError message={failed ? w.failed : null} />
+      <Text style={{ ...small, paddingBottom: space.md }}>{sharingCount(count, gym)}</Text>
       <View style={{ borderTopWidth: 1, borderTopColor: color.border }}>
         <Pressable
           onPress={() => {
@@ -66,7 +60,7 @@ export function FeedFirstPage({ gym, count, preview, around, photo, busy, failed
           accessibilityState={{ expanded: open }}
           accessibilityLabel={w.details}
           style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }}
-          testID="feed-first-details"
+          testID="share-details"
         >
           <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{w.details}</Text>
           <Glyph name={open ? 'chevron-up' : 'chevron-down'} size={18} color={color.inkMuted} />
@@ -85,19 +79,8 @@ export function FeedFirstPage({ gym, count, preview, around, photo, busy, failed
               </View>
             )}
             {photo ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}>
-                <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{w.showPhoto}</Text>
-                <Switch
-                  value={photoOn}
-                  accessibilityLabel={w.showPhoto}
-                  onValueChange={(v) => {
-                    tap();
-                    setPhotoOn(v);
-                  }}
-                  trackColor={isLightLook() ? { false: '#C4C7CE', true: color.accent } : { false: color.inkDisabled, true: color.accentDeep }}
-                  thumbColor={isLightLook() ? '#FAFAFA' : photoOn ? color.accentBright : color.inkSecondary}
-                  testID="feed-first-photo"
-                />
+              <View testID="share-photo" collapsable={false}>
+                <ToggleRow title={w.showPhoto} value={photoOn} onChange={setPhotoOn} />
               </View>
             ) : null}
             {[theySee(withPhoto), w.neverSee].map((t) => {
@@ -110,15 +93,16 @@ export function FeedFirstPage({ gym, count, preview, around, photo, busy, failed
                 </Text>
               );
             })}
+            {ranking ? <Text style={small}>{w.ranking}</Text> : null}
             <Text style={small}>{w.team}</Text>
-            <Text style={small}>{w.deal}</Text>
+            <Text style={small}>{w.off}</Text>
             <Text style={small}>{w.wrongName}</Text>
-            <Pressable onPress={onTerms} accessibilityRole="link" style={{ alignSelf: 'flex-start', minHeight: 48, minWidth: 48, justifyContent: 'center' }} testID="feed-first-terms">
+            <Pressable onPress={onTerms} accessibilityRole="link" style={{ alignSelf: 'flex-start', minHeight: 48, minWidth: 48, justifyContent: 'center' }} testID="share-terms">
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{w.terms}</Text>
             </Pressable>
           </View>
         ) : null}
       </View>
-    </View>
+    </Card>
   );
 }

@@ -13,6 +13,7 @@ import type { FeedView } from './FeedPart';
 import { QA_FACES } from './feedQaPictures';
 import { readBody } from './feedText';
 import type { FeedClosedState } from './feedTypes';
+import { rankingFrom, type Ranking } from './ranking';
 
 export const QA_GYM = 'Iron House';
 const ME = 1;
@@ -178,6 +179,26 @@ function person(id: number, today: string) {
   });
 }
 
+/** Workouts and kg of the past 30 days; the member's own ones come in `ranking`. Three people have 12 workouts. */
+const RANKED: readonly (readonly [person: number, name: string, workouts: number, kg: number])[] = [
+  [ASHA, 'Asha R.', 17, 61_240], [ARJUN, 'Arjun M.', 14, 58_900], [RAHUL, 'Rahul S.', 12, 38_450], [NEHA, 'Neha K.', 12, 21_700],
+  [21, 'Priya N.', 11, 26_300], [22, 'Karan B.', 10, 44_180], [23, 'Meera J.', 9, 19_950], [24, 'Vikram T.', 8, 47_600],
+  [25, 'Sana K.', 6, 12_480], [26, 'Rohit P.', 5, 23_760], [27, 'Divya L.', 3, 5_120],
+  [28, 'Imran A.', 7, 30_900], [29, 'Pooja V.', 7, 14_300], [30, 'Dev C.', 6, 28_150], [31, 'Nisha G.', 4, 9_870],
+];
+
+/** The two lists as the server makes them: one place for each person, equal numbers by the other number. PURE. */
+export function rankingSample(mine: readonly [workouts: number, kg: number], people: number): Ranking | null {
+  const all = [...RANKED.slice(0, people - 1), [ME, ME_RAW.name, ...mine] as const];
+  const list = (at: 2 | 3) => {
+    const other = at === 2 ? 3 : 2;
+    const rows = [...all].filter((r) => r[at] > 0).sort((a, b) => b[at] - a[at] || b[other] - a[other]);
+    const own = rows.findIndex((r) => r[0] === ME);
+    return { top: rows.slice(0, 10).map((r, i) => [i + 1, r[0], r[at]]), me: own < 0 ? null : [own + 1, rows[own]![at]], of: rows.length };
+  };
+  return rankingFrom({ state: 'on', gym: QA_GYM, count: people, person: ME, workouts: list(2), kg: list(3), people: all.map((r) => [r[0], r[1], null, null]), photos: [], morePhotos: false });
+}
+
 const CLOSED: readonly FeedClosedState[] = ['verify', 'not_on_list', 'shared', 'minor', 'no_plan', 'ended', 'stopped', 'hold'];
 
 /** The feed of one state; null for a name that is not known. PURE. */
@@ -200,10 +221,16 @@ export function feedSample(name: string, today: string, now: number): FeedNow | 
   const example = feedPersonFrom({ state: 'on', person: { person: ME, name: ME_RAW.name }, list: [rowOf(own)], posts: [{ ...own, w: null }], people: [] });
   const preview = example?.state === 'on' ? (postsOf([], example)[0] ?? null) : null;
   const off = (p: typeof preview): FeedView => ({ kind: 'off', gym: QA_GYM, count: 12, preview: p, photo: FACES[ME]!, busy: false, failed: false });
-  if (name === 'five') return on && { ...base, view: on };
+  // 12 workouts each at the places 3, 4 and 5; `rank14`: the own place under the ten rows.
+  const ranked = (mine: readonly [number, number], people: number): Partial<FeedNow> => {
+    const r = rankingSample(mine, people);
+    return { ranking: r, rank: r?.workouts.me ? [r.workouts.me.place, r.workouts.of] : null };
+  };
+  if (name === 'five') return on && { ...base, view: on, ...ranked([12, 41_320], 12) };
+  if (name === 'rank14') return on && { ...base, view: on, ...ranked([4, 15_640], 16) };
   if (name === 'first') return { ...base, visited: false, view: off(preview) };
   if (name === 'first-none') return { ...base, visited: false, view: off(null) };
-  if (name === 'empty') return { ...base, view: onView(today, now, true) };
+  if (name === 'empty') return { ...base, view: onView(today, now, true), ...ranked([12, 41_320], 1) };
   if (name === 'loading' || name === 'offline' || name === 'failed') return { ...base, view: { kind: name } };
   const state = CLOSED.find((s) => s === name);
   return state ? { ...base, view: { kind: 'closed', state, wasOn: state === 'hold' } } : null;

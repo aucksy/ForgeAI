@@ -16,23 +16,27 @@ export function gymShopOn(joined: boolean, productCount: number): boolean {
 }
 
 /**
- * The Gym tab's own tabs (F153, 28 Dec 2026): "Feed" (what gym mates train), "My gym" (plan, hours, check in, diet, offer,
- * challenge), "Shop" once the gym's shop is on. "Ranking" (R-225) is gone. `feed`: no Feed part, a part, or `on` = the
- * member shares, and it opens first. PURE.
+ * The Gym tab's own tabs (F153; owner, 31 Dec 2026): "Feed" (what gym mates train, with the ranking), "Shop" once the gym's
+ * shop is on, "My gym" (plan, hours, check in, diet, offer, challenge). PURE.
  */
-export type GymSection = 'feed' | 'gym' | 'shop';
-/** What an older line or notification may still ask for: 'board' was the leaderboard. */
+export type GymSection = 'feed' | 'shop' | 'gym';
+/** What an older line or notification may still ask for: 'board' was the tab "Ranking"; now a page behind Feed. */
 export type GymSectionAsk = GymSection | 'board';
 export const GYM_SECTION_LABELS: Record<GymSection, string> = FEED_WORDS.tabs;
 
+/** `none`: no Feed tab; `tab`: a tab, the switch is off or Feed is closed; `on`: the member shares. */
 export type FeedTabState = 'none' | 'tab' | 'on';
 
 export function gymSections(shopOn: boolean, feed: FeedTabState = 'none'): GymSection[] {
-  return [...(feed === 'none' ? [] : (['feed'] as const)), 'gym', ...(shopOn ? (['shop'] as const) : [])];
+  return [...(feed === 'none' ? [] : (['feed'] as const)), ...(shopOn ? (['shop'] as const) : []), 'gym'];
 }
 
-/** The tab to show: the member's pick while it exists, else the feed of a member who shares, else "My gym". PURE. */
-export function gymSectionShown(picked: GymSection | null, shopOn: boolean, feed: FeedTabState = 'none'): GymSection {
-  if (picked && gymSections(shopOn, feed).includes(picked)) return picked;
-  return feed === 'on' ? 'feed' : 'gym';
+/** The tab that a start of the app opens: Feed the first time and for a member who shares, else "My gym". PURE. */
+export function openingSection(feed: FeedTabState, visited: boolean): GymSection {
+  return feed !== 'none' && (feed === 'on' || !visited) ? 'feed' : 'gym';
+}
+
+/** The tab to show: the open one while it exists, else "My gym". PURE. */
+export function gymSectionShown(open: GymSection, shopOn: boolean, feed: FeedTabState = 'none'): GymSection {
+  return gymSections(shopOn, feed).includes(open) ? open : 'gym';
 }

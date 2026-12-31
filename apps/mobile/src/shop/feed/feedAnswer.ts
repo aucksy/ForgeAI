@@ -33,12 +33,12 @@ const num = (v: unknown): number | null => {
   return typeof n === 'number' && Number.isFinite(n) ? n : null;
 };
 /** A whole number, 0 or more; else null. */
-const whole = (v: unknown): number | null => {
+export const whole = (v: unknown): number | null => {
   const n = num(v);
   return n != null && Number.isSafeInteger(n) && n >= 0 ? n : null;
 };
 /** The id of a person or a post: 1 or more. */
-const idOf = (v: unknown): number | null => whole(v) || null;
+export const idOf = (v: unknown): number | null => whole(v) || null;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_MONTH = /^\d{4}-\d{2}$/;
@@ -51,9 +51,9 @@ const dayOf = (v: unknown): string | null => {
   const d = str(v).slice(0, 10);
   return ISO_DAY.test(d) ? d : null;
 };
-const good = <T>(v: unknown, read: (x: unknown) => T | null): T[] => (Array.isArray(v) ? v.map(read).filter((x): x is T => x != null) : []);
+export const good = <T>(v: unknown, read: (x: unknown) => T | null): T[] => (Array.isArray(v) ? v.map(read).filter((x): x is T => x != null) : []);
 /** The one object of an answer, also when the database wraps it in a list. */
-const answerOf = (raw: unknown): Record<string, unknown> | null => {
+export const answerOf = (raw: unknown): Record<string, unknown> | null => {
   const r = Array.isArray(raw) ? raw[0] : raw;
   return isObj(r) ? r : null;
 };
@@ -110,14 +110,14 @@ function postOf(v: unknown): FeedPostText | null {
   };
 }
 
-function personOf(v: unknown): FeedPerson | null {
+export function personOf(v: unknown): FeedPerson | null {
   if (!Array.isArray(v)) return null;
   const person = idOf(v[0]);
   if (person == null) return null;
   return { person, name: str(v[1]) || 'A member', branch: str(v[2]) || null, photoV: idOf(v[3]) };
 }
 
-function photoOf(v: unknown): FeedPhoto | null {
+export function photoOf(v: unknown): FeedPhoto | null {
   if (!Array.isArray(v)) return null;
   const person = idOf(v[0]);
   const ver = idOf(v[1]);

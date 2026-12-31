@@ -20,18 +20,13 @@ const plural = (n: number, one: string): string => countWord(n, one, fmtInt);
 
 // ------------------------------------------------------------------ words with a number, a name or a date in them
 
-/** The line under the first page's heading: how many people share. */
-export function firstPageCount(count: number, gym: string): string {
+/** The line under the switch and under the ranking: how many people share. */
+export function sharingCount(count: number, gym: string): string {
   if (count <= 0) return `Be the first at ${gym} to share.`;
   return count === 1 ? `1 person at ${gym} shares workouts.` : `${fmtInt(count)} people at ${gym} share their workouts.`;
 }
 
-/** "They also see your name, photo and workouts.": what a person gives, before the tap. `photo`: it will show. */
-export function alsoSee(photo: boolean): string {
-  return `They also see your ${photo ? 'name, photo' : 'name'} and workouts.`;
-}
-
-/** "They see: ..." in the details of the first page. */
+/** "They see: ..." in the details under the switch. */
 export function theySee(photo: boolean): string {
   return `They see: your ${photo ? 'name, photo' : 'name'} and bio, the numbers and chart of your Profile, the day, your exercises and sets, and how long you trained.`;
 }
@@ -119,7 +114,7 @@ export function blockToo(name: string): string {
 
 /** The question before a block. */
 export function blockAsk(name: string): { title: string; body: string } {
-  return { title: `Block ${name}?`, body: `You will not see each other in the Gym feed. We do not tell ${stop(name)}` };
+  return { title: `Block ${name}?`, body: `You will not see each other in Feed and in the ranking. We do not tell ${stop(name)}` };
 }
 
 /** A post of this member was removed: by the gym's team or by MettleUp. */
@@ -157,8 +152,8 @@ export function closedWords(state: FeedClosedState, wasOn: boolean): FeedClosedW
   switch (state) {
     case 'verify':
       return {
-        title: 'Verify your gym membership to open the feed',
-        body: 'Then only real members of your gym see your workouts.',
+        title: 'Verify your gym membership to see your gym mates',
+        body: 'This keeps the feed for real members of your gym.',
         buttons: [{ label: 'Verify with WhatsApp', action: 'verify' }],
       };
     case 'not_on_list':
@@ -170,26 +165,26 @@ export function closedWords(state: FeedClosedState, wasOn: boolean): FeedClosedW
     case 'shared':
       return {
         title: 'Another person at your gym has the same number',
-        body: 'Ask the front desk to give you your own number. Then the feed opens.',
+        body: 'Ask the front desk to give you your own number. Then you can see your gym mates.',
         buttons: [DESK],
       };
     case 'minor':
       return {
-        title: 'The Gym feed is for members of 18 or older',
+        title: 'Feed is for members aged 18 or older',
         body: 'Is your birthday wrong at the gym? Ask the front desk to change it.',
         buttons: [DESK],
       };
     case 'no_plan':
-      return { title: 'The feed opens when your plan starts', body: null, buttons: [DESK] };
+      return { title: 'Feed opens for you when your plan starts', body: null, buttons: [DESK] };
     case 'ended':
-      return { title: 'Your plan ended', body: "Renew it to see your gym's feed again.", buttons: [{ label: 'Renew my plan', action: 'renew' }] };
+      return { title: 'Your plan ended', body: 'Renew it to open Feed again.', buttons: [{ label: 'Renew my plan', action: 'renew' }] };
     case 'stopped':
       return { title: 'Your gym has stopped your posts', body: 'Ask the front desk why, or write to MettleUp.', buttons: [DESK, HELP] };
     case 'hold':
       return {
-        title: "Your gym's feed is resting right now",
-        body: 'Your posts are safe.',
-        buttons: wasOn ? [{ label: 'Turn the Gym feed off', action: 'off' }] : [],
+        title: 'Sharing at your gym is paused right now',
+        body: 'We keep your posts. The front desk can tell you more.',
+        buttons: wasOn ? [{ label: 'Stop sharing', action: 'off' }] : [],
       };
     case 'gym_off':
     case 'no_list':
@@ -202,22 +197,26 @@ export function closedWords(state: FeedClosedState, wasOn: boolean): FeedClosedW
 /** All fixed words of the feed, by the place where they stand. */
 export const FEED_WORDS = {
   /** The parts of the Gym tab. */
-  tabs: { feed: 'Feed', gym: 'My gym', shop: 'Shop' },
-  /** The first page (state `off`). Its other lines are `firstPageCount`, `alsoSee` and `theySee`. */
-  first: {
-    title: 'See what your gym mates train',
-    yes: 'Enable workout feed',
+  tabs: { feed: 'Feed', shop: 'Shop', gym: 'My gym' },
+  /** The one switch for Feed and the ranking. Its other lines are `sharingCount` and `theySee`. */
+  share: {
+    title: 'Share my workouts with gym mates',
+    caption: 'They see your name, profile and workouts. You see theirs.',
     /** The row that opens the rest. */
     details: 'What gym mates see about you',
     noWorkout: 'Your next workout will be your first post.',
     showPhoto: 'Show my photo',
     neverSee: 'They never see: your phone number, age, body weight, notes, or the hour you trained.',
     team: "Your gym's team can see your posts and remove them.",
-    deal: 'You see their workouts only while you share yours. Turn it off at any time in Settings, and your posts are deleted.',
+    off: 'Turn it off at any time in Settings. This deletes your posts, likes and photo from the feed.',
+    /** Only for a gym with a ranking. */
+    ranking: "Your gym's ranking also shows your name, workouts and kg of the past 30 days.",
     wrongName: 'Wrong name? The front desk can change it.',
     terms: 'Terms',
     failed: "We couldn't turn it on. Please try again.",
   },
+  /** The page behind the row in Feed; the words of its numbers are in boardWords.ts. */
+  ranking: { title: 'Ranking', days: 'Past 30 days', later: 'Gym mates show here after their next workout.', times: 'Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm.', needsInternet: 'You need internet to see the ranking.', failed: "Couldn't load the ranking." },
   /** A post, and the page of a workout. */
   post: { menu: 'More for this post', like: 'Like', liked: 'Liked', likers: 'Liked by' },
   /** The menu of a post or a person. The row to block is `blockName`. */
@@ -258,20 +257,19 @@ export const FEED_WORDS = {
   /** "Gym feed settings", the row that opens it from "What my gym can see", and the line on "Your profile". */
   settings: {
     title: 'Gym feed settings',
-    feed: 'Workout feed',
     showPhoto: 'Show my photo',
     likes: 'Tell me about likes',
     blocked: 'Blocked people',
-    row: 'Gym feed',
-    rowCaption: 'Gym mates see your workouts, and you see theirs',
+    row: 'Gym feed settings',
+    rowCaption: 'Your photo, likes and blocked people',
     profileLine: 'Gym mates see your photo and bio.',
   },
   /** The question before the feed is turned off. */
   off: {
-    title: 'Turn the Gym feed off?',
-    body: "Your posts, likes and photo will be deleted, and you will not see your gym mates' workouts.",
-    yes: 'Turn it off',
-    no: 'Keep it on',
+    title: 'Stop sharing?',
+    body: "Your posts, likes and photo will be deleted from the feed. You will no longer see your gym mates' workouts or the ranking.",
+    yes: 'Stop sharing',
+    no: 'Keep sharing',
     waiting: 'Your posts will be deleted as soon as your phone is online.',
   },
   /** The finished workout. Its first line is `finishLine`. */

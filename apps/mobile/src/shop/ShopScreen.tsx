@@ -11,7 +11,7 @@
  *  - R-225 (30 Oct 2026): the joined page has its own tabs: Shop (first and opened first when the gym's
  *    shop is on: My orders and the products), My gym (the rest above), Leaderboard.
  */
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
@@ -43,9 +43,9 @@ import { refreshGymNow, refreshOrders, refreshProducts } from './gymActions';
 import { useGymShop } from './gymStore';
 import { dietRowWords, type GymDietPlan } from './gymBody';
 import { readGymDiets, syncGymDiets, syncGymMeasures } from '@/tracker/services/gymBodySync';
-import { useGymSectionRequest } from './gymSectionRequest';
+import { clearGymSectionRequest, useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
-import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, type GymSection } from './gymTab';
+import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, openingSection, type GymSection } from './gymTab';
 import { GYM_TABS_HEIGHT, GymTabsRow, useStickyTabs } from './GymTabsRow';
 import { GymHeaderMark } from './GymHeaderMark';
 import { GymReadyGate, ReportReady } from './gymSectionReady';
@@ -218,12 +218,16 @@ function GymShop({ link }: { link: GymLink }) {
   const orderCount = useGymShop((s) => s.orders.length);
   const unread = useGymInbox((s) => unreadCount(inboxFor(s, link.memberId)));
   const [filter, setFilter] = useState<Filter>('all');
-  // F153: Feed · My gym · Shop. The member's pick holds while the tab is open.
-  const [picked, setPicked] = useState<GymSection | null>(null);
+  // F153 (owner, 31 Dec 2026): Feed · Shop · My gym. The tab to open is decided once in each start of the app; then only a tap
+  // or a link changes it.
+  const [open, setOpen] = useState<GymSection>(() => {
+    const s = useFeedNow.getState();
+    return openingSection(feedTab(s.view), s.visited);
+  });
   const feed = useFeedNow((s) => feedTab(s.view));
   const feedSeen = useFeedNow((s) => s.visited);
   const challenge = useFeedNow((s) => s.challenge);
-  const section = gymSectionShown(picked, shopOn, feed);
+  const section = gymSectionShown(open, shopOn, feed);
   const sections = gymSections(shopOn, feed);
   useEffect(() => {
     if (section === 'feed' && !feedSeen) useFeedNow.setState({ visited: true });
@@ -233,17 +237,24 @@ function GymShop({ link }: { link: GymLink }) {
   const [startAt, setStartAt] = useState({ x: 0, y: 0 });
   const openTab = (id: GymSection): void => {
     if (id !== section) setStartAt({ x: 0, y: sticky.start() });
-    setPicked(id);
+    setOpen(id);
   };
   const pageRef = useRef<View>(null);
   const [groundY, setGroundY] = useState(0);
-  // A reminder tap or a What's new button asked for one part (also when the tab is already open).
+  // A reminder tap or a What's new button asked for one part (also when the tab is already open). It is answered one time,
+  // while this tab is in front.
   const asked = useGymSectionRequest((s) => s.n);
+  const inFront = useIsFocused();
   useEffect(() => {
     const want = useGymSectionRequest.getState().want;
-    if (want) openTab(want);
+    if (!want || !inFront) return;
+    clearGymSectionRequest();
+    if (want !== 'board') return void openTab(want);
+    // An old line that asks for "Ranking": it is a page behind Feed now.
+    if (feedTab(useFeedNow.getState().view) !== 'none' && hasFeature(link, 'challenge')) router.push('/shop/feed/ranking');
+    else openTab('gym');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request moves the tab
-  }, [asked]);
+  }, [asked, inFront]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
   const typing = useTypingRoom(scrollRef, sections.length > 1 ? GYM_TABS_HEIGHT : 0);
@@ -329,7 +340,7 @@ function GymShop({ link }: { link: GymLink }) {
   // UAT A-03 (30 Oct 2026): "shop" was said three times on one screen (this line, the tab, a heading).
   const tagline = shopOn ? 'Pay at the desk' : 'Your gym';
 
-  // Over each part: the gym (it moves away) and the tabs (they stay).
+  // Over each part: the gym (it moves away) and the tabs (they stay). The feed is a list of its own and takes both.
   const head = (
     <View onLayout={sticky.onHead} collapsable={false}>
       {/* R-517 (owner, 14 Nov 2026): the gym's logo and name, bigger; the logo opens full size. */}
@@ -373,7 +384,7 @@ function GymShop({ link }: { link: GymLink }) {
     >
       <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => pageRef.current?.measureInWindow?.((_x, y) => setGroundY(y))}>
       {section === 'feed' ? (
-        <FeedTab top={<>{head}{tabs}<View style={{ height: space.lg }} /></>} pulling={pulling} onPull={() => void refresh(true)} />
+        <FeedTab frame={{ head, tabs, onScroll: sticky.onScroll, startAt }} pulling={pulling} onPull={() => void refresh(true)} />
       ) : (
       <ScrollView
         // Each tab is a page of its own, so it starts where `startAt` says.
