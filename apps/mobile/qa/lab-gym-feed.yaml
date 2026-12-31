@@ -30,10 +30,10 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 4000
       - takeScreenshot: labgf-02-switch-off-open
-      # below: the link is the last thing of the open details
+      # below: these words are the last thing of the open details
       - scrollUntilVisible:
           element:
-            id: "share-terms"
+            text: "Wrong name[?].*"
           timeout: 20000
       - waitForAnimationToEnd:
           timeout: 4000

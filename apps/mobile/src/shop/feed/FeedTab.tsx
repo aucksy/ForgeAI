@@ -34,7 +34,7 @@ export function FeedTab({ frame, pulling, onPull }: { frame: FeedFrame; pulling:
           onPull();
           again();
         }}
-        act={{ ...act, closed: (a) => (a === 'off' ? setStopping(true) : go.closed(a)), yes: (withPhoto) => void turnFeedOn(withPhoto), offRead: offNoteRead, terms: go.terms, tell: go.tell, gotIt: noticeRead, tryAgain: again, older: () => void olderFeed(), ranking: go.ranking }}
+        act={{ ...act, closed: (a) => (a === 'off' ? setStopping(true) : go.closed(a)), yes: (withPhoto) => void turnFeedOn(withPhoto), offRead: offNoteRead, tell: go.tell, gotIt: noticeRead, tryAgain: again, older: () => void olderFeed(), ranking: go.ranking }}
       />
       <StopSharing visible={stopping} ranking={pack} onStop={() => void turnFeedOff()} onClose={() => setStopping(false)} />
       {sheets.node}

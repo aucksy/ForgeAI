@@ -40,7 +40,6 @@ export type FeedView =
 export interface FeedPartActions extends FeedPostActions {
   closed: (a: FeedClosedAction) => void;
   yes: (withPhoto: boolean) => void;
-  terms: () => void;
   tell: () => void;
   gotIt: (n: number) => void;
   offRead: () => void;
@@ -172,7 +171,7 @@ function Above({ view, around, act, alone, ranking }: { view: FeedView; around: 
       return <FeedClosed state={view.state} wasOn={view.wasOn} figure={around.figure} onAction={act.closed} />;
     case 'off':
       if (view.waiting) return <OffWaiting onGotIt={act.offRead} />;
-      return <ShareSwitchCard ranking={ranking} gym={view.gym} count={view.count} preview={view.preview} around={around} photo={view.photo} busy={view.busy} failed={view.failed} onYes={act.yes} onTerms={act.terms} />;
+      return <ShareSwitchCard ranking={ranking} gym={view.gym} count={view.count} preview={view.preview} around={around} photo={view.photo} busy={view.busy} failed={view.failed} onYes={act.yes} />;
     case 'on':
       return (
         <View>

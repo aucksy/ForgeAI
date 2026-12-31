@@ -2,12 +2,13 @@
  * F153 Gym feed: the one switch, for all its places (the card in Feed and at the ranking, "Gym feed settings", "What my gym can
  * see"). They all read `useFeedNow`, so they show the same state at the same moment.
  *
- *  - On stands only after the server said yes. New terms that wait come first: their page opens, the switch stays off, and
- *    nothing is sent. After the yes to the terms the member taps the switch again.
+ *  - On stands only after the server said yes. With the yes goes the version of the papers that the line under the switch names
+ *    (`ShareTerms`). Terms for all members that still wait come first: their page opens, the switch stays off, and nothing is
+ *    sent. After the yes to them the member taps the switch again.
  *  - Off is at once on this phone. Without internet the server hears it later, and the member reads that.
  *  - After each answer the feed is asked again: the count, a plan that ended meanwhile, a yes that got lost on its way back.
  */
-import { TERMS_AGREED_VERSION } from '../joinTerms';
+import { FEED_TERMS_VERSION } from '../joinTerms';
 import { termsPaused, under18Held } from '../termsReask';
 import { askAfresh, freshPreview, setSwitch, switchBusy } from './feedLive';
 import { useFeedNow } from './feedNow';
@@ -43,7 +44,7 @@ async function turnOn(show: boolean): Promise<'on' | 'asked' | 'failed'> {
   const own = await card(show);
   // A question that is still out was asked before this: its "off" must not come over the yes.
   useFeedStore.setState((s) => ({ epoch: s.epoch + 1 }));
-  return (await feedSync.turnOn({ terms: TERMS_AGREED_VERSION, ...own, show, post: preview?.id ?? null })) === 'on' ? 'on' : 'failed';
+  return (await feedSync.turnOn({ terms: FEED_TERMS_VERSION, ...own, show, post: preview?.id ?? null })) === 'on' ? 'on' : 'failed';
 }
 
 /**

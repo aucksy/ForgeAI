@@ -72,6 +72,7 @@ vi.mock('@/components/ui', async () => {
 });
 
 import { likedByMe, postsOf, sumFrom } from '@/shop/feed/feedAnswer';
+import { PRIVACY_URL, TERMS_URL } from '@/shop/joinTerms';
 import { litLevels, postSide } from '@/shop/feed/feedBody';
 import { FeedFace } from '@/shop/feed/FeedFace';
 import { FeedFinishLine } from '@/shop/feed/FeedFinishLine';
@@ -206,23 +207,29 @@ const SWITCH = 'Share my workouts with gym mates';
 describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain English summary")', () => {
   it('off: only the switch, its line, how many share and one closed row; no name and no place of anybody', async () => {
     const p = shown('first');
-    expect(p.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', '11 people at Iron House share their workouts.', 'What gym mates see about you']);
+    expect(p.words()).toEqual([SWITCH, 'They see your name, profile and workouts. You see theirs.', '11 people at Iron House share their workouts.', 'By turning this on, you agree to our Terms and Privacy notice.', 'What gym mates see about you']);
     expect(p.byId('share-details').accessibilityState).toEqual({ expanded: false });
     expect(p.has('feed-ranking')).toBe(false);
     await p.tap(SWITCH);
     expect(did).toEqual(['yes true']);
   });
 
+  it('off: the yes to the papers stands at the switch, and each paper opens', async () => {
+    const p = shown('first');
+    await p.tap('share-terms');
+    await p.tap('share-privacy');
+    expect(phone.opened).toEqual([TERMS_URL, PRIVACY_URL]);
+    expect(did).toEqual([]);
+  });
+
   it('open: the own newest workout first, nothing to tap in it, then what they see and never see', async () => {
     const p = shown('first');
     await p.tap('share-details');
     const t = all(p);
-    for (const s of ['Arjun M.', 'Pull 1', 'the numbers and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', 'Terms', '58 min', 'figure']) expect(t).toContain(s);
+    for (const s of ['Arjun M.', 'Pull 1', 'the numbers and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', '58 min', 'figure']) expect(t).toContain(s);
     expect(t).not.toMatch(/Gym mates see it|Pull-Up|Seated Cable Row|\d sets|See all/);
     expect(p.byId('feed-post-short').accessibilityLabel).toBe('Arjun M., Pull 1, Time 58 min, Kg lifted 3,072, Records 1');
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
-    await p.tap('share-terms');
-    expect(did).toEqual(['terms undefined']);
     await p.tap('share-details');
     expect(p.has('feed-post-short')).toBe(false);
   });

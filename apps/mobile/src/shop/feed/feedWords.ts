@@ -212,7 +212,11 @@ export const FEED_WORDS = {
     /** Only for a gym with a ranking. */
     ranking: "Your gym's ranking also shows your name, workouts and kg of the past 30 days.",
     wrongName: 'Wrong name? The front desk can change it.',
+    /** Under the switch while it is off, in each place: the tap is the yes to the papers. Two names are links. */
+    agree: 'By turning this on, you agree to our ',
     terms: 'Terms',
+    and: ' and ',
+    privacy: 'Privacy notice',
     failed: "We couldn't turn it on. Please try again.",
   },
   /** The page behind the row in Feed; the words of its numbers are in boardWords.ts. */

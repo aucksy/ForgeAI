@@ -1,7 +1,7 @@
 /** F153 Gym feed: what the pages have in common: the feed around a post, and where the buttons go. */
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Linking, Share } from 'react-native';
+import { Share } from 'react-native';
 
 import { askConfirm } from '@/components/ui/confirmStore';
 import { shareOnce } from '@/lib/shareOnce';
@@ -9,7 +9,6 @@ import { useUnits } from '@/lib/useUnits';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { useGymShop } from '../gymStore';
-import { TERMS_URL } from '../joinTerms';
 import { requestRenew } from '../renewRequest';
 import { hideOwnPost, openOwnWorkout } from './feedEnds';
 import { turnLike } from './feedLive';
@@ -69,7 +68,6 @@ export function useFeedPage() {
         else if (a === 'renew') requestRenew();
         else if (a === 'help') router.push('/settings/feedback');
       },
-      terms: () => void Linking.openURL(TERMS_URL).catch((e: unknown) => console.warn('[feed] the terms did not open', e)),
       tell: () => {
         const link = useGymShop.getState().link;
         if (link) void shareOnce(() => Share.share({ message: `https://app.mettleup.fit/j/${link.joinCode}` })).catch((e: unknown) => console.warn('[feed] share did not open', e));

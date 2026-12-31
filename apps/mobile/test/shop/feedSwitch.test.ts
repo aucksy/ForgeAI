@@ -137,7 +137,7 @@ import { feedSync, readOwnHistory, readOwnWorkout } from '@/shop/feed/feedSync';
 import { FeedTab } from '@/shop/feed/FeedTab';
 import { FEED_WORDS } from '@/shop/feed/feedWords';
 import { useGymShop } from '@/shop/gymStore';
-import { TERMS_AGREED_VERSION } from '@/shop/joinTerms';
+import { FEED_TERMS_VERSION } from '@/shop/joinTerms';
 import { setTermsPaused, setUnder18Hold } from '@/shop/termsReask';
 
 import { draw, phone, type Drawn } from '../helpers/draw';
@@ -243,7 +243,7 @@ describe('the switch goes on', () => {
     await tap('feed', 'share-details');
     expect(text('feed')).toMatch(/Arjun M\..*Workout a/);
     await tap('feed', SHARE);
-    expect(sent('member_feed_on')[0]!.p_me).toMatchObject({ terms: TERMS_AGREED_VERSION, line: 'Early bird', photo: null, post: { id: 'a', day: '2026-12-27' } });
+    expect(sent('member_feed_on')[0]!.p_me).toMatchObject({ terms: FEED_TERMS_VERSION, line: 'Early bird', photo: null, post: { id: 'a', day: '2026-12-27' } });
   });
 
   it('the ranking page alone: the lists load by themselves', async () => {
@@ -357,7 +357,7 @@ describe('new terms wait', () => {
   it('the sender refuses too', async () => {
     await show('feed');
     setTermsPaused(true);
-    expect(await feedSync.turnOn({ terms: TERMS_AGREED_VERSION, photo: null, line: null, post: 'a', show: true })).toBe('failed');
+    expect(await feedSync.turnOn({ terms: FEED_TERMS_VERSION, photo: null, line: null, post: 'a', show: true })).toBe('failed');
     expect(sent('member_feed_on')).toHaveLength(0);
   });
 });

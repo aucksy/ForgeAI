@@ -10,7 +10,7 @@ import { color } from '@/theme/tokens';
 import type { FeedView } from './FeedPart';
 import type { FeedMe } from './feedTypes';
 import { closedWords, FEED_WORDS } from './feedWords';
-import { OffWaiting } from './ShareSwitchCard';
+import { OffWaiting, ShareTerms } from './ShareSwitchCard';
 
 const arrow = () => <Icon name="chevron-right" size={16} color={color.inkMuted} />;
 
@@ -101,6 +101,7 @@ export function ShareRows({ view, ranking = true, onYes, onOff, onOffRead = () =
       <View testID="share-switch" collapsable={false}>
         <ToggleRow icon="person" title={w.title} caption={w.caption} value={view.busy} locked={view.busy} onChange={(v) => v && onYes(view.photo != null)} />
         <InlineError message={view.failed ? w.failed : null} />
+        <ShareTerms />
       </View>
     );
   const s = FEED_WORDS.settings;

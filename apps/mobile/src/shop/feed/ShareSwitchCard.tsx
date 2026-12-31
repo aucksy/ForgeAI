@@ -3,7 +3,7 @@
  * what it is"). The switch first, how many share, and all the rest in a row that opens. Data as props.
  */
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { ToggleRow } from '@/components/settings/SettingRow';
 import { Card } from '@/components/ui';
@@ -12,6 +12,7 @@ import { tap } from '@/lib/haptics';
 import { color, radius, space, type } from '@/theme/tokens';
 import { Glyph } from '@/tracker/components/TrackerGlyph';
 
+import { PRIVACY_URL, TERMS_URL } from '../joinTerms';
 import { FeedFace } from './FeedFace';
 import { FeedPost, type FeedAround } from './FeedPost';
 import type { FeedPost as Post } from './feedTypes';
@@ -40,6 +41,26 @@ export function OffWaiting({ onGotIt, bare }: { onGotIt: () => void; /** Inside 
   return bare ? inside : <Card style={{ paddingVertical: space.sm }}>{inside}</Card>;
 }
 
+/** The line at the switch while it is off, in each of its places: the tap on the switch is the yes to these two papers. */
+export function ShareTerms() {
+  const w = FEED_WORDS.share;
+  const link = { fontFamily: type.bodySemi, color: color.accent, textDecorationLine: 'underline' } as const;
+  const open = (url: string) => void Linking.openURL(url).catch((e: unknown) => console.warn('[feed] the paper did not open', url, e));
+  return (
+    <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary, paddingBottom: space.md }} testID="share-agree">
+      {w.agree}
+      <Text style={link} accessibilityRole="link" onPress={() => open(TERMS_URL)} testID="share-terms">
+        {w.terms}
+      </Text>
+      {w.and}
+      <Text style={link} accessibilityRole="link" onPress={() => open(PRIVACY_URL)} testID="share-privacy">
+        {w.privacy}
+      </Text>
+      .
+    </Text>
+  );
+}
+
 export interface ShareSwitchCardProps {
   gym: string;
   count: number;
@@ -54,10 +75,9 @@ export interface ShareSwitchCardProps {
   failed: boolean;
   /** "Show my photo"; also true without a photo: one that is added later may show. */
   onYes: (withPhoto: boolean) => void;
-  onTerms: () => void;
 }
 
-export function ShareSwitchCard({ gym, count, preview, around, photo, ranking, busy, failed, onYes, onTerms }: ShareSwitchCardProps) {
+export function ShareSwitchCard({ gym, count, preview, around, photo, ranking, busy, failed, onYes }: ShareSwitchCardProps) {
   const [photoOn, setPhotoOn] = useState(true);
   const [open, setOpen] = useState(false);
   const w = FEED_WORDS.share;
@@ -73,7 +93,8 @@ export function ShareSwitchCard({ gym, count, preview, around, photo, ranking, b
         <ToggleRow title={w.title} caption={w.caption} value={busy} locked={busy} onChange={(v) => v && onYes(photoOn)} />
       </View>
       <InlineError message={failed ? w.failed : null} />
-      <Text style={{ ...small, paddingBottom: space.md }}>{sharingCount(count, gym)}</Text>
+      <Text style={{ ...small, paddingBottom: space.sm }}>{sharingCount(count, gym)}</Text>
+      <ShareTerms />
       <View style={{ borderTopWidth: 1, borderTopColor: color.border }}>
         <Pressable
           onPress={() => {
@@ -121,9 +142,6 @@ export function ShareSwitchCard({ gym, count, preview, around, photo, ranking, b
             <Text style={small}>{w.team}</Text>
             <Text style={small}>{w.off}</Text>
             <Text style={small}>{w.wrongName}</Text>
-            <Pressable onPress={onTerms} accessibilityRole="link" style={{ alignSelf: 'flex-start', minHeight: 48, minWidth: 48, justifyContent: 'center' }} testID="share-terms">
-              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{w.terms}</Text>
-            </Pressable>
           </View>
         ) : null}
       </View>

@@ -116,7 +116,7 @@ export function FeedRankingPage() {
       <Pulled pulling={asking} onPull={again}>
         <RankingPage view={view} units={around.units} faceOf={around.faceOf} onPerson={act.person} onTell={go.tell} onTryAgain={again}>
           {v?.kind === 'off' && v.waiting ? <OffWaiting onGotIt={offNoteRead} /> : null}
-          {v?.kind === 'off' && !v.waiting ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={(withPhoto) => void turnFeedOn(withPhoto)} onTerms={go.terms} /> : null}
+          {v?.kind === 'off' && !v.waiting ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={(withPhoto) => void turnFeedOn(withPhoto)} /> : null}
           {v?.kind === 'closed' ? <FeedClosed state={v.state} wasOn={v.wasOn} figure={around.figure} onAction={(a) => (a === 'off' ? setStopping(true) : go.closed(a))} /> : null}
         </RankingPage>
       </Pulled>

@@ -20,7 +20,10 @@ vi.mock('@/components/stats/parts', async () => {
   const { createElement } = await import('react');
   return { LinkRow: (p: { title: string; sub?: string; onPress: () => void }) => createElement('Pressable', { testID: `row:${p.title}`, onPress: p.onPress } as object, createElement('Text', null, p.title), p.sub ? createElement('Text', null, p.sub) : null) };
 });
-vi.mock('@/shop/feed/ShareSwitchCard', () => ({ OffWaiting: () => null }));
+vi.mock('@/shop/feed/ShareSwitchCard', async () => {
+  const { createElement: el } = await import('react');
+  return { ShareTerms: () => el('Text', null, 'the line of the papers'), OffWaiting: () => null };
+});
 vi.mock('@/shop/feed/feedLive', () => ({ askFeed: async () => undefined }));
 vi.mock('@/shop/feed/useFeedAsk', () => ({ useFeedShown: () => true }));
 vi.mock('@/shop/feed/feedSwitch', () => ({ turnFeedOn: async () => void h.calls.push('on'), turnFeedOff: async () => void h.calls.push('off'), offNoteRead: () => undefined }));
@@ -93,7 +96,7 @@ describe('the row in Settings', () => {
 describe('the switch on the page', () => {
   it('off: the switch with its line; a tap turns it on', async () => {
     const p = await open(OFF);
-    expect(p.words()).toEqual([BOARD_WORDS.seesIntro, TITLE]);
+    expect(p.words()).toEqual([BOARD_WORDS.seesIntro, TITLE, 'the line of the papers']);
     expect(checked(SWITCH)).toBe(false);
     await p.tap(SWITCH);
     expect(h.calls).toEqual(['on']);
