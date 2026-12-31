@@ -149,8 +149,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Android 52922060639 (parts u1425look and u1131g, 360 x 800 and his text size) and iPhone 52922171239 (ios-r1131-gym), both green on d633c4cdd, each picture read. Open: the full check of the landing."
+      "done": true,
+      "evidence": "Android 52922060639 and iPhone 52922171239 green on d633c4cdd, each picture read. Whole Android rounds of the app package, 31 Dec 2026: owner's phone settings 53009111586 (red only U727 and UK5, two tests that did not know the new year, TF-659, repaired d02e5545f) and default phone 53009045093 (red only group 9-uat-f after a PIN of the test stayed on the phone, TF-657, repaired and green in 53030166287; the same group is green on the owner's phone). iPhone 53009454984 and 53027569334 (first screens, gym page, plan page, save to gallery) green. The landing robot runs the phones once more on the landing commit."
     },
     "G7_delivered": {
       "done": false,
