@@ -22,11 +22,9 @@ import { BOARD_WORDS } from '@/shop/boardWords';
 import { cancelGymReminders, refreshGymReminders } from '@/shop/gymReminders';
 import { GYM_ICON_WORDS } from '@/shop/gymIconWords';
 import { addGymShortcut, canAddGymShortcut, confirmPinAsked, gymShortcutWords, markShortcutOffered } from '@/shop/gymShortcut';
-import { gymSeesSub } from '@/shop/gymSeesParts';
 import { askAndLeaveGym } from '@/shop/leaveFlow';
 import type { GymLink } from '@/shop/types';
 import { NOTICE_ASK_SUB, NOTICE_ASK_TITLE, NOTICE_BLOCKED_SUB, NOTICE_BLOCKED_TITLE, NOTICE_SWITCH_TITLE, noticeSwitchCaption } from '@/shop/noticeAlertWords';
-import { useBoardLive } from '@/shop/useBoardLive';
 import { useGymTheme } from '@/theme/gymTheme';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { canAskForGymNotices, ensureAlertPermission, ensureGymNoticePermission, gymNoticesBlocked, notificationsGranted } from '@/tracker/services/workoutAlerts';
@@ -37,10 +35,6 @@ import { color } from '@/theme/tokens';
 /** "Gym logo on my home screen" (when it can) and "Leave <gym>": the Your gym group's rows. */
 export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key: 'gymLogo' | 'gymSees' | 'gymLeave') => ReactNode }) {
   const router = useRouter();
-  const showName = usePhonePrefs((s) => s.showNameOnBoard);
-  // R-133: asks the gym now, so the page behind the row "What my gym can see" is ready. The row does not wait for the answer;
-  // its line says how the name shows on the leaderboard only once the leaderboard answered (R-1277).
-  const boardLive = useBoardLive(link);
   const [words, setWords] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   const look = useGymTheme((s) => s.look);
@@ -92,14 +86,8 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
           onPress={() => void Linking.openSettings().catch((e) => console.warn('[ForgeErr] gym icon: open settings', e))}
         />
       ) : null}
-      {/* R-133: what the gym sees of this member. R-1302: always there; behind it are the switches that stop the sharing. */}
-      <LinkRow
-        title={BOARD_WORDS.seesRow}
-        sub={gymSeesSub(boardLive, showName)}
-        leading={leading?.('gymSees')}
-        onPress={() => router.push('/settings/gym-sees')}
-        testID="gym-sees-row"
-      />
+      {/* What the gym's team and gym mates see, and the switches for it: there for every member of a gym. */}
+      <LinkRow testID="gym-sees-row" title={BOARD_WORDS.seesRow} sub={BOARD_WORDS.seesRowSub} leading={leading?.('gymSees')} onPress={() => router.push('/settings/gym-sees')} />
       <LinkRow title={`Leave ${link.gymName}`} sub={BOARD_WORDS.leaveSub} leading={leading?.('gymLeave')} onPress={() => void leave()} danger />
     </>
   );

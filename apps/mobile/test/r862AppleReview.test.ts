@@ -1,7 +1,6 @@
 /**
  * R-862 (owner, 3 Dec 2026: "A"): two Apple review fixes for the first iPhone release, on both phones.
- *  1. Gym mates never see each other's bio (no report or block yet, App Store rule 1.2): the phone stops
- *     sending it, the mate page never reads one, and the switch's caption no longer promises it.
+ *  1. Gym mates never see each other's bio: the page and its sender are gone (F153); the feed has its own rules and tests.
  *  2. Both help boxes say who writes the quick answer (App Store rule 5.1.2(i)).
  * Written from docs/designs/R-862.md section 4 and 9, before the build.
  */
@@ -11,43 +10,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { FEEDBACK_WORDS } from '@/lib/feedback';
-import { MATE_WORDS, mateProfileFrom, mateShareFrom } from '@/shop/mateProfile';
-import { QA_MATE_ANSWER, QA_MATE_ID, QA_MATE_SECRETS, hasMateStandIn, qaMateProfile } from '@/shop/mateQaSample';
+import { hasMateStandIn } from '@/shop/feed/feedQaSample';
 
-const TODAY = '2026-12-03';
 const src = (p: string): string => readFileSync(join(__dirname, '..', p), 'utf8');
 
-describe('R-862 gym mates never see a bio', () => {
-  it('the phone never sends its bio', () => {
-    expect(mateShareFrom('Leg day lover', [], [], new Map(), TODAY).bio).toBeNull();
-  });
-
-  it('the mate page never shows a bio, even when an older phone or the server still has one', () => {
-    const p = mateProfileFrom([{ ok: true, name: 'Asha R.', bio: 'Leg day lover', workouts: [] }]);
-    expect(p).not.toBeNull();
-    expect(p && 'bio' in p ? p.bio : null).toBeNull();
-  });
-
-  it('the share caption no longer promises the bio, and says it stays private', () => {
-    expect(MATE_WORDS.shareCaption).not.toMatch(/see your bio/i);
-    expect(MATE_WORDS.shareCaption).toMatch(/Never your bio/);
-  });
-
-  it('the QA mate (device picture of the mate page) carries every private field, and none survives the live parser', () => {
-    const sent = JSON.stringify(QA_MATE_ANSWER);
-    for (const m of Object.values(QA_MATE_SECRETS)) expect(sent).toContain(m);
-    const shown = JSON.stringify(qaMateProfile());
-    expect(qaMateProfile()?.workouts).toHaveLength(3);
-    for (const m of Object.values(QA_MATE_SECRETS)) expect(shown).not.toContain(m);
-    expect(shown).not.toContain('example.invalid');
-  });
-
-  it('the QA mate answers only on a QA build with the stand-in, and only its own id', () => {
+describe('the made-up gym of the test pictures', () => {
+  it('opens only in a build for the phone tests', () => {
     expect(hasMateStandIn({ qaStandIns: ['mateSample'] })).toBe(true);
     expect(hasMateStandIn({ qaStandIns: ['gymTalk'] })).toBe(false);
     expect(hasMateStandIn(undefined)).toBe(false);
-    expect(src('src/shop/mateSync.ts')).toMatch(/profile === QA_MATE_ID && hasMateStandIn\(/);
-    expect(QA_MATE_ID).toMatch(/^[0-9a-f-]{36}$/);
+    expect(src('src/app/shop/feed/index.tsx')).toMatch(/sample && hasMateStandIn\(/);
   });
 });
 

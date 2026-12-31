@@ -84,11 +84,11 @@ appId: com.mettleup.app
 - assertVisible:
     id: "terms-feature-machines"
     checked: true
-# The line under the switches says what joining shares with the gym's leaderboard.
+# The line under the switches says what the gym always gets.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^You stay in your gym even if you switch these off\\..*leaderboard gets your daily workouts and weight lifted.*"
+      FIND: "^You stay in your gym even if you switch these off\\..*Your gym always gets 2 numbers each day: how many workouts you did and the total weight you lifted\\..*"
 - takeScreenshot: rel-r630-a-3-agree-learn-more
 - runFlow:
     file: sub-see-id.yaml

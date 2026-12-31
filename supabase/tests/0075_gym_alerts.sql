@@ -168,6 +168,7 @@ begin
     "fee_due_alerts_run|fee_due": "true",
     "_alert_mettleup_payment|plan_paid": "true",
     "_alert_mettleup_payment|plan_payment_refused": "true",
+    "member_feed_report|feed_report": "true",
     "_alert_plan_request|plan_request": "depends",
     "_alert_trainer_question|trainer_question": "false",
     "hq_paid_alerts|paid_online": "false",

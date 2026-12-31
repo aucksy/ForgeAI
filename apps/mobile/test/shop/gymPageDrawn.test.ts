@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   problem: null as string | null,
   asked: 0,
   typing: [] as unknown[],
+  went: [] as string[],
 }));
 
 // The phone's storage is the same stand-in file (vitest.config.ts): a second mock of it would win and take this list away.
@@ -30,7 +31,7 @@ vi.mock('react-native', async () => {
 });
 vi.mock('expo-router', async () => {
   const { useEffect } = await import('react');
-  return { useRouter: () => ({ push: () => undefined }), useFocusEffect: (run: () => (() => void) | undefined) => useEffect(run, [run]) };
+  return { useRouter: () => ({ push: (to: string) => void h.went.push(to) }), useIsFocused: () => true, useFocusEffect: (run: () => (() => void) | undefined) => useEffect(run, [run]) };
 });
 const nothing = vi.hoisted(() => (...names: string[]) => Object.fromEntries(names.map((n) => [n, () => null])));
 vi.mock('@/components/ui', async () => ({ ...(await import('../helpers/draw')).kitPart(), Chip: () => null, ScreenGround: () => null }));
@@ -76,10 +77,20 @@ vi.mock('@/shop/gymSectionReady', async () => {
   const { createElement: el } = await import('react');
   return { ReportReady: () => null, GymReadyGate: (p: { children?: unknown }) => el('View', { testID: 'part-gym' } as object) };
 });
-vi.mock('@/shop/LeaderboardCard', async () => {
-  const { createElement: el } = await import('react');
-  return { LeaderboardCard: () => el('View', { testID: 'part-board' } as object) };
+// Feed is a list of its own: it gets the head, the tabs and the place where it starts.
+vi.mock('@/shop/feed/FeedTab', async () => {
+  const { createElement: el, useEffect } = await import('react');
+  return {
+    FeedTab: (p: { frame: { head: unknown; tabs: unknown; onScroll: List['onScroll']; startAt: List['contentOffset'] } }) => {
+      h.list = { contentOffset: p.frame.startAt, onScroll: p.frame.onScroll, children: [p.frame.head, p.frame.tabs] };
+      useEffect(() => void (h.lists += 1), []);
+      return el('View', { testID: 'part-feed' } as object, p.frame.head as never, p.frame.tabs as never);
+    },
+  };
 });
+vi.mock('@/shop/feed/feedLive', () => ({ feedVisited: () => undefined }));
+vi.mock('@/shop/feed/useFeedAsk', () => ({ useFeedShown: () => true, useFeedAsk: () => undefined }));
+vi.mock('@/shop/ChallengeCard', () => nothing('ChallengeCard'));
 vi.mock('@/shop/StaffDoorCard', () => nothing('StaffDoorCard'));
 vi.mock('@/shop/staffDoor', () => ({ STAFF_DOOR_ON: false }));
 vi.mock('@/shop/GymAddedYouCard', () => nothing('GymAddedYouCard'));
@@ -98,6 +109,7 @@ vi.mock('@/shop/recommendGym', () => ({}));
 vi.mock('@/shop/scanPoster', () => ({ peekCodeBoxAsk: () => false }));
 
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
+import { NO_FEED, useFeedNow } from '@/shop/feed/feedNow';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { useGymShop } from '@/shop/gymStore';
 import { ShopScreen } from '@/shop/ShopScreen';
@@ -111,7 +123,9 @@ const WATER: Product = {
 };
 let p: Drawn;
 
-const open = async (products: Product[], productsAt: number | null = Date.now()): Promise<void> => {
+/** `feed`: the member shares, so the page opens on Feed. Else this gym has no Feed. */
+const open = async (products: Product[], productsAt: number | null = Date.now(), feed = false): Promise<void> => {
+  useFeedNow.setState({ ...NO_FEED, visited: true, view: (feed ? { kind: 'on' } : null) as never });
   useGymShop.setState({ link: LINK, products, productsAt: productsAt as never });
   p = draw(createElement(ShopScreen));
   await p.settle();
@@ -125,7 +139,7 @@ const scrollTo = async (y: number): Promise<void> => {
 };
 
 beforeEach(() => {
-  Object.assign(h, { lists: 0, problem: null, asked: 0, typing: [] });
+  Object.assign(h, { lists: 0, problem: null, asked: 0, typing: [], went: [] });
   useFeedbackButton.setState({ aside: false } as never);
 });
 afterEach(() => p.unmount());
@@ -133,14 +147,17 @@ afterEach(() => p.unmount());
 describe('the tabs of the Gym page', () => {
   it('they stick: the head is the first part of the list, also when it is empty, and the tabs are the second', async () => {
     await open([WATER]);
+    await p.tap('Shop');
+    await p.settle();
     expect(p.has('open-shop')).toBe(true);
     expect(p.has('gym-tabs')).toBe(true);
     expect(h.list.stickyHeaderIndices).toEqual([1]);
     expect(parts()[0].props.onLayout).toBeTypeOf('function');
-    expect(parts()[1].props.tabs).toHaveLength(3);
+    expect(parts()[1].props.tabs).toHaveLength(2);
   });
   it('far down in one tab, a tap on another: its own list starts under the head, and the round Help button is back', async () => {
-    await open([WATER]);
+    await open([WATER], undefined, true);
+    expect(p.has('part-feed')).toBe(true);
     headIs(120);
     await scrollTo(3_000);
     useFeedbackButton.getState().setAside(true);
@@ -152,16 +169,20 @@ describe('the tabs of the Gym page', () => {
     expect(useFeedbackButton.getState().aside).toBe(false);
   });
   it('near the top in one tab: another tab starts as far down, so the head does not jump', async () => {
-    await open([WATER]);
+    await open([WATER], undefined, true);
+    await p.tap('My gym');
+    await p.settle();
     headIs(120);
     await scrollTo(40);
-    await p.tap('Ranking');
+    await p.tap('Feed');
     await p.settle();
-    expect(p.has('part-board')).toBe(true);
+    expect(p.has('part-feed')).toBe(true);
     expect(h.list.contentOffset).toEqual({ x: 0, y: 40 });
   });
   it('the gym takes its shop away while Shop is open: My gym opens at its top, and the round Help button is back', async () => {
     await open([WATER]);
+    await p.tap('Shop');
+    await p.settle();
     headIs(120);
     await scrollTo(3_000);
     useFeedbackButton.getState().setAside(true);
@@ -173,12 +194,12 @@ describe('the tabs of the Gym page', () => {
     expect(useFeedbackButton.getState().aside).toBe(false);
   });
   it('a reminder or a What’s new button asks for one tab: it opens the same way', async () => {
-    await open([WATER]);
+    await open([WATER], undefined, true);
     headIs(120);
     await scrollTo(3_000);
-    requestGymSection('board');
+    requestGymSection('gym');
     await p.settle();
-    expect(p.has('part-board')).toBe(true);
+    expect(p.has('part-gym')).toBe(true);
     expect(h.list.contentOffset).toEqual({ x: 0, y: 120 });
   });
   it('the room for the keyboard hears each move too', async () => {

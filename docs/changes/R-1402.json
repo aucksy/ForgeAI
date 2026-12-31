@@ -1,0 +1,113 @@
+{
+  "id": "R-1402",
+  "title": "Gym feed: the screens, not switched on",
+  "lane": "full",
+  "family": "The gym feed replaces the leaderboard (F153)",
+  "findings": [
+    "openspec/changes/gym-feed",
+    "F153"
+  ],
+  "approved_by": "Owner, 28 Dec 2026 11:05 IST (chat a7b63c0c): \"Yes, all picks\"",
+  "status": "active",
+  "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/lab-gym-feed.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/scrollable-screens.yaml",
+    "apps/mobile/src/app/session/finish.tsx",
+    "apps/mobile/src/app/shop/feed/",
+    "apps/mobile/src/components/ui/Sheet.tsx",
+    "apps/mobile/src/lib/newDots.ts",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/src/shop/ChallengeCard.tsx",
+    "apps/mobile/src/shop/LeaderboardCard.tsx",
+    "apps/mobile/src/shop/ShopScreen.tsx",
+    "apps/mobile/src/shop/feed/",
+    "apps/mobile/src/shop/gymSectionRequest.ts",
+    "apps/mobile/src/shop/gymTab.ts",
+    "apps/mobile/src/tracker/components/BodyMap.tsx",
+    "apps/mobile/src/tracker/components/SegmentedTabs.tsx",
+    "apps/mobile/test/shop/feedAnswer.test.ts",
+    "apps/mobile/test/shop/feedLook.test.ts",
+    "apps/mobile/test/shop/feedScreens.test.ts",
+    "apps/mobile/test/shop/feedText.test.ts",
+    "apps/mobile/test/shop/feedWords.test.ts",
+    "apps/mobile/test/shop/gymSections.test.ts",
+    "apps/mobile/test/shop/leaderboardCardWords.test.ts",
+    "apps/mobile/test/shop/r77GymTab.test.ts",
+    "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1402.json",
+    "docs/research/R-gym-feed.md",
+    "openspec/changes/gym-feed/",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/test-name-exempt.txt",
+    "scripts/ci/test_release_items.py",
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/app/(tabs)/profile.tsx",
+    "apps/mobile/src/app/session/[id].tsx",
+    "apps/mobile/src/tracker/components/WorkoutDetail.tsx",
+    "apps/mobile/src/tracker/components/profile/FeedCard.tsx",
+    "apps/mobile/src/tracker/components/profile/HistoryChartCard.tsx",
+    "apps/mobile/src/tracker/components/profile/ProfileParts.tsx",
+    "apps/mobile/src/tracker/services/feedCard.ts",
+    "apps/mobile/src/app/edit-profile.tsx",
+    "apps/mobile/test/tracker/f199ProgressInProfile.test.ts",
+    "apps/mobile/src/app/settings/gym-sees.tsx",
+    "apps/mobile/src/components/ui/Icon.tsx",
+    "docs/DESIGN-LANGUAGE.md"
+  ],
+  "screens": [
+    "Gym tab: Feed",
+    "Gym feed: a gym mate's page",
+    "Gym feed: a gym mate's workout",
+    "Gym feed settings",
+    "Finished workout",
+    "What my gym can see",
+    "Your profile"
+  ],
+  "neighbour_screens": [
+    "Gym tab: My gym",
+    "Gym tab: Shop",
+    "Profile: a workout",
+    "Profile",
+    "A saved workout"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/gym-feed/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/gym-feed/design.md; the pictures of the real build wait for the yes of the owner (task 2.5)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/gym-feed/review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
