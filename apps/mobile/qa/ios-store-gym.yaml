@@ -116,8 +116,17 @@ appId: com.mettleup.app
       # The page must stand still: a card that comes in above the tabs moves them away from the tap.
       - waitForAnimationToEnd:
           timeout: 5000
-      # in-view: brought into view right above, and the page stands still
-      - tapOn: "^Ranking$"
+      # The link can open the page once more a moment later (run 52950737090): the tap landed, then "My gym" was back. So the
+      # tap comes again until the ranking stands there, 4 times at most.
+      - repeat:
+          while:
+            notVisible: "20 workouts in 30 days.*14 of 20.*|^3rd, You, 14 workouts.*"
+          times: 4
+          commands:
+            # in-view: the page stands at its top, with the tabs under the title
+            - tapOn: "^Ranking$"
+            - waitForAnimationToEnd:
+                timeout: 5000
       - runFlow:
           file: sub-see.yaml
           env:
@@ -201,10 +210,16 @@ appId: com.mettleup.app
     commands:
       # in-view: the tab bar is pinned at the bottom of the tabs; the page of the check-in stands over it, so the link goes first
       - openLink: "mettleup://workout"
+      # The tab keeps its place: after the step "workout" it stands at the routines, and "Up next" is above the screen
+      # (run 52950737090). So first the page, then up to its top.
       - runFlow:
           file: ios-sub-open-prompt.yaml
           env:
-            WAIT: "^Up next: Push.*"
+            WAIT: "^Start empty workout$|^New routine$|^Up next: Push.*"
+      - scrollUntilVisible:
+          element: "^Up next: Push.*"
+          direction: UP
+          timeout: 20000
       - runFlow:
           file: sub-find.yaml
           env:
