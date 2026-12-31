@@ -45,7 +45,7 @@ export interface PhonePrefsState {
   setGymMessagesOn: (on: boolean) => void;
   /**
    * R-133: "Show my name on my gym's leaderboard" (Settings → Your gym → What my gym can see).
-   * Off by default: the gym's board then says "A member".
+   * F153: no page has this switch any more; feedOldSwitches.ts ends it at the start. The same for the three below.
    */
   showNameOnBoard: boolean;
   setShowNameOnBoard: (on: boolean) => void;
@@ -57,7 +57,7 @@ export interface PhonePrefsState {
   setBoardNamePending: (on: boolean) => void;
   /**
    * R-164: "Let my gym mates see my workouts" (Settings → Your gym → What my gym can see). Off by
-   * default; off deletes what was shared (shop/mateShare.ts).
+   * default; off deletes what was shared (shop/feed/feedOldSwitches.ts).
    */
   shareWorkoutsWithGym: boolean;
   setShareWorkoutsWithGym: (on: boolean) => void;

@@ -9,7 +9,6 @@ import { fmtVol, kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
 import type { BoardChallenge, BoardMeasure } from './leaderboard';
 
 export const BOARD_WORDS = {
-  title: 'Leaderboard · last 30 days',
   tabWorkouts: 'Workouts',
   empty: 'No workouts logged yet. Yours will show here after your next one.',
   notListed: 'You are not on the list yet. Log a workout to join.',
@@ -26,21 +25,17 @@ export const BOARD_WORDS = {
   // The join screen (R-133, owner 26 Oct: automatic + a line at join).
   // R-630 G5 feel review (29 Nov 2026): say what joining alone sends, so it never reads as the share box's summary.
   joinNote:
-    "When you join, your gym's leaderboard gets 2 numbers for each day: how many workouts you did and the total weight you lifted. Other members see your name only if you switch it on.",
+    "Each day your gym gets 2 numbers: how many workouts you did and the total weight you lifted. Other members see your name and workouts only if you share with gym mates.",
   seesRow: 'What my gym can see',
-  seesRowSub: 'Your name on the leaderboard',
-  seesRowSubOn: 'Your name shows on the leaderboard',
+  seesRowSub: "What your gym's team and gym mates see",
   seesTitle: 'What my gym can see',
   // R-910 (owner approved, 5 Dec 2026): one true paragraph for every case (privacy notice 4B: what the gym always gets).
   seesIntro:
-    "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see 'A member' unless you switch your name on. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
+    "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. The gym's team then sees your posts and photo too. Your body weight and progress photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
   machinesLine:
     "If your gym turns on Busy machines, the app sends which of the gym's machines you used, and the day and hour. Your gym sees only totals, never your name.",
   machinesSwitch: 'Share which machines I use',
   machinesCaption: 'Off: the app sends nothing about the machines you use.',
-  nameSwitch: "Show my name on my gym's leaderboard",
-  nameCaption: "Off: other members see 'A member'. On: they see your first name and the first letter of your last name. Your gym's staff always see your name.",
-  notLive: "Your gym's leaderboard is not switched on yet.",
   // R-910 (owner approved, 5 Dec 2026): MettleUp's server deletes (when the phone is online); the gym keeps its records.
   leaveSub:
     'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',
@@ -79,6 +74,11 @@ export function valueText(measure: BoardMeasure, value: number, u: UnitSystem): 
   if (measure === 'kg') return fmtVol(value, u);
   const n = Math.round(value);
   return `${groupInt(n)} ${n === 1 ? 'workout' : 'workouts'}`;
+}
+
+/** "12" or "9,400": the number alone, in a list whose tab names what it counts. PURE. */
+export function valueNumber(measure: BoardMeasure, value: number, u: UnitSystem): string {
+  return valueText(measure, value, u).replace(/\s\S+$/, '');
 }
 
 /** "You: 7th · 12 workouts". */

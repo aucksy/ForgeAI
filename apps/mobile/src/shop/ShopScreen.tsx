@@ -11,7 +11,7 @@
  *  - R-225 (30 Oct 2026): the joined page has its own tabs: Shop (first and opened first when the gym's
  *    shop is on: My orders and the products), My gym (the rest above), Leaderboard.
  */
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
@@ -36,7 +36,6 @@ import { shareOnce } from '@/lib/shareOnce';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, radius, space, type } from '@/theme/tokens';
 import { hasFeature, isBranded } from '@forgeai/theme';
-import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
 import { SHOP_CATEGORIES } from './catalog';
 import { listAgeText } from './gym';
@@ -44,9 +43,10 @@ import { refreshGymNow, refreshOrders, refreshProducts } from './gymActions';
 import { useGymShop } from './gymStore';
 import { dietRowWords, type GymDietPlan } from './gymBody';
 import { readGymDiets, syncGymDiets, syncGymMeasures } from '@/tracker/services/gymBodySync';
-import { useGymSectionRequest } from './gymSectionRequest';
+import { clearGymSectionRequest, useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
-import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, type GymSection } from './gymTab';
+import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, gymTabReady, openingSection, requestOpens, type GymSection } from './gymTab';
+import { GYM_TABS_HEIGHT, GymTabsRow, readGroundY, useStickyTabs } from './GymTabsRow';
 import { GymHeaderMark } from './GymHeaderMark';
 import { GymReadyGate, ReportReady } from './gymSectionReady';
 import { GymHoursRow } from './GymHoursRow';
@@ -55,7 +55,11 @@ import { GymTalkRow } from './GymTalkRow';
 import { BringFriendCard } from './BringFriendCard';
 import { MachineTipCard } from './MachineTipCard';
 import * as recommendGym from './recommendGym';
-import { LeaderboardCard } from './LeaderboardCard';
+import { ChallengeCard } from './ChallengeCard';
+import { feedTab, useFeedNow } from './feed/feedNow';
+import { feedVisited } from './feed/feedLive';
+import { FeedTab } from './feed/FeedTab';
+import { useFeedAsk, useFeedShown } from './feed/useFeedAsk';
 import { readGymHours, syncGymHours } from './gymTimingsSync';
 import type { GymHours } from '@forgeai/theme';
 import { bagBadgeCount, cardPriceText, displayName, isOutOfStock } from './money';
@@ -76,8 +80,10 @@ type Filter = 'all' | ShopCategory;
 
 export function ShopScreen() {
   const hydrated = useGymHydrated();
+  // F153: the tab that opens hangs on the kept feed.
+  const feedShown = useFeedShown();
   const link = useGymShop((s) => s.link);
-  if (!hydrated) return <Screen key="wait" title="Gym" />;
+  if (!gymTabReady(hydrated, link != null, feedShown)) return <Screen key="wait" title="Gym" />;
   if (link) return <GymShop key={`gym-${link.memberId}`} link={link} />;
   return <JoinGymDoor key="door" />;
 }
@@ -210,25 +216,60 @@ function GymShop({ link }: { link: GymLink }) {
   const hasList = useGymShop((s) => s.productsAt != null);
   // R-77: the shop shows once the gym lists something (its owner turned it on in the admin app).
   // T66: the shop is Pro (always allowed while PLAN_GATE_ON is off).
-  const shopOn = gymShopOn(true, products.length) && hasFeature(link, 'shop');
+  const noShop = useFeedNow((s) => s.noShop);
+  const shopOn = gymShopOn(true, products.length) && hasFeature(link, 'shop') && !noShop;
   const plansOn = hasFeature(link, 'trainerPlans');
   const productsAt = useGymShop((s) => s.productsAt);
   const bag = useGymShop((s) => s.bag);
   const orderCount = useGymShop((s) => s.orders.length);
   const unread = useGymInbox((s) => unreadCount(inboxFor(s, link.memberId)));
   const [filter, setFilter] = useState<Filter>('all');
-  // R-225: Shop (first when on) · My gym · Leaderboard. The member's pick holds while the tab is open.
-  const [picked, setPicked] = useState<GymSection | null>(null);
-  const section = gymSectionShown(picked, shopOn);
-  // A reminder tap or a What's new button asked for one part (also when the tab is already open).
+  // F153 (owner, 31 Dec 2026): Feed · Shop · My gym. The tab to open is decided once in each start of the app; then only a tap
+  // or a link changes it.
+  const [open, setOpen] = useState<GymSection>(() => {
+    const s = useFeedNow.getState();
+    return openingSection(feedTab(s.view), s.visited);
+  });
+  const feed = useFeedNow((s) => feedTab(s.view));
+  const feedSeen = useFeedNow((s) => s.visited);
+  const section = gymSectionShown(open, shopOn, feed);
+  const sections = gymSections(shopOn, feed);
+  // Seen = the switch, the posts or why it is closed; not a wait or a fault.
+  const feedKnown = useFeedNow((s) => s.view?.kind === 'on' || s.view?.kind === 'off' || s.view?.kind === 'closed');
+  useEffect(() => {
+    if (section === 'feed' && feedKnown && !feedSeen) feedVisited();
+  }, [section, feedKnown, feedSeen]);
+  // No Feed tab: Feed is asked here, so that the tab comes when the gym gets it.
+  useFeedAsk(feed === 'none');
+  // Its tab went while it was open: a tab that comes back later does not open by itself.
+  useEffect(() => {
+    if (feed === 'none' && open === 'feed') setOpen('gym');
+  }, [feed, open]);
+  // F671: the tabs stay under the title; another tab starts at its own top (GymTabsRow.tsx).
+  const sticky = useStickyTabs();
+  const [startAt, setStartAt] = useState({ x: 0, y: 0 });
+  const openTab = (id: GymSection): void => {
+    if (id !== section) setStartAt({ x: 0, y: sticky.start() });
+    setOpen(id);
+  };
+  const pageRef = useRef<View>(null);
+  const [groundY, setGroundY] = useState(0);
+  // A reminder tap or a What's new button asked for one part (also when the tab is already open). It is answered one time,
+  // while this tab is in front.
   const asked = useGymSectionRequest((s) => s.n);
+  const inFront = useIsFocused();
   useEffect(() => {
     const want = useGymSectionRequest.getState().want;
-    if (want) setPicked(want);
-  }, [asked]);
+    if (!want || !inFront) return;
+    clearGymSectionRequest();
+    const to = requestOpens(want, feedTab(useFeedNow.getState().view), hasFeature(link, 'challenge'));
+    if (to === 'ranking') router.push('/shop/feed/ranking');
+    else openTab(to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request moves the tab
+  }, [asked, inFront]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
-  const typing = useTypingRoom(scrollRef);
+  const typing = useTypingRoom(scrollRef, sections.length > 1 ? GYM_TABS_HEIGHT : 0);
   const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const renewAsked = useRenewRequest((s) => s.at);
   useEffect(() => {
@@ -312,6 +353,33 @@ function GymShop({ link }: { link: GymLink }) {
   // UAT A-03 (30 Oct 2026): "shop" was said three times on one screen (this line, the tab, a heading).
   const tagline = shopOn ? 'Pay at the desk' : 'Your gym';
 
+  // Over each part: the gym (it moves away) and the tabs (they stay). The feed is a list of its own and takes both.
+  const head = (
+    <View onLayout={sticky.onHead} collapsable={false}>
+      {/* R-517 (owner, 14 Nov 2026): the gym's logo and name, bigger; the logo opens full size. */}
+      {branded ? (
+        <View style={{ marginBottom: space.md }}>
+          <GymHeaderMark tagline={tagline} />
+        </View>
+      ) : null}
+      {!hasList && loading ? (
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
+          <ActivityIndicator color={color.accent} />
+          <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>Loading…</Text>
+        </View>
+      ) : null}
+      {!hasList && !loading && problem ? (
+        <View style={{ gap: space.md, paddingVertical: space.lg }}>
+          <InlineError message={problem} />
+          <GhostButton label="Try again" onPress={() => void refresh(false)} testID="gym-tab-try-again" />
+        </View>
+      ) : null}
+      {hasList && problem ? <QuietLine text={withListAge(problem, listAgeText(productsAt, Date.now()))} /> : null}
+    </View>
+  );
+  // One part only: no row of parts.
+  const tabs = sections.length > 1 ? <GymTabsRow tabs={sections.map((id) => ({ id, label: GYM_SECTION_LABELS[id], dot: id === 'feed' && !feedSeen }))} value={section} onChange={openTab} stuck={sticky.stuck} groundY={groundY} /> : null;
+
   return (
     <Screen
       title={branded ? 'Gym' : link.gymName}
@@ -327,13 +395,23 @@ function GymShop({ link }: { link: GymLink }) {
         </View>
       }
     >
+      <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => readGroundY(pageRef.current, setGroundY)}>
+      {section === 'feed' ? (
+        <FeedTab frame={{ head, tabs, onScroll: sticky.onScroll, startAt }} pulling={pulling} onPull={() => void refresh(true)} />
+      ) : (
       <ScrollView
+        // Each tab is a page of its own, so it starts where `startAt` says.
+        key={section}
+        contentOffset={startAt}
+        // The first child is always the head, the second the tabs.
+        stickyHeaderIndices={tabs ? [1] : undefined}
         ref={scrollRef}
         // R-1156: the first tap on "Next" under the gym code box sends the code; it does not only close the keyboard.
         keyboardShouldPersistTaps="handled"
         // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
         {...typing}
         onScroll={(e) => {
+          sticky.onScroll(e);
           typing.onScroll?.(e);
           pageFill.onScroll(e);
         }}
@@ -345,27 +423,9 @@ function GymShop({ link }: { link: GymLink }) {
           <RefreshControl refreshing={pulling} onRefresh={() => void refresh(true)} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />
         }
       >
-        {/* R-517 (owner, 14 Nov 2026): the gym's logo and name, bigger; the logo opens full size. */}
-        {branded ? (
-          <View style={{ marginBottom: space.md }}>
-            <GymHeaderMark tagline={tagline} />
-          </View>
-        ) : null}
-        {!hasList && loading ? (
-          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
-            <ActivityIndicator color={color.accent} />
-            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: color.inkSecondary }}>Loading…</Text>
-          </View>
-        ) : null}
-        {!hasList && !loading && problem ? (
-          <View style={{ gap: space.md, paddingVertical: space.lg }}>
-            <InlineError message={problem} />
-            <GhostButton label="Try again" onPress={() => void refresh(false)} />
-          </View>
-        ) : null}
-        {hasList && problem ? <QuietLine text={withListAge(problem, listAgeText(productsAt, Date.now()))} /> : null}
-
-        <SegmentedTabs tabs={gymSections(shopOn).map((id) => ({ id, label: GYM_SECTION_LABELS[id] }))} value={section} onChange={setPicked} />
+        {head}
+        {tabs}
+        {tabs ? <View style={{ height: space.lg }} /> : null}
         {section === 'gym' ? (
           // D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 4 seconds), then
           // all at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again.
@@ -373,6 +433,8 @@ function GymShop({ link }: { link: GymLink }) {
             {/* A4: My membership lives here only (not in Settings any more). First: the most used. */}
             {/* R-966 (F359): each pull re-reads the plan too (and links a number the desk just added). */}
             <MembershipCard link={link} refreshKey={pulls} />
+            {/* F153: the gym's challenge, which stood over the leaderboard. */}
+            <ChallengeCard link={link} refreshKey={pulls} />
             {/* R-124: open or closed now, in India time (only once the gym has set its hours). */}
             <GymHoursRow hours={hours} />
             <ReportReady part="hours" ready={hours != null || hoursRead} />
@@ -423,8 +485,6 @@ function GymShop({ link }: { link: GymLink }) {
             {!shopOn && orderCount > 0 ? <MyOrdersRow count={orderCount} onPress={() => router.push('/shop/orders')} /> : null}
           </GymReadyGate>
         ) : null}
-        {/* R-133: the gym's leaderboard and challenge. */}
-        {section === 'board' ? <LeaderboardCard link={link} emptyText="Your gym's leaderboard shows here when your gym turns it on and your phone is online." /> : null}
         {section === 'shop' ? (
           <>
             {/* R-77: the home-screen icon is offered in a pop-up right after joining (GymIconOffer.tsx). */}
@@ -455,6 +515,8 @@ function GymShop({ link }: { link: GymLink }) {
         ) : null}
         <BubbleRoom />
       </ScrollView>
+      )}
+      </View>
     </Screen>
   );
 }

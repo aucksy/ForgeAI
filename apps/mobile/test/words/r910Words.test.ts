@@ -48,14 +48,14 @@ describe('R-910 privacy lines, word for word (owner approved 5 Dec 2026)', () =>
 
   it('row 3: What my gym can see has one true paragraph', () => {
     expect(BOARD_WORDS.seesIntro).toBe(
-      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see 'A member' unless you switch your name on. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
+      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. The gym's team then sees your posts and photo too. Your body weight and progress photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
     );
     expect('seesIntroMachines' in BOARD_WORDS).toBe(false);
   });
 
   it('row 4: the leave sheet says what MettleUp deletes and what the gym keeps', () => {
     const base =
-      'Your workouts stay in the app. We delete your leaderboard numbers, trainer summary, machine use, shared workouts and messages at this gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records. You can join again with the gym code.';
+      'Your workouts stay in the app. We delete your daily numbers, trainer summary, machine use, shared workouts and messages at this gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records. You can join again with the gym code.';
     expect(leaveQuestion({ gymName: 'Iron Den', branded: false, orders: [] }).body).toBe(base);
     expect(leaveQuestion({ gymName: 'Iron Den', branded: true, orders: [] }).body).toBe(`The app goes back to MettleUp's colours. ${base}`);
   });

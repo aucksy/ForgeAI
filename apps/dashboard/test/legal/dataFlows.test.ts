@@ -377,6 +377,12 @@ describe('R-631 9h: every flow has an under-18 rule, matching R-630’s delete',
       .match(/create table if not exists public\.(\w+) \(\s*member_id uuid primary key references auth\.users\(id\) on delete cascade/);
     expect(near?.[1]).toBe('member_copy_near');
     deleted.add(`supabase:public.${near![1]}`);
+    // 0239: the under-18 delete also takes away what the member shared in the Gym feed (`_feed_forget`). Its blocks and
+    // reports go only in part (the blocks of others stay), so their row says keep and tells it in how_deleted.
+    const feed = readRepoFile('supabase/migrations/0239_gym_feed.sql').replace(/--[^\n]*/g, '');
+    expect(feed.match(/function public\._feed_under18[\s\S]*?end \$\$;/)?.[0]).toMatch(/_feed_forget\(/);
+    const forget = feed.match(/function public\._feed_forget[\s\S]*?end \$\$;/)?.[0] ?? '';
+    for (const m of forget.matchAll(/delete from public\.(gym_feed_[a-z]+)/g)) deleted.add(`supabase:public.${m[1]}`);
     expect(deleted.size).toBeGreaterThan(3);
     const wrong: string[] = [];
     const covered = new Set<string>();

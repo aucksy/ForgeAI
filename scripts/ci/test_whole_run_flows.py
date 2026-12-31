@@ -177,7 +177,7 @@ class RealRepo(unittest.TestCase):
     def test_the_incident_flows_now_run(self):
         # Main chat, 6 Dec 2026: run 47626599069 never ran R-917, R-878 and R-862.
         for f in ("uat-rel-r917-a-welcome-join.yaml", "uat-rel-r917-life.yaml", "uat-rel-r878-b-gym-tab.yaml",
-                  "uat-rel-r862-help.yaml", "uat-rel-r862-mate.yaml", "uat-rel-r701-life-a.yaml",
+                  "uat-rel-r862-help.yaml", "uat-rel-r701-life-a.yaml",
                   "gate-rest.yaml", "gate-anim.yaml", "gate-clip.yaml"):
             self.assertIn(f, self.reached, f)
 

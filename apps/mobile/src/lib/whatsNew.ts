@@ -16,7 +16,7 @@
 import { getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 
-import type { GymSection } from '@/shop/gymTab';
+import type { GymSectionAsk } from '@/shop/gymTab';
 
 import { isNewer } from './appUpdate';
 
@@ -26,7 +26,7 @@ import { isNewer } from './appUpdate';
  */
 export interface WhatsNewLine {
   text: string;
-  go?: { label: string; href: WhatsNewTab | `/settings/${string}`; section?: GymSection };
+  go?: { label: string; href: WhatsNewTab | `/settings/${string}`; section?: GymSectionAsk };
   /**
    * F198 (R-389/R-390, 7 Nov 2026): a NEW feature (never a fix) with a `go` place. Small dots then lead the
    * member to it from the tab, Settings and the row (lib/newDots.ts derives the trail from `go`), for 30 days
@@ -202,6 +202,20 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  * A fix for one kind of phone (R-765) carries deviceFix and shows nowhere until proof records a real test on it.
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
+  {
+    // 0.90.0, a draft: the owner picks the lines at the release, and the release commit sets the version and the date.
+    version: '0.90.0',
+    date: '1 Jan 2027',
+    stability: true,
+    lines: [
+      // R-1402: the Gym feed, Android and iPhone.
+      {
+        text: 'Share your workouts in Gym, then Feed, and see what gym mates train. They see your name, photo, profile and workouts.',
+        go: { label: 'Open Feed', href: '/shop', section: 'feed' },
+      },
+      { text: "The ranking is now in Feed, for members who share. Your gym's monthly challenge is under Gym, then My gym." },
+    ],
+  },
   {
     // 0.89.0. The owner's pick of 5: "I'm good with everything" (29 Dec 2026, 08:18 IST). 0.88.0 went to testers only, so
     // four of its lines stand here again for the members who come from 0.87.0. app.json gets the version in the release
