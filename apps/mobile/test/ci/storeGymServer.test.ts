@@ -80,7 +80,9 @@ describe('the made-up gym of the store pictures', () => {
   it('s4: the check-in says 9:41 am', () => {
     const c = checkInFromRow(gym.answer('member_check_in', NOW + 7 * 60000));
     if (!c?.ok) throw new Error('the app cannot read the check-in');
-    expect(doneHeadline(c)).toBe("You're checked in at 9:41 am");
+    // The phone writes its own clock: 9:41 on the Mac of the picture run (India), another hour on a test computer.
+    const here = new Date(NOW);
+    expect(doneHeadline(c)).toBe(`You're checked in at ${here.getHours() % 12 || 12}:${String(here.getMinutes()).padStart(2, '0')} ${here.getHours() < 12 ? 'am' : 'pm'}`);
     expect(c.planOk).toBe(true);
   });
 

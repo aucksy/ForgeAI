@@ -697,7 +697,7 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
 
 
 # R-1208: parts that only take pictures for the owner. They start by name (only=<part or iPhone trial>), never by a changed word or flow.
-BY_NAME = {"u1208d", "ios-r1208-near"}
+BY_NAME = {"u1208d", "ios-r1208-near", "ios-store-gym"}
 
 
 def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:

@@ -36,6 +36,7 @@
     "ios-sub-near-workout.yaml": "iPhone sub-flow of ios-r1208-near.yaml (iOS simulator, .github/workflows/ios.yml trial only=ios-r1208-near); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-verify-tap-answers.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f580); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r1136-gym-change.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1136-gym-change); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-store-gym.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-store-gym): App Store pictures of a made-up gym that runs on the cloud Mac; its test build alone knows that gym, so it cannot run on the Android emulator.",
     "ios-r1283-review-delete.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1283); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r1136-undo.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1136-undo); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r1145-words.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1145-words); it drives the iPhone build and cannot run on the Android emulator.",
