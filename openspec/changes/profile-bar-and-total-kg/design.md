@@ -32,7 +32,7 @@
 - Then only the sentences that are true for THIS workout, in this order, each after a space:
   1. A counted set of an exercise typed as one of two dumbbells (`both`, `both_side`): "Both dumbbells count: two of 20 kg are 40 kg." In pounds: "Both dumbbells count: two of 45 lb are 90 lb."
   2. A counted set of an exercise typed for one side (`side`, `both_side`): "With one side at a time, both sides count."
-  3. A counted set of an exercise with body weight in it (`bwShare` over 0) that is not an assisted one, and `needsBodyweight` is false: "Exercises like pull-ups and dips also count your body weight."
+  3. A counted set of an exercise with body weight in it (`bwShare` over 0, an assisted one too), and `needsBodyweight` is false: "Exercises like pull-ups and dips also count your body weight."
   4. A counted set of an assisted exercise (the machine takes weight off), and `needsBodyweight` is false: "The help of an assisted machine is taken off."
   5. A warm-up set is in the workout: "Warm-up sets do not count."
 - A counted set: not a warm-up, reps over 0, and it adds kg to the total: the exercise is of the kind weight and reps with a weight over 0, or it is of the body weight family and the body weight is known or weight was added. A set without weight adds 0, so the first sentence stays true for it.
@@ -42,7 +42,7 @@
 
 ## D4 Papers
 - `deploy/panel/helpArticles.js` (plain straight quotes inside the texts, as the file has today; the whole file stays under its own limit of 47,500 letters): the words are right for the app of today and for the new one, because the panel can go live first:
-  - `progress-and-records`: "Below the chart, \"Your progress\" has Charts, Exercises, Records, Body and Reports. If they do not show, tap \"Your progress\" to open it. " Then, after "...the workouts of that week or month. ": "Each workout shows its total kg lifted: weight × reps, all sets added up. "
+  - `progress-and-records`: "Below the chart, \"Your progress\" has Charts, Exercises, Records, Body and Reports. If they do not show, tap it. " Then, after "...the workouts of that week or month. ": "Total kg lifted is weight × reps, all sets added up. "
   - `exercises-and-your-own`: "1. Open the Profile tab, open \"Your progress\" and tap \"Exercises\". "
   - `body-weight-and-photos`: "1. Open the Profile tab, open \"Your progress\" and tap \"Body\". "
 - What's new, for the release: "Each workout now says \"Total kg lifted\". Open a workout to see how it adds up." and "Your Profile is shorter: tap \"Your progress\" to open Charts, Exercises, Records, Body and Reports." with the button "Open Profile" (`/profile`) They wait in `PROGRESS.md` (waiting list of the next version).

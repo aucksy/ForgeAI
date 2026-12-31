@@ -2,7 +2,8 @@
 # the profile will give them the high level overview"; "The charts behavior need to be the same."
 # Starts from gate-demo (a fresh install with the demo: 13 weeks of workouts ending yesterday).
 #  1. negative: the tab bar has no Progress tab (Workout, Gym, Profile only);
-#  2. happy path: Profile shows the chart, the Today line under it, and "Your progress" with Charts,
+#  2. happy path: Profile shows the chart, the Today line under it, and the bar "Your progress" (F679: closed at the
+#     start of the app; a tap opens and closes it; it stays open after a page or another tab) with Charts,
 #     Exercises, Records, Body and a report; each row opens its page and Back returns to Profile;
 #  3. a picked week: its box (chart-open-workout) and "See these workouts" (chart-see-workouts); the box opens
 #     "Your workouts" for that week (or, for a week with one workout, that workout: Share and More);
@@ -54,9 +55,22 @@ appId: com.mettleup.app
 - assertNotVisible: '.*(Today: |to lift today|than last time|last time \().*'
 - takeScreenshot: rel-f199-02-chart-and-today
 - scrollUntilVisible:
-    element: "(?i)^your progress$"
+    element:
+      id: "profile-progress-bar"
     centerElement: true
     timeout: 40000
+- assertVisible: "Your progress. Charts, exercises, records, body and reports"
+- assertNotVisible:
+    id: "progress-row-.*"
+- takeScreenshot: rel-f199-03a-bar-closed
+# in-view: the scroll above brought the bar to the middle
+- tapOn:
+    id: "profile-progress-bar"
+# in-view: the first row stands right under the bar, which is in the middle of the screen.
+- extendedWaitUntil:
+    visible:
+      id: "progress-row-Charts"
+    timeout: 10000
 - assertVisible:
     id: "progress-row-Charts"
 # R-602 (16 Nov 2026, font 2.0 / 360 dp run 43817107325): the Exercises row sits below the screen's edge
@@ -173,6 +187,38 @@ appId: com.mettleup.app
       id: "progress-row-Body"
     timeout: 15000
 - takeScreenshot: rel-f199-09-back-on-profile
+# F679: another tab and back finds the bar open; a tap closes it, and Calendar and Badges stay.
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# in-view: the Workout tab just opened; one of these stands on its first screen
+- extendedWaitUntil:
+    visible: "Start empty workout|^New routine$|^Routines$"
+    timeout: 15000
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "progress-row-Body"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "profile-progress-bar"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+# in-view: the scroll above brought the bar to the middle
+- tapOn:
+    id: "profile-progress-bar"
+- extendedWaitUntil:
+    notVisible:
+      id: "progress-row-Charts"
+    timeout: 10000
+# in-view: the Calendar row stands right under the closed bar
+- assertVisible:
+    id: "profile-calendar"
+- takeScreenshot: rel-f199-09a-bar-closed-again
 # ---------------------------------------------------------------- 3. a picked week: its box opens that week
 - scrollUntilVisible:
     element:
@@ -503,9 +549,19 @@ appId: com.mettleup.app
     env:
       FIND: 'date-line-chart'
 - assertNotVisible: "^Progress$"
+# F679: after a restart the bar is closed again.
 - scrollUntilVisible:
     element:
-      id: "progress-row-Charts"
+      id: "profile-progress-bar"
     centerElement: true
     timeout: 40000
+- assertNotVisible:
+    id: "progress-row-Charts"
+# in-view: the scroll above brought the bar to the middle
+- tapOn:
+    id: "profile-progress-bar"
+- extendedWaitUntil:
+    visible:
+      id: "progress-row-Charts"
+    timeout: 10000
 - takeScreenshot: rel-f199-17-old-link-after-restart

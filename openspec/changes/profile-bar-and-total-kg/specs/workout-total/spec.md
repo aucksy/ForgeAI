@@ -70,7 +70,7 @@ Under the numbers the page SHALL say how the total is made, with an example in t
 
 #### Scenario: assisted machine
 - WHEN the workout has a counted set on an assisted pull-up or dip machine and a body weight is logged
-- THEN the line also says "The help of an assisted machine is taken off."
+- THEN the line also says "Exercises like pull-ups and dips also count your body weight. The help of an assisted machine is taken off."
 
 #### Scenario: no kg, no line
 - WHEN the workout shows no kg

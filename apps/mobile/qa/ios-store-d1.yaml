@@ -18,6 +18,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Edit profile"
     timeout: 20000
+- runFlow: sub-progress-open.yaml
+# below: the row stands under the bar, which the step above brought to the middle
 - scrollUntilVisible:
     element:
       id: "progress-row-Charts"

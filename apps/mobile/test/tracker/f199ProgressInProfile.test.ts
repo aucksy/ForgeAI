@@ -207,13 +207,18 @@ describe('F199 the Today line follows the chip', () => {
 
 describe('F199 Profile holds what the Progress tab held', () => {
   const profile = read('app', '(tabs)', 'profile.tsx');
-  it('the chart then the Today line then Your progress then Calendar', () => {
+  it('the chart then the Today line then the bar Your progress with its rows then Calendar', () => {
     const at = (s: string) => profile.indexOf(s);
     expect(at('<HistoryChartCard')).toBeGreaterThan(-1);
     expect(at('<TodayGoalLine')).toBeGreaterThan(at('<HistoryChartCard'));
-    const heading = profile.search(/>\s*Your progress\s*</);
-    expect(heading).toBeGreaterThan(at('<TodayGoalLine'));
-    expect(at("router.push('/calendar')")).toBeGreaterThan(heading);
+    const [open, close] = [at('<ProgressFold>'), at('</ProgressFold>')];
+    expect(open).toBeGreaterThan(at('<TodayGoalLine'));
+    expect(at("router.push('/calendar')")).toBeGreaterThan(close);
+    // F679 (owner, 31 Dec 2026: "I want all those cards collapsed"): every row, and the line for a member with no report
+    // yet, stands in the bar.
+    const rows = [...profile.matchAll(/<ProgressRow\b/g)].map((m) => m.index);
+    expect(rows).toHaveLength(5);
+    for (const r of [...rows, at('Your monthly report and year in review show here')]) expect(r > open && r < close).toBe(true);
   });
   it('the rows open Charts Exercises Records Body and the reports', () => {
     for (const [id, href] of [

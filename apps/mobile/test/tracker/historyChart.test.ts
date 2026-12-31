@@ -160,13 +160,13 @@ const item = (o: Record<string, unknown> = {}) => ({
 });
 
 describe('a feed card (Hevy’s)', () => {
-  it('date, title, Time · Kg lifted · Records, the first 3 exercises and "See 2 more exercises"', () => {
+  it('date, title, Time · Total kg lifted · Records, the first 3 exercises and "See 2 more exercises"', () => {
     const f = feedCardFacts(item() as never, 2, 'metric');
     expect(f.date).toBe('Saturday, 10 Oct 2026');
     expect(f.title).toBe('Pull 1');
     expect(f.stats).toEqual([
       { label: 'Time', value: '46 min' },
-      { label: 'Kg lifted', value: '3,611' },
+      { label: 'Total kg lifted', value: '3,611' },
       { label: 'Records', value: '2' },
     ]);
     expect(f.rows.map((r) => r.text)).toEqual(['3 sets Chin Up', '4 sets Seated Incline Curl', '3 sets T Bar Row']);
@@ -178,7 +178,7 @@ describe('a feed card (Hevy’s)', () => {
     expect(f.stats.map((x) => x.label)).toEqual(['Time', 'Reps']);
     expect(f.stats[1].value).toBe('140');
     expect(f.more).toBe('See 1 more exercise');
-    expect(feedCardFacts(item() as never, 0, 'imperial').stats[1]).toEqual({ label: 'Lb lifted', value: '7,961' });
+    expect(feedCardFacts(item() as never, 0, 'imperial').stats[1]).toEqual({ label: 'Total lb lifted', value: '7,961' });
   });
 
   it('records per workout come from one list; month headings between months', () => {

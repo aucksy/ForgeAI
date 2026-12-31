@@ -80,6 +80,15 @@ export function liftedWords(u: UnitSystem = current, capital = false): string {
 }
 
 /**
+ * "total kg lifted": the name of the number of ONE workout (F680, owner 31 Dec 2026: "kg lifted, which should be
+ * total kg lifted"; a member read it as the weight on the bar). A chart, a period, a ranking and one exercise keep
+ * `liftedWords`.
+ */
+export function workoutLiftedWords(u: UnitSystem = current, capital = false): string {
+  return `${capital ? 'Total' : 'total'} ${liftedWords(u)}`;
+}
+
+/**
  * A weight step for the member's unit when nothing learned says otherwise: the kg step as
  * given, or its nearest common pound step (2.5 kg → 5 lb, 1.25 kg → 2.5 lb, 5 kg → 10 lb), in kg.
  */

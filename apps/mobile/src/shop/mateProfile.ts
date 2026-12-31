@@ -252,12 +252,12 @@ export const MATE_WORDS = {
   openHint: 'Opens their workouts',
   // The mate's profile page
   title: 'Gym mate',
-  from: (name: string): string => `${name} shares these workouts with members of your gym. You see the last 60 days.`,
+  from: (name: string): string => `${name} shares these workouts with members of your gym. You see the last 60 days. Body weight is not counted.`,
   empty: 'No workouts in the last 60 days.',
   closed: 'This member is not sharing their workouts right now.',
   failed: "Couldn't load their workouts. Try again in a moment.",
   tryAgain: 'Try again',
-  stats: { time: 'Time', kg: 'Kg lifted', lb: 'Lb lifted', exercises: 'Exercises' },
+  stats: { time: 'Time', kg: 'Total kg lifted', lb: 'Total lb lifted', exercises: 'Exercises' },
 } as const;
 
 /** "AR" for "Asha R."; "A" for "Asha"; "?" for nothing. PURE. */
