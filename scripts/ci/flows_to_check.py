@@ -441,6 +441,7 @@ IOS_TRIAL = {
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
     "ios-r1283": ["ios-r1283-review-delete.yaml"],
     "ios-r1136-undo": ["ios-r1136-undo.yaml"],
+    "ios-store-gym": ["ios-store-gym.yaml"],
     "ios-r1145-words": ["ios-r1145-words.yaml"],
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
     "ios-f444": ["ios-f444-gym-push.yaml", "ios-f444-gym-push-home.yaml", "ios-f444-gym-push-page.yaml"],

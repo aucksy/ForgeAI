@@ -20,8 +20,9 @@ ROOT = HERE.parents[1]
 IOS = ROOT / ".github" / "workflows" / "ios.yml"
 sys.path.insert(0, str(HERE))
 import ios_switches as S  # noqa: E402
+import store_gym_app  # noqa: E402
 
-TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-r1208-near:memberPlan ios-f444:iphoneGymAlerts"
+TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-r1208-near:memberPlan ios-f444:iphoneGymAlerts ios-store-gym:storeGym"
 
 
 def today_case(only: str) -> str:
@@ -30,6 +31,8 @@ def today_case(only: str) -> str:
         return " +readFail"
     if ",ios-f444," in only:  # F444: gym pop-ups on iPhone, off in every other build
         return " +iphoneGymAlerts"
+    if ",ios-store-gym," in only:  # R-1283: the made-up gym of the App Store pictures
+        return " +storeGym"
     # ios-r1131-gym and ios-r1131c (R-1131) and ios-boardkg (R-1157) came after that line; they need the same switch.
     return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near")) else ""
 
@@ -113,7 +116,22 @@ class Workflow(unittest.TestCase):
             env = dict(os.environ, TRIAL_SW=S.switches(only, self.wf["env"]["TRIAL_SWITCHES"]))
             subprocess.run([sys.executable, "-c", textwrap.dedent(body)], cwd=d, env=env, check=True,
                            stdout=subprocess.DEVNULL)
-            return json.loads(app.read_text(encoding="utf-8"))["expo"]["extra"]["qaStandIns"]
+            self.app = json.loads(app.read_text(encoding="utf-8"))
+            return self.app["expo"]["extra"]["qaStandIns"]
+
+    def test_r1283_only_the_store_picture_build_knows_the_made_up_gym(self):
+        # Its address is the Mac itself, so no picture can show a real gym, and no other build may use plain http.
+        for t in re.search(r'TRIAL_NAMES="([^"]+)"', self.text).group(1).split() + [""]:
+            self.stand_ins_of_the_build(f",{t},")
+            mine, before = t == "ios-store-gym", json.dumps(self.app)
+            self.assertEqual(store_gym_app.with_store_gym(self.app), mine, t)
+            self.assertEqual(json.dumps(self.app) != before, mine, t)
+            self.assertEqual(self.app["expo"]["extra"].get("supabaseUrl"), "http://127.0.0.1:8787" if mine else None, t)
+        self.assertIn("          python3 scripts/ci/store_gym_app.py apps/mobile/app.json\n", self.text.replace("\r\n", "\n"))
+        server = (ROOT / "scripts" / "ci" / "store_gym_server.mjs").read_text(encoding="utf-8")
+        self.assertIn("export const PORT = 8787;", server)
+        self.assertIn("export const CODE = 'EXGYM7';", server)
+        self.assertIn("-e CODE=EXGYM7", self.text)
 
     def test_f444_the_stand_in_reaches_its_build_and_no_other(self):
         # F444: gym pop-ups on iPhone are off in every other build; the app looks for this same word.
@@ -133,7 +151,7 @@ class Workflow(unittest.TestCase):
     def test_still_works_the_trial_names_keep_todays_image_part(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         trials = m.group(1).split()
-        self.assertEqual(len(trials), 38)  # R-1283 added ios-r1283, R-1208 added ios-r1208-near, R-1152 added ios-r1152-photos, R-1145 added ios-r1145-words, F444 added ios-f444 (its own switch) and R-1157 ios-boardkg
+        self.assertEqual(len(trials), 39)  # R-1283 added ios-r1283 and ios-store-gym, R-1208 added ios-r1208-near, R-1152 added ios-r1152-photos, R-1145 added ios-r1145-words, F444 added ios-f444 (its own switch) and R-1157 ios-boardkg
         for t in trials:
             self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
         self.assertEqual(new_image_part(""), today_case(""))

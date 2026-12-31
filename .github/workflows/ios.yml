@@ -32,7 +32,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f444 (F444: a gym's pop-up on iPhone; alone), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-boardkg (R-1157: the leaderboard shows the kg you lift; alone), ios-r1131c (R-1131: every answer of the desk to a member who waits; alone), ios-r1208-near (R-1208: the 17 pictures of check-in by location, big iPhone, dark; alone), ios-r1140 (R-1140: a later try links a found member, and the terms page comes before a gym's link), ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1142 (R-1142: a check-in and a how-to on a line that gives no data), ios-r1283 (R-1283: the app-review code box and the Apple delete question, big and small iPhone), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-r1136-undo (R-1136: Undo after a removed set waits for the finger), ios-r1145-words (R-1145: Help, a badge, a ready program and the machine steps in pounds say what is true), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more), ios-r1152-photos (R-1152: the member's photos after the iPhone moved the app's folder, big iPhone, normal text). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f444 (F444: a gym's pop-up on iPhone; alone), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-boardkg (R-1157: the leaderboard shows the kg you lift; alone), ios-r1131c (R-1131: every answer of the desk to a member who waits; alone), ios-r1208-near (R-1208: the 17 pictures of check-in by location, big iPhone, dark; alone), ios-r1140 (R-1140: a later try links a found member, and the terms page comes before a gym's link), ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1142 (R-1142: a check-in and a how-to on a line that gives no data), ios-r1283 (R-1283: the app-review code box and the Apple delete question, big and small iPhone), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-r1136-undo (R-1136: Undo after a removed set waits for the finger), ios-store-gym (R-1283: the App Store pictures s1 to s6 of a gym member, with a made-up gym on the Mac; alone), ios-r1145-words (R-1145: Help, a badge, a ready program and the machine steps in pounds say what is true), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more), ios-r1152-photos (R-1152: the member's photos after the iPhone moved the app's folder, big iPhone, normal text). Empty = the whole run."
         required: false
         default: ''
       update_without_workout:
@@ -75,7 +75,7 @@ concurrency:
 # R-1099 12a A3.1: the trial switches, in ONE table ("<trial>:<switch> ..."). A trial named here gets that stand-in in
 # its test build and the same switch in its app key; both read scripts/ci/ios_switches.py, never a name of their own.
 env:
-  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-r1208-near:memberPlan ios-f444:iphoneGymAlerts"
+  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-r1208-near:memberPlan ios-f444:iphoneGymAlerts ios-store-gym:storeGym"
 
 jobs:
   # R-963 (owner, 10 Dec 2026: "make them faster without paying anything" ... "Yes, build it"): the run was ONE job on
@@ -121,7 +121,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f444 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-boardkg ios-r1131c ios-r1208-near ios-r1140 ios-r1142 ios-f580 ios-r1136-gym-change ios-r1283 ios-r1136-undo ios-r1145-words ios-update ios-r1152-photos"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f444 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-boardkg ios-r1131c ios-r1208-near ios-r1140 ios-r1142 ios-f580 ios-r1136-gym-change ios-r1283 ios-r1136-undo ios-r1145-words ios-store-gym ios-update ios-r1152-photos"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -172,6 +172,10 @@ jobs:
           case ",$only," in *,ios-f444,*)
             [ "$only" = "ios-f444" ] || { echo "::error::ios-f444 runs alone (its test build differs)"; bad=1; } ;;
             esac
+          # R-1283: its test build knows only the made-up gym on the Mac itself.
+          case ",$only," in *,ios-store-gym,*)
+            [ "$only" = "ios-store-gym" ] || { echo "::error::ios-store-gym runs alone (its test build differs)"; bad=1; } ;;
+          esac
           case ",$only," in *,ios-r1208-near,*)
             [ "$only" = "ios-r1208-near" ] || { echo "::error::ios-r1208-near runs alone (its test build differs)"; bad=1; } ;;
           esac
@@ -199,14 +203,14 @@ jobs:
               ("workout", ["ios-full-workout", "ios-r791", "ios-r985", "ios-f420-save-routine", "ios-r1136-undo", "ios-r1145-words"]),
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
-              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1283", "ios-f444"]),
+              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1283", "ios-store-gym", "ios-f444"]),
               # R-1099 (D14): its own Mac, for it takes today's app off and may build the previous release's app.
               # R-1152 (ios-r1152-photos) takes the app off too.
               ("update", ["ios-update", "ios-r1152-photos"]),
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1283", "ios-r1136-undo", "ios-r1145-words", "ios-f444", "ios-r1152-photos"}
+          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1283", "ios-store-gym", "ios-r1136-undo", "ios-r1145-words", "ios-f444", "ios-r1152-photos"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -356,6 +360,8 @@ jobs:
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
+          # R-1283: the build of the App Store pictures gets the address of the made-up gym; no other build changes.
+          python3 scripts/ci/store_gym_app.py apps/mobile/app.json
 
       - name: Make the iPhone project (expo prebuild, CI only)
         if: env.APP_CACHED != '1'
@@ -3128,6 +3134,64 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::ios-r1136-gym-change failed (exit $rc), see maestro-r1136.log"; fi
           exit $rc
 
+      # R-1283 (F672): the App Store pictures s1 to s6 of a gym member: ios-store-gym.yaml, once for each stage. The gym is
+      # made up and runs on this Mac (scripts/ci/store_gym_server.mjs); its people are invented. The Mac goes to India's time
+      # and to 9:41 of a day after the 8th, so that the open hours, the busy bars, the check-in and "this month" agree with
+      # the clock on the picture; the true time comes back at the end. The big iPhone, dark, normal text. Trial only, alone.
+      - name: R-1283 App Store pictures of a gym member (Maestro)
+        id: store_gym
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-store-gym,')
+        continue-on-error: true
+        timeout-minutes: 60
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          . "$RUNNER_TEMP/save_tree.sh"
+          set +e
+          clock() { python3 -c "import time; print(int(time.time()), int(time.monotonic()))"; }
+          read -r real0 mono0 <<< "$(clock)"
+          want=$(python3 -c "
+          import datetime as d
+          n = d.datetime.now(d.timezone(d.timedelta(minutes=330)))
+          x = n if n.day >= 9 else n - d.timedelta(days=n.day)
+          print(x.strftime('%m%d') + '0941' + x.strftime('%Y') + '.00')")
+          sudo systemsetup -setusingnetworktime off 2>/dev/null
+          sudo ln -sf /usr/share/zoneinfo/Asia/Kolkata /etc/localtime
+          sudo systemsetup -settimezone Asia/Kolkata 2>/dev/null
+          xcrun simctl shutdown "$UDID" 2>/dev/null
+          TZ=Asia/Kolkata sudo -E date "$want"
+          echo "the Mac's clock for the pictures: $(TZ=Asia/Kolkata date)"
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl ui "$UDID" content_size large
+          xcrun simctl status_bar "$UDID" override --time "9:41" --wifiBars 3 --cellularMode active --cellularBars 4 \
+            --batteryState discharging --batteryLevel 100
+          node "$GITHUB_WORKSPACE/scripts/ci/store_gym_server.mjs" > "$OUT/store-gym-server.log" 2>&1 &
+          server=$!
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -sf http://127.0.0.1:8787/ > /dev/null && break; sleep 1; done
+          bad=0
+          for stage in join gym busy ranking workout inbox checkin; do
+            maestro --device "$UDID" test -e STAGE="$stage" -e CODE=EXGYM7 "$GITHUB_WORKSPACE/apps/mobile/qa/ios-store-gym.yaml" \
+              --test-output-dir "$OUT/maestro-store-gym" --debug-output "$OUT/maestro-store-gym" > "$OUT/maestro-store-gym-$stage.log" 2>&1
+            rc=$?
+            save_tree "ios-store-gym-$stage" $rc
+            tail -12 "$OUT/maestro-store-gym-$stage.log"
+            if [ $rc -eq 0 ]; then echo "ok      ios-store-gym ($stage)"; else echo "::error::ios-store-gym ($stage) failed, see maestro-store-gym-$stage.log"; bad=1; fi
+            # Without the join every later page is empty.
+            [ "$stage" = join ] && [ $rc -ne 0 ] && break
+          done
+          kill $server 2>/dev/null
+          sort "$OUT/store-gym-server.log" | cut -d' ' -f2- | uniq -c | sort -rn | head -40
+          read -r real1 mono1 <<< "$(clock)"
+          sudo date -u "$(python3 -c "import datetime as d,sys; print(d.datetime.fromtimestamp(int(sys.argv[1]), d.timezone.utc).strftime('%m%d%H%M%Y.%S'))" $((real0 + mono1 - mono0)))"
+          sudo systemsetup -setusingnetworktime on 2>/dev/null
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-store-gym" -name 'ios-store-s*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null
+          for s in s1 s2 s3 s4 s5 s6; do
+            [ -f "$OUT/shots/ios-store-$s.png" ] && echo "ok      ios-store-$s" || { echo "::error::missing picture ios-store-$s"; bad=1; }
+          done
+          exit $bad
+
       # R-1136 (alerts-and-changes-in-time, task 5.2; design D13): "Set removed" waits for the finger and Undo brings the
       # set back: ios-r1136-undo.yaml. The big iPhone at normal
       # text, demo data, no gym and no stand-in, so it can run beside other names. Trial only.
@@ -3716,6 +3780,7 @@ jobs:
           O_R1136: ${{ steps.r1136.outcome }}
           O_R1283: ${{ steps.r1283.outcome }}
           O_R1136U: ${{ steps.r1136u.outcome }}
+          O_STOREGYM: ${{ steps.store_gym.outcome }}
           O_R1145W: ${{ steps.r1145w.outcome }}
           O_F420: ${{ steps.f420.outcome }}
           O_UPDATE: ${{ steps.ios_update.outcome }}
@@ -3730,7 +3795,7 @@ jobs:
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
                       "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-r1131:$O_R1131" "ios-r1132:$O_R1132" "ios-r1131-gym:$O_R1131G" "ios-boardkg:$O_BOARDKG" "ios-r1131c:$O_R1131C" "ios-r1208-near:$O_R1208" "ios-r1140:$O_R1140" "ios-r1142:$O_R1142" "ios-f580:$O_F580" "ios-r1136-gym-change:$O_R1136" "ios-r1283:$O_R1283" "ios-r1136-undo:$O_R1136U" "ios-r1145-words:$O_R1145W" "ios-update:$O_UPDATE" "ios-f444:$O_F444" "ios-r1152-photos:$O_R1152" "ios-tryout:$O_TRYOUT" \
-                      "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
+                      "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE" "ios-store-gym:$O_STOREGYM"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
             case "${ONLY:-}" in
@@ -3792,6 +3857,7 @@ jobs:
           F_R1136: ${{ steps.r1136.outcome }}
           F_R1283: ${{ steps.r1283.outcome }}
           F_R1136U: ${{ steps.r1136u.outcome }}
+          F_STOREGYM: ${{ steps.store_gym.outcome }}
           F_R1145W: ${{ steps.r1145w.outcome }}
           F_F420: ${{ steps.f420.outcome }}
           F_IOS_UPDATE: ${{ steps.ios_update.outcome }}
@@ -3845,6 +3911,7 @@ jobs:
                    "r1136|ios-r1136-gym-change|maestro-r1136.log|$F_R1136" \
                    "r1283|ios-r1283|maestro-r1283-*.log|$F_R1283" \
                    "r1136u|ios-r1136-undo|maestro-r1136u.log|$F_R1136U" \
+                   "store_gym|ios-store-gym|maestro-store-gym-*.log|$F_STOREGYM" \
                    "r1145w|ios-r1145-words|maestro-r1145w.log|$F_R1145W" \
                    "f420|ios-f420-save-routine|maestro-f420-*.log|$F_F420" \
                    "ios_update|ios-update|maestro-ios-update-*.log|$F_IOS_UPDATE" \

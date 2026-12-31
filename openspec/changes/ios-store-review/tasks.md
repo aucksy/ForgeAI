@@ -264,6 +264,13 @@ ReviewCodeBox.tsx (new), WelcomePhone.tsx, src/app/find-gym.tsx, src/components/
   the notice. Proof: phoneInbound.test.mjs with a new test for (1), accountWords.test.ts for (2), `legal_pages.py --check` for (3), green on the laptop;
   the types and the whole set run in the cloud on `check/`.
 
+- [ ] C16 The App Store pictures s1 to s6 of a gym member (F672; order in the hand-over folder ios-store-page, SCREENS-FOR-MOBILE.md). Trial
+  `ios-store-gym` in .github/workflows/ios.yml, alone, on its own build: flow apps/mobile/qa/ios-store-gym.yaml, one stage for each picture. The gym is made up:
+  scripts/ci/store_gym_server.mjs answers on the cloud Mac itself, and scripts/ci/store_gym_app.py gives only this build that address, so no picture can
+  show a real gym or a real person. The Mac goes to 9:41 in India on a day after the 8th, so the pictures can be made on any day. s7 and s8 come from
+  the trial `ios-store-shots` that exists. Proof: storeGymServer.test.ts (the app's own readers take each answer), test_ios_switches.py (no other build
+  gets the address), then the run id and the eight pictures, each read. No text of the app changes.
+
 ## D. Words, legal, help, listing, map (built 25 Dec 2026 in the work folder)
 D1 and D2 land with the code. D3 (the Apple lines) is held: every panel deploy from main publishes these files, also a deploy
 for another change. helpArticles.js belongs to the Admin chat: tell it before D3 lands.
