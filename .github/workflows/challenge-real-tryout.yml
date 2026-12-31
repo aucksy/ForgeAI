@@ -1,0 +1,90 @@
+name: One whole journey, real panel on real functions (try-out)
+# Only on try/challenge-days, never landed. F673: replace, 12 workouts, winners at noon, Give, with 0236 to 0239 applied.
+on:
+  push:
+    branches: ['try/challenge-days']
+permissions:
+  contents: read
+concurrency:
+  group: challenge-real
+  cancel-in-progress: true
+jobs:
+  real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase (every file of the branch)
+        shell: bash
+        run: |
+          bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase status -o env > /tmp/st.env
+          key=$(sed -n 's/^ANON_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /tmp/st.env)
+          [ -n "$key" ] || key=$(sed -n 's/^PUBLISHABLE_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /tmp/st.env)
+          [ -n "$key" ] || { echo "BAD: no public key"; cut -d= -f1 /tmp/st.env; exit 1; }
+          echo "REAL_ANON=$key" >> "$GITHUB_ENV"
+          echo "REAL_API=http://127.0.0.1:54321" >> "$GITHUB_ENV"
+          echo "REAL_DB=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" >> "$GITHUB_ENV"
+      - name: The database tests of the change, with the new checks
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -uo pipefail; bad=0
+          for t in supabase/tests/0236_*.sql supabase/tests/0237_*.sql; do
+            psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -X -q -v ON_ERROR_STOP=1 -f "$t" > /tmp/out.txt 2>&1 || true
+            echo "== $t"; grep -aE "RESULT|ERROR" /tmp/out.txt | cut -c1-900; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          done
+          exit $bad
+      - name: Install
+        if: ${{ !cancelled() }}
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+        if: ${{ !cancelled() }}
+      - name: Build
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: The browser tool
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: bash ../../scripts/ci/install_playwright.sh
+      - name: The browser tests of the winners (the pretend server, the usual day)
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: npx playwright test --retries=0 --repeat-each=2 challenge-winners challenge-replace
+      - name: The made-up gym lives today, not on 17 October, and has a real gym id
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: |
+          python3 - <<'PY'
+          import re
+          f = 'e2e/support.mjs'
+          s = open(f, encoding='utf-8').read()
+          a, n1 = re.subn(r"export const NOW = new Date\('[^']+'\);", "export const NOW = new Date();", s)
+          b, n2 = re.subn(r"export const TODAY = '[^']+';", "export const TODAY = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);", a)
+          c, n3 = re.subn(r"gymId: 'g-online'", "gymId: 'aaaaaaaa-0673-4673-8673-000000000673'", b)
+          assert (n1, n2, n3) == (1, 1, 1), (n1, n2, n3)
+          open(f, 'w', encoding='utf-8').write(c)
+          PY
+      - name: The whole journey
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: npx playwright test --retries=0 challenge-real
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: challenge-real
+          path: |
+            apps/dashboard/e2e/.results/uat/f673-real-*.png
+            apps/dashboard/e2e/.results/**/test-failed*.png
+            apps/dashboard/e2e/.results/**/error-context.md
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true

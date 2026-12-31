@@ -171,7 +171,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('4rows', (select count(*)::text from public.gym_member_days where member_id = mw), '3');
   r := public.member_board(kasha);
   checks := checks + 1; fails := fails || pg_temp.t37_is('4workouts', pg_temp.t37_list(r->'workouts'),
-    '1 A member 4, 2 A member 3, 3 Rahul S. 1, 3 Priya 1, 3 Anil V. 1');
+    '1 A member 4, 2 A member 3, 3 Priya 1, 4 Rahul S. 1, 5 Anil V. 1');
   checks := checks + 1; fails := fails || pg_temp.t37_is('4kg', pg_temp.t37_list(r->'kg'),
     '1 A member 2000.5, 2 Priya 700, 3 Rahul S. 500, 4 A member 400, 5 Anil V. 50');
   checks := checks + 1; fails := fails || pg_temp.t37_is('4me', pg_temp.t37_me(r->'workouts') || '/' || (r->'workouts'->'top'->1->>'me') || '/' || (r->'workouts'->'top'->0->>'me'), '2 3/true/false');
@@ -187,7 +187,7 @@ begin
   -- The gym sees full names, phone numbers and the same two lists.
   r := public.owner_board(ks);
   checks := checks + 1; fails := fails || pg_temp.t37_is('4gym', pg_temp.t37_list(r->'workouts'),
-    '1 Dev Singh 4, 2 Asha Verma 3, 3 Rahul Sharma 1, 3 Priya 1, 3 Anil Kumar verma 1');
+    '1 Dev Singh 4, 2 Asha Verma 3, 3 Priya 1, 4 Rahul Sharma 1, 5 Anil Kumar verma 1');
   checks := checks + 1; fails := fails || pg_temp.t37_is('4phone', (r->'workouts'->'top'->0->>'phone') || '/' || (r->'workouts'->'top'->0->>'hidden') || '/' || (r->>'canEdit'), '9800000372/false/false');
   checks := checks + 1; fails := fails || pg_temp.t37_is('4owner', public.owner_board(kop)->>'canEdit', 'true');
 
@@ -204,7 +204,7 @@ begin
   update public.gym_members set phone_checked_at = now() where gym_id in (gc);
   r := public.member_board('t37-c-4');
   checks := checks + 1; fails := fails || pg_temp.t37_is('5workouts', pg_temp.t37_list(r->'workouts'),
-    '1 Aarav T. 30, 2 Bhavna T. 25, 2 A member 25, 4 A member 20, 5 A member 19, 6 A member 18, 7 A member 17, 8 A member 16, 9 A member 15, 10 A member 14');
+    '1 Aarav T. 30, 2 Bhavna T. 25, 3 A member 25, 4 A member 20, 5 A member 19, 6 A member 18, 7 A member 17, 8 A member 16, 9 A member 15, 10 A member 14');
   checks := checks + 1; fails := fails || pg_temp.t37_is('5ten', jsonb_array_length(r->'workouts'->'top')::text, '10');
   checks := checks + 1; fails := fails || pg_temp.t37_is('5me4', pg_temp.t37_me(r->'workouts'), '4 20');
   checks := checks + 1; fails := fails || pg_temp.t37_is('5members', r->>'members', '12');
@@ -213,16 +213,16 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('5me12', pg_temp.t37_me(public.member_board('t37-c-12')->'workouts'), '12 10');
   checks := checks + 1; fails := fails || pg_temp.t37_is('5me13', pg_temp.t37_me(public.member_board('t37-c-13')->'workouts'), 'none');
   checks := checks + 1; fails := fails || pg_temp.t37_is('5nobody13', (select count(*)::text from jsonb_array_elements(r->'workouts'->'top') e where e->>'value' = '0'), '0');
-  -- The kg list is its own ranking; ten rows even when the tie at the end is longer.
+  -- The kg list is its own ranking; ten rows even when the tie at the end is longer. 0238: each person has an own place.
   checks := checks + 1; fails := fails || pg_temp.t37_is('5kg', pg_temp.t37_list(r->'kg'),
-    '1 A member 80000, 2 Aarav T. 10000, 3 Bhavna T. 9000, 3 A member 9000, 5 A member 7000, 5 A member 7000, 7 A member 6000, 7 A member 6000, 7 A member 6000, 10 A member 5000');
-  checks := checks + 1; fails := fails || pg_temp.t37_is('5kgme', pg_temp.t37_me(public.member_board('t37-c-11')->'kg'), '10 5000');
+    '1 A member 80000, 2 Aarav T. 10000, 3 Bhavna T. 9000, 4 A member 9000, 5 A member 7000, 6 A member 7000, 7 A member 6000, 8 A member 6000, 9 A member 6000, 10 A member 5000');
+  checks := checks + 1; fails := fails || pg_temp.t37_is('5kgme', pg_temp.t37_me(public.member_board('t37-c-11')->'kg'), '12 5000');
 
   -- 6. A member the gym hid: in nobody's top 10, still sees their own place; the gym still sees them marked.
   checks := checks + 1; fails := fails || pg_temp.t37_is('6hide', pg_temp.t37_run(format('select public.owner_hide_on_board(%L, %L, true)', kcc, cm[1])), 'ok');
   r := public.member_board('t37-c-4');
   checks := checks + 1; fails := fails || pg_temp.t37_is('6others', pg_temp.t37_list(r->'workouts'),
-    '1 Bhavna T. 25, 1 A member 25, 3 A member 20, 4 A member 19, 5 A member 18, 6 A member 17, 7 A member 16, 8 A member 15, 9 A member 14, 10 A member 13');
+    '1 Bhavna T. 25, 2 A member 25, 3 A member 20, 4 A member 19, 5 A member 18, 6 A member 17, 7 A member 16, 8 A member 15, 9 A member 14, 10 A member 13');
   checks := checks + 1; fails := fails || pg_temp.t37_is('6meDivya', pg_temp.t37_me(r->'workouts'), '3 20');
   checks := checks + 1; fails := fails || pg_temp.t37_is('6mine', pg_temp.t37_me(public.member_board('t37-c-1')->'workouts') || '/' || pg_temp.t37_me(public.member_board('t37-c-1')->'kg'), '1 30/2 10000');
   checks := checks + 1; fails := fails || pg_temp.t37_is('6inkg', (pg_temp.t37_list(public.member_board('t37-c-4')->'kg') like '%Aarav%')::text, 'false');
