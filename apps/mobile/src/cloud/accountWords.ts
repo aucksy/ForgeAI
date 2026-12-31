@@ -23,7 +23,7 @@ export const ACCOUNT_WORDS = {
   notCopiedYet: 'Your workouts will be saved on MettleUp in a moment.',
   // R-1302: the saved copy must come back first and our server has a fault. A member who has every workout here can read it too.
   serverProblem: 'MettleUp has a problem right now. It tries again by itself.',
-  waiting: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} waiting for the internet. They are saved by themselves when you are online.`,
+  waiting: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} waiting for the internet. ${n === 1 ? 'It is saved by itself' : 'They are saved by themselves'} when you are online.`,
   // R-942: changes wait for another reason than the internet (the server, a sign-in that just came back).
   notSavedYet: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} not saved to your account yet. ${n === 1 ? 'It is' : 'They are'} safe on this phone, and MettleUp tries again by itself.`,
   // R-942: the server keeps refusing these; a person has to look.
