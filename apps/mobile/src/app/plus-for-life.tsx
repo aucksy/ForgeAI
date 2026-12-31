@@ -5,10 +5,9 @@
  * the Workout tab. It is a reward: the member card comes in, light goes over it once, confetti from both sides, one strong
  * vibration, all in under 2.5 seconds and one time. With less motion on, the end picture. The price shows only while Plus for
  * life is really on sale on this phone. iPhone says nothing about Plus while it is not there, so the page never opens there.
- * The gift box comes first (owner, 30 Dec 2026). lifeLookQa: this branch only.
+ * The gift box comes first (owner, 30 Dec 2026).
  */
 import { MEMBER_PAYMENTS_LIVE, plusBuyShown } from '@forgeai/theme';
-import Constants from 'expo-constants';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -19,16 +18,13 @@ import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } f
 
 import { Icon, PrimaryButton, type IconName } from '@/components/ui';
 import { motionMode, useReduceMotion } from '@/components/ui/useReduceMotion';
-import { todayISO } from '@/lib/date';
 import { strong } from '@/lib/haptics';
-import { isPreviewBuild } from '@/lib/installSource';
 import { onIphone } from '@/lib/onIphone';
 import { useSaysOpen } from '@/lib/openPopUps';
 import { GIFT_H, GiftBox } from '@/plan/life/GiftBox';
 import { LifeBurst } from '@/plan/life/LifeBurst';
 import { LifeCard, lifeCardHeight } from '@/plan/life/LifeCard';
 import { LIFE_LOOK, SHOW } from '@/plan/life/lifeLook';
-import { lifeLookQa, setLifeLookQa } from '@/plan/life/lifeLookQa';
 import { useLifeCard } from '@/plan/life/useLifeCard';
 import { lifeShown, useMemberAccess, useMemberPlan } from '@/plan/memberPlanStore';
 import { buyingLiveHere, playPrices, shownPrices } from '@/plan/playBilling';
@@ -39,13 +35,7 @@ const EDGE = space.xl;
 
 export default function PlusForLife() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ next?: string | string[]; see?: string }>();
-  // Only in the "MettleUp Preview" test app: Settings opens the page to look at. No gift is given and nothing is kept.
-  const [see] = useState(() => {
-    const on = isPreviewBuild(Constants.expoConfig?.extra) && params.see === '1';
-    if (on) setLifeLookQa({ look: 'b', buy: '1', lifeday: todayISO() });
-    return on;
-  });
+  const params = useLocalSearchParams<{ next?: string | string[] }>();
   const asked = Array.isArray(params.next) ? params.next[0] : params.next;
   const next = asked === '/profile' ? '/profile' : '/workout';
   const access = useMemberAccess();
@@ -73,10 +63,9 @@ export default function PlusForLife() {
 
   // Opened by a link with no gift: back to the tabs. Not a <Redirect>, which stacks a second copy of them (R-336).
   useEffect(() => {
-    if (loaded && !shows && !see) router.dismissTo('/workout');
-  }, [loaded, shows, see, router]);
+    if (loaded && !shows) router.dismissTo('/workout');
+  }, [loaded, shows, router]);
 
-  if (see) return <Gift onDone={() => router.back()} />;
   if (!loaded || !shows) return null;
   return <Gift onDone={leave} />;
 }
@@ -84,7 +73,7 @@ export default function PlusForLife() {
 /** The price of Plus for life in the words of the store, or null while it is not on sale on this phone. */
 function useLifePrice(): string | null {
   const iphone = onIphone();
-  const sells = lifeLookQa().buy || (iphone ? buyingLiveHere() : plusBuyShown(MEMBER_PAYMENTS_LIVE));
+  const sells = iphone ? buyingLiveHere() : plusBuyShown(MEMBER_PAYMENTS_LIVE);
   const store = iphone ? 'apple' : 'play';
   const [price, setPrice] = useState<string | null>(() => (sells ? (shownPrices(store, {})?.lifetime ?? null) : null));
   useEffect(() => {
@@ -107,10 +96,7 @@ function Gift({ onDone }: { onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const reduced = useReduceMotion();
-  const [qa] = useState(lifeLookQa);
-  const slow = qa.slow;
-  const boxed = qa.look === 'b';
-  const [opened, setOpened] = useState(!boxed);
+  const [opened, setOpened] = useState(false);
   const [more, setMore] = useState(false);
   const list = useRef<ScrollView>(null);
   const card = useLifeCard();
@@ -125,10 +111,10 @@ function Gift({ onDone }: { onDone: () => void }) {
   const cut = room > 0 && long > room + space.lg; // the last 16 are only empty space
 
   const glow = useSharedValue(reduced ? 1 : 0);
-  const come = useSharedValue(reduced && !boxed ? 1 : 0);
+  const come = useSharedValue(0);
   const shine = useSharedValue(0);
   const burst = useSharedValue(0);
-  const words = useSharedValue(reduced && !boxed ? WORDS_END : 0);
+  const words = useSharedValue(0);
   const lid = useSharedValue(0);
   const hop = useSharedValue(0);
   const started = useRef(false);
@@ -145,34 +131,33 @@ function Gift({ onDone }: { onDone: () => void }) {
       strong();
       return;
     }
-    const from = (boxed ? SHOW.boxMs : 0) * slow;
-    const ms = (n: number): number => n * slow;
+    const from = SHOW.boxMs;
     // The live setting of the phone, not Reanimated's copy from the start of the app.
     const m = motionMode(false);
-    glow.value = withTiming(1, { duration: ms(SHOW.glowMs), reduceMotion: m });
-    if (boxed) lid.value = withTiming(1, { duration: ms(SHOW.boxMs * 1.7), easing: Easing.out(Easing.quad), reduceMotion: m });
-    come.value = withDelay(from + ms(SHOW.cardAt), withTiming(1, { duration: ms(SHOW.cardMs), easing: Easing.out(Easing.back(1.25)), reduceMotion: m }), m);
-    shine.value = withDelay(from + ms(SHOW.shineAt), withTiming(1, { duration: ms(SHOW.shineMs), easing: Easing.inOut(Easing.quad), reduceMotion: m }), m);
-    burst.value = withDelay(from + ms(SHOW.landAt), withTiming(1, { duration: ms(SHOW.burstMs), easing: Easing.linear, reduceMotion: m }), m);
-    words.value = withDelay(from + ms(SHOW.wordsAt), withTiming(WORDS_END, { duration: ms(WORDS_END), easing: Easing.linear, reduceMotion: m }), m);
-    const t = setTimeout(strong, from + ms(SHOW.landAt));
+    glow.value = withTiming(1, { duration: SHOW.glowMs, reduceMotion: m });
+    lid.value = withTiming(1, { duration: SHOW.boxMs * 1.7, easing: Easing.out(Easing.quad), reduceMotion: m });
+    come.value = withDelay(from + SHOW.cardAt, withTiming(1, { duration: SHOW.cardMs, easing: Easing.out(Easing.back(1.25)), reduceMotion: m }), m);
+    shine.value = withDelay(from + SHOW.shineAt, withTiming(1, { duration: SHOW.shineMs, easing: Easing.inOut(Easing.quad), reduceMotion: m }), m);
+    burst.value = withDelay(from + SHOW.landAt, withTiming(1, { duration: SHOW.burstMs, easing: Easing.linear, reduceMotion: m }), m);
+    words.value = withDelay(from + SHOW.wordsAt, withTiming(WORDS_END, { duration: WORDS_END, easing: Easing.linear, reduceMotion: m }), m);
+    const t = setTimeout(strong, from + SHOW.landAt);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one time, when the gift is open and the name is here
   }, [opened, card.ready, reduced]);
 
   // Design B, closed: the box hops one time, so it says "open me". Then it stands still.
   useEffect(() => {
-    if (!boxed || reduced) return;
+    if (reduced) return;
     const m = motionMode(false);
-    glow.value = withTiming(0.62, { duration: 500 * slow, reduceMotion: m });
+    glow.value = withTiming(0.62, { duration: 500, reduceMotion: m });
     hop.value = withDelay(
-      450 * slow,
+      450,
       withSequence(
         m,
-        withTiming(1, { duration: 160 * slow, easing: Easing.out(Easing.quad), reduceMotion: m }),
-        withTiming(-0.45, { duration: 170 * slow, easing: Easing.inOut(Easing.quad), reduceMotion: m }),
-        withTiming(0.2, { duration: 130 * slow, easing: Easing.inOut(Easing.quad), reduceMotion: m }),
-        withTiming(0, { duration: 130 * slow, easing: Easing.out(Easing.quad), reduceMotion: m }),
+        withTiming(1, { duration: 160, easing: Easing.out(Easing.quad), reduceMotion: m }),
+        withTiming(-0.45, { duration: 170, easing: Easing.inOut(Easing.quad), reduceMotion: m }),
+        withTiming(0.2, { duration: 130, easing: Easing.inOut(Easing.quad), reduceMotion: m }),
+        withTiming(0, { duration: 130, easing: Easing.out(Easing.quad), reduceMotion: m }),
       ),
       m,
     );
@@ -188,7 +173,7 @@ function Gift({ onDone }: { onDone: () => void }) {
 
   const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value }));
   // A: the card turns in from below. B: it comes up out of the box.
-  const fromY = boxed ? height * 0.44 - cardTop - cardH / 2 : 150;
+  const fromY = height * 0.44 - cardTop - cardH / 2;
   const cardStyle = useAnimatedStyle(() => {
     const c = come.value;
     const rest = 1 - c;
@@ -197,9 +182,8 @@ function Gift({ onDone }: { onDone: () => void }) {
       transform: [
         { perspective: 900 },
         { translateY: fromY * rest },
-        { scale: boxed ? 0.36 + 0.64 * c : 0.72 + 0.28 * c },
-        { rotateY: `${(boxed ? 0 : -64) * rest}deg` },
-        { rotateX: `${(boxed ? 38 : 16) * rest}deg` },
+        { scale: 0.36 + 0.64 * c },
+        { rotateX: `${38 * rest}deg` },
       ],
     };
   });
@@ -328,30 +312,28 @@ function Gift({ onDone }: { onDone: () => void }) {
         </>
       ) : null}
 
-      {boxed ? (
-        <View pointerEvents={opened ? 'none' : 'box-none'} style={StyleSheet.absoluteFill}>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: EDGE, right: EDGE, top: height * 0.44 - GIFT_H / 2 - 132, alignItems: 'center' }, closedStyle]}>
-            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.display, fontSize: 30, letterSpacing: -0.4, color: LIFE_LOOK.ink, textAlign: 'center' }}>
-              {LIFE.boxTitle}
-            </Text>
-            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: LIFE_LOOK.soft, textAlign: 'center', marginTop: space.sm }}>{LIFE.body}</Text>
-          </Animated.View>
-          <Pressable
-            accessible={false}
-            importantForAccessibility="no"
-            testID="life-box-tap"
-            onPress={() => setOpened(true)}
-            style={{ position: 'absolute', alignSelf: 'center', top: height * 0.44 - GIFT_H / 2 }}
-          >
-            <GiftBox open={lid} hop={hop} />
-          </Pressable>
-          {opened ? null : (
-            <View style={{ position: 'absolute', left: EDGE, right: EDGE, bottom: insets.bottom + space.lg }}>
-              <PrimaryButton label={LIFE.open} onPress={() => setOpened(true)} testID="life-open" />
-            </View>
-          )}
-        </View>
-      ) : null}
+      <View pointerEvents={opened ? 'none' : 'box-none'} style={StyleSheet.absoluteFill}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: EDGE, right: EDGE, top: height * 0.44 - GIFT_H / 2 - 132, alignItems: 'center' }, closedStyle]}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: type.display, fontSize: 30, letterSpacing: -0.4, color: LIFE_LOOK.ink, textAlign: 'center' }}>
+            {LIFE.boxTitle}
+          </Text>
+          <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: LIFE_LOOK.soft, textAlign: 'center', marginTop: space.sm }}>{LIFE.body}</Text>
+        </Animated.View>
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          testID="life-box-tap"
+          onPress={() => setOpened(true)}
+          style={{ position: 'absolute', alignSelf: 'center', top: height * 0.44 - GIFT_H / 2 }}
+        >
+          <GiftBox open={lid} hop={hop} />
+        </Pressable>
+        {opened ? null : (
+          <View style={{ position: 'absolute', left: EDGE, right: EDGE, bottom: insets.bottom + space.lg }}>
+            <PrimaryButton label={LIFE.open} onPress={() => setOpened(true)} testID="life-open" />
+          </View>
+        )}
+      </View>
 
       {reduced ? null : <LifeBurst t={burst} y={cardTop + cardH * 0.7} />}
     </View>

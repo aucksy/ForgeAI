@@ -7,11 +7,9 @@ import { useMemberPlan } from '@/plan/memberPlanStore';
 import { LIFE_CARD } from '@/plan/planWords';
 
 import type { LifeCardWords } from './LifeCard';
-import { lifeLookQa } from './lifeLookQa';
 
 export function useLifeCard(): { name: string; day: string; words: LifeCardWords; ready: boolean } {
-  const given = useMemberPlan((s) => s.gift?.givenOn ?? null);
-  const givenOn = given ?? lifeLookQa().day;
+  const givenOn = useMemberPlan((s) => s.gift?.givenOn ?? null);
   const [name, setName] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -28,7 +26,7 @@ export function useLifeCard(): { name: string; day: string; words: LifeCardWords
       live = false;
     };
   }, []);
-  const shown = lifeLookQa().name ?? name ?? '';
+  const shown = name ?? '';
   // Always with the year: it is the date on a card. "Since 30 Dec 2026".
   const day = givenOn ? LIFE_CARD.since(`${tinyDate(givenOn)} ${givenOn.slice(0, 4)}`) : '';
   return {
