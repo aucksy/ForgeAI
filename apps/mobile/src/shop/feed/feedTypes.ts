@@ -161,6 +161,8 @@ export interface FeedPostText {
   body: string;
   /** "2026-12-28T22:00" in Indian time, only on an own post that gym mates do not see yet. */
   showAt: string | null;
+  /** Never from the server: the member liked it, and it was deleted at that moment. One line stands in its place. */
+  gone?: true;
 }
 
 /** A post as the screens draw it: content and likes. */

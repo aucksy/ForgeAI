@@ -232,6 +232,7 @@ export function feedSample(name: string, today: string, now: number, mineNow: Sa
   const goal = (Math.floor(mineNow.month / 5) + 1) * 5;
   const base: FeedNow = {
     ...NO_FEED,
+    sample: true,
     me,
     faces: FACES,
     visited: true,

@@ -7,6 +7,7 @@
  *  - While the switch is off nothing about a workout is written down or sent. What takes away (off, drop, keep) waits for nothing
  *    but a gym; everything else needs the switch, the terms and an age of 18.
  *  - Switched on from another phone, or not known: the phone asks first which own workouts are kept private.
+ *  - Likes stand in the store and go 5 seconds after the last tap, or when Feed or the app closes: one call with the final state.
  *  - Right before each call the phone looks again: another gym, a switch-off or a new "Hide" meanwhile starts the work anew.
  */
 import { addDays, toISO } from '@/lib/date';
@@ -14,7 +15,7 @@ import { addDays, toISO } from '@/lib/date';
 import { GymJobStopped } from '../gymJobStopped';
 import type { FeedCall, FeedOnSend, FeedQuestion, FeedSend, FeedSendItem } from './feedApi';
 import { afterClosed, afterSend, baseNow, buildSend, FEED_SEND_MAX, queued, sumText, takesAway, waitingPosts, type OwnHistory, type OwnWorkout } from './feedOutbox';
-import { feedForGym, switchedOff, takeAnswer, useFeedStore, type FeedBlob, type FeedOut, type FeedStore } from './feedStore';
+import { afterLikes, FEED_LIKES_MAX, feedForGym, switchedOff, takeAnswer, useFeedStore, type FeedBlob, type FeedOut, type FeedStore } from './feedStore';
 import { feedItemFrom } from './feedText';
 import type { FeedAnswer, FeedSendAnswer } from './feedTypes';
 import { baseText } from './ranking';
@@ -22,6 +23,7 @@ import { baseText } from './ranking';
 export const FEED_SEND_AFTER_MS = 2000;
 export const FEED_RETRY_MS = 60_000;
 export const FEED_TRIES = 3;
+export const FEED_LIKE_AFTER_MS = 5000;
 
 export interface FeedDeps {
   /** The phone's clock. */
@@ -40,8 +42,9 @@ export interface FeedDeps {
   on: (key: string, me: FeedOnSend) => Promise<FeedCall<FeedAnswer>>;
   off: (key: string) => Promise<FeedCall<true>>;
   send: (key: string, s: FeedSend) => Promise<FeedCall<FeedSendAnswer>>;
-  /** Runs `fn` later, in place of the one that waits. */
-  later: (fn: () => void, ms: number) => void;
+  like: (key: string, likes: [post: number, on: boolean][]) => Promise<FeedCall<number[]>>;
+  /** Runs `fn` later, in place of the one of the same kind that waits. */
+  later: (fn: () => void, ms: number, what?: 'likes') => void;
 }
 
 export type FeedOutcome = 'sent' | 'nothing' | 'closed' | 'missing' | 'failed';
@@ -55,6 +58,7 @@ export function createFeedSender(deps: FeedDeps) {
   /** The gym's server has no feed. Asked again at the next start of the app. */
   let missing = false;
   let fails = 0;
+  let likeFails = 0;
   let line: Promise<unknown> = Promise.resolve();
   /** One at a time. */
   const alone = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -222,6 +226,46 @@ export function createFeedSender(deps: FeedDeps) {
       console.warn('[feed] a workout was not noted', e);
     }
   }
+
+  /** The likes that wait, the final state of each. */
+  async function tellLikes(): Promise<FeedOutcome> {
+    const gym = await ready();
+    if (!gym) return 'nothing';
+    const still = deps.begin(gym.key);
+    for (;;) {
+      await still();
+      const { epoch, likes } = S();
+      const of = Object.entries(likes).slice(0, FEED_LIKES_MAX);
+      if (of.length === 0 || !open()) return 'nothing';
+      const r = await deps.like(gym.key, of.map(([id, on]) => [Number(id), on]));
+      if (S().epoch !== epoch) return 'closed';
+      const sent = Object.fromEntries(of);
+      if (!r.ok) {
+        // Never good, however often it goes.
+        if (r.why === 'INVALID') useFeedStore.setState((s) => ({ likes: Object.fromEntries(Object.entries(s.likes).filter(([id]) => !(id in sent))) }));
+        else if (r.why !== 'CLOSED' && r.why !== 'missing') {
+          likeFails += 1;
+          if (likeFails < FEED_TRIES) deps.later(() => void likesNow(), FEED_RETRY_MS, 'likes');
+        }
+        return r.why === 'CLOSED' ? 'closed' : 'failed';
+      }
+      likeFails = 0;
+      useFeedStore.setState(afterLikes(S(), sent, r.data, deps.now()));
+      if (of.length < FEED_LIKES_MAX) return 'sent';
+    }
+  }
+  /** Feed or the app closes: the likes go now. No call when none waits. */
+  async function likesNow(): Promise<FeedOutcome> {
+    if (Object.keys(S().likes).length === 0) return 'nothing';
+    return alone(async () => {
+      try {
+        return await tellLikes();
+      } catch (e) {
+        if (!(e instanceof GymJobStopped)) console.warn('[feed] the likes were not sent', e);
+        return 'failed';
+      }
+    });
+  }
   const item = (op: FeedOut['op'], id: string, day: string): FeedOut => ({ op, id, day, at: deps.now() });
 
   return {
@@ -238,7 +282,8 @@ export function createFeedSender(deps: FeedDeps) {
     /** The start of the app and each return to it. */
     wake: async (): Promise<FeedOutcome> => {
       fails = 0;
-      return alone(async () => {
+      likeFails = 0;
+      const end = await alone<FeedOutcome>(async () => {
         if (missing) return 'missing';
         return quiet(async () => {
           if (!(await ready())) return 'nothing';
@@ -246,7 +291,15 @@ export function createFeedSender(deps: FeedDeps) {
           return s.offWaiting || s.outbox.length > 0 || (open() && s.onAt != null) ? work() : 'nothing';
         });
       });
+      await likesNow();
+      return end;
     },
+    /** A tap on the thumbs up: on the phone at once; the call has the final state of all taps. */
+    like: (post: number, on: boolean): void => {
+      useFeedStore.setState((s) => ({ likes: { ...s.likes, [String(post)]: on } }));
+      deps.later(() => void likesNow(), FEED_LIKE_AFTER_MS, 'likes');
+    },
+    likesNow,
     /** The switch goes off: at once here, then at the server. */
     turnOff: async (): Promise<FeedSwitched> => {
       if (!(await ready())) return 'failed';

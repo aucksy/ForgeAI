@@ -31,6 +31,10 @@ export type FeedView =
       notices: readonly FeedNotice[];
       /** The time of the kept answer while there is no internet. */
       offlineAt: number | null;
+      /** The newest question got no answer: the kept posts stay, with "Try again". */
+      failed?: boolean;
+      /** Under the final post: the older page is on its way, or did not come. */
+      below?: 'loading' | 'offline' | 'failed' | null;
     };
 
 export interface FeedPartActions extends FeedPostActions {
@@ -85,7 +89,7 @@ export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }:
       renderItem={({ item }) =>
         isPost(item) ? (
           <View style={{ marginBottom: space.lg }}>
-            <FeedPost post={item} around={around} act={act} />
+            {item.gone ? <Text accessibilityLiveRegion="polite" style={{ ...quiet(), padding: space.lg }}>{FEED_WORDS.state.postGone}</Text> : <FeedPost post={item} around={around} act={act} />}
           </View>
         ) : item === 'tabs' ? (
           frame.tabs
@@ -107,6 +111,8 @@ export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }:
       contentOffset={frame.startAt}
       ListFooterComponent={
         <View>
+          {view.kind === 'on' && view.below === 'loading' ? <Waiting cards={1} /> : null}
+          {view.kind === 'on' && (view.below === 'offline' || view.below === 'failed') ? <Again words={view.below === 'offline' ? FEED_WORDS.state.needsInternet : FEED_WORDS.state.failed} onPress={act.older} testID="feed-older-again" /> : null}
           {noneYet ? <FeedNote title={FEED_WORDS.state.noPosts} /> : null}
           <BubbleRoom />
         </View>
@@ -114,7 +120,8 @@ export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }:
       style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
-      onEndReached={list?.more ? act.older : undefined}
+      // An older page that did not come waits for "Try again".
+      onEndReached={list?.more && view.kind === 'on' && !view.below ? act.older : undefined}
       onEndReachedThreshold={0.6}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onPull} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />}
       testID="feed-list"
@@ -122,24 +129,41 @@ export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }:
   );
 }
 
+/** The shapes of posts while they come. */
+function Waiting({ cards }: { cards: number }) {
+  return (
+    <View style={{ gap: space.lg }}>
+      {Array.from({ length: cards }, (_, i) => (
+        <View key={i} style={{ padding: space.lg, gap: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Skeleton width={40} height={40} radius={20} />
+            <Skeleton width="45%" height={14} />
+          </View>
+          <Skeleton width="65%" height={22} />
+          <Skeleton width="80%" height={14} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** One quiet line with "Try again", while posts stay on the screen. */
+function Again({ words, onPress, testID }: { words: string; onPress: () => void; testID: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md }}>
+      <Text style={{ ...quiet(), flex: 1 }}>{words}</Text>
+      <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: 48, minWidth: 48, justifyContent: 'center' }} testID={testID}>
+        <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{FEED_WORDS.state.tryAgain}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** What stands over the posts, or in place of them. */
 function Above({ view, around, act, alone, ranking }: { view: FeedView; around: FeedAround; act: FeedPartActions; alone: boolean; ranking: boolean }) {
   switch (view.kind) {
     case 'loading':
-      return (
-        <View style={{ gap: space.lg }}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={{ padding: space.lg, gap: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <Skeleton width={40} height={40} radius={20} />
-                <Skeleton width="45%" height={14} />
-              </View>
-              <Skeleton width="65%" height={22} />
-              <Skeleton width="80%" height={14} />
-            </View>
-          ))}
-        </View>
-      );
+      return <Waiting cards={3} />;
     case 'offline':
     case 'failed':
       return <FeedNote title={view.kind === 'offline' ? FEED_WORDS.state.needsInternet : FEED_WORDS.state.failed} buttons={[{ label: FEED_WORDS.state.tryAgain, onPress: act.tryAgain, quiet: true }]} />;
@@ -151,6 +175,7 @@ function Above({ view, around, act, alone, ranking }: { view: FeedView; around: 
       return (
         <View>
           {view.offlineAt != null ? <Text style={{ ...quiet(), marginBottom: space.md }}>{offlineLine(view.offlineAt)}</Text> : null}
+          {view.failed ? <Again words={FEED_WORDS.state.failed} onPress={act.tryAgain} testID="feed-again" /> : null}
           {view.notices.map((n, i) => (
             <View key={`${n.name}-${n.day}-${i}`} style={{ marginBottom: space.lg, padding: space.lg, paddingBottom: space.xs, borderRadius: radius.lg, backgroundColor: color.surfaceRaised }}>
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink }}>{removedWhich(n.name, n.day)}</Text>

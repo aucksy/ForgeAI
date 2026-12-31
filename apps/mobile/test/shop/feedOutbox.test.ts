@@ -102,6 +102,7 @@ const deps: FeedDeps = {
       });
       return feedSendFrom({ done, now: nowText() })!;
     }),
+  like: async () => ({ ok: true, data: [] }),
   later: (fn, ms) => { later = { fn, ms }; },
 };
 let sync = createFeedSender(deps);

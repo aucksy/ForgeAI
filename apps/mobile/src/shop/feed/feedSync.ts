@@ -7,12 +7,13 @@ import { useGymShop } from '../gymStore';
 import { boardFromDay } from '../leaderboard';
 import { sharedKg } from '../mateProfile';
 import { termsPaused, under18Held } from '../termsReask';
-import { apiFeed, apiFeedOff, apiFeedOn, apiFeedSend } from './feedApi';
+import { apiFeed, apiFeedLike, apiFeedOff, apiFeedOn, apiFeedSend } from './feedApi';
 import type { OwnHistory, OwnWorkout } from './feedOutbox';
-import { createFeedSender } from './feedSender';
+import { createFeedSender, type FeedOutcome } from './feedSender';
 import type { FeedWorkoutExercise } from './feedTypes';
 
-async function gym(): Promise<{ key: string; gymId: string } | null> {
+/** The gym of this phone, once its saved copy was read. */
+export async function feedGym(): Promise<{ key: string; gymId: string } | null> {
   const { persist } = useGymShop;
   if (!persist.hasHydrated()) {
     await new Promise<void>((resolve) => {
@@ -92,15 +93,18 @@ export async function readOwnHistory(today: string): Promise<OwnHistory> {
   };
 }
 
-let timer: ReturnType<typeof setTimeout> | null = null;
+/** Made-up workouts never go anywhere. When it cannot be read, they may be made-up. */
+export async function feedIsDemo(): Promise<boolean> {
+  const { isDemoData } = await import('@/onboarding/db/dataActions');
+  return isDemoData().catch(() => true);
+}
 
-export const feedSync = createFeedSender({
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+const sender = createFeedSender({
   now: () => Date.now(),
-  gym,
-  isDemo: async () => {
-    const { isDemoData } = await import('@/onboarding/db/dataActions');
-    return isDemoData().catch(() => true);
-  },
+  gym: feedGym,
+  isDemo: feedIsDemo,
   under18: under18Held,
   termsWait: termsPaused,
   begin: beginGymJob,
@@ -111,8 +115,18 @@ export const feedSync = createFeedSender({
   on: apiFeedOn,
   off: apiFeedOff,
   send: apiFeedSend,
-  later: (fn, ms) => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(fn, ms);
+  like: apiFeedLike,
+  later: (fn, ms, what) => {
+    clearTimeout(timers.get(what ?? 'send'));
+    timers.set(what ?? 'send', setTimeout(fn, ms));
   },
 });
+
+export const feedSync = {
+  ...sender,
+  /** The start of the app, each return to it, and the moment when the terms and the age are known: the screens get the kept feed. */
+  wake: async (): Promise<FeedOutcome> => {
+    void import('./feedLive').then((m) => m.showFeed()).catch((e: unknown) => console.warn('[feed] the kept feed was not shown', e));
+    return sender.wake();
+  },
+};

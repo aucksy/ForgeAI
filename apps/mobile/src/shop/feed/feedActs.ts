@@ -10,31 +10,12 @@ import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { useGymShop } from '../gymStore';
 import { TERMS_URL } from '../joinTerms';
 import { requestRenew } from '../renewRequest';
-import { likedByMe } from './feedAnswer';
+import { turnLike } from './feedLive';
 import { useFeedNow } from './feedNow';
 import type { FeedAround, FeedPostActions } from './FeedPost';
 import { useFeedSheets } from './FeedSheets';
-import type { FeedMe, FeedPersonAnswer, FeedPost } from './feedTypes';
+import type { FeedMe } from './feedTypes';
 import type { FeedClosedAction } from './feedWords';
-
-/** The post with this member's like put on or taken off. PURE. */
-function turned<T extends { likes: number; likers: number[] }>(row: T, me: number): T {
-  const on = likedByMe(row, { person: me });
-  return { ...row, likes: Math.max(0, row.likes + (on ? -1 : 1)), likers: on ? row.likers.filter((x) => x !== me) : [...row.likers, me] };
-}
-
-/** On the phone only: tasks 2.7 and 2.9 send it. */
-export function turnLike(post: Pick<FeedPost, 'id'>): void {
-  useFeedNow.setState((s) => {
-    const me = s.me?.person;
-    if (me == null) return s;
-    const view = s.view?.kind === 'on' ? { ...s.view, list: { ...s.view.list, posts: s.view.list.posts.map((p) => (p.id === post.id ? turned(p, me) : p)) } } : s.view;
-    const persons = Object.fromEntries(
-      Object.entries(s.persons).map(([k, a]): [string, FeedPersonAnswer] => [k, a.state === 'on' ? { ...a, list: a.list.map((r) => (r.id === post.id ? turned(r, me) : r)) } : a]),
-    );
-    return { view, persons };
-  });
-}
 
 /** A switch of "Gym feed settings". On the phone only: task 2.11 sends it. */
 export function setFeedMe(change: Partial<Pick<FeedMe, 'photoV' | 'likesPush'>>): void {

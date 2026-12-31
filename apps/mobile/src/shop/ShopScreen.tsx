@@ -57,7 +57,9 @@ import { MachineTipCard } from './MachineTipCard';
 import * as recommendGym from './recommendGym';
 import { ChallengeCard } from './ChallengeCard';
 import { feedTab, useFeedNow } from './feed/feedNow';
+import { feedVisited } from './feed/feedLive';
 import { FeedTab } from './feed/FeedTab';
+import { useFeedAsk, useFeedShown } from './feed/useFeedAsk';
 import { readGymHours, syncGymHours } from './gymTimingsSync';
 import type { GymHours } from '@forgeai/theme';
 import { bagBadgeCount, cardPriceText, displayName, isOutOfStock } from './money';
@@ -78,8 +80,10 @@ type Filter = 'all' | ShopCategory;
 
 export function ShopScreen() {
   const hydrated = useGymHydrated();
+  // F153: the tab that opens hangs on the kept feed.
+  const feedShown = useFeedShown();
   const link = useGymShop((s) => s.link);
-  if (!hydrated) return <Screen key="wait" title="Gym" />;
+  if (!hydrated || (link && !feedShown)) return <Screen key="wait" title="Gym" />;
   if (link) return <GymShop key={`gym-${link.memberId}`} link={link} />;
   return <JoinGymDoor key="door" />;
 }
@@ -231,9 +235,17 @@ function GymShop({ link }: { link: GymLink }) {
   const challenge = useFeedNow((s) => s.challenge);
   const section = gymSectionShown(open, shopOn, feed);
   const sections = gymSections(shopOn, feed);
+  // Seen = the switch, the posts or why it is closed; not a wait or a fault.
+  const feedKnown = useFeedNow((s) => s.view?.kind === 'on' || s.view?.kind === 'off' || s.view?.kind === 'closed');
   useEffect(() => {
-    if (section === 'feed' && !feedSeen) useFeedNow.setState({ visited: true });
-  }, [section, feedSeen]);
+    if (section === 'feed' && feedKnown && !feedSeen) feedVisited();
+  }, [section, feedKnown, feedSeen]);
+  // No Feed tab: Feed is asked here, so that the tab comes when the gym gets it.
+  useFeedAsk(feed === 'none');
+  // Its tab went while it was open: a tab that comes back later does not open by itself.
+  useEffect(() => {
+    if (feed === 'none' && open === 'feed') setOpen('gym');
+  }, [feed, open]);
   // F671: the tabs stay under the title; another tab starts at its own top (GymTabsRow.tsx).
   const sticky = useStickyTabs();
   const [startAt, setStartAt] = useState({ x: 0, y: 0 });

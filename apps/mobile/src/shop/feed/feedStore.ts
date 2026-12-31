@@ -14,7 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { addFeedPage, putFeedAnswer } from './feedAnswer';
+import { addFeedPage, gonePost, putFeedAnswer, withLikes } from './feedAnswer';
 import { feedFaces } from './feedFaces';
 import { FEED_PAGE, type FeedAnswer, type FeedList, type FeedNotice, type FeedOnAnswer, type FeedState } from './feedTypes';
 import type { OwnNumbers, RankPair } from './ranking';
@@ -23,6 +23,8 @@ export const FEED_STORAGE_KEY = 'mettleup-gym-feed';
 /** The most items that wait to be sent, and the most own workouts kept private that the phone remembers. */
 export const FEED_OUTBOX_MAX = 50;
 export const FEED_KEPT_MAX = 300;
+/** The most likes of one call. */
+export const FEED_LIKES_MAX = 40;
 /** A post counts in "posted" for the 30 days of the ranking; some days more never hurt. */
 const POSTED_DAYS = 35;
 const DAY_MS = 86_400_000;
@@ -98,9 +100,14 @@ export const EMPTY_FEED: FeedBlob = {
 export interface FeedStore extends FeedBlob {
   /** The feed with the older pages under it, only while the page is open. Never saved. */
   older: FeedList | null;
+  /** Likes that the server took in this run, with the phone's clock (ms): an answer to a question from before does not have them. */
+  settled: readonly { likes: Record<string, boolean>; at: number }[];
   /** Never saved. */
   epoch: number;
 }
+
+/** Never saved, and gone with each emptying. */
+const PAGE_ONLY: Pick<FeedStore, 'older' | 'settled'> = { older: null, settled: [] };
 
 // ------------------------------------------------------------------ PURE
 
@@ -147,6 +154,8 @@ export interface AnswerFacts {
   own?: OwnNumbers | null;
   /** The day of each own workout of the past weeks, for the answer to `mine: true`. */
   dayOf?: ReadonlyMap<string, string>;
+  /** The phone's clock when the question went out (ms). */
+  asked?: number;
 }
 
 /** The feed on the phone after a first answer. */
@@ -177,6 +186,21 @@ export function withAnswer(s: FeedBlob, a: FeedAnswer, f: AnswerFacts): FeedBlob
     // What this phone knows itself is more exact than `mine`.
     posted: { ...minePosted(a, f.dayOf ?? new Map(), f.at), ...Object.fromEntries(fresh) },
     kept: a.mine ? keptWith(s.kept, a.mine.kept) : s.kept,
+  };
+}
+
+/** The feed after the server took these likes. `gone`: posts that are not there any more; one line stands in their place. */
+export function afterLikes(s: FeedStore, sent: Readonly<Record<string, boolean>>, gone: readonly number[], at: number): Partial<FeedStore> {
+  const put = (l: FeedList | null): FeedList | null => {
+    const next = withLikes(l, sent);
+    return next && next.posts.some((p) => gone.includes(p.id)) ? { ...next, posts: next.posts.map((p) => (gone.includes(p.id) ? gonePost(p) : p)) } : next;
+  };
+  return {
+    list: put(s.list),
+    older: put(s.older),
+    // A tap during the call has its own call.
+    likes: Object.fromEntries(Object.entries(s.likes).filter(([id, on]) => sent[id] !== on && !gone.includes(Number(id)))),
+    settled: [...s.settled, { likes: { ...sent }, at }].slice(-20),
   };
 }
 
@@ -222,10 +246,10 @@ export function cleanFeedBlob(raw: unknown): FeedBlob {
 
 // ------------------------------------------------------------------ the store
 
-const toBlob = ({ older: _older, epoch: _epoch, ...blob }: FeedStore): FeedBlob => blob;
+const toBlob = ({ older: _older, settled: _settled, epoch: _epoch, ...blob }: FeedStore): FeedBlob => blob;
 
 export const useFeedStore = create<FeedStore>()(
-  persist((): FeedStore => ({ ...EMPTY_FEED, older: null, epoch: 0 }), {
+  persist((): FeedStore => ({ ...EMPTY_FEED, ...PAGE_ONLY, epoch: 0 }), {
     name: FEED_STORAGE_KEY,
     version: 1,
     storage: createJSONStorage(() => AsyncStorage),
@@ -257,8 +281,10 @@ export async function takeAnswer(a: FeedAnswer, epoch: number, facts: AnswerFact
   const s = useFeedStore.getState();
   if (s.epoch !== epoch || s.offWaiting) return false;
   const next = withAnswer(toBlob(s), a, facts);
+  const { asked } = facts;
+  if (asked != null) for (const x of s.settled) if (x.at >= asked) next.list = withLikes(next.list, x.likes);
   // Off or closed: a question that is still out may not open the feed again.
-  useFeedStore.setState({ ...next, older: null, epoch: a.state === 'on' ? epoch : epoch + 1 });
+  useFeedStore.setState({ ...next, older: null, ...(a.state === 'on' ? {} : { ...PAGE_ONLY, epoch: epoch + 1 }) });
   if (a.state !== 'on') await feedFaces.empty();
   else {
     await feedFaces.tidy([...a.people, a.me]);
@@ -267,19 +293,24 @@ export async function takeAnswer(a: FeedAnswer, epoch: number, facts: AnswerFact
   return true;
 }
 
-/** An older page goes under the open list. It is never saved. */
+/** An older page goes under the open list. It is never saved; a line about a removed post is (the server tells it one time). */
 export function takeOlder(a: FeedOnAnswer, epoch: number): boolean {
   const s = useFeedStore.getState();
   const have = s.older ?? s.list;
   if (s.epoch !== epoch || !have) return false;
   useFeedStore.setState({ older: addFeedPage(have, a) });
+  addNotices(a.notice);
   return true;
+}
+
+export function addNotices(more: readonly FeedNotice[]): void {
+  if (more.length > 0) useFeedStore.setState((s) => ({ notices: [...s.notices, ...more].slice(-10) }));
 }
 
 /** The switch went off on this phone. `waiting`: the server must still hear it. */
 export async function switchedOff(waiting: boolean): Promise<void> {
   const s = useFeedStore.getState();
-  useFeedStore.setState({ ...afterSwitchOff(toBlob(s), waiting), older: null, epoch: s.epoch + 1 });
+  useFeedStore.setState({ ...afterSwitchOff(toBlob(s), waiting), ...PAGE_ONLY, epoch: s.epoch + 1 });
   await feedFaces.empty();
 }
 
@@ -288,7 +319,7 @@ export async function forgetFeed(): Promise<void> {
   try {
     // An early call must not be undone by the saved copy that is still being read.
     await feedStoreReady();
-    useFeedStore.setState({ ...EMPTY_FEED, older: null, epoch: useFeedStore.getState().epoch + 1 });
+    useFeedStore.setState({ ...EMPTY_FEED, ...PAGE_ONLY, epoch: useFeedStore.getState().epoch + 1 });
   } catch (e) {
     console.warn('[feed] the kept feed was not emptied', e);
   }

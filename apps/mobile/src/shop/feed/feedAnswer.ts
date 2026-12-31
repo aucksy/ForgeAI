@@ -218,6 +218,12 @@ export function feedMeFrom(raw: unknown): FeedMe | null {
 
 const RESULTS: readonly FeedSendResult[] = ['ok', 'kept', 'old', 'many', 'refused', 'none'];
 
+/** The answer of `member_feed_like`: the posts that are not there any more; null when it is broken. PURE. */
+export function feedLikeFrom(raw: unknown): number[] | null {
+  const r = answerOf(raw);
+  return r && Array.isArray(r.gone) ? good(r.gone, idOf) : null;
+}
+
 /** The answer of `member_feed_send`: one line for each item; null when it is broken. PURE. */
 export function feedSendFrom(raw: unknown): FeedSendAnswer | null {
   const r = answerOf(raw);
@@ -239,7 +245,7 @@ export function feedSendFrom(raw: unknown): FeedSendAnswer | null {
  * same version. A post with no content is left out; the next question asks for it again. PURE.
  */
 export function postsOf(have: readonly FeedPostText[], answer: { list: readonly FeedListRow[]; posts: readonly FeedPostText[] }): FeedPost[] {
-  const kept = new Map(have.map((p) => [p.id, p]));
+  const kept = new Map(have.filter((p) => !p.gone).map((p) => [p.id, p]));
   const sent = new Map(answer.posts.map((p) => [p.id, p]));
   const out: FeedPost[] = [];
   for (const row of answer.list) {
@@ -273,7 +279,7 @@ export function feedAskFrom(have: Pick<FeedList, 'posts'> | null, faces: readonl
   const posts = have?.posts ?? [];
   const end = posts[posts.length - 1];
   const ask: FeedAsk = {
-    posts: older ? [] : posts.slice(0, FEED_PAGE).map((p): [number, number] => [p.id, p.v]),
+    posts: older ? [] : posts.filter((p) => !p.gone).slice(0, FEED_PAGE).map((p): [number, number] => [p.id, p.v]),
     faces: faces.slice(0, 200).map(([p, v]): [number, number] => [p, v]),
   };
   return older && end ? { before: [end.day, end.id], ...ask } : ask;
@@ -282,6 +288,26 @@ export function feedAskFrom(have: Pick<FeedList, 'posts'> | null, faces: readonl
 /** Does this member like the post? PURE. */
 export function likedByMe(post: Pick<FeedPost, 'likers'>, me: Pick<FeedMe, 'person'>): boolean {
   return post.likers.includes(me.person);
+}
+
+/** The post with this member's like on or off; the same one when it is so already. PURE. */
+export function withLike<T extends Pick<FeedPost, 'likes' | 'likers'>>(row: T, me: number, on: boolean): T {
+  if (row.likers.includes(me) === on) return row;
+  return { ...row, likes: Math.max(0, row.likes + (on ? 1 : -1)), likers: on ? [...row.likers, me] : row.likers.filter((x) => x !== me) };
+}
+
+/** The feed with likes put on or taken off, by post. The same one when nothing changes. PURE. */
+export function withLikes(list: FeedList, likes: Readonly<Record<string, boolean>>): FeedList;
+export function withLikes(list: FeedList | null, likes: Readonly<Record<string, boolean>>): FeedList | null;
+export function withLikes(list: FeedList | null, likes: Readonly<Record<string, boolean>>): FeedList | null {
+  if (!list || !list.posts.some((p) => String(p.id) in likes)) return list;
+  const me = list.me.person;
+  return { ...list, posts: list.posts.map((p) => (String(p.id) in likes ? withLike(p, me, likes[String(p.id)] === true) : p)) };
+}
+
+/** What stays of a post that is not there any more: its place. PURE. */
+export function gonePost(p: FeedPost): FeedPost {
+  return { ...p, gone: true, v: 0, name: '', minutes: 0, kg: 0, records: 0, muscles: '', body: '', likes: 0, likers: [] };
 }
 
 /** The names of the others who like a post, as far as the phone knows them. PURE. */

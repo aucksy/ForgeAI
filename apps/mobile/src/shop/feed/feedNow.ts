@@ -1,6 +1,6 @@
 /**
- * F153 Gym feed: the feed as the screens read it now. No server call is built yet (task 2.6 puts `feedStore.ts` here):
- * `view` is null in every member's app, so there is no Feed tab and no line; only a test build fills it (feedQaSample.ts).
+ * F153 Gym feed: the feed as the screens read it now. feedLive.ts fills it from what the phone keeps; a test build can put
+ * made-up answers here (feedQaSample.ts), and then they stay.
  */
 import { create } from 'zustand';
 
@@ -29,9 +29,11 @@ export interface FeedNow {
   now: number | null;
   /** Test builds only: the pictures of a gym without a shop (two tabs). Never set in a member's app. */
   noShop: boolean;
+  /** Test builds only: made-up answers. No real answer comes over them, and nothing is asked or sent. */
+  sample: boolean;
 }
 
-export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, now: null, noShop: false };
+export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, now: null, noShop: false, sample: false };
 
 export const useFeedNow = create<FeedNow>(() => NO_FEED);
 
@@ -44,7 +46,7 @@ export function feedTab(view: FeedView | null): 'none' | 'tab' | 'on' {
 /** A post on this phone by its id, from the feed or a profile. PURE. */
 export function findPost(s: Pick<FeedNow, 'view' | 'persons'>, id: number): FeedPost | null {
   const inFeed = s.view?.kind === 'on' ? s.view.list.posts.find((p) => p.id === id) : undefined;
-  if (inFeed) return inFeed;
+  if (inFeed) return inFeed.gone ? null : inFeed;
   for (const a of Object.values(s.persons)) {
     if (a.state !== 'on') continue;
     const text = a.posts.find((p) => p.id === id);
