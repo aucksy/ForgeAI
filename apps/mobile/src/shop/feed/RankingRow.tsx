@@ -6,7 +6,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { rankingRowWords, type RankPair } from './ranking';
 
-export function RankingRow({ rank, onPress }: { rank: RankPair | null | undefined; onPress: () => void }) {
+export function RankingRow({ rank, onPress, testID }: { rank: RankPair | null | undefined; onPress: () => void; testID: string }) {
   const words = rankingRowWords(rank);
   return (
     <Pressable
@@ -26,7 +26,7 @@ export function RankingRow({ rank, onPress }: { rank: RankPair | null | undefine
         borderColor: color.border,
         backgroundColor: color.surface,
       }}
-      testID="feed-ranking"
+      testID={testID}
     >
       <Icon name="trophy" size={20} color={color.accent} />
       <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{words}</Text>

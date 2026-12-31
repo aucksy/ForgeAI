@@ -131,6 +131,7 @@ screens:
   - {route: "apps/mobile/src/app/shop/feed/index.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/feed/person/[id].tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/feed/post/[id].tsx", scrolls: true}
+  - {route: "apps/mobile/src/app/shop/feed/ranking.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/feed/settings.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/hours.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/shop/inbox.tsx", scrolls: true}

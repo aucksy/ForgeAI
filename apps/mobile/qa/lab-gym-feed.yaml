@@ -87,6 +87,7 @@ appId: com.mettleup.app
           visible:
             id: "feed-ranking"
           timeout: 15000
+      # in-view: the ranking is the first row over the cards, and the page just opened at its top
       - tapOn:
           id: "feed-ranking"
       # in-view: the list starts at the top of the page that just opened
@@ -112,6 +113,7 @@ appId: com.mettleup.app
           visible:
             id: "feed-ranking"
           timeout: 40000
+      # in-view: the ranking is the first row over the cards, and the page just opened at its top
       - tapOn:
           id: "feed-ranking"
       # in-view: the list starts at the top of the page that just opened

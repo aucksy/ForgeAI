@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
-import { GYM_SECTION_LABELS, gymSectionShown, gymSections, openingSection } from '../../src/shop/gymTab';
+import { GYM_SECTION_LABELS, gymSectionShown, gymSections, openingSection, requestOpens } from '../../src/shop/gymTab';
 
 describe('the tabs of the Gym tab (F153; owner, 31 Dec 2026)', () => {
   it('Feed, Shop, My gym, in this order; no "Ranking"', () => {
@@ -44,11 +42,12 @@ describe('a reminder or a What\'s new button opens one part of the Gym tab', () 
     clearGymSectionRequest();
   });
 
-  it('the Gym tab answers one time and only in front; "Ranking" is the page behind Feed, else "My gym"', () => {
-    const shop = readFileSync('src/shop/ShopScreen.tsx', 'utf8').replace(/\r\n/g, '\n');
-    expect(shop).toContain("    if (!want || !inFront) return;\n    clearGymSectionRequest();\n    if (want !== 'board') return void openTab(want);");
-    expect(shop).toContain("if (feedTab(useFeedNow.getState().view) !== 'none' && hasFeature(link, 'challenge')) router.push('/shop/feed/ranking');\n    else openTab('gym');");
-    expect(shop).toContain('}, [asked, inFront]);');
+  it('"Ranking" opens the page behind Feed; without Feed or without a ranking it opens "My gym"', () => {
+    expect(requestOpens('board', 'tab', true)).toBe('ranking');
+    expect(requestOpens('board', 'on', true)).toBe('ranking');
+    expect(requestOpens('board', 'none', true)).toBe('gym');
+    expect(requestOpens('board', 'on', false)).toBe('gym');
+    expect((['feed', 'shop', 'gym'] as const).map((w) => requestOpens(w, 'none', false))).toEqual(['feed', 'shop', 'gym']);
   });
 
   it('every What\'s new button to a gym page names its part; the plain "Open the Gym tab" news does not', async () => {

@@ -45,7 +45,7 @@ import { dietRowWords, type GymDietPlan } from './gymBody';
 import { readGymDiets, syncGymDiets, syncGymMeasures } from '@/tracker/services/gymBodySync';
 import { clearGymSectionRequest, useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
-import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, openingSection, type GymSection } from './gymTab';
+import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, openingSection, requestOpens, type GymSection } from './gymTab';
 import { GYM_TABS_HEIGHT, GymTabsRow, useStickyTabs } from './GymTabsRow';
 import { GymHeaderMark } from './GymHeaderMark';
 import { GymReadyGate, ReportReady } from './gymSectionReady';
@@ -250,10 +250,9 @@ function GymShop({ link }: { link: GymLink }) {
     const want = useGymSectionRequest.getState().want;
     if (!want || !inFront) return;
     clearGymSectionRequest();
-    if (want !== 'board') return void openTab(want);
-    // An old line that asks for "Ranking": it is a page behind Feed now.
-    if (feedTab(useFeedNow.getState().view) !== 'none' && hasFeature(link, 'challenge')) router.push('/shop/feed/ranking');
-    else openTab('gym');
+    const to = requestOpens(want, feedTab(useFeedNow.getState().view), hasFeature(link, 'challenge'));
+    if (to === 'ranking') router.push('/shop/feed/ranking');
+    else openTab(to);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request moves the tab
   }, [asked, inFront]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.

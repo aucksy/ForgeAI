@@ -19,7 +19,9 @@ import { meUnderTheTen, ownLine, type OwnNumbers, type Ranking, type RankingRow 
 
 /** What the page shows. `off` and `closed` hold a card that Feed draws too (`children`), with the own numbers under it. */
 export type RankingView =
-  | { kind: 'loading' | 'offline' | 'failed' }
+  | { kind: 'loading' }
+  | { kind: 'offline' }
+  | { kind: 'failed' }
   | { kind: 'own'; /** null = the phone still reads them. */ own: OwnNumbers | null }
   | { kind: 'on'; ranking: Ranking; /** The time of the kept answer while there is no internet. */ offlineAt: number | null };
 
@@ -76,7 +78,7 @@ export function RankingPage({ view, units, faceOf, onPerson, onTell, onTryAgain,
       {list.top.length === 0 && !list.me ? <Text style={quiet()}>{tab === 'kg' ? BOARD_WORDS.kgEmpty : BOARD_WORDS.empty}</Text> : null}
       <View style={{ gap: space.xs }}>
         {list.top.map((x) => (
-          <Row key={x.person} row={x} me={x.person === r.person} name={r.people[String(x.person)]?.name ?? ''} branch={r.people[String(x.person)]?.branch ?? null} uri={faceOf(x.person)} value={valueText(tab, x.value, units)} onPress={() => onPerson(x.person)} />
+          <Row key={x.person} row={x} me={x.person === r.person} name={r.people[String(x.person)]?.name ?? ''} branch={r.people[String(x.person)]?.branch ?? null} uri={faceOf(x.person)} value={valueText(tab, x.value, units)} onPress={() => onPerson(x.person)} testID="ranking-row" />
         ))}
       </View>
       {under ? <Text style={{ ...quiet(), fontFamily: type.bodySemi, color: color.ink, marginTop: space.md, paddingHorizontal: space.sm }}>{youLine(under.place, under.value, tab, units)}</Text> : null}
@@ -99,7 +101,7 @@ export function RankingPage({ view, units, faceOf, onPerson, onTell, onTryAgain,
   );
 }
 
-function Row({ row, me, name, branch, uri, value, onPress }: { row: RankingRow; me: boolean; name: string; branch: string | null; uri: string | null; value: string; onPress: () => void }) {
+function Row({ row, me, name, branch, uri, value, onPress, testID }: { row: RankingRow; me: boolean; name: string; branch: string | null; uri: string | null; value: string; onPress: () => void; testID: string }) {
   const shown = me ? BOARD_WORDS.you : name;
   return (
     <Pressable
@@ -107,7 +109,7 @@ function Row({ row, me, name, branch, uri, value, onPress }: { row: RankingRow; 
       accessibilityRole="button"
       accessibilityLabel={`${rankText(row.place)}, ${shown}${branch ? `, ${branch}` : ''}, ${value}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.sm, borderRadius: radius.sm, backgroundColor: me ? color.accentSoft : 'transparent' }}
-      testID="ranking-row"
+      testID={testID}
     >
       <Text style={{ width: 40, fontFamily: type.monoBold, fontSize: type.size.body, color: me ? color.accentBright : color.inkMuted }}>{rankText(row.place)}</Text>
       <FeedFace name={name || shown} uri={uri} size={40} />

@@ -244,6 +244,7 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     const p = shown('first');
     await p.tap('share-details');
     expect(all(p)).not.toContain('KD');
+    expect(p.has('share-photo')).toBe(true);
     await p.tap('Show my photo');
     expect(all(p)).toContain('KD');
     expect(all(p)).toMatch(/They see:\|? your name and bio/);
@@ -290,6 +291,7 @@ describe('the ranking inside Feed (F241)', () => {
   it('ten rows, equal numbers each with a place of its own, and the three times', async () => {
     const p = page(onPage('five'));
     const t = all(p);
+    expect(p.has('ranking-row')).toBe(true);
     expect(t).toMatch(/Asha R\..*17 workouts.*Arjun M\..*14 workouts.*You.*12 workouts.*Rahul S\..*12 workouts.*Neha K\..*12 workouts/);
     expect(t).not.toContain('Divya L.');
     expect(t).toContain('12 people at Iron House share their workouts.');
@@ -306,7 +308,7 @@ describe('the ranking inside Feed (F241)', () => {
   it('alone: "You are the first"; five share and nobody has a number yet: when they show', async () => {
     const alone = page(onPage('empty'));
     expect(all(alone)).toContain('You are the first at Iron House');
-    await alone.tap('Tell a gym mate');
+    await alone.tap('ranking-tell');
     expect(did).toEqual(['tell']);
     const r = sample('empty').ranking!;
     expect(all(page({ kind: 'on', ranking: { ...r, count: 5 }, offlineAt: null }))).toContain('Gym mates show here after their next workout.');

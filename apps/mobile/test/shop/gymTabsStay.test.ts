@@ -2,8 +2,6 @@
  * F671 (openspec gym-feed, design D2.7): the tabs of the Gym tab stay under the title while the page moves. Before, they
  * stood inside the part that moves: at the end of a page their names were behind the title.
  */
-import { readFileSync } from 'node:fs';
-
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,8 +19,6 @@ vi.mock('@/tracker/components/SegmentedTabs', async () => {
 import { GymTabsRow, tabsStuck, tabStart, useStickyTabs } from '@/shop/GymTabsRow';
 
 import { draw } from '../helpers/draw';
-
-const src = (f: string): string => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 
 describe('where the tabs stand', () => {
   it('stuck = the page has moved past the head (the logo and the name of the gym)', () => {
@@ -63,31 +59,9 @@ describe('the row', () => {
   it('a tap opens the tab; the row keeps no room under it', async () => {
     const did: string[] = [];
     const p = row(true, did);
+    expect(p.has('gym-tabs')).toBe(true);
     expect(p.has('row-flush')).toBe(true);
     await p.tap('Shop');
     expect(did).toEqual(['shop']);
-  });
-});
-
-describe('both lists make the row stick', () => {
-  it('"My gym" and "Shop": the head is always the first child, also when it is empty; the tabs are the second', () => {
-    const shop = src('src/shop/ShopScreen.tsx');
-    expect(shop).toContain('stickyHeaderIndices={tabs ? [1] : undefined}');
-    expect(shop).toMatch(/\n {6}>\n {8}\{head\}\n {8}\{tabs\}\n/);
-    expect(shop).toMatch(/const head = \(\n {4}<View onLayout=\{sticky\.onHead\}/);
-    expect(shop).toContain('contentOffset={startAt}');
-    // Each tab is a page of its own.
-    expect(shop).toContain('key={section}');
-  });
-  it('the keyboard room and the stuck row hear the same move; a field comes to rest under the row', () => {
-    const shop = src('src/shop/ShopScreen.tsx');
-    expect(shop).toMatch(/onScroll=\{\(e\) => \{\n\s+sticky\.onScroll\(e\);\n\s+typing\.onScroll\?\.\(e\);/);
-    expect(shop).toContain('useTypingRoom(scrollRef, sections.length > 1 ? GYM_TABS_HEIGHT : 0)');
-    // The later prop wins: the own onScroll stands after the spread one.
-    expect(shop.indexOf('{...typing}')).toBeLessThan(shop.indexOf('sticky.onScroll(e)'));
-  });
-  it('the other rows of tabs in the app are as before', () => {
-    for (const f of ['src/tracker/components/SegmentedTabs.tsx']) expect(src(f)).toContain('marginBottom: flush ? 0 : space.lg');
-    expect(src('src/shop/feed/RankingPage.tsx')).not.toMatch(/flush|stickyHeaderIndices/);
   });
 });

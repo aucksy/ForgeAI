@@ -36,6 +36,15 @@ export function openingSection(feed: FeedTabState, visited: boolean): GymSection
   return feed !== 'none' && (feed === 'on' || !visited) ? 'feed' : 'gym';
 }
 
+/**
+ * What opens when a reminder or a What's new button asks for one part. 'board' is the old name for the ranking: a page behind
+ * Feed now, so without Feed, or without a ranking in the gym's pack, "My gym" opens. PURE.
+ */
+export function requestOpens(want: GymSection | 'board', feed: FeedTabState, ranking: boolean): GymSection | 'ranking' {
+  if (want !== 'board') return want;
+  return feed !== 'none' && ranking ? 'ranking' : 'gym';
+}
+
 /** The tab to show: the open one while it exists, else "My gym". PURE. */
 export function gymSectionShown(open: GymSection, shopOn: boolean, feed: FeedTabState = 'none'): GymSection {
   return gymSections(shopOn, feed).includes(open) ? open : 'gym';

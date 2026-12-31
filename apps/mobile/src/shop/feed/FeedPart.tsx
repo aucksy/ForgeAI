@@ -88,7 +88,7 @@ export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }:
           frame.tabs
         ) : (
           <View style={{ paddingTop: space.lg }}>
-            {view.kind === 'on' && ranking ? <RankingRow rank={ranking.rank} onPress={act.ranking} /> : null}
+            {view.kind === 'on' && ranking ? <RankingRow rank={ranking.rank} onPress={act.ranking} testID="feed-ranking" /> : null}
             <Above view={view} around={around} act={act} alone={alone} ranking={ranking != null} />
           </View>
         )

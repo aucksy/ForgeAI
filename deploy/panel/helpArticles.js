@@ -1283,6 +1283,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/shop/feed/index.tsx': 'The help article of the Gym feed comes with task 3.10, before members see it.',
   'apps/mobile/src/app/shop/feed/person/[id].tsx': 'The help article of the Gym feed comes with task 3.10, before members see it.',
   'apps/mobile/src/app/shop/feed/post/[id].tsx': 'The help article of the Gym feed comes with task 3.10, before members see it.',
+  'apps/mobile/src/app/shop/feed/ranking.tsx': 'The help article of the Gym feed comes with task 3.10, before members see it.',
   'apps/mobile/src/app/shop/feed/settings.tsx': 'The help article of the Gym feed comes with task 3.10, before members see it.',
   'apps/mobile/src/app/shop/feed/blocked.tsx': 'The help article of the Gym feed comes with task 3.10, before members see it.',
   'apps/mobile/src/app/qa-watch.tsx': 'Redirect: a test-build link that fakes a missing or paired watch for the watch card pictures (R-1099 F446); goes straight back.',
