@@ -86,7 +86,7 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Open. Proven: 83 scenarios (verify.md), Android 52759425270, 52768126793, 52769435276, iPhone 52744804248 and the 7 runs of 31 Dec 2026 (52872879330, 52872866008, 52872852486, 52872839282, 52872825436, 52872812027, 52872798739). Not proven: a finished purchase on an iPhone and on Android; buying is off for everybody until then."
     },
     "G7_delivered": {
       "done": false,
