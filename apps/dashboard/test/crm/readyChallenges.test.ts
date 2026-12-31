@@ -29,6 +29,7 @@ import {
   readyAsk,
   readyDraft,
   readyMatch,
+  readySettling,
   readyOnToast,
   readyReward,
   readyShown,
@@ -124,6 +125,16 @@ describe('the day Turn on starts it', () => {
     expect(readyStart([now, next], 4, TODAY)).toEqual({ startsOn: addDays(TODAY, 6), after: now });
   });
 
+  it('F673: one that ended yesterday and is not final yet blocks nothing, and its card is off', () => {
+    const over = ch({ title: 'Workout habit', endsOn: addDays(TODAY, -1), settling: true });
+    expect(readyStart([over], 30, TODAY)).toEqual({ startsOn: TODAY, after: null });
+    const card = { title: 'Workout habit', measure: 'workouts' as const };
+    expect(readyMatch(card, [over])).toBeNull();
+    expect(readySettling(card, [over])).toBe(over);
+    expect(readySettling({ ...card, title: 'Easy start' }, [over])).toBeNull();
+    expect(readySettling(card, [ch({ title: 'Workout habit' })])).toBeNull();
+  });
+
   it('none when the first free day is more than 60 days away (the server would refuse it)', () => {
     const a = ch({ endsOn: addDays(TODAY, 30) });
     const b = ch({ id: 'c2', status: 'upcoming', startsOn: addDays(TODAY, 31), endsOn: addDays(TODAY, 61) });
@@ -144,9 +155,9 @@ describe('the words on a card', () => {
 
   it('the reward is free days that the gym gives (never money), and the owner checks each winner', () => {
     expect(translate('en', readyReward(7).en, readyReward(7).vars)).toBe(
-      'Everyone who reaches the goal wins 7 free days on their membership. You check each winner before the days are added.',
+      'Every member with a gym membership who reaches the goal wins 7 free days. You check each winner before the days are added.',
     );
-    expect(readyReward(1).en).toMatch(/wins 1 free day on their membership/);
+    expect(readyReward(1).en).toMatch(/with a gym membership .* wins 1 free day\./);
     expect(readyReward(0).en).toBe('There is no reward, but members still see their progress on the leaderboard.');
     for (const l of allReadyLines()) expect(l, l).not.toMatch(/₹|rupee|cash|money/i);
   });
@@ -193,7 +204,7 @@ describe('Hinglish', () => {
       ...allReadyLines(),
       'New challenge', 'Not now', 'Save changes', 'Saving…', 'Name', 'Visits', 'Workouts', 'Kg lifted', 'What counts',
       'Goal (number of workouts)', 'Goal (kg lifted in total)', 'Goal (number of days with a visit)', 'First day', 'How many days',
-      'Free days for everyone who reaches the goal', 'No challenge is running', 'The owner has not started one.',
+      'Free days for each member who reaches the goal', 'No challenge is running', 'The owner has not started one.',
     ];
     const missing = lines.filter((l) => !(l in HINGLISH));
     expect(missing).toEqual([]);

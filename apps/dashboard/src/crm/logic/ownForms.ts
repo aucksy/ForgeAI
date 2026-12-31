@@ -10,7 +10,7 @@ import { draftFromBrand, saveArgs, type BrandDraft } from '../brand/brandLogic';
 import { REMINDER_CASES, type ReminderSettings } from './autoReminders';
 import { draftOfMeasure, measurePayload, type BodyMeasure, type MeasureDraft, type MeasurePayload } from './bodyMeasures';
 import { draftFrom, machinesPayload, newOwnId, type MachineDraft, type MachineSetup, type SaveMachine } from './busyMachines';
-import { challengePayload, draftFromChallenge, type Challenge, type ChallengeDraft, type ChallengePayload } from './challenges';
+import { challengePayload, draftFromChallenge, type Challenge, type ChallengeDraft, type ChallengePayload, type TypeLimits } from './challenges';
 import { dietPayload, draftOfDiet, type DietDraft, type DietPayload, type DietPlan } from './dietPlans';
 import { timingsPayload } from './gymTimings';
 import { wodDraftOf, wodPayload, type GymWod, type WodDraft, type WodPayload } from './gymWod';
@@ -65,9 +65,10 @@ export function ownChallenge(
   newest: Challenge | null | undefined,
   today: string,
   tried: readonly ChallengePayload[] = [],
+  limits?: TypeLimits,
 ): ChallengePayload {
-  const was = challengePayload(opened, today).payload;
-  const now = newest ? challengePayload(draftFromChallenge(newest), today).payload : null;
+  const was = challengePayload(opened, today, { limits, savedStart: opened.startsOn }).payload;
+  const now = newest ? challengePayload(draftFromChallenge(newest), today, { limits, savedStart: newest.startsOn }).payload : null;
   if (!was || !now) return mine;
   return ownOverNewest(was, mine, now, { together: [['measure', 'goal', 'startsOn', 'endsOn']], tried });
 }

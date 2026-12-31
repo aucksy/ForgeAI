@@ -914,6 +914,7 @@ export function ChipToggle({
         return (
           <button
             key={o.value}
+            data-testid={`chip-${o.value}`}
             aria-pressed={selected}
             type="button"
             onClick={() => onChange(o.value)}
@@ -929,7 +930,9 @@ export function ChipToggle({
               fontSize: 13,
               fontWeight: 600,
               cursor: 'pointer',
-              whiteSpace: 'nowrap',
+              // A long choice (F673, in Hinglish) takes a second line and never leaves the screen.
+              whiteSpace: wrap ? 'normal' : 'nowrap',
+              maxWidth: wrap ? '100%' : undefined,
               flexShrink: 0,
             }}
           >

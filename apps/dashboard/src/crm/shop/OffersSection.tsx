@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth, useCan } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
 import { locationInUse } from '../logic/checkinSpot';
+import { offerTwiceQuestion } from '../logic/challengeReplace';
 import { addDays, dateISOFromEpoch, formatDay } from '../logic/dates';
 import {
   OFFER_LIMITS,
@@ -229,6 +230,7 @@ export function OffersSection() {
           compact={compact}
           location={location}
           busy={busy === 'start'}
+          challengePrize={answer.challengePrize ?? null}
           onStart={(offer) =>
             void act('start', async () => {
               await api.saveOffer(key, offer);
@@ -344,6 +346,7 @@ function StartOfferForm({
   compact,
   location,
   busy,
+  challengePrize,
   onStart,
 }: {
   today: string;
@@ -351,6 +354,8 @@ function StartOfferForm({
   /** Check-in by location is in use at this gym. */
   location: boolean;
   busy: boolean;
+  /** F673: a running or coming challenge that gives free days too. */
+  challengePrize: string | null;
   onStart: (offer: CheckedDraft) => void;
 }) {
   const [draft, setDraft] = useState<OfferDraft>(() => startingDraft(today));
@@ -362,8 +367,8 @@ function StartOfferForm({
   const L = OFFER_LIMITS;
   const go = () => {
     if (!checked.ok) return;
-    const ask = bigGiftQuestion(checked.offer);
-    if (ask && !window.confirm(ask)) return;
+    const asks = [bigGiftQuestion(checked.offer), offerTwiceQuestion(challengePrize)];
+    if (!asks.every((ask) => ask === null || window.confirm(ask))) return;
     onStart(checked.offer);
   };
 
