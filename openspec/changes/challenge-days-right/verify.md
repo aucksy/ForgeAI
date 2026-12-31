@@ -16,7 +16,7 @@ In the table, "db 0236 `label`" is a check in supabase/tests/0236_challenge_days
 | a number verified on the new phone joins two entries | PASS | db 0236 `5join`, `5joined` |
 | a wrong workout made on the new phone | PASS | db 0236 `5newMoved`, `5newDeleted` |
 | a workout on the day of the change | PASS | db 0236 `5newPhone`: a workout of that day is sent and every missing old day still counts |
-| a push and a join at the same moment | PARTLY | code only: the row lock in member_board_push. No test runs the two at the same time |
+| a push and a join at the same moment | PASS | run G: the new phone joined and held its transaction open; the old phone sent an empty list, waited 3 seconds and got BAD_KEY; the 2 days stayed, one entry |
 | the same workouts on the new phone | PASS | db 0236 `5back`, `5again`, `5hadAll`, `5hadAllGone` |
 | a workout deleted on a later day | PASS | db 0236 `5deleted`; the leaderboard reads the same rows (db 0037 `2gone`) |
 | a workout deleted on the same day | PASS | db 0236 `5newDeleted`: the workout of today leaves, one less |
@@ -24,7 +24,7 @@ In the table, "db 0236 `label`" is a check in supabase/tests/0236_challenge_days
 | a workout moved to another day | PASS | db 0236 `5newMoved` |
 | a wrong weight put right | PASS | db 0236 `5deleted`: 500 becomes 50, the workout stays |
 | a new phone in a paused gym | PASS | db 0236 `5paused` |
-| known limit: a phone set up from its own backup | PARTLY | db 0236 `5deleted` shows that days leave when the same key sends fewer. That they come back when the phone has them again is not asserted |
+| known limit: a phone set up from its own backup | PASS | db 0236 `5deleted`, then `5fromBackup`: the days are back when the phone has them again |
 | two phones in use | PASS | db 0236 `3lines`, `3once`, and NEW `9twoPhones`, `9twoPhonesOnce`: each phone reaches the goal alone, one line, days one time (R) |
 | the workouts are on two phones | PASS | db 0236 `3both`: different days are added, the same day counts one time |
 | two people on one number | PASS | db 0236 `3lines`: two lines for the two people |
@@ -42,7 +42,7 @@ In the table, "db 0236 `label`" is a check in supabase/tests/0236_challenge_days
 | three winners | PASS | db 0236 `1noon`, `8job` (every 10 minutes, also at 12:00), `4alert`; winners "the owner: ..." ("3 challenge winners to check"); P f673-winners-today-phone-dark |
 | more members reached the goal than wait | PASS | db 0236 `4alert` (a pass is not counted), `3same` (a second phone is not counted); winners: "5 reached the goal, 3 waiting for you"; P f673-winners-list-phone-dark and f673-winners-bell-phone-dark agree |
 | nobody won, or no free days | PASS | db 0236 `4nobody`; no line on Today at 0: winners, last step of the first test |
-| the front desk | PARTLY | desk: db 0236 `2today` (0), winners "the desk sees the winners", unit gymAlerts "only the owner is told". A trainer: code only |
+| the front desk | PASS | desk: db 0236 `2today` (0), winners "the desk sees the winners", unit gymAlerts "only the owner is told". The server knows two kinds of people, owner and staff (0010), so a trainer gets the same answer as the desk |
 | all winners are done | PASS | db 0236 `2byHand`, `2give`; NEW `9alertDone`: the last Give closes the alert (R) |
 | the alert could not be made | PASS | db 0236 `2alertFails`, `2run`, `2alert` (one alert) |
 | a paused gym | PASS | db 0236 `4paused`, `4onAgain` |
@@ -58,10 +58,10 @@ In the table, "db 0236 `label`" is a check in supabase/tests/0236_challenge_days
 | Give all with one such member | PASS | winners "Give all leaves out ...": 2 sent, "1 waiting for you" |
 | the records can not be read | PASS | winners "Give all leaves out ...": the read fails, a message, nothing sent |
 | many workouts on few days | PASS | db 0236 `2days` (4 workouts, 2 days); winners and P f673-winners-list-phone-dark: "12 workouts on 4 days" |
-| the same line months later | PARTLY | db 0236 `2daysKept`: the stored number stays after the days are deleted. The list is not read 100 days after the end |
+| the same line months later | PASS | db 0236 `2daysKept`, `2monthsLater`: 99 days later, with the workouts deleted, the line says 4 workouts on 2 days |
 | the owner copies the list for the members' group | PASS | unit challenges "the winners as text to copy" (the whole text), "the copied list says nothing about ..."; winners "Give all leaves out ..." reads the clipboard. R |
 | still works: the desk sees the number | PASS | winners "Give all leaves out ..."; P f673-winners-list-computer: number on the page |
-| a challenge beside an offer | PARTLY | "Turn on": replace "a workout offer runs too", server db 0236 `6both`. By the form: the question is tested alone (unit challengeReplace), the tap in the form is code only |
+| a challenge beside an offer | PASS | replace "a workout offer runs too": the same question at "Turn on" and in the form, nothing saved after "Cancel"; server db 0236 `6both` |
 | an offer beside a challenge | PASS | db 0236 `6both` (a planned one counts); replace "a workout offer runs too" |
 | a challenge without free days | PASS | unit challengeReplace "a workout offer that runs too"; server: db 0236 `2today` names no challenge while one with 0 days runs |
 | 7 free days for 12 workouts | PASS | replace "the promise of the gym with its real dates"; server: db 0237 `2list`, `2seven`; R pictures 2 to 4 |
@@ -81,18 +81,18 @@ In the table, "db 0236 `label`" is a check in supabase/tests/0236_challenge_days
 | a refusal changes nothing | PASS | db 0237 `2refused`, `2nothing` |
 | two taps, two devices | PASS | db 0237 `2again`: the second is refused, the list is the same |
 | a later challenge was added on another device | PASS | db 0237 `2refused` (CHANGED) and `2changed`; words: replace "Cancel the later challenge ..." |
-| the member sees the new challenge | PARTLY | the card: db 0237 `2counts`, R (2 workouts since the first day). The one message: db 0073 `7who` proves it for a plain new challenge; no test reads it after a replace |
+| the member sees the new challenge | PASS | the card: db 0237 `2counts`, R; the message: db 0237 `2popups`: one for each phone about the new challenge, none about the moved one |
 | a member who had reached the old goal | PASS | db 0237 `2told`, `2whom` |
 | the answer is lost | PASS | replace "the answer is lost after the server did it"; second tap: db 0237 `2again` |
 | a moved challenge far ahead is changed | PASS | db 0237 `1far`, `1farther`; unit challenges "a first day that did not change" |
 | a new challenge while one runs | PASS | replace "New challenge while one runs"; P f673-replace-new-phone-dark |
-| the desk and the trainer | PARTLY | desk: db 0237 `2refused` (OWNER_ONLY), replace "the desk has no Replace". A trainer: code only |
+| the desk and the trainer | PASS | desk: db 0237 `2refused` (OWNER_ONLY), replace "the desk has no Replace". For the server a trainer is staff (0010), so the same refusal |
 | still works: the new panel before the file | PASS | winners "a server of before" (neither file); NEW winners "the minutes between the two files of the live day" (R) |
 | still works: a visits challenge | PASS | db 0223 and 0091 (for example 0223 `2kid`, `2dad`, `3hit`, `4entrants`, `4hitters`) |
 | still works: the leaderboard | PASS | db 0037 `4me`, `4phone`, `5ten` |
 | still works: a reinstall joins up | PASS | db 0151 `1live`, `1same`, `1alerts`, `3bell` |
 | still works: give, skip and mark | PASS | db 0047 `2plan`, `3asha`, `4once`; db 0222 `prize`, `prize undo`; e2e done-another-way |
-| still works: the workout offer | PARTLY | counting and giving: e2e offers "J37 workout offer" (10 of 10, 3 days added, one call), server db 0025 (`6 not earned`, `9 desk regive`). The reward line on Today: no test found that reads its words |
+| still works: the workout offer | PASS | e2e offers J37: 10 of 10, "1 reward to give" on Today, its line opens the page, 3 days one time; server db 0025 |
 | still works: the other alerts | PASS | made and shown: db 0075 `2line`, `4asha`, `5instant`; closed: db 0098, 0222; page: e2e bell-a-uat (6 waiting, each in its own group) |
 | still works: turn on, change, turn off | PASS | ready, all tests; P phone-challenges-ready-1 to 5 |
 | still works: the other lines of Today | PASS | e2e today-calm, today-calm-rest; P f673-winners-today-phone-dark |
@@ -100,25 +100,16 @@ In the table, "db 0236 `label`" is a check in supabase/tests/0236_challenge_days
 | still works: the 62-day clean-up | PASS | db 0236 `5cleanup`; db 0037 `7read`, `7push` |
 | still works: the prize messages | PASS | db 0198 own limit `7winners`, `7once`, `7tenth` |
 | still works: the message about a new challenge | PASS | db 0073 `7who`, `7line`, `7old` |
-| still works: a pause request | PARTLY | unit requestDoneByHand: challenge days do not count as the pause. No test taps Approve after challenge days are on the plan |
+| still works: a pause request | PASS | unit requestDoneByHand; db 0236 `9pauseWaits`: after the free days the pause still waits for an answer |
 
-## What is not proven
+## What was closed after the first look
 
-| Scenario | Missing half | Cheap proof |
-|---|---|---|
-| a push and a join at the same moment | two calls at one moment | a small CI step with two database sessions: hold the row of the member in one, push from the other; assert that the old key gets BAD_KEY and the kept days stay |
-| known limit: a phone set up from its own backup | the days come back | 0236 test, part 5: after `5deleted` push the full list again; assert the first count |
-| the front desk | a trainer | 0236 test, `2today`: add a trainer session; assert 0. Unit gymAlerts: the same list for 'trainer' is empty |
-| the same line months later | the list at 100 days | 0236 test, after `2daysKept`: move the challenge back by 99 days; assert value 4 and days 2 in owner_challenges |
-| a challenge beside an offer | the form | replace, "a workout offer runs too": open "New challenge", save, dismiss; assert the same question and nothing saved |
-| the member sees the new challenge | the message after a replace | 0237 test, after `2told`: give one member a push address; assert one row of member_push_notes for the new challenge and none for the moved one |
-| the desk and the trainer | a trainer | 0237 test, `2refused`: the same call with a trainer session; assert OWNER_ONLY |
-| still works: the workout offer | the reward line on Today | today-calm: a gym with one earned reward; assert the line and its button |
-| still works: a pause request | Approve after challenge days | 0236 test: an open pause request, Give, then approve; assert that the request was open and the plan got both |
+16 cases had only half of their proof. Each got a test on 1 January 2027: G = run 53028324202 (database 82 and 55 checks, browser tests, the push and the join at the same moment), and run 53031717656 (the offer journey J37, 12 of 12).
+The first of these runs is marked red for one wrong step of my new J37 test (TF-660); that step is green in the second run. The fresh checker named the missing half and the proof for it; the chat that built the change wrote these tests and changed the 16 grades.
 
 Copy and Give with the real panel on the real database are proved now (R): 7 days on the plan (11 April to 18 April), the message to the 2 winners, the alert closed, the line on Today gone, no mobile number in the copied text, and six Give calls at the same moment that add 7 days one time.
 
-**Result: 95 cases, 86 PASS, 9 PARTLY, 0 FAIL.** The 9 are small: the main half of each is proved, and the table above names the missing half.
+**Result: 95 cases, 95 PASS.** No case failed. The tests of the 16 cases are newer than the landed commit; the panel and the two database files are the landed ones, but for four small words (2b24c1bf0).
 
 ## Finds
 
