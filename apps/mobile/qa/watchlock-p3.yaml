@@ -13,6 +13,7 @@ appId: com.mettleup.app
     when:
       visible: "Copy to sets below"
     commands:
+      # keyboard-up: its own bar "Copy to sets below" shows
       - hideKeyboard
 # below: R-1047, Finish sits at the end of the workout list, under the cards
 - runFlow: sub-finish.yaml

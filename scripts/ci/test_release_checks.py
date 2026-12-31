@@ -308,6 +308,44 @@ class ReleaseAssetNameTests(unittest.TestCase):
         self.assertNotIn("`forgeai-${tag}.apk`", self.app)
 
 
+class SixteenKbTests(unittest.TestCase):
+    """Question 81 = A (his words, 29 Dec 2026 21:08): Google Play takes no update without 16 KB pages from 1 February
+    2027, so a build that is not ready for them stops the release."""
+
+    def checked(self, align, zip_ok=True, libs=("libapp.so",)):
+        import tempfile
+        import zipfile
+        head = bytearray(64)
+        head[:6] = b"\x7fELF\x02\x01"
+        struct.pack_into("<Q", head, 32, 64)  # the program headers start right after this header
+        struct.pack_into("<HH", head, 54, 56, 1)
+        load = struct.pack("<IIQQQQQQ", 1, 5, 0, 0, 0, 0, 0, align)
+        saved = rc.run, rc.build_tool, list(rc.results)
+        try:
+            rc.run = lambda cmd, *a, **k: (0, "") if zip_ok else (1, "  123 lib/arm64-v8a/libapp.so (BAD - 1)")
+            rc.build_tool = lambda name: name
+            rc.results.clear()
+            with tempfile.TemporaryDirectory() as d:
+                apk = os.path.join(d, "a.apk")
+                with zipfile.ZipFile(apk, "w") as z:
+                    z.writestr("classes.dex", b"")
+                    for n in libs:
+                        z.writestr("lib/arm64-v8a/" + n, bytes(head) + load)
+                rc.check_16k(apk)
+            return [lvl for _, lvl, _ in rc.results]
+        finally:
+            rc.run, rc.build_tool = saved[:2]
+            rc.results[:] = saved[2]
+
+    def test_a_ready_build_passes(self):
+        self.assertEqual(self.checked(16384), ["PASS", "PASS"])
+
+    def test_each_kind_of_not_ready_stops_the_release(self):
+        self.assertEqual(self.checked(4096), ["PASS", "FAIL"])
+        self.assertEqual(self.checked(16384, zip_ok=False), ["FAIL", "PASS"])
+        self.assertEqual(self.checked(16384, libs=()), ["PASS", "FAIL"])
+
+
 class ForbiddenPermissionTests(unittest.TestCase):
     """0.56.1: Google Play blocked the closed test over USE_EXACT_ALARM (alarm-clock and calendar
     apps only). It must never come back: not in the APK, not approved, not declared by the phone app
