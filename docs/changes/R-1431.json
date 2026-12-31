@@ -57,8 +57,8 @@
       "evidence": "gymTabsStay.test.ts and gymPageDrawn.test.ts (the page drawn for real): 5 of 7 red when the page does not keep the row and starts at 0 (tried 31 Dec 2026, 16:59), 7 of 7 green as built."
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Quick check 52920127223 green on d633c4cdd, app tests and types green on b540ab436 (52952281890). Open: the same on the commit of the landing."
+      "done": true,
+      "evidence": "Quick check with all app tests and types green on 737d44fdb (53025848977); it runs again on the commit of the landing before land/."
     },
     "G5_review": {
       "done": true,
@@ -79,8 +79,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Open: the phone runs of the landing."
+      "done": true,
+      "evidence": "Whole Android rounds of the app package, 31 Dec 2026: owner's phone settings 53009111586 (red only U727 and UK5, two tests that did not know the new year, TF-659, repaired d02e5545f) and default phone 53009045093 (red only group 9-uat-f after a PIN of the test stayed on the phone, TF-657, repaired and green in 53030166287; the same group is green on the owner's phone). The tabs stay under the title in the pictures of the Gym page (read, 1 Jan 2027). iPhone 53009454984 and 53027569334 (first screens, gym page, plan page, save to gallery) green. The landing robot runs the phones once more on the landing commit."
     },
     "G7_delivered": {
       "done": false,

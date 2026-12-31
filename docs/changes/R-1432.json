@@ -69,17 +69,17 @@
       "evidence": "progressFold.test.ts (4) and workoutLiftedHelp.test.ts (13), the bar and the page drawn for real; 6 older test files with the new words. 332 tests of 17 files green on 31 Dec 2026, 18:11."
     },
     "G4_build": {
-      "done": false,
-      "evidence": "Open: the quick check of check/profile-bar."
+      "done": true,
+      "evidence": "Quick check with all app tests and types green on 737d44fdb (53025848977); it runs again on the commit of the landing before land/."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Open: fresh-eyes review of the pictures.",
+      "done": true,
+      "evidence": "Fresh reader of the pictures, 1 Jan 2027: the arrow of the bar looked like \"opens a new page\", repaired (points down and up); \"Total kg lifted\" was understood from the list alone. openspec/changes/profile-bar-and-total-kg/verify.md, 5.4.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "Open: the phone run of task 5.2."
+      "done": true,
+      "evidence": "Whole Android rounds of the app package, 31 Dec 2026: owner's phone settings 53009111586 (red only U727 and UK5, two tests that did not know the new year, TF-659, repaired d02e5545f) and default phone 53009045093 (red only group 9-uat-f after a PIN of the test stayed on the phone, TF-657, repaired and green in 53030166287; the same group is green on the owner's phone). Pictures of the bar, the list, the page of a workout and the orange card read, the numbers agree (verify.md, 5.2). iPhone 53009454984 and 53027569334 (first screens, gym page, plan page, save to gallery) green. The landing robot runs the phones once more on the landing commit."
     },
     "G7_delivered": {
       "done": false,
