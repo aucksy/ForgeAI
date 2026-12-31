@@ -7,6 +7,7 @@
  *
  * Nothing here throws, and no log line holds the code or the sign-in token.
  */
+import { fetchWithTimeout } from '@/lib/fetchTimeout';
 import { onIphone } from '@/lib/onIphone';
 
 import { getStoredAccount } from './accountMeta';
@@ -73,15 +74,12 @@ interface Answer {
 
 /** One POST with her sign-in. Null = no answer in time. The limit also covers the reading of the body. */
 async function send(route: string, code: string, token: string, limitMs: number): Promise<Answer | null> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), limitMs);
   try {
-    const res = await fetch(`${ACCOUNT_API}/${route}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ code }),
-      signal: ctrl.signal,
-    });
+    const res = await fetchWithTimeout(
+      `${ACCOUNT_API}/${route}`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ code }) },
+      limitMs,
+    );
     const text = await res.text();
     let body: unknown = null;
     try {
@@ -94,8 +92,6 @@ async function send(route: string, code: string, token: string, limitMs: number)
     // Never the error's own words: they can hold the request.
     console.warn(`[account] ${route}: no answer (${e instanceof Error ? e.name : 'unknown'})`);
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

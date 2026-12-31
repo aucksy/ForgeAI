@@ -22,10 +22,7 @@ appId: com.mettleup.app
     timeout: 60000
 # 1. The delete question.
 - openLink: "mettleup://qa-backup?lost=1&way=apple"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow: ios-sub-open-prompt-quiet.yaml
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -57,16 +54,16 @@ appId: com.mettleup.app
     timeout: 10000
 # 2. The review code box. Find my gym counts her as signed in: the made-up account above.
 - openLink: "mettleup://qa-plan?find=review"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Backup and restore$"
 # inside-ok: only the look of the code box; ios-gym-tab-join.yaml walks the real start of Find my gym
 - openLink: "mettleup://find-gym"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "find-gym-phone"
 # in-view: the number box is the first field of Find my gym as it opens
 - extendedWaitUntil:
     visible:
@@ -77,6 +74,11 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876500101"
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876500101"
 # in-view: the bar stands on the number pad, in front of the page
 - tapOn:
     id: "pad-done-done-bar-find-gym"
@@ -140,12 +142,6 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1283-04-verifying-${TAG}
 # The made-up check and the made-up account go off.
 - openLink: "mettleup://qa-plan?find=off"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow: ios-sub-open-prompt-quiet.yaml
 - openLink: "mettleup://qa-backup?lost=0"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow: ios-sub-open-prompt-quiet.yaml

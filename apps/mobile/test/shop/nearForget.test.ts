@@ -52,7 +52,7 @@ vi.mock('@/db', () => ({
 vi.mock('@/cloud/client', () => ({ getSupabase: () => ({ auth: { getSession: async () => ({ data: { session: null }, error: null }) } }) }));
 vi.mock('@/cloud/forgetSession', () => ({ forgetSession: async (alsoHere?: () => Promise<void>) => void (await alsoHere?.()) }));
 vi.mock('@/cloud/copyLocal', () => ({ clearCopyTables: async () => undefined, wakeWaitingCopies: async () => undefined }));
-vi.mock('@/cloud/copySync', () => ({ haltCopyAndWait: async () => true, setCopyPaused: () => undefined, stopWatchingCloudCopy: () => undefined, watchCloudCopy: () => undefined }));
+vi.mock('@/cloud/copySync', () => ({ copySitting: async () => null, haltCopyAndWait: async () => true, setCopyPaused: () => undefined, stopWatchingCloudCopy: () => undefined, watchCloudCopy: () => undefined }));
 vi.mock('@/cloud/copyApi', () => ({ apiAccountDelete: async () => h.deleted, apiAccountState: async () => ({ ok: false }) }));
 vi.mock('@/cloud/config', () => ({ isAccountBuild: () => true, isCloudConfigured: () => true }));
 vi.mock('@/cloud/drive', () => ({ forgetDriveConfigure: () => undefined }));
@@ -131,7 +131,7 @@ describe('what check-in by location kept goes with the gym link (3.9)', () => {
   });
   it('"Delete my account": after the sign-out, and nobody owns the gym link that stays', async () => {
     await setStoredAccount({ userId: 'acc-1' } as never);
-    expect(await deleteAccount()).toBe('deleted');
+    expect(await deleteAccount()).toEqual({ what: 'deleted', appleLeft: false });
     expect(h.calls).toEqual([{ how: { nobody: true }, key: 'key-1', account: null }]);
   });
   it('the server did not delete the account: nothing is cleared', async () => {
@@ -141,7 +141,7 @@ describe('what check-in by location kept goes with the gym link (3.9)', () => {
   });
   it('a clearing that breaks stops none of them', async () => {
     h.breaks = true;
-    expect(await deleteAccount()).toBe('deleted');
+    expect(await deleteAccount()).toEqual({ what: 'deleted', appleLeft: false });
     expect(await eraseDeviceData()).not.toContain('gym-shop');
     useGymShop.getState().setLink(LINK);
     await leaveGym();
