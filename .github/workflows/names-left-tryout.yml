@@ -1,0 +1,41 @@
+name: Names after leaving (try-out)
+# Only on try/names-left-db, never landed. R-1427: a person who left the gym the way the app does it gets none of the three answers.
+on:
+  push:
+    branches: ['try/names-left-db']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: All three are refused, and the test sees it when the key is not changed
+        shell: bash
+        run: |
+          F=supabase/tests/0225_names_for_verified.sql
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f $F > /tmp/good.txt 2>&1 || true
+          echo "== as it is"; grep RESULT /tmp/good.txt
+          cat > /tmp/break.sql <<'SQL'
+          do $$
+          declare d text := replace(pg_get_functiondef('public.member_leave(text)'::regprocedure), chr(13), '');
+                  had text := 'key_hash = public._hash_key(public._new_key()), ';
+          begin
+            if position(had in d) = 0 then raise exception 'the line was not found'; end if;
+            execute replace(d, had, '');
+          end $$;
+          SQL
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/break.sql
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f $F > /tmp/broken.txt 2>&1 || true
+          echo "== broken on purpose: the old key still works"; grep RESULT /tmp/broken.txt
+          grep -q "RESULT PASS (26 checks)" /tmp/good.txt
+          grep -q "RESULT FAIL: 6leftboard" /tmp/broken.txt
