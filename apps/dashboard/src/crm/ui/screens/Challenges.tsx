@@ -609,6 +609,11 @@ function Winners({
       setBusy(null);
     }
   };
+  // A skip is final on the server, and the button stands next to Give: ask first.
+  const skip = (h: Hitter) => {
+    if (busy !== null || !window.confirm(t('Skip {name}? This member gets no free days for this challenge, and you cannot change it here later.', { name: h.name }))) return;
+    void confirm([h], false, h.memberId);
+  };
   /**
    * F673: Give. The records are read again first: when a winner got days by hand since the challenge began, the owner is
    * asked if these were the reward, so nobody gets them two times. When they can not be read, nothing is given.
@@ -660,7 +665,9 @@ function Winners({
       <p style={{ ...quiet, color: color.ink, fontWeight: 700 }}>{reachedWords(c)}</p>
       {c.hitters.length > 0 && (
         <>
-          <p style={{ ...small, marginTop: space.xs }}>{countedWords(c.measure)}</p>
+          {(c.status !== 'ended' || c.hitters.some((h) => needsConfirm(h) || canGiveNow(h) || needsHand(h))) && (
+            <p style={{ ...small, marginTop: space.xs }}>{countedWords(c.measure)}</p>
+          )}
           <ul aria-label={t('Members who reached the goal of {title}', { title: c.title })} style={{ margin: `${space.sm}px 0 0`, padding: 0, listStyle: 'none', display: 'grid', gap: c.hitters.some((h) => canEdit && h.reward) ? space.lg : space.xs }}>
             {c.hitters.map((h) => {
               const ask = canEdit && needsConfirm(h);
@@ -709,7 +716,7 @@ function Winners({
                       >
                         {busy === h.memberId ? t('Saving…') : giveLabel(h.reward.days)}
                       </Button>
-                      <Button variant="ghost" needsInternet disabled={busy !== null} onClick={() => void confirm([h], false, h.memberId)} ariaLabel={`${t('Skip')}: ${h.name}`}>
+                      <Button variant="ghost" needsInternet disabled={busy !== null} onClick={() => skip(h)} ariaLabel={`${t('Skip')}: ${h.name}`}>
                         {t('Skip')}
                       </Button>
                     </span>
@@ -718,9 +725,10 @@ function Winners({
               );
             })}
           </ul>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.md }}>
+          {/* For the whole list: away from the last winner's own Give, and not in its colour. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg, paddingTop: space.md, borderTop: `1px solid ${color.border}` }}>
             {waiting.length > 1 && (
-              <Button data-testid="prize-give-all" needsInternet disabled={busy !== null} onClick={() => void give(waiting, null)}>
+              <Button data-testid="prize-give-all" variant="ghost" needsInternet disabled={busy !== null} onClick={() => void give(waiting, null)}>
                 {busy === 'all' ? t('Saving…') : giveAllLabel(waiting.length)}
               </Button>
             )}

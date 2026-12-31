@@ -108,3 +108,10 @@ The reader said: the owner can replace the challenge and give the days without h
 10. One problem at a time stands above the form, as in every other form.
 11. "Turn on from 26 Nov" of a ready challenge: the owner picks that day alone, nothing is moved for them. "0 to 60" was the picture of a server of before.
 12. Before noon the text says that the list is not final and when to come back.
+
+### Second look of the same reader (17:47, pictures of round 5): NOT PASS, repaired
+- "Skip" stands next to "Give", and a skip is final on the server. The panel asks first now, with the name of the member; "Cancel" changes nothing.
+- "Give all 3 their free days" stood close under the last winner's own Give, in the same colour. A line and more space stand between them, and it is an outlined button.
+- "Give by hand" and "you can give it here" seemed to say opposite things. The line says "Or wait until this member renews" now.
+- The advice about a surprising number is gone when nobody waits any more.
+- Left as it is: the leaderboard under the winner in the picture before noon is empty only on the pretend server.

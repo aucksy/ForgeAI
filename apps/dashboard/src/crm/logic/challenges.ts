@@ -605,7 +605,7 @@ export function needsHand(h: Pick<Hitter, 'reward'>): boolean {
 export function renewHint(h: Pick<Hitter, 'reward'>): string | null {
   const r = h.reward;
   return r && needsHand(h) && r.reason === 'no_plan' && r.can === 'no_plan'
-    ? t('When this member renews, you can give {prize} here with one tap.', { prize: prizeWords(r.days).toLowerCase() })
+    ? t('Or wait until this member renews. Then you can give {prize} here with one tap.', { prize: prizeWords(r.days).toLowerCase() })
     : null;
 }
 

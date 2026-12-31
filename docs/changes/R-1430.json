@@ -169,6 +169,30 @@
           "what": "Before noon the list can look final",
           "status": "not_a_problem",
           "why": "The text says that it is not final and when to come back"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Skip is final, stands next to Give and did not ask",
+          "status": "fixed",
+          "fix": "The panel asks first, with the name of the member"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Give all stood close under the last winner's own Give, in the same colour",
+          "status": "fixed",
+          "fix": "A line, more space and an outlined button"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Give by hand and the line about a renewal seemed to say opposite things",
+          "status": "fixed",
+          "fix": "Or wait until this member renews"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The advice about a surprising number stood on a list where all is done",
+          "status": "fixed",
+          "fix": "It shows only while somebody waits or the challenge runs"
         }
       ]
     },

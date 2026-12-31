@@ -125,7 +125,18 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
   await expect(line(page, 'Karan Malhotra')).toContainText('7 free days given by hand.', { timeout: 15_000 });
   expect(st.marked).toEqual([['app-reg-2', false]]);
 
-  await main(page).getByRole('button', { name: 'Skip: Sneha Kulkarni', exact: true }).click();
+  // A skip is final, so it asks first; "Cancel" changes nothing.
+  const skipped = [];
+  const answer = (d) => {
+    skipped.push(d.message());
+    void (skipped.length === 1 ? d.dismiss() : d.accept());
+  };
+  page.on('dialog', answer);
+  const skip = main(page).getByRole('button', { name: 'Skip: Sneha Kulkarni', exact: true });
+  await skip.click();
+  await expect.poll(() => skipped).toEqual(['Skip Sneha Kulkarni? This member gets no free days for this challenge, and you cannot change it here later.']);
+  expect(st.confirmed).toEqual([['app-reg-1', true]]);
+  await skip.click();
   // Nobody waits: the card is gone, and the challenge is under "Past challenges".
   await expect(check(page)).toHaveCount(0, { timeout: 15_000 });
   expect(st.confirmed).toEqual([['app-reg-1', true], ['app-reg-3', false]]);
@@ -133,6 +144,7 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
   await see(past);
   await past.locator('summary').click();
   await expect(past).toContainText('Skipped');
+  await expect(past).not.toContainText('Check a surprising number'); // nothing left to give
   await expect(past).toContainText('They got a message in the app. Members whose days were given by hand got no message.');
   await shot(page, 'past-phone-dark', past);
 
@@ -182,8 +194,8 @@ test('a winner who renewed after the end can get the days now; one who did not s
   await see(check(page), { timeout: 15_000 });
   await expect(line(page, 'Aditi Rao')).toContainText('This member can get the 7 free days now. Tap Give.');
   await expect(line(page, 'Sunita Patil')).toContainText('Give by hand: 7 free days. No active membership.');
-  await expect(line(page, 'Sunita Patil')).toContainText('When this member renews, you can give 7 free days here with one tap.');
-  await expect(line(page, 'Aditi Rao')).not.toContainText('When this member renews');
+  await expect(line(page, 'Sunita Patil')).toContainText('Or wait until this member renews. Then you can give 7 free days here with one tap.');
+  await expect(line(page, 'Aditi Rao')).not.toContainText('Or wait until this member renews');
   await expect(give(page, 'Sunita Patil')).toHaveCount(0);
   await see(line(page, 'Sunita Patil').getByTestId('prize-mark-given'));
   await shot(page, 'renewed-phone-dark', line(page, 'Aditi Rao'));

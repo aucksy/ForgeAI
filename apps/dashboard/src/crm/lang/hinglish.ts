@@ -885,7 +885,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{n} reached the goal': '{n} goal tak pahunche',
   '{n} waiting for the owner': '{n} owner ke intezaar mein',
   '{n} waiting for you': '{n} aapke intezaar mein',
-  'When this member renews, you can give {prize} here with one tap.': 'Jab yeh member renew kare, tab aap yahan ek tap se {prize} de sakte hain.',
+  'Or wait until this member renews. Then you can give {prize} here with one tap.': 'Ya is member ke renew karne tak ruko. Phir aap yahan ek tap se {prize} de sakte hain.',
+  'Skip {name}? This member gets no free days for this challenge, and you cannot change it here later.':
+    '{name} ko skip karein? Is member ko is challenge ke free din nahi milenge, aur aap ise yahan baad mein badal nahi sakte.',
   'The last day is {day}.': 'Aakhri din {day} hai.',
   '{n} to give by hand': '{n} ko haath se dena hai',
   'To give the {prize}: open the member and tap Freeze / extra days.': '{prize} dene ke liye: member kholo aur Freeze / extra days dabao.',

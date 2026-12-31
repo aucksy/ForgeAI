@@ -199,6 +199,12 @@ A winner who could not get the days SHALL be given them later with one tap.
 ### Requirement: Days by hand are asked about
 The panel SHALL ask before Give when the member got free days by hand since the first day of the challenge.
 
+#### Scenario: A skip asks first
+- GIVEN a winner who waits for the owner
+- WHEN the owner taps "Skip" and then "Cancel" in the question
+- THEN nothing changes and the winner still waits
+- AND only "OK" in the question skips the winner, because a skip is final
+
 #### Scenario: it was the reward
 - WHEN the owner answers "Yes, it is done"
 - THEN no day is added, the line says "7 free days given by hand.", and "Undo" brings it back

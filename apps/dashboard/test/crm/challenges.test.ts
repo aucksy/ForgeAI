@@ -413,7 +413,7 @@ describe('F143: free days given out by themselves (0047)', () => {
     });
 
     it('no membership: the owner reads what to do next, and an older server says nothing new', () => {
-      expect(renewHint(h('F', still))).toBe('When this member renews, you can give 7 free days here with one tap.');
+      expect(renewHint(h('F', still))).toBe('Or wait until this member renews. Then you can give 7 free days here with one tap.');
       expect([renewHint(h('E', again)), renewHint(h('B', noPlan)), renewHint(h('P', pass)), renewHint(h('H', byHand))]).toEqual([null, null, null, null]);
     });
 
