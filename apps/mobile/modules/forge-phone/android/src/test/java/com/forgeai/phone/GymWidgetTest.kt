@@ -75,12 +75,14 @@ class GymWidgetTest {
     assertEquals("forgeai://scan", v.opens(R.id.forge_gym_action))
   }
 
-  @Test fun no_reading_yet_says_so_and_opens_the_gym_tab() {
+  @Test fun no_reading_yet_says_so_and_opens_the_gym_tab_and_check_in_opens_the_camera() {
     wrote(JSONObject().put("name", "Iron Den").put("word", "").put("line", "").put("at", 0L))
     val v = drawn()
     assertEquals("Not known yet", v.says(R.id.forge_gym_word))
     assertEquals("It shows here as soon as we know", v.says(R.id.forge_gym_line))
     assertEquals("forgeai://shop", v.opens(R.id.forge_gym_root))
+    assertEquals("Check in", v.says(R.id.forge_gym_action))
+    assertEquals("forgeai://scan", v.opens(R.id.forge_gym_action))
   }
 
   /** A launcher keeps the view and only fills it again: the old tap of "Check in" must not stay under "Join your gym". */
