@@ -75,7 +75,8 @@ test('J37 workout offer: the owner starts it, a member reaches 10, the desk give
   await see(job.or(more).first(), { timeout: 15_000 });
   if (!(await job.isVisible())) await more.click();
   await expect(job).toContainText('1 reward to give', { timeout: 15_000 });
-  await job.getByRole('button', { name: 'Give' }).click();
+  await expect(job).toContainText('Give');
+  await job.click(); // the whole line is one button
   await see(row, { timeout: 15_000 });
 
   // ---- One tap gives the days.
