@@ -11,10 +11,14 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 8000
     optional: true
+# TF-653: a bar that stands behind the title "Profile" counts as visible for the tool, and a tap there hits the title. So the
+# bar must stand under the buttons of the title; when it does not, the look goes up.
 - runFlow:
     when:
       notVisible:
         id: "profile-progress-bar"
+        below:
+          id: "profile-button"
     commands:
       - scrollUntilVisible:
           element:
