@@ -6,8 +6,8 @@
  *  - A fresh first answer replaces the kept posts whole: what is hidden, blocked or deleted is gone here too. An older page lives
  *    only in the open page (`older`) and is never saved.
  *  - Another gym, leaving, under 18, an erase and the deletion of the account empty everything, the photos too (`forgetFeed`).
- *    A switch-off (`switchedOff`) keeps three things: `offWaiting` (else a switch-off without internet never reaches the server),
- *    `visited`, and `kept` (else a hidden workout would count again after the switch is on again).
+ *    A switch-off (`switchedOff`) keeps: `offWaiting` (else a switch-off without internet never reaches the server), `visited`,
+ *    `kept` (else a hidden workout would count again after the switch is on again), and the reports that wait to be sent.
  *  - `epoch` goes up each time the feed is emptied or switched: an answer to an older question changes nothing.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,6 +16,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { addFeedPage, gonePost, putFeedAnswer, withLikes } from './feedAnswer';
 import { feedFaces } from './feedFaces';
+import { cleanSelf, NO_SELF, selfAfterOff, type FeedSelf } from './feedSelf';
 import { FEED_PAGE, type FeedAnswer, type FeedList, type FeedNotice, type FeedOnAnswer, type FeedPersonAnswer, type FeedReport, type FeedState } from './feedTypes';
 import type { OwnNumbers, Ranking, RankPair } from './ranking';
 
@@ -94,7 +95,8 @@ export interface FeedBlob {
   clock: number;
   /** The member switched off, and the server has not heard it. */
   offWaiting: boolean;
-  draft: { photo: boolean };
+  /** What the server must still hear about the own card. */
+  self: FeedSelf;
   /** The own place of the newest first answer; undefined = not known. */
   rank?: RankPair | null;
   /** The own numbers that it was asked with. */
@@ -103,7 +105,7 @@ export interface FeedBlob {
 
 export const EMPTY_FEED: FeedBlob = {
   gymId: null, on: null, state: null, answerAt: null, list: null, count: 0, name: null, branch: null, gym: null, onAt: null, notices: [], visited: false,
-  likes: {}, outbox: [], posted: {}, kept: [], hiddenPosts: {}, reports: [], reported: [], baseSent: null, clock: 0, offWaiting: false, draft: { photo: true }, rank: undefined, ownSent: null,
+  likes: {}, outbox: [], posted: {}, kept: [], hiddenPosts: {}, reports: [], reported: [], baseSent: null, clock: 0, offWaiting: false, self: NO_SELF, rank: undefined, ownSent: null,
 };
 
 export interface FeedStore extends FeedBlob {
@@ -151,7 +153,7 @@ export function keptWith(kept: readonly string[], ids: readonly string[]): strin
 /** What is left of the feed after the switch went off. The switch card still says who would share, and how many do. */
 export function afterSwitchOff(s: FeedBlob, offWaiting: boolean): FeedBlob {
   const count = Math.max(0, s.on === true ? s.count - 1 : s.count);
-  return { ...EMPTY_FEED, gymId: s.gymId, on: false, state: 'off', gym: s.gym, count, name: s.name, branch: s.branch, clock: s.clock, visited: s.visited, kept: s.kept, offWaiting };
+  return { ...EMPTY_FEED, gymId: s.gymId, on: false, state: 'off', gym: s.gym, count, name: s.name, branch: s.branch, clock: s.clock, visited: s.visited, kept: s.kept, reports: s.reports, reported: s.reported, offWaiting, self: selfAfterOff(s) };
 }
 
 /**
@@ -185,7 +187,7 @@ export interface AnswerFacts {
 export function withAnswer(s: FeedBlob, a: FeedAnswer, f: AnswerFacts): FeedBlob {
   // The member switched off and the server has not heard it: no answer opens the feed again.
   if (s.offWaiting) return s;
-  if (a.state === 'off') return { ...afterSwitchOff(s, false), answerAt: f.at, gym: a.gym, count: a.count, name: a.name, branch: a.branch, draft: s.draft };
+  if (a.state === 'off') return { ...afterSwitchOff(s, false), answerAt: f.at, gym: a.gym, count: a.count, name: a.name, branch: a.branch };
   if (a.state !== 'on') {
     // Closed: nobody's posts stay here. The switch, and what waits to be sent, stay as they are.
     return { ...s, state: a.state, answerAt: f.at, gym: a.gym, list: null, rank: undefined, ownSent: null };
@@ -209,6 +211,8 @@ export function withAnswer(s: FeedBlob, a: FeedAnswer, f: AnswerFacts): FeedBlob
     // What this phone knows itself is more exact than `mine`.
     posted: { ...minePosted(a, f.dayOf ?? new Map(), f.at), ...Object.fromEntries(fresh) },
     kept: a.mine ? keptWith(s.kept, a.mine.kept) : s.kept,
+    // Switched on just now, here or on another phone: the answer says it all.
+    self: s.on === false ? NO_SELF : s.self,
   };
 }
 
@@ -266,7 +270,7 @@ export function cleanFeedBlob(raw: unknown): FeedBlob {
     baseSent: text(r.baseSent),
     clock: n(r.clock) ?? 0,
     offWaiting: r.offWaiting === true,
-    draft: { photo: !isObj(r.draft) || r.draft.photo !== false },
+    self: cleanSelf(r.self),
     rank: Array.isArray(r.rank) || r.rank === null ? r.rank : undefined,
     ownSent: own,
   };
@@ -311,6 +315,7 @@ export async function takeAnswer(a: FeedAnswer, epoch: number, facts: AnswerFact
   const next = withAnswer(toBlob(s), a, facts);
   const { asked } = facts;
   if (asked != null) for (const x of s.settled) if (x.at >= asked) next.list = withLikes(next.list, x.likes);
+  if (asked != null && next.list && s.list && s.self.at >= asked) next.list = { ...next.list, me: s.list.me };
   // Off or closed: a question that is still out may not open the feed again.
   useFeedStore.setState({ ...next, older: null, askedAt: asked ?? 0, ...(a.state === 'on' ? {} : { ...PAGE_ONLY, epoch: epoch + 1 }) });
   if (a.state !== 'on') await feedFaces.empty();

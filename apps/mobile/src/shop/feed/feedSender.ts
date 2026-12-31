@@ -15,6 +15,7 @@ import { addDays, toISO } from '@/lib/date';
 import { GymJobStopped } from '../gymJobStopped';
 import type { FeedCall, FeedOnSend, FeedQuestion, FeedSend, FeedSendItem } from './feedApi';
 import { afterClosed, afterSend, baseNow, buildSend, FEED_SEND_MAX, queued, sumText, takesAway, waitingPosts, type OwnHistory, type OwnWorkout } from './feedOutbox';
+import { NO_SELF } from './feedSelf';
 import { afterLikes, FEED_LIKES_MAX, feedForGym, switchedOff, takeAnswer, useFeedStore, type FeedBlob, type FeedOut, type FeedStore } from './feedStore';
 import { feedItemFrom } from './feedText';
 import type { FeedAnswer, FeedSendAnswer } from './feedTypes';
@@ -309,7 +310,7 @@ export function createFeedSender(deps: FeedDeps) {
       return S().offWaiting ? 'waits' : 'off';
     },
     /** The switch goes on. `post` = the workout of the preview; it is the first post. */
-    turnOn: (me: { terms: string; photo: string | null; line: string | null; post: string | null }): Promise<FeedSwitched> =>
+    turnOn: (me: { terms: string; photo: string | null; line: string | null; post: string | null; /** "Show my photo". */ show: boolean }): Promise<FeedSwitched> =>
       alone(async () => {
         try {
           const gym = await ready();
@@ -324,7 +325,7 @@ export function createFeedSender(deps: FeedDeps) {
           const first = w && w.post.day >= addDays(day, -7) ? feedItemFrom(w.post) : null;
           const without = new Set([...kept, ...(first ? [first.id] : [])]);
           const base = baseText(history.lifted, without, day);
-          const send: FeedOnSend = {
+          let send: FeedOnSend = {
             terms: me.terms,
             photo: me.photo,
             line: me.line,
@@ -336,12 +337,17 @@ export function createFeedSender(deps: FeedDeps) {
           if (S().epoch !== epoch || S().kept !== kept || deps.termsWait()) return 'failed';
           const at = deps.now();
           let r = await deps.on(gym.key, send);
-          // A bio that the word filter refuses never stops the switch.
-          if (!r.ok && r.why === 'LINE') r = await deps.on(gym.key, { ...send, line: null });
+          let refused = false;
+          // A bio that the word filter refuses, or a photo that the server does not take, never stops the switch.
+          for (let i = 0; i < 2 && !r.ok && (r.why === 'LINE' || r.why === 'PHOTO'); i += 1) {
+            if (r.why === 'LINE') refused = true;
+            send = { ...send, ...(r.why === 'LINE' ? { line: null } : { photo: null }) };
+            r = await deps.on(gym.key, send);
+          }
           if (!r.ok || r.data.state !== 'on' || !(await takeAnswer(r.data, epoch, { at: deps.now() }))) return 'failed';
           const a = r.data;
           const own = first ? a.posts.find((p) => p.person === a.me.person) : undefined;
-          put({ onAt: at, baseSent: base, posted: first && own ? { [first.id]: { showAt: own.showAt, at } } : {} });
+          put({ self: { ...NO_SELF, refused, show: me.show && a.me.photoV == null ? true : null }, onAt: at, baseSent: base, posted: first && own ? { [first.id]: { showAt: own.showAt, at } } : {} });
           return 'on';
         } catch (e) {
           if (!(e instanceof GymJobStopped)) console.warn('[feed] the switch did not go on', e);

@@ -28,9 +28,11 @@ import { SettingsPage } from '@/components/settings/SettingsPage';
 import { ToggleRow } from '@/components/settings/SettingRow';
 import { GhostButton, GlassCard } from '@/components/ui';
 import { BOARD_WORDS } from '@/shop/boardWords';
+import { askFeed } from '@/shop/feed/feedLive';
 import { useFeedNow } from '@/shop/feed/feedNow';
 import { hasShareRows, ShareRows } from '@/shop/feed/FeedSettings';
 import { offNoteRead, turnFeedOff, turnFeedOn } from '@/shop/feed/feedSwitch';
+import { useFeedStore } from '@/shop/feed/feedStore';
 import { useFeedShown } from '@/shop/feed/useFeedAsk';
 import { useGymShop } from '@/shop/gymStore';
 import { MATE_WORDS } from '@/shop/mateProfile';
@@ -50,7 +52,11 @@ export default function GymSeesPage() {
   const live = useBoardLive(link);
   // F153: the one switch for Feed and the ranking stands in place of the two switches below.
   // Opened before the Gym tab: the kept feed is read here too, so the switch is the same everywhere.
-  useFeedShown();
+  const feedRead = useFeedShown();
+  // Feed was never opened on this phone: the server is asked one time. Until its answer the page is as without a feed.
+  useEffect(() => {
+    if (feedRead && useFeedStore.getState().state == null) void askFeed(false);
+  }, [feedRead]);
   const feed = useFeedNow((s) => s.view);
   const shares = hasShareRows(feed);
   const matesLive = useMatesLive(link);

@@ -32,6 +32,7 @@ import { tell } from '@/lib/tell';
 import { checkName, NAME_MAX } from '@/onboarding/form';
 import { useDashboard } from '@/store/dashboardStore';
 import { useFeedNow } from '@/shop/feed/feedNow';
+import { useFeedStore } from '@/shop/feed/feedStore';
 import { FEED_WORDS } from '@/shop/feed/feedWords';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -48,6 +49,11 @@ import {
 import { BubbleRoom } from '@/components/BubbleRoom';
 
 type Field = 'name' | 'bio' | 'link';
+
+/** F153: gym mates see the photo and the bio while the member shares; the feed decides what goes. Nobody waits for it. */
+function tellFeed(what: 'photo' | 'line'): void {
+  void import('@/shop/feed/feedSync').then((m) => m.feedSync.profileChanged(what)).catch((e: unknown) => console.warn('[feed] a change of the profile was not noted', e));
+}
 
 // Read when drawn: gym branding repaints the tokens.
 const inputStyle = () => ({
@@ -107,6 +113,8 @@ export default function EditProfileScreen() {
   const [bio, setBio] = useState('');
   // F153: only while the member shares in the Gym feed.
   const feedOn = useFeedNow((f) => f.view?.kind === 'on');
+  // The word filter did not take the bio: the feed has none until it changes.
+  const bioRefused = useFeedStore((f) => f.self.refused);
   const [link, setLink] = useState('');
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [saved, setSaved] = useState(false);
@@ -200,7 +208,9 @@ export default function EditProfileScreen() {
     useCallback(() => {
       keepPendingProfilePhoto()
         .then((uri) => {
-          if (uri) setPhoto(uri);
+          if (!uri) return;
+          setPhoto(uri);
+          tellFeed('photo');
         })
         .catch((e: unknown) => reportCaught('profile/pending-photo', e));
     }, []),
@@ -232,6 +242,7 @@ export default function EditProfileScreen() {
         if (b === stored.current.bio) return;
         await setProfileExtras({ bio: b });
         stored.current.bio = b;
+        tellFeed('line');
       } else {
         const l = cleanLink(v.link);
         if (l.error) {
@@ -310,6 +321,7 @@ export default function EditProfileScreen() {
         if (uri) setPhoto(uri);
         else return;
       }
+      tellFeed('photo');
       showSaved();
     } catch (e) {
       if (e instanceof Error && e.message === 'camera-denied') {
@@ -362,7 +374,9 @@ export default function EditProfileScreen() {
               {saved ? 'Saved' : detailsFailed ? '' : 'Changes save as you type.'}
             </Text>
             {feedOn ? (
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{FEED_WORDS.settings.profileLine}</Text>
+              <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: bioRefused ? color.criticalText : color.inkMuted }}>
+                {bioRefused ? FEED_WORDS.settings.lineRefused : FEED_WORDS.settings.profileLine}
+              </Text>
             ) : null}
           </View>
 

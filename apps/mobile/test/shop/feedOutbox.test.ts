@@ -342,7 +342,7 @@ describe('the numbers', () => {
 });
 
 describe('off and on', () => {
-  const me = { terms: '2026-12-28', photo: null, line: 'Bio', post: null };
+  const me = { terms: '2026-12-28', photo: null, line: 'Bio', post: null, show: true };
   it('off without internet: gone here at once, told at the next start, one time', async () => {
     await save('a'); online = false;
     expect(await sync.turnOff()).toBe('waits');

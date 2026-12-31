@@ -12,7 +12,7 @@ import { termsPaused, under18Held } from '../termsReask';
 import { askAfresh, freshPreview, setSwitch, switchBusy } from './feedLive';
 import { useFeedNow } from './feedNow';
 import { useFeedStore } from './feedStore';
-import { feedSync } from './feedSync';
+import { feedSync, ownCard, smallPhoto } from './feedSync';
 
 /** May the switch go on? `asked` = the page of the new terms opened. */
 async function termsFirst(): Promise<'agreed' | 'asked' | 'unknown'> {
@@ -24,36 +24,39 @@ async function termsFirst(): Promise<'agreed' | 'asked' | 'unknown'> {
   return termsPageUp() ? 'asked' : 'unknown';
 }
 
-async function bio(): Promise<string | null> {
+/** The bio, and the small picture when the photo may show. They never stop the switch. */
+async function card(show: boolean): Promise<{ photo: string | null; line: string | null }> {
   try {
-    const { getProfileExtras } = await import('@/tracker/db/profileExtras');
-    return (await getProfileExtras()).bio;
+    const { photoUri, bio } = await ownCard();
+    return { photo: show && photoUri ? await smallPhoto(photoUri) : null, line: bio };
   } catch (e) {
-    // It never stops the switch.
-    console.warn('[feed] the bio was not read', e);
-    return null;
+    console.warn('[feed] the photo and the bio were not read', e);
+    return { photo: null, line: null };
   }
 }
 
-async function turnOn(): Promise<'on' | 'asked' | 'failed'> {
+async function turnOn(show: boolean): Promise<'on' | 'asked' | 'failed'> {
   const terms = await termsFirst();
   if (terms !== 'agreed') return terms === 'asked' ? 'asked' : 'failed';
   if (under18Held()) return 'failed';
-  const [preview, line] = await Promise.all([freshPreview(), bio()]);
+  const preview = await freshPreview();
+  const own = await card(show);
   // A question that is still out was asked before this: its "off" must not come over the yes.
   useFeedStore.setState((s) => ({ epoch: s.epoch + 1 }));
-  // The photo comes with task 2.11.
-  return (await feedSync.turnOn({ terms: TERMS_AGREED_VERSION, photo: null, line, post: preview?.id ?? null })) === 'on' ? 'on' : 'failed';
+  return (await feedSync.turnOn({ terms: TERMS_AGREED_VERSION, ...own, show, post: preview?.id ?? null })) === 'on' ? 'on' : 'failed';
 }
 
-/** A tap on the switch while it is off. Never throws. */
-export async function turnFeedOn(): Promise<void> {
+/**
+ * A tap on the switch while it is off. `withPhoto`: "Show my photo" of the card; a place without that switch says nothing, and
+ * then a "no" from before stands. Never throws.
+ */
+export async function turnFeedOn(withPhoto?: boolean): Promise<void> {
   if (useFeedNow.getState().sample || switchBusy()) return;
   setSwitch({ busy: true, switchFailed: false, fault: null });
-  const { gymId } = useFeedStore.getState();
+  const { gymId, self } = useFeedStore.getState();
   let end: 'on' | 'asked' | 'failed' = 'failed';
   try {
-    end = await turnOn();
+    end = await turnOn(withPhoto ?? self.show !== false);
   } catch (e) {
     console.warn('[feed] the switch did not go on', e);
   }

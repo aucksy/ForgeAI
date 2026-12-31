@@ -37,20 +37,27 @@ export interface FeedSettingsProps {
   me: Pick<FeedMe, 'photoV' | 'likesPush'>;
   ranking?: boolean;
   onOff: () => void;
-  onPhoto: (show: boolean) => void;
-  onLikes: (tell: boolean) => void;
+  /** false = the server said no: the switch stands as before, and the card says so. */
+  onPhoto: (show: boolean) => void | Promise<boolean>;
+  onLikes: (tell: boolean) => void | Promise<boolean>;
   onBlocked: () => void;
 }
 
 export function FeedSettings({ me, ranking = true, onOff, onPhoto, onLikes, onBlocked }: FeedSettingsProps) {
   const [asking, setAsking] = useState(false);
+  const [failed, setFailed] = useState(false);
   const w = FEED_WORDS.settings;
+  const send = async (end: void | Promise<boolean>): Promise<void> => {
+    setFailed(false);
+    if ((await end) === false) setFailed(true);
+  };
   return (
     <View testID="feed-settings" collapsable={false}>
       <GlassCard style={{ backgroundColor: color.surface }}>
         <ToggleRow title={FEED_WORDS.share.title} caption={FEED_WORDS.share.caption} value onChange={(v) => setAsking(!v)} />
-        <ToggleRow title={w.showPhoto} value={me.photoV != null} onChange={onPhoto} divider />
-        <ToggleRow title={w.likes} value={me.likesPush} onChange={onLikes} divider />
+        <ToggleRow title={w.showPhoto} value={me.photoV != null} onChange={(v) => void send(onPhoto(v))} divider />
+        <ToggleRow title={w.likes} value={me.likesPush} onChange={(v) => void send(onLikes(v))} divider />
+        <InlineError message={failed ? w.failed : null} />
         <Pressable onPress={onBlocked} accessibilityRole="button" accessibilityLabel={w.blocked} style={{ minHeight: 48 }} testID="feed-settings-blocked">
           <SettingRow title={w.blocked} right={arrow()} divider />
         </Pressable>

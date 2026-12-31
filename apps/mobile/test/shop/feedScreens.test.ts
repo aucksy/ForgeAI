@@ -252,13 +252,13 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     expect(did).toEqual(['yes false']);
   });
 
-  it('no profile photo: no switch for it, and no photo goes', async () => {
+  it('no profile photo: no switch for it; one that is added later may show', async () => {
     const off = sample('first').view as Extract<FeedView, { kind: 'off' }>;
     const p = part({ ...off, photo: null });
     await p.tap('share-details');
     expect(all(p)).not.toContain('Show my photo');
     await p.tap(SWITCH);
-    expect(did).toEqual(['yes false']);
+    expect(did).toEqual(['yes true']);
   });
 
   it('while the server works it stands on and cannot be tapped; a fault puts it back and says it', async () => {

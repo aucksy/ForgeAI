@@ -52,6 +52,7 @@ export interface ShareSwitchCardProps {
   ranking: boolean;
   busy: boolean;
   failed: boolean;
+  /** "Show my photo"; also true without a photo: one that is added later may show. */
   onYes: (withPhoto: boolean) => void;
   onTerms: () => void;
 }
@@ -69,7 +70,7 @@ export function ShareSwitchCard({ gym, count, preview, around, photo, ranking, b
     <Card style={{ paddingVertical: space.sm }}>
       <View testID="share-switch" collapsable={false}>
         {/* While the server works the switch stands at its new place and cannot be tapped. */}
-        <ToggleRow title={w.title} caption={w.caption} value={busy} locked={busy} onChange={(v) => v && onYes(withPhoto)} />
+        <ToggleRow title={w.title} caption={w.caption} value={busy} locked={busy} onChange={(v) => v && onYes(photoOn)} />
       </View>
       <InlineError message={failed ? w.failed : null} />
       <Text style={{ ...small, paddingBottom: space.md }}>{sharingCount(count, gym)}</Text>

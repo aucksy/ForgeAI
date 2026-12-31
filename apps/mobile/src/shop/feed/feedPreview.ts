@@ -5,7 +5,7 @@
 import { getDb } from '@/db';
 import { addDays } from '@/lib/date';
 
-import { isImported, readOwnWorkout } from './feedSync';
+import { isImported, ownCard, readOwnWorkout } from './feedSync';
 import { feedItemFrom } from './feedText';
 import type { FeedPost } from './feedTypes';
 
@@ -17,6 +17,16 @@ export interface FeedPreview {
 
 /** No gym mate has this number: the member is not in the feed yet. */
 export const NOT_IN_FEED = -1;
+
+/** The profile photo for the switch card; null = none, and no switch for it. Never throws. */
+export async function previewPhoto(): Promise<string | null> {
+  try {
+    return (await ownCard()).photoUri;
+  } catch (e) {
+    console.warn('[feed] the own photo was not read', e);
+    return null;
+  }
+}
 
 /** The newest workout that may be the first post; null = none. */
 export async function readPreview(today: string, kept: readonly string[]): Promise<FeedPreview | null> {

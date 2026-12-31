@@ -359,7 +359,7 @@ describe('new terms wait', () => {
   it('the sender refuses too', async () => {
     await show('feed');
     setTermsPaused(true);
-    expect(await feedSync.turnOn({ terms: TERMS_AGREED_VERSION, photo: null, line: null, post: 'a' })).toBe('failed');
+    expect(await feedSync.turnOn({ terms: TERMS_AGREED_VERSION, photo: null, line: null, post: 'a', show: true })).toBe('failed');
     expect(sent('member_feed_on')).toHaveLength(0);
   });
 });
@@ -458,4 +458,24 @@ it('a new phone: the server says that the member shares, so all four are on and 
   await show('ranking', 'settings', 'gym sees');
   expect(all()).toEqual(same('on'));
   expect(sent('member_feed_on')).toHaveLength(0);
+});
+
+describe('"What my gym can see" on a phone that never opened Feed', () => {
+  it('asks the server one time: as today until the answer, then the switch', async () => {
+    const answer = hold('member_feed');
+    await show('gym sees');
+    expect(text('gym sees')).not.toContain(FEED_WORDS.share.title);
+    await answer();
+    expect(says('gym sees')).toBe('off');
+    await close();
+    await show('gym sees');
+    expect(sent('member_feed')).toHaveLength(1);
+  });
+
+  it('without internet it stays as today', async () => {
+    h.net = 'offline';
+    await show('gym sees');
+    expect(sent('member_feed')).toHaveLength(1);
+    expect(text('gym sees')).not.toContain(FEED_WORDS.share.title);
+  });
 });

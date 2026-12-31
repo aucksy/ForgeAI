@@ -271,6 +271,10 @@ export const FEED_WORDS = {
     row: 'Gym feed settings',
     rowCaption: 'Your photo, likes and blocked people',
     profileLine: 'Gym mates see your photo and bio.',
+    /** In its place when the word filter refused the bio. */
+    lineRefused: 'Please change this line. Gym mates will see it.',
+    /** A switch that the server did not take. */
+    failed: "Couldn't save this. Please try again.",
   },
   /** The question before the feed is turned off. */
   off: {

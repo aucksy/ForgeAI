@@ -8,8 +8,9 @@ import { useGymShop } from '../gymStore';
 import { boardFromDay } from '../leaderboard';
 import { sharedKg } from '../mateProfile';
 import { termsPaused, under18Held } from '../termsReask';
-import { apiFeed, apiFeedLike, apiFeedOff, apiFeedOn, apiFeedSend } from './feedApi';
+import { apiFeed, apiFeedLike, apiFeedMe, apiFeedOff, apiFeedOn, apiFeedSend } from './feedApi';
 import type { OwnHistory, OwnWorkout } from './feedOutbox';
+import { createFeedSelfSender } from './feedSelfSender';
 import { createFeedSender, type FeedOutcome } from './feedSender';
 import { useFeedStore } from './feedStore';
 import type { FeedWorkoutExercise } from './feedTypes';
@@ -129,7 +130,8 @@ const sender = createFeedSender({
   history: readOwnHistory,
   ask: apiFeed,
   on: apiFeedOn,
-  off: apiFeedOff,
+  // After the switch-off the server takes no report of this member any more: what waits goes first.
+  off: async (key) => ((await (await import('./feedSafety')).reportsFirst()) ? apiFeedOff(key) : { ok: false, why: 'offline' }),
   send: apiFeedSend,
   like: apiFeedLike,
   later: (fn, ms, what) => {
@@ -138,11 +140,38 @@ const sender = createFeedSender({
   },
 });
 
+/** The photo (its address) and the bio of Profile. Throws when they cannot be read. */
+export async function ownCard(): Promise<{ photoUri: string | null; bio: string | null }> {
+  const { photoUri, bio } = await (await import('@/tracker/db/profileExtras')).getProfileExtras();
+  return { photoUri, bio };
+}
+/** The small picture of a photo for the feed; null = none can be made. */
+export const smallPhoto = async (uri: string): Promise<string | null> => (await import('@/tracker/services/profilePhoto')).smallProfilePhoto(uri);
+
+const self = createFeedSelfSender({
+  now: () => Date.now(),
+  gym: feedGym,
+  isDemo: feedIsDemo,
+  under18: under18Held,
+  termsWait: termsPaused,
+  begin: beginGymJob,
+  profile: ownCard,
+  small: smallPhoto,
+  me: apiFeedMe,
+  later: (fn, ms) => {
+    clearTimeout(timers.get('self'));
+    timers.set('self', setTimeout(fn, ms));
+  },
+});
+
 export const feedSync = {
   ...sender,
+  ...self,
   /** The start of the app, each return to it, and the moment when the terms and the age are known: the screens get the kept feed. */
   wake: async (): Promise<FeedOutcome> => {
     void import('./feedLive').then((m) => m.showFeed()).catch((e: unknown) => console.warn('[feed] the kept feed was not shown', e));
-    return sender.wake();
+    const end = await sender.wake();
+    await self.wakeSelf();
+    return end;
   },
 };

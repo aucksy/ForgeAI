@@ -27,7 +27,8 @@ import type { FeedView } from './FeedPart';
 import { addNotices, feedForGym, feedStoreReady, takeAnswer, takeOlder, useFeedStore, type FeedStore } from './feedStore';
 import { feedGym, feedIsDemo, feedSync } from './feedSync';
 import type { FeedAnswer, FeedAsk, FeedNotice, FeedOnAnswer, FeedPersonAnswer, FeedPhoto, FeedPost } from './feedTypes';
-import { NOT_IN_FEED, readPreview, type FeedPreview } from './feedPreview';
+import { NOT_IN_FEED, previewPhoto, readPreview, type FeedPreview } from './feedPreview';
+import { withSelf } from './feedSelf';
 import { pairOf, rankingWithout, type OwnNumbers } from './ranking';
 import { readOwnNumbers } from './rankingOwn';
 
@@ -60,8 +61,10 @@ interface Live {
   /** A switch-off without internet: `show` = the member reads that the posts go later, `read` = "Got it". */
   offNote: 'none' | 'show' | 'read';
   preview: FeedPreview | null;
+  /** The profile photo, for the switch card. */
+  photo: string | null;
 }
-const NOTHING: Live = { may: false, asking: false, fault: null, below: null, rankAsking: false, rankFault: null, faces: {}, personFault: {}, busy: false, switchFailed: false, offNote: 'none', preview: null };
+const NOTHING: Live = { may: false, asking: false, fault: null, below: null, rankAsking: false, rankFault: null, faces: {}, personFault: {}, busy: false, switchFailed: false, offNote: 'none', preview: null, photo: null };
 let live = NOTHING;
 const S = (): FeedStore => useFeedStore.getState();
 const made = (): boolean => useFeedNow.getState().sample;
@@ -69,15 +72,14 @@ const made = (): boolean => useFeedNow.getState().sample;
 const within = (at: number, ms: number, now: number): boolean => now >= at && now - at < ms;
 
 /** What the part Feed shows. PURE. */
-export function feedViewOf(s: FeedStore, x: Pick<Live, 'asking' | 'fault' | 'below'> & Partial<Pick<Live, 'busy' | 'switchFailed' | 'offNote' | 'preview'>>, now: number): FeedView {
+export function feedViewOf(s: FeedStore, x: Pick<Live, 'asking' | 'fault' | 'below'> & Partial<Pick<Live, 'busy' | 'switchFailed' | 'offNote' | 'preview' | 'photo'>>, now: number): FeedView {
   if (s.state === 'on' && s.list && s.answerAt != null && within(s.answerAt, FEED_KEPT_MS, now)) {
-    const list = withLikes(s.older ?? s.list, s.likes);
+    const list = withSelf(withLikes(s.older ?? s.list, s.likes), s.self);
     return { kind: 'on', list, notices: s.notices, offlineAt: x.fault === 'offline' ? s.answerAt : null, failed: x.fault === 'failed', below: x.below };
   }
-  // The photo comes with task 2.11.
   if (s.state === 'off') {
     const waiting = s.offWaiting && x.offNote === 'show';
-    return { kind: 'off', gym: s.gym ?? 'your gym', count: s.count, preview: x.preview?.post ?? null, photo: null, busy: x.busy === true, failed: x.switchFailed === true, waiting };
+    return { kind: 'off', gym: s.gym ?? 'your gym', count: s.count, preview: x.preview?.post ?? null, photo: x.photo ?? null, busy: x.busy === true, failed: x.switchFailed === true, waiting };
   }
   if (s.state != null && s.state !== 'on') return { kind: 'closed', state: s.state, wasOn: s.on === true };
   return { kind: x.fault && !x.asking ? x.fault : 'loading' };
@@ -187,12 +189,13 @@ export async function freshPreview(): Promise<FeedPreview | null> {
   const s = S();
   if (s.state !== 'off' || !live.may) return null;
   let preview: FeedPreview | null = null;
+  const photo = await previewPhoto();
   try {
     preview = await readPreview(toISO(new Date(Date.now() + s.clock)), s.kept);
   } catch (e) {
     console.warn('[feed] the preview was not read', e);
   }
-  if (S().gymId === s.gymId && S().state === 'off') set({ preview });
+  if (S().gymId === s.gymId && S().state === 'off') set({ preview, photo });
   return preview;
 }
 

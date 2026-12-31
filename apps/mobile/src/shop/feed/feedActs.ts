@@ -17,16 +17,19 @@ import { useFeedNow } from './feedNow';
 import type { FeedAround, FeedPostActions } from './FeedPost';
 import { blockPerson, reportFeed } from './feedSafety';
 import { useFeedSheets } from './FeedSheets';
+import { feedSync } from './feedSync';
 import type { FeedMe } from './feedTypes';
 import { FEED_WORDS, type FeedClosedAction } from './feedWords';
 
-/** A switch of "Gym feed settings". On the phone only: task 2.11 sends it. */
-export function setFeedMe(change: Partial<Pick<FeedMe, 'photoV' | 'likesPush'>>): void {
+/** A switch of "Gym feed settings": it moves at once. false = the server said no, and it stands as before. */
+export async function setFeedMe(change: Partial<Pick<FeedMe, 'photoV' | 'likesPush'>>): Promise<boolean> {
+  if (!useFeedNow.getState().sample) return feedSync.setSelf({ show: 'photoV' in change ? change.photoV != null : undefined, likes: change.likesPush });
   useFeedNow.setState((s) => {
     if (!s.me) return s;
     const me = { ...s.me, ...change };
     return { me, view: s.view?.kind === 'on' ? { ...s.view, list: { ...s.view.list, me } } : s.view };
   });
+  return true;
 }
 
 const W = FEED_WORDS.notHere;
