@@ -14,6 +14,7 @@
  *  - R-267: the app opens or comes back → workouts still owed to Health Connect are sent again.
  *  - F55: the app opens or comes back → new weigh-ins in Health Connect join the body-weight log
  *    (only after the member's yes; at most every 10 minutes).
+ *  - F153: a workout saved, edited or deleted, the app opens or comes back → the Gym feed (feedSender.ts decides what goes).
  */
 import { AppState } from 'react-native';
 
@@ -28,6 +29,8 @@ import { refreshReminders } from './reminders';
 import { clearShortcuts, refreshWidgets } from './widgets';
 
 export async function phoneAfterWorkout(sessionId: string, recordsDone?: (worked?: boolean) => Promise<void>): Promise<void> {
+  // First, so the slow Health Connect write below never holds it back; not awaited.
+  void tellFeed((f) => f.workoutSaved(sessionId));
   // Tracker schema v14: an exercise whose records count from a day gets its record log (Home's
   // record count, the strength score, the coach) put right after the save. Loaded on use:
   // prRebuild imports this file. Not awaited: Health Connect and the widgets never wait on it.
@@ -50,6 +53,15 @@ export async function phoneAfterWorkout(sessionId: string, recordsDone?: (worked
   void syncOfferAfterWorkout();
   // R-133: the gym leaderboard's day totals (only a phone in a gym, never demo data; quiet on failure).
   void pushBoardLater('workout');
+}
+
+/** F153: the Gym feed hears of it. Loaded on use; never throws, never waited on. */
+async function tellFeed(what: (feed: typeof import('@/shop/feed/feedSync').feedSync) => Promise<unknown>): Promise<void> {
+  try {
+    await what((await import('@/shop/feed/feedSync')).feedSync);
+  } catch (e) {
+    console.warn('[feed] could not be told', e);
+  }
 }
 
 /** R-133: tell the gym's leaderboard (leaderboardPush.ts decides whether to send). Never throws, never waited on. */
@@ -110,6 +122,7 @@ export async function phoneAfterLookChange(): Promise<void> {
 }
 
 export async function phoneAfterDelete(sessionId: string): Promise<void> {
+  void tellFeed((f) => f.workoutDeleted(sessionId));
   await removeWorkoutFromHealth(sessionId).catch((e: unknown) => console.warn('[ForgeErr] health: the deleted workout was not removed', e));
   await refreshWidgets().catch(() => undefined);
   await refreshReminders().catch(() => undefined);
@@ -191,6 +204,7 @@ export function startPhoneSync(): void {
   void refreshWidgets();
   void refreshReminders();
   void pushBoardLater('start');
+  void tellFeed((f) => f.wake());
   // R-267: workouts Health Connect has not got yet (refused, or the app closed mid-send) go by themselves.
   void retryOwedLater();
   void readWeightsLater();
@@ -202,6 +216,7 @@ export function startPhoneSync(): void {
       void readWeightsLater();
       // R-133: back in the app: a name switch the gym has not heard yet is sent again.
       void pushBoardLater('active');
+      void tellFeed((f) => f.wake());
     } else if (s === 'background') void refreshWidgets();
   });
 }
