@@ -45,7 +45,7 @@ RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg
 RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
                  "of its own")
 # R-1208, R-1283: trials that only take pictures for the owner. No round starts it; the main chat starts each by its name.
-BY_NAME = ("ios-r1208-near", "ios-store-gym", "ios-ipad")
+BY_NAME = ("ios-r1208-near", "ios-store-gym")
 BY_NAME_WHY = "not tried in this round: {t} only takes pictures; start it by its name (gh workflow run ios.yml -f only={t})"
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
 SAMPLES = ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",

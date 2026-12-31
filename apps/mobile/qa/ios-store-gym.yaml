@@ -145,14 +145,13 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 5000
       - takeScreenshot: ios-store-s2-top
-      # Not centred: the list ends just below this line, so it can never reach the middle.
+      # The end of the list: the folder with "From Example Gym · Ravi" then stands at the top of the page. That line has no
+      # element of its own on the iPhone (the folder's row speaks for it), so the picture shows it and no step can look for it.
       - scrollUntilVisible:
-          element: ".*From Example Gym · Ravi.*"
+          element: "^From Hevy$"
           timeout: 40000
-      - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: "^Legs, .*"
+      # in-view: the three routines stand right above, on the same page
+      - assertVisible: "^Legs, .*"
       - waitForAnimationToEnd:
           timeout: 5000
       - takeScreenshot: ios-store-s2
@@ -194,3 +193,27 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 5000
       - takeScreenshot: ios-store-s4
+# ================================================================ the trainer's workout runs (for the iPad pictures of ios.yml)
+- runFlow:
+    when:
+      true: ${STAGE == 'start'}
+    commands:
+      # in-view: the tab bar is pinned at the bottom of the tabs; the page of the check-in stands over it, so the link goes first
+      - openLink: "mettleup://workout"
+      - runFlow:
+          file: ios-sub-open-prompt.yaml
+          env:
+            WAIT: "^Up next: Push.*"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Start$"
+      # in-view: brought to the middle right above
+      - tapOn: "^Start$"
+      # in-view: the bar at the top of the running workout
+      - extendedWaitUntil:
+          visible: "Minimise workout. It keeps running."
+          timeout: 60000
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - takeScreenshot: ios-store-running

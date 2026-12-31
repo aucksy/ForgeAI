@@ -57,7 +57,8 @@ appId: com.mettleup.app
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
-      WAIT: "^Backup and restore$"
+      # The button that was tapped, not the page title: on the small iPhone the title is scrolled away (run 52924600035).
+      WAIT: "^Delete my account$"
 # inside-ok: only the look of the code box; ios-gym-tab-join.yaml walks the real start of Find my gym
 - openLink: "mettleup://find-gym"
 - runFlow:

@@ -32,7 +32,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f444 (F444: a gym's pop-up on iPhone; alone), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-boardkg (R-1157: the leaderboard shows the kg you lift; alone), ios-r1131c (R-1131: every answer of the desk to a member who waits; alone), ios-r1208-near (R-1208: the 17 pictures of check-in by location, big iPhone, dark; alone), ios-r1140 (R-1140: a later try links a found member, and the terms page comes before a gym's link), ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1142 (R-1142: a check-in and a how-to on a line that gives no data), ios-r1283 (R-1283: the app-review code box and the Apple delete question, big and small iPhone), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-r1136-undo (R-1136: Undo after a removed set waits for the finger), ios-store-gym (R-1283: the App Store pictures s1 to s6 of a gym member, with a made-up gym on the Mac; alone), ios-r1145-words (R-1145: Help, a badge, a ready program and the machine steps in pounds say what is true), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more), ios-r1152-photos (R-1152: the member's photos after the iPhone moved the app's folder, big iPhone, normal text), ios-ipad (R-1283: the first screens, the review code box, the delete question and one whole workout on an iPad, where Apple tests an iPhone app). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f444 (F444: a gym's pop-up on iPhone; alone), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-boardkg (R-1157: the leaderboard shows the kg you lift; alone), ios-r1131c (R-1131: every answer of the desk to a member who waits; alone), ios-r1208-near (R-1208: the 17 pictures of check-in by location, big iPhone, dark; alone), ios-r1140 (R-1140: a later try links a found member, and the terms page comes before a gym's link), ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1142 (R-1142: a check-in and a how-to on a line that gives no data), ios-r1283 (R-1283: the app-review code box and the Apple delete question, big and small iPhone), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-r1136-undo (R-1136: Undo after a removed set waits for the finger), ios-store-gym (R-1283: the App Store pictures s1 to s6 of a gym member, with a made-up gym on the Mac; alone), ios-r1145-words (R-1145: Help, a badge, a ready program and the machine steps in pounds say what is true), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more), ios-r1152-photos (R-1152: the member's photos after the iPhone moved the app's folder, big iPhone, normal text). Empty = the whole run."
         required: false
         default: ''
       update_without_workout:
@@ -121,7 +121,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f444 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-boardkg ios-r1131c ios-r1208-near ios-r1140 ios-r1142 ios-f580 ios-r1136-gym-change ios-r1283 ios-r1136-undo ios-r1145-words ios-store-gym ios-ipad ios-update ios-r1152-photos"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f444 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-boardkg ios-r1131c ios-r1208-near ios-r1140 ios-r1142 ios-f580 ios-r1136-gym-change ios-r1283 ios-r1136-undo ios-r1145-words ios-store-gym ios-update ios-r1152-photos"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -203,14 +203,14 @@ jobs:
               ("workout", ["ios-full-workout", "ios-r791", "ios-r985", "ios-f420-save-routine", "ios-r1136-undo", "ios-r1145-words"]),
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
-              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1283", "ios-store-gym", "ios-ipad", "ios-f444"]),
+              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1283", "ios-store-gym", "ios-f444"]),
               # R-1099 (D14): its own Mac, for it takes today's app off and may build the previous release's app.
               # R-1152 (ios-r1152-photos) takes the app off too.
               ("update", ["ios-update", "ios-r1152-photos"]),
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1283", "ios-store-gym", "ios-ipad", "ios-r1136-undo", "ios-r1145-words", "ios-f444", "ios-r1152-photos"}
+          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-r1140", "ios-r1142", "ios-f580", "ios-r1136-gym-change", "ios-r1283", "ios-store-gym", "ios-r1136-undo", "ios-r1145-words", "ios-f444", "ios-r1152-photos"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -3134,58 +3134,6 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::ios-r1136-gym-change failed (exit $rc), see maestro-r1136.log"; fi
           exit $rc
 
-      # R-1283: Apple's reviewer opened the iPhone app on an iPad (an iPhone app there runs in its own phone-sized window).
-      # The same first screens as ios-first-screens, then the review code box and the delete question, then one whole workout, on an iPad Air.
-      # Trial only. No server call. Pictures: ipad-*.png.
-      - name: R-1283 the iPhone app on an iPad (Maestro)
-        id: ipad
-        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-ipad,')
-        continue-on-error: true
-        timeout-minutes: 60
-        working-directory: ${{ env.OUT }}/shots
-        run: |
-          export MAESTRO_CLI_NO_ANALYTICS=1
-          rt=$(xcrun simctl list runtimes -j | python3 -c "
-          import json, sys
-          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
-          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
-          print(rs[-1]['identifier'] if rs else '')")
-          PAD=""
-          for t in "iPad Air 11-inch (M4)" "iPad Air 11-inch (M3)" "iPad Air 11-inch (M2)" "iPad Air (5th generation)" "iPad (A16)" "iPad (10th generation)"; do
-            PAD=$(xcrun simctl create "R1283 iPad" "$t" "$rt" 2>/dev/null) && { echo "iPad: $t ($rt)"; break; }
-            PAD=""
-          done
-          [ -n "$PAD" ] || { echo "::error::no iPad simulator could be made"; xcrun simctl list devicetypes | grep -i ipad; exit 1; }
-          bad=0
-          set +e
-          pkill -f "maestro-driver-ios" 2>/dev/null
-          xcrun simctl shutdown "$UDID" 2>/dev/null
-          xcrun simctl boot "$PAD"
-          xcrun simctl bootstatus "$PAD" -b
-          xcrun simctl ui "$PAD" appearance dark
-          xcrun simctl status_bar "$PAD" override --time "9:41" --batteryState charged --batteryLevel 100
-          mkdir -p "$OUT/ipad"; cd "$OUT/ipad"
-          run_ipad() {  # $1 name, $2 flow: a fresh install each time, so each flow starts on the welcome
-            xcrun simctl uninstall "$PAD" com.mettleup.app 2>/dev/null
-            xcrun simctl install "$PAD" "$APP" || { echo "::error::the iPad does not take the app"; bad=1; return; }
-            maestro --device "$PAD" test -e TAG=ipad "$GITHUB_WORKSPACE/apps/mobile/qa/$2" --test-output-dir "$OUT/maestro-ipad-$1" --debug-output "$OUT/maestro-ipad-$1" > "$OUT/maestro-ipad-$1.log" 2>&1
-            rc=$?
-            xcrun simctl io "$PAD" screenshot "$OUT/ipad/end-$1.png" >/dev/null 2>&1
-            tail -25 "$OUT/maestro-ipad-$1.log"
-            if [ $rc -eq 0 ]; then echo "ok      $2 (iPad)"; else echo "::error::$2 (iPad) failed, see maestro-ipad-$1.log"; bad=1; fi
-          }
-          run_ipad first ios-first-screens.yaml
-          run_ipad review ios-r1283-review-delete.yaml
-          run_ipad workout ios-full-workout.yaml
-          find "$OUT/ipad" "$OUT/maestro-ipad-first" "$OUT/maestro-ipad-review" "$OUT/maestro-ipad-workout" -name '*.png' -not -name 'screenshot-*' 2>/dev/null | while read -r f; do cp "$f" "$OUT/shots/ipad-$(basename "$f")"; done
-          ls -la "$OUT/shots" | grep "ipad-"
-          [ -f "$OUT/shots/ipad-ios-02-welcome.png" ] || { echo "::error::no picture of the welcome screen on the iPad"; bad=1; }
-          xcrun simctl shutdown "$PAD"
-          xcrun simctl delete "$PAD"
-          xcrun simctl boot "$UDID" 2>/dev/null
-          xcrun simctl bootstatus "$UDID" -b
-          exit $bad
-
       # R-1283 (F672): the App Store pictures s1 to s6 of a gym member: ios-store-gym.yaml, once for each stage. The gym is
       # made up and runs on this Mac (scripts/ci/store_gym_server.mjs); its people are invented. The Mac goes to India's time
       # and to 9:41 of a day after the 8th, so that the open hours, the busy bars, the check-in and "this month" agree with
@@ -3222,7 +3170,7 @@ jobs:
           server=$!
           for i in 1 2 3 4 5 6 7 8 9 10; do curl -sf http://127.0.0.1:8787/ > /dev/null && break; sleep 1; done
           bad=0
-          for stage in join gym busy ranking workout inbox checkin; do
+          for stage in join gym busy ranking workout inbox checkin start; do
             maestro --device "$UDID" test -e STAGE="$stage" -e CODE=EXGYM7 "$GITHUB_WORKSPACE/apps/mobile/qa/ios-store-gym.yaml" \
               --test-output-dir "$OUT/maestro-store-gym" --debug-output "$OUT/maestro-store-gym" > "$OUT/maestro-store-gym-$stage.log" 2>&1
             rc=$?
@@ -3232,6 +3180,49 @@ jobs:
             # Without the join every later page is empty.
             [ "$stage" = join ] && [ $rc -ne 0 ] && break
           done
+          # Apple's reviewer opened the iPhone app on an iPad, where it runs in a phone-sized window. Maestro reads no element of
+          # that window (run 52926111191), so: a picture of the fresh app, then this member's data goes from the iPhone to the
+          # iPad and each page is opened by its link. The answer to "Open in MettleUp?" is written before (schemeapproval).
+          pad() {
+            local rt PAD="" t from="$RUNNER_TEMP/pad-data" to d
+            shot() { xcrun simctl io "$PAD" screenshot "$OUT/shots/ios-pad-$1.png" >/dev/null 2>&1 && echo "ok      ios-pad-$1"; }
+            rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+            xcrun simctl terminate "$UDID" com.mettleup.app 2>/dev/null; sleep 3
+            d=$(xcrun simctl get_app_container "$UDID" com.mettleup.app data) || return 1
+            rm -rf "$from"; mkdir -p "$from"; cp -R "$d/Documents" "$d/Library" "$from/" || return 1
+            pkill -f "maestro-driver-ios" 2>/dev/null
+            xcrun simctl shutdown "$UDID" 2>/dev/null
+            for t in "iPad Air 11-inch (M4)" "iPad Air 11-inch (M3)" "iPad Air 11-inch (M2)" "iPad Air (5th generation)" "iPad (A16)" "iPad (10th generation)"; do
+              PAD=$(xcrun simctl create "R1283 iPad" "$t" "$rt" 2>/dev/null) && { echo "iPad: $t ($rt)"; break; }
+              PAD=""
+            done
+            [ -n "$PAD" ] || { echo "::error::no iPad simulator could be made"; return 1; }
+            xcrun simctl boot "$PAD"; xcrun simctl bootstatus "$PAD" -b
+            xcrun simctl ui "$PAD" appearance dark
+            xcrun simctl status_bar "$PAD" override --time "9:41" --batteryState discharging --batteryLevel 100
+            xcrun simctl install "$PAD" "$APP" || { echo "::error::the iPad does not take the app"; return 1; }
+            xcrun simctl launch "$PAD" com.mettleup.app; sleep 60; shot 1-sign-in
+            xcrun simctl terminate "$PAD" com.mettleup.app; sleep 3
+            to=$(xcrun simctl get_app_container "$PAD" com.mettleup.app data) || return 1
+            for d in Documents Library; do rm -rf "${to:?}/$d"; cp -R "$from/$d" "$to/$d" || return 1; done
+            xcrun simctl spawn "$PAD" defaults write com.apple.launchservices.schemeapproval \
+              "com.apple.CoreSimulator.CoreSimulatorBridge-->mettleup" com.mettleup.app
+            xcrun simctl launch "$PAD" com.mettleup.app; sleep 45; shot 2-first
+            for d in "3-gym mettleup://shop" "4-messages mettleup://shop/inbox" "5-workout-tab mettleup://workout" \
+                     "6-find-gym mettleup://find-gym" "7-account mettleup://settings/backup" "8-running-workout mettleup://workout/start"; do
+              xcrun simctl openurl "$PAD" "${d#* }"; sleep 20; shot "${d%% *}"
+            done
+            xcrun simctl shutdown "$PAD"; xcrun simctl delete "$PAD"
+            rm -rf "$from"
+          }
+          if [ -s "$OUT/maestro-store-gym-checkin.log" ]; then
+            pad || { echo "::error::the iPad pictures were not made"; bad=1; }
+            xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b
+          fi
           kill $server 2>/dev/null
           sort "$OUT/store-gym-server.log" | cut -d' ' -f2- | uniq -c | sort -rn | head -40
           read -r real1 mono1 <<< "$(clock)"
@@ -3241,6 +3232,9 @@ jobs:
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null
           for s in s1 s2 s3 s4 s5 s6; do
             [ -f "$OUT/shots/ios-store-$s.png" ] && echo "ok      ios-store-$s" || { echo "::error::missing picture ios-store-$s"; bad=1; }
+          done
+          for s in 1-sign-in 2-first 3-gym 4-messages 5-workout-tab 6-find-gym 7-account 8-running-workout; do
+            [ -f "$OUT/shots/ios-pad-$s.png" ] || { echo "::error::missing picture ios-pad-$s"; bad=1; }
           done
           exit $bad
 
@@ -3833,7 +3827,6 @@ jobs:
           O_R1283: ${{ steps.r1283.outcome }}
           O_R1136U: ${{ steps.r1136u.outcome }}
           O_STOREGYM: ${{ steps.store_gym.outcome }}
-          O_IPAD: ${{ steps.ipad.outcome }}
           O_R1145W: ${{ steps.r1145w.outcome }}
           O_F420: ${{ steps.f420.outcome }}
           O_UPDATE: ${{ steps.ios_update.outcome }}
@@ -3848,7 +3841,7 @@ jobs:
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
                       "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-r1131:$O_R1131" "ios-r1132:$O_R1132" "ios-r1131-gym:$O_R1131G" "ios-boardkg:$O_BOARDKG" "ios-r1131c:$O_R1131C" "ios-r1208-near:$O_R1208" "ios-r1140:$O_R1140" "ios-r1142:$O_R1142" "ios-f580:$O_F580" "ios-r1136-gym-change:$O_R1136" "ios-r1283:$O_R1283" "ios-r1136-undo:$O_R1136U" "ios-r1145-words:$O_R1145W" "ios-update:$O_UPDATE" "ios-f444:$O_F444" "ios-r1152-photos:$O_R1152" "ios-tryout:$O_TRYOUT" \
-                      "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE" "ios-store-gym:$O_STOREGYM" "ios-ipad:$O_IPAD"; do
+                      "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE" "ios-store-gym:$O_STOREGYM"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
             case "${ONLY:-}" in
@@ -3911,7 +3904,6 @@ jobs:
           F_R1283: ${{ steps.r1283.outcome }}
           F_R1136U: ${{ steps.r1136u.outcome }}
           F_STOREGYM: ${{ steps.store_gym.outcome }}
-          F_IPAD: ${{ steps.ipad.outcome }}
           F_R1145W: ${{ steps.r1145w.outcome }}
           F_F420: ${{ steps.f420.outcome }}
           F_IOS_UPDATE: ${{ steps.ios_update.outcome }}
@@ -3966,7 +3958,6 @@ jobs:
                    "r1283|ios-r1283|maestro-r1283-*.log|$F_R1283" \
                    "r1136u|ios-r1136-undo|maestro-r1136u.log|$F_R1136U" \
                    "store_gym|ios-store-gym|maestro-store-gym-*.log|$F_STOREGYM" \
-                   "ipad|ios-ipad|maestro-ipad-*.log|$F_IPAD" \
                    "r1145w|ios-r1145-words|maestro-r1145w.log|$F_R1145W" \
                    "f420|ios-f420-save-routine|maestro-f420-*.log|$F_F420" \
                    "ios_update|ios-update|maestro-ios-update-*.log|$F_IOS_UPDATE" \
