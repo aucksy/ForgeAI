@@ -163,6 +163,17 @@ test('Give all leaves out who got days by hand; "No" gives them; without the rec
   await see(all);
   await shot(page, 'list-computer', all);
 
+  // It asks first; "Cancel" gives nothing.
+  const asked = [];
+  page.on('dialog', (d) => {
+    asked.push(d.message());
+    void (asked.length === 1 ? d.dismiss() : d.accept());
+  });
+  await all.click();
+  await expect.poll(() => asked).toEqual(['Give 7 free days to all 3 winners? You cannot undo this here.']);
+  await expect(all).toBeEnabled();
+  expect(st.confirmed).toEqual([]);
+
   // The records can not be read: the owner is told, and nobody gets a day.
   await page.route(/\/rpc\/crm_pull/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }));
   await all.click();

@@ -115,3 +115,7 @@ The reader said: the owner can replace the challenge and give the days without h
 - "Give by hand" and "you can give it here" seemed to say opposite things. The line says "Or wait until this member renews" now.
 - The advice about a surprising number is gone when nobody waits any more.
 - Left as it is: the leaderboard under the winner in the picture before noon is empty only on the pretend server.
+
+### Third look of the same reader (18:27, pictures of round 6): PASS
+- One new point, repaired: "Give all" looks like "Copy this list" next to it, and it has no undo. It asks first now: "Give 7 free days to all 3 winners? You cannot undo this here."
+- Left as it is: the words on "Give by hand" and the two languages in "Nahi, 7 more days de do". Small, and they were so before.

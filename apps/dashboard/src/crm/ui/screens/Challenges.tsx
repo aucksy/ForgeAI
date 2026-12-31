@@ -620,6 +620,8 @@ function Winners({
    */
   const give = async (who: readonly Hitter[], one: string | null) => {
     if (busy !== null) return;
+    // "Give all" stands next to "Copy this list", and days that were given have no undo here: ask first.
+    if (one === null && !window.confirm(t('Give {prize} to all {n} winners? You cannot undo this here.', { prize: prizeWords(c.prizeDays).toLowerCase(), n: who.length }))) return;
     setBusy(one ?? 'all');
     const byHand: HandQuestion[] = [];
     try {

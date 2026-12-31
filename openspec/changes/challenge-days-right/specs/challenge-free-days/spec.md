@@ -196,6 +196,11 @@ A winner who could not get the days SHALL be given them later with one tap.
 - WHEN Give is tapped on two devices at the same time
 - THEN the days are added one time
 
+#### Scenario: Give all asks first
+- GIVEN two or more winners who wait for the owner
+- WHEN the owner taps "Give all" and then "Cancel" in the question
+- THEN nobody gets a day
+
 #### Scenario: A skip asks first
 - GIVEN a winner who waits for the owner
 - WHEN the owner taps "Skip" and then "Cancel" in the question

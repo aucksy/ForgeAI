@@ -95,8 +95,8 @@
       "evidence": "Test round 4, 31 Dec 2026: panel run 52957098697 (5,129 small tests, 32 new and 101 older browser tests), database run 52957098880 (0236, 0237, 0238 forward, every database test, back letter by letter, forward again)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/challenge-days-right/review.md: a fresh reader, three looks at the pictures of test rounds 4, 5 and 6 (31 Dec 2026), PASS at the third look",
       "feel_findings": [
         {
           "screen": "Challenges",
@@ -193,6 +193,12 @@
           "what": "The advice about a surprising number stood on a list where all is done",
           "status": "fixed",
           "fix": "It shows only while somebody waits or the challenge runs"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Give all looks like Copy this list and did not ask first",
+          "status": "fixed",
+          "fix": "The panel asks first: Give 7 free days to all 3 winners?"
         }
       ]
     },
