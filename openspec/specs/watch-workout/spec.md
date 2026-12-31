@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change watch-and-phone-agree. Update Purpose after archive.
+How a workout runs on the watch: sets, Done, the effort question, rests and their buzz, and what stays safe when the phone app or the watch app is closed. It also says when the watch asks for permissions, and that it never asks by itself in an open workout.
 
 ## Requirements
 
@@ -859,7 +859,7 @@ Without any permission the member MUST feel the end of his rest while his phone 
 
 #### Scenario: No heart rate
 - **WHEN** heart rate was not asked yet and a rest runs
-- **THEN** no heart rate shows and nothing marks its place, as F378 has it for "not allowed"
+- **THEN** no number shows, and on the bright screen the small button "Turn on" stands at its place (R-1412); after "Don't allow" nothing marks the place
 
 ### Requirement: MettleUp stays in front in a workout without the alerts permission
 While a workout is open, MettleUp is in front and the alerts permission is not given, MettleUp MUST keep the screen on and dim it itself, with any "Always-on screen" setting.
@@ -1071,7 +1071,7 @@ When a watch set waits for the phone app, the title of the note SHALL begin with
 - **THEN** the note goes, the card of the open workout comes back, and the set is saved as in F12 and F14
 
 ### Requirement: "Not now" is not for ever
-With no workout open, the page "Start a workout on your phone" SHALL show at most one quiet button for a thing that is off on the watch and whose first question is answered. The order SHALL be: rest alerts ("Turn on rest alerts"), heart rate ("Turn on heart rate"), Alarms & reminders ("Get alerts on time"), steps ("Turn on steps"). A tap SHALL open the same question again, or the watch's settings when Android does not ask any more. The button SHALL never show in a workout, on another page or beside a first question, and no question SHALL open by itself because of it. After "Not now" on a page that the button opened, the button for heart rate or steps SHALL rest for 30 days; the button for rest alerts SHALL be back at the next opening.
+With no workout open, the page "Start a workout on your phone" SHALL show at most one quiet button for a thing that is off on the watch and whose first question is answered. The order SHALL be: rest alerts ("Turn on rest alerts"), heart rate ("Turn on heart rate"), Alarms & reminders ("Get alerts on time"), steps ("Turn on steps"). A tap SHALL open the same question again, or the watch's settings when Android does not ask any more. This button of the calm page SHALL never show in a workout, on another page or beside a first question, and no question SHALL open by itself because of it. After "Not now" on a page that the button opened, the button for heart rate or steps SHALL rest for 30 days; the button for rest alerts SHALL be back at the next opening.
 #### Scenario: V1 a member said "Not now" on the first day
 - **WHEN** they said "Not now" to rest alerts and heart rate, no workout is open, and MettleUp shows the calm page
 - **THEN** "Turn on rest alerts" stands under the two texts, as an outlined button, and nothing else on the page changes its words
@@ -1095,7 +1095,7 @@ With no workout open, the page "Start a workout on your phone" SHALL show at mos
 - **THEN** no button shows, and the page is the page of today
 #### Scenario: V5 a workout comes
 - **WHEN** a workout starts on the phone while the button, the opened question, the watch's box or the watch's settings are on screen
-- **THEN** the first set shows at once, a tap in the first half second logs nothing (whatever page of MettleUp stood there before), nothing is saved as answered, and in the workout there is no button and no question
+- **THEN** the first set shows at once, a tap in the first half second logs nothing (whatever page of MettleUp stood there before), nothing is saved as answered, and in the workout there is no question and none of these buttons (a rest has its own small button for heart rate or steps that were never answered, R-1412)
 - **AND** when the phone opened the watch app, the button comes only after the same 15 seconds as a first question
 #### Scenario: V6 the page stays calm
 - **WHEN** the button comes on a small or a large watch, bright or dim, also when the watch says only a moment later whether it can count steps

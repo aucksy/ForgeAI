@@ -15,7 +15,7 @@ The card "Plus for life" SHALL show for each phone type the places in use, the f
 
 #### Scenario: starting the offer
 - **WHEN** he taps "Start the offer"
-- **THEN** the card asks "Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: 163 on Android, 197 on iPhone."
+- **THEN** the card asks "Start the offer? Members who finish 4 workouts get MettleUp Plus for life. People with a gym plan or pass, and gym staff, cannot get it until that ends: they have Plus from the gym. Free places now: 163 on Android, 197 on iPhone."
 
 #### Scenario: HQ cannot read the numbers
 - **WHEN** the gym server does not answer
