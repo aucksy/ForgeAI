@@ -9,13 +9,13 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**2,112 app code files: 1,578 in the map, 461 linked, 73 need a person; 9 map entries name a file that is gone.**
+**2,116 app code files: 1,578 in the map, 466 linked, 72 need a person; 9 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
-| Member app | 1154 | 919 | 230 | 5 |
+| Member app | 1155 | 919 | 231 | 5 |
 | Member app build plugins | 2 | 0 | 0 | 2 |
-| Member app native modules | 43 | 25 | 0 | 18 |
+| Member app native modules | 43 | 25 | 1 | 17 |
 | Member app Android | 2 | 2 | 0 | 0 |
 | Watch app (Wear OS) | 32 | 30 | 0 | 2 |
 | Gym panel | 477 | 345 | 119 | 13 |
@@ -26,13 +26,13 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | HQ server | 35 | 31 | 4 | 0 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Mail server | 3 | 2 | 0 | 1 |
-| Database changes (Supabase) | 199 | 117 | 72 | 10 |
-| Server functions (Supabase) | 6 | 0 | 6 | 0 |
+| Database changes (Supabase) | 200 | 117 | 73 | 10 |
+| Server functions (Supabase) | 8 | 0 | 8 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 44 | 27 | 0 | 17 |
-| All | 2112 | 1578 | 461 | 73 |
+| All | 2116 | 1578 | 466 | 72 |
 
-## Needs a person (73)
+## Needs a person (72)
 
 ### Member app (5)
 
@@ -47,9 +47,8 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/plugins/backup-rules/withBackupRules.js`: build plugin named in app.json: a script cannot tell its features.
 - `apps/mobile/plugins/ios-no-background-audio/withNoBackgroundAudio.js`: build plugin named in app.json: a script cannot tell its features.
 
-### Member app native modules (18)
+### Member app native modules (17)
 
-- `apps/mobile/modules/forge-billing/ios/ForgeBillingModule.swift`: Kotlin, Java or Swift file: no import links are followed.
 - `apps/mobile/modules/forge-billing/ios/withInAppPurchase.js`: no app code imports it.
 - `apps/mobile/modules/forge-crash/android/src/main/java/com/forgeai/crash/AnrTrace.kt`: Kotlin, Java or Swift file: no import links are followed.
 - `apps/mobile/modules/forge-crash/android/src/main/java/com/forgeai/crash/CrashFiles.kt`: Kotlin, Java or Swift file: no import links are followed.
@@ -134,9 +133,9 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (461)
+## Linked: check, then add to the map (466)
 
-### Member app (230)
+### Member app (231)
 
 - `apps/mobile/src/ai/pendingDelete.ts`: F-phone-1503 Coach reads and changes your data by chat: log a workout…. Used by `apps/mobile/src/ai/tools.ts` (1 step away).
 - `apps/mobile/src/ai/qaCoach.ts`: F-phone-119 AI coach chat and its settings page (a coach link only…; F-phone-233 Switched-off screens: AI coach chat tab (with the…. Used by `apps/mobile/src/app/(tabs)/coach.tsx` (1 step away).
@@ -221,6 +220,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/src/components/ui/SectionHeader.tsx`: F-phone-1323 Coach chat: ask the AI coach by typing or a suggested…; F-phone-133 Help and feedback (type or speak, your questions and…; F-phone-make-my-plan Make my plan: a card on the Workout tab of a new member (no…; F-phone-730 Bring in workouts and routines from Hevy or Strong (pick…; F-phone-702 Pick a past day from a month calendar; and 281 more. Used by `apps/mobile/src/components/chat/SuggestedPrompts.tsx`, `apps/mobile/src/tracker/components/MakePlanCard.tsx`, `apps/mobile/src/components/charts/PickedBox.tsx` and 197 more (2 steps away).
 - `apps/mobile/src/components/ui/Skeleton.tsx`: F-phone-1323 Coach chat: ask the AI coach by typing or a suggested…; F-phone-133 Help and feedback (type or speak, your questions and…; F-phone-make-my-plan Make my plan: a card on the Workout tab of a new member (no…; F-phone-730 Bring in workouts and routines from Hevy or Strong (pick…; F-phone-702 Pick a past day from a month calendar; and 281 more. Used by `apps/mobile/src/components/chat/SuggestedPrompts.tsx`, `apps/mobile/src/tracker/components/MakePlanCard.tsx`, `apps/mobile/src/components/charts/PickedBox.tsx` and 197 more (2 steps away).
 - `apps/mobile/src/components/ui/StatTile.tsx`: F-phone-1323 Coach chat: ask the AI coach by typing or a suggested…; F-phone-133 Help and feedback (type or speak, your questions and…; F-phone-make-my-plan Make my plan: a card on the Workout tab of a new member (no…; F-phone-730 Bring in workouts and routines from Hevy or Strong (pick…; F-phone-702 Pick a past day from a month calendar; and 281 more. Used by `apps/mobile/src/components/chat/SuggestedPrompts.tsx`, `apps/mobile/src/tracker/components/MakePlanCard.tsx`, `apps/mobile/src/components/charts/PickedBox.tsx` and 197 more (2 steps away).
+- `apps/mobile/src/components/ui/TapShield.tsx`: F-phone-1405 'Are you sure?' question and one-button notices in the…. Named in their sources, not in their entry list.
 - `apps/mobile/src/components/ui/foldSummary.ts`: F-phone-1323 Coach chat: ask the AI coach by typing or a suggested…; F-phone-133 Help and feedback (type or speak, your questions and…; F-phone-make-my-plan Make my plan: a card on the Workout tab of a new member (no…; F-phone-730 Bring in workouts and routines from Hevy or Strong (pick…; F-phone-702 Pick a past day from a month calendar; and 281 more. Used by `apps/mobile/src/components/chat/SuggestedPrompts.tsx`, `apps/mobile/src/tracker/components/MakePlanCard.tsx`, `apps/mobile/src/components/charts/PickedBox.tsx` and 197 more (2 steps away).
 - `apps/mobile/src/components/ui/scaledTextInput.ts`: F-phone-1429 Accessibility: text grows with the phone's font size…. Named in their sources, not in their entry list.
 - `apps/mobile/src/components/ui/sheetClock.ts`: F-phone-1405 'Are you sure?' question and one-button notices in the…. Named in their sources, not in their entry list.
@@ -283,7 +283,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/src/onboarding/welcomeBackMark.ts`: F-phone-1604 Continue with your phone number (check with WhatsApp; the…; F-phone-1605 A member the gym knows goes straight into the gym (no setup…; F-phone-1606 Continue with Google on the welcome (finds the newest…; F-phone-1623 MettleUp account (sign in with Google to keep workouts on…; F-phone-welcome-account-stuck Welcome: when the read of the account does not end, a card…; and 4 more. Used by `apps/mobile/src/onboarding/phoneSignInApi.ts`, `apps/mobile/src/onboarding/components/WelcomeGoogle.tsx`, `apps/mobile/src/store/accountStore.ts` and 1 more (1 step away).
 - `apps/mobile/src/plan/exerciseLimit.ts`: F-phone-1532 MettleUp Plus limits (paid member plan): more than 7…; F-phone-622 Share routines as text or a file, and import a routine file; F-phone-930 Share a routine or a folder as text or as a file, and…; F-phone-539 Get a routine folder from a ready program, the plan builder…. Used by `apps/mobile/src/cloud/limitsFlag.ts`, `apps/mobile/src/tracker/services/routineShare.ts`, `apps/mobile/src/tracker/services/plansService.ts` (1 step away).
 - `apps/mobile/src/plan/plusForLifeQa.ts`: F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…. Used by `apps/mobile/src/plan/memberPlanStore.ts`, `apps/mobile/src/plan/plusForLifeRead.ts` (1 step away).
-- `apps/mobile/src/plan/plusServer.ts`: F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…. Used by `apps/mobile/src/plan/playBilling.ts`, `apps/mobile/src/plan/planSync.ts` (1 step away).
+- `apps/mobile/src/plan/plusServer.ts`: F-phone-1232 Buy MettleUp Plus with Google Play (monthly, yearly…; F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…. Named in their sources, not in their entry list.
 - `apps/mobile/src/plan/routineLimit.ts`: F-phone-620 Import routines from Hevy or Strong: rebuilt from the…; F-phone-619 Save a workout as a routine on the finish screen (F438 part…; F-phone-621 Import routines from a Hevy share link (read in a hidden…; F-phone-1011 Routine folders (create, rename, follow, reorder, delete…; F-phone-1012 Routine editor (create, rename, copy, delete and reorder…; and 7 more. Used by `apps/mobile/src/tracker/services/saveFirstRoutine.ts`, `apps/mobile/src/tracker/services/routineMerge.ts`, `apps/mobile/src/tracker/services/routineImport.ts` and 7 more (1 step away).
 - `apps/mobile/src/plan/routineLimitPrompt.ts`: F-phone-122 Find a plan: ready programs, follow one or keep it in your…; F-phone-202 Find a plan: browse ready programs (full gym, dumbbells…; F-phone-928 Ready programs: a library of programs for a full gym…; F-phone-926 Easy weeks: every 6 weeks of a followed plan one lighter…; F-phone-124 Routines: guided first routine, edit a routine, add an…; and 16 more. Used by `apps/mobile/src/app/routines/first.tsx`, `apps/mobile/src/tracker/components/NotSavedCard.tsx`, `apps/mobile/src/tracker/lib/useWorkoutActions.ts` and 7 more (1 step away).
 - `apps/mobile/src/plan/usePlanRange.ts`: F-phone-707 Exercise progress charts: pick what to show and the range…; F-phone-235 Profile tab and its pages: profile and history chart, edit…; F-phone-105 Statistics: last 7 days, sets per muscle, muscle…; F-phone-920 Statistics screen: sets per muscle group over time, this…; F-phone-103 Profile tab: photo and numbers, history chart, Your…; and 2 more. Used by `apps/mobile/src/tracker/components/ExerciseMetricChart.tsx`, `apps/mobile/src/app/stats.tsx`, `apps/mobile/src/app/(tabs)/profile.tsx` (1 step away).
@@ -368,6 +368,10 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/src/tracker/services/storeSample.ts`: F-phone-114 Bring in past workouts and routines from Hevy or Strong…; F-phone-221 Bring in from Hevy or Strong: past workouts from an export…; F-phone-509 Bring in workouts from Hevy or Strong (pick the app, read…. Used by `apps/mobile/src/app/import/index.tsx` (1 step away).
 - `apps/mobile/src/tracker/services/targetsMet.ts`: F-phone-126 Log a live workout (sets, add or swap exercises, minimise…; F-phone-209 Workout summary after Finish: time, sets, kg lifted against…; F-phone-505 Workout complete screen (summary, muscle split, new…; F-phone-208 Log a live workout: log sets, rest timer, minimise, add or…; F-phone-513 Log sets and save a workout (which rows count as logged…; and 2 more. Used by `apps/mobile/src/app/session/finish.tsx`, `apps/mobile/src/app/session/active.tsx` (1 step away).
 - `apps/mobile/src/tracker/store/pickStore.ts`: F-phone-1608 Load demo data (the sample member Arjun: 13 weeks of…; F-phone-1610 Erase all data (this phone only, or this phone and the…; F-phone-1611 Start-up error screen when the app cannot open its data…; F-phone-1612 App start: opens on the welcome (no profile yet), on your…; F-phone-510 One-time repairs at app start: old imported workout times…. Used by `apps/mobile/src/onboarding/store/onboardingStore.ts` (1 step away).
+
+### Member app native modules (1)
+
+- `apps/mobile/modules/forge-billing/ios/ForgeBillingModule.swift`: F-phone-1232 Buy MettleUp Plus with Google Play (monthly, yearly…; F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…. Named in their sources, not in their entry list.
 
 ### Gym panel (119)
 
@@ -525,7 +529,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `deploy/hq/pushHealth.js`: F-server-206 Reply to a help question; the person's phone gets "The…; F-server-alarm-app-phone HQ rings the owner's phone through the MettleUp app…; F-server-230 Pop-ups on members' phones: the gym's messages, new offers…; F-server-apple-popups HQ sends iPhone pop-ups straight to Apple (APNs): a…; F-server-needs-email Waiting email: every 10 minutes HQ counts what waits in…; and 38 more. Used by `deploy/hq/push.js`, `deploy/hq/needsMail.js`, `deploy/hq/api.js` and 1 more (1 step away).
 - `deploy/hq/r2s3.js`: F-server-227 Nightly backup of all gym data (kept 7 days), and a public…. Used by `deploy/hq/backup.js` (1 step away).
 
-### Database changes (Supabase) (72)
+### Database changes (Supabase) (73)
 
 - `supabase/migrations/0003_shop_fixes.sql`: F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-305 Member shop: see the gym's products, place an order, see my…; F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-303 Gym shop: upload a product photo; and 4 more. Shares function _shop_restock, function member_place_order, function owner_add_stock, function owner_save_product, function owner_set_product_active with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0018_staff_and_owner_rules.sql`, `supabase/migrations/0020_gym_side_retries.sql`.
 - `supabase/migrations/0004_product_photos.sql`: F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-303 Gym shop: upload a product photo; F-server-304 Gym shop: see member orders and mark them ready, collected…; F-server-305 Member shop: see the gym's products, place an order, see my…; and 4 more. Shares function _photo_ticket_ok, function owner_photo_ticket, function owner_save_product, function owner_set_product_photo with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0018_staff_and_owner_rules.sql`.
@@ -597,17 +601,20 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0222_done_another_way.sql`: F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-panel-checkin-spot Settings -> Check-in by location, and the same card as the…; F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-310 Gym messages: sent list with "seen by x of y", take a…; and 3 more. Shares offer_log with `supabase/migrations/0025_workout_offer.sql`, `supabase/migrations/0134_remove_one_person_only.sql`, `supabase/migrations/0175_test_reset_and_account_state.sql` and 3 more.
 - `supabase/migrations/0223_visit_challenges.sql`: F-server-405 Gym leaderboard: top 10 and your place by workouts and kg…; F-server-406 Monthly gym challenge and its free-day rewards (cancel a…. Shares function _challenge_hitters with `supabase/migrations/0037_leaderboard.sql`.
 - `supabase/migrations/0224_small_true_numbers.sql`: F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-310 Gym messages: sent list with "seen by x of y", take a…; F-server-321 Workout offer, gym side: create or stop an offer, see who…; F-server-322 Workout offer, member side: see offers, join, see my…; and 3 more. Shares offer_days with `supabase/migrations/0025_workout_offer.sql`, `supabase/migrations/0027_hq_actions.sql`, `supabase/migrations/0189_one_alert_for_a_new_person.sql`.
+- `supabase/migrations/0229_plus_buyers.sql`: F-hq-120 System page: gym server storage used and when HQ last…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…. Shares function _plus_rows_go_with_copy with `supabase/migrations/0228_plus_for_life.sql`.
 - `supabase/migrations/0234_offer_numbers_free.sql`: F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-310 Gym messages: sent list with "seen by x of y", take a…; F-server-321 Workout offer, gym side: create or stop an offer, see who…; F-server-322 Workout offer, member side: see offers, join, see my…. Shares function owner_save_offer with `supabase/migrations/0025_workout_offer.sql`.
 - `supabase/migrations/0235_setup_step_location.sql`: F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-311 Panel sign-in with mobile number and a 6-digit code the…; F-server-406 Monthly gym challenge and its free-day rewards (cancel a…; F-server-400 Sign in to the admin app with a lasting 6-digit PIN (set or…; F-server-519 Join online: a new person fills their own form on the gym's…; and 91 more. Shares gyms with `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_shop.sql`, `supabase/migrations/0005_gym_theme.sql` and 70 more.
 
-### Server functions (Supabase) (6)
+### Server functions (Supabase) (8)
 
 - `supabase/functions/phone-account/index.ts`: F-phone-1520 MettleUp account: Continue with Google, and sign out…; F-phone-1523 Delete my MettleUp account and the saved copy of my…. Used by `apps/mobile/src/cloud/account.ts` (1 step away).
 - `supabase/functions/phone-account/steps.ts`: F-phone-1520 MettleUp account: Continue with Google, and sign out…; F-phone-1523 Delete my MettleUp account and the saved copy of my…. Used by `apps/mobile/src/cloud/account.ts` (2 steps away).
 - `supabase/functions/plus-check/apple.ts`: F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…. Used by `apps/mobile/src/plan/playBilling.ts`, `apps/mobile/src/plan/planSync.ts` (3 steps away).
-- `supabase/functions/plus-check/index.ts`: F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…. Used by `apps/mobile/src/plan/playBilling.ts`, `apps/mobile/src/plan/planSync.ts` (2 steps away).
+- `supabase/functions/plus-check/buyer.ts`: F-phone-1232 Buy MettleUp Plus with Google Play (monthly, yearly…; F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…. Named in their sources, not in their entry list.
+- `supabase/functions/plus-check/index.ts`: F-phone-1232 Buy MettleUp Plus with Google Play (monthly, yearly…; F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…. Named in their sources, not in their entry list.
+- `supabase/functions/plus-check/push.ts`: F-phone-1232 Buy MettleUp Plus with Google Play (monthly, yearly…; F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…. Named in their sources, not in their entry list.
 - `supabase/functions/plus-check/stores.ts`: F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…. Used by `apps/mobile/src/plan/playBilling.ts`, `apps/mobile/src/plan/planSync.ts` (3 steps away).
-- `supabase/functions/plus-check/verdict.ts`: F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…. Used by `apps/mobile/src/plan/playBilling.ts`, `apps/mobile/src/plan/planSync.ts` (3 steps away).
+- `supabase/functions/plus-check/verdict.ts`: F-phone-1232 Buy MettleUp Plus with Google Play (monthly, yearly…; F-phone-1703 Buy or restore MettleUp Plus through Google Play (monthly…. Named in their sources, not in their entry list.
 
 ### Shared code (12)
 
