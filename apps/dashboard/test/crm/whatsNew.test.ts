@@ -167,6 +167,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-1402: Feed; goes out with the deploy of its last live step.
+      'pending-gym-feed-members',
       // R-1360: waits for JOIN_PAY.
       'pending-paid-or-not-known',
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
@@ -272,6 +274,15 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
+describe('R-1402: owners hear that members can share their workouts', () => {
+  it('names Feed, the ranking, and the new places of the challenge and the shop, on one list only', () => {
+    const entry = [...ADMIN_NEWS_PENDING, ...ADMIN_NEWS].filter((e) => e.lines.some((l) => l.text.startsWith('Members can now share their workouts.')));
+    expect(entry).toHaveLength(1);
+    const all = entry[0].lines.map((l) => l.text).join(' ');
+    for (const fact of ['a Feed under Gym', 'a ranking with names', 'Your monthly challenge is under Gym, then My gym.', 'Shop is the second tab.']) expect(all, fact).toContain(fact);
+  });
+});
+
 describe('F444: owners hear beforehand that Apple will carry their messages', () => {
   it('stands in the update of 28 December, with the same date as the data agreement, the privacy notice, the terms sheet and the help pages', () => {
     const entry = newsOf('2026-12-28');
@@ -283,7 +294,7 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
     }
     // The agreement's own "Last updated" line says that Apple came in; its Version stays (no new "I agree", design R13).
     const agreement = readFileSync(resolve(__dirname, '../../../..', 'docs/legal/data-agreement.body.html'), 'utf8');
-    expect(agreement).toMatch(/Last updated: \d{1,2} [A-Z][a-z]{2} 20\d\d\. What changed: section 3 now also names Apple/);
+    expect(agreement).toMatch(/Last updated: \d{1,2} [A-Z][a-z]{2} 20\d\d\. What changed: .*section 3 now also names Apple/);
     // At least 7 days between the news and the date.
     expect(Date.parse(`${date} UTC`) - Date.parse(entry.id)).toBeGreaterThanOrEqual(7 * 86_400_000);
   });

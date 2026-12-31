@@ -1345,6 +1345,19 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1402 (gym-feed, task 3.11): moves to the top of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy
+    // on the day that the app with Feed is in both stores (design D3.6, step 5).
+    id: 'pending-gym-feed-members',
+    lines: [
+      {
+        text: "Members can now share their workouts. Your members now have a Feed under Gym. Members who share see each other's workouts and a ranking with names.",
+      },
+      {
+        text: 'Your monthly challenge is under Gym, then My gym. Shop is the second tab.',
+      },
+    ],
+  },
+  {
     // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
     id: 'pending-paid-or-not-known',
     lines: [
