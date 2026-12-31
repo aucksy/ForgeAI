@@ -54,6 +54,7 @@ appId: com.mettleup.app
     timeout: 10000
 - assertNotVisible: "^Your gym's leaderboard is not switched on yet\\.$"
 - takeScreenshot: rel-r1277-01-offline-trainers-on
+# in-view: the switch itself was just brought to the middle and seen, on
 - tapOn:
     text: "^Share my workouts with my trainers$"
     checked: true  # the switch, in the middle of the page
@@ -118,6 +119,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Include photos in my backup$"
 - takeScreenshot: rel-r1277-04-backup-photos-on
+# in-view: sub-find just put the title in the middle, and the switch of this short row is beside it
 - tapOn:
     text: "^Include photos in my backup$"
     checked: true  # the switch: it is on here
