@@ -20,11 +20,11 @@
 - [ ] 3.4 Live after Aakash's yes. The step shows only after the signal of section 4: supabase/migrations/0235_setup_step_location.sql and the panel. Proof: the line in docs/qa/live-db-changes.txt.
 
 ## 4. The step waits for the app (31 Dec 2026, Websites)
-- [ ] 4.1 Tests that fail before: deploy/panel/switches.test.mjs (`newApp` in the answer, HQ asked, LOCATION_APP_OUT "off"), deploy/panel/pageChat.test.mjs (the shape), apps/dashboard/test/crm/spotStep.test.ts (S15 to S19), apps/dashboard/test/crm/gymPagesOpen.test.ts, apps/dashboard/test/crm/whatsNew.test.ts (7 lines, the line waits). Proof: red run and green run in verify.md.
-- [ ] 4.2 deploy/panel/switches.js (`newApp` in switchesAnswer), deploy/panel/worker.js (withNewApp before the answer), deploy/panel/wrangler.jsonc (LOCATION_APP_OUT "off"). Proof: 4.1.
-- [ ] 4.3 apps/dashboard/src/crm/gympage/pagesOpen.ts (`newApp`, `onSwitches`), apps/dashboard/src/crm/logic/spotStep.ts (`spotStepOf(answer, newApp)`), apps/dashboard/src/crm/ui/spotStepStore.ts (keeps the last answer, looks again when the switches answer). Proof: 4.1.
+- [x] 4.1 Tests that fail before: deploy/panel/switches.test.mjs (`newApp` in the answer, HQ asked, LOCATION_APP_OUT "off"), deploy/panel/pageChat.test.mjs (the shape), apps/dashboard/test/crm/spotStep.test.ts (S15 to S19), apps/dashboard/test/crm/gymPagesOpen.test.ts, apps/dashboard/test/crm/whatsNew.test.ts (7 lines, the line waits). Proof: red run and green run in verify.md.
+- [x] 4.2 deploy/panel/switches.js (`newApp` in switchesAnswer), deploy/panel/worker.js (withNewApp before the answer), deploy/panel/wrangler.jsonc (LOCATION_APP_OUT "off"). Proof: 4.1.
+- [x] 4.3 apps/dashboard/src/crm/gympage/pagesOpen.ts (`newApp`, `onSwitches`), apps/dashboard/src/crm/logic/spotStep.ts (`spotStepOf(answer, newApp)`), apps/dashboard/src/crm/ui/spotStepStore.ts (keeps the last answer, looks again when the switches answer). Proof: 4.1.
 - [ ] 4.4 apps/dashboard/src/crm/logic/whatsNew.ts: the line to ADMIN_NEWS_PENDING as 'pending-checkin-by-location'; it goes into the first panel deploy after the tap, and the same deploy sets LOCATION_APP_OUT to "live", so HQ is not asked for ever. Proof: 4.1.
-- [ ] 4.4b supabase/migrations/0231_plus_gift_two_pools.sql (a new limit leaves `changed_at`), supabase/tests/0231_plus_gift_two_pools.sql, deploy/hq/newAppOut.js (a yes is kept a day), deploy/hq/newAppOut.test.mjs, apps/dashboard/src/crm/ui/screens/LocationStep.tsx (the list is closed again). Proof: 4.1 and the database tests.
-- [ ] 4.5 apps/dashboard/e2e/setup-location-uat.spec.mjs: the present tests run with `newApp: true`; one new test for S15, S16, S17. Proof: the browser run in verify.md.
+- [x] 4.4b supabase/migrations/0231_plus_gift_two_pools.sql (a new limit leaves `changed_at`), supabase/tests/0231_plus_gift_two_pools.sql, deploy/hq/newAppOut.js (a yes is kept a day), deploy/hq/newAppOut.test.mjs, apps/dashboard/src/crm/ui/screens/LocationStep.tsx (the list is closed again). Proof: 4.1 and the database tests.
+- [x] 4.5 apps/dashboard/e2e/setup-location-uat.spec.mjs: the present tests run with `newApp: true`; one new test for S15, S16, S17. Proof: the browser run in verify.md.
 
 ## Open from build
