@@ -7,6 +7,9 @@
   offer <workouts> <window> <days>  the owner stops the running offer and starts this one, with the owner's own functions;
                                     prints UNTIL=<the last day that the app must show to a member who joins now>
   visit                             the desk marks this person's visit of this day
+  yesterday                         the counted day and the joining move one day back, and the old phone is quiet for 5 days (0240)
+  verify <10 digits>                the member verifies this number on the NEW phone: the two entries become one, and the offer
+                                    waits for "Join the offer" on it; prints UNTIL=<the first last day>
   count <workouts> <n>              waits until the server counts n workouts for this person in the offer of <workouts>
 
 Every command stops when app.json names another server than scripts/ci/own_server.py: no live gym is ever touched."""
@@ -90,6 +93,36 @@ def visit(st):
     return 0
 
 
+def yesterday(st):
+    moved = life.sql("""with a as (update public.offer_days set day = day - 1 where offer_id = :'offer'::uuid and roster_id = :'person' returning 1),
+        b as (update public.offer_members set joined_on = joined_on - 1 where offer_id = :'offer'::uuid and roster_id = :'person' returning 1),
+        c as (update public.gym_members set joined_at = joined_at - interval '5 days', last_seen = now() - interval '5 days'
+               where gym_id = :'gym'::uuid and left_at is null returning 1)
+        select (select count(*) from a) || ' day, ' || (select count(*) from b) || ' member, ' || (select count(*) from c) || ' phone'""",
+        offer=st["offer"], person=st["person"], gym=st["gymId"])
+    if moved != "1 day, 1 member, 1 phone":
+        print(f"CHECK FAILED one day back: {moved}")
+        return 1
+    print("CHECK OK the first workout was yesterday, and the old phone is quiet")
+    return 0
+
+
+def verify(st, phone):
+    life.sql("""with x as (update public.gym_members set checkin_phone = '+91' || :'phone', phone = '+91' || :'phone', phone_checked_at = now()
+        where gym_id = :'gym'::uuid and left_at is null and roster_id is null returning 1) select count(*) from x""", phone=phone, gym=st["gymId"])
+    said = life.sql("""select (select count(*) from public.gym_members where gym_id = :'gym'::uuid and left_at is null) || ' phone, waits for the tap: '
+        || (new_phone_at is not null) || '|' || window_ends_on from public.offer_members where offer_id = :'offer'::uuid and roster_id = :'person'""",
+        gym=st["gymId"], offer=st["offer"], person=st["person"])
+    got, _, last = said.partition("|")
+    if got != "1 phone, waits for the tap: true":
+        print(f"CHECK FAILED the new phone: {said}")
+        return 1
+    print("CHECK OK the two entries are one, and the offer waits for the tap on the new phone")
+    day = datetime.date.fromisoformat(xj.today_ist())
+    print(f"UNTIL={until_words(day, (datetime.date.fromisoformat(last) - day).days + 1)}")
+    return 0
+
+
 def count(st, workouts, n):
     return life.wait_for(lambda: life.sql("""select o.workouts || ' workouts, counted ' || (select count(*) from public.offer_days d
         where d.offer_id = o.offer_id and d.roster_id = :'person') from public.gym_offers o where o.offer_id = :'offer'::uuid""",
@@ -111,6 +144,10 @@ def main(argv):
         return offer(xj.load(SLOT), *numbers)
     if what == "visit" and not given:
         return visit(xj.load(SLOT))
+    if what == "yesterday" and not given:
+        return yesterday(xj.load(SLOT))
+    if what == "verify" and len(given) == 1 and life.ROBOT.fullmatch(given[0]):
+        return verify(xj.load(SLOT), *given)
     if what == "count" and len(numbers) == len(given) == 2:
         return count(xj.load(SLOT), *numbers)
     print(__doc__)

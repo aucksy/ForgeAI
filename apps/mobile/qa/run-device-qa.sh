@@ -4524,7 +4524,8 @@ part_u1405real() {
 # R-1422 (offer-numbers-free): the member app's Workout offer card with the owner's own numbers and the REAL functions, ONLY on the
 # phone's own small server (own_server=true; offer_server.py refuses every other one). Offer 20 workouts / 60 days / 10 extra days:
 # card, join, "0 of 20", a workout of 6 sets on a day with a desk visit, "1 of 20"; leave. Then the biggest offer 60 / 90 / 30:
-# card, join, and this day's workout counts at once, "1 of 60". The phone's clock moves 5 minutes after each of the first 5 sets.
+# card, join, and this day's workout counts at once, "1 of 60". Then a new phone (0240): the app is wiped and joins the gym again, the
+# number is verified, the card says "Join the offer", one tap, "1 of 60" with the first last day, one more workout, "2 of 60". The phone's clock moves 5 minutes after each of the first 5 sets.
 # In the fence (only=u1422real) until 2 clean runs in a row. Pictures u1422-*.png.
 offer_server() {
   local out rc=0
@@ -4542,21 +4543,21 @@ offer_clock_back() {  # safe to call twice; the app is stopped first, so it neve
   [ -n "$OFFER_AUTO" ] && [ "$OFFER_AUTO" != "null" ] && adb shell settings put global auto_time "$OFFER_AUTO" >/dev/null 2>&1
   OFFER_OFF=""
 }
-offer_workout() {  # 6 sets of one exercise; 5 minutes on the phone's clock after each of the first 5
+offer_workout() {  # $1 = "" or "again_"; 6 sets of one exercise; 5 minutes on the phone's clock after each of the first 5
   local s
-  uat_flow u1422real_start u1422-offer.yaml -e STAGE=start || return 1
+  uat_flow "u1422real_$1start" u1422-offer.yaml -e STAGE=start || return 1
   for s in 2 3 4 5 6; do
     uat_clock_set $(( $(uat_clock_now) + 300 )) || { log "TEST FAULT U1422REAL: the phone's clock could not be moved (uat-clock-set.txt)"; return 1; }
-    uat_flow "u1422real_set$s" u1422-offer.yaml -e STAGE=set -e S="$s" || return 1
+    uat_flow "u1422real_$1set$s" u1422-offer.yaml -e STAGE=set -e S="$s" || return 1
   done
-  uat_flow u1422real_end u1422-offer.yaml -e STAGE=end
+  uat_flow "u1422real_$1end" u1422-offer.yaml -e STAGE=end
 }
 part_u1422real() {
   local rc=0 hour QA_ONE_TRY_PART=u1422real  # one try (NO_RETRY): maestro() reads it (R-1069)
   mkdir -p "$OUT/uat-release"
   # The offer counts India days: the phone, its moved clock and the server must stay in one of them.
   hour=$(TZ=Asia/Kolkata date +%H%M)
-  if [ "$hour" -lt 0005 ] || [ "$hour" -gt 2245 ]; then log "TEST FAULT U1422REAL: start it between 00:05 and 22:45 India time"; status=1; return 1; fi
+  if [ "$hour" -lt 0005 ] || [ "$hour" -gt 2215 ]; then log "TEST FAULT U1422REAL: start it between 00:05 and 22:15 India time"; status=1; return 1; fi
   OFFER_AUTO=$(adb shell settings get global auto_time 2>/dev/null | tr -d '\r')
   OFFER_OFF=$(uat_clock_now)
   case "$OFFER_OFF" in ''|*[!0-9]*) OFFER_OFF=""; log "TEST FAULT U1422REAL: the phone's clock could not be read"; status=1; return 1 ;; esac
@@ -4567,16 +4568,23 @@ part_u1422real() {
     && uat_flow u1422real_join u1422-offer.yaml -e STAGE=join -e GYM="$TGYM" -e CODE="$TCODE" \
     && offer_server desk "Priya Sharma" 9876500102 \
     && offer_server offer 20 60 10 \
-    && uat_flow u1422real_see20 u1422-offer.yaml -e STAGE=see -e N=20 -e W=60 -e D=10 -e C=0 -e UNTIL="$OFFER_UNTIL" \
+    && uat_flow u1422real_see20 u1422-offer.yaml -e STAGE=see -e PIC=20 -e N=20 -e W=60 -e D=10 -e C=0 -e UNTIL="$OFFER_UNTIL" \
     && offer_server count 20 0 \
     && offer_server visit \
-    && offer_workout \
-    && uat_flow u1422real_count20 u1422-offer.yaml -e STAGE=count -e N=20 -e C=1 \
+    && offer_workout "" \
+    && uat_flow u1422real_count20 u1422-offer.yaml -e STAGE=count -e PIC=20 -e N=20 -e C=1 \
     && offer_server count 20 1 \
     && uat_flow u1422real_leave u1422-offer.yaml -e STAGE=leave \
     && offer_server offer 60 90 30 \
-    && uat_flow u1422real_see60 u1422-offer.yaml -e STAGE=see -e N=60 -e W=90 -e D=30 -e C=1 -e UNTIL="$OFFER_UNTIL" \
-    && offer_server count 60 1; } || rc=1
+    && uat_flow u1422real_see60 u1422-offer.yaml -e STAGE=see -e PIC=60 -e N=60 -e W=90 -e D=30 -e C=1 -e UNTIL="$OFFER_UNTIL" \
+    && offer_server count 60 1 \
+    && offer_server yesterday \
+    && uat_flow u1422real_again_join u1422-offer.yaml -e STAGE=join -e GYM="$TGYM" -e CODE="$TCODE" \
+    && offer_server verify 9876500102 \
+    && uat_flow u1422real_again_see u1422-offer.yaml -e STAGE=see -e PIC=again -e N=60 -e W=90 -e D=30 -e C=1 -e UNTIL="$OFFER_UNTIL" \
+    && offer_workout again_ \
+    && uat_flow u1422real_again_count u1422-offer.yaml -e STAGE=count -e PIC=again -e N=60 -e C=2 \
+    && offer_server count 60 2; } || rc=1
   offer_clock_back
   trap qa_gyms_cleanup EXIT
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1422-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1422-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done

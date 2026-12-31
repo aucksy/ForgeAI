@@ -8,6 +8,8 @@
 #  count  Gym tab: the card counts C of N
 #  leave  "Leave the offer": the card is an offer to join again
 # The phone's clock moves 5 minutes after each set (run-device-qa.sh), so the workout is longer than 20 minutes.
+# F673 (0240, offer-keeps-count): `join` runs a second time with a wiped app (a new phone), then `see` and `count` go on with the days
+# that the gym has. PIC = the name in the pictures.
 # Pictures u1422-*.png. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -81,7 +83,7 @@ appId: com.mettleup.app
             FIND: "^Join the offer$"
       - waitForAnimationToEnd:
           timeout: 3000
-      - takeScreenshot: u1422-${N}-1-card
+      - takeScreenshot: u1422-${PIC}-1-card
       # in-view: brought to the middle just above
       - tapOn: "^Join the offer$"
       # in-view: a sheet over the page; its title is at its top
@@ -92,7 +94,7 @@ appId: com.mettleup.app
       - assertVisible: "^How it works: .* Log ${N} of them within ${W} days of joining, and ${D} days are added to your membership[.]$"
       - waitForAnimationToEnd:
           timeout: 3000
-      - takeScreenshot: u1422-${N}-2-page
+      - takeScreenshot: u1422-${PIC}-2-page
       # in-view: the button stands at the foot of the sheet
       - tapOn:
           id: "offer-card-join"
@@ -115,7 +117,7 @@ appId: com.mettleup.app
             FIND: "^Leave the offer$"
       - waitForAnimationToEnd:
           timeout: 3000
-      - takeScreenshot: u1422-${N}-3-joined
+      - takeScreenshot: u1422-${PIC}-3-joined
 # ---------------------------------------------------------------- the workout: 6 sets, 5 minutes between them
 - runFlow:
     when:
@@ -176,7 +178,7 @@ appId: com.mettleup.app
             FIND: "^Leave the offer$"
       - waitForAnimationToEnd:
           timeout: 3000
-      - takeScreenshot: u1422-${N}-4-counted
+      - takeScreenshot: u1422-${PIC}-4-counted
 # ---------------------------------------------------------------- leave
 - runFlow:
     when:

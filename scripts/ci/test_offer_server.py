@@ -18,7 +18,7 @@ import offer_server as F  # noqa: E402
 class Refuses(unittest.TestCase):
     def test_the_app_as_committed_is_refused_before_any_call(self):
         with mock.patch.object(L, "sql") as sql, mock.patch.object(F.xj, "rpc") as rpc, mock.patch.object(F.xj, "load") as load:
-            for args in (["ready"], ["desk", "Priya Sharma", "9876500102"], ["offer", "20", "60", "10"], ["visit"], ["count", "20", "1"]):
+            for args in (["ready"], ["desk", "Priya Sharma", "9876500102"], ["offer", "20", "60", "10"], ["visit"], ["yesterday"], ["verify", "9876500102"], ["count", "20", "1"]):
                 with contextlib.redirect_stdout(io.StringIO()) as said:
                     self.assertEqual(F.main(args), 1, args)
                 self.assertIn("REFUSED", said.getvalue())
@@ -27,7 +27,7 @@ class Refuses(unittest.TestCase):
 
     def test_only_numbers_of_the_robots_list_and_whole_numbers(self):
         with mock.patch.object(L, "on_own_server", return_value=True), mock.patch.object(F.xj, "rpc") as rpc:
-            for args in (["desk", "Priya Sharma", "9876543210"], ["offer", "20", "60"], ["offer", "20", "x", "10"], ["count", "1"]):
+            for args in (["desk", "Priya Sharma", "9876543210"], ["verify", "9876543210"], ["yesterday", "1"], ["offer", "20", "60"], ["offer", "20", "x", "10"], ["count", "1"]):
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(F.main(args), 2, args)
         rpc.assert_not_called()
@@ -42,6 +42,7 @@ class Words(unittest.TestCase):
         part = (ROOT / "apps/mobile/qa/run-device-qa.sh").read_text(encoding="utf-8").split("part_u1422real() {", 1)[1].split("\n}\n", 1)[0]
         flow = (ROOT / "apps/mobile/qa/u1422-offer.yaml").read_text(encoding="utf-8")
         self.assertIn('desk "Priya Sharma" 9876500102', part)
+        self.assertIn("verify 9876500102", part)
         self.assertIn('PHONE: "9876500102"', flow)
         for offer in ("offer 20 60 10", "offer 60 90 30"):
             self.assertIn(offer, part)
