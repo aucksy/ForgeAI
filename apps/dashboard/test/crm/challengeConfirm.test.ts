@@ -103,6 +103,7 @@ describe('the words', () => {
 
   it('a past challenge counts who is waiting', () => {
     expect(pastSummary(ended([h('A', confirm), h('B', confirm), h('C', noPlan)]))).toBe('3 reached the goal, 2 waiting for the owner, 1 to give by hand');
+    expect(pastSummary(ended([h('A', confirm), h('B', confirm), h('C', noPlan)]), true)).toBe('3 reached the goal, 2 waiting for you, 1 to give by hand');
     expect(pastSummary(ended([h('A', skipped)]))).toBe('1 reached the goal');
   });
 

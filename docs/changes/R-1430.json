@@ -91,13 +91,86 @@
       "evidence": "supabase/tests/0236_challenge_days_right.sql and supabase/tests/0237_challenge_free_numbers.sql, both named in openspec/changes/challenge-days-right/tasks.md"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Test round 4, 31 Dec 2026: panel run 52957098697 (5,129 small tests, 32 new and 101 older browser tests), database run 52957098880 (0236, 0237, 0238 forward, every database test, back letter by letter, forward again)"
     },
     "G5_review": {
       "done": false,
       "evidence": "",
-      "feel_findings": []
+      "feel_findings": [
+        {
+          "screen": "Challenges",
+          "what": "After a replace the new challenge read \"No member has logged a workout\"",
+          "status": "fixed",
+          "fix": "The pretend server counts at once like 0237; the test looks for \"2 of 9 members reached the goal.\""
+        },
+        {
+          "screen": "Challenges",
+          "what": "The question about days by hand did not name the challenge",
+          "status": "fixed",
+          "fix": "It names the challenge and says to tap No for another reason"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The advice about a surprising number stood below the Give buttons",
+          "status": "fixed",
+          "fix": "It stands above the first name"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The two round buttons cover a line in the middle of the page",
+          "status": "not_a_problem",
+          "why": "They are on every page of the panel; each line comes free with a scroll and the end of the page is tested"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The last day was only at the end of the form",
+          "status": "fixed",
+          "fix": "\"The last day is 29 Jan 2027.\" stands under the number of days"
+        },
+        {
+          "screen": "Challenges",
+          "what": "A winner without a membership had no way out",
+          "status": "fixed",
+          "fix": "A line says that the days can be given here with one tap when the member renews"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Move and Cancel look like two buttons",
+          "status": "not_a_problem",
+          "why": "The same chips as in every form of the panel; the picked one is filled and read out as pressed"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The sentence about checking winners stands two times",
+          "status": "not_a_problem",
+          "why": "The summary is what the owner agrees to, so it is complete"
+        },
+        {
+          "screen": "Challenges",
+          "what": "The owner read \"waiting for the owner\"",
+          "status": "fixed",
+          "fix": "The owner reads \"waiting for you\""
+        },
+        {
+          "screen": "Challenges",
+          "what": "The message about a wrong goal is above the form, not on the box",
+          "status": "not_a_problem",
+          "why": "Every form of the panel tells one problem at a time above the form"
+        },
+        {
+          "screen": "Challenges",
+          "what": "A ready challenge can start one day after another one",
+          "status": "not_a_problem",
+          "why": "The owner picks that day; only a challenge that the panel moves gets the 7 days"
+        },
+        {
+          "screen": "Challenges",
+          "what": "Before noon the list can look final",
+          "status": "not_a_problem",
+          "why": "The text says that it is not final and when to come back"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,

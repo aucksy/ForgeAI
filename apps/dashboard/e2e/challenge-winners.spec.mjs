@@ -85,7 +85,7 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
   // They stand first, and open. A pass member and a second phone have no button.
   await see(check(page), { timeout: 15_000 });
   await expect(main(page).getByRole('heading', { level: 2 }).first()).toHaveText('Check the winners');
-  await expect(check(page)).toContainText('5 reached the goal, 3 waiting for the owner');
+  await expect(check(page)).toContainText('5 reached the goal, 3 waiting for you');
   await expect(line(page, 'Aditi Rao')).toContainText('12 workouts on 4 days');
   await expect(line(page, 'Vikram Shah')).toContainText('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give the free days here.');
   await expect(line(page, 'Priya Menon')).toContainText('This is the same person as another winner, on a second phone. That person got the free days already.');
@@ -118,7 +118,7 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
   await give(page, 'Karan Malhotra').click();
   const ask = page.getByRole('dialog', { name: 'Was this the reward?' });
   await expect(ask.getByTestId('challenge-by-hand')).toHaveText('Karan Malhotra got 7 extra days by hand on 16 Oct 2026 (Freeze - medical).');
-  await expect(ask).toContainText('If this was the reward for the challenge, no more days are needed.');
+  await expect(ask).toContainText('If this was the reward for “September challenge”, no more days are needed. If it was for something else, tap “No”.');
   await expect(ask.getByTestId('challenge-by-hand-no')).toHaveText('No, give 7 more days');
   await shot(page, 'question-phone-dark');
   await ask.getByTestId('challenge-by-hand-yes').click();
@@ -162,7 +162,7 @@ test('Give all leaves out who got days by hand; "No" gives them; without the rec
   await all.click();
   await see(said(page, '2 winners are done. 1 more got free days by hand before, so nothing was added for that member. Tap Give on that line to decide.'), { timeout: 30_000 });
   expect(st.confirmed).toEqual([['app-reg-1', true], ['app-reg-3', true]]);
-  await expect(check(page)).toContainText('1 waiting for the owner');
+  await expect(check(page)).toContainText('1 waiting for you');
 
   await give(page, 'Karan Malhotra').click();
   await page.getByRole('dialog', { name: 'Was this the reward?' }).getByTestId('challenge-by-hand-no').click();
@@ -182,6 +182,8 @@ test('a winner who renewed after the end can get the days now; one who did not s
   await see(check(page), { timeout: 15_000 });
   await expect(line(page, 'Aditi Rao')).toContainText('This member can get the 7 free days now. Tap Give.');
   await expect(line(page, 'Sunita Patil')).toContainText('Give by hand: 7 free days. No active membership.');
+  await expect(line(page, 'Sunita Patil')).toContainText('When this member renews, you can give 7 free days here with one tap.');
+  await expect(line(page, 'Aditi Rao')).not.toContainText('When this member renews');
   await expect(give(page, 'Sunita Patil')).toHaveCount(0);
   await see(line(page, 'Sunita Patil').getByTestId('prize-mark-given'));
   await shot(page, 'renewed-phone-dark', line(page, 'Aditi Rao'));

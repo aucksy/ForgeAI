@@ -71,7 +71,9 @@ import {
   markedPrize,
   newDraft,
   pastChallenges,
+  lastDayWords,
   pastSummary,
+  renewHint,
   periodWords,
   prizeNote,
   reachedWords,
@@ -658,6 +660,7 @@ function Winners({
       <p style={{ ...quiet, color: color.ink, fontWeight: 700 }}>{reachedWords(c)}</p>
       {c.hitters.length > 0 && (
         <>
+          <p style={{ ...small, marginTop: space.xs }}>{countedWords(c.measure)}</p>
           <ul aria-label={t('Members who reached the goal of {title}', { title: c.title })} style={{ margin: `${space.sm}px 0 0`, padding: 0, listStyle: 'none', display: 'grid', gap: c.hitters.some((h) => canEdit && h.reward) ? space.lg : space.xs }}>
             {c.hitters.map((h) => {
               const ask = canEdit && needsConfirm(h);
@@ -675,6 +678,7 @@ function Winners({
                       {reward}
                     </span>
                   )}
+                  {canEdit && renewHint(h) && <span style={{ ...small, flexBasis: '100%' }}>{renewHint(h)}</span>}
                   {canEdit && (needsHand(h) || markedPrize(h)) && (
                     <span style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
                       {now && h.reward && (
@@ -714,7 +718,6 @@ function Winners({
               );
             })}
           </ul>
-          <p style={{ ...small, marginTop: space.sm }}>{countedWords(c.measure)}</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.md }}>
             {waiting.length > 1 && (
               <Button data-testid="prize-give-all" needsInternet disabled={busy !== null} onClick={() => void give(waiting, null)}>
@@ -773,7 +776,7 @@ function Winners({
               reason: question.hand.reason,
             })}
           </p>
-          <p style={{ ...quiet, marginTop: space.sm, color: color.ink }}>{t('If this was the reward for the challenge, no more days are needed.')}</p>
+          <p style={{ ...quiet, marginTop: space.sm, color: color.ink }}>{t('If this was the reward for “{title}”, no more days are needed. If it was for something else, tap “No”.', { title: c.title })}</p>
         </Sheet>
       )}
     </div>
@@ -856,7 +859,7 @@ function PastRow({
           {' · '}
           {periodWords(c)}
           {' · '}
-          {c.status === 'cancelled' ? t('Cancelled') : pastSummary(c)}
+          {c.status === 'cancelled' ? t('Cancelled') : pastSummary(c, canEdit)}
         </span>
       </summary>
       <p style={{ ...small, marginTop: space.sm }}>{askWords(c)}</p>
@@ -1026,7 +1029,7 @@ function ChallengeForm({
           (free ? t('Pick a day from {n} days ago to 60 days from today.', { n: limits.pastDays }) : t('Today or a later day, up to 60 days from today.'))
         }
       />
-      <TextField label={t('How many days')} value={d.days} onChange={(v) => set({ ...d, days: v })} inputMode="numeric" hint={t('From 7 to 31 days.')} />
+      <TextField label={t('How many days')} value={d.days} onChange={(v) => set({ ...d, days: v })} inputMode="numeric" hint={[t('From 7 to 31 days.'), lastDayWords(d)].filter(Boolean).join(' ')} />
       <TextField
         label={t('Free days for each member who reaches the goal')}
         value={d.prizeDays}

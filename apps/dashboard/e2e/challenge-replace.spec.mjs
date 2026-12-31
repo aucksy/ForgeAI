@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import { DESK, addDeskPerson, expectFitsPhone, expectNothingPastScreen, secondPhone, see, setClock, signIn } from './support.mjs';
-import { challenge, challengeServer, wait, winner } from './challenge.seed.mjs';
+import { appPeople, challenge, challengeServer, wait, winner } from './challenge.seed.mjs';
 import { calmGym, day, show } from './today-calm.seed.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -56,6 +56,7 @@ async function openReplace(page, look = PHONE) {
 
 test('the promise of the gym: 7 free days, replaced in one step, and the later challenge moves', async ({ page }) => {
   const server = await calmGym(page, 'busy');
+  server.appMembers = appPeople(9);
   const st = challengeServer(server, { list: [running(), later()] });
   const form = await openReplace(page);
   // It opens with the numbers of the running one.
@@ -70,6 +71,7 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
 
   await form.getByLabel('Name').fill('12 workouts, 7 free days');
   await form.getByLabel('How many days').fill('31');
+  await expect(form).toContainText('From 7 to 31 days. The last day is 4 Nov 2026.');
   await form.getByLabel(FREE).fill('7');
   await expect(box).toContainText('“November challenge” (30 Oct to 12 Nov) is on some of the same days.');
   const move = box.getByTestId('chip-move');
@@ -93,6 +95,9 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
   });
   expect(st.replaced[0].p_challenge.id).toBeUndefined();
   await see(main(page).getByRole('heading', { name: '12 workouts, 7 free days' }));
+  // The new challenge knows the workouts since its first day at once.
+  await expect(main(page)).toContainText('2 of 9 members reached the goal.');
+  await expect(main(page)).not.toContainText('No member has logged a workout in these days yet.');
   await expect(main(page)).toContainText('12 Nov to 25 Nov 2026');
   await expect(button(main(page), 'Replace this challenge')).toHaveCount(1);
   await shot(page, 'done-phone-dark', main(page).getByRole('heading', { name: '12 workouts, 7 free days' }));

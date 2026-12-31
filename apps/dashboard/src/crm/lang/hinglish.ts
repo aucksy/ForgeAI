@@ -884,6 +884,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{name}: give the {prize} by hand (see their line).': '{name}: {prize} haath se do (unki line dekho).',
   '{n} reached the goal': '{n} goal tak pahunche',
   '{n} waiting for the owner': '{n} owner ke intezaar mein',
+  '{n} waiting for you': '{n} aapke intezaar mein',
+  'When this member renews, you can give {prize} here with one tap.': 'Jab yeh member renew kare, tab aap yahan ek tap se {prize} de sakte hain.',
+  'The last day is {day}.': 'Aakhri din {day} hai.',
   '{n} to give by hand': '{n} ko haath se dena hai',
   'To give the {prize}: open the member and tap Freeze / extra days.': '{prize} dene ke liye: member kholo aur Freeze / extra days dabao.',
   'The owner gives the {prize} (the member’s page, Freeze / extra days). Share this list with them.':
@@ -990,7 +993,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Was this the reward?': 'Kya yahi reward tha?',
   'No, give {days}': 'Nahi, {days} de do',
   '{name} got {days} by hand on {day} ({reason}).': '{name} ko {day} ko haath se {days} mile ({reason}).',
-  'If this was the reward for the challenge, no more days are needed.': 'Agar yahi challenge ka reward tha, to aur din dene ki zaroorat nahi hai.',
+  'If this was the reward for “{title}”, no more days are needed. If it was for something else, tap “No”.':
+    'Agar yahi “{title}” ka reward tha, to aur din dene ki zaroorat nahi hai. Agar yeh kisi aur wajah se tha, to “Nahi” dabao.',
   'Ended': 'Khatam hua',
   'Replace this challenge': 'Yeh challenge replace karo',
   'The app counts up to 3 workouts a day for each member, so {days} days can reach {max} at most.':

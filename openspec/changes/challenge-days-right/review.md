@@ -93,3 +93,18 @@ Decision (accepted by MAIN, 31 Dec 2026): no exception. The phone is the truth h
 | 1 | "Move" puts the later one on the day after, and then the winners do not see their free days in the apps of today | Right. 7 free days between them (0237, the panel, the shared cases), and one line in the form that says why |
 | 2 | A pass member with no verified number gets the number of free days from the server, because the server does not know the person yet | Stays: the server can not know it. The panel says "Every member with a gym membership", never "every member". The new app promises nothing to a person that is not known |
 | 3 | A second look within 15 seconds is skipped, also with a new workout | Right. Only the same days are skipped (D3b). Test 0037 part 15 |
+
+## The changed screens, seen by a fresh reader (31 Dec 2026, 17:14, pictures of test round 4): 12 points
+The reader said: the owner can replace the challenge and give the days without help.
+1. After the replace the new challenge read "No member has logged a workout". Only the pretend server of the test said so; the real one counts at once (test 0237, 2counts). The pretend server now does the same, and the test looks for "2 of 9 members reached the goal."
+2. The question about days by hand: it names the challenge now, and says to tap "No" when the days were for something else. The title and the buttons stay: the workout offer and the enquiries ask with the same words, and the mark has an Undo.
+3. The advice to check a surprising number stands above the first name now. No Undo after "Give": that was so before this change too, and the line says the new last day of the plan.
+4. The two round buttons cover a line in the middle of the page: they are on every page, and each line comes free with a scroll; the end of the page is tested.
+5. The last day stands under "How many days".
+6. A winner without a membership: a new line says what happens when they renew.
+7. "Move" and "Cancel" are the same chips as in every other form; the picked one is filled and read out as pressed.
+8. The summary at the end repeats one sentence on purpose: it is what the owner agrees to.
+9. The owner reads "waiting for you"; the desk reads "waiting for the owner".
+10. One problem at a time stands above the form, as in every other form.
+11. "Turn on from 26 Nov" of a ready challenge: the owner picks that day alone, nothing is moved for them. "0 to 60" was the picture of a server of before.
+12. Before noon the text says that the list is not final and when to come back.

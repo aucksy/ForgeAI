@@ -17,6 +17,10 @@ export const challenge = (id, title, from, to, more = {}) => ({
   cancelledAt: null, entrants: 0, hitters: [], ...more,
 });
 
+/** `n` members of the gym who have the MettleUp app (owner_app_members), so the page does not say that nobody joined. */
+export const appPeople = (n) =>
+  Array.from({ length: n }, (_, i) => ({ member_id: `app-p${i + 1}`, name: `Member ${i + 1}`, phone: `+9198290222${10 + i}`, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }));
+
 /** `known` false: a server without 0236 and 0237. `offerRuns`: a workout offer of the gym runs too. */
 export function challengeServer(server, { list = [], known = true, offerRuns = false, offerPrize = null } = {}) {
   const st = { known, list, offerRuns, offerPrize, saved: [], replaced: [], confirmed: [], marked: [], refuse: null };
@@ -81,6 +85,9 @@ export function challengeServer(server, { list = [], known = true, offerRuns = f
       const inWay = live().filter((c) => status(c) === 'upcoming' && shares(c, p));
       if (inWay.some((c) => !seen.some((s) => s.id === c.id && s.startsOn === c.startsOn && s.endsOn === c.endsOn))) throw new Refusal('CHANGED');
       if (running) running.cancelledAt = NOW.getTime();
+      // As 0237: the workouts of the new days count at once, so who takes part and who reached the new goal are there already.
+      const same = running && running.measure === p.measure && p.startsOn <= running.startsOn;
+      const people = same ? { entrants: running.entrants, hitters: running.hitters.filter((h) => h.value >= p.goal).map((h) => ({ ...h, reward: null })) } : {};
       let upto = p.endsOn;
       for (const s of seen) {
         const c = st.list.find((x) => x.id === s.id);
@@ -94,7 +101,7 @@ export function challengeServer(server, { list = [], known = true, offerRuns = f
         }
       }
       st.replaced.push(args);
-      add(p);
+      Object.assign(add(p), people);
       return { ok: true };
     }
     if (fn === 'owner_confirm_challenge_reward') {

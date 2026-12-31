@@ -601,13 +601,28 @@ export function needsHand(h: Pick<Hitter, 'reward'>): boolean {
   return r?.state === 'by_hand' && r.reason !== 'left' && r.days > 0 && r.can !== 'left' && r.can !== 'pass' && r.can !== 'same';
 }
 
-/** A past challenge's line: "3 reached the goal" or "3 reached the goal, 1 to give by hand". */
-export function pastSummary(c: Pick<Challenge, 'hitters'>): string {
+/** The way out for a winner without a membership: Give comes back on the line when they renew (0236). The owner's page only. PURE. */
+export function renewHint(h: Pick<Hitter, 'reward'>): string | null {
+  const r = h.reward;
+  return r && needsHand(h) && r.reason === 'no_plan' && r.can === 'no_plan'
+    ? t('When this member renews, you can give {prize} here with one tap.', { prize: prizeWords(r.days).toLowerCase() })
+    : null;
+}
+
+/** Under "How many days": the last day, so a promise with two dates is easy to check. Null when a box is not right yet. PURE. */
+export function lastDayWords(d: Pick<ChallengeDraft, 'startsOn' | 'days'>): string | null {
+  const days = wholeNumber(d.days);
+  if (days === null || days < CHALLENGE_LIMITS.daysMin || days > CHALLENGE_LIMITS.daysMax || !isValidDateISO(d.startsOn)) return null;
+  return t('The last day is {day}.', { day: formatDay(addDays(d.startsOn, days - 1)) });
+}
+
+/** A past challenge's line: "3 reached the goal" or "3 reached the goal, 1 to give by hand". `own`: the owner reads it. */
+export function pastSummary(c: Pick<Challenge, 'hitters'>, own = false): string {
   const wait = c.hitters.filter(waitsForOwner).length;
   const hand = c.hitters.filter((h) => needsHand(h) && !waitsForOwner(h)).length;
   return [
     t('{n} reached the goal', { n: c.hitters.length }),
-    wait > 0 ? t('{n} waiting for the owner', { n: wait }) : '',
+    wait > 0 ? (own ? t('{n} waiting for you', { n: wait }) : t('{n} waiting for the owner', { n: wait })) : '',
     hand > 0 ? t('{n} to give by hand', { n: hand }) : '',
   ]
     .filter(Boolean)

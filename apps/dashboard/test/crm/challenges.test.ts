@@ -20,6 +20,7 @@ import {
   challengesFromAnswer,
   challengesToCheck,
   draftFromChallenge,
+  lastDayWords,
   needsConfirm,
   needsHand,
   markedPrize,
@@ -31,6 +32,7 @@ import {
   periodWords,
   prizeWords,
   reachedWords,
+  renewHint,
   runningChallenge,
   settlingChallenges,
   settlingWords,
@@ -408,6 +410,17 @@ describe('F143: free days given out by themselves (0047)', () => {
       expect(prizeNote(ended([h('E', again)]), true, true)).toBe('Tap Give. Do not add the days on the member’s page too.');
       expect(pastSummary(ended([h('E', again), h('F', still)]))).toBe('2 reached the goal, 1 waiting for the owner, 1 to give by hand');
       expect(canGiveNow(h('F', still))).toBe(false);
+    });
+
+    it('no membership: the owner reads what to do next, and an older server says nothing new', () => {
+      expect(renewHint(h('F', still))).toBe('When this member renews, you can give 7 free days here with one tap.');
+      expect([renewHint(h('E', again)), renewHint(h('B', noPlan)), renewHint(h('P', pass)), renewHint(h('H', byHand))]).toEqual([null, null, null, null]);
+    });
+
+    it('the last day stands under the number of days, only when both boxes are right', () => {
+      expect(lastDayWords({ startsOn: '2026-12-30', days: '31' })).toBe('The last day is 29 Jan 2027.');
+      expect(['', '6', '32', '7.5'].map((days) => lastDayWords({ startsOn: '2026-12-30', days }))).toEqual([null, null, null, null]);
+      expect(lastDayWords({ startsOn: '', days: '31' })).toBe(null);
     });
 
     it('a second phone, one who left, and days that were given by hand', () => {
