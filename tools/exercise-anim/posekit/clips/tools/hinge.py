@@ -637,7 +637,7 @@ def sketch(out,yaws,px=560):
     K.cv2.imwrite(out,np.vstack(rows))
 if __name__=="__main__":
     opt={x.split("=")[0]:x.split("=")[-1] for x in ARGV[1:]}; os.makedirs(HERE+"hinge",exist_ok=True)
-    if "dry" not in opt: open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
+    if "dry" not in opt and not __import__("lockrecipe").held(KEY,ARGV): open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
     if "path" in opt: path()
     if "strip" in opt: strip(HERE+f"hinge/{KEY}-strip.png",[float(x) for x in opt["strip"].split(",")],90)
     if "check" in opt: measure(int(opt["check"]) if opt["check"].isdigit() else 1)

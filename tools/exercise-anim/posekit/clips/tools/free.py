@@ -276,6 +276,6 @@ def sketch(out,views=None,px=430):
     views=views or [(C["yaw"],C["pitch"]),(90,4),(180,6)]; K.cv2.imwrite(out,np.vstack([np.hstack([K.draw(i,y,p,mid,sp,px) for i in it]) for y,p in views]))
 opt={x.split("=")[0]:x.split("=")[-1] for x in ARGV[1:]}; os.makedirs(HERE+"free",exist_ok=True)
 if "check" in opt: measure(int(opt["check"]) if opt["check"].isdigit() else 1)
-if "dry" not in opt: open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,separators=(",",":"))+"\n")
+if "dry" not in opt and not __import__("lockrecipe").held(KEY,ARGV): open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,separators=(",",":"))+"\n")
 if "sketch" in opt or "yaws" in opt: sketch(HERE+"free/"+KEY+".png",[tuple(int(v) for v in x.split(":")) for x in opt["yaws"].split(",")] if "yaws" in opt else None)
 print("seconds",round(time.time()-T0))
