@@ -298,6 +298,18 @@ def text_tests(root, base):
         return None
 
 
+def tap_words(root, base):
+    """The new phone-test taps by words on a button that has a hidden name (tap_lint.py, 10 to 20 seconds); None when this laptop
+    cannot tell. 31 Dec 2026 (TF-633): a cloud check of 9 minutes went red on this rule alone."""
+    try:
+        out = subprocess.run([sys.executable, "scripts/ci/tap_lint.py", "--base", base], cwd=root, capture_output=True,
+                             encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = [x[len("::error::"):] for x in (out.stdout + out.stderr).splitlines() if x.startswith("::error::")]
+    return found if found or out.returncode == 0 else None
+
+
 def start_big(names, branch, sha, get=gh, start=None):
     """The big checks after a PASS (TF-526). A run started by hand takes the newest commit of the branch, so the branch
     must still stand on the commit that passed. (None, names) when all have started, else (why not, those that did)."""
@@ -346,7 +358,14 @@ def main(argv=None):
         print(f"{topic!r} is no name for this: one short name without a slash, and not land, try, build or lab (use --to)")
         return 2
     sha = git("rev-parse", "HEAD")
-    readers = text_tests(git("rev-parse", "--show-toplevel"), git("merge-base", "refs/remotes/origin/main", sha))
+    root, base = git("rev-parse", "--show-toplevel"), git("merge-base", "refs/remotes/origin/main", sha)
+    taps = tap_words(root, base)
+    if taps is None:
+        print("NOTE: the taps of the phone tests were not looked at here; the cloud looks at them.")
+    elif taps:
+        print("NOT PUSHED: " + " | ".join(taps) + ". Repair, commit, run this again.")
+        return 2
+    readers = text_tests(root, base)
     if readers is None:
         print("NOTE: the new tests were not looked at here; the cloud looks for tests that read our code as text.")
     elif readers:

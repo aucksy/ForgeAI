@@ -413,12 +413,14 @@ class Command(unittest.TestCase):
     jobs = [{"id": 7, "name": qc.JOB, "conclusion": "failure"}]
 
     readers = []
+    taps = []
 
     def go(self, argv, answer=None, pushed=0, why=None):
         calls, out = [], io.StringIO()
         real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=pushed))[1]  # noqa: E731
         with contextlib.redirect_stdout(out), mock.patch.object(qc.subprocess, "run", real), \
                 mock.patch.object(qc, "text_tests", lambda root, base: self.readers), \
+                mock.patch.object(qc, "tap_words", lambda root, base: self.taps), \
                 mock.patch.object(qc, "git", lambda *a: "" if a[0] == "status" else SHA), \
                 mock.patch.object(qc, "wait", lambda sha, kind: answer), mock.patch.object(qc, "log_row") as self.log, \
                 mock.patch.object(qc, "missing_proof", lambda s, b, k: (why, None)), \
@@ -437,6 +439,24 @@ class Command(unittest.TestCase):
         code, out, calls = self.go(["t"], run())
         self.assertEqual((code, len(calls)), (0, 1))
         self.assertIn("were not looked at here", out)
+
+    def test_a_tap_by_words_on_a_button_with_a_hidden_name_stops_the_push(self):
+        """TF-633 (31 Dec 2026): a cloud check of 9 minutes went red on a rule that takes 10 to 20 seconds here."""
+        self.taps = ["a.yaml: tap `id: \"x\"` instead"]
+        code, out, calls = self.go(["t"], run())
+        self.assertEqual((code, calls), (2, []))
+        self.assertIn("NOT PUSHED: a.yaml: tap `id: \"x\"` instead.", out)
+        self.taps = None  # this laptop cannot tell: the cloud asks the same rule
+        code, out, calls = self.go(["t"], run())
+        self.assertEqual((code, len(calls)), (0, 1))
+        self.assertIn("the taps of the phone tests were not looked at here", out)
+
+    def test_the_tap_rule_reads_the_lint(self):
+        for code, text, want in ((1, "::error::a.yaml: tap\nmore", ["a.yaml: tap"]), (0, "fine", []), (2, "crash", None)):
+            with mock.patch.object(qc.subprocess, "run", return_value=mock.Mock(returncode=code, stdout=text, stderr="")):
+                self.assertEqual(qc.tap_words(ROOT, BASE), want)
+        with mock.patch.object(qc.subprocess, "run", side_effect=OSError):
+            self.assertIsNone(qc.tap_words(ROOT, BASE))
 
     def test_the_rule_is_asked_with_the_folder_and_the_base(self):
         import changed_words_guard as g
