@@ -821,7 +821,11 @@ CODE_PATH = re.compile(r"['\"`/](?:[\w@.${}()\[\]-]+/)*[\w.${}()\[\]-]+\.(?:tsx?
 # Written before the rule, on branches that wait for the main code (29 Dec 2026). They may land as they are; take a name
 # out of this list when its branch is on main.
 WRITTEN_BEFORE = {"apps/mobile/test/shop/feedScreens.test.ts", "apps/mobile/test/plan/r870-buy.test.ts",
-                  "apps/dashboard/test/crm/demoLinks.test.ts", "apps/dashboard/test/crm/practiceGymStays.test.ts"}
+                  "apps/dashboard/test/crm/demoLinks.test.ts", "apps/dashboard/test/crm/practiceGymStays.test.ts",
+                  # R-1283, build/ios-store-review: these five are of 25 Dec 2026.
+                  "apps/mobile/test/cloud/accountDeleteApple.test.ts", "apps/mobile/test/onboarding/reviewCode.test.ts",
+                  "apps/mobile/test/tracker/exportSize.test.ts", "deploy/panel/appleRevoke.test.mjs",
+                  "deploy/panel/phoneInbound.test.mjs"}
 
 
 def reads_code_text(path: str, text: str) -> bool:
