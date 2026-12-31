@@ -6,16 +6,18 @@
 // No server can ask Google Play for this. But the owner starts "MettleUp Plus for life" in HQ only when 0.89.0 is out for
 // everyone (R-1405). So out = the offer runs, or a gift was given, or the owner's switch was moved at all: the offer began
 // as "off" (0228, live on 29 Dec 2026), so its first move is always a start. It stays true after the offer stops or is full.
-// An answer is kept 10 minutes, a failed look 1 minute (it says "no").
+// A "no" is kept 10 minutes, a failed look 1 minute (it says "no"). A "yes" never goes back, so it is kept a day: then a slow
+// look cannot close what is open.
 
 import { rpc } from './db.js';
 
 const KEEP_S = 600;
+const YES_S = 86_400;
 const FAILED_S = 60;
 const ASK_MS = 5_000;
 const KEY = 'https://hq.mettleup.fit/new-app/status';
 
-/** The offer was put on the server, switched off, before this moment; only the owner's switch moves `changedAt` after it. */
+/** The offer was put on the server, switched off, before this moment; only the owner's switch moves `changedAt` after it (0231: a new limit does not). */
 const OFFER_MADE = Date.parse('2026-12-30T00:00:00Z');
 
 /** From the answer of hq_plus_life, with (0231) or without (0228) `pools`. PURE. */
@@ -31,6 +33,7 @@ export async function newAppStatus(env, { fetchImpl = fetch, cache = globalThis.
   let keep = KEEP_S;
   try {
     out = newAppOut(await rpc(env, 'hq_plus_life', {}, { fetchImpl: (url, init) => fetchImpl(url, { ...init, signal: AbortSignal.timeout(ASK_MS) }) }));
+    if (out) keep = YES_S;
   } catch (e) {
     console.error('[new-app] status not read', e instanceof Error ? e.message : 'error');
     keep = FAILED_S;

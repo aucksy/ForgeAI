@@ -22,7 +22,8 @@
 //
 // LOCATION_APP_OUT = "live": app 0.89.0 is on Google Play for everyone, so the live help has the 2 articles about check-in
 // by location (helpArticles.js). It opens by itself, with no deploy: while the var is "off", the help asks HQ
-// (withNewApp below; deploy/hq/newAppOut.js says yes from the tap "Start the offer" on). Only the help reads it.
+// (withNewApp below; deploy/hq/newAppOut.js says yes from the tap "Start the offer" on). The admin app hears the same as
+// `newApp` (R-1424: the step "Let members check in by location" of "Set up your gym" waits for it).
 //
 // AI_CREDITS_CHARGE = "on" (questionCredits.js; its own value, older than this file): members' AI answers are taken
 // from the gym's AI credits. The admin app shows the credits sheet's "AI answers for members" and the question counts
@@ -51,14 +52,14 @@ export function pageAiOn(env) {
 const HQ_NEW_APP = 'https://hq.mettleup.fit/new-app/status';
 const NEW_APP_WAIT_MS = 1_500;
 
-/** R-1408: `env` for the help, with LOCATION_APP_OUT "live" when HQ says that the new app is out. No answer = as before. Never throws. */
+/** R-1408: `env` for the help and for GET /api/switches, with LOCATION_APP_OUT "live" when HQ says that the new app is out. No answer = as before. Never throws. */
 export async function withNewApp(env) {
   if (switchOn(env, 'LOCATION_APP_OUT') || !env?.HQ_PUSH) return env;
   try {
     const res = await env.HQ_PUSH.fetch(HQ_NEW_APP, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(NEW_APP_WAIT_MS) });
     if (res.ok && (await res.json()).out === true) return { ...env, LOCATION_APP_OUT: 'live' };
   } catch (e) {
-    console.warn('[help] is the new app out? HQ did not say', e instanceof Error ? e.message : 'error');
+    console.warn('[switches] is the new app out? HQ did not say', e instanceof Error ? e.message : 'error');
   }
   return env;
 }
@@ -70,7 +71,7 @@ export function aiChargeOn(env) {
 
 /** GET /api/switches: what the admin app may show. Never cached for long: switching on shows within minutes. */
 export function switchesAnswer(env) {
-  return new Response(JSON.stringify({ gymPages: gymPagesOpen(env), joinPay: joinPayOpen(env), aiCharge: aiChargeOn(env), pageAi: pageAiOn(env) }), {
+  return new Response(JSON.stringify({ gymPages: gymPagesOpen(env), joinPay: joinPayOpen(env), aiCharge: aiChargeOn(env), pageAi: pageAiOn(env), newApp: switchOn(env, 'LOCATION_APP_OUT') }), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',

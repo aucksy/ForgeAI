@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { chargedView, type AiWallet } from '../../src/crm/assistant/api';
-import { ALL_OFF, CHECK_GAP_MS, checkPagesOpen, joinPayHeldNow, LOOK_MS, pagesOpenFrom, pagesOpenNow, setSwitchesForTests, startPagesLook, switchesFrom, switchesNow } from '../../src/crm/gympage/pagesOpen';
+import { ALL_OFF, CHECK_GAP_MS, checkPagesOpen, joinPayHeldNow, LOOK_MS, onSwitches, pagesOpenFrom, pagesOpenNow, setSwitchesForTests, startPagesLook, switchesFrom, switchesNow } from '../../src/crm/gympage/pagesOpen';
 import type { PollHost } from '../../src/crm/logic/visiblePoll';
 
 const answer = (body: unknown, type = 'application/json') =>
@@ -54,32 +54,47 @@ describe('gym web pages switch (pagesOpen.ts)', () => {
 // answer; each is off until the Worker says exactly true, and each is told apart from the others.
 describe('the other Worker switches (R-555)', () => {
   it('reads each switch on its own, on only for exactly true', () => {
-    expect(switchesFrom({ gymPages: false, joinPay: true, aiCharge: false })).toEqual({ gymPages: false, joinPay: true, aiCharge: false, pageAi: false });
+    expect(switchesFrom({ gymPages: false, joinPay: true, aiCharge: false })).toEqual({ gymPages: false, joinPay: true, aiCharge: false, pageAi: false, newApp: false });
     // F208: the chat only with the pages themselves.
     expect(switchesFrom({ gymPages: true, pageAi: true }).pageAi).toBe(true);
     expect(switchesFrom({ gymPages: false, pageAi: true }).pageAi).toBe(false);
     expect(switchesFrom({ gymPages: true, pageAi: 'true' }).pageAi).toBe(false);
-    expect(switchesFrom({ gymPages: true, joinPay: false, aiCharge: true })).toEqual({ gymPages: true, joinPay: false, aiCharge: true, pageAi: false });
+    // R-1424: the new member app is out.
+    expect(switchesFrom({ newApp: true })).toEqual({ ...ALL_OFF, newApp: true });
+    expect(switchesFrom({ newApp: 'true' }).newApp).toBe(false);
+    expect(switchesFrom({ gymPages: true, joinPay: false, aiCharge: true })).toEqual({ gymPages: true, joinPay: false, aiCharge: true, pageAi: false, newApp: false });
     for (const raw of [null, undefined, 'live', [], {}, { joinPay: 'true', aiCharge: 1 }, { gymPages: true }]) {
       const s = switchesFrom(raw);
       expect(s.joinPay).toBe(false);
       expect(s.aiCharge).toBe(false);
     }
     // An older Worker that only knows gymPages: the new switches are off.
-    expect(switchesFrom({ gymPages: true })).toEqual({ gymPages: true, joinPay: false, aiCharge: false, pageAi: false });
+    expect(switchesFrom({ gymPages: true })).toEqual({ gymPages: true, joinPay: false, aiCharge: false, pageAi: false, newApp: false });
   });
 
   it('follows the Worker both ways; an answer that is not JSON turns them all off', async () => {
     expect(switchesNow()).toBeUndefined();
     await checkPagesOpen(answer({ gymPages: false, joinPay: false, aiCharge: true }));
-    expect(switchesNow()).toEqual({ gymPages: false, joinPay: false, aiCharge: true, pageAi: false });
+    expect(switchesNow()).toEqual({ gymPages: false, joinPay: false, aiCharge: true, pageAi: false, newApp: false });
     expect(pagesOpenNow()).toBe(false);
     await checkPagesOpen(answer({ gymPages: false, joinPay: true, aiCharge: false }));
-    expect(switchesNow()).toEqual({ gymPages: false, joinPay: true, aiCharge: false, pageAi: false });
+    expect(switchesNow()).toEqual({ gymPages: false, joinPay: true, aiCharge: false, pageAi: false, newApp: false });
     await checkPagesOpen(answer('<!doctype html>', 'text/html'));
     expect(switchesNow()).toEqual(ALL_OFF);
     setSwitchesForTests({ aiCharge: true });
     expect(switchesNow()).toEqual({ ...ALL_OFF, aiCharge: true });
+  });
+
+  it('R-1424: a change of only the new member app is heard', async () => {
+    let heard = 0;
+    onSwitches(() => (heard += 1));
+    await checkPagesOpen(answer({ newApp: false }));
+    const first = heard;
+    await checkPagesOpen(answer({ newApp: false }));
+    expect(heard).toBe(first);
+    await checkPagesOpen(answer({ newApp: true }));
+    expect(heard).toBe(first + 1);
+    expect(switchesNow()?.newApp).toBe(true);
   });
 
   it('R-1360: join payments are held until a real answer says live; then this device remembers it for a bad network', async () => {

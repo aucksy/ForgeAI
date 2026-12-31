@@ -68,16 +68,37 @@ async function fresh(page, look, path, ready, lang = 'en') {
   await see(ready, { timeout: 20_000 });
 }
 
+/** GET /api/switches: is the member app with check-in by location out for everyone (HQ says it)? `sw.newApp` can change. */
+async function appSwitch(page, newApp) {
+  const sw = { newApp, asked: 0 };
+  const add = (context) =>
+    context.route('**/api/switches', (route) => {
+      sw.asked += 1;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ gymPages: false, newApp: sw.newApp }) });
+    });
+  await add(page.context());
+  sw.follow = (server) => {
+    const attach = server.attach.bind(server);
+    server.attach = async (context) => {
+      await attach(context);
+      await add(context);
+    };
+  };
+  return sw;
+}
+
 /** A new online gym whose server knows check-in by location; `location` = the server also keeps "Skip this step" (0235). */
-async function newGym(page, { location = true } = {}) {
+async function newGym(page, { location = true, newApp = true } = {}) {
+  const sw = await appSwitch(page, newApp);
   const server = await openApp(page);
+  sw.follow(server);
   server.spotServer = true;
   server.pinServer = true; // a second phone signs in with the owner's own PIN
   const setup = installSetupState(server, { location });
   await startOnlineGym(page);
   await expect.poll(() => reads(server), { timeout: 15_000 }).toBeGreaterThan(0);
   await settle(page);
-  return { server, setup };
+  return { server, setup, sw };
 }
 
 async function saveSpotHere(page) {
@@ -214,6 +235,43 @@ for (const look of LOOKS) {
     await see(doneRow(page));
     await see(main(page).getByText(WHY));
     await expect(main(page).getByText(LIST_SKIPPED)).toHaveCount(0);
+  });
+}
+
+for (const look of LOOKS) {
+  test(`R1424 ${look.size}: before the new member app is out the list has no such step; after the signal it is there with no deploy`, async ({ page }) => {
+    const { server, sw } = await newGym(page, { newApp: false });
+    // S15: 9 steps, and no word about it in the list, on Today or in What's new.
+    await fresh(page, look, '/setup', count(page, 9));
+    await expect.poll(() => sw.asked, { timeout: 15_000 }).toBeGreaterThan(1);
+    await settle(page);
+    await see(count(page, 9));
+    await expect(main(page).getByText(/by location/i)).toHaveCount(0);
+    await shot(page, look, '12-before-the-app');
+    await fresh(page, look, '/news', main(page).getByText('Today is shorter now.', { exact: false }));
+    await expect(main(page).getByText(/check-in by location/i)).toHaveCount(0);
+
+    // S16: the owner of MettleUp starts the offer; the gym's owner opens the panel and the list.
+    sw.newApp = true;
+    await fresh(page, look, '/setup', row(page));
+    await see(count(page, 10));
+    await shot(page, look, '13-after-the-signal', row(page));
+
+    // S18: HQ gives no answer at the next opening: the step stays.
+    sw.newApp = false;
+    await fresh(page, look, '/setup', row(page));
+    await settle(page);
+    await see(count(page, 10));
+
+    // S17: a browser that never knew the step, before the signal: a saved spot stands ticked, and nothing of it changes.
+    server.spot = { lat: 19.076, lng: 72.8777, on: true, savedAt: NOW.toISOString() };
+    const before = JSON.stringify(server.spot);
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('mettleup.spotStep.')).forEach((k) => localStorage.removeItem(k)));
+    await fresh(page, look, '/setup', doneRow(page));
+    await see(count(page, 10));
+    await doneRow(page).tap();
+    await expect(card(page)).toContainText(`Members check in by location at ${GYM}.`, { timeout: 15_000 });
+    expect(JSON.stringify(server.spot)).toBe(before);
   });
 }
 

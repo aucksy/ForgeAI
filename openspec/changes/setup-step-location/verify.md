@@ -51,3 +51,21 @@ Pictures of this run, looked at (19: 11 on a phone, 8 on a computer): the list, 
 Not proven here: a real owner's phone that gives its location, and the live server.
 
 The version with the repaired Today page (a4673efc6, whole run 52874849665, green: 1,347 browser tests, 5,078 unit tests of the panel, the database tests) changes nothing of this. If that version goes live, this proof holds for it too.
+
+## The step waits for the app (addition of 31 Dec 2026, commit 82da8c2de)
+
+**The new tests are red on the old code** (cloud run 52939029140, the sources of 5cb2ec7cd with the tests of 82da8c2de): switches.test.mjs 5 red, pageChat.test.mjs 1, newAppOut.test.mjs 1, spotStep.test.ts 5, gymPagesOpen.test.ts 3, whatsNew.test.ts 2, and the database test 0231 with "7limit no start". The browser test: run 52944795156, 2 red (phone and computer), 6 green. The first run ended red itself, because my try-out checked the types of the old code too (TF-638); its results count.
+
+**They are green on the new code:** quick check 52930882450; the whole run 52931983362 on exactly 82da8c2de: 1,349 browser tests (1 skipped, 0 that needed a second try), all unit tests, all database tests (0231 117 checks, 0230 340, 0234 30, 0235 11).
+
+| Scenario | Proof | Result |
+| --- | --- | --- |
+| S15 the app is not out | setup-location-uat.spec.mjs, "before the new member app is out" (phone and computer); spotStep.test.ts; switches.test.mjs (the 2 help articles); whatsNew.test.ts (7 lines); pictures 12-before-the-app read: 9 steps, "0 of 9 done", the ring in the menu says 0/9 | PASS |
+| S16 the app comes out while the panel is live | same browser test and spotStep.test.ts; pictures 13-after-the-signal read: 10 steps, the step is number 8, right before the poster | PASS |
+| S16b the signal comes on another page | same browser test (page /news); spotStep.test.ts, two tests | PASS |
+| S16c a new gift limit is no signal | the database test 0231, "7limit no start" | PASS |
+| S17 the spot was saved before the app is out | spotStep.test.ts. Also green on the old code: it holds what was right before | PASS |
+| S18 one bad answer later | spotStep.test.ts. This test is also green on the old code: it holds what was right before | PASS |
+| S19 the answer of the gym comes first | spotStep.test.ts | PASS |
+
+Not proven here: the real tap "Start the offer" on the live HQ, and the 10 to 85 minutes after it.
