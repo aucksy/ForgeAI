@@ -3,6 +3,7 @@
  *
  *  - A report: a reported post leaves the phone at once and never comes back. Without internet the report waits on the phone and
  *    goes at the next start, return or question of Feed. The server counts the same report one time, so a second send does no harm.
+ *    After a switch-off the server takes no report of this member any more, so the reports that wait go first (`reportsFirst`).
  *  - A block: the person leaves every page at once, before the server answers; a fault brings them back and says so. The other
  *    person is never told.
  *  - A block taken back: the next look at Feed, a profile or the ranking asks the server again.
@@ -47,14 +48,17 @@ function madeWithout(people: ReadonlySet<number>, posts: ReadonlySet<number>): v
 
 const said = new WeakMap<FeedReport, FeedReportAnswer>();
 let fails = 0;
+let offline = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 async function sendAll(): Promise<void> {
   const gym = await look();
-  if (!gym || !mayAct()) return;
+  // Also while a switch-off waits: until the server has heard it, the member shares there.
+  if (!gym || termsPaused() || !(S().on === true || S().offWaiting)) return;
   const still = beginGymJob(gym.key);
   const tried = new Set<FeedReport>();
   let failed = false;
+  offline = false;
   for (;;) {
     await still();
     const x = S().reports.find((r) => !tried.has(r));
@@ -67,7 +71,8 @@ async function sendAll(): Promise<void> {
     if (S().epoch !== epoch) return;
     if (r && !r.ok && r.why !== 'INVALID') {
       failed = true;
-      if (r.why === 'offline') break;
+      offline = r.why === 'offline';
+      if (offline) break;
       continue;
     }
     if (r?.ok) said.set(x, r.data);
@@ -87,6 +92,20 @@ export function sendReports(): Promise<void> {
       running = null;
     });
   return running;
+}
+
+/**
+ * Before the switch-off goes to the server. false = no internet: the switch-off waits together with the reports. A fault of the
+ * server holds the switch-off for two tries only; what is left then stays on the phone and goes when the member shares again.
+ * Never throws.
+ */
+export async function reportsFirst(): Promise<boolean> {
+  if (running) await running;
+  for (let i = 0; i < 2 && S().reports.length > 0; i += 1) {
+    await sendReports();
+    if (offline && S().reports.length > 0) return false;
+  }
+  return true;
 }
 
 /** A tap on a reason. The answer of the server; null = it has not heard the report yet, and it goes later. */

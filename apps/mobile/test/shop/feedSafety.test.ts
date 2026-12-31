@@ -81,6 +81,7 @@ import { useFeedNow } from '@/shop/feed/feedNow';
 import { FeedBlockedPage, FeedPersonPage } from '@/shop/feed/FeedPages';
 import { sendReports } from '@/shop/feed/feedSafety';
 import { cleanFeedBlob, forgetFeed, useFeedStore } from '@/shop/feed/feedStore';
+import { feedSync } from '@/shop/feed/feedSync';
 import { FeedTab } from '@/shop/feed/FeedTab';
 import { useGymShop } from '@/shop/gymStore';
 import { setTermsPaused, setUnder18Hold } from '@/shop/termsReask';
@@ -229,6 +230,51 @@ describe('report', () => {
     await sendReports();
     expect(calls('member_feed_report')).toHaveLength(1);
     expect(S().reports).toEqual([]);
+  });
+
+  describe('sharing goes off while a report waits', () => {
+    const names = () => h.calls.map((c) => c.fn).filter((f) => f === 'member_feed_report' || f === 'member_feed_off');
+    async function reportThenOff(): Promise<void> {
+      const p = await openFeed();
+      h.net = 'offline';
+      await menu(p, 'Report this post');
+      await p.tap('Rude or sexual');
+      await rest();
+      expect(await feedSync.turnOff()).toBe('waits');
+      // Still there after a new start of the app.
+      expect(cleanFeedBlob(JSON.parse(JSON.stringify(S()))).reports).toMatchObject([{ kind: 'post', id: 11, reason: 'rude' }]);
+      h.calls = [];
+    }
+
+    it('online again: the report goes first, then the switch-off, each one time', async () => {
+      await reportThenOff();
+      h.answers.member_feed_off = () => true;
+      h.net = 'on';
+      await feedSync.wake();
+      await rest();
+      expect(names()).toEqual(['member_feed_report', 'member_feed_off']);
+      expect([S().reports, S().offWaiting, S().on]).toEqual([[], false, false]);
+    });
+
+    it('the server fails on the report: the switch-off still goes, and the report goes when the member shares again', async () => {
+      await reportThenOff();
+      h.answers.member_feed_off = () => true;
+      h.answers.member_feed_report = () => 'SLOW_DOWN';
+      h.net = 'on';
+      await feedSync.wake();
+      await rest();
+      // The start of the app tries it one time, the switch-off two times.
+      expect(names()).toEqual(['member_feed_report', 'member_feed_report', 'member_feed_report', 'member_feed_off']);
+      expect(S().offWaiting).toBe(false);
+      expect(S().reports).toHaveLength(1);
+      h.answers.member_feed_report = () => ({ saved: true });
+      await later(10 * MIN);
+      expect(S().reports).toHaveLength(1);
+      await askFeed(true);
+      await sendReports();
+      expect(S().on).toBe(true);
+      expect(S().reports).toEqual([]);
+    });
   });
 });
 
