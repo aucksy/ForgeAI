@@ -113,7 +113,6 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t151_is('1days',
     (select count(*) from public.gym_member_days where member_id = m1)::text, '1');
   -- 0236: the new phone has none of the old workouts, sends its days with its new key, and the old day stays.
-  update public.gym_member_board set updated_at = now() - interval '1 minute' where member_id = m1;
   perform public.member_board_push(r2->>'memberKey', '[]'::jsonb, false);
   checks := checks + 1; fails := fails || pg_temp.t151_is('1kept',
     (select workouts || '/' || kept_workouts from public.gym_member_days where member_id = m1), '1/1');

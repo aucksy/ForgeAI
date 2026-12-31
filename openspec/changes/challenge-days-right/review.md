@@ -77,6 +77,7 @@ The second version set one mark with a date on the member, and compared sums. A 
 | 7 | Four sentences did not agree with the code | Repaired: D22, the impact row, the spec, the help article |
 | 8 | The tests miss the real way | Right. 0151 now joins for real, signed in, and sends with the new key |
 | 9 | 0189 or 0217 run again would take the line out | Right. A line in the header, a clear first check for 0217, and a read after the live step |
+Second look of the same reader at the third form (14:20): "Good to land". Five small points, all taken in: a number is kept only where the new phone has fewer; the first push is not skipped; limits (a) and (e) say more; D15 names 0217.
 **The case that no server rule can see:** a phone set up from its own backup (Android with Google). The key and the workouts are both in the backup, so the phone comes with the SAME key and with the workouts up to the night of the backup. No join runs. Example: 9 workouts, backup on Monday night, one workout on Tuesday, new phone on Wednesday: the phone sends 9 without Tuesday's, the count goes from 10 to 9. (An iPhone: not tested; when its backup has the key too, it is the same case.)
 Signs that were looked at and are not good enough (the reader agrees):
 | Sign | Why not |

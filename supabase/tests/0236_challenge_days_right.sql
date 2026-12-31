@@ -301,6 +301,14 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t236_is('5join', pg_temp.t236_days(p1) || '/' || (select string_agg(coalesce(kept_workouts::text, '-'), ' ' order by day) from public.gym_member_days where member_id = p1), '9:2 7:1 4:2/2 1 -');
   perform pg_temp.t236_push('t236-join', '[[4,1,10]]');
   checks := checks + 1; fails := fails || pg_temp.t236_is('5joined', pg_temp.t236_days(p1), '9:2 7:1 4:1');
+  -- The new phone had all old workouts before the join: nothing is kept, and a workout that is deleted leaves.
+  k := pg_temp.t236_member(g2, 't236-old2', 'Kiran Pal', null, null); insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (g2, k, td - 9, 2, 10);
+  p2 := pg_temp.t236_member(g2, 't236-new2', 'Kiran Pal', null, null);
+  perform pg_temp.t236_push('t236-new2', '[[9,2,10]]');
+  perform public._member_join_into(k, p2);
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5hadAll', pg_temp.t236_days(p2) || '/' || (select count(kept_workouts) from public.gym_member_days where member_id = p2), '9:2/0');
+  perform pg_temp.t236_push('t236-new2', '[]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5hadAllGone', pg_temp.t236_days(p2), '-');
   -- The clean-up of 62 days still takes a day that no phone sends any more.
   insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (g2, p1, td - 70, 1, 1);
   delete from public.gym_board_meta where gym_id = g2;

@@ -226,6 +226,8 @@ declare prev text := coalesce(current_setting('forgeai.hq', true), 'off');
 begin
   perform set_config('forgeai.hq', 'on', true);  -- as 0217: the check of a paused gym lets this one line through
   update public.gym_member_days set kept_workouts = workouts, kept_kg = kg where member_id = p_member;
+  -- The first push of the new phone is not skipped by the 15 seconds rule.
+  update public.gym_member_board set updated_at = now() - interval '1 minute' where member_id = p_member;
   perform set_config('forgeai.hq', prev, true);
 end $$;
 
@@ -685,7 +687,8 @@ $b$  perform set_config('forgeai.hq', prev, true);
 $a$  update public.gym_member_days d set workouts = greatest(d.workouts, x.workouts), kg = greatest(d.kg, x.kg)$a$,
 $b$  perform public._board_new_phone(p_old);  -- 0236 new phone
   update public.gym_member_days d set workouts = greatest(d.workouts, x.workouts), kg = greatest(d.kg, x.kg),
-         kept_workouts = greatest(d.kept_workouts, x.workouts), kept_kg = greatest(d.kept_kg, x.kg)$b$)
+         kept_workouts = case when x.workouts > d.workouts then x.workouts else d.kept_workouts end,
+         kept_kg = case when x.workouts > d.workouts then greatest(d.kept_kg, x.kg) else d.kept_kg end$b$)
   ) v(part, fn, mark, had, put) order by part loop
     d := replace(pg_get_functiondef(r.fn::regprocedure), chr(13), '');
     r.had := replace(r.had, chr(13), ''); r.put := replace(r.put, chr(13), '');
