@@ -12,7 +12,7 @@ CH.update({
  "barbell_sumo_squat":dict(BK,name="Barbell Sumo Squat",kind="sumo",env=dict(FA_INNER="1"),primary=["quads","adductors"],secondary=["glutes"],yaw=20,fx=.36,toe=38,lean=(7,None),shin=24,below=.0,pitch=4,line=-.063,knee0=71),
  "box_squat":dict(BK,name="Box Squat",kind="box",secondary=["glutes","hamstrings","adductors"],env=dict(FA_HAM="1"),yaw=62,fx=.29,toe=34,lean=(9,None),shin=17,below=.01,knee0=58,line=-.065,box=(.46,.36),keys=[[0,"start"],[1.7,"end","smoother"],[2.1,"end"],[3.4,"start","smoother"],[3.5,"start"]]),
 })
-CH["smith_machine_squat"]=dict(BK,name="Smith Machine Squat",kind="smith_squat",secondary=["glutes","adductors"],yaw=122,pitch=12,fx=.2,toe=22,lean=(7,None),shin=27,below=.03,line=-.0,knee0=38)   # feet a little in front of the bar; then smith.py adds the frame
+CH["smith_machine_squat"]=dict(BK,name="Smith Machine Squat",kind="smith_squat",secondary=["glutes","adductors"],yaw=50,pitch=10,fx=.2,toe=22,lean=(4,None),shin=24,below=.03,line=.025,knee0=38)   # feet 9.5 cm in front of the bar (31 Dec 2026, was 7; FitnessVolt 3 to 6 inches), camera from the front so that the quads show; then smith.py adds the frame
 SPLIT=ONE=FULL=WALL=False; C=CH[KEY]; [C.update({k:({**C[k],**v} if isinstance(v,dict) and isinstance(C.get(k),dict) else v) for k,v in json.loads(x[4:]).items()}) for x in sys.argv if x.startswith("try=")]; tb=json.load(open(WT+"specs/barbell_curl.json")); env=dict(tb["env"]); env.pop("FA_FORE"); env.update(FA_LEG="1",FA_HEM="0.15",FA_MIN_STROKE="9"); env.update(C.get("env",{})); KEYS=C.get("keys",KEYS)
 for k,v in env.items(): os.environ[k]=v
 sys.path.insert(0,WT+"pipeline/forgeanim"); sys.path.insert(0,HERE+"tools")

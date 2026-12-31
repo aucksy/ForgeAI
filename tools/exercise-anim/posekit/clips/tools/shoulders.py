@@ -19,8 +19,8 @@ CH={
    start=dict(hand=(14,45),bend=14,pole=(.35,.9,0),handle=(0,-1,0),bones=cl(0)),end=dict(hand=(90,18),bend=14,pole=(0,.95,.3),handle=(0,-1,0),bones=cl(7))),
  "dumbbell_front_raise":dict(base="lateral_raise",name="Dumbbell Front Raise",move="front",primary=["front_delts"],secondary=["chest"],
    yaw=22,pitch=24,start=dict(hand=(22,95),bend=12,pole=(.8,.6,0),handle=(-1,0,0)),end=dict(hand=(88,92),bend=10,pole=(.9,0,-.4),handle=(-1,0,0),bones=cl(5))),
- "standing_dumbbell_shoulder_press":dict(name="Standing Dumbbell Shoulder Press",kind="db",move="press",way="line",roll=.9,primary=["front_delts"],secondary=["side_delts","triceps"],env={"FA_CAP":"1","FA_MIN_STROKE":"9"},yaw=10,pitch=10,
-   start=dict(arm=(54,40),fore=(180,0),handle=(-1,0,0),bones=cl(5)),end=dict(hand=(177,0),bend=10,pole=(1,.15,0),handle=(-1,0,0),bones=cl(22))),
+ "standing_dumbbell_shoulder_press":dict(name="Standing Dumbbell Shoulder Press",kind="db",move="press",way="line",roll=.9,bow=[.1,-.08,0],primary=["front_delts"],secondary=["side_delts","triceps"],env={"FA_CAP":"1","FA_MIN_STROKE":"9"},yaw=10,pitch=10,
+   start=dict(arm=(54,40),fore=(180,0),handle=(-1,0,0),bones=cl(5)),end=dict(hand=(177,0),bend=10,pole=(1,-.3,0),handle=(-1,0,0),bones=cl(22))),
  "single_arm_dumbbell_shoulder_press":dict(base="standing_dumbbell_shoulder_press",name="Single-Arm Dumbbell Shoulder Press",one=True,other="waist",env={"FA_ONE_SIDE":"L"},yaw=-12,set=NEW),
  "overhead_press":dict(name="Overhead Press",kind="bar",move="press",way="line",roll=.9,bow=[0,-.1,0],gx=.31,primary=["front_delts"],secondary=["side_delts","triceps"],env={"FA_CAP":"1","FA_MIN_STROKE":"9"},yaw=10,pitch=10,
    start=dict(fwd=.15,up=.11,pole=(.5,-.33,-.8),bones={**cl(3),"neck01":[-15,0,0],"head":[-8,0,0]}),end=dict(fwd=0.,bend=10,pole=(1,.15,0),bones={**cl(22),"neck01":[0,0,0],"head":[0,0,0]})),
@@ -154,12 +154,14 @@ def measure(stp=1):
         if OTHER: r.update(BG.free_hands(P,b.F,REST,np.where(isb,nm,""),(-1,))); r.update({k:I[k] for k in("hand_mm_R","wrist_R","twist_R")})
         if "post" in C: r.update(BG.post_frame(HP,posts(),own,fg,isb&side&~own,[mir@M@mir])); r["post_body"]=min(r["post_body"],*[float((BG.cyl if s_=="cyl" else BG.box)(P[isb&side],mir@m_@mir,z_).min()) for _,s_,m_,z_ in posts()])
         if SEAT: r.update(BG.seat_frame(P,part,seat.things(S),[M,mir@M@mir]))
+        S_,E_,W_=[np.array(x) for x in J["L"][:3]]; r["fore_in"]=float(np.degrees(np.arctan2(E_[0]-W_[0],W_[2]-E_[2]))); r["el_fwd"]=float(np.degrees(np.arctan2(S_[1]-E_[1],E_[0]-S_[0])))   # 31 Dec 2026 (look 12): forearm leans in seen from the front (deg), elbow in front of the shoulder line (deg)
         r.update(uptwist=tw,**{k:I[k] for k in("hand_mm","axis_off","elbow","wrist","twist","knee","ankle_mm")}); rows.append(r); skin.append(P[isb]); seen[w]=(r,P[isb])
     e_=e//stp; mx=lambda k:max(r[k] for r in rows); step=lambda k:max(abs((x[k]-y[k]+180)%360-180) for x,y in zip(rows,rows[1:])); loop=skin+[skin[0]]; jump=max(float(np.linalg.norm(z-2*y+x,axis=1).max()) for x,y,z in zip(loop,loop[1:],loop[2:]))/stp**2
     T_={}; [T_.__setitem__(p1,T_.get(p1,0)+t1-t0) for (t0,p0,*_),(t1,p1,*_) in zip(K_,K_[1:]) if p0!=p1]
     ch=BG.shoulder_checks(rows,0,e_,jump,round(T_["end"],2),round(T_["start"],2),C["move"],bar=BAR,sides="L")+(BG.other_hand_checks(rows,OTHER)+[("empty hand misses its place (mm)",mx("hand_mm_R"),mx("hand_mm_R")<4)] if OTHER else [])+(BG.seat_checks(rows) if SEAT else [])+(BG.post_checks(rows)+[("holding hand misses the post (mm)",HI["hand_mm"],HI["hand_mm"]<4),("holding wrist off straight",HI["wrist"],HI["wrist"]<25)] if "post" in C else [])+[("hands on the bar (mm)",mx("hand_mm"),mx("hand_mm")<4),("grip line off the handle (deg)",mx("axis_off"),mx("axis_off")<3 or not BAR),("fingers off the bar",mx("finger_gap"),mx("finger_gap")<.002),("skin inside the bar",mx("finger_in"),mx("finger_in")<.004),("wrist off straight",mx("wrist"),mx("wrist")<BG.WRISTS.get(C["move"],25)),
       ("upper-arm twist, biggest step",step("uptwist"),step("uptwist")<8),("KIT ONLY upper-arm twist, least / most",(round(min(r["uptwist"] for r in rows)),round(mx("uptwist"))),max(abs(r["uptwist"]) for r in rows)<75),("KIT ONLY forearm twist, least / most, step",(min(r["twist"] for r in rows),mx("twist"),step("twist")),step("twist")<12),("foot misses its place (mm)",mx("ankle_mm"),mx("ankle_mm")<2)]
     for n_,v,ok in ch: print("CHECK","PASS" if ok else "FAIL",n_,"=",round(v,5) if isinstance(v,float) else v)
+    if C["move"]=="press": n_=e_+1; print("INFO forearm leans in, deg, start to top",[round(r["fore_in"]) for r in rows[:n_:max(1,n_//8)]],"elbow in front of the shoulder line, deg",[round(r["el_fwd"]) for r in rows[:n_:max(1,n_//8)]])
     print(len(rows),"frames,",len(seen),"different;",sum(not c[2] for c in ch),"of",len(ch),"checks fail")
 b.reset(); REST=b.P.copy(); BG_N=BG.normals(REST,b.F)
 def scene(body,w):

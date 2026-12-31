@@ -1,5 +1,5 @@
 """free_cables.py: cable clips and preacher curls (28 Dec 2026), for free.py. Card group I of REVIEW-2026-12-27/experts/new2.md. The working side is the left one. A pulley = wheel(place, way): the cable leaves the wheel, the column stands behind it."""
-import math, numpy as np
+import math, os, numpy as np
 from free_machines import box,rod,P,two,seat,back,circle,on_circle,SEATED
 from free_hinge import root,shs,hips,sm
 from free_legs import heel
@@ -59,7 +59,7 @@ def add(CH,C_,LEG,NECK):
     # ---- woodchop: from over the left shoulder to the outside of the right knee; the ribs turn, the arms follow
     pw=[1.12,-.50,1.95]
     def wc(u):
-        w=u; r=44-90*w; rt=16-44*w; tw=r-rt; hz=.9767-.0122*w; l=3+15*w; a=134-88*w; hy=.02+.07*w; bo={"spine05":[0,.10*tw,0],"spine04":[0,.22*tw,0],"spine03":[0,.26*tw,0],"spine02":[0,.24*tw,0],"spine01":[0,.18*tw,0],"neck01":[0,0,0],"head":[0,0,0],"clavicle.L":[0,-8,4-4*w]}
+        w=u; ea,el,eh=[float(x) for x in os.environ.get("WC_END","46,18,.9645").split(",")]; r=44-90*w; rt=16-44*w; tw=r-rt; hz=.9767+(eh-.9767)*w; l=3+(el-3)*w; a=134+(ea-134)*w; hy=.02+.07*w; bo={"spine05":[0,.10*tw,0],"spine04":[0,.22*tw,0],"spine03":[0,.26*tw,0],"spine02":[0,.24*tw,0],"spine01":[0,.18*tw,0],"neck01":[0,0,0],"head":[0,0,0],"clavicle.L":[0,-8,4-4*w]}
         rr=root(hy,hz,l); return dict(root=[.05-.124*w,*rr[1:]],lean=l,turn=rt,footL=heel(28*w,14-34*w,.27,0.),kneeL=[.10-.35*w,-1,0],footR=[-.27,0,.074,0,0,-14,0],kneeR=[-.22,-1,0],hold=[.045,.620*math.sin(rad(a)),-.620*math.cos(rad(a))],handle_t=[0,math.cos(rad(a)),math.sin(rad(a))],square=True,pole=[1,-.2,-.4],bones={**NECK,**bo})
     CH["cable_woodchop"]=C_("Cable Woodchop","obliques","abs front_delts",8,8,U(1.6,.5,2.6,.3),J(9),G(wc,9),at=AT,env=LEG,track=lambda q,I:rope_(q,pw,.17,up=(-.006,-.028,.018),sg=1),**FR,machine=tower("",pw,(1,0),2.2)+ropep(pw))
     # ---- Pallof press: the cable pulls from the right side, only the hands move
@@ -119,8 +119,8 @@ def add(CH,C_,LEG,NECK):
     # ---- lying on the floor, curl from the low pulley
     zL=.105; rL=[0,.0,zL]; py_=[0,-1.30,.14]
     def lc(u):
-        a=.5; e0=15.; b=a+e0+(125-e0)*u; s=1; ua=rad(a); fb=rad(b); return dict(root=rL,lean=-90,foot=[.13,-.86,.074,0,0,4,0],knee=[.10,-.3,1],upper=[.14,-math.cos(ua),math.sin(ua)],fore=[.02,-math.cos(fb),math.sin(fb)],handle=[1,0,0],square=True,exact=True,bones=B(4,6))
-    CH["lying_cable_curl"]=C_("Lying Cable Curl","biceps","forearms",62,28,U(1.1,.9,2.4,.2),J(7),G(lc,7),at=AT,env={"FA_BIC":"1"},track=lambda q,I:bar_(q,py_),**FR,machine=tower("",py_,(0,-1),1.0)+barp(py_,.29)+[MAT and box("mat",[.70,1.75,.012],[0,.10,-.004],0,"pad",check=False)])
+        a=.5; e0=15.; b=a+e0+(126-e0)*u; s=1; ua=rad(a); fb=rad(b); return dict(root=rL,lean=-90,foot=[.13,-.86,.074,0,0,4,0],knee=[.10,-.3,1],upper=[.14,-math.cos(ua),math.sin(ua)],fore=[.02,-math.cos(fb),math.sin(fb)],handle=[1,0,0],square=True,exact=True,bones=B(4,6))
+    CH["lying_cable_curl"]=C_("Lying Cable Curl","biceps","forearms",78,40,U(1.1,.9,2.4,.2),J(7),G(lc,7),at=AT,env={"FA_BIC":"1"},track=lambda q,I:bar_(q,py_),**FR,machine=tower("",py_,(0,-1),1.0)+barp(py_,.29)+[MAT and box("mat",[.70,1.75,.012],[0,.10,-.004],0,"pad",check=False)])
     # ---- triceps: only the forearms move; w = the way of the upper arm off upright (+ = to the front), the forearm goes back over the head
     def tri(w,b,x=-.24,xf=-.02): a=rad(w); c=rad(w-b); return dict(upper=[x,-math.sin(a)*.97,math.cos(a)*.97],fore=[xf,-math.sin(c),math.cos(c)])
     CLV={"clavicle.L":[0,4,12]}

@@ -29,8 +29,8 @@ CH={
    bottom=dict(up=13,feet=6,pole=(0,-1,-.45)),top=dict(x=.125,fwd=0,pole=(1,0,-.4))),
  "incline_dumbbell_fly":dict(base="dumbbell_fly",name="Incline Dumbbell Fly",move="fly_incline",bench=30,seat=8,long=.27,yaw=33,pitch=42,handle=(0,.985,.174),bottom=dict(up=14,feet=2)),
  "neutral_grip_dumbbell_press":dict(base="dumbbell_bench_press",name="Neutral-Grip Dumbbell Press",move="press_neutral",handle=ALONG,bottom=dict(feet=.22,over=.048,lean=2,tilt=-8),bow=[.02,-.02,0],top=dict(x=.16,pole=(.9,-.5,-.45))),
- "dumbbell_shoulder_press":dict(name="Dumbbell Shoulder Press",kind="over",tool="db",move="over_db",bench=80,seat=6,long=.34,padtop=.03,body=1.5,padin=.0135,roll=.9,primary=["front_delts"],secondary=["side_delts","triceps"],env={"FA_SIDE":"1","FA_CAP":"1"},yaw=20,pitch=12,
-   keys=[[0,"start"],[1.1,"end"],[1.3,"end"],[2.9,"start"],[3.0,"start"]],start=dict(arm=(54,40),fore=(180,0),handle=ACROSS,bones={"clavicle.L":[0,0,5]}),end=dict(hand=(177,0),bend=10,pole=(1,.15,0),handle=ACROSS,bones={"clavicle.L":[0,0,22]})),
+ "dumbbell_shoulder_press":dict(name="Dumbbell Shoulder Press",kind="over",tool="db",move="over_db",bench=80,seat=6,long=.34,padtop=.03,body=1.5,padin=.0135,roll=.9,bow=[.1,-.08,0],primary=["front_delts"],secondary=["side_delts","triceps"],env={"FA_SIDE":"1","FA_CAP":"1"},yaw=38,pitch=12,
+   keys=[[0,"start"],[1.1,"end"],[1.3,"end"],[2.9,"start"],[3.0,"start"]],start=dict(arm=(54,40),fore=(180,0),handle=ACROSS,bones={"clavicle.L":[0,0,5]}),end=dict(hand=(177,0),bend=10,pole=(1,-.3,0),handle=ACROSS,bones={"clavicle.L":[0,0,22]})),   # 31 Dec 2026: the hand goes out and forward half-way, so that the forearm stands upright (it leaned in 28 deg) and the elbow stays about 25 deg in front
  "seated_barbell_shoulder_press":dict(base="dumbbell_shoulder_press",name="Seated Barbell Shoulder Press",tool="bar",move="over_bar",gx=.31,shaft=1.05,sleeve=.2,plate=.19,rack=True,rackx=.45,racky=.50,rackz=1.18,pitch=10,bow=[0,-.1,0],
    start=dict(fwd=.15,up=.11,pole=(.5,-.33,-.8),bones={"clavicle.L":[0,0,3],"neck01":[-8,0,0],"head":[-4,0,0]}),end=dict(fwd=0.,bend=10,pole=(1,.15,0),bones={"clavicle.L":[0,0,22],"neck01":[-.92,0,0],"head":[1,0,0]})),
  "arnold_press":dict(base="dumbbell_shoulder_press",name="Arnold Press",move="over_turn",yaw=35,pitch=10,start=dict(arm=(38,80),turn=8),end=dict(turn=180)),
@@ -257,6 +257,7 @@ def measure(stp=1):
             if OTHER: r.update(BG.free_hands(P,b.F,REST,np.where(isb,nm,""),(-1,))); r.update({k:I[k] for k in("hand_mm_R","wrist_R","twist_R")})
             if CUP: v_=[BG.weight(P[i],M) for i in fg.values()]; g_={k:float(x.min()) for k,x in zip(fg,v_)}; r["finger_gap"]=max(x for k,x in g_.items() if k!="1"); r["finger_in"]=-min(g_.values()); r["plate_body"]=min(r["plate_body"],-r["finger_in"])
             if not BAR and not ONE: r["two_weights"]=float(BG.weight(BG.weight_points(M),mir@M@mir).min())
+            S_,E_,W_=[np.array(x) for x in J["L"][:3]]; r["fore_in"]=float(np.degrees(np.arctan2(E_[0]-W_[0],W_[2]-E_[2]))); r["el_fwd"]=float(np.degrees(np.arctan2(S_[1]-E_[1],E_[0]-S_[0])))   # 31 Dec 2026 (look 12): forearm leans in seen from the front (deg), elbow in front of the shoulder line (deg)
             r.update(cloth=float(((BG.shaft(P,q["bar"],R) if BAR else BG.weight(P,M))-COFF)[CLOTH].min()),uptwist=tw,**{k:I[k] for k in("hand_mm","axis_off","wrist","twist","ankle_mm")}); seen[w]=(r,P[isb])
         rows.append(seen[w][0]); skin.append(seen[w][1])
     mx=lambda k:max(r[k] for r in rows); mn=lambda k:min(r[k] for r in rows); two=lambda k:(round(mn(k),4),round(mx(k),4)); step=lambda k:max(abs((x[k]-y[k]+180)%360-180) for x,y in zip(rows,rows[1:])); big=stp==1
@@ -271,6 +272,7 @@ def measure(stp=1):
     ch+=BG.camera_checks(S)
     for n_,v,ok in ch:
         if not ok or "all" in opt or big: print("CHECK","PASS" if ok else "FAIL",n_,"=",round(v,5) if isinstance(v,float) else v)
+    if OVER: n_=fr.index(e)+1; print("INFO forearm leans in, deg, start to top",[round(r["fore_in"]) for r in rows[:n_:max(1,n_//8)]],"elbow in front of the shoulder line, deg",[round(r["el_fwd"]) for r in rows[:n_:max(1,n_//8)]])
     print(len(rows),"frames,",len(seen),"different;",sum(not c[2] for c in ch),"of",len(ch),"checks fail"); return rows
 def scene(body,w):
     lv=lever(w); q=q_at(w); Q,col=body(bighead(pose(q)[0])); Q2,c2=(body(bighead(pose(q_of(FREE,w,True))[0]))[0],np.where(col[:,:1]!=75,np.array([232,230,228.]),col)) if OTHER else (Q,col); o=[(Q,col),((Q2*[-1,1,1])[:,::-1],c2)]

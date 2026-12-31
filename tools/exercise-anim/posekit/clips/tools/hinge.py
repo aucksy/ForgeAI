@@ -24,13 +24,13 @@ UP=[[0,"start"],[1.4,"end"],[1.6,"end"],[3.3,"start"],[3.4,"start"]]
 CH={
  "deadlift":dict(name="Deadlift",kind="lift",primary=["lower_back","glutes"],secondary=["hamstrings","traps","forearms"],env=dict(FA_LEG="1",FA_HAM="1",FA_HEM="0.15",FA_FORE="1",FA_SIDE="1"),yaw=130,pitch=12,
    gx=.325,by=-.095,gap=.013,knee_top=6,kneeout=15,toe=15,foot=[.15,0,.074],floor=True,lean=[[.225,62],[.35,60],[.45,56.5],[.55,50.5],[.64,43]],neck=(-14,-10),keys=UP),
- "barbell_row":dict(name="Barbell Row",kind="row",primary=["upper_back"],secondary=["lats","biceps","rear_delts"],env={},yaw=140,pitch=22,
+ "barbell_row":dict(name="Barbell Row",kind="row",primary=["upper_back"],secondary=["lats","biceps","rear_delts"],env={},yaw=134,pitch=14,plate=.15,
    gx=.33,lean=54,knee=30,hipback=15.5,bottom=0.,top=.42,gap=.004,pole=((.5,-.7,0),(.42,-.85,0)),blade=(10,-10),neck=(-12,-8),keys=[[0,"start"],[1.0,"end"],[1.3,"end"],[2.8,"start"],[3.0,"start"]]),
  "romanian_deadlift":dict(base="deadlift",name="Romanian Deadlift",kind="hang",move="romanian",primary=["hamstrings"],secondary=["glutes","lower_back"],env=dict(FA_LEG="1",FA_HAM="1",FA_HEM="0.15",FA_MIN_STROKE="9"),first="end",floor=False,
    by=(-.095,-.078),lean=75,knee=(11,26),knee_at=45,front=.13,keys=[[0,"start"],[1.8,"end"],[2.0,"end"],[3.3,"start"],[3.5,"start"]]),
  "stiff_leg_deadlift":dict(base="romanian_deadlift",name="Stiff-Leg Deadlift",move="stiff",by=(-.095,-.068),lean=88,knee=(6,9),front=.14,keys=[[0,"start"],[1.9,"end"],[2.1,"end"],[3.5,"start"],[3.7,"start"]]),
- "pendlay_row":dict(base="barbell_row",name="Pendlay Row",env=dict(FA_MIN_STROKE="9"),move="row_floor",pitch=30,lean=87,floor=(-.1,.225),hipback=24,knee=45,bottom=-.06,top=.64,keys=[[0,"start"],[.8,"end"],[.9,"end"],[1.9,"start"],[2.4,"start"]]),
- "reverse_grip_barbell_row":dict(base="barbell_row",name="Reverse-Grip Barbell Row",env=dict(FA_MIN_STROKE="9"),move="row_belly",lean=45,palm=1,gx=.265,bend=19,top=.24,pole=((.1,-.95,0),(.12,-.95,0))),
+ "pendlay_row":dict(base="barbell_row",plate=.225,name="Pendlay Row",env=dict(FA_MIN_STROKE="9"),move="row_floor",pitch=30,lean=87,floor=(-.1,.225),hipback=24,knee=45,bottom=-.06,top=.64,keys=[[0,"start"],[.8,"end"],[.9,"end"],[1.9,"start"],[2.4,"start"]]),
+ "reverse_grip_barbell_row":dict(base="barbell_row",pitch=18,yaw=135,name="Reverse-Grip Barbell Row",env=dict(FA_MIN_STROKE="9"),move="row_belly",lean=50,palm=1,gx=.265,bend=19,top=.24,pole=((.1,-.95,0),(.12,-.95,0))),
 }
 NEW={"leg_solver":"direct"}
 CH.update({
@@ -102,11 +102,11 @@ CH.update({
  "barbell_calf_raise":{**CALF,**BACK,"name":"Barbell Calf Raise","move":"calf_bar","lean":7,"neck":(-3,-2),"block":None,"foot":[.11,0,.0748],"tip":(0,37)},
 })
 CH.update({   # arms that work from a still, bent trunk: kind "fly" (hand = (degrees up from hanging, degrees forward of straight out), start and end) and "kick" (only the elbow moves: bend = (start, end), out = degrees the upper arm opens from the trunk)
- "rear_delt_fly":dict(name="Rear Delt Fly",kind="fly",move="fly_bent",db=True,x=(.13,.13),turn=(90,90),gx=.13,primary=["rear_delts"],secondary=["upper_back"],env=dict(FA_MIN_STROKE="9",FA_RDELT="1"),yaw=145,pitch=38,lean=68,knee=24,hipback=16.5,
+ "rear_delt_fly":dict(name="Rear Delt Fly",kind="fly",move="fly_bent",db=True,x=(.13,.13),turn=(90,90),gx=.13,primary=["rear_delts"],secondary=["upper_back"],env=dict(FA_MIN_STROKE="9",FA_RDELT="1"),yaw=137,pitch=11,lean=78,knee=24,hipback=17,
    hand=((-4,0),(88,8)),bend=16,pole=((1,.2,0),(0,.3,1)),blade=(8,-12),neck=(-12,-8),keys=[[0,"start"],[1.1,"end"],[1.4,"end"],[2.9,"start"],[3.0,"start"]],set=NEW),
- "two_arm_dumbbell_kickback":dict(base="rear_delt_fly",name="Two-Arm Dumbbell Kickback",kind="kick",move="kick_bent",primary=["triceps"],secondary=[],env=dict(FA_MIN_STROKE="9",FA_TRI="1"),bend=(90,8),out=12,flare=11,foot=[.11,0,.074],yaw=120,pitch=28,blade=(-4,-4),keys=[[0,"start"],[1.0,"end"],[1.4,"end"],[2.8,"start"],[3.0,"start"]]),
- "seated_rear_delt_fly":dict(base="rear_delt_fly",name="Seated Rear Delt Fly",move="fly_seat",sit=dict(root=[0,0,.55],knee=[.12,-1.4,.6]),foot=[.10,-.60,.074],toe=4,lean=54,hand=((20,-101),(88,8)),bend=(23,20),long=.72,yaw=140,pitch=34,bones={"spine03":[4,0,0],"spine02":[4,0,0],"spine01":[4,0,0]}),
- "chest_supported_dumbbell_row":dict(base="rear_delt_fly",name="Chest-Supported Dumbbell Row",kind="prow",move="row_prone",primary=["upper_back"],secondary=["lats","rear_delts","biceps"],env=dict(FA_MIN_STROKE="9"),prone=dict(slope=33,leg=40,knee=8,pitch=45,pad=[.29,.62,.075],low=.02),foot=[.10,0,.074],toe=0,
+ "two_arm_dumbbell_kickback":dict(base="rear_delt_fly",lean=68,hipback=16.5,name="Two-Arm Dumbbell Kickback",kind="kick",move="kick_bent",primary=["triceps"],secondary=[],env=dict(FA_MIN_STROKE="9",FA_TRI="1"),bend=(90,8),out=12,flare=11,foot=[.11,0,.074],yaw=120,pitch=28,blade=(-4,-4),keys=[[0,"start"],[1.0,"end"],[1.4,"end"],[2.8,"start"],[3.0,"start"]]),
+ "seated_rear_delt_fly":dict(base="rear_delt_fly",hipback=16.5,name="Seated Rear Delt Fly",move="fly_seat",sit=dict(root=[0,0,.61],knee=[.12,-1.4,.6],top=.49),foot=[.10,-.60,.074],toe=4,lean=68,hand=((20,-101),(88,8)),bend=(24,20),long=.72,yaw=137,pitch=10,bones={"spine03":[0,0,0],"spine02":[0,0,0],"spine01":[0,0,0]}),
+ "chest_supported_dumbbell_row":dict(base="rear_delt_fly",lean=68,hipback=16.5,name="Chest-Supported Dumbbell Row",kind="prow",move="row_prone",primary=["upper_back"],secondary=["lats","rear_delts","biceps"],env=dict(FA_MIN_STROKE="9"),prone=dict(slope=33,leg=40,knee=8,pitch=45,pad=[.29,.62,.075],low=.02),foot=[.10,0,.074],toe=0,
    hand=((1,0),None),bend=(12,0),top=dict(up=40,out=21,fore=27),pole=((.5,.9,.2),None),blade=(8,-12),neck=(-10,-6),yaw=140,pitch=34,keys=[[0,"start"],[1.0,"end"],[1.3,"end"],[2.8,"start"],[3.0,"start"]]),
 })
 CH.update({
@@ -471,7 +471,7 @@ def solve_arms():
             bx("beam",[.07,b_[1]-a_[1]+.06,.06],[0,(a_[1]+b_[1])/2,.08]),bx("front floor bar",[.42,.07,.06],[0,a_[1],.03]),bx("rear floor bar",[.42,.07,.06],[0,b_[1],.03])]}; S["check"]["seated"]=True
         S["defaults"]["root"]["loc"]=r4(S["defaults"]["root"]["loc"]); S["defaults"]["root"]["rot"][0]=t; fr_["at"]=r4(A); A[:]=fr_["at"]
     if "sit" in C:   # on the end of a flat bench: hips where an upright sitter has them, then down until the body presses 6 mm into the seat
-        import seat; X=np.array(euler((t,0,0))); loc=np.array(C["sit"]["root"],float)+HO-X@HO; S["machine"]={"parts":seat.flat(long=C["long"])}; S["check"]["seated"]=True; S["defaults"].update(root={"loc":loc.round(4).tolist(),"rot":[t,0,0]},knees={"L":C["sit"]["knee"]})
+        import seat; X=np.array(euler((t,0,0))); loc=np.array(C["sit"]["root"],float)+HO-X@HO; S["machine"]={"parts":seat.flat(long=C["long"],**({"top":C["sit"]["top"]} if "top" in C["sit"] else {}))}; S["check"]["seated"]=True; S["defaults"].update(root={"loc":loc.round(4).tolist(),"rot":[t,0,0]},knees={"L":C["sit"]["knee"]})
         seat.settle(S,dict(trunk=TR,leg=LEG&isb),lambda:pose(q_(S["defaults"]["root"]["loc"],t,{**S["defaults"]["bones"],**nk(1)},[0,-.4,.5],(1,0,0),(.35,90)))[0]); S["defaults"]["root"]["loc"]=[float(x) for x in S["defaults"]["root"]["loc"]]
     if ONE:   # the right knee and shin lie on a flat bench: its height comes from the standing leg
         global KN
@@ -627,7 +627,7 @@ def painted(k=4):
 def scene(body,w):
     q=q_at(w); Q,col=body(bighead(pose(q)[0])); return (draw_parts(S["machine"]["parts"]) if "machine" in S else [])+([(Q,col)] if FULL else [(Q,col),((Q*[-1,1,1])[:,::-1],col)])+([] if BARE else bar_(q["bar"],S["props"]["bar"]) if not DB else [(v*[m,1,1],c_) for m in((1,) if ONE else (1,-1)) for v,c_ in dumbbell(q["M"])])
 def sketch(out,yaws,px=560):
-    body=painted(); p=S["camera"]["pitch"]; it=[scene(body,w) for w in(0,.5,1)]; mid=np.array([0,.05,.86]); sp=2.05; y=S["camera"]["yaw"]
+    body=painted(); p=next((float(x[6:]) for x in ARGV if x.startswith("pitch=")),S["camera"]["pitch"]); it=[scene(body,w) for w in(0,.5,1)]; mid=np.array([0,.05,.86]); sp=2.05; y=S["camera"]["yaw"]
     if CALF_ and yaws and "near" in ARGV: mid=np.array([0,-.05,.36]); K.cv2.imwrite(out,np.vstack([np.hstack([K.draw(it[i],y_,p,mid,.82,400) for y_ in yaws]) for i in(0,2)])); return
     if CALF_:   # the whole figure, and the lower legs near
         mid=np.array([0,.03,.97]); sp=2.12; lo=np.array([0,-.05,.36]); near=lambda i,y_,p_:K.draw(it[i],y_,p_,lo,.82,px)

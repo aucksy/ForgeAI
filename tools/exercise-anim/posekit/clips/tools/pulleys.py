@@ -43,7 +43,7 @@ CH={
    start=dict(arm=(0,90),plane=(0,-.3,1),bend=20,handle=(0,-1,0),bones=cl(0,2)),end=dict(arm=(0,90),plane=(0,-.3,1),bend=122,handle=(0,-1,0),bones=cl(0,2))),
  "single_arm_high_cable_curl":dict(base="overhead_cable_curl",name="Single-Arm High Cable Curl",one=True,yaw=12),
  # own hand fit for the bent body (hipfit_lying.py "bent"); its elbow direction is in the body frame, not in the room frame
- "bent_over_cable_rear_delt_raise":dict(base="cable_rear_delt_fly",name="Bent-Over Cable Rear Delt Raise",move="rear_bent_one",one=True,yaw=150,pitch=30,wheel=(-1.15,-.30,.2),wheel_R=None,lean=68,hip="presses/hipfit_bent.json",root=(.2862,.9815),feet=(.145,0,13),
+ "bent_over_cable_rear_delt_raise":dict(base="cable_rear_delt_fly",name="Bent-Over Cable Rear Delt Raise",move="rear_bent_one",one=True,yaw=142,pitch=16,wheel=(-1.15,-.30,.2),wheel_R=None,lean=78,rest=[0,0,.012],hip="presses/hipfit_bent.json",root=(.2862,.9815),feet=(.145,0,13),
    set={"defaults.bones":{"neck01":[-12,0,0],"head":[-8,0,0]},"defaults.knees.L":[.3372,-.7192,.9354]},
    start=dict(meet=None,hand=(25,180),bend=18,pole=(1,0,.2),handle=(0,-1,0),bones={"clavicle.L":[8,0,0]},R=None),end=dict(hand=(84,8),bend=16,pole=(.1,.3,.9),handle=(0,-1,0),bones={"clavicle.L":[-12,0,0]})),
  "cable_triceps_kickback":dict(name="Cable Triceps Kickback",move="elbow_kick_one",way="swing",one=True,primary=["triceps"],secondary=[],yaw=130,pitch=34,env={"FA_TRI":"1"},stack=(0,-.17),wheel=(.24,-1.35,.35),lean=68,hip="presses/hipfit_bent.json",root=(.2862,.9815),feet=(.145,0,13),

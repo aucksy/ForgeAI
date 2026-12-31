@@ -10,8 +10,8 @@ CH={
  "smith_machine_decline_press":dict(base="decline_barbell_bench_press",name="Smith Machine Decline Press",secondary=["triceps","front_delts"],y=.43,start="elbow",end="gap",post=.13,drop=("upright","hook","hook lip")),
  "smith_machine_shoulder_press":dict(base="seated_barbell_shoulder_press",name="Smith Machine Shoulder Press",secondary=["side_delts","triceps"],y=-.03,start="keep",end="elbow",post=.13,drop=("upright","hook","hook lip")),
  "smith_machine_upright_row":dict(base="barbell_upright_row",name="Smith Machine Upright Row",secondary=["traps","biceps"],y=-.195,start="elbow",end="keep",post=.13,yaw=8),
- "smith_machine_row":dict(base="barbell_row",name="Smith Machine Row",secondary=["lats","biceps","rear_delts"],y=-.12,start="elbow",end="gap",post=-.13),
- "smith_machine_squat":dict(base="smith_machine_squat",name="Smith Machine Squat",primary=["quads"],secondary=["glutes","adductors"],post=-.13),   # these three: the ready clip's bar goes straight up and down by itself, only the frame is new
+ "smith_machine_row":dict(base="barbell_row",plate=.225,name="Smith Machine Row",secondary=["lats","biceps","rear_delts"],y=-.12,start="elbow",end="gap",post=-.13),
+ "smith_machine_squat":dict(base="smith_machine_squat",name="Smith Machine Squat",primary=["quads"],secondary=["glutes","adductors"],post=.13),   # these three: the ready clip's bar goes straight up and down by itself, only the frame is new
  "smith_machine_good_morning":dict(base="smith_machine_good_morning",name="Smith Machine Good Morning",primary=["hamstrings"],secondary=["lower_back","glutes"],post=-.13),
  "smith_machine_split_squat":dict(base="smith_machine_split_squat",name="Smith Machine Split Squat",primary=["quads"],secondary=["glutes","adductors"],post=.13),
  "smith_machine_calf_raise":dict(base="smith_machine_calf_raise",name="Smith Machine Calf Raise",primary=["calves"],secondary=[],post=-.13),
