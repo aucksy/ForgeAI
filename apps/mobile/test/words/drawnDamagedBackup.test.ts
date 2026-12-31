@@ -128,8 +128,9 @@ beforeEach(() => {
     }
     if (init.method === 'POST') return new Response('{"id":"folder"}');
     if (!h.inDrive) return new Response('{"files":[]}');
+    const made = new Date(Date.now() - 86_400_000).toISOString(); // yesterday, by the clock that the page reads
     const folders = decodeURIComponent(url).includes("name = 'MettleUp'");
-    return new Response(JSON.stringify({ files: [folders ? { id: 'folder' } : { id: 'f1', name: 'mettleup-backup-2026-11-20-100000.zip', modifiedTime: '2026-11-20T10:00:00.000Z' }] }));
+    return new Response(JSON.stringify({ files: [folders ? { id: 'folder' } : { id: 'f1', name: `mettleup-backup-${made.slice(0, 10)}-100000.zip`, modifiedTime: made }] }));
   });
 });
 afterEach(() => {
