@@ -203,6 +203,19 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // 0.90.0, a draft: the owner picks the lines at the release, and the release commit sets the version and the date.
+    version: '0.90.0',
+    date: '1 Jan 2027',
+    lines: [
+      // R-1402: the Gym feed, Android and iPhone.
+      {
+        text: 'See what your gym mates train: open Gym, then Feed, and share your workouts. They see your name, profile and workouts.',
+        go: { label: 'Open Feed', href: '/shop', section: 'feed' },
+      },
+      { text: "The ranking is now in Feed, for members who share. Your gym's monthly challenge is under Gym, then My gym." },
+    ],
+  },
+  {
     // 0.89.0. The owner's pick of 5: "I'm good with everything" (29 Dec 2026, 08:18 IST). 0.88.0 went to testers only, so
     // four of its lines stand here again for the members who come from 0.87.0. app.json gets the version in the release
     // commit. The watch code changed since 0.87.0, so one line is about the watch (release_notes_check.py).

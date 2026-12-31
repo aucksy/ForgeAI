@@ -252,7 +252,7 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     // The line replaces the box (one or the other, never both).
     expect(c).toMatch(/\{tickLine \? \(\s*<Text [^>]*testID="join-tick-line">\s*\{tickLine\}\s*<\/Text>\s*\) : \(\s*<View>\s*<AgreeBox/);
     expect(src('onboarding/gymFirst.ts')).toContain(
-      "'When you join, your gym’s leaderboard gets 2 numbers a day: your workouts and the weight you lifted. Other members see your name only if you switch it on.'",
+      "'Each day your gym gets 2 numbers: how many workouts you did and the kg you lifted. Other members see your name and workouts only if you share with gym mates.'",
     );
   });
   it('negative: a first join that is not the Quiet list still asks for the 18+ box', () => {

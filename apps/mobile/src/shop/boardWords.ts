@@ -26,7 +26,7 @@ export const BOARD_WORDS = {
   // The join screen (R-133, owner 26 Oct: automatic + a line at join).
   // R-630 G5 feel review (29 Nov 2026): say what joining alone sends, so it never reads as the share box's summary.
   joinNote:
-    "When you join, your gym's leaderboard gets 2 numbers for each day: how many workouts you did and the total weight you lifted. Other members see your name only if you switch it on.",
+    "Each day your gym gets 2 numbers: how many workouts you did and the kg you lifted. Other members see your name and workouts only if you share with gym mates.",
   seesRow: 'What my gym can see',
   seesRowSub: "What your gym's team and gym mates see",
   seesTitle: 'What my gym can see',
