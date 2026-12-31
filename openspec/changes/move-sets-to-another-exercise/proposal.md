@@ -92,4 +92,4 @@ Free for everybody, on Basic and on Plus. The move is part of the workout log, a
 - Preview: yes: a new menu line, a new sheet and moved sets in the Android app
 - Design: a new sheet; real pictures come from lab/f676-design (task 5.1)
 - Card: F676
-- Owner yes: open. He asked for a plan only
+- Owner yes: "And yes, all three, yes, the features that I've already said yes to, yes again." (31 Dec 2026, 15:07 IST; answer to "Build yes / Build later": phone only, the watch shows the result, F677 first)
