@@ -296,7 +296,7 @@ def seen(yaws,pitches):
             print("SEEN yaw",y,"pitch",p,"top strong/light",o[:2],"bottom",o[2:],"span",round(sp,2))
 if __name__=="__main__":
     opt={x.split("=")[0]:x.split("=")[-1] for x in ARGV[1:]}; os.makedirs(HERE+"presses",exist_ok=True); ints=lambda t:[int(x) for x in t.split(",")]
-    if "dry" not in opt: open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
+    if "dry" not in opt and not __import__("lockrecipe").held(KEY,ARGV): open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
     if "trace" in opt:
         for w in(0,.15,.3,.5,.7,.85,1): q=q_at(w); I=bones_only(q)[1]; W_=b.head("wrist.L"); E=np.array(I["E"]); d=W_-E; print(w,"hand",r1([q["gx"],*q["bar"][1:]],3),"elbow",r1(E,3),"forearm out/feet",[round(math.degrees(math.atan2(x,d[2]))) for x in(d[0],-d[1])],"bend",I["elbow"],"side",I["from_side"],"uptwist",round(uptwist()),"twist",I["twist"],"wrist",I["wrist"])
     if "check" in opt: measure(int(opt["check"]) if opt["check"].isdigit() else 1)

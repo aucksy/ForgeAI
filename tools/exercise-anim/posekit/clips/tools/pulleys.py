@@ -259,7 +259,7 @@ def sketch(out,yaws,pitch=None,px=520):
     K.cv2.imwrite(out,np.vstack(rows))
 if __name__=="__main__":
     opt={x.split("=")[0]:x.split("=")[-1] for x in ARGV[1:]}; os.makedirs(OUT,exist_ok=True)
-    if "dry" not in opt: open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
+    if "dry" not in opt and not __import__("lockrecipe").held(KEY,ARGV): open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
     if "check" in opt: measure(int(opt["check"]) if opt["check"].isdigit() else 1)
     if "yaws" in opt: sketch(OUT+KEY+"-yaws.png",[int(x) for x in opt["yaws"].split(",")],int(opt["pitch"]) if "pitch" in opt else None)
     if "sketch" in opt: sketch(OUT+KEY+".png",None)

@@ -34,7 +34,7 @@ def take(*names):
 take("bighead","uptwist")
 PT=re.search(r"^def painted\(.*?(?=^\S)",CU,re.M|re.S)[0]; PT=PT if "FA_FORE" in S["env"] else re.sub(r"\+\[M\.fore_picture[^;]*;",";",PT); PT=PT if "FA_FORE" in S["env"] else re.sub(r"\+\[M\.fore_loops[^\n]*","",PT); exec(PT,globals())
 b.reset(); REST=b.P.copy(); BG_N=BG.normals(REST,b.F); r4=lambda v,n=4:[round(float(x),n) for x in v]; mix=lambda a,z,w:[x+(y-x)*w for x,y in zip(a,z)]
-BAR=S["props"]["bar"]; BAR["shaft"]=1.31; RX=.60; BODY="carry" in BAR or "hinge" in S
+BAR=S["props"]["bar"]; BAR["shaft"]=1.31; BAR["plates"]=[C["plate"]]*len(BAR["plates"]) if "plate" in C else BAR["plates"]; RX=.60; BODY="carry" in BAR or "hinge" in S
 if BODY:
     ys=[BAR["carry"]["y"]] if "carry" in BAR else [k[3] for k in S["hinge"]["knots"]]; C["y"]=sum(ys)/len(ys); print("bar wanders (m)",round(max(ys)-min(ys),4),"y",round(C["y"],4),"base muscles",B_["primary"],B_["secondary"]); assert max(ys)-min(ys)<.003,"the bar does not go straight up and down"
 Y=C["y"]; PY=Y+C["post"]; TOP=C.get("top",2.12); r_=BAR.get("shaft_r",.014); D_=S["defaults"]; PO=S["poses"]; NM=("start","end"); side=b.P[:,0]>=-1e-6
@@ -91,7 +91,7 @@ def sketch(out,yaws,pitch=None,px=520):
     else: y=S["camera"]["yaw"]; rows=[np.hstack([K.draw(i,y,p,mid,sp,px) for i in it]),np.hstack([K.draw(it[0],90,4,mid,sp,px),K.draw(it[2],90,4,mid,sp,px),K.draw(it[2],0,8,mid,sp,px)])]
     K.cv2.imwrite(out,np.vstack(rows))
 opt={x.split("=")[0]:x.split("=")[-1] for x in ARGV[1:]}; os.makedirs(HERE+"smith",exist_ok=True)
-if "dry" not in opt: open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
+if "dry" not in opt and not __import__("lockrecipe").held(KEY,ARGV): open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
 if BODY: opt.pop("sketch",0); opt.pop("yaws",0)   # no laptop sketch: look at the cloud pictures
 if "yaws" in opt: sketch(HERE+"smith/"+KEY+"-yaws.png",[int(x) for x in opt["yaws"].split(",")],int(opt["pitch"]) if "pitch" in opt else None)
 if "sketch" in opt: sketch(HERE+"smith/"+KEY+".png",None)

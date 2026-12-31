@@ -106,7 +106,7 @@ def sketch(out,yaws,px=520):
     K.cv2.imwrite(out,np.vstack(rows))
 if __name__=="__main__":
     opt={x.split("=")[0]:x.split("=")[-1] for x in ARGV[1:]}
-    if "dry" not in opt: open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
+    if "dry" not in opt and not __import__("lockrecipe").held(KEY,ARGV): open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
     if "check" in opt: measure(int(opt["check"]) if opt["check"].isdigit() else 1)
     if "yaws" in opt: sketch(HERE+f"squats/{KEY}-yaws.png",[int(x) for x in opt["yaws"].split(",")])
     if "sketch" in opt: sketch(HERE+f"squats/{KEY}.png",None)

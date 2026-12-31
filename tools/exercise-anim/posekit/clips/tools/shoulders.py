@@ -185,7 +185,7 @@ def seen(yaws,pitches=(4,7,10)):
             print("SEEN yaw",y,"pitch",p,"start strong/light",o[:2],"top strong/light",o[2:])
 if __name__=="__main__":
     opt={x.split("=")[0]:x.split("=")[-1] for x in ARGV[1:]}; os.makedirs(HERE+"shoulders",exist_ok=True)
-    if "dry" not in opt: open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
+    if "dry" not in opt and not __import__("lockrecipe").held(KEY,ARGV): open(WT+"specs/"+KEY+".json","w",newline="\n").write(json.dumps(S,indent=1)+"\n")
     if "check" in opt: measure(int(opt["check"]) if opt["check"].isdigit() else 1)
     if "yaws" in opt: sketch(HERE+f"shoulders/{KEY}-yaws.png",[int(x) for x in opt["yaws"].split(",")])
     if "seen" in opt: seen([int(x) for x in opt["seen"].split(",")],[int(x) for x in opt.get("pitches","4,7,10").split(",")])
