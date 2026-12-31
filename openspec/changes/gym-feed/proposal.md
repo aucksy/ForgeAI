@@ -1,4 +1,47 @@
-# Gym feed: gym mates see each other's workouts, and the leaderboard goes (F153)
+# Gym feed: gym mates see each other's workouts, beside the ranking (F153, F241, F670)
+
+> **CHANGED 31 DEC 2026, 08:19. This box wins over every line below, and over design.md, tasks.md and the specs, that says
+> the leaderboard goes.** The owner keeps the ranking. The files below are not changed yet: see "Owed" at the end of this box.
+>
+> **His words (MAIN chat):** "I'm thinking to not remove the ranking tab and just add the social feed tab, because I think the
+> ranking tab is good. I see there are kind of first, second, third member in the app today, and the fourth and fifth says third
+> only. Yeah, that's a bug. [...] Also, their names are not visible, which means they're not getting the toggle to enable ranking
+> and be part of it. The ranking should be same as the social feed. Same toggle should tell them that when they enable it, their
+> name will be visible and their profile will be visible and their workouts will be visible. Like whatever we are doing in these
+> two features, they all should be visible, and that's only the way they can see others. Now, of course, we don't have to explain
+> it. Just like I said, a simple toggle and a concise plain English summary of what it is."
+>
+> **Agreed (his):**
+> - L15. The ranking stays as a tab. The feed is a new tab. (Replaces L1.)
+> - L16. ONE switch serves both. On = gym mates see the name, the profile and the workouts, in Feed and in Ranking.
+> - L17. Only a member with the switch on sees others, in Feed and in Ranking.
+> - L18. The switch comes first, with one short plain summary. No long explanation. (Goes with L13.)
+> - L19. Each row of the ranking has its own place: 3rd, 4th, 5th, never three times "3rd". (F670)
+>
+> **Decided by MAIN, 31 Dec (how to build it):**
+> - N1. Tabs: "Feed", "Ranking", "My gym", "Shop" (when the gym sells something). His order of 28 Dec stays; Ranking stands
+>   next to Feed, because one switch opens both. The four names must fit in one line on his phone (real picture).
+> - N2. The switch stands at the top of Feed and of Ranking while it is off: the same part, the same words. After it is on, it
+>   stands in "Gym feed settings" and in "What my gym can see". Draft words: "Share my workouts with my gym" / "Gym mates see
+>   your name, profile and workouts. You see theirs." Without the switch: the own number, no other row. member-words checks them.
+> - N3. It starts OFF for everybody, also for a member who had one of the two old switches on, because it shares more than they did.
+> - N4. Who may turn it on is the same in both tabs: the table "Who sees what" below. Under 18 stays out of both.
+> - N5. In the ranking only members with the switch on have a row. "A member" is never a row in the new version. The number
+>   "12 people share" stands on the page, so that a short list on the first days is understood.
+> - N6. TIME: for others, the ranking counts a workout only from the moment its post shows (10:00, 15:00, 22:00). A number that
+>   goes up at 18:40 beside a name would tell who is in the gym right now, and his answer A to question 60 forbids that. The own
+>   number goes up at once. A workout that the member keeps to themselves does not count for others.
+> - N7. Equal numbers. Workouts: more kg in the same 30 days is higher, then who joined the gym first. Kg: more workouts, then who
+>   joined first. `_board_top`, its "me" part and `_mate_top` (0040) must give the SAME order: the app pairs names and profiles by row.
+> - N8. A name in the ranking opens the gym mate's page of this plan, not the old page.
+> - N9. The monthly challenge stays where it is, on top of Ranking, for every member, with the switch on or off. It does not move
+>   to "My gym", so D3.1 and part 3 of the tasks fall away, except the join words, the papers and What's new.
+> - N10. Packs and price page: no change. The ranking and the challenge stay in Pro as today; the feed is for every gym (question 58 A).
+>   So a gym without the ranking shows Feed with the same switch, and no tab Ranking.
+> - N11. Old app versions keep their old list, with no error, until the plan says how they end.
+>
+> **Owed before any build:** rewrite design.md, tasks.md and the gym-tab spec by this box; goldfish-critic on the changed plan;
+> then real cloud pictures of Feed off, Feed on, Ranking off, Ranking on (with equal numbers) and the four tabs, for his yes.
 
 ## Owner summary
 
@@ -122,6 +165,7 @@ knows the place, so a post with a time tells who is in the building now and at w
 | L12 | Older (R-133): everyone who hits the challenge's goal wins | the challenge stays as it is |
 | L13 | 28 Dec, 17:14, the look (his words stand under this table) | gym-feed and gym-mate-profile specs, design D2.4, D1.10 |
 | L14 | 28 Dec, 20:28: "Like should be a thumps up in similar position like most apps... not a heart" | design D2.4 (Post, foot) |
+| L15-L19 | 31 Dec 2026, 08:19: the ranking stays; one switch for feed and ranking; see the box at the top | gym-tab, gym-feed specs (owed) |
 
 **His words of 28 Dec 2026, 17:14 (L13), to the first pictures:** "I need the toggle to enable it at the very top as the primary action, and then you hide all the details. [...] maybe give an
 expendable option on what the other gym mates see about you, and then like tuck in all the details in there. And then instead of share and see, the button should say enable workout feed, something like that.
@@ -213,4 +257,4 @@ Preview: yes: it changes what a member sees and does in the app
 Yes to the plan: "Yes, all picks" (28 Dec 2026 11:05), to: build it as the one page says; every gym gets it; pay for the database at about 1,000 active members or 400 MB; only the day, new posts at 10:00, 15:00 and 22:00
 Pictures only: "I want to see exactly how it will look in the app" (28 Dec 2026 17:14:54, typed in chat d9120985-f3e5-4682-b7d8-0f0617e270ad): the code stays on a lab/ or try/ branch until his yes to the look; then an owner-yes line stands here with his words
 Design board: open (real cloud pictures of the built screens: first page, Feed, empty Feed, profile, report, closed pages, "My gym" with the challenge, panel page, HQ report)
-Look: WAITS for his yes. The first pictures got his changes on 28 Dec 2026, 17:14 (L13); new pictures of task 2.5 go to him, and nothing after task 2.5 is built before his yes stands here
+Look: WAITS for his yes. The first pictures got his changes on 28 Dec 2026, 17:14 (L13); new pictures of task 2.5 go to him, and nothing after task 2.5 is built before his yes stands here (31 Dec 2026: the pictures of 28 Dec are out of date, because the ranking stays; question 66 waits for new pictures)
