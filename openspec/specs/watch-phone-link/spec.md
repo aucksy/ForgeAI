@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change watch-and-phone-agree. Update Purpose after archive.
+What the phone and the watch tell each other, and who wins when they differ. The phone owns the workout; the watch shows it and sends back sets, and no set is lost or counted twice when one of them is away, restarted or erased.
 
 ## Requirements
 

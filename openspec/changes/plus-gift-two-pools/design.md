@@ -55,7 +55,7 @@ The app line of 0.89.0 "First 200 members only." is true until the first gift sl
 - Only when one or more sleep: "12 gifts are paused, because these members now have a gym plan. Their places are free for others."
 - "Gifts given in all: Android 49 of 400, iPhone 3 of 400."
 - New button "Change the gift limit": a number box "Most gifts in all, for each phone type", a line "The same number for Android and iPhone. The smallest number is 200.", "Save the limit" and "Cancel". A wrong number: "Type a whole number from 200 to 100,000." Nothing is sent then. A save that fails: "The limit is not saved. It is still 400. Try again." The terms say "at most 400 ... we can make this number bigger later".
-- Buttons as today. The start question: "Start the offer? Members who finish 4 workouts get MettleUp Plus for life. Free places now: 163 on Android, 197 on iPhone."
+- Buttons as today. The start question: "Start the offer? Members who finish 4 workouts get MettleUp Plus for life. People with a gym plan or pass, and gym staff, cannot get it until that ends: they have Plus from the gym. Free places now: 163 on Android, 197 on iPhone."
 - An answer without `pools` (HQ live before the file): the present words of `places` and `taken`, and no "Change the gift limit".
 
 **D10. Alerts, for each pool.** Kept numbers: `alarm/plus-life-android` and `alarm/plus-life-iphone` in the store `BACKUP`. The old entry `alarm/plus-life` is read for Android only while the new entry does not exist: 180 = `few`, more = `full`. The first row that fits is sent:

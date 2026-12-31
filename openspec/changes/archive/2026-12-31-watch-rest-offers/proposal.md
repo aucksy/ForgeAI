@@ -56,7 +56,7 @@ Found by the owner on their own watch.
 
 ## Gate
 - Lane: Full (a screen of the open workout, and a permission)
-- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb
+- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb, 9590f02e-b3e7-4cf6-b396-f38b60197bd3 (new Watch chat since 30 Dec 2026)
 - Source: his words, 29 Dec 2026, 12:11 (F655, card R-1412); the main manager ordered plan, critic and build on 29 Dec 2026, 20:25
 - Critic review: done, review.md (15 finds of a fresh critic on 29 Dec 2026, all answered in the plan)
 - Preview: no: one small button on a page that exists; the real pictures go to the owner before it lands

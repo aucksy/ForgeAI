@@ -1,6 +1,6 @@
 {
 "_note": "Made by scripts/ci/system_map.py (OpenSpec change keep-system-map-current) in .github/workflows/system-map.yml, every Monday, on demand and after map edits. Never edit by hand. files[path] = an app code file no features.json entry list names: status linked (how: sources = rows naming it in their file# sources; uses = the nearest mapped files that use it, hops steps up; database = mapped database changes sharing a function or the rarest shared table) or needs-person (why). gone[path] = a file an entry list names that is no longer in the code. GAPS.md is the same list for people.",
-"counts": {"app_files": 2111, "gone": 9, "in_map": 1577, "linked": 461, "needs_person": 73},
+"counts": {"app_files": 2112, "gone": 9, "in_map": 1578, "linked": 461, "needs_person": 73},
 "areas": {
   "Member app": {"files": 1154, "in_map": 919, "linked": 230, "needs_person": 5},
   "Member app build plugins": {"files": 2, "in_map": 0, "linked": 0, "needs_person": 2},
@@ -15,7 +15,7 @@
   "HQ server": {"files": 35, "in_map": 31, "linked": 4, "needs_person": 0},
   "Gate server": {"files": 2, "in_map": 2, "linked": 0, "needs_person": 0},
   "Mail server": {"files": 3, "in_map": 2, "linked": 0, "needs_person": 1},
-  "Database changes (Supabase)": {"files": 198, "in_map": 116, "linked": 72, "needs_person": 10},
+  "Database changes (Supabase)": {"files": 199, "in_map": 117, "linked": 72, "needs_person": 10},
   "Server functions (Supabase)": {"files": 6, "in_map": 0, "linked": 6, "needs_person": 0},
   "Shared code": {"files": 12, "in_map": 0, "linked": 12, "needs_person": 0},
   "Build and test robots": {"files": 44, "in_map": 27, "linked": 0, "needs_person": 17}

@@ -643,3 +643,25 @@ test('R-1261 an import that an older panel kept here is not sent: one line says 
   await see(page.getByRole('main').getByText('Asha Verma').first(), { timeout: 15_000 });
   await expect(line).toHaveCount(0);
 });
+
+// R-1415 (openspec calm-today): the same refused payment, and the plan of this member ends today.
+test('R-1415: "plan ends today": the line says that a payment of this member is not saved', async ({ page }) => {
+  test.setTimeout(300_000);
+  const { server } = await gym(page);
+  const [plan] = server.rows('membership');
+  saveElsewhere(server, 'membership', { ...plan, endsOn: TODAY });
+  await goOffline(page, server);
+  await collect2000(page);
+  takeReceiptNumber(server);
+  await goOnline(page, server);
+  await expect(bar(page)).toContainText('Another receipt already has the number 2026-27/D1-0001.', { timeout: 15_000 });
+  await go(page, '/');
+  const more = page.getByTestId('needs-show-more');
+  // The line can stand behind "Show more", which comes when the records are read.
+  await expect(async () => {
+    if ((await more.count()) && (await more.getAttribute('aria-expanded')) === 'false') await more.click();
+    await expect(page.getByTestId('needs-you-ends-today')).toContainText('plan ends today', { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(mark(page.getByTestId('needs-you-ends-today'))).toHaveText(SHORT);
+  await page.screenshot({ path: `${DIR}/calm-part-ends-today-not-saved.png`, animations: 'disabled' });
+});

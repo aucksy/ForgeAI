@@ -79,6 +79,17 @@ export function useIsCompact(): boolean {
  * A sheet, and a card inside that card, are drawn as always.
  */
 type Plain = 'no' | 'card' | 'titled' | 'hide-title';
+/**
+ * R-1415 (TF-625 and its family): a part of a page that can be closed (Today's request cards) gives this to what is in it.
+ * Each sheet says here that it is open, and that it is gone. So the part is never closed around an open sheet, whoever
+ * opened it: a tap, an alert, or an answer of the server that came late.
+ */
+export const SheetHomeContext = createContext<((opened: boolean) => void) | null>(null);
+/** The same for an answer in words (ErrorBanner): it can come late too, and in a closed part nobody would read it. */
+export const AnswerHomeContext = createContext<(() => void) | null>(null);
+/** The sheets that are open now, and how the page scrolled before the first one. */
+let openSheets = 0;
+let pageOverflow = '';
 const PlainContext = createContext<Plain>('no');
 
 export function PlainCard({ title = false, children }: { title?: boolean; children: ReactNode }) {
@@ -1012,6 +1023,13 @@ export function Sheet({
   // While the question stands, Escape and the cross mean "Keep typing": a second Escape never loses work.
   if (ask) onCloseRef.current = ask.onKeep;
 
+  // Before the first picture: the part of the page around this sheet opens with it.
+  const home = useContext(SheetHomeContext);
+  useLayoutEffect(() => {
+    home?.(true);
+    return () => home?.(false);
+  }, [home]);
+
   const asking = ask !== undefined;
   const asked = useRef(false);
   useEffect(() => {
@@ -1069,15 +1087,23 @@ export function Sheet({
 
     document.addEventListener('keydown', onKey);
     panelRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
+    // R-1415: counted, so the page scrolls again when the last sheet goes, in whatever order they close.
+    if (openSheets === 0) pageOverflow = document.body.style.overflow;
+    openSheets += 1;
     document.body.style.overflow = 'hidden';
     // R-1392: from now on an error that comes is scrolled into view (ErrorBanner), not one that stood there at the opening.
-    const drawn = requestAnimationFrame(() => panelRef.current?.setAttribute('data-open', ''));
+    const drawn = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      panel?.setAttribute('data-open', '');
+      // R-1415: the card around it was closed until now, and a hidden sheet cannot take the keyboard.
+      if (panel && !document.activeElement?.closest('[aria-modal="true"]')) panel.focus();
+    });
 
     return () => {
       cancelAnimationFrame(drawn);
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
+      openSheets -= 1;
+      if (openSheets === 0) document.body.style.overflow = pageOverflow;
       // Return the keyboard to where it came from, not to the top of the page.
       if (opener && document.contains(opener)) opener.focus();
     };
@@ -1259,11 +1285,13 @@ export function CheckField({
 export function ErrorBanner({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef('');
+  const home = useContext(AnswerHomeContext);
   useEffect(() => {
     const el = box.current;
     const words = el?.textContent ?? '';
     if (!el || words === seen.current) return;
     seen.current = words;
+    home?.();
     if (el.closest('[role="dialog"][data-open]')) el.scrollIntoView({ block: 'nearest' });
   });
   return (

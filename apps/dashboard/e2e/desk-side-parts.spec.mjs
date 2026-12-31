@@ -523,6 +523,176 @@ for (const size of ['phone', 'computer']) {
   }
 }
 
+/**
+ * R-1415: a form that opens late is always seen, and never covers another form. The state of the online payments is slow here
+ * (`answer()` lets it come), as on a weak network. TF-625 was the first of this family: the form opened in a closed card.
+ */
+async function slowPayments(page, size) {
+  let broken = false;
+  const server = await fourWait(page);
+  await payServer(page);
+  let held = Promise.resolve();
+  let answer = () => undefined;
+  await page.route('**/api/pay/**', async (r) => {
+    await held;
+    if (broken) await r.abort('failed');
+    else await r.fallback();
+  });
+  await sizeAndColours(page, size);
+  /** Today, loaded new, with no answer about the payments yet. */
+  const again = async () => {
+    answer();
+    held = new Promise((done) => {
+      answer = done;
+    });
+    await page.evaluate(() => {
+      window.location.hash = '/';
+    });
+    await page.reload();
+    await see(page.getByTestId('needs-you-online-join'), { timeout: 15_000 });
+  };
+  const alert = (n) =>
+    page.evaluate((h) => {
+      window.location.hash = h;
+    }, `/request/${uuid(n)}`);
+  /** The internet is gone at the moment of the answer. */
+  const noAnswer = () => {
+    broken = true;
+    answer();
+  };
+  return { server, again, alert, answer: () => answer(), noAnswer, online: () => (broken = false) };
+}
+const HIDDEN_WAIT = 2_500; // what opens by itself does so within this time after the answer
+
+for (const size of ['phone', 'computer']) {
+  test(`R-1415: ${size}, two alerts one after the other: the newest one opens, and no form opens where nobody sees it`, async ({ page }) => {
+    const { server, again, alert, answer } = await slowPayments(page, size);
+    const saves = deskSaves(server);
+    const line = (kind) => page.getByTestId(`needs-you-${kind}`);
+    const row = (id) => page.locator(`[data-request-row="${id}"]`);
+    // First the join request, whose form waits for the payments. Then a number, and then a pause.
+    for (const [n, kind, id] of [[3, 'phone-link', 'l1'], [4, 'plan-request', 'pr1']]) {
+      await again();
+      await alert(1);
+      await expect(row('join-neha')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+      await expect(anyForm(page)).toHaveCount(0);
+      await alert(n);
+      await expect(row(id)).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+      answer();
+      await page.waitForTimeout(HIDDEN_WAIT);
+      await expect(line(kind)).toHaveAttribute('aria-expanded', 'true');
+      await expect(row(id)).toBeInViewport(); // in-view: the second alert lands here
+      await shot(page, `${size}-second-alert-${kind}`);
+      await pageMoves(page, size);
+    }
+    // Then a request to be added: its own form, and only this one.
+    await again();
+    await alert(1);
+    await expect(row('join-neha')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+    await alert(2);
+    const add = sheet(page, 'Add member');
+    await see(add, { timeout: 15_000 });
+    answer();
+    await page.waitForTimeout(HIDDEN_WAIT);
+    await expect(anyForm(page)).toHaveCount(1);
+    await closeForm(add);
+    await pageMoves(page, size);
+    // The other way round: the join request is the second one. Its form opens, seen.
+    await again();
+    await alert(4);
+    await expect(row('pr1')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+    await alert(1);
+    await expect(row('join-neha')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+    answer();
+    const request = sheet(page, 'Membership request');
+    await requestOpensAt(request, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await closeForm(request);
+    await pageMoves(page, size);
+    expect(deskSaves(server)).toBe(saves);
+  });
+
+  test(`R-1415: ${size}, "Make member", then another line before the payments are known: the form is seen, and it never covers another form`, async ({ page }) => {
+    const { server, again, answer, noAnswer, online } = await slowPayments(page, size);
+    const saves = deskSaves(server);
+    const line = (kind) => page.getByTestId(`needs-you-${kind}`);
+    const open = async () => {
+      await again();
+      await line('online-join').click();
+      await see(page.locator('[data-request-row="join-neha"]'), { timeout: 15_000 });
+    };
+    const make = page.getByRole('button', { name: 'Make Neha Singh a member' });
+    const request = sheet(page, 'Membership request');
+
+    // 1. Another line is opened, so Neha's card closes. The form brings its card back.
+    await open();
+    await make.click();
+    await line('plan-request').click();
+    await expect(line('plan-request')).toHaveAttribute('aria-expanded', 'true');
+    await expect(anyForm(page)).toHaveCount(0);
+    answer();
+    await requestOpensAt(request, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await expect(line('online-join')).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[aria-modal="true"]')))).toBe(true);
+    await shot(page, `${size}-late-form`);
+    await closeForm(request);
+    await pageMoves(page, size);
+
+    // 2. The line is closed by hand: the same.
+    await open();
+    await make.click();
+    await line('online-join').click();
+    await expect(line('online-join')).toHaveAttribute('aria-expanded', 'false');
+    answer();
+    await requestOpensAt(request, 'payment');
+    await closeForm(request);
+    await pageMoves(page, size);
+
+    // 3. "Decline" asks first, also seen.
+    await open();
+    await page.getByTestId('join-decline').click();
+    await line('plan-request').click();
+    answer();
+    await expect(anyForm(page)).toHaveCount(1, { timeout: 15_000 });
+    await see(anyForm(page));
+    await shot(page, `${size}-late-decline`);
+    await page.keyboard.press('Escape');
+    await pageMoves(page, size);
+
+    // 4. The desk types in the form of another person: nothing opens over it, and nothing typed is lost.
+    await open();
+    await make.click();
+    await line('desk-ask').click();
+    const add = sheet(page, 'Add member');
+    await see(add, { timeout: 15_000 });
+    await formStep(add, 'name');
+    await add.getByLabel('Full name').fill('Om Prakash Rao');
+    answer();
+    await page.waitForTimeout(HIDDEN_WAIT);
+    await expect(anyForm(page)).toHaveCount(1);
+    await expect(add.getByLabel('Full name')).toHaveValue('Om Prakash Rao');
+    await add.getByRole('button', { name: 'Close', exact: true }).click();
+    await add.getByRole('button', { name: 'Close form' }).click(); // "What you typed and did not save will be lost."
+    await pageMoves(page, size);
+    await line('online-join').click();
+    await requestOpensAt(request, 'payment');
+    await closeForm(request);
+
+    // 5. No internet at that moment: the answer is only words, and they are seen too, not left in the closed card.
+    await open();
+    await page.getByTestId('join-decline').click();
+    await line('plan-request').click();
+    await expect(line('online-join')).toHaveAttribute('aria-expanded', 'false');
+    noAnswer();
+    const said = page.getByText('Could not check their online payment. Check your internet and try again.');
+    await see(said, { timeout: 15_000 });
+    await expect(line('online-join')).toHaveAttribute('aria-expanded', 'true');
+    await expect(anyForm(page)).toHaveCount(0);
+    await shot(page, `${size}-late-answer-in-words`);
+    online();
+    expect(deskSaves(server)).toBe(saves);
+  });
+}
+
 test('R-1189 part: phone and computer, owner: who asked is seen at once over the payment; the plan fails once and then the photo: the form says so, and the plan is saved one time', async ({ page }) => {
   await payServer(page);
   const { server, box, t } = await gym(page);
