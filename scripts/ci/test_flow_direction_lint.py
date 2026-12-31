@@ -106,7 +106,11 @@ class DirectionLint(unittest.TestCase):
         tap = self.TF615.replace("- runFlow:", '- tapOn: "^My gym$"\n- runFlow:')
         self.assertEqual(L.my_gym_findings(tap), [])
         sub = self.TF615.replace('- tapOn:\n    text: "^Gym$"\n    index: 0\n', "- runFlow: sub-my-gym.yaml\n")
-        self.assertEqual(L.my_gym_findings(sub), [])
+        # TF-664 (run 53035075750): seen at the bottom edge, pushed out of view by a late button, then looked for upwards.
+        found = L.my_gym_findings(sub)
+        self.assertEqual([x[1] for x in found], [4])
+        self.assertIn("TF-664", found[0][2])
+        self.assertEqual(L.my_gym_findings(sub.replace("sub-see.yaml", "sub-find.yaml")), [])
         marked = self.TF615.replace("- runFlow:", "# no-shop: this gym sells nothing\n- runFlow:")
         self.assertEqual(L.my_gym_findings(marked), [])
         self.assertEqual(len(L.my_gym_findings(self.TF615.replace("- runFlow:", "# no-shop: x\n- runFlow:"))), 1)

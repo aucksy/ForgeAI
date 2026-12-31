@@ -157,7 +157,7 @@ def my_gym_findings(text: str, name: str = "flow.yaml") -> list[tuple[str, int, 
     if not docs or not isinstance(docs[-1], yaml.SequenceNode):
         return []
     out = []
-    state = {"gym": None}
+    state = {"gym": None, "fresh": None}
 
     def walk(seq):
         for item in seq.value:
@@ -171,6 +171,11 @@ def my_gym_findings(text: str, name: str = "flow.yaml") -> list[tuple[str, int, 
                     continue
                 cmd, texts = k.value, _texts(val)
                 if cmd in ("tapOn", "extendedWaitUntil", "assertVisible", "scrollUntilVisible", "runFlow"):
+                    # TF-664: the parts of "My gym" come one by one; a late one pushes a card at the bottom edge out of view.
+                    if state["fresh"] and _file_of(val) == "sub-see.yaml":
+                        out.append((name, line, f"sub-see.yaml as the first look after sub-my-gym.yaml on line {state['fresh']}: "
+                                                "use sub-find.yaml (centred), a late part pushes the card down (TF-664)"))
+                    state["fresh"] = line if _file_of(val) == "sub-my-gym.yaml" else None
                     if _file_of(val) == "sub-my-gym.yaml":
                         state["gym"] = None
                     elif cmd == "tapOn" and any(t.strip("^$") == "Gym" for t in texts):

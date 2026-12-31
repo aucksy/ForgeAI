@@ -68,8 +68,9 @@ appId: com.mettleup.app
       - runFlow: sub-back-to-tabs.yaml
       # Another tab first: the card asks the gym each time that the Gym tab opens. Then "My gym": this gym has a shop.
       - runFlow: sub-my-gym.yaml
+      # below: in the middle of the page, because a button that comes late above it pushes the card down (TF-664)
       - runFlow:
-          file: sub-see.yaml
+          file: sub-find.yaml
           env:
             FIND: "^Train ${N} times in ${W} days, get ${D} extra days$"
       - runFlow:
@@ -167,8 +168,9 @@ appId: com.mettleup.app
       - runFlow: sub-back-to-tabs.yaml
       # Another tab first: the card asks the gym each time that the Gym tab opens. Then "My gym": this gym has a shop.
       - runFlow: sub-my-gym.yaml
+      # below: in the middle of the page, because a button that comes late above it pushes the card down (TF-664)
       - runFlow:
-          file: sub-see.yaml
+          file: sub-find.yaml
           env:
             FIND: "^${C} of ${N} workouts$"
       # below: the button is the last line of the card

@@ -1,6 +1,8 @@
 # Sub-flow (called with runFlow; not a part of its own): from any tab to the part "My gym" of the Gym tab, at its top.
 # TF-615 (run 52747964657; before it 47123191486 and TF-033): a gym with a shop opens its tab on "Shop", so the plan, "Check in"
 # and the Workout offer are not on the page until "My gym" is tapped. Another tab first: the cards ask the gym on each visit.
+# After it, look for a card with sub-find.yaml (centred), never sub-see.yaml: the parts of "My gym" come one by one, and a late
+# one pushes a card at the bottom edge out of view (TF-664; flow_direction_lint.py holds every flow to it).
 # The page keeps its scroll between visits, so look UP for the three small tabs until they are in view as a whole.
 appId: com.mettleup.app
 ---
