@@ -73,17 +73,24 @@
       "evidence": "test/db/f350PreviousReal.test.ts on the code of 810fed144, 24 Dec 2026, 22:03 IST: 18 of 30 green, 12 red with his picture's own numbers; r951ActiveWorkout 21 of 24. The finds of the code review of the same evening: 34 of 42 before the repair, 42 of 42 after it. Small runner on the laptop, not vitest"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "code review and critic: review.md; pictures read by a fresh reader, 29 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "Previous numbers (Settings)",
+          "what": "the line under \"Same routine\" is 9 rows of small text",
+          "status": "not_a_problem",
+          "why": "it names the one case where the numbers come from another workout; a shorter line was not true"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/previous-is-the-newest/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 29 PASS, 4 PARTLY, 0 OPEN. Not shown: the Profile goal and the finish screen are not in a picture for this rule. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

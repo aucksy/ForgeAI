@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 import { color, space, type } from '@/theme/tokens';
 import { FeedCardView, TopButton } from '@/tracker/components/profile/FeedCard';
 import { HistoryChartCard } from '@/tracker/components/profile/HistoryChartCard';
@@ -38,12 +39,14 @@ type Row = { id: string; dateISO: string; post: Post };
 const nothing = (): void => undefined;
 
 export function FeedProfile({ name, bio, uri, sum, months, posts, today, around, act }: FeedProfileProps) {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const [metric, setMetric] = useState<ChartMetric>(DEFAULT_METRIC);
   // The graph forgets the tapped point when its bars are a new object.
   const numbers = useMemo(() => sumFrom(sum, today), [sum, today]);
   const rows = useMemo(() => feedRows<Row>(posts.map((post) => ({ id: String(post.id), dateISO: post.day, post })), months), [posts, months]);
   return (
     <FlatList<FeedRow<Row>>
+      {...pageFill}
       data={rows}
       keyExtractor={(r) => r.key}
       renderItem={({ item: r }) => (r.kind === 'month' ? <MonthHeading ym={r.ym} count={r.count} /> : <Card post={r.item.post} name={name} uri={uri} around={around} act={act} />)}

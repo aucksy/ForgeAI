@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useCan } from '../auth/AuthProvider';
-import { riskReason, riskReasonShort, hourLabel, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
+import { FEW_CHECKED_IN_BODY, fewAreCheckedIn, riskReason, riskReasonShort, hourLabel, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
 import { AGING_LABEL } from '../logic/collections';
 import { csvDocument, csvFilename, type CsvValue } from '../logic/csv';
 import { addDays, diffDays, formatDay, formatDayShort, isValidDateISO, relativeDay } from '../logic/dates';
@@ -44,6 +44,8 @@ import {
   trendShape,
   windowFor,
   windowWords,
+  writtenOffPlans,
+  writtenOffWords,
   type BusyHours,
   type HourRow,
   type NumberId,
@@ -341,11 +343,11 @@ function NumberTile({
 
 // ---------------------------------------------------------------- the Today section
 
-/** "Your numbers" on Today: the range picker and the tiles. */
-export function NumbersSection() {
+/** "Your numbers" on Today: the range picker and the tiles. `narrow` (F658): it stands in a narrow column of a wide screen. */
+export function NumbersSection({ narrow = false }: { narrow?: boolean } = {}) {
   const { snapshot, today } = useCrm();
   const seeTotals = useCan()('seeTotals');
-  const compact = useIsCompact();
+  const compact = useIsCompact() || narrow;
   const [range, setRangeState] = useState<NumbersRange>(savedRange);
   const setRange = (r: NumbersRange) => {
     setRangeState(r);
@@ -384,7 +386,12 @@ export function NumbersSection() {
             key={id}
             id={id}
             value={formatINR(f.owed.totalP)}
-            sub={`${countOf(f.owed.people, 'member')} · ${moneyChangeWords(f.owed.totalP, f.owed.beforeP, moneySince)}`}
+            // R-1390: "no change" beside "written off" and a line that went up and down reads as a mistake.
+            sub={[
+              countOf(f.owed.people, 'member'),
+              f.owed.writtenOff.totalP > 0 && f.owed.totalP === f.owed.beforeP ? '' : moneyChangeWords(f.owed.totalP, f.owed.beforeP, moneySince),
+              writtenOffWords(f.owed.writtenOff),
+            ].filter(Boolean).join(' · ')}
             tone={f.owed.totalP > 0 ? 'warn' : 'plain'}
             onOpen={open}
             picture={<Sparkline points={f.owed.trend} stroke={lineColor(f.owed.totalP > 0 ? 'warn' : 'plain')} label={trendWords(f.owed.trend, (v) => formatINR(v))} fromZero={false} />}
@@ -434,7 +441,7 @@ export function NumbersSection() {
   };
 
   return (
-    <section aria-labelledby="your-numbers" style={{ marginTop: space.xl }}>
+    <section aria-labelledby="your-numbers">
       <div
         style={{
           display: 'flex',
@@ -636,6 +643,9 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
     }
   }, [id, w, snapshot, today, viewFor]);
 
+  // R-1390: whose money was written off, under the line of "Fees due".
+  const writtenOff = useMemo(() => (id === 'owed' && w ? writtenOffPlans(snapshot.memberships, snapshot.payments, w) : []), [id, w, snapshot.memberships, snapshot.payments]);
+
   const busy = useMemo(() => (id === 'busy' && w ? busyHours(snapshot.visits, w) : null), [id, w, snapshot.visits]);
 
   if (!id || !w || !figures) return <Redirect to="/" />;
@@ -688,6 +698,24 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
         ) : (
           <BigTrend id={id} figures={figures} />
         )}
+        {writtenOff.length > 0 && (
+          <div style={{ marginTop: space.md, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+            <p data-testid="owed-written-off" style={{ margin: 0 }}>
+              {writtenOffWords(figures.owed.writtenOff)}
+            </p>
+            {writtenOff.map((p) => (
+              <Link key={p.membershipId} to={`/members/${p.memberId}`}>
+                <span data-testid="owed-written-off-plan" style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH }}>
+                  <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                    <span style={{ fontWeight: 600, color: color.ink }}>{viewFor(p.memberId)?.member.fullName ?? 'Member'}</span>
+                    {` · ${p.planName} · cancelled ${formatDayShort(p.day)}`}
+                  </span>
+                  <span style={{ fontFamily: font.mono, whiteSpace: 'nowrap' }}>{formatINR(p.unpaidP)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
       </Card>
 
       <Card>
@@ -738,6 +766,7 @@ function pageSubtitle(id: NumberId): string {
 function ListEmpty({ id, registerUsed, on }: { id: NumberId; registerUsed: boolean; on: DateISO }) {
   const { snapshot } = useCrm();
   const quiet = useMemo(() => (id === 'stopped' ? justQuiet(snapshot.visits, on) : null), [id, snapshot.visits, on]);
+  const fewSeen = useMemo(() => id === 'stopped' && fewAreCheckedIn(snapshot.members, snapshot.memberships, snapshot.visits, on), [id, snapshot, on]);
   switch (id) {
     case 'renewals':
       return <EmptyState title="No plans end in these days" body="Nobody needs to renew in these days." />;
@@ -746,6 +775,8 @@ function ListEmpty({ id, registerUsed, on }: { id: NumberId; registerUsed: boole
     case 'stopped':
       return registerUsed && quiet ? (
         <EmptyState title={t(JUST_QUIET_TITLE)} body={t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })} />
+      ) : registerUsed && fewSeen ? (
+        <EmptyState title={t(JUST_QUIET_TITLE)} body={t(FEW_CHECKED_IN_BODY)} />
       ) : registerUsed ? (
         <EmptyState title="Nobody has stopped coming" body="Every member with a running plan is coming as usual, or is on a freeze." />
       ) : (

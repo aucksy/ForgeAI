@@ -89,6 +89,11 @@ describe('EX-05: the exercise drawings are credited', () => {
     for (const c of CREDITS) expect(c.licenceUrl).toMatch(/^https:\/\//);
   });
 
+  it('R-1354: all own exercise pictures are drawn by us, so no free 3D set is named', () => {
+    expect(CREDITS.map((c) => c.id)).not.toEqual(expect.arrayContaining(['exercise-3d']));
+    expect(read('src/lib/credits.ts')).not.toMatch(/talktofit|gym3d/i);
+  });
+
   it('the credits page exists and uses the app Screen with a way back', () => {
     const page = read('src/app/credits.tsx');
     expect(page).toMatch(/<Screen/);

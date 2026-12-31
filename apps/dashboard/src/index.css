@@ -266,6 +266,24 @@ table {
   outline: 2px solid var(--c-accent);
   outline-offset: 2px;
 }
+/* F658: what a closed row of Today opens fades in; only the opacity moves, and closing is instant. */
+@keyframes fold-in {
+  from {
+    opacity: 0;
+  }
+}
+.fold-in {
+  animation: fold-in 150ms ease-out;
+}
+/* F658: a request card that is open under its line on Today: its last button keeps clear of the next line. */
+.needs-slot:not(:empty) {
+  padding-bottom: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-in {
+    animation: none;
+  }
+}
 /* The bell's "Removed from your list." sits on one line on a phone (the toast hangs from the middle of the screen, so
    it would otherwise wrap into half the width). */
 .bell-undo [data-floating='toast'] {

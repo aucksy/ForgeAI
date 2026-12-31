@@ -40,8 +40,8 @@
       "evidence": "no new screen: the same question sheet. Old: \"You are editing a saved workout ... the saved workout stays as it was\". New: \"You are logging a past workout. It is not saved yet. Resume it, or discard it and go on. Discarding deletes its 2 sets.\""
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "light lane: one line of words; read against the app"
     },
     "G3_tests_first": {
       "done": true,
@@ -49,16 +49,16 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "this commit | landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. phase2PacketE.test.ts reads the words, green in 52422886292; no phone picture of this question"
     },
     "G7_delivered": {
       "done": false,

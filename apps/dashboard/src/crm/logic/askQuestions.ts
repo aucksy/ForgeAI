@@ -121,7 +121,7 @@ export const QUESTION_WORDS = {
   // Today, notices), and members find it as "Ask about your workout" in their app.
   title: 'Member questions',
   navHint: 'Workout questions members send from the app',
-  intro: 'Members ask from the MettleUp app. Your reply shows in their app, with a notification on their phone.',
+  intro: 'Members ask from the MettleUp app. Your reply shows in their app, with a notification if they allow it.',
   waiting: 'Waiting for your reply',
   noneWaiting: 'No questions are waiting.',
   done: 'Answered and closed',

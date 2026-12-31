@@ -74,8 +74,8 @@
       "evidence": "full-desk-computer.spec.mjs (4 green), gym-full (1) and offline-money-said (13) on the real screens in run 51966961749. Not live yet: goes with the next panel update."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "gym panel version dc55780e from 1c86a77c7, live 27 Dec 2026, 19:50 IST. His yes: \"And for the question 30th, yes, my pick is A also.\" (27 Dec 2026, 09:25:29 IST)."
     }
   },
   "escapes": [],

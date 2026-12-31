@@ -4,7 +4,7 @@
  * Five tiles on Today, each with a small trend line, each opening the list behind it:
  *  - Renewals due    members whose plan runs out inside the window and is not renewed back-to-back
  *  - Fees due        what members still owe the gym (OWNER ONLY: a money total, permissions.ts)
- *  - Stopped coming  members with a running plan who stopped visiting (the Visits "Losing the habit" rule)
+ *  - Stopped coming  members with a running plan who stopped visiting (the Visits "Stopped coming" rule)
  *  - New members     members who joined inside the range
  *  - Busy hours      check-ins by hour of the day (attendance.hourHistogram, so a register row imported
  *                    with no real time never votes for 5 am)
@@ -30,9 +30,10 @@ import type { Member, Membership, MemberState, Payment, Visit } from '../types';
 import { atRiskList, hourHistogram, isRegisterInUse, type AtRiskRow } from './attendance';
 import { lateMembers, type MemberDueRow } from './collections';
 import { addDays, dateISOFromEpoch, diffDays, formatDay, formatDayShort, isValidDateISO, type DateISO } from './dates';
-import { sumPaise, type Paise } from './money';
+import { formatINR, sumPaise, type Paise } from './money';
 import { isPassMember } from './passMembers';
-import { gymTerms } from './pt';
+import { isBooked, unpaidForMembership } from './membership';
+import { gymTerms, isPtMembership } from './pt';
 
 // ---------------------------------------------------------------- the tiles
 
@@ -259,6 +260,7 @@ function owedFrom(m: Membership): DateISO {
  * per member, archived members included: archiving someone does not cancel what they owe), read with
  * only the terms that existed by then and the receipts dated on or before it. On today it IS the dues
  * list (what is due now, without the plans that have not started), so every "Fees due" always agrees.
+ * R-1390 (R-852 Q4): a plan that was cancelled later was still owed on that day, so the line keeps its past.
  */
 export function owedListOn(
   members: readonly Member[],
@@ -268,10 +270,82 @@ export function owedListOn(
 ): MemberDueRow[] {
   return lateMembers(
     members,
-    memberships.filter((m) => owedFrom(m) <= day),
+    memberships.filter((m) => owedFrom(m) <= day).map((m) => (stillOwedOn(m, day, memberships, payments) ? { ...m, cancelled: false } : m)),
     payments.filter((p) => p.paidOn <= day),
     day,
   );
+}
+
+/**
+ * R-1390: the day the gym gave up the unpaid money of this plan (it was cancelled), or null when the cancel was only a
+ * correction: the plan was written down on that same day, one of its receipts was cancelled too (the money went back), or
+ * the member got another plan for the same days instead, from the day before the cancel to the day after it (a personal
+ * training pack can be sold before the wrong one is cancelled; a plan sold weeks later is a new sale). A receipt that was
+ * cancelled and written again is not money that went back. A plan with no day of the cancel was cancelled before R-1390. PURE.
+ */
+function givenUpOn(m: Membership, memberships: readonly Membership[], payments: readonly Payment[]): DateISO | null {
+  if (!m.cancelled || typeof m.cancelledAt !== 'number') return null;
+  const day = dateISOFromEpoch(m.cancelledAt);
+  if (m.createdAt > 0 && dateISOFromEpoch(m.createdAt) >= day) return null;
+  const receipts = payments.filter((p) => p.membershipId === m.id);
+  if (receipts.some((p) => p.voided && !receipts.some((again) => !again.voided && again.createdAt > p.createdAt))) return null;
+  const replaced = memberships.some(
+    (o) =>
+      o.id !== m.id &&
+      o.memberId === m.memberId &&
+      !o.cancelled &&
+      isPtMembership(o) === isPtMembership(m) &&
+      o.createdAt > 0 &&
+      dateISOFromEpoch(o.createdAt) >= addDays(day, -1) &&
+      dateISOFromEpoch(o.createdAt) <= addDays(day, 1) &&
+      o.startsOn <= m.endsOn &&
+      o.endsOn >= m.startsOn,
+  );
+  return replaced ? null : day;
+}
+
+/** Was the money of this cancelled plan still owed at the end of `day`? PURE. */
+function stillOwedOn(m: Membership, day: DateISO, memberships: readonly Membership[], payments: readonly Payment[]): boolean {
+  const gone = givenUpOn(m, memberships, payments);
+  return gone !== null && gone > day;
+}
+
+/** One cancelled plan whose unpaid money the gym gave up, for the lines under "How it changed". */
+export interface WrittenOffPlan {
+  membershipId: string;
+  memberId: string;
+  planName: string;
+  day: DateISO;
+  unpaidP: Paise;
+}
+
+/**
+ * R-1390 (R-852 Q4): the money that left "Fees due" because a plan was cancelled inside `w`, newest first. Only a plan
+ * that was owed at the end of the day before, so a plan that had not started is not one. PURE.
+ */
+export function writtenOffPlans(memberships: readonly Membership[], payments: readonly Payment[], w: DayWindow): WrittenOffPlan[] {
+  const out: WrittenOffPlan[] = [];
+  for (const m of memberships) {
+    const day = givenUpOn(m, memberships, payments);
+    if (day === null || day < w.from || day > w.to) continue;
+    const before = addDays(day, -1);
+    if (owedFrom(m) > before || isBooked(m, before)) continue;
+    const unpaidP = unpaidForMembership(m, payments);
+    if (unpaidP > 0) out.push({ membershipId: m.id, memberId: m.memberId, planName: m.planName, day, unpaidP });
+  }
+  return out.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+}
+
+/** The total of `writtenOffPlans`, for the tile. PURE. */
+export function writtenOffIn(memberships: readonly Membership[], payments: readonly Payment[], w: DayWindow): { totalP: Paise; plans: number } {
+  const plans = writtenOffPlans(memberships, payments, w);
+  return { totalP: sumPaise(plans.map((p) => p.unpaidP)), plans: plans.length };
+}
+
+/** "₹2,000 written off (plan cancelled)", or "" when nothing was (R-852 Q4). PURE. */
+export function writtenOffWords(w: { totalP: Paise; plans: number }): string {
+  if (w.totalP <= 0) return '';
+  return `${formatINR(w.totalP)} written off (${w.plans === 1 ? 'plan cancelled' : `${w.plans} plans cancelled`})`;
 }
 
 /** What members owed the gym at the end of `day` (the total of `owedListOn`). */
@@ -288,7 +362,7 @@ export function owedOn(
 
 /**
  * Members with a running plan who have stopped coming, as of `day`: the same rule and the same list
- * as Visits -> Losing the habit (atRiskList), read with only the check-ins up to that day.
+ * as Visits -> Stopped coming (atRiskList), read with only the check-ins up to that day.
  */
 export function stoppedComingOn(
   members: readonly Member[],
@@ -367,7 +441,7 @@ export interface NumbersSnapshot {
 export interface TileFigures {
   renewals: { count: number; trend: TrendPoint[] };
   /** Standing on the window's last day (today for a preset); `people` = members owing then. */
-  owed: { totalP: Paise; people: number; trend: TrendPoint[]; beforeP: Paise };
+  owed: { totalP: Paise; people: number; trend: TrendPoint[]; beforeP: Paise; writtenOff: { totalP: Paise; plans: number } };
   stopped: { count: number; trend: TrendPoint[]; before: number; registerUsed: boolean };
   newcomers: { count: number; trend: TrendPoint[]; before: number };
   busy: BusyHours;
@@ -388,7 +462,7 @@ export function tileFigures(s: NumbersSnapshot, range: NumbersRange, today: Date
   const due = renewalsDue(s.members, s.memberships, ahead, today);
   const joined = newMembers(s.members, back);
 
-  let owed: TileFigures['owed'] = { totalP: 0, people: 0, trend: [], beforeP: 0 };
+  let owed: TileFigures['owed'] = { totalP: 0, people: 0, trend: [], beforeP: 0, writtenOff: { totalP: 0, plans: 0 } };
   if (seeTotals) {
     const trend = standingTrend(back, (d) => owedOn(s.members, s.memberships, s.payments, d));
     const owing = owedListOn(s.members, s.memberships, s.payments, back.to);
@@ -397,6 +471,7 @@ export function tileFigures(s: NumbersSnapshot, range: NumbersRange, today: Date
       people: owing.length,
       trend,
       beforeP: owedOn(s.members, s.memberships, s.payments, dayBefore),
+      writtenOff: writtenOffIn(s.memberships, s.payments, back),
     };
   }
 

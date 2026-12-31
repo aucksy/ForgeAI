@@ -5,6 +5,7 @@
  */
 import { getMeta, setMeta } from '@/db';
 import { onIphone } from '@/lib/onIphone';
+import { lifePageClosed } from '@/lib/openPopUps';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { useGymShop } from './gymStore';
@@ -207,6 +208,8 @@ async function runTermsCheck(): Promise<void> {
     setTermsPaused(ask && link != null);
     if (!(ask && link != null)) resumeSharing();
     if (!ask) return;
+    // R-1405: never over "MettleUp Plus is yours.": the server's answer can come while that page is open.
+    await lifePageClosed();
     if (sheetsShowing > 0) {
       console.warn('[terms] the terms sheet is already showing; not opened again');
       return;

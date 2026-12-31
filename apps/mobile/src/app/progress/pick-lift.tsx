@@ -24,6 +24,7 @@ export default function PickLiftScreen() {
       onBack={() => goBack(router, '/profile')}
     >
       <ExercisePickerList
+        fills
         actionLabel="Show trend"
         trailing="chevron-right"
         onSelect={(ex) => {

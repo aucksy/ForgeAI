@@ -36,6 +36,7 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 QA_WORKFLOW = os.environ.get("QA_WORKFLOW", "qa-device.yml")
 JOURNEY_WORKFLOW = os.environ.get("JOURNEY_WORKFLOW", "qa-journeys.yml")
+CONDITIONS, CONDITIONS_WORKFLOW = "conditions", "qa-conditions.yml"  # the phone conditions: no internet, a stalled line
 CI_WORKFLOW = os.environ.get("CI_WORKFLOW", "ci.yml")
 CI_WAIT_SECONDS = int(os.environ.get("CI_WAIT_SECONDS", "3600"))
 CI_DISPATCH_REF = os.environ.get("CI_DISPATCH_REF", "")
@@ -210,7 +211,7 @@ def tag_commit(tag, fallback):
 # 38921849919 (+ Monkey), default 38921852434. The default stays too: two parallel free runs.
 PHONES = ("default", "owner")
 def workflow_of(kind):
-    return JOURNEY_WORKFLOW if kind == "journeys" else "ios.yml" if kind == "iphone" else QA_WORKFLOW
+    return JOURNEY_WORKFLOW if kind == "journeys" else CONDITIONS_WORKFLOW if kind == CONDITIONS else "ios.yml" if kind == "iphone" else QA_WORKFLOW
 
 
 def run_kind(title):
@@ -232,11 +233,24 @@ def journey_run(title):
     return (title or "").startswith("Cross-role journeys")
 
 
+# These parts refuse to run on the live gym server, so that a test never touches a live offer (apps/mobile/qa/life_server.py).
+# A run with the phone's own small server is their only proof (R-1405, 30 Dec 2026). No other part may join a run like that.
+OWN_SERVER_ONLY = frozenset({"u1405real"})
+OWN_SERVER_RUN = ", own server on Android 34,"
+
+
+def own_server_proof(title):
+    """PURE. A partial run on the phone's own small server (own_server.py) that ran only parts of OWN_SERVER_ONLY."""
+    parts = partial_parts(title) - {"noaffected"}
+    return OWN_SERVER_RUN in (title or "") and bool(parts) and parts <= OWN_SERVER_ONLY
+
+
 def partial_kind(title):
     """PURE. Which phone a PARTIAL qa-device.yml run on API 34 proved ("Device QA (partial u344 u15, api 34,
-    profile owner)"), or None. It proves the parts whose own end line is green."""
+    profile owner)"), or None. It proves the parts whose own end line is green. A run on the phone's own small server
+    proves only the parts that can run nowhere else (own_server_proof)."""
     t = title or ""
-    if "(partial" not in t or "api 34" not in t or journey_run(t):
+    if "(partial" not in t or "api 34" not in t and not own_server_proof(t) or journey_run(t):
         return None
     return "owner" if "profile owner" in t else "default" if "profile default" in t else None
 
@@ -244,7 +258,7 @@ def partial_kind(title):
 def partial_parts(title):
     """PURE. The parts a partial qa-device.yml run ran, from its name ("Device QA (partial u401,u438, api 34,
     profile owner)" -> {"u401", "u438"}). Empty when the name says none."""
-    m = re.search(r"\(partial (.*?), api \d+", title or "")
+    m = re.search(r"\(partial (.*?), (?:api|own server on Android) \d+", title or "")
     return set(m.group(1).replace(",", " ").split()) if m else set()
 
 
@@ -438,7 +452,7 @@ def running_runs(sha, kind):
         if r.get("head_sha") != sha or r.get("status") not in RUNNING:
             continue
         t = r.get("display_title")
-        if kind == "journeys" and journey_run(t):
+        if kind == CONDITIONS or kind == "journeys" and journey_run(t):
             out.append(r)
         elif kind != "journeys" and not journey_run(t) and (run_kind(t) == kind or partial_kind(t) == kind):
             out.append(r)
@@ -1001,6 +1015,8 @@ def partial_records(run):
         ends = {(m.group(1) or m.group(2)).lower() for rx in (UPART_GREEN, UPART_RED) for m in rx.finditer(log or "")}
         why, states, finds = read_piece({p.lower() for p in partial_parts(run.get("display_title"))} | ends, log,
                                         j.get("conclusion"))
+        if OWN_SERVER_RUN in (run.get("display_title") or ""):  # a part the runner ran first says nothing there
+            states = {p: s if p in OWN_SERVER_ONLY else "none" for p, s in states.items()}
         out.append(record(run, states, finds, why, again=reran(j, run)))
     return out
 
@@ -1251,6 +1267,33 @@ def judge_journeys(sha, rows, today):
     return v
 
 
+CONDITION_ROW = re.compile(r"\| (C\w+) \| [^|\n]* \| (PASS \(\d+ steps\)|PASS with|FAILED)")
+
+
+def judge_conditions(sha, want, rows):
+    """The phone conditions that hold new tests of the release's items (card_ready.conditions_in): each one's newest
+    result on the release code is a plain PASS, read from the table that run-conditions.sh prints. A red one has its
+    cause row. A run that ran again proves nothing; the conditions of no release item are only printed."""
+    v = {"fix": [], "need": [], "runs": [], "soft": [], "unread": False}
+    last = {}
+    for r in sorted(runs_on(paperwork_heads(sha), CONDITIONS), key=lambda r: r.get("created_at") or ""):
+        for j in run_jobs(r["id"]):
+            if j.get("name") != CONDITIONS:
+                continue
+            for c, said in CONDITION_ROW.findall(job_log_or_none(j) or ""):
+                red = said == "FAILED"
+                say(f"conditions: {c} {'was red' if red else 'passed'} in run {r['id']}")
+                if c in want:
+                    last[c] = "red" if red else "green" if said[5:6] == "(" and int(r.get("run_attempt") or 1) == 1 else "none"
+                    why = cause_missing(rows, r["id"], c) if red else None
+                    if why:
+                        v["fix"].append(f"conditions: {c} was red in run {r['id']}: {why}")
+    bad = sorted(c for c in want if last.get(c) != "green")
+    if bad:
+        v["need"].append(f"conditions: {', '.join(bad)} not proven; start '{CONDITIONS_WORKFLOW}' on {sha[:12]}")
+    return v
+
+
 def bug_blocks(rows, items, sha):
     """Serious app bugs that this release does not fix (they block wherever the test is), and what stops an item
     picked for this release: an open bug that names it, or a card that cannot be read (D4, D16)."""
@@ -1302,10 +1345,13 @@ def android_verdict(sha):
     today = fix_me.today_ist()
     for l in fix_me.report_lines(fix_me.load(), today, "android"):  # report lines only: the list no longer blocks
         say(l)
-    rows, _, strict, fix = bugs_and_items(sha, today, "parts")
+    rows, items, strict, fix = bugs_and_items(sha, today, "parts")
     lanes = {} if rows is None else {
         lane: judge_journeys(sha, rows, today) if lane == "journeys" else judge(sha, lane, strict, rows)
         for lane in NIGHTLY_LANES}
+    want = {c for i in items for c in i.get("conditions") or ()}
+    if rows is not None and want:
+        lanes[CONDITIONS] = judge_conditions(sha, want, rows)
     return lanes, fix + [b for v in lanes.values() for b in v["fix"]], rows, today
 
 

@@ -33,12 +33,15 @@ import { HelpVideosCard } from '../HelpVideosCard';
 import { useLandOnFound } from '../landOn';
 import { Button, Card, PageHeader, TextField, color, font, space, useIsCompact } from '../kit';
 import { navigate, useReopenCount } from '../router';
+import { takeHelpDraft } from '../helpDraft';
+import { SupportLine } from '../SupportLine';
 import { takeWantedReply } from '../useHelpReplies';
 
 const POLL_MS = 5_000;
 
 export function FeedbackScreen() {
-  const [text, setText] = useState('');
+  // R-1392: what was already asked in the AI Assistant.
+  const [text, setText] = useState(() => takeHelpDraft(FEEDBACK_MAX));
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; words: string; reply?: HelpReply; aboutCredits?: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -159,6 +162,7 @@ export function FeedbackScreen() {
             {sending ? 'Sending…' : 'Send'}
           </Button>
         </div>
+        <SupportLine />
       </Card>
       <HelpVideosCard />
       <YourQuestions history={history} setHistory={setHistory} forgeKey={forgeKey} />

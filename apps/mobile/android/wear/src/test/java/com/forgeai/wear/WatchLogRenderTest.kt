@@ -83,6 +83,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val hrAllowed: Boolean = true,
     val stepsCan: Boolean = false,
     val steps: Long? = null,
+    /** R-1412: the button "Turn on" of the rest screen, at the place of this number (null = none). */
+    val offer: WatchAsks.Offer? = null,
     /** F378: the orange line of the rest screen without its arrow ("" = no line; null = not checked). */
     val line: String? = null,
     /** F378: tagged lines and the exact words they must show, bright and dim. */
@@ -169,10 +171,25 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     assertEquals("$name: the middle line of the countdown", LogLayout.STEP_CENTRE_Y, middle, 2.5f)
     // The sizes and the places of his pick: heart rate left and steps right, one alone in the middle.
     assertEquals("$name: the clock's size", 34f, TextFit.size["clock"] ?: -1f, 0.01f)
-    TextFit.box["heart"]?.let { assertEquals("$name: the place of the heart rate", (if (s.stepsCan) 152f else 228f) * scale, it.center.x, 1.5f) }
+    // R-1412: the button "Turn on" takes the place of its number.
+    val heartPlace = if (s.stepsCan || s.offer == WatchAsks.Offer.STEPS) 152f else 228f
+    val stepsPlace = if (s.hrAllowed || s.offer == WatchAsks.Offer.HEART_RATE) 300f else 228f
+    TextFit.box["heart"]?.let { assertEquals("$name: the place of the heart rate", heartPlace * scale, it.center.x, 1.5f) }
     TextFit.box["steps"]?.let {
-      assertEquals("$name: the place of the steps", (if (s.hrAllowed) 300f else 228f) * scale, it.center.x, 1.5f)
+      assertEquals("$name: the place of the steps", stepsPlace * scale, it.center.x, 1.5f)
       assertEquals("$name: the size of the steps", 36f, TextFit.size["steps"] ?: -1f, 0.01f)
+    }
+    if (s.offer != null) {
+      val button = TextFit.box["restOfferText"]
+      if (ambient) {
+        assertNull("$name: the dim screen has a button", button)
+      } else {
+        assertNotNull("$name: no button \"Turn on\"", button)
+        val place = if (s.offer == WatchAsks.Offer.HEART_RATE) heartPlace else stepsPlace
+        assertEquals("$name: the place of \"Turn on\"", place * scale, button!!.center.x, 1.5f)
+        assertEquals("$name: the words of the button", "Turn on", TextFit.shown["restOfferText"])
+        assertEquals("$name: what it turns on", if (s.offer == WatchAsks.Offer.HEART_RATE) "heart rate" else "steps", TextFit.shown["restOfferUnit"])
+      }
     }
     s.line?.let { line ->
       // Dim, "End rest" does not show and no line has the arrow.
@@ -204,6 +221,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
           bpmAgeMs = s.bpmAgeMs,
           steps = s.steps,
           stepsCan = s.stepsCan,
+          restOffer = s.offer,
         )
       }
     }
@@ -836,6 +854,33 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     assertEquals("the steps move sideways when the heart rate goes", bright.center.x, dim.center.x, 1.5f)
     assertEquals("the steps move up or down when the heart rate goes", bright.top, dim.top, 1.5f)
   }
+
+  // R-1412 (F655, owner, 29 Dec 2026, a photo of the rest with the heart rate alone): a number that was never answered
+  // has a small button at its place. [checkRest] measures it.
+
+  @Test fun restOffersSteps() = both(
+    "L75-rest-offer-steps",
+    Shot(resting(), ring = true, offer = WatchAsks.Offer.STEPS, present = heart, absent = steps, line = nextLine),
+  )
+
+  /** A new watch: nothing was answered yet. */
+  @Test fun restOffersHeartRate() = both(
+    "L76-rest-offer-heart-rate",
+    Shot(resting(), ring = true, hrAllowed = false, offer = WatchAsks.Offer.HEART_RATE, absent = heart + steps, line = nextLine),
+  )
+
+  @Test fun restOffersHeartRateBesideSteps() = both(
+    "L77-rest-offer-heart-rate-beside-steps",
+    Shot(resting(), ring = true, hrAllowed = false, stepsCan = true, steps = 28_640L, offer = WatchAsks.Offer.HEART_RATE, present = steps, absent = heart, line = nextLine),
+  )
+
+  @Test fun restOffersStepsAfterTheLastSet() = both(
+    "L78-rest-offer-all-sets-done",
+    Shot(
+      resting("", NextSet.NONE).copy(text = "All sets done · Finish", entry = null, row = ""),
+      ring = true, offer = WatchAsks.Offer.STEPS, present = heart + "status" + "restExercise", line = "End rest", whole = listOf("restExercise", "status"),
+    ),
+  )
 
   /** The widest numbers there are, on every watch. */
   @Test fun restBigNumbers() = both(

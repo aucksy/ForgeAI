@@ -118,6 +118,8 @@ appId: com.mettleup.app
       FIND: 'Your routines give your hamstrings 3 sets a week and your quads 12\. Add 3 sets of Seated Leg Curl to your Legs routine, or swap Leg Extension for it\?'
 - assertNotVisible: 'Seated Leg Curl now replaces.*'
 - takeScreenshot: rel-r482-d3-undone-tip-back
+# R-1410: this flow scrolled down to its card, so the button stands aside until a small scroll up.
+- runFlow: sub-help-back.yaml
 # in-view: R-704 escape: the bar has gone, so the round feedback button (pinned, never in the page) is back
 - extendedWaitUntil:
     visible: '^Send feedback about this screen.*'
@@ -196,6 +198,8 @@ appId: com.mettleup.app
       FIND: 'Your routines give your hamstrings 3 sets a week and your quads 12\. Add 3 sets of Seated Leg Curl to your Legs routine, or swap Leg Extension for it\?'
 - assertNotVisible: 'Seated Leg Curl added.*'
 - takeScreenshot: rel-r482-d4c-add-undone-tip-back
+# R-1410: this flow scrolled down to its card, so the button stands aside until a small scroll up.
+- runFlow: sub-help-back.yaml
 # in-view: R-704 escape: the bar has gone, so the round feedback button (pinned, never in the page) is back
 - extendedWaitUntil:
     visible: '^Send feedback about this screen.*'

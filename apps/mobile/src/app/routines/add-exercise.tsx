@@ -58,6 +58,7 @@ export default function RoutineAddExerciseScreen() {
       }
     >
       <ExercisePickerList
+        fills
         onCreate={create}
         onQueryChange={setTyped}
         onSelect={(ex) => {

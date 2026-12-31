@@ -24,6 +24,7 @@ import { keyboardRoom } from '@/lib/keyboardRoom';
 import { useKeyboardFrame } from '@/components/KeyboardRoom';
 
 import { Icon } from './Icon';
+import { NoPageFill } from './PageFill';
 import { useCountsAsSheet } from './useCountsAsSheet';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -74,6 +75,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, footer, clo
   }, [visible]);
 
   return (
+    <NoPageFill>
     <Modal visible={visible} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={mustAnswer ? stay : onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View
@@ -156,6 +158,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, footer, clo
         </View>
       </KeyboardAvoidingView>
     </Modal>
+    </NoPageFill>
   );
 }
 

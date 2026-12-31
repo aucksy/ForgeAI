@@ -21,10 +21,10 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   rebase conflict                      -> stop, say so, branch kept
   docs/LAND-PAUSED.md on main          -> nothing lands but land/release-* (a release between his approval and the
                                          tag: only its version bump lands)
-  a fault-log lock owed past 7 days    -> held (R-993) when the branch's own files touch the lock's area (app code
-                                         or phone tests; app or server code or JS test files; cards; checks; every
-                                         file for other causes; wait-guard); a branch that builds an overdue lock, a
-                                         release branch or a "Fixes red:" tip lands (owed_hold, test_faults.lock_area)
+  a fault-log lock owed past 7 days    -> a WARNING, the branch lands (owner, 30 Dec 2026: paperwork holds no work;
+                                         R-993 held it before). Said when the branch's own files touch the lock's
+                                         area and its commits name the card that owes it (owed_hold,
+                                         test_faults.lock_area)
   phone tests (R-1067)                 -> a branch whose own diff touches apps/mobile/src, apps/dashboard/src,
                                          apps/mobile/qa or .maestro/ios: flows_to_check.py --json (from main, on the
                                          branch's files) names its Android parts (both phones; a whole run when broad
@@ -270,28 +270,16 @@ def emergency_reason(message):
 # applied 21 Dec after TF-088/TF-097 held 9 app branches (the journeys among them) for a day: an overdue lock holds
 # only a branch whose own commits name the card that owes it ("owed:R-1043" holds a branch with "R-1043" in its
 # messages). Every other branch lands; the owing chat builds its lock.
+# Owner order (30 Dec 2026, "We made them, we can change them ... Anything that is blocking it, we can change it"):
+# an overdue lock holds NO branch. The robot prints a warning; the weekly review reads the list.
 FAULT_LOG = "docs/qa/test-faults.jsonl"
 FIXES_RED_RE = re.compile(r"(?i)Fixes red:\s*#?\d+")
 
 
-# Owner order 20 Dec 2026 ("please get my onboarding journey along with the new workout experience out as soon as
-# possible. Anything that's blocking it, please fix it"): an overdue lock never holds a journey branch: 1a (R-1081),
-# 1b (R-1082), the combined test app (R-1088, R-1103) and F438. The robot prints a loud WARNING instead. Remove a card
-# here once its journey has shipped.
-JOURNEY_CARDS = re.compile(r"\b(?:R-1081|R-1082|R-1088|R-1103|F438)\b")
-JOURNEY_BRANCH = re.compile(r"(?i)(?:f438|r1081|r1082|r1088|r1103|onboarding)")
-
-
-def journey_branch(branch, messages):
-    """PURE. True for a branch of the onboarding or workout journeys (by its name or the cards its own commits name)."""
-    return bool(JOURNEY_BRANCH.search(branch or "")) or bool(messages and JOURNEY_CARDS.search(messages))
-
-
 def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None, messages=None):
-    """None, or why this branch is held. PURE. paths: the branch's own changed files (merge-base..head); None (not
-    known) holds for every overdue lock, as before wait-guard. messages: the branch's own commit messages
-    (merge-base..head); given, an overdue lock holds only a branch that names the card owing it (owner order,
-    20 Dec 2026: nothing holds the journeys); None (not known) holds as before."""
+    """None, or the WARNING for this branch; it holds nothing (owner, 30 Dec 2026). PURE. paths: the branch's own
+    changed files (merge-base..head); None (not known) warns for every overdue lock. messages: the branch's own
+    commit messages (merge-base..head); given, only a branch that names the card owing the lock is warned."""
     import test_faults as tf
     late = tf.overdue(main_rows, today)
     if not late or is_release_branch(branch) or FIXES_RED_RE.search(tip_message or ""):
@@ -307,16 +295,11 @@ def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None, me
         late = [r for r in late if tf.holds(r, paths)]
         if not late:
             return None
-    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)}, holds branches that "
+    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)}, about branches that "
                       f"change {tf.AREA_NAMES[tf.lock_area(r)]})" for r in late[:6])
-    if journey_branch(branch, messages):
-        return (f"WARNING, not held (owner order 20 Dec 2026: nothing holds the onboarding and workout journeys): "
-                f"{len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
-                f"{' ...' if len(late) > 6 else ''}. Build them now (testing chat).")
-    return (f"held: {len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
-            f"{' ...' if len(late) > 6 else ''}. Build one (the check, then its commit as the row's lock in "
-            "docs/qa/test-faults.jsonl) on this branch or on its own land branch; this branch lands once none that "
-            "touches it is overdue.")
+    return (f"WARNING, not held (owner order 30 Dec 2026: paperwork holds no work): "
+            f"{len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
+            f"{' ...' if len(late) > 6 else ''}. They are on the list of the weekly review.")
 
 
 def remap_locks(text, mapping):
@@ -391,7 +374,7 @@ PLAN_BUDGET_S = 12 * 60  # a robot run works out new plans for 12 minutes at mos
 # changes 10 and 11 (run-device-qa.sh, qa_report.py, qa_label.py) landed with "phones: none needed". An edit to one
 # of these with no Android item in its plan gets ONE whole Android run on the default profile.
 PHONE_TOOLS = (".github/workflows/qa-device.yml", "scripts/ci/qa_label.py", "scripts/ci/qa_shards.py",
-               "scripts/ci/qa_dispatch.py", "scripts/ci/run_end.py", "scripts/ci/phone_gate.py")
+               "scripts/ci/qa_dispatch.py", "scripts/ci/run_end.py")  # phone_gate.py only reads finished runs
 WHOLE_DEFAULT = ("default", "Device QA (Android emulator)")
 
 

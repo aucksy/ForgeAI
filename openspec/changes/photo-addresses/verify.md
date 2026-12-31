@@ -54,3 +54,43 @@ No case was found where a member loses a photo or sees the wrong one.
 2. **A photo deleted while the address step has failed keeps its file.** The four delete functions remove only files in the present folder, so the row goes and the file stays. Very rare: a move, a database error at that start, and a delete before the next start. **Repaired (task 2.8), row 17.**
 3. The iPhone pictures are of this branch, not of the code joined with R-1153.
 4. Found by the builder, not repaired: after a failed step, a backup or "Download my data" made before the next start leaves the photos out (`backup/backupCollect.ts` looks at the saved address). No photo on the phone is lost.
+
+---
+
+# Verify: photo-addresses
+
+Fresh check of version 0.88.0, 29 December 2026, by a helper that built nothing. Runs: Android 52311252438 (settings of the owner's phone, all green), code check 52273798018, and the runs named in a row. PARTLY = a part of the row has no proof yet. OPEN = no proof.
+
+Fresh checker, 29 Dec 2026 00:22, built nothing
+
+Code judged: b531552d5 (app code same as 9e413c584 but for the What's new text, compared). "suite" = run 52273798018, job mobile: 818 test files and 12,125 tests passed. "real" = apps/mobile/test/db/r1152PhotoAddressesReal.test.ts, 27 of 27 in the suite; "erase" = apps/mobile/test/onboarding/eraseQuietRetry.test.ts, 40 of 40 in the suite. Both were read. The phone's files are a stand-in in them; the database is real SQLite.
+
+| Scenario | Grade | Proof |
+|---|---|---|
+| The iPhone moved the app's folder | PASS | suite, real "the folder moved: all four photos have an address that is there". Pictures ios-r1152-01 to 04 of iPhone run 51723642968 opened: profile blue, workout magenta, exercise green, progress cyan. That run is on the older commit d5dea16ec; no newer iPhone run has these pictures |
+| Deleted photo leaves the phone after a move | PASS | suite, real "a photo that the member deletes leaves the phone, each kind" (delete functions, no taps) |
+| Photo of a workout that is gone | PASS | suite, real "the photo of a workout that is gone leaves the phone too, row and file (the sweep runs after the addresses)" |
+| The folder did not move | PASS | suite, real "an address that is right is not written, and a row without an address stays without one" |
+| Unknown folder or an address outside the photo folders | PASS | suite, real "with no known folder no row changes" and "an address that is not directly in a photo folder stays the same" |
+| still works: app start | PASS | suite, real "an address that is right is not written, and a row without an address stays without one" and test/onboarding/startup.test.ts (16 of 16, status "ready") |
+| Address step fails | PASS | suite, real "it is logged, the app opens, no row and no file goes, and the next start puts all right" |
+| Photo deleted after a failed step | PASS | suite, real, group "a photo is deleted while the rows still hold the old folder", 7 cases, one of them for an address outside the folder |
+| Small copies after a failed step | PASS | suite, real "the steps after it find the photo itself, never only its small copy" |
+| still works: progress photos after a reinstall | PASS | run 52311252438, pictures 187-after-reinstall-photos and 188-after-reinstall-photo-open; suite, auditPhase5Body.test.ts "a fresh install with the backup folder relinks the photos (before: every photo gone)" |
+| still works: profile photo after a reinstall | PASS | suite, profileBackupR917.test.ts "saved photo missing, copy present: copied back into profile-photo/ and the path saved" |
+| Old photos of an erase after a move | PASS | suite, erase "the erase notes folder and name; after the move the next start deletes them, in every photo folder" and "a note of an older version, with whole addresses, works too" |
+| Wrong line in the erase note | PASS | suite, erase "a line that is not one file in a photo folder deletes nothing, is dropped and is logged" |
+| still works: erase all data | PASS | suite, erase "Android, the folder did not move: a whole address is deleted at that same address" and "the next start deletes only those old names, even after a new member set the app up" |
+| Undo after the folder moved | PASS | suite, real "the folder moved after the restore: the undo keeps the photos, and takes the files of the restore away" |
+| Old backup after the folder moved | PASS | suite, real "a backup from before the move, restored after it, keeps the photos" |
+| Address step fails after a restore or undo | PASS | suite, real "the address step fails after a restore: no photo is cleared, it is logged, and the next start puts all right" and "the address step fails: no photo is cleared, and it is logged" |
+| still works: Google Drive restore and its undo | PASS | suite, real "a photo that is not on this phone is cleared as before" (the row is empty, so the drawing is used; no picture of the drawing) |
+| Open workout after a move | PASS | suite, real "an open workout shows the own photo of its exercise" (the address in the open workout; no picture) |
+| still works: open workout after a restart | PASS | run 52311252438, picture j3-after-restart (sets and exercise pictures are there); suite, draftUnread.test.ts "still works: close the app in the middle of a workout: all sets are there, Finish saves one time, no extra key and no extra write" |
+
+The five rows that the older verify.md left OPEN (13, 17 to 20) have now run green in the suite.
+
+## Screen finds
+| Screen | What | Picture | Bad: high/middle/small |
+|---|---|---|---|
+| This phone's backup | "Backing up your 1 photo (0 MB)." A photo of 0 MB reads as if nothing is saved | 189-after-reinstall-photos-backup-on | small |

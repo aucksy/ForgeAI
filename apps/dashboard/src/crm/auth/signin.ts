@@ -362,7 +362,7 @@ export const SUPPORT_EMAIL = 'contact@mettleup.fit';
  * Launch audit 3 Nov 2026: it said "Call MettleUp" with no number; it now names the email.
  */
 export const SUSPENDED_WORDS =
-  'MettleUp has paused this gym, so nothing can be changed or saved. You can still look at everything and download your data from Settings. To switch it back on, email MettleUp at contact@mettleup.fit.';
+  'MettleUp has paused this gym, so nothing can be changed or saved. You can still look at everything, and the owner can download the data from Settings. To switch it back on, email MettleUp at contact@mettleup.fit.';
 
 function errorText(err: unknown): string {
   if (!err) return '';
@@ -528,7 +528,7 @@ export function authErrorWords(err: unknown): string {
     case 'PHONE_CHECK':
       return PHONE_CHECK_WORDS;
     case 'PLAN_READ_ONLY':
-      return 'Your MettleUp plan has run out, so nothing can be changed or added. You can still look at everything and download your data. The owner can pay in Settings, under Pay MettleUp.';
+      return 'Your MettleUp plan has run out, so nothing can be changed or added. You can still look at everything, and the owner can download the data from Settings. The owner can pay there too, under Pay MettleUp.';
     case 'PLAN_BASIC':
       return 'Your MettleUp plan has run out, so only check-in, fees and the member list work for now. The owner can pay in Settings, under Pay MettleUp, to switch everything back on.';
     case 'PLAN_NO_NEW_MEMBERS':

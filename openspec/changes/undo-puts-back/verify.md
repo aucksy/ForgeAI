@@ -33,4 +33,6 @@ The design has no impact map table. The "still works" scenario of the spec stand
 
 ## Live look
 
-Not done yet: nothing of this change is live.
+28 December 2026, 19:43 to 19:45 IST, on the test gym Crispy Curves, on the live gym panel 6ba77938 (from a824396b4; whole run 52185508595 and journeys J1 to J8 52185610735 green).
+Database 0220 is live (19:07), its text and rights read back right. No import was undone live: the test gym has none to undo.
+37 server calls of Today, none failed; no fault line in the browser. "What's new" has its 18 lines for 28 December.

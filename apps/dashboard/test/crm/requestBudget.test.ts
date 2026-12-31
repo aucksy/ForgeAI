@@ -45,7 +45,7 @@ const LIST: Look[] = [
     sometimes: ['owner_alert_settings', 'owner_alerts', 'owner_phone_links', 'owner_plan_requests', 'owner_question_count', 'owner_questions', 'owner_talk_count', 'owner_web_push_on'],
   },
   { file: 'shop/ShopProvider.tsx', s: 60, asks: ['owner_orders'], when: 'today' },
-  { file: 'ui/screens/Today.tsx', s: 60, asks: ['owner_offers'], when: 'today' },
+  { file: 'ui/TodayNeeds.tsx', s: 60, asks: ['owner_offers'], when: 'today' },
   { file: 'ui/MemberMessageParts.tsx', s: 180, asks: ['owner_talk_count'], when: 'today' },
   { file: 'ui/QuestionParts.tsx', s: 180, asks: ['owner_question_count'], when: 'today' },
   { file: 'assistant/useAssistant.ts', s: 300, asks: ['owner_ai_questions', 'owner_ai_wallet'], when: 'today' },
@@ -64,6 +64,7 @@ const LIST: Look[] = [
   { file: 'ui/PlanRequestsCard.tsx', s: 300, asks: ['/api/pay/renews'], when: 'pays' },
   { file: 'pay/paidOnlineJob.tsx', s: 300, asks: ['/api/pay/paid'], when: 'pays', sometimes: ['/api/pay/check', '/api/pay/claim', '/api/pay/recorded'] }, // a payment without a receipt
   { file: 'ui/JoinedOnlineCard.tsx', s: 120, asks: ['/api/pay/joins'], when: 'pays' }, // with somebody who joined online
+  { file: 'ui/screens/Enquiries.tsx', s: 120, asks: ['/api/pay/joins'], when: 'other page' }, // R-1360: the same, on Enquiries
   { file: 'pay/paidOnlineJob.tsx', s: 60, asks: ['/api/pay/settle'], when: 'short' }, // while an open request waits to be closed
   { file: 'pay/paidOnlineJob.tsx', s: 60, asks: ['/api/pay/desk'], when: 'short' }, // the same, and the payment state is not known
   { file: 'pay/CollectOnline.tsx', s: 4, asks: ['/api/pay/check'], when: 'short', sometimes: ['/api/pay/claim', '/api/pay/recorded'] }, // a payment link on the screen

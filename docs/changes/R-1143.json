@@ -84,20 +84,34 @@
       "evidence": "openspec/changes/member-choices-kept/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "tasks.md 1.1 to 2.4: tests first, red then green (r1143NewBests, r1143WeekGoal, r1143Quiet, r1143Fits, r1143Step)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "fresh code review of the built code, 29 Dec 2026: SOUND, two small finds, answered in the file of the review. Pictures rel-r1143-* read by a fresh reader",
+      "feel_findings": [
+        {
+          "screen": "Workout",
+          "what": "after the goal is reached it reads \"This week: 4 of 3 workouts\"",
+          "status": "not_a_problem",
+          "why": "the number is true: she did one workout more than her goal"
+        },
+        {
+          "screen": "Charts",
+          "what": "the title says 24 sets, the bars add up to about 40",
+          "status": "not_a_problem",
+          "why": "both are right and as in the version before: a set counts one time in the title, and half for each helper muscle in the bars"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/member-choices-kept/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 33 PASS, 9 PARTLY, 0 OPEN. Not shown: the watch, and tips and Charts after a bigger body part is skipped, are tested as rules only. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

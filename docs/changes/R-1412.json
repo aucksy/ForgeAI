@@ -1,0 +1,136 @@
+{
+ "id": "R-1412",
+ "framework": 3,
+ "title": "The watch's rest screen offers heart rate and steps when they are off",
+ "lane": "full",
+ "family": "A question comes at a moment that this member never sees, so the thing stays off without a word (QUESTION-AT-A-MOMENT-NOBODY-SEES)",
+ "findings": [
+  "openspec/changes/archive/2026-12-31-watch-rest-offers"
+ ],
+ "touches": [
+  "watch",
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Only the Wear OS watch app changes. The Apple Watch app is not in the stores; its heart rate and steps come with R-1168, which has its own page for them.",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "approved_by": "\"Keep working till 99% / Tell all\" (29 Dec 2026, 20:24 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217); the row: \"No heart rate showing on watch... Not urgent\" (29 Dec 2026, 12:11 IST, the same chat)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": ["9590f02e-b3e7-4cf6-b396-f38b60197bd3"],
+ "dark": false,
+ "case": "A member starts and ends each workout on the phone. The watch never got an answer about steps, so the rest screen shows the heart rate alone and says nothing about steps. With the change a small button \"Turn on\" stands at the place of the steps; one tap opens the watch's own question, and the steps show in the same rest.",
+ "screens": [
+  "Watch: rest screen"
+ ],
+ "neighbour_screens": [
+  "Watch: set page",
+  "Watch: Rest over",
+  "Watch: How hard was it",
+  "Watch: calm page",
+  "Watch: question about steps",
+  "Watch: question about heart rate"
+ ],
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchAsks.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/",
+  "apps/mobile/test/tracker/watchContract.test.ts",
+  "scripts/ci/watch_feel.sh",
+  "openspec/changes/archive/2026-12-31-watch-rest-offers/",
+  "docs/system-map/features.json",
+  "docs/ios/PARITY.yaml",
+  "docs/OWNER-INBOX.md",
+  "PROGRESS.md",
+  "deploy/panel/helpArticles.js",
+  "docs/changes/R-1412.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/proposal.md (root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/design.md; no new design: one button in the outline style that the calm page has already"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/review.md (goldfish-critic, 29 Dec 2026: 15 finds, 6 major, all answered in the plan)"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "wear-build 52560059433 on 3f28ed7d1 (the new tests, the old app): red on purpose, only the new cases (4 in RestTapTest, 1 in RestTickTest, 1 in WatchAsksTest, 4 pictures on each watch size)"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "wear-build 52573531266 on bb9088d07 (all unit tests, 3 cloud watches: 14 PASS each, 0 FAIL); quick check 52579897911 on 60751dc5b; watch-feel 52593566902 with that watch app: K-rest-offer, K-rest-offer-no, K-rest-offer-heart and K-rest-offer-end PASS on the large and the small watch, 42 PASS each, 0 FAIL. After the join with main: wear-build 52745210419, quick check 52764863050, watch-feel 52764871532 (47 PASS on each watch, 0 FAIL), the whole code run 52772413472, on main as 63d8809d9"
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/code-review.md (7 finds, all repaired) and fresh-eyes.md (10 points, all answered); drawn pictures L75 to L78 read on 4 sizes, cloud pictures d-offer* on both watches",
+   "feel_findings": [
+    {
+     "screen": "Watch: rest screen",
+     "what": "The button is drawn low and stands close under the orange line",
+     "status": "not_a_problem",
+     "why": "The tap area is 150 x 104 of 456 px and holds the word below the button too; 8 px between it and the line take a tap and do nothing (RestTapTest)"
+    },
+    {
+     "screen": "Watch: rest screen",
+     "what": "After Don't allow the steps go away with no word",
+     "status": "not_a_problem",
+     "why": "They said no. With no workout open the watch has Turn on steps again, and the help article says it"
+    },
+    {
+     "screen": "Watch: question about steps",
+     "what": "The question says physical activity, and Don't allow stands at the lower edge",
+     "status": "not_a_problem",
+     "why": "Android draws this page and its words; the check scrolls to the second answer on the small watch and passes"
+    },
+    {
+     "screen": "Watch: question about steps",
+     "what": "The countdown is covered while the question is open",
+     "status": "not_a_problem",
+     "why": "They opened it themselves; the rest counts on and the watch buzzes one time at its end (run 52593566902)"
+    },
+    {
+     "screen": "Watch: rest screen",
+     "what": "Steps since when",
+     "status": "not_a_problem",
+     "why": "It is the number of the day, as before; the cloud watch had walked 100 steps"
+    },
+    {
+     "screen": "Watch: rest screen",
+     "what": "The heart rate moves from the middle to the left while the button shows",
+     "status": "not_a_problem",
+     "why": "It happens one time and settles after one answer; written in the plan"
+    },
+    {
+     "screen": "Watch: rest screen",
+     "what": "The button stays until they answer, and its outline is brighter than -15s and +15s",
+     "status": "not_a_problem",
+     "why": "One answer ends it for good, it stands at an empty place, and it is the outline button that the calm page has"
+    }
+   ]
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "openspec/changes/archive/2026-12-31-watch-rest-offers/verify.md: 44 scenarios, 44 PASS, graded by three fresh checkers. Whole run 52772413472 green, on main as 63d8809d9. Watch runs 52764871532 and 52821014969 green on both pretend watches. Not proven, accepted: the button for heart rate on a real watch with a heart sensor"
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": ["63d8809d9"]
+}

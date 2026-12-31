@@ -31,13 +31,14 @@ import { ShareSwitchCard } from './ShareSwitchCard';
 
 const idOf = (v: string | string[] | undefined): number => Number(typeof v === 'string' ? v : NaN);
 
-/** `list`: the page holds a list that scrolls by itself. */
+/** `list`: the page holds a list that scrolls by itself and keeps the room of the round Help button at its own end. */
 function Page({ title, subtitle, right, list, children }: { title?: string; subtitle?: string; right?: ReactNode; list?: boolean; children: ReactNode }) {
   const { router } = useFeedPage();
   return (
     <GymOnly>
       <Screen title={title} subtitle={subtitle} right={right} onBack={() => leave(router, '/shop')} scroll={!list}>
         {children}
+        {list ? null : <BubbleRoom />}
       </Screen>
     </GymOnly>
   );
@@ -79,7 +80,6 @@ export function FeedRankingPage() {
         {v.kind === 'off' ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={none} onTerms={go.terms} /> : null}
         {v.kind === 'closed' ? <FeedClosed state={v.state} wasOn={v.wasOn} figure={around.figure} onAction={go.closed} /> : null}
       </RankingPage>
-      <BubbleRoom />
     </Page>
   );
 }
@@ -135,7 +135,6 @@ export function FeedPostPage() {
       ) : (
         <Gone text={FEED_WORDS.state.postGone} back={() => leave(router, '/shop')} />
       )}
-      <BubbleRoom />
       {sheets.node}
     </Page>
   );

@@ -48,6 +48,7 @@ vi.mock('@/components/settings/SettingRow', async () => {
 vi.mock('@/lib/useUnits', () => ({ useUnits: () => 'metric' }));
 vi.mock('@/lib/haptics', () => ({ tap: () => undefined }));
 vi.mock('@/components/BubbleRoom', () => ({ BubbleRoom: () => null }));
+vi.mock('@/components/ui/PageFill', () => ({ usePageFill: () => ({ onScroll: () => undefined, scrollEventThrottle: 16 }) }));
 vi.mock('@/components/ui/InlineError', async () => {
   const { createElement: el } = await import('react');
   return { InlineError: (p: { message: string | null }) => (p.message ? el('Text', null, p.message) : null) };

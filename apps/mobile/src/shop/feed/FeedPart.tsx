@@ -7,6 +7,7 @@ import { FlatList, Pressable, RefreshControl, Text, View, type NativeScrollEvent
 
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { GhostButton, Skeleton } from '@/components/ui';
+import { usePageFill } from '@/components/ui/PageFill';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { FeedClosed, FeedNote } from './FeedClosed';
@@ -70,6 +71,7 @@ export interface FeedPartProps {
 }
 
 export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }: FeedPartProps) {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const list = view.kind === 'on' ? view.list : null;
   const alone = list != null && !list.posts.some((p) => p.person !== list.me.person) && list.count <= 1;
   const rows: Item[] = [...(frame.tabs ? (['tabs'] as const) : []), 'above', ...(list?.posts ?? [])];
@@ -94,8 +96,11 @@ export function FeedPart({ view, around, act, frame, ranking, pulling, onPull }:
       ListHeaderComponent={frame.head}
       // The head counts as 0, so 1 is the first row: the tabs.
       stickyHeaderIndices={frame.tabs ? [1] : undefined}
-      onScroll={frame.onScroll}
-      scrollEventThrottle={16}
+      onScroll={(e) => {
+        frame.onScroll?.(e);
+        pageFill.onScroll(e);
+      }}
+      scrollEventThrottle={pageFill.scrollEventThrottle}
       contentOffset={frame.startAt}
       ListFooterComponent={<BubbleRoom />}
       style={{ flex: 1 }}

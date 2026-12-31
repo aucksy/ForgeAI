@@ -28,6 +28,10 @@ R-928 (owner 6 Dec 2026: "I want these wrong test cases issues tracked and analy
 that guards main since the last v* tag (or the log start) is not sorted in docs/qa/test-faults.jsonl on origin/main,
 or when the run list cannot be read; prints the fault report (TIGHTEN, LOCK LEAKED, OWED) as information.
 
+Owner, 30 Dec 2026 11:31 ("Anything that is blocking it, we can change it"): a red iPhone run that is not sorted yet is
+information here, no FAIL: this is the Android release, and TestFlight has its own gate. A red Android, build or panel
+run still stops it, because it can be a real bug.
+
 Run: python3 scripts/ci/release_preflight.py [<commit>] [--dispatch --ref BRANCH]   (default HEAD; exit 0 = PASS)
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_release_preflight.py'
 """
@@ -73,8 +77,42 @@ def stamp_path() -> Path:
     return (p if p.is_absolute() else ROOT / p) / "release-preflight.json"
 
 
-def write_stamp(sha: str, path: Path | None = None, now: float | None = None) -> None:
-    (path or stamp_path()).write_text(json.dumps({"sha": sha, "passed_at": now or time.time()}), encoding="utf-8")
+def write_stamp(sha: str, path: Path | None = None, now: float | None = None, known: str | None = None) -> None:
+    """known: the list of known problems the phone gate made ("" = empty; None = it was not made)."""
+    (path or stamp_path()).write_text(json.dumps({"sha": sha, "passed_at": now or time.time(),
+                                                  "known_empty": known == ""}), encoding="utf-8")
+
+
+def fresh_stamp(path: Path | None = None, now: float | None = None) -> str | None:
+    """The commit of a pass that is not older than 30 minutes and had no known problem, else None (scripts/release.py,
+    step 3). With known problems the tag needs his go, and only the gate itself reads that go in the tag message."""
+    try:
+        d = json.loads((path or stamp_path()).read_text(encoding="utf-8"))
+        sha = str(d["sha"])
+    except Exception:  # quiet: no stamp or a broken one = not passed
+        return None
+    return sha if d.get("known_empty") is True and stamp_ok(sha, path, now) else None
+
+
+def is_paper(name: str) -> bool:
+    """PURE. Notes, cards and plans: nothing that a build, a phone or the server reads (docs/legal is not a note)."""
+    return name.startswith(("docs/", "notes/", "openspec/")) and not name.startswith("docs/legal/")
+
+
+IPHONE_RUNS = ("ios.yml", "ios-release.yml")
+
+
+def split_iphone(lines: list[str]) -> tuple[list[str], list[str]]:
+    """PURE. test_faults.scan_lines -> (lines that stop the Android release, the iPhone's lines). An UNSORTED line and
+    the ready row under it belong together."""
+    stop, iphone, own = [], [], False
+    for ln in lines:
+        if ln.startswith("UNSORTED:"):
+            own = ln.split()[1] in IPHONE_RUNS
+        elif not ln.startswith("  add to "):
+            own = False
+        (iphone if own else stop).append(ln)
+    return stop, iphone
 
 
 def stamp_ok(sha: str, path: Path | None = None, now: float | None = None) -> bool:
@@ -199,6 +237,9 @@ def fault_log_check(tf=None, since=None, rows=None) -> tuple[bool, list[str], li
         rows = tf.log_rows("origin/main") if rows is None else rows
         ok, lines = tf.scan_lines(since, rows, tf.taken_rows())
         bad = [f"BAD ROW {r.get('id')}: {p}" for r in rows for p in tf.row_problems(r)]
+        lines, iphone = split_iphone(lines)
+        if iphone and not any(ln.startswith("UNSORTED:") for ln in lines):
+            ok = True  # only iPhone runs are left: see the note at the top
         ok, lines = ok and not bad, lines + bad
     except Exception as e:  # noqa: BLE001 a broken fault-log check must stop a release, loudly
         return False, [f"the test-fault log could not be checked ({str(e)[:160]})"], []
@@ -206,7 +247,7 @@ def fault_log_check(tf=None, since=None, rows=None) -> tuple[bool, list[str], li
         info = tf.report(rows, lock_dates=tf.lock_dates(rows))
     except Exception as e:  # noqa: BLE001 the report is information only
         info = [f"could not build the test-fault report ({str(e)[:120]})"]
-    return ok, lines, info
+    return ok, lines, [f"iPhone, does not stop Android: {ln}" for ln in iphone] + info
 
 
 def main(argv: list[str]) -> int:
@@ -291,7 +332,7 @@ def main(argv: list[str]) -> int:
     for name, good in results.items():
         print(f"{'PASS' if good else 'FAIL'}: {name}")
     if ok:
-        write_stamp(sha)
+        write_stamp(sha, known=report.get("not_working"))
         print(f"PASS: release preflight for {sha[:12]} (stamp good for 30 minutes)")
     else:
         print(f"FAIL: release preflight for {sha[:12]}: fix the above before tagging")

@@ -148,20 +148,40 @@
       "evidence": "openspec/changes/words-match-what-happened/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "tasks.md: tests first, red then green (startup, wordsMatchState, r1145PayNotRead and more)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "fresh code review of the built code, 29 Dec 2026: SOUND. Pictures rel-r1145-01 to 08 read by a fresh reader",
+      "feel_findings": [
+        {
+          "screen": "Plates and bars",
+          "what": "the choices say \"2.5 kg\" to a member who uses pounds",
+          "status": "not_a_problem",
+          "why": "the line under the choices explains it; the step is a kg step of the machine"
+        },
+        {
+          "screen": "Start-up error page",
+          "what": "\"Details\" shows words for developers",
+          "status": "not_a_problem",
+          "why": "they are behind a tap on \"Details\" and are meant for our help desk; the page itself names the next step in plain words"
+        },
+        {
+          "screen": "Import workouts",
+          "what": "the title of the Strong steps touches the right edge of its card",
+          "status": "not_a_problem",
+          "why": "no letter is cut"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/words-match-what-happened/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 40 PASS, 29 PARTLY, 0 OPEN. Not shown: the PARTLY rows have a test of the rule, and no picture of that page in that state. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

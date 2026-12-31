@@ -278,6 +278,29 @@ export function gymPlatesFor(setup: PlateSetup, u: UnitSystem): GymPlates | null
   return { barKg: gymBarKg(setup, u), platesKg: plates };
 }
 
+/** The smallest plate that counts as "no small plates": 5 kg, or 10 lb (4.54 kg). */
+const NO_SMALL_PLATES_KG = 4.5;
+/** A plate lighter than the smallest standard one (1.25 kg, 2.5 lb = 1.13 kg) is for a bar, never for a stack. */
+const TINY_PLATE_KG = 1.1;
+
+/**
+ * R-1414 (owner, 29 Dec 2026: "Next workout is showing them 22.5 weight for a machine that has 5 kg plates.
+ * I go to the settings, I disable 1.5 and 2.5 ... It's still showing 22.5"): the plates that are off count for
+ * machines and cables too. The smallest jump (kg) of a machine or cable in this gym, or null when the plates say
+ * nothing about it:
+ *  - no plate under 5 kg (10 lb): machines and cables go up 5 kg (10 lb) at a time (an added 0.5 kg plate does not count);
+ *  - a Smith machine is a bar with plates on both sides: its smallest plate x 2, as a barbell.
+ * The pick on "Machine and cable steps" wins over this. PURE.
+ */
+export function plateMachineStepKg(gym: GymPlates | null | undefined, name?: string | null): number | null {
+  const plates = (gym?.platesKg ?? []).filter((p) => p > EPS);
+  if (plates.length === 0) return null;
+  // "Smith Machine Squat", and "Squat (Smith Machine)" from a Hevy file.
+  if (/\bsmith\b/i.test(name ?? '')) return gymStepKg(gym!);
+  const stack = plates.filter((p) => p >= TINY_PLATE_KG);
+  return stack.length > 0 && Math.min(...stack) >= NO_SMALL_PLATES_KG ? 5 : null;
+}
+
 /** A short key for a gym (memo keys, query signatures); '' = none. PURE. */
 export function gymKey(gym: GymPlates | null | undefined): string {
   if (!gym) return '';
@@ -286,7 +309,7 @@ export function gymKey(gym: GymPlates | null | undefined): string {
 }
 
 /** The gym's smallest jump on a bar (kg): its smallest plate on each side. PURE. */
-function gymStepKg(gym: GymPlates): number {
+export function gymStepKg(gym: GymPlates): number {
   return Math.round(Math.min(...gym.platesKg) * 2 * 1e6) / 1e6;
 }
 

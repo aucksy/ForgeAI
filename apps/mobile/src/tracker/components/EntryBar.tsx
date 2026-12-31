@@ -22,8 +22,10 @@ import { useUnits } from '@/lib/useUnits';
 import { color, radius, space, type } from '@/theme/tokens';
 import { rowTargetFill } from '@/tracker/engine/progression';
 
+import { gymPlatesFor } from '../services/plateMath';
 import { entryBarModel, type EntryBarModel } from '../services/setEntry';
 import { fillForSet, useActiveWorkout } from '../store/activeWorkoutStore';
+import { usePlateSetupFor } from '../store/plateSetupStore';
 import { useTargets } from '../store/targetStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
@@ -34,12 +36,13 @@ export function useEntryBar(): EntryBarModel | null {
   const focus = useWorkoutUi((s) => s.entryFocus);
   const units = useUnits();
   const machineStep = useTrackerPrefs((s) => s.machineStep);
+  const plates = usePlateSetupFor(units);
   const ex = useActiveWorkout((s) => (focus ? s.exercises.find((e) => e.key === focus.exKey) : undefined));
   const target = useTargets((s) => (focus ? s.targets.get(focus.exKey) ?? null : null));
   if (!kb || !focus || !ex) return null;
   // The row's own hint (ExerciseLogCard passes the same Target fill to the row).
   const fill = fillForSet(ex, focus.setKey, target ? rowTargetFill(target) : null);
-  return entryBarModel(ex, focus.setKey, focus.field, fill, units, machineStep);
+  return entryBarModel(ex, focus.setKey, focus.field, fill, units, machineStep, gymPlatesFor(plates, units));
 }
 
 export type { EntryBarModel };

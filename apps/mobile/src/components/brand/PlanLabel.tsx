@@ -6,7 +6,7 @@
  * tabs' corners stay as they were.
  */
 import { useRouter } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { planLabelShown } from '@/plan/memberPlan';
 import { useMemberAccess } from '@/plan/memberPlanStore';
@@ -20,6 +20,29 @@ export function usePlanLabelShown(): boolean {
   return planLabelShown(access, onIphone());
 }
 
+/** The pill alone: only the look, no tap. Also on the page "MettleUp Plus is yours." (R-1405). */
+export function PlanPill() {
+  return (
+    <View
+      style={{
+        minHeight: 20,
+        paddingHorizontal: space.sm,
+        paddingVertical: 2,
+        borderRadius: radius.pill,
+        backgroundColor: color.accentSoft,
+        borderWidth: 1,
+        borderColor: color.accent,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.caption, letterSpacing: 1, color: color.accent }}>
+        {PLAN_LABEL.text}
+      </Text>
+    </View>
+  );
+}
+
 export function PlanLabel() {
   const router = useRouter();
   if (!usePlanLabelShown()) return null;
@@ -31,22 +54,9 @@ export function PlanLabel() {
       onPress={() => router.push('/plus')}
       // The pill is small to look at; the finger gets a 44 dp target around it.
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-      style={({ pressed }) => ({
-        minHeight: 20,
-        paddingHorizontal: space.sm,
-        paddingVertical: 2,
-        borderRadius: radius.pill,
-        backgroundColor: color.accentSoft,
-        borderWidth: 1,
-        borderColor: color.accent,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? 0.7 : 1,
-      })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
-      <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.caption, letterSpacing: 1, color: color.accent }}>
-        {PLAN_LABEL.text}
-      </Text>
+      <PlanPill />
     </Pressable>
   );
 }

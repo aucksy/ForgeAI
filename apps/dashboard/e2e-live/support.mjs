@@ -82,7 +82,26 @@ export async function open(page, label) {
   } else {
     await bottomBar(page).getByRole('link', { name: /^More/ }).tap();
     await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible();
-    await page.getByRole('main').getByRole('link', { name: new RegExp(`^${label}`) }).tap();
+    // TF-582: some rows come only when the gym's server answered ("AI Assistant", "Member messages", "Your web page") and
+    // push the others down. A tap in that moment opened "Plans" in place of "Shop". So: tap when the list stands still.
+    const rows = page.getByRole('main').getByRole('link');
+    await expect(rows.filter({ hasText: 'Member messages' })).toBeVisible();
+    let before = '';
+    await expect
+      .poll(
+        async () => {
+          const now = (await rows.allInnerTexts()).join('|');
+          const same = now === before;
+          before = now;
+          return same;
+        },
+        { intervals: [1000], message: 'the rows of More stand still' },
+      )
+      .toBe(true);
+    const row = rows.filter({ hasText: new RegExp(`^\\s*${label}`) }).first();
+    const href = await row.getAttribute('href');
+    await row.tap();
+    await expect(page, `More opens ${label}`).toHaveURL((url) => url.hash.startsWith(href));
   }
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expectFitsPhone(page, `on ${label}`);

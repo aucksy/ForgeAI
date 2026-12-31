@@ -99,9 +99,12 @@ describe('R-630 3d: the tick version is the notice date', () => {
       if (c.says === null) expect(said, c.name).toBeNull();
       else expect(said ?? 'no problem', c.name).toContain(c.says);
     }
-    // Three entries: the watch steps (25 Dec 2026), the private link on a receipt the gym sends to its own member
-    // (R-1181, 26 Dec 2026), and check-in by location, which asks on its own page (R-1208). Another one is a decision, not a habit.
-    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(3);
+    // Five entries: the watch steps (25 Dec 2026), the private link on a receipt the gym sends to its own member
+    // (R-1181, 26 Dec 2026), check-in by location, which asks on its own page (R-1208), MettleUp Plus for life, which
+    // uses only what MettleUp has already for a signed-in member (R-1405, 29 Dec 2026), and its two pools of places, one for
+    // each phone type, with the same data for the same gift (R-1409). Another one is a decision, not a habit: name it here.
+    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(5);
+    expect((noTickEntries(NO_TICK_NEEDED) ?? []).filter((e) => String(e.why).startsWith('R-1409:'))).toHaveLength(1);
     // Both notices promise it: the steps are not saved and not sent.
     expect(repo(EN)).toContain('MettleUp does not save or send your steps.');
     expect(repo(HI)).toContain('MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।');

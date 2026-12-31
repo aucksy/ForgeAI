@@ -1,0 +1,101 @@
+{
+ "id": "R-1414",
+ "title": "The plates you switch off count for machines and cables too: 20 kg goes to 25 kg, never 22.5",
+ "lane": "standard",
+ "family": "a setting of the gym that only one kind of equipment follows (plates: bar, machine, cable, Smith machine, buttons, warm-ups, watch)",
+ "findings": [
+  "F657",
+  "FN-B-switch-phone-tracker-components-1-a-01",
+  "openspec/changes/plates-count-for-machines"
+ ],
+ "approved_by": "\"So that bug has to be fixed.\" (29 Dec 2026, 12:59 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
+ "dark": false,
+ "file_boundary": [
+  "PROGRESS.md",
+  "apps/mobile/qa/run-device-qa.sh",
+  "apps/mobile/qa/sub-uat-r1414-plate.yaml",
+  "apps/mobile/qa/uat-rel-r1414-plates.yaml",
+  "apps/mobile/src/tracker/components/EntryBar.tsx",
+  "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+  "apps/mobile/src/tracker/components/MachineStepCard.tsx",
+  "apps/mobile/src/tracker/components/PlateSetupCard.tsx",
+  "apps/mobile/src/tracker/engine/progression.ts",
+  "apps/mobile/src/tracker/engine/weightLadder.ts",
+  "apps/mobile/src/tracker/lib/memberStep.ts",
+  "apps/mobile/src/tracker/services/liveCard.ts",
+  "apps/mobile/src/tracker/services/plateMath.ts",
+  "apps/mobile/src/tracker/services/setEntry.ts",
+  "apps/mobile/src/tracker/services/targetChoices.ts",
+  "apps/mobile/src/tracker/services/workoutPresence.ts",
+  "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+  "apps/mobile/src/tracker/store/targetStore.ts",
+  "apps/mobile/test/db/targetSettingsReal.test.ts",
+  "apps/mobile/test/tracker/notifAudit.test.ts",
+  "apps/mobile/test/tracker/r1143Step.test.ts",
+  "apps/mobile/test/tracker/r1414PlatesForMachines.test.ts",
+  "docs/changes/R-1414.json",
+  "docs/system-map/features.json",
+  "openspec/changes/plates-count-for-machines/**",
+  "scripts/ci/whole-run-allowlist.json"
+ ],
+ "screens": [
+  "Plates and bars",
+  "Workout in progress (next weight, + and − buttons, warm-up sets)",
+  "Workout tab (next weight)"
+ ],
+ "neighbour_screens": [
+  "Plate calculator",
+  "Machine and cable steps sheet",
+  "Watch workout screen"
+ ],
+ "touches": [
+  "screen",
+  "suggested weights"
+ ],
+ "iphone": {
+  "machine_tag": "same",
+  "tag": "same code",
+  "why": "shared TypeScript; the same code runs on both phones and gives the step to both watches",
+  "parity": "the same change on both phones",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "Every use of a weight step listed: next weight (progression), + and − buttons (EntryBar, stepSetValue), warm-up sets (ExerciseLogCard), watch and live card (liveCard, workoutPresence); openspec/changes/plates-count-for-machines/design.md"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/plates-count-for-machines/design.md; no new look: one line of words on a page that exists"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/plates-count-for-machines/review.md: one fresh reader, 10 points, 8 repaired with tests, 2 kept and named as known limits (29 Dec 2026)"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "test/db/targetSettingsReal.test.ts, the reported case on the real test database: 22.5 instead of 25 before the repair (29 Dec 2026, 13:09), green after it (13:11)"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "Whole code check 52488358445 on b1bf83d3b, 29 Dec 2026: 12 of 12 parts green. After it only a phone test file changed (f79612890). | 30 Dec 2026, on the code of 0.89.0: whole code check 52664975238 (d6d48473f) green, first attempt."
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "Phone run 52501810809 (29 Dec 2026, 6 pictures read by the manager chat): small plates on = next weight 52.5 kg and total 1,890 kg (52.5 x 12 x 3); small plates off = 55 kg and 1,980 kg (55 x 12 x 3); the + and - buttons say 5; the line 'Most machines and cables go up 5 kg at a time, because your smaller plates are off' stands on Plates and bars; small plates on again = 52.5 kg.",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "Phone part u1414, run 52501810809: his case on a real phone (small plates off = the next weight goes in steps of 5 kg, + and - say 5, the words on Plates and bars, back again with the plates on). Whole Android round 52489276122 on b1bf83d3b, 29 Dec 2026, 18:02 IST: 11 of 11 parts green (neighbours: workouts, routines, history, watch card, warm-ups). | 30 Dec 2026, on the app code of 0.89.0: u1414 52650948703 and 52651172603 (default size and owner size, first try); whole Android round 52653373843 (default phone, 7f9c00bc4) green, first attempt; the round at the owner's phone settings 52653411115 green in 10 of 11 pieces, its rest timer parts stopped by a fault of the cloud phone (TF-609) and green alone in 52677066640."
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

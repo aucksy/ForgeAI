@@ -146,8 +146,8 @@ export function shopTakingsP(orders: readonly ShopTakings[], from: DateISO, to: 
   );
 }
 
-/** The server gives only the newest orders, this many (owner_orders, supabase/migrations/0002_shop.sql). */
-const SHOP_ORDERS_MAX = 300;
+/** The server gives the open orders and only the newest others, this many of all (owner_orders, supabase/migrations/0219_every_open_order.sql). */
+export const SHOP_ORDERS_MAX = 300;
 
 /** R-1207, line 37: can orders be missing from the days since `from`? The list is full and starts after that day. PURE. */
 export function shopOrdersCut(orders: readonly { createdAt: number }[], from: DateISO): boolean {

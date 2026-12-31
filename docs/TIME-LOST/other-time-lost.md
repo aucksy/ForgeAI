@@ -4,6 +4,83 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 31 Dec 2026 (about 09:00 IST): why the Android phone tests are slow, measured by the Blood research chat
+- PROCESS, no red run. Last 40 finished runs of qa-device.yml: short runs build 19 min (15 of 34) and slowest phone 39 min; full runs slowest phone 170 min.
+- Causes: a fixed 10-second pause before almost every flow (about 4 min of run 52883702962, about 12 min of the slowest full group); the report job reads old runs again (161 s in that run); uneven groups (108 to 170 min in run 52691889026, and 5 parts in one 75-min piece in run 52861970745); the app build keeps no finished steps (938 of 938 run).
+- OPEN: the owner chooses which fixes are planned. Savings are estimates until a cloud run proves them.
+
+## 31 Dec 2026 (00:00 to 03:30 IST): the night of three landings for the evening step, main chat
+- No release and no live step was late. The first landing (calm Today page, free offer numbers) came to main at 03:23, about 2.5 hours later than planned.
+- FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-622, two red whole runs of the first landing (52810081702, 49 machine minutes of red parts; 52822100047, 31), and TF-623, a try-out of the look at the database (52822882697, 1 machine minute, 6 minutes of waiting).
+- REAL BUG, 20 machine minutes, found before main: run 52805486865, the whole run of the new gift rule (30 Dec, 23:14). On a small Android phone, in Hinglish, the Google Play button of the page "Get the app" ended 24 points under the first screen. Repaired in e21915552; the next whole run (52814635587) is green.
+- PROCESS, 8 machine minutes: run 52839079890, the quick check of the second landing. Two join commits change a test file, but their titles named no row. The card of R-1424 names both commits now.
+- PROCESS, about 35 minutes of waiting: one push of a try-out branch did not go up, because one check on the laptop took more than its limit of 10 minutes. The same tests ran on a build branch.
+- Stops next time: a change of the pretend gym server runs all browser tests in a try-out before the landing; each join commit names its row in the title; the slow laptop check is measured in the weekly review of 1 January.
+
+## 30 Dec 2026 (04:22 to 04:45 IST): two red quick checks of three small desk batches, Admin and HQ chat
+- PROCESS, 15 machine minutes and about 25 minutes of waiting. No release and no landing was held up.
+- Run 52631526494 (TF-598): the list of counts that are never 1, a hidden name used by no test, and a button that could stay grey. Run 52633990833: only the three work cards were missing; all tests were green.
+- REAL BUG: none that a user would meet. The grey button is written in a safer way now.
+- Stops next time: my push script runs the five cheap checks at home before the push (browser test lint, grey buttons, hidden names, cards, fault log).
+- TF-607, PROCESS, 10 machine minutes: run 52664110961, a try-out of the daily alert. Two word rules rightly stopped my own new lines; the words are right now. In the same run the time test of a big gym asked before the database had counted its 120,000 rows; it counts them first now (19c4635d7, row TF-610).
+
+## 30 Dec 2026 (04:03 to 05:36 IST): two red quick checks of two server batches, Websites chat
+- Run 52628434137 (R-1416): CHECKER, 9 machine minutes. Our guard for old words read a price writer inside a test as a text to look for. TF-597, in time-lost-to-faulty-tests.md. Repaired in 3bf56e421, with a test.
+- Run 52632864433 (R-1416 and R-1418 together): PROCESS, 10 machine minutes (TF-599). The test was right: three new Hinglish lines translated words that only the server had, not the panel. Repaired in 42c3fe69f.
+- Cost: 19 machine minutes and about 1 hour of waiting. No release and no live step was late.
+- REAL BUG: the three Hinglish lines, found before main.
+- What stops it next time: the push script of the Websites chat runs the guard for old words and the dictionary test (6 seconds) before each push.
+- Run 52661437675 (30 Dec, 07:46; the websites with the news of the evening): PROCESS, 7 machine minutes (TF-608). All page tests were green. The list of test faults was red: a row that came with the news named a commit of a branch that is not on main yet. The row now says that its own card owes the lock. Next time: the push script of the Websites chat stops when a new row names a commit that is not in the branch.
+
+## 30 Dec 2026 (10:59 to 11:36 IST): paperwork held the tag of 0.89.0, main chat
+- All tests of 0.89.0 were green at 10:59. The tag came at 11:36. No release day was missed.
+- PROCESS, 8 minutes: the release tool stopped because 7 cards named old run numbers. The rehearsal of 10:38 did not look at that.
+- PROCESS, about 19 minutes: the release tool did the same long check that the rehearsal had passed 40 minutes before.
+- PROCESS, about 20 minutes of one push, nobody waited: the main chat typed a wrong branch name (check/release-no-paper-stop). Its push script takes the front part off now.
+- Fix (owner, 30 Dec, "We made them, we can change them"): old run numbers are notes, the long check is not done twice within 30 minutes, a red iPhone run does not stop Android, an old owed lock only warns (R-1050, land/release-no-paper-stop).
+
+## 30 Dec 2026 (04:30 to 07:30 IST): audit batches 2 and 3 of the phone app, Watch chat
+- Faulty test, 6 minutes of 1 cloud machine, nobody waited: TF-600 (run 52632861979), in time-lost-to-faulty-tests.md.
+- Red on purpose, tests before the repair: runs 52627110172 (R-1301) and 52633714404 (R-1302). Only the tests of the plan were red.
+- WAITING, 15 minutes for 1 push: the push of the last papers of 0.89.0 had the disk. The review and the code of batch 3 were done in that time.
+- PROCESS, 16 minutes of 1 cloud machine: TF-605 (run 52654265094). An old test pinned a line that my join changed. The same check runs on the laptop before a push now.
+- PROCESS, about 2 hours of my own work: 3 repairs of batches 2 and 3 stood already on my own waiting branch. Now I look at my waiting branches first.
+- REAL BUGS: the ones that these batches repair; no new one came from a red run.
+- PROCESS, 8 minutes of 1 cloud machine, evening of the same day: TF-614 (run 52745208578). The help texts were one letter too long after the join with main. The letters are counted after each join now.
+- Next time: a test of a kept answer changes the line before the time in which the next try runs.
+
+## 30 Dec 2026 (00:00 to 05:05 IST): the last night of 0.89.0, main chat
+- 0.89.0 was on main at 05:05 (afbb1c765), in time for the release list of 08:00. No release was late.
+- FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-591 (run 52557970816, two old tests did not scroll far enough at the big text size), TF-594 (run 52597486618, 55 minutes, the no-internet test knew one of two correct messages).
+- REAL BUG: TF-595 (runs 52557974669 and 52617818602, about 75 minutes of one Mac): on an iPhone with a dead line, "Check in" says "Your phone is offline" in place of "We could not reach the gym". The test was written on 24 Dec and nobody ran it before its change went out. Repair: first job after the release (R-1142).
+- PROCESS: the iPhone group "join" ran 11 trials on one Mac for 5 hours; every other group was done in 2. Fix: the group goes on 3 Macs by measured minutes (972bb5a24, tests green on the laptop, cloud proof still to come).
+- PROCESS, about 8 minutes: the main chat's push ran beside the release push (04:48 to 04:56). Its waiter read only board lines with "-> all". Fix: the waiter also looks for a running git push.
+- PROCESS, short checks of the audit batches, nothing of the release waited: TF-596, TF-597, TF-598, TF-599, TF-600.
+- Stops next time: a new iPhone test runs one time before its change lands; a long group is seen by its minutes, not at the end of the night.
+
+## 30 Dec 2026 (00:30 to 05:08 IST): the last tests of version 0.89.0, Mobile chat
+- The version reached main at 05:08. The first plan was 05:45, so nothing was late.
+- Faulty tests, no app fault: TF-591 (two parts at the big text size) and TF-594 (phone conditions), in time-lost-to-faulty-tests.md. TF-594 is repaired on lab/checkin-offline-test and lands after the release.
+- REAL BUG, small, iPhone only: TF-595, runs 52557974669 and 52617818602. With a dead internet line the check-in page says "Your phone is offline" in place of "We could not reach the gym". The button stays and nothing is lost. Repaired in 0.89.0 (R-1142, 13a0d5897 and 213d69509), because the release check does not let a fault of a card of the version pass. That costs both whole phone rounds one more time, about 3 hours.
+- PROCESS, about 7 minutes of 26 phones: a lab push without [skip ci] started a try-out by itself; stopped by hand. PROCESS, about 8 minutes: the push check refused a new flow, because its small guards were not run on the laptop first.
+- PROCESS: 11 new parts are not in the whole phone round, so the release check wants them alone on the commit of the release. I saw that only at the release check of 05:32.
+- CLOUD, 29 Dec, TF-602, run 52505652336: one cloud Mac had no safe connection to the internet (ios-gate-qr), and Apple's test shop gave no prices to one phone (ios-r899-plus). No app fault.
+- PROCESS, about 80 machine minutes, nothing waited for it: TF-604, runs 52650911082 and 52651132982. The part u1405real was started without the small server that it needs. The release check named the run in that way and could not count the right one; repaired in R-1293 (ba78bb46aee54db755d688da2da94f7d54d49dae).
+- CLOUD, about 30 minutes: TF-609, round 52653411115, part h and part h3. The cloud phone's own Bluetooth app stopped, and its window lay over the rest timer. No app fault. Only these two parts run again (52677066640).
+- Stops next time: a phone test that is written but never run may not stay open when its change goes into a version. A flow that scrolls is tried at both sizes before a round. A changed flow goes through the flow guards on the laptop before its push.
+
+## 29 Dec 2026 (16:55 to 17:38 IST): the next gym panel landed later, Admin and HQ chat
+- Faulty test, 30 machine minutes on 1 phone, and about 40 minutes of waiting: TF-582, in time-lost-to-faulty-tests.md.
+- REAL BUG: none that stops the desk. Rows of the page More move when the server answers; that is a small thing for later.
+- No release was late: this panel is not in the step of this evening.
+
+## 29 Dec 2026 (15:26 to 15:56 IST): a slow download server stopped one part of the browser tests of the gym panel, Websites chat
+- Run 52495125385 (main 3cf56f6f1): "journeys (1 of 4)" was stopped after 30 minutes. 264 tests were green, the last 20 had no time. No test failed (TF-580).
+- CLOUD, 30 machine minutes and about 20 minutes of waiting. Only the two red parts ran again. The live step of the evening was not late.
+- Cause: the download server for Ubuntu system parts gave 30 kB per second, so the install of the browser took 14 minutes. The install script knew a server that does not answer, but not one that answers slowly.
+- My first line on the board said "a slow machine". That was a guess; the clock times in the log showed the real cause one minute later.
+- Fix: each way of the install has a limit of 3 minutes, then the next way runs (574fb567d, with a self-test).
+
 ## 28 Dec 2026 (09:50 to 11:45 IST): the first tries of the iPhone member reset proof, Mobile chat
 - No release and no landing was held up. The whole check of 0.88.0 went on beside it.
 - PROCESS, about 40 minutes of waiting, no phone and no Mac: (1) the push check on the laptop refused my new flows two times (they stood in no list, and a test had no step); (2) my commit had the mark [skip ci], so the quick check in the cloud never began; (3) the quick check 52226757601 was red, because the three flows were missing in the map IOS_TRIAL.
@@ -21,6 +98,20 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - No red run from this chat and no app bug. The fix was built on 24 Dec and reached main on 27 Dec at 21:05, inside a Websites landing.
 - PROCESS: the push line of 25 Dec was no longer used, but the chat still waited for it until 28 Dec 08:30. That is 11 hours after the landing.
 - Stops next time: a chat that waits looks at main for its own change too, not only at its place in a line.
+
+## 28 Dec 2026, 20:47 IST: phone rounds that nobody needed, Admin Panel and HQ chat
+- PROCESS, about 6 minutes of cloud phones: the first try to land the next gym panel (CI 52323993451) had no line "Phones-skip:" in its newest commit. No app file changes in it. The robot started 9 phone rounds: 2 on Android, 1 cross-role and 6 on iPhone. They stood in the way of the phone round of 0.88.0.
+- The Websites chat saw it after some minutes and stopped them. No test failed and no app bug was found.
+- PROCESS, about 2 hours of waiting for this landing: the stopped cross-role round was needed, because the money code changed. Nothing starts a stopped round again, and this chat watched only the cloud check. MAIN started it again at 22:48.
+- Fix: this commit names the reason. The script that writes the message of a landing commit now writes that line itself. The waiter of this chat now watches the desk-and-phone test too, and the live tests are in the list of old tests to read.
+
+## 28 Dec 2026 (09:20 to 13:30 IST): the next gym panel, second part, Admin Panel and HQ chat
+- No landing went red because of this chat, and nothing went live or was released.
+- PROCESS, 13 min: one quick check was red (52243578058). A test of HQ used a fixed date and did not set its clock. Our date guard found it, but only in the cloud.
+- Faulty test: TF-535 (52232291227), a test asked for "12:09 pm" and HQ writes "12:09". It is in time-lost-to-faulty-tests.md.
+- REAL BUG, caught before main: on a computer an HQ list stood 1 pixel under its button (52226689719). Repaired.
+- The whole run 52248669621 was green the first time.
+- Stops next time: the date guard and the words guard run on the laptop before each push.
 
 ## 28 Dec 2026 (00:00 to 02:45 IST): the panel for Monday and the night test repairs, Websites chat
 - No release, and nothing went live. No landing was held up by a red run of this chat.
@@ -73,7 +164,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Quick check 52039606276 (10 minutes): a new hidden name without a test, and one old fixed date. The check did its job; I had not run its two small parts on the laptop before the push.
 
 ## 27 Dec 2026 (00:00 to 06:00 IST): the Watch landing and the slow live server, Websites chat
-- WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, cause open), and that part ran again for about 95 minutes.
+- WAIT, the biggest one: the landing of the night (land/fix-count) came to main at 05:35. One part went red at 01:01 because the live server answered one save too late (TF-471, CLOUD: our crowd of cloud phones on the small free server; the evening's database steps did not do it, run 52046384504; the test tool now asks one more time, 305d74873), and that part ran again for about 95 minutes.
 - WAIT: at 03:29 the store robot put one paper commit on main. It had no green code check of its own, and the check that we started for it went red on a test that cannot pass on a Sunday (52015133783, TF-476). So the robot joined main and ran the code check once more, about 80 minutes. The iPhone part ran beside it until 05:35, so this check held nobody up.
 - PROCESS, 2 min: the card of R-1329 was not written before the first push to a test branch (51992887113, TF-468).
 - PROCESS, about 8 min: the papers of this chat needed four tries to reach main. The laptop guard sees plan files that are not .md as code, and main still had the old red mark; one run stood in two fault rows.
@@ -84,7 +175,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 ## 27 Dec 2026 (00:00 to 05:55 IST): the last landing of 0.87.0 and the exercise clips, Watch Apps chat
 - The landing went in at 05:35 (f26f5749c). Its last iPhone part 51992192626 was green to the end, with no second try. No app bug found.
 - PROCESS, mine, 23 min: I started the code check of main (52015133783), so that the robot could land at once. It went red on the Sunday test J-DEMO-d (TF-465). I did not read that the check before it was already red on the same test.
-- WAIT: one owner-phone part (51992190618) was red on a slow live server and needed a second try, 95 min (TF-471). The Websites chat looks for the cause.
+- WAIT: one owner-phone part (51992190618) was red on a slow live server and needed a second try, 95 min (TF-471, CLOUD). The cause is in the block of the Websites chat above.
 - PROCESS, no minutes known: the automatic night round started late, at 05:05, on the old main beside the last landing part. The main manager stopped its 6 runs at 05:12.
 - PROCESS, 4 min: one exercise clip job was red (52028400466, not an app test). "sumo" was the name of two exercises in my check tool, so the deadlift got the rules of the squat.
 - PROCESS, 1 min: a push was refused, because the branch did not hold the newest main. No run was started. I had already written "UP" on the board; corrected at once.
@@ -683,3 +774,43 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 
 - Runs 52266013990 and 52266090638: a new card had a hidden name that no test used.
 - Way round: a new testID and the test that uses it go in the same commit; run the tap names check before the push (seconds).
+
+## 28 Dec 2026: the picture flow of the Gym feed was refused by the flow lint three times (35 minutes, TF-547, no app fault)
+
+- Runs 52320101513, 52320185559 and 52325620431: two waits of 30 s where the rule says 40 s or more (centre-hurry).
+- The first red quick check was there at 20:31 and was read at 21:05; two more pushes went up in between.
+- Way round: read the result of the last quick check before a new push; the flow lint runs on the laptop in one second.
+
+## 28 Dec 2026: cloud jobs waited 5 to 30 minutes for a machine in the evening (no fault of a test)
+
+- One exercise film run asks for up to 20 machines. With the 10 phones of the 0.88.0 round, that fills the 40 jobs of the plan.
+- Way round: at most 6 film machines at one time while a landing or a release round runs, 12 after midnight.
+
+## 29 Dec 2026: the push of 0.88.0 to the landing robot was refused, 47 minutes (no fault of a test)
+
+- The chat asked for the cloud check of a build branch. A landing takes only a cloud check of its own kind (`check/<topic>`), so the laptop ran all checks itself, and 3 of them ran out of time.
+- Way round: the push script asks for the right kind first. Pushed again 15 minutes after the refusal.
+
+## 29 Dec 2026: a red iPhone part of the 0.88.0 landing was read 2 hours 35 minutes late (TF-562, no app fault)
+
+- Run 52368243190 has six parts. The part "workout" was red at 02:56; the last part ended at 06:28. The waiter looked at the whole run, so it saw nothing, and the board said "no red".
+- Way round: the waiter reads each part of each run. The repair of one phone test kept all green parts (R-1293), so only this part ran again.
+- The three small reds of the picture branch (runs 52367886960, 52367956364 and 52382368295) cost 28 minutes: a lint was run in a folder without the app code, and an exit code was not read.
+- TF-558, run 52367956364 (picture run of 0.88.0, 18 minutes): APP_BUG, a real fault of the app (two saves that hit each other at the join). The same run was also red for a wrong test, TF-557, which has no row of its own: the picture block of part UBK called a shell function that is defined further down. The block has its own short runner now (6caa42fad).
+- TF-567, run 52445215980 (first phone run of the real-server gift test, 11 minutes): CLOUD. The public server of Gradle's plugins gave no answer, so the app build stopped. No phone started. Started again as run 52446790424.
+- TF-568, runs 52449514199 (iPhone trial, 1 minute) and 52447757939 (quick check, 4 minutes): PROCESS. The iPhone trial was started with step names in place of the trial's name; a new test file had one wrong type word (repaired in d02e970fc). No app fault, no phone started.
+- TF-570, run 52466659847 (quick check of the black bar repair, 5 minutes): APP_BUG. Four gym pages had one new line in the wrong function and would not open. The type check found it before the join; repaired in ac7fe7976.
+- TF-573, run 52478317750 (quick check of the plates repair, 6 minutes): PROCESS. My new test mixed a written date with the real clock; the fixed-dates guard refused it. No app fault, no phone started. Repaired in 136561524.
+- TF-574, run 52480926429 (quick check of the Wednesday version, 6 minutes): PROCESS. Two work cards named a screen with other words than their own list. No app fault, all tests green. Repaired in 5640855f4.
+- TF-575, run 52483146932 (quick check of the Wednesday version, 7 minutes): PROCESS. A new phone test tapped a button by its words and not by its hidden name. The same line was red in the two rounds before; only the last red line was read. Repaired in ae27af2c9.
+- TF-576, run 52483217226 (whole code check of the Wednesday version, 20 minutes): PROCESS. The news of 0.89.0 had no last line "Stability improvements.", and one test wants it. No app fault, 12,376 tests green. Repaired in b1bf83d3b.
+- TF-572, run 52474146302 (check of the version commit of 0.88.0, 13:06): PROCESS. Two hidden help pages were due at version 0.88.0; the test can see that only on the version commit. The tag was not set again: 0.88.0 was stopped at 14:39 (TF-577). Before each tag, the tests that read app.json now run on the laptop with the new number.
+- TF-577, run 52474167050 (release build of the first tag of 0.88.0): PROCESS. The build stopped at its gate because the check of the tagged commit was red (TF-572). The repair touched a panel file, so the release check also wanted the journeys test (70 minutes); nobody had read the list of needed runs first. 0.88.0 was stopped; all of it is in 0.89.0. From now on the phone gate is read in the minute the release commit is up, not after the runs.
+- Film run 52513968554 (no number: the films are no app test; drawing of 12 exercise films, 17:17): PROCESS. The drawing code used a module that it did not import, so 1 of 12 films stopped; 27 minutes. The code is repaired, and a check for names that do not exist runs before each upload of the film code.
+- 28 Dec 2026, evening (no run was red): PROCESS. (a) A push to main had "[skip ci]" in its title, so no check started and the next chat waited about 50 minutes for a run that never came. (b) The Websites chat cancelled a run that another step still needed; it ran again, about 1 hour. Proposed locks: the push check refuses "[skip ci]" on main (waits for MAIN); the cancel tool asks who needs the run.
+- TF-589, runs 52577629242 and 52577726310 (quick checks of two website branches, 29 Dec, 23:20): PROCESS. All tests were green. Two rows of the test-fault log had a cause name that is not in the list, so the check of the log was red; about 15 minutes of two cloud machines and one more round. The push scripts of the Websites chat now run the check of the log first.
+- TF-586, run 52551510325 (iPhone tests of 0.89.0): PROCESS. The run did not start: GitHub refuses a run group name of 400 letters or more, and our list of 28 tests made 407. Repaired in 543bd5ab2 with a test. Price: the night runs started 35 minutes later.
+- TF-590, run 52579761956 (quick check of safe buying): PROCESS. The date guard was not run on the laptop first. Repaired; one command runs all small guards now. Price: 5 minutes of one machine.
+- TF-595, runs 52557974669 and 52617818602 (iPhone test of a dead internet line, 0.89.0): APP_BUG, small, iPhone only. The check-in page says "Your phone is offline" in place of "We could not reach the gym". Known problem of 0.89.0; repair is the first job after the release (R-1142). Price: about 75 minutes of one iPhone machine.
+- TF-613, run 52727885051 (quick check of the guard for changed words): PROCESS. The rule for test lines was not run on the laptop first. Repaired; the look before a push runs it now. Price: 9 minutes of cloud machines.
+- TF-628, run 52860788250 (quick check of the phone repairs, 31 Dec): PROCESS. The check of this log was red on row TF-618, which came from main with the join. No app fault. Main repaired the row. Price: 7 minutes of cloud machines.

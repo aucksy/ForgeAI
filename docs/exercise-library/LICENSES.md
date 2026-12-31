@@ -24,6 +24,11 @@ not protected.
 - Rebuild: `python scripts/build-exercise-catalog.py ../../docs/exercise-library` (text) and
   `python scripts/build-exercise-media.py <merged.json from --out-json>` (pictures), from `apps/mobile`.
 
+## Pictures: RepDB, and our own
+- RepDB (https://repdb.co), start and end pictures: the free licence asks for the line "Exercise data by RepDB (repdb.co)"
+  (About and Credits). List: `docs/exercise-library/repdb-match.json`.
+- Our own, for exercises that RepDB has no picture of: `apps/mobile/assets/exercise-pictures-own`.
+
 ## Rejected: free-exercise-db (yuhonas) and wrkout/exercises.json
 Labelled "public domain", but the photos and the instruction text were copied from
 bodybuilding.com: the upstream author says so (wrkout CONTRIBUTING.md, 2020), a reverse image

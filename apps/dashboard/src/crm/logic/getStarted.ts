@@ -10,9 +10,10 @@
  * Check-in QR poster (it opened the JOIN poster, which is step 6's). Hints are whole sentences.
  */
 import type { CrmSnapshot } from '../data/adapter';
+import { CHECKIN_SPOT_WORDS } from './checkinSpot';
 import { deskPhone } from './deskPhone';
 
-export type StepKey = 'plans' | 'members' | 'brand' | 'phone' | 'staff' | 'timings' | 'online' | 'poster' | 'app';
+export type StepKey = 'plans' | 'members' | 'brand' | 'phone' | 'staff' | 'timings' | 'online' | 'location' | 'poster' | 'app';
 
 export interface Step {
   key: StepKey;
@@ -94,10 +95,42 @@ export const PHONE_PATH = '/setup/phone';
 export const PHONE_TITLE = 'Add your gym’s phone number';
 export const PHONE_HINT = 'People who are not on your member list use it to reach you.';
 
+/**
+ * R-1424 (F664, owner, 30 Dec 2026): "we have to add ... the location enablement in the admin user as part of the initial
+ * setup". Its own screen, /setup/location (ui/screens/LocationStep.tsx), with the same card as Settings. NOT the path
+ * /settings (the clash told at PHONE_PATH). Shown only when the gym's server has check-in by location and the gym has one
+ * branch (logic/spotStep.ts). Done when a spot is saved (also when it is off later), or when the owner skips the step.
+ */
+export interface LocationState {
+  /** The gym's spot is saved. */
+  saved: boolean;
+  /** The owner tapped "Skip this step" (a hand tick, kept with the gym from supabase 0235). */
+  skipped: boolean;
+}
+export const LOCATION_PATH = '/setup/location';
+export const LOCATION_TITLE = 'Let members check in by location';
+export const LOCATION_HINT = CHECKIN_SPOT_WORDS.why;
+export const LOCATION_SKIPPED = 'You skipped this step. You can turn it on at any time.';
+
+function locationStep(l: LocationState | null): Step[] {
+  if (!l) return [];
+  return [
+    {
+      key: 'location',
+      title: LOCATION_TITLE,
+      hint: l.skipped && !l.saved ? LOCATION_SKIPPED : LOCATION_HINT,
+      path: LOCATION_PATH,
+      done: l.saved || l.skipped,
+      manual: false,
+    },
+  ];
+}
+
 export function getStartedSteps(
   s: Pick<CrmSnapshot, 'plans' | 'members'> & { gym?: { phone?: string | null } },
   ticked: ReadonlySet<StepKey>,
   online: OnlineState | null = null,
+  location: LocationState | null = null,
 ): Step[] {
   const active = s.members.filter((m) => !m.archived);
   const webPage = online?.pagePart === true;
@@ -115,6 +148,7 @@ export function getStartedSteps(
     // the Gym timings screen reads or saves the gym's real timings (it cannot be ticked by hand).
     { key: 'timings', title: 'Set your gym timings', hint: timingsHint, path: '/settings/timings', done: ticked.has('timings'), manual: false },
     ...onlineStep(online),
+    ...locationStep(location),
     { key: 'poster', title: 'Print the check-in poster', hint: 'Members scan it at the desk to check themselves in.', path: '/attendance/qr', done: ticked.has('poster'), manual: true },
     { key: 'app', title: 'Send members the app link', hint: 'This ticks itself when your first member joins in the app.', path: '/settings/invite', done: active.some((m) => Boolean(m.appUserId)), manual: false },
   ];

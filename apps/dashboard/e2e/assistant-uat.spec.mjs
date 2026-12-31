@@ -26,7 +26,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, NOW, NoSuchFunction, Refusal, addDeskPerson, addMember, expectFitsPhone, openApp, secondPhone, see, signIn, startOnlineGym, themeByEvents } from './support.mjs';
+import { DESK, NOW, NoSuchFunction, Refusal, addDeskPerson, addMember, expectFitsPhone, openApp, secondPhone, see, signIn, startOnlineGym, themeByEvents, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -304,22 +304,27 @@ test('AI Assistant: hidden without 0071; the button, cards, credits, voice, the 
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   expect(worker.asked).toHaveLength(0);
 
-  // 2. With 0071: the button above the bottom bar, Today's card, the More row.
+  // 2. With 0071: the button above the bottom bar, Today's row, the More row. F658: a phone's Today has only the row.
   ai.on = true;
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await openTodayRow(page, 'ai');
+  await expect(fab).toHaveCount(0);
+  await go(page, '/members');
   await expect(fab).toBeVisible();
   await expect(fab).toHaveText('AI Assistant');
   const box = await fab.boundingBox();
   expect(Math.round(390 - (box.x + box.width))).toBe(16);
+  await shots(page, '01-button-members');
+  await go(page, '/');
   const card = main.getByRole('region', { name: 'AI Assistant' });
   await expect(card).toContainText('84 credits');
   await expect(card).toContainText('Ask or give a task, in Hindi or English');
   await expectFitsPhone(page, 'on Today with the assistant');
-  await shots(page, '01-button-today');
+  await shots(page, '01-row-today');
   await go(page, '/more');
   await expect(main.getByRole('link', { name: /^AI Assistant/ })).toContainText('Ask a question or give a task, in Hindi or English');
-  await go(page, '/');
+  await go(page, '/members');
   await fab.tap();
   await expect(page.getByRole('heading', { level: 1, name: 'AI Assistant' })).toBeVisible();
   await expect(fab).toHaveCount(0);
@@ -534,7 +539,8 @@ test('AI Assistant on a computer: Today, the side panel, every card, the plan wr
   const main = page.getByRole('main');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
 
-  // Today: the assistant's card ("Today for you") and the button bottom right.
+  // Today: the assistant's row ("Today for you") and the button bottom right.
+  await openTodayRow(page, 'ai');
   const today = main.getByRole('region', { name: 'AI Assistant' });
   await expect(today).toContainText('84 credits');
   const fab = page.getByRole('button', { name: 'Open the AI Assistant' });
@@ -628,9 +634,9 @@ test('AI Assistant R-501: Both on an English greeting writes the Hindi first; a 
   await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
   server.appMembers = [{ member_id: 'app-1', name: 'Asha Verma', phone: '+919829011111', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   ai.on = true;
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'AI Assistant' })).toBeVisible();
   const main = page.getByRole('main');
@@ -737,9 +743,9 @@ test('AI Assistant R-514: a closure message names its day; with no day it asks; 
   await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
   server.appMembers = [{ member_id: 'app-1', name: 'Asha Verma', phone: '+919829011111', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   ai.on = true;
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'AI Assistant' })).toBeVisible();
   const main = page.getByRole('main');
@@ -837,7 +843,7 @@ test.describe('an old page', () => {
     await installWorker(page);
     await startOnlineGym(page);
     ai.on = true;
-    await go(page, '/');
+    await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
     await page.reload();
     await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
     await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
@@ -872,7 +878,7 @@ test('AI Assistant R-1235: a message for later keeps the WhatsApp button; a fail
   await addMember(page, { name: 'Ravi Jain', phone: '98290 22222' });
   server.appMembers = [{ member_id: 'app-1', name: 'Asha Verma', phone: '+919829011111', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   ai.on = true;
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   const main = page.getByRole('main');
@@ -938,7 +944,7 @@ test.describe('R-1253 at 360 wide', () => {
     const app = (id, name, phone) => ({ member_id: id, name, phone, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 });
     server.appMembers = [app('app-1', 'Asha Verma', '+919829011111')];
     ai.on = true;
-    await go(page, '/');
+    await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
     await page.reload();
     await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
     await ask(page, 'parso gym band, kal subah 8 baje bhejo');
@@ -1061,7 +1067,7 @@ test('AI Assistant R-1366: 7 members with one name: the true count, and each of 
   await startOnlineGym(page);
   rahuls(server, ['Arora', 'Arora', 'Chauhan', 'Dutta', 'Gupta', 'Mehta', 'Yadav']);
   ai.on = true;
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
@@ -1093,7 +1099,7 @@ test('AI Assistant R-1366: 2 members with one name: both show at once, with no "
   await startOnlineGym(page);
   rahuls(server, ['Dutta', 'Yadav']);
   ai.on = true;
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));

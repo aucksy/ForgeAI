@@ -37,7 +37,7 @@ begin
 
   -- 1. Nobody turned alerts on: 0. The other fields are as before.
   checks := checks + 1; fails := fails || pg_temp.t197_is('1none', pg_temp.t197_counts(kper), '0/0');
-  checks := checks + 1; fails := fails || pg_temp.t197_is('1shape', (public.owner_alert_settings(kdesk) - 'devices' - 'mine')::text,
+  checks := checks + 1; fails := fails || pg_temp.t197_is('1shape', (public.owner_alert_settings(kdesk) - 'devices' - 'mine' - 'stopped')::text,
     '{"ok": true, "mode": "daily", "minute": 660, "canEdit": false, "weekday": 1}');
 
   -- 2. Another gym's browser is not counted here; it counts there.

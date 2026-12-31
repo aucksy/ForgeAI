@@ -261,7 +261,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         // The order moved elsewhere (or vanished): show the truth, then say why.
         // Read only now, after the gate has closed, so the read is not dropped.
         void refreshOrders();
-        throw new Error(words);
+        throw new Error(words, { cause: failure });
       }
     },
     [handleError, refreshOrders, gate],

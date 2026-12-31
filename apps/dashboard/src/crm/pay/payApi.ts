@@ -251,8 +251,10 @@ export async function markGivenBack(key: string, id: string): Promise<void> {
 }
 
 /** Cancel a payment: the server asks the company first (a payment already made is kept) and cancels it there too. */
-export async function cancelRequest(key: string, id: string): Promise<PayRequest> {
-  return (await payCall<{ request: PayRequest }>('cancel', { key, id })).request;
+/** `asked: false` (R-1360): the payment company gave no answer, so nobody knows if this link was paid before it was closed. */
+export async function cancelRequest(key: string, id: string): Promise<PayRequest & { asked?: boolean }> {
+  const r = await payCall<{ request: PayRequest; asked?: boolean }>('cancel', { key, id });
+  return r.asked === false ? { ...r.request, asked: false } : r.request;
 }
 
 /** `asked` (R-1381, pay/shopPaid.ts askedOrders): the shop orders on this desk's list, so their payments come at any age. */
@@ -277,11 +279,14 @@ export async function saveSwitches(key: string, patch: { app?: boolean; web?: bo
 /** R-528: a payment made on the join page; `said` = a plain UPI payment the person says they made (check the bank). */
 export interface JoinPay extends PayRequest {
   said: boolean;
+  /** R-1360: the payment company did not answer just now, so nobody knows if this one is paid. */
+  unsure?: boolean;
 }
 
 /** R-528: the join page's payments of the last 45 days, for Today's "Joined online". */
-export async function joinPays(key: string): Promise<JoinPay[]> {
-  const r = await payCall<{ joins?: JoinPay[] }>('joins', { key });
+/** `enquiry` (R-1360): the desk is about to make this person a member, so the payment company is asked about them first. */
+export async function joinPays(key: string, enquiry?: string): Promise<JoinPay[]> {
+  const r = await payCall<{ joins?: JoinPay[] }>('joins', enquiry ? { key, enquiry } : { key });
   return Array.isArray(r.joins) ? r.joins : [];
 }
 

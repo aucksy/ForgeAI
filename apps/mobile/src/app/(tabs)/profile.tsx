@@ -72,6 +72,7 @@ import type { Scene } from '@/tracker/share/scene';
 import { monthShareScene } from '@/tracker/share/reportCard';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { useBubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 type Row = FeedRow<{ id: string; dateISO: string; feed: FeedItem }>;
 
@@ -130,6 +131,7 @@ function ProgressRow({ id, title, sub, icon, onPress }: { id: string; title: str
 }
 
 export default function ProfileScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   const router = useRouter();
   const units = useUnits();
@@ -580,6 +582,7 @@ export default function ProfileScreen() {
       }
     >
       <FlatList
+        {...pageFill}
         data={rows}
         keyExtractor={(r) => r.key}
         renderItem={renderRow}

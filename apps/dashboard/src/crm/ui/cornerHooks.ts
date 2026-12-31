@@ -58,6 +58,8 @@ export function useTyping(active: boolean): boolean {
       window.clearTimeout(wait);
       document.removeEventListener('focusin', update);
       document.removeEventListener('focusout', update);
+      // R-1415: a page without the button (Today on a phone) stops the watch; what was typed before must not hide it later.
+      setTyping(false);
     };
   }, [active]);
   return typing;

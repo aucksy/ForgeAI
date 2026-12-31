@@ -10,6 +10,7 @@ No network: the GitHub API is replaced by a small table of made-up runs and comm
 import datetime
 import json
 import os
+import pathlib
 import re
 import sys
 import unittest
@@ -76,6 +77,27 @@ class Gate(unittest.TestCase):
         self.assertEqual(pg.partial_kind(self.P_DEFAULT), "default")
         self.assertIsNone(pg.partial_kind("Device QA (partial w, api 35, profile owner)"))
         self.assertIsNone(pg.partial_kind(OWNER))
+
+    # 30 Dec 2026: u1405real refuses the live server, and a run on the small server never counted, so nothing could prove it.
+    def test_the_small_server_proves_only_a_part_that_can_run_nowhere_else(self):
+        name = "Device QA (partial {}, own server on Android {}, profile {})"
+        self.assertEqual(pg.partial_kind(name.format("u1405real noaffected", "34", "owner")), "owner")
+        self.assertEqual(pg.partial_kind(name.format("u1405real", "34", "default")), "default")
+        self.assertEqual(pg.partial_parts(name.format("u1405real noaffected", "34", "owner")), {"u1405real", "noaffected"})
+        for title in (name.format("u704", "34", "owner"), name.format("u1405real,u704", "34", "owner"),
+                      name.format("u1405real", "35", "owner"), name.format("noaffected", "34", "owner"),
+                      name.format("whole run", "34", "owner")):
+            self.assertIsNone(pg.partial_kind(title), title)
+            self.assertIsNone(pg.run_kind(title), title)
+
+    def test_a_part_of_the_small_server_really_refuses_the_live_one(self):
+        root = pathlib.Path(pg.__file__).resolve().parents[2] / "apps/mobile/qa"
+        runner = (root / "run-device-qa.sh").read_text(encoding="utf-8")
+        for p in pg.OWN_SERVER_ONLY:
+            part = runner.split(f"part_{p}() {{", 1)[1].split("\n}\n", 1)[0]
+            self.assertIn("{ life_server ready && ", part, p)  # its first step: life_server.py says no to the live server
+        self.assertIn("REFUSED: this app does not point to the phone test's own small server",
+                      (root / "life_server.py").read_text(encoding="utf-8"))
 
     # 12 Nov 2026: the partial runs must have run every flow the changed files reach.
     def test_partial_parts(self):
@@ -1337,6 +1359,80 @@ class Verdict(Fakes):
                        "problem": None}]
         self.assertEqual(self.judge()["runs"], ["u9new"])
 
+    # 30 Dec 2026, R-1293: u1405real runs only on the phone test's own small server, so only a run there can prove it.
+    def own_server_item(self, *parts):
+        import flows_to_check as ftc
+        order = ftc.expected_order
+        self.all_green()
+        ftc.expected_order = lambda: order() + ["u1405real", "u1405"]
+        self.items = [{"id": "R-1405", "title": "t", "parts": set(parts or ("u1405real",)), "journeys": False, "ios": set(),
+                       "bugs": [], "problem": None}]
+
+    def own_server_run(self, rid, only, log, lane="default", **more):
+        self.partial(rid, only, log, **more)
+        self.here[-1]["display_title"] = f"Device QA (partial {only}, own server on Android 34, profile {lane})"
+
+    def asked(self, lane="default"):
+        pg._PARTIALS.clear()
+        if lane == "owner":
+            self.round["display_title"] = OWNER
+        rows, _, strict, _ = pg.bugs_and_items("S", "2026-12-23", "parts")
+        return pg.judge("S", lane, strict, rows)
+
+    def test_u1405real_with_no_green_run_at_all_is_still_a_no(self):
+        self.own_server_item()
+        v = self.asked()
+        self.assertEqual(v["runs"], ["u1405real"], v)
+        self.assertIn("u1405real is not proven", v["need"][0])
+
+    def test_u1405real_green_on_the_small_server_counts_for_its_own_phone_size_only(self):
+        self.own_server_item()
+        self.own_server_run(5, "u1405real noaffected", log_of("u1405real"))
+        v = self.asked()
+        self.assertEqual((v["need"], v["runs"], v["fix"]), ([], [], []), v)
+        self.assertEqual(self.asked("owner")["runs"], ["u1405real"], "the other size still asks")
+        self.own_server_run(6, "u1405real noaffected", log_of("u1405real"), "owner")
+        self.assertEqual(self.asked("owner")["runs"], [])
+
+    def test_u1405real_red_cancelled_or_green_on_a_second_try_does_not_count(self):
+        for log, more, want in ((log_of(reds="u1405real"), {"c": "failure"}, (["u1405real"], 1)),
+                                (log_of("u1405real"), {"c": "cancelled"}, (["u1405real"], 0)),
+                                (log_of("u1405real"), {"run_attempt": 2}, ([], 1))):  # like every part: a cause row first
+            with self.subTest(more):
+                self.here.clear()
+                self.own_server_item()
+                self.own_server_run(5, "u1405real noaffected", log, **more)
+                v = self.asked()
+                self.assertEqual((v["runs"], len(v["fix"])), want, v)
+
+    def test_u1405real_on_a_commit_with_another_app_does_not_count(self):
+        self.own_server_item()
+        self.own_server_run(5, "u1405real noaffected", log_of("u1405real"), sha="OLD")
+        pg.runs_on = lambda heads, kind: [r for r in self.here if r["head_sha"] in heads]  # like GitHub: only these commits
+        self.assertEqual(self.asked()["runs"], ["u1405real"])
+        pg.paperwork_heads = lambda sha: [sha, "OLD"]  # only paperwork between them: the same app
+        self.assertEqual(self.asked()["runs"], [])
+
+    def test_no_other_part_is_proven_by_the_small_server(self):
+        self.own_server_item("u1405real", "u1405")
+        self.own_server_run(5, "u1405 noaffected", log_of("u1405"))
+        self.assertEqual(sorted(",".join(self.asked()["runs"]).split(",")), ["u1405", "u1405real"])
+        self.own_server_run(6, "u1405real,u1405", log_of("u1405real u1405"))  # a mixed run proves nothing at all
+        self.assertEqual(sorted(",".join(self.asked()["runs"]).split(",")), ["u1405", "u1405real"])
+        self.own_server_run(7, "u1405real noaffected", log_of("u1405 u1405real"))  # a part that the runner ran first
+        self.assertEqual(self.asked()["runs"], ["u1405"])
+
+    def test_a_touched_part_that_ran_on_the_small_server_is_still_asked(self):
+        for log, c in ((log_of("u1405real u704"), "success"), (log_of("u1405real", reds="u704"), "failure"),
+                       (log_of("u1405real", flaky="u704"), "success")):  # any end there would be "it has finished"
+            with self.subTest(log[:90]):
+                self.here.clear()
+                self.own_server_item()
+                self.scope["parts"] = ["u704"]
+                self.own_server_run(5, "u1405real", log, c=c)
+                v = self.asked()
+                self.assertEqual((v["runs"], v["fix"]), (["u704"], []), v)
+
     def test_shared_code_no_round_and_an_unreadable_round(self):
         self.all_green()
         self.scope["whole"] = ["apps/mobile/src/db/x.ts is shared or native code"]
@@ -1479,6 +1575,38 @@ class Verdict(Fakes):
         pg._CUT_RED.clear()
         self.assertIn("names run 73", j()["fix"][0])
         self.assertIn("run 73 is red", j()["need"][0])
+
+    # the phone conditions (no internet, a stalled line)
+    def test_conditions(self):
+        runs, logs = [], {}
+        pg.runs_on = lambda heads, kind: runs if kind == "conditions" else []
+        pg.run_jobs = lambda rid: [{"id": rid, "name": "conditions"}, {"id": 0, "name": "build (new)"}]
+        pg.job_log = lambda jid: logs[jid]
+        def add(rid, *said, **more):
+            runs.append({"id": rid, "created_at": f"2026-12-22T{rid}:00:00Z", "conclusion": "failure", **more})
+            logs[rid] = 'Z   echo "| $p | ${PNAME[$p]} | $r |"\n' + "".join(f"Z | {p} | words, more | {r} |\n" for p, r in said)
+        j = lambda *want: (lambda v: (len(v["fix"]), v["need"]))(pg.judge_conditions("S", set(want), self.rows))
+        need = lambda *c: [f"conditions: {', '.join(c)} not proven; start 'qa-conditions.yml' on S"]
+        self.assertEqual(j("C2e", "C2f"), (0, need("C2e", "C2f")), "it never ran")
+        add(10, ("C2e", "PASS (3 steps)"), ("C2f", "FAILED at 1 (words)"), ("C5", "FAILED at 2"))
+        self.assertEqual(j("C2e"), (0, []), "C5 is no test of a release item")
+        self.assertEqual(j("C2e", "C2f"), (1, need("C2f")))
+        self.rows.append(row("WRONG_TEST", 10, "conditions, part C2f"))
+        self.assertEqual(j("C2e", "C2f"), (0, need("C2f")), "the cause is known, a green one is still owed")
+        add(11, ("C2f", "PASS (1 steps)"), run_attempt=2)
+        self.assertEqual(j("C2f"), (0, need("C2f")), "a run that ran again")
+        add(12, ("C2f", "PASS with expected fails (1)"))
+        self.assertEqual(j("C2f"), (0, need("C2f")), "an expected fail is no proof of a new test")
+        add(13, ("C2f", "PASS (1 steps)"))
+        self.assertEqual(j("C2e", "C2f"), (0, []))
+
+    def test_conditions_are_asked_for_only_when_an_item_has_them(self):
+        self.all_green()
+        self.assertNotIn("conditions", pg.android_verdict("S")[0])
+        self.items = [{"id": "R-1", "title": "t", "parts": set(), "journeys": False, "ios": set(), "conditions": {"C2e"},
+                       "bugs": [], "problem": None}]
+        self.here = []
+        self.assertIn("C2e not proven", pg.android_verdict("S")[0]["conditions"]["need"][0])
 
     # the journeys
     def test_journeys(self):

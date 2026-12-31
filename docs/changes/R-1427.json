@@ -1,0 +1,59 @@
+{
+  "id": "R-1427",
+  "title": "Only verified people see the names on a gym's leaderboard and shared workouts",
+  "lane": "full",
+  "family": "a person who only joined with the gym's code is treated as a member",
+  "findings": [],
+  "approved_by": "\"Yes, put it live\" (owner, 29 Dec 2026, 20:28:56 IST, main chat) and \"Yes\" (30 Dec 2026, 06:28:18 IST, question 90, which names 0225)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0225_names_for_verified.sql",
+    "supabase/tests/0225_names_for_verified.sql",
+    "supabase/tests/0037_leaderboard.sql",
+    "supabase/tests/0040_gym_mate_profiles.sql",
+    "openspec/changes/names-for-verified/",
+    "docs/qa/live-db-changes.txt",
+    "docs/changes/R-1427.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/names-for-verified/proposal.md, Root cause: plan, diet and check-in ask for a verified person already"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/names-for-verified/design.md; no screen changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/names-for-verified/review.md: a fresh reader, 30 Dec 2026, 1 small find about the undo"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0225_names_for_verified.sql: red before the step, green after it (28 Dec 2026)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "supabase/migrations/0225_names_for_verified.sql; all database tests green with it in a private run (28 Dec 2026)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/names-for-verified/review.md; no screen changes",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/names-for-verified/verify.md: every scenario PASS on 3036a9bb2 (database test 0225, run 52862353065), with a person who really left: 26 of 26 checks (52868464434), red on purpose without the new key. Live since 30 Dec 2026, 20:03 IST. Not proven on a phone"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

@@ -74,8 +74,8 @@
       "evidence": "design.md, \"Who else sees this member's kg\": every place, by search"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "design.md of leaderboard-kg-you-lift; the owner chose the rule: \"All A\" (24 Dec 2026, 20:08 IST): the leaderboard counts only kg on bar, dumbbells and machine"
     },
     "G2_goldfish": {
       "done": true,
@@ -86,16 +86,24 @@
       "evidence": "leaderboardLiftedReal 3 of 4 red, leaderboard 5 of 20, leaderboardSync 1 of 7, r858 source scan 1 of 31, boardWords 7 of 36, leaderboardCardWords 3 of 3; all green after"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing code check 52422886292 green, first attempt"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "fresh code review of the built code, 29 Dec 2026: SOUND. Pictures rel-boardkg-* read by a fresh reader",
+      "feel_findings": [
+        {
+          "screen": "Gym tab, Ranking: Kg lifted",
+          "what": "the line that says what counts is 5 lines long",
+          "status": "not_a_problem",
+          "why": "it stands one time above the list and says why a number can be lower than before"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/leaderboard-kg-you-lift/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 18 PASS, 12 PARTLY, 1 OPEN. Not shown: two phones of one member, an old version beside a new one, and a gym that joins two entries after a new install were not run on phones. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
     },
     "G7_delivered": {
       "done": false,

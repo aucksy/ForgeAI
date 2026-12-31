@@ -422,7 +422,20 @@ export function actionsFor(status: OrderStatus): OrderAction[] {
 export function canMove(from: OrderStatus, to: OrderStatus): boolean {
   if (from === 'ordered') return to === 'ready' || to === 'collected' || to === 'cancelled';
   if (from === 'ready') return to === 'ordered' || to === 'collected' || to === 'cancelled';
+  // 0224 (R-1390): the owner only, and for 7 days (`canGoBackToReady`).
+  if (from === 'collected') return to === 'ready';
   return false;
+}
+
+/** 0224: how long after "Collected" the owner can put an order back to Ready. */
+export const NOT_COLLECTED_DAYS = 7;
+
+/**
+ * R-1390: may this collected order go back to Ready ("Collected" was a mistake)? The owner only: it takes money out of the
+ * takings. Not while online money of it must go back to the member: that line hangs on "Collected". PURE.
+ */
+export function canGoBackToReady(order: Pick<Order, 'status' | 'updatedAt'>, owner: boolean, moneyMustGoBack: boolean, now: number): boolean {
+  return owner && order.status === 'collected' && !moneyMustGoBack && now - order.updatedAt < NOT_COLLECTED_DAYS * 86_400_000;
 }
 
 export type OrderFilter = 'ordered' | 'ready' | 'collected' | 'cancelled' | 'all';

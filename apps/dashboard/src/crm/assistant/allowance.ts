@@ -3,7 +3,8 @@
  * "You have asked a lot today" with no warning and no number. Questions are free up to a daily number (20 in the
  * trial, 50 when paid, R-470); credits are a separate thing. This keeps what the worker last said about today
  * ("left" on every answer, 429 'limit' at the end) so the ask box can warn when few are left and lock, with a
- * calm line, once they are used up. One shared value: the floating panel and the AI Assistant page show the same.
+ * calm line, once they are used up. One value for each branch: the floating panel and the
+ * AI Assistant page show the same, and a branch at its limit does not lock another one (R-1391).
  */
 import { useSyncExternalStore } from 'react';
 
@@ -27,23 +28,28 @@ export function isDayLimit(reason: string): boolean {
 }
 
 type State = { day: string; left: number | null; full: boolean };
-let state: State = { day: '', left: null, full: false };
+const NOTHING: State = { day: '', left: null, full: false };
+/** By the branch's panel key: the worker counts the questions of each gym alone. */
+let states: Record<string, State> = {};
 const subs = new Set<() => void>();
 
-function set(next: State): void {
-  state = next;
+function set(key: string, next: State): void {
+  states = { ...states, [key]: next };
   subs.forEach((f) => f());
 }
 
+/** What is known for this branch. */
+export const allowanceNow = (key: string): State => states[key] ?? NOTHING;
+
 /** An answer came back with `left` (questions left today, after this one). */
-export function noteLeft(today: string, left: number | null): void {
+export function noteLeft(key: string, today: string, left: number | null): void {
   if (left === null) return;
-  set({ day: today, left, full: false });
+  set(key, { day: today, left, full: false });
 }
 
 /** The worker said 429 'limit': no more questions today. */
-export function noteFull(today: string): void {
-  set({ day: today, left: 0, full: true });
+export function noteFull(key: string, today: string): void {
+  set(key, { day: today, left: 0, full: true });
 }
 
 /** What the ask box needs for TODAY: a value from another day is forgotten. */
@@ -51,13 +57,13 @@ export function allowanceFor(s: State, today: string): { left: number | null; fu
   return s.day === today ? { left: s.left, full: s.full } : { left: null, full: false };
 }
 
-export function useAllowance(today: string): { left: number | null; full: boolean } {
+export function useAllowance(key: string, today: string): { left: number | null; full: boolean } {
   const s = useSyncExternalStore(
     (cb) => {
       subs.add(cb);
       return () => subs.delete(cb);
     },
-    () => state,
+    () => allowanceNow(key),
   );
   return allowanceFor(s, today);
 }
@@ -84,5 +90,6 @@ export function fullLine(perDay: number | null): Line {
 /** For tests. */
 export function resetAllowance(): void {
   counted = false;
-  set({ day: '', left: null, full: false });
+  states = {};
+  subs.forEach((f) => f());
 }

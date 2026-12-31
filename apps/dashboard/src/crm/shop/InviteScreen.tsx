@@ -254,8 +254,12 @@ function InviteBody({ ownerKey, gymName, joinCode }: { ownerKey: string; gymName
         </div>
         <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
           {isPage
-            ? t('This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay at the desk, and you make them a member on Today.')
-            : t('People can open this link on a phone or a computer to ask to join your gym. They pick a plan, verify their phone number with WhatsApp and send the request to you. They pay at the desk, and you make them a member on Today.')}
+            ? joinPay
+              ? t('This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay online or at the desk, and you make them a member on Today.')
+              : t('This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay at the desk, and you make them a member on Today.')
+            : joinPay
+              ? t('People can open this link on a phone or a computer to ask to join your gym. They pick a plan, verify their phone number with WhatsApp and send the request to you. They pay online or at the desk, and you make them a member on Today.')
+              : t('People can open this link on a phone or a computer to ask to join your gym. They pick a plan, verify their phone number with WhatsApp and send the request to you. They pay at the desk, and you make them a member on Today.')}
         </p>
         {isPage && (
           <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
@@ -336,7 +340,8 @@ export const POSTER: PosterWords = {
   file: 'invite-poster',
 };
 
-/** R-513: the "Become a member" poster (its QR opens join-online.html). R-563: no "on your phone"; the link under the
+/** R-513: the "Become a member" poster (its QR opens join-online.html). "Pay at the desk" stays when online payment is on:
+ * a poster is printed and the desk always takes the money. R-563: no "on your phone"; the link under the
  * QR also opens on a computer. */
 export const JOIN_ONLINE_POSTER: PosterWords = {
   lead: 'Become a member',

@@ -18,7 +18,7 @@ import { hasRealName } from './oneForm';
 import { alertPerson, cardRoute, type InboxAlert } from './alertInbox';
 import type { GymAlert, GymAlertKind } from './gymAlerts';
 import type { NeedsKind } from './needsYou';
-import { canApprove, joinPayFor, openJoinPays } from './joinPay';
+import { canApprove, joinPayFor, nextStep, openJoinPays } from './joinPay';
 import { waitingDeskAsks } from './deskAsk';
 import { waitingOnlineJoins } from './selfJoin';
 import type { JoinPay } from '../pay/payApi';
@@ -165,7 +165,8 @@ export function deskOpenStep(x: { showAdd: boolean; sameName: boolean; offline: 
  * 'row' only shows the row. "Make member" first CLOSES an online payment that is still open (R-542), and a form that
  * says "not paid yet" must never open for someone who has paid: so with one open, with the payments unread or not
  * known (`pay` 'unknown': the pay state has not answered), or with no internet, only the desk's own tap goes on. A
- * free trial that has not ended needs no form: its row says until when to let them in. PURE.
+ * free trial that has not ended needs no form: its row says until when to let them in. `listed`: they are on the gym's list
+ * with a plan already, so the next step is "Close the request" on the row, not a second plan. PURE.
  */
 export function joinOpenStep(x: {
   enquiryId: string;
@@ -174,13 +175,17 @@ export function joinOpenStep(x: {
   pay: 'on' | 'off' | 'unknown';
   pays: readonly JoinPay[] | null;
   offline: boolean;
+  listed?: boolean;
 }): 'approve' | 'make' | 'row' {
   if (x.offline || x.pay === 'unknown' || x.trial === 'soon' || x.trial === 'on') return 'row';
   if (x.pay === 'on') {
     if (!x.pays) return 'row';
     if (!x.trial && !x.paid && canApprove(joinPayFor(x.enquiryId, x.pays))) return 'approve';
     if (openJoinPays(x.enquiryId, x.pays).length > 0) return 'row';
+    // R-1360: the payment company did not answer about a closed one.
+    if (!x.trial && !x.paid && nextStep(x.pays, x.enquiryId) === 'unsure') return 'row';
   }
+  if (x.listed && !x.paid) return 'row';
   return 'make';
 }
 

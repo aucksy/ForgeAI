@@ -38,7 +38,7 @@ import { demoSnapshot } from './data/demo';
 import { downloadTextFile } from './ui/download';
 import { emptySnapshot, LocalCrmData } from './data/local';
 import { todayISO, type DateISO } from './logic/dates';
-import { markFresh } from './logic/freshness';
+import { markFailed, markFresh } from './logic/freshness';
 import { NEWS_GAP_MS, onNews } from './logic/panelNews';
 import { noteAccessChange } from './machines/accessChanges';
 import { color } from '../theme';
@@ -283,6 +283,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
         markFresh('records');
       }
     } catch (e) {
+      markFailed('records');
       console.warn('[ForgeErr] refresh now', e);
     }
     await reload();
@@ -297,6 +298,9 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       const snap = await db.load();
       setSnapshot(snap);
       return { snapshot: snap, waitingIds: new Set(db.deskState?.().waitingIds ?? []) };
+    } catch (e) {
+      markFailed('records');
+      throw e;
     } finally {
       syncOffline();
     }
@@ -320,7 +324,9 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
         if (await refresh()) setSnapshot(await db.load());
         markFresh('records');
       } catch {
-        // quiet: offline for a moment; the next tick tries again, the bar says so, a save says why.
+        // quiet: offline for a moment; the next tick tries again, the bar says so, a save says why. Today does not say
+        // "Nobody is waiting for you" until a read works again (R-1415).
+        markFailed('records');
       } finally {
         busy = false;
         syncOffline();

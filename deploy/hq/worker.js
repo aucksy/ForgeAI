@@ -24,6 +24,8 @@ import { googleFinish, googleStart, isAllowed, makeSession, maskEmail, missingSe
 import { RING_CALLS } from './alarmPhones.js';
 import { handleApi, json } from './api.js';
 import { rpc } from './db.js';
+import { newAppStatus } from './newAppOut.js';
+import { plusLifeStatus } from './plusLifeStatus.js';
 import { nightlyWeb } from './web.js';
 import { handlePushKick, runPush } from './push.js';
 import { notePushRun } from './pushHealth.js';
@@ -35,11 +37,12 @@ import { noteReadLogRun, readLogStatus } from './readLogAlert.js';
 import { NEEDS_CALLS, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
 import { OUTAGE_CALLS, outageAlarmDue, outageAlarmOn, runOutageAlarm } from './outageAlarm.js';
 import { aiAlarmDue, aiAlarmOn, runAiAlarm } from './aiAlarm.js';
+import { PLUS_LIFE_CALLS, plusLifeDue, plusLifeOn, runPlusLifeAlarm } from './plusLifeAlarm.js';
 import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappAlarm.js';
 import { roomStatus, runRoom } from './room.js';
 import { failedParts, noteCleanup, panelLeftovers } from './cleanupWatch.js';
 import { handleBilling, runBillingDaily, runBillingReconcile } from './billing.js';
-import { runUsageWeekly } from './usage.js';
+import { DAY_CALLS, dayLimitDue, dayLimitOn, runDayLimit, runUsageWeekly } from './usage.js';
 
 export const CSP = [
   "default-src 'self'",
@@ -283,6 +286,10 @@ export default {
     if (url.pathname === '/readlog/status' && request.method === 'GET') return secure(await readLogStatus(env));
     // R-1187 HQ: storage line, no sign-in: two yes or no values (room.js). The watch workflow reads it.
     if (url.pathname === '/room/status' && request.method === 'GET') return secure(await roomStatus(env));
+    // R-1408: may the website name the Plus offer? One yes or no, no sign-in (plusLifeStatus.js); the gym panel's Worker asks.
+    if (url.pathname === '/plus-life/status' && request.method === 'GET') return secure(await plusLifeStatus(env));
+    // R-1408: is the app of check-in by location out for everyone? One yes or no, no sign-in (newAppOut.js); the help asks.
+    if (url.pathname === '/new-app/status' && request.method === 'GET') return secure(await newAppStatus(env));
     // Billing step 3 (billing.js, OFF until its settings exist): the owner's online purchase (forwarded by the
     // gym panel) and the payment company's webhook. No HQ sign-in: a signature or the owner's key proves them.
     if (url.pathname.startsWith('/billing/')) return secure(await handleBilling(request, env));
@@ -373,6 +380,13 @@ async function minuteJobs(env, deps, firstSpent) {
   // R-1263: every 10 minutes, does the AI still answer? (aiAlarm.js: it emails the owner). It asks no address; only an alarm needs calls.
   const ai = aiAlarmDue(feedDeps.now) && aiAlarmOn(env);
   if (ai) spent += ALARM_CALLS;
+  // R-1396: every 10 minutes, is today near Cloudflare's free limit? (usage.js: it emails the owner at 80%, at 95% and past it).
+  const dayLimit = dayLimitDue(feedDeps.now) && dayLimitOn(env);
+  if (dayLimit) spent += DAY_CALLS + ALARM_CALLS;
+  // R-1405: every 10 minutes, how many places of MettleUp Plus for life are free? (plusLifeAlarm.js: it tells the owner.)
+  const plusLife = plusLifeDue(feedDeps.now) && plusLifeOn(env);
+  // R-1409: both phone types can ring in one look; the second one has the key of the first, so one call less.
+  if (plusLife) spent += PLUS_LIFE_CALLS + ALARM_CALLS + RING_CALLS - 1;
   try {
     const run = await runPush(env, { ...deps, spent });
     // F568: before the email below, so it knows of this run too.
@@ -381,6 +395,8 @@ async function minuteJobs(env, deps, firstSpent) {
   } finally {
     if (needs) await runNeedsMail(env, feedDeps);
     if (ai) await runAiAlarm(env, feedDeps);
+    if (dayLimit) await runDayLimit(env, feedDeps);
+    if (plusLife) await runPlusLifeAlarm(env, feedDeps);
     if (alarm) {
       try {
         await runWhatsappAlarm(env, feedDeps);
