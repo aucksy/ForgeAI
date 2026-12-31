@@ -119,3 +119,8 @@ The reader said: the owner can replace the challenge and give the days without h
 ### Third look of the same reader (18:27, pictures of round 6): PASS
 - One new point, repaired: "Give all" looks like "Copy this list" next to it, and it has no undo. It asks first now: "Give 7 free days to all 3 winners? You cannot undo this here."
 - Left as it is: the words on "Give by hand" and the two languages in "Nahi, 7 more days de do". Small, and they were so before.
+
+### A new fresh reader on the final "Give all" (19:25, code and pictures of round 7, run 52974952376): PASS
+- The question comes before anything is given, "Cancel" gives nothing, the words are true in both languages (also for 1 free day), and the single Give is unchanged. The question is the box of the browser: no picture can show it; the browser test reads its words.
+- The look on a phone (360 wide): seen in the Hinglish picture of round 7; the button stands under a line, apart from the winners.
+- Small, not a blocker, for the next change (offer-keeps-count): "to each of the 3 winners" is clearer than "to all 3 winners"; the number counts everybody who waits, so it can be too high when one of them got days by hand or has no plan (nobody gets too many days); in the rare mix of both, "2 winners are done" can say one too many. That last line is older than this change.
