@@ -246,15 +246,15 @@ appId: com.mettleup.app
           text: "^Profile$"
           index: 0
       # below: the newest workout stands under the numbers and the chart
+      # The card's two round buttons, Share and "...", have one id; the label says which one (TF-661).
       - scrollUntilVisible:
-          element:
-            id: "feed-card-press"
+          element: "^More for .*"
           direction: DOWN
           centerElement: true
           timeout: 40000
       # in-view: brought into view just above
       - tapOn:
-          id: "feed-card-press"
+          text: "^More for .*"
           index: 0
       # below: the row stands in the menu that opened over the page
       - scrollUntilVisible:
