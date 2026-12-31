@@ -7,8 +7,8 @@ import { color, type } from '@/theme/tokens';
 
 import { blockToo, FEED_WORDS } from './feedWords';
 
-export type FeedReportReason = 'rude' | 'photo' | 'pretends' | 'other';
-const REASONS: readonly FeedReportReason[] = ['rude', 'photo', 'pretends', 'other'];
+export type FeedReportReason = 'rude' | 'photo' | 'pretend' | 'other';
+const REASONS: readonly FeedReportReason[] = ['rude', 'photo', 'pretend', 'other'];
 
 export interface FeedReportSheetProps {
   /** What is reported; null = closed. */

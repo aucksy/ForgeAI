@@ -244,7 +244,7 @@ export const FEED_WORDS = {
     personTitle: 'What is wrong with this profile?',
     rude: 'Rude or sexual',
     photo: 'The photo is not okay',
-    pretends: 'Pretends to be someone else',
+    pretend: 'Pretends to be someone else',
     other: 'Something else',
     thanks: "Thank you. The gym's team and MettleUp will look at it within 24 hours.",
     done: 'Done',

@@ -419,6 +419,15 @@ describe('the sheets', () => {
     expect(did).toEqual(['photo', 'block']);
   });
 
+  it('report: each reason is one that the server takes (0239, member_feed_report)', async () => {
+    const taken = /reason in \(([^)]*)\)/.exec(readFileSync('../../supabase/migrations/0239_gym_feed.sql', 'utf8'))![1].match(/\w+/g);
+    for (const label of ['Rude or sexual', 'The photo is not okay', 'Pretends to be someone else', 'Something else']) {
+      const p = draw(createElement(FeedReportSheet, { about: 'person', name: 'Asha R.', onSend: (r: string) => void did.push(r), onBlock: () => undefined, onClose: () => undefined }));
+      await p.tap(label);
+    }
+    expect(did).toEqual(taken);
+  });
+
   it('menu: a mate can be reported and blocked, the own post can be hidden', () => {
     const menu = (about: 'post' | 'own' | 'person') => draw(createElement(FeedPostMenu, { about, name: 'Asha R.', onPick: () => undefined, onClose: () => undefined })).words();
     expect(menu('post')).toEqual(['Asha R.', 'Report this post', 'Block Asha R.', 'Write to MettleUp']);
