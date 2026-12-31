@@ -45,6 +45,10 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
     expect(shop).toMatch(/<ProductGrid products=\{products\}/);
     expect(shop).not.toMatch(/askAndLeaveGym|accessibilityLabel=\{`Leave/);
   });
+  it('F671: one part only draws no row of parts', () => {
+    const shop = read('src/shop/ShopScreen.tsx');
+    expect(shop).toMatch(/const tabs = sections\.length > 1 \? <GymTabsRow [^\n]* : null;/);
+  });
   it('the gym list is asked for right after a join and on every gym check (the tab is right at once)', () => {
     const actions = read('src/shop/gymActions.ts');
     expect(actions.match(/void refreshProducts\(\)\.catch/g)?.length).toBe(2);
