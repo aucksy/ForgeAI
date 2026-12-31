@@ -74,6 +74,7 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
   await expect(box).toContainText('“November challenge” (30 Oct to 12 Nov) is on some of the same days.');
   await expect(button(box, 'Move the later challenge to 5 Nov to 18 Nov')).toHaveAttribute('aria-pressed', 'true');
   await expect(form).toContainText('It runs from 5 Oct to 4 Nov 2026. Members log 12 workouts in the MettleUp app within 31 days. Every member with a gym membership who reaches the goal wins 7 free days. You check each winner before the days are added.');
+  await shot(page, 'form-top-phone-dark', form.getByLabel('Goal (number of workouts)'));
   await shot(page, 'form-phone-dark', box);
 
   await button(form, 'Replace challenge').click();
