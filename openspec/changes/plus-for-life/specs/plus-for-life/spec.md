@@ -261,8 +261,19 @@ On iPhone the server SHALL count and keep the gift in the same way, and the app 
 - **WHEN** that member signs in on Android, or Plus starts on iPhone
 - **THEN** the celebration shows once
 
+### Requirement: The member card is orange with dark words
+The member card (on the gift page and on Your plan) SHALL be orange. Its logo, its small PLUS label and all its words SHALL have one dark ink with a contrast of 4.5 or more at every place of the card.
+
+#### Scenario: the card in the dark and the light app
+- **WHEN** a member opens the gift page or Your plan, in the dark or the light app
+- **THEN** the card is the same orange, with a small PLUS label at the top right and no big PLUS, and each word is easy to read
+
+#### Scenario: a long name
+- **WHEN** the name of the member is long
+- **THEN** the name stays inside the card, and it does not touch the PLUS label or the line "One of our first members"
+
 ### Requirement: The member card says no number of members
-The member card (on the gift page and on Your plan) SHALL show the logo, the PLUS label, the member's name, "One of our first members" and the day of the gift with the word "Since" ("Since 30 Dec 2026"), because a day alone on a bank card reads as the day it ends. It SHALL NOT say "the first 200 members", because the place of a paused gift can go to a second member and the card stays for life (plus-gift-two-pools). It SHALL NOT say "Free for life": the headline of the gift page and the line under the card on Your plan say it (MAIN, 30 Dec 2026).
+The member card (on the gift page and on Your plan) SHALL show the logo, the PLUS label, the member's name, "One of our first members" and the day of the gift as "Since 30 Dec 2026" (a day alone reads as the day it ends). It SHALL NOT say "the first 200 members" (plus-gift-two-pools: a place can come back). It SHALL NOT say "Free for life": the headline and the line under the card say it.
 
 #### Scenario: the card of a member who got a place that came back
 - **WHEN** a member opens the gift or Your plan

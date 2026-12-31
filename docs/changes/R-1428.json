@@ -7,7 +7,7 @@
     "F668",
     "docs/changes/R-1334.json"
   ],
-  "approved_by": "Owner, 30 Dec 2026 about 20:03 IST: \"I would like you to collapse that in a side button that looks like a button to play a video.\" Real phone pictures of two looks first; his choice opens the build.",
+  "approved_by": "Owner, 30 Dec 2026 about 20:03 IST: \"I would like you to collapse that in a side button that looks like a button to play a video.\" Real phone pictures of two looks first; his choice opens the build. His choice: \"B\" (31 Dec 2026 08:40:04 IST, chat Needs you, question 96).",
   "status": "active",
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
@@ -49,8 +49,8 @@
       "evidence": "The bar stands at eight places; Settings, Help and feedback keeps the two rows as a list."
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Real phone pictures of looks A and B, shown to him 31 Dec 2026; his answer: \"B\"."
     },
     "G2_goldfish": {
       "done": false,
@@ -61,8 +61,8 @@
       "evidence": ""
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "One round button (HelpVideoRow.tsx), bar and look A out; helpVideoPlaces 24 and helpVideos 38 checks green on the laptop; types and the whole set in the cloud check of the landing."
     },
     "G5_review": {
       "done": false,

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: A video row shows only with a good link
-The app SHALL show a video row only when its link is there and is an https YouTube link. It SHALL show no error, no empty space and no waiting sign for a link that is not there. Nothing about the member goes with the ask.
+On a page where a new member stops, the video is a small round button beside the title of the thing that it explains (R-1428); in Settings it is a row. "Row" below means both. The app SHALL show it only when its link is there and is an https YouTube link. It SHALL show no error, no empty space and no waiting sign for a link that is not there. Nothing about the member goes with the ask.
 
 #### Scenario: no internet at the first start
 - **WHEN** a new member opens the app with no internet and no kept link
@@ -26,8 +26,12 @@ The app SHALL show a video row only when its link is there and is an https YouTu
 - **THEN** the row is there from the first moment of that page
 
 #### Scenario: the first page, first open, links live
-- **WHEN** a new person opens the app for the first time with internet and the links are live
-- **THEN** the join row appears at the end of the first page, in a place that was kept from the first moment, and no button moves
+- **WHEN** a new person comes with a gym's code or QR, with internet, and the links are live
+- **THEN** the round button appears beside the title of the first page, in a place that was kept from the first moment, and the title does not move
+
+#### Scenario: the first page without a gym
+- **WHEN** a person opens the first page without a gym's code
+- **THEN** no video button shows, also with live links
 
 #### Scenario: the first page, no link
 - **WHEN** the first page opens and the answer has no join link, or no answer comes
@@ -81,31 +85,35 @@ A tap SHALL open the link outside the app. Nothing plays by itself and no pop-up
 - **THEN** the Hindi line, the English line and the play sign are easy to read, and no Hindi letter is cut or drawn as a box, on Android and iPhone
 
 #### Scenario: the screen reader name
-- **WHEN** a screen reader reaches the join row
-- **THEN** its name is "जिम कैसे जॉइन करें. How to join your gym. Hindi video, opens YouTube" and it is a button
+- **WHEN** a screen reader reaches the round button
+- **THEN** its name is "Help video in Hindi, opens YouTube" and it is a button; a row in Settings says its Hindi line and its English line
+
+#### Scenario: easy to tap
+- **WHEN** a member taps the round button or just beside it
+- **THEN** the video opens: the touch area is at least 48 by 48, and a long title goes over two lines beside it
 
 ### Requirement: Join video
-The join video SHALL stand under the sign-in button on the first page, and under the main button on the "Join <gym>" page after a QR scan, on the Gym tab with no gym, on Find my gym, on the verify page, and on the "My membership" card of a member who is not verified, not found or has no plan yet.
+The join video SHALL stand beside the title: on the first page with a gym's code, on the "Join <gym>" page after a QR scan, on the join card of the Gym tab with no gym, on Find my gym, on the verify page, and on the "My membership" card of a member who is not verified, not found or has no plan yet.
 
 #### Scenario: the Gym tab with no gym
 - **WHEN** a member with no gym opens the Gym tab
-- **THEN** the join row stands one time, under the join card, or under the remembered gym's card and its link
+- **THEN** the button stands one time, beside "Join your gym", or beside the title of the remembered gym's card
 
 #### Scenario: the page after a QR scan
 - **WHEN** a new member opens "Join <gym>" by QR and her number is not verified yet
-- **THEN** the join row is the last thing on the page, under the main button and "Verify later"; on the look for a verified number there is no row
+- **THEN** the button stands at the top right (in the app on the row of the back arrow); on the look for a verified number there is none
 
 #### Scenario: the number is not on the list
 - **WHEN** the verify page says that her number is not on the list, or that the desk could not find her membership
-- **THEN** a row stands under "Skip for now" with "नंबर लिस्ट में नहीं है? वीडियो देखें" and opens the join video
+- **THEN** the button stands beside the title of that card and opens the join video
 
 #### Scenario: one title for a number that is not on the list
 - **WHEN** Find my gym (for a member in a gym) or the "My membership" card has the title "Your number is not on the list"
-- **THEN** its video row says "नंबर लिस्ट में नहीं है? वीडियो देखें"; Find my gym with "Which gym do you train at?" and a card that is only not verified say "जिम कैसे जॉइन करें"
+- **THEN** the button looks and sounds as on the other pages
 
 #### Scenario: the My membership card
 - **WHEN** the card says that she is not verified, that her number is not on the list, that the desk could not find her, or "No plan yet"
-- **THEN** the join row stands under the buttons of the card, also when the gym takes no members online
+- **THEN** the button stands beside the title of the card, also when the gym takes no members online
 
 #### Scenario: a member with a plan
 - **WHEN** she has a running or an ended plan, or her request waits at the desk
@@ -113,22 +121,22 @@ The join video SHALL stand under the sign-in button on the first page, and under
 
 #### Scenario: under 18
 - **WHEN** a member under 18 sees these pages
-- **THEN** the same rows show with the same words, and no word of a row names the desk
+- **THEN** the same buttons show, and no word of them names the desk
 
 ### Requirement: Workout video
 The workout video SHALL stand on the Workout tab until the first finished workout, and never while a workout is open.
 
 #### Scenario: a new member
 - **WHEN** a member with no finished workout and no routine opens the Workout tab
-- **THEN** the row stands directly under the body-part card, above "Routines"
+- **THEN** the button stands beside the title of the body-part card
 
 #### Scenario: a saved routine, short layout
 - **WHEN** she has no finished workout and saved routines of her own
-- **THEN** the row stands under "New routine" and "Find a plan"
+- **THEN** the button stands beside "Routines"
 
 #### Scenario: a followed or trainer's plan
 - **WHEN** she has no finished workout and follows a plan, or her trainer sent one, so the body-part card is slim
-- **THEN** the row stands directly under the body-part card, above "Routines"
+- **THEN** the button stands beside the title of the body-part card
 
 #### Scenario: the first finished workout
 - **WHEN** she finishes her first workout and comes back to the Workout tab

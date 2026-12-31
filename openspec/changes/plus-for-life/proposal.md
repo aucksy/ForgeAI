@@ -115,5 +115,6 @@ Chat: f53e6344-7efc-43bd-8093-a9f1de8f4dfd
 Source: new work
 Critic review: openspec/changes/plus-for-life/review.md (goldfish-critic, 28 Dec 2026, 13 finds, all answered in the plan)
 Owner yes: "I'm good with everything" (29 Dec 2026 08:18:06 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217; his answer to question 69, the look of both features, with the real pictures of both boards. His order to build: "So you have to get this made and tested by Wednesday afternoon.", 28 Dec 2026 22:56:54 IST)
+Colour of the card (R-1425): "orange" (31 Dec 2026 08:38:15 IST, chat Needs you, question 95): the orange card with every word, the logo and the small PLUS in one dark ink. His yes to the new pictures: OPEN; nothing of it goes to land/ before it.
 Preview: no: he tests on Google's internal track by his order of 28 Dec 2026 22:56 ("we will put the app on internal as soon as possible so I can test the whole thing")
 Design board: https://claude.ai/artifact/BrQB9ptJsoRbJXTrBt3yYL (slug 57e11d0b-53d9-4380-b119-8bf9701f70f9; 12 real pictures, run 52408843883)
