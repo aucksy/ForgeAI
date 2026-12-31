@@ -90,7 +90,7 @@
    "evidence": "repairs 230aad0f8, 6d92b16ff and the join 27f5eabcc; joined with R-1277, R-1300, R-1301 and R-1302: quick check 52660826386 and whole ci.yml run 52677545878 green on da0d9cd10 (main 84236a643 inside)"
   },
   "G5_review": {
-   "done": false,
+   "done": true,
    "evidence": "Code: a fresh reader of the finished code (openspec, code-review.md), all answered. Pictures of the phone rounds of 31 Dec 2026 (Android on two sizes, iPhone on two sizes for the plan list) read by two fresh readers: a first-time user (23 remarks) and a product designer (15 remarks, no blocker). The builder answered each one after a look at the code. The new pictures of part u1300 (52911574695, 52911629820) were read after the repairs.",
    "feel_findings": [
     {
@@ -127,7 +127,7 @@
      "screen": "Become a member, the plan list",
      "what": "A plan row has no circle or arrow, so it does not look tappable, and the button below is grey with no reason; in the dark look of the iPhone the grey button is hard to read",
      "status": "backlog",
-     "backlog_row": ""
+     "backlog_row": "F678"
     }
    ]
   },
