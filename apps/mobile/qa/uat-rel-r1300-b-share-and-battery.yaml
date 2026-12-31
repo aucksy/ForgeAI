@@ -39,7 +39,8 @@ appId: com.mettleup.app
     visible: "^More for this routine$"
     timeout: 15000
 # in-view: the button stands in the bar at the top of the page
-- tapOn: "^More for this routine$"
+- tapOn:
+    id: "routines-more-for-this-routine"
 - extendedWaitUntil:
     visible: "^Share routine$"
     timeout: 10000
