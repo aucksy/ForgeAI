@@ -15,7 +15,8 @@ const MAX_WORDS = 120;
 // about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
 // Raised to 47,500 (R-1208, 27 Dec 2026): the member's and the owner's article about check-in by location. 1,000 letters are
 // about 250 more words of input at most, and both stay out of the prompt until they are live.
-const MAX_TOTAL_CHARS = 47500;
+// Raised to 50,000 (R-1402): the member article about Feed and the ranking; 2,500 letters are about 600 more words of input at most.
+const MAX_TOTAL_CHARS = 50000;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
