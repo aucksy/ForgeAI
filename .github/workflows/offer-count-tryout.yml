@@ -1,0 +1,78 @@
+name: The offer keeps the count (try-out)
+# Only on try/offer-count, never landed. F673 find B3: red without 0240, green with it, twice the same file, every older
+# database test, then the undo and the tests of the functions it gives back.
+on:
+  push:
+    branches: ['try/offer-count']
+permissions:
+  contents: read
+concurrency:
+  group: offer-count
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - run: npx vite build
+        working-directory: apps/dashboard
+      - run: bash ../../scripts/ci/install_playwright.sh
+        working-directory: apps/dashboard
+      - name: The journey of the workout offer
+        run: npx playwright test --retries=0 --repeat-each=2 offers.spec
+        working-directory: apps/dashboard
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Put the new file aside
+        run: mkdir -p /tmp/new && mv supabase/migrations/0240_*.sql /tmp/new/
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Without the file, then with it
+        shell: bash
+        run: |
+          set +e; bad=0
+          one() { psql "$DB" -X -q -v ON_ERROR_STOP=1 -f "$1" > /tmp/out.txt 2>&1 || true; }
+          say() { grep -aE "NOTICE|RESULT|ERROR|CONTEXT|line [0-9]+" /tmp/out.txt | cut -c1-2500 | tail -25; }
+          T=supabase/tests/0240_offer_keeps_count.sql
+          one $T; echo "== WITHOUT 0240"; say; grep -q "RESULT PASS" /tmp/out.txt && { echo "BAD: green without the file"; bad=1; }
+          psql "$DB" -X -q -At -v ON_ERROR_STOP=1 -f openspec/changes/offer-keeps-count/undo/make-undo.sql > /tmp/new/undo-0240.sql; [ $? = 0 ] || bad=1
+          echo "== undo file: $(wc -l < /tmp/new/undo-0240.sql) lines, $(grep -c '^CREATE OR REPLACE FUNCTION' /tmp/new/undo-0240.sql) functions"
+          for i in 1 2; do echo "== apply 0240, time $i"; psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/new/0240_*.sql 2>&1 | tail -20; [ "${PIPESTATUS[0]}" = 0 ] || bad=1; done
+          one $T; echo "== WITH 0240"; say; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          echo "== make-undo after 0240: $(psql "$DB" -X -q -At -f openspec/changes/offer-keeps-count/undo/make-undo.sql | head -1)"
+          exit $bad
+      - name: Broken function bodies
+        if: ${{ !cancelled() }}
+        run: supabase db lint --level error --fail-on error
+      - name: Every database test, with the file
+        if: ${{ !cancelled() }}
+        run: DB_URL="$DB" bash scripts/ci/db_checks.sh
+      - name: The undo, then the tests of what it gives back, then the file again
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set +e; bad=0
+          one() { psql "$DB" -X -q -v ON_ERROR_STOP=1 -f "$1" > /tmp/out.txt 2>&1 || true; }
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/new/undo-0240.sql 2>&1 | tail -20; [ "${PIPESTATUS[0]}" = 0 ] || bad=1
+          for t in supabase/tests/0025_*.sql supabase/tests/0151_*.sql supabase/tests/0189_*.sql supabase/tests/0236_*.sql supabase/tests/security.sql; do
+            one $t; echo "== AFTER THE UNDO $t: $(grep -aoE 'RESULT .*|ERROR.*' /tmp/out.txt | head -1 | cut -c1-600)"; grep -q "RESULT PASS" /tmp/out.txt || bad=1; done
+          one supabase/tests/0240_offer_keeps_count.sql; echo "== AFTER THE UNDO 0240 (must be red): $(grep -aoE 'RESULT .*|ERROR.*' /tmp/out.txt | head -1 | cut -c1-900)"; grep -q "RESULT PASS" /tmp/out.txt && bad=1
+          psql "$DB" -X -q -v ON_ERROR_STOP=1 -f /tmp/new/0240_*.sql 2>&1 | tail -20; [ "${PIPESTATUS[0]}" = 0 ] || bad=1
+          one supabase/tests/0240_offer_keeps_count.sql; echo "== AGAIN WITH 0240: $(grep -aoE 'RESULT .*' /tmp/out.txt | head -1 | cut -c1-600)"; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          exit $bad
