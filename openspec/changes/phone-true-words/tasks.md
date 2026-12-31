@@ -16,7 +16,7 @@ Card R-1301. Read design.md first ("point 3" = its part 1, number 3). Folder `D:
 - [x] 3.1 One whole run of ci.yml on `check/phone-true-words`. Proof: green, run id (52629432803, quick check 52628579160)
 - [x] 3.2 A fresh code review: "Can any member read a price that is not the gym's, or a word that is not true?" Proof: code-review.md, each find answered
 - [x] 3.3 The phone parts that read a changed word (bk, uf438b, u1014 with the price, and the iPhone twin of u1014) and a picture of the "no gym" card, with a GO of the main manager. Files: apps/mobile/qa/uat-bk.yaml, apps/mobile/qa/uat-rel-f438b-routine.yaml, apps/mobile/qa/uat-r1014-declined.yaml, apps/mobile/qa/ios-r1014-declined.yaml, apps/mobile/qa/xc-2g-no-gym.yaml. Proof: run id, pictures read DONE: 31 Dec 2026, runs 52861898698 and 52861970745 (bk, uf438b, u1014), iPhone 52861987871, all green, pictures read. The "no gym" card is drawn in test/shop/drawnGymNotFound.test.ts and has no phone picture
-- [ ] 3.4 The card docs/changes/R-1301.json, docs/system-map/features.json, the What's new line of design point 10 in PROGRESS.md. Proof: card_check.py says ok
+- [x] 3.4 The card docs/changes/R-1301.json, docs/system-map/features.json, the What's new line of design point 10 in PROGRESS.md. Proof: card_check.py says ok
 - [ ] 3.5 `land/`, then verify.md with one row for each scenario, by its exact title
 
 ## Open from build

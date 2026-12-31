@@ -152,7 +152,7 @@
   },
   "G6_proven": {
    "done": false,
-   "evidence": ""
+   "evidence": "openspec/changes/phone-small-faults-1/verify.md, graded by a fresh checker who did not build it: 26 of 27 scenarios PASS, 0 failed. Open: row 22, Play Store that opens on a real older watch (no such watch here; the row and its tap are tested, no word promises an update). quick check 52919336110 green on 147a61fed (12777 tests of the member app); phone part u1300 passed on its first try on both phones, 52911574695 (owner settings) and 52911629820 (normal), same app code; wear-build.yml 52920322335 on 147a61fed: the step with the unit tests of the widget is green. The gate stays open until MAIN accepts this limit or the row is proven"
   },
   "G7_delivered": {
    "done": false,

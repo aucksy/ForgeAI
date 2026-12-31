@@ -2,13 +2,17 @@
 
 A fresh checker who did not build it, 31 Dec 2026, on commit 15d2e737e (branch build/audit-phone-11). The code of each row and the body of its tests were read. The result lines come from the logs of the runs. The pictures named below were opened.
 
-**Count: 27 scenarios. 24 PASS, 3 NOT PROVEN, 0 failed (on 4e0c0fa03).** No wrong behaviour was found. For each NOT PROVEN row the code reads right, but the scenario itself was not seen to its end. The list at the end says what is missing.
+**Count: 27 scenarios. 26 PASS, 1 NOT PROVEN, 0 failed (rows 16 and 17 graded on 147a61fed, the other 25 on 4e0c0fa03).** No wrong behaviour was found. For the NOT PROVEN row (22) the code reads right, but the scenario itself was not seen to its end. The list at the end says what is missing.
+
+## Last rows graded on 147a61fed
+A fresh checker who did not build it, 31 Dec 2026, on commit 147a61fed (branch check/build/audit-phone-11). Only the rows named here were graded: 16 and 17. All other rows keep their grade from 4e0c0fa03. Between 4e0c0fa03 and 147a61fed no source file of the app changed (git diff): only 3 test files and papers, so those grades still hold.
+- **OWNER 52911574695** (font scale 1.3, large display) and **NORMAL 52911629820** = part u1300 on 4e0c0fa03, "PASSED on its first try" in both logs. The pictures named in the rows were opened from both phones.
 
 ## Graded again on 4e0c0fa03
 A fresh checker who did not build it, 31 Dec 2026, on commit 4e0c0fa03 (same branch). Each open row was graded again, and each PASS row whose code or scenario text changed after 15d2e737e. **Rows that were not touched keep their old run numbers.**
 - **UNIT 52910572019** = quick check on 4e0c0fa03, green: all unit tests of the member app. Each test file named with this number has a green mark in its log.
 - **WEAR 52899861462** = wear-build.yml on 86bc045a4, green, with `:forge-phone:testDebugUnitTest`. GymWidgetTest.kt fills the real widget layout with Robolectric and taps it. No file of the watch app or of forge-phone changed between 86bc045a4 and 4e0c0fa03 (git diff). The log names the test task, not each test.
-- A new phone round of part u1300 (52911574695 owner phone, 52911629820 normal phone) was not ready. No row leans on it yet.
+- The phone round of part u1300 was not ready at that time. It is used above.
 
 ## Where the older proof comes from (rows that were not graded again)
 - **QUICK** = quick check 52882822229 on 15d2e737e, green: member app 12,528 tests passed, 19 skipped, 0 failed. Each test file named below is in its log with a green mark, except where a row says something else.
@@ -57,8 +61,8 @@ Short names: Sees = test/shop/seesAlwaysThere.test.ts. Photo = test/tracker/back
 | 13 | F4b the member left the gym | Widgets.kt `gym` (the two states with no gym) | GymWidgetTest "the_member_left_the_gym_no_old_tap_stays": the same view is filled again after the member left, says "Join your gym", and both taps open the Gym tab; "the_app_was_never_opened_both_taps_open_the_app": "Open", both taps open the Gym tab (WEAR 52899861462). Limit: not tapped on a real home screen | PASS |
 | 14 | still works: a fresh reading on the gym widget | GymTap.kt `path`; Widgets.kt `gym` | GymWidgetTest "a_fresh_reading_says_how_busy_it_is_and_both_taps_open_the_camera": a reading of 29 minutes, a tap on the widget and one on "Check in" both open forgeai://scan. Exactly 30 minutes: the rule in GymTapTest (WEAR 52899861462). Limit: not tapped on a real home screen | PASS |
 | 15 | F5 the note about the two setup answers | StraightInNoteCard.tsx `open` | straightInNoteCard.test.ts (drawn): the tap goes to "Your profile", the page with both answers, the note is gone and saved as done (QUICK). Limit: not seen on a phone in these runs | PASS |
-| 16 | F5b the phone holds MettleUp back | restAlertAccess.ts `restAlertStatus`, `statusText`, the opening of the app's page; RestAlertsStatusRow.tsx | Proven: the row, drawn with a phone that says "restricted": "Your phone stops MettleUp in the background. Tap here, open "Battery" and let MettleUp run in the background.", and the tap asks for the page of the app (test/tracker/drawnSmallTruths.test.ts "the phone holds MettleUp back", UNIT 52910572019). Not proven: what the phone answers when Android really restricts the app, and that the page that opens has "Battery". Both answers are made up in the test. Needed: pictures rel-r1300-06-held-back and rel-r1300-07-battery | NOT PROVEN |
-| 17 | F5c a routine file | ShareRoutineSheet.tsx | Proven: the real sheet has the line "To open the file, the other member taps “Find a plan” in MettleUp, then “Import a routine file”.", with no limit of lines (test/tracker/drawnSmallTruths.test.ts "says where the other member opens the file", UNIT 52910572019). Not proven: that the whole line is seen with a large text size; a test cannot measure that. Needed: picture rel-r1300-05-share-sheet from the owner phone | NOT PROVEN |
+| 16 | F5b the phone holds MettleUp back | restAlertAccess.ts `restAlertStatus`, `statusText`, the opening of the app's page; RestAlertsStatusRow.tsx | On both phones Android itself was told to restrict the app: the runner sets the system switch RUN_ANY_IN_BACKGROUND to "ignore", which is Android's own background restriction, and the app asks Android (`isBackgroundRestricted`). No answer is made up. Picture rel-r1300-06-held-back: "Rest alerts: May be late — tap to fix. Your phone stops MettleUp in the background. Tap here, open "Battery" and let MettleUp run in the background." The tap opens the phone's "App info" page; picture rel-r1300-07-battery shows it with the line "App battery usage" (OWNER 52911574695, NORMAL 52911629820). The drawn test of the row stays green (drawnSmallTruths.test.ts, UNIT 52910572019). Limits: on this Android the line is named "App battery usage", not "Battery"; the page behind that line was not opened; both phones are emulators | PASS |
+| 17 | F5c a routine file | ShareRoutineSheet.tsx | Picture rel-r1300-05-share-sheet from the owner phone (font scale 1.3, large display): the whole line stands in the sheet in three lines, "To open the file, the other member taps “Find a plan” in MettleUp, then “Import a routine file”.", with no "..." and nothing cut at an edge. On the normal phone it stands in two lines, also whole (OWNER 52911574695, NORMAL 52911629820). The line has no limit of lines (drawnSmallTruths.test.ts, UNIT 52910572019). Limit: no text size above 1.3 was looked at; the largest sizes are not tested, by the owner's rule | PASS |
 
 ### A trainer's new plan name reaches the phone
 
@@ -89,10 +93,8 @@ No watch was connected in any of these runs. What Wear OS says is made up in the
 | 26 | F8 a chosen rep range | plansService.ts `sharedRoutinesOf`, `routineFileOf`; routineShare.ts `shareRoutinesAsText` | sharedRanges.test.ts: the setting is chosen, the real share runs, and the text has the range of the rule that the routine's page uses, for three choices; the plank has its own; the file keeps the routine's range. sharedRangeReal.test.ts says the same (real database, QUICK) | PASS |
 | 27 | F9 a hidden exercise | plansService.ts `hiddenKeys`; planBuilderStore.ts `withHidden`; plan/build.tsx; plan/make.tsx | In neither plan: makePlanDrawn.test.ts "is not in the plan of Make my plan ...". In no swap: the same file, "is not in the swap list of the plan, where it stood before it was hidden": the list is opened before and after the exercise is hidden, on a real database. Not in the member's own list: phase4Plans.test.ts (UNIT 52910572019). Limit: the sheet of the swap list is a stand-in that writes down the names it gets; read: the real sheet shows those names only | PASS |
 
-## What is still missing (3 rows)
+## What is still missing (1 row)
 
 | Row | Missing | What closes it |
 |---|---|---|
-| 16 | The row on a phone that Android really restricts, and "Battery" on the page behind it | Part u1300, flow uat-rel-r1300-b-share-and-battery: pictures rel-r1300-06-held-back and rel-r1300-07-battery |
-| 17 | The whole line on the share sheet with a large text size | The same flow on the owner phone: picture rel-r1300-05-share-sheet, with no "..." and nothing cut at the edge |
 | 22 | Play Store that opens on a watch | Only a real watch with an older version can show it |

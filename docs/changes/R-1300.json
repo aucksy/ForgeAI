@@ -118,8 +118,8 @@
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/phone-small-faults-2/verify.md, graded by a fresh checker who did not build it: 10 of 10 scenarios PASS. quick check 52919336110 green on 147a61fed (12777 tests of the member app); phone part u1300 passed on its first try on both phones, 52911574695 (owner settings) and 52911629820 (normal), same app code"
   },
   "G7_delivered": {
    "done": false,

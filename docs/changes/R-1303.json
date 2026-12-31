@@ -132,8 +132,8 @@
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/small-true-parts/verify.md, graded by a fresh checker who did not build it: 10 of 10 scenarios PASS. quick check 52919336110 green on 147a61fed (12777 tests of the member app); wear-build.yml 52920322335 on 147a61fed: the step with the unit tests of the widget is green"
   },
   "G7_delivered": {
    "done": false,

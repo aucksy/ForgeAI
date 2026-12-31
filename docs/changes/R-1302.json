@@ -116,8 +116,8 @@
    ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/server-fault-words/verify.md, graded by a fresh checker who did not build it: 7 of 7 scenarios PASS on 4e0c0fa03, no app source changed since. quick check 52919336110 green on 147a61fed (12777 tests of the member app)"
   },
   "G7_delivered": {
    "done": false,
