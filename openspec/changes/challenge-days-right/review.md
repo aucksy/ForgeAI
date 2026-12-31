@@ -86,3 +86,10 @@ Signs that were looked at and are not good enough (the reader agrees):
 | The newest days are missing | The same picture as a member who deletes the newest workout: exactly the case that must work at once |
 | A number of the install, sent by the app | Needs a new app version: step 2 |
 Decision (accepted by MAIN, 31 Dec 2026): no exception. The phone is the truth here, as today, and nothing gets worse than today. The member can add the missing workout again in the app, and the owner can give days by hand. So his Yes for the live step names no change of R-133.
+
+## Finds of the critic of Mobile's plan (31 Dec 2026, 14:57)
+| # | Find | What was done |
+| --- | --- | --- |
+| 1 | "Move" puts the later one on the day after, and then the winners do not see their free days in the apps of today | Right. 7 free days between them (0237, the panel, the shared cases), and one line in the form that says why |
+| 2 | A pass member with no verified number gets the number of free days from the server, because the server does not know the person yet | Stays: the server can not know it. The panel says "Every member with a gym membership", never "every member". The new app promises nothing to a person that is not known |
+| 3 | A second look within 15 seconds is skipped, also with a new workout | Right. Only the same days are skipped (D3b). Test 0037 part 15 |

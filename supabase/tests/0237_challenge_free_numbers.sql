@@ -105,9 +105,9 @@ begin
   -- The replace.
   r := public.owner_replace_challenge(own, oldc, pg_temp.t237_ch(-21, 9), seen);
   newc := (r->>'id')::uuid;
-  checks := checks + 1; fails := fails || pg_temp.t237_is('2list', pg_temp.t237_list(g), 'New one -21 9, Later one 10 23');
-  checks := checks + 1; fails := fails || pg_temp.t237_is('2answer', (r->'moved')::text || (r->'cancelled')::text, jsonb_build_array(jsonb_build_object('id', later, 'startsOn', pg_temp.t237_day(10), 'endsOn', pg_temp.t237_day(23)))::text || '[]');
-  checks := checks + 1; fails := fails || pg_temp.t237_is('2again', pg_temp.t237_swap(own, oldc, pg_temp.t237_ch(-21, 9), seen) || '/' || pg_temp.t237_list(g), 'GONE/New one -21 9, Later one 10 23');
+  checks := checks + 1; fails := fails || pg_temp.t237_is('2list', pg_temp.t237_list(g), 'New one -21 9, Later one 17 30');
+  checks := checks + 1; fails := fails || pg_temp.t237_is('2answer', (r->'moved')::text || (r->'cancelled')::text, jsonb_build_array(jsonb_build_object('id', later, 'startsOn', pg_temp.t237_day(17), 'endsOn', pg_temp.t237_day(30)))::text || '[]');
+  checks := checks + 1; fails := fails || pg_temp.t237_is('2again', pg_temp.t237_swap(own, oldc, pg_temp.t237_ch(-21, 9), seen) || '/' || pg_temp.t237_list(g), 'GONE/New one -21 9, Later one 17 30');
   -- The members: the workouts since the first day count, also the one of that day.
   checks := checks + 1; fails := fails || pg_temp.t237_is('2counts', (public.member_board('t237-asha')->'challenge'->>'title') || '/' || (public.member_board('t237-asha')->'challenge'->>'myValue') || '/' || (public.member_board('t237-bina')->'challenge'->>'myValue'), 'New one/11/4');
   -- Only who had reached the old goal reads that it was ended.

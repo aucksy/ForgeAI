@@ -88,7 +88,7 @@ export function challengeServer(server, { list = [], known = true, offerRuns = f
         else {
           const long = (Date.parse(c.endsOn) - Date.parse(c.startsOn)) / DAY;
           const plus = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-          c.startsOn = plus(upto, 1);
+          c.startsOn = plus(upto, 8);
           c.endsOn = plus(c.startsOn, long);
           upto = c.endsOn;
         }

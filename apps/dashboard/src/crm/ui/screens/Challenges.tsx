@@ -22,6 +22,7 @@ import {
   blockedWords,
   endsWords,
   isSavedAlready,
+  gapWords,
   laterChoices,
   laterWords,
   pastStartWords,
@@ -1044,6 +1045,7 @@ function ChallengeForm({
           {plan.later.length > 0 && (
             <ChipToggle label={t('The later challenge')} wrap options={laterChoices(plan.later)} value={way} onChange={(v) => setWay(v as 'move' | 'cancel')} />
           )}
+          {plan.later.length > 0 && way === 'move' && <p style={quiet}>{gapWords()}</p>}
         </div>
       )}
       {blocked && <p style={{ ...quiet, marginTop: space.md, color: color.ink, fontWeight: 700 }}>{blocked}</p>}

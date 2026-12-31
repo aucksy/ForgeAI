@@ -964,6 +964,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Move the later challenge to {days}': 'Baad wala challenge {days} rakho',
   'Cancel the later challenge': 'Baad wala challenge cancel karo',
   'Move the later challenges': 'Baad wale challenges aage badhao',
+  'Members see the result of a challenge in the app for {n} days. So the next one starts after that.':
+    'Members ko challenge ka result app mein {n} din dikhta hai. Isliye agla challenge uske baad shuru hoga.',
   'Cancel the later challenges': 'Baad wale challenges cancel karo',
   '“{title}” now runs {days}.': '“{title}” ab {days} chalega.',
   '“{title}” is on. “{old}” has ended.': '“{title}” chalu hai. “{old}” khatam ho gaya.',

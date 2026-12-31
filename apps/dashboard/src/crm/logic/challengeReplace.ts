@@ -72,6 +72,10 @@ export interface ReplacePlan {
   finished: Challenge | null;
 }
 
+/** A moved challenge starts after so many free days: the members' app shows a finished challenge for 7 days, and only while no
+ * other one runs. The server moves them the same way (0237). */
+export const RESULT_DAYS = 7;
+
 const shares = (a: { startsOn: DateISO; endsOn: DateISO }, from: DateISO, to: DateISO) => a.startsOn <= to && a.endsOn >= from;
 
 /** What stands in the way of this new challenge. PURE. */
@@ -90,7 +94,7 @@ export function replacePlan(list: readonly Challenge[], p: Pick<ChallengePayload
   for (const c of coming) {
     // Shares a day with the new one, or with one that was moved before it (those stand from its last day on to `upto`).
     if (!shares(c, p.startsOn, upto)) continue;
-    const startsOn = addDays(upto, 1);
+    const startsOn = addDays(upto, 1 + RESULT_DAYS);
     const endsOn = addDays(startsOn, diffDays(c.startsOn, c.endsOn));
     later.push({ c, startsOn, endsOn });
     upto = endsOn;
@@ -153,7 +157,7 @@ export function laterWords(later: readonly LaterMove[]): string[] {
   return later.map((m) => t('“{title}” ({days}) is on some of the same days.', { title: m.c.title, days: fromTo(m.c.startsOn, m.c.endsOn) }));
 }
 
-/** The two choices for the later ones: "Move the later challenge to 30 Jan to 12 Feb" / "Cancel the later challenge". PURE. */
+/** The two choices for the later ones: "Move the later challenge to 6 Feb to 19 Feb" / "Cancel the later challenge". PURE. */
 export function laterChoices(later: readonly LaterMove[]): { value: 'move' | 'cancel'; label: string }[] {
   const [one] = later;
   if (later.length === 1 && one) {
@@ -167,6 +171,9 @@ export function laterChoices(later: readonly LaterMove[]): { value: 'move' | 'ca
     { value: 'cancel', label: t('Cancel the later challenges') },
   ];
 }
+
+/** Under "Move": why the moved one does not start on the next day. PURE. */
+export const gapWords = (): string => t('Members see the result of a challenge in the app for {n} days. So the next one starts after that.', { n: RESULT_DAYS });
 
 /** With more than one later challenge, where each would go. PURE. */
 export function movedWords(later: readonly Pick<LaterMove, 'c' | 'startsOn' | 'endsOn'>[]): string[] {

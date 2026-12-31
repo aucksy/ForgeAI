@@ -25,7 +25,7 @@ Read in the code of main 361041447, 31 Dec 2026. No live database was read by th
 
 9. **You type the numbers you want.** Free days from 0 to 365. Workouts from 1 to 3 for each day of the challenge (31 days: 93). Length from 7 to 31 days, as today. More than 30 free days: the panel asks one time, with the number in words.
 10. **A challenge can start up to 21 days back.** The panel says: "Workouts since 30 December count."
-11. **"Replace this challenge" is one step.** The running challenge ends and the new one starts at the same moment. Before that you see how many members take part, how many already reached the old goal, and that they do not get the old free days. When a later challenge is in the way (22 January to 4 February), you pick: move it to the day after the new one, or cancel it.
+11. **"Replace this challenge" is one step.** The running challenge ends and the new one starts at the same moment. Before that you see how many members take part, how many already reached the old goal, and that they do not get the old free days. When a later challenge is in the way (22 January to 4 February), you pick: move it (it then starts 7 free days after the new one ends, because the app shows a finished challenge for 7 days, and only while no other one runs), or cancel it.
 
 **Your words for this part (31 Dec 2026, 12:13):** "What I want is that once we update the admin panel and the app to allow any number of free days with any number of workouts, any number of months, then we will consider the workouts of these guys who were enrolled for this challenge that was sent in the WhatsApp group."
 

@@ -1,14 +1,15 @@
 {
-  "about": "F673 (D20): which later challenges move when a new one is saved, and to which days. Read by supabase/tests/0237_challenge_free_numbers.sql and apps/dashboard/test/crm/challengeReplace.test.ts. Days are counted from today (0). A new one: [first, last]. Later ones: [first, last], in any order. moved: the new days of each later one, null = it stays.",
+  "about": "F673 (D20): which later challenges move when a new one is saved, and to which days. Read by supabase/tests/0237_challenge_free_numbers.sql and apps/dashboard/test/crm/challengeReplace.test.ts. Days are counted from today (0). A moved one starts after 7 free days. A new one: [first, last]. Later ones: [first, last], in any order. moved: the new days of each later one, null = it stays.",
   "cases": [
     { "name": "nothing later", "new": [0, 13], "later": [], "moved": [] },
     { "name": "the later one is free", "new": [0, 13], "later": [[14, 27]], "moved": [null] },
-    { "name": "one shared day", "new": [0, 13], "later": [[13, 26]], "moved": [[14, 27]] },
-    { "name": "the case of 30 December on 5 January", "new": [-6, 24], "later": [[17, 30]], "moved": [[25, 38]] },
-    { "name": "a moved one pushes the next one", "new": [0, 20], "later": [[15, 21], [22, 28]], "moved": [[21, 27], [28, 34]] },
-    { "name": "a moved one stops before a free one", "new": [0, 20], "later": [[15, 21], [40, 46]], "moved": [[21, 27], null] },
-    { "name": "two in the way, given in the other order", "new": [0, 30], "later": [[20, 26], [10, 16]], "moved": [[38, 44], [31, 37]] },
-    { "name": "the new one starts after an earlier later one", "new": [20, 30], "later": [[5, 11], [25, 31]], "moved": [null, [31, 37]] },
-    { "name": "far ahead", "new": [0, 30], "later": [[30, 60], [61, 91]], "moved": [[31, 61], [62, 92]] }
+    { "name": "one shared day", "new": [0, 13], "later": [[13, 26]], "moved": [[21, 34]] },
+    { "name": "the case of 30 December on 5 January", "new": [-6, 24], "later": [[17, 30]], "moved": [[32, 45]] },
+    { "name": "a moved one pushes the next one", "new": [0, 20], "later": [[15, 21], [22, 28]], "moved": [[28, 34], [42, 48]] },
+    { "name": "a moved one stops before a free one", "new": [0, 20], "later": [[15, 21], [40, 46]], "moved": [[28, 34], null] },
+    { "name": "a moved one reaches a far one", "new": [0, 20], "later": [[15, 28], [40, 46]], "moved": [[28, 41], [49, 55]] },
+    { "name": "two in the way, given in the other order", "new": [0, 30], "later": [[20, 26], [10, 16]], "moved": [[52, 58], [38, 44]] },
+    { "name": "the new one starts after an earlier later one", "new": [20, 30], "later": [[5, 11], [25, 31]], "moved": [null, [38, 44]] },
+    { "name": "far ahead", "new": [0, 30], "later": [[30, 60], [61, 91]], "moved": [[38, 68], [76, 106]] }
   ]
 }

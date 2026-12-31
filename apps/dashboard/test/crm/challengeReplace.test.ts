@@ -110,10 +110,10 @@ describe('the words before a replace', () => {
     const feb = make('February', 'upcoming', 17, 30);
     const one = replacePlan([old, feb], fresh(-6, 24)).later;
     expect(laterWords(one)).toEqual(['“February” (22 Jan to 4 Feb) is on some of the same days.']);
-    expect(laterChoices(one).map((c) => c.label)).toEqual(['Move the later challenge to 30 Jan to 12 Feb', 'Cancel the later challenge']);
+    expect(laterChoices(one).map((c) => c.label)).toEqual(['Move the later challenge to 6 Feb to 19 Feb', 'Cancel the later challenge']);
     const two = replacePlan([old, feb, make('March', 'upcoming', 31, 44)], fresh(-6, 24)).later;
     expect(laterChoices(two).map((c) => c.label)).toEqual(['Move the later challenges', 'Cancel the later challenges']);
-    expect(replacedToast(fresh(-6, 24), { old, later: one }, 'move')).toBe('“January challenge” is on. “December” has ended. “February” now runs 30 Jan to 12 Feb.');
+    expect(replacedToast(fresh(-6, 24), { old, later: one }, 'move')).toBe('“January challenge” is on. “December” has ended. “February” now runs 6 Feb to 19 Feb.');
     expect(replacedToast(fresh(-6, 24), { old: null, later: one }, 'cancel')).toBe('Challenge saved. Members see it in the MettleUp app within 10 minutes. “February” is cancelled.');
   });
 

@@ -64,6 +64,10 @@ The count of a member SHALL NOT go down because a new install took over the entr
 - WHEN a member deletes a workout of today
 - THEN the count goes down by one
 
+#### Scenario: a workout finished some seconds after the app opened
+- WHEN the app sends the days, and the member taps Finish 10 seconds later
+- THEN the workout is in the challenge and the leaderboard at once; only the same days sent again within 15 seconds are skipped
+
 #### Scenario: a workout moved to another day
 - WHEN a member changes the day of a workout from Monday to Tuesday on the same phone
 - THEN it counts one time
@@ -292,7 +296,11 @@ The owner SHALL be able to end the running challenge and start a new one in one 
 
 #### Scenario: replaced with a later one in the way
 - WHEN the new one runs until 29 January, a later one is 22 January to 4 February, and the owner keeps "Move the later challenge"
-- THEN the old one is ended, the new one runs, and the later one is 30 January to 12 February
+- THEN the old one is ended, the new one runs, and the later one is 6 February to 19 February, and the form says why it does not start on 30 January
+
+#### Scenario: the winners still see their free days before the moved one starts
+- WHEN the new one ended on 29 January and the later one was moved
+- THEN no other challenge runs from 30 January to 5 February, so the app shows the finished one and its free days on those 7 days
 
 #### Scenario: the later one is cancelled
 - WHEN the owner picks "Cancel the later challenge"

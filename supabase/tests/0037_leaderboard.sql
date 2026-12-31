@@ -54,7 +54,7 @@ create or replace function pg_temp.t37_ch(p_off int, p_days int, p_extra jsonb d
     'prizeDays', 7) || p_extra
 $$;
 
--- Push as a phone would, a while after its last push (the server ignores a repeat within 15 seconds).
+-- Push as a phone would, a while after its last push (the server ignores the same days again within 15 seconds; 0236).
 create or replace function pg_temp.t37_push(p_key text, p_days jsonb, p_show boolean) returns jsonb
   language plpgsql as $$
 begin
@@ -494,10 +494,14 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('14off', public._board_name('Rahul Sharma', false), 'A member');
   checks := checks + 1; fails := fails || pg_temp.t37_is('14null', public._board_name(null, true) || '/' || public._board_name('Rahul Sharma', null), 'A member/A member');
 
-  -- 15. A push that changes nothing within 15 seconds is ignored; a new name switch is not (gym B, Zoya).
+  -- 15. The same days again within 15 seconds are ignored (the 3 here was put in by hand and stays); other days or a new name switch
+  -- are not (gym B, Zoya; F673: the first text ignored other days too).
   perform pg_temp.t37_push(kzoya, jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 1, 'kg', 10)), false);
-  checks := checks + 1; fails := fails || pg_temp.t37_is('15again', public.member_board_push(kzoya, jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 2, 'kg', 20)), false)::text, '{"ok": true}');
-  checks := checks + 1; fails := fails || pg_temp.t37_is('15ignored', (select workouts::text from public.gym_member_days where member_id = mz and day = td), '1');
+  update public.gym_member_days set workouts = 3 where member_id = mz and day = td;
+  checks := checks + 1; fails := fails || pg_temp.t37_is('15again', public.member_board_push(kzoya, jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 1, 'kg', 10)), false)::text, '{"ok": true}');
+  checks := checks + 1; fails := fails || pg_temp.t37_is('15ignored', (select workouts::text from public.gym_member_days where member_id = mz and day = td), '3');
+  perform public.member_board_push(kzoya, jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 2, 'kg', 20)), false);
+  checks := checks + 1; fails := fails || pg_temp.t37_is('15other', (select workouts::text from public.gym_member_days where member_id = mz and day = td), '2');
   r := public.member_board_push(kzoya, jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 2, 'kg', 20)), true);
   checks := checks + 1; fails := fails || pg_temp.t37_is('15switch', (r->>'ok') || '/'
     || (select workouts::text from public.gym_member_days where member_id = mz and day = td) || '/' || (select show_name::text from public.gym_member_board where member_id = mz), 'true/2/true');

@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, expectFitsPhone, expectNothingPastScreen, secondPhone, see, signIn } from './support.mjs';
+import { DESK, addDeskPerson, expectFitsPhone, expectNothingPastScreen, secondPhone, see, setClock, signIn } from './support.mjs';
 import { challenge, challengeServer, wait, winner } from './challenge.seed.mjs';
 import { calmGym, day, show } from './today-calm.seed.mjs';
 
@@ -72,13 +72,14 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
   await form.getByLabel('How many days').fill('31');
   await form.getByLabel(FREE).fill('7');
   await expect(box).toContainText('“November challenge” (30 Oct to 12 Nov) is on some of the same days.');
-  await expect(button(box, 'Move the later challenge to 5 Nov to 18 Nov')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(box, 'Move the later challenge to 12 Nov to 25 Nov')).toHaveAttribute('aria-pressed', 'true');
+  await expect(box).toContainText('Members see the result of a challenge in the app for 7 days. So the next one starts after that.');
   await expect(form).toContainText('It runs from 5 Oct to 4 Nov 2026. Members log 12 workouts in the MettleUp app within 31 days. Every member with a gym membership who reaches the goal wins 7 free days. You check each winner before the days are added.');
   await shot(page, 'form-top-phone-dark', form.getByLabel('Goal (number of workouts)'));
   await shot(page, 'form-phone-dark', box);
 
   await button(form, 'Replace challenge').click();
-  await see(said(page, '“12 workouts, 7 free days” is on. “October challenge” has ended. “November challenge” now runs 5 Nov to 18 Nov.'), { timeout: 15_000 });
+  await see(said(page, '“12 workouts, 7 free days” is on. “October challenge” has ended. “November challenge” now runs 12 Nov to 25 Nov.'), { timeout: 15_000 });
   await expect(form).toHaveCount(0);
   expect(st.replaced).toHaveLength(1);
   expect(st.replaced[0]).toMatchObject({
@@ -88,7 +89,7 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
   });
   expect(st.replaced[0].p_challenge.id).toBeUndefined();
   await see(main(page).getByRole('heading', { name: '12 workouts, 7 free days' }));
-  await expect(main(page)).toContainText('5 Nov to 18 Nov 2026');
+  await expect(main(page)).toContainText('12 Nov to 25 Nov 2026');
   await expect(button(main(page), 'Replace this challenge')).toHaveCount(1);
   await shot(page, 'done-phone-dark', main(page).getByRole('heading', { name: '12 workouts, 7 free days' }));
 });
@@ -100,6 +101,7 @@ test('"Cancel the later challenge" cancels only the later one; a refusal changes
   await form.getByLabel('How many days').fill('31');
   await button(form, 'Cancel the later challenge').click();
   await expect(button(form, 'Cancel the later challenge')).toHaveAttribute('aria-pressed', 'true');
+  await expect(form).not.toContainText('So the next one starts after that.');
   await shot(page, 'form-computer', form.getByTestId('replace-box'));
 
   st.refuse = 'CHANGED';
@@ -146,6 +148,31 @@ test('"New challenge" while one runs offers to replace it; tomorrow is too late 
   await button(form, 'Replace “October challenge” instead').click();
   await see(said(page, '“Diwali” is on. “October challenge” has ended.'), { timeout: 15_000 });
   expect(st.saved).toEqual([]);
+});
+
+test('the promise of the gym with its real dates: 12 workouts from 30 December give 7 free days', async ({ page }) => {
+  const server = await calmGym(page, 'busy');
+  const st = challengeServer(server);
+  await setClock(page, '2026-12-31T18:00:00+05:30');
+  await show(page, PHONE);
+  await see(button(main(page), 'New challenge'), { timeout: 15_000 });
+  await button(main(page), 'New challenge').click();
+  const form = page.getByRole('dialog', { name: 'New challenge' });
+  await form.getByLabel('Name').fill('12 workouts = 7 free days');
+  await form.getByLabel('Goal (number of workouts)').fill('12');
+  await form.getByLabel('First day').fill('2026-12-30');
+  await form.getByLabel('How many days').fill('31');
+  await form.getByLabel(FREE).fill('7');
+  await expect(form).toContainText('Workouts since 30 Dec count, also those from before you made this challenge.');
+  await expect(form).toContainText(/It runs from 30 Dec( 2026)? to 29 Jan 2027\. Members log 12 workouts in the MettleUp app within 31 days\./);
+  await shot(page, 'real-numbers-phone-dark', form.getByLabel('Goal (number of workouts)'));
+  // The same form on a taller screen: every field in one picture.
+  await page.setViewportSize({ width: 360, height: 1240 });
+  await shot(page, 'real-numbers-whole-dark', form.getByLabel('Goal (number of workouts)'));
+  await button(form, 'Start challenge').click();
+  await expect.poll(() => st.saved.length, { timeout: 15_000 }).toBe(1);
+  expect(st.saved[0]).toMatchObject({ title: '12 workouts = 7 free days', measure: 'workouts', goal: 12, startsOn: '2026-12-30', endsOn: '2027-01-29', prizeDays: 7 });
+  await expect(form).toHaveCount(0);
 });
 
 test('the numbers: 45 is asked in words and "Cancel" saves nothing; 366 days and 22 workouts in 7 days are refused', async ({ page }) => {

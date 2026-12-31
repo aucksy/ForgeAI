@@ -144,17 +144,18 @@ begin
     for x in select * from public.gym_challenges c
               where c.gym_id = g and c.cancelled_at is null and c.starts_on > today
               order by c.starts_on, c.created_at, c.id for update loop
-      -- Shares a day with the new one, or with one that was moved before it (those stand from en + 1 to upto).
+      -- Shares a day with the new one, or with one that was moved before it (those stand up to upto). A moved one starts after 7 free
+      -- days: the app shows a finished challenge for 7 days, and only while no other one runs (0037's member_board).
       if not (x.starts_on <= upto and x.ends_on >= s) then continue; end if;
       seen := seen || jsonb_build_object('id', x.id::text, 'startsOn', to_char(x.starts_on, 'YYYY-MM-DD'), 'endsOn', to_char(x.ends_on, 'YYYY-MM-DD'));
       if way = 'cancel' then
         update public.gym_challenges set cancelled_at = now() where id = x.id;
         gone := gone || to_jsonb(x.id::text);
       else
-        update public.gym_challenges set starts_on = upto + 1, ends_on = upto + 1 + (x.ends_on - x.starts_on) where id = x.id;
-        moved := moved || jsonb_build_object('id', x.id::text, 'startsOn', to_char(upto + 1, 'YYYY-MM-DD'),
-                                             'endsOn', to_char(upto + 1 + (x.ends_on - x.starts_on), 'YYYY-MM-DD'));
-        upto := upto + 1 + (x.ends_on - x.starts_on);
+        update public.gym_challenges set starts_on = upto + 8, ends_on = upto + 8 + (x.ends_on - x.starts_on) where id = x.id;
+        moved := moved || jsonb_build_object('id', x.id::text, 'startsOn', to_char(upto + 8, 'YYYY-MM-DD'),
+                                             'endsOn', to_char(upto + 8 + (x.ends_on - x.starts_on), 'YYYY-MM-DD'));
+        upto := upto + 8 + (x.ends_on - x.starts_on);
       end if;
     end loop;
     if (select coalesce(jsonb_agg(jsonb_build_object('id', v->>'id', 'startsOn', v->>'startsOn', 'endsOn', v->>'endsOn') order by v->>'id'), '[]'::jsonb)

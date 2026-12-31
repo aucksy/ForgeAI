@@ -8,7 +8,8 @@
 -- 2. NEVER TWO TIMES (D2). Before the days go on a plan: did another line of this challenge give them to this person already?
 -- 3. A NEW PHONE KEEPS THE COUNT (D3, D4). At a new install, or when two entries become one, the numbers of the old phone are kept
 --    beside each day. A day is then never lower than its kept number, until the phone sends that day with as many workouts. All
---    other days follow the phone, as before: a deleted workout leaves at once. And the look on the day after a challenge of 31 days
+--    other days follow the phone, as before: a deleted workout leaves at once. A second look within 15 seconds is skipped only when it
+--    brings the same days. And the look on the day after a challenge of 31 days
 --    (it wiped the first day) deletes nothing.
 -- 4. THE WINNERS ARE FIXED AT 12 NOON of the next day, India time (D5). A phone that was offline sends its workouts before that.
 -- 5. PASS MEMBERS (D6) take part, but the app never names free days to them, and no message goes out.
@@ -43,6 +44,7 @@ alter table public.gym_challenges add column if not exists told_at timestamptz;
 alter table public.gym_challenge_hits add column if not exists active_days int;
 alter table public.gym_member_days add column if not exists kept_workouts int;
 alter table public.gym_member_days add column if not exists kept_kg numeric;
+alter table public.gym_member_board add column if not exists sent text;
 alter table public.gym_challenge_hits drop constraint if exists gym_challenge_hits_reward_reason_check;
 alter table public.gym_challenge_hits add constraint gym_challenge_hits_reward_reason_check
   check (reward_reason is null or reward_reason in ('no_plan', 'no_match', 'left', 'skipped', 'same_person', 'by_hand'));
@@ -242,16 +244,17 @@ declare
   m public.gym_members := public._member(p_key);
   today date := (now() at time zone 'Asia/Kolkata')::date;
   b public.gym_member_board;
-  e jsonb; dt date; w numeric; k numeric;
+  e jsonb; dt date; w numeric; k numeric; mark text := md5(p_days::text);
 begin
   if p_show_name is null or p_days is null then raise exception 'INVALID'; end if;
   if jsonb_typeof(p_days) is distinct from 'array' then raise exception 'INVALID'; end if;
   if jsonb_array_length(p_days) > 40 then raise exception 'INVALID'; end if;
   if exists (select 1 from public.gyms where gym_id = m.gym_id and status = 'suspended') then raise exception 'SUSPENDED'; end if;
 
-  -- Throttle: the same name switch again within 15 seconds changes nothing.
+  -- Throttle: the same days and the same name switch again within 15 seconds change nothing. Other days count at once: a member opens
+  -- the app, taps Finish 10 seconds later, and the workout is there (0037 skipped it, and the phone thought that it was sent).
   select * into b from public.gym_member_board where gym_id = m.gym_id and member_id = m.member_id;
-  if b.member_id is not null and b.show_name = p_show_name and b.updated_at > now() - interval '15 seconds' then
+  if b.member_id is not null and b.show_name = p_show_name and b.sent = mark and b.updated_at > now() - interval '15 seconds' then
     return jsonb_build_object('ok', true);
   end if;
 
@@ -295,9 +298,9 @@ begin
       kept_kg = case when had.kept_workouts > excluded.workouts then had.kept_kg end;
   end loop;
 
-  insert into public.gym_member_board(gym_id, member_id, show_name, updated_at)
-    values (m.gym_id, m.member_id, p_show_name, now())
-  on conflict (gym_id, member_id) do update set show_name = excluded.show_name, updated_at = now();
+  insert into public.gym_member_board(gym_id, member_id, show_name, updated_at, sent)
+    values (m.gym_id, m.member_id, p_show_name, now(), mark)
+  on conflict (gym_id, member_id) do update set show_name = excluded.show_name, updated_at = now(), sent = excluded.sent;
 
   perform public._board_cleanup(m.gym_id);
   return jsonb_build_object('ok', true);

@@ -90,6 +90,25 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
   await expect(line(page, 'Priya Menon')).toContainText('This is the same person as another winner, on a second phone. That person got the free days already.');
   for (const name of ['Vikram Shah', 'Priya Menon']) await expect(line(page, name).getByRole('button')).toHaveCount(0);
   await shot(page, 'list-phone-dark', line(page, 'Aditi Rao'));
+  // MAIN, 31 Dec 2026: "AI Assistant" stood on "Copy this list" in a picture. At the end of the page both round buttons are free
+  // of the page: the last thing on it ends above them.
+  await see(page.getByTestId('assistant-fab'));
+  await see(page.getByTestId('invite-fab'));
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(500);
+  const ends = await page.evaluate(() => {
+    const at = (id) => document.querySelector(`[data-testid="${id}"]`).getBoundingClientRect();
+    const page_ = document.querySelector('main');
+    const copy = [...page_.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Copy this list');
+    return {
+      corner: Math.min(at('assistant-fab').top, at('invite-fab').top),
+      last: page_.getBoundingClientRect().bottom - parseFloat(getComputedStyle(page_).paddingBottom),
+      copy: copy.getBoundingClientRect().bottom,
+    };
+  });
+  expect(ends.last, JSON.stringify(ends)).toBeLessThanOrEqual(ends.corner);
+  expect(ends.copy, JSON.stringify(ends)).toBeLessThanOrEqual(ends.corner);
+  await shot(page, 'list-end-phone-dark');
 
   await give(page, 'Aditi Rao').click();
   await expect(line(page, 'Aditi Rao')).toContainText('7 free days added. Plan now ends 12 May.', { timeout: 15_000 });
