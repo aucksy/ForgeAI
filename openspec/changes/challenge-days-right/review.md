@@ -124,3 +124,6 @@ The reader said: the owner can replace the challenge and give the days without h
 - The question comes before anything is given, "Cancel" gives nothing, the words are true in both languages (also for 1 free day), and the single Give is unchanged. The question is the box of the browser: no picture can show it; the browser test reads its words.
 - The look on a phone (360 wide): seen in the Hinglish picture of round 7; the button stands under a line, apart from the winners.
 - Small, not a blocker, for the next change (offer-keeps-count): "to each of the 3 winners" is clearer than "to all 3 winners"; the number counts everybody who waits, so it can be too high when one of them got days by hand or has no plan (nobody gets too many days); in the rare mix of both, "2 winners are done" can say one too many. That last line is older than this change.
+
+### One more point before the landing (F683, 31 Dec 21:22)
+- "Copy this list" copies the challenge, its days, its goal, and the name and result of each winner. The rest stays on the page. Tests: two unit tests and one browser test read the copied text; red on the old text, green on the new one. All other copy buttons copy one link, one code, one message or one payment ID.

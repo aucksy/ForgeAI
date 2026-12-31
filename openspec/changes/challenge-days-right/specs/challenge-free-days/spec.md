@@ -241,6 +241,18 @@ The list of winners of a workout challenge SHALL show on how many days the worko
 - WHEN the owner opens the list 100 days after the end
 - THEN it still says "12 workouts on 4 days"
 
+### Requirement: The copied list has names and results only
+"Copy this list" SHALL copy the name of the challenge, its days, its goal, and each winner's name and result. Everything else about a winner SHALL stay on the page.
+
+#### Scenario: the owner copies the list for the members' group
+- WHEN the owner taps "Copy this list" on a challenge with winners
+- THEN each line reads like "1. Aditi Rao, 12 workouts"
+- AND the text has no mobile number, no plan, and not who waits, got the days or was skipped
+
+#### Scenario: still works: the desk sees the number
+- WHEN the owner opens the list of winners
+- THEN the mobile number and the state of each winner are on the page, as before
+
 ### Requirement: The same workouts are not paid twice without a question
 The panel SHALL ask before a workout offer and a challenge with free days run at the same time.
 

@@ -155,13 +155,22 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
 
 test('Give all leaves out who got days by hand; "No" gives them; without the records nothing is given', async ({ page }) => {
   const server = await calmGym(page, 'busy');
-  const st = challengeServer(server, { list: [september([winner('reg-1', 'Aditi Rao'), winner('reg-2', 'Karan Malhotra'), winner('reg-3', 'Sneha Kulkarni')])] });
+  const st = challengeServer(server, { list: [september([winner('reg-1', 'Aditi Rao', wait, { phone: '+919829022201' }), winner('reg-2', 'Karan Malhotra'), winner('reg-3', 'Sneha Kulkarni')])] });
   byHand(server, 'reg-2');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await show(page, COMPUTER);
   await see(check(page), { timeout: 15_000 });
   const all = check(page).getByTestId('prize-give-all').and(page.getByRole('button', { name: 'Give all 3 their free days', exact: true }));
   await see(all);
   await shot(page, 'list-computer', all);
+
+  // The copied list can go to the members' group: names and results only. The number stays on the page for the desk.
+  await expect(line(page, 'Aditi Rao')).toContainText('9829022201');
+  await check(page).getByRole('button', { name: 'Copy this list', exact: true }).click();
+  await see(said(page, 'List copied. You can paste it into WhatsApp.'));
+  const copied = (await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/);
+  expect(copied.slice(-3)).toEqual(['1. Aditi Rao, 12 workouts', '2. Karan Malhotra, 12 workouts', '3. Sneha Kulkarni, 12 workouts']);
+  expect(copied.join(' ')).not.toContain('9829022201');
 
   // It asks first; "Cancel" gives nothing.
   const asked = [];

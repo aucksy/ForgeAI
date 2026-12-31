@@ -4,7 +4,8 @@
   "lane": "full",
   "family": "a gym challenge promises something that the app does not count or give: the free days, the first day, a new phone, workouts that arrive late",
   "findings": [
-    "F673"
+    "F673",
+    "F683"
   ],
   "approved_by": "\"What I want is that once we update the admin panel and the app to allow any number of free days with any number of workouts, any number of months, then we will consider the workouts of these guys who were enrolled for this challenge that was sent in the WhatsApp group.\" (owner, 31 Dec 2026, 12:13 IST, chat Needs you). This is the yes to build. The live step needs its own yes by name.",
   "status": "active",
@@ -66,7 +67,9 @@
     "supabase/tests/0237_challenge_free_numbers.sql",
     "supabase/tests/challenge-move-cases.json",
     "supabase/tests/security.sql",
-    "docs/changes/R-1430.json"
+    "docs/changes/R-1430.json",
+    "docs/system-map/journeys/F-panel-617.json",
+    "docs/OWNER-INBOX.md"
   ],
   "screens": [
     "Challenges",

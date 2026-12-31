@@ -7,7 +7,8 @@ Goes on main only when Aakash said Yes by name to this live step and MAIN gave t
 2. Is a number in the running challenge wrong? Tap “Replace this challenge”. The old one ends and the new one starts in one step.
 3. The list of winners is now final at 12 noon on the day after the last day, so workouts that arrive late still count. The owner then gets an alert and a line on Today.
 4. A member who joins again on a new phone keeps their count in a challenge. A member who comes only with a pass takes part, but gets no free days.
-5. Before you give free days to a winner, the admin app asks you if that member got days by hand already.
+5. “Copy this list” copies names and results only, so you can post the winners in your members’ group. The phone numbers stay on the page for you.
+6. Before you give free days to a winner, the admin app asks you if that member got days by hand already.
 
 ## 2. Help (deploy/panel/helpArticles.js)
 Delete the `unreleased` line of `challenge-winners-and-free-days` and `how-a-gym-challenge-counts`.

@@ -268,14 +268,14 @@ describe('words', () => {
     expect(reachedWords(challenge({ hitters: [], entrants: 0 }))).toMatch(/No member has logged a workout/);
   });
 
-  it('the winners as text to copy: name, phone when there is one, number', () => {
+  it('the winners as text to copy: names and results only, the rest stays on the page', () => {
     expect(winnersText(challenge()).split('\n')).toEqual([
       'November challenge',
       '26 Oct to 24 Nov 2026',
       'Log 16 workouts to win 7 free days',
       '',
       'Reached the goal (2):',
-      '1. Aarav Test, 9876500101, 20 workouts',
+      '1. Aarav Test, 20 workouts',
       '2. Bhavna Test, 16 workouts',
     ]);
     expect(winnersText(challenge({ hitters: [] }))).toMatch(/Nobody has reached the goal yet\.$/);
@@ -480,11 +480,11 @@ describe('F143: free days given out by themselves (0047)', () => {
     expect(pastSummary(ended([h('A', added)]))).toBe('1 reached the goal');
   });
 
-  it('the copied list carries each winner’s reward', () => {
+  it('the copied list says nothing about a winner’s plan or reward: it can go to the members’ group', () => {
     const lines = winnersText(ended([h('Asha', added), h('Bilal', noPlan)])).split('\n');
     expect(lines.slice(-2)).toEqual([
-      '1. Asha, 16 workouts. 7 free days added. Plan now ends 8 Dec.',
-      '2. Bilal, 16 workouts. Give by hand: 7 free days. No active membership.',
+      '1. Asha, 16 workouts',
+      '2. Bilal, 16 workouts',
     ]);
   });
 

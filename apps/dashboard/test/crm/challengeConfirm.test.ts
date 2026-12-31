@@ -107,9 +107,10 @@ describe('the words', () => {
     expect(pastSummary(ended([h('A', skipped)]))).toBe('1 reached the goal');
   });
 
-  it('the copied list says who is waiting or skipped', () => {
-    const lines = winnersText(ended([h('Asha', confirm), h('Bilal', skipped)])).split('\n');
-    expect(lines.slice(-2)).toEqual(['1. Asha, 16 workouts. Won 7 free days. Waiting for the owner.', '2. Bilal, 16 workouts. Skipped']);
+  it('the copied list does not say who is waiting or skipped: it can go to the members’ group', () => {
+    // Asha has a number: without one this test proved nothing.
+    const lines = winnersText(ended([{ ...h('Asha', confirm), phone: '9876500101' }, h('Bilal', skipped)])).split('\n');
+    expect(lines.slice(-2)).toEqual(['1. Asha, 16 workouts', '2. Bilal, 16 workouts']);
   });
 
   it('the refusals', () => {

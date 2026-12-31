@@ -681,14 +681,14 @@ export function prizeNote(
   return t('The free days are on each winner’s plan. Each winner got a message in the app.');
 }
 
-/** The list of winners as plain text to copy and send or print. */
+/**
+ * The list of winners as plain text for the members' group: names and results only. What is for the desk (the mobile
+ * number, the plan, who waits or was skipped, on how many days) stays on the page. PURE.
+ */
 export function winnersText(c: Challenge): string {
   const head = [`${c.title}`, `${periodWords(c)}`, `${askWords(c)}`, ''];
   if (c.hitters.length === 0) return [...head, t('Nobody has reached the goal yet.')].join('\n');
-  const lines = c.hitters.map((h, i) => {
-    const reward = rewardWords(h);
-    return `${i + 1}. ${h.name}${h.phone ? `, ${h.phone}` : ''}, ${winnerValue(c.measure, h)}${reward ? `. ${reward}` : ''}`;
-  });
+  const lines = c.hitters.map((h, i) => `${i + 1}. ${h.name}, ${valueWords(c.measure, h.value)}`);
   return [...head, t('Reached the goal ({n}):', { n: c.hitters.length }), ...lines].join('\n');
 }
 

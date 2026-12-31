@@ -557,8 +557,8 @@ export const ALL_HELP_ARTICLES = [
     title: 'Run a challenge and see the leaderboard',
     text:
       'Set a goal, and members who reach it can win free days. Only the owner can start or change a challenge. Open Challenges (on a phone, under More) and tap "Turn on". "Change" picks its goal, days or free days. ' +
-      'For your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". Members see it in the app within 10 minutes. ' +
-      'With "Visits", each day at your gym counts once. Gave the free days by hand? Tap "Mark as given". "Copy this list" copies the winners for WhatsApp. ' +
+      'For your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". Members see it within 10 minutes. ' +
+      'With "Visits", each day at your gym counts once. Gave the free days by hand? Tap "Mark as given". "Copy this list" copies names and results for WhatsApp, not phone numbers. ' +
       '"Kg lifted" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
