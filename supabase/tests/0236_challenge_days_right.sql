@@ -390,6 +390,42 @@ begin
   today4 := pg_temp.t236_best(format('select public.owner_offers(%L)', own4)); today := pg_temp.t236_best(format('select public.owner_offers(%L)', own3));
   checks := checks + 2; fails := fails || pg_temp.t236_is('7today', (public.owner_offers(own3)->>'challengeWinners') || '/' || (public.owner_offers(own4)->>'challengeWinners'), '50/12') || pg_temp.t236_grows('7slowToday', today4, today);
 
+  -- ---------------------------------------------------------------- 9. the gaps that the fresh check of 1 Jan 2027 named (a gym of its own)
+  insert into public.gyms(name, join_code, crm_version) values ('T236 Gaps', 'T236GE', 1) returning gym_id into g2;
+  insert into public.gym_owner_keys(gym_id, key_hash) values (g2, public._hash_key('t236-owner5'));
+  perform pg_temp.t236_person(g2, 'p-lv', 'Lata Vyas', '9829023621', null); perform pg_temp.t236_plan(g2, 'ms-lv', 'p-lv', td - 40, td + 10);
+  perform pg_temp.t236_person(g2, 'p-tw', 'Tina Wadia', '9829023622', null); perform pg_temp.t236_plan(g2, 'ms-tw', 'p-tw', td - 40, td + 10);
+  late := pg_temp.t236_member(g2, 't236-lv', 'Lata Vyas', null, null);
+  p1 := pg_temp.t236_member(g2, 't236-tw1', 'Tina Wadia', '+919829023622', 'p-tw');
+  p2 := pg_temp.t236_member(g2, 't236-tw2', 'Tina Wadia', '+919829023622', null);
+  insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g2, 'Gaps', 'workouts', 4, td - 20, td - 1, 7) returning id into c4;
+  -- Lata has 4 workouts and no verified number. Each of the two phones of Tina has 4 workouts, on other days.
+  insert into public.gym_member_days(gym_id, member_id, day, workouts, kg)
+    select g2, late, td - x, 1, 1 from generate_series(2, 5) x union all select g2, p1, td - x, 1, 1 from generate_series(2, 5) x union all select g2, p2, td - x, 1, 1 from generate_series(6, 9) x;
+  perform public.challenge_winners_run();
+  r := public.owner_challenges('t236-owner5')->'challenges'->0;
+  checks := checks + 1; fails := fails || pg_temp.t236_is('9twoPhones', (r->>'entrants') || '/' || (select string_agg((h->>'name') || ' ' || (h->>'value') || ' ' || (h->>'days'), ', ' order by h->>'name') from jsonb_array_elements(r->'hitters') h), '2/Lata Vyas 4 4, Tina Wadia 8 8');
+  -- Give on the line, two times, and for the other phone too: 7 days, one time.
+  perform public.owner_confirm_challenge_reward('t236-owner5', c4, h.member_id, true) from (select member_id from public.gym_challenge_hits where challenge_id = c4 and member_id in (p1, p2)) h;
+  for k in select unnest(array[p1, p2]) loop
+    begin perform public.owner_confirm_challenge_reward('t236-owner5', c4, k, true); exception when others then null; end;
+  end loop;
+  checks := checks + 1; fails := fails || pg_temp.t236_is('9twoPhonesOnce', pg_temp.t236_ends(g2, 'ms-tw'), to_char(td + 17, 'YYYY-MM-DD'));
+  -- The number is verified only after the first Give: the second Give adds the 7 days, a third one nothing.
+  perform public.owner_confirm_challenge_reward('t236-owner5', c4, late, true);
+  checks := checks + 1; fails := fails || pg_temp.t236_is('9notVerified', pg_temp.t236_line('t236-owner5', c4, late) || ' ' || pg_temp.t236_ends(g2, 'ms-lv'), 'by_hand/no_match/no_match/false ' || to_char(td + 10, 'YYYY-MM-DD'));
+  update public.gym_members set checkin_phone = '+919829023621', phone_checked_at = now() where member_id = late;
+  checks := checks + 1; fails := fails || pg_temp.t236_is('9verified', pg_temp.t236_line('t236-owner5', c4, late) || ' ' || (public.owner_offers('t236-owner5')->>'challengeWinners'), 'by_hand/no_match/ok/true 1');
+  -- It waits on the Today page for 365 days, not longer.
+  update public.gym_challenges set starts_on = td - 384, ends_on = td - 365 where id = c4; n := (public.owner_offers('t236-owner5')->>'challengeWinners')::int;
+  update public.gym_challenges set starts_on = td - 385, ends_on = td - 366 where id = c4;
+  checks := checks + 1; fails := fails || pg_temp.t236_is('9oneYear', n || '/' || (public.owner_offers('t236-owner5')->>'challengeWinners'), '1/0');
+  update public.gym_challenges set starts_on = td - 20, ends_on = td - 1 where id = c4;
+  perform public.owner_confirm_challenge_reward('t236-owner5', c4, late, true); perform public.owner_confirm_challenge_reward('t236-owner5', c4, late, true);
+  checks := checks + 1; fails := fails || pg_temp.t236_is('9verifiedGive', pg_temp.t236_line('t236-owner5', c4, late) || ' ' || pg_temp.t236_ends(g2, 'ms-lv'), 'added/-/-/false ' || to_char(td + 17, 'YYYY-MM-DD'));
+  -- Nobody waits any more: the alert is done.
+  checks := checks + 1; fails := fails || pg_temp.t236_is('9alertDone', (select count(*) || '/' || count(handled_at) from public.gym_alerts where gym_id = g2 and kind = 'challenge_winners'), '1/1');
+
   -- ---------------------------------------------------------------- 8. who may call
   checks := checks + 1; fails := fails || pg_temp.t236_is('8closed', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public' and (p.proname like '\_challenge\_%' or p.proname = 'challenge_winners_run')

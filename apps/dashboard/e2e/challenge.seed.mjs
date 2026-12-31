@@ -21,9 +21,9 @@ export const challenge = (id, title, from, to, more = {}) => ({
 export const appPeople = (n) =>
   Array.from({ length: n }, (_, i) => ({ member_id: `app-p${i + 1}`, name: `Member ${i + 1}`, phone: `+9198290222${10 + i}`, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }));
 
-/** `known` false: a server without 0236 and 0237. `offerRuns`: a workout offer of the gym runs too. */
-export function challengeServer(server, { list = [], known = true, offerRuns = false, offerPrize = null } = {}) {
-  const st = { known, list, offerRuns, offerPrize, saved: [], replaced: [], confirmed: [], marked: [], refuse: null };
+/** `known` false: a server without 0236 and 0237. `numbers` false: 0236 is there and 0237 is not yet. `offerRuns`: a workout offer of the gym runs too. */
+export function challengeServer(server, { list = [], known = true, numbers = known, offerRuns = false, offerPrize = null } = {}) {
+  const st = { known, numbers, list, offerRuns, offerPrize, saved: [], replaced: [], confirmed: [], marked: [], refuse: null };
   server.offerServer = true;
   const status = (c) => (c.cancelledAt ? 'cancelled' : c.startsOn > TODAY ? 'upcoming' : c.endsOn < TODAY && !c.settling ? 'ended' : 'running');
   const shares = (a, b) => a.startsOn <= b.endsOn && a.endsOn >= b.startsOn;
@@ -54,7 +54,8 @@ export function challengeServer(server, { list = [], known = true, offerRuns = f
       const canEdit = me().role === 'owner';
       return {
         canEdit, autoRewards: true, checkins: true, challenges: st.list.map(shown),
-        ...(st.known ? { limits: { pastDays: 21, prizeMax: 365, goalMax: 366 }, canReplace: canEdit, offerRuns: st.offerRuns } : {}),
+        ...(st.numbers ? { limits: { pastDays: 21, prizeMax: 365, goalMax: 366 }, canReplace: canEdit } : {}),
+        ...(st.known ? { offerRuns: st.offerRuns } : {}),
       };
     }
     if (fn === 'owner_board') return { canEdit: me().role === 'owner', members: 0, workouts: { top: [] }, kg: { top: [] }, hiddenMembers: [] };
@@ -65,8 +66,8 @@ export function challengeServer(server, { list = [], known = true, offerRuns = f
     if (fn === 'owner_save_challenge') {
       owner();
       const p = args.p_challenge;
-      const most = st.known ? 365 : 60;
-      if (p.prizeDays > most || p.startsOn < day(st.known ? -21 : 0)) throw new Refusal('INVALID');
+      const most = st.numbers ? 365 : 60;
+      if (p.prizeDays > most || p.startsOn < day(st.numbers ? -21 : 0)) throw new Refusal('INVALID');
       if (live().some((c) => c.id !== p.id && shares(c, p))) throw new Refusal('OVERLAP');
       const now = p.id ? st.list.find((c) => c.id === p.id) : null;
       if (p.id && !now) throw new Refusal('GONE');
@@ -75,7 +76,7 @@ export function challengeServer(server, { list = [], known = true, offerRuns = f
       else add(p);
       return { ok: true };
     }
-    if (fn === 'owner_replace_challenge' && st.known) {
+    if (fn === 'owner_replace_challenge' && st.numbers) {
       owner();
       const { p_old: oldId, p_challenge: p, p_later: later } = args;
       if (st.refuse) throw new Refusal(st.refuse);

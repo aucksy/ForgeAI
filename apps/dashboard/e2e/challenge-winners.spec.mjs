@@ -288,6 +288,23 @@ test('a server of before: Give and Skip as they were, no Replace, and the old nu
   await expect(form.getByTestId('replace-box')).toHaveCount(0);
 });
 
+test('the minutes between the two files of the live day: Give works by the new rules, the form has the old numbers, no Replace', async ({ page }) => {
+  const server = await calmGym(page, 'busy');
+  const st = challengeServer(server, { numbers: false, list: [challenge('c-run', 'October challenge', -5, 20), september([winner('reg-1', 'Aditi Rao'), winner('reg-4', 'Vikram Shah', pass)])] });
+  await show(page, PHONE);
+  await see(check(page), { timeout: 15_000 });
+  await expect(give(page, 'Vikram Shah')).toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: 'Replace this challenge' })).toHaveCount(0);
+  await main(page).getByRole('button', { name: 'New challenge', exact: true }).click();
+  const form = page.getByRole('dialog', { name: 'New challenge' });
+  await expect(form).toContainText(`From 0 to ${OLD_MAX_DAYS}. You check each winner before the days are added.`);
+  await expect(form).toContainText('Today or a later day, up to 60 days from today.');
+  await form.getByRole('button', { name: 'Not now', exact: true }).click();
+  await give(page, 'Aditi Rao').click();
+  await expect.poll(() => st.confirmed, { timeout: 15_000 }).toEqual([['app-reg-1', true]]);
+  await expect(check(page)).toHaveCount(0, { timeout: 15_000 });
+});
+
 test('Hinglish, light, on a phone', async ({ page }) => {
   const server = await calmGym(page, 'busy');
   challengeServer(server, { list: [september([winner('reg-1', 'Aditi Rao', wait, { days: 4 }), winner('reg-2', 'Karan Malhotra'), winner('reg-4', 'Vikram Shah', pass)])] });

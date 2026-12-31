@@ -156,6 +156,12 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t237_is('5sixty', (q->>'prizeDays') || '/' || (q->>'prize'), '60/60');
   q := public.member_board('t237-pass')->'challenge';
   checks := checks + 1; fails := fails || pg_temp.t237_is('5pass', (q->>'prizeDays') || '/' || (q->>'prize'), '0/0');
+  -- 100 free days are given, one time.
+  update public.gym_challenges set prize_days = 100, ends_on = td - 1 where gym_id = g returning id into newc;
+  perform public.owner_challenges(own);
+  got := (select data->>'endsOn' from public.crm_records where gym_id = g and id = 'ms-asha');
+  perform public.owner_confirm_challenge_reward(own, newc, asha, true); perform public.owner_confirm_challenge_reward(own, newc, asha, true);
+  checks := checks + 1; fails := fails || pg_temp.t237_is('5hundredGiven', (select (data->>'endsOn')::date - got::date from public.crm_records where gym_id = g and id = 'ms-asha')::text, '100');
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks; else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;
