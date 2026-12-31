@@ -716,7 +716,7 @@ function Winners({
                       >
                         {busy === h.memberId ? t('Saving…') : giveLabel(h.reward.days)}
                       </Button>
-                      <Button variant="ghost" needsInternet disabled={busy !== null} onClick={() => skip(h)} ariaLabel={`${t('Skip')}: ${h.name}`}>
+                      <Button data-testid="prize-skip" variant="ghost" needsInternet disabled={busy !== null} onClick={() => skip(h)} ariaLabel={`${t('Skip')}: ${h.name}`}>
                         {t('Skip')}
                       </Button>
                     </span>

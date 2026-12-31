@@ -132,7 +132,7 @@ test('the owner: the alert, the line on Today, and Give one by one until nobody 
     void (skipped.length === 1 ? d.dismiss() : d.accept());
   };
   page.on('dialog', answer);
-  const skip = main(page).getByRole('button', { name: 'Skip: Sneha Kulkarni', exact: true });
+  const skip = main(page).getByTestId('prize-skip').and(page.getByRole('button', { name: 'Skip: Sneha Kulkarni', exact: true }));
   await skip.click();
   await expect.poll(() => skipped).toEqual(['Skip Sneha Kulkarni? This member gets no free days for this challenge, and you cannot change it here later.']);
   expect(st.confirmed).toEqual([['app-reg-1', true]]);

@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { setLang } from '../../src/crm/lang/lang';
 import {
@@ -17,6 +17,12 @@ import type { Challenge, ChallengePayload, ChallengeStatus } from '../../src/crm
 import { addDays, diffDays } from '../../src/crm/logic/dates';
 
 const TODAY = '2027-01-05';
+// The clock stands on that day too, so no date here grows old.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(`${TODAY}T12:00:00+05:30`));
+});
+afterAll(() => vi.useRealTimers());
 const day = (n: number) => addDays(TODAY, n);
 const make = (id: string, status: ChallengeStatus, from: number, to: number, over: Partial<Challenge> = {}): Challenge => ({
   id, title: id, measure: 'workouts', goal: 12, startsOn: day(from), endsOn: day(to), prizeDays: 3, createdByName: null, createdAt: 1, cancelledAt: null,
