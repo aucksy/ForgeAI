@@ -267,6 +267,25 @@ export type FeedPersonAnswer =
       more: boolean;
     };
 
+export type FeedReportReason = 'rude' | 'photo' | 'pretend' | 'other';
+
+/** A report that the server must still hear. */
+export interface FeedReport {
+  kind: 'post' | 'person';
+  id: number;
+  reason: FeedReportReason;
+  /** When it was made (ms). */
+  at: number;
+}
+/** `gone`: the post or the person is not there any more. */
+export type FeedReportAnswer = 'saved' | 'already' | 'gone';
+
+/** One line of "Blocked people". `block` is a number of the block, never of the person. */
+export interface FeedBlocked {
+  block: number;
+  name: string;
+}
+
 /** The numbers and the chart of a gym mate's page, read from the text `sum` of their newest post (`sumFrom`). */
 export interface FeedSum {
   workouts: number;

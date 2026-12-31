@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { Linking, Share } from 'react-native';
 
+import { askConfirm } from '@/components/ui/confirmStore';
 import { shareOnce } from '@/lib/shareOnce';
 import { useUnits } from '@/lib/useUnits';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
@@ -10,12 +11,14 @@ import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { useGymShop } from '../gymStore';
 import { TERMS_URL } from '../joinTerms';
 import { requestRenew } from '../renewRequest';
+import { hideOwnPost, openOwnWorkout } from './feedEnds';
 import { turnLike } from './feedLive';
 import { useFeedNow } from './feedNow';
 import type { FeedAround, FeedPostActions } from './FeedPost';
+import { blockPerson, reportFeed } from './feedSafety';
 import { useFeedSheets } from './FeedSheets';
 import type { FeedMe } from './feedTypes';
-import type { FeedClosedAction } from './feedWords';
+import { FEED_WORDS, type FeedClosedAction } from './feedWords';
 
 /** A switch of "Gym feed settings". On the phone only: task 2.11 sends it. */
 export function setFeedMe(change: Partial<Pick<FeedMe, 'photoV' | 'likesPush'>>): void {
@@ -25,6 +28,8 @@ export function setFeedMe(change: Partial<Pick<FeedMe, 'photoV' | 'likesPush'>>)
     return { me, view: s.view?.kind === 'on' ? { ...s.view, list: { ...s.view.list, me } } : s.view };
   });
 }
+
+const W = FEED_WORDS.notHere;
 
 export function useFeedPage() {
   const router = useRouter();
@@ -69,9 +74,18 @@ export function useFeedPage() {
     }),
     [router, s.me?.person],
   );
-  // Report, block, hide and "Open my workout" get their work in tasks 2.12 and 2.13.
-  const none = (): void => undefined;
-  const sheets = useFeedSheets(around, { person: go.person, write: go.write, settings: go.settings, openMine: none, hide: none, report: none, block: none });
+  const sheets = useFeedSheets(around, {
+    person: go.person,
+    write: go.write,
+    settings: go.settings,
+    openMine: (post) => void openOwnWorkout(post, (id) => router.push({ pathname: '/session/[id]', params: { id } })).then((found) => (found ? undefined : askConfirm({ title: W.title, body: W.open, confirmLabel: FEED_WORDS.state.gotIt, notice: true }))),
+    hide: (post) =>
+      void hideOwnPost(post).then(async (found) => {
+        if (!found && (await askConfirm({ title: W.title, body: W.hide, confirmLabel: W.settings, cancelLabel: W.notNow }))) go.settings();
+      }),
+    report: (about, reason) => reportFeed(about.post ? { kind: 'post', id: about.post.id, reason } : { kind: 'person', id: about.person, reason }),
+    block: (person) => void blockPerson(person),
+  });
   const act: FeedPostActions = {
     person: go.person,
     open: (p) => router.push({ pathname: '/shop/feed/post/[id]', params: { id: String(p.id) } }),

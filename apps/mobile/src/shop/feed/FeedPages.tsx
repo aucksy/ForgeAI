@@ -1,37 +1,41 @@
 /** F153 Gym feed: the pages over the Gym tab: the ranking, a gym mate, a workout, "Gym feed settings", blocked people. */
 import { hasFeature } from '@forgeai/theme';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
-import { GlassCard, Screen } from '@/components/ui';
+import { GhostButton, GlassCard, Screen, Skeleton } from '@/components/ui';
 import { SettingsPage } from '@/components/settings/SettingsPage';
 import { todayISO } from '@/lib/date';
 import { usePageFill } from '@/components/ui/PageFill';
-import { color, space } from '@/theme/tokens';
+import { color, space, type } from '@/theme/tokens';
 import { TopButton } from '@/tracker/components/profile/FeedCard';
 import { getExerciseIdsByCatalogKey } from '@/tracker/db/exerciseInfo';
 
+import { refreshErrorText } from '../gym';
 import { GymOnly } from '../GymOnly';
 import { useGymShop } from '../gymStore';
 import { leave } from '../ShopParts';
 import { setFeedMe, useFeedPage } from './feedActs';
 import { postsOf } from './feedAnswer';
 import { FeedClosed, FeedNote } from './FeedClosed';
-import { askRanking } from './feedLive';
+import { FeedFace } from './FeedFace';
+import { askPerson, askRanking } from './feedLive';
 import { feedTab, findPost, useFeedNow } from './feedNow';
 import { FeedProfile } from './FeedProfile';
+import { readBlocked } from './feedSafety';
 import { FeedSettings, ShareRows, StopSharing } from './FeedSettings';
 import { offNoteRead, turnFeedOff, turnFeedOn } from './feedSwitch';
 import { readBody } from './feedText';
-import { FEED_WORDS } from './feedWords';
+import type { FeedBlocked } from './feedTypes';
+import { FEED_WORDS, offlineLine } from './feedWords';
 import { FeedWorkout } from './FeedWorkout';
 import type { OwnNumbers } from './ranking';
 import { RankingPage, type RankingView } from './RankingPage';
 import { readOwnNumbers } from './rankingOwn';
 import { OffWaiting, ShareSwitchCard } from './ShareSwitchCard';
-import { useFeedPull, useFeedShown, useRankingAsk } from './useFeedAsk';
+import { useFeedPull, useFeedShown, usePersonAsk, useRankingAsk } from './useFeedAsk';
 
 const idOf = (v: string | string[] | undefined): number => Number(typeof v === 'string' ? v : NaN);
 
@@ -121,24 +125,58 @@ export function FeedRankingPage() {
   );
 }
 
+/** A page that has nothing yet: it loads, or says why not. */
+function NoAnswer({ fault, onAgain }: { fault: 'offline' | 'failed' | null; onAgain: () => void }) {
+  if (!fault) return <Skeleton width="100%" height={220} />;
+  return (
+    <View style={{ paddingTop: space.xxxl }}>
+      <FeedNote title={fault === 'offline' ? FEED_WORDS.state.needsInternet : FEED_WORDS.state.failed} buttons={[{ label: FEED_WORDS.state.tryAgain, onPress: onAgain, quiet: true }]} />
+    </View>
+  );
+}
+
+const muted = { fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted } as const;
+
 export function FeedPersonPage() {
   const { now, around, act, sheets, router } = useFeedPage();
   const id = idOf(useLocalSearchParams<{ id?: string }>().id);
+  const shown = useFeedShown();
+  usePersonAsk(shown, id);
+  const { asking, again } = useFeedPull(useCallback((always: boolean) => askPerson(id, always), [id]));
+  const v = now.view;
   const a = now.persons[String(id)];
+  const { at, fault } = now.personAsks[String(id)] ?? { at: null, fault: null };
   const posts = useMemo(() => (a?.state === 'on' ? postsOf([], a) : []), [a]);
   if (a?.state !== 'on') {
+    // Closed: this person, or the feed of the reader. Never a word about why.
+    const closed = a != null || !(id > 0) || (shown && (!v || v.kind === 'off' || v.kind === 'closed'));
     return (
       <Page title={FEED_WORDS.profile.title}>
-        <Gone text={FEED_WORDS.profile.closed} back={() => leave(router, '/shop')} />
+        {closed ? (
+          <Gone text={FEED_WORDS.profile.closed} back={() => leave(router, '/shop')} />
+        ) : (
+          <NoAnswer fault={asking ? null : (fault ?? (v?.kind === 'offline' || v?.kind === 'failed' ? v.kind : null))} onAgain={again} />
+        )}
       </Page>
     );
   }
   const p = a.person;
+  const note = fault === 'offline' && at != null ? <Text style={muted}>{offlineLine(at)}</Text> : fault ? <NoteAgain onAgain={again} /> : null;
   return (
     <Page title={FEED_WORDS.profile.title} list right={<TopButton glyph="more" label={FEED_WORDS.menu.person} onPress={() => sheets.menuPerson(p.person, p.name)} testID="feed-more" />}>
-      <FeedProfile name={p.name} bio={p.line} uri={around.faceOf(p.person)} sum={a.sum} months={a.months} posts={posts} today={todayISO()} around={around} act={act} />
+      <FeedProfile name={p.name} bio={p.line} uri={around.faceOf(p.person)} sum={a.sum} months={a.months} posts={posts} today={todayISO()} around={around} act={act} note={note} pulling={asking} onPull={again} />
       {sheets.node}
     </Page>
+  );
+}
+
+/** The question had no answer; what the phone has stands under it. */
+function NoteAgain({ onAgain }: { onAgain: () => void }) {
+  return (
+    <View style={{ gap: space.md }}>
+      <Text style={muted}>{FEED_WORDS.state.failed}</Text>
+      <GhostButton label={FEED_WORDS.state.tryAgain} onPress={onAgain} testID="feed-person-again" />
+    </View>
   );
 }
 
@@ -212,11 +250,38 @@ export function FeedSettingsPage() {
   );
 }
 
-/** Names and "Unblock" come with task 2.12; until then nobody can be blocked. */
+/** Asked one time when it opens. "Unblock" asks nothing; the row goes when the server has taken the block back. */
 export function FeedBlockedPage() {
+  const [people, setPeople] = useState<readonly FeedBlocked[] | null>(null);
+  const [fault, setFault] = useState<'offline' | 'failed' | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+  const ask = useCallback(async (block: number | null) => {
+    setFault(null);
+    setBusy(block);
+    const r = await readBlocked(block);
+    setBusy(null);
+    if (r.ok) setPeople(r.data);
+    else setFault(r.why === 'offline' ? 'offline' : 'failed');
+  }, []);
+  useEffect(() => void ask(null), [ask]);
+  const words = fault ? refreshErrorText({ kind: fault === 'offline' ? 'offline' : 'timeout' }, false) : null;
   return (
     <Page title={FEED_WORDS.block.title}>
-      <Gone text={FEED_WORDS.block.none} />
+      {people?.length === 0 ? <Gone text={FEED_WORDS.block.none} /> : null}
+      {!people && !fault ? <Skeleton width="100%" height={64} /> : null}
+      {!people && words ? (
+        <View style={{ paddingTop: space.xxxl }}>
+          <FeedNote title={words} buttons={[{ label: FEED_WORDS.state.tryAgain, onPress: () => void ask(null), quiet: true }]} />
+        </View>
+      ) : null}
+      {people && words ? <Text accessibilityLiveRegion="polite" style={muted}>{words}</Text> : null}
+      {(people ?? []).map((p) => (
+        <View key={p.block} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64 }}>
+          <FeedFace name={p.name} uri={null} />
+          <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{p.name}</Text>
+          <GhostButton label={FEED_WORDS.block.unblock} accessibilityLabel={`${FEED_WORDS.block.unblock} ${p.name}`} loading={busy === p.block} disabled={busy != null} onPress={() => void ask(p.block)} testID={`feed-unblock-${p.block}`} />
+        </View>
+      ))}
     </Page>
   );
 }

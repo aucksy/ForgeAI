@@ -238,6 +238,14 @@ export const FEED_WORDS = {
     yes: 'Hide',
     no: 'Cancel',
   },
+  /** The workout of an own post is not on this phone: its title, then the two forms. */
+  notHere: {
+    title: "We can't find this workout on your phone",
+    hide: 'To take it out of the Gym feed, turn off sharing in Gym feed settings. This deletes all your posts from the feed.',
+    settings: 'Open Gym feed settings',
+    notNow: 'Not now',
+    open: 'It may be on the phone where you logged it.',
+  },
   /** The report sheet. */
   report: {
     postTitle: 'What is wrong with this post?',
@@ -253,7 +261,7 @@ export const FEED_WORDS = {
   /** The block question is `blockAsk`. */
   block: { yes: 'Block', no: 'Cancel', unblock: 'Unblock', title: 'Blocked people', none: 'You have not blocked anybody.' },
   /** A gym mate's page: the app's own Profile page. */
-  profile: { title: 'Profile', none: 'No workouts yet.', closed: 'This member is not in the feed right now.', back: 'Back to the feed' },
+  profile: { title: 'Profile', none: 'New workouts will show here.', closed: 'This member is not in the feed right now.', back: 'Back to the feed' },
   /** "Gym feed settings", the row that opens it from "What my gym can see", and the line on "Your profile". */
   settings: {
     title: 'Gym feed settings',

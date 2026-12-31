@@ -16,7 +16,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { addFeedPage, gonePost, putFeedAnswer, withLikes } from './feedAnswer';
 import { feedFaces } from './feedFaces';
-import { FEED_PAGE, type FeedAnswer, type FeedList, type FeedNotice, type FeedOnAnswer, type FeedState } from './feedTypes';
+import { FEED_PAGE, type FeedAnswer, type FeedList, type FeedNotice, type FeedOnAnswer, type FeedPersonAnswer, type FeedReport, type FeedState } from './feedTypes';
 import type { OwnNumbers, Ranking, RankPair } from './ranking';
 
 export const FEED_STORAGE_KEY = 'mettleup-gym-feed';
@@ -28,6 +28,9 @@ export const FEED_LIKES_MAX = 40;
 /** A post counts in "posted" for the 30 days of the ranking; some days more never hurt. */
 const POSTED_DAYS = 35;
 const DAY_MS = 86_400_000;
+/** The most reports that wait to be sent, and the most reported posts that the phone remembers. */
+export const FEED_REPORTS_MAX = 20;
+export const FEED_REPORTED_MAX = 200;
 
 export type FeedOp = 'put' | 'edit' | 'drop' | 'keep' | 'show';
 
@@ -79,6 +82,12 @@ export interface FeedBlob {
   posted: Record<string, FeedPosted>;
   /** Own workouts that the member keeps private, newest first. */
   kept: string[];
+  /** The post of a workout in `kept`, when the phone knew it: it never shows, also when the server has not heard of the "Hide". */
+  hiddenPosts: Record<string, number>;
+  /** Reports that wait to be sent. */
+  reports: FeedReport[];
+  /** Posts that this member reported, newest first: they never show here again. */
+  reported: number[];
   /** The `base` that the server has. */
   baseSent: string | null;
   /** The server's clock minus this phone's clock (ms). */
@@ -94,7 +103,7 @@ export interface FeedBlob {
 
 export const EMPTY_FEED: FeedBlob = {
   gymId: null, on: null, state: null, answerAt: null, list: null, count: 0, name: null, branch: null, gym: null, onAt: null, notices: [], visited: false,
-  likes: {}, outbox: [], posted: {}, kept: [], baseSent: null, clock: 0, offWaiting: false, draft: { photo: true }, rank: undefined, ownSent: null,
+  likes: {}, outbox: [], posted: {}, kept: [], hiddenPosts: {}, reports: [], reported: [], baseSent: null, clock: 0, offWaiting: false, draft: { photo: true }, rank: undefined, ownSent: null,
 };
 
 export interface FeedStore extends FeedBlob {
@@ -103,13 +112,24 @@ export interface FeedStore extends FeedBlob {
   /** Likes that the server took in this run, with the phone's clock (ms): an answer to a question from before does not have them. */
   settled: readonly { likes: Record<string, boolean>; at: number }[];
   /** The lists of the page "Ranking", only in this run of the app. `own`: the own numbers of the question. Never saved. */
-  ranking: { lists: Ranking; at: number; own: OwnNumbers | null } | null;
+  ranking: { lists: Ranking; at: number; own: OwnNumbers | null; /** When the question went out (ms). */ asked?: number } | null;
+  /**
+   * People whom the member blocked in this run: `at` null = the server has not said yes. An answer to a question from before
+   * `at` can still have them; they do not show.
+   */
+  away: readonly { person: number; at: number | null }[];
+  /** When a block was made or taken back at the server (ms): an answer to a question from before is old. */
+  changedAt: number;
+  /** When the question of the newest first answer went out (ms). */
+  askedAt: number;
+  /** The profiles of this run, by person. */
+  profiles: Readonly<Record<string, { answer: FeedPersonAnswer; at: number; asked: number }>>;
   /** Never saved. */
   epoch: number;
 }
 
 /** Never saved, and gone with each emptying. */
-const PAGE_ONLY: Pick<FeedStore, 'older' | 'settled' | 'ranking'> = { older: null, settled: [], ranking: null };
+const PAGE_ONLY: Omit<FeedStore, keyof FeedBlob | 'epoch'> = { older: null, settled: [], ranking: null, away: [], changedAt: 0, askedAt: 0, profiles: {} };
 
 // ------------------------------------------------------------------ PURE
 
@@ -208,6 +228,8 @@ export function afterLikes(s: FeedStore, sent: Readonly<Record<string, boolean>>
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const REASONS: readonly string[] = ['rude', 'photo', 'pretend', 'other'];
+const isReport = (v: unknown): v is FeedReport => isObj(v) && (v.kind === 'post' || v.kind === 'person') && typeof v.id === 'number' && REASONS.includes(String(v.reason)) && typeof v.at === 'number';
 const OPS: readonly string[] = ['put', 'edit', 'drop', 'keep', 'show'];
 const isOut = (v: unknown): v is FeedOut => isObj(v) && OPS.includes(String(v.op)) && typeof v.id === 'string' && typeof v.day === 'string' && typeof v.at === 'number';
 
@@ -238,6 +260,9 @@ export function cleanFeedBlob(raw: unknown): FeedBlob {
     outbox: Array.isArray(r.outbox) ? r.outbox.filter(isOut) : [],
     posted: record<FeedPosted>(r.posted),
     kept: Array.isArray(r.kept) ? r.kept.filter((x): x is string => typeof x === 'string') : [],
+    hiddenPosts: Object.fromEntries(Object.entries(record<unknown>(r.hiddenPosts)).filter((x): x is [string, number] => typeof x[1] === 'number')),
+    reports: Array.isArray(r.reports) ? r.reports.filter(isReport) : [],
+    reported: Array.isArray(r.reported) ? r.reported.filter((x): x is number => typeof x === 'number') : [],
     baseSent: text(r.baseSent),
     clock: n(r.clock) ?? 0,
     offWaiting: r.offWaiting === true,
@@ -249,7 +274,7 @@ export function cleanFeedBlob(raw: unknown): FeedBlob {
 
 // ------------------------------------------------------------------ the store
 
-const toBlob = ({ older: _older, settled: _settled, ranking: _ranking, epoch: _epoch, ...blob }: FeedStore): FeedBlob => blob;
+const toBlob = ({ older: _older, settled: _settled, ranking: _ranking, away: _away, changedAt: _changedAt, askedAt: _askedAt, profiles: _profiles, epoch: _epoch, ...blob }: FeedStore): FeedBlob => blob;
 
 export const useFeedStore = create<FeedStore>()(
   persist((): FeedStore => ({ ...EMPTY_FEED, ...PAGE_ONLY, epoch: 0 }), {
@@ -287,7 +312,7 @@ export async function takeAnswer(a: FeedAnswer, epoch: number, facts: AnswerFact
   const { asked } = facts;
   if (asked != null) for (const x of s.settled) if (x.at >= asked) next.list = withLikes(next.list, x.likes);
   // Off or closed: a question that is still out may not open the feed again.
-  useFeedStore.setState({ ...next, older: null, ...(a.state === 'on' ? {} : { ...PAGE_ONLY, epoch: epoch + 1 }) });
+  useFeedStore.setState({ ...next, older: null, askedAt: asked ?? 0, ...(a.state === 'on' ? {} : { ...PAGE_ONLY, epoch: epoch + 1 }) });
   if (a.state !== 'on') await feedFaces.empty();
   else {
     await feedFaces.tidy([...a.people, a.me]);

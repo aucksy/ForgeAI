@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { askFeed, askRanking, showFeed } from './feedLive';
+import { askFeed, askPerson, askRanking, showFeed } from './feedLive';
 import { feedSync } from './feedSync';
 
 /** While this page is in front: a question when it opens and when the app comes back; the likes go when it or the app closes. */
@@ -36,6 +36,24 @@ export function useRankingAsk(active: boolean, on: boolean): void {
       return () => sub.remove();
       // `on` is no value of the work: a switch turned on at this page starts it anew.
     }, [active, on]),
+  );
+}
+
+/** The same for the page of one gym mate. */
+export function usePersonAsk(active: boolean, person: number): void {
+  useFocusEffect(
+    useCallback(() => {
+      if (!active) return undefined;
+      void askPerson(person, false);
+      const sub = AppState.addEventListener('change', (to) => {
+        if (to === 'active') void askPerson(person, false);
+        else if (to === 'background') void feedSync.likesNow();
+      });
+      return () => {
+        sub.remove();
+        void feedSync.likesNow();
+      };
+    }, [active, person]),
   );
 }
 

@@ -1,4 +1,4 @@
-/** F153 Gym feed: the pop-up sheets of a post and of a person, for each page that shows posts: likers, menu, report, block, hide. */
+/** F153 Gym feed: the pop-up sheets of a post and of a person, for each page that shows posts: likers, menu, report, block. */
 import { useCallback, useMemo, useState } from 'react';
 
 import { ConfirmSheet } from '@/components/ui';
@@ -6,22 +6,23 @@ import { ConfirmSheet } from '@/components/ui';
 import { FeedLikersSheet } from './FeedLikersSheet';
 import type { FeedAround } from './FeedPost';
 import { FeedPostMenu, type FeedMenuAction } from './FeedPostMenu';
-import { FeedReportSheet, type FeedReportReason } from './FeedReportSheet';
-import type { FeedPost } from './feedTypes';
+import { FeedReportSheet } from './FeedReportSheet';
+import type { FeedPost, FeedReportAnswer, FeedReportReason } from './feedTypes';
 import { blockAsk, FEED_WORDS } from './feedWords';
 
 export interface FeedSheetActions {
   person: (person: number) => void;
+  /** Both ask their own question, once the menu slid away. */
   openMine: (post: FeedPost) => void;
   hide: (post: FeedPost) => void;
   write: () => void;
   settings: () => void;
-  report: (about: { person: number; post: FeedPost | null }, reason: FeedReportReason) => void;
+  report: (about: { person: number; post: FeedPost | null }, reason: FeedReportReason) => void | Promise<FeedReportAnswer | null>;
   block: (person: number) => void;
 }
 
 type About = { person: number; name: string; post: FeedPost | null };
-type Open = { kind: 'likers'; post: FeedPost } | ({ kind: 'menu' | 'report' | 'block' | 'hide' } & About);
+type Open = { kind: 'likers'; post: FeedPost } | ({ kind: 'menu' | 'report' | 'block' } & About);
 
 /** Let one sheet slide away before the next slides up (FeedMenu.tsx waits as long). */
 const SLIDE_MS = 260;
@@ -50,10 +51,14 @@ export function useFeedSheets(around: FeedAround, act: FeedSheetActions) {
   const own = about?.person === around.me.person;
   const pick = (a: FeedMenuAction): void => {
     if (!about) return;
-    if (a === 'report' || a === 'block' || a === 'hide') next({ kind: a, ...about });
+    const { post } = about;
+    if (a === 'report' || a === 'block') next({ kind: a, ...about });
     else if (a === 'write') then(act.write)();
     else if (a === 'settings') then(act.settings)();
-    else if (about.post) then(() => act.openMine(about.post!))();
+    else if (post) {
+      setOpen(null);
+      setTimeout(() => (a === 'hide' ? act.hide(post) : act.openMine(post)), SLIDE_MS);
+    }
   };
   const ask = blockAsk(about?.name ?? '');
   const kind = open?.kind;
@@ -69,12 +74,11 @@ export function useFeedSheets(around: FeedAround, act: FeedSheetActions) {
       <FeedReportSheet
         about={kind === 'report' ? (about?.post ? 'post' : 'person') : null}
         name={about?.name ?? ''}
-        onSend={(reason) => about && act.report({ person: about.person, post: about.post }, reason)}
+        onSend={(reason) => (about ? act.report({ person: about.person, post: about.post }, reason) : undefined)}
         onBlock={() => about && next({ kind: 'block', ...about })}
         onClose={close}
       />
       <ConfirmSheet visible={kind === 'block'} title={ask.title} body={ask.body} confirmLabel={FEED_WORDS.block.yes} cancelLabel={FEED_WORDS.block.no} destructive onConfirm={then(() => about && act.block(about.person))} onCancel={close} />
-      <ConfirmSheet visible={kind === 'hide'} title={FEED_WORDS.hide.title} body={FEED_WORDS.hide.body} confirmLabel={FEED_WORDS.hide.yes} cancelLabel={FEED_WORDS.hide.no} onConfirm={then(() => about?.post && act.hide(about.post))} onCancel={close} />
     </>
   );
   return { ...show, node };

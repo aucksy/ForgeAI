@@ -3,8 +3,8 @@
  * same order: the photo with the numbers, the line graph, the months with their workouts (owner, 28 Dec 2026: "the page
  * will look exactly the way it looks to you"). Never draw a part of it here: change the shared part. Data as props.
  */
-import { useMemo, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { usePageFill } from '@/components/ui/PageFill';
@@ -33,12 +33,16 @@ export interface FeedProfileProps {
   today: string;
   around: FeedAround;
   act: FeedPostActions;
+  /** Over the page: no internet, or a question without an answer. */
+  note?: ReactNode;
+  pulling?: boolean;
+  onPull?: () => void;
 }
 
 type Row = { id: string; dateISO: string; post: Post };
 const nothing = (): void => undefined;
 
-export function FeedProfile({ name, bio, uri, sum, months, posts, today, around, act }: FeedProfileProps) {
+export function FeedProfile({ name, bio, uri, sum, months, posts, today, around, act, note, pulling = false, onPull }: FeedProfileProps) {
   const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const [metric, setMetric] = useState<ChartMetric>(DEFAULT_METRIC);
   // The graph forgets the tapped point when its bars are a new object.
@@ -48,10 +52,12 @@ export function FeedProfile({ name, bio, uri, sum, months, posts, today, around,
     <FlatList<FeedRow<Row>>
       {...pageFill}
       data={rows}
+      refreshControl={onPull ? <RefreshControl refreshing={pulling} onRefresh={onPull} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} /> : undefined}
       keyExtractor={(r) => r.key}
       renderItem={({ item: r }) => (r.kind === 'month' ? <MonthHeading ym={r.ym} count={r.count} /> : <Card post={r.item.post} name={name} uri={uri} around={around} act={act} />)}
       ListHeaderComponent={
         <View style={{ gap: space.xl, paddingBottom: space.md }}>
+          {note}
           <ProfileHead name={name} photo={uri} workouts={numbers ? numbers.workouts : null} weeksInARow={numbers?.streak ?? 0} records={numbers?.records ?? 0} bio={bio} />
           {numbers ? (
             <HistoryChartCard
@@ -68,7 +74,8 @@ export function FeedProfile({ name, bio, uri, sum, months, posts, today, around,
               onRange={nothing}
               onRetry={nothing}
             />
-          ) : posts.length === 0 ? (
+          ) : null}
+          {posts.length === 0 ? (
             <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{FEED_WORDS.profile.none}</Text>
           ) : null}
         </View>

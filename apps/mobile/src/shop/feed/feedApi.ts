@@ -1,14 +1,14 @@
 /** F153 Gym feed: the calls to the server (design D1.4). A gym server without the feed answers `missing`: no words, no error. */
 import { GYM_READ_MS, GYM_WRITE_MS, gymCall } from '../gymApi';
-import { feedAnswerFrom, feedLikeFrom, feedMeFrom, feedSendFrom } from './feedAnswer';
-import type { FeedAnswer, FeedAsk, FeedItem, FeedMe, FeedSendAnswer } from './feedTypes';
+import { feedAnswerFrom, feedBlockFrom, feedBlockedFrom, feedLikeFrom, feedMeFrom, feedPersonFrom, feedReportFrom, feedSendFrom } from './feedAnswer';
+import type { FeedAnswer, FeedAsk, FeedBlocked, FeedItem, FeedMe, FeedPersonAnswer, FeedReport, FeedReportAnswer, FeedSendAnswer } from './feedTypes';
 import { rankingAnswerFrom, type OwnNumbers, type RankingAnswer } from './ranking';
 
 /** `offline`: no internet. `failed`: a slow server, or an answer that cannot be read. The others are the server's own words. */
-export type FeedNo = 'missing' | 'offline' | 'failed' | 'CLOSED' | 'INVALID' | 'SLOW_DOWN' | 'BAD_KEY' | 'PHOTO' | 'LINE';
+export type FeedNo = 'missing' | 'offline' | 'failed' | 'CLOSED' | 'INVALID' | 'SLOW_DOWN' | 'BAD_KEY' | 'PHOTO' | 'LINE' | 'FULL';
 export type FeedCall<T> = { ok: true; data: T } | { ok: false; why: FeedNo };
 
-const SAID: readonly FeedNo[] = ['CLOSED', 'INVALID', 'SLOW_DOWN', 'BAD_KEY', 'PHOTO', 'LINE'];
+const SAID: readonly FeedNo[] = ['CLOSED', 'INVALID', 'SLOW_DOWN', 'BAD_KEY', 'PHOTO', 'LINE', 'FULL'];
 
 async function ask<T>(fn: string, args: Record<string, unknown>, ms: number, read: (raw: unknown) => T | null): Promise<FeedCall<T>> {
   const r = await gymCall(fn, args, ms);
@@ -26,6 +26,19 @@ async function ask<T>(fn: string, args: Record<string, unknown>, ms: number, rea
 export type FeedQuestion = FeedAsk & { own?: OwnNumbers; mine?: true };
 
 export const apiFeed = (key: string, q: FeedQuestion): Promise<FeedCall<FeedAnswer>> => ask('member_feed', { p_key: key, p_ask: q }, GYM_READ_MS, feedAnswerFrom);
+
+export const apiFeedPerson = (key: string, person: number, q: FeedAsk): Promise<FeedCall<FeedPersonAnswer>> =>
+  ask('member_feed_person', { p_key: key, p_person: person, p_ask: q }, GYM_READ_MS, feedPersonFrom);
+
+export const apiFeedReport = (key: string, r: Pick<FeedReport, 'kind' | 'id' | 'reason'>): Promise<FeedCall<FeedReportAnswer>> =>
+  ask('member_feed_report', { p_key: key, p_report: { [r.kind]: r.id, reason: r.reason } }, GYM_WRITE_MS, feedReportFrom);
+
+/** 'gone': the server does not show this person to the member any more. */
+export const apiFeedBlock = (key: string, person: number): Promise<FeedCall<FeedBlocked[] | 'gone'>> => ask('member_feed_block', { p_key: key, p_person: person }, GYM_WRITE_MS, feedBlockFrom);
+
+/** The people this member blocked; with `block` that one is taken back first. */
+export const apiFeedUnblock = (key: string, block: number | null): Promise<FeedCall<FeedBlocked[]>> =>
+  ask('member_feed_unblock', { p_key: key, p_block: block }, block == null ? GYM_READ_MS : GYM_WRITE_MS, feedBlockedFrom);
 
 export interface RankingQuestion {
   faces: FeedAsk['faces'];

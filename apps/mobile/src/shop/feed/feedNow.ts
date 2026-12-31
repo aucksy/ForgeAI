@@ -16,6 +16,8 @@ export interface FeedNow {
   me: FeedMe | null;
   /** The profiles by person. */
   persons: Readonly<Record<string, FeedPersonAnswer>>;
+  /** By person: when the profile came (ms; null = not yet), and why the newest question got no answer. */
+  personAsks: Readonly<Record<string, { at: number | null; fault: 'offline' | 'failed' | null }>>;
   /** The photos by person, as an address for an image. */
   faces: Readonly<Record<string, string>>;
   /** The member opened Feed one time: no dot on the tab. */
@@ -37,7 +39,7 @@ export interface FeedNow {
   sample: boolean;
 }
 
-export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, rankingFault: null, rankingAt: null, now: null, noShop: false, sample: false };
+export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, personAsks: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, rankingFault: null, rankingAt: null, now: null, noShop: false, sample: false };
 
 export const useFeedNow = create<FeedNow>(() => NO_FEED);
 

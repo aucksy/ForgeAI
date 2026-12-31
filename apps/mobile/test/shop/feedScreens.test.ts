@@ -475,8 +475,8 @@ describe("a gym mate's page is the app's own Profile page", () => {
     const some = page(2, { sum: null });
     expect(some.words()).not.toContain('Streak');
     expect(some.has('line-graph')).toBe(false);
-    expect(all(some)).not.toContain('No workouts yet.');
-    expect(all(page(2, { sum: null, posts: [], months: {} }))).toContain('No workouts yet.');
+    expect(all(some)).not.toContain('New workouts will show here.');
+    expect(all(page(2, { sum: null, posts: [], months: {} }))).toContain('New workouts will show here.');
   });
 });
 

@@ -54,6 +54,20 @@ export interface Ranking {
 /** `member_ranking` in each state; without sharing it says the same as `member_feed`. */
 export type RankingAnswer = { state: 'on'; ranking: Ranking } | FeedOffAnswer | FeedClosedAnswer;
 
+/** The lists without these people: the places close up, for the member too. PURE. */
+export function rankingWithout(r: Ranking, people: ReadonlySet<number>): Ranking {
+  if (people.size === 0) return r;
+  const list = (l: RankingList): RankingList => {
+    const out = l.top.filter((x) => people.has(x.person)).map((x) => x.place);
+    if (out.length === 0) return l;
+    const place = (n: number): number => n - out.filter((o) => o < n).length;
+    return { top: l.top.filter((x) => !people.has(x.person)).map((x) => ({ ...x, place: place(x.place) })), me: l.me && { ...l.me, place: place(l.me.place) }, of: l.of - out.length };
+  };
+  const known = Object.entries(r.people);
+  const left = known.filter(([, p]) => !people.has(p.person));
+  return { ...r, workouts: list(r.workouts), kg: list(r.kg), people: Object.fromEntries(left), count: Math.max(1, r.count - (known.length - left.length)) };
+}
+
 /** The own place by workouts and the people in the list, as `member_feed` gives it for the row in Feed. */
 export type RankPair = readonly [place: number, of: number];
 export { rankPairFrom };

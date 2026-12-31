@@ -102,8 +102,9 @@ vi.mock('@/components/ui', async () => {
 
 import SessionDetailScreen from '@/app/session/[id]';
 import { answerConfirm, useConfirmStore } from '@/components/ui/confirmStore';
-import { hideOwnPost, openOwnWorkout, useFeedFinish } from '@/shop/feed/feedEnds';
+import { findHiddenPosts, hideOwnPost, openOwnWorkout, useFeedFinish } from '@/shop/feed/feedEnds';
 import { FeedFinishLine } from '@/shop/feed/FeedFinishLine';
+import { seen } from '@/shop/feed/feedLive';
 import { useFeedNow } from '@/shop/feed/feedNow';
 import { forgetFeed, useFeedStore } from '@/shop/feed/feedStore';
 import { feedSync, readOwnWorkout } from '@/shop/feed/feedSync';
@@ -320,5 +321,35 @@ describe('the menu of an own post', () => {
     const opened: string[] = [];
     await openOwnWorkout(post, (id) => opened.push(id));
     expect(opened).toEqual(['w1']);
+  });
+
+  it('an answer that still has the hidden post does not bring it back; "Share" does', async () => {
+    h.own = [own('w0'), own('w1')];
+    const [post, other] = [await postOf('w1', 11), await postOf('w0', 12)];
+    withPosts([post, other]);
+    useFeedStore.setState({ answerAt: NOW });
+    const end = hideOwnPost(post);
+    await vi.waitFor(() => expect(question()).not.toBeNull());
+    await answer(true);
+    await end;
+    // The server has not heard of it: its next answer has both.
+    withPosts([post, other]);
+    const shown = (): number[] => seen(S()).list!.posts.map((p) => p.id);
+    expect([ids(), shown()]).toEqual([[11, 12], [12]]);
+    await feedSync.show('w1', TODAY);
+    expect(shown()).toEqual([11, 12]);
+  });
+
+  it('hidden before the phone knew its post: found by its content, never when a shared workout is the same', async () => {
+    h.own = [own('w0'), own('w1'), own('twin', { name: 'Push w0' })];
+    useFeedStore.setState({ kept: ['w1', 'twin'] });
+    await findHiddenPosts([await postOf('w1', 11), await postOf('w0', 12)]);
+    expect(S().hiddenPosts).toEqual({ w1: 11 });
+  });
+
+  it('the pages: Hide asks after the menu slid away; a workout that is not here says so, with the way to the settings', async () => {
+    const act = readFileSync(join(__dirname, '../../src/shop/feed/feedActs.ts'), 'utf8');
+    expect(act).toContain('void hideOwnPost(post).then(');
+    expect(act).toContain("void openOwnWorkout(post, (id) => router.push({ pathname: '/session/[id]', params: { id } }))");
   });
 });

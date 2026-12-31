@@ -32,13 +32,47 @@ type Item = NonNullable<ReturnType<typeof feedItemFrom>>;
 /** A post has no workout id: its content says which workout it is. */
 const same = (p: FeedPost, w: Item): boolean => p.day === w.day && p.name === w.name && p.minutes === w.min && p.kg === w.kg && p.body === w.ex;
 
-/** One own post leaves the open list and the older pages. */
-function takeOut(is: (p: FeedPost) => boolean): void {
-  const without = (l: FeedList | null): FeedList | null => {
-    const at = l ? l.posts.findIndex((p) => p.person === l.me.person && is(p)) : -1;
-    return l && at >= 0 ? { ...l, posts: l.posts.filter((_, i) => i !== at) } : l;
-  };
+/** The own post of this hidden workout leaves the open list and the older pages, and stays out while the workout is hidden. */
+function takeOut(id: string, is: (p: FeedPost) => boolean): void {
+  const { list, older } = S();
+  const own = [...(list?.posts ?? []), ...(older?.posts ?? [])].find((p) => p.person === list?.me.person && is(p));
+  if (!own) return;
+  noteHidden(id, own.id);
+  const without = (l: FeedList | null): FeedList | null => l && { ...l, posts: l.posts.filter((p) => p.id !== own.id) };
   useFeedStore.setState((s) => ({ list: without(s.list), older: without(s.older) }));
+}
+
+/** Only while the workout is hidden: the map never outgrows `kept`. */
+function noteHidden(id: string, post: number): void {
+  useFeedStore.setState((s) => (s.kept.includes(id) ? { hiddenPosts: { ...Object.fromEntries(Object.entries(s.hiddenPosts).filter(([k]) => s.kept.includes(k))), [id]: post } } : {}));
+}
+
+/**
+ * An answer can have the post of a workout that was hidden before the phone knew its post, while the server has not heard of
+ * the "Hide". It is found by its content, and only when no shared workout of that day is the same. Never throws.
+ */
+export async function findHiddenPosts(own: readonly FeedPost[]): Promise<void> {
+  const open = (): string[] => S().kept.filter((id) => !(id in S().hiddenPosts));
+  if (own.length === 0 || open().length === 0) return;
+  try {
+    const { readOwnWorkout } = await import('./feedSync');
+    for (const day of new Set(own.map((p) => p.day))) {
+      const rows = await getDb().getAllAsync<{ id: string }>('SELECT id FROM workout_sessions WHERE date_iso = ? ORDER BY started_at', [day]);
+      if (!rows.some((r) => open().includes(r.id))) continue;
+      const items: { id: string; item: Item | null }[] = [];
+      for (const { id } of rows) {
+        const w = await readOwnWorkout(id);
+        items.push({ id, item: w && feedItemFrom(w.post) });
+      }
+      for (const p of own) {
+        const hits = items.filter((x) => x.item && same(p, x.item));
+        const free = hits.find((x) => open().includes(x.id));
+        if (free && hits.every((x) => S().kept.includes(x.id))) noteHidden(free.id, p.id);
+      }
+    }
+  } catch (e) {
+    warn('the hidden workouts were not looked up')(e);
+  }
 }
 
 /** Kept back on the phone at once; the server hears it when it can. `post`: the post, when it is known. Never throws. */
@@ -48,12 +82,13 @@ async function hideWorkout(id: string, day: string, post?: number): Promise<void
     await feedSync.hide(id, day);
     if (!S().kept.includes(id)) return;
     if (post != null) {
-      takeOut((p) => p.id === post);
+      takeOut(id, (p) => p.id === post);
+      noteHidden(id, post);
       return;
     }
     const w = await readOwnWorkout(id);
     const item = w && feedItemFrom(w.post);
-    if (item) takeOut((p) => same(p, item));
+    if (item) takeOut(id, (p) => same(p, item));
   } catch (e) {
     warn('a workout was not hidden')(e);
   }

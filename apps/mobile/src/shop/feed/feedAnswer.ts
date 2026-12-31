@@ -10,6 +10,7 @@ import {
   FEED_PAGE,
   type FeedAnswer,
   type FeedAsk,
+  type FeedBlocked,
   type FeedClosedState,
   type FeedList,
   type FeedListRow,
@@ -21,6 +22,7 @@ import {
   type FeedPhoto,
   type FeedPost,
   type FeedPostText,
+  type FeedReportAnswer,
   type FeedSendAnswer,
   type FeedSendDone,
   type FeedSendResult,
@@ -238,6 +240,27 @@ export function feedSendFrom(raw: unknown): FeedSendAnswer | null {
   return { done, now: serverNow(r.now) };
 }
 
+/** The answer of `member_feed_report`; null when it is broken. PURE. */
+export function feedReportFrom(raw: unknown): FeedReportAnswer | null {
+  const r = answerOf(raw);
+  return (['saved', 'already', 'gone'] as const).find((k) => r?.[k] === true) ?? null;
+}
+
+/** The list of `member_feed_unblock`; null when it is broken. PURE. */
+export function feedBlockedFrom(raw: unknown): FeedBlocked[] | null {
+  const r = answerOf(raw);
+  if (!r || !Array.isArray(r.blocked)) return null;
+  return good(r.blocked, (v): FeedBlocked | null => {
+    const block = Array.isArray(v) ? idOf(v[0]) : null;
+    return block != null && Array.isArray(v) ? { block, name: str(v[1]) || 'A member' } : null;
+  });
+}
+
+/** The answer of `member_feed_block`; null when it is broken. PURE. */
+export function feedBlockFrom(raw: unknown): FeedBlocked[] | 'gone' | null {
+  return answerOf(raw)?.gone === true ? 'gone' : feedBlockedFrom(raw);
+}
+
 // ------------------------------------------------------------------ an answer goes into the list
 
 /**
@@ -303,6 +326,25 @@ export function withLikes(list: FeedList | null, likes: Readonly<Record<string, 
   if (!list || !list.posts.some((p) => String(p.id) in likes)) return list;
   const me = list.me.person;
   return { ...list, posts: list.posts.map((p) => (String(p.id) in likes ? withLike(p, me, likes[String(p.id)] === true) : p)) };
+}
+
+/** The likes of a post without these people. PURE. */
+export function likesWithout<T extends Pick<FeedPost, 'likes' | 'likers'>>(row: T, people: ReadonlySet<number>): T {
+  const likers = row.likers.filter((x) => !people.has(x));
+  return likers.length === row.likers.length ? row : { ...row, likers, likes: Math.max(likers.length, row.likes - (row.likers.length - likers.length)) };
+}
+
+/** The feed without these people (their posts, likes and names) and without these posts. The same one when there is nothing to take out. PURE. */
+export function feedWithout(list: FeedList | null, people: ReadonlySet<number>, posts: ReadonlySet<number>): FeedList | null {
+  if (!list || (people.size === 0 && posts.size === 0)) return list;
+  const known = Object.entries(list.people);
+  const left = known.filter(([, p]) => !people.has(p.person));
+  return {
+    ...list,
+    posts: list.posts.filter((p) => !people.has(p.person) && !posts.has(p.id)).map((p) => likesWithout(p, people)),
+    people: Object.fromEntries(left),
+    count: Math.max(1, list.count - (known.length - left.length)),
+  };
 }
 
 /** What stays of a post that is not there any more: its place. PURE. */
