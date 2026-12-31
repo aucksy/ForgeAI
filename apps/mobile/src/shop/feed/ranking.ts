@@ -7,8 +7,8 @@ import type { UnitSystem } from '@/lib/units';
 
 import { rankText, valueText } from '../boardWords';
 import { boardDays, type BoardDay, type BoardMeasure, type WorkoutTotal } from '../leaderboard';
-import { answerOf, good, idOf, personOf, photoOf, rankPairFrom, whole } from './feedAnswer';
-import type { FeedPerson, FeedPhoto } from './feedTypes';
+import { answerOf, feedAnswerFrom, good, idOf, personOf, photoOf, rankPairFrom, whole } from './feedAnswer';
+import type { FeedClosedAnswer, FeedOffAnswer, FeedPerson, FeedPhoto } from './feedTypes';
 
 /** The days that the ranking counts, this day too. */
 export const RANKING_DAYS = 30;
@@ -50,6 +50,9 @@ export interface Ranking {
   photos: FeedPhoto[];
   morePhotos: boolean;
 }
+
+/** `member_ranking` in each state; without sharing it says the same as `member_feed`. */
+export type RankingAnswer = { state: 'on'; ranking: Ranking } | FeedOffAnswer | FeedClosedAnswer;
 
 /** The own place by workouts and the people in the list, as `member_feed` gives it for the row in Feed. */
 export type RankPair = readonly [place: number, of: number];
@@ -103,6 +106,17 @@ export function rankingFrom(raw: unknown): Ranking | null {
     morePhotos: a.morePhotos === true,
   };
 }
+
+/** The answer of `member_ranking` in each state; null = a broken answer. */
+export function rankingAnswerFrom(raw: unknown): RankingAnswer | null {
+  const ranking = rankingFrom(raw);
+  if (ranking) return { state: 'on', ranking };
+  const shut = feedAnswerFrom(raw);
+  return shut && shut.state !== 'on' ? shut : null;
+}
+
+/** The pair of the row in Feed, from the lists of the page. null = no workout in the 30 days. */
+export const pairOf = (r: Ranking): RankPair | null => (r.workouts.me ? [r.workouts.me.place, r.workouts.of] : null);
 
 /** The row in Feed. `rank`: undefined = not known yet, null = no workout in the 30 days. */
 export function rankingRowWords(rank: RankPair | null | undefined): string {

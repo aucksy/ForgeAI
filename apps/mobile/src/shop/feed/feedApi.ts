@@ -2,7 +2,7 @@
 import { GYM_READ_MS, GYM_WRITE_MS, gymCall } from '../gymApi';
 import { feedAnswerFrom, feedLikeFrom, feedMeFrom, feedSendFrom } from './feedAnswer';
 import type { FeedAnswer, FeedAsk, FeedItem, FeedMe, FeedSendAnswer } from './feedTypes';
-import type { OwnNumbers } from './ranking';
+import { rankingAnswerFrom, type OwnNumbers, type RankingAnswer } from './ranking';
 
 /** `offline`: no internet. `failed`: a slow server, or an answer that cannot be read. The others are the server's own words. */
 export type FeedNo = 'missing' | 'offline' | 'failed' | 'CLOSED' | 'INVALID' | 'SLOW_DOWN' | 'BAD_KEY' | 'PHOTO' | 'LINE';
@@ -26,6 +26,12 @@ async function ask<T>(fn: string, args: Record<string, unknown>, ms: number, rea
 export type FeedQuestion = FeedAsk & { own?: OwnNumbers; mine?: true };
 
 export const apiFeed = (key: string, q: FeedQuestion): Promise<FeedCall<FeedAnswer>> => ask('member_feed', { p_key: key, p_ask: q }, GYM_READ_MS, feedAnswerFrom);
+
+export interface RankingQuestion {
+  faces: FeedAsk['faces'];
+  own?: OwnNumbers;
+}
+export const apiRanking = (key: string, q: RankingQuestion): Promise<FeedCall<RankingAnswer>> => ask('member_ranking', { p_key: key, p_ask: q }, GYM_READ_MS, rankingAnswerFrom);
 
 /** What the switch sends (design D1.4, `member_feed_on`). */
 export interface FeedOnSend {

@@ -14,6 +14,7 @@ import { BOARD_WORDS, kgTabLabel, rankText, valueNumber, valueText, youLine } fr
 import type { BoardMeasure } from '../leaderboard';
 import { FeedNote } from './FeedClosed';
 import { FeedFace } from './FeedFace';
+import { Again } from './FeedPart';
 import { FEED_WORDS, firstAtGym, offlineLine, sharingCount } from './feedWords';
 import { meUnderTheTen, ownLine, type OwnNumbers, type Ranking, type RankingRow } from './ranking';
 
@@ -23,7 +24,7 @@ export type RankingView =
   | { kind: 'offline' }
   | { kind: 'failed' }
   | { kind: 'own'; /** null = the phone still reads them. */ own: OwnNumbers | null }
-  | { kind: 'on'; ranking: Ranking; /** The time of the kept answer while there is no internet. */ offlineAt: number | null };
+  | { kind: 'on'; ranking: Ranking; /** The time of the kept answer while there is no internet. */ offlineAt: number | null; /** The newest question got no answer: the kept lists stay, with "Try again". */ failed?: boolean; /** Asked without the own numbers: "no place" says nothing. */ ownUnknown?: boolean };
 
 export interface RankingPageProps {
   view: RankingView;
@@ -66,6 +67,7 @@ export function RankingPage({ view, units, faceOf, onPerson, onTell, onTryAgain,
   return (
     <View testID="ranking-page" collapsable={false}>
       {view.offlineAt != null ? <Text style={{ ...quiet(), color: color.inkMuted, marginBottom: space.md }}>{offlineLine(view.offlineAt)}</Text> : null}
+      {view.failed ? <Again words={FEED_WORDS.ranking.failed} onPress={onTryAgain} testID="ranking-again" /> : null}
       <SegmentedTabs
         tabs={[
           { id: 'workouts' as const, label: BOARD_WORDS.tabWorkouts },
@@ -82,7 +84,7 @@ export function RankingPage({ view, units, faceOf, onPerson, onTell, onTryAgain,
         ))}
       </View>
       {under ? <Text style={{ ...quiet(), fontFamily: type.bodySemi, color: color.ink, marginTop: space.md, paddingHorizontal: space.sm }}>{youLine(under.place, under.value, tab, units)}</Text> : null}
-      {!list.me && list.top.length > 0 ? <Text style={{ ...quiet(), marginTop: space.md }}>{tab === 'kg' ? BOARD_WORDS.kgNotListed : BOARD_WORDS.notListed}</Text> : null}
+      {!list.me && !view.ownUnknown && list.top.length > 0 ? <Text style={{ ...quiet(), marginTop: space.md }}>{tab === 'kg' ? BOARD_WORDS.kgNotListed : BOARD_WORDS.notListed}</Text> : null}
       {r.count <= 1 && !others ? (
         <View style={{ gap: space.lg, marginTop: space.xl }}>
           <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h2, lineHeight: 30, color: color.ink }}>

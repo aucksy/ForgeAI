@@ -25,6 +25,10 @@ export interface FeedNow {
   rank: RankPair | null | undefined;
   /** The lists of the page "Ranking"; null = not read yet. */
   ranking: Ranking | null;
+  /** The newest question for the lists got no answer. */
+  rankingFault: 'offline' | 'failed' | null;
+  /** When the lists came (ms). */
+  rankingAt: number | null;
   /** The time that the screens take as now; null = the phone's clock. */
   now: number | null;
   /** Test builds only: the pictures of a gym without a shop (two tabs). Never set in a member's app. */
@@ -33,7 +37,7 @@ export interface FeedNow {
   sample: boolean;
 }
 
-export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, now: null, noShop: false, sample: false };
+export const NO_FEED: FeedNow = { view: null, me: null, persons: {}, faces: {}, visited: false, challenge: null, rank: undefined, ranking: null, rankingFault: null, rankingAt: null, now: null, noShop: false, sample: false };
 
 export const useFeedNow = create<FeedNow>(() => NO_FEED);
 

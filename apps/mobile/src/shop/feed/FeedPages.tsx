@@ -2,13 +2,14 @@
 import { hasFeature } from '@forgeai/theme';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { SettingsPage } from '@/components/settings/SettingsPage';
 import { Screen } from '@/components/ui';
 import { todayISO } from '@/lib/date';
-import { space } from '@/theme/tokens';
+import { usePageFill } from '@/components/ui/PageFill';
+import { color, space } from '@/theme/tokens';
 import { TopButton } from '@/tracker/components/profile/FeedCard';
 import { getExerciseIdsByCatalogKey } from '@/tracker/db/exerciseInfo';
 
@@ -18,6 +19,7 @@ import { leave } from '../ShopParts';
 import { setFeedMe, turnFeedOff, useFeedPage } from './feedActs';
 import { postsOf } from './feedAnswer';
 import { FeedClosed, FeedNote } from './FeedClosed';
+import { askRanking } from './feedLive';
 import { feedTab, findPost, useFeedNow } from './feedNow';
 import { FeedProfile } from './FeedProfile';
 import { FeedSettings } from './FeedSettings';
@@ -28,6 +30,7 @@ import type { OwnNumbers } from './ranking';
 import { RankingPage, type RankingView } from './RankingPage';
 import { readOwnNumbers } from './rankingOwn';
 import { ShareSwitchCard } from './ShareSwitchCard';
+import { useFeedPull, useFeedShown, useRankingAsk } from './useFeedAsk';
 
 const idOf = (v: string | string[] | undefined): number => Number(typeof v === 'string' ? v : NaN);
 
@@ -44,6 +47,24 @@ function Page({ title, subtitle, right, list, children }: { title?: string; subt
   );
 }
 
+/** What a page shows, with a pull. The page over it has `list`. */
+function Pulled({ pulling, onPull, children }: { pulling: boolean; onPull: () => void; children: ReactNode }) {
+  const fill = usePageFill();
+  return (
+    <ScrollView
+      style={{ flex: 1 }}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: space.xxl }}
+      onScroll={fill.onScroll}
+      scrollEventThrottle={fill.scrollEventThrottle}
+      refreshControl={<RefreshControl refreshing={pulling} onRefresh={onPull} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />}
+    >
+      {children}
+      <BubbleRoom />
+    </ScrollView>
+  );
+}
+
 /** One line in the middle of a page, for something that is gone. */
 function Gone({ text, back }: { text: string; back?: () => void }) {
   return (
@@ -57,6 +78,12 @@ function Gone({ text, back }: { text: string; back?: () => void }) {
 export function FeedRankingPage() {
   const { now, around, go, act } = useFeedPage();
   const link = useGymShop((s) => s.link);
+  const shown = useFeedShown();
+  const v = now.view;
+  // The rule of today: the ranking is in the pack of the gym. Without it nothing is asked.
+  const pack = link != null && hasFeature(link, 'challenge');
+  useRankingAsk(shown && pack, v?.kind === 'on');
+  const { asking, again } = useFeedPull(askRanking);
   const [own, setOwn] = useState<OwnNumbers | null>(null);
   useEffect(() => {
     let alive = true;
@@ -69,17 +96,25 @@ export function FeedRankingPage() {
       alive = false;
     };
   }, []);
-  const v = now.view;
-  if (!v || feedTab(v) === 'none' || !link || !hasFeature(link, 'challenge')) return <Redirect href="/shop" />;
-  // The switch, "Try again" and the pull get their work in tasks 2.9b and 2.10.
+  // Before the kept feed was read, it is not known what stands here.
+  if (shown && (!v || feedTab(v) === 'none' || !pack)) return <Redirect href="/shop" />;
+  // The switch gets its work in task 2.10.
   const none = (): void => undefined;
-  const view: RankingView = v.kind === 'on' ? (now.ranking ? { kind: 'on', ranking: now.ranking, offlineAt: v.offlineAt } : { kind: 'loading' }) : v.kind === 'off' || v.kind === 'closed' ? { kind: 'own', own } : { kind: v.kind };
+  const view = ((): RankingView => {
+    if (!shown || !v) return { kind: 'loading' };
+    if (v.kind === 'off' || v.kind === 'closed') return { kind: 'own', own };
+    if (v.kind !== 'on') return { kind: v.kind };
+    if (!now.ranking) return { kind: now.rankingFault ?? 'loading' };
+    return { kind: 'on', ranking: now.ranking, offlineAt: now.rankingFault === 'offline' ? now.rankingAt : null, failed: now.rankingFault === 'failed', ownUnknown: now.rank === undefined };
+  })();
   return (
-    <Page title={FEED_WORDS.ranking.title} subtitle={FEED_WORDS.ranking.days}>
-      <RankingPage view={view} units={around.units} faceOf={around.faceOf} onPerson={act.person} onTell={go.tell} onTryAgain={none}>
-        {v.kind === 'off' ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={none} onTerms={go.terms} /> : null}
-        {v.kind === 'closed' ? <FeedClosed state={v.state} wasOn={v.wasOn} figure={around.figure} onAction={go.closed} /> : null}
-      </RankingPage>
+    <Page title={FEED_WORDS.ranking.title} subtitle={FEED_WORDS.ranking.days} list>
+      <Pulled pulling={asking} onPull={again}>
+        <RankingPage view={view} units={around.units} faceOf={around.faceOf} onPerson={act.person} onTell={go.tell} onTryAgain={again}>
+          {v?.kind === 'off' ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={none} onTerms={go.terms} /> : null}
+          {v?.kind === 'closed' ? <FeedClosed state={v.state} wasOn={v.wasOn} figure={around.figure} onAction={go.closed} /> : null}
+        </RankingPage>
+      </Pulled>
     </Page>
   );
 }

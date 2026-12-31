@@ -147,8 +147,8 @@ function Waiting({ cards }: { cards: number }) {
   );
 }
 
-/** One quiet line with "Try again", while posts stay on the screen. */
-function Again({ words, onPress, testID }: { words: string; onPress: () => void; testID: string }) {
+/** One quiet line with "Try again", while posts (or the lists of the ranking) stay on the screen. */
+export function Again({ words, onPress, testID }: { words: string; onPress: () => void; testID: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md }}>
       <Text style={{ ...quiet(), flex: 1 }}>{words}</Text>

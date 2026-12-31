@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { askFeed, showFeed } from './feedLive';
+import { askFeed, askRanking, showFeed } from './feedLive';
 import { feedSync } from './feedSync';
 
 /** While this page is in front: a question when it opens and when the app comes back; the likes go when it or the app closes. */
@@ -24,13 +24,28 @@ export function useFeedAsk(active = true): void {
   );
 }
 
-/** A pull or "Try again": always a question. `asking` = the wheel turns. */
-export function useFeedPull(): { asking: boolean; again: () => void } {
+/** The same for the page "Ranking". `on`: Feed is open for this member; when that changes here, the lists are asked at once. */
+export function useRankingAsk(active: boolean, on: boolean): void {
+  useFocusEffect(
+    useCallback(() => {
+      if (!active) return undefined;
+      void askRanking(false);
+      const sub = AppState.addEventListener('change', (to) => {
+        if (to === 'active') void askRanking(false);
+      });
+      return () => sub.remove();
+      // `on` is no value of the work: a switch turned on at this page starts it anew.
+    }, [active, on]),
+  );
+}
+
+/** A pull or "Try again": always a question. `asking` = the wheel turns. `ask` is one of feedLive.ts. */
+export function useFeedPull(ask: (always: boolean) => Promise<void> = askFeed): { asking: boolean; again: () => void } {
   const [asking, setAsking] = useState(false);
   const again = useCallback(() => {
     setAsking(true);
-    void askFeed(true).finally(() => setAsking(false));
-  }, []);
+    void ask(true).finally(() => setAsking(false));
+  }, [ask]);
   return { asking, again };
 }
 

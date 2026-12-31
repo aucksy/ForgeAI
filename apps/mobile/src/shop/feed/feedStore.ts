@@ -17,7 +17,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { addFeedPage, gonePost, putFeedAnswer, withLikes } from './feedAnswer';
 import { feedFaces } from './feedFaces';
 import { FEED_PAGE, type FeedAnswer, type FeedList, type FeedNotice, type FeedOnAnswer, type FeedState } from './feedTypes';
-import type { OwnNumbers, RankPair } from './ranking';
+import type { OwnNumbers, Ranking, RankPair } from './ranking';
 
 export const FEED_STORAGE_KEY = 'mettleup-gym-feed';
 /** The most items that wait to be sent, and the most own workouts kept private that the phone remembers. */
@@ -102,12 +102,14 @@ export interface FeedStore extends FeedBlob {
   older: FeedList | null;
   /** Likes that the server took in this run, with the phone's clock (ms): an answer to a question from before does not have them. */
   settled: readonly { likes: Record<string, boolean>; at: number }[];
+  /** The lists of the page "Ranking", only in this run of the app. `own`: the own numbers of the question. Never saved. */
+  ranking: { lists: Ranking; at: number; own: OwnNumbers | null } | null;
   /** Never saved. */
   epoch: number;
 }
 
 /** Never saved, and gone with each emptying. */
-const PAGE_ONLY: Pick<FeedStore, 'older' | 'settled'> = { older: null, settled: [] };
+const PAGE_ONLY: Pick<FeedStore, 'older' | 'settled' | 'ranking'> = { older: null, settled: [], ranking: null };
 
 // ------------------------------------------------------------------ PURE
 
@@ -246,7 +248,7 @@ export function cleanFeedBlob(raw: unknown): FeedBlob {
 
 // ------------------------------------------------------------------ the store
 
-const toBlob = ({ older: _older, settled: _settled, epoch: _epoch, ...blob }: FeedStore): FeedBlob => blob;
+const toBlob = ({ older: _older, settled: _settled, ranking: _ranking, epoch: _epoch, ...blob }: FeedStore): FeedBlob => blob;
 
 export const useFeedStore = create<FeedStore>()(
   persist((): FeedStore => ({ ...EMPTY_FEED, ...PAGE_ONLY, epoch: 0 }), {
