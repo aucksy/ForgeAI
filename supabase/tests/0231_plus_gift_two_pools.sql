@@ -235,6 +235,9 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t231_is('7limit', (r->'pools'->0->>'most') || ' ' || (r->'pools'->1->>'most'), '500 500');
   perform public.hq_plus_life_most(500, 'owner@example.test');   -- the same number: no second line
   checks := checks + 1; fails := fails || pg_temp.t231_is('7limit log', (select string_agg(action || ' ' || detail::text, ',') from public.hq_audit where audit_id > line0), 'plus_life_limit {"to": 500, "from": 400}');
+  -- A new limit is no start of the offer: the day of the last start or stop stays (it opens check-in by location, R-1424).
+  update public.plus_life_offer set changed_at = '2026-12-29 15:05+00' where id;
+  checks := checks + 1; fails := fails || pg_temp.t231_is('7limit no start', ((public.hq_plus_life_most(450, 'owner@example.test')->>'changedAt')::timestamptz = '2026-12-29 15:05+00')::text, 'true');
   checks := checks + 1; fails := fails || pg_temp.t231_is('7limit = places', public.hq_plus_life_most(200, 'owner@example.test')->'pools'->0->>'free', '163');
   foreach i in array array[199, 0, 100001, null] loop
     e := 'no error';

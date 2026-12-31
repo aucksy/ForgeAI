@@ -22,16 +22,19 @@ test('the new app is out from the day that the offer starts, and it stays out wh
   for (const [seen, out] of cases) assert.equal(newAppOut(seen), out, JSON.stringify(seen));
 });
 
-test('the answer is one yes or no and no number; the server is asked once in 10 minutes', async () => {
+test('the answer is one yes or no and no number; the server is asked once in 10 minutes, and once a day after a yes', async () => {
   const cache = store();
   let calls = 0;
   const fetchImpl = async (url) => { calls += 1; assert.equal(url, 'https://db.test/rest/v1/rpc/hq_plus_life'); return says({ places: 200, taken: 37, on: true })(); };
   for (let i = 0; i < 3; i += 1) {
     const res = await newAppStatus(ENV, { fetchImpl, cache });
-    assert.equal(res.headers.get('Cache-Control'), 'public, max-age=600');
+    assert.equal(res.headers.get('Cache-Control'), 'public, max-age=86400');
     assert.equal(await res.text(), '{"out":true}');
   }
   assert.equal(calls, 1);
+  const no = await newAppStatus(ENV, { fetchImpl: says({ places: 200, taken: 0, on: false, changedAt: '2026-12-29T15:05:00+00:00' }), cache: store() });
+  assert.equal(no.headers.get('Cache-Control'), 'public, max-age=600');
+  assert.equal(await no.text(), '{"out":false}');
 });
 
 test('a server that is down or has no 0228: "no", and the next look is a minute later', async (t) => {
