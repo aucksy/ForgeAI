@@ -61,36 +61,53 @@ end $$;
 -- One row for each person with a workout day in the dates: the newest app member (of those with a day), and the numbers of the
 -- person. `roster_id` only when the record is sure (0223's rule). With p_member: the row of that member's person, also when
 -- p_member is the older phone; only the app members with the same number are read.
+-- `list` + `known` say the same as _challenge_sure_roster (0105's _member_roster_pick), for all members at once: asking it 1,000
+-- times took 3 seconds. The test holds the two equal.
+create index if not exists gym_members_checkin_phone on public.gym_members (gym_id, (public._norm_phone(checkin_phone))) where left_at is null;
 create or replace function public._challenge_people(p_gym uuid, p_from date, p_to date, p_member uuid default null)
   returns table(member_id uuid, roster_id text, workouts numeric, kg numeric, days int)
   language sql stable security definer set search_path = public as $$
   with mine as (
     select public._norm_phone(o.checkin_phone) as ph from public.gym_members o where o.member_id = p_member
-  ), who as (
+  ), picked as (
+    select m.member_id, m.joined_at, m.roster_id, m.name, m.checkin_phone
+      from public.gym_members m where p_member is null and m.gym_id = p_gym and m.left_at is null
+    union
+    select m.member_id, m.joined_at, m.roster_id, m.name, m.checkin_phone
+      from public.gym_members m where m.member_id = p_member and m.gym_id = p_gym and m.left_at is null
+    union
+    select m.member_id, m.joined_at, m.roster_id, m.name, m.checkin_phone
+      from public.gym_members m
+     where p_member is not null and m.gym_id = p_gym and m.left_at is null and public._norm_phone(m.checkin_phone) = (select ph from mine)
+  ), who as materialized (
     select m.member_id, m.joined_at, m.roster_id as remembered, public._first_name_key(m.name) as first,
            public._norm_phone(m.checkin_phone) as ph,
            exists (select 1 from public.gym_member_days d
                     where d.gym_id = p_gym and d.member_id = m.member_id and d.day between p_from and p_to) as counts
-      from public.gym_members m
-     where m.gym_id = p_gym and m.left_at is null
-       and (p_member is null or m.member_id = p_member
-            or public._norm_phone(m.checkin_phone) = (select ph from mine))
-  ), known as materialized (
-    select w.*, case when w.ph is null then null else (public._member_roster_pick(w.member_id, p_gym, w.ph)).id end as rid
-      from who w where w.counts or p_member is not null
+      from picked m
+  ), list as materialized (
+    select r.id, public._norm_phone(r.data->>'phone') as ph, public._first_name_key(r.data->>'fullName') as first
+      from public.crm_records r
+     where p_member is null and r.gym_id = p_gym and r.kind = 'member' and not r.deleted and coalesce(r.data->>'archived', 'false') <> 'true'
+    union all
+    select r.id, public._norm_phone(r.data->>'phone'), public._first_name_key(r.data->>'fullName')
+      from public.crm_records r
+     where p_member is not null and r.gym_id = p_gym and r.kind = 'member' and not r.deleted and coalesce(r.data->>'archived', 'false') <> 'true'
+       and public._norm_phone(r.data->>'phone') = (select ph from mine)
+  ), known as (
+    -- Remembered and still on the list with this number: that one. Remembered and gone: the one with the same first name. Never
+    -- remembered: the only one on this number.
+    select w.member_id, w.joined_at, w.counts, w.first,
+           case when bool_or(l.id = w.remembered) then w.remembered
+                when w.remembered is not null then case when count(l.id) filter (where l.first = w.first) = 1 then min(l.id) filter (where l.first = w.first) end
+                when count(l.id) = 1 then min(l.id) end as rid
+      from who w left join list l on l.ph = w.ph
+     where w.counts or p_member is not null
+     group by w.member_id, w.joined_at, w.counts, w.first, w.remembered
   ), sure as materialized (
-    select k.member_id, k.joined_at, k.counts,
-           case when s.yes then k.rid end as rid,
-           case when s.yes then k.rid || E'\n' || coalesce(k.first, '') else k.member_id::text end as person
+    select k.member_id, k.joined_at, k.counts, k.rid,
+           case when k.rid is not null then k.rid || E'\n' || coalesce(k.first, '') else k.member_id::text end as person
       from known k
-      cross join lateral (
-        select k.rid is not null
-               and (k.remembered is not null
-                    or (select count(*) from public.crm_records r
-                         where r.gym_id = p_gym and r.kind = 'member' and not r.deleted
-                           and coalesce(r.data->>'archived', 'false') <> 'true'
-                           and public._norm_phone(r.data->>'phone') = k.ph) <= 1) as yes) s
-     where true
   ), asked as (
     select * from sure s where p_member is null or s.person = (select x.person from sure x where x.member_id = p_member)
   ), by_day as (
@@ -694,7 +711,8 @@ begin
             order by z.ref_id limit 20 loop
     begin
       perform public._challenge_alert_done(a.gym_id, a.ref_id::uuid);
-    exception when others then
+    exception when query_canceled or others then
+      perform public._fault('challenge_winners_run', sqlstate);
       raise warning 'alert about challenge % not looked at: %', a.ref_id, sqlerrm;
     end;
   end loop;

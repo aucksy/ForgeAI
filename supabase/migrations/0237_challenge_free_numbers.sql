@@ -37,7 +37,7 @@ declare
   st public.gym_staff := public._staff(p_key);
   today date := (now() at time zone 'Asia/Kolkata')::date;
   p jsonb := p_challenge; prev public.gym_challenges; cid uuid;
-  ttl text; ms text; gl numeric; s date; en date; pz numeric;
+  ttl text; ms text; gl numeric; s date; en date; pz numeric; reach numeric;
 begin
   if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text) > 2000 then raise exception 'INVALID'; end if;
   if exists (select 1 from jsonb_object_keys(p) x where x not in ('id', 'title', 'measure', 'goal', 'startsOn', 'endsOn', 'prizeDays')) then
@@ -67,7 +67,8 @@ begin
   if to_char(s, 'YYYY-MM-DD') <> p->>'startsOn' or to_char(en, 'YYYY-MM-DD') <> p->>'endsOn' then raise exception 'INVALID'; end if;
   if s < today - 21 or en < today or en - s not between 6 and 30 then raise exception 'INVALID'; end if;
   -- A goal nobody can reach is a typing slip: at most 3 workouts, 60000 kg and 1 visit a day.
-  if gl > (en - s + 1) * case ms when 'kg' then 60000 when 'checkins' then 1 else 3 end then raise exception 'INVALID'; end if;
+  reach := (en - s + 1) * case ms when 'kg' then 60000 when 'checkins' then 1 else 3 end;
+  if gl > reach then raise exception 'INVALID'; end if;
 
   -- One at a time per gym while the overlap is checked.
   perform pg_advisory_xact_lock(hashtext('gym_challenges:' || g::text));

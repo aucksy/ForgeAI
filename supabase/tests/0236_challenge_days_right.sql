@@ -84,14 +84,17 @@ begin
   -- A new challenge of this day does not hide the ended one before noon.
   insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g, 'Next', 'workouts', 9, td, td + 9, 0) returning id into c2;
   checks := checks + 1; fails := fails || pg_temp.t236_is('1stillEnded', public.member_board('t236-asha')->'challenge'->>'title', 'Habit');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('1runWaits', public.challenge_winners_run()::text || '/' || (select (told_at is null)::text from public.gym_challenges where id = c1), '0/true');
+  -- The run in an own statement: one statement reads the rows as they were before it.
+  n := public.challenge_winners_run();
+  checks := checks + 1; fails := fails || pg_temp.t236_is('1runWaits', n || '/' || (select (told_at is null)::text from public.gym_challenges where id = c1), '0/true');
   perform pg_temp.t236_clock('done');
   checks := checks + 1; fails := fails || pg_temp.t236_is('1afterNoon', public.member_board('t236-asha')->'challenge'->>'title', 'Next');
 
   -- ---------------------------------------------------------------- 2. the owner is told, one time
   def := pg_get_functiondef('public._alert(uuid, text, text, text, text, boolean, text, text)'::regprocedure);
   execute 'create or replace function public._alert(p_gym uuid, p_kind text, p_ref text, p_tag text, p_audience text, p_urgent boolean, p_line text, p_route text) returns void language sql as $x$ select null::void $x$';
-  checks := checks + 1; fails := fails || pg_temp.t236_is('2alertFails', public.challenge_winners_run()::text || '/' || (select (told_at is null)::text from public.gym_challenges where id = c1), '0/true');
+  n := public.challenge_winners_run();
+  checks := checks + 1; fails := fails || pg_temp.t236_is('2alertFails', n || '/' || (select (told_at is null)::text from public.gym_challenges where id = c1), '0/true');
   execute def;
   checks := checks + 1; fails := fails || pg_temp.t236_is('2run', public.challenge_winners_run()::text || '/' || public.challenge_winners_run()::text, '1/0');
   checks := checks + 1; fails := fails || pg_temp.t236_is('2alert', (select string_agg(audience || '/' || urgent || '/' || route || '/' || (handled_at is null) || '/' || line, ' # ') from public.gym_alerts where gym_id = g and kind = 'challenge_winners'),
@@ -142,6 +145,19 @@ begin
   r := public.owner_challenges(own)->'challenges'->0;
   checks := checks + 1; fails := fails || pg_temp.t236_is('3lines', (r->>'entrants') || '/' || (select string_agg((h->>'name') || ' ' || (h->>'value') || ' ' || (h->>'days'), ', ' order by h->>'name') from jsonb_array_elements(r->'hitters') h),
     '3/Kabir Rao 4 2, Pia Sen 4 3, Ramesh Rao 5 2');
+  -- One rule for the record of a person, written two times (for one member, and fast for all): the same answer. Also for a
+  -- remembered record that is gone, a shared number that nobody is remembered on, and a number that is not on the list.
+  perform pg_temp.t236_person(g, 'p-new', 'Nora Bose', '9829023607', null);
+  insert into public.gym_member_days(gym_id, member_id, day, workouts, kg)
+    select g, pg_temp.t236_member(g, v.k, v.nm, v.ph, v.rid), td - 3, 1, 1 from (values
+      ('t236-same1', 'Nora Bose', '+919829023607', 'p-gone'), ('t236-same2', 'Other Bose', '+919829023607', 'p-gone'),
+      ('t236-same3', 'Ramesh Rao', '+919829023604', null), ('t236-same4', 'Any Name', '+919829023607', null),
+      ('t236-same5', 'No Body', '+919829023699', null)) v(k, nm, ph, rid);
+  checks := checks + 1; fails := fails || pg_temp.t236_is('3oneRule', (select count(*) || '/' || count(*) filter (where p.roster_id is distinct from public._challenge_sure_roster(m))
+      || '/' || string_agg(coalesce(p.roster_id, '-'), ',' order by m.name, p.roster_id) from public._challenge_people(g, td - 10, td + 3) p join public.gym_members m on m.member_id = p.member_id),
+    '8/0/p-new,p-kid,-,p-new,-,p-pia,p-dad,-');
+  delete from public.gym_member_days d using public.gym_members m where m.member_id = d.member_id and m.key_hash in (select public._hash_key('t236-same' || i) from generate_series(1, 5) i);
+  delete from public.gym_members where key_hash in (select public._hash_key('t236-same' || i) from generate_series(1, 5) i);
   update public.gym_challenges set measure = 'kg', goal = 350 where id = c1;
   checks := checks + 1; fails := fails || pg_temp.t236_is('3kg', trim_scale((public.member_board('t236-pia1')->'challenge'->>'myValue')::numeric)::text, '350');
   update public.gym_challenges set measure = 'workouts', goal = 4, ends_on = td - 1 where id = c1;
@@ -150,6 +166,7 @@ begin
   perform public.owner_confirm_challenge_reward(own, c1, p2, true);
   checks := checks + 1; fails := fails || pg_temp.t236_is('3once', pg_temp.t236_ends(g, 'ms-pia') || '/' || (select count(*) from public.gym_challenge_hits where challenge_id = c1 and member_id in (p1, p2)), to_char(td + 17, 'YYYY-MM-DD') || '/1');
   delete from public.gym_challenges where gym_id = g;
+  delete from public.gym_member_days where gym_id = g;
 
   -- Known only later: the old phone gets the days, then the new one verifies and the old entry joins into it.
   perform pg_temp.t236_person(g, 'p-om', 'Om Jain', '9829023605', null);
@@ -232,7 +249,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t236_is('4onAgain', public.challenge_winners_run()::text, '1');
   -- No free days, or nobody won: no alert.
   insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g2, 'Fun', 'workouts', 2, td - 30, td - 12, 0), (g2, 'Hard', 'workouts', 50, td - 30, td - 12, 7);
-  checks := checks + 1; fails := fails || pg_temp.t236_is('4nobody', public.challenge_winners_run()::text || '/' || (select count(*) from public.gym_challenges where gym_id = g2 and told_at is null), '0/0');
+  n := public.challenge_winners_run();
+  checks := checks + 1; fails := fails || pg_temp.t236_is('4nobody', n || '/' || (select count(*) from public.gym_challenges where gym_id = g2 and told_at is null), '0/0');
 
   -- ---------------------------------------------------------------- 5. what a phone sends
   k := pg_temp.t236_member(g2, 't236-push', 'Kiran Pal', null, null);
