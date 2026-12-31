@@ -16,12 +16,19 @@
 > - L16. ONE switch serves both. On = gym mates see the name, the profile and the workouts, in Feed and in Ranking.
 > - L17. Only a member with the switch on sees others, in Feed and in Ranking.
 > - L18. The switch comes first, with one short plain summary. No long explanation. (Goes with L13.)
+> - L20. (31 Dec 08:30, replaces "Ranking stays as a tab" in L15 and the order of L9) "I would like the feed to be the first tab.
+>   Actually, I wonder if ranking can be part of feed so that we have not too many tabs, because then we will have shop and then we
+>   will have gym, my gym as well. So I would like feed to be the first, shop to be the second if enabled, and my gym to be the
+>   third tab"
 > - L19. Each row of the ranking has its own place: 3rd, 4th, 5th, never three times "3rd". (F670)
 >
 > **Decided by MAIN, 31 Dec (how to build it):**
-> - N1. Tabs: "Feed", "Ranking", "My gym", "Shop" (when the gym sells something). His order of 28 Dec stays; Ranking stands
->   next to Feed, because one switch opens both. The four names must fit in one line on his phone (real picture).
-> - N2. The switch stands at the top of Feed and of Ranking while it is off: the same part, the same words. After it is on, it
+> - N1. (new, 31 Dec 08:30, by L20) Tabs: "Feed", "Shop" (only when the gym sells something), "My gym". No tab "Ranking". The ranking is
+>   ONE row at the top of Feed, over the posts, for example "Ranking: you are 1st of 5". A tap opens the whole ranking as its own page
+>   with Back (Workouts / Kg lifted, as today). Not a second row of tabs in Feed: the ranking page has tabs of its own already.
+>   Switch off = no such row. Opening: the first visit after the update opens Feed; later "My gym" opens while the switch is off,
+>   because the plan and the check-in are there; with the switch on, Feed opens. An old link to "Ranking" opens the ranking page.
+> - N2. The switch stands at the top of Feed while it is off, and it opens the ranking too. After it is on, it
 >   stands in "Gym feed settings" and in "What my gym can see". Draft words: "Share my workouts with my gym" / "Gym mates see
 >   your name, profile and workouts. You see theirs." Without the switch: the own number, no other row. member-words checks them.
 > - N3. It starts OFF for everybody, also for a member who had one of the two old switches on, because it shares more than they did.
@@ -34,14 +41,15 @@
 > - N7. Equal numbers. Workouts: more kg in the same 30 days is higher, then who joined the gym first. Kg: more workouts, then who
 >   joined first. `_board_top`, its "me" part and `_mate_top` (0040) must give the SAME order: the app pairs names and profiles by row.
 > - N8. A name in the ranking opens the gym mate's page of this plan, not the old page.
-> - N9. The monthly challenge stays where it is, on top of Ranking, for every member, with the switch on or off. It does not move
->   to "My gym", so D3.1 and part 3 of the tasks fall away, except the join words, the papers and What's new.
+> - N9. (new, 31 Dec 08:30) The monthly challenge is a card under "My gym" for every member, with the switch on or off, as his yes of
+>   28 Dec 11:05 says (D3.1, the place only). The ranking stays, so the day totals go on as today: the parts of D3.1 and of the
+>   gym-tab spec that stop or delete day totals fall away.
 > - N10. Packs and price page: no change. The ranking and the challenge stay in Pro as today; the feed is for every gym (question 58 A).
->   So a gym without the ranking shows Feed with the same switch, and no tab Ranking.
+>   So a gym without the ranking shows Feed with the same switch, and no ranking row in it.
 > - N11. Old app versions keep their old list, with no error, until the plan says how they end.
 >
 > **Owed before any build:** rewrite design.md, tasks.md and the gym-tab spec by this box; goldfish-critic on the changed plan;
-> then real cloud pictures of Feed off, Feed on, Ranking off, Ranking on (with equal numbers) and the four tabs, for his yes.
+> then real cloud pictures of Feed off, Feed on, the ranking page (with equal numbers), "My gym" with the challenge, and the three tabs, for his yes.
 
 ## Owner summary
 
@@ -165,7 +173,7 @@ knows the place, so a post with a time tells who is in the building now and at w
 | L12 | Older (R-133): everyone who hits the challenge's goal wins | the challenge stays as it is |
 | L13 | 28 Dec, 17:14, the look (his words stand under this table) | gym-feed and gym-mate-profile specs, design D2.4, D1.10 |
 | L14 | 28 Dec, 20:28: "Like should be a thumps up in similar position like most apps... not a heart" | design D2.4 (Post, foot) |
-| L15-L19 | 31 Dec 2026, 08:19: the ranking stays; one switch for feed and ranking; see the box at the top | gym-tab, gym-feed specs (owed) |
+| L15-L20 | 31 Dec 2026, 08:19 and 08:30: the ranking stays, inside Feed; tabs Feed, Shop, My gym; one switch for both; see the box at the top | gym-tab, gym-feed specs (owed) |
 
 **His words of 28 Dec 2026, 17:14 (L13), to the first pictures:** "I need the toggle to enable it at the very top as the primary action, and then you hide all the details. [...] maybe give an
 expendable option on what the other gym mates see about you, and then like tuck in all the details in there. And then instead of share and see, the button should say enable workout feed, something like that.
