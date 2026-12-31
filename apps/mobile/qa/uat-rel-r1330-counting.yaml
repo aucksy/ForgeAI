@@ -28,7 +28,7 @@ appId: com.mettleup.app
 - assertNotVisible: "^QA arm day[.] .*480 kg.*"
 - takeScreenshot: rel-r1330-01-history
 - tapOn: "^QA arm day[.] .*[.] 240 kg[.] Dumbbell Curl[.] Open$"
-# The workout's own page (WorkoutDetail.tsx): each number is spoken with its label, "Kg lifted: 240".
+# The workout's own page (WorkoutDetail.tsx): each number is spoken with its label, "Total kg lifted: 240" (F680).
 - extendedWaitUntil:
     visible: "^Dumbbell Curl[.] Open the exercise$"
     timeout: 30000
@@ -40,8 +40,11 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Kg lifted: 240$"
-- assertNotVisible: "^Kg lifted: 480$"
+      FIND: "^Total kg lifted: 240$"
+- assertNotVisible: "^Total kg lifted: 480$"
+# F680: how the total is made stands right under the numbers.
+- assertVisible: "Total kg lifted is weight × reps, all sets added up[.] .*"
+- takeScreenshot: rel-r1330-help-line
 # "kg each" is what the page says when an exercise counts two dumbbells.
 - assertNotVisible: "^kg each.*"
 - takeScreenshot: rel-r1330-02-workout

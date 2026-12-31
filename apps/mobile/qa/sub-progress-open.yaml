@@ -1,0 +1,37 @@
+# Sub-flow (called with runFlow; not a part of its own). F679 (owner, 31 Dec 2026: "I want all those cards collapsed"):
+# Charts, Exercises, Records, Body and the reports stand in the bar "Your progress" on the Profile tab
+# (ProgressFold.tsx), which is closed at the start of the app. Call it on the open Profile tab: it brings the bar to the
+# middle of the screen and opens it when it is closed. The rows are then right under it.
+# Down first (the tab opens at its top), then up (the tab keeps the place where the member left it).
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element:
+      id: "profile-progress-bar"
+    centerElement: true
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "profile-progress-bar"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "profile-progress-bar"
+          direction: UP
+          centerElement: true
+          timeout: 40000
+- runFlow:
+    when:
+      notVisible:
+        id: "progress-row-Charts"
+    commands:
+      # in-view: the scroll above brought the bar to the middle
+      - tapOn:
+          id: "profile-progress-bar"
+# in-view: the first row stands right under the bar, which is in the middle of the screen.
+- extendedWaitUntil:
+    visible:
+      id: "progress-row-Charts"
+    timeout: 10000

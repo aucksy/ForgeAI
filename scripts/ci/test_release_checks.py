@@ -578,8 +578,8 @@ class UpdateKeepsTheWorkoutTests(unittest.TestCase):
         save, read = _read("apps", "mobile", "qa", up.SAVE_FLOW), _read("apps", "mobile", "qa", up.READ_FLOW)
         self.assertIn('WEIGHT: " 62.5"', save)
         self.assertIn('REPS: " 8"', save)
-        self.assertIn("Kg lifted 500", read)  # 62.5 x 8
-        self.assertRegex(read, r'- assertVisible: "[^"]*Kg lifted 500')
+        self.assertIn("(Total kg|Kg) lifted 500", read)  # 62.5 x 8
+        self.assertRegex(read, r'- assertVisible: "[^"]*Kg\) lifted 500')
 
     def fetch(self, answers, ref="refs/tags/v0.88.0"):
         """cmd_fetch with GitHub's answers in order (an exception is raised). -> (exit code, GITHUB_OUTPUT, reads)."""

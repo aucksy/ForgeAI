@@ -14,6 +14,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1432 (F679, F680; openspec/changes/profile-bar-and-total-kg; Android and iPhone): on Profile the pages Charts, Exercises,
+  Records, Body and the reports stand in one bar "Your progress", closed at the start of the app; each workout says "Total kg
+  lifted", and its page says how the number is made. Not released: it waits for his pictures and for the phone runs.
+  What's new draft: "Each workout now says "Total kg lifted". Open a workout to see how it adds up."
+  What's new draft, with the button "Open Profile" (/profile): "Your Profile is shorter: tap "Your progress" to open Charts,
+  Exercises, Records, Body and Reports."
 - 0.88.0 STOPPED (29 Dec 2026, 14:39), nothing went to Google; all of it goes out in 0.89.0. The first tag v0.88.0 stood on a
   commit with a red check (TF-572, TF-577) and is deleted: tag object 9f6e9b3be5862e994619856e18c8194199a22914, commit
   3ff0ff03230dee9f46f7ea0aa0dd6b123c402bc2, no release and no file on it, only the failed build run 52474167050.

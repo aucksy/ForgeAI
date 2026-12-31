@@ -21,6 +21,25 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Profile$"
           index: 0
+# F679: the new app keeps the rows in the bar "Your progress", closed at the start of the app. An app without the bar
+# shows the row at once, and nothing is tapped.
+- scrollUntilVisible:
+    element:
+      id: "profile-progress-bar|progress-row-Charts"
+    centerElement: true
+    timeout: 15000
+    optional: true
+# in-view: the scroll above brought the bar to the middle, or this app has no bar
+- runFlow:
+    when:
+      visible:
+        id: "profile-progress-bar"
+      notVisible:
+        id: "progress-row-Charts"
+    commands:
+      # in-view: the scroll above brought the bar to the middle
+      - tapOn:
+          id: "profile-progress-bar"
 # The tab keeps its scroll position (at 200 % text a row can sit above or below the screen's edge):
 # look UP first, then down.
 - scrollUntilVisible:

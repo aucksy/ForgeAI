@@ -23,7 +23,7 @@
  * the member's body weight. It shows only when the card says "up" AND the picture's own box rose.
  */
 import { fmtInt } from '@/lib/format';
-import { kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
+import { kgToShown, weightUnitOf, workoutLiftedWords, type UnitSystem } from '@/lib/units';
 
 import { kgVerdict, type VerdictTone } from '../lib/kgVerdict';
 
@@ -105,7 +105,7 @@ export function kgHero(
   const kgMode = v.mode === 'kg';
   const unit = weightUnitOf(units);
   const word = (n: number): string => (kgMode ? `${fmtInt(n)} ${unit}` : `${fmtInt(n)} ${n === 1 ? 'rep' : 'reps'}`);
-  const label = kgMode ? `${unit[0].toUpperCase()}${unit.slice(1)} lifted` : 'Reps done';
+  const label = kgMode ? workoutLiftedWords(units, true) : 'Reps done';
   const base = { mode: v.mode, label, big: word(v.now), verdict: v.tone, bigMove: v.bigMove } as const;
   if (v.tone === 'first' || !last || v.then == null) {
     return { ...base, tone: 'first', line: 'Your number to beat next time.', lastLine: null, shareLine: null };

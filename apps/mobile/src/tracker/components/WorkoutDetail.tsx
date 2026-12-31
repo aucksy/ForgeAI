@@ -1,6 +1,6 @@
 /**
  * Redesign R5 — the body of a saved workout's page, as Hevy's Workout Detail (PLAN §4.5): the
- * stats row (Time · Kg lifted · Sets · Records), the workout's note, the muscle split, then every
+ * stats row (Time · Total kg lifted · Sets · Records), how that total is made, the workout's note, the muscle split, then every
  * exercise with its sets — W / 1 / 2 / D / F, weight × reps, RPE, the exercise's note — and its
  * records: named under the exercise, and a medal on the set that holds each one. Tap an exercise
  * → its page. The words are `services/workoutDetail` (PURE, tested).
@@ -10,7 +10,7 @@ import { Pressable, Text, View } from 'react-native';
 import { HBarList } from '@/components/charts';
 import { Card } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
-import { liftedWords, weightUnitOf } from '@/lib/units';
+import { weightUnitOf, workoutLiftedWords } from '@/lib/units';
 import { useUnits } from '@/lib/useUnits';
 import { color, space, type } from '@/theme/tokens';
 
@@ -22,7 +22,7 @@ import { shownNotes } from '../lib/workoutText';
 import { supersetLabel } from '../lib/superset';
 import type { SessionSummaryData } from '../services/finishSummary';
 import { groupByExercise, recordValueText } from '../services/recordText';
-import { detailSetRows, detailStats, recordSets } from '../services/workoutDetail';
+import { detailSetRows, detailStats, liftedHelp, recordSets } from '../services/workoutDetail';
 import { ExerciseThumb } from './ExerciseThumb';
 import { SetTable } from './SetTable';
 
@@ -35,6 +35,7 @@ export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryDa
   const { session, setMeta, kinds, muscles } = data;
   const records = data.records ?? [];
   const stats = detailStats(data, units);
+  const help = liftedHelp(data, units);
   const note = shownNotes(session);
   const byExercise = new Map(groupByExercise(records).map((g) => [g.exerciseId, g.rows]));
   // A lift done as two cards (heavy, back-off) names its records once, on the first card.
@@ -42,7 +43,7 @@ export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryDa
 
   return (
     <View style={{ gap: space.lg }}>
-      {/* Time · Kg lifted · Sets · Records */}
+      {/* Time · Total kg lifted · Sets · Records */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, rowGap: space.sm }}>
         {stats.map((st) => (
           <View key={st.label} accessible accessibilityLabel={`${st.label}: ${st.value}`}>
@@ -52,9 +53,16 @@ export function WorkoutDetail({ data, onOpenExercise }: { data: SessionSummaryDa
         ))}
       </View>
 
+      {/* F680: a member did not know what the number was. */}
+      {help ? (
+        <Text testID="workout-lifted-help" style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkMuted }}>
+          {help}
+        </Text>
+      ) : null}
+
       {data.needsBodyweight ? (
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>
-          Log your body weight so pull-ups and dips count in your {liftedWords(units)}.
+          Log your body weight so pull-ups and dips count in your {workoutLiftedWords(units)}.
         </Text>
       ) : null}
 

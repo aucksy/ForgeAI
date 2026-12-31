@@ -113,7 +113,24 @@ appId: com.mettleup.app
     commands:
       - assertVisible: "Edit profile"
       - takeScreenshot: ios-06-profile-tab
-# F199 (R-403): no Progress tab any more; its rows ("Your progress") are lower on Profile.
+# F199 (R-403): no Progress tab any more; its rows are lower on Profile, in the bar "Your progress" (F679: closed at first).
+- scrollUntilVisible:
+    element:
+      id: "profile-progress-bar"
+    centerElement: true
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "profile-progress-bar"
+      notVisible:
+        id: "progress-row-Charts"
+    commands:
+      - takeScreenshot: ios-04a-progress-bar-closed
+      # in-view: the scroll above brought the bar to the middle
+      - tapOn:
+          id: "profile-progress-bar"
 - scrollUntilVisible:
     element:
       id: "progress-row-Charts"

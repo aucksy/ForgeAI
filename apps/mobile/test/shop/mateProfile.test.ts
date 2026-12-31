@@ -156,6 +156,9 @@ describe('words', () => {
     ];
     for (const l of lines) expect(l, l).not.toMatch(BANNED);
     expect(MATE_WORDS.shareCaption).toMatch(/kg lifted/);
+    // F680: one workout's number is a total, and here it has no body weight in it (body weight is private).
+    expect([MATE_WORDS.stats.kg, MATE_WORDS.stats.lb]).toEqual(['Total kg lifted', 'Total lb lifted']);
+    expect(MATE_WORDS.from('Asha R.')).toMatch(/You see the last 60 days\. Body weight is not counted\.$/);
     // Owner approved, Sat 5 Dec 2026 ~20:05 IST ("Yes, use it", R-910): no "deleted at once" promise.
     expect(MATE_WORDS.shareCaption).toMatch(/If you switch this off or leave the gym, MettleUp deletes what your gym mates can see as soon as your phone is online\.$/);
     expect(MATE_WORDS.shareCaption).not.toMatch(/at once/);
