@@ -18,6 +18,9 @@
  *
  * F208 (15 Nov 2026): `pageAi` (PAGE_AI "live", and only with GYM_PAGES live): the AI helper chat on gym web pages.
  * While off the owner's "AI helper on your page" switch and the chat inside an enquiry are hidden.
+ *
+ * R-1424: `newApp`: the member app that looks for the gym's spot is out for everyone (HQ says it). It opens with no deploy,
+ * so an open panel hears it within 75 minutes; the step "Let members check in by location" waits for it (ui/spotStepStore.ts).
  */
 import { useSyncExternalStore } from 'react';
 
@@ -36,15 +39,17 @@ export interface WorkerSwitches {
   aiCharge: boolean;
   /** F208: the AI helper chat on gym web pages. */
   pageAi: boolean;
+  /** R-1424: the member app with check-in by location is out for everyone. */
+  newApp: boolean;
 }
 
-export const ALL_OFF: Readonly<WorkerSwitches> = Object.freeze({ gymPages: false, joinPay: false, aiCharge: false, pageAi: false });
+export const ALL_OFF: Readonly<WorkerSwitches> = Object.freeze({ gymPages: false, joinPay: false, aiCharge: false, pageAi: false, newApp: false });
 
 /** /api/switches's answer: each switch on only when it says exactly `true`. PURE. */
 export function switchesFrom(raw: unknown): WorkerSwitches {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...ALL_OFF };
   const r = raw as Record<string, unknown>;
-  return { gymPages: r.gymPages === true, joinPay: r.joinPay === true, aiCharge: r.aiCharge === true, pageAi: r.gymPages === true && r.pageAi === true };
+  return { gymPages: r.gymPages === true, joinPay: r.joinPay === true, aiCharge: r.aiCharge === true, pageAi: r.gymPages === true && r.pageAi === true, newApp: r.newApp === true };
 }
 
 /** /api/switches's answer: on only when it says exactly `gymPages: true`. PURE. */
@@ -62,7 +67,7 @@ let joinPayAnswer: boolean | null = null;
 const listeners = new Set<() => void>();
 
 function setKnown(v: WorkerSwitches) {
-  if (known && known.gymPages === v.gymPages && known.joinPay === v.joinPay && known.aiCharge === v.aiCharge && known.pageAi === v.pageAi) return;
+  if (known && known.gymPages === v.gymPages && known.joinPay === v.joinPay && known.aiCharge === v.aiCharge && known.pageAi === v.pageAi && known.newApp === v.newApp) return;
   known = v;
   for (const f of listeners) f();
 }
@@ -130,6 +135,11 @@ function subscribe(f: () => void) {
   listeners.add(f);
   watch();
   return () => listeners.delete(f);
+}
+
+/** R-1424: calls `f` after each change of the switches (code outside React). It also starts the asking. */
+export function onSwitches(f: () => void): void {
+  subscribe(f);
 }
 
 /** Are gym web pages open? undefined until the Worker has answered (show nothing yet), then true or false. */

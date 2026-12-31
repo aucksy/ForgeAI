@@ -4,12 +4,14 @@
  */
 import type { CheckinSpotAnswer } from './checkinSpot';
 
-/** open = the step waits; saved = a spot is saved, on or off; none = no such step (branches, or a server without it). */
+/** open = the step waits; saved = a spot is saved, on or off; none = no such step (branches, a server without it, no app yet). */
 export type SpotStep = 'open' | 'saved' | 'none';
 
-export function spotStepOf(answer: CheckinSpotAnswer | 'missing'): SpotStep {
+/** `newApp`: the member app that looks for the spot is out for everyone. Before that nobody is asked to set one. */
+export function spotStepOf(answer: CheckinSpotAnswer | 'missing', newApp: boolean): SpotStep {
   if (answer === 'missing' || answer.branches) return 'none';
-  return answer.spot ? 'saved' : 'open';
+  if (answer.spot) return 'saved';
+  return newApp ? 'open' : 'none';
 }
 
 /** A kept value of this browser; null when it is nothing that we wrote. */
