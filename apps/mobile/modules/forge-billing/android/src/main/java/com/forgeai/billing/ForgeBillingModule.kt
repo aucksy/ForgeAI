@@ -20,6 +20,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -30,15 +31,17 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Products (Play Console): a subscription with two base plans (monthly, yearly) and a one-time, not consumable
  * product for life. Every answer is a plain string so the JS side checks it like any other outside answer.
  *
- * A purchase is ACKNOWLEDGED as soon as Play reports it: Google refunds any purchase left unacknowledged for 3
- * days (VastuFirst lesson). R-633: our server (plus-check) acknowledges it too; twice is harmless (only logged).
+ * A purchase made in the app is ACKNOWLEDGED as soon as Play reports it: Google refunds any purchase left
+ * unacknowledged for 3 days (VastuFirst lesson). R-633: our server (plus-check) acknowledges it too; twice is harmless
+ * (only logged). R-870: a purchase that ownedTokens finds waits for JS (acknowledgeOwned, after our server answered):
+ * Google takes the account code of a plan started again in the Play Store away at that moment.
  *
  * R-633 (29 Nov 2026):
  *  - buy answers "owned" for "you already have it" (never "bought": the plan tapped may not be the plan owned),
  *    and "unclear" when the connection broke while paying (money may have moved: JS checks again, never says
  *    "Nothing was charged").
  *  - a late answer from Play (a slow UPI payment approved while the app was in the background, or after the
- *    purchase screen already had its answer) is no longer dropped: it is acknowledged and sent to JS as the
+ *    purchase screen already had its answer) is no longer dropped: it is sent to JS (R-870: JS confirms it) as the
  *    event "onPurchase" {state: "bought" | "pending" | "other"}.
  *  - ownedTokens: every purchase of the two products with its token, so the server can check it with Google.
  *  - every wait for the Play connection is answered exactly once, also when the service drops during setup.
@@ -60,6 +63,9 @@ class ForgeBillingModule : Module() {
   private var connecting = false
   /** Which setup round is running; a late answer (or timeout) of an older round changes nothing. Under [lock]. */
   private var setupRound = 0
+
+  /** R-870: the paid purchases of the newest ownedTokens answer that nobody confirmed yet. Under [lock]. */
+  private var unconfirmed: List<Purchase> = emptyList()
 
   /** The waiting purchase screen, taken (so it is answered once). */
   private fun takeWaiting(): Pair<Promise?, String> = synchronized(lock) {
@@ -103,9 +109,9 @@ class ForgeBillingModule : Module() {
 
   private val listener = PurchasesUpdatedListener { result, purchases ->
     val list = purchases.orEmpty()
-    list.forEach { acknowledge(it) }
     val (p, option) = takeWaiting()
     if (p != null) {
+      list.forEach { acknowledge(it) }
       val answer = answerFor(result.responseCode, list)
       Log.i(TAG, "purchase answer $answer (${result.responseCode}) for $option")
       try {
@@ -116,7 +122,9 @@ class ForgeBillingModule : Module() {
       return@PurchasesUpdatedListener
     }
     // R-633 (FN-L5-phone-screens-1-02): nobody is waiting (a slow payment approved later, or Play answered again
-    // after the purchase screen had its answer). Kept: acknowledged above, and JS is told so Plus opens now.
+    // after the purchase screen had its answer). JS is told, so Plus opens now.
+    // R-870: not confirmed here. The check that follows asks our server first and then confirms (acknowledgeOwned): Google
+    // takes the code of the plan before away at the confirmation.
     val state = when {
       list.any { it.purchaseState == Purchase.PurchaseState.PURCHASED } -> "bought"
       list.any { it.purchaseState == Purchase.PurchaseState.PENDING } -> "pending"
@@ -283,7 +291,9 @@ class ForgeBillingModule : Module() {
 
     // Start Play's payment sheet for one option:
     // "bought" | "owned" | "unclear" | "cancelled" | "pending" | "failed" | "unavailable" (R-633: + owned, unclear).
-    AsyncFunction("buy") { option: String, sub: String, plan: String, lifetime: String, promise: Promise ->
+    // R-870: account = the random code that stands for the MettleUp account ("" = none). Google keeps it with the
+    // purchase and tells it to our server only; it is no name, number or mail (Google forbids those here).
+    AsyncFunction("buy") { option: String, sub: String, plan: String, lifetime: String, account: String, promise: Promise ->
       val c = ctx ?: return@AsyncFunction promise.resolve("unavailable")
       if (synchronized(lock) { waiting != null }) return@AsyncFunction promise.resolve("failed")
       ready(c) { b ->
@@ -311,7 +321,9 @@ class ForgeBillingModule : Module() {
           if (busy) return@details promise.resolve("failed")
           activity.runOnUiThread {
             try {
-              val r = b.launchBillingFlow(activity, BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(params)).build())
+              val flow = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(params))
+              if (isCode(account)) flow.setObfuscatedAccountId(account)
+              val r = b.launchBillingFlow(activity, flow.build())
               if (r.responseCode != BillingClient.BillingResponseCode.OK && takeWaitingIf(promise)) {
                 // The sheet did not open. R-633: ITEM_ALREADY_OWNED -> "owned"; a broken connection -> "unclear"
                 // (JS checks again; harmless when nothing moved, and never claims "Nothing was charged").
@@ -379,10 +391,11 @@ class ForgeBillingModule : Module() {
       ready(c) { b ->
         if (b == null) return@ready answer("", "Google Play not ready")
         val out = JSONArray()
+        val open = mutableListOf<Purchase>()
         val add: (String, String, Purchase) -> Unit = { kind, product, p ->
           val state = stateWord(p)
           if (state != null && p.products.contains(product)) {
-            acknowledge(p)
+            if (p.purchaseState == Purchase.PurchaseState.PURCHASED && !p.isAcknowledged) open.add(p)
             out.put(
               JSONObject().put("kind", kind).put("product", product).put("token", p.purchaseToken).put("state", state),
             )
@@ -401,7 +414,8 @@ class ForgeBillingModule : Module() {
                 }
                 try {
                   once.forEach { add("lifetime", lifetime, it) }
-                  Log.i(TAG, "owned check: ${out.length()} purchase(s)")
+                  synchronized(lock) { unconfirmed = open.toList() }
+                  Log.i(TAG, "owned check: ${out.length()} purchase(s), ${open.size} not confirmed")
                   answer(out.toString(), "")
                 } catch (e: Exception) {
                   Log.w(TAG, "one-time purchases not read", e)
@@ -419,10 +433,33 @@ class ForgeBillingModule : Module() {
         }
       }
     }
+
+    // R-870: confirm the purchases that the newest ownedTokens listed. JS asks this at the end of each check: all = true
+    // after a good answer of our server; false = only purchases older than a day, so a server that is away never costs a
+    // member the plan (Google gives the money back after 3 days). Answers how many were asked for.
+    AsyncFunction("acknowledgeOwned") { all: Boolean ->
+      val limit = System.currentTimeMillis() - CONFIRM_AFTER_MS
+      val now = synchronized(lock) {
+        val (go, stay) = unconfirmed.partition { all || it.purchaseTime < limit }
+        unconfirmed = stay
+        go
+      }
+      now.forEach { acknowledge(it) }
+      now.size
+    }
+  }
+
+  /** R-870: only a uuid in its own form is ever given to Google as the account code. */
+  private fun isCode(s: String): Boolean = try {
+    s.length == 36 && UUID.fromString(s).toString() == s.lowercase()
+  } catch (e: IllegalArgumentException) {
+    false
   }
 
   companion object {
     private const val TAG = "ForgeBilling"
+    /** R-870: with no answer of our server, the phone confirms a purchase once it is this old. */
+    private const val CONFIRM_AFTER_MS = 24 * 60 * 60 * 1000L
     /**
      * R-633: Play's old SERVICE_TIMEOUT code (-3). Written as a number: the named constant is deprecated and may
      * be gone from the library, while an old Play Store app can still answer it.

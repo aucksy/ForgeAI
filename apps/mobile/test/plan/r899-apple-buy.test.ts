@@ -91,7 +91,7 @@ describe('R-899 iPhone: buying with Apple (fake StoreKit)', () => {
     fake.buy.mockResolvedValue('bought');
     fake.ownedTokens.mockResolvedValue(JSON.stringify([token('mettleup_plus_monthly', 'subscription', '2000001')]));
     expect(await buy('monthly', neverAsked)).toBe('bought');
-    expect(fake.buy).toHaveBeenCalledWith('monthly', '', 'mettleup_plus_monthly', 'mettleup_plus_lifetime');
+    expect(fake.buy).toHaveBeenCalledWith('monthly', '', 'mettleup_plus_monthly', 'mettleup_plus_lifetime', ''); // R-870: no code of an account
     await checkOwned(true);
     expect(useMemberPlan.getState().bought?.option).toBe('monthly');
     expect(fake.finish).toHaveBeenCalledWith('2000001');

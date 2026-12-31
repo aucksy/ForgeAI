@@ -4,6 +4,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 31 Dec 2026 (about 09:00 IST): why the Android phone tests are slow, measured by the Blood research chat
+- PROCESS, no red run. Last 40 finished runs of qa-device.yml: short runs build 19 min (15 of 34) and slowest phone 39 min; full runs slowest phone 170 min.
+- Causes: a fixed 10-second pause before almost every flow (about 4 min of run 52883702962, about 12 min of the slowest full group); the report job reads old runs again (161 s in that run); uneven groups (108 to 170 min in run 52691889026, and 5 parts in one 75-min piece in run 52861970745); the app build keeps no finished steps (938 of 938 run).
+- OPEN: the owner chooses which fixes are planned. Savings are estimates until a cloud run proves them.
+
 ## 31 Dec 2026 (00:00 to 03:30 IST): the night of three landings for the evening step, main chat
 - No release and no live step was late. The first landing (calm Today page, free offer numbers) came to main at 03:23, about 2.5 hours later than planned.
 - FAULTY TESTS, in time-lost-to-faulty-tests.md: TF-622, two red whole runs of the first landing (52810081702, 49 machine minutes of red parts; 52822100047, 31), and TF-623, a try-out of the look at the database (52822882697, 1 machine minute, 6 minutes of waiting).
