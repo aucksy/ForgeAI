@@ -85,7 +85,9 @@ export function liftedWords(u: UnitSystem = current, capital = false): string {
  * `liftedWords`.
  */
 export function workoutLiftedWords(u: UnitSystem = current, capital = false): string {
-  return `${capital ? 'Total' : 'total'} ${liftedWords(u)}`;
+  // The four texts stand here in full, so that a search for the words on the screen finds them.
+  if (weightUnitOf(u) === 'lb') return capital ? 'Total lb lifted' : 'total lb lifted';
+  return capital ? 'Total kg lifted' : 'total kg lifted';
 }
 
 /**
