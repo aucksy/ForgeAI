@@ -159,10 +159,10 @@ describe('the words', () => {
     }
   });
   it('the prices on the buttons', () => {
-    expect(W.buyLabel('monthly', null)).toBe('₹149 a month');
-    expect(W.buyLabel('yearly', null)).toBe('₹999 a year');
+    expect(W.buyLabel('monthly', null)).toBe('₹99 a month');
+    expect(W.buyLabel('yearly', null)).toBe('₹599 a year');
     expect(W.buyLabel('lifetime', null)).toBe('₹2,499 once, for life');
-    expect(W.buyLabel('yearly', '₹999.00')).toBe('₹999.00 a year');
+    expect(W.buyLabel('yearly', '₹599.00')).toBe('₹599.00 a year');
   });
   it('the free month titles', () => {
     expect(W.trialSoonTitle(5)).toBe('Your free month has 5 days left');

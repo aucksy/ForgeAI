@@ -13,7 +13,7 @@ import type { Drawn } from '../helpers/draw';
 
 const h = vi.hoisted(() => {
   process.env.EXPO_PUBLIC_IPHONE_STOREKIT_TEST = '1';
-  const prices = JSON.stringify({ monthly: '₹149', yearly: '₹999', lifetime: '₹2,499' });
+  const prices = JSON.stringify({ monthly: '₹99', yearly: '₹599', lifetime: '₹2,499' });
   const s = {
     iphone: false,
     live: true,
@@ -262,7 +262,7 @@ describe.each(['play', 'apple'] as const)('R-870: the Plan page (%s)', (store) =
       h.s.server = null;
       return 'unclear';
     });
-    await p.tap(p.words().find((w) => w.includes('₹999')) ?? '');
+    await p.tap(p.words().find((w) => w.includes('₹599')) ?? '');
     for (let i = 0; i < 8 && h.s.told.length === 0; i += 1) await pass(p, 8_000);
     expect(h.s.told).toHaveLength(1);
     expect(h.s.told[0]).toMatch(/checking your payment/i);
@@ -350,7 +350,7 @@ describe('R-870: the Plan page on an iPhone whose buyer must ask a parent', () =
     h.s.iphone = true;
     const p = await open('plan');
     h.buy.mockImplementation(async () => 'pending');
-    await p.tap(p.words().find((w) => w.includes('₹999')) ?? '');
+    await p.tap(p.words().find((w) => w.includes('₹599')) ?? '');
     await p.settle();
     only(p, 'plus-waiting');
     const { checkOwned } = await import('@/plan/playBilling');

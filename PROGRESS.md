@@ -107,6 +107,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   that paid, and a store that is silent never means "owns nothing". Buying stays OFF for everybody, so no member sees anything new and
   there is no line in What's new. File 0229 and the function plus-check are NOT live and NOT for the evening of 31 Dec 2026: they need his
   yes naming 0229. What must be true before payments: docs/release/payments-live-blockers.md.
+- **R-870 (F56), the new prices of MettleUp Plus, 31 Dec 2026.** 99 rupees a month, 599 a year, 2,499 once for life (his words; before: 149 and 999). One place holds them (packages/theme memberPlan.ts). Buying stays off, so no member sees them. The 3 products in Google Play have these prices as drafts. The 3 products in App Store Connect still have the old prices: change them before the iPhone sells Plus.
 - R-1353 (openspec/changes/second-tap-stays; Android and iPhone; for the version after 0.89.0): a quick second tap on a pop-up never opens
   the page behind it. Proved on the phone (U436, UH). No own line in What's new: "Small fixes" covers it.
 - R-1354 (docs/changes/R-1354.json; Android and iPhone; for 0.89.0, NOT in 0.88.0): our own drawn pictures take the place of the 13

@@ -38,8 +38,8 @@ describe('the switches and numbers', () => {
     expect(MEMBER_PLAN_GATE_ON).toBe(true);
     expect(MEMBER_PAYMENTS_LIVE).toBe(false);
   });
-  it('the approved prices, the 30-day free month and the free part', () => {
-    expect(PLUS_PRICES).toEqual({ monthly: 149, yearly: 999, lifetime: 2499 });
+  it('the approved prices (his words, 31 Dec 2026), the 30-day free month and the free part', () => {
+    expect(PLUS_PRICES).toEqual({ monthly: 99, yearly: 599, lifetime: 2499 });
     expect(MEMBER_TRIAL_DAYS).toBe(30);
     expect(FREE_CHART_MONTHS).toBe(3);
     expect(FREE_OWN_EXERCISES).toBe(7);
