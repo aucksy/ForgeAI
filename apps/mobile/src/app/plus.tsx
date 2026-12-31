@@ -76,11 +76,12 @@ function PlanCard({ title, lines, on, active, testID }: { title: string; lines: 
     // Card (frozen ui kit) takes no testID, so a plain View carries it.
     <View testID={testID}>
       <Card style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+        {/* "Active" stands beside the name, not at the right edge: the round chat button floats there and covered it. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Text
             accessibilityRole="header"
             accessibilityLabel={active ? `${title}, ${PLAN_PAGE.active}` : title}
-            style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}
+            style={{ flexShrink: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}
           >
             {title}
           </Text>
