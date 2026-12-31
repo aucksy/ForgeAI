@@ -25,6 +25,7 @@ import {
   type FeedSendResult,
   type FeedSum,
 } from './feedTypes';
+import type { RankPair } from './ranking';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
@@ -42,6 +43,8 @@ export const idOf = (v: unknown): number | null => whole(v) || null;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_MONTH = /^\d{4}-\d{2}$/;
+const SERVER_NOW = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const WORKOUT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const SHOW_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 /** A JPEG in base64 starts so (FF D8 FF); 12,288 bytes are 16,384 letters. */
 const JPEG = /^\/9j\/[A-Za-z0-9+/]*={0,2}$/;
@@ -126,6 +129,22 @@ export function photoOf(v: unknown): FeedPhoto | null {
   return person != null && ver != null && data.length <= PHOTO_MAX && JPEG.test(data) ? { person, v: ver, data } : null;
 }
 
+/** `[1, 5]` of the answer of `member_feed`; null = the member has no number yet. */
+export function rankPairFrom(v: unknown): RankPair | null {
+  if (!Array.isArray(v)) return null;
+  const [place, of] = [idOf(v[0]), idOf(v[1])];
+  return place && of && place <= of ? [place, of] : null;
+}
+
+/** The clock of the server in an answer ("2026-12-28T16:30:05Z") as ms; null for anything else. */
+export function serverNow(v: unknown): number | null {
+  const s = str(v);
+  const t = SERVER_NOW.test(s) ? Date.parse(s) : NaN;
+  return Number.isFinite(t) ? t : null;
+}
+
+const workoutId = (v: unknown): string | null => (typeof v === 'string' && WORKOUT_ID.test(v) ? v : null);
+
 function noticeOf(v: unknown): FeedNotice | null {
   if (!isObj(v) || v.k !== 'removed' || (v.by !== 'gym' && v.by !== 'hq')) return null;
   const day = dayOf(v.day);
@@ -158,6 +177,9 @@ export function feedAnswerFrom(raw: unknown): FeedAnswer | null {
     more: r.more === true,
     count: whole(r.count) ?? 0,
     notice: good(r.notice, noticeOf),
+    now: serverNow(r.now),
+    rank: 'rank' in r ? rankPairFrom(r.rank) : undefined,
+    mine: isObj(r.mine) ? { posts: good(r.mine.posts, workoutId), kept: good(r.mine.kept, workoutId) } : null,
   };
 }
 

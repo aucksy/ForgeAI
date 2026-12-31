@@ -7,7 +7,7 @@ import type { UnitSystem } from '@/lib/units';
 
 import { rankText, valueText } from '../boardWords';
 import { boardDays, type BoardDay, type BoardMeasure, type WorkoutTotal } from '../leaderboard';
-import { answerOf, good, idOf, personOf, photoOf, whole } from './feedAnswer';
+import { answerOf, good, idOf, personOf, photoOf, rankPairFrom, whole } from './feedAnswer';
 import type { FeedPerson, FeedPhoto } from './feedTypes';
 
 /** The days that the ranking counts, this day too. */
@@ -53,6 +53,7 @@ export interface Ranking {
 
 /** The own place by workouts and the people in the list, as `member_feed` gives it for the row in Feed. */
 export type RankPair = readonly [place: number, of: number];
+export { rankPairFrom };
 
 /** The sums of the past 30 days, from the day totals of `boardDays`. */
 export function ownNumbers(days: readonly BoardDay[], today: string): OwnNumbers {
@@ -101,13 +102,6 @@ export function rankingFrom(raw: unknown): Ranking | null {
     photos: good(a.photos, photoOf),
     morePhotos: a.morePhotos === true,
   };
-}
-
-/** `[1, 5]` of the answer of `member_feed`; null = the member has no number yet. */
-export function rankPairFrom(v: unknown): RankPair | null {
-  if (!Array.isArray(v)) return null;
-  const [place, of] = [idOf(v[0]), idOf(v[1])];
-  return place && of && place <= of ? [place, of] : null;
 }
 
 /** The row in Feed. `rank`: undefined = not known yet, null = no workout in the 30 days. */

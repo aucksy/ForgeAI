@@ -6,6 +6,8 @@ import type { ChartBar } from '@/tracker/engine/historyChart';
 import type { LoadMode, LogType } from '@/tracker/engine/logTypes';
 import type { Muscle, MuscleMap } from '@/tracker/catalog/muscles';
 
+import type { RankPair } from './ranking';
+
 /** The most exercises in the text of a post; the phone leaves out the rest. */
 export const FEED_MAX_EXERCISES = 40;
 /** The most sets of one exercise in the text of a post. */
@@ -196,6 +198,12 @@ export interface FeedOnAnswer {
   /** People of the gym who share, this member too. */
   count: number;
   notice: FeedNotice[];
+  /** The clock of the server (ms); null when it is not in the answer. */
+  now: number | null;
+  /** The own place for the row in Feed: null = no number yet, undefined = not in this answer (an older page). */
+  rank: RankPair | null | undefined;
+  /** Only when the phone asked for it (`mine: true`): the own workouts with a post in the past 30 days, and those kept private. */
+  mine: { posts: string[]; kept: string[] } | null;
 }
 
 /** `member_feed` when the member does not share. `count` = the people they would see. */
