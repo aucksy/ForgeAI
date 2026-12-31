@@ -10,13 +10,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { openStatus } from '@forgeai/theme';
 import { checkInFromRow, doneHeadline } from '@/shop/checkIn';
 import { claimAnswerFrom } from '@/shop/findGym';
-import { gymNowFromMe, linkFromJoin, previewFromRow } from '@/shop/gym';
+import { gymNowFromMe, linkFromJoin, previewFromRow, productsFromRows } from '@/shop/gym';
 import { aboutLine, busyFromRow, indiaDayHour, levelLine, levelNow, quietestLine } from '@/shop/gymBusy';
 import { gymPlansFromRow } from '@/shop/gymPlans';
 import { gymHoursFromRow } from '@/shop/gymTimings';
 import { inboxFromRows } from '@/shop/inbox';
 import { boardFromRow } from '@/shop/leaderboard';
 import { membershipFromRow, membershipView } from '@/shop/membership';
+import { autoAnswerFromRow } from '@/shop/autoReminders';
+import { offersFromRow } from '@/shop/offer';
 
 interface StoreGym {
   CODE: string;
@@ -77,6 +79,14 @@ describe('the made-up gym of the store pictures', () => {
     expect(b.challenge!.myValue).toBeLessThanOrEqual(b.workouts.me!.value);
   });
 
+  it('no shop, no offer and no reminders, but each is a true answer (else "Couldn\'t reach your gym" is on the pictures)', () => {
+    expect(gym.answer('member_products', NOW)).toEqual([]);
+    expect(productsFromRows(gym.answer('member_products', NOW))).toEqual([]);
+    expect(gym.answer('member_orders', NOW)).toEqual([]);
+    expect(offersFromRow(gym.answer('member_offers', NOW))).toMatchObject({ gymName: 'Example Gym', offer: null, me: null, canJoin: 'NONE' });
+    expect(autoAnswerFromRow(gym.answer('member_auto_reminders', NOW))).toMatchObject({ saved: false });
+  });
+
   it('s4: the check-in says 9:41 am', () => {
     const c = checkInFromRow(gym.answer('member_check_in', NOW + 7 * 60000));
     if (!c?.ok) throw new Error('the app cannot read the check-in');
@@ -116,6 +126,6 @@ describe('the made-up gym of the store pictures', () => {
       const text = JSON.stringify(gym.answer(fn, NOW));
       expect(text, fn).not.toMatch(/₹|\bRs\b|rupee|@|\bLast\b|\bToday\b|\b[6-9]\d{9}\b/);
     }
-    expect(gym.answer('member_offers', NOW)).toBeUndefined();
+    expect(gym.answer('member_diet_plans', NOW)).toBeUndefined();
   });
 });

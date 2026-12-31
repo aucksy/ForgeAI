@@ -141,6 +141,15 @@ export function answer(fn, now) {
       };
     case 'member_check_in':
       return { ok: true, alreadyIn: false, gymName: GYM.gymName, memberName: NAME, day: indiaDay(now), checkedInAt: at941(now), planOk: true };
+    // This gym sells nothing in the app, has no offer on and sends no reminders. Without an answer the Gym tab shows
+    // the red line "Couldn't reach your gym" on the pictures, and the page moves while the flow taps (run 52924598044).
+    case 'member_products':
+    case 'member_orders':
+      return [];
+    case 'member_offers':
+      return { ok: true, gymName: GYM.gymName, offer: null, me: null, canJoin: 'NONE' };
+    case 'member_auto_reminders':
+      return { ok: true, settings: null, birthday: null, joinedOn: null, lastVisitOn: null, feeDueOn: null };
     default:
       return undefined;
   }

@@ -113,6 +113,9 @@ appId: com.mettleup.app
           element: "^Ranking$"
           direction: UP
           timeout: 20000
+      # The page must stand still: a card that comes in above the tabs moves them away from the tap.
+      - waitForAnimationToEnd:
+          timeout: 5000
       - tapOn: "^Ranking$"
       - runFlow:
           file: sub-see.yaml
@@ -142,9 +145,9 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 5000
       - takeScreenshot: ios-store-s2-top
+      # Not centred: the list ends just below this line, so it can never reach the middle.
       - scrollUntilVisible:
           element: ".*From Example Gym · Ravi.*"
-          centerElement: true
           timeout: 40000
       - runFlow:
           file: sub-see.yaml
