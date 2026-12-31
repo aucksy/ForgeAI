@@ -338,7 +338,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '.* (kg|lb) since \d{1,2} [A-Z][a-z]{2}'
+      FIND: '.* (kg|lb) since \d{1,2} [A-Z][a-z]{2}( \d{4})?'
 - takeScreenshot: 47b-body-weight-span
 - scrollUntilVisible:
     element: "Add measures"
