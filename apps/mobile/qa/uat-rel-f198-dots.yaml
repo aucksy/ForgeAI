@@ -124,14 +124,16 @@ appId: com.mettleup.app
     timeout: 40000
 - tapOn: "^Ask an AI about your workouts$"
 # Ask an AI IS the feature: no page dot (a corner dot pointed at nothing; fresh-eyes review, 7 Nov 2026).
+# R-1277 (D-68): the demo's workouts stay out of the text for an AI, so here, with no own workout, the page says so and
+# has no "Share to an AI app" button. The button itself: uat-rel-f61-ask-ai.yaml.
 - extendedWaitUntil:
-    visible: "Share to an AI app"
+    visible: "^No workouts in the last 4 weeks$"
     timeout: 20000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Share to an AI app'
+      FIND: '^No workouts in the last 4 weeks$'
 - assertNotVisible:
     id: "new-dot-page-ask-ai"
 - takeScreenshot: rel-f198-06-ask-ai-page-no-dot
