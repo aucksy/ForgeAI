@@ -96,6 +96,7 @@ const ALLOWED: readonly (readonly [file: string, text: string, why: string])[] =
   ['crm/ui/forms/SellMembershipSheet.tsx', '{n} days', 'DESK_BACKDATE_DAYS (31), a fixed limit'],
   ['crm/ui/screens/Challenges.tsx', '{days} days', 'the days of a form without a fault: 7 or more'],
   ['crm/ui/screens/Challenges.tsx', '{n} days', 'pastDays of the server (21), a fixed limit'],
+  ['crm/ui/screens/Challenges.tsx', '{n} winners', 'the question of "Give all": the button shows only for 2 winners or more'],
   ['crm/ui/screens/Today.tsx', '{days} days', 'WINBACK_WINDOW_DAYS'],
   ['crm/ui/screens/Trainers.tsx', '${l} minutes', 'LENGTHS, class lengths of 30 minutes or more'],
 ];
