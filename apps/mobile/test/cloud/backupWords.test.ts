@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   backupVersionWords,
+  DAMAGED_BACKUP,
   DRIVE_NO_INTERNET,
   DRIVE_NOT_IN_THIS_VERSION,
   DRIVE_SIGN_IN_AGAIN,
@@ -35,7 +36,7 @@ describe('Drive web replies become plain words', () => {
   });
 
   it('a full Drive says so, whether Google sends 403 storageQuotaExceeded or 507', () => {
-    const full = 'Your Google Drive is full. Free some space in Drive, then tap Back up now.';
+    const full = 'Your Google Drive is full. Free some space in Drive, then try again.';
     expect(driveStatusWords(403, '{"error":{"errors":[{"reason":"storageQuotaExceeded"}]}}')).toBe(full);
     expect(driveStatusWords(507, '')).toBe(full);
   });
@@ -117,7 +118,10 @@ describe('C9-14: an older backup restores; a newer one says what to do', () => {
     expect(backupVersionWords(1, 1)).toBeNull();
     expect(backupVersionWords(0, 1)).toBeNull();
     expect(backupVersionWords(2, 1)).toBe('This backup was made by a newer MettleUp. Update MettleUp from the Play Store, then restore again.');
-    expect(backupVersionWords('1', 1)).toContain('damaged');
+    expect(backupVersionWords('1', 1)).toBe(DAMAGED_BACKUP);
+    // R-1301: no button "Back up now" stands on these pages, and nothing was written yet.
+    expect(DAMAGED_BACKUP).toBe('That backup file is damaged, so it can’t be restored. Nothing was changed. For help, write to contact@mettleup.fit.');
+    expect(() => parseSnapshot('{ not json')).toThrow(DAMAGED_BACKUP);
   });
 
   it('parseSnapshot takes an older backup and refuses a newer one with the update step', () => {

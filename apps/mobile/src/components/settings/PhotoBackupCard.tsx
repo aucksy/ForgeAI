@@ -88,7 +88,7 @@ export function PhotoBackupCard() {
           </Text>
         ) : (
           <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, lineHeight: 16 }}>
-            Android’s backup holds 25 MB for the whole app, so older photos may not fit. Turning this off deletes the copies.
+            Android’s backup holds 25 MB for the whole app, so older photos may not fit. Turning this off deletes the copies. Once you leave this page, you cannot turn it on again.
           </Text>
         )}
         {error ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.criticalText }}>{error}</Text> : null}

@@ -21,6 +21,15 @@ its Gym tab on "Shop". After a tap on "^Gym$", a flow that looks for a thing of 
     # no-shop: <why, at least two words>
 There is no baseline for this rule: every flow keeps it.
 
+Third rule (TF-632, run 52861868741; the same fault before in TF-591): a switch carries the same words as the title of its row,
+and it stands in the middle of the row. In a tall row at a large display size the title shows while the switch is below the edge.
+So after a look that stops at the title (sub-see.yaml, or a scrollUntilVisible of the words that is not centred or goes UP), a
+step on the switch (the same words with `checked` or `index: 1`) fails, or, worse, "not checked" passes for a switch that nobody
+saw. Bring the switch in view first: sub-find.yaml (title in the middle) and assertVisible with index: 1, or a
+scrollUntilVisible of the words with checked: true. When the words stand on the control itself (a tick box), say so:
+    # same-thing: <why, at least two words>
+Old flows are counted per file in scripts/ci/flow-switch-baseline.json, with the same "only DOWN" rule.
+
 Existing flows are counted per file in scripts/ci/flow-direction-baseline.json (own file: it never trades counts
 with the scroll lint's baseline). A count may only go DOWN; a new flow or a new unmarked centring fails.
 
@@ -45,12 +54,15 @@ ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / "apps" / "mobile" / "qa"
 BASELINE = ROOT / "scripts" / "ci" / "flow-direction-baseline.json"
 
+SWITCH_BASELINE = ROOT / "scripts" / "ci" / "flow-switch-baseline.json"
+
 LOOKS = {"sub-see.yaml", "sub-see-id.yaml"}  # look down, then up: can leave the target at the top edge
 DOWN_FINDS = {"sub-find.yaml", "xc-sub-find.yaml", "xj-sub-find.yaml"}  # centre downward first
 # Commands that move to another page or change what is on it: what was looked at before no longer counts.
 RESETS = {"tapOn", "doubleTapOn", "longPressOn", "back", "pressKey", "launchApp", "stopApp", "killApp", "clearState",
           "swipe", "scroll", "openLink", "hideKeyboard", "eraseText"}
 BELOW = re.compile(r"^\s*#\s*below:\s*(.+)")
+SAME_THING = re.compile(r"^\s*#\s*same-thing:\s*(.+)")
 NO_SHOP = re.compile(r"^\s*#\s*no-shop:\s*(.+)")
 # Words that stand ONLY in the part "My gym" of the Gym tab (apps/mobile/src/shop/ShopScreen.tsx, offerWords.ts).
 MY_GYM = re.compile(r"My membership|Join the offer|Leave the offer|get .* extra days?|of .* workouts?\$|^\W*Check in(\W*$|\(, Scan)|^gym-check-in$")
@@ -195,6 +207,86 @@ def my_gym_findings(text: str, name: str = "flow.yaml") -> list[tuple[str, int, 
     return out
 
 
+def _plain(node):
+    """A YAML node as text, dict or list (quick: no second pass of the YAML reader)."""
+    if isinstance(node, yaml.MappingNode):
+        return {k.value: _plain(v) for k, v in node.value}
+    if isinstance(node, yaml.SequenceNode):
+        return [_plain(v) for v in node.value]
+    return node.value
+
+
+def _switch_words(val) -> list[str]:
+    """The words of a step on a switch: a selector with a text and `checked`, or with an index of 1 or more."""
+    if not isinstance(val, dict):
+        return []
+    out = []
+    if isinstance(val.get("text"), str) and ("checked" in val or str(val.get("index", 0)) not in ("0", "None")):
+        out.append(val["text"])
+    for k in ("visible", "notVisible", "element", "when"):
+        out.extend(_switch_words(val.get(k)))
+    return out
+
+
+def switch_findings(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]]:
+    """PURE. [(file, line, what)] for a step on a switch after a look that stopped at the title of its row (TF-632)."""
+    if not re.search(r"\b(checked|index):", text):
+        return []  # no step on a switch in this flow
+    lines = text.splitlines()
+    try:
+        docs = list(yaml.compose_all(text))
+    except yaml.YAMLError:
+        return []
+    if not docs or not isinstance(docs[-1], yaml.SequenceNode):
+        return []
+    out = []
+    state = {"words": None, "look": 0}
+
+    def walk(seq):
+        for item in seq.value:
+            if not isinstance(item, yaml.MappingNode):
+                if isinstance(item, yaml.ScalarNode) and item.value in RESETS:
+                    state["words"] = None
+                continue
+            line = item.start_mark.line + 1
+            for k, v in item.value:
+                cmd, val = k.value, _plain(v)
+                if cmd == "scrollUntilVisible" and isinstance(val, dict):
+                    title_only = isinstance(val.get("element"), str) and (
+                        str(val.get("direction", "DOWN")).upper() == "UP" or val.get("centerElement") != "true")
+                    state["words"], state["look"] = (val["element"] if title_only else None), line
+                    continue
+                if state["words"] and state["words"] in _switch_words(val):
+                    if not _reasoned_below(lines, line, SAME_THING):
+                        out.append((name, line, f"{cmd} on the switch of '{state['words']}' after the look at its title on line {state['look']}"))
+                    state["words"] = None  # one finding for each look
+                f = _file_of(val) if cmd == "runFlow" else ""
+                if f == "sub-see.yaml":
+                    state["words"], state["look"] = (val.get("env") or {}).get("FIND") if isinstance(val, dict) else None, line
+                elif f or cmd in RESETS:
+                    state["words"] = None
+                if cmd in ("runFlow", "repeat", "retry") and isinstance(v, yaml.MappingNode):
+                    for kk, vv in v.value:
+                        if kk.value == "commands" and isinstance(vv, yaml.SequenceNode):
+                            walk(vv)
+
+    walk(docs[-1])
+    return out
+
+
+def all_switch_findings(argv=None) -> list[tuple[str, int, str]]:
+    out = []
+    for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv):
+        out.extend(switch_findings(p.read_text(encoding="utf-8", errors="replace"), p.name))
+    return out
+
+
+def _lower(now: dict[str, int], path: Path) -> dict[str, int]:
+    """Only DOWN: a file keeps the lower of its old and new count; a file not in the baseline is never added."""
+    base = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {f: min(n, base[f]) for f, n in sorted(now.items()) if f in base} if base else dict(sorted(now.items()))
+
+
 def all_my_gym_findings(argv=None) -> list[tuple[str, int, str]]:
     out = []
     for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv):
@@ -225,7 +317,7 @@ def main(argv: list[str]) -> int:
     found = all_findings(None if "--update" in argv else argv)
     now = counts(found)
     if "--list" in argv:
-        for f, line, what in found:
+        for f, line, what in found + all_switch_findings(argv):
             print(f"{f}:{line}: {what}")
         print(f"{len(found)} finding(s) in {len(now)} file(s)")
         return 0
@@ -237,13 +329,24 @@ def main(argv: list[str]) -> int:
             print(f"  {f}:{line}: {what}")
     base = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
     if "--update" in argv:
-        # Only DOWN: a file keeps the lower of its old and new count; a file not in the baseline is never added.
-        keep = {f: min(n, base[f]) for f, n in sorted(now.items()) if f in base} if base else dict(sorted(now.items()))
+        switches = _lower(counts(all_switch_findings()), SWITCH_BASELINE)
+        SWITCH_BASELINE.write_text(json.dumps(switches, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        keep = _lower(now, BASELINE)
         BASELINE.write_text(json.dumps(keep, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(f"baseline: {sum(keep.values())} in {len(keep)} file(s)")
         return 0
+    switch = all_switch_findings(argv)
+    old = json.loads(SWITCH_BASELINE.read_text(encoding="utf-8")) if SWITCH_BASELINE.exists() else {}
+    bad_switch = over_baseline(counts(switch), old)
+    if bad_switch:
+        print("Phone-test switch lint (TF-591, TF-632): the look stopped at the title of the row, and the switch can be below the edge.")
+        print("Use sub-find.yaml and then assertVisible with index: 1, or a scrollUntilVisible of the words with checked: true.")
+        print("When the words stand on the control itself, put '# same-thing: <why>' on the line above the step.")
+        for f, line, what in switch:
+            if f in bad_switch:
+                print(f"  {f}:{line}: {what}")
     bad = over_baseline(now, base)
-    if not bad and shop:
+    if not bad and (shop or bad_switch):
         return 1
     if not bad:
         print(f"flow direction lint: ok ({len(found)} old finding(s) counted in the baseline, none new)")

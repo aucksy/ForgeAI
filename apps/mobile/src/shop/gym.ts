@@ -1017,11 +1017,13 @@ export function joinPathFromSettings(typed: string): string | null {
  * UAT 1 Nov 2026: what the join screen says when no gym has the code. The same screen opens for a
  * gym's link AND for a code the member typed (welcome setup, Gym tab), so it never says "link". PURE.
  */
-export function unknownCodeWords(code: string | null): { title: string; body: string } {
+export function unknownCodeWords(code: string | null): { title: string; body: string; help: string } {
   // Launch audit 3 Nov 2026 (member app #8): one heading, one plain sentence, and the two ways on
   // (GymNotFoundCard: "Scan the poster", "Type a gym code"). Never "link": a typed code lands here too.
+  // R-1301: `help`, under the buttons: whom to tell when the poster or the code should work.
   return {
     title: "We couldn't find this gym",
+    help: code ? 'If you are sure the code is right, write to contact@mettleup.fit.' : 'If the poster does not work, write to contact@mettleup.fit.',
     body: code
       ? `No gym has the code ${code}, so scan the poster at your gym or type your gym's code again.`
       : "Scan the poster at your gym, or type your gym's code.",

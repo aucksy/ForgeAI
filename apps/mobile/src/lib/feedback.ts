@@ -58,8 +58,8 @@ export const FEEDBACK_WORDS = {
   offline: "Couldn't send. Check your internet and try again. Your message is still here.",
   /** R-946 (owner-approved 9 Dec 2026): no answer came back, so it may have been saved; sending again is safe (once id). */
   notConfirmed: 'We could not confirm this was sent. Try again.',
-  /** R-1145: a box answered with a fault. */
-  serverTrouble: 'MettleUp has a problem right now. Your message is still here. Try again in a few minutes.',
+  /** R-1145: a box answered with a fault. R-1301: so the line gives the other way to reach us. */
+  serverTrouble: 'MettleUp has a problem right now. Your message is still here. Try again in a few minutes, or write to contact@mettleup.fit.',
 } as const;
 
 /** The help box's answer: `id` is the saved message (for "Did this solve it?"), `ai` false = the plain thanks. */

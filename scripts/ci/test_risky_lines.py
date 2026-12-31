@@ -1,7 +1,8 @@
-"""The risky-lines lint refuses risky test lines (R-1099 12a A5.3; TF-140, TF-122).
+"""The risky-lines lint refuses risky test lines (R-1099 12a A5.3; TF-140, TF-122, TF-532).
 
-Five rules on new or changed files: a test that reads a live docs data file, a `repeat` with no `times`, an AI
-assert, an `optional` assert with no "# why" line, and a paid machine in a workflow. Lines already on main sit in
+Six rules on new or changed files: a test that reads a live docs data file, a `repeat` with no `times`, an AI
+assert, an `optional` assert with no "# why" line, a paid machine in a
+workflow, and two stand-ins for one stub file. Lines already on main sit in
 scripts/ci/risky_lines_baseline.json, which may only shrink. Seconds, no network.
 """
 import json
@@ -142,6 +143,31 @@ class Baseline(unittest.TestCase):
         self.git("rm", "-q", "apps/mobile/qa/uat-two.yaml")
         self.git("commit", "-q", "-m", "gone")
         self.assertEqual(self.run_rl("--base", self.base), 0)  # uat-new.yaml's AI assert is not in the diff
+
+
+class StubClash(unittest.TestCase):
+    """TF-532: the real case, a new unit test with different stand-ins for names that share one stub file."""
+    UNIT = "apps/mobile/test/onboarding/new.test.ts"
+    STORAGE = "vi.mock('@react-native-async-storage/async-storage', () => ({\n  default: { getItem: async () => null },\n}));\n"
+    RN = "vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));\n"
+    stubs = rl.stub_rules(rl.ROOT)
+
+    def test_two_different_stand_ins_are_refused_on_the_second_one(self):
+        got = rl.findings(self.UNIT, self.STORAGE + self.RN, self.stubs)
+        self.assertEqual([(r, n) for r, n, _ in got], [(rl.STUB, 4)])
+        self.assertIn("one shared object", rl.refusal(self.UNIT, 4, rl.STUB))
+
+    def test_one_shared_stand_in_passes(self):
+        text = "vi.mock('@react-native-async-storage/async-storage', () => fake);\nvi.mock('react-native', () => fake);\n"
+        self.assertEqual(rl.findings(self.UNIT, text, self.stubs), [])
+
+    def test_names_with_no_shared_stub_pass(self):
+        text = self.RN + "vi.mock('@/shop/gymApi', () => ({ a: 1 }));\nvi.mock('expo-constants', () => ({ b: 2 }));\n"
+        self.assertEqual(rl.findings(self.UNIT, text, self.stubs), [])
+
+    def test_the_older_files_of_the_cloud_test_are_let_through(self):
+        self.assertIn("apps/mobile/test/lib/d46Outbox.test.ts", self.stubs[1])
+        self.assertEqual(rl.findings("apps/mobile/test/lib/d46Outbox.test.ts", self.STORAGE + self.RN, self.stubs), [])
 
 
 class OnMain(unittest.TestCase):

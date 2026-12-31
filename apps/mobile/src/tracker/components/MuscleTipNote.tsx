@@ -19,7 +19,7 @@ import { GhostButton, Icon } from '@/components/ui';
 import { tap } from '@/lib/haptics';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { TIP_LABEL } from '../engine/muscleBalance';
+import { TIP_LABEL, tipNotNowLabels } from '../engine/muscleBalance';
 import type { MuscleTip, MuscleTipAction } from '../services/muscleTips';
 import { WhyIcon } from './WhyIcon';
 import { TrackerSheet } from './TrackerSheet';
@@ -44,6 +44,7 @@ export function MuscleTipNote({
   const [why, setWhy] = useState(false);
   const swap = tip.kind === 'swap';
   const skipLabel = swap ? 'Keep as is' : 'I skip this on purpose';
+  const notNow = tipNotNowLabels(lastNotNow);
   const press = (how: MuscleTipAction) => {
     if (busy) return;
     tap();
@@ -82,11 +83,11 @@ export function MuscleTipNote({
             onNotNow();
           }}
           accessibilityRole="button"
-          accessibilityLabel={lastNotNow ? "Not now. Don't suggest it again" : 'Not now. Ask again in 4 weeks'}
+          accessibilityLabel={notNow.spoken}
           style={{ minHeight: 48, paddingHorizontal: space.md, justifyContent: 'center' }}
           testID="muscle-tip-note-not-now"
         >
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>Not now</Text>
+          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{notNow.text}</Text>
         </Pressable>
       </View>
       <Pressable

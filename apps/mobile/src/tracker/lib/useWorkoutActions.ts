@@ -19,6 +19,7 @@ import { getSessionSetMeta } from '../db/trackerSets';
 import { uneditableReason } from '../services/editDraft';
 import type { SessionSummaryData } from '../services/finishSummary';
 import { sessionTitle } from '../services/finishSummary';
+import { savedRoutineLine } from '../services/folderChoice';
 import { deleteWorkout } from '../services/workoutDelete';
 import { askAboutOpenWorkout, showActiveWorkout } from '../services/workoutStart';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
@@ -124,7 +125,6 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
       () => holdAtLeast(700, (async () => {
         if (waitMs > 0) await new Promise<void>((done) => setTimeout(done, waitMs));
         setActionError(null);
-        const into = folderId ? choices.find((f) => f.id === folderId) ?? null : null;
         // R-721: Basic keeps up to 4 routines of the member's own; one saved from a workout counts in any folder.
         if (!(await roomForRoutines(1, () => router.push('/plus')))) return;
         const s = data.session;
@@ -140,9 +140,7 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
         });
         void askConfirm({
           title: 'Saved as a routine',
-          body: into?.following
-            ? `It is in ${into.name}, your plan — Up next will include it.`
-            : `It is in ${into?.name ?? 'My routines'}. Your plan has not changed.`,
+          body: savedRoutineLine(choices, folderId),
           confirmLabel: 'Open routine',
           cancelLabel: 'Done',
         }).then((open) => {

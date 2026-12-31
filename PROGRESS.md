@@ -41,6 +41,31 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Workout tab. Phone runs and his yes to the pictures: not done yet.
   What's new draft: "New here? Tap "Make my plan" on the "Workout" tab, answer a few questions and get your workout plan."
   with `go: { label: 'Open Workout', href: '/workout' }`.
+- R-1301, R-1302, R-1303 (openspec/changes/phone-true-words, server-fault-words, small-true-parts; Android and iPhone, the widget on
+  Android only): words and small parts that are now true. For the version after 0.89.0, with R-1277 and R-1300. The code is green with
+  all five together (ci.yml 52677545878). The phone parts are green (31 Dec 2026, the last ones 52911574695 and 52911629820).
+  - "Renew at the desk" shows the price of each plan. Button and page names are the real ones.
+  - A fault of our server no longer reads as "no internet". The row "What my gym can see" is there with no answer of the gym too.
+  - A shared routine text carries the rep ranges that the member sees. "Open Profile" opens "Your profile". The widget "Gym right now"
+    says what its tap does. The screen reader reads results and the days of the monthly report.
+  - What's new draft: "When you renew your plan, you now see the price of each plan."
+- R-1300 (openspec/changes/phone-small-faults-2; Android and iPhone, the reminders on Android only): four small repairs. For the version
+  after 0.89.0, with R-1277. Its phone part u1300 is green (52911574695, 52911629820).
+  - The question "Send your report to the gym?" names all that the file holds. After a restore with workout reminders on, the member
+    hears when the phone blocks them. The second "Not now" on a suggestion reads "Don't show again". Two "OK" buttons read "Close".
+  - What's new draft: "When you bring back a backup on a new phone, the app now tells you if your phone blocks your workout reminders."
+- R-1277 (openspec/changes/phone-small-faults-1; audit D-32, A-26, D-68, D-47, C-59, A-65; Android and iPhone, the photo card, the widget
+  and the watch row on Android only): six small groups of the audit. For the version after 0.89.0. The phone parts are green (31 Dec 2026).
+  - "What my gym can see" always shows in Settings, and each switch that is on shows there, with no leaderboard and with no internet.
+  - A member who still has "Include photos in my backup" on gets its card on "Backup and restore". The demo stays out of the history
+    file, the gym's report and the text for an AI. The gym widget opens what its words say. A plan's folder takes the trainer's new
+    name. A shared routine carries the rep ranges that the member sees. "Build a plan" and "Make my plan" leave out hidden exercises.
+  - The help article "What your gym can see" names no app version for this change.
+  What's new drafts (his pick at release): "You can now always turn off what you share with your gym, even with no internet." with
+  `go: { label: 'What my gym can see', href: '/settings/gym-sees' }`; "When your trainer renames your plan, you see the new name.";
+  "The plan builder no longer picks exercises that you have hidden."; and with `androidOnly: true`: "Settings tells you when your watch
+  has an older version of MettleUp." and "Did you turn on photos in your phone's backup? You can turn it off again under Backup and
+  restore."
 - R-1143 part A: the goal of the plan on the Workout tab, and the trainer's new bests follow the phone. What's new: "When
   you follow a ready plan or a plan that you built, Up next shows your week: "This week: 1 of 3 workouts"."
   - With no own goal, Settings says "From your plan: 3 a week", not "Off", and the Weekly goal page says that the number comes from
@@ -68,7 +93,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   gives the app a new folder (an app update, or a new iPhone set up from an iCloud Backup). iPhone trial not done yet.
   What's new draft: "Your photos now stay in place after an app update, and on a new iPhone set up from your iCloud Backup."
 - R-1278 (openspec/changes/gym-choices-stay; Android and iPhone; for 0.88.0): gym settings after set-up. The switches of the
-  join page stay when the set-up ends. Phone run not done yet. What's new: in "Small fixes".
+  join page stay when the set-up ends. Phone run green (52257286184). What's new: in "Small fixes".
 - R-1340 (openspec/changes/new-phone-keeps-units-and-gym; Android and iPhone; first in the version after 0.87.0): on a new
   phone the app keeps kg or lb, and the gym that the member is in now. Phone runs not done yet.
   What's new draft: "When you sign in on a new phone, the app keeps your kg or lb."

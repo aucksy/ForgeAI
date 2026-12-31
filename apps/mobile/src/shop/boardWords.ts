@@ -30,6 +30,8 @@ export const BOARD_WORDS = {
   seesRow: 'What my gym can see',
   seesRowSub: 'Your name on the leaderboard',
   seesRowSubOn: 'Your name shows on the leaderboard',
+  // R-1277: with no leaderboard, or before it answered, the row says what the page is about. member-words
+  seesRowSubShare: 'What you share with your gym',
   seesTitle: 'What my gym can see',
   // R-910 (owner approved, 5 Dec 2026): one true paragraph for every case (privacy notice 4B: what the gym always gets).
   seesIntro:
@@ -40,7 +42,8 @@ export const BOARD_WORDS = {
   machinesCaption: 'Off: the app sends nothing about the machines you use.',
   nameSwitch: "Show my name on my gym's leaderboard",
   nameCaption: "Off: other members see 'A member'. On: they see your first name and the first letter of your last name. Your gym's staff always see your name.",
-  notLive: "Your gym's leaderboard is not switched on yet.",
+  // R-1302: no answer from the gym (no internet, a slow server, a server error). Before: "Your gym's leaderboard is not switched on yet.", which was not known.
+  notLive: "We could not load your gym's settings. The app keeps what you change here and sends it when it reaches your gym.", // member-words
   // R-910 (owner approved, 5 Dec 2026): MettleUp's server deletes (when the phone is online); the gym keeps its records.
   leaveSub:
     'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',

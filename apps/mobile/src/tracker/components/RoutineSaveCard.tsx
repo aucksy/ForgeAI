@@ -4,7 +4,7 @@
  *   a name box, "Save as routine" and "Not now".
  * - "saving": the same card while the save runs (buttons off).
  * - "saved": a green check, "Saved as a routine", the name, the exercises one per line, "Rename" (a name box with
- *   "Save" that renames the routine only) and "Next time, find it in "My routines" on the Workout tab.".
+ *   "Save" that renames the routine only) and "Next time, find it on the Workout tab.".
  * - "failed": "Couldn't save the routine. Your workout is saved.", with "Try again" only when a retry can help.
  * The screen owns the save; this card only draws and reports taps.
  */

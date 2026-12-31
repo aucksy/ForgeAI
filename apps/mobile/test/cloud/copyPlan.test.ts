@@ -258,6 +258,17 @@ describe('retries and errors', () => {
     expect(classifyCopyError({ message: 'Network request failed' })).toBe('offline');
     expect(classifyCopyError(null)).toBe('offline');
   });
+
+  it('R-1302: an answer that is an error is a fault of our server; the internet is named only when no answer came', () => {
+    for (const status of [400, 429, 500, 502, 503]) expect(classifyCopyError({ message: 'upstream connect error', status }), String(status)).toBe('server');
+    expect(classifyCopyError({ code: '57014', message: 'canceling statement due to statement timeout', status: 500 })).toBe('server');
+    expect(classifyCopyError({ message: 'TypeError: Network request failed', status: 0 })).toBe('offline');
+    // The answers that the app knows keep their own kind.
+    expect(classifyCopyError({ code: 'P0001', message: 'COPY_FULL', status: 400 })).toBe('full');
+    expect(classifyCopyError({ code: 'P0001', message: 'TOO_BIG', status: 400 })).toBe('refused');
+    expect(classifyCopyError({ code: 'PGRST202', message: 'Could not find the function', status: 404 })).toBe('not-ready');
+    expect(classifyCopyError({ message: 'no', status: 401 })).toBe('signed-out');
+  });
 });
 
 describe('R-1330: the list of how library exercises count', () => {

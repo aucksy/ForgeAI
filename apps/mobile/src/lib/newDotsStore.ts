@@ -100,7 +100,7 @@ function availableOn(health: boolean | null) {
     // Only Settings pages mark a feature seen when opened (components/settings/SettingsPage.tsx).
     if (!f.href.startsWith('/settings/') || f.href === '/settings/details' || f.href === '/settings/workouts') return false;
     if (f.href === '/settings/health') return health === true;
-    // "What my gym can see" shows only in a gym whose ranking is on: not known here, so never lit.
+    // "What my gym can see" shows only to a member of a gym: not known here, so never lit.
     if (f.href === '/settings/gym-sees') return false;
     // "Your watch" shows only with a watch connected: not known here, so never lit.
     if (f.href === '/settings/watch') return false;

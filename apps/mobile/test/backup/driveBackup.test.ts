@@ -169,6 +169,17 @@ describe('Google Drive backup is the backup file', () => {
     expect(prefsB.getState().weightJump).toBe('small');
     expect(h.io.files.has(photo.uri)).toBe(false);
   });
+
+  it('a damaged backup in Google Drive says so, and never asks the member to pick a file (R-1301)', async () => {
+    await phone('Drive Owner');
+    const before = dump();
+    h.drive = [{ name: 'mettleup-backup-0.zip', bytes: new Uint8Array(64).fill(7) }];
+    const { DAMAGED_BACKUP } = await import('@/cloud/backupWords');
+    const { useBackup } = await import('@/store/backupStore');
+    await expect(useBackup.getState().checkForBackup()).rejects.toThrow(DAMAGED_BACKUP);
+    expect(useBackup.getState()).toMatchObject({ found: null, busy: false });
+    expect(dump()).toEqual(before);
+  });
 });
 
 /** R-1153: the undo of a Google Drive restore, on the phone whose rows had lost their photos. */

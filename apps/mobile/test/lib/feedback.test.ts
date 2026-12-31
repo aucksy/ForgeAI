@@ -14,6 +14,8 @@ describe('Send feedback (launch H7)', () => {
     expect(feedbackAnswer(429, { error: 'Too many messages today. Try again tomorrow.' })).toEqual({ ok: false, words: 'Too many messages today. Try again tomorrow.' });
     expect(feedbackAnswer(503, { error: 'Could not save. Try again.' })).toEqual({ ok: false, words: FEEDBACK_WORDS.serverTrouble });
     expect(feedbackAnswer(400, null)).toEqual({ ok: false, words: FEEDBACK_WORDS.serverTrouble });
+    // R-1301: our box is down, so the line gives the other way to reach us.
+    expect(FEEDBACK_WORDS.serverTrouble).toBe('MettleUp has a problem right now. Your message is still here. Try again in a few minutes, or write to contact@mettleup.fit.');
     // A Wi-Fi sign-in page answers 200: it is not our box, so nothing is confirmed.
     expect(feedbackAnswer(200, null)).toEqual({ ok: false, words: FEEDBACK_WORDS.notConfirmed });
   });

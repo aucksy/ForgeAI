@@ -117,6 +117,20 @@ describe('C3-24 / C3-30: the folder picker', () => {
     const choices = folderChoices([{ id: 'p', name: 'My Routines', following: true, routines: [] }]);
     expect(choices[0].label).toBe('Other routines');
   });
+
+  it('R-1301: the saved message names the folder the routine is really in', async () => {
+    const { savedRoutineLine } = await import('@/tracker/services/folderChoice');
+    const f = (id: string, name: string, following = false) => ({ id, name, following, routines: [] });
+    // The member follows "My routines": a new routine goes to "Other routines", never into the plan by itself.
+    expect(savedRoutineLine([f('p', 'My Routines', true)], null)).toBe('It is in Other routines. Your plan has not changed.');
+    expect(savedRoutineLine([f('p', 'Push Pull Legs', true)], null)).toBe('It is in My routines. Your plan has not changed.');
+    expect(savedRoutineLine([], null)).toBe('It is in My routines. Your plan has not changed.');
+    const all = [f('p', 'Push Pull Legs', true), f('m', 'My routines'), f('h', 'Home')];
+    expect(savedRoutineLine(all, 'h')).toBe('It is in Home. Your plan has not changed.');
+    expect(savedRoutineLine(all, 'm')).toBe('It is in My routines. Your plan has not changed.');
+    expect(savedRoutineLine(all, 'p')).toBe('It is in Push Pull Legs, your plan — Up next will include it.');
+    expect(readFileSync(join(__dirname, '../../src/tracker/lib/useWorkoutActions.ts'), 'utf8')).toContain('body: savedRoutineLine(choices, folderId)');
+  });
 });
 
 describe('C3-20: a routine\'s own per-set weights are hinted in the workout', () => {

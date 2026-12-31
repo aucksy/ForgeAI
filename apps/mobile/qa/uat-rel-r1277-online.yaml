@@ -1,0 +1,40 @@
+# Part UAT, gym chain (after uatr1277): R-1277. The internet is back, and the app was started again. The gym answers, so
+# the page has all the switches again, and the trainers switch is as the member left it with no internet: off. It goes on
+# again here, so the later flows find it as before.
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+- openLink: "forgeai://settings/gym-sees"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Show my name on my gym's leaderboard$"
+# below: the trainers row stands lower on the page than the name row; its title in the middle brings its switch in view
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+# in-view: the switch itself (index 1; index 0 is the row's title text). Without this line "not on" would also be true
+# for a switch below the edge, as in run 52861868741 (TF-632)
+- assertVisible:
+    text: "^Share my workouts with my trainers$"
+    index: 1
+# in-view: the switch of the row in view: the choice made with no internet was kept
+- assertNotVisible:
+    text: "^Share my workouts with my trainers$"
+    checked: true
+- takeScreenshot: rel-r1277-06-online-trainers-off
+# in-view: the switch itself (index 1) was just seen
+- tapOn:
+    text: "^Share my workouts with my trainers$"
+    index: 1  # the switch (index 0 is the row's title text)
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    timeout: 10000
+- back

@@ -34,7 +34,10 @@
  * A newer app reads every older file (missing parts are simply empty). A file from a NEWER format or
  * pack version is refused with what to do. Unknown item kinds are skipped, never fatal.
  */
+import { DAMAGED_BACKUP } from '@/cloud/backupWords';
 import { ITEM_KINDS, PACK_VERSION, type ItemKind } from '@/cloud/pack';
+
+export { DAMAGED_BACKUP };
 
 export const BACKUP_FORMAT = 'mettleup-backup';
 export const BACKUP_FORMAT_VERSION = 1;
@@ -272,7 +275,6 @@ export type ParseResult = { ok: true; file: BackupFile; skipped: number } | { ok
 
 export const NOT_A_BACKUP = 'That file isn’t a MettleUp backup, so nothing was changed. Pick the file that starts with “mettleup-backup”.';
 export const NEWER_BACKUP = 'This backup was saved by a newer version of MettleUp. Update MettleUp, then restore it again. Nothing was changed.';
-export const DAMAGED_BACKUP = 'That backup file is damaged, so it can’t be restored. Nothing was changed. Save a new backup and try again.';
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const KINDS = new Set<string>(ITEM_KINDS);

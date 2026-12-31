@@ -18,6 +18,7 @@ import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { pickSettings, type SettingsBlob } from './backupFormat';
+import { noteRestoredReminders } from './remindersAfterRestore';
 
 export interface SettingsIo {
   read(): Promise<SettingsBlob>;
@@ -133,6 +134,8 @@ export const deviceSettingsIo: SettingsIo = {
     await import('@/tracker/phone/reminders')
       .then((m) => m.refreshReminders({ force: true }))
       .catch((e: unknown) => console.warn('[backup] reminders not rescheduled (they catch up on the next start)', e));
+    // R-1300: the place that restores asks about them once the app shows the restored data.
+    if (opts?.fromBackup && !erased()) noteRestoredReminders(blob);
     return { healthConnectWasOn };
   },
 };

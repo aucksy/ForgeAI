@@ -56,6 +56,7 @@ import { plateSetupLine } from '@/tracker/services/plateMath';
 import { fmtRest } from '@/tracker/services/restRules';
 import { choiceLabel, REP_RANGE_CHOICES, WEIGHT_JUMP_CHOICES } from '@/tracker/services/targetChoices';
 import { readWatchState, watchRowLine, type WatchState } from '@/tracker/services/watchInstall';
+import { readWatchUpdate } from '@/tracker/services/watchUpdate';
 import { useMuscleTips } from '@/tracker/store/muscleTipsStore';
 import { usePlateSetupFor } from '@/tracker/store/plateSetupStore';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
@@ -160,6 +161,8 @@ export default function SettingsScreen() {
   const [name, setName] = useState<string | null>(null);
   // F67: what Wear OS says about the watch ("Your watch" row: Installed / Install on watch).
   const [watch, setWatch] = useState<WatchState>('unknown');
+  // R-1277: a connected watch has an older MettleUp than this phone.
+  const [watchOlder, setWatchOlder] = useState(false);
   // R-1136: the phone blocks the workout reminders (only a sure yes counts: an iPhone answers null).
   const [remindersStopped, setRemindersStopped] = useState(false);
   // R-1143: the days a week that the followed plan states; the Workout tab counts to it while no own goal is set.
@@ -186,6 +189,7 @@ export default function SettingsScreen() {
       });
     setPlaced(widgetsPlaced());
     void readWatchState().then(setWatch);
+    void readWatchUpdate(Constants.expoConfig?.version).then((r) => setWatchOlder(r.state === 'update-ready'));
     void remindersBlocked()
       .then((b) => setRemindersStopped(b === true))
       .catch((e: unknown) => console.warn('[ForgeErr] settings: what the phone allows for reminders could not be read', e));
@@ -230,7 +234,7 @@ export default function SettingsScreen() {
         : notificationsLine(remindersOn, fmtReminderTime(reminderMinutes), remindersStopped),
     health: healthLine(health),
     widgets: widgetsLine(placed),
-    watch: watchRowLine(watch),
+    watch: watchRowLine(watch, watchOlder),
     gymJoin: 'Type your gym’s code or scan its poster',
     feedback: videos.join || videos.workout ? HELP_VIDEOS_SETTINGS_LINE : null,
     about: versionLine(Constants.expoConfig?.version),

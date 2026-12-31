@@ -21,7 +21,7 @@ async function settleOpenOrders(kind: LeaveKind): Promise<boolean> {
     const r = await cancelOpenOrdersBeforeLeave(kind);
     if (r.kind === 'done') return true;
     if (r.kind === 'stop') {
-      await askConfirm({ title: r.title, body: r.words, confirmLabel: 'OK', notice: true });
+      await askConfirm({ title: r.title, body: r.words, confirmLabel: 'Close', notice: true });
       return false;
     }
     const again = await askConfirm({

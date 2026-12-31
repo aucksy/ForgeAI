@@ -225,7 +225,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Next time, find it in "My routines" on the Workout tab\.'
+            FIND: 'Next time, find it on the Workout tab\.'
       - takeScreenshot: rel-f438b-b1-saved-card
       - runFlow:
           file: sub-see-id.yaml
@@ -1367,7 +1367,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-find.yaml
           env:
-            FIND: '^Saved mettleup-backup-.*\.zip .*'
+            FIND: '^Your file is ready: mettleup-backup-.*\.zip .*'
       - takeScreenshot: rel-f438b-j2-backup-saved
 # ---------------------------------------------------------------- (j) erase, restore: the lines come back
 - runFlow:

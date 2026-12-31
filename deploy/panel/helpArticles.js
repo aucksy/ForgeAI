@@ -294,13 +294,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Add or change the plans you sell',
     text:
-      'Plans are what you sell, and for how much. ' +
       '1. Open Plans (on a phone, under More). ' +
       '2. Tap "+ Add plan". ' +
       '3. Type the "Plan name", the "Duration" and the "Price (₹)". Add a "Joining fee (₹)" if you charge one. It is charged once, on a member\'s first plan. ' +
-      '4. Tap "Save plan". ' +
+      '4. Tap "Save plan". Members see the price of plans for sale in the newest app. ' +
       'With no plans yet, "Use a starter price list" fills in a list you can change. ' +
-      'To stop selling a plan without deleting it, tap "Edit" and set "For sale?" to "Not for sale". ' +
+      'To stop selling a plan, tap "Edit" and set "For sale?" to "Not for sale". ' +
       'A "PT plan" is for personal training, with a number of classes and an optional trainer.',
     screens: ['apps/dashboard/src/crm/ui/screens/Plans.tsx'],
   },
@@ -757,10 +756,10 @@ export const ALL_HELP_ARTICLES = [
     title: 'See your membership, pause or renew your plan',
     text:
       '1. Open the Gym tab, then "My gym". "My membership" shows your plan, its end date and the days left. ' +
-      '2. To ask for a break, tap "Pause my plan". Tap the first day you will be away, then the last day, then "Send to the desk". ' +
-      '3. To renew, tap "Renew my plan", pick a plan, then "Send to the desk". You pay at the desk. ' +
+      '2. For a break, tap "Pause my plan". Tap your first day away, then the last day, then "Send to the desk". ' +
+      '3. To renew, tap "Renew my plan" and pick a plan. The newest app shows its price. Then tap "Send to the desk". You pay there. ' +
       'The desk confirms it. Changed your mind? Tap "Take back my request". If you do not see these buttons, ask the desk. ' +
-      'On the same page, tap the open or closed line to see Gym timings, and "Diet plan" to see the plan your trainer sent.',
+      'On the same page, tap the open or closed line for Gym timings, or "Diet plan" for your trainer\'s plan.',
     screens: ['apps/mobile/src/app/shop/hours.tsx', 'apps/mobile/src/app/shop/diet.tsx'],
   },
   {
@@ -827,7 +826,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'What your gym can see, the leaderboard, and leaving a gym',
     text:
-      'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees. You can turn these on or off there: "Show my name on my gym\'s leaderboard" (if off, others see "A member"), ' +
+      'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees, with these switches: "Show my name on my gym\'s leaderboard" (if off, others see "A member"), ' +
       '"Let my gym mates see my workouts" and "Share my workouts with my trainers". "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
       'The leaderboard is in the Gym tab, under "Ranking". "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
       'From app version 0.88.0, pull-ups and dips count only added weight. The totals in Profile also count body weight.',

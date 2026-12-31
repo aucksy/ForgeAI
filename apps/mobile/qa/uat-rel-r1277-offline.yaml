@@ -1,0 +1,142 @@
+# Part UAT, gym chain (after uatr910s): R-1277 (audit D-32, A-26). The runner stopped the app and put the phone in
+# airplane mode. The phone is Uma, a member of "QA UAT Gym"; flow uatr910s left the name, gym mates and machines switches
+# off, and the trainers switch is on (its starting value).
+#  - The row "What my gym can see" is in Settings, "Your gym", and opens the page.
+#  - HAPPY PATH, no internet: "Share my workouts with my trainers" is on the page and switches off with a tap.
+#  - It stays on the page after the tap, off (before R-1277 the page said only that the leaderboard is not on yet).
+#  - R-1302: the page says that the gym's settings did not load, and what the app does with a change.
+#  - NEGATIVE: with no internet the page never says that the leaderboard is not switched on (nobody asked the gym).
+#  - The page opened again: the name switch is there, and the trainers switch is there, off, until the gym has heard it.
+#  - The photo copy: on, then "Backup and restore" shows its card; off, and the next visit has no card.
+# The runner puts the internet back, and uat-rel-r1277-online.yaml switches the trainers on again.
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+# The way of a member: Settings, "Your gym", then the row. Before R-1277 the row was not there with no internet.
+- openLink: "forgeai://settings/gym"
+- scrollUntilVisible:
+    element:
+      id: "gym-sees-row"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    id: "gym-sees-row"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+# ------------------------------------------------------------ 1. no internet: the switch that is on shows
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^We could not load your gym's settings\\. .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+# At a large display size the row is taller than what is left of the page: its title shows while its switch is still
+# below the edge (TF-632, as TF-591 before). So look for the switch itself.
+# below: the switch stands lower in the row than its title
+- scrollUntilVisible:
+    element:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    centerElement: true
+    timeout: 40000
+# in-view: the switch of the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    timeout: 10000
+- assertNotVisible: "^Your gym's leaderboard is not switched on yet\\.$"
+- takeScreenshot: rel-r1277-01-offline-trainers-on
+# in-view: the switch itself was just brought to the middle and seen, on
+- tapOn:
+    text: "^Share my workouts with my trainers$"
+    checked: true  # the switch, in the middle of the page
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    notVisible:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    timeout: 10000
+# in-view: the row just tapped stays, with its switch (index 1; index 0 is the row's title text), off
+- assertVisible:
+    text: "^Share my workouts with my trainers$"
+    index: 1
+- takeScreenshot: rel-r1277-02-offline-trainers-off
+- back
+# ------------------------------------------------------------ 2. every switch off: the page opened again
+- openLink: "forgeai://settings/gym-sees"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+# in-view: the paragraph at the top of the page: what the gym always sees
+- assertVisible: "^Your gym's staff always see your name, .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Show my name on my gym's leaderboard$"
+# below: the trainers row stands lower on the page than the name row; its title in the middle brings its switch in view
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+# in-view: the switch itself (index 1). Without this line "not on" would also be true for a switch below the edge
+- assertVisible:
+    text: "^Share my workouts with my trainers$"
+    index: 1
+# in-view: the switch of the row in view: off, and still there, because the gym has not heard it yet
+- assertNotVisible:
+    text: "^Share my workouts with my trainers$"
+    checked: true
+- takeScreenshot: rel-r1277-03-offline-again
+- back
+# ------------------------------------------------------------ 3. the photo copy
+- openLink: "forgeai://settings/phone-backup"
+- scrollUntilVisible:
+    element: "^Include photos in my backup$"
+    centerElement: true
+    timeout: 40000
+- tapOn:
+    text: "^Include photos in my backup$"
+    index: 1  # the switch (index 0 is the row's title text)
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Include photos in my backup$"
+      checked: true
+    timeout: 30000
+- back
+- openLink: "forgeai://settings/backup"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Include photos in my backup$"
+- takeScreenshot: rel-r1277-04-backup-photos-on
+# in-view: sub-find just put the title in the middle, and the switch of this short row is beside it
+- tapOn:
+    text: "^Include photos in my backup$"
+    checked: true  # the switch: it is on here
+# in-view: the switch just tapped, on the row in view
+- extendedWaitUntil:
+    notVisible:
+      text: "^Include photos in my backup$"
+      checked: true
+    timeout: 30000
+# in-view: the card stays until the page is left
+- assertVisible: "^Include photos in my backup$"
+- back
+- openLink: "forgeai://settings/backup"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Restore from a backup$"
+- assertNotVisible: "^Include photos in my backup$"
+- takeScreenshot: rel-r1277-05-backup-photos-off
+- back

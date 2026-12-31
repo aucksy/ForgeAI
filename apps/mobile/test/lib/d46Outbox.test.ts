@@ -691,7 +691,7 @@ describe('row 8: the catch-up job runs only while there is something to catch up
 
 describe('row 9: cloud copy goes at once when the internet comes back', () => {
   type Copy = { wakeOfflineCopies: (db: { runAsync: (sql: string, args?: unknown[]) => Promise<unknown> }) => Promise<void> };
-  it('only items that failed for no internet are woken', async () => {
+  it('only items that failed for no internet, or on a fault of our server (R-1302), are woken', async () => {
     const c = await load<Copy>('@/cloud/copyLocal');
     const ran: [string, unknown[]][] = [];
     await c.wakeOfflineCopies({ runAsync: async (sql, args = []) => void ran.push([sql, args]) });
@@ -699,6 +699,7 @@ describe('row 9: cloud copy goes at once when the internet comes back', () => {
     const [sql, args] = ran[0];
     expect(sql).toMatch(/UPDATE cloud_copy_queue SET next_try_at = 0 WHERE last_error = /);
     expect(sql.includes("'offline'") || args.includes('offline')).toBe(true);
+    expect(args).toEqual(['offline', 'server']);
   });
 });
 
