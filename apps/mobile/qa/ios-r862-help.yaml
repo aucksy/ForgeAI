@@ -40,6 +40,8 @@ appId: com.mettleup.app
 # (CODE) and the member joins it first.
 - runFlow:
     file: ios-sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
 - openLink: "forgeai://settings/feedback"
 # TF-402: iOS can ask "Open in MettleUp?" many seconds after the link.
 - runFlow:

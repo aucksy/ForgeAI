@@ -23,7 +23,11 @@ appId: com.mettleup.app
     visible: "^Get stronger every week$"
     timeout: 120000
 - runFlow: ios-sub-welcome.yaml
-- runFlow: ios-sub-join-gym.yaml
+# The workflow makes the online test gym only when a flow names its code here (TF-662).
+- runFlow:
+    file: ios-sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
 # ================================================================ 2. sharing is off
 - openLink: "mettleup://shop/feed?sample=first"
 - runFlow:

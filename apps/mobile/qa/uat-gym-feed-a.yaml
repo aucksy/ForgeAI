@@ -247,14 +247,15 @@ appId: com.mettleup.app
           index: 0
       # below: the newest workout stands under the numbers and the chart
       # The card's two round buttons, Share and "...", have one id; the label says which one (TF-661).
+      # "Arms" is the name the app gives the one workout of this test.
       - scrollUntilVisible:
-          element: "^More for .*"
+          element: "^More for Arms$"
           direction: DOWN
           centerElement: true
           timeout: 40000
       # in-view: brought into view just above
       - tapOn:
-          text: "^More for .*"
+          text: "^More for Arms$"
           index: 0
       # below: the row stands in the menu that opened over the page
       - scrollUntilVisible:
