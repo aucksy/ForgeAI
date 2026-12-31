@@ -154,7 +154,7 @@ export async function blockPerson(person: number): Promise<void> {
     if (S().epoch !== epoch) return;
     if (!r.ok) {
       back();
-      say(faultWords(r.why));
+      say(r.why === 'FULL' ? FEED_WORDS.block.full : faultWords(r.why));
       // The feed is closed for this member by now: Feed says why.
       if (r.why === 'CLOSED') void askFeed(true);
       return;

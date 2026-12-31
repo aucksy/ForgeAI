@@ -259,7 +259,7 @@ export const FEED_WORDS = {
     already: 'We have your report.',
   },
   /** The block question is `blockAsk`. */
-  block: { yes: 'Block', no: 'Cancel', unblock: 'Unblock', title: 'Blocked people', none: 'You have not blocked anybody.' },
+  block: { yes: 'Block', no: 'Cancel', unblock: 'Unblock', title: 'Blocked people', none: 'You have not blocked anybody.', full: 'You have blocked 100 people. Unblock somebody first.' },
   /** A gym mate's page: the app's own Profile page. */
   profile: { title: 'Profile', none: 'New workouts will show here.', closed: 'This member is not in the feed right now.', back: 'Back to the feed' },
   /** "Gym feed settings", the row that opens it from "What my gym can see", and the line on "Your profile". */

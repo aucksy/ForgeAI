@@ -327,6 +327,16 @@ describe('block', () => {
     expect(question()).toBeNull();
   });
 
+  it('person number 101: the server says FULL, the person stays and the words say what to do', async () => {
+    h.answers.member_feed_block = () => 'FULL';
+    const p = await ready();
+    await p.tap('Block');
+    await rest();
+    expect(question()).toMatchObject({ title: 'You have blocked 100 people. Unblock somebody first.', notice: true });
+    expect(all(p)).toContain('Asha');
+    expect(S().away).toEqual([]);
+  });
+
   it.each([['offline', "No internet. Try again when you're online."], ['slow', "The gym didn't answer. Try again in a moment."]] as const)('%s: all come back, with the reason', async (net, words) => {
     const p = await ready();
     h.net = net;
