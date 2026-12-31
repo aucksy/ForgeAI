@@ -17,7 +17,8 @@
  * The receipt message stays English: the printed receipt is the record.
  */
 
-import { formatDay, partsOf, type DateISO } from './dates';
+import { SETTLING_IN_DAYS } from './attendance';
+import { diffDays, formatDay, partsOf, type DateISO } from './dates';
 import { isBirthdayToday } from './homeTiles';
 import { formatDayHi, type MessageLang } from './messageWords';
 import { IMPORTED_PLAN_NAME } from './importTerms';
@@ -132,6 +133,11 @@ export function asksForMoney(kind: MessageKind): boolean {
   return kind === 'fees' || kind === 'ending' || kind === 'ended';
 }
 
+/** In their first month (attendance.ts SETTLING_IN_DAYS, the same line as "New" in "Stopped coming"). */
+function isNewMember(v: MemberView, today: DateISO): boolean {
+  return diffDays(v.member.joinedOn, today) <= SETTLING_IN_DAYS;
+}
+
 /** The messages that fit this member today, most useful first. */
 export function messageKindsFor(
   v: MemberView,
@@ -220,8 +226,9 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
       // About training only, never money or an offer (R-offers-notices §2, frequency rules).
       const n = v.daysSinceVisit;
       const since = n === null ? 'we haven’t seen you at the gym yet.' : `we haven’t seen you in ${n === 1 ? '1 day' : `${n} days`}.`;
-      const runs = v.coversUntil ? ` Your plan runs till ${formatDay(v.coversUntil)}.` : '';
-      return [`${hi} ${since} All well?${runs} See you soon.`, sign];
+      // F658: no plan date and no fee here. A new member did not stop: they are asked if they need help to start.
+      if (isNewMember(v, today)) return [`${hi} how is your training going? If you need help to start, ask us at the gym.`, sign];
+      return [`${hi} ${since} All well? See you soon.`, sign];
     }
     case 'anniversary': {
       const years = yearsWithGym(v.member.joinedOn, today) ?? 1;
@@ -276,8 +283,8 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
     case 'away': {
       const n = v.daysSinceVisit;
       const since = n === null ? 'आप अभी तक जिम नहीं आए।' : `${n} दिन से आप जिम नहीं आए।`;
-      const runs = v.coversUntil ? ` आपका प्लान ${formatDayHi(v.coversUntil)} तक है।` : '';
-      return [`${hi} ${since} सब ठीक है?${runs} जल्द मिलते हैं।`, sign];
+      if (isNewMember(v, today)) return [`${hi} आपकी ट्रेनिंग कैसी चल रही है? शुरू करने में मदद चाहिए तो जिम में हमसे पूछिए।`, sign];
+      return [`${hi} ${since} सब ठीक है? जल्द मिलते हैं।`, sign];
     }
     case 'anniversary': {
       const years = yearsWithGym(v.member.joinedOn, today) ?? 1;

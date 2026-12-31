@@ -33,6 +33,7 @@ import {
   startOnlineGym,
   wait,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -177,6 +178,7 @@ test('Owner on a phone: the bell keeps what is not done, news until opened, X wi
   await expect(main).toContainText('Is the 6 am batch full tomorrow?', { timeout: 15_000 });
   await expect(main.getByRole('textbox', { name: 'Your reply' })).toBeVisible();
   await go(page, '/');
+  await openTodayRow(page, 'latest');
   await expect(main.getByTestId('latest-alerts')).toContainText('Ravi', { timeout: 15_000 });
   // The bell: Asha's question only (the news is read; Ravi's is off this person's list).
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you');
@@ -415,6 +417,7 @@ for (const size of [{ name: 'phone', box: { width: 360, height: 800 } }, { name:
       { id: 'a1', kind: 'member_question', line: 'Asha sent your gym a question. Open Member messages to reply.', route: '/member-messages', at: t - 5 * MIN },
     );
     await page.reload();
+    await openTodayRow(page, 'latest');
     const card = page.getByRole('main').getByTestId('latest-alerts');
     const news = card.getByRole('listitem').filter({ hasText: 'Vikram' });
     const request = card.getByRole('listitem').filter({ hasText: 'Asha' });
@@ -465,6 +468,7 @@ test('F588: two lines removed one after the other stay away; without internet th
   for (const [i, name] of ['Vikram', 'Neha', 'Kiran'].entries())
     box.list.push({ id: `i${i + 1}`, kind: 'member_joined', line: `${name} joined your gym in the MettleUp app. See them in Members using the app.`, route: '/members/app', at: t - (i + 2) * MIN });
   await page.reload();
+  await openTodayRow(page, 'latest');
   const card = page.getByRole('main').getByTestId('latest-alerts');
   const lines = card.getByRole('listitem');
   const cross = (name) => card.getByRole('button', { name: `Remove from your list: ${name} joined`, exact: false });

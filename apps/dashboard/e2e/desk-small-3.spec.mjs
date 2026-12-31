@@ -9,7 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import * as XLSX from 'xlsx';
 
-import { NOW, Refusal, TODAY, addPlan, expectFitsPhone, formNext, keepPhotos, noPlanNow, openApp, requestOpensAt, see, sheet, startOnlineGym, tile, toCheck, wait } from './support.mjs';
+import { NOW, Refusal, TODAY, addPlan, expectFitsPhone, formNext, keepPhotos, noPlanNow, openApp, requestOpensAt, see, sheet, startOnlineGym, tile, toCheck, wait, openRequests, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -100,6 +100,7 @@ for (const look of LOOKS) {
     await shot(page, look, 'owed-empty', chart);
 
     await fresh(page, look, '/');
+    await openTodayRow(page, 'trends');
     const small = trend(page.getByRole('region', { name: 'Your numbers' }), /^Trend: ₹0 on /);
     await see(small, { timeout: 15_000 });
     await expect(small.locator('path')).toHaveCount(0);
@@ -257,8 +258,8 @@ for (const look of LOOKS) {
     const cards = (scope) => scope.getByRole('article', { name: 'Record a payment' });
 
     // The panel asked for the credits before this test gave the gym any, so its address /assistant leads to Today until a
-    // new load has the credits.
-    await fresh(page, look, '/');
+    // new load has the credits. F658: on a phone the corner button is on every page but Today.
+    await fresh(page, look, '/members');
     await see(page.getByRole('button', { name: COMPOSER.en.open }), { timeout: 15_000 });
 
     // Another problem: the owner repairs it on the card, so there is no such button.
@@ -328,6 +329,7 @@ async function requestGym(page, { known = true } = {}) {
 
 /** Today -> the request's own button -> the form, at this step. */
 async function openRequest(page, step) {
+  await openRequests(page, 'online-join');
   const button = page.locator(`[data-testid="join-row"][data-request-row="${JOIN}"]`).getByRole('button').first();
   await see(button, { timeout: 20_000 });
   await button.click();

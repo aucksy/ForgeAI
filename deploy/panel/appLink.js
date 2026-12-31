@@ -61,8 +61,6 @@ export function campaignRef(search) {
   return parts.length ? `&referrer=${encodeURIComponent(parts.join('&'))}` : '';
 }
 
-/** R-1408: true only when the iPhone has its own 200 places (F652). Until then no page says that they exist. */
-export const PLUS_ON_IPHONE = false;
 const HQ_PLUS = 'https://hq.mettleup.fit/plus-life/status';
 const PLUS_WAIT_MS = 1_500;
 /** The label "New Year offer" goes away by itself on 1 February 2027 (India). */
@@ -70,15 +68,15 @@ const NEW_YEAR_ENDS = Date.UTC(2027, 0, 31, 18, 30);
 
 /**
  * R-1408: may /get-app show the card "MettleUp Plus, free for life"? HQ says it (deploy/hq/plusLifeStatus.js: the switch in
- * HQ, and 10 or more places left; HQ keeps its answer 10 minutes). No answer in 1.5 seconds = no card. Never throws.
+ * HQ, and 10 or more places free; HQ keeps its answer 10 minutes). R-1409: the iPhone has its own places. No answer in 1.5 seconds = no card. Never throws.
  */
 export async function plusCards(env, now = Date.now()) {
-  let android = false;
+  let says = {};
   try {
     const res = await env.HQ_PUSH.fetch(HQ_PLUS, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(PLUS_WAIT_MS) });
-    android = res.ok && (await res.json()).open === true;
+    if (res.ok) says = (await res.json()) ?? {};
   } catch { /* quiet: no binding, an older HQ or a slow one: the page without the card */ }
-  return { android, iphone: PLUS_ON_IPHONE, newYear: now < NEW_YEAR_ENDS };
+  return { android: says.open === true, iphone: says.iphone === true, newYear: now < NEW_YEAR_ENDS };
 }
 
 /** R-911: the gym link's Join button: the MettleUp app's "Join <gym>" screen; without the app, `fallback`. PURE. */

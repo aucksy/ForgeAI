@@ -18,6 +18,7 @@ import {
   tile,
   typeSignIn,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 // U-A14: the words fit an owner on a new phone too.
 const WRONG =
@@ -67,6 +68,7 @@ test('J25 owner signs in on a new device with mobile + code; wrong codes get cle
   await typeSignIn(laptop, OWNER.phone, SIGN_IN_CODE);
   await expect(laptop.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(laptop.getByRole('banner')).toContainText(OWNER.gym);
+  await openTodayRow(laptop, 'numbers');
   await expect(tile(laptop, "Today's collection")).toBeVisible();
   await expect(tile(laptop, 'Active members')).toBeVisible();
   await open(laptop, 'Members');

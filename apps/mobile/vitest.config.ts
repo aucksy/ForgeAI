@@ -57,6 +57,8 @@ export default defineConfig({
       // react-native ships Flow syntax that the bundler can't parse; it is pulled
       // in transitively (e.g. via expo-crypto) but never exercised by pure logic.
       { find: /^react-native$/, replacement: nativeStub },
+      // R-870: the server function plus-check runs for real in r870-server.test.ts, with a made-up database client.
+      { find: 'jsr:@supabase/supabase-js@2', replacement: resolve(__dirname, 'test/helpers/plusCheckWorld.ts') },
     ],
   },
   test: {

@@ -215,9 +215,10 @@ begin
   r := pg_temp.t228_ask(d, pg_temp.t228_w(4));
   checks := checks + 1; fails := fails || pg_temp.t228_is('8last', r->>'state', 'given');
   checks := checks + 1; fails := fails || pg_temp.t228_is('8last taken', pg_temp.t228_taken(), '200');
+  -- 0231: at most 400 gifts, because a sleeping gift gives its place back.
   e := 'no error';
-  begin update public.plus_life_offer set taken = 201 where id; exception when check_violation then e := 'refused'; end;
-  checks := checks + 1; fails := fails || pg_temp.t228_is('8 201', e, 'refused');
+  begin update public.plus_life_offer set taken = 401 where id; exception when check_violation then e := 'refused'; end;
+  checks := checks + 1; fails := fails || pg_temp.t228_is('8 401', e, 'refused');
 
   -- 9. One gift for a phone number: a number account with the gift (its row knows only the made-up e-mail) ...
   perform pg_temp.t228_offer(true, 50);
@@ -327,11 +328,12 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t228_is('12old rows', n::text, '0');
 
   -- 13. HQ: totals only; the switch writes one line in the HQ log, only when something changed; never without a person.
+  -- 0231: places and taken are the Android and the iPhone pool together.
   perform pg_temp.t228_offer(false, 37);
   select coalesce(max(audit_id), 0) into line0 from public.hq_audit;
   r := public.hq_plus_life();
-  checks := checks + 1; fails := fails || pg_temp.t228_is('13read', (r->>'places') || ' ' || (r->>'taken') || ' ' || (r->>'on'), '200 37 false');
-  checks := checks + 1; fails := fails || pg_temp.t228_is('13keys', (select string_agg(k, ',' order by k) from jsonb_object_keys(r) k), 'changedAt,on,places,taken');
+  checks := checks + 1; fails := fails || pg_temp.t228_is('13read', (r->>'places') || ' ' || (r->>'taken') || ' ' || (r->>'on'), '400 37 false');
+  checks := checks + 1; fails := fails || pg_temp.t228_is('13keys', (select string_agg(k, ',' order by k) from jsonb_object_keys(r) k), 'changedAt,on,places,pools,taken');
   r := public.hq_plus_life_set(true, 'Owner@Example.test');
   checks := checks + 1; fails := fails || pg_temp.t228_is('13start', (r->>'on') || ' ' || (r->>'taken'), 'true 37');
   r := public.hq_plus_life_set(true, 'owner@example.test');

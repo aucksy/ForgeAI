@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { installAlertInbox, openApp, see, startOnlineGym } from './support.mjs';
+import { installAlertInbox, openApp, see, startOnlineGym, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -103,7 +103,9 @@ test('R-1224 pictures: "MettleUp opened the records" in the bell, then Seen in H
   await page.reload();
   const bell = bellOf(page);
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 2 waiting for you', { timeout: 15_000 });
-  await see(page.getByRole('main').getByRole('heading', { name: 'Latest from your members and MettleUp' }));
+  await openTodayRow(page, 'latest');
+  await expect(page.getByTestId('today-fold-latest-button')).toContainText('Latest from your members and MettleUp');
+  await expect(page.getByRole('main').getByTestId('latest-alerts')).toContainText(line);
   await bell.tap();
   await see(panelOf(page));
   const card = page.locator('[data-band="now"] [data-alert-card="so1"]');

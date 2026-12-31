@@ -815,7 +815,7 @@ function signInCard() {
     out);
 }
 
-/** R-1405: the places of MettleUp Plus for life, and the switch of the offer. It asks first, inside the card. */
+/** R-1405, R-1409: the places of MettleUp Plus for life, the switch of the offer and its limit. It asks first, inside the card. */
 function plusLifeCard(first) {
   const body = h('div');
   const button = (label, onclick, tone = '') => h('button', { class: `button ${tone}`, type: 'button', onclick }, label);
@@ -839,16 +839,16 @@ function plusLifeCard(first) {
       return;
     }
     const foot = h('div');
-    const rest = () => foot.replaceChildren(button(w.button, ask));
-    const save = async () => {
+    const rest = () => foot.replaceChildren(h('div', { class: 'row wrap' }, button(w.button, ask), w.limit ? button(w.limit.button, askLimit) : null));
+    const save = async (change = { on: !p.on }, saved = (now) => now.on === !p.on, failed = () => 'Not saved. Try again.') => {
       foot.replaceChildren(h('p', { class: 'muted', role: 'status' }, 'Saving...'));
       try {
-        draw((await api('/api/plus-life', { on: !p.on })).plusLife);
+        draw((await api('/api/plus-life', change)).plusLife);
       } catch (e) {
         console.warn('[hq] Plus for life not saved', e);
         // The answer can get lost after a good save: then the fresh read already shows the new state.
         const now = await readAgain();
-        draw(now, now && now.on === !p.on ? null : 'Not saved. Try again.');
+        draw(now, now && saved(now) ? null : failed(now));
       }
     };
     const ask = () => {
@@ -856,11 +856,29 @@ function plusLifeCard(first) {
         rest();
         foot.querySelector('button').focus();
       });
-      foot.replaceChildren(h('p', { role: 'status' }, w.question), h('div', { class: 'row wrap' }, button(w.button, save, p.on ? 'danger' : 'primary'), no));
+      foot.replaceChildren(h('p', { role: 'status' }, w.question), h('div', { class: 'row wrap' }, button(w.button, () => save(), p.on ? 'danger' : 'primary'), no));
       no.focus();
     };
+    const askLimit = () => {
+      const l = w.limit;
+      const box = h('input', { type: 'number', min: l.least, max: 100000, step: 1, inputmode: 'numeric', value: l.now });
+      const wrong = h('div');
+      const saveLimit = () => {
+        const most = Number(box.value);
+        if (!Number.isInteger(most) || most < l.least || most > 100000) {
+          wrong.replaceChildren(note(l.wrong));
+          box.focus();
+          return undefined;
+        }
+        return save({ most }, (now) => now.pools?.[0]?.most === most, (now) => plusLifeWords(now)?.limit?.failed ?? 'Not saved. Try again.');
+      };
+      foot.replaceChildren(
+        h('label', { class: 'field' }, h('span', {}, l.label), box, h('small', {}, l.hint)), wrong,
+        h('div', { class: 'row wrap' }, button(l.save, saveLimit, 'primary'), button(l.no, rest)));
+      box.focus();
+    };
     rest();
-    body.replaceChildren(...[h('p', {}, w.places), h('p', { role: 'status' }, w.state), line, foot].filter(Boolean));
+    body.replaceChildren(...[h('p', { role: 'status' }, h('strong', {}, w.state)), ...w.lines.map((words) => h('p', {}, words)), line, foot].filter(Boolean));
   };
   draw(first);
   return h('div', { class: 'card' }, h('h2', {}, 'Plus for life'), body);

@@ -171,6 +171,19 @@ describe('the ask', () => {
     h.iphone = false; // the same kept gift on Android: the page is due
     expect(store.lifePageDue()).toBe(true);
   });
+  it('R-1409: "off" while Plus comes from a gym, then the plan ends: no page before, the page after', async () => {
+    h.rows = rows(4);
+    answers(() => ({ state: 'off', since: '2026-12-01', promise: false }));
+    await sync.followPlusLife('start');
+    expect(sent.at(-1)).toEqual([4, false]);
+    expect(kept().gift).toBeNull();
+    expect(store.lifePageDue()).toBe(false);
+    sent = [];
+    answers(() => given); // the gym plan ended
+    await sync.followPlusLife('start');
+    expect(sent[0]).toEqual([4, false]);
+    expect(store.lifePageDue()).toBe(true);
+  });
   it('an earlier first day asks again', async () => {
     h.rows = [...rows(3, '2026-11-05'), ...rows(4).slice(3)];
     store.noteLifeAnswer(open('2026-12-01'), 'me');
@@ -284,9 +297,9 @@ describe('the ask', () => {
 describe('the delete question', () => {
   it('still works: deleting the account: the same words without the gift, one more sentence with it', async () => {
     const { ACCOUNT_WORDS, deleteAccountBody } = await import('@/cloud/accountWords');
-    expect(deleteAccountBody(false)).toBe(ACCOUNT_WORDS.deleteBody);
-    expect(deleteAccountBody(false, true)).toBe(`${ACCOUNT_WORDS.deleteBody} You also lose MettleUp Plus for life.`);
-    expect(deleteAccountBody(true, true).endsWith('You also lose MettleUp Plus for life.')).toBe(true);
+    expect(deleteAccountBody(null)).toBe(ACCOUNT_WORDS.deleteBody);
+    expect(deleteAccountBody(null, true)).toBe(`${ACCOUNT_WORDS.deleteBody} You also lose MettleUp Plus for life.`);
+    expect(deleteAccountBody('apple', true).endsWith('You also lose MettleUp Plus for life.')).toBe(true);
     expect(store.deleteTakesLife()).toBe(false);
     store.noteLifeAnswer({ state: 'given', givenOn: '2026-12-28', show: true }, 'me');
     expect(store.deleteTakesLife()).toBe(true);

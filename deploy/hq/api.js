@@ -556,7 +556,9 @@ export async function handleApi(request, env, who, deps = {}) {
 
     // R-1405: start or stop MettleUp Plus for life. The gym server writes the log line itself (0228).
     if (route === 'POST /api/plus-life') {
-      if (typeof b.on !== 'boolean') return refuse('BAD_REQUEST');
+      // R-1409: { most } = the most gifts that each phone type ever gives (0231); below the given gifts or the places it says TOO_LOW.
+      if (Number.isInteger(b.most) && b.most >= 1 && b.most <= 100_000 && b.on === undefined) return json(200, { plusLife: await db('hq_plus_life_most', { p_most: b.most }) });
+      if (typeof b.on !== 'boolean' || b.most !== undefined) return refuse('BAD_REQUEST');
       return json(200, { plusLife: await db('hq_plus_life_set', { p_on: b.on }) });
     }
 

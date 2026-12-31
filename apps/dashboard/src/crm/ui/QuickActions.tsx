@@ -4,7 +4,8 @@
  * the gym (R-1211, GymRecord.quickButtons), so every device shows it. Until the owner picks for the gym, a device shows
  * the choice it kept in its own browser before.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { canOpen } from '../auth/permissions';
 import { useAuth, useCan, useRole } from '../auth/AuthProvider';
@@ -50,7 +51,8 @@ function readSaved(gymId: string): unknown {
 /** R-1211: the lists that were not saved, by gym. The owner may be on another page when the answer comes; Today then says it. */
 const unsaved = new Map<string, QuickActionId[]>();
 
-export function QuickActions() {
+/** `changeAt` (F658): where "Change buttons" stands, away from the buttons used every day; undefined: under the buttons. */
+export function QuickActions({ changeAt }: { changeAt?: HTMLElement | null } = {}) {
   const { snapshot, updateGym } = useCrm();
   const online = Boolean(useAuth().session?.online);
   const role = useRole();
@@ -200,9 +202,10 @@ export function QuickActions() {
   return (
     <nav aria-label={t('Quick actions')} style={{ marginBottom: space.lg }}>
       {buttons.length > 0 ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: space.sm }}>
+        // On a computer the buttons fill the line and each name stands on one line; two in a row on a phone, as before.
+        <div data-testid="quick-buttons" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(172px, max(150px, calc(50% - 4px))), 1fr))', maxWidth: buttons.length * 320, gridAutoRows: '1fr', gap: space.sm }}>
           {buttons.map((b) => (
-            <Link key={b.id} to={b.path}>
+            <Link key={b.id} to={b.path} style={{ display: 'grid' }}>
               <span
                 style={{
                   display: 'flex',
@@ -248,7 +251,7 @@ export function QuickActions() {
           </ErrorBanner>
         </div>
       ) : null}
-      {owner ? (
+      {owner ? elsewhere(changeAt,
         <button
           type="button"
           data-testid="quick-change-buttons"
@@ -256,7 +259,7 @@ export function QuickActions() {
           style={{ marginTop: space.xs, minHeight: TOUCH, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: color.inkSecondary, fontFamily: font.body, fontSize: 14, fontWeight: 700 }}
         >
           {t('Change buttons')}
-        </button>
+        </button>,
       ) : null}
       {editing ? (
         <Sheet
@@ -331,4 +334,10 @@ export function QuickActions() {
       ) : null}
     </nav>
   );
+}
+
+/** Draws `node` in another place of the page; null: that place is not on the page yet, so nothing for this moment. */
+function elsewhere(place: HTMLElement | null | undefined, node: ReactNode): ReactNode {
+  if (place === undefined) return node;
+  return place ? createPortal(node, place) : null;
 }

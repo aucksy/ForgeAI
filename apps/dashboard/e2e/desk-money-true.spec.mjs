@@ -23,6 +23,7 @@ import {
   fixClock,
   open,
   openApp,
+  openTodayRow,
   secondPhone,
   see,
   sell,
@@ -164,18 +165,21 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       const pic = (name, fullPage) => shot(page, `${size.name}-${theme}-${name}`, fullPage);
 
       // Today: ₹2,000 is due, ₹3,000 is booked. Riya is renewed, Kabir ends in exactly 7 days.
+      await openTodayRow(page, 'numbers');
       await see(tile(page, 'Fees due'), { timeout: 15_000 });
       await expect(tile(page, 'Fees due')).toContainText('₹2,000');
       await expect(tile(page, 'Fees due')).toContainText('2 members. Booked, not started: ₹3,000');
       await expect(tile(page, 'Ending in 1-3 days')).toHaveText(/^0Ending/);
       await expect(tile(page, 'Ending in 4-7 days')).toHaveText(/^1Ending/);
-      await expect(main(page)).toContainText('1 plan ends in the next 7 days');
-      await expect(card(page, 'Money to collect')).toContainText('Meena Joshi');
-      await expect(card(page, 'Money to collect')).toContainText('Dev Patel');
-      await expect(card(page, 'Money to collect')).not.toContainText('Arjun Mehta');
-      await expect(card(page, 'Money to collect')).not.toContainText('₹1,500');
-      await expect(card(page, 'Talk to these members')).toContainText('Kabir Singh');
-      await expect(card(page, 'Talk to these members')).not.toContainText('Riya Sharma');
+      const dues = await openTodayRow(page, 'dues');
+      await expect(dues).toContainText('Meena Joshi');
+      await expect(dues).toContainText('Dev Patel');
+      await expect(dues).not.toContainText('Arjun Mehta');
+      await expect(dues).not.toContainText('₹1,500');
+      const renew = await openTodayRow(page, 'renew');
+      await expect(renew).toContainText('1 plan ends in the next 7 days');
+      await expect(renew).toContainText('Kabir Singh');
+      await expect(renew).not.toContainText('Riya Sharma');
       await expectFitsPhone(page, 'on Today with booked money');
       await pic('1-today');
 
@@ -293,6 +297,7 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
   test(`R-1186 ${size.name}: a receipt asks for no booked money; a payment on Dues names its receipt, online and offline`, async ({ page }) => {
     test.setTimeout(240_000);
     const { server } = await gym(page, size.box, size.theme);
+    await openTodayRow(page, 'numbers');
     await see(tile(page, 'Fees due'), { timeout: 15_000 });
 
     // Dev's receipt: ₹1,000 is left on this plan. His ₹1,500 is for a plan that has not started.
@@ -339,10 +344,12 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
 
     // Only booked money is left.
     await go(page, '/');
-    await expect(card(page, 'Money to collect')).toContainText('Nothing to collect now', { timeout: 15_000 });
+    const dues = await openTodayRow(page, 'dues');
+    await expect(dues).toContainText('Nothing to collect now', { timeout: 15_000 });
     await expect(main(page)).not.toContainText('Everyone has paid');
+    await openTodayRow(page, 'numbers');
     await expect(tile(page, 'Fees due')).toContainText('0 members. Booked, not started: ₹3,000');
-    await see(card(page, 'Money to collect'));
+    await see(dues);
     await shot(page, `${size.name}-17-today-only-booked`);
   });
 
@@ -373,6 +380,7 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
     await addDeskPerson(page);
     await page.setViewportSize(size.box);
     await freshToday(page);
+    await openTodayRow(page, 'numbers');
     await see(tile(page, 'Fees due'), { timeout: 15_000 });
 
     // No UPI ID: the owner reads how to add it, staff see no box at all.
@@ -491,7 +499,9 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
     await page.setViewportSize(size.box);
     await freshToday(page);
 
+    await openTodayRow(page, 'numbers');
     await see(tile(page, 'Fees due'), { timeout: 15_000 });
+    await openTodayRow(page, 'renew');
     await expect(main(page)).toContainText('1 plan ends in the next 7 days');
     await expect(tile(page, 'Fees due')).toContainText('1 member. Booked, not started: ₹1,500');
     await shot(page, `${size.name}-26-monday-today`);
@@ -503,6 +513,7 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
         return null;
       };
     });
+    await openTodayRow(page, 'trends');
     await card(page, 'Last week at your gym').getByRole('button', { name: 'Share on WhatsApp' }).click();
     const [url] = await page.evaluate(() => window.__opened);
     const text = decodeURIComponent(url.split('?text=')[1]);

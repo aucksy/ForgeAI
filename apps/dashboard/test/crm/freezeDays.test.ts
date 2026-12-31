@@ -19,7 +19,10 @@ const DAY0 = '2026-12-01';
 const D = (n: number): string => addDays(DAY0, n);
 const noon = (n: number): number => Date.parse(`${D(n)}T12:00:00+05:30`);
 
-/** Every other day up to `last`, for two months: 10 days away puts this member on the list. */
+/**
+ * Every other day up to `last`, for two months: 7 days away puts this member on the list. With days missed among their last 8
+ * visits (examples 2, 4 and "critic: 7 days") they came less than 3 times a week, so it is 10 days (F658, `usualGap`).
+ */
 const upTo = (last: number): number[] => Array.from({ length: 31 }, (_, i) => last - 60 + 2 * i);
 const byHand = (given: number, days: number): Freeze => ({ at: noon(given), from: D(given), to: D(given + days), app: false });
 const fromApp = (given: number, from: number, to: number): Freeze => ({ at: noon(given), from: D(from), to: D(to), app: true });
@@ -61,21 +64,21 @@ const TO_11 = [...upTo(-1), 1, 3, 5, 7, 9, 11];
 
 describe('the examples of the plan, read on each day', () => {
   const rows: { name: string; visits: number[]; freezes: Freeze[]; on: string[]; without?: string[] }[] = [
-    { name: '1. ill, 15 days', visits: upTo(-1), freezes: [byHand(0, 15)], on: ['on 25'], without: ['on 9'] },
+    { name: '1. ill, 15 days', visits: upTo(-1), freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 6'] },
     { name: '2. ill for 8 days, comes in on day -1', visits: [...upTo(-9), -1], freezes: [byHand(0, 15)], on: ['on 25'], without: ['on 9'] },
     { name: '3. a Monday and Thursday member, 7 days', visits: MON_THU, freezes: [byHand(0, 7)], on: ['on 17'], without: ['on 9'] },
     { name: '4. comes in once while ill', visits: [...upTo(-1), 5], freezes: [byHand(0, 15)], on: ['on 25'], without: ['on 15'] },
-    { name: '5. really back on days 18, 19, 20', visits: [...upTo(-1), 18, 19, 20], freezes: [byHand(0, 30)], on: ['on 30'], without: ['on 9', 'off 18', 'on 30'] },
-    { name: '6. days owed back, never comes again (accepted)', visits: [...upTo(-19), 0], freezes: [byHand(0, 15)], on: ['on 25'], without: ['on 10'] },
-    { name: '7. days owed back, trains again', visits: [...upTo(-19), 0, 1, 2, 3], freezes: [byHand(0, 15)], on: ['on 13'], without: ['on 13'] },
-    { name: '8. back since -4, days on 0, then stops (accepted)', visits: [...upTo(-20), -4, -3, -2, -1, 0], freezes: [byHand(0, 15)], on: ['on 25'], without: ['on 10'] },
-    { name: '9. a pause from the app, 12 to 21', visits: TO_11, freezes: [fromApp(0, 12, 21)], on: ['on 31'], without: ['on 21'] },
-    { name: '10. the same, back on 15 and 16', visits: [...TO_11, 15, 16], freezes: [fromApp(0, 12, 21)], on: ['on 26'], without: ['on 26'] },
-    { name: '15. travel, told before (accepted)', visits: [...upTo(-1), 1, 2], freezes: [byHand(0, 15)], on: ['on 25'], without: ['on 12'] },
-    { name: '16. 30 more days on day 3', visits: upTo(-1), freezes: [byHand(0, 15), byHand(3, 30)], on: ['on 55'], without: ['on 9'] },
+    { name: '5. really back on days 18, 19, 20', visits: [...upTo(-1), 18, 19, 20], freezes: [byHand(0, 30)], on: ['on 27'], without: ['on 6', 'off 18', 'on 27'] },
+    { name: '6. days owed back, never comes again (accepted)', visits: [...upTo(-19), 0], freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 7'] },
+    { name: '7. days owed back, trains again', visits: [...upTo(-19), 0, 1, 2, 3], freezes: [byHand(0, 15)], on: ['on 10'], without: ['on 10'] },
+    { name: '8. back since -4, days on 0, then stops (accepted)', visits: [...upTo(-20), -4, -3, -2, -1, 0], freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 7'] },
+    { name: '9. a pause from the app, 12 to 21', visits: TO_11, freezes: [fromApp(0, 12, 21)], on: ['on 28'], without: ['on 18'] },
+    { name: '10. the same, back on 15 and 16', visits: [...TO_11, 15, 16], freezes: [fromApp(0, 12, 21)], on: ['on 23'], without: ['on 23'] },
+    { name: '15. travel, told before (accepted)', visits: [...upTo(-1), 1, 2], freezes: [byHand(0, 15)], on: ['on 22'], without: ['on 9'] },
+    { name: '16. 30 more days on day 3', visits: upTo(-1), freezes: [byHand(0, 15), byHand(3, 30)], on: ['on 52'], without: ['on 6'] },
     { name: 'critic: 7 days, visits on 3 and 7', visits: [...upTo(-1), 3, 7], freezes: [byHand(0, 7)], on: ['on 17'] },
-    { name: 'critic: two freezes that touch', visits: upTo(-1), freezes: [byHand(0, 7), byHand(7, 7)], on: ['on 24'] },
-    { name: 'critic: a pause from 12, stops after day 1', visits: [...upTo(-1), 1], freezes: [fromApp(0, 12, 21)], on: ['on 11', 'off 12', 'on 31'] },
+    { name: 'critic: two freezes that touch', visits: upTo(-1), freezes: [byHand(0, 7), byHand(7, 7)], on: ['on 21'] },
+    { name: 'critic: a pause from 12, stops after day 1', visits: [...upTo(-1), 1], freezes: [fromApp(0, 12, 21)], on: ['on 8', 'off 12', 'on 28'] },
   ];
   for (const r of rows) {
     it(r.name, () => {
@@ -100,12 +103,12 @@ describe('the examples of the plan, read on each day', () => {
   });
 
   it('14. a new plan after a gap: counted from its first day; the freeze of the old plan changes nothing', () => {
-    expect(listed({ visits: upTo(-48), plans: [plan(-300, -12, [byHand(-46, 30)]), plan(0, 400)] })).toEqual(['on 10']);
+    expect(listed({ visits: upTo(-48), plans: [plan(-300, -12, [byHand(-46, 30)]), plan(0, 400)] })).toEqual(['on 7']);
   });
 
   it('critic: the plan ended on -5, 15 days on day 0, then renewed', () => {
-    expect(listed({ visits: upTo(-1), plans: [plan(-300, 10, [byHand(0, 15)]), plan(11, 400)] }), 'on 11, no gap').toEqual(['on 25']);
-    expect(listed({ visits: upTo(-1), plans: [plan(-300, 10, [byHand(0, 15)]), plan(14, 400)] }), 'on 14, after a gap').toEqual(['on 24']);
+    expect(listed({ visits: upTo(-1), plans: [plan(-300, 10, [byHand(0, 15)]), plan(11, 400)] }), 'on 11, no gap').toEqual(['on 22']);
+    expect(listed({ visits: upTo(-1), plans: [plan(-300, 10, [byHand(0, 15)]), plan(14, 400)] }), 'on 14, after a gap').toEqual(['on 21']);
   });
 
   it('critic: joined on day 0, 7 days on day 0, never came: "Not settled in" on day 13', () => {
@@ -118,25 +121,25 @@ describe('the examples of the plan, read on each day', () => {
 describe('a freeze is not staying away', () => {
   const ill: Case = { visits: upTo(-1), plans: LONG([byHand(0, 15)]) };
 
-  it('the reported case, on each day to 12 days after it: not in the list and not in the group "Stopped coming"', () => {
-    for (let day = 0; day <= 27; day += 1) {
+  it('the reported case, on each day to 11 days after it: not in the list and not in the group "Stopped coming"', () => {
+    for (let day = 0; day <= 26; day += 1) {
       const member = asha(ill);
       const visits = visitsOf(ill);
       const view = buildMemberView(member, ill.plans, [], visits, D(day));
       const group = audienceMembers({ type: 'away' }, { views: [view], members: [member], memberships: ill.plans, visits: [...REGISTER, ...visits].filter((v) => v.visitedOn <= D(day)), today: D(day) });
-      expect(group.length, `day ${day}`).toBe(day >= 25 ? 1 : 0);
-      expect(atRiskList([member], ill.plans, [...REGISTER, ...visits].filter((v) => v.visitedOn <= D(day)), D(day)).length, `day ${day}`).toBe(day >= 25 ? 1 : 0);
+      expect(group.length, `day ${day}`).toBe(day >= 22 ? 1 : 0);
+      expect(atRiskList([member], ill.plans, [...REGISTER, ...visits].filter((v) => v.visitedOn <= D(day)), D(day)).length, `day ${day}`).toBe(day >= 22 ? 1 : 0);
     }
   });
 
   it('listed after the freeze: the true days since the last visit are named', () => {
-    expect(rowOn(ill, 25)?.profile).toMatchObject({ daysSinceVisit: 26, awayDaysN: 10 });
+    expect(rowOn(ill, 22)?.profile).toMatchObject({ daysSinceVisit: 23, awayDaysN: 7 });
   });
 
   it('the label on the page: on a freeze, not back yet, then the band; with a visit today "Training"', () => {
     expect([1, 15].map((d) => labelOn(ill, d))).toEqual(['On a freeze', 'On a freeze']);
-    expect([16, 24].map((d) => labelOn(ill, d))).toEqual(['Not back yet', 'Not back yet']);
-    expect(labelOn(ill, 25)).toBe('Slipping');
+    expect([16, 21].map((d) => labelOn(ill, d))).toEqual(['Not back yet', 'Not back yet']);
+    expect(labelOn(ill, 22)).toBe('Coming less');
     expect(labelOn(ill, 0), 'came yesterday').toBe('Training');
     const once: Case = { visits: [...upTo(-1), 5], plans: LONG([byHand(0, 15)]) };
     expect([5, 6, 7].map((d) => labelOn(once, d))).toEqual(['Training', 'Training', 'On a freeze']);
@@ -161,9 +164,9 @@ describe('a freeze is not staying away', () => {
 
   it('a cancelled plan, and a training pack beside a gym plan: their days do not count; a pack alone does', () => {
     const pack = plan(-300, 400, [byHand(0, 15)], { ptSessions: 12 });
-    expect(listed({ visits: upTo(-1), plans: [plan(-300, 400), pack] })).toEqual(['on 9']);
-    expect(listed({ visits: upTo(-1), plans: [plan(-300, 400), plan(-300, 400, [byHand(0, 15)], { cancelled: true })] })).toEqual(['on 9']);
-    expect(listed({ visits: upTo(-1), plans: [pack] })).toEqual(['on 25']);
+    expect(listed({ visits: upTo(-1), plans: [plan(-300, 400), pack] })).toEqual(['on 6']);
+    expect(listed({ visits: upTo(-1), plans: [plan(-300, 400), plan(-300, 400, [byHand(0, 15)], { cancelled: true })] })).toEqual(['on 6']);
+    expect(listed({ visits: upTo(-1), plans: [pack] })).toEqual(['on 22']);
   });
 });
 
@@ -174,14 +177,14 @@ describe('a freeze from before the list of freezes (extraDaysAt only)', () => {
 
   it('begins on the day it was given; a reward line of the server after it changes nothing', () => {
     expect(freezesOf(old(FREEZE))).toEqual([byHand(0, 15)]);
-    expect(days(old(FREEZE))).toEqual(['on 25']);
-    expect(days(old(`${FREEZE}\n+3 days (Reward - Workout offer): 2027-01-16 -> 2027-01-19`))).toEqual(['on 25']);
-    expect(days(old(`${FREEZE}\n+7 days (Reward - Gym challenge): 2027-01-16 -> 2027-01-23`))).toEqual(['on 25']);
+    expect(days(old(FREEZE))).toEqual(['on 22']);
+    expect(days(old(`${FREEZE}\n+3 days (Reward - Workout offer): 2027-01-16 -> 2027-01-19`))).toEqual(['on 22']);
+    expect(days(old(`${FREEZE}\n+7 days (Reward - Gym challenge): 2027-01-16 -> 2027-01-23`))).toEqual(['on 22']);
     expect(freezesOf(old('+15 days (was ill): 2027-01-01 -> 2027-01-16')), 'free words').toHaveLength(1);
   });
 
   it('a gift, a reward, no line, or no stamp: no freeze', () => {
-    expect(days(old('+15 days (Gift - extra days): 2027-01-01 -> 2027-01-16'))).toEqual(['on 9']);
+    expect(days(old('+15 days (Gift - extra days): 2027-01-01 -> 2027-01-16'))).toEqual(['on 6']);
     expect(freezesOf(old('+15 days (Reward - Bring a friend: Kabir Shah): 2027-01-01 -> 2027-01-16'))).toEqual([]);
     expect(freezesOf(old('Sold at the desk'))).toEqual([]);
     expect(freezesOf(old(FREEZE, { extraDaysAt: null }))).toEqual([]);

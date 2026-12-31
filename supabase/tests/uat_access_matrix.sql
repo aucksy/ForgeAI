@@ -527,6 +527,26 @@ begin
      $q$select set_config('uat.out', (public._plus_life_given(null))::text, true)$q$,
      $q$current_setting('uat.out') <> ''$q$,
      'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (phone type)', '_plus_life_phone', null,
+     $q$select set_config('uat.out', (public._plus_life_phone())::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (gym plan)', '_plus_life_gym_plan', null,
+     $q$select set_config('uat.out', (public._plus_life_gym_plan(null))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (Plus from a gym)', '_plus_life_by_gym', null,
+     $q$select set_config('uat.out', (public._plus_life_by_gym('00000000-0000-0000-0000-000000000000'))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (sleeping gifts)', '_plus_life_asleep', null,
+     $q$select set_config('uat.out', (public._plus_life_asleep('android'))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'R (free places)', '_plus_life_free', null,
+     $q$select set_config('uat.out', (public._plus_life_free('android'))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
     ('plus for life', 'R (HQ totals)', 'hq_plus_life', null,
      $q$select set_config('uat.out', (public.hq_plus_life())::text, true)$q$,
      $q$current_setting('uat.out') <> ''$q$,
@@ -534,6 +554,19 @@ begin
     ('plus for life', 'U (HQ switch)', 'hq_plus_life_set', null,
      $q$select public.hq_plus_life_set(true, 'uat@example.invalid')$q$,
      $q$(select is_on from public.plus_life_offer where id)$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus for life', 'U (HQ limit)', 'hq_plus_life_most', null,
+     $q$select public.hq_plus_life_most(99999, 'uat@example.invalid')$q$,
+     $q$(select most = 99999 from public.plus_life_offer where id)$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    -- ======================================================== the buyer code of an account (0229)
+    ('plus buyer code', 'R (a payment waits)', 'plus_account_waits', null,
+     $q$select set_config('uat.out', (public.plus_account_waits({PMA}))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
+     'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM'),
+    ('plus buyer code', 'R (count a check, read a code)', 'plus_check_start', null,
+     $q$select set_config('uat.out', (public.plus_check_start({PMA}))::text, true)$q$,
+     $q$current_setting('uat.out') <> ''$q$,
      'anon=deny:PERM signedIn=deny:PERM pMemberA=deny:PERM pOwnerA=deny:PERM')
     ) as t(entity, action, path, pre, stmt, effect, expect)
     union all
@@ -603,7 +636,12 @@ begin
         ('plus for life', 'member_plus_life', $q$user_id = {PMA}$q$, $q$shown_at = null$q$,
          $q$insert into public.member_plus_life(user_id, via) values ({PMA}, 'count')$q$,
          $q$exists (select 1 from public.member_plus_life where user_id = {PMA})$q$,
-         $q$false$q$)
+         $q$false$q$),
+        -- 0229: the random code of an account that goes to the store with a purchase.
+        ('plus buyer code', 'plus_buyers', $q$user_id = {PMA}$q$, $q$asked = 0$q$,
+         $q$insert into public.plus_buyers(user_id) values ({PMA})$q$,
+         $q$exists (select 1 from public.plus_buyers where user_id = {PMA})$q$,
+         $q$exists (select 1 from public.plus_buyers where asked = 0)$q$)
       ) as tb(entity, tname, cond, upd, ins, ins_eff, upd_eff)
       cross join (values ('C'), ('R'), ('U'), ('D')) as x(op)
   loop

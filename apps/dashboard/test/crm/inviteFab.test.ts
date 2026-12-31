@@ -27,6 +27,13 @@ describe('the pages without the invite button', () => {
     expect(inviteHiddenOn(['assistant'])).toBe(true);
   });
 
+  it('F658: is not on a phone\'s Today page, where it stood on the buttons of the list; a computer keeps it', () => {
+    expect(inviteHiddenOn([], true)).toBe(true);
+    expect(inviteHiddenOn([], false)).toBe(false);
+    expect(inviteHiddenOn(['members'], true)).toBe(false);
+    expect(inviteHiddenOn(['request', 'a1'], true)).toBe(true);
+  });
+
   it('is on every other page, Today and the other settings pages included', () => {
     for (const page of [[], ['attendance'], ['members'], ['members', 'm1'], ['money'], ['more'], ['settings'], ['settings', 'people'], ['invite']]) {
       expect(inviteHiddenOn(page), `/${page.join('/')}`).toBe(false);

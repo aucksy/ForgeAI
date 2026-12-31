@@ -7,7 +7,7 @@ import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addPlan, expectFitsPhone, fixClock, openApp, runClock, see, sheet, startDemo, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, addPlan, expectFitsPhone, fixClock, openApp, runClock, see, sheet, startDemo, startOnlineGym, openRequests, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -97,6 +97,7 @@ for (const look of LOOKS) {
   test(`R-1392 ${look.size}: the desk reads that the member's app sends this message too`, async ({ page }) => {
     const server = await threeMembers(page);
     await fresh(page, look, '/');
+    await openTodayRow(page, 'renew');
     const too = main(page).getByTestId('nudge-app-sends');
     await expect(too).toHaveText('1 of them also gets a reminder from the MettleUp app, if its notifications are on.', { timeout: 15_000 });
     await too.evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -267,6 +268,7 @@ for (const look of LOOKS) {
     await go(page, '/');
     const row = main(page).getByText(/Asha Verma/).first();
     await see(row, { timeout: 15_000 });
+    await openRequests(page, 'plan-request');
     const yes = main(page).getByRole('button', { name: /^Approve/ }).first();
     await see(yes, { timeout: 15_000 });
     await expect(yes).toBeEnabled();

@@ -314,14 +314,12 @@ describe('the saves', () => {
 
 describe('the card on Today (source text)', () => {
   const card = SRC('ui/DeskAskCard.tsx');
-  const today = SRC('ui/screens/Today.tsx');
+  const needs = SRC('ui/TodayNeeds.tsx');
 
-  it('sits right below "Joined online" in its own section the bell scrolls to', () => {
-    const joined = today.indexOf('<JoinedOnlineCard open={joinToOpen} show={joinToShow} />');
-    const desk = today.indexOf('<div id="needs-desk-asks">');
-    expect(joined).toBeGreaterThan(0);
-    expect(desk).toBeGreaterThan(joined);
-    expect(today.indexOf('<DeskAskCard open={deskToOpen} />')).toBeGreaterThan(desk);
+  it('F658: opens under its own line of "Needs you", in the section the bell scrolls to', () => {
+    expect(needs).toContain("'online-join': <JoinedOnlineCard open={asked.join} show={asked.show} />");
+    expect(needs).toContain("'desk-ask': <DeskAskCard open={asked.desk} />");
+    expect(SRC('logic/todayCalm.ts')).toContain("'desk-ask': 'needs-desk-asks'");
   });
   it('is hidden when nobody waits, and has its test names', () => {
     // Review fix: hidden once the last row has gone, even with a "Someone else already handled" line or an error,

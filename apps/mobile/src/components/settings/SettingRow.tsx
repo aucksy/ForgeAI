@@ -4,6 +4,7 @@ import { Switch, Text, View } from 'react-native';
 import { NewDot } from '@/components/NewDot';
 import { Icon } from '@/components/ui';
 import type { IconName } from '@/components/ui';
+import { sheetWaitNow } from '@/components/ui/sheetClock';
 import { tap } from '@/lib/haptics';
 import type { DotSpot } from '@/lib/newDots';
 import { isLightLook } from '@/theme/brandTokens';
@@ -110,7 +111,8 @@ export function ToggleRow({ icon, title, caption, value, onChange, locked, divid
           // Screen readers name the switch, not just "switch, on" (every toggle row).
           accessibilityLabel={title}
           onValueChange={(v) => {
-            if (locked) return;
+            // R-1353: a second tap meant for a pop-up that is just leaving changes nothing here.
+            if (locked || sheetWaitNow() > 0) return;
             tap();
             onChange?.(v);
           }}
