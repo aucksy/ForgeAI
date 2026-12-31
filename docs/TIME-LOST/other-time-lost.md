@@ -4,6 +4,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 31 Dec 2026 (14:36 to 15:40 IST): a green landing was tested again 3 times, 66 minutes (no fault of a test)
+- PROCESS, no red run. land/gate-same-files was green at 14:35 (run 52933523908). The robot tested it again in runs 52936577859, 52939857942 and 52942750236, all green, 22 minutes each.
+- Cause, read in scripts/ci/land.py: tracker lines came on main with "[skip ci]". GitHub starts no check for such a commit, so the robot found no green main. It looked past the fix-me list only.
+- Repair: the robot looks past a commit of papers only that asked for no check (a04ce135f, 10 small tests; goes to main with the next app landing). Until then: no push to main while somebody lands, or papers without "[skip ci]".
+- Also my fault: I guessed the cause two times and told it to the other chats before I read the robot's code.
+
 ## 31 Dec 2026 (about 09:00 IST): why the Android phone tests are slow, measured by the Blood research chat
 - PROCESS, no red run. Last 40 finished runs of qa-device.yml: short runs build 19 min (15 of 34) and slowest phone 39 min; full runs slowest phone 170 min.
 - Causes: a fixed 10-second pause before almost every flow (about 4 min of run 52883702962, about 12 min of the slowest full group); the report job reads old runs again (161 s in that run); uneven groups (108 to 170 min in run 52691889026, and 5 parts in one 75-min piece in run 52861970745); the app build keeps no finished steps (938 of 938 run).
