@@ -951,13 +951,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'See your progress, records and reports',
     text:
-      'Open the Profile tab. On its chart, tap a point, then its date, to see the workouts of that week or month. Total kg lifted is weight × reps, all sets added up. ' +
+      'Open the Profile tab. On its chart, tap a point, then its date, to see the workouts of that week or month. ' +
       'Below the chart, "Your progress" has Charts, Exercises, Records, Body and Reports. If they do not show, tap it. ' +
-      '"Charts" shows your last 7 days, sets for each muscle group, and your main exercises. ' +
+      '"Charts" shows your last 7 days, sets per muscle group and your main exercises. ' +
       '"Records" lists your best weights and reps, newest first. ' +
       '"Body" holds body weight, measurements and progress photos. ' +
-      'Under "Reports", open your monthly report or year in review. The arrows change the month, and the share button makes a picture. ' +
-      '"Badges" shows the ones you earned and how to earn the rest.',
+      '"Reports" has your monthly report and year in review. The arrows change the month, the share button makes a picture. ' +
+      '"Badges" shows yours and how to earn the rest. Total kg lifted is weight × reps of all sets.',
     screens: [
       'apps/mobile/src/app/(tabs)/progress.tsx',
       'apps/mobile/src/app/stats.tsx',
