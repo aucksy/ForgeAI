@@ -16,12 +16,14 @@ export const ACCOUNT_WORDS = {
   // R-320 (owner, 4 Nov 2026): the MettleUp account is the one backup. member-words: what it does for them first.
   cardBody:
     'Sign in with Google to keep your workouts safe. MettleUp saves your workouts, routines and body weight to your account automatically. On a new phone, sign in again to bring them back.',
-  privacy: 'Only you can see what is saved. Your gym cannot. Progress photos stay on this phone.',
+  privacy: 'Only you can see what is saved. Your gym cannot. Progress photos are not saved to your account.',
   signIn: 'Continue with Google',
   signedInAs: (email: string | null): string => (email ? `Signed in as ${email}` : 'Signed in with Google'),
   allCopied: (when: string): string => `Your workouts are saved to your MettleUp account automatically. Last saved: ${when}.`,
   notCopiedYet: 'Your workouts will be saved on MettleUp in a moment.',
-  waiting: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} waiting for the internet. They are saved by themselves when you are online.`,
+  // R-1302: the saved copy must come back first and our server has a fault. A member who has every workout here can read it too.
+  serverProblem: 'MettleUp has a problem right now. It tries again by itself.',
+  waiting: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} waiting for the internet. ${n === 1 ? 'It is saved by itself' : 'They are saved by themselves'} when you are online.`,
   // R-942: changes wait for another reason than the internet (the server, a sign-in that just came back).
   notSavedYet: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} not saved to your account yet. ${n === 1 ? 'It is' : 'They are'} safe on this phone, and MettleUp tries again by itself.`,
   // R-942: the server keeps refusing these; a person has to look.
@@ -134,7 +136,7 @@ export function welcomeRefusal(noWorkouts: boolean): string {
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
-  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null; scanFailed?: 'full' | 'other' | null } | null,
+  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'server' | 'soon' | null; scanFailed?: 'full' | 'other' | null } | null,
   when: (ms: number) => string,
 ): string {
   if (!s) return ACCOUNT_WORDS.notCopiedYet;
@@ -149,7 +151,8 @@ export function copyStatusLine(
   }
   if (s.mergePending) {
     // R-1132: what is new here waits for the saved copy to come back; how much is not known, so no count and no "saved".
-    const line = s.mergePending === 'offline' ? bringBackFailureWords('offline') : ACCOUNT_WORDS.notCopiedYet;
+    const line =
+      s.mergePending === 'offline' ? bringBackFailureWords('offline') : s.mergePending === 'server' ? ACCOUNT_WORDS.serverProblem : ACCOUNT_WORDS.notCopiedYet;
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
   }
   // R-1132 (D-14): the app could not look at what changed, so it never says "saved".
@@ -174,6 +177,8 @@ export function copyFailureWords(f: SendFailure | 'demo'): string {
       return 'Saving workouts on MettleUp is not switched on yet. Your workouts are safe on this phone.';
     case 'refused':
       return 'Something on this phone could not be saved on MettleUp. Your workouts are safe here. Please try again later.';
+    case 'server':
+      return 'MettleUp has a problem right now. Your workouts are safe on this phone. Try again in a few minutes.';
     case 'offline':
     default:
       return 'Could not reach MettleUp. Your workouts are safe on this phone. Check your internet, or try again in a few minutes.';
@@ -183,6 +188,7 @@ export function copyFailureWords(f: SendFailure | 'demo'): string {
 /** A bring-back that failed. The phone can be new and empty, so the line never says that the workouts are on it (R-1145). PURE. */
 export function bringBackFailureWords(f: SendFailure | 'demo'): string {
   if (f === 'offline') return 'Could not reach MettleUp to bring your workouts back. Check your internet, or try again in a few minutes.';
+  if (f === 'server') return 'MettleUp has a problem right now, so your workouts are not back yet. Try again in a few minutes.';
   return copyFailureWords(f);
 }
 

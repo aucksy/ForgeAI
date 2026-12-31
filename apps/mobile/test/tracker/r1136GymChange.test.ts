@@ -49,6 +49,7 @@ interface TestFolder {
 const phone = vi.hoisted(() => ({ folders: [] as unknown[], saves: [] as string[], failSave: false }));
 vi.mock('@/tracker/db/folderRepo', () => ({
   listFolders: async () => phone.folders.map((f) => JSON.parse(JSON.stringify(f)) as unknown),
+  rememberPlanName: async () => undefined,
   setFolderSettings: async (id: string, settings: unknown) => {
     for (const f of phone.folders as { id: string; settings: unknown }[]) if (f.id === id) f.settings = settings;
   },

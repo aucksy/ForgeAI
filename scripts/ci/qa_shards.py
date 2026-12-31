@@ -61,7 +61,7 @@ UAT_SPLIT = {
     # ends near the A..R chain of shard 1 (the floor; shard 1 now carries only u701, which needs part D).
     # Was (R-884/R-932): 6 shards of ~183-196 min each, so a whole run waited ~3 h 20 min.
     "2-gym-backup": "u358 u782b u727 u1014 u728 u704",                      # 57 + gate 20 + 49 = ~126
-    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484",                    # 66 + 64 = ~130
+    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484 u1300",                  # 66 + 66 = ~132
     "4-workout": "uatc u763 u630 u444 uf438a u401",                          # W 16 + uatc 72 + 26 + F438 ~20 = ~134
     "5-uat-b": "u725 ulook u917 u951 u438 u456 u690 u729",             # ~132
     "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u198 u404",         # ~129
@@ -90,7 +90,7 @@ PART_MINUTES = {
     "u456": 6.8, "u461": 9.0, "u517": 4.8, "u239": 5.6, "u637": 13.7, "u634": 10.4, "u942": 2.5, "u1011": 8.5, "u1023": 6.0, "u1131": 12.0, "u1132": 7.0, "u1330": 3.0, "u1131g": 8.0, "u1131c": 17.0, "u1140": 11.0, "u580": 6.0, "u1136a": 8.0, "u1136b": 9.0, "u1145w": 8.0, "u632": 4.7, "u704": 4.7,
     "u709": 20.8, "u725": 62.5, "u728": 5.2, "u630": 7.1,
     "u401": 4.0, "u199": 4.3, "u404": 3.3, "u452": 4.9, "u501": 2.5, "u438": 8.2, "u444": 4.8, "uf438a": 20.0, "u439": 15.4,
-    "u436": 14.4, "u454": 35.0, "u576": 20.2, "ulook": 17.3, "uage": 4.2, "u482": 27.4, "u484": 2.4, "u203": 7.7,
+    "u436": 14.4, "u454": 35.0, "u576": 20.2, "ulook": 17.3, "uage": 4.2, "u482": 27.4, "u484": 2.4, "u1300": 2.4, "u203": 7.7,
     "u638": 18.0, "u690": 4.6, "u705": 5.0,
     # R-932: the parts added to every whole run. From their own `only=` runs (the "Run the workout QA" step minus
     # ~3.5 min of emulator start; the slowest green run): u673 47599795216.., u750, u702, u782, u788, u792, u731,

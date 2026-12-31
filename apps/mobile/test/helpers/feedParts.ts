@@ -40,7 +40,7 @@ export function feedKit(): Parts {
 /** For '@/components/settings/SettingRow': a switch is `switch:<title>` with its place in `accessibilityState`. */
 export const settingRows = {
   SettingRow: (p: { title: string; caption?: string }) => el('View', null, el('Text', null, p.title), p.caption ? el('Text', null, p.caption) : null),
-  ToggleRow: (p: { title: string; value: boolean; locked?: boolean; onChange: (v: boolean) => void }) =>
-    el('Pressable', { testID: `switch:${p.title}`, accessibilityState: { checked: p.value, disabled: p.locked === true }, onPress: () => (p.locked ? undefined : p.onChange(!p.value)) } as object, el('Text', null, p.title)),
+  ToggleRow: (p: { title: string; caption?: string; value: boolean; locked?: boolean; onChange: (v: boolean) => void }) =>
+    el('Pressable', { testID: `switch:${p.title}`, caption: p.caption, accessibilityState: { checked: p.value, disabled: p.locked === true }, onPress: () => (p.locked ? undefined : p.onChange(!p.value)) } as object, el('Text', null, p.title)),
 };
 export const inlineError = { InlineError: (p: { message: string | null }) => (p.message ? el('Text', null, p.message) : null) };

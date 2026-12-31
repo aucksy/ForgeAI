@@ -15,7 +15,7 @@ import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
 import { STAFF_DOOR_ON } from '@/shop/staffDoor';
@@ -135,7 +135,10 @@ function JoinGymDoor() {
   const addedYou = useGymAddedYou((s) => s.shown.length > 0);
   const parts = doorParts({ remembered: remembered != null, otherOpen, addedYou });
   return (
-    <Screen title="Gym" right={<BrandCorner />}>
+    <Screen
+      title="Gym"
+      right={<BrandCorner />}
+    >
       <View style={{ gap: space.lg, paddingBottom: space.xl }}>
         {parts.notice && notice ? <DemoNote text={notice} /> : null}
         {/* F239 (R-629): "Iron Gym added you as a member." Join and Not now, above the remembered gym and the code box. */}
@@ -147,9 +150,7 @@ function JoinGymDoor() {
         ) : null}
         {/* R-782 (owner, 2 Dec 2026: "One way in"): the join card is the only way in here. The R-721 "Connect your gym
             membership" card is gone; Find my gym still opens from the Plan page and the verify pop-up. */}
-        {parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}
-        {/* R-1334: how to join, in Hindi: under the way in. */}
-        <HelpVideoRow kind="join" spot="door" />
+        {parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} help={!parts.pending} /> : null}
         {parts.perks ? (
           <View style={{ gap: space.md }}>
             <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
@@ -188,9 +189,13 @@ function PendingGymCard({ gym }: { gym: PendingGym }) {
   return (
     <Card style={{ gap: space.md, backgroundColor: color.surface }}>
       <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-          {w.title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+            {w.title}
+          </Text>
+          {/* R-1428: the video button stands beside the title of the thing that it explains. */}
+          <HelpVideoButton kind="join" spot="door" />
+        </View>
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{w.body}</Text>
       </View>
       <PrimaryButton label={w.button} onPress={() => router.push(pendingGymPath(gym) as never)} testID="gym-door-pending-verify" />
@@ -246,10 +251,9 @@ function GymShop({ link }: { link: GymLink }) {
     if (feed === 'none' && open === 'feed') setOpen('gym');
   }, [feed, open]);
   // F671: the tabs stay under the title; another tab starts at its own top (GymTabsRow.tsx).
-  const sticky = useStickyTabs();
-  const [startAt, setStartAt] = useState({ x: 0, y: 0 });
+  const sticky = useStickyTabs(section);
   const openTab = (id: GymSection): void => {
-    if (id !== section) setStartAt({ x: 0, y: sticky.start() });
+    if (id !== section) sticky.start();
     setOpen(id);
   };
   const pageRef = useRef<View>(null);
@@ -397,12 +401,12 @@ function GymShop({ link }: { link: GymLink }) {
     >
       <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => readGroundY(pageRef.current, setGroundY)}>
       {section === 'feed' ? (
-        <FeedTab frame={{ head, tabs, onScroll: sticky.onScroll, startAt }} pulling={pulling} onPull={() => void refresh(true)} />
+        <FeedTab frame={{ head, tabs, onScroll: sticky.onScroll, startAt: sticky.startAt }} pulling={pulling} onPull={() => void refresh(true)} />
       ) : (
       <ScrollView
         // Each tab is a page of its own, so it starts where `startAt` says.
         key={section}
-        contentOffset={startAt}
+        contentOffset={sticky.startAt}
         // The first child is always the head, the second the tabs.
         stickyHeaderIndices={tabs ? [1] : undefined}
         ref={scrollRef}
@@ -415,7 +419,7 @@ function GymShop({ link }: { link: GymLink }) {
           typing.onScroll?.(e);
           pageFill.onScroll(e);
         }}
-        scrollEventThrottle={pageFill.scrollEventThrottle}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}

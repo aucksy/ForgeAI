@@ -1,0 +1,94 @@
+{
+  "id": "R-1432",
+  "title": "Profile: one bar \"Your progress\", and \"Total kg lifted\" on each workout",
+  "lane": "standard",
+  "family": "F679, F680 (Profile)",
+  "findings": [
+    "F679",
+    "F680",
+    "docs/OWNER-INBOX.md F679, F680: his words of 31 Dec 2026, 14:40"
+  ],
+  "approved_by": "Owner, 31 Dec 2026, 14:40 IST (MAIN chat): \"I want all those cards collapsed, and your progress can be a expendable kind of a bar or something.\" and \"we are showing kg lifted, which should be total kg lifted. Today, a user got confused about what that is.\"",
+  "status": "active",
+  "session_id": "f53e6344-7efc-43bd-8093-a9f1de8f4dfd",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/components/profile/ProgressFold.tsx",
+    "apps/mobile/src/app/(tabs)/profile.tsx",
+    "apps/mobile/src/lib/units.ts",
+    "apps/mobile/src/lib/appTabs.ts",
+    "apps/mobile/src/tracker/services/",
+    "apps/mobile/src/tracker/components/",
+    "apps/mobile/src/components/chat/cards/WorkoutLoggedCard.tsx",
+    "apps/mobile/src/shop/mateProfile.ts",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "scripts/ci/",
+    "deploy/panel/helpArticles.js",
+    "openspec/",
+    "docs/system-map/"
+  ],
+  "screens": [
+    "Profile",
+    "Workout detail",
+    "Workout complete"
+  ],
+  "neighbour_screens": [
+    "Charts",
+    "Exercises",
+    "Records",
+    "Body",
+    "Monthly report",
+    "Calendar",
+    "Badges",
+    "Gym mate"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "All places that name the kg of one workout: 7 (design D2). A chart, a period, a ranking and one exercise keep \"Kg lifted\". The watch has no such label (looked, 31 Dec 2026)."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "No new design: the bar has the look of the Calendar row under it (design D1). He sees real pictures before the release."
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 31 Dec 2026: PASS AFTER REPAIRS, 20 points, all answered in openspec/changes/profile-bar-and-total-kg/review.md."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "progressFold.test.ts (4) and workoutLiftedHelp.test.ts (13), the bar and the page drawn for real; 6 older test files with the new words. 332 tests of 17 files green on 31 Dec 2026, 18:11."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Open: the quick check of check/profile-bar."
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "Open: fresh-eyes review of the pictures.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "Open: the phone run of task 5.2."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "50fb33b1e",
+    "b9fb8af2b"
+  ]
+}

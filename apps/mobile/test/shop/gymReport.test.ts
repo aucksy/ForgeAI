@@ -11,7 +11,7 @@ import {
   GYM_REPORT_WORDS,
   REPORT_MAX_CHARS,
   reportAnswerFromRow,
-  reportAskLine,
+  reportAskLines,
   reportRefusedWords,
   reportRequestsFromRow,
   reportTooBig,
@@ -80,17 +80,54 @@ describe('the words', () => {
   it('plain, and never "volume", "PR" or "session"', () => {
     const all = [
       ...Object.values(GYM_REPORT_WORDS),
-      reportAskLine('Iron Den', '2026-03-10', '2026-03-20'),
+      ...reportAskLines('Iron Den', '2026-03-10', '2026-03-20'),
       ...['GONE', 'TOO_BIG', 'SUSPENDED', 'NOT_AGREED', 'TOO_EARLY', 'BAD_FILE'].map(reportRefusedWords),
     ];
     for (const w of all) {
       expect(w).not.toMatch(/volume|\bPRs?\b|session/i);
-      expect(w.length).toBeLessThan(200);
+      // The question's first paragraph says who, how long and what stays (R-1302); the member reads it one time, before a yes.
+      expect(w.length, w).toBeLessThan(w.includes('wants a copy of your workouts') ? 230 : 200);
     }
-    expect(reportAskLine('Iron Den', '2026-03-10', '2026-03-20')).toContain('Iron Den wants a copy of your workouts');
-    expect(reportAskLine('Iron Den', '2026-03-10', '2026-03-20')).toContain('10 Mar');
-    expect(reportAskLine('  ', '2026-03-10', '2026-03-20')).toMatch(/^Your gym wants a copy/);
+    const [who] = reportAskLines('Iron Den', '2026-03-10', '2026-03-20');
+    expect(who).toContain('Iron Den wants a copy of your workouts');
+    expect(who).toContain('10 Mar');
+    expect(reportAskLines('  ', '2026-03-10', '2026-03-20')[0]).toMatch(/^Your gym wants a copy/);
     expect(reportRefusedWords('SOMETHING_NEW')).toBe(GYM_REPORT_WORDS.failed);
+  });
+
+  it('R-1302: the question says who can open the copy, for how long, and what stays on the phone', () => {
+    const [who] = reportAskLines('Iron Den', '2026-03-10', '2026-03-20');
+    expect(who).toContain("The gym's owner and staff can open and download it for 30 days.");
+    expect(who).toContain('Older workouts stay on your phone.');
+  });
+
+  // R-1300 (T1): the member says yes to all that the file holds. A new column in the file needs its word here.
+  it.each(['metric', 'imperial'] as const)('R-1300, R-1302: the question names every column of the file (%s)', async (units) => {
+    const WORD: Record<string, string> = {
+      title: 'name',
+      start_time: 'start',
+      end_time: 'end',
+      description: 'notes',
+      exercise_notes: 'all your notes',
+      exercise_title: 'exercises',
+      superset_id: 'supersets',
+      set_index: 'each set',
+      set_type: 'kind',
+      weight_kg: 'weight',
+      weight_lbs: 'weight',
+      reps: 'reps',
+      distance_km: 'distance',
+      distance_miles: 'distance',
+      duration_seconds: 'time',
+      rpe: 'effort',
+      speed_kmh: 'speed',
+      speed_mph: 'speed',
+      incline_percent: 'incline',
+      level: 'level',
+    };
+    const { hevyColumns } = await import('@/tracker/services/historyExport');
+    const words = reportAskLines('Iron Den', '2026-03-10', '2026-03-20')[1].toLowerCase();
+    expect(hevyColumns(units).filter((c) => !WORD[c] || !new RegExp(`\\b${WORD[c]}\\b`).test(words))).toEqual([]);
   });
 
   it('the size limit matches the server', () => {

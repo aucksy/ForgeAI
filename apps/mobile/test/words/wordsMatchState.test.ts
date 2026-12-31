@@ -73,7 +73,7 @@ describe('part A: lines of a normal week', () => {
   });
 
   it('the help box: a server fault never names the internet', () => {
-    const trouble = { ok: false, words: 'MettleUp has a problem right now. Your message is still here. Try again in a few minutes.' };
+    const trouble = { ok: false, words: 'MettleUp has a problem right now. Your message is still here. Try again in a few minutes, or write to contact@mettleup.fit.' };
     expect(feedbackAnswer(503, null)).toEqual(trouble);
     expect(feedbackAnswer(500, { error: 'x' })).toEqual(trouble);
     expect(feedbackAnswer(400, null)).toEqual(trouble);

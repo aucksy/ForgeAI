@@ -51,7 +51,7 @@ import { clearsOfflineLine } from '@/shop/offlineLine';
 import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
 import { CONNECT_GYM, findNoneCard, findNoneShows, joinPathFromFind } from '@/onboarding/connectGym';
 import { clearFindGymAsk } from '@/onboarding/findGymAsk';
@@ -460,8 +460,16 @@ export default function FindGymScreen() {
   const heading = { fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink } as const;
   const label = { fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.ink } as const;
 
+  const helpButton =
+    formShown || step.kind === 'none' ? (
+      // In the middle of the title's line, and close enough that "Find my gym" stays on one line at 360 dp.
+      <View style={{ alignSelf: 'center', marginLeft: -space.md }}>
+        <HelpVideoButton kind="join" spot="find" busy={wait} />
+      </View>
+    ) : undefined;
+
   return (
-    <Screen title={iphoneCode ? FIND_GYM.titleIphoneCode : FIND_GYM.title} onBack={step.kind === 'checking' ? () => undefined : leave}>
+    <Screen title={iphoneCode ? FIND_GYM.titleIphoneCode : FIND_GYM.title} onBack={step.kind === 'checking' ? () => undefined : leave} right={helpButton}>
       <View style={{ gap: space.lg, paddingBottom: space.xxl }} testID="find-gym-screen">
         {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
@@ -622,16 +630,6 @@ export default function FindGymScreen() {
             </View>
             <Text style={small}>{FIND_GYM.noneSmall}</Text>
           </Card>
-        ) : null}
-
-        {/* R-1334: how to join, in Hindi; the card titled "Your number is not on the list" has its own words. */}
-        {formShown || step.kind === 'none' ? (
-          <HelpVideoRow
-            kind="join"
-            spot="find"
-            words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}
-            busy={wait}
-          />
         ) : null}
       </View>
       <BubbleRoom />

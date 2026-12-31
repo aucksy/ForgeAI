@@ -27,7 +27,7 @@ appId: com.mettleup.app
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
-      FIND: 'Which body parts do you want to train\?|Or pick the body parts to train'
+      FIND: 'Which body parts do you want to train\?|Or pick body parts'
 - takeScreenshot: f438a-a1-card-top
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml

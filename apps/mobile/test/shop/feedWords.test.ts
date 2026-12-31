@@ -55,13 +55,14 @@ describe('Liked by', () => {
 
 describe('the numbers and lines of a post', () => {
   const post = { minutes: 52, kg: 4250, records: 2 };
-  it('Time, Kg lifted, Records; pounds say "Lb lifted"', () => {
+  it('Time, Total kg lifted, Records; pounds say "Total lb lifted" (F680)', () => {
     expect(W.postStats(post, 'metric')).toEqual([
       { label: 'Time', value: '52 min' },
-      { label: 'Kg lifted', value: '4,250' },
+      { label: 'Total kg lifted', value: '4,250' },
       { label: 'Records', value: '2' },
     ]);
-    expect(W.postStats(post, 'imperial')[1]).toEqual({ label: 'Lb lifted', value: '9,370' });
+    expect(W.postStats(post, 'imperial')[1]).toEqual({ label: 'Total lb lifted', value: '9,370' });
+    expect([W.noBodyWeight('metric'), W.noBodyWeight('imperial')]).toEqual(['Total kg lifted does not count body weight.', 'Total lb lifted does not count body weight.']);
   });
   it('a number that is 0 is left out', () => {
     expect(W.postStats({ minutes: 30, kg: 0, records: 0 }, 'metric').map((s) => s.label)).toEqual(['Time']);
@@ -128,6 +129,7 @@ describe('the rules for words, over every text of the feed', () => {
     sharingCount: [0, 1, 2].map((n) => W.sharingCount(n, 'Iron House')),
     theySee: [true, false].map(W.theySee),
     likedBy: [1, 2, 3].flatMap((n) => [W.likedBy(['Asha R.'], n, false), W.likedBy([], n, true)]),
+    noBodyWeight: [W.noBodyWeight('metric'), W.noBodyWeight('imperial')],
     postStats: [W.postStats({ minutes: 52, kg: 90, records: 1 }, 'metric'), W.postStats({ minutes: 52, kg: 90, records: 1 }, 'imperial')],
     postLines: W.postLines([{ name: 'Row', key: null, kind: 'r', sets: [set({ reps: 5 })] }]),
     seeAll: W.seeAll(12),

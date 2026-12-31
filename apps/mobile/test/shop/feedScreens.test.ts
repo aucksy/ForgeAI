@@ -137,7 +137,7 @@ describe('the feed with posts', () => {
     const post = findPost(sample('five'), 11)!;
     const own = draw(createElement(FeedPost, { post, around: around(), act }));
     expect(own.has('feed-like')).toBe(false);
-    expect(own.words()).toEqual(expect.arrayContaining(['Arjun M.', 'Pull 1', '58 min', 'Kg lifted', 'Pull-Up', 'See all 4 exercises']));
+    expect(own.words()).toEqual(expect.arrayContaining(['Arjun M.', 'Pull 1', '58 min', 'Total kg lifted', 'Pull-Up', 'See all 4 exercises']));
     expect(own.words()[1]).toMatch(/^Gym mates see it (at|tomorrow at) /);
     expect(all(own)).not.toContain('Monday, 28 Dec 2026');
     const later = draw(createElement(FeedPost, { post, around: around('five', { now: NOW + 24 * 3600_000 }), act }));
@@ -171,10 +171,10 @@ describe('the feed with posts', () => {
     expect([p.has('feed-like'), p.has('feed-post-likers')]).toEqual([true, false]);
   });
 
-  it('pounds: "Lb lifted"', () => {
+  it('pounds: "Total lb lifted"', () => {
     const t = all(part(sample('five').view!, around('five', { units: 'imperial' })));
-    expect(t).toContain('Lb lifted');
-    expect(t).not.toContain('Kg lifted');
+    expect(t).toContain('Total lb lifted');
+    expect(t).not.toMatch(/kg lifted/i);
   });
 
   it('two branches: the branch stands before the date; one branch: it does not', () => {
@@ -229,7 +229,7 @@ describe('the switch (owner, 31 Dec 2026: "a simple toggle and a concise plain E
     const t = all(p);
     for (const s of ['Arjun M.', 'Pull 1', 'the totals and chart of your Profile', 'They never see:', "Your gym's ranking also shows", 'Turn it off at any time in Settings.', 'Wrong name? The front desk can change it.', '58 min', 'figure']) expect(t).toContain(s);
     expect(t).not.toMatch(/Gym mates see it|Pull-Up|Seated Cable Row|\d sets|See all/);
-    expect(p.byId('feed-post-short').accessibilityLabel).toBe('Arjun M., Pull 1, Time 58 min, Kg lifted 3,072, Records 1');
+    expect(p.byId('feed-post-short').accessibilityLabel).toBe('Arjun M., Pull 1, Time 58 min, Total kg lifted 3,072, Records 1');
     expect(p.has('feed-like') || p.has('feed-more')).toBe(false);
     await p.tap('share-details');
     expect(p.has('feed-post-short')).toBe(false);
@@ -486,6 +486,8 @@ describe("a gym mate's page is the app's own Profile page", () => {
     expect(some.words()).not.toContain('Streak');
     expect(some.has('line-graph')).toBe(false);
     expect(all(some)).not.toContain('New workouts will show here.');
+    // F680: body weight is private, so it is not in the number of a gym mate. Said one time, over the workouts.
+    expect(all(some).split('Total kg lifted does not count body weight.')).toHaveLength(2);
     expect(all(page(2, { sum: null, posts: [], months: {} }))).toContain('New workouts will show here.');
   });
 });

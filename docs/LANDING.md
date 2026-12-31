@@ -46,7 +46,8 @@ PASS, the same commit goes to land/ without a second check on the laptop. For an
 tests, the phone tests and the builds. Changed browser test files (up to 5) run alone there,
 and all server tests of the panel and HQ (25 seconds). The app's typecheck runs when an app file changed. A changed commit, or main joined in, needs a new check. Without a green check the push still works: the checks then run on the laptop, as before. A
 push to main and a release branch always run them on the laptop. `check/` is public: a fix that must stay secret until it
-is live does not go there. The minutes of each upload: `python scripts/ci/quick_check.py --report`.
+is live does not go there. To run the big check on a `check/` branch too, add `--then ci.yml` (or `--then ci.yml,wear-build.yml`):
+it starts only after a PASS, on the same commit (TF-526). Do not start it by hand beside the quick check. The minutes of each upload: `python scripts/ci/quick_check.py --report`.
 
 **Send with `--no-thin` (F614, 24 Dec 2026, a trial):** `git push --no-thin origin HEAD:<branch>`. In a measured push on 24 Dec,
 385 of 407 seconds were git's search for old objects, because the shared store on the laptop is a shallow copy. The flag

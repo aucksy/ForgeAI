@@ -117,7 +117,7 @@ export function statusText(s: RestAlertStatus, iphone = false): { title: string;
     case 'silenced':
       return { title: 'Rest alerts: Silent — tap to fix', caption: 'Android muted "Rest is over" for MettleUp. Turn its sound back on' };
     case 'held-back':
-      return { title: 'Rest alerts: May be late — tap to fix', caption: 'Android is holding MettleUp back in the background. Allow it' };
+      return { title: 'Rest alerts: May be late — tap to fix', caption: 'Your phone stops MettleUp in the background. Tap here, open "Battery" and let MettleUp run in the background.' };
     default:
       return { title: 'Rest alerts', caption: '' };
   }

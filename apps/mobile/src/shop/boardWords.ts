@@ -36,6 +36,8 @@ export const BOARD_WORDS = {
     "If your gym turns on Busy machines, the app sends which of the gym's machines you used, and the day and hour. Your gym sees only totals, never your name.",
   machinesSwitch: 'Share which machines I use',
   machinesCaption: 'Off: the app sends nothing about the machines you use.',
+  // R-1302: no answer from the gym (no internet, a slow server, a server error). Before: "Your gym's leaderboard is not switched on yet.", which was not known.
+  notLive: "We could not load your gym's settings. The app keeps what you change here and sends it when it reaches your gym.", // member-words
   // R-910 (owner approved, 5 Dec 2026): MettleUp's server deletes (when the phone is online); the gym keeps its records.
   leaveSub:
     'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',

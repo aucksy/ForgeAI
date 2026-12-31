@@ -21,13 +21,15 @@
 import { MEMBER_PAYMENTS_LIVE, PLUS_OPTIONS, plusBuyShown, type PlusOption } from '@forgeai/theme';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, Text, useWindowDimensions, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen, askConfirm, type GhostButtonProps } from '@/components/ui';
 import { goBack } from '@/lib/goBack';
 import { onIphone } from '@/lib/onIphone';
 import { tell } from '@/lib/tell';
 import { PlusPageGate } from '@/plan/PlusPageGate';
+import { LifeCard, lifeCardHeight } from '@/plan/life/LifeCard';
+import { useLifeCard } from '@/plan/life/useLifeCard';
 import { planCards } from '@/plan/memberPlan';
 import { planTodayNow, useMemberAccess } from '@/plan/memberPlanStore';
 import { accessLine, buyLabel, connectCardWords, freeMonthEndsLine, PLAN_PAGE, plusGymCard, plusPaidLines, plusWordsFor } from '@/plan/planWords';
@@ -56,6 +58,9 @@ const BUYING = plusBuyShown(MEMBER_PAYMENTS_LIVE);
 /** R-899: how long the iPhone waits for Apple's prices before saying they did not load. */
 const APPLE_PRICES_LIMIT_MS = 10_000;
 
+/** R-1425: the member card is as wide as the cards under it. On a big screen it stops here. */
+const KEPT_CARD_MAX = 440;
+
 function Line({ text, on }: { text: string; on: boolean }) {
   return (
     <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
@@ -71,11 +76,12 @@ function PlanCard({ title, lines, on, active, testID }: { title: string; lines: 
     // Card (frozen ui kit) takes no testID, so a plain View carries it.
     <View testID={testID}>
       <Card style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+        {/* "Active" stands beside the name, not at the right edge: the round chat button floats there and covered it. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Text
             accessibilityRole="header"
             accessibilityLabel={active ? `${title}, ${PLAN_PAGE.active}` : title}
-            style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}
+            style={{ flexShrink: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}
           >
             {title}
           </Text>
@@ -141,6 +147,16 @@ export default function PlusScreenRoute() {
     <PlusPageGate page="The Plan page" kind="plus">
       <PlusScreen />
     </PlusPageGate>
+  );
+}
+
+function KeptCard() {
+  const card = useLifeCard();
+  const width = Math.min(useWindowDimensions().width - space.screenX * 2, KEPT_CARD_MAX);
+  return (
+    <View style={{ alignItems: 'center', minHeight: lifeCardHeight(width) }}>
+      {card.ready ? <LifeCard width={width} name={card.name} day={card.day} words={card.words} /> : null}
+    </View>
   );
 }
 
@@ -378,6 +394,8 @@ function PlusScreen() {
   return (
     <Screen title={PLAN_PAGE.title} onBack={() => goBack(router, '/settings')}>
       <View style={{ gap: space.lg, paddingBottom: space.xxl }} testID="plus-screen">
+        {/* R-1425: the member card of Plus for life stays here. */}
+        {access.why === 'gift' ? <KeptCard /> : null}
         <Text testID="plus-status" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, lineHeight: 22 }}>
           {accessLine(access, today)}
         </Text>

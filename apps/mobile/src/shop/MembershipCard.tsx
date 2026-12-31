@@ -11,7 +11,7 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
 import { Card, PrimaryButton } from '@/components/ui';
-import { HelpVideoRow } from '@/components/HelpVideoRow';
+import { HelpVideoButton } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { NamedGhost } from './VerifyMembership';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
@@ -19,7 +19,7 @@ import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
 import { adultHere, askDeskFromTab, askWhenDrawn, forgetJoinedHeld, tryAnotherNumber } from '@/onboarding/gymFirstApi';
 import { clockTime } from '@/lib/date';
-import { joinVideoOnMembership, joinWordsOnMembership } from '@/lib/helpVideos';
+import { joinVideoOnMembership } from '@/lib/helpVideos';
 import { color, space, type } from '@/theme/tokens';
 
 import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
@@ -37,7 +37,7 @@ import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './member
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
 import { useReportReady } from './gymSectionReady';
-import { isNoPlanYet } from './planRequest';
+import { isNoPlanYet, joiningFeeDone } from './planRequest';
 import { MembershipPayPanel } from './PayPanel';
 import type { GymLink } from './types';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -269,9 +269,12 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
         My membership
       </Text>
-      <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: v.big ? type.size.h2 : type.size.h3, color: color.ink }}>
-        {v.title}
-      </WholeWordsText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <WholeWordsText accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: v.big ? type.size.h2 : type.size.h3, color: color.ink }}>
+          {v.title}
+        </WholeWordsText>
+        {joinVideoOnMembership(shown.answer) ? <HelpVideoButton kind="join" spot="membership" /> : null}
+      </View>
       {v.when ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: toneColor(v.tone) }}>{v.when}</Text> : null}
       <View style={{ gap: 2, marginTop: space.xs }}>
         {deskAskLines(shown.answer, v.lines, deskLine).map((line) => (
@@ -341,7 +344,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {/* F150: "Pause my plan" / "Renew my plan" - only for a member the gym's list knows, and only
           once the server has 0044 (the panel hides itself until then). Not on a kept (offline) plan. */}
       {/* F123: not for a pass member (FITPASS, cultpass...): there is no plan to pause or renew. */}
-      {shown.answer.ok && shown.keptAt == null && !shown.answer.pass ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} /> : null}
+      {shown.answer.ok && shown.keptAt == null && !shown.answer.pass ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} feeDone={joiningFeeDone(shown.answer)} /> : null}
       {/* R-950: the plan has ended: the front desk, under "Renew my plan" (the gym's own number; none when it saved none). */}
       {v.desk ? (
         <View style={{ marginTop: space.xs }}>
@@ -350,12 +353,6 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
             onPress={() => v.desk && openDesk(v.desk, shown.answer.gymName, link.name, v.deskWhy ?? 'renew')}
             testID="membership-desk"
           />
-        </View>
-      ) : null}
-      {/* R-1334: how to join, in Hindi, while she is not verified, not found or has no plan yet. */}
-      {joinVideoOnMembership(shown.answer) ? (
-        <View style={{ marginTop: space.sm }}>
-          <HelpVideoRow kind="join" spot="membership" words={joinWordsOnMembership(shown.answer)} />
         </View>
       ) : null}
       {/* F121: "Send your report to the gym?" - only while this gym's desk has asked, and only once

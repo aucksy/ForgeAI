@@ -6,8 +6,8 @@
  *  - The Gym tab is there with or without a gym, and is always called "Gym". Without a gym it is one
  *    "Join your gym" screen; the shop, when the gym has one, is a part of it. Its address stays
  *    `/shop` so every older link, notification and What's new button still opens it.
- *  - Profile holds the overview chart, today's goal and "Your progress" (Charts, Exercises, Records,
- *    Body, Reports), which were the Progress tab until F199.
+ *  - Profile holds the overview chart, today's goal and the bar "Your progress" (Charts, Exercises, Records,
+ *    Body, Reports; they show when the bar is open, F679), which were the Progress tab until F199.
  *  - Progress and Coach stay in the navigator (old links, notifications, What's new buttons) but are
  *    never shown as a tab: `/progress` redirects to Profile, `/coach` to Workout.
  * PURE.

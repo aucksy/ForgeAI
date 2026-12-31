@@ -41,7 +41,7 @@ import {
 import type { BuiltExercise, BuiltPlan } from '@/tracker/plans/builder';
 import { setsAndReps } from '@/tracker/plans/programs';
 import { firstRoutineOf, keepAskedAnswers, MAKE_PLAN_START_FAILED, readMakePlanStart } from '@/tracker/services/makeMyPlan';
-import { saveBuiltPlan } from '@/tracker/services/plansService';
+import { hiddenKeys, saveBuiltPlan } from '@/tracker/services/plansService';
 import { startShownWorkout } from '@/tracker/services/todayStart';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { askAboutOpenWorkout, showActiveWorkout } from '@/tracker/services/workoutStart';
@@ -142,9 +142,10 @@ export default function MakePlanScreen() {
         reportCaught('make-plan/start', e);
         return MAKE_PLAN_START_FAILED;
       });
-      const room = await routineRoom();
+      // R-1277: the exercises that the member hid stay out of this plan too.
+      const [room, hidden] = await Promise.all([routineRoom(), hiddenKeys()]);
       if (!alive) return;
-      usePlanBuilder.getState().start({ goal: start.goal, level: start.level, splitFollows: true });
+      usePlanBuilder.getState().start({ goal: start.goal, level: start.level, hidden, splitFollows: true });
       setFrom({ askGoal: start.askGoal, room });
     })();
     return () => {

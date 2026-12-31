@@ -129,7 +129,7 @@ describe('member words', () => {
     expect(BOARD_WORDS.seesRow).toBe('What my gym can see');
     expect(BOARD_WORDS.seesRowSub).toBe("What your gym's team and gym mates see");
     // F153: the two switches of the old leaderboard are gone, with their words.
-    for (const k of ['title', 'nameSwitch', 'nameCaption', 'seesIntroShare', 'notLive']) expect(k in BOARD_WORDS, k).toBe(false);
+    for (const k of ['title', 'nameSwitch', 'nameCaption', 'seesIntroShare']) expect(k in BOARD_WORDS, k).toBe(false);
   });
 
   it('the page intro is the owner-approved paragraph, word for word (R-910, 5 Dec 2026; F153 for what other members see)', () => {
@@ -146,7 +146,8 @@ describe('member words', () => {
     expect(BOARD_WORDS.machinesSwitch).toBe('Share which machines I use');
   });
 
-  it('the Leave row line', () => {
+  it('the line for no answer from the gym and the Leave row line', () => {
+    expect(BOARD_WORDS.notLive).toBe("We could not load your gym's settings. The app keeps what you change here and sends it when it reaches your gym.");
     expect(BOARD_WORDS.leaveSub).toBe(
       'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',
     );

@@ -617,7 +617,7 @@ export default function WorkoutScreen() {
             onPickNext={onPickNext}
             onChanged={() => setTick((t) => t + 1)}
             makePlan={{ finished, start: makeStart, failedAt: readFailedAt, onOpen: onMakePlan }}
-            helpVideo={<FirstWorkoutVideo active={active} refreshKey={tick} />}
+            helpButton={<FirstWorkoutVideo active={active} refreshKey={tick} />}
           />
 
           {/* F438 (owner, 18 Dec 2026, Preview test): "Coming from Hevy or Strong?" sits at the bottom, after the

@@ -13,7 +13,7 @@ import type { Drawn } from '../helpers/draw';
 
 const h = vi.hoisted(() => {
   process.env.EXPO_PUBLIC_IPHONE_STOREKIT_TEST = '1';
-  const prices = JSON.stringify({ monthly: '₹149', yearly: '₹999', lifetime: '₹2,499' });
+  const prices = JSON.stringify({ monthly: '₹99', yearly: '₹599', lifetime: '₹2,499' });
   const s = {
     iphone: false,
     live: true,
@@ -59,6 +59,9 @@ vi.mock('@/shop/gymStore', async () => ({ useGymShop: Object.assign((await (awai
 vi.mock('@/tracker/store/activeWorkoutStore', () => ({ useActiveWorkout: { getState: () => ({ active: false, hydrated: true }), subscribe: () => () => undefined } }));
 vi.mock('@/tracker/services/restCard', () => ({ setWatchLock: () => undefined }));
 vi.mock('@/components/BubbleRoom', () => ({ BubbleRoom: () => null }));
+// The member card of the gift (R-1425) has its own tests: plusLifeHostDrawn.test.ts.
+vi.mock('@/plan/life/LifeCard', () => ({ LifeCard: () => null, lifeCardHeight: () => 200 }));
+vi.mock('@/plan/life/useLifeCard', () => ({ useLifeCard: () => ({ ready: false }) }));
 vi.mock('@/components/ui', async () => ({
   ...(await import('../helpers/draw')).kitPart(),
   // She reads the question and says no.
@@ -262,7 +265,7 @@ describe.each(['play', 'apple'] as const)('R-870: the Plan page (%s)', (store) =
       h.s.server = null;
       return 'unclear';
     });
-    await p.tap(p.words().find((w) => w.includes('₹999')) ?? '');
+    await p.tap(p.words().find((w) => w.includes('₹599')) ?? '');
     for (let i = 0; i < 8 && h.s.told.length === 0; i += 1) await pass(p, 8_000);
     expect(h.s.told).toHaveLength(1);
     expect(h.s.told[0]).toMatch(/checking your payment/i);
@@ -350,7 +353,7 @@ describe('R-870: the Plan page on an iPhone whose buyer must ask a parent', () =
     h.s.iphone = true;
     const p = await open('plan');
     h.buy.mockImplementation(async () => 'pending');
-    await p.tap(p.words().find((w) => w.includes('₹999')) ?? '');
+    await p.tap(p.words().find((w) => w.includes('₹599')) ?? '');
     await p.settle();
     only(p, 'plus-waiting');
     const { checkOwned } = await import('@/plan/playBilling');

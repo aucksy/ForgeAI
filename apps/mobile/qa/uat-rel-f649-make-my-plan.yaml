@@ -3,7 +3,7 @@
 #  STEP=main     Settings, "Remove demo data" (an empty app = a new member), the welcome with no account (Build muscle,
 #                Intermediate), then:
 #                (the demo first: no plan card)
-#                (a) the card, its line, and "Or pick the body parts to train" under it
+#                (a) the card, its line, and "Or pick body parts" under it
 #                (b) "How many days a week?" with no hint and no chosen row; the phone's Back leaves to the card
 #                (c) 3 days, "Where do you train?"; the page's Back shows 3 days as chosen
 #                (d) Gym: "Your plan is ready"; Back; Gym again; workout 2 opened in place
@@ -100,7 +100,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: '^Or pick the body parts to train$'
+            FIND: '^Or pick body parts$'
       - assertNotVisible: 'Which body parts do you want to train\?'
       - takeScreenshot: rel-f649-01-tab-card
       - runFlow:

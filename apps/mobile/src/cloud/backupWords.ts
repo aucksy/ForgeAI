@@ -64,7 +64,7 @@ export const DRIVE_NOT_IN_THIS_VERSION_WELCOME =
 export function driveStatusWords(status: number, body: string): string {
   const b = body.toLowerCase();
   if (status === 507 || b.includes('storagequotaexceeded') || b.includes('quotaexceeded')) {
-    return 'Your Google Drive is full. Free some space in Drive, then tap Back up now.';
+    return 'Your Google Drive is full. Free some space in Drive, then try again.';
   }
   if (status === 429 || b.includes('ratelimitexceeded')) {
     return 'Google Drive is busy right now. Wait a minute, then try again.';
@@ -73,10 +73,13 @@ export function driveStatusWords(status: number, body: string): string {
   return DRIVE_NO_INTERNET;
 }
 
+/** R-1301: a backup that cannot be read, from Drive or from a file; found before anything is written. */
+export const DAMAGED_BACKUP = 'That backup file is damaged, so it can’t be restored. Nothing was changed. For help, write to contact@mettleup.fit.';
+
 /** A backup file this version can't read → words with a next step. PURE. */
 export function backupVersionWords(backupVersion: unknown, appVersion: number, os: 'android' | 'ios' = 'android'): string | null {
   if (typeof backupVersion !== 'number' || !Number.isFinite(backupVersion)) {
-    return 'That backup file is damaged, so it can’t be restored. Make a new backup with Back up now.';
+    return DAMAGED_BACKUP;
   }
   // Older backups restore: every column added since comes back empty (see snapshot.ts).
   if (backupVersion <= appVersion) return null;

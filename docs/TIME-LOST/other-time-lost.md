@@ -4,6 +4,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 31 Dec 2026 (14:36 to 15:40 IST): a green landing was tested again 3 times, 66 minutes (no fault of a test)
+- PROCESS, no red run. land/gate-same-files was green at 14:35 (run 52933523908). The robot tested it again in runs 52936577859, 52939857942 and 52942750236, all green, 22 minutes each.
+- Cause, read in scripts/ci/land.py: tracker lines came on main with "[skip ci]". GitHub starts no check for such a commit, so the robot found no green main. It looked past the fix-me list only.
+- Repair: the robot looks past a commit of papers only that asked for no check (a04ce135f, 10 small tests; goes to main with the next app landing). Until then: no push to main while somebody lands, or papers without "[skip ci]".
+- Also my fault: I guessed the cause two times and told it to the other chats before I read the robot's code.
+
 ## 31 Dec 2026 (about 09:00 IST): why the Android phone tests are slow, measured by the Blood research chat
 - PROCESS, no red run. Last 40 finished runs of qa-device.yml: short runs build 19 min (15 of 34) and slowest phone 39 min; full runs slowest phone 170 min.
 - Causes: a fixed 10-second pause before almost every flow (about 4 min of run 52883702962, about 12 min of the slowest full group); the report job reads old runs again (161 s in that run); uneven groups (108 to 170 min in run 52691889026, and 5 parts in one 75-min piece in run 52861970745); the app build keeps no finished steps (938 of 938 run).
@@ -16,6 +22,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - PROCESS, 8 machine minutes: run 52839079890, the quick check of the second landing. Two join commits change a test file, but their titles named no row. The card of R-1424 names both commits now.
 - PROCESS, about 35 minutes of waiting: one push of a try-out branch did not go up, because one check on the laptop took more than its limit of 10 minutes. The same tests ran on a build branch.
 - Stops next time: a change of the pretend gym server runs all browser tests in a try-out before the landing; each join commit names its row in the title; the slow laptop check is measured in the weekly review of 1 January.
+
+## 31 Dec 2026 (03:37 to 04:21 IST): one red quick check of the phone repairs, Watch chat
+- PROCESS, 7 machine minutes and about 40 minutes of my own work: TF-624 (run 52849748109). The rule of 29 December, that a new test may not read our code as text, came into the branch with the join of main, and I did not ask it at home. All tests of the app were green.
+- No release and no landing was late. REAL BUG: none.
+- Stops next time: the quick check asks this rule at home, in 7 seconds, before it pushes (e43111248). The three newer tests draw the page or call the code now.
 
 ## 30 Dec 2026 (04:22 to 04:45 IST): two red quick checks of three small desk batches, Admin and HQ chat
 - PROCESS, 15 machine minutes and about 25 minutes of waiting. No release and no landing was held up.

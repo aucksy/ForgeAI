@@ -20,23 +20,28 @@ export function usePlanLabelShown(): boolean {
   return planLabelShown(access, onIphone());
 }
 
-/** The pill alone: only the look, no tap. Also on the page "MettleUp Plus is yours." (R-1405). */
-export function PlanPill() {
+/**
+ * The pill alone: only the look, no tap. Also on the card of Plus for life (R-1425): there `onCard` holds the card's own scale,
+ * because the words of a card keep their size, and the card's one ink, which a gym or a light phone never changes.
+ */
+export function PlanPill({ onCard }: { onCard?: { scale: number; ink: string } } = {}) {
+  const k = onCard?.scale ?? 1;
+  const accent = onCard?.ink ?? color.accent;
   return (
     <View
       style={{
-        minHeight: 20,
-        paddingHorizontal: space.sm,
-        paddingVertical: 2,
+        minHeight: 20 * k,
+        paddingHorizontal: space.sm * k,
+        paddingVertical: 2 * k,
         borderRadius: radius.pill,
-        backgroundColor: color.accentSoft,
+        backgroundColor: onCard ? 'transparent' : color.accentSoft,
         borderWidth: 1,
-        borderColor: color.accent,
+        borderColor: accent,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.caption, letterSpacing: 1, color: color.accent }}>
+      <Text allowFontScaling={!onCard} style={{ fontFamily: type.bodyBold, fontSize: type.size.caption * k, letterSpacing: 1, color: accent }}>
         {PLAN_LABEL.text}
       </Text>
     </View>

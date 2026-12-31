@@ -133,6 +133,10 @@ One switch SHALL serve seeing and sharing, in Feed and in the ranking. It is off
 - **WHEN** the member opens "Gym feed settings" or "What my gym can see"
 - **THEN** the same switch stands there with the same state, and a change in one place shows in all
 
+#### Scenario: no internet for days
+- **WHEN** a member who shares opens "What my gym can see" with no internet, and the posts on the phone are too old to show
+- **THEN** the switch stands there, on, and "Stop sharing" works at once on the phone; the gym hears it when the phone is online
+
 #### Scenario: only watching is not possible
 - **WHEN** a member who does not share asks the server for posts, a profile or the names behind likes
 - **THEN** the server refuses

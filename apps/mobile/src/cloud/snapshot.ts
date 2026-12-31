@@ -10,7 +10,7 @@ import { TRACKER_SCHEMA_VERSION } from '@/tracker/db/trackerSchema';
 
 import { COPY_COUNTING_KEY, MERGE_PENDING_KEY } from './accountMeta';
 import { keepBook, readBook } from './copyCounting';
-import { backupVersionWords, PlainError } from './backupWords';
+import { backupVersionWords, DAMAGED_BACKUP, PlainError } from './backupWords';
 
 /**
  * Full-history snapshot of the member's local SQLite ↔ a portable JSON envelope,
@@ -224,7 +224,7 @@ export function parseSnapshot(json: string): BackupEnvelope {
   try {
     raw = JSON.parse(json);
   } catch {
-    throw new PlainError('That backup file is damaged, so it can’t be restored. Make a new backup with Back up now.');
+    throw new PlainError(DAMAGED_BACKUP);
   }
   const env = raw as Partial<BackupEnvelope> | null;
   if (!env || env.app !== APP_TAG || typeof env.tables !== 'object' || env.tables === null) {

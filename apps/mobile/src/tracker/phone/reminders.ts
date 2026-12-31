@@ -382,7 +382,7 @@ async function refreshRemindersNow(opts: { ask?: boolean; force?: boolean }, aga
     if (opts.ask) await ensureAlertPermission();
     await n.setNotificationChannelAsync(CHANNEL, {
       name: 'Workout reminders',
-      description: 'On the days and at the time you chose in Profile',
+      description: 'On the days and at the time you chose in Settings → Reminders',
       importance: n.AndroidImportance.DEFAULT,
       showBadge: false,
     });

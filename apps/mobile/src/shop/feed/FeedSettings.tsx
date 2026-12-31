@@ -67,13 +67,20 @@ export function FeedSettings({ me, ranking = true, onOff, onPhoto, onLikes, onBl
   );
 }
 
-/** The feed has a switch or a closed page to show here; else the page has no row of it. Under 18: no row at all. PURE. */
-export function hasShareRows(view: FeedView | null): view is Extract<FeedView, { kind: 'on' | 'off' | 'closed' }> {
-  return view != null && (view.kind === 'on' || view.kind === 'off' || (view.kind === 'closed' && view.state !== 'minor' && closedWords(view.state, view.wasOn) != null));
+/**
+ * The feed has a switch or a closed page to show here; else the page has no row of it. Under 18: no row at all. `on`: the member
+ * shares. Then the switch is there also while the posts cannot show (no internet for days): the sharing can always stop (R-1302). PURE.
+ */
+export function hasShareRows(view: FeedView | null, on = false): view is FeedView {
+  if (view == null) return false;
+  if (view.kind === 'closed') return view.state !== 'minor' && closedWords(view.state, view.wasOn) != null;
+  return view.kind === 'on' || view.kind === 'off' || on;
 }
 
 export interface ShareRowsProps {
   view: FeedView | null;
+  /** The member shares, as this phone knows it. */
+  on?: boolean;
   ranking?: boolean;
   onYes: (withPhoto: boolean) => void;
   onOff: () => void;
@@ -85,9 +92,9 @@ export interface ShareRowsProps {
 }
 
 /** The first rows of the card in "What my gym can see": the one switch, and "Gym feed settings" while it is on. */
-export function ShareRows({ view, ranking = true, onYes, onOff, onOffRead = () => undefined, onFeed, onSettings }: ShareRowsProps) {
+export function ShareRows({ view, on = false, ranking = true, onYes, onOff, onOffRead = () => undefined, onFeed, onSettings }: ShareRowsProps) {
   const [asking, setAsking] = useState(false);
-  if (!hasShareRows(view)) return null;
+  if (!hasShareRows(view, on)) return null;
   const w = FEED_WORDS.share;
   if (view.kind === 'closed')
     return (
@@ -107,10 +114,13 @@ export function ShareRows({ view, ranking = true, onYes, onOff, onOffRead = () =
   const s = FEED_WORDS.settings;
   return (
     <View testID="share-switch" collapsable={false}>
-      <ToggleRow icon="person" title={w.title} caption={sharesCaption(view.kind === 'on' && view.list.me.photoV != null)} value onChange={(v) => setAsking(!v)} />
-      <Pressable onPress={onSettings} accessibilityRole="button" accessibilityLabel={s.row} style={{ minHeight: 48 }} testID="feed-settings-open">
-        <SettingRow icon="settings" title={s.row} caption={s.rowCaption} right={arrow()} divider />
-      </Pressable>
+      {/* The posts cannot show now: it is not known here if the photo shows, so the line names it. Their settings need the feed. */}
+      <ToggleRow icon="person" title={w.title} caption={sharesCaption(view.kind !== 'on' || view.list.me.photoV != null)} value onChange={(v) => setAsking(!v)} />
+      {view.kind === 'on' ? (
+        <Pressable onPress={onSettings} accessibilityRole="button" accessibilityLabel={s.row} style={{ minHeight: 48 }} testID="feed-settings-open">
+          <SettingRow icon="settings" title={s.row} caption={s.rowCaption} right={arrow()} divider />
+        </Pressable>
+      ) : null}
       <StopSharing visible={asking} ranking={ranking} onStop={onOff} onClose={() => setAsking(false)} />
     </View>
   );

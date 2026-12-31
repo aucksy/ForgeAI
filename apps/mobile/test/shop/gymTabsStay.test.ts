@@ -1,6 +1,7 @@
 /**
  * F671 (openspec gym-feed, design D2.7): the tabs of the Gym tab stay under the title while the page moves. Before, they
  * stood inside the part that moves: at the end of a page their names were behind the title.
+ * The page itself with its list: gymPageDrawn.test.ts. The ground on a real Android phone (status bar): the pictures.
  */
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -16,6 +17,13 @@ vi.mock('@/tracker/components/SegmentedTabs', async () => {
   return { SegmentedTabs: (p: Row) => el('View', { testID: p.flush ? 'row-flush' : 'row' } as object, ...p.tabs.map((t) => el('Pressable', { key: t.id, onPress: () => p.onChange(t.id) } as object, el('Text', null, t.label)))) };
 });
 
+vi.mock('@/lib/feedbackButtonStore', async () => {
+  const { create } = await import('zustand');
+  return { useFeedbackButton: create((set) => ({ aside: false, setAside: (aside: boolean) => set({ aside }) })) };
+});
+
+import { useFeedbackButton } from '@/lib/feedbackButtonStore';
+import type { GymSection } from '@/shop/gymTab';
 import { GymTabsRow, readGroundY, tabsStuck, tabStart, useStickyTabs } from '@/shop/GymTabsRow';
 
 import { draw } from '../helpers/draw';
@@ -35,7 +43,7 @@ describe('where the tabs stand', () => {
   it('the page moves far down, another tab opens: it starts under the head, and nothing is stuck there', async () => {
     let s: ReturnType<typeof useStickyTabs> | null = null;
     const Page = () => {
-      s = useStickyTabs();
+      s = useStickyTabs('gym');
       return createElement('Text' as never, null, s.stuck ? 'stuck' : 'free');
     };
     const p = draw(createElement(Page));
@@ -43,9 +51,29 @@ describe('where the tabs stand', () => {
     s!.onScroll({ nativeEvent: { contentOffset: { y: 3000 } } } as never);
     await p.settle();
     expect(p.words()).toEqual(['stuck']);
-    expect(s!.start()).toBe(120);
+    s!.start();
+    await p.settle();
+    expect(s!.startAt).toEqual({ x: 0, y: 120 });
+    expect(p.words()).toEqual(['free']);
+  });
+  it('the open tab changes by itself (the gym takes its shop away): the same, and the round Help button is back', async () => {
+    let s: ReturnType<typeof useStickyTabs> | null = null;
+    const Page = ({ section }: { section: GymSection }) => {
+      s = useStickyTabs(section);
+      return createElement('Text' as never, null, s.stuck ? 'stuck' : 'free');
+    };
+    const p = draw(createElement(Page, { section: 'shop' }));
+    s!.onHead({ nativeEvent: { layout: { height: 120 } } } as never);
+    s!.onScroll({ nativeEvent: { contentOffset: { y: 3000 } } } as never);
+    useFeedbackButton.getState().setAside(true);
+    await p.redraw(createElement(Page, { section: 'shop' }));
+    expect(p.words()).toEqual(['stuck']);
+    expect(useFeedbackButton.getState().aside).toBe(true);
+    await p.redraw(createElement(Page, { section: 'gym' }));
     await p.settle();
     expect(p.words()).toEqual(['free']);
+    expect(s!.startAt).toEqual({ x: 0, y: 120 });
+    expect(useFeedbackButton.getState().aside).toBe(false);
   });
 });
 

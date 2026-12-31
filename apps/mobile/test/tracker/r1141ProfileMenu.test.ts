@@ -28,7 +28,7 @@ vi.mock('@/components/ui', () => ({ askConfirm: async () => false }));
 vi.mock('@/lib/tell', () => ({ tell: async () => undefined }));
 vi.mock('@/store/dashboardStore', () => ({ useDashboard: { getState: () => ({ refresh: async () => undefined }) } }));
 vi.mock('@/plan/routineLimitPrompt', () => ({ roomForRoutines: async () => true, showIfRoutineLimit: () => false }));
-vi.mock('@/tracker/db/folderRepo', () => ({ listFolders: async () => [] }));
+vi.mock('@/tracker/db/folderRepo', () => ({ listFolders: async () => [], MY_ROUTINES: 'My routines', OTHER_ROUTINES: 'Other routines' }));
 vi.mock('@/tracker/db/routineRepo', () => ({ createRoutineFromWorkout: h.routine }));
 vi.mock('@/tracker/db/trackerSets', () => ({ getSessionSetMeta: async () => new Map() }));
 vi.mock('@/tracker/services/editDraft', () => ({ uneditableReason: () => null }));

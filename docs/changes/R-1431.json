@@ -1,0 +1,96 @@
+{
+  "id": "R-1431",
+  "title": "The tabs of the Gym page stay under the title while the page moves",
+  "lane": "standard",
+  "family": "F671 (Gym page, tabs)",
+  "findings": [
+    "F671",
+    "docs/OWNER-INBOX.md F671: his picture of 31 Dec 2026, 08:17"
+  ],
+  "approved_by": "Owner, 31 Dec 2026, 08:17 IST: his picture of the Gym page with the names of the tabs gone; a clear fault. MAIN gave it to the next app landing on 31 Dec 2026.",
+  "status": "active",
+  "session_id": "f53e6344-7efc-43bd-8093-a9f1de8f4dfd",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/GymTabsRow.tsx",
+    "apps/mobile/src/shop/ShopScreen.tsx",
+    "apps/mobile/src/components/ui/Screen.tsx",
+    "apps/mobile/src/components/ui/index.ts",
+    "apps/mobile/src/tracker/components/SegmentedTabs.tsx",
+    "apps/mobile/test/",
+    "apps/mobile/qa/",
+    "openspec/",
+    "docs/system-map/"
+  ],
+  "screens": [
+    "Gym"
+  ],
+  "neighbour_screens": [
+    "Gym tab: My gym",
+    "Gym tab: Shop",
+    "Gym tab: Ranking",
+    "Charts"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "SegmentedTabs.tsx is used in four more pages; there the row stands outside the part that moves, so only the Gym page had the fault. \"flush\" is off for the others."
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "No new design: the same row of tabs, it stays in its place."
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "Read by the critic of the Gym feed plan (openspec gym-feed, design D2.7, review.md, 31 Dec 2026)."
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "gymTabsStay.test.ts and gymPageDrawn.test.ts (the page drawn for real): 5 of 7 red when the page does not keep the row and starts at 0 (tried 31 Dec 2026, 16:59), 7 of 7 green as built."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Quick check 52920127223 green on d633c4cdd, app tests and types green on b540ab436 (52952281890). Open: the same on the commit of the landing."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh code review 31 Dec 2026: 2 faults of this card, both repaired the same day (R-1428, G5, names them): the round Help button stayed away after a change of the tab; a tab that opens by itself started in the middle.",
+      "feel_findings": [
+        {
+          "screen": "Gym",
+          "what": "The page moves, and the names of the tabs go behind the title; only the coloured line is left",
+          "status": "fixed",
+          "fix": "The row sticks under the title, with the ground of the page behind it"
+        },
+        {
+          "screen": "Gym",
+          "what": "On Android the ground behind the row stood 24 points too high, so a line showed",
+          "status": "fixed",
+          "fix": "It is measured from the top of the screen, with the status bar (fad6f2e61)"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": "Open: the phone runs of the landing."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "914c8ebda",
+    "fad6f2e61",
+    "b540ab436"
+  ]
+}

@@ -5,7 +5,7 @@
  */
 import { tinyDate, toISO } from '@/lib/date';
 import { fmtInt, fmtTotalTime } from '@/lib/format';
-import { kgToShown, liftedWords, type UnitSystem } from '@/lib/units';
+import { kgToShown, type UnitSystem, workoutLiftedWords } from '@/lib/units';
 import { countWord } from '@/lib/words';
 import { feedDate } from '@/tracker/services/feedCard';
 import { clockTime } from '@/tracker/services/finishCheck';
@@ -55,13 +55,18 @@ export function likedBy(names: readonly string[], likes: number, mine: boolean):
   return `Liked by ${a} and ${fmtInt(others - 1)} others`;
 }
 
-/** The numbers of a post with their labels: Time, Kg lifted (or Lb lifted), Records; one that is 0 is left out. */
+/** The numbers of a post with their labels: Time, Total kg lifted (or lb; F680), Records; one that is 0 is left out. */
 export function postStats(p: Pick<FeedPostText, 'minutes' | 'kg' | 'records'>, u: UnitSystem): { label: string; value: string }[] {
   const out: { label: string; value: string }[] = [];
   if (p.minutes > 0) out.push({ label: 'Time', value: fmtTotalTime(p.minutes * 60) });
-  if (p.kg >= 0.5) out.push({ label: liftedWords(u, true), value: fmtInt(kgToShown(p.kg, u)) });
+  if (p.kg >= 0.5) out.push({ label: workoutLiftedWords(u, true), value: fmtInt(kgToShown(p.kg, u)) });
   if (p.records > 0) out.push({ label: 'Records', value: fmtInt(p.records) });
   return out;
+}
+
+/** Once on the profile of a gym mate: body weight is private, so it is not in the number (F680). */
+export function noBodyWeight(u: UnitSystem): string {
+  return `${workoutLiftedWords(u, true)} does not count body weight.`;
 }
 
 /** The short lines of a post, at most 3: "3 sets" and the exercise's name. */

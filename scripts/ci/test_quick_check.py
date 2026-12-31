@@ -13,6 +13,7 @@ import sys
 import tempfile
 import types
 import unittest
+from pathlib import Path
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -411,10 +412,15 @@ class Workflow(unittest.TestCase):
 class Command(unittest.TestCase):
     jobs = [{"id": 7, "name": qc.JOB, "conclusion": "failure"}]
 
+    readers = []
+    found = {}
+
     def go(self, argv, answer=None, pushed=0, why=None):
         calls, out = [], io.StringIO()
         real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=pushed))[1]  # noqa: E731
         with contextlib.redirect_stdout(out), mock.patch.object(qc.subprocess, "run", real), \
+                mock.patch.object(qc, "text_tests", lambda root, base: self.readers), \
+                mock.patch.object(qc, "base_rule", lambda root, base, script: self.found.get(script, [])), \
                 mock.patch.object(qc, "git", lambda *a: "" if a[0] == "status" else SHA), \
                 mock.patch.object(qc, "wait", lambda sha, kind: answer), mock.patch.object(qc, "log_row") as self.log, \
                 mock.patch.object(qc, "missing_proof", lambda s, b, k: (why, None)), \
@@ -422,6 +428,45 @@ class Command(unittest.TestCase):
                 mock.patch.object(qc, "gh_text", lambda p, t=0: "the push is stopped\n- Words\n##[error]Process completed with exit code 1."):
             code = qc.main(argv)
         return code, out.getvalue(), calls
+
+    def test_a_new_test_that_reads_our_code_as_text_stops_the_push(self):
+        """TF-624 (31 Dec 2026): a cloud check of 7 minutes went red on a rule that takes 7 seconds here."""
+        self.readers = ["apps/mobile/test/a.test.ts"]
+        code, out, calls = self.go(["t"], run())
+        self.assertEqual((code, calls), (2, []))
+        self.assertIn("NOT PUSHED: more tests read our code as text than before: apps/mobile/test/a.test.ts.", out)
+        self.readers = None  # this laptop cannot tell: the cloud asks the same rule
+        code, out, calls = self.go(["t"], run())
+        self.assertEqual((code, len(calls)), (0, 1))
+        self.assertIn("were not looked at here", out)
+
+    def test_a_rule_that_needs_the_start_commit_stops_the_push(self):
+        """TF-633, TF-634 (31 Dec 2026): two cloud checks of 10 minutes went red on rules that this laptop can ask itself."""
+        for _what, script in qc.BASE_RULES:
+            self.found = {script: ["what is wrong"]}
+            code, out, calls = self.go(["t"], run())
+            self.assertEqual((code, calls), (2, []), script)
+            self.assertIn("what is wrong. Repair, commit, run this again.", out)
+            self.found = {script: None}  # this laptop cannot tell: the cloud asks the same rule
+            code, out, calls = self.go(["t"], run())
+            self.assertEqual((code, len(calls)), (0, 1), script)
+            self.assertIn("were not looked at here; the cloud looks at them.", out)
+
+    def test_a_rule_gets_the_start_commit_and_its_finds_are_read(self):
+        for code, text, want in ((1, "::error::a.yaml: tap\nmore", ["a.yaml: tap"]), (1, "1 problem(s).\n- commit x", ["commit x"]),
+                                 (0, "- a report", []), (2, "crash", None)):
+            with mock.patch.object(qc.subprocess, "run", return_value=mock.Mock(returncode=code, stdout=text, stderr="")) as r:
+                self.assertEqual(qc.base_rule(ROOT, BASE, "x.py"), want)
+                self.assertEqual(r.call_args[0][0][1:], ["scripts/ci/x.py", "--base", BASE])
+        with mock.patch.object(qc.subprocess, "run", side_effect=OSError):
+            self.assertIsNone(qc.base_rule(ROOT, BASE, "x.py"))
+
+    def test_the_rule_is_asked_with_the_folder_and_the_base(self):
+        import changed_words_guard as g
+        with mock.patch.object(g, "run_readers", lambda root, base: [str(root), base]):
+            self.assertEqual(qc.text_tests(ROOT, BASE), [str(Path(ROOT)), BASE])
+        with mock.patch.object(g, "run_readers", side_effect=OSError):
+            self.assertIsNone(qc.text_tests(ROOT, BASE))
 
     def test_pass_pushes_only_to_check_and_prints_the_next_push(self):
         self.assertEqual(self.go(["topic"], run())[2], [["git", "push", "--no-thin", "origin", f"+{SHA}:refs/heads/check/topic"]])
@@ -469,6 +514,39 @@ class Command(unittest.TestCase):
                      ["land/x"], ["a/b"], ["lab"], ["land"]):
             code, _, calls = self.go(argv, run())
             self.assertEqual((code, calls), (2, []), argv)
+
+    def test_the_big_checks_start_only_after_a_pass(self):
+        """TF-526 (28 Dec 2026): a big check started beside the quick one went red on five small rules."""
+        for answer, code, starts in ((run(), 0, 1), (run(conclusion="failure"), 1, 0),
+                                     (run(conclusion="cancelled"), 1, 0), (None, 3, 0)):
+            with mock.patch.object(qc, "start_big", return_value=(None, ["ci.yml"])) as big:
+                got, out, _ = self.go(["t", "--then", "ci.yml"], answer)
+            self.assertEqual((got, big.call_count), (code, starts), answer)
+            self.assertEqual("STARTED on check/t: ci.yml." in out, starts == 1)
+            self.assertEqual("NOT STARTED, because the quick check is not green: ci.yml" in out, code == 1)
+        with mock.patch.object(qc, "start_big") as big:
+            self.go(["t"], run())
+        self.assertEqual(big.call_count, 0)
+
+    def test_then_takes_only_the_big_checks_and_never_a_phone_or_a_release(self):
+        for bad in ("qa-device.yml", "ios.yml", "release.yml", "ci.yml,qa-device.yml", ""):
+            self.assertEqual(self.go(["t", "--then", bad], run())[::2], (2, []), bad)
+        self.assertEqual(self.go(["t", "--then"], run())[::2], (2, []))
+
+    def test_a_big_check_starts_only_on_the_commit_that_passed(self):
+        def big(head, codes=(0, 0)):
+            started, left = [], list(codes)
+            get = head if callable(head) else lambda p: {"object": {"sha": head}}
+            return qc.start_big(["ci.yml", "wear-build.yml"], "check/t", SHA, get,
+                                lambda n: (started.append(n), left.pop(0))[1]), started
+        self.assertEqual(big(SHA), ((None, ["ci.yml", "wear-build.yml"]), ["ci.yml", "wear-build.yml"]))
+        (why, done), started = big(OTHER)
+        self.assertEqual((done, started), ([], []))
+        self.assertIn("has moved", why)
+        def lost(path):
+            raise RuntimeError("no host")
+        self.assertEqual((big(lost)[0][1], big(lost)[1]), ([], []))
+        self.assertEqual(big(SHA, (0, 1))[0], ("wear-build.yml did not start", ["ci.yml"]))
 
     def test_the_wait_ends_and_a_lost_connection_is_asked_again(self):
         clock = [0]
@@ -547,6 +625,8 @@ class HelpTexts(unittest.TestCase):
         out, calls = io.StringIO(), []
         real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=1))[1]  # noqa: E731
         with contextlib.redirect_stdout(out), mock.patch.object(qc, "help_texts", lambda root: got), \
+                mock.patch.object(qc, "text_tests", lambda root, base: []), \
+                mock.patch.object(qc, "base_rule", lambda root, base, script: []), \
                 mock.patch.object(qc.subprocess, "run", real), \
                 mock.patch.object(qc, "git", lambda *a: {"status": "", "diff": changed}.get(a[0], SHA)):
             qc.main(["topic"])

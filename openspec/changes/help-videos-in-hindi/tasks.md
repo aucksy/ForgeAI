@@ -63,3 +63,10 @@ Work folder: D:\Apps\ForgeAI\wt-mobile-videos, branch build/help-videos. Try-out
 - `readHelpVideos` drops a bad link; the log line about it is written by `takeHelpVideos`. Answer: the pure half writes no log.
 - Task 0.1: the scan's places are in the impact map; the two additions are the lines above.
 - Task 1.3, 2.3, 2.4, 2.5, 3.1: their "green in CI" parts are open until the run of 5.2. Answer: ticked for the laptop proof only.
+
+## 6. The round button (R-1428, design D8)
+
+- [x] 6.1 `HelpVideoRow.tsx` (`HelpVideoButton`; the row only for Settings), `helpVideos.ts` (`HELP_VIDEO_SPOKEN`; the words for "not on the list" out), the places of the table in D8, the bar out of each page. Proof: `helpVideoPlaces.test.ts` (24) and `helpVideos.test.ts` (38) green, 31 Dec 2026.
+- [x] 6.2 `qa/uat-gym-tab-join.yaml` and `qa/ios-gym-tab-join.yaml`: the first page has NO button without a gym's code (negative), and has it after the gym's link; the "no link" look stands at the title; the looks for the old small English line are out. Proof: the round of 6.3.
+- [x] 6.3 A try-out round of both flows (Android `u1131g`, iPhone `ios-r1131-gym`) before the landing, together with the picture run of R-1425. Read each picture. Proof: Android 52922060639 and iPhone 52922171239, green on d633c4cdd, 31 Dec 2026; each picture read.
+- [x] 6.4 `PROGRESS.md` waiting list and the What's new draft say "a small round button", not "a row". Landing with R-1425 when he said yes to its pictures by then, else alone.

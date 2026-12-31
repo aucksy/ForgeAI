@@ -26,6 +26,7 @@ import { ActivityIndicator, AppState, Linking, Platform, Text, TextInput, View }
 import { pictureUrl } from '@/cloud/picture';
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { useAnnounce } from '@/components/ui/useAnnounce';
 import { tinyDateWithYear, todayISO } from '@/lib/date';
 import { ACCOUNT_WORDS, welcomeRefusal } from '@/cloud/accountWords';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
@@ -61,6 +62,7 @@ import {
   SIGN_IN_PHONE_ERROR,
   signInFindWords,
   signInProblemWords,
+  signInResultLine,
   straightInMatch,
   type SignInMatch,
 } from '../phoneSignIn';
@@ -166,6 +168,9 @@ export function WelcomePhone({
   const [refused, setRefused] = useState<{ noWorkouts: boolean } | null>(null);
   /** R-998: what the number's account brought back (workouts, a saved profile); null = nothing. Redraws the not-found card. */
   const [restored, setRestored] = useState<Restored | null>(null);
+  // R-1303: said by a screen reader when they appear. After a join that failed only the reason is said (InlineError).
+  useAnnounce(error ? null : signInResultLine(step, restored));
+  useAnnounce(step.kind === 'saving' ? null : backupLine);
   const cameBackRef = useRef(onCameBack);
   cameBackRef.current = onCameBack;
   useEffect(() => {
@@ -540,7 +545,7 @@ export function WelcomePhone({
       ) : null}
 
       {backupLine && step.kind !== 'saving' ? (
-        <Text accessibilityLiveRegion="polite" testID="welcome-phone-backup" style={{ ...body, color: color.ink }}>
+        <Text testID="welcome-phone-backup" style={{ ...body, color: color.ink }}>
           {backupLine}
         </Text>
       ) : null}
@@ -559,7 +564,7 @@ export function WelcomePhone({
       {step.kind === 'checking' ? <Text style={body}>{SIGN_IN.checking}</Text> : null}
 
       {step.kind === 'entering' ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <ActivityIndicator color={color.accent} />
           <Text style={{ ...body, color: color.ink }}>{SIGN_IN.opening(step.gymName)}</Text>
         </View>

@@ -29,7 +29,7 @@ vi.mock('@/shop/feed/useFeedAsk', () => ({ useFeedShown: () => true }));
 vi.mock('@/shop/feed/feedSwitch', () => ({ turnFeedOn: async () => void h.calls.push('on'), turnFeedOff: async () => void h.calls.push('off'), offNoteRead: () => undefined }));
 vi.mock('@/shop/shopSource', () => ({ useGymHydrated: () => true }));
 vi.mock('@/shop/machineBusySync', () => ({ syncMachines: async () => h.machines }));
-vi.mock('@/shop/trainerSync', () => ({ readTrainerStatus: async () => h.trainer, readAskChoices: async () => null, shareWithTrainers: async () => void h.calls.push('trainers') }));
+vi.mock('@/shop/trainerSync', () => ({ readTrainerStatus: async () => h.trainer, readAskChoices: async () => null, askServerKnownMissing: () => false, shareWithTrainers: async () => void h.calls.push('trainers') }));
 vi.mock('@/shop/askAccessRead', () => ({ readAskAccess: async () => null }));
 vi.mock('@/shop/gymReminders', () => ({ cancelGymReminders: async () => undefined, refreshGymReminders: async () => undefined }));
 vi.mock('@/shop/gymShortcut', () => ({ canAddGymShortcut: () => false, addGymShortcut: async () => 'asked', confirmPinAsked: async () => 'ok', gymShortcutWords: () => '', markShortcutOffered: async () => undefined }));
@@ -72,7 +72,8 @@ async function open(view: unknown): Promise<Drawn> {
 const checked = (id: string): unknown => (page!.byId(id).accessibilityState as { checked: boolean }).checked;
 
 beforeEach(() => {
-  Object.assign(h, { machines: null, trainer: null, calls: [], prefs: { showNameOnBoard: true, shareWorkoutsWithGym: true, shareMachineUse: true, shareWithTrainers: true } });
+  // Busy machines is off at this gym, and the member never shared with trainers: only Feed has a row. No answer: seesAlwaysThere.test.ts.
+  Object.assign(h, { machines: { on: false }, trainer: null, calls: [], prefs: { showNameOnBoard: true, shareWorkoutsWithGym: true, shareMachineUse: true, shareWithTrainers: false } });
   went.length = 0;
   useGymShop.setState({ link: LINK });
 });
@@ -142,6 +143,7 @@ describe('the machine and trainer switches, as before', () => {
   it('each shows by its own condition, also with no Feed', async () => {
     h.machines = { on: true };
     h.trainer = { trainer: 'Ravi' };
+    h.prefs.shareWithTrainers = true;
     const p = await open(null);
     expect([p.has(SWITCH), checked(MACHINES), checked(TRAINERS)]).toEqual([false, true, true]);
     expect(p.text()).toContain(BOARD_WORDS.machinesLine);

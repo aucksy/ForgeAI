@@ -211,11 +211,11 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: ufeed-07-ranking
-      - runFlow:
-          file: sub-find.yaml
-          env:
-            FIND: "^Kg lifted$"
-      # in-view: brought to the middle just above
+      - scrollUntilVisible:
+          element: "^Kg lifted$"
+          direction: UP
+          timeout: 40000
+      # in-view: brought into view just above
       - tapOn: "^Kg lifted$"
       - runFlow:
           file: sub-see.yaml
@@ -252,7 +252,7 @@ appId: com.mettleup.app
           direction: DOWN
           centerElement: true
           timeout: 40000
-      # in-view: brought to the middle just above
+      # in-view: brought into view just above
       - tapOn:
           id: "feed-card-press"
           index: 0
@@ -323,7 +323,7 @@ appId: com.mettleup.app
           env:
             FIND: "^Share my workouts with gym mates$"
       - takeScreenshot: ufeed-20-gym-sees
-      # in-view: brought to the middle just above
+      # in-view: brought into view just above
       - tapOn:
           text: "^Share my workouts with gym mates$"
           index: 1  # the switch (index 0 is the row's title text)

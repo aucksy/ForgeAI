@@ -155,7 +155,7 @@ MettleUp is for adults aged 18 and over. There are no in-app purchases on iPhone
 From the first build that sells MettleUp Plus (IPHONE_PAYMENTS_LIVE on; R-899), replace the last
 line of the notes with this, and submit the three in-app purchases with that build:
 ```
-MettleUp is for adults aged 18 and over. MettleUp Plus is optional: a monthly or yearly auto-renewable subscription, or a one-time purchase for life. In India the prices are Rs 149 a month, Rs 999 a year and Rs 2,499 once; Apple sets the price in other countries. To see it, open Settings > Plan. The buy buttons show during the free month too, so no waiting is needed. The page shows the price, the renewal terms, Restore purchases, and links to the Terms of Use and the privacy policy. Refunds are handled by Apple.
+MettleUp is for adults aged 18 and over. MettleUp Plus is optional: a monthly or yearly auto-renewable subscription, or a one-time purchase for life. In India the prices are Rs 99 a month, Rs 599 a year and Rs 2,499 once; Apple sets the price in other countries. To see it, open Settings > Plan. The buy buttons show during the free month too, so no waiting is needed. The page shows the price, the renewal terms, Restore purchases, and links to the Terms of Use and the privacy policy. Refunds are handled by Apple.
 ```
 
 The demo gym code is 3A9DE2 (Crispy Curves, a test gym). REVIEW_NUMBER and REVIEW_CODE are filled
@@ -232,7 +232,7 @@ over, so the store rating matches them.
 - **Price:** Free tier (price is the owner's choice; it is already free).
 - **In-app purchases (R-899, only with the first build that sells them):** MettleUp Plus monthly
   and yearly (auto-renewable, one subscription group) and lifetime (non-consumable). India base
-  prices Rs 149, Rs 999, Rs 2,499; Apple sets the other countries from India. Each product's
+  prices Rs 99, Rs 599, Rs 2,499 (his words, 31 Dec 2026; the products in App Store Connect still have the old prices); Apple sets the other countries from India. Each product's
   display name and description name what it gives and its length. Same country list as the app
   (no EU, EEA or UK).
 - **iPad:** not offered (`supportsTablet: false`).

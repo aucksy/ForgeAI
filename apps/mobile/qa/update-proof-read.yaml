@@ -46,10 +46,10 @@ appId: com.mettleup.app
 - takeScreenshot: update-03-profile-one-workout
 # The workout cards sit under the header and the charts
 - scrollUntilVisible:
-    element: ".*Kg lifted 500[.].*1 set Barbell Bench Press.*Open"
+    element: ".*(Total kg|Kg) lifted 500[.].*1 set Barbell Bench Press.*Open"
     direction: DOWN
     speed: 60
     timeout: 90000
 # in-view: the scroll above ends with the card on the screen
-- assertVisible: ".*Kg lifted 500[.].*1 set Barbell Bench Press.*Open"
+- assertVisible: ".*(Total kg|Kg) lifted 500[.].*1 set Barbell Bench Press.*Open"
 - takeScreenshot: update-04-the-saved-workout

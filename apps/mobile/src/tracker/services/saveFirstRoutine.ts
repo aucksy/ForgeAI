@@ -23,7 +23,8 @@ export const SAVE_FIRST_ROUTINE = {
   askLine: 'Save these exercises as a routine to start them in one tap next time.',
   notNow: 'Not now',
   savedTitle: 'Saved as a routine',
-  savedLine: 'Next time, find it in "My routines" on the Workout tab.',
+  // R-1301: no folder name here: it is "Other routines" for a member who follows "My routines".
+  savedLine: 'Next time, find it on the Workout tab.',
   rename: 'Rename',
   save: 'Save',
   failed: "Couldn't save the routine. Your workout is saved.",

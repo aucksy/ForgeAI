@@ -714,7 +714,7 @@ describe('the one bring-back after an app update loses nothing and returns nothi
   };
   const startOver = async (): Promise<boolean> => (await (await import('@/components/settings/sendFirst')).sendFirst()).unsent;
 
-  for (const why of ['offline', 'signed-out', 'not-ready'] as const) {
+  for (const why of ['offline', 'server', 'signed-out', 'not-ready'] as const) {
     it(`DATA LOSS: it fails (${why}): a new workout counts as waiting, and "Start over" warns before it erases`, async () => {
       const { server, sync } = await copiedPhone(1);
       updated();
@@ -1181,6 +1181,39 @@ describe('two phones with one account', () => {
     }
     expect(server.live('w')).toHaveLength(3);
     expect(queued()).toEqual([]);
+  });
+
+  it('R-1302: a full bring-back waits and our server has a fault: Settings names our server, never the internet', async () => {
+    const { server, sync } = await copied(2);
+    const { copyStatusLine } = await import('@/cloud/accountWords');
+    const { forgetCopiedState } = await import('@/cloud/copyLocal');
+    await forgetCopiedState((await import('@/db')).getDb());
+    server.fail = 'server';
+    server.getFail = 'server';
+    await sync.copyNow('our server has a fault', { force: true });
+    const s = await sync.copyStatus();
+    expect(s).toMatchObject({ waiting: 0, mergePending: 'server' });
+    expect(copyStatusLine(s, () => 'now')).toBe('MettleUp has a problem right now. It tries again by itself. Last saved: now.');
+    server.fail = null;
+    server.getFail = null;
+    await sync.copyNow('our server is well again', { force: true });
+    expect((await sync.copyStatus()).mergePending).toBeNull();
+  });
+
+  it('R-1302: a change that failed on a fault of our server waits with that reason, and goes at once when the internet is back', async () => {
+    const { server, sync } = await copied(1);
+    const { ACCOUNT_WORDS, copyStatusLine } = await import('@/cloud/accountWords');
+    const { wakeOfflineCopies } = await import('@/cloud/copyLocal');
+    await workout(T + 9 * DAY, [[BENCH, 99, 5]]);
+    server.fail = 'server';
+    await sync.copyNow('our server has a fault', { force: true });
+    const s = await sync.copyStatus();
+    expect(s).toMatchObject({ reason: 'server', needsSignIn: false });
+    expect(s.waiting).toBeGreaterThan(0);
+    expect(copyStatusLine(s, () => 'now')).toBe(`${ACCOUNT_WORDS.notSavedYet(s.waiting)} Last saved: now.`);
+    expect(queued().every((q) => q.next_try_at > 0)).toBe(true);
+    await wakeOfflineCopies();
+    expect(queued().map((q) => q.next_try_at)).toEqual(queued().map(() => 0));
   });
 
   it('a full bring-back waits and there is no internet: Settings does not say "saved", and says it again after it', async () => {

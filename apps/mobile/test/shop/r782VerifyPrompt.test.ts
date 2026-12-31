@@ -76,7 +76,9 @@ describe('R-782 verify-membership pop-up: the words', () => {
     // after the member joined that gym; what is missing is their number on the gym's list.
     expect(VERIFY_PROMPT.notOnListTitle).toBe("Not on your gym's list yet");
     const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
-    const verifyCard = find.slice(find.indexOf("step.kind === 'none' && findNoneCard(from) === 'list'"), find.indexOf("step.kind === 'none' ? ("));
+    const start = find.indexOf("step.kind === 'none' && findNoneCard(from) === 'list'");
+    expect(start).toBeGreaterThan(0);
+    const verifyCard = find.slice(start, find.indexOf("step.kind === 'none' ? (", start));
     expect(verifyCard).toContain('VERIFY_PROMPT.notOnListTitle');
     expect(verifyCard).not.toContain('FIND_GYM.notFoundTitle');
   });

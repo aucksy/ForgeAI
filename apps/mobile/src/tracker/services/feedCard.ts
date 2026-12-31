@@ -21,7 +21,7 @@
  *    under it, as Calendar names its months.
  */
 import { fmtInt } from '@/lib/format';
-import { kgToShown, type UnitSystem } from '@/lib/units';
+import { kgToShown, workoutLiftedWords, type UnitSystem } from '@/lib/units';
 import { countWord } from '@/lib/words';
 import { fmtTotalDistance } from '@/tracker/engine/logTypes';
 import { monthTitle } from '@/tracker/lib/months';
@@ -100,8 +100,7 @@ export function feedCardFacts(item: CardItem, records: number, units: UnitSystem
   if (item.endedAt != null && item.endedAt > item.startedAt) stats.push({ label: 'Time', value: durationText(item.endedAt - item.startedAt) });
   const reps = item.exercises.reduce((n, g) => n + working(g).reduce((r, s) => r + Math.max(0, s.reps), 0), 0);
   if (item.totalVolumeKg > 0.5) {
-    const lifted = `${units === 'imperial' ? 'Lb' : 'Kg'} lifted`;
-    stats.push({ label: lifted, value: fmtInt(kgToShown(item.totalVolumeKg, units)) });
+    stats.push({ label: workoutLiftedWords(units, true), value: fmtInt(kgToShown(item.totalVolumeKg, units)) });
   } else if (reps > 0) stats.push({ label: 'Reps', value: fmtInt(reps) });
   else if (item.distanceM > 0) stats.push({ label: 'Distance', value: fmtTotalDistance(item.distanceM) });
   if (records > 0) stats.push({ label: 'Records', value: fmtInt(records) });

@@ -40,10 +40,10 @@ describe('a gym mate\'s workout in the look of the own one', () => {
   it('the card: the same words as on the own Profile', () => {
     const f = postFacts(post, ex, 'metric');
     expect([f.title, f.date, f.more]).toEqual(['Push 1', 'Monday, 28 Dec 2026', 'See 1 more exercise']);
-    expect(f.stats).toEqual([{ label: 'Time', value: '52 min' }, { label: 'Kg lifted', value: '960' }, { label: 'Records', value: '2' }]);
+    expect(f.stats).toEqual([{ label: 'Time', value: '52 min' }, { label: 'Total kg lifted', value: '960' }, { label: 'Records', value: '2' }]);
     expect(f.rows.map((r) => r.text)).toEqual(['2 sets Barbell Bench Press', '2 sets Pull-Up', '1 set Plank']);
     expect(postThumbs(ex).get(f.rows[0]!.exerciseId)!.catalogKey).toBe('barbell_bench_press');
-    expect(workoutStats(f, ex).map((s) => `${s.label} ${s.value}`)).toEqual(['Time 52 min', 'Kg lifted 960', 'Sets 6', 'Records 2']);
+    expect(workoutStats(f, ex).map((s) => `${s.label} ${s.value}`)).toEqual(['Time 52 min', 'Total kg lifted 960', 'Sets 6', 'Records 2']);
   });
   it('nothing lifted: the reps', () => {
     expect(postFacts({ ...post, kg: 0 }, ex, 'metric').stats[1]).toEqual({ label: 'Reps', value: '40' });

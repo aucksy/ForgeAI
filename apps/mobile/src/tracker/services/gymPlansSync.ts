@@ -4,7 +4,8 @@
  * minutes, and at once after the gym's pop-up said that a plan changed (R-1136, shop/gymFresh.ts). Each plan is one folder marked `fromGym` ("From <gym> · <trainer>" under its name):
  *  - a new plan becomes a new folder (never followed by itself: the member chooses);
  *  - a changed plan (a new version) updates it the way a shared file does (saveImportedFolder): rows
- *    the member changed keep the member's version, the others take the trainer's;
+ *    the member changed keep the member's version, the others take the trainer's; the folder takes the plan's new name
+ *    while it still has the name that the gym gave it (R-1277);
  *  - a plan no longer sent (withdrawn, or no longer for this member, or the member left or switched
  *    gyms) keeps its folder — workouts point at its routines — relabelled "No longer sent by <gym>",
  *    and is no longer updated;
@@ -23,8 +24,8 @@ import { beginGymJob, GymJobStopped } from '@/shop/gymJob';
 import type { GymPlan, GymPlansAnswer } from '@/shop/gymPlans';
 import type { GymLink } from '@/shop/types';
 
-import { listFolders, setFolderSettings, type FromGym } from '../db/folderRepo';
-import { gymPlanKey, gymSyncSteps, leftGymSteps, planPrint, printOf, withPrint, type FolderLite, type GymSyncStep } from '../lib/gymPlanSteps';
+import { listFolders, rememberPlanName, setFolderSettings, type FromGym } from '../db/folderRepo';
+import { folderNameFor, gymPlanKey, gymSyncSteps, leftGymSteps, namesToRemember, planPrint, planTitle, printOf, withPrint, type FolderLite, type GymSyncStep } from '../lib/gymPlanSteps';
 import { resolveSharedRoutines } from './plansService';
 import { saveImportedFolder } from './routineMerge';
 import { forgetTrainerVideos, saveTrainerVideos } from './trainerVideos';
@@ -163,11 +164,16 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
         const { routines } = await resolveSharedRoutines(plan.file);
         if (routines.every((x) => x.exercises.length === 0)) continue;
         await stillMine();
-        const fromGym: FromGym = { gymId, planId: plan.id, version: plan.version, gymName, byName: plan.byName };
+        const fromGym: FromGym = { gymId, planId: plan.id, version: plan.version, gymName, byName: plan.byName, planName: planTitle(plan) };
+        const name = folderNameFor(before, plan);
         // Only what the gym says: the save reads the folder's other settings itself, so a choice made meanwhile (Follow) stays.
-        await saveImportedFolder(before, before ? before.name : plan.name, routines, { fromGym }, { follow: false, todayISO: todayISO(), noteKept: true });
+        await saveImportedFolder(before, name, routines, { fromGym }, { follow: false, todayISO: todayISO(), noteKept: true, ...(before && before.name !== name ? { renameFrom: before.name } : {}) });
         known.add(gymPlanKey(gymId, plan.id));
         known = withPrint(known, gymPlanKey(gymId, plan.id), planPrint(plan));
+      }
+      for (const n of namesToRemember(gymId, plans, folders)) {
+        await stillMine();
+        await rememberPlanName(n.folderId, n.planName);
       }
       for (const plan of plans) {
         const key = gymPlanKey(gymId, plan.id);

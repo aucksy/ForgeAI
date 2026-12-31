@@ -37,7 +37,7 @@ export function postThumbs(exercises: readonly FeedExercise[]): Map<string, Feed
   return new Map(exercises.map((e, i): [string, FeedThumb] => [String(i), { catalogKey: e.key, mediaUri: null, mediaType: null }]));
 }
 
-/** Time, Kg lifted (or Reps, or Distance), Sets, Records: the order of `detailStats`. */
+/** Time, Total kg lifted (or Reps, or Distance), Sets, Records: the order of `detailStats`. */
 export function workoutStats(facts: Pick<FeedCardFacts, 'stats'>, exercises: readonly FeedExercise[]): DetailStat[] {
   const sets: DetailStat = { label: 'Sets', value: fmtInt(exercises.reduce((n, e) => n + e.sets.filter((s) => s.mark !== 'warmup').length, 0)) };
   const out = facts.stats.filter((s) => s.label !== 'Records');

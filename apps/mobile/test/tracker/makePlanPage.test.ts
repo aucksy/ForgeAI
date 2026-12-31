@@ -117,7 +117,7 @@ describe('the page', () => {
 
   it('the agreed words', () => {
     const words = `${make}${read('tracker/components/MakePlanCard.tsx')}${read('tracker/components/BodyPartCard.tsx')}`;
-    for (const w of ['We make your workout plan', 'Make my plan', 'Or pick the body parts to train', 'What is your goal?', 'How much experience do you have?', 'How many days a week?', 'Good for a start', 'Where do you train?', 'Your plan is ready', 'Workout 1: ', 'Start workout 1', 'Save, start later', 'Change my answers']) {
+    for (const w of ['We make your workout plan', 'Make my plan', 'Or pick body parts', 'What is your goal?', 'How much experience do you have?', 'How many days a week?', 'Good for a start', 'Where do you train?', 'Your plan is ready', 'Workout 1: ', 'Start workout 1', 'Save, start later', 'Change my answers']) {
       expect(words, w).toContain(w);
     }
   });
@@ -125,7 +125,7 @@ describe('the page', () => {
 
 describe('the full plan maker', () => {
   it('keeps the answers only when it is told to, and resets them on every other way in', () => {
-    inOrder(build, "if (answers === 'kept') return undefined;", 'void getProfile()', 'start({ goal: p.goal, level: p.experience })');
+    inOrder(build, "if (answers === 'kept') return undefined;", 'getProfile()', 'start({ goal: p?.goal ?? null, level: p?.experience ?? null, hidden })');
     expect(make).toContain("params: askGoal ? { answers: 'kept', asked: '1' } : { answers: 'kept' }");
     // still works: Build a plan from Find a plan opens it with no word about answers.
     expect(read('app/programs/index.tsx')).toMatch(/push\('\/plan\/build'\)/);

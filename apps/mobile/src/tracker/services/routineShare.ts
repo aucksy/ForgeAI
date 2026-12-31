@@ -15,12 +15,15 @@ import { SHARE_FOLDER } from '@/lib/tempPictures';
 import type { ExerciseQuestion } from '@/plan/exerciseLimit';
 import { EXERCISE_FILE_YES, exerciseFileBody, exerciseFileTitle, NOT_NOW } from '@/plan/planWords';
 
+import { isRepRangeChoice } from '../engine/repRanges';
+import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { parseRoutineFile, ROUTINE_FILE_MAX_BYTES, RoutineFileProblem, routineFileJson, routineFileName, routinesText } from '../plans/routineFile';
 import { existingFileFolder, importRoutineFile, routineFileOf, sharedRoutinesOf, type ExistingChoice, type ImportResult } from './plansService';
 
 /** Send the routines as plain text (WhatsApp, a note…). */
 export async function shareRoutinesAsText(folder: string | null, routines: readonly PlanDayFull[]): Promise<void> {
-  const text = routinesText(folder, await sharedRoutinesOf(routines));
+  const chosen = useTrackerPrefs.getState().repRange;
+  const text = routinesText(folder, await sharedRoutinesOf(routines, isRepRangeChoice(chosen) ? chosen : 'goal'));
   await shareOnce(() => Share.share({ message: text, title: folder ?? routines[0]?.name ?? 'Routine' }));
 }
 

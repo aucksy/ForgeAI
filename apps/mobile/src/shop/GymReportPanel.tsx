@@ -17,7 +17,7 @@ import { color, space, type } from '@/theme/tokens';
 import { apiAnswerReportRequest, apiAttachReport, apiReportRequests } from './gymApi';
 import {
   GYM_REPORT_WORDS as W,
-  reportAskLine,
+  reportAskLines,
   reportRefusedWords,
   reportTooBig,
   requestToAsk,
@@ -149,7 +149,11 @@ export function GymReportPanel({ link }: { link: GymLink }) {
   return (
     <View style={{ gap: space.sm, marginTop: space.sm }}>
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{W.title}</Text>
-      <Text style={small}>{reportAskLine(link.gymName, ask.fromDay, answer.day)}</Text>
+      {reportAskLines(link.gymName, ask.fromDay, answer.day).map((line) => (
+        <Text key={line} style={small}>
+          {line}
+        </Text>
+      ))}
       {busy === 'yes' ? <Text style={small}>{W.sending}</Text> : null}
       {problem ? <Text style={{ ...small, color: color.criticalText }}>{problem}</Text> : null}
       <PrimaryButton label={ask.agreed ? W.tryAgain : W.yes} onPress={() => void yes()} loading={busy === 'yes'} disabled={busy != null} testID="gym-report-panel-yes" />

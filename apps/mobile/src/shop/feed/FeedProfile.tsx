@@ -20,7 +20,7 @@ import { postFacts, postThumbs } from './feedLook';
 import { FeedFoot, type FeedAround, type FeedPostActions } from './FeedPost';
 import { readBody } from './feedText';
 import type { FeedPost as Post } from './feedTypes';
-import { FEED_WORDS } from './feedWords';
+import { FEED_WORDS, noBodyWeight } from './feedWords';
 
 export interface FeedProfileProps {
   name: string;
@@ -75,9 +75,7 @@ export function FeedProfile({ name, bio, uri, sum, months, posts, today, around,
               onRetry={nothing}
             />
           ) : null}
-          {posts.length === 0 ? (
-            <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{FEED_WORDS.profile.none}</Text>
-          ) : null}
+          <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{posts.length === 0 ? FEED_WORDS.profile.none : noBodyWeight(around.units)}</Text>
         </View>
       }
       ListFooterComponent={<BubbleRoom />}

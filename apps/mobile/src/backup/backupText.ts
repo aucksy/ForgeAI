@@ -19,11 +19,11 @@ export function savingText(done: number, total: number): string {
   return `Saving ${Math.min(done, total)} of ${total} ${total === 1 ? 'photo' : 'photos'}…`;
 }
 
-/** After the share sheet: what was saved. */
+/** After the share sheet. It gives no answer when it closes, so the app never says "saved" (R-1301). The button: BackupFilePanels.tsx. */
 export function savedText(o: { name: string; bytes: number; workouts: number; photos: number; photosLeftOut: number }): string {
   const what = `${n(o.workouts, 'workout')} and ${n(o.photos, 'photo')}`;
   const left = o.photosLeftOut > 0 ? ` ${n(o.photosLeftOut, 'photo')} could not be read and ${o.photosLeftOut === 1 ? 'was' : 'were'} left out.` : '';
-  return `Saved ${o.name} (${sizeWords(o.bytes)}): ${what}.${left}`;
+  return `Your file is ready: ${o.name} (${sizeWords(o.bytes)}): ${what}.${left} If you did not choose where to keep it, tap "Save the backup file" again.`;
 }
 
 export function noSpaceText(needBytes: number, freeBytes: number): string {

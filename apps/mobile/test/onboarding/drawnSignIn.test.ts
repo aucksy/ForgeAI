@@ -39,7 +39,7 @@ vi.mock('@/components/ui', async () => (await import('../helpers/draw')).kitPart
 vi.mock('@/components/ui/PressScale', () => ({ PressScale: 'Pressable' }));
 vi.mock('@/components/ui/useAnnounce', () => ({ useAnnounce: () => undefined }));
 vi.mock('@/components/WholeWordsText', () => ({ WholeWordsText: 'Text' }));
-vi.mock('@/components/HelpVideoRow', () => ({ HelpVideoRow: () => null }));
+vi.mock('@/components/HelpVideoRow', () => ({ HelpVideoRow: () => null, HelpVideoButton: () => null }));
 vi.mock('@/components/brand/MettleUpLogo', () => ({ MettleUpLogo: () => null }));
 vi.mock('@/components/settings/BackupFilePanels', () => ({ refreshAfterRestore: async () => undefined }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined, thud: () => undefined, tap: () => undefined }));

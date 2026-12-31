@@ -91,7 +91,7 @@ const LINK: GymLink = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: '
 const QA = { qaStandIns: ['gymNote'] };
 const PLAN_CARD = 'make-plan-card-open';
 const OLD_HEADING = 'Which body parts do you want to train?';
-const UNDER_PLAN_HEADING = 'Or pick the body parts to train';
+const UNDER_PLAN_HEADING = 'Or pick body parts';
 const START = Date.parse('2026-12-28T10:00:00+05:30');
 const MIN = 60_000;
 let db: RealDb;
@@ -189,5 +189,68 @@ describe('the Workout tab: "We make your workout plan" or the body-part card', (
     expect([db.count('workout_sessions'), db.count('plan_days')]).toEqual([3, 0]);
     expect(page.has(PLAN_CARD)).toBe(false);
     expect(page.words()).not.toContain(UNDER_PLAN_HEADING);
+  });
+});
+
+describe('R-1300: the second "Not now" on a smart suggestion, with the real tab and the saved choices', () => {
+  const DAY = 24 * 60 * MIN;
+  const iso = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+  /** A plan of four days that trains no calves. Each routine was done one time, more than 14 days ago; Legs is next. */
+  async function planWithoutCalves(): Promise<void> {
+    const { createFolder } = await import('@/tracker/db/folderRepo');
+    const { addExerciseToRoutine, createRoutine } = await import('@/tracker/db/routineRepo');
+    const folderId = await createFolder('Four days');
+    const days = [
+      ['Push', 'push', ['barbell_bench_press', 'incline_dumbbell_press', 'cable_fly', 'lateral_raise', 'triceps_pushdown']],
+      ['Pull 1', 'pull', ['lat_pulldown', 'seated_cable_row', 'face_pull', 'dumbbell_curl']],
+      ['Pull 2', 'pull', ['barbell_row', 'lat_pulldown', 'dumbbell_curl']],
+      ['Legs', 'legs', ['barbell_back_squat', 'leg_press', 'romanian_deadlift', 'lying_leg_curl', 'plank']],
+    ] as const;
+    const ids: string[] = [];
+    for (const [name, dayType, keys] of days) {
+      const id = await createRoutine({ name, dayType, folderId });
+      for (const key of keys) {
+        const row = db.all<{ id: string }>(`SELECT id FROM exercises WHERE catalog_key = '${key}'`)[0];
+        expect(row, key).toBeTruthy();
+        await addExerciseToRoutine(id, row!.id, { targetSets: 3 });
+      }
+      ids.push(id);
+    }
+    // The oldest is Legs, then Push, Pull 1 and Pull 2.
+    [ids[3]!, ids[0]!, ids[1]!, ids[2]!].forEach((id, i) => {
+      const at = START - (20 - i) * DAY;
+      db.raw.run("INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source, routine_id) VALUES (?, ?, ?, ?, 'full', 'tracker', ?)", [`s${i}`, iso(at), at, at + 40 * MIN, id]);
+    });
+  }
+
+  it('first "Not now"; four weeks later the same suggestion has "Don\'t show again", and after that tap it stays away', async () => {
+    await planWithoutCalves();
+    await showTab();
+    await page.until(() => page.has('muscle-tip-note-not-now'));
+    expect(page.text()).toContain('calves');
+    expect(page.words()).toContain('Not now');
+    expect(page.words()).not.toContain("Don't show again");
+    await page.tap('muscle-tip-note-not-now');
+    await page.until(() => !page.has('muscle-tip-note-not-now'));
+    page.unmount();
+    open = [];
+
+    vi.setSystemTime(START + 29 * DAY);
+    await showTab();
+    await page.until(() => page.has('muscle-tip-note-not-now'));
+    expect(page.text()).toContain('calves');
+    expect(page.words()).toContain("Don't show again");
+    expect(page.words()).not.toContain('Not now');
+    await page.tap('muscle-tip-note-not-now');
+    await page.until(() => !page.has('muscle-tip-note-not-now'));
+    page.unmount();
+    open = [];
+
+    vi.setSystemTime(START + 90 * DAY);
+    await showTab();
+    await page.until(() => page.text().includes('Legs'));
+    await page.settle();
+    expect(page.text()).not.toContain('calves');
   });
 });

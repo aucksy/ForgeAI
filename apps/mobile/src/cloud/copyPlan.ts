@@ -280,8 +280,8 @@ export function nextTryAt(attempts: number, now: number): number {
   return now + Math.min(6 * 3600_000, 30_000 * 4 ** (n - 1));
 }
 
-/** How a failed call is handled. */
-export type SendFailure = 'offline' | 'signed-out' | 'not-ready' | 'full' | 'refused';
+/** How a failed call is handled. 'offline' = no answer came; 'server' = our server answered with an error the app does not know (R-1302). */
+export type SendFailure = 'offline' | 'server' | 'signed-out' | 'not-ready' | 'full' | 'refused';
 
 /**
  * Read a server or network error. `not-ready` = the server has not had 0032 yet (PostgREST
@@ -296,5 +296,6 @@ export function classifyCopyError(e: { code?: unknown; message?: unknown; status
   if (/SIGN_IN/.test(msg) || status === 401 || code === 'PGRST301' || code === '42501' || /JWT|permission denied/i.test(msg)) return 'signed-out';
   if (/COPY_FULL/.test(msg)) return 'full';
   if (/INVALID|TOO_BIG|TOO_MANY/.test(msg)) return 'refused';
-  return 'offline';
+  // R-1302: a status is an answer, so the internet works. It waits and tries again just as 'offline' does.
+  return status >= 100 ? 'server' : 'offline';
 }

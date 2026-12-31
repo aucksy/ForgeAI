@@ -243,7 +243,7 @@ export function RestPrefsCard() {
       <ToggleRow
         icon="volume"
         title="Workout sounds"
-        caption="A bell when rest is over, a chime for a new record"
+        caption="A sound when rest is over, a chime for a new record"
         value={sounds}
         onChange={setSounds}
         divider

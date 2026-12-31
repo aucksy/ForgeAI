@@ -171,6 +171,22 @@ A test build has `'helpVideos'` in `extra.qaStandIns`. It never asks the live ad
 
 One line, kept in PROGRESS.md under the waiting list, marked "goes in only when both links are live": `You can now watch 2 short videos in Hindi, about joining your gym and starting a workout, in Settings → "Help and feedback".` Button: label `Open Help and feedback`, href `/settings/feedback`. `src/lib/whatsNew.ts` gets no edit in this change.
 
+## D8. The round button (R-1428; owner, 31 Dec 2026 08:40:04 IST: "B")
+
+D8 wins over D2, D3 and D4 where they differ. One component, `HelpVideoButton` in `HelpVideoRow.tsx`: a 36 dp round play sign with a small "?", touch area 48 dp, right of the title of the thing that it explains. A long title goes over two lines, and the button stays whole. The big bar stays only in Settings, "Help and feedback" (D5). The Hindi words are only on these two rows; the button has no words, so the special words for "Your number is not on the list" are out.
+
+| Page | The button stands beside | testID |
+|---|---|---|
+| First page, only with a gym's code (R-1426) | the title; its place is kept while the first answer is open | help-video-join-first |
+| "Join <gym>" (after a QR, and the invite page) | the title | help-video-join-quiet |
+| Gym tab, no gym (and the card of a remembered gym) | "Join your gym" / the card's title | help-video-join-door |
+| Find my gym | the top right of the page | help-video-join-find |
+| The verify page and its "not on the list" card | the title | help-video-join-verify |
+| "My membership": not verified, not found, no plan yet | the title | help-video-join-membership |
+| Workout tab before the first finished workout | the title of the body-part card, or "Routines" when she has routines | help-video-workout-tab |
+
+Screen reader: "Help video in Hindi, opens YouTube", a button. No link = no button and no kept space. While a page is busy (a sign-in, a join) the button does not react.
+
 ## Impact map
 
 | Touched | Neighbours | Check |

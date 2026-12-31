@@ -287,7 +287,7 @@ Every journey that touches the changed parts SHALL work as before.
 
 #### Scenario: still works: the page "What my gym can see"
 - **WHEN** a member of any gym opens Settings, "Your gym"
-- **THEN** the row is there without a leaderboard answer, with the trainer and machine switches as before, and with the switch "Share my workouts with gym mates" when the gym has sharing on
+- **THEN** the row is there without a leaderboard answer, with the trainer and machine switches as before, and with the switch "Share my workouts with gym mates" when the gym has sharing on. With no answer from the gym the page has each switch that is on and says what the app does with a change (R-1302), and no switch comes over another
 
 #### Scenario: still works: the trainer's summary
 - **WHEN** a member shares with trainers and not with gym mates, or the other way round
