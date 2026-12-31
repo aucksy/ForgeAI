@@ -152,6 +152,10 @@ One switch SHALL serve seeing and sharing, in Feed and in the ranking. It is off
 - **WHEN** the member turns it on again later
 - **THEN** old posts do not come back; only the workout of the preview can be the first post
 
+#### Scenario: a removed workout does not come back
+- **WHEN** the gym or MettleUp removed a workout, or two reports hid it, and the member turns the feed off and on again, or deletes the workout and saves it again
+- **THEN** no gym mate sees this workout again, and the member's other workouts show as before
+
 #### Scenario: new terms are waiting
 - **WHEN** the member has not yet agreed to changed terms
 - **THEN** no post is sent until the member agrees, and Feed leads to the terms page

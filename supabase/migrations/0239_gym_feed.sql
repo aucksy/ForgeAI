@@ -137,7 +137,7 @@ create index if not exists gym_feed_likes_member on public.gym_feed_likes (membe
 -- A block names the person on the gym's list, not the app entry: who leaves and joins again stays blocked. It holds by list
 -- entry or by number, so also in another branch.
 create table if not exists public.gym_feed_blocks (
-  block_id  bigint generated always as identity unique,
+  block_id  bigint not null unique default public._feed_id(),   -- goes to the member: random, so it tells nobody how many blocks there are
   by_gym    uuid not null references public.gyms(gym_id) on delete cascade,
   by_roster text not null check (length(by_roster) between 1 and 64),
   of_gym    uuid not null references public.gyms(gym_id) on delete cascade,
@@ -172,6 +172,7 @@ create table if not exists public.gym_feed_reports (
   target_member uuid references public.gym_members(member_id) on delete set null,
   reporter      uuid references public.gym_members(member_id) on delete set null,
   reporter_ref  text not null check (length(reporter_ref) between 3 and 110),
+  reporter_who  text check (length(reporter_who) = 32),  -- the reporter's number as a hash: one person in two branches counts once
   reason        text not null check (reason in ('rude', 'photo', 'pretend', 'other')),
   copy          jsonb check (octet_length(copy::text) <= 8000),
   copy_photo    bytea check (octet_length(copy_photo) <= 12288),
@@ -413,14 +414,40 @@ create or replace function public._feed_page(p_me public.gym_feed_people, p_day 
 $$;
 
 -- ================================================================== [1.3] keeping gym_feed_people true
--- Everything this member shared goes. Blocks, stops and reports stay.
-create or replace function public._feed_forget(p_member uuid) returns void
+-- Removed by the gym or MettleUp, hidden by two reports, or with a report that nobody answered yet.
+create or replace function public._feed_taken(p_q public.gym_feed_posts) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select p_q.removed_at is not null or p_q.hidden_at is not null
+      or exists (select 1 from public.gym_feed_reports r where r.kind = 'post' and r.post_id = p_q.post_id and r.decided_at is null)
+$$;
+
+-- Such a post does not come back as a new one by "off and on" or by "delete and save again": while the workout could still be
+-- posted (7 days), an empty row holds its place, as after "Hide from the Gym feed". p_workout null: all.
+create or replace function public._feed_hold(p_member uuid, p_workout text) returns int
+  language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  delete from public.gym_feed_likes l using public.gym_feed_posts q
+   where q.post_id = l.post_id and q.member_id = p_member and (p_workout is null or q.workout_id = p_workout)
+     and q.day >= public._feed_today() - 7 and public._feed_taken(q);
+  update public.gym_feed_posts q
+     set kept_at = coalesce(q.kept_at, now()), name = '', muscles = '', body = '', sum = null, minutes = 0, kg = 0, records = 0, v = q.v + 1
+   where q.member_id = p_member and (p_workout is null or q.workout_id = p_workout)
+     and q.day >= public._feed_today() - 7 and public._feed_taken(q);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Everything this member shared goes. Blocks, stops and reports stay. p_hold (only "off"): the empty rows of _feed_hold stay too.
+create or replace function public._feed_forget(p_member uuid, p_hold boolean default false) returns void
   language plpgsql security definer set search_path = public as $$
 declare told uuid[] := public._feed_told_of(p_member);
 begin
+  if p_hold then perform public._feed_hold(p_member, null); end if;
   delete from public.gym_feed_people where member_id = p_member;
   delete from public.gym_feed_likes where member_id = p_member;
-  delete from public.gym_feed_posts where member_id = p_member;
+  delete from public.gym_feed_posts q where q.member_id = p_member
+     and not (p_hold and q.kept_at is not null and q.day >= public._feed_today() - 7 and public._feed_taken(q));
   delete from public.member_push_notes where member_id = p_member and kind = 'feed_like' and done_at is null;
   perform public._feed_like_notes(told);   -- a waiting pop-up of somebody else that names this member
 end $$;
@@ -565,11 +592,16 @@ begin
     end;
   end loop;
   begin
-    -- A removed post can be put back for 30 days. A post whose person does not share any more should not be there at all.
+    -- A removed post can be put back for 30 days. A post whose person does not share any more should not be there at all, but
+    -- for the empty rows of _feed_hold.
     delete from public.gym_feed_posts q where q.gym_id = p_gym
-       and (q.removed_at < now() - interval '30 days' or not exists (select 1 from public.gym_feed_people p where p.member_id = q.member_id));
+       and (q.removed_at < now() - interval '30 days'
+            or (not exists (select 1 from public.gym_feed_people p where p.member_id = q.member_id)
+                and not (q.kept_at is not null and q.day >= today - 7 and public._feed_taken(q))));
     delete from public.gym_feed_blocks b where (b.by_gym = p_gym and public._feed_unlisted(b.by_gym, b.by_roster, b.by_phone))
                                             or (b.of_gym = p_gym and public._feed_unlisted(b.of_gym, b.of_roster, b.of_phone));
+    -- A stop by MettleUp stays: the desk could lift it by deleting the person and adding them again.
+    delete from public.gym_feed_stops s where s.gym_id = p_gym and s.by_side = 'gym' and public._feed_unlisted(s.gym_id, s.roster_id, s.phone);
     -- Hidden by reports that are gone (180 days, or the person who reported deleted the account): nobody could show it again.
     perform set_config('forgeai.hq', 'on', true);
     update public.gym_feed_posts q set hidden_at = null where q.gym_id = p_gym and q.hidden_at is not null
@@ -715,7 +747,7 @@ begin
   ln := public._feed_line(p_me->'line');
   f := public._feed_person_now(m);
   -- Two open reports about this person hold also after off and on.
-  if (select count(distinct r.reporter_ref) from public.gym_feed_reports r
+  if (select count(distinct coalesce(r.reporter_who, r.reporter_ref)) from public.gym_feed_reports r
        where r.gym_id = f.gym_id and r.kind = 'person' and r.target_roster = f.roster_id and r.decided_at is null) >= 2 then
     hid := now();
   end if;
@@ -747,7 +779,7 @@ declare m public.gym_members;
 begin
   m := public._feed_member(p_key);
   perform 1 from public.gym_members where member_id = m.member_id for no key update;
-  perform public._feed_forget(m.member_id);
+  perform public._feed_forget(m.member_id, true);
   return jsonb_build_object('off', true);
 end $$;
 
@@ -905,6 +937,7 @@ begin
   select * into r from public.gym_feed_posts where member_id = p_me.member_id and workout_id = p_it.workout_id for update;
   if r.post_id is null then return jsonb_build_array('none', null, null, null); end if;
   if r.kept_at is null then return jsonb_build_array('ok', r.post_id, r.v, public._feed_clock(r.show_at)); end if;
+  if r.removed_at is not null then return jsonb_build_array('kept', r.post_id, r.v, null); end if;   -- the gym or MettleUp took it away
   -- A workout that never could be posted (older than the 7 days when it was hidden) does not come in by this way.
   if r.day < (r.made_at at time zone 'Asia/Kolkata')::date - 7 then return jsonb_build_array('old', null, null, null); end if;
   if (select count(*) from public.gym_feed_posts q where q.member_id = p_me.member_id and q.day = r.day and q.kept_at is null) >= 3 then
@@ -962,8 +995,11 @@ begin
     if coalesce(wid, '') !~ '^[A-Za-z0-9_-]{1,64}$' then
       res := jsonb_build_array('refused', null, null, null);
     elsif op = 'drop' then
-      delete from public.gym_feed_posts where member_id = m.member_id and workout_id = wid;
-      get diagnostics n = row_count;
+      n := public._feed_hold(m.member_id, wid);
+      if n = 0 then
+        delete from public.gym_feed_posts where member_id = m.member_id and workout_id = wid;
+        get diagnostics n = row_count;
+      end if;
       res := jsonb_build_array(case when n > 0 then 'ok' else 'none' end, null, null, null);
     elsif op = 'keep' then
       -- Who does not share has nothing to keep away.
@@ -1420,7 +1456,7 @@ end $$;
 -- How many different people have an open report on the target of this one.
 create or replace function public._feed_open_reports(p_r public.gym_feed_reports) returns int
   language sql stable security definer set search_path = public as $$
-  select count(distinct r.reporter_ref)::int from public.gym_feed_reports r
+  select count(distinct coalesce(r.reporter_who, r.reporter_ref))::int from public.gym_feed_reports r
    where r.gym_id = p_r.gym_id and r.kind = p_r.kind and r.decided_at is null
      and case when p_r.kind = 'post' then r.post_id = p_r.post_id else r.target_roster = p_r.target_roster end
 $$;
@@ -1467,8 +1503,8 @@ begin
   end if;
 
   r.only_hq := exists (select 1 from public.gym_staff s where s.gym_id = any (public._branch_ids(o.gym_id)) and s.removed_at is null and s.phone = o.phone);
-  insert into public.gym_feed_reports(gym_id, kind, post_id, target_roster, target_member, reporter, reporter_ref, reason, copy, copy_photo, target_v, only_hq)
-    values (o.gym_id, r.kind, r.post_id, o.roster_id, o.member_id, m.member_id, ref, why, r.copy, r.copy_photo, r.target_v, r.only_hq)
+  insert into public.gym_feed_reports(gym_id, kind, post_id, target_roster, target_member, reporter, reporter_ref, reporter_who, reason, copy, copy_photo, target_v, only_hq)
+    values (o.gym_id, r.kind, r.post_id, o.roster_id, o.member_id, m.member_id, ref, md5(f.phone), why, r.copy, r.copy_photo, r.target_v, r.only_hq)
     on conflict do nothing returning * into r;
   if r.report_id is null then return jsonb_build_object('already', true); end if;   -- the same report from a second phone
   if not r.only_hq then
@@ -1564,7 +1600,7 @@ create or replace function public._feed_remove(p_q public.gym_feed_posts, p_side
   language plpgsql security definer set search_path = public as $$
 begin
   update public.gym_feed_posts set removed_at = coalesce(removed_at, now()), removed_by = p_side, removed_name = left(p_who, 40) where post_id = p_q.post_id;
-  if p_q.removed_at is null then perform public._feed_notice(p_q.member_id, p_side, p_q.name, p_q.day); end if;
+  if p_q.removed_at is null and p_q.kept_at is null then perform public._feed_notice(p_q.member_id, p_side, p_q.name, p_q.day); end if;
 end $$;
 
 -- One answer for all open reports on the same thing. "Keep it" closes only those about the very same text or photo. The gym

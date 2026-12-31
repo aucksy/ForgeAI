@@ -178,7 +178,7 @@ Index `gym_feed_posts_page (gym_id, day desc, post_id desc) where kept_at is nul
 **gym_feed_likes**: `post_id` -> gym_feed_posts cascade, `member_id` -> gym_members cascade, `at timestamptz`. Pk (post_id, member_id),
 index (member_id, at). `_gym_not_suspended` is not used here (no gym_id): the function checks.
 
-**gym_feed_blocks**: `block_id bigint identity` unique | `by_gym uuid`, `by_roster text`, `of_gym uuid`, `of_roster text`, `at`. `by_phone`, `of_phone text` (the numbers on the list) | Pk (by_gym, by_roster,
+**gym_feed_blocks**: `block_id bigint default _feed_id()` unique, random like each id that leaves the server | `by_gym uuid`, `by_roster text`, `of_gym uuid`, `of_roster text`, `at`. `by_phone`, `of_phone text` (the numbers on the list) | Pk (by_gym, by_roster,
 of_gym, of_roster), index (of_gym, of_roster), both gyms cascade. It names the person on the gym's list, not the app entry: a blocked
 person who leaves and joins again stays blocked. It is matched by list entry OR by number, so it also holds in another branch and when the desk makes a new entry for the person.
 
@@ -187,7 +187,7 @@ person who leaves and joins again stays blocked. It is matched by list entry OR 
 **gym_feed_reports**
 `report_id bigint identity pk` | `gym_id` (gym of the reported person) cascade | `kind` 'post' or 'person' | `post_id bigint` (no link: the report
 outlives the post) | `target_roster text`, `target_member uuid -> gym_members on delete set null` | `reporter uuid -> gym_members on delete set null` |
-`reporter_ref text` (`<gym>:<roster>`) | `reason` 'rude', 'photo', 'pretend', 'other' | `copy jsonb` up to 8,000 bytes (short name, workout name, own
+`reporter_ref text` (`<gym>:<roster>`) | `reporter_who text` (md5 of the reporter's number: "two people" is counted by it, so one person in two branches is one) | `reason` 'rude', 'photo', 'pretend', 'other' | `copy jsonb` up to 8,000 bytes (short name, workout name, own
 exercise names, line) | `copy_photo bytea` | `target_v text` (post: `v`; person: `photo_v` and md5 of the line) | `only_hq boolean` | `made_at` | `decided_at`, `decided_by` 'gym' or 'hq', `decision` 'removed' or 'kept',
 `decided_name`. Unique (reporter_ref, kind, coalesce(post_id, 0), target_roster). Index (gym_id, made_at desc), and (made_at) where decided_at is null.
 
@@ -298,7 +298,8 @@ The builder writes the list from these sources only: the public "List of Dirty, 
 ## D1.6 Leaving, deletes, tidy
 | Event | What happens | Where |
 |---|---|---|
-| Member switches off | people row, posts, likes given, waiting like note go. Blocks and reports stay | `member_feed_off` -> `_feed_forget` |
+| Member switches off | people row, posts, likes given, waiting like note go. Blocks and reports stay. Of a post that the gym or MettleUp removed, that two reports hid, or that has an open report, an EMPTY row stays while its day is not older than 7 days, so "off and on" does not bring the workout back | `member_feed_off` -> `_feed_forget(member, true)` -> `_feed_hold` |
+| Member deletes such a workout | the same empty row, so "delete and save again" does not bring it back. Sent again it gets `kept`; "Show in the Gym feed" on a removed one gets `kept` too | `member_feed_send`, `_feed_hold`, `_feed_show` |
 | Leaves the gym (each way that sets `left_at`) | the same | trigger `gym_members_feed` |
 | Account deleted | `_feed_forget` for each entry in `gym_member_signins` of this account, and the blocks that this person made | `member_account_delete`, text of 0183 plus one block right after the first delete of `member_items` (so also when the account is 'kept'). The phone sends nothing of its own: when the deletion fails, posts and account both stay |
 | Under 18 | `_feed_forget`, blocks made by and about the person, reports made by and about the person | `gym_member_under18_delete`, text of 0167 plus these lines |
@@ -308,7 +309,7 @@ The builder writes the list from these sources only: the public "List of Dirty, 
 | Plan over | hidden 15 days after the end; name, photo, line and the switch deleted 90 days after that | `_feed_tidy` |
 | Feed off for the gym | hidden at once; people and posts deleted after 30 days, the gym's row stays | `_feed_tidy` |
 | Removed post | can be put back for 30 days, then deleted | `_feed_tidy` |
-| Block whose person is no longer on the list (deleted, not archived) | deleted | `_feed_tidy` |
+| Block or stop whose person is no longer on the list (deleted, not archived) and whose number stands on no other entry | deleted; a stop by MettleUp stays | `_feed_tidy` |
 The text of a live function is taken from the newest file named here, and compared with the live text before the live run; a difference = stop.
 Size of a try-out gym: `_try_out_used` (0202, line 135; the sum of the shared workouts at line 149) gets `sum(pg_column_size(body) + coalesce(pg_column_size(sum), 0) + 300)` of posts and `sum(octet_length(photo) + coalesce(pg_column_size(base), 0) + coalesce(pg_column_size(sum), 0) + 300)` of people.
 The demo of the panel makes its people in the page itself; a try-out gym has made-up members, whose posts come from nowhere: its page shows the empty state.
