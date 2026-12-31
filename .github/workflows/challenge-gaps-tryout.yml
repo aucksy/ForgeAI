@@ -1,0 +1,98 @@
+name: The last half-proved cases of the challenge rules (try-out)
+# Only on try/challenge-gaps, never landed. F673: the database tests, one push and one join at the same moment, three browser files.
+on:
+  push:
+    branches: ['try/challenge-gaps']
+permissions:
+  contents: read
+concurrency:
+  group: challenge-gaps
+  cancel-in-progress: true
+jobs:
+  real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start a local Supabase (every file of the branch)
+        shell: bash
+        run: |
+          bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase status -o env > /tmp/st.env
+          key=$(sed -n 's/^ANON_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /tmp/st.env)
+          [ -n "$key" ] || key=$(sed -n 's/^PUBLISHABLE_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /tmp/st.env)
+          [ -n "$key" ] || { echo "BAD: no public key"; cut -d= -f1 /tmp/st.env; exit 1; }
+          echo "REAL_ANON=$key" >> "$GITHUB_ENV"
+          echo "REAL_API=http://127.0.0.1:54321" >> "$GITHUB_ENV"
+          echo "REAL_DB=postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" >> "$GITHUB_ENV"
+      - name: The database tests of the change, with the new checks
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -uo pipefail; bad=0
+          for t in supabase/tests/0236_*.sql supabase/tests/0237_*.sql; do
+            psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -X -q -v ON_ERROR_STOP=1 -f "$t" > /tmp/out.txt 2>&1 || true
+            echo "== $t"; grep -aE "RESULT|ERROR" /tmp/out.txt | cut -c1-900; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          done
+          exit $bad
+      - name: A push of the old phone while the new phone joins
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -uo pipefail; U=33333333-0673-4673-8673-000000000673; D="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          q() { psql "$D" -X -q -At -v ON_ERROR_STOP=1 "$@"; }
+          cat > /tmp/seed.sql <<'SQL'
+          insert into public.gyms(name, join_code, crm_version) values ('T673 Same moment', 'T673GG', 1);
+          insert into auth.users(instance_id, id, aud, role, email) values ('00000000-0000-0000-0000-000000000000', '33333333-0673-4673-8673-000000000673', 'authenticated', 'authenticated', 't673@example.invalid');
+          select set_config('request.jwt.claims', '{"role":"authenticated","sub":"33333333-0673-4673-8673-000000000673"}', false);
+          select public.member_join('T673GG', 'Ravi Kumar', null, gen_random_uuid())->>'memberKey';
+          SQL
+          key=$(q -f /tmp/seed.sql | tail -1); [ -n "$key" ] || { echo "BAD: no key"; exit 1; }
+          days="[{\"d\":\"$(TZ=Asia/Kolkata date -d '3 days ago' +%F)\",\"w\":1,\"kg\":10},{\"d\":\"$(TZ=Asia/Kolkata date -d '2 days ago' +%F)\",\"w\":1,\"kg\":10}]"
+          q -c "select public.member_board_push('$key', '$days'::jsonb, false)" > /dev/null
+          count() { q -c "select count(*) from public.gym_member_days d join public.gyms g using (gym_id) where g.join_code = 'T673GG'"; }
+          q -c "update public.gym_member_board b set updated_at = now() - interval '2 minutes' from public.gyms g where g.gym_id = b.gym_id and g.join_code = 'T673GG'"
+          echo "== days before: $(count)"
+          # The new phone joins and holds its transaction open for 4 seconds; one second later the old phone sends an empty list.
+          q -c "begin" -c "select set_config('request.jwt.claims', '{\"role\":\"authenticated\",\"sub\":\"$U\"}', true)" -c "select public.member_join('T673GG', 'Ravi Kumar', null, gen_random_uuid())->>'memberId'" -c "select pg_sleep(4)" -c "commit" > /tmp/join.txt 2>&1 &
+          sleep 1; t=$(date +%s%N)
+          q -c "select public.member_board_push('$key', '[]'::jsonb, false)" > /tmp/push.txt 2>&1 || true
+          ms=$(( ($(date +%s%N) - t) / 1000000 )); wait
+          echo "== the old phone waited $ms ms and got: $(tr '\n' ' ' < /tmp/push.txt | cut -c1-200)"; echo "== days after: $(count), entries: $(q -c "select count(*) from public.gym_members m join public.gyms g using (gym_id) where g.join_code = 'T673GG'")"
+          grep -q BAD_KEY /tmp/push.txt && [ "$(count)" = 2 ] && [ "$ms" -gt 1500 ] || { echo "BAD: same moment"; cat /tmp/join.txt; exit 1; }
+      - name: Install
+        if: ${{ !cancelled() }}
+        run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+        if: ${{ !cancelled() }}
+      - name: Build
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: npx vite build
+      - name: The browser tool
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: bash ../../scripts/ci/install_playwright.sh
+      - name: The browser tests of the winners (the pretend server, the usual day)
+        if: ${{ !cancelled() }}
+        working-directory: apps/dashboard
+        run: npx playwright test --retries=0 --repeat-each=2 challenge-winners challenge-replace offers.spec
+      - name: The tests of the panel and its worker on 2 January 2027 (New Year)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set +e; bad=0; was=$(date +%s); up=$SECONDS
+          sudo timedatectl set-ntp false; sudo date -s '2027-01-02 10:00:00 UTC'
+          (cd apps/dashboard && npx vitest run) > /tmp/unit.txt 2>&1 || bad=1
+          node --test deploy/panel/*.test.mjs scripts/watch/*.test.mjs scripts/backup/*.test.mjs > /tmp/worker.txt 2>&1 || bad=1
+          sudo date -s "@$((was + SECONDS - up))"
+          echo "== NEW YEAR, panel"; grep -aE "FAIL |AssertionError|Expected|Received|Tests  |Test Files  " /tmp/unit.txt | tail -60
+          echo "== NEW YEAR, worker"; grep -aE "✖|^not ok|^# (tests|pass|fail)|ℹ (tests|pass|fail)|AssertionError" /tmp/worker.txt | tail -40
+          exit $bad
