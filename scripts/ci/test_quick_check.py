@@ -625,6 +625,8 @@ class HelpTexts(unittest.TestCase):
         out, calls = io.StringIO(), []
         real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=1))[1]  # noqa: E731
         with contextlib.redirect_stdout(out), mock.patch.object(qc, "help_texts", lambda root: got), \
+                mock.patch.object(qc, "text_tests", lambda root, base: []), \
+                mock.patch.object(qc, "base_rule", lambda root, base, script: []), \
                 mock.patch.object(qc.subprocess, "run", real), \
                 mock.patch.object(qc, "git", lambda *a: {"status": "", "diff": changed}.get(a[0], SHA)):
             qc.main(["topic"])
