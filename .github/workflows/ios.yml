@@ -3729,6 +3729,7 @@ jobs:
                    "f444|ios-f444|maestro-ios-f444-*.log|$F_F444" \
                    "ios_photos|ios-r1152-photos|maestro-r1152-*.log|$F_R1152" \
                    "tryout_run|ios-tryout|maestro-tryout-*.log|$F_TRYOUT" \
+                   "tryout_run|ios-r1402-feed|maestro-tryout-*.log|$F_TRYOUT" \
                    "r998|ios-r998|maestro-r998-*.log|$F_R998" \
                    "r866|ios-r866|maestro-r866-*.log, maestro-r878-*-small.log|$F_R866"; do
               IFS='|' read -r sid flow log outcome <<< "$row"

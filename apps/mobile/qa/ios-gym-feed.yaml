@@ -58,10 +58,10 @@ appId: com.mettleup.app
     timeout: 4000
 - takeScreenshot: ios-feed-${TAG}-03-feed
 # A long page: the names of the small tabs must still be there (F671).
+# swipe-ok: these swipes only take the page far down; the words checked after them are the tabs, which never move
 - repeat:
     times: 4
     commands:
-      # swipe-ok: these swipes only take the page far down; the words checked after them are the tabs, which never move
       - swipe:
           start: 50%, 78%
           end: 50%, 35%
