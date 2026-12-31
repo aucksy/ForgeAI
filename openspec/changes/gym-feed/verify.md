@@ -25,3 +25,14 @@ These numbers are from the cloud machine, not from the live server. After live s
 - **Past workout and saved edit:** `activeWorkoutStore.ts`, both end in `phoneAfterWorkout` after the commit. **Delete:** `workoutDelete.ts` and `prRebuild.ts`, both end in `phoneAfterDelete`.
 - **No event:** import (`importWrite.ts`) and restore (`copyLocal.ts`) write workouts and never call the hook.
 - **Not open to members:** the AI coach (`src/ai/tools.ts`, `logWorkoutCore`) writes a workout without the hook. The coach is off in every member's app (`FEATURES.coach` is false), and Health Connect and the ranking miss it too.
+
+## Phone runs with the real functions (task 4.1)
+
+Each run has its own small server with file 0239 in it. Made-up people only; nothing of it is live.
+
+| Run | Commit | Result |
+|---|---|---|
+| 53004405123, 53025795741, 53035872417 | try-outs of 31 Dec 2026 and 1 Jan 2027 | red, each time a fault of the test (the page stayed where it was; TF-661; TF-663) |
+| 53042453409, Android 34, 1 Jan 2027 04:35 | 767b8a4c6 | GREEN, 15 of 15: join, photo, off, on, workout, ranking, like, end, person, report, block, unblock, hide, share, stop. Run 1 of 2 |
+
+Read in its pictures, numbers against labels: Rohan D. has 6,200 on 1 Jan and 3,000 on 29 Dec, and 9,200 in the ranking of the past 30 days. Kabir S. has 2,600 in the ranking and 2.6k at the newest point of the chart. The card counts 6 people while the member shares and 5 after "Stop sharing". After the stop the switch is off and no post, name or ranking row stands on the page.
