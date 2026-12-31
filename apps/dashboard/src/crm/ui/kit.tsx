@@ -85,6 +85,8 @@ type Plain = 'no' | 'card' | 'titled' | 'hide-title';
  * opened it: a tap, an alert, or an answer of the server that came late.
  */
 export const SheetHomeContext = createContext<((opened: boolean) => void) | null>(null);
+/** The same for an answer in words (ErrorBanner): it can come late too, and in a closed part nobody would read it. */
+export const AnswerHomeContext = createContext<(() => void) | null>(null);
 /** The sheets that are open now, and how the page scrolled before the first one. */
 let openSheets = 0;
 let pageOverflow = '';
@@ -1283,11 +1285,13 @@ export function CheckField({
 export function ErrorBanner({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef('');
+  const home = useContext(AnswerHomeContext);
   useEffect(() => {
     const el = box.current;
     const words = el?.textContent ?? '';
     if (!el || words === seen.current) return;
     seen.current = words;
+    home?.();
     if (el.closest('[role="dialog"][data-open]')) el.scrollIntoView({ block: 'nearest' });
   });
   return (

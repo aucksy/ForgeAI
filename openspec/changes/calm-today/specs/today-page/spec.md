@@ -43,6 +43,10 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 - WHEN the desk taps "Make member", "Call later" or "Decline", and opens another line or closes the line before the state of the online payments is known
 - THEN the form opens where the desk sees it, its line is the open one, and after it is closed the page scrolls
 
+#### Scenario: an answer in words that comes late
+- WHEN the desk taps "Make member", "Call later" or "Decline", opens another line, and the online payments cannot be read
+- THEN the line of the request opens again, and the desk reads "Could not check their online payment. Check your internet and try again."
+
 #### Scenario: a late form and another form
 - WHEN the desk has the form of another person open when that answer comes
 - THEN nothing opens over it, nothing typed is lost, and the request still has its button

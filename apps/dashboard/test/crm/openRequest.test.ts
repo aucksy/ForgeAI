@@ -440,6 +440,9 @@ describe('R-1415: a form that opens is always in an open card (TF-625 and its fa
     expect(today).toContain('shown={j === null || isOpen === true || holdsForm(id)}');
     expect(today).toContain("j && at < 0 && !holdsForm(id) ? { display: 'none' }");
     expect(today).toContain('!SLOTS.some(holdsForm)');
+    // An answer in words that comes late opens its card as well.
+    expect(today).toContain('<AnswerHomeContext.Provider value={answer}>');
+    expect(src('ui/kit.tsx')).toMatch(/seen\.current = words;\s+home\?\.\(\);/);
   });
 
   it('the newest alert wins, and a form that waited for the payments never covers another form', () => {
@@ -448,6 +451,7 @@ describe('R-1415: a form that opens is always in an open card (TF-625 and its fa
     const card = src('ui/JoinedOnlineCard.tsx');
     expect(card).toContain('openIfFree(() => setLater(enquiry))');
     expect(card).toContain('openIfFree(() => setDeclining(row))');
+    expect(card).toContain('openIfFree(() => void closeRequest(row, closable))');
     expect(src('pay/useJoinMoneyCheck.tsx')).toContain('return busyElsewhere ? undefined : go(undefined);');
   });
 

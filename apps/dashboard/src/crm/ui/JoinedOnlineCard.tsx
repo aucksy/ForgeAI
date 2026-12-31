@@ -438,7 +438,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                       <Button
                         needsInternet
                         disabled={waits !== null}
-                        onClick={() => void whenPaysKnown(row, true, () => void closeRequest(row, closable))}
+                        onClick={() => void whenPaysKnown(row, true, () => openIfFree(() => void closeRequest(row, closable)))}
                         data-testid="join-close"
                         ariaLabel={t('Close the request of {name}', { name: enquiry.name })}
                       >

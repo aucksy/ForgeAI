@@ -39,7 +39,7 @@ import { AlertsRow, type AlertsHere } from './AlertsHere';
 import { DeskAskCard } from './DeskAskCard';
 import { JoinedOnlineCard } from './JoinedOnlineCard';
 import { gradients } from '../../theme';
-import { Button, Card, PlainCard, SheetHomeContext, TOUCH, color, font, radius, space } from './kit';
+import { AnswerHomeContext, Button, Card, PlainCard, SheetHomeContext, TOUCH, color, font, radius, space } from './kit';
 import { MessagedMark } from './MessagedMark';
 import { useNeedsYou } from './NeedsYou';
 import { HeldMoneyMark } from './offline';
@@ -634,7 +634,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
             <li key={id} data-job={id} style={j && at < 0 && !holdsForm(id) ? { display: 'none' } : { ...(at > 0 || (waiting === 0 && at === 0) ? rowLine : {}), scrollMarginBottom: 80 }}>
               {j ? <JobLine job={j} first={at === 0 && waiting > 0} open={isOpen} /> : null}
               {isSlot(id) ? (
-                <Slot kind={id} shown={j === null || isOpen === true || holdsForm(id)} onForm={onForm}>{slots[id]}</Slot>
+                <Slot kind={id} shown={j === null || isOpen === true || holdsForm(id)} onForm={onForm} onAnswer={onOpen}>{slots[id]}</Slot>
               ) : isOpen ? (
                 <div className="fold-in" style={slotStyle}>
                   <CameInRows rows={came} onMessage={(r) => setMessage({ view: r.view, kind: r.dueP > 0 ? 'fees' : 'ended' })} />
@@ -675,14 +675,17 @@ const slotStyle: CSSProperties = { padding: `${space.xs}px 0 ${space.lg}px` };
 /**
  * One request card under its line. It is never taken off the page while it is closed: a half-filled form, an Undo or an
  * error in it would be lost (and an alert must find the row again). The id is where an alert lands. A form that opens in it
- * says so (kit.tsx SheetHomeContext), so the card is always open around it.
+ * says so (kit.tsx SheetHomeContext), so the card is always open around it; an answer in words opens it too (AnswerHomeContext).
  */
-function Slot({ kind, shown, onForm, children }: { kind: SlotKind; shown: boolean; onForm: (kind: SlotKind, opened: boolean) => void; children: ReactNode }) {
+function Slot({ kind, shown, onForm, onAnswer, children }: { kind: SlotKind; shown: boolean; onForm: (kind: SlotKind, opened: boolean) => void; onAnswer: (kind: SlotKind) => void; children: ReactNode }) {
   const home = useCallback((opened: boolean) => onForm(kind, opened), [kind, onForm]);
+  const answer = useCallback(() => onAnswer(kind), [kind, onAnswer]);
   return (
     <div id={SLOT_ANCHOR[kind]} className={shown ? 'needs-slot fold-in' : 'needs-slot'} style={shown ? { scrollMarginTop: 80 } : { display: 'none' }}>
       <SheetHomeContext.Provider value={home}>
-        <PlainCard>{children}</PlainCard>
+        <AnswerHomeContext.Provider value={answer}>
+          <PlainCard>{children}</PlainCard>
+        </AnswerHomeContext.Provider>
       </SheetHomeContext.Provider>
     </div>
   );

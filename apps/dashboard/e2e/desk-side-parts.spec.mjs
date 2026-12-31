@@ -528,13 +528,15 @@ for (const size of ['phone', 'computer']) {
  * (`answer()` lets it come), as on a weak network. TF-625 was the first of this family: the form opened in a closed card.
  */
 async function slowPayments(page, size) {
+  let broken = false;
   const server = await fourWait(page);
   await payServer(page);
   let held = Promise.resolve();
   let answer = () => undefined;
   await page.route('**/api/pay/**', async (r) => {
     await held;
-    await r.fallback();
+    if (broken) await r.abort('failed');
+    else await r.fallback();
   });
   await sizeAndColours(page, size);
   /** Today, loaded new, with no answer about the payments yet. */
@@ -553,7 +555,12 @@ async function slowPayments(page, size) {
     page.evaluate((h) => {
       window.location.hash = h;
     }, `/request/${uuid(n)}`);
-  return { server, again, alert, answer: () => answer() };
+  /** The internet is gone at the moment of the answer. */
+  const noAnswer = () => {
+    broken = true;
+    answer();
+  };
+  return { server, again, alert, answer: () => answer(), noAnswer, online: () => (broken = false) };
 }
 const HIDDEN_WAIT = 2_500; // what opens by itself does so within this time after the answer
 
@@ -605,7 +612,7 @@ for (const size of ['phone', 'computer']) {
   });
 
   test(`R-1415: ${size}, "Make member", then another line before the payments are known: the form is seen, and it never covers another form`, async ({ page }) => {
-    const { server, again, answer } = await slowPayments(page, size);
+    const { server, again, answer, noAnswer, online } = await slowPayments(page, size);
     const saves = deskSaves(server);
     const line = (kind) => page.getByTestId(`needs-you-${kind}`);
     const open = async () => {
@@ -669,6 +676,19 @@ for (const size of ['phone', 'computer']) {
     await line('online-join').click();
     await requestOpensAt(request, 'payment');
     await closeForm(request);
+
+    // 5. No internet at that moment: the answer is only words, and they are seen too, not left in the closed card.
+    await open();
+    await page.getByTestId('join-decline').click();
+    await line('plan-request').click();
+    await expect(line('online-join')).toHaveAttribute('aria-expanded', 'false');
+    noAnswer();
+    const said = page.getByText('Could not check their online payment. Check your internet and try again.');
+    await see(said, { timeout: 15_000 });
+    await expect(line('online-join')).toHaveAttribute('aria-expanded', 'true');
+    await expect(anyForm(page)).toHaveCount(0);
+    await shot(page, `${size}-late-answer-in-words`);
+    online();
     expect(deskSaves(server)).toBe(saves);
   });
 }
