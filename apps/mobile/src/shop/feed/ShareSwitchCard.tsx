@@ -17,6 +17,29 @@ import { FeedPost, type FeedAround } from './FeedPost';
 import type { FeedPost as Post } from './feedTypes';
 import { FEED_WORDS, sharingCount, theySee } from './feedWords';
 
+/** Switched off without internet: these words stand in place of the switch until "Got it" or until the server heard it. */
+export function OffWaiting({ onGotIt, bare }: { onGotIt: () => void; /** Inside a card already. */ bare?: boolean }) {
+  const inside = (
+    <View testID="share-off-waiting" collapsable={false}>
+      <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.ink, paddingTop: space.md }}>
+        {FEED_WORDS.off.waiting}
+      </Text>
+      <Pressable
+        onPress={() => {
+          tap();
+          onGotIt();
+        }}
+        accessibilityRole="button"
+        style={{ alignSelf: 'flex-end', minHeight: 48, minWidth: 48, justifyContent: 'center' }}
+        testID="share-off-got-it"
+      >
+        <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{FEED_WORDS.state.gotIt}</Text>
+      </Pressable>
+    </View>
+  );
+  return bare ? inside : <Card style={{ paddingVertical: space.sm }}>{inside}</Card>;
+}
+
 export interface ShareSwitchCardProps {
   gym: string;
   count: number;

@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { GlassCard, Screen } from '@/components/ui';
 import { SettingsPage } from '@/components/settings/SettingsPage';
-import { Screen } from '@/components/ui';
 import { todayISO } from '@/lib/date';
 import { usePageFill } from '@/components/ui/PageFill';
 import { color, space } from '@/theme/tokens';
@@ -16,20 +16,21 @@ import { getExerciseIdsByCatalogKey } from '@/tracker/db/exerciseInfo';
 import { GymOnly } from '../GymOnly';
 import { useGymShop } from '../gymStore';
 import { leave } from '../ShopParts';
-import { setFeedMe, turnFeedOff, useFeedPage } from './feedActs';
+import { setFeedMe, useFeedPage } from './feedActs';
 import { postsOf } from './feedAnswer';
 import { FeedClosed, FeedNote } from './FeedClosed';
 import { askRanking } from './feedLive';
 import { feedTab, findPost, useFeedNow } from './feedNow';
 import { FeedProfile } from './FeedProfile';
-import { FeedSettings } from './FeedSettings';
+import { FeedSettings, ShareRows, StopSharing } from './FeedSettings';
+import { offNoteRead, turnFeedOff, turnFeedOn } from './feedSwitch';
 import { readBody } from './feedText';
 import { FEED_WORDS } from './feedWords';
 import { FeedWorkout } from './FeedWorkout';
 import type { OwnNumbers } from './ranking';
 import { RankingPage, type RankingView } from './RankingPage';
 import { readOwnNumbers } from './rankingOwn';
-import { ShareSwitchCard } from './ShareSwitchCard';
+import { OffWaiting, ShareSwitchCard } from './ShareSwitchCard';
 import { useFeedPull, useFeedShown, useRankingAsk } from './useFeedAsk';
 
 const idOf = (v: string | string[] | undefined): number => Number(typeof v === 'string' ? v : NaN);
@@ -85,6 +86,7 @@ export function FeedRankingPage() {
   useRankingAsk(shown && pack, v?.kind === 'on');
   const { asking, again } = useFeedPull(askRanking);
   const [own, setOwn] = useState<OwnNumbers | null>(null);
+  const [stopping, setStopping] = useState(false);
   useEffect(() => {
     let alive = true;
     void readOwnNumbers()
@@ -98,8 +100,6 @@ export function FeedRankingPage() {
   }, []);
   // Before the kept feed was read, it is not known what stands here.
   if (shown && (!v || feedTab(v) === 'none' || !pack)) return <Redirect href="/shop" />;
-  // The switch gets its work in task 2.10.
-  const none = (): void => undefined;
   const view = ((): RankingView => {
     if (!shown || !v) return { kind: 'loading' };
     if (v.kind === 'off' || v.kind === 'closed') return { kind: 'own', own };
@@ -111,10 +111,12 @@ export function FeedRankingPage() {
     <Page title={FEED_WORDS.ranking.title} subtitle={FEED_WORDS.ranking.days} list>
       <Pulled pulling={asking} onPull={again}>
         <RankingPage view={view} units={around.units} faceOf={around.faceOf} onPerson={act.person} onTell={go.tell} onTryAgain={again}>
-          {v?.kind === 'off' ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={none} onTerms={go.terms} /> : null}
-          {v?.kind === 'closed' ? <FeedClosed state={v.state} wasOn={v.wasOn} figure={around.figure} onAction={go.closed} /> : null}
+          {v?.kind === 'off' && v.waiting ? <OffWaiting onGotIt={offNoteRead} /> : null}
+          {v?.kind === 'off' && !v.waiting ? <ShareSwitchCard ranking gym={v.gym} count={v.count} preview={v.preview} around={around} photo={v.photo} busy={v.busy} failed={v.failed} onYes={() => void turnFeedOn()} onTerms={go.terms} /> : null}
+          {v?.kind === 'closed' ? <FeedClosed state={v.state} wasOn={v.wasOn} figure={around.figure} onAction={(a) => (a === 'off' ? setStopping(true) : go.closed(a))} /> : null}
         </RankingPage>
       </Pulled>
+      <StopSharing visible={stopping} ranking onStop={() => void turnFeedOff()} onClose={() => setStopping(false)} />
     </Page>
   );
 }
@@ -177,15 +179,30 @@ export function FeedPostPage() {
 
 export function FeedSettingsPage() {
   const { router } = useFeedPage();
-  const me = useFeedNow((s) => (s.view?.kind === 'on' ? s.me : null));
-  // Not in the feed, or turned off here: the Gym tab has the way in.
-  if (!me) return <Redirect href="/shop" />;
+  const { me, view } = useFeedNow();
+  const link = useGymShop((s) => s.link);
+  const shown = useFeedShown();
+  const ranking = link != null && hasFeature(link, 'challenge');
+  // Turned off here: the same switch stays, off. The other rows are for members who share.
+  if (view?.kind === 'off')
+    return (
+      <GymOnly>
+        <SettingsPage title={FEED_WORDS.settings.title}>
+          <GlassCard style={{ backgroundColor: color.surface }}>
+            <ShareRows view={view} ranking={ranking} onYes={() => void turnFeedOn()} onOff={() => void turnFeedOff()} onOffRead={offNoteRead} onFeed={() => router.push('/shop')} onSettings={() => undefined} />
+          </GlassCard>
+        </SettingsPage>
+      </GymOnly>
+    );
+  // Feed is closed for this member: the Gym tab says why.
+  if (view?.kind !== 'on' || !me) return shown ? <Redirect href="/shop" /> : null;
   return (
     <GymOnly>
       <SettingsPage title={FEED_WORDS.settings.title}>
         <FeedSettings
           me={me}
-          onOff={turnFeedOff}
+          ranking={ranking}
+          onOff={() => void turnFeedOff()}
           onPhoto={(show) => setFeedMe({ photoV: show ? 1 : null })}
           onLikes={(likesPush) => setFeedMe({ likesPush })}
           onBlocked={() => router.push('/shop/feed/blocked')}

@@ -10,6 +10,8 @@
  *  - The own numbers go only while the member shares and the terms do not wait.
  *  - No gym, made-up workouts, under 18, a gym without the feed: no view, so no tab.
  */
+import { toISO } from '@/lib/date';
+
 import { beginGymJob, GymJobStopped } from '../gymJob';
 import { useGymShop } from '../gymStore';
 import { termsPaused, under18Held } from '../termsReask';
@@ -21,6 +23,7 @@ import type { FeedView } from './FeedPart';
 import { addNotices, feedForGym, feedStoreReady, takeAnswer, takeOlder, useFeedStore, type FeedStore } from './feedStore';
 import { feedGym, feedIsDemo, feedSync } from './feedSync';
 import type { FeedAnswer, FeedAsk, FeedNotice, FeedOnAnswer, FeedPersonAnswer, FeedPhoto, FeedPost } from './feedTypes';
+import { NOT_IN_FEED, readPreview, type FeedPreview } from './feedPreview';
 import { pairOf, type OwnNumbers } from './ranking';
 import { readOwnNumbers } from './rankingOwn';
 
@@ -45,8 +48,14 @@ interface Live {
   rankAsking: boolean;
   rankFault: FeedFault | null;
   faces: Readonly<Record<string, string>>;
+  /** The switch goes on, and the server has not said yes. */
+  busy: boolean;
+  switchFailed: boolean;
+  /** A switch-off without internet: `show` = the member reads that the posts go later, `read` = "Got it". */
+  offNote: 'none' | 'show' | 'read';
+  preview: FeedPreview | null;
 }
-const NOTHING: Live = { may: false, asking: false, fault: null, below: null, rankAsking: false, rankFault: null, faces: {} };
+const NOTHING: Live = { may: false, asking: false, fault: null, below: null, rankAsking: false, rankFault: null, faces: {}, busy: false, switchFailed: false, offNote: 'none', preview: null };
 let live = NOTHING;
 const S = (): FeedStore => useFeedStore.getState();
 const made = (): boolean => useFeedNow.getState().sample;
@@ -54,13 +63,16 @@ const made = (): boolean => useFeedNow.getState().sample;
 const within = (at: number, ms: number, now: number): boolean => now >= at && now - at < ms;
 
 /** What the part Feed shows. PURE. */
-export function feedViewOf(s: FeedStore, x: Pick<Live, 'asking' | 'fault' | 'below'>, now: number): FeedView {
+export function feedViewOf(s: FeedStore, x: Pick<Live, 'asking' | 'fault' | 'below'> & Partial<Pick<Live, 'busy' | 'switchFailed' | 'offNote' | 'preview'>>, now: number): FeedView {
   if (s.state === 'on' && s.list && s.answerAt != null && within(s.answerAt, FEED_KEPT_MS, now)) {
     const list = withLikes(s.older ?? s.list, s.likes);
     return { kind: 'on', list, notices: s.notices, offlineAt: x.fault === 'offline' ? s.answerAt : null, failed: x.fault === 'failed', below: x.below };
   }
-  // The preview, the photo and the switch at work come with task 2.10.
-  if (s.state === 'off') return { kind: 'off', gym: s.gym ?? 'your gym', count: s.count, preview: null, photo: null, busy: false, failed: false };
+  // The photo comes with task 2.11.
+  if (s.state === 'off') {
+    const waiting = s.offWaiting && x.offNote === 'show';
+    return { kind: 'off', gym: s.gym ?? 'your gym', count: s.count, preview: x.preview?.post ?? null, photo: null, busy: x.busy === true, failed: x.switchFailed === true, waiting };
+  }
   if (s.state != null && s.state !== 'on') return { kind: 'closed', state: s.state, wasOn: s.on === true };
   return { kind: x.fault && !x.asking ? x.fault : 'loading' };
 }
@@ -87,7 +99,8 @@ function show(): void {
   const r = on && s.ranking && within(s.ranking.at, FEED_KEPT_MS, Date.now()) && (rankingAgrees(s) || live.rankFault === 'offline') ? s.ranking : null;
   useFeedNow.setState((n) => ({
     view,
-    me: on ? view.list.me : null,
+    // Not in the feed: the name and the branch that gym mates would see, for the switch card.
+    me: on ? view.list.me : view?.kind === 'off' ? { person: NOT_IN_FEED, name: s.name ?? '', branch: s.branch, photoV: null, line: null, likesPush: false } : null,
     persons: on ? n.persons : {},
     faces: live.faces,
     visited: s.visited,
@@ -116,8 +129,29 @@ async function look(): Promise<{ key: string } | null> {
   }
   await feedFaces.held();
   set({ may, faces: feedFaces.uris() });
+  void freshPreview();
   return gym && may && !under18Held() && S().gymId === gym.gymId ? { key: gym.key } : null;
 }
+
+/** The workout of the preview, read anew while the switch is off. Never throws. */
+export async function freshPreview(): Promise<FeedPreview | null> {
+  const s = S();
+  if (s.state !== 'off' || !live.may) return null;
+  let preview: FeedPreview | null = null;
+  try {
+    preview = await readPreview(toISO(new Date(Date.now() + s.clock)), s.kept);
+  } catch (e) {
+    console.warn('[feed] the preview was not read', e);
+  }
+  if (S().gymId === s.gymId && S().state === 'off') set({ preview });
+  return preview;
+}
+
+/** For feedSwitch.ts, the only one that turns the switch. */
+export function setSwitch(next: Partial<Pick<Live, 'busy' | 'switchFailed' | 'offNote' | 'fault'>>): void {
+  set(next);
+}
+export const switchBusy = (): boolean => live.busy;
 
 /** The kept feed on the screens; no call. Never throws. */
 export async function showFeed(): Promise<void> {
@@ -184,12 +218,14 @@ async function ask(always: boolean): Promise<void> {
   // The server must hear of the switch-off first; until then no answer counts.
   if (S().offWaiting) {
     await feedSync.wake();
-    if (S().offWaiting) return;
+    if (S().offWaiting) return live.offNote === 'none' ? set({ offNote: 'show' }) : undefined;
   }
   const still = beginGymJob(gym.key);
   // A second time only when the first answer said that the member shares: now the own numbers may go.
   for (let i = 0; i < 2; i += 1) {
     const own = await ownToSend();
+    // The switch is on its way; it asks when it has its answer.
+    if (live.busy) return;
     const s = S();
     const asked = Date.now();
     const known = !live.fault && s.answerAt != null && within(s.answerAt, FEED_FRESH_MS, asked) && (own == null || sameOwn(own, s.ownSent));
@@ -203,6 +239,7 @@ async function ask(always: boolean): Promise<void> {
     const a: FeedAnswer = r.ok ? r.data : { state: 'gym_off', gym: s.gym ?? '' };
     const taken = await takeAnswer(a, s.epoch, { at: Date.now(), asked, own });
     set({ asking: false, fault: null, below: null, faces: feedFaces.uris() });
+    if (taken && a.state === 'off') void freshPreview();
     if (!taken || a.state !== 'on') return;
     void job(() => restOfPhotos(still, s.epoch, a.morePhotos, morePosts(gym.key, question)), () => undefined);
   }
@@ -254,11 +291,19 @@ let running: Promise<void> | null = null;
 /** Feed opens or comes back (`always` false), a pull or "Try again" (true). One at a time; who comes meanwhile waits for it. */
 export function askFeed(always: boolean): Promise<void> {
   if (made()) return Promise.resolve();
+  // Feed was left or the app was away: an old fault of the switch is no news.
+  if (!always && live.switchFailed) set({ switchFailed: false });
   running ??= inLine(() => job(() => ask(always), () => set({ fault: 'failed' }))).finally(() => {
     running = null;
     if (live.asking) set({ asking: false });
   });
   return running;
+}
+
+/** A question that goes out after this moment, also when one is out already. */
+export async function askAfresh(always: boolean): Promise<void> {
+  if (running) await running;
+  return askFeed(always);
 }
 
 let runningLists: Promise<void> | null = null;

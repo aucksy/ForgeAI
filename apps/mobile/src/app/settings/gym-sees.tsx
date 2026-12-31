@@ -19,6 +19,7 @@
  * once), "Your trainer: <first name>" when the owner picked one, and "Ask my trainer for help" while sharing.
  * Without 0050 nothing of it shows and the page is exactly as before.
  */
+import { hasFeature } from '@forgeai/theme';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
@@ -28,8 +29,9 @@ import { ToggleRow } from '@/components/settings/SettingRow';
 import { GhostButton, GlassCard } from '@/components/ui';
 import { BOARD_WORDS } from '@/shop/boardWords';
 import { useFeedNow } from '@/shop/feed/feedNow';
-import { turnFeedOff } from '@/shop/feed/feedActs';
 import { hasShareRows, ShareRows } from '@/shop/feed/FeedSettings';
+import { offNoteRead, turnFeedOff, turnFeedOn } from '@/shop/feed/feedSwitch';
+import { useFeedShown } from '@/shop/feed/useFeedAsk';
 import { useGymShop } from '@/shop/gymStore';
 import { MATE_WORDS } from '@/shop/mateProfile';
 import { useGymHydrated } from '@/shop/shopSource';
@@ -47,6 +49,8 @@ export default function GymSeesPage() {
   const link = useGymShop((s) => s.link);
   const live = useBoardLive(link);
   // F153: the one switch for Feed and the ranking stands in place of the two switches below.
+  // Opened before the Gym tab: the kept feed is read here too, so the switch is the same everywhere.
+  useFeedShown();
   const feed = useFeedNow((s) => s.view);
   const shares = hasShareRows(feed);
   const matesLive = useMatesLive(link);
@@ -151,8 +155,7 @@ export default function GymSeesPage() {
           {machinesOn ? <Text style={body}>{BOARD_WORDS.machinesLine}</Text> : null}
           <GlassCard style={{ backgroundColor: color.surface }}>
             {shares ? (
-              // The switch gets its work in task 2.10.
-              <ShareRows view={feed} onYes={() => undefined} onOff={turnFeedOff} onFeed={() => router.push('/shop/feed')} onSettings={() => router.push('/shop/feed/settings')} />
+              <ShareRows view={feed} ranking={link != null && hasFeature(link, 'challenge')} onYes={() => void turnFeedOn()} onOff={() => void turnFeedOff()} onOffRead={offNoteRead} onFeed={() => router.push('/shop/feed')} onSettings={() => router.push('/shop/feed/settings')} />
             ) : (
               <ToggleRow icon="trophy" title={BOARD_WORDS.nameSwitch} caption={BOARD_WORDS.nameCaption} value={on} onChange={flip} />
             )}

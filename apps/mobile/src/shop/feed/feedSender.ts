@@ -313,7 +313,8 @@ export function createFeedSender(deps: FeedDeps) {
       alone(async () => {
         try {
           const gym = await ready();
-          if (!gym || deps.under18()) return 'failed';
+          // Nothing is shared before the yes to new terms (their page stands before the switch).
+          if (!gym || deps.under18() || deps.termsWait()) return 'failed';
           const still = deps.begin(gym.key);
           // An off that still waits goes first, or the server says that the feed is on already.
           if (S().offWaiting && !(await tellOff(gym.key, still)).ok) return 'failed';
@@ -332,7 +333,7 @@ export function createFeedSender(deps: FeedDeps) {
             base,
           };
           await still();
-          if (S().epoch !== epoch || S().kept !== kept) return 'failed';
+          if (S().epoch !== epoch || S().kept !== kept || deps.termsWait()) return 'failed';
           const at = deps.now();
           let r = await deps.on(gym.key, send);
           // A bio that the word filter refuses never stops the switch.

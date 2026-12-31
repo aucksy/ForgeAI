@@ -268,6 +268,8 @@ export const FEED_WORDS = {
   off: {
     title: 'Stop sharing?',
     body: "Your posts, likes and photo will be deleted from the feed. You will no longer see your gym mates' workouts or the ranking.",
+    /** For a gym without the ranking in its pack. */
+    bodyNoRanking: "Your posts, likes and photo will be deleted from the feed. You will no longer see your gym mates' workouts.",
     yes: 'Stop sharing',
     no: 'Keep sharing',
     waiting: 'Your posts will be deleted as soon as your phone is online.',

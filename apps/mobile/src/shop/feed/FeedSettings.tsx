@@ -10,16 +10,17 @@ import { color } from '@/theme/tokens';
 import type { FeedView } from './FeedPart';
 import type { FeedMe } from './feedTypes';
 import { closedWords, FEED_WORDS } from './feedWords';
+import { OffWaiting } from './ShareSwitchCard';
 
 const arrow = () => <Icon name="chevron-right" size={16} color={color.inkMuted} />;
 
 /** The question before the sharing stops, the same wherever the switch stands. */
-function StopSharing({ visible, onStop, onClose }: { visible: boolean; onStop: () => void; onClose: () => void }) {
+export function StopSharing({ visible, ranking, onStop, onClose }: { visible: boolean; /** The gym has the ranking in its pack. */ ranking: boolean; onStop: () => void; onClose: () => void }) {
   return (
     <ConfirmSheet
       visible={visible}
       title={FEED_WORDS.off.title}
-      body={FEED_WORDS.off.body}
+      body={ranking ? FEED_WORDS.off.body : FEED_WORDS.off.bodyNoRanking}
       confirmLabel={FEED_WORDS.off.yes}
       cancelLabel={FEED_WORDS.off.no}
       destructive
@@ -34,13 +35,14 @@ function StopSharing({ visible, onStop, onClose }: { visible: boolean; onStop: (
 
 export interface FeedSettingsProps {
   me: Pick<FeedMe, 'photoV' | 'likesPush'>;
+  ranking?: boolean;
   onOff: () => void;
   onPhoto: (show: boolean) => void;
   onLikes: (tell: boolean) => void;
   onBlocked: () => void;
 }
 
-export function FeedSettings({ me, onOff, onPhoto, onLikes, onBlocked }: FeedSettingsProps) {
+export function FeedSettings({ me, ranking = true, onOff, onPhoto, onLikes, onBlocked }: FeedSettingsProps) {
   const [asking, setAsking] = useState(false);
   const w = FEED_WORDS.settings;
   return (
@@ -53,7 +55,7 @@ export function FeedSettings({ me, onOff, onPhoto, onLikes, onBlocked }: FeedSet
           <SettingRow title={w.blocked} right={arrow()} divider />
         </Pressable>
       </GlassCard>
-      <StopSharing visible={asking} onStop={onOff} onClose={() => setAsking(false)} />
+      <StopSharing visible={asking} ranking={ranking} onStop={onOff} onClose={() => setAsking(false)} />
     </View>
   );
 }
@@ -65,15 +67,18 @@ export function hasShareRows(view: FeedView | null): view is Extract<FeedView, {
 
 export interface ShareRowsProps {
   view: FeedView | null;
+  ranking?: boolean;
   onYes: (withPhoto: boolean) => void;
   onOff: () => void;
+  /** "Got it" under the words of a switch-off without internet. */
+  onOffRead?: () => void;
   /** Feed is closed for this member: its page says why. */
   onFeed: () => void;
   onSettings: () => void;
 }
 
 /** The first rows of the card in "What my gym can see": the one switch, and "Gym feed settings" while it is on. */
-export function ShareRows({ view, onYes, onOff, onFeed, onSettings }: ShareRowsProps) {
+export function ShareRows({ view, ranking = true, onYes, onOff, onOffRead = () => undefined, onFeed, onSettings }: ShareRowsProps) {
   const [asking, setAsking] = useState(false);
   if (!hasShareRows(view)) return null;
   const w = FEED_WORDS.share;
@@ -83,6 +88,7 @@ export function ShareRows({ view, onYes, onOff, onFeed, onSettings }: ShareRowsP
         <SettingRow icon="person" title={w.title} caption={closedWords(view.state, view.wasOn)?.title} right={arrow()} />
       </Pressable>
     );
+  if (view.kind === 'off' && view.waiting) return <OffWaiting bare onGotIt={onOffRead} />;
   if (view.kind === 'off')
     return (
       <View testID="share-switch" collapsable={false}>
@@ -97,7 +103,7 @@ export function ShareRows({ view, onYes, onOff, onFeed, onSettings }: ShareRowsP
       <Pressable onPress={onSettings} accessibilityRole="button" accessibilityLabel={s.row} style={{ minHeight: 48 }} testID="feed-settings-open">
         <SettingRow icon="settings" title={s.row} caption={s.rowCaption} right={arrow()} divider />
       </Pressable>
-      <StopSharing visible={asking} onStop={onOff} onClose={() => setAsking(false)} />
+      <StopSharing visible={asking} ranking={ranking} onStop={onOff} onClose={() => setAsking(false)} />
     </View>
   );
 }

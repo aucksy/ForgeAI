@@ -128,9 +128,10 @@ export function keptWith(kept: readonly string[], ids: readonly string[]): strin
   return [...new Set([...ids, ...kept])].slice(0, FEED_KEPT_MAX);
 }
 
-/** What is left of the feed after the switch went off. */
+/** What is left of the feed after the switch went off. The switch card still says who would share, and how many do. */
 export function afterSwitchOff(s: FeedBlob, offWaiting: boolean): FeedBlob {
-  return { ...EMPTY_FEED, gymId: s.gymId, on: false, state: 'off', gym: s.gym, clock: s.clock, visited: s.visited, kept: s.kept, offWaiting };
+  const count = Math.max(0, s.on === true ? s.count - 1 : s.count);
+  return { ...EMPTY_FEED, gymId: s.gymId, on: false, state: 'off', gym: s.gym, count, name: s.name, branch: s.branch, clock: s.clock, visited: s.visited, kept: s.kept, offWaiting };
 }
 
 /**
