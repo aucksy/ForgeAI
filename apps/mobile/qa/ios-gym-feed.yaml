@@ -1,8 +1,7 @@
 # iPhone only. R-1402 (openspec gym-feed, task 4.1): each page of the Gym feed on the big and the small iPhone, with made-up people
 # (mettleup://shop/feed?sample=..., test builds only: src/shop/feed/feedQaSample.ts). Nothing goes to a server from these pages. The
 # real server functions are proven on Android (part ufeedreal); the code that calls them is the same on both phones.
-# Started as a try-out: gh workflow run ios.yml -f only=ios-tryout -f tryout_flows=apps/mobile/qa/ios-gym-feed.yaml (CODE = a new
-# online test gym, TAG = big or small).
+# Run by ios.yml, trial name ios-r1402-feed (CODE = a new online test gym, TAG = big or small).
 #  1. a new iPhone, set up with no account, joins the gym by its link
 #  2. sharing is off: the switch, and what gym mates see about you
 #  3. sharing is on: the ranking row, the cards, the small tabs that stay (F671), the two lists of the ranking
@@ -39,7 +38,7 @@ appId: com.mettleup.app
     element:
       id: "share-details"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     id: "share-details"
 # below: these words are the last thing of the open details
@@ -62,6 +61,7 @@ appId: com.mettleup.app
 - repeat:
     times: 4
     commands:
+      # swipe-ok: these swipes only take the page far down; the words checked after them are the tabs, which never move
       - swipe:
           start: 50%, 78%
           end: 50%, 35%

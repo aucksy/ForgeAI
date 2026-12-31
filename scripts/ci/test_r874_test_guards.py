@@ -170,6 +170,7 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1145-words",  # R-1145: the words on a screen match what happened (trial only)
          "ios-f444",  # F444: a gym's pop-up on iPhone (trial only, alone, join group)
          "ios-r1152-photos",  # R-1152: the member's photos after the iPhone moved the app's folder (trial only)
+         "ios-r1402-feed",  # R-1402: each page of the Gym feed with made-up people, big and small iPhone (trial only)
          "ios-r1208-near"]  # R-1208: the pictures of check-in by location (trial only, alone, by its name)
 
 

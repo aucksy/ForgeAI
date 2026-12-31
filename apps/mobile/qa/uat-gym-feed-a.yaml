@@ -18,8 +18,8 @@ appId: com.mettleup.app
     when:
       true: ${STAGE == 'photo'}
     commands:
-      - addMedia:
-          - "fixtures/sample-progress-1.png"
+      # The picture is put on the phone before this flow (run-device-qa.sh, feed_picture), never by addMedia: that step does not
+      # wait for the file, and Android's picker then keeps an empty one: "No photos or videos" (TF-652, run 53013747555).
       - openLink: forgeai://edit-profile
       # in-view: the round photo button at the top of the page just opened
       - extendedWaitUntil:

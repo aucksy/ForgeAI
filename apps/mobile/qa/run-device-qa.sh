@@ -4575,6 +4575,18 @@ feed_server() {
 }
 feed_a() { uat_flow "ufeedreal_$1" uat-gym-feed-a.yaml -e STAGE="$1" -e KG="${FEED_KG:-none}"; }
 feed_b() { uat_flow "ufeedreal_$1" uat-gym-feed-b.yaml -e STAGE="$1"; }
+feed_picture() {  # the picture for the profile photo: whole on the phone, and in the phone's list with a size above 0 (TF-652)
+  local n=0 i
+  push_fixture "$QA_DIR/fixtures/sample-progress-1.png" /sdcard/Pictures/ufeed-photo.png
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  for i in $(seq 1 20); do
+    n=$(adb shell content query --uri content://media/external/images/media --projection _display_name:_size 2>/dev/null | grep "ufeed-photo" | grep -cE "_size=[1-9]")
+    [ "$n" -ge 1 ] && break
+    sleep 1
+  done
+  log "media store: $n picture for the profile photo of part ufeedreal"
+  [ "$n" -ge 1 ]
+}
 part_ufeedreal() {
   local rc=0 tz QA_ONE_TRY_PART=ufeedreal  # one try (NO_RETRY): maestro() reads it (R-1069)
   mkdir -p "$OUT/uat-release"
@@ -4583,7 +4595,7 @@ part_ufeedreal() {
   { feed_server ready && qa_gym shop \
     && uat_flow ufeedreal_join u1422-offer.yaml -e STAGE=join -e GYM="$TGYM" -e CODE="$TCODE" \
     && feed_server people "Priya Sharma" 9876500102 && feed_server mine off \
-    && feed_a photo && feed_a off && feed_a on \
+    && feed_picture && feed_a photo && feed_a off && feed_a on \
     && feed_server mine "on photo" && feed_server mate "Priya S." nobody \
     && feed_a workout && feed_server post waits && feed_server mate "Priya S." nobody \
     && feed_a ranking \
