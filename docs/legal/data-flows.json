@@ -1,6 +1,6 @@
 {
   "_about": "R-631 slice A: the one list of where personal data really goes and is kept. One row per flow; the columns are design note R-631 section 7. The test apps/dashboard/test/legal/dataFlows.test.ts reads the code and fails when an outside address, library, table, storage binding or Android backup rule is not on this list (or on data-flows-allow.json), and when a row points at code that is gone. 'code' says where each row is in the code; it is for the test, not for the notice. 'unknown: ...' means the fact could not be read from the code. This repo is public: no real names, numbers or e-mails here.",
-  "updated": "2026-12-24",
+  "updated": "2026-12-31",
   "columns": ["what", "from", "to", "platform", "who_sees", "why", "keep_for", "how_deleted", "switch", "live_or_test", "under18", "notice_section_en", "notice_section_hi", "source_link"],
   "own_hosts": [
     { "host": "mettleup.fit", "why": "MettleUp's own websites and Workers (app., gyms., hq., join.); they run on Cloudflare: see rows cloudflare-workers and cloudflare-d1." },
@@ -656,6 +656,42 @@
       "notice_section_hi": "hi-collect/B, hi-keep",
       "source_link": "supabase/migrations/0040_gym_mate_profiles.sql",
       "code": { "tables": ["supabase:public.gym_mate_profiles", "supabase:public.gym_mate_workouts"] }
+    },
+    {
+      "id": "gym-feed",
+      "what": "For a member who switched on 'Share my workouts with gym mates': the name on the gym's list, a small profile picture and the bio, each workout from then on (name, day, minutes, kg without body weight, exercises and sets), the numbers of the own Profile (workouts, weeks in a row, records, the past 14 weeks) and of the ranking, and who likes a post. The number on the gym's list is kept beside it and never shown",
+      "from": "member app; name, number and plan dates from the gym's member list",
+      "to": "gym server (gym_feed_people, gym_feed_posts, gym_feed_likes)",
+      "platform": "Android, iPhone, server",
+      "who_sees": "members of the same gym who share too; the gym's owner and staff on the page Gym feed; HQ only a post or person that somebody reported",
+      "why": "gym mates see each other's training",
+      "keep_for": "a post 90 days; a post that the member deletes or hides goes at once; all of it goes when the member switches it off, leaves the gym or deletes the account, 30 days after the person leaves the gym's list, and 105 days after the plan ended. A post that the gym removed or somebody reported: its text goes, an empty row stays for 7 days so that it cannot come back",
+      "how_deleted": "the switch; Hide; delete the workout; Leave gym; delete the account; the under-18 delete; nightly clean-up",
+      "switch": "'Share my workouts with gym mates' (off); the owner's switch for the whole gym",
+      "live_or_test": "not deployed",
+      "under18": "delete",
+      "notice_section_en": "collect/B, keep",
+      "notice_section_hi": "hi-collect/B, hi-keep",
+      "source_link": "supabase/migrations/0239_gym_feed.sql",
+      "code": { "tables": ["supabase:public.gym_feed_people", "supabase:public.gym_feed_posts", "supabase:public.gym_feed_likes"] }
+    },
+    {
+      "id": "gym-feed-safety",
+      "what": "Reports of a post or a person (who, the reason, and a copy of what was reported), who blocked whom, who may not post any more and why, and which gym switched the feed off. People are named by their entry and their number on the gym's list; the number of a person who reports is kept as a code",
+      "from": "member app, gym panel, HQ",
+      "to": "gym server (gym_feed_reports, gym_feed_blocks, gym_feed_stops, gym_feed_gyms)",
+      "platform": "Android, iPhone, web, server",
+      "who_sees": "the gym's owner and staff see a report without the name of the person who reported; HQ sees reports; nobody is told who blocked them",
+      "why": "keep the feed safe",
+      "keep_for": "a report 180 days; a block or a stop by the gym until the person is on no list of the gym any more; a stop by MettleUp until MettleUp takes it back or the gym is deleted",
+      "how_deleted": "nightly clean-up; 'Unblock' in the app; the owner takes a stop back; deleting the account removes the blocks that the person made and cuts the link to the person who reported; the under-18 delete also removes the reports by and about the person, and keeps the blocks that others made",
+      "switch": "none: made only when somebody reports, blocks or stops",
+      "live_or_test": "not deployed",
+      "under18": "keep",
+      "notice_section_en": "collect/B, keep",
+      "notice_section_hi": "hi-collect/B, hi-keep",
+      "source_link": "supabase/migrations/0239_gym_feed.sql",
+      "code": { "tables": ["supabase:public.gym_feed_reports", "supabase:public.gym_feed_blocks", "supabase:public.gym_feed_stops", "supabase:public.gym_feed_gyms"] }
     },
     {
       "id": "member-push-token",

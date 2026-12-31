@@ -1226,6 +1226,6 @@ do $$
 declare f text; n text := current_setting('t239.n', true); ms text := coalesce(current_setting('t239.times', true), 'no times');
 begin
   select string_agg(fails, '') into f from t239;
-  if (select count(*) from t239) <> 13 then raise exception 'RESULT FAIL: % blocks ran, 13 are expected', (select count(*) from t239); end if;
+  if (select count(*) from t239) <> 14 then raise exception 'RESULT FAIL: % blocks ran, 14 are expected', (select count(*) from t239); end if;
   if f = '' then raise exception 'RESULT PASS (% checks). Times: %', n, ms; else raise exception 'RESULT FAIL:% Times: %', f, ms; end if;
 end $$;
