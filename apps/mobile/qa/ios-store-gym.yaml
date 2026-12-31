@@ -116,6 +116,7 @@ appId: com.mettleup.app
       # The page must stand still: a card that comes in above the tabs moves them away from the tap.
       - waitForAnimationToEnd:
           timeout: 5000
+      # in-view: brought into view right above, and the page stands still
       - tapOn: "^Ranking$"
       - runFlow:
           file: sub-see.yaml
