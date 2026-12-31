@@ -1899,7 +1899,7 @@
     },
     {
       "id": "google-play-billing",
-      "what": "Buying MettleUp Plus through Google Play (Google handles the payment)",
+      "what": "Buying MettleUp Plus through Google Play (Google handles the payment). A random code that stands for the MettleUp account goes to the store with the purchase",
       "from": "member app",
       "to": "Google Play Billing",
       "platform": "Android",
@@ -1917,9 +1917,9 @@
     },
     {
       "id": "plus-purchases",
-      "what": "Checking a MettleUp Plus purchase with Google Play and keeping the answer on our server (the purchase token, which plan, until when, refunded or not, and the MettleUp account that first checked it)",
+      "what": "Checking a MettleUp Plus purchase with Google Play and keeping the answer on our server (the purchase token, which plan, until when, refunded or not, and the MettleUp account that bought it or first checked it), and the random code that stands for the account at the stores",
       "from": "member app, then the MettleUp server (Edge Function plus-check)",
-      "to": "Google Play Developer API (the purchase token only), and the MettleUp server (Supabase: plus_purchases)",
+      "to": "Google Play Developer API (the purchase token only), and the MettleUp server (Supabase: plus_purchases, plus_buyers)",
       "platform": "Android, server",
       "who_sees": "MettleUp server and Google; nobody in a gym, and not the member app directly",
       "why": "MettleUp Plus",
@@ -1932,14 +1932,14 @@
       "notice_section_hi": "hi-collect/A, hi-others, hi-keep",
       "source_link": "supabase/functions/plus-check/index.ts",
       "code": {
-        "tables": ["supabase:public.plus_purchases"],
-        "hosts": ["androidpublisher.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com"],
+        "tables": ["supabase:public.plus_purchases", "supabase:public.plus_buyers"],
+        "hosts": ["androidpublisher.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com", "accounts.google.com"],
         "in": ["supabase/functions/plus-check"]
       }
     },
     {
       "id": "apple-app-store-purchase",
-      "what": "Buying MettleUp Plus through the Apple App Store (Apple handles the payment)",
+      "what": "Buying MettleUp Plus through the Apple App Store (Apple handles the payment). A random code that stands for the MettleUp account goes to the store with the purchase",
       "from": "member app",
       "to": "Apple App Store (StoreKit)",
       "platform": "iPhone",
@@ -1957,9 +1957,9 @@
     },
     {
       "id": "plus-purchases-apple",
-      "what": "Checking a MettleUp Plus purchase made on iPhone: our server checks Apple's signed purchase record and keeps the answer (which plan, until when, refunded or not, test or real, and the MettleUp account that first checked it); once the owner adds Apple's server key it also asks Apple again",
+      "what": "Checking a MettleUp Plus purchase made on iPhone: our server checks Apple's signed purchase record and keeps the answer (which plan, until when, refunded or not, test or real, and the MettleUp account that bought it or first checked it), and the random code that stands for the account at the stores; once the owner adds Apple's server key it also asks Apple again",
       "from": "member app and Apple's server notices, then the MettleUp server (Edge Function plus-check)",
-      "to": "App Store Server API (the purchase id only), and the MettleUp server (Supabase: plus_purchases)",
+      "to": "App Store Server API (the purchase id only), and the MettleUp server (Supabase: plus_purchases, plus_buyers)",
       "platform": "iPhone, server",
       "who_sees": "MettleUp server and Apple; nobody in a gym, and not the member app directly",
       "why": "MettleUp Plus",
@@ -1972,7 +1972,7 @@
       "notice_section_hi": "hi-collect/A, hi-others, hi-keep",
       "source_link": "supabase/functions/plus-check/index.ts",
       "code": {
-        "tables": ["supabase:public.plus_purchases"],
+        "tables": ["supabase:public.plus_purchases", "supabase:public.plus_buyers"],
         "hosts": ["api.storekit.itunes.apple.com", "api.storekit-sandbox.itunes.apple.com"],
         "in": ["supabase/functions/plus-check"]
       }

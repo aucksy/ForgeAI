@@ -297,9 +297,9 @@ describe('the ask', () => {
 describe('the delete question', () => {
   it('still works: deleting the account: the same words without the gift, one more sentence with it', async () => {
     const { ACCOUNT_WORDS, deleteAccountBody } = await import('@/cloud/accountWords');
-    expect(deleteAccountBody(false)).toBe(ACCOUNT_WORDS.deleteBody);
-    expect(deleteAccountBody(false, true)).toBe(`${ACCOUNT_WORDS.deleteBody} You also lose MettleUp Plus for life.`);
-    expect(deleteAccountBody(true, true).endsWith('You also lose MettleUp Plus for life.')).toBe(true);
+    expect(deleteAccountBody(null)).toBe(ACCOUNT_WORDS.deleteBody);
+    expect(deleteAccountBody(null, true)).toBe(`${ACCOUNT_WORDS.deleteBody} You also lose MettleUp Plus for life.`);
+    expect(deleteAccountBody('apple', true).endsWith('You also lose MettleUp Plus for life.')).toBe(true);
     expect(store.deleteTakesLife()).toBe(false);
     store.noteLifeAnswer({ state: 'given', givenOn: '2026-12-28', show: true }, 'me');
     expect(store.deleteTakesLife()).toBe(true);
