@@ -63,14 +63,14 @@
    "sleeve": 0.2,
    "shaft_r": 0.016,
    "plates": [
-    0.225
+    0.15
    ],
    "plate_t": 0.045
   }
  },
  "camera": {
-  "yaw": 115,
-  "pitch": 12,
+  "yaw": 135,
+  "pitch": 18,
   "lens": 50,
   "fill": 0.9,
   "res": 768,
