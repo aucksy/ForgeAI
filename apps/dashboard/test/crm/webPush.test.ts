@@ -87,6 +87,14 @@ describe('alerts with the admin app closed: the words and checks', () => {
     expect(showAlertsOffer({ ...offer, support: 'iphone-install' })).toBe(false);
   });
 
+  it('F658: how often the gym hears that a member stopped coming; an older gym server says nothing, so no choice shows', () => {
+    const row = { ok: true, mode: 'daily', minute: 660, weekday: 1, canEdit: true };
+    expect(alertSettingsFrom({ ...row, stopped: 'weekly' })?.stopped).toBe('weekly');
+    expect(alertSettingsFrom({ ...row, stopped: 'off' })?.stopped).toBe('off');
+    expect(alertSettingsFrom(row)).toEqual({ mode: 'daily', minute: 660, weekday: 1, canEdit: true });
+    expect(alertSettingsFrom({ ...row, stopped: 'hourly' })).toEqual({ mode: 'daily', minute: 660, weekday: 1, canEdit: true });
+  });
+
   it('fresh eyes: what comes at once, in plain words; the desk is never told complaints come to it', () => {
     for (const w of [PUSH_WORDS.urgentOwner, PUSH_WORDS.urgentStaff]) {
       expect(w).not.toMatch(/check-in numbers|3 days or less/i);

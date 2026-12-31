@@ -69,7 +69,7 @@ goes from the phone only at sign-out, at a sign-in with another account, at "Era
 with the account brings it back at once. "Could not tell who is signed in" (offline, expired sign-in) never removes it.
 
 **D9. Order (MAIN 4).** `memberAccess`: off, staff, gym, bought, gift, trial, free. The gift is asked for and kept also while a gym plan is
-on.
+on. CHANGED 30 Dec 2026 (plus-gift-two-pools D15): a member with a running gym plan gets no offer and no new gift until the plan ends.
 
 **D10. When the phone asks.** `followPlusLife(reason)` in `planSync.ts`. The first row that fits wins:
 | State or reason | Asks |
@@ -322,7 +322,7 @@ notify pgrst, 'reload schema';
 | Member, 4th workout, places left | The finish page, then the celebration, once | "What you get", "Done" |
 | Member, 4th workout, no internet | The finish page. The celebration at the next start with internet | The same |
 | Member who already has 4 workouts at the update | The celebration at the first start with the new version | The same |
-| Member with gym Plus or staff | The same line and celebration, plus "It stays yours when your gym plan ends." | The same |
+| Member with gym Plus or staff | Nothing about the offer while it runs (changed 30 Dec 2026, plus-gift-two-pools D15) | The gift can come when it ends |
 | Gift member later | PLUS pill, "MettleUp Plus, free for life" in Settings and on the Plan page, no count-down | Use every feature |
 | Member 201 who saw the promise line | One time, on the finish page: "All 200 places for MettleUp Plus for life are taken." | - |
 | Member 201 who never saw it | Nothing about the offer. The free month goes on | - |

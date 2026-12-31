@@ -88,7 +88,7 @@ test('R-1364 after 10 closed days the lists name only the member who really stop
   const calm = await colourOf('ravi', 'Ravi Kumar', 'Training');
   expect(await colourOf('pooja', 'Pooja Verma', 'Training')).toBe(calm);
   expect(await colourOf('meena', 'Meena Joshi', 'Not back yet')).toBe(calm);
-  expect(await colourOf('kavita', 'Kavita Singh', 'Gone quiet')).not.toBe(calm);
+  expect(await colourOf('kavita', 'Kavita Singh', 'Away for weeks')).not.toBe(calm);
 
   // Kavita left the gym: the empty list does not say that everybody comes as usual, because nobody knows that yet.
   put(server, 'member', { ...asha, id: 'kavita', fullName: 'Kavita Singh', phone: '+919829011004', joinedOn: day(-200), requestId: null, archived: true });

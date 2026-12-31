@@ -12,6 +12,7 @@ import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 import { expectFitsPhone, sheet } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -179,6 +180,7 @@ test.describe('the sales demo, as the owner', () => {
     const markOnToday = await mark();
     // Each tile on its own: the whole page's text runs one tile's last figure into the next one's number.
     const tileText = async (label) => ((await main.getByRole('button').filter({ hasText: label }).first().textContent()) ?? '').trim();
+    await openTodayRow(page, 'numbers');
     const active = (await tileText('Active members')).match(/^([\d,]+)Active members/)?.[1];
     const monthMoney = (await tileText('collection')).match(/This month (₹[\d,]+)$/)?.[1];
     expect(monthMoney, "Today shows this month's money").toBeTruthy();

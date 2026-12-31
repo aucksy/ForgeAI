@@ -2,14 +2,14 @@
  * R-1000 (A-63, 12 Dec 2026): the owner's "Set up your gym" choices, kept with the gym on its server (supabase 0155) so
  * a second browser or a new laptop shows the same ticks. This browser keeps a copy (it works offline and in the demo).
  * PURE. The merge follows the server's rules exactly (owner_save_setup_state):
- *  - hand ticks only add (brand, staff, timings, poster: the steps the app cannot see by itself);
+ *  - hand ticks only add (brand, staff, timings, poster: the steps the app cannot see by itself; location: skipped, 0235);
  *  - "link shared" only turns on;
  *  - "move this list down" (hidden) and "Not now" for the web page each keep the newer change, by their own time;
  *    a field this browser never changed has time 0 and never beats a set one (a fresh phone undoes nothing).
  */
 import type { StepKey } from './getStarted';
 
-export const HAND_TICKS: readonly StepKey[] = ['brand', 'staff', 'timings', 'poster'];
+export const HAND_TICKS: readonly StepKey[] = ['brand', 'location', 'staff', 'timings', 'poster'];
 
 export interface SetupState {
   ticked: StepKey[];

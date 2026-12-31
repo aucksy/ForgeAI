@@ -31,7 +31,7 @@ export const ALL_HELP_ARTICLES = [
       // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
       '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Each request says if it is a pause or a renewal, and who asks. Approve adds renewal fees to dues, paid at the desk. ' +
       'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
-      'Cards show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". ' +
+      '"Stopped coming" lists members who stay away. Tap a closed row, like "Fees to collect", to open it. ' +
       'X removes a "Latest from your members" line. ' +
       '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
@@ -55,7 +55,7 @@ export const ALL_HELP_ARTICLES = [
     id: 'member-on-a-freeze',
     who: 'owner',
     title: 'A member on a freeze, and a pause on a day with no plan',
-    text: 'A pause that starts on a day with no plan cannot be approved. A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
+    text: 'A pause that starts on a day with no plan cannot be approved. A member on a freeze is not in the "Stopped coming" list until the freeze ends.',
   },
   {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.
@@ -68,15 +68,15 @@ export const ALL_HELP_ARTICLES = [
       'While steps are left, it is under Today in the menu, with a green ring that fills (on a phone, on More). ' +
       'The step for joining online holds your join link, poster and how people pay. ' +
       'To move it down the menu, tap "Move this page to the bottom of the menu". When every step is done, it moves to "Your gym" at the bottom.',
-    // R-950: the phone step (/setup/phone).
-    screens: ['apps/dashboard/src/crm/ui/screens/SetupGym.tsx', 'apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx', 'apps/dashboard/src/crm/ui/screens/GymPhoneStep.tsx'],
+    // R-950: the phone step (/setup/phone). R-1424: the location step (/setup/location) is told in check-in-by-location.
+    screens: ['apps/dashboard/src/crm/ui/screens/LocationStep.tsx', 'apps/dashboard/src/crm/ui/screens/SetupGym.tsx', 'apps/dashboard/src/crm/ui/screens/OnlineJourney.tsx', 'apps/dashboard/src/crm/ui/screens/GymPhoneStep.tsx'],
   },
   {
     id: 'needs-you-alerts',
     who: 'owner',
     title: 'See what is waiting for you (Needs you)',
     text:
-      'In the admin app, the Today menu item shows a red number when something waits for you: plan pause or renew requests from the app, requests to join online, check-in numbers to confirm, and new shop orders. Member questions have their own Questions menu item with its own number. ' +
+      'In the admin app, Today in the menu shows a red number when something waits for you: people who want to join or ask to be added, plan pause or renew requests, and new shop orders. Questions in the menu has its own number. ' +
       // R-1180 (F478, join-answer-fixes 3.6): a line opens its one request. The alert words moved to the next article.
       'At the top of Today, the "Needs you" card lists what waits. A tap on a line opens that person\'s request. If several people wait, it shows their list. ' +
       'For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. ' +
@@ -89,11 +89,22 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Alerts when someone joins',
     text:
-      'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on the "Needs you" card at the top of Today and allow notifications. ' +
+      'To get a sound and a pop-up when something new arrives, tap "Turn on alerts" on the "Needs you" card at the top of Today and allow notifications. ' +
       'Alerts also come when the admin app is closed. ' +
       'When someone joins your gym in the MettleUp app, you get one alert, even if you chose "Once a day". If their phone number is on your member list, it comes within about 2 minutes. ' +
       'If it is not, the alert waits about 5 minutes, because they may still send you a request. Then you get only the alert for that request. ' +
       'If many people join in one hour, the alerts come together every 10 minutes.',
+  },
+  {
+    // F658 (supabase 0230): ships with the panel deploy, right before 0230.
+    id: 'alerts-stopped-coming',
+    who: 'owner',
+    title: 'Members who stopped coming (alert)',
+    text:
+      'When one more member stops coming, you get one alert between 10 am and 12 noon. It says how many members, never a name. ' +
+      'Tap it to see who, then tap "Message". ' +
+      'To change how often it comes, open Settings. Under "Members who stopped coming", pick every day, once a week or never. ' +
+      'If your gym has few check-ins that week, or began check-ins less than 2 weeks ago, the alert waits.',
   },
   {
     // R-1200: the open page is quiet too after this tap. R-1315: the first sentence.
@@ -113,7 +124,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'The bell at the top right lists what waits for you. Its number counts messages, questions and requests nobody handled, and unseen news. ' +
       'A message or request stays until someone handles it. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
-      'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page and on Today. ' +
+      'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page. ' +
       '"History" keeps the last 7 days. A dot at "What\'s new" means an update. Each person has their own list.',
   },
   {
@@ -226,9 +237,9 @@ export const ALL_HELP_ARTICLES = [
     text:
       'A member who saves a workout at your gym is checked in automatically. At the first workout, the newest app asks for location. ' +
       'The Gym tab then has no check-in button. If the app does not find them, it offers a QR poster scan after the workout. ' +
-      'Set your spot once: stand inside your gym with your phone. In Settings, under "Check-in by location", tap "Use this spot", then "Yes, save". ' +
+      'Stand inside your gym with your phone. In Settings, under "Check-in by location" (or in "Set up your gym"), tap "Use this spot", then "Yes, save". ' +
       'The visit shows after the save, with a "Location" tag. An offer shows days by location only. ' +
-      'A home next door can count as a visit: tap "Undo". ' +
+      'A home next door can count: tap "Undo". ' +
       'A new spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
     onlyWhen: 'LOCATION_APP_OUT',
   },
@@ -243,7 +254,7 @@ export const ALL_HELP_ARTICLES = [
       'A member scans it. A phone without the app shows how to get it. The app finds them by the number in Members. ' +
       'App check-ins show in the register with an "App" tag. Two scans a day count once. ' +
       // R-1364.
-      'The "Losing the habit" tab lists members who stopped coming. Days when nobody came, 3 or more in a row, usually do not count.',
+      'The "Stopped coming" tab lists members who stay away. Days when nobody came, 3 or more in a row, usually do not count.',
     screens: ['apps/dashboard/src/crm/ui/screens/Attendance.tsx', 'apps/dashboard/src/crm/shop/CheckInQrScreen.tsx'],
   },
   {
@@ -301,7 +312,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Open "Messages & offers" (on a phone, under More). Only the owner can send. ' +
       '2. Under "Pick a message", choose a message and change the words if you want. ' +
       '3. Under "Who gets it", pick the group. ' +
-      '4. To send in the app, tap "Send in the app", then "Yes, send". You can also pick a day and time. ' +
+      '4. To send in the app, tap "Send in the app", then "Yes, send". You can pick a day and time. ' +
       '5. For members without the app, tap "WhatsApp one by one". Your WhatsApp opens with the words typed in. ' +
       '"Sent in the app" shows sent and planned messages, with a WhatsApp button until 7 days after they go out. Automatic reminders are under Reminders. App limits: 10 messages a day; offers and events 1 a day, 3 a week.',
     screens: ['apps/dashboard/src/crm/ui/screens/Messages.tsx'],
@@ -412,7 +423,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Free MettleUp Plus for your members, and when it ends',
     text:
       'While their plan is active, your members get every paid feature of the MettleUp app free: the watch app, older charts, suggested weights, calculators, and more than 4 routines and 7 own exercises. ' +
-      'To choose what happens when a plan ends: open Settings, then "Member app". Under "Free MettleUp Plus for your members", tick or untick "Lock the paid features when a member’s plan ends" and tap "Save". ' +
+      'To choose what happens when it ends, open Settings, then "Member app". Under "Free MettleUp Plus for your members", tick or untick "Lock the paid features when a member’s plan ends" and tap "Save". ' +
       'Ticked (the start setting): the features stay 7 more days, then lock until the member renews. Unticked: they stay. ' +
       'Members never lose their workouts or history. On iPhone, every feature stays open. Only the owner sees and changes this.',
     screens: ['apps/dashboard/src/crm/ui/screens/PlusLock.tsx'],
@@ -466,7 +477,7 @@ export const ALL_HELP_ARTICLES = [
       '"Open page" shows their hours and members with classes left. "Edit page" adds a photo, what they teach and their hours. ' +
       'To book: under "Personal training this week", pick the day, tap "Free" next to the time, pick the member and tap "Book". ' +
       'A member needs classes left, and the time must be free. Outside working hours, tap "Book anyway". ' +
-      'Tap a booking to cancel it. Booking does not use a class. ' +
+      'Tap a booking to cancel it. A booking uses no class. ' +
       'After you book or cancel, a message for the member opens. Tap "Send on WhatsApp", or "Done". Nothing is sent by itself.',
     screens: ['apps/dashboard/src/crm/ui/screens/Trainers.tsx'],
   },
@@ -534,8 +545,8 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See a member\'s workout progress on their page',
     text:
-      'Open Members and tap a member. The "Progress" card shows, for the owner and the member\'s own trainer: ' +
-      'their workouts each week, a line of the strength score of each main exercise with its best set, and their recent workouts. The card also explains how the score is worked out. ' +
+      'Open Members and tap a member. The "Progress" card shows the owner and the member\'s own trainer: ' +
+      'their workouts each week, a line of the strength score of each main exercise with its best set, and their recent workouts. The card explains the score. ' +
       'It shows only while the member has "Share my workouts with my trainers" switched on in their app. Body weight, photos and notes are never shared. ' +
       'A line like "No new best in 6 weeks" is only for staff: it suggests a good time to offer personal training. ' +
       'For every workout, use "Full workout history" on the same page.',
@@ -700,8 +711,8 @@ export const ALL_HELP_ARTICLES = [
       '3. Switch off "Additional benefits" if you do not want them. ' +
       '4. Tap "Join and verify with WhatsApp", send the message, then come back. Already verified? Tap the join button. ' +
       'If the app shows "Which gym do you train at?", tap "Scan the QR code at your gym" or "Type a gym code". ' +
-      'If you leave before verifying, tap "Verify with WhatsApp" on your gym\'s card in the Gym tab. ' +
-      'If your gym does not use MettleUp yet, tap "Recommend MettleUp to my gym".',
+      'Left before verifying? Tap "Verify with WhatsApp" in the Gym tab. ' +
+      'Is your gym not on MettleUp yet? Tap "Recommend MettleUp to my gym".',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',
       'apps/mobile/src/app/j/[code].tsx',
@@ -811,7 +822,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Tap "Learn more" to read what changed. "Terms" and "Privacy notice" open them in full. ' +
       '2. In a gym, choose your "Optional features". You stay in your gym even if you switch them off. ' +
       '3. Tick "I\'m 18 or older and agree to the Terms and Privacy notice" and tap "Continue". ' +
-      'If you go back without agreeing, you can still use the app, and it asks again the next time you open it. ' +
+      'If you go back without agreeing, the app still works, and it asks again next time. ' +
       'Until you agree, the optional features are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.',
     screens: ['apps/mobile/src/app/terms-changed.tsx'],
   },
@@ -848,13 +859,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Log a workout and see your previous numbers',
     text:
-      '1. Open the Workout tab. Tap the body parts you want to train, tap "Next", and then tap your exercises. You can also tap "Start" on a routine (a saved list of exercises), or tap "Empty workout". ' +
+      '1. Open the Workout tab. Tap the body parts you want to train, tap "Next", and then tap your exercises. Or tap "Start" on a routine (a saved list of exercises), or "Empty workout". ' +
       '2. Tap "Add exercise" to add more exercises. ' +
       '3. Type the weight and reps for each set, then tap the tick. ' +
-      '4. When you are done, tap "Finish workout". If your workout did not start from a routine, tap "Save as routine and finish" to save the workout and save its exercises as a routine, or tap "Just finish" to save only the workout. ' +
+      '4. When you are done, tap "Finish workout". If you did not start from a routine, tap "Save as routine and finish" to keep its exercises as a routine too, or "Just finish". ' +
       // R-1088: the F438 steps took this past the 120-word cap; the exercise History tip and the "Previous numbers"
       // setting moved out, as both are already in "exercises-and-your-own" and "more-workout-choices".
-      'The PREVIOUS column shows what you did the previous time for each set.',
+      'The PREVIOUS column shows what you did the time before.',
     screens: [
       'apps/mobile/src/app/(tabs)/workout.tsx',
       'apps/mobile/src/app/session/active.tsx',
@@ -870,7 +881,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Each exercise has a box above its sets with your previous total (weight times reps) and your target for this workout. ' +
       'A bar shows what you have done, for example "410 kg done · 355 kg to go". ' +
-      'When you finish every set and beat or match your previous total, it turns green and shows both totals: "Done 840 kg · Previous 720 kg". ' +
+      'When you finish every set and beat or match your previous total, it turns green: "Done 840 kg · Previous 720 kg". ' +
       'When the weight goes up, the target asks for fewer reps, so it can be lower than your previous total. ' +
       'After 6 weeks or more off, the box is hidden for the first workout back. ' +
       'For body-weight moves like push-ups it counts reps instead of kilos. ' +
@@ -945,8 +956,8 @@ export const ALL_HELP_ARTICLES = [
       '"Charts" shows your last 7 days, sets for each muscle group, and your main exercises. ' +
       '"Records" lists your best weights and reps, newest first. ' +
       '"Body" holds body weight, measurements and progress photos. ' +
-      'Under "Reports", open your monthly report or year in review. The arrows step to another month, and the share button makes a picture of it. ' +
-      'Badges: on the Profile tab, tap "Badges" to see the ones you earned and how to earn the rest.',
+      'Under "Reports", open your monthly report or year in review. The arrows change the month, and the share button makes a picture. ' +
+      'On the Profile tab, "Badges" shows the ones you earned and how to earn the rest.',
     screens: [
       'apps/mobile/src/app/(tabs)/progress.tsx',
       'apps/mobile/src/app/stats.tsx',
@@ -1079,12 +1090,12 @@ export const ALL_HELP_ARTICLES = [
       'Open Profile, Settings, then "Phone and watch". ' +
       '"Your watch": tap "Install on watch", and "Open MettleUp on my watch" for each workout. ' +
       'On the watch, tap a number, turn the crown, then tap "Done". ' +
-      'While you rest, it can show your heart rate. ' +
-      'No "Skip" button? Tap the bottom line instead. ' +
-      'Newer versions show steps too, and with no workout open, one button turns rest alerts, heart rate or steps on. ' +
-      '"Widgets": tap "Add Next workout" or "Add This week". ' +
+      'While you rest, it can show your heart rate and steps. Missing? Newer versions have "Turn on". ' +
+      'No "Skip" button? Tap the bottom line. ' +
+      'Outside a workout, one button turns rest alerts, heart rate or steps on. ' +
+      '"Widgets": "Add Next workout" or "Add This week". ' +
       'Gym members: "Add Gym right now" shows how busy it is. ' +
-      '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
+      '"Health apps": Health Connect gets your workouts and gives weight or steps. ' +
       '"Sleep and workouts" shows your sleep after a lighter workout. ' +
       'Not every phone has every row.',
     screens: [
@@ -1117,8 +1128,8 @@ export const ALL_HELP_ARTICLES = [
     title: 'Back up and restore your workouts',
     text:
       'When you sign in, MettleUp backs up your workouts, routines and body weight automatically. ' +
-      'On a new phone, sign in with the same account, and your workouts come back. ' +
-      'If you are signed out, open Profile, tap Settings, then "Backup and restore". Sign in again with the same account using "Continue with Google", or "Continue with Apple" on iPhone. Older phone-number accounts sign in with that number. ' +
+      'On a new phone, sign in with the same account, and they come back. ' +
+      'If you are signed out, open Profile, tap Settings, then "Backup and restore". Then tap "Continue with Google", or "Continue with Apple" on iPhone. Older phone-number accounts sign in with that number. ' +
       '"Download my data" saves one file with everything. ' +
       '"Restore from a backup": tap "Choose backup file", then "Replace everything on this phone" or "Add to what\'s here". ' +
       'For an old Google Drive backup on Android, tap "Bring back a Google Drive backup", then "Find my Drive backup".',
@@ -1190,9 +1201,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'On iPhone, everything is open: no "Plan" page. On Android phones: Profile, Settings, "Plan". ' +
       'Basic: workouts, history, 4 routines and 7 exercises of your own, rest timer, backup, export, 3 months of charts. Gym or trainer routines never count. ' +
-      'MettleUp Plus adds the watch app, older charts, suggested weight and reps, 1-rep max and plate calculators, unlimited routines and exercises. ' +
-      'New members get it free for 30 days. If you see the free-for-life offer, finish 4 workouts in the app to get it. Imported or typed-in ones do not count. ' +
-      'Members of a MettleUp gym, owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
+      'Plus adds the watch app, older charts, suggested weight and reps, 1-rep max and plate calculators, unlimited routines and exercises. ' +
+      'Your first 30 days are free. If you see the free-for-life offer, finish 4 workouts in the app to get it. Imported or typed-in ones never count. ' +
+      'MettleUp gyms give members, owners and desk staff Plus; they can get the offer when that ends. ' +
+      'Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
       'Your workouts never lock.',
     screens: ['apps/mobile/src/app/plus.tsx', 'apps/mobile/src/app/plus-for-life.tsx'],
   },
@@ -1207,7 +1219,7 @@ export const ALL_HELP_ARTICLES = [
       'To hide the round button, turn off "Show the feedback button on every screen" there. ' +
       'Admin app: tap More, then "Help and feedback". ' +
       'A question may get an answer at once. ' +
-      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked or changed something. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
+      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked or changed something. In an emergency, MettleUp can open them itself for up to one hour, only to read them. The bell tells you at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {

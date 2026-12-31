@@ -12,6 +12,7 @@ import { extname } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import { DESK, NOW, OWNER, PHONE, SIGN_IN_CODE, fixClock, installAlertInbox, open, openApp, see, settle, sheet, signIn, typeSignIn, wait } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -450,6 +451,7 @@ test('R-1188 the question: one person, two people, the bell, and a Yes that open
   // The bell has the same question, with its own verb.
   await wait(second, 61_000);
   // The bell keeps the list that it had when it opened: the alert must be on the page first.
+  await openTodayRow(second, 'latest');
   await see(second.getByText(`Someone asks for a new PIN for ${OWNER.name}. Is it really`, { exact: false }));
   await second.getByTestId('bell-button').and(second.getByRole('button', { name: /^Notifications/ })).click();
   await see(second.getByText(`Someone asks for a new PIN for ${OWNER.name}. Is it really`, { exact: false }));

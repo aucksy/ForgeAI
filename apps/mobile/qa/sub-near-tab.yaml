@@ -23,6 +23,7 @@ appId: com.mettleup.app
       true: ${ROW == 'yes'}
     commands:
       # in-view: the row directly above the one that the scroll above brought whole on the screen
+      # no-shop: the gym of this test sells nothing, so its tab opens on "My gym" ("Message your gym" was found above)
       - assertVisible: "^Check in(, Scan the gym.*)?$"
       # in-view: the same row
       - assertVisible:

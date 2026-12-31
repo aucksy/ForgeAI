@@ -858,16 +858,16 @@ test('R-1390: the list of gyms with a trial or a paid plan that ended says both'
 
 test('R-1405: the card "Plus for life" says the places, the state and the question', () => {
   const at = (taken, on = true) => plusLifeWords({ places: 200, taken, on, changedAt: null });
-  assert.equal(at(0).places, '0 of 200 places given. 200 left.');
-  assert.equal(at(1).places, '1 of 200 places given. 199 left.');
-  assert.equal(at(37).places, '37 of 200 places given. 163 left.');
-  assert.equal(at(200).places, '200 of 200 places given. 0 left.');
+  assert.deepEqual(at(0).lines, ['0 of 200 places given. 200 left.']);
+  assert.deepEqual(at(1).lines, ['1 of 200 places given. 199 left.']);
+  assert.deepEqual(at(37).lines, ['37 of 200 places given. 163 left.']);
+  assert.deepEqual(at(200).lines, ['200 of 200 places given. 0 left.']);
   assert.deepEqual(at(37), {
-    places: '37 of 200 places given. 163 left.', state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
+    lines: ['37 of 200 places given. 163 left.'], limit: null, state: 'The offer is on.', button: 'Stop the offer', no: 'Keep it on',
     question: 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.',
   });
   assert.deepEqual(at(0, false), {
-    places: '0 of 200 places given. 200 left.', state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
+    lines: ['0 of 200 places given. 200 left.'], limit: null, state: 'The offer is off.', button: 'Start the offer', no: 'Not now',
     question: 'Start the offer? The next members with 4 workouts get MettleUp Plus for life, until 200 places are given.',
   });
   for (const bad of [null, undefined, {}, { places: 200, taken: 3 }]) assert.equal(plusLifeWords(bad), null);
@@ -877,4 +877,32 @@ test('R-1405: the card "Plus for life" says the places, the state and the questi
   for (const words of ['Saving...', 'Not saved. Try again.', 'HQ could not read this. Try again.', 'Try again']) assert.ok(page.includes(`'${words}'`), words);
   // After "Gym server storage", and still works: that card.
   assert.match(page, /'Gym server storage'[\s\S]*?roomSystemLines\(d\.room\)[^\n]*\n\s*plusLifeCard\(d\.plusLife\),/);
+});
+
+test('R-1409: the card says both phone types, the paused gifts and the limit', () => {
+  const pool = (phone, given, asleep, most = 400) => ({ phone, places: 200, given, most, asleep, inUse: given - asleep, free: Math.max(0, Math.min(200 - given + asleep, (most ?? 1e9) - given)) });
+  const words = (a, b, on = false) => {
+    const w = plusLifeWords({ places: 400, taken: a.inUse + b.inUse, on, changedAt: null, pools: [a, b] });
+    assert.match(w.lines.at(-1), /: Android\u00a0[^ ]+, iPhone\u00a0[^ ]+\.$/, 'one phone type stays on one line');
+    return { ...w, lines: w.lines.map((l) => l.replaceAll('\u00a0', ' ')) };
+  };
+  const w = words(pool('android', 49, 12), pool('iphone', 3, 0));
+  assert.deepEqual(w.lines, [
+    'Android: 37 of 200 places in use, 163 free.',
+    'iPhone: 3 of 200 places in use, 197 free.',
+    '12 gifts are paused, because these members now have a gym plan. Their places are free for others.',
+    'Gifts given in all: Android 49 of 400, iPhone 3 of 400.',
+  ]);
+  assert.equal(w.question, 'Start the offer? Members who finish 4 workouts get MettleUp Plus for life. People with a gym plan or pass, and gym staff, cannot get it until that ends: they have Plus from the gym. Free places now: 163 on Android, 197 on iPhone.');
+  assert.equal(words(pool('android', 1, 0), pool('iphone', 0, 0), true).question, 'Stop the offer? No new member gets MettleUp Plus for life. The members who have it keep it.');
+  assert.deepEqual(words(pool('android', 1, 1), pool('iphone', 0, 0)).lines, [
+    'Android: 0 of 200 places in use, 200 free.', 'iPhone: 0 of 200 places in use, 200 free.',
+    '1 gift is paused, because this member now has a gym plan. The place is free for others.',
+    'Gifts given in all: Android 1 of 400, iPhone 0 of 400.',
+  ]);
+  assert.equal(words(pool('android', 5, 0), pool('iphone', 0, 0)).lines.length, 3, 'no line when no gift is paused');
+  assert.equal(words(pool('android', 5, 0, null), pool('iphone', 0, 0, null)).lines[2], 'Gifts given in all: Android 5, iPhone 0.');
+  assert.deepEqual([w.limit.least, w.limit.now], [200, 400]);
+  assert.equal(words(pool('android', 250, 100), pool('iphone', 3, 0)).limit.least, 250);
+  assert.equal(actionWords('plus_life_limit'), 'Changed the limit of the offer “Plus for life”');
 });

@@ -20,7 +20,7 @@ import { Text, View } from 'react-native';
 
 import { accountOffered } from '@/cloud/accountGate';
 import { onSignInMark } from '@/cloud/accountMeta';
-import { ACCOUNT_WORDS, copyStatusLine, deleteAccountBody, signInAgainWords, storedWay } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, copyStatusLine, deleteAccountBody, runningPlanStore, signInAgainWords, storedWay } from '@/cloud/accountWords';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { PhoneBackup } from '@/components/settings/PhoneBackup';
 import { Under18Status, useUnder18State } from '@/components/settings/Under18Status';
@@ -30,8 +30,8 @@ import { clockTime, tinyDateWithYear, toISO } from '@/lib/date';
 import { success, warn } from '@/lib/haptics';
 import { onIphone } from '@/lib/onIphone';
 import { usePhoneSignInShown } from '@/onboarding/phoneSignInApi';
-import { iphonePaymentsLiveHere } from '@/plan/memberPlan';
 import { deleteTakesLife, useMemberPlan } from '@/plan/memberPlanStore';
+import { buyingLiveHere } from '@/plan/playBilling';
 import { useGymShop } from '@/shop/gymStore';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { useTermsAgreement } from '@/shop/useTermsAgreement';
@@ -105,10 +105,10 @@ export function AccountCard() {
     await useAccount.getState().signOut();
   };
   const remove = async (): Promise<void> => {
-    // R-899 (Apple 5.1.1(v)): with an Apple monthly or yearly plan on this iPhone, say that deleting does not stop it.
-    const bought = useMemberPlan.getState().bought;
-    const appleSubscription = onIphone() && iphonePaymentsLiveHere() && bought != null && bought.option !== 'lifetime';
-    if (!(await askConfirm({ title: ACCOUNT_WORDS.deleteTitle, body: deleteAccountBody(appleSubscription, deleteTakesLife()), confirmLabel: ACCOUNT_WORDS.deleteConfirm, destructive: true }))) return;
+    // R-899 (Apple 5.1.1(v)), R-870: with a monthly or yearly plan, say that deleting does not stop it, in the words of the
+    // store that sold it.
+    const store = runningPlanStore(useMemberPlan.getState().bought, buyingLiveHere());
+    if (!(await askConfirm({ title: ACCOUNT_WORDS.deleteTitle, body: deleteAccountBody(store, deleteTakesLife()), confirmLabel: ACCOUNT_WORDS.deleteConfirm, destructive: true }))) return;
     await useAccount.getState().deleteAccount();
   };
 

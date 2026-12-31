@@ -1014,6 +1014,24 @@
       }
     },
     {
+      "id": "stopped-coming-told",
+      "what": "Which members were in the gym's \"Stopped coming\" alert, and on which day: the id of the member's record and a date. No name, no phone number, no visit",
+      "from": "gym server (made each morning from the gym's own check-ins)",
+      "to": "gym server (gym_stopped_told, gym_stopped_runs)",
+      "platform": "server",
+      "who_sees": "the gym's staff (who is new on the list, for 7 days)",
+      "why": "the gym hears one time about a member who stopped coming, not each morning",
+      "keep_for": "as long as the gym keeps the member's record",
+      "how_deleted": "each night, when the member's record is deleted; HQ gym delete",
+      "switch": "Settings, Alerts: \"Members who stopped coming\", Never",
+      "live_or_test": "not deployed",
+      "under18": "keep",
+      "notice_section_en": "collect/E",
+      "notice_section_hi": "hi-collect/E",
+      "source_link": "supabase/migrations/0230_stopped_coming_alert.sql",
+      "code": { "tables": ["supabase:public.gym_stopped_told", "supabase:public.gym_stopped_runs"] }
+    },
+    {
       "id": "desk-message-marks",
       "what": "Who at the desk opened WhatsApp for which member, with which ready message, and when. No phone number, no words of the message, no amount",
       "from": "admin app",
@@ -1881,7 +1899,7 @@
     },
     {
       "id": "google-play-billing",
-      "what": "Buying MettleUp Plus through Google Play (Google handles the payment)",
+      "what": "Buying MettleUp Plus through Google Play (Google handles the payment). A random code that stands for the MettleUp account goes to the store with the purchase",
       "from": "member app",
       "to": "Google Play Billing",
       "platform": "Android",
@@ -1899,9 +1917,9 @@
     },
     {
       "id": "plus-purchases",
-      "what": "Checking a MettleUp Plus purchase with Google Play and keeping the answer on our server (the purchase token, which plan, until when, refunded or not, and the MettleUp account that first checked it)",
+      "what": "Checking a MettleUp Plus purchase with Google Play and keeping the answer on our server (the purchase token, which plan, until when, refunded or not, and the MettleUp account that bought it or first checked it), and the random code that stands for the account at the stores",
       "from": "member app, then the MettleUp server (Edge Function plus-check)",
-      "to": "Google Play Developer API (the purchase token only), and the MettleUp server (Supabase: plus_purchases)",
+      "to": "Google Play Developer API (the purchase token only), and the MettleUp server (Supabase: plus_purchases, plus_buyers)",
       "platform": "Android, server",
       "who_sees": "MettleUp server and Google; nobody in a gym, and not the member app directly",
       "why": "MettleUp Plus",
@@ -1914,14 +1932,14 @@
       "notice_section_hi": "hi-collect/A, hi-others, hi-keep",
       "source_link": "supabase/functions/plus-check/index.ts",
       "code": {
-        "tables": ["supabase:public.plus_purchases"],
-        "hosts": ["androidpublisher.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com"],
+        "tables": ["supabase:public.plus_purchases", "supabase:public.plus_buyers"],
+        "hosts": ["androidpublisher.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com", "accounts.google.com"],
         "in": ["supabase/functions/plus-check"]
       }
     },
     {
       "id": "apple-app-store-purchase",
-      "what": "Buying MettleUp Plus through the Apple App Store (Apple handles the payment)",
+      "what": "Buying MettleUp Plus through the Apple App Store (Apple handles the payment). A random code that stands for the MettleUp account goes to the store with the purchase",
       "from": "member app",
       "to": "Apple App Store (StoreKit)",
       "platform": "iPhone",
@@ -1939,9 +1957,9 @@
     },
     {
       "id": "plus-purchases-apple",
-      "what": "Checking a MettleUp Plus purchase made on iPhone: our server checks Apple's signed purchase record and keeps the answer (which plan, until when, refunded or not, test or real, and the MettleUp account that first checked it); once the owner adds Apple's server key it also asks Apple again",
+      "what": "Checking a MettleUp Plus purchase made on iPhone: our server checks Apple's signed purchase record and keeps the answer (which plan, until when, refunded or not, test or real, and the MettleUp account that bought it or first checked it), and the random code that stands for the account at the stores; once the owner adds Apple's server key it also asks Apple again",
       "from": "member app and Apple's server notices, then the MettleUp server (Edge Function plus-check)",
-      "to": "App Store Server API (the purchase id only), and the MettleUp server (Supabase: plus_purchases)",
+      "to": "App Store Server API (the purchase id only), and the MettleUp server (Supabase: plus_purchases, plus_buyers)",
       "platform": "iPhone, server",
       "who_sees": "MettleUp server and Apple; nobody in a gym, and not the member app directly",
       "why": "MettleUp Plus",
@@ -1954,7 +1972,7 @@
       "notice_section_hi": "hi-collect/A, hi-others, hi-keep",
       "source_link": "supabase/functions/plus-check/index.ts",
       "code": {
-        "tables": ["supabase:public.plus_purchases"],
+        "tables": ["supabase:public.plus_purchases", "supabase:public.plus_buyers"],
         "hosts": ["api.storekit.itunes.apple.com", "api.storekit-sandbox.itunes.apple.com"],
         "in": ["supabase/functions/plus-check"]
       }
@@ -1979,11 +1997,11 @@
     },
     {
       "id": "plus-for-life",
-      "what": "MettleUp Plus free for life: that the account has it, the day it got it, how it got it, and when the app showed it. The coded phone number is compared with other accounts, so one person takes one place. To count the 4 workouts, the app sends their start and end times; the server does not keep them for the count",
+      "what": "MettleUp Plus free for life: that the account has it, the day it got it, how it got it, when the app showed it, and whether it was on Android or iPhone. The coded phone number is compared with other accounts, so one person takes one place. The server counts how many of these members have a running gym plan, to know how many places are free; it keeps no list of this. To count the 4 workouts, the app sends their start and end times; the server does not keep them for the count",
       "from": "member app (signed in only)",
       "to": "MettleUp server (Supabase: member_plus_life)",
       "platform": "Android, iPhone, server",
-      "who_sees": "MettleUp server; nobody in a gym. HQ sees only how many places are taken",
+      "who_sees": "MettleUp server; nobody in a gym. HQ sees only numbers: places in use and free, gifts given, and gifts whose member has a gym plan",
       "why": "MettleUp Plus",
       "keep_for": "until the account is deleted",
       "how_deleted": "deleting the account (the sign-in's delete removes the row; a delete that keeps a gym login removes it with the cloud copy)",
@@ -1992,7 +2010,7 @@
       "under18": "keep",
       "notice_section_en": "collect/A, keep",
       "notice_section_hi": "hi-collect/A, hi-keep",
-      "source_link": "supabase/migrations/0228_plus_for_life.sql",
+      "source_link": "supabase/migrations/0231_plus_gift_two_pools.sql",
       "code": { "tables": ["supabase:public.member_plus_life"] }
     }
   ]

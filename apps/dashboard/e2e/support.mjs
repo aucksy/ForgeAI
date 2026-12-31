@@ -44,6 +44,9 @@ export class Refusal extends Error {}
 /** A function this server does not have (PostgREST: 404, code PGRST202), e.g. before 0025. */
 export class NoSuchFunction extends Error {}
 
+/** The counts that every look of the panel reads: each one stands here (scripts/ci/e2e_lint.py, rule 6). */
+export const COUNT_FNS = ['owner_talk_count', 'owner_question_count'];
+
 /** #41 (0031): the branch calls. A FakeServer alone is a server before 0031; e2e/branchNet.mjs answers them. */
 export const BRANCH_FNS = [
   'owner_branches', 'owner_add_branch', 'owner_open_branch', 'owner_rename_group',
@@ -57,7 +60,10 @@ export const KNOWN_DEVICE_FNS = ['staff_remember_browser', 'staff_ask_new_pin', 
 const TERMS_FNS = ['owner_terms', 'owner_accept_terms'];
 
 /** R-506 (0076): alerts with the admin app closed. */
-export const WEB_PUSH_FNS = ['owner_save_web_push', 'owner_clear_web_push', 'owner_web_push_on', 'owner_alert_settings', 'owner_save_alert_settings'];
+export const WEB_PUSH_FNS = [
+  'owner_save_web_push', 'owner_clear_web_push', 'owner_web_push_on', 'owner_alert_settings', 'owner_save_alert_settings',
+  'owner_save_stopped_alert', 'owner_stopped_new', // F658 (0230); stopped-alert.spec.mjs answers them
+];
 /** R-578 (0095): "Send a test alert". Not on the pretend server by default (like the live server today). */
 export const TEST_ALERT_FNS = ['owner_send_test_alert', 'owner_test_alert'];
 /** R-604: the bell's to-do list (0098); not on the live server yet, so a server without it is the default. */
@@ -678,6 +684,11 @@ export class FakeServer {
     if (fn === 'owner_alerts' || WEB_PUSH_FNS.includes(fn) || TEST_ALERT_FNS.includes(fn) || ALERT_INBOX_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
+    // TF-622: a gym without Questions (0053) and Member messages (0069), as it always was here. installTalk, installQuestions
+    // and today-calm.seed.mjs answer them themselves. No answer at all is a failed look: "Could not refresh" (R-1415).
+    if (COUNT_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
     if (BRANCH_FNS.includes(fn) || (!this.termsServer && TERMS_FNS.includes(fn))) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
@@ -1220,7 +1231,7 @@ export class FakeServer {
         const w = Number(p.workouts);
         const wd = Number(p.windowDays);
         const rd = Number(p.rewardDays);
-        if (!(w >= 4 && w <= 30 && wd >= 7 && wd <= 60 && rd >= 1 && rd <= 7 && w <= wd)) throw new Refusal('INVALID');
+        if (!(w >= 2 && w <= 60 && wd >= 2 && wd <= 90 && rd >= 1 && rd <= 30 && w <= wd)) throw new Refusal('INVALID');
         const o = {
           id: `offer-${this.offers.length + 1}`,
           kind: 'workout',
@@ -1942,6 +1953,45 @@ export async function secondPhone(browser, server, time = NOW) {
   return page;
 }
 
+const HAND_TICKS = ['brand', 'staff', 'timings', 'poster'];
+
+/**
+ * The choices of "Set up your gym" on the pretend server, with the rules of the SQL (0155): ticks only add, "link shared" only
+ * turns on, "move down" and "Not now" keep the newer change. `on` false = no 0155 yet (PGRST202). `location` = 0235 is there:
+ * it also keeps the tick `location`, and says so with `locationTick`.
+ */
+export function installSetupState(server, { on = true, location = false } = {}) {
+  const hand = location ? [...HAND_TICKS, 'location'] : HAND_TICKS;
+  const kept = { ticked: [], linkShared: false, hidden: false, hiddenAt: 0, pageNotNow: false, pageNotNowAt: 0 };
+  const extra = { kept, saves: 0, reads: 0 };
+  const base = server.answer.bind(server);
+  const at = (v) => (typeof v === 'number' && v > 0 ? Math.min(Math.floor(v), Date.now()) : 0);
+  const answer = () => ({ ...kept, ticked: [...kept.ticked], ...(location ? { locationTick: true } : {}) });
+  server.answer = (fn, args) => {
+    if (fn === 'owner_setup_state' || fn === 'owner_save_setup_state') {
+      server.calls.push(fn);
+      if (!on) throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+      server.checkKey(args.p_key);
+      if (fn === 'owner_setup_state') {
+        extra.reads += 1;
+        return answer();
+      }
+      server.ownerOnly(args.p_key);
+      extra.saves += 1;
+      const s = args.p_state ?? {};
+      kept.ticked = hand.filter((k) => kept.ticked.includes(k) || (Array.isArray(s.ticked) && s.ticked.includes(k))).sort();
+      kept.linkShared = kept.linkShared || s.linkShared === true;
+      const h = at(s.hiddenAt);
+      if (h > kept.hiddenAt) Object.assign(kept, { hidden: s.hidden === true, hiddenAt: h });
+      const p = at(s.pageNotNowAt);
+      if (p > kept.pageNotNowAt) Object.assign(kept, { pageNotNow: s.pageNotNow === true, pageNotNowAt: p });
+      return answer();
+    }
+    return base(fn, args);
+  };
+  return extra;
+}
+
 /** The owner of the online journeys; `pin` is the PIN he chooses at Create my gym (R-117). */
 export const OWNER = { name: 'Ramesh Sharma', phone: '98290 12345', gym: 'Shakti Gym', pin: '271828' };
 export const DESK = { name: 'Sunita Verma', phone: '98290 54321' };
@@ -2154,6 +2204,31 @@ export async function see(locator, { timeout = 8_000 } = {}) {
     await locator.first().scrollIntoViewIfNeeded({ timeout: 1_000 });
     await expect(locator.first()).toBeVisible({ timeout: 1_000 }); // in-view
   }).toPass({ timeout });
+}
+
+/** F658 (R-1415): opens a closed row of Today ('numbers', 'dues', 'renew', 'latest', 'trends', 'code', 'ai') and gives it back. */
+export async function openTodayRow(page, id) {
+  const button = page.getByTestId(`today-fold-${id}-button`);
+  await see(button, { timeout: 15_000 });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  return page.getByTestId(`today-fold-${id}`);
+}
+
+/**
+ * F658 (R-1415): the requests of one kind stand under their line of "Needs you" ('online-join', 'desk-ask', 'plan-request',
+ * 'phone-link'). This opens the line, as the desk does, and leaves the rows on the screen. A tap on the line of ONE request
+ * opens its form too, but only while the desk does nothing else: the key right after the tap is the desk doing something.
+ */
+export async function openRequests(page, kind) {
+  const line = page.locator(`[data-job="${kind}"] > button`);
+  await expect(line).toHaveCount(1, { timeout: 20_000 });
+  if (!(await line.isVisible())) await page.getByTestId('needs-show-more').click();
+  if ((await line.getAttribute('aria-expanded')) !== 'true') {
+    await line.click();
+    await page.keyboard.press('Shift');
+  }
+  await expect(line).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** Members -> Import from Excel -> Choose file. Ends on the review ("Check the list"). */
@@ -2373,7 +2448,7 @@ export function installAlertInbox(server) {
   };
   // The server's news kinds, as the newest _alert_needs says (0156, R-1003). apps/dashboard/test/crm/alertNeedsSameList.test.ts
   // holds this list equal to the server's. A test may swap box.info to show an older server (R-1003 before pictures).
-  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'new_pin_ask', 'owner_back', 'plan_paid'];
+  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'new_pin_ask', 'owner_back', 'plan_paid', 'stopped_coming'];
   const DAY = 24 * 60 * 60 * 1000;
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');

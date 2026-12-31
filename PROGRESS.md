@@ -100,10 +100,24 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Plus free for life. The offer is off until he taps "Start the offer" in HQ. Order: database 0228 (needs his yes naming it), then
   HQ, then the app. The terms, the privacy notice and the help article are in the next panel deploy. Cloud, phone and database
   runs not done yet. No line in What's new and none in the Play text, because the offer is off at the release (D20).
+- R-1409 (F652; openspec/changes/plus-gift-two-pools; server, HQ, gym panel; no app change): 200 places for Android and 200 for
+  iPhone, a place is free while the member has a gym plan, at most 400 gifts for each phone type (his "A", 29 Dec 2026, 22:44:18
+  IST), changed in HQ. Built and tested; the live step (HQ, panel, then file 0231) waits for his own yes.
+- R-870 (openspec/changes/plus-buying-safe; Android, iPhone and server; for the version after 0.89.0): MettleUp Plus goes to the account
+  that paid, and a store that is silent never means "owns nothing". Buying stays OFF for everybody, so no member sees anything new and
+  there is no line in What's new. File 0229 and the function plus-check are NOT live and NOT for the evening of 31 Dec 2026: they need his
+  yes naming 0229. What must be true before payments: docs/release/payments-live-blockers.md.
+- R-1353 (openspec/changes/second-tap-stays; Android and iPhone; for the version after 0.89.0): a quick second tap on a pop-up never opens
+  the page behind it. Proved on the phone (U436, UH). No own line in What's new: "Small fixes" covers it.
 - R-1354 (docs/changes/R-1354.json; Android and iPhone; for 0.89.0, NOT in 0.88.0): our own drawn pictures take the place of the 13
   pictures of the 3D set, so all exercise pictures have one look again; the two 3D cards on Credits go away. Step 1 of
   "Single-Arm Cable Hammer Curl" now says to face the pulley, as the picture shows. Phone pictures not read yet.
   What's new draft: "13 exercises have new pictures in the same style as the others."
+- R-1412 watch-rest-offers (F655; Wear OS watch; for the version after 0.89.0): a rest shows a small button "Turn on" at the place of a
+  heart rate or steps that were never answered; one tap opens the watch's own question. Cloud watches green (watch-feel 52593566902).
+  "Turn on" for the heart rate has not been tried on a real watch.
+  What's new draft, with `androidOnly: true`: "On your watch, tap "Turn on" while you rest to see your heart rate or steps, if one
+  of them is missing."
 - R-1351 (docs/changes/R-1351.json; Android and iPhone; for 0.88.0): 13 exercises have new start and end pictures, made with a
   free 3D set; the Credits page names the set. The other pictures stay as they are.
   What's new draft: "13 exercises have new 3D pictures that show the main muscle in orange."

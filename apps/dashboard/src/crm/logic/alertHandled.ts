@@ -76,6 +76,8 @@ export const HANDLED_BY: Readonly<Record<GymAlertKind, HandledHow>> = {
   // R-1235: the server takes the refused one away when the owner sends the payment again.
   plan_paid: 'info',
   plan_payment_refused: 'info',
+  // F658: the list is the job, and it is on Visits and on Today; the alert goes when it was seen.
+  stopped_coming: 'info',
 };
 
 /** The rule for this alert: a friend who is already a member (0085: their member page) is news, not a call. */
