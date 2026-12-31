@@ -42,6 +42,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Get stronger every week$"
     timeout: 60000
+# removed-check: no check goes; this step is only a pause for the save (it waits for words that never come)
 # in-view: a pause of 8 s for the save; nothing on this page can show it
 - extendedWaitUntil:
     visible: "^__never__$"

@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1425look u1428look u1177look u1405 u1405logo u1405real u1414 u1410look u1422real"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1425look u1405 u1405logo u1405real u1414 u1410look u1422real"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4362,35 +4362,6 @@ part_u1208d() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
-# R-1428 / R-1426 (F668, F667): pictures of the small video button, looks A and B, and the bar before it: 360 x 800 dp, dark, text 1.0.
-part_u1428look() {
-  local rc=0 was dpi font s k missing="" QA_ONE_TRY_PART=u1428look  # one try (NO_RETRY)
-  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
-  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
-  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
-  adb shell cmd uimode night yes >/dev/null 2>&1 || true
-  adb shell wm density 480 >/dev/null 2>&1 || true
-  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
-  sleep 3
-  mkdir -p "$OUT/uat-release"
-  if qa_gym shop; then
-    # "old" (before) is on file from run 52805023438 and does not change: U1428_LOOKS="1 b old" takes it again.
-    for k in ${U1428_LOOKS:-1}; do uat_flow "u1428look_$k" u1428-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; uat_flow "u1428look_gym_$k" u1428-gym-look.yaml -e LOOK="$k" -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1; done
-    adb shell settings put system font_scale 1.3 >/dev/null 2>&1 || true; sleep 3
-    uat_flow u1428look_13 u1428-big-look.yaml -e LOOK=1 || rc=1
-  else
-    log "u1428look: no shop gym, flows skipped"; rc=1
-  fi
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1428-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1428-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  for k in ${U1428_LOOKS:-1}; do for s in 1-first-alone 2-workout-tab 3-gym-tab 4-find-gym 5-join-page 6-not-on-list 7-membership 8-first-gym; do [ -s "$OUT/uat-release/u1428-$k-$s.png" ] || missing="$missing $k-$s"; done; done
-  for s in 2-workout-tab 3-gym-tab; do [ -s "$OUT/uat-release/u1428-13-$s.png" ] || missing="$missing 13-$s"; done
-  if [ -n "$missing" ]; then log "U1428LOOK MISSING:$missing"; rc=1; else log "U1428LOOK: all pictures"; fi
-  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
-  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
-  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
-  [ "$rc" = 0 ] || status=1
-  return $rc
-}
 # R-1425 (F666): the pictures and the two films of the new gift page, for the owner's choice: design A (the card) and B (the box).
 # 360 x 800 dp, dark, text 1.0; the last ones light and at text 1.3 (his phone). Movement is off for the pictures (= the page with
 # less motion) and on for the films; `film=5` runs the show 5 times slower, because the cloud phone draws few pictures a second.
@@ -4439,40 +4410,6 @@ part_u1425look() {
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1425-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1425-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   for s in $U1425_PICS; do [ -s "$OUT/uat-release/u1425-$s.png" ] || missing="$missing $s"; done
   if [ -n "$missing" ]; then log "U1425LOOK MISSING:$missing"; rc=1; else log "U1425LOOK: all pictures and the film"; fi
-  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
-  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
-  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
-  [ "$rc" = 0 ] || status=1
-  return $rc
-}
-# R-1177: one picture of an open workout for the website, as branding/mettleup/store/raw/01.png: a normal phone (1080 x 2400,
-# density 420), dark, text 1.0, a clean status bar (09:41), the store history (tools/make_store_hevy.py). No gym, no server.
-part_u1177look() {
-  local rc=0 was dpi font b="adb shell am broadcast -a com.android.systemui.demo -e command" QA_ONE_TRY_PART=u1177look  # one try (NO_RETRY)
-  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
-  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
-  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
-  adb shell cmd uimode night yes >/dev/null 2>&1 || true
-  adb shell wm density 420 >/dev/null 2>&1 || true
-  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
-  sleep 3
-  mkdir -p "$OUT/uat-release"
-  if gate_flow u1177look_seed gate-demo.yaml; then
-    python3 "$QA_DIR/tools/make_store_hevy.py" "$OUT/store-hevy.csv" --today "$(adb shell date +%F | tr -d '\r')" | tee -a "$OUT/timeline.txt"
-    push_fixture "$OUT/store-hevy.csv" /sdcard/Download/store-hevy.csv
-    adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
-    log "u1177look: downloads: $(wait_media store-hevy 1 20 downloads) history file"
-    adb shell settings put global sysui_demo_allowed 1 >/dev/null 2>&1 || true
-    $b enter >/dev/null 2>&1; $b clock -e hhmm 0941 >/dev/null 2>&1; $b notifications -e visible false >/dev/null 2>&1
-    $b network -e wifi show -e level 4 -e fully true >/dev/null 2>&1; $b network -e mobile show -e datatype none -e level 4 -e fully true >/dev/null 2>&1
-    $b battery -e level 100 -e plugged false >/dev/null 2>&1
-    uat_flow u1177look u1177-look.yaml || rc=1
-    $b exit >/dev/null 2>&1 || true
-  else
-    rc=1
-  fi
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1177-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1177-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
-  if [ -s "$OUT/uat-release/u1177-1-workout.png" ]; then log "U1177LOOK: the picture is there"; else log "U1177LOOK MISSING: 1-workout"; rc=1; fi
   adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
   if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
   adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
@@ -6835,7 +6772,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look u1425look u1428look u1177look uf649look u1410look u1422real"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps; R-1422: u1422real moves the clock and its gym keeps the person
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d u1405look u1425look uf649look u1410look u1422real"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps; R-1422: u1422real moves the clock and its gym keeps the person
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6981,9 +6918,7 @@ qa_runs uf649look && ! qa_runs uat && { upart uf649look part_uf649look; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u1405look && ! qa_runs uat && { upart u1405look part_u1405look; }
-qa_runs u1428look && ! qa_runs uat && { upart u1428look part_u1428look; }
 qa_runs u1425look && ! qa_runs uat && { upart u1425look part_u1425look; }
-qa_runs u1177look && ! qa_runs uat && { upart u1177look part_u1177look; }
 qa_runs u1410look && ! qa_runs uat && { upart u1410look part_u1410look; }
 qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }

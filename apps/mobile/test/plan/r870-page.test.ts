@@ -59,6 +59,9 @@ vi.mock('@/shop/gymStore', async () => ({ useGymShop: Object.assign((await (awai
 vi.mock('@/tracker/store/activeWorkoutStore', () => ({ useActiveWorkout: { getState: () => ({ active: false, hydrated: true }), subscribe: () => () => undefined } }));
 vi.mock('@/tracker/services/restCard', () => ({ setWatchLock: () => undefined }));
 vi.mock('@/components/BubbleRoom', () => ({ BubbleRoom: () => null }));
+// The member card of the gift (R-1425) has its own tests: plusLifeHostDrawn.test.ts.
+vi.mock('@/plan/life/LifeCard', () => ({ LifeCard: () => null, lifeCardHeight: () => 200 }));
+vi.mock('@/plan/life/useLifeCard', () => ({ useLifeCard: () => ({ ready: false }) }));
 vi.mock('@/components/ui', async () => ({
   ...(await import('../helpers/draw')).kitPart(),
   // She reads the question and says no.

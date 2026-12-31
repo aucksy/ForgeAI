@@ -93,8 +93,8 @@ describe('the welcome screen shows MettleUp, not the frozen FORGEAI Logo', () =>
     expect(logo).toContain('stops={light ? WORDMARK_STEEL_ON_LIGHT_STOPS : WORDMARK_STEEL_STOPS}');
     expect(logo).toContain('stops={light ? WORDMARK_FORGE_ON_LIGHT_STOPS : WORDMARK_FORGE_STOPS}');
     expect(logo).toContain('gradientUnits="userSpaceOnUse"');
-    expect(logo).toContain('<Path d={WORDMARK_METTLE_D} fill={`url(#${uid}s)`} />');
-    expect(logo).toContain('<Path d={WORDMARK_UP_D} fill={`url(#${uid}f)`} />');
+    expect(logo).toContain('<Path d={WORDMARK_METTLE_D} fill={ink ?? `url(#${uid}s)`} />');
+    expect(logo).toContain('<Path d={WORDMARK_UP_D} fill={ink ?? `url(#${uid}f)`} />');
     // Its own gradient ids per lockup, so two logos on one screen never clash.
     expect(logo).toContain('useId()');
     expect(logo).not.toContain('METTLEUP_COLOURS.forge');
