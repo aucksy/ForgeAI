@@ -1,0 +1,64 @@
+# Review of the plan (F673)
+
+Two fresh readers, 31 Dec 2026. They saw only the plan and the code.
+
+## Reader 1: promises, money and words (15 points, all checked again in the code by the author)
+| # | Point | Answer |
+| --- | --- | --- |
+| 1 | Days by hand with the word "medical" are never asked about | Right (ExtendMembershipSheet opens with "medical"). D11: any reason counts for a challenge |
+| 2 | "You won 7 free days" goes to people who can not get them | Right. D6: new message |
+| 3 | "Everyone who reaches the goal wins" is not true any more | Right. D6: all lines change; the lock says "changed", and his Yes names it. Not taken: "only for challenges that start later", because a pass member could never get those days |
+| 4 | Challenge days look like a pause that was given by hand | Right (planRequests handPauseFor). D11 and a scenario |
+| 5 | The note under the winners says "give by hand" under the new Give button | Right. D10 |
+| 6 | "on 4 days" changes after 62 days | Right. D10: saved on the line; notice changed (D22) |
+| 7 | A workout deleted on a new phone stays counted | Right. D22: the notice says it |
+| 8 | Alert, Today and page show different numbers with a pass member | Right. D8: one rule, sent by the server |
+| 9 | Ready-made card says "is on" between the end and noon | Right. D10 |
+| 10 | "starts again from zero" and "Today or a later day" become wrong | Right. D14, D17 |
+| 11 | "The same workouts" is wrong for visits | Right. D13 |
+| 12 | "what members will read" is not what they read | Right. D14; the app shows the prize in the next version (Mobile) |
+| 13 | Help: "Copy this list" is wrong; no text about noon | Right. D23 |
+| 14 | Today stops after 60 days | Right. D12: 365 days |
+| 15 | "Message with pop-up" is not true for iPhone | Right. Plan words changed |
+
+## Reader 2: the code (19 points, all checked again in the code by the author)
+| # | Point | Answer |
+| --- | --- | --- |
+| 1 | SERIOUS: days two times when the second phone verifies after the first Give | Right (0189 clears the number, 0104 the record). D2 is new: it compares by the plan that got the days, and by `merged_into`. Scenario added |
+| 2 | SERIOUS: an Android phone from a backup has the same key, so the count still falls | Right. D3 is new and simpler: a day before today never loses a workout. The trigger and both columns are gone |
+| 3 | The second phone says "11 of 12" after noon | Right. D5, scenario |
+| 4 | Between the end and noon the page loses the ended challenge | Right. D10, tasks 2.1 |
+| 5 | The alert can fail without a trace | Right. D7, scenario |
+| 6 | Slow in a gym of 1,000 | Right. D1: no count of winners, early stop, limits |
+| 7 | A paying member with an old pass mark | Right. D6, scenario |
+| 8 | Job or news: plan against itself | Right. Job on both sides, task 2.5 |
+| 9 | The morning could not be tested | Right. D5, task 1.7 |
+| 10 | Test 0198 would fail each morning | Right. Task 1.8, also 0222 |
+| 11 | The member does not see the ended challenge when a new one starts | Right. D5: until noon the ended one |
+| 12 | Words for a past start not complete | Right. D14 |
+| 13 | A pass line could close for ever | Right. D6: it stays |
+| 14 | "The same workouts" and visits | Right. D13 |
+| 15 | The job: paused gyms, 20 in one run | Right. D7: 5 a run, 60 days |
+| 16 | Three time limits | Right. Today and page 365 days; the job 60 |
+| 17 | Days by hand before a freeze | Known limit, D11 |
+| 18 | Possible deadlock of trigger and join | Gone with the trigger |
+| 19 | Open decisions | D2, D8, D10 say it |
+
+## Reader 2, second look: the new parts (13 points and 2 open decisions)
+| # | Point | Answer |
+| --- | --- | --- |
+| 1 | SERIOUS: a workout with a new date would count two times | Right. D3: the sum decides first; scenario |
+| 2 | D3 changes an agreed thing (R-133) | Right. In the lock, in "Goes away", named in his Yes |
+| 3 | The guard misses a first line that was marked by hand | Right. D2 (c); scenario |
+| 4 | A paused gym: nobody fixes the winners | Right. D7: fixed for all, told later |
+| 5 | Members who reached the old goal lose it in silence | Right. D20: a message to them; the owner sees how many reach the new goal |
+| 6 | A finished challenge blocks 30 December for good | Known: the running one ends on 21 January (REPAIR-ORDER.md), so 20 January stays the limit |
+| 7 | The Replace form copies the id and a first day that is too old | Right. D20 |
+| 8 | No rights for the new function | Right. D20, tasks 4.1 and 4.2 |
+| 9 | A moved one more than 60 days ahead can not be changed | Right. D20; scenario |
+| 10 | A lost answer looks like a failure | Right. D20; scenario |
+| 11 | `CHANGED` does not see new dates | Right. D20: the days are sent too |
+| 12 | Panel and server work out the moves twice | Right. One file of cases |
+| 13 | Date and version of the notice | D22 |
+| - | A replace on a future day? | No: today or earlier |
+| - | The question again on "Change"? | Only when the number changed |
