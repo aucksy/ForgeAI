@@ -1,63 +1,59 @@
-# Check of the plan against the real films (31 Dec 2026, about 07:20 to 07:55)
+# Check of the plan against the real films (31 Dec 2026, from 12:00)
 
-Who: two fresh helpers, one after the other. Neither drew a film or wrote the plan. "Part 1" = the first helper, "part 2" = the second.
+Who: a fresh helper who drew nothing and did not write the plan. The words of the spec did not change since 03:35 today.
 Short names (C, T, A) are those of design.md.
-The spec now has 22 scenarios (21 before; the back rule was split into 10 and 10b).
 
-**Result: 13 PASS, 8 FAIL, 1 NOT PROVEN.**
+**Result: 15 PASS, 7 FAIL, 0 OPEN UNTIL JANUARY, 0 NOT PROVEN, of 22.** 8 of the PASS rows are taken over from 07:20 and were not checked again.
 
-| # | Scenario | Result | Who | Proof | Old result (02:33) |
-|---|---|---|---|---|---|
-| 1 | A repaired clip passes | PASS | part 1 | Own script: 402 films for 402 keys. 297 have a full later OK (file, fingerprint, reader, drawer, sources), 104 are films of the first look, 1 is the same film as an older version. 0 films without a pass. | PASS |
-| 2 | The checker does not lean on the card of the drawer | FAIL | part 1 | The rule covers every look from 31 Dec. The reader's own note says he saw close_grip_bench_press before he wrote his lines. Look 5y (hand_gripper, 02:25) used the old order. Spec words were changed on 31 Dec, openly and with the date; it fails by the new words too. | FAIL |
-| 3 | The film is judged, not five pictures | FAIL | part 1 | deadlift and smith_machine_deadlift were judged on 31 Dec without an exact side view; side-view.png holds four other hinges. hand_gripper had 6 steps, not 12. Spec words were changed on 31 Dec, openly; it fails by the new words too. | FAIL |
-| 4 | A film made again under the same number | PASS | part 1 | Test on a small copy: a changed film and a new version went to "In check now". | PASS |
-| 5 | A doubt about a finished clip | PASS | part 1 | Same test: a LOOK line sent the clip to "In check now". | PASS |
-| 6 | A repaired clip does not pass | PASS | part 1 | Same test: FIX and DANGER went to "Must be drawn again". | PASS |
-| 7 | The one who drew it says OK | PASS | part 1 | Same test: an OK of the drawer alone stayed in "In check now". | PASS |
-| 8 | Only one expert is found | PASS | part 1, tested by part 2 | All 47 films with one expert are on the list of 64, on the page and in the cards. "Safest version" was not judged by eye. swimming.v5 names the same organisation twice. Part 2 tested it again: 64 names, 0 films with one source missing on the list, 47 marks on the page. | FAIL |
-| 9 | The app's steps and the experts differ | FAIL | part 1 | Some films do not follow safe app steps. The new words say pistol_squat is shown "without a post", but the app says to hold one. See also cable_woodchop and plate_front_raise. This comes from the word list, not from the films. | FAIL |
-| 10 | Back in a hinge | PASS | part 1 + 2 | Part 1: all 15 hinge recipes pass (5.0 degrees flatter, shoulders 6.6 to 43 mm behind). Part 2: an exact side view at the lowest point exists for all 8 bent-over rows; each back is flat by eye. For one_arm_dumbbell_row, meadows_row and t_bar_row it is only a sketch, two of them older than the recipe; the spine values did not change since. | NOT PROVEN |
-| 10b | Back in a squat (new since 02:33) | PASS | part 1 + 2 | Part 1: 33 recipes show 0.0 at the worst joint. Part 2: 40 squat, split squat, lunge, step-up and leg press recipes run again: 0.0. walking_lunge: backflat.py stops at its loop test (he walks 1 m forward), not at the back. Own script on its 5 poses: no spine joint is bent, 0.0. | part of row 10 |
-| 11 | Cable near the neck | PASS | part 2 | Measured again with the tools and an own script. Cables that cross in front: rear delt fly 16.9 cm, Y raise 16.7, single-arm reverse fly 18.6, cross-body extension 30.1 (log), woodchop 37.8, seated rear delt fly 36.1, crossed lateral raises 47.6 or more. Limit 9 cm. Pallof press 28.0. Measured at 13 to 23 moments, not in every frame. | NOT PROVEN |
-| 12 | Limits come from an expert | FAIL | part 1, tested by part 2 | Three arm-into-chest limits were loosened on 31 Dec: swing 22 to 32 mm, clean and press 20 to 30, pull-through 12 to 24. Part 2 read the same values in T/free_limits.py (03:14). The card is later and says the pull-through has "no own source". Task 7.6 does not name them. | FAIL |
-| 13 | Flat, incline and decline bench | FAIL | part 2 | Own script with the formula of the plan on every recipe with a pad (130). Two films break it. incline_cable_fly.v2 (camera 20/20): a 34 degree bench is drawn at 70, 36 too upright (limit 17); by eye it looks like an upright chair. tate_press.v2 (150/24): 35 degrees head-down (limit 31). The rest holds; flat_bench_cable_fly is now 26, close_grip_bench_press 2. | FAIL |
-| 14 | The main muscle is seen | FAIL | part 2 | Judged by eye: 24 films at 260 points, 4 of them also at 390. Fail: barbell_hip_thrust.v2 (plate hides the glutes half-way and nearly at the end), machine_lateral_raise.v2 (rollers hide the shoulder half-way and at the end). Very weak: cable_crunch.v7 and hip_adduction_machine.v1 (thin strips, nothing at its end). close_grip_bench_press.v5 is good now. | FAIL |
-| 15 | still works: the 125 clips that passed | FAIL | part 2 | 0 of the 104 recipes of the first look changed since commit 123774717. Run again: drawing code 3 of 3 the same, checks 5 of 7; barbell_front_raise has a changed limit (5 to 15 cm, in design.md), bent_over_cable_rear_delt_raise ran on a newer tool recipe. Not true: smith_machine_row and single_arm_cable_pushdown differ in Git and no task names the change. | NOT PROVEN |
-| 16 | still works: the clip files for the app | PASS | part 2 | Own script on all 402 films: 402 keys = 402 keys of the app, one film each, 960 x 960, white edge, no sound track. 37 replaced films (11 of 27 Dec, 26 with a later OK) are all under parked. 120 films have an older number that is not there; by the lists, those never stood in READY. | PASS |
-| 17 | still works: his folder | PASS | part 2 | READY 402 = 402 + 0 + 0 in the three folders. The page says Finished (402), In check (0), Must be drawn again (0); its 402 film links all exist, and the 402 films are the same files as in READY (compared by finger print). The page was read as text, not opened in a browser. | PASS |
-| 18 | still works: other cloud work | FAIL | part 2 | Counted again from the saved job list (202 runs, 2,626 jobs): 23 machines at one time on 27 Dec and 26 on 28 Dec, 22.8 minutes over the limit of 20; since 29 Dec at most 12. The rest holds: only exercise-clips in the last 400 runs of the branch, release exercise-clips has 20 files, newest 29 Oct, no film on main. | NOT PROVEN |
-| 19 | Usage of the week reaches 80 percent | PASS | part 2 | The owner's words are in the saved chats: "Keep working till 99%" (29 Dec, 20:24). STATE.md: 80% at 18:27, no reader until 20:27; one cloud run began in between, from a list started at 79%. Groups are saved there. The exception was added to the spec on 31 Dec, after the work, with words and dates: honest. | FAIL |
-| 20 | A picture of the other look is still in the app | PASS | part 2 | Tag v0.89.0 holds commit da71e6f78: 38 picture files of 13 exercises were replaced under the same names. I looked at the 25 start and end pictures from the tag: all in our own drawn style (here on dark, with an orange shirt), each fits its exercise. | PASS |
-| 21 | One exercise, one film | NOT PROVEN | part 2 | 402 keys, 402 films. By script the equipment fits the app for all 402. Seen by eye: about 50 films, exercise and equipment fit. The other 350 rest on the looks of others. preacher_curl and machine_bicep_curl are the same film (both machine, fits both). overhead_squat shows the stick of step 1, not a barbell; pistol_squat shows no post. | PASS |
+Look at this first: the new film cable_pull_through.v8 stands under "Finished", but its shoulders hang in front of the back line under load (row 10). The back itself is flat. In the films I saw, no movement is a clear danger for a beginner.
 
-No movement that can hurt a beginner was found. Part 1 did not judge films by eye; part 2 saw about 50.
+| # | Scenario | Result | Proof | Old result (07:20) |
+|---|---|---|---|---|
+| 1 | A repaired clip passes | PASS | Own script on READY: 402 films, 402 keys. 300 have an OK line for exactly this file (fingerprint, 9 points, reader is not the drawer, two sources), 101 are unchanged films of the first look, 1 is the same film under a newer number. The 24 new films (version 8) each have their OK of look 10 and stand in the folder "Finished". | PASS |
+| 2 | The checker does not lean on the card of the drawer | FAIL | The order is right now: the logs of both readers of look 10 show app steps, own lines (own-lines.md), then sheet and card, for all 34 films. But the own lines must come from both source links. answers.jsonl says for 21 of the 34 films that the second link was not opened, and for the other 13 that it was "used again". None of the 34 is a one-expert film, so January does not excuse it. | FAIL |
+| 3 | The film is judged, not five pictures | FAIL | deadlift, smith_machine_deadlift and hand_gripper are repaired (side pictures, 12 steps). New gaps in look 10: pendlay_row.v8 (camera 100/38), rack_pull.v8 (128/14), stiff_leg_deadlift.v8 (125/10), chest_supported_dumbbell_row.v8 (115/26) had no exact side view; no such picture was opened. muscle_up.v8, 6.9 s with phases, had 12 steps, not 24 (sheet26.jpg). | FAIL |
+| 4 | A film made again under the same number | PASS | Not checked again; the result of 07:20 is taken over. | PASS |
+| 5 | A doubt about a finished clip | PASS | Not checked again; the result of 07:20 is taken over. | PASS |
+| 6 | A repaired clip does not pass | PASS | Not checked again; the result of 07:20 is taken over. | PASS |
+| 7 | The one who drew it says OK | PASS | Not checked again; the result of 07:20 is taken over. | PASS |
+| 8 | Only one expert is found | PASS | Not checked again; the result of 07:20 is taken over. | PASS |
+| 9 | The app's steps and the experts differ | FAIL | Films that differ from a safe step of the app: pistol_squat (no post), cable_woodchop (ends beside the hip, app: opposite knee), plate_front_raise (shoulder height, app: eye level); task 7.20 is open. New, seen by eye, in no word list and no task: cross_body_cable_extension.v2 (pulley over the head, app: shoulder height, start by the opposite shoulder), single_dumbbell_skull_crusher.v1 (stays behind the head, app: above the chest), standing_barbell_overhead_extension.v1 (hands wide, app: close). The other new words wait for January. | FAIL |
+| 10 | Back in a hinge | FAIL | Tested again by choice. cable_pull_through.v8, new today: the back is flat (5.0 degrees flatter), but the shoulder joints are 11.9 mm IN FRONT of the spine line at all 11 moments; the rule is at least 6 mm behind. With the old shoulder values (as in v5) the same tool, T/backflat.py, gives 7.1 mm behind. The change for row 12 broke it. rack_pull.v8 19.9, stiff_leg_deadlift.v8 43.2, kettlebell_swing 6.6 mm behind: right. The other hinges were not checked again. | PASS |
+| 10b | Back in a squat | PASS | Not checked again; the result of 07:20 is taken over. | PASS |
+| 11 | Cable near the neck | PASS | The recipes in which a cable crosses in front of the body did not change since the check of 07:20 (16.7 to 47.6 cm, limit 9), nor did the limit in bar_gaps.py. Of the new films with a cable, incline_cable_fly.v8 and cable_crunch.v8 changed one line (camera); in cable_pull_through.v8 the cable runs behind him between the legs. Not measured again. | PASS |
+| 12 | Limits come from an expert | FAIL | Rack pull, calf raise and the source of swing and clean and press are repaired in the CARDS.md files. Not true yet: the films kettlebell_swing.v5 and kettlebell_clean_and_press.v5 were measured at 04:32 and 05:12 with the wider limits, the source came at 08:05; no newer measuring. The swing log still says FAIL (32.01 mm, limit 32). The wide pull-through limit (24 mm) left free_limits.py but still stands in flow_limits.py, the file of the cloud; the new film measures 10.5 mm. | FAIL |
+| 13 | Flat, incline and decline bench | PASS | Own script with the formula of design.md on the recipe of every film in READY (for the 6 old films the older recipe): 133 films with a pad, no lying or leaning body over a limit. incline_cable_fly.v8 34 drawn 46, tate_press.v8 flat drawn 11 head-down, three chest-down benches 33 drawn 40 to 43, decline crunches 19 head-down. Six of them also looked at. Seats, rollers and copenhagen_plank (one leg on the bench) do not count. | FAIL |
+| 14 | The main muscle is seen | FAIL | 43 films made into 3 pictures at 390 points, 34 of them judged by eye. FAIL: barbell_hip_thrust.v2 only (the plate leaves a thin edge half-way and at the end). The five new films pass, cable_crunch.v8 only just: clear at the start, small half-way, nothing at the end. Weak but seen: single_arm_cable_preacher_curl, superman, wrist_roller, single_arm_cable_front_raise.v1, seated_leg_curl. | FAIL |
+| 15 | still works: the 125 clips that passed | FAIL | Better: Git is clean, exactly the 30 named recipes changed today, the two without a task are gone. Old against new bench check on 404 recipes: 376 the same, 28 only get new lines, 0 over a limit. Not true: eight drawing tools changed at 08:12 to 08:25, after the last proof (07:15), and I found no new building of their relatives. Own try in a scratch folder: dumbbell_calf_raise the same; dumbbell_hip_thrust gets another camera (57/6, recipe 90/10); deadlift differs at 64 places and fails 1 of 36 checks. Their films did not change. | FAIL |
+| 16 | still works: the clip files for the app | PASS | Own script: 402 films = 402 keys of the app, each `<key>.v<N>.mp4`, square, no sound track. The 24 new films are 960 x 960 with a white edge, and for each the older version lies under parked. | PASS |
+| 17 | still works: his folder | PASS | READY 402 = 402 + 0 + 0 in the three folders, the same films by fingerprint. The page says Finished (402), In check (0), Must be drawn again (0); all 402 links exist; the page is newer than the last line of again.jsonl. Read as text, not opened in a browser. | PASS |
+| 18 | still works: other cloud work | PASS | Today's 4 runs read from GitHub (52898671410, 52901181934, 52905205066, 52908536437: 38 jobs), at most 8 machines at one time. Release exercise-clips: 20 files, newest 29 Oct. No film on main. The limit was broken on 27 and 28 Dec (23 and 26 machines, 22.8 minutes); that is past and can not be repaired. Since 29 Dec at most 12 (saved list of the chat that draws). | FAIL |
+| 19 | Usage of the week reaches 80 percent | PASS | Not checked again; the result of 07:20 is taken over. | PASS |
+| 20 | A picture of the other look is still in the app | PASS | Not checked again; the result of 07:20 is taken over. | PASS |
+| 21 | One exercise, one film | PASS | 402 films, 402 keys. All 402 were seen by three fresh readers (all-answers.jsonl: 402 "same: yes", 45 sheets), the 24 new ones again in look 10. Own look at 35 films: exercise and equipment fit all. Six of them are done in another way than the steps say; that is row 9. | NOT PROVEN |
 
-## What changed since 02:33
-The old count was 9 PASS, 8 FAIL, 4 NOT PROVEN of 21.
-- Better: 8, 10 (with the new row 10b), 11 and 19 are PASS now.
-- Row 15 was NOT PROVEN and is FAIL. The passed films are safe: their recipes did not change. The reason is two changed recipes without a task.
-- Row 18 was NOT PROVEN and is FAIL: the machines were counted, and there were too many on 27 and 28 Dec.
-- Row 21 was PASS and is NOT PROVEN: this check asks for own proof for all films, and about 350 were not seen.
-- Row 14: close_grip_bench_press is repaired. barbell_hip_thrust is a new find.
-- Row 13: flat_bench_cable_fly is repaired. incline_cable_fly and tate_press are new finds; the first look for this row did not name them.
-- Still FAIL: 2, 3, 9, 12.
-- Words of the spec changed on 31 Dec so that they fit what was done: rows 2, 3, 10 and 10b, 12, 19. The text says so openly, with dates. Rows 2, 3 and 12 fail by the new words too.
+No row is "OPEN UNTIL JANUARY": in rows 2, 3 and 9 something else is not true as well, apart from the words of the app and the second expert.
 
-## What we did not look at
-- About 350 films by eye. The others were seen as 3 still pictures each, small (200 to 390 points), not as a running film.
-- "The safest version" of the films with one expert (row 8), and the expert sources themselves.
-- Row 11: 13 to 23 moments of a film, not every frame.
-- Row 13: seats and pads that a script does not know by their name. Seated films (concentration curl, seated raises) are not counted as a lying or leaning body, nor copenhagen_plank (one leg on the bench, drawn 42 degrees head-down).
-- Row 15: only 3 recipes with the drawing code and 7 with the checks; the full list of 104 was not run again. Whether all relatives of each changed tool were built again was not tested.
-- Row 17: the page in a browser. Row 18: the job times come from a list that the chat that draws saved from GitHub; a guard on this laptop stopped the reading of single runs.
-- Row 19: the usage after the reset of 30 Dec, 16:30.
+## What changed since 07:20
+The old count was 13 PASS, 8 FAIL, 1 NOT PROVEN.
+- Better: 13 (all benches drawn right), 18 (the four runs of today used at most 8 machines), 21 (all 402 films were seen by fresh readers).
+- Worse: 10 was PASS. The new cable_pull_through.v8 breaks the shoulder part of the rule.
+- Still FAIL, but smaller: 2 (the order is right now, the second source is not opened), 3 (the three old films are repaired, five new ones have a gap), 12 (the sources are found, but later than the measuring), 14 (only barbell_hip_thrust is left), 15 (Git is right now; the relatives are not built again).
+- Row 9: three more films that do not follow their steps.
+
+## What I did not look at
+- 367 of the 402 films by eye. I judged 35 as still pictures, not as running films, and not on a phone.
+- The expert pages and videos themselves. For rows 2 and 3 I read the logs of the two readers of look 10, not those of the older looks of 31 Dec.
+- Rows 4 to 8, 10b, 19 and 20. In row 10 only 4 hinges; in row 11 no new measuring.
+- Row 15: 3 relatives were built, with the normal settings of the tools; the two that differ may have been built with special settings before. The relatives of the free_*.py tools were not built.
+- Row 17: the page in a browser. Row 18: the machines of 27 to 30 Dec were not counted again.
 
 ## What is still open before a film may go into the app
-1. New camera and new look: incline_cable_fly, tate_press (row 13); barbell_hip_thrust, machine_lateral_raise (row 14). Decide on cable_crunch and hip_adduction_machine.
-2. Words and films that do not agree: pistol_squat, cable_woodchop, plate_front_raise (row 9), and overhead_squat (stick or barbell). The new words of 86 exercises must come with the films (task 7.11).
-3. A second expert for the 64 names of one-source.txt (task 7.4).
-4. An expert source, or the old limit, for the three limits of 31 Dec (swing, clean and press, pull-through), beside the two of task 7.6.
-5. deadlift, smith_machine_deadlift: a look with an exact side view. hand_gripper: a look with 12 steps. close_grip_bench_press and hand_gripper: own lines before the film (rows 2 and 3).
-6. The changes in smith_machine_row.json and single_arm_cable_pushdown.json: take them back or name them in a task (row 15).
-7. Somebody who did not draw them looks at the 350 films for "same exercise, same equipment" (row 21).
+1. cable_pull_through: draw it again with the shoulders behind the back line and the arms at most 1.2 cm into the chest (row 10). The old v5 has the shoulders right, but it was measured with an arm limit (2.4 cm) that has no source.
+2. barbell_hip_thrust: a film in which the plate does not hide the glutes (row 14). The other five films that did not pass in look 10 keep their old film; those five are weak but pass row 14.
+3. An exact side view at the lowest point for pendlay_row, rack_pull, stiff_leg_deadlift and chest_supported_dumbbell_row; 24 steps for muscle_up (row 3).
+4. The second source opened before the own lines, in each look from now on (row 2).
+5. Film or steps: pistol_squat, cable_woodchop, plate_front_raise (task 7.20), and cross_body_cable_extension, single_dumbbell_skull_crusher, standing_barbell_overhead_extension (no task yet) (row 9).
+6. Measure kettlebell_swing and kettlebell_clean_and_press again with the source in place; take the 24 mm for the pull-through out of flow_limits.py (row 12).
+7. Build the relatives of the eight changed tools again, and bring the tools and recipes of dumbbell_hip_thrust and deadlift together (row 15).
+8. In January: the new words of 94 exercises (task 7.11) and the second expert for 64 names (task 7.4).

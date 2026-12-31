@@ -16,7 +16,19 @@ print("  pictures",[h(x) for x in M.pictures(S["primary"],S["secondary"],P,N,A,E
 for m in("bpy","mathutils"): sys.modules[m]=types.ModuleType(m)
 class V(tuple):
     def __new__(c,*a): return tuple.__new__(c,*a)
-for x in("Vector","Matrix","Euler","Quaternion"): setattr(sys.modules["mathutils"],x,V)
+    # 31 Dec 2026: enough arithmetic for a foot or hand that swings round a joint (leg extension)
+    def __sub__(s,o): return V([x-y for x,y in zip(s,o)])
+    def __add__(s,o): return V([x+y for x,y in zip(s,o)])
+    def __mul__(s,k): return V([x*k for x in s])
+    length=property(lambda s:float(np.linalg.norm(s)))
+    def normalized(s): return V([x/s.length for x in s])
+    def rotation_difference(s,o): c=np.cross(s,o); return Q_(c/max(1e-12,np.linalg.norm(c)),float(np.arctan2(np.linalg.norm(c),np.dot(s,o))))
+class Q_:
+    def __init__(s,ax=(1,0,0),an=0.): s.ax,s.an=np.array(ax,float),an
+    def slerp(s,o,u): return Q_(o.ax,o.an*u)
+    def __matmul__(s,v): v=np.array(v,float); return V([float(x) for x in v*np.cos(s.an)+np.cross(s.ax,v)*np.sin(s.an)+s.ax*(s.ax@v)*(1-np.cos(s.an))])
+for x in("Vector","Matrix","Euler"): setattr(sys.modules["mathutils"],x,V)
+sys.modules["mathutils"].Quaternion=Q_
 src=open(PI+"/forgeanim/animate.py",encoding="utf8").read().replace("from . import","import"); 
 for m in("rig","props","muscles","look","props_other"):
     t=types.ModuleType(m); t.__getattr__=lambda a:None; sys.modules[m]=t

@@ -96,7 +96,7 @@ CH.update({   # rest = the two supports under the bar: x, width, depth (m); thei
 CALF=dict(kind="calf",primary=["calves"],secondary=[],env=dict(FA_CALF="1",FA_HEM="0.15",FA_MIN_STROKE="9"),yaw=130,pitch=8,gx=.3,foot=[.11,0,.1748],toe=8,kneeout=8,block=[.56,.30,.10],edge=.012,tip=(-17,37),knee=4,lean=2,over=.0,neck=(0,0),
    keys=[[0,"start"],[1.1,"end"],[1.6,"end"],[3.1,"start"],[3.5,"start"]],set={"leg_solver":"direct","camera.fill":.95})
 CH.update({
- "bodyweight_calf_raise":dict(CALF,name="Bodyweight Calf Raise",move="calf_wall",wall=dict(x=.23,down=.0,bend=39,pole=[.4,0,-1],size=[.70,.04,1.75],cx=-.08),bare="front",db=True,x=(.262,.262),turn=(90,90),pole=[.35,-.9,0]),
+ "bodyweight_calf_raise":dict(CALF,name="Bodyweight Calf Raise",move="calf_wall",wall=dict(x=.185,down=.03,bend=39,turn=-40,pole=[1,0,-.8],size=[.70,.04,1.75],cx=-.08),bare="front",db=True,x=(.262,.262),turn=(90,90),pole=[.35,-.9,0]),
  "dumbbell_calf_raise":dict(CALF,name="Dumbbell Calf Raise",move="calf_db",db=True,x=(.31,.31),turn=(90,90),hold=0.,pole=[.35,-.9,0]),
  "smith_machine_calf_raise":{**CALF,**BACK,"name":"Smith Machine Calf Raise","move":"calf_smith","lean":7,"neck":(-3,-2)},   # with a step under the feet, as the app says; smith.py adds the frame
  "barbell_calf_raise":{**CALF,**BACK,"name":"Barbell Calf Raise","move":"calf_bar","lean":7,"neck":(-3,-2),"block":None,"foot":[.11,0,.0748],"tip":(0,37)},
@@ -326,14 +326,14 @@ def solve_calf():
 def solve_wall(_,go):
     """the flat right hand: palm to the wall, fingers up; how far in front of the shoulder comes from the bend of the elbow half-way; the wall stands where the skin of the hand ends"""
     global KN
-    (P,I),loc,p=go(); S_=np.array(I["S"]); gn=un(FIT_[0][:3,:3].T@np.array(FLAT_["n"])); AX_=np.array([-1.,0,0]); W_=np.array([0,-1.,0]); aim=un(gn[1]*W_-gn[2]*np.cross(AX_,W_)); c=WALL; r4=lambda v:[round(float(x),4) for x in v]
+    (P,I),loc,p=go(); S_=np.array(I["S"]); gn=un(FIT_[0][:3,:3].T@np.array(FLAT_["n"])); tw=math.radians(WALL.get("turn",0)); AX_=np.array([-math.cos(tw),0,math.sin(tw)]); W_=np.array([0,-1.,0]); aim=un(gn[1]*W_-gn[2]*np.cross(AX_,W_)); c=WALL; r4=lambda v:[round(float(x),4) for x in v]
     def at(f):
         global KN
         KN=dict(right_arm=dict(bar=[0.,round(float(S_[1])-f,4),round(float(S_[2])-c["down"],4)],gx=c["x"],pole=c["pole"],axis=AX_,aim=r4(aim),step=.6,fit=FIT_,bones={**nk(1),"clavicle.L":[0,0,0]})); return go()[0]
     lo,hi=.30,.62
     for _ in range(12): m=(lo+hi)/2; I=at(m)[1]; lo,hi=(m,hi) if I["elbow_R"]>c["bend"] and I["hand_mm_R"]<1 else (lo,m)
     P,I=at(lo); hd=FIN&isb&(REST[:,0]<0); face=round(float(P[hd][:,1].min())+.001,4); M=c["size"]; b_=[c["cx"],round(face-M[1]/2,4),M[2]/2]; S["machine"]["parts"].append({"name":"wall","shape":"box","size":M,"at":b_,"mat":"frame"}); T_=np.eye(4); T_[:3,3]=b_; BOX.append((T_,M)); ra=KN["right_arm"]
-    print("wall face",face,"hand in front",round(lo,3),{k:I[k] for k in("elbow_R","wrist_R","twist_R","hand_mm_R")}); S["defaults"]["hands"]["R"]={"lever":True,"axis":[1,0,0],"aim":ra["aim"]}
+    print("wall face",face,"hand in front",round(lo,3),{k:I[k] for k in("elbow_R","wrist_R","twist_R","hand_mm_R")}); S["defaults"]["hands"]["R"]={"lever":True,"axis":r4(-AX_),"aim":ra["aim"]}
     for q in S["poses"].values(): q["lever"]["R"]=dict(way="line",at=[c["x"],*ra["bar"][1:]],pivot=r4(S_),pole=c["pole"],handle=r4(AX_)); q["bones"]={**q["bones"],"clavicle.R":[0,0,0]}
 def arms_front(K,tb):
     """empty hands: from hanging beside the legs (palms in) to level in front of the shoulders (palms down), in step with the trunk"""

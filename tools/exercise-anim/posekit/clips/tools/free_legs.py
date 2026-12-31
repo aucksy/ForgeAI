@@ -42,13 +42,13 @@ def add(CH,C_,LEG,NECK):
             o={}
             for s,m in(("L",1),("R",-1)):
                 h,k,a=(np.asarray(I[s][n],float) for n in("hip","knee","ankle")); d=un((k-h)*[1,1,0]); n=np.array([-d[1]*m,d[0]*m,0])*1.; n=n if n[0]*m>0 else -n; c=k+n*side*(.066+r_)*1.; ax=[m*.112,float(h[1]),.30]; e=c-d*.10; e2=[float(e[0]),float(e[1]),.30]; ft=a+d*.06; ft[2]=a[2]-.074-.019
-                o.update({"a"+s:ax,"e"+s:e2,"m"+s:e.tolist(),"p"+s:(c+d*.03).tolist(),"q"+s:(c-d*.20).tolist(),"f"+s:(ft+n*.07).tolist(),"g"+s:(ft-n*.07).tolist(),"b"+s:[m*.112,float(h[1]),float(ft[2])],"c"+s:ft.tolist()})
+                o.update({"a"+s:ax,"e"+s:e2,"m"+s:e.tolist(),"p"+s:(c+d*.03).tolist(),"q"+s:(c-d*(.20 if side>0 else .13)).tolist(),"f"+s:(ft+n*.07).tolist(),"g"+s:(ft-n*.07).tolist(),"b"+s:[m*.112,float(h[1]),float(ft[2])],"c"+s:ft.tolist()})
             return o
         return f
     def abm(r_): return seat(Z,-.10,.40)+[box("base",[.09,.95,.05],[0,-.12,.025]),box("rear foot",[.62,.09,.05],[0,.30,.025])]+[p for s,m in(("L",1),("R",-1)) for p in(rod("pad "+s,P("p"+s),P("q"+s),r_,"pad"),rod("pad post "+s,P("m"+s),P("e"+s),.016,hold=True),rod("arm "+s,P("a"+s),P("e"+s),.020),rod("axle "+s,[m*.112,-.054,.05],[m*.112,-.054,.33],.024,"chrome"),rod("rest arm "+s,P("b"+s),P("c"+s),.016),rod("foot rest "+s,P("f"+s),P("g"+s),.018,"iron"),rod("handle "+s,[m*.275,-.13,Z+.10],[m*.275,.01,Z+.10],.0155,"chrome",hold=True),rod("handle stem "+s,[m*.275,.01,Z+.10],[m*.16,.03,Z-.05],.0135))]+[box("axle bar",[.30,.06,.05],[0,-.054,.05])]
     def bk(l): return [back(-l if l<0 else -6,[0,(.0 if l<0 else .10),Z+.095]),box("rear post",[.09,.09,.62],[0,.24,.31]),box("rear beam",[.08,.22,.06],[0,.16,.40])]
     CH["hip_abduction_machine"]=C_("Hip Abduction Machine","abductors","glutes",73,26,U(1.0,1.2,2.6,.2),J(5),{f"p{i}":ab(4+36*i/4,12,0) for i in range(5)},at=AT,env=LEG,track=abt(1,.045),place="free",hand="bar",machine=abm(.045)+bk(12))
-    CH["hip_adduction_machine"]=C_("Hip Adduction Machine","adductors","",-35,12,U(1.4,.9,2.4,.2),J(5),{f"p{i}":ab(40-36.5*i/4,-7,0) for i in range(5)},at=AT,env={**LEG,"FA_HEM":".125"},track=abt(-1,.040),place="free",hand="bar",machine=abm(.040)+bk(-7))
+    CH["hip_adduction_machine"]=C_("Hip Adduction Machine","adductors","",-25,1,U(1.4,.9,2.4,.2),J(5),{f"p{i}":ab(40-36.5*i/4,-7,0) for i in range(5)},at=AT,env={**LEG,"FA_HEM":".125"},track=abt(-1,.040),place="free",hand="bar",machine=abm(.040)+bk(-7))
     # ---- hip thrust machine: the shoulder blades rest on the edge of a low pad, a belt over the fold of the hips pulls a lever
     HY=float(__import__('os').environ.get('HY','.08'))   # the grips stand behind the hips: the hand does not hide the belt (29 Dec 2026)
     def ht(u):
