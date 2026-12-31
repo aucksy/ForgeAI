@@ -220,6 +220,7 @@ appId: com.mettleup.app
           element: "^Up next: Push.*"
           direction: UP
           timeout: 20000
+      # below: the button Start stands under "Up next: Push" in the same card
       - runFlow:
           file: sub-find.yaml
           env:
