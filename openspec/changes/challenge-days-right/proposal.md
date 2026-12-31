@@ -15,7 +15,7 @@ Read in the code of main 361041447, 31 Dec 2026. No live database was read by th
 
 **After this change:**
 1. **Late workouts count.** The winners are fixed at 12 noon on the day after the challenge ends. A workout that was saved without internet still counts when the phone sends it before noon.
-2. **A new phone keeps the count.** Today a new phone can bring "9 of 12" back to 0. New rule: what was counted before today is never lowered because a phone has less.
+2. **A new phone keeps the count.** Today a new phone can bring "9 of 12" back to 0. New rule: a new phone never lowers what was counted before. On the same phone nothing changes: a workout that a member deletes leaves the challenge and the ranking at once.
 3. **One person, one prize.** A member with two phones stands on the list one time. Today that person could get 14 days.
 4. **Pass members (Fitpass, Cult) are never promised free days**, unless they also have a membership of the gym. They still take part and stand in the ranking. This changes the line "Everyone who reaches the goal wins": now it says "Every member with a gym membership".
 5. **You are told.** At 12 noon on the day after the end you get one alert: "3 members won free days in "Workout habit". Open Challenges, check each one and tap Give." Today shows "3 challenge winners to check" until it is done.
@@ -36,7 +36,7 @@ Read in the code of main 361041447, 31 Dec 2026. No live database was read by th
 | --- | --- | --- |
 | Owner | One alert, one line on Today, the winners first on Challenges, free numbers in the form | Give, skip, or say "it was the reward"; start in the past; replace a running challenge |
 | Front desk, trainer | The list of winners, as before | Read it |
-| Member with a membership | The same card as before; the count never falls because of a new phone | Nothing new |
+| Member with a membership | The same card as before; the count does not fall when the member joins on a new phone | Nothing new |
 | Pass member | "You hit the goal. Show this screen at the desk." and no words about free days | Takes part |
 
 | When this happens | Who must know | How | How fast |
@@ -46,9 +46,9 @@ Read in the code of main 361041447, 31 Dec 2026. No live database was read by th
 | A winner renews or verifies later | Owner | The line on Today comes back | Up to a minute after Today reads again |
 | The owner replaces the running challenge | Every member with the app | The usual message "New challenge at your gym", with the new days; the card in the app changes | Message about a minute, card up to 10 minutes |
 
-**Goes away for users:** (1) a workout that a member deletes on a LATER day no longer leaves the challenge and the leaderboard at once; it goes after 62 days. (2) When you replace a challenge, members who had reached the old goal do not get the old free days; they get a message about it.
+**Goes away for users:** when you replace a challenge, members who had reached the old goal do not get the old free days; they get a message about it.
 **NOT in this plan:** "20 minutes and 6 sets" (point 8, see Mentor view); the words "Show this screen at the desk" in the app (next app version, with Mobile); two places on the leaderboard for a person with two phones (ranking only, no days).
-**Known limits:** when a later challenge is moved, members get no message of its own; the app shows the new days. For more than 60 free days, the apps of today say "You hit the goal. Show this screen at the desk." without the number, because they can show 60 at most; the next app version shows it. A pass member who never verified the number still reads the free days, because the server does not know who that is; the message says that the prize is for a gym membership, and nothing is given by itself. A workout that a member deletes on a later day stays counted in the challenge and on the leaderboard; the panel shows the days, so a strange number shows. A workout made on the same day as the change to a new phone can be lost.
+**Known limits:** when a later challenge is moved, members get no message of its own; the app shows the new days. For more than 60 free days, the apps of today say "You hit the goal. Show this screen at the desk." without the number, because they can show 60 at most; the next app version shows it. A pass member who never verified the number still reads the free days, because the server does not know who that is; the message says that the prize is for a gym membership, and nothing is given by itself. A new Android phone that Google sets up from a backup does not have the workouts made after that backup (often the last day), and the server cannot see that the phone is new. These workouts leave the count until the phone has them again.
 **Cost.** Rs 0. Two database files (0236 the repair, 0237 the free numbers) and one panel deploy, on your Yes. No app release: it also helps members with 0.87.0.
 **Questions for you:** none. Question 104 is answered.
 
@@ -61,7 +61,7 @@ Read in the code of main 361041447, 31 Dec 2026. No live database was read by th
 | B6 empty or typed workouts | Right | 1 set is enough, 3 a day; see Mentor view |
 | B7 one person, two lines | Right | _challenge_hitters groups by app entry for workouts |
 | B8 a new phone lowers the count | Right | member_board_push deletes the last 31 days and writes what this phone has. It also happens when a verified number joins two entries |
-| B8 "two phones overwrite each other" | Right in one case | A new join gives the entry a new key and the old phone stops (0151). But an Android phone that is set up from a backup has the SAME key, and then both write to one entry. D3 covers it |
+| B8 "two phones overwrite each other" | Right in one case | A new join gives the entry a new key and the old phone stops (0151). But an Android phone that is set up from a backup has the SAME key, and then both write to one entry. Known limit of D3 |
 | B8 winners fixed at the first look | Right | _challenge_results runs on the first read after the last day |
 | b and e: no second "Give" | Right | owner_confirm_challenge_reward moves only a line that waits |
 | Start day in the past refused | Right | owner_save_challenge "s < today" |
@@ -76,7 +76,7 @@ What: free days of a challenge were built in four steps (0037, 0047, 0048, 0223)
 | --- | --- | --- |
 | The owner says Give or Skip for each winner; only the owner | R-287, 0048 | Kept |
 | Everyone who reaches the goal wins | R-133, 0037 | **Changed for pass members only** (repair order, 31 Dec 2026): his Yes for the live step names it |
-| A deleted workout leaves the leaderboard too | R-133 | **Changed**: only a workout of the same day. Else a new phone would lower the count. His Yes for the live step names it |
+| A deleted workout leaves the leaderboard too | R-133 | Kept. Only while a new phone has fewer workouts than the gym has, the days from before that phone stay (D3) |
 | First name and initial only when switched on | R-133, 0037 | Kept |
 | A visit counts one time a day, any way of check-in | 27 Dec 2026, 0223 | Kept: visits are not touched |
 | One challenge at a time | R-561 | Kept |

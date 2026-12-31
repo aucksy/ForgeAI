@@ -30,19 +30,31 @@ The server SHALL fix the winners of a challenge at 12:00 India time on the day a
 - THEN the winners of the ended one are fixed all the same, and the owner sees both challenges in the morning
 
 ### Requirement: A new phone keeps the count
-The count of a member SHALL NOT go down because another phone took over the same app entry.
+The count of a member SHALL NOT go down because a new install took over the entry, or because two entries were joined. On the same install the phone SHALL be the truth.
 
 #### Scenario: a new phone without old workouts
-- WHEN a member with 9 workouts joins again on a new phone that has none, and logs one workout
+- WHEN a member with 9 workouts joins again, signed in, on a new phone that has none, and logs one workout on a day without one
 - THEN the count is 10
 
 #### Scenario: a number verified on the new phone joins two entries
 - WHEN the old entry with 9 workouts joins into the new one, and the new phone sends its numbers
 - THEN the count is still 9 or more
 
-#### Scenario: a new Android phone from a backup
-- WHEN a phone with the same key but without the workouts of the last 3 days sends its numbers
-- THEN the workouts of those days still count
+#### Scenario: a wrong workout made on the new phone
+- WHEN a member deletes a workout that was made after the day of the change to the new phone
+- THEN it leaves the count at the next look
+
+#### Scenario: the same workouts on the new phone
+- WHEN the new phone has the old workouts back and sends them
+- THEN no workout counts two times, and from then on this phone is the truth
+
+#### Scenario: a workout deleted on a later day
+- WHEN a member deletes a workout of an earlier day on the same phone
+- THEN it leaves the challenge and the leaderboard at the next look, as before this change
+
+#### Scenario: a workout deleted on the same day
+- WHEN a member deletes a workout of today
+- THEN the count goes down by one
 
 #### Scenario: a workout moved to another day
 - WHEN a member changes the day of a workout from Monday to Tuesday on the same phone
@@ -52,17 +64,13 @@ The count of a member SHALL NOT go down because another phone took over the same
 - WHEN a member changes 500 kg to 50 kg in a workout of yesterday
 - THEN the kg go down, and the number of workouts stays
 
-#### Scenario: the same workouts on the new phone
-- WHEN the new phone has the old workouts back and sends them
-- THEN no workout counts two times
+#### Scenario: a new phone in a paused gym
+- WHEN the member joins on the new phone while the gym is paused, and the gym is on again later
+- THEN the count is as before
 
-#### Scenario: a workout deleted on the same day
-- WHEN a member deletes a workout of today
-- THEN the count goes down by one
-
-#### Scenario: a workout deleted later
-- WHEN a member deletes a workout of an earlier day
-- THEN the count stays
+#### Scenario: known limit: a new Android phone from a backup
+- WHEN Google sets up a new phone from a backup, and the workouts made after the backup are not on it
+- THEN these workouts leave the count until the phone has them again, as before this change
 
 ### Requirement: One person wins one time
 A person of the gym's list SHALL stand on the list of winners at most one time and SHALL get the free days at most one time.
@@ -331,7 +339,7 @@ Every member app since 0.87.0 and the panel of before SHALL work with the new se
 
 #### Scenario: still works: the leaderboard
 - WHEN a member opens the leaderboard
-- THEN ranks and numbers are as before, except that a workout deleted on a later day stays until the 62 days are over
+- THEN ranks and numbers are as before
 
 #### Scenario: still works: a reinstall joins up
 - WHEN a member joins again

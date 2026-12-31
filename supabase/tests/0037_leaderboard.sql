@@ -110,7 +110,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('1ok', (r->>'ok') || '/' || (r->>'gymName') || '/' || (r->>'members') || '/' || (r->'workouts'->>'top') || '/' || coalesce(r->'workouts'->>'me', '-') || '/' || coalesce(r->>'challenge', '-'), 'true/T37 Gym/0/[]/-/-');
   checks := checks + 1; fails := fails || pg_temp.t37_is('1kg', (r->'kg'->>'top') || '/' || pg_temp.t37_me(r->'kg'), '[]/none');
 
-  -- 2. A push with the same number of workouts or more REPLACES the member's days for the window it covers (0236).
+  -- 2. A push REPLACES the member's days for the window it covers.
   checks := checks + 1; fails := fails || pg_temp.t37_is('2push', pg_temp.t37_push(kasha,
     jsonb_build_array(jsonb_build_object('d', to_char(td - 3, 'YYYY-MM-DD'), 'w', 1, 'kg', 100),
                       jsonb_build_object('d', to_char(td - 2, 'YYYY-MM-DD'), 'w', 1, 'kg', 100),
@@ -119,19 +119,12 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('2first', pg_temp.t37_list(r->'workouts') || '/' || pg_temp.t37_me(r->'workouts'), '1 A member 3/1 3');
   perform pg_temp.t37_push(kasha,
     jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 2, 'kg', 1200.5),
-                      jsonb_build_object('d', to_char(td - 1, 'YYYY-MM-DD'), 'w', 3, 'kg', 700)), false);
+                      jsonb_build_object('d', to_char(td - 1, 'YYYY-MM-DD'), 'w', 1, 'kg', 800)), false);
   checks := checks + 1; fails := fails || pg_temp.t37_is('2rows', (select count(*)::text from public.gym_member_days where member_id = ma), '2');
   checks := checks + 1; fails := fails || pg_temp.t37_is('2gone', (select count(*)::text from public.gym_member_days where member_id = ma and day = td - 3), '0');
-  -- 0236: fewer workouts than before (a new phone, or a workout deleted on a later day) never lowers a day before this one.
-  perform pg_temp.t37_push(kasha,
-    jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 2, 'kg', 1200.5),
-                      jsonb_build_object('d', to_char(td - 1, 'YYYY-MM-DD'), 'w', 1, 'kg', 100)), false);
-  checks := checks + 1; fails := fails || pg_temp.t37_is('2less', (select workouts || '/' || trim_scale(kg) from public.gym_member_days where member_id = ma and day = td - 1), '3/700');
-  -- The parts below use 1 workout with 800 kg on that day.
-  update public.gym_member_days set workouts = 1, kg = 800 where member_id = ma and day = td - 1;
   r := public.member_board(kasha);
   checks := checks + 1; fails := fails || pg_temp.t37_is('2kg', pg_temp.t37_list(r->'kg'), '1 A member 2000.5');
-  -- An empty push of a member without days leaves none.
+  -- An empty push clears the member's days.
   perform pg_temp.t37_push(krahul, '[]'::jsonb, true);
   checks := checks + 1; fails := fails || pg_temp.t37_is('2empty', (select count(*)::text from public.gym_member_days where member_id = mr), '0');
 
@@ -164,7 +157,7 @@ begin
     (select jsonb_agg(jsonb_build_object('d', to_char(td - n, 'YYYY-MM-DD'), 'w', 1, 'kg', 1)) from generate_series(0, 39) n))), 'ok');
   checks := checks + 1; fails := fails || pg_temp.t37_is('3noshow', pg_temp.t37_run(format('select pg_temp.t37_push(%L, ''[]''::jsonb, null)', kzoya)), 'INVALID');
   checks := checks + 1; fails := fails || pg_temp.t37_is('3kept', (select count(*)::text from public.gym_member_days where member_id = mz), '32');
-  delete from public.gym_member_days where member_id = mz;  -- 0236: an empty push no longer clears the days before this one
+  delete from public.gym_member_days where member_id = mz;  -- 0236: no push deletes a day of more than 29 days ago
 
   -- 4. Names: opt-in. "Rahul S.", one word as it is, the LAST word's initial, otherwise 'A member'.
   perform pg_temp.t37_push(krahul, jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 1, 'kg', 500)), true);
@@ -448,7 +441,7 @@ begin
   perform pg_temp.t37_push(kzoya, jsonb_build_array(jsonb_build_object('d', to_char(td - 3, 'YYYY-MM-DD'), 'w', 1, 'kg', 100)), false);
   q := public.member_board(kzoya)->'challenge';
   checks := checks + 1; fails := fails || pg_temp.t37_is('13memberLate', (q->>'title') || '/' || (q->>'hit') || '/' || (q->>'hitters') || '/' || (q->>'myValue'), 'Ended yesterday/false/0/4.9');
-  delete from public.gym_member_days where member_id = mz;
+  perform pg_temp.t37_push(kzoya, '[]'::jsonb, false);
   -- The member who hit it sees it as a hit, with the kept number.
   update public.gym_challenges set ends_on = td - 1 where id = cid_c;  -- the running one in gym C is over too, so 'Over' is not alone
   update public.gym_challenges set cancelled_at = now() where id = cid_c;

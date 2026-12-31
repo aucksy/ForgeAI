@@ -1,13 +1,14 @@
 -- 0236 (31 Dec 2026, F673). NOT APPLIED until the owner's yes. SQL Editor -> paste this file -> Run. Safe to run twice.
--- Needs 0189, 0198, 0208, 0222, 0223, 0225, 0230. Test: supabase/tests/0236_challenge_days_right.sql.
+-- Needs 0189, 0198, 0208, 0217, 0222, 0223, 0225, 0230. Test: supabase/tests/0236_challenge_days_right.sql.
 -- Plan: openspec/changes/challenge-days-right (D1 to D13). The admin app first, then this file, then 0237.
 --
 -- THE FREE DAYS OF A CHALLENGE ARE GIVEN RIGHT.
 -- 1. ONE PERSON, ONE LINE (D1). Two phones of one person (the same sure record, the same first name) are one line. For each day
 --    the higher number of the phones counts, never the sum.
 -- 2. NEVER TWO TIMES (D2). Before the days go on a plan: did another line of this challenge give them to this person already?
--- 3. A DAY BEFORE TODAY NEVER LOSES A WORKOUT (D3, D4). A new phone, a phone from a backup, and the look on the day after a
---    challenge of 31 days (it wiped the first day) change nothing that was counted.
+-- 3. A NEW PHONE KEEPS THE COUNT (D3, D4). A new install, or two entries that become one, sets a mark. While it stands, no push lowers
+--    a day up to that moment. Without the mark the phone is the truth, as before: a deleted workout leaves at once. And the look on
+--    the day after a challenge of 31 days (it wiped the first day) deletes nothing.
 -- 4. THE WINNERS ARE FIXED AT 12 NOON of the next day, India time (D5). A phone that was offline sends its workouts before that.
 -- 5. PASS MEMBERS (D6) take part, but the app never names free days to them, and no message goes out.
 -- 6. THE OWNER IS TOLD (D7, D8, D12): one alert after noon, and a number for the Today page, by one rule: _challenge_line.
@@ -16,7 +17,7 @@
 -- UNDO: select cron.unschedule('mettleup-challenge-winners'); run again: 0037's member_board_push, then 0037's member_board with the swaps
 --   of 0223 and 0225; 0047's owner_challenges and _challenge_rewards with the swaps of 0223 and 0198; 0048's _challenge_results
 --   (swap of 0223) and owner_confirm_challenge_reward; 0222's owner_challenge_prize_by_hand; 0208's owner_offers. For _challenge_hitters
---   drop it first, then 0223's text. The columns, the reasons and the kind may stay.
+--   drop it first, then 0223's text. _member_fresh_install and _member_join_into: take out the line with _board_new_phone. The columns, the reasons and the kind may stay.
 
 begin;
 set local lock_timeout = '3s';
@@ -36,6 +37,7 @@ end $$;
 -- ------------------------------------------------------------------ columns, reasons, the kind of alert
 alter table public.gym_challenges add column if not exists told_at timestamptz;
 alter table public.gym_challenge_hits add column if not exists active_days int;
+alter table public.gym_member_board add column if not exists new_phone_at timestamptz;
 alter table public.gym_challenge_hits drop constraint if exists gym_challenge_hits_reward_reason_check;
 alter table public.gym_challenge_hits add constraint gym_challenge_hits_reward_reason_check
   check (reward_reason is null or reward_reason in ('no_plan', 'no_match', 'left', 'skipped', 'same_person', 'by_hand'));
@@ -210,18 +212,34 @@ begin
      where case when c.measure = 'kg' then p.kg else p.workouts end >= c.goal;
 end $$;
 
+-- ------------------------------------------------------------------ D3. the mark of a new phone
+-- Called at a new install of the same entry (0151, 0217) and when two entries become one (0189): from now on this phone can have fewer
+-- workouts than the gym has. No days = nothing to keep, no mark. The row's time goes back one minute, so the first push is not skipped.
+create or replace function public._board_new_phone(p_member uuid) returns void
+  language plpgsql security definer set search_path = public as $$
+declare prev text := coalesce(current_setting('forgeai.hq', true), 'off');
+begin
+  perform set_config('forgeai.hq', 'on', true);  -- as 0217: the check of a paused gym lets this one line through
+  insert into public.gym_member_board(gym_id, member_id, new_phone_at, updated_at)
+    select x.gym_id, x.member_id, now(), now() - interval '1 minute' from public.gym_members x
+     where x.member_id = p_member and x.left_at is null
+       and exists (select 1 from public.gym_member_days d where d.gym_id = x.gym_id and d.member_id = x.member_id)
+  on conflict (gym_id, member_id) do update set new_phone_at = excluded.new_phone_at, updated_at = excluded.updated_at;
+  perform set_config('forgeai.hq', prev, true);
+end $$;
+
 -- ------------------------------------------------------------------ D3, D4. what a phone sends
--- 0037's text. Changed: what was counted before today is never lowered because this phone has less. From today-29 to yesterday the
--- sums decide: the phone sends the same number of workouts or more = its days replace the stored ones (a workout with a new date
--- counts one time); fewer = the higher number of each day stays (a new phone, a phone from a backup). Today and later: what the
--- phone sends. Older than today-29: the higher number stays, and nothing is deleted (it wiped the first day of a 31-day challenge).
+-- 0037's text. Without a mark: what the phone sends replaces the last 30 days, as before. With a mark: for the days up to the mark
+-- the sums decide. The phone sends the same number of workouts or more = it has them, its days replace the stored ones and the mark
+-- goes; fewer = the higher number of each day stays. After the mark's day: always what the phone sends. A day older than today-29 is
+-- never deleted (it wiped the first day of a 31-day challenge). A mark older than that protects nothing more and goes.
 create or replace function public.member_board_push(p_key text, p_days jsonb, p_show_name boolean)
   returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   m public.gym_members := public._member(p_key);
   today date := (now() at time zone 'Asia/Kolkata')::date;
   b public.gym_member_board;
-  e jsonb; dt date; w numeric; k numeric; truth boolean;
+  e jsonb; dt date; w numeric; k numeric; upto date;  -- upto: the last day that the mark of a new phone protects; null = no mark
 begin
   if p_show_name is null or p_days is null then raise exception 'INVALID'; end if;
   if jsonb_typeof(p_days) is distinct from 'array' then raise exception 'INVALID'; end if;
@@ -236,16 +254,20 @@ begin
 
   -- Two looks of one phone at the same moment: one after the other.
   perform pg_advisory_xact_lock(hashtext('gym_member_days:' || m.member_id::text));
-  select coalesce(sum(case when (x->>'w')::numeric between 0 and 3 then trunc((x->>'w')::numeric) else 0 end), 0)
-           >= (select coalesce(sum(d.workouts), 0) from public.gym_member_days d
-                where d.gym_id = m.gym_id and d.member_id = m.member_id and d.day between today - 29 and today - 1)
-    into truth
-    from jsonb_array_elements(p_days) x
-   where jsonb_typeof(x) = 'object' and jsonb_typeof(x->'w') = 'number' and jsonb_typeof(x->'d') = 'string'
-     and x->>'d' between to_char(today - 29, 'YYYY-MM-DD') and to_char(today - 1, 'YYYY-MM-DD');
+  select (x.new_phone_at at time zone 'Asia/Kolkata')::date into upto from public.gym_member_board x
+   where x.gym_id = m.gym_id and x.member_id = m.member_id;
+  if upto is not null and (
+       select coalesce(sum(case when (x->>'w')::numeric between 0 and 3 then trunc((x->>'w')::numeric) else 0 end), 0)
+         from jsonb_array_elements(p_days) x
+        where jsonb_typeof(x) = 'object' and jsonb_typeof(x->'w') = 'number' and jsonb_typeof(x->'d') = 'string'
+          and x->>'d' between to_char(today - 29, 'YYYY-MM-DD') and to_char(upto, 'YYYY-MM-DD'))
+     >= (select coalesce(sum(d.workouts), 0) from public.gym_member_days d
+          where d.gym_id = m.gym_id and d.member_id = m.member_id and d.day between today - 29 and upto) then
+    upto := null;
+  end if;
 
   delete from public.gym_member_days
-   where gym_id = m.gym_id and member_id = m.member_id and day >= case when truth then today - 29 else today end;
+   where gym_id = m.gym_id and member_id = m.member_id and day >= greatest(today - 29, coalesce(upto + 1, today - 29));
   for e in select value from jsonb_array_elements(p_days) loop
     if jsonb_typeof(e) is distinct from 'object'
        or jsonb_typeof(e->'d') is distinct from 'string' or (e->>'d') !~ '^\d{4}-\d{2}-\d{2}$'
@@ -268,12 +290,14 @@ begin
     insert into public.gym_member_days as had (gym_id, member_id, day, workouts, kg)
       values (m.gym_id, m.member_id, dt, w::int, k)
     on conflict (gym_id, member_id, day) do update set workouts = excluded.workouts, kg = excluded.kg
-      where excluded.workouts > had.workouts or (excluded.workouts = had.workouts and excluded.kg >= had.kg);
+      where upto is null or had.day > upto or excluded.workouts > had.workouts
+         or (excluded.workouts = had.workouts and excluded.kg >= had.kg);
   end loop;
 
   insert into public.gym_member_board(gym_id, member_id, show_name, updated_at)
     values (m.gym_id, m.member_id, p_show_name, now())
-  on conflict (gym_id, member_id) do update set show_name = excluded.show_name, updated_at = now();
+  on conflict (gym_id, member_id) do update set show_name = excluded.show_name, updated_at = now(),
+    new_phone_at = case when upto is null then null else public.gym_member_board.new_phone_at end;
 
   perform public._board_cleanup(m.gym_id);
   return jsonb_build_object('ok', true);
@@ -616,7 +640,7 @@ begin
     'challenges', out);
 end $$;
 
--- ------------------------------------------------------------------ swaps on the live text of two functions (0223's way)
+-- ------------------------------------------------------------------ swaps on the live text of four functions (0223's way)
 do $mig$
 declare
   d text; n int; r record;
@@ -653,7 +677,16 @@ $a$'today', to_char(today, 'YYYY-MM-DD'));$a$,
 $b$'today', to_char(today, 'YYYY-MM-DD'),
     'challengeWinners', public._challenge_waiting_all(g, public._staff(p_key)),
     'challengePrize', (select c.title from public.gym_challenges c where c.gym_id = g and c.cancelled_at is null and c.prize_days > 0
-                          and c.ends_on >= today order by c.starts_on limit 1));  -- 0236 challenge$b$)
+                          and c.ends_on >= today order by c.starts_on limit 1));  -- 0236 challenge$b$),
+    -- D3: the two moments when a phone can have fewer workouts than the gym has.
+    (7, 'public._member_fresh_install(uuid)', '-- 0236 new phone',
+$a$  perform set_config('forgeai.hq', prev, true);$a$,
+$b$  perform set_config('forgeai.hq', prev, true);
+  perform public._board_new_phone(p_member);  -- 0236 new phone$b$),
+    (8, 'public._member_join_into(uuid, uuid)', '-- 0236 new phone',
+$a$  perform public._member_messages_caught_up(p_new, n.joined_at);$a$,
+$b$  perform public._member_messages_caught_up(p_new, n.joined_at);
+  perform public._board_new_phone(p_new);  -- 0236 new phone$b$)
   ) v(part, fn, mark, had, put) order by part loop
     d := replace(pg_get_functiondef(r.fn::regprocedure), chr(13), '');
     r.had := replace(r.had, chr(13), ''); r.put := replace(r.put, chr(13), '');
@@ -726,6 +759,7 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ rights: only the functions of the apps stay open
+revoke all on function public._board_new_phone(uuid) from public, anon, authenticated;
 revoke all on function public._challenge_people(uuid, date, date, uuid) from public, anon, authenticated;
 revoke all on function public._challenge_entries(uuid, uuid) from public, anon, authenticated;
 revoke all on function public._challenge_sure_roster(public.gym_members) from public, anon, authenticated;

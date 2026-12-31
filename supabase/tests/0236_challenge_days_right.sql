@@ -255,23 +255,47 @@ begin
   -- ---------------------------------------------------------------- 5. what a phone sends
   k := pg_temp.t236_member(g2, 't236-push', 'Kiran Pal', null, null);
   perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,500],[5,1,10],[3,1,10],[1,1,10],[0,1,10]]');
-  -- A new phone with nothing but one workout; a phone from a backup that has not the newest days.
-  perform pg_temp.t236_push('t236-push', '[[0,1,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5newPhone', pg_temp.t236_days(k), '9:1 7:1 5:1 3:1 1:1 0:1');
-  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,500],[5,1,10],[0,2,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5backup', pg_temp.t236_days(k), '9:1 7:1 5:1 3:1 1:1 0:2');
-  -- The same number of workouts: the phone is the truth (a wrong weight, a workout on another day).
-  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[5,1,10],[4,1,10],[1,1,10],[0,2,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5moved', pg_temp.t236_days(k) || '/' || (select trim_scale(kg)::text from public.gym_member_days where member_id = k and day = td - 7), '9:1 7:1 5:1 4:1 1:1 0:2/50');
-  -- Deleted on the same day: gone. Deleted on a later day: it stays.
-  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[4,1,10],[1,1,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5deleted', pg_temp.t236_days(k), '9:1 7:1 5:1 4:1 1:1');
+  -- The same phone is the truth (R-133): a workout deleted on a later day leaves at once, and a wrong weight goes down.
+  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[3,1,10],[1,1,10],[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5deleted', pg_temp.t236_days(k) || '/' || (select trim_scale(kg)::text from public.gym_member_days where member_id = k and day = td - 7), '9:1 7:1 3:1 1:1 0:1/50');
+  -- A new install 2 days ago: no day up to that day goes down. A day after it follows the phone.
+  perform public._member_fresh_install(k);
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5mark', (select (new_phone_at is not null) || '/' || show_name from public.gym_member_board where member_id = k), 'true/false');
+  update public.gym_member_board set new_phone_at = new_phone_at - interval '2 days' where member_id = k;
+  perform pg_temp.t236_push('t236-push', '[[1,2,10],[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5newPhone', pg_temp.t236_days(k), '9:1 7:1 3:1 1:2 0:1');
+  perform pg_temp.t236_push('t236-push', '[[7,1,20],[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5afterMark', pg_temp.t236_days(k) || '/' || (select trim_scale(kg)::text from public.gym_member_days where member_id = k and day = td - 7) || '/' || (select new_phone_at is not null from public.gym_member_board where member_id = k), '9:1 7:1 3:1 0:1/50/true');
+  -- The phone has the old workouts back, one of them on another day: its days are the truth and the mark goes. No workout counts two times.
+  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[4,1,10],[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5back', pg_temp.t236_days(k) || '/' || (select new_phone_at is null from public.gym_member_board where member_id = k), '9:1 7:1 4:1 0:1/true');
+  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[0,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5again', pg_temp.t236_days(k), '9:1 7:1 0:1');
+  -- The first push 1 second after the new install is not skipped, and a workout of that day stays.
+  perform public._member_fresh_install(k);
+  perform public.member_board_push('t236-push', '[]'::jsonb, false);
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5sameDay', pg_temp.t236_days(k) || '/' || (select updated_at = now() from public.gym_member_board where member_id = k), '9:1 7:1 0:1/true');
+  -- A mark of more than 30 days ago protects nothing and goes.
+  update public.gym_member_board set new_phone_at = now() - interval '31 days' where member_id = k;
+  perform pg_temp.t236_push('t236-push', '[[9,1,10]]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5oldMark', pg_temp.t236_days(k) || '/' || (select new_phone_at is null from public.gym_member_board where member_id = k), '9:1/true');
+  -- The whole way of a member: signed in, 9:1 7:1 5:1, joins again on a new phone that has nothing. The gym can be paused at that moment.
+  perform pg_temp.t236_push('t236-push', '[[9,1,10],[7,1,50],[5,1,10]]');
+  perform set_config('forgeai.hq', 'on', true); update public.gyms set status = 'suspended' where gym_id = g2; perform set_config('forgeai.hq', 'off', true);
+  perform public._member_fresh_install(k);
+  perform set_config('forgeai.hq', 'on', true); update public.gyms set status = 'active' where gym_id = g2; perform set_config('forgeai.hq', 'off', true);
+  perform pg_temp.t236_push('t236-push', '[]');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5paused', pg_temp.t236_days(k), '9:1 7:1 5:1');
   -- Two entries join: the days of the old one are there, and the first look of the new phone keeps them.
   p1 := pg_temp.t236_member(g2, 't236-join', 'Kiran Pal', null, null);
   perform pg_temp.t236_push('t236-join', '[[4,2,10]]');
   perform public._member_join_into(k, p1);
   perform pg_temp.t236_push('t236-join', '[[4,2,10]]');
-  checks := checks + 1; fails := fails || pg_temp.t236_is('5joined', pg_temp.t236_days(p1), '9:1 7:1 5:1 4:2 1:1');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5joined', pg_temp.t236_days(p1) || '/' || (select show_name from public.gym_member_board where member_id = p1), '9:1 7:1 5:1 4:2/false');
+  -- A new install of a member without any day: no mark.
+  k := pg_temp.t236_member(g2, 't236-none', 'Nila Sen', null, null);
+  perform public._member_fresh_install(k);
+  checks := checks + 1; fails := fails || pg_temp.t236_is('5noDays', (select count(*)::text from public.gym_member_board where member_id = k), '0');
   -- The clean-up of 62 days still takes a day that no phone sends any more.
   insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (g2, p1, td - 70, 1, 1);
   delete from public.gym_board_meta where gym_id = g2;
