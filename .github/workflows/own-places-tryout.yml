@@ -1,0 +1,44 @@
+name: Own places (try-out)
+# Only on check/ranking-own-places, never landed. F670: the database file 0238 alone, on one machine:
+# red without it, green with it, red after its undo, green again, then every database test.
+on:
+  push:
+    branches: ['check/ranking-own-places']
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Put the new file aside
+        run: mkdir -p /tmp/new && mv supabase/migrations/0238_*.sql /tmp/new/
+      - name: Start a local Supabase
+        shell: bash
+        run: bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Without the file, with it, after the undo, with it again
+        shell: bash
+        run: |
+          set +e; bad=0
+          one() { psql "$DB" -X -q -v ON_ERROR_STOP=1 -f "$1" > /tmp/out.txt 2>&1 || true; }
+          say() { grep -aE "NOTICE|RESULT|ERROR|CONTEXT|line [0-9]+" /tmp/out.txt | cut -c1-900 | tail -25; }
+          put() { echo "== apply $1"; psql "$DB" -X -q -v ON_ERROR_STOP=1 -f "$1" 2>&1 | tail -20; [ "${PIPESTATUS[0]}" = 0 ] || bad=1; }
+          T8=supabase/tests/0238_ranking_own_places.sql; F=$(ls /tmp/new/0238_*.sql); UNDO=openspec/changes/ranking-own-places/undo-0238.sql
+          one $T8; echo "== WITHOUT the file"; say; grep -q "RESULT PASS" /tmp/out.txt && { echo "BAD: green without the file"; bad=1; }
+          put $F; one $T8; echo "== WITH the file"; say; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          put $F; one $T8; echo "== the file a second time"; say; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          put $UNDO; one $T8; echo "== AFTER the undo"; say; grep -q "RESULT PASS" /tmp/out.txt && { echo "BAD: green after the undo"; bad=1; }
+          put $F; one $T8; echo "== WITH the file again"; say; grep -q "RESULT PASS" /tmp/out.txt || bad=1
+          exit $bad
+      - name: Broken function bodies
+        if: ${{ !cancelled() }}
+        run: supabase db lint --level error --fail-on error
+      - name: Every database test, with the file
+        if: ${{ !cancelled() }}
+        run: DB_URL="$DB" bash scripts/ci/db_checks.sh
