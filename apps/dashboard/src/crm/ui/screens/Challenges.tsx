@@ -657,7 +657,7 @@ function Winners({
       <p style={{ ...quiet, color: color.ink, fontWeight: 700 }}>{reachedWords(c)}</p>
       {c.hitters.length > 0 && (
         <>
-          <ul aria-label={t('Members who reached the goal of {title}', { title: c.title })} style={{ margin: `${space.sm}px 0 0`, padding: 0, listStyle: 'none', display: 'grid', gap: space.xs }}>
+          <ul aria-label={t('Members who reached the goal of {title}', { title: c.title })} style={{ margin: `${space.sm}px 0 0`, padding: 0, listStyle: 'none', display: 'grid', gap: c.hitters.some((h) => canEdit && h.reward) ? space.lg : space.xs }}>
             {c.hitters.map((h) => {
               const ask = canEdit && needsConfirm(h);
               const now = canEdit && canGiveNow(h);
