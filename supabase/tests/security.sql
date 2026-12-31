@@ -30,6 +30,8 @@ declare
     'owner_people_in_use',
     -- 0222 (R-1369): a reward or a prize that was given by hand is marked (a gym key; the prize: the gym OWNER only).
     'staff_reward_by_hand','owner_challenge_prize_by_hand',
+    -- 0237 (F673): the running challenge ends and a new one starts in one step (the gym OWNER only, a desk key gets OWNER_ONLY).
+    'owner_replace_challenge',
     -- 0029: automatic reminders (owner/desk key, or a member key, checked by each).
     'member_auto_reminders','owner_auto_reminders','owner_save_auto_reminders',
     -- 0031: branches (each checks an owner or desk key itself; opening and adding: owners only).

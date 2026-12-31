@@ -83,9 +83,14 @@ export function readyShown(answer: Pick<ChallengesAnswer, 'checkins'>): ReadyCha
 
 const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** The challenge that makes this card "on": running, else the soonest not started; null = off. PURE. */
+/** F673: this card's challenge ended yesterday and is final at 12 noon today; the card can be turned on again already. PURE. */
+export function readySettling(r: Pick<ReadyChallenge, 'title' | 'measure'>, list: readonly Challenge[]): Challenge | null {
+  return list.find((c) => c.settling === true && c.measure === r.measure && sameName(c.title, r.title)) ?? null;
+}
+
+/** The challenge that makes this card "on": running (one that has ended is not, F673), else the soonest not started; null = off. PURE. */
 export function readyMatch(r: Pick<ReadyChallenge, 'title' | 'measure'>, list: readonly Challenge[]): Challenge | null {
-  const mine = list.filter((c) => (c.status === 'running' || c.status === 'upcoming') && c.measure === r.measure && sameName(c.title, r.title));
+  const mine = list.filter((c) => ((c.status === 'running' && !c.settling) || c.status === 'upcoming') && c.measure === r.measure && sameName(c.title, r.title));
   return mine.find((c) => c.status === 'running') ?? [...mine].sort((a, b) => (a.startsOn < b.startsOn ? -1 : 1))[0] ?? null;
 }
 
@@ -102,7 +107,7 @@ export interface ReadyStart {
  * (the server's limit). PURE.
  */
 export function readyStart(list: readonly Challenge[], days: number, today: DateISO): ReadyStart | null {
-  const live = list.filter((c) => c.status === 'running' || c.status === 'upcoming');
+  const live = list.filter((c) => (c.status === 'running' && !c.settling) || c.status === 'upcoming');
   let startsOn = today;
   let after: Challenge | null = null;
   for (let i = 0; i <= live.length; i += 1) {
@@ -163,8 +168,8 @@ export const READY_WORDS = {
   askVisit: 'Members check in at your gym once within {days} days.',
   askKg: 'Members lift {goal} kg in total within {days} days.',
   runs: 'It runs from {start} to {end}.',
-  rewardDays: 'Everyone who reaches the goal wins {n} free days on their membership. You check each winner before the days are added.',
-  rewardDay: 'Everyone who reaches the goal wins 1 free day on their membership. You check each winner before the days are added.',
+  rewardDays: 'Every member with a gym membership who reaches the goal wins {n} free days. You check each winner before the days are added.',
+  rewardDay: 'Every member with a gym membership who reaches the goal wins 1 free day. You check each winner before the days are added.',
   rewardNone: 'There is no reward, but members still see their progress in the app.',
   formIntro: 'Members see this challenge as “{title}”. Change the goal, the days or the reward, and then turn it on.',
   formIntroUpcoming: 'Members see this challenge as “{title}”. You can change it until the day it starts.',
@@ -173,7 +178,7 @@ export const READY_WORDS = {
   toastSaved: 'Saved. “{title}” starts on {day}.',
   toastOff: 'Turned off. Members no longer see “{title}”.',
   offTitle: 'Turn off this challenge?',
-  offBody: 'Members will no longer see “{title}”, and nobody gets the reward for it. You can turn it on again later, but it starts again from zero.',
+  offBody: 'Members will no longer see “{title}”, and nobody gets the reward for it. You can start it again later.',
   keepOn: 'Keep it on',
 } as const;
 

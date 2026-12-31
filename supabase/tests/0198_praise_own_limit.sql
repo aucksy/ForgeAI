@@ -137,6 +137,10 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t198_is('6bBefore', pg_temp.t198_send(kd, 'announcement', 'Well done!', array[d2]), 'ok false/due/person');
   checks := checks + 1; fails := fails || pg_temp.t198_is('6bAt', pg_temp.t198_send(kd, 'announcement', 'How is it going?', array[d2]), 'ok false/due/-');
 
+  -- 0236: winners are fixed at 12 noon of the next day. This test is about the day itself, so here a challenge is over at midnight,
+  -- at any hour of the run (the error at the end takes it back). The noon rule: 0236_challenge_days_right.sql.
+  execute $x$create or replace function public._challenge_settles_at(p_ends_on date) returns timestamptz language sql stable set search_path = public
+    as $y$ select (p_ends_on + 1)::timestamp at time zone 'Asia/Kolkata' $y$ $x$;
   -- 7. Four winners after 2 messages to all: each winner gets a pop-up, no place is used, nobody's personal 2 is used.
   insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days)
     values (gc, 'T198 push', 'workouts', 2, td - 14, td - 1, 7) returning id into cid;
@@ -159,14 +163,14 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t198_is('7winners',
     (select string_agg(g.quiet::text || '/' || coalesce(j.why_done, 'due'), ',') from public.gym_messages g
        join public.push_jobs j on j.kind = 'message' and j.ref_id = g.message_id
-      where g.gym_id = gc and g.title = 'You won the gym challenge'), 'false/due,false/due,false/due,false/due');
+      where g.gym_id = gc and g.title in ('You won the gym challenge', 'You reached the goal of the gym challenge')), 'false/due,false/due,false/due,false/due');
   checks := checks + 1; fails := fails || pg_temp.t198_is('7bothWords',
-    (select count(*) filter (where body like '%7 free days were added to your membership.') || '/' || count(*) filter (where body like '%Ask at the front desk%')
+    (select count(*) filter (where body like '%7 free days were added to your membership.') || '/' || count(*) filter (where body like '%Please ask at the front desk.')
             || '/' || count(*) filter (where apart = 'prize')
-       from public.gym_messages where gym_id = gc and title = 'You won the gym challenge'), '1/3/4');
+       from public.gym_messages where gym_id = gc and title in ('You won the gym challenge', 'You reached the goal of the gym challenge')), '1/3/4');
   perform public.owner_confirm_challenge_reward(kc, cid, w[1], true);
   checks := checks + 1; fails := fails || pg_temp.t198_is('7once',
-    (select count(*)::text from public.gym_messages where gym_id = gc and title = 'You won the gym challenge'), '4');
+    (select count(*)::text from public.gym_messages where gym_id = gc and title in ('You won the gym challenge', 'You reached the goal of the gym challenge')), '4');
   for i in 3..9 loop perform pg_temp.t198_send(kc, 'announcement', 'Note ' || i); end loop;
   checks := checks + 1; fails := fails || pg_temp.t198_is('7tenth', pg_temp.t198_send(kc, 'announcement', 'Note 10'), 'ok true/quiet/-');
   checks := checks + 1; fails := fails || pg_temp.t198_is('7praise', pg_temp.t198_send(kc, 'announcement', 'Well done!', array[w[1]]), 'ok false/due/person');

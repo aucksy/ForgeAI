@@ -140,6 +140,12 @@ describe('gym alerts', () => {
     expect(alertsFor(list, 'staff').map((a) => a.id)).toEqual(['a1', 'a3']);
   });
 
+  it('F673: only the owner is told about the winners of a challenge: only the owner gives the free days', () => {
+    const winners = { ...list[0]!, id: 'w1', kind: 'challenge_winners' as const };
+    expect(alertsFor([winners], 'owner')).toEqual([winners]);
+    expect(alertsFor([winners], 'staff')).toEqual([]);
+  });
+
   it('R-1224: the card on Today says that MettleUp is in it only when it lists "MettleUp opened your records"', () => {
     expect(latestTitle(list)).toBe('Latest from your members');
     expect(latestTitle([...list, { ...list[0], kind: 'support_open' }])).toBe('Latest from your members and MettleUp');

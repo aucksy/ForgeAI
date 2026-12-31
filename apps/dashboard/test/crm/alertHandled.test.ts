@@ -65,6 +65,15 @@ describe('every alert kind has a "handled" rule', () => {
   });
 });
 
+describe('F673: the winners of a challenge', () => {
+  it('wait until the server takes the alert away: opened or read is not done', () => {
+    const a = alert('challenge_winners', { route: '/challenges' });
+    expect(handledHow(a)).toBe('server');
+    expect(alertState(a, facts())).toBe('waiting');
+    expect(alertState(a, facts({ seenInfo: new Set([a.id]) }))).toBe('waiting');
+  });
+});
+
 describe('member messages: question, feedback, complaint', () => {
   const q = alert('member_question');
   it('waiting: the member wrote, nobody replied', () => {

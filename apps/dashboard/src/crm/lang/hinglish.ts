@@ -757,7 +757,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'With eggs, chicken or fish': 'Anda, chicken ya fish ke saath',
 
   // ── Challenges: ready-made challenges (R-561 item 6, 15 Nov 2026). Words: owner checks at UAT. ────────
-  'A challenge for your members. Everyone who reaches the goal wins.': 'Aapke members ke liye ek challenge. Goal tak pahunchne wale sabhi jeette hain.',
   'A challenge for {branch}’s members. Each branch has its own.': '{branch} ke members ke liye ek challenge. Har branch ka apna challenge hota hai.',
   'Ready-made challenges': 'Ready-made challenges',
   'These challenges are ready to use. Turn one on, and members see it with their progress under My gym in the MettleUp app. Only one challenge runs at a time, so members always have one clear goal.':
@@ -783,10 +782,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Members check in at your gym on {goal} different days within {days} days.': 'Members {days} din ke andar {goal} alag-alag din aapke gym mein check in karte hain.',
   'Members check in at your gym once within {days} days.': 'Members {days} din ke andar ek baar aapke gym mein check in karte hain.',
   'Members lift {goal} kg in total within {days} days.': 'Members {days} din ke andar kul {goal} kg uthaate hain.',
-  'Everyone who reaches the goal wins {n} free days on their membership. You check each winner before the days are added.':
-    'Goal tak pahunchne wale har member ko unki membership par {n} free din milte hain. Din jodne se pehle aap har winner ko check karte hain.',
-  'Everyone who reaches the goal wins 1 free day on their membership. You check each winner before the days are added.':
-    'Goal tak pahunchne wale har member ko unki membership par 1 free din milta hai. Din jodne se pehle aap har winner ko check karte hain.',
   'There is no reward, but members still see their progress in the app.': 'Koi reward nahi hai, par members app mein apni progress phir bhi dekhte hain.',
   'Members see this challenge as “{title}”. Change the goal, the days or the reward, and then turn it on.':
     'Members is challenge ko “{title}” naam se dekhte hain. Goal, din ya reward badlo, aur phir ise on karo.',
@@ -797,8 +792,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Saved. “{title}” starts on {day}.': 'Save ho gaya. “{title}” {day} ko shuru hoga.',
   'Turned off. Members no longer see “{title}”.': 'Off ho gaya. Members ab “{title}” nahi dekhte.',
   'Turn off this challenge?': 'Yeh challenge off karna hai?',
-  'Members will no longer see “{title}”, and nobody gets the reward for it. You can turn it on again later, but it starts again from zero.':
-    'Members ab “{title}” nahi dekhenge, aur kisi ko iska reward nahi milega. Aap ise baad mein phir se on kar sakte hain, par yeh zero se shuru hoga.',
   'Keep it on': 'Chalu rehne do',
   'Members who come to the gym often are the ones who stay. Turn this on to give them a goal, and to get them used to checking in every time.':
     'Jo members aksar gym aate hain, wahi tikte hain. Ise on karo taaki unhe ek goal mile, aur har baar check-in karne ki aadat pade.',
@@ -831,10 +824,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Today or a later day, up to 60 days from today.': 'Aaj ya baad ka koi din, aaj se 60 din tak.',
   'How many days': 'Kitne din',
   'From 7 to 31 days.': '7 se 31 din tak.',
-  'Free days for everyone who reaches the goal': 'Goal tak pahunchne wale sabko free din',
-  'From 0 to 60. You check each winner before the days are added.': '0 se 60 tak. Din jodne se pehle aap har winner ko check karte hain.',
   'It runs from {start} to {end}.': 'Yeh {start} se {end} tak chalega.',
-  'Fill in the boxes above to see what members will read.': 'Upar ke box bharo, phir dikhega ki members kya padhenge.',
 
   // ── Challenges: the running challenge, winners, past challenges and the leaderboard (R-561, 15 Nov 2026). ──
   'Give the challenge a name, like “November challenge”.': 'Challenge ko ek naam do, jaise “November challenge”.',
@@ -894,6 +884,12 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{name}: give the {prize} by hand (see their line).': '{name}: {prize} haath se do (unki line dekho).',
   '{n} reached the goal': '{n} goal tak pahunche',
   '{n} waiting for the owner': '{n} owner ke intezaar mein',
+  '{n} waiting for you': '{n} aapke intezaar mein',
+  'Or wait until this member renews. Then you can give {prize} here with one tap.': 'Ya is member ke renew karne tak ruko. Phir aap yahan ek tap se {prize} de sakte hain.',
+  'Give {prize} to all {n} winners? You cannot undo this here.': 'Sabhi {n} winners ko {prize} de dein? Aap ise yahan wapas nahi le sakte.',
+  'Skip {name}? This member gets no free days for this challenge, and you cannot change it here later.':
+    '{name} ko skip karein? Is member ko is challenge ke free din nahi milenge, aur aap ise yahan baad mein badal nahi sakte.',
+  'The last day is {day}.': 'Aakhri din {day} hai.',
   '{n} to give by hand': '{n} ko haath se dena hai',
   'To give the {prize}: open the member and tap Freeze / extra days.': '{prize} dene ke liye: member kholo aur Freeze / extra days dabao.',
   'The owner gives the {prize} (the member’s page, Freeze / extra days). Share this list with them.':
@@ -912,8 +908,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'The free days will be added soon. Each winner will get a message in the app.': 'Free din jaldi jud jayenge. Har winner ko app mein message milega.',
   'The free days are on each winner’s plan. Each winner got a message in the app.':
     'Free din har winner ke plan mein jud gaye hain. Har winner ko app mein message mila.',
-  'The free days are on the plan of each winner whose line says “added” or “given by hand”. They got a message in the app.':
-    'Jis winner ki line mein “jud gaye” ya “haath se diye gaye” likha hai, uske plan mein free din jud gaye hain. Unhe app mein message mila.',
   'No free days were given.': 'Koi free din nahi diye gaye.',
   'Nobody has reached the goal yet.': 'Abhi tak koi goal tak nahi pahuncha.',
   'Reached the goal ({n}):': 'Goal tak pahunche ({n}):',
@@ -921,8 +915,104 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'This is no longer there. The list is up to date now.': 'Yeh ab yahan nahi hai. List ab taaza hai.',
   'Another challenge already uses some of these days. Pick days that are free, or cancel the other challenge first.':
     'In mein se kuch din doosra challenge pehle se le raha hai. Khaali din chuno, ya pehle doosra challenge cancel karo.',
-  'Your gym’s server could not take this. Check each box and try again. A challenge that has started can only be cancelled.':
-    'Aapke gym ka server ise nahi le paya. Har box check karo aur phir try karo. Shuru ho chuka challenge sirf cancel ho sakta hai.',
+  // ── F673 (31 Dec 2026): right free days, a start in the past, replace a running challenge. ──
+  'Nobody can reach this goal: {days} days with 3 workouts a day make {max}. Type a smaller goal or more days.':
+    'Is goal tak koi nahi pahunch sakta: {days} din mein, 3 workouts har din, kul {max} hote hain. Chhota goal ya zyada din likho.',
+  'The first day can be at most {n} days ago.': 'Pehla din zyada se zyada {n} din pehle ka ho sakta hai.',
+  'The last day has passed already. Pick a later first day or more days.': 'Aakhri din beet chuka hai. Baad ka pehla din chuno, ya zyada din likho.',
+  '{what} on 1 day': '1 din mein {what}',
+  '{what} on {n} days': '{n} alag din mein {what}',
+  'This challenge has ended. The final list of winners is ready at 12 noon today. Visits that reach MettleUp before then still count.':
+    'Yeh challenge khatam ho gaya hai. Winners ki final list aaj dopahar 12 baje taiyaar hogi. Jo visits usse pehle MettleUp tak pahunchti hain, woh bhi gini jaati hain.',
+  'This challenge has ended. The final list of winners is ready at 12 noon today. Workouts that reach MettleUp before then still count.':
+    'Yeh challenge khatam ho gaya hai. Winners ki final list aaj dopahar 12 baje taiyaar hogi. Jo workouts usse pehle MettleUp tak pahunchte hain, woh bhi gine jaate hain.',
+  'This is the same person as another winner, on a second phone. That person got the free days already.':
+    'Yeh wahi winner hai, doosre phone par. Unhe free din pehle hi mil chuke hain.',
+  'This member comes with a pass, so there are no free days to give. If they buy a membership, you can give the free days here.':
+    'Yeh member pass se aate hain, isliye dene ke liye koi free din nahi hain. Agar woh membership lete hain, to aap yahan free din de sakte hain.',
+  'This member comes with a pass, so there are no free days to give.': 'Yeh member pass se aate hain, isliye dene ke liye koi free din nahi hain.',
+  'This member can get the {prize} now. Tap Give.': 'Is member ko ab {prize} mil sakte hain. Neeche “free din do” wala button dabao.',
+  '{name}: this person got the free days already. Nothing was added.': '{name}: inhe free din pehle hi mil chuke hain. Kuch nahi joda gaya.',
+  '{name} comes with a pass. No free days were added.': '{name} pass se aate hain. Koi free din nahi jode gaye.',
+  'Tap Give. Do not add the days on the member’s page too.': '“free din do” wala button dabao. Member ke page par yeh din dobara mat jodo.',
+  'The free days are on the plan of each winner whose line says “added”. They got a message in the app.':
+    'Jis winner ki line mein “jud gaye” likha hai, uske plan mein free din jud gaye hain. Unhe app mein message mila.',
+  'Members whose days were given by hand got no message.': 'Jin members ko din haath se diye gaye, unhe koi message nahi mila.',
+  'Your challenges changed on another device. Look again and save.': 'Aapke challenges kisi doosre device par badal gaye hain. Phir se dekho aur save karo.',
+  'Not saved. Check each box and try again. A challenge that has started can only be cancelled or replaced.':
+    'Save nahi hua. Har box check karo aur phir try karo. Shuru ho chuka challenge sirf cancel ya replace ho sakta hai.',
+  'Each member with a gym membership who reaches the goal gets {days} ({words}) free days. Is that right?':
+    'Goal tak pahunchne wale har membership wale member ko {days} ({words}) free din milenge. Kya yeh sahi hai?',
+  'Your workout offer gives free days too. One member could win both and get free days two times. Start the challenge too?':
+    'Aapka workout offer bhi free din deta hai. Ek member dono jeet sakta hai aur use do baar free din mil sakte hain. Kya phir bhi challenge shuru karna hai?',
+  'The challenge “{title}” gives free days too. One member could win both and get free days two times. Start the offer too?':
+    'Challenge “{title}” bhi free din deta hai. Ek member dono jeet sakta hai aur use do baar free din mil sakte hain. Kya phir bhi offer shuru karna hai?',
+  '“{title}” ran until {day}. Pick a first day after that.': '“{title}” {day} tak chala tha. Uske baad ka pehla din chuno.',
+  'To replace the running challenge, pick today or an earlier day.':
+    'Chalu challenge ko replace karne ke liye aaj ya usse pehle ka din chuno.',
+  'Visits since {day} count, also those from before you made this challenge.': '{day} se saari visits gini jaati hain, is challenge ko banane se pehle ki bhi.',
+  'Workouts since {day} count, also those from before you made this challenge.':
+    '{day} se saare workouts gine jaate hain, is challenge ko banane se pehle ke bhi.',
+  '“{old}” ends when you save.': 'Save karte hi “{old}” khatam ho jayega.',
+  'Nobody takes part in it yet.': 'Abhi tak koi ismein hissa nahi le raha.',
+  '1 member takes part in it.': '1 member ismein hissa le raha hai.',
+  '{n} members take part in it.': '{n} members ismein hissa le rahe hain.',
+  '1 member already reached the goal of “{old}”. That member will not get its {prize}.':
+    '1 member “{old}” ke goal tak pahunch chuka hai. Us member ko iske {prize} nahi milenge.',
+  '{n} members already reached the goal of “{old}”. They will not get its {prize}.': '{n} members “{old}” ke goal tak pahunch chuke hain. Unhe iske {prize} nahi milenge.',
+  '1 of these members has already reached the new goal too.': 'In members mein se 1 naye goal tak bhi pahunch chuka hai.',
+  '{n} of these members have already reached the new goal too.': 'In members mein se {n} naye goal tak bhi pahunch chuke hain.',
+  'In the new challenge, visits since {day} count.': 'Naye challenge mein {day} se saari visits gini jaati hain.',
+  'In the new challenge, workouts since {day} count.': 'Naye challenge mein {day} se saare workouts gine jaate hain.',
+  'Visits before {day} do not count in the new challenge.': '{day} se pehle ki visits naye challenge mein nahi gini jaati.',
+  'Workouts before {day} do not count in the new challenge.': '{day} se pehle ke workouts naye challenge mein nahi gine jaate.',
+  '“{title}” ({days}) is on some of the same days.': '“{title}” ({days}) bhi inmein se kuch dino par hai.',
+  'Move the later challenge: {days}': 'Baad wala challenge aage badhao: {days}',
+  'Cancel the later challenge': 'Baad wala challenge cancel karo',
+  'Move the later challenges': 'Baad wale challenges aage badhao',
+  'Members see the result of a challenge in the app for 7 days. So the next one starts after that.':
+    'Members ko challenge ka result app mein 7 din dikhta hai. Isliye agla challenge uske baad shuru hoga.',
+  'Cancel the later challenges': 'Baad wale challenges cancel karo',
+  '“{title}” now runs {days}.': '“{title}” ab {days} chalega.',
+  '“{title}” is on. “{old}” has ended.': '“{title}” chalu hai. “{old}” khatam ho gaya.',
+  '“{title}” is cancelled.': '“{title}” cancel ho gaya.',
+  'Every member with a gym membership who reaches the goal wins {n} free days. You check each winner before the days are added.':
+    'Gym membership wala har member jo goal tak pahunchta hai, {n} free din jeetta hai. Din jodne se pehle aap har winner ko check karte hain.',
+  'Every member with a gym membership who reaches the goal wins 1 free day. You check each winner before the days are added.':
+    'Gym membership wala har member jo goal tak pahunchta hai, 1 free din jeetta hai. Din jodne se pehle aap har winner ko check karte hain.',
+  'Members will no longer see “{title}”, and nobody gets the reward for it. You can start it again later.':
+    'Members ab “{title}” nahi dekhenge, aur kisi ko iska reward nahi milega. Aap ise baad mein phir se shuru kar sakte hain.',
+  'A challenge for your members. Set a goal, and see who reaches it.':
+    'Aapke members ke liye ek challenge. Goal set karo, aur dekho kaun wahan tak pahunchta hai.',
+  'Check the winners': 'Winners ko check karo',
+  'Start one to give members a goal for the month. Members who reach it win free days on their membership.':
+    'Members ko mahine ka goal dene ke liye ek challenge shuru karo. Goal tak pahunchne wale members apni membership par free din jeette hain.',
+  '1 winner is done.': '1 winner check ho gaya.',
+  '{n} winners are done.': '{n} winners check ho gaye.',
+  '1 more got free days by hand before, so nothing was added for that member. Tap Give on that line to decide.':
+    '1 aur winner ko pehle haath se free din mile the, isliye unke liye kuch nahi joda gaya. Faisla karne ke liye unki line par “free din do” wala button dabao.',
+  '{m} more got free days by hand before, so nothing was added for them. Tap Give on their line to decide.':
+    '{m} aur winners ko pehle haath se free din mile the, isliye unke liye kuch nahi joda gaya. Faisla karne ke liye unki line par “free din do” wala button dabao.',
+  'Was this the reward?': 'Kya yahi reward tha?',
+  'No, give {days}': 'Nahi, {days} de do',
+  '{name} got {days} by hand on {day} ({reason}).': '{name} ko {day} ko haath se {days} mile ({reason}).',
+  'If this was the reward for “{title}”, no more days are needed. If it was for something else, tap “No”.':
+    'Agar yahi “{title}” ka reward tha, to aur din dene ki zaroorat nahi hai. Agar yeh kisi aur wajah se tha, to “Nahi” dabao.',
+  'Ended': 'Khatam hua',
+  'Replace this challenge': 'Yeh challenge replace karo',
+  'The app counts up to 3 workouts a day for each member, so {days} days can reach {max} at most.':
+    'App har member ke ek din mein 3 workouts tak ginta hai, isliye {days} din mein zyada se zyada {max} ho sakte hain.',
+  'Replace the running challenge': 'Chalu challenge ko replace karo',
+  'Replace challenge': 'Challenge replace karo',
+  'Replace “{title}” instead': '“{title}” ko replace karo',
+  'Pick a day from {n} days ago to 60 days from today.': '{n} din pehle se lekar aaj se 60 din baad tak ka koi din chuno.',
+  'Free days for each member who reaches the goal': 'Goal tak pahunchne wale har member ko free din',
+  'From 0 to {max}. You check each winner before the days are added.': '0 se {max} tak. Din jodne se pehle aap har winner ko check karte hain.',
+  'Pass members (Fitpass, Cult) take part, but get no free days.': 'Pass wale members (Fitpass, Cult) hissa lete hain, par unhe free din nahi milte.',
+  'The later challenge': 'Baad wala challenge',
+  'Fill in the boxes above to see your challenge in words.': 'Upar ke box bharo, phir aapka challenge shabdon mein dikhega.',
+  '1 challenge winner to check': '1 challenge winner ko check karna hai',
+  '{n} challenge winners to check': '{n} challenge winners ko check karna hai',
   'Challenges need your gym online': 'Challenges ke liye aapka gym online hona chahiye',
   'Members’ phones read the challenge from your gym’s server. Put your gym online first (Settings → Sign-in & data).':
     'Members ke phone challenge aapke gym ke server se padhte hain. Pehle apna gym online karo (Settings → Sign-in aur data).',
@@ -931,8 +1021,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Challenge cancelled. Members no longer see it.': 'Challenge cancel ho gaya. Members ab ise nahi dekhte.',
   'Only the owner can start, change or cancel a challenge. You can see who has reached the goal.':
     'Sirf owner challenge shuru kar sakte hain, badal sakte hain ya cancel kar sakte hain. Aap dekh sakte hain ki goal tak kaun pahuncha.',
-  'Start one to give members a goal for the month. Everyone who reaches it wins free days.':
-    'Members ko mahine ka goal dene ke liye ek challenge shuru karo. Goal tak pahunchne wale sabhi free din jeette hain.',
   'Past challenges': 'Pichhle challenges',
   'Challenge saved. Members see it in the MettleUp app within 10 minutes.': 'Challenge save ho gaya. Members 10 minute ke andar ise MettleUp app mein dekhenge.',
   'Cancel this challenge?': 'Yeh challenge cancel karna hai?',

@@ -15,6 +15,8 @@ const MAX_WORDS = 120;
 // about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
 // Raised to 47,500 (R-1208, 27 Dec 2026): the member's and the owner's article about check-in by location. 1,000 letters are
 // about 250 more words of input at most, and both stay out of the prompt until they are live.
+// Raised to 49,000 (F673, 31 Dec 2026): the owner's and the member's article about the winners of a challenge, 1,133 letters.
+// 1,500 letters are about 400 more words of input at most, and both stay out of the prompt until they are live.
 // Raised to 50,000 (R-1402): the member article about Feed and the ranking; 2,500 letters are about 600 more words of input at most.
 const MAX_TOTAL_CHARS = 50000;
 // Member words: never these, as whole words, in any case.
@@ -110,6 +112,17 @@ test('F221: check-in by location says what counts, and no live help names it bef
   }
   assert.ok(!/challenge/i.test(a.text), 'challenges that count visits are not live');
   if (a.unreleased || a.onlyWhen) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
+});
+
+// F673: a pass member gets no free days, so no text may promise them to everyone; "Copy this list" copies names and results only (F683).
+test('F673: the help about challenges promises free days to nobody who cannot get them', () => {
+  const of = (id) => ALL_HELP_ARTICLES.find((a) => a.id === id).text;
+  for (const a of ALL_HELP_ARTICLES) assert.ok(!/everyone who reaches/i.test(a.text), a.id);
+  assert.ok(of('challenges-and-leaderboard').includes('"Copy this list" copies names and results for WhatsApp, not phone numbers.'));
+  for (const id of ['challenge-winners-and-free-days', 'how-a-gym-challenge-counts']) {
+    for (const w of ['12 noon on the day after the last day', 'a pass (Fitpass, Cult)']) assert.ok(of(id).includes(w), `${id} misses ${w}`);
+  }
+  for (const w of ['"Check the winners"', '"Replace this challenge"', '21 days back']) assert.ok(of('challenge-winners-and-free-days').includes(w), w);
 });
 
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {
