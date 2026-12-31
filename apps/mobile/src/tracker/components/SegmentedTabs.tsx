@@ -6,15 +6,16 @@
  */
 import { Pressable, View } from 'react-native';
 
+import { NEW_DOT_SPOKEN, NewDot } from '@/components/NewDot';
 import { useWholeWordsRow, WholeWordsText } from '@/components/WholeWordsText';
 
 import { tap } from '@/lib/haptics';
 import { color, space, type } from '@/theme/tokens';
 
-export function SegmentedTabs<T extends string>({ tabs, value, onChange }: { tabs: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+export function SegmentedTabs<T extends string>({ tabs, value, onChange, flush }: { tabs: readonly { id: T; label: string; /** F153: a small dot after the label. */ dot?: boolean }[]; value: T; onChange: (id: T) => void; /** No room under the row: it stays while the page moves (F671). */ flush?: boolean }) {
   const row = useWholeWordsRow(tabs.map((t) => t.label).join('|'), type.size.body);
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: color.border, marginBottom: space.lg }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: color.border, marginBottom: flush ? 0 : space.lg }}>
       {tabs.map((t) => {
         const on = t.id === value;
         return (
@@ -27,7 +28,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: { tab
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={t.label}
+            accessibilityLabel={t.dot ? `${t.label}, ${NEW_DOT_SPOKEN}` : t.label}
             style={{
               flex: 1,
               minHeight: 48,
@@ -37,6 +38,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: { tab
               borderBottomWidth: 2,
               borderBottomColor: on ? color.accent : 'transparent',
               marginBottom: -1,
+              ...(t.dot ? { flexDirection: 'row' as const, gap: space.xs } : null),
             }}
             testID="segmented-tabs-button"
           >
@@ -47,6 +49,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange }: { tab
             >
               {t.label}
             </WholeWordsText>
+            {t.dot ? <NewDot spot={`section:${t.id}`} /> : null}
           </Pressable>
         );
       })}

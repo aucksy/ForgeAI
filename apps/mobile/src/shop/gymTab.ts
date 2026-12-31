@@ -6,6 +6,8 @@
  * The route stays `shop`, so `/shop` links from notifications, What's new and older builds still open it.
  * PURE.
  */
+import { FEED_WORDS } from './feed/feedWords';
+
 export const GYM_TAB_LABEL = 'Gym';
 
 /** The shop part of the Gym tab shows once the gym lists at least one product. PURE. */
@@ -14,19 +16,36 @@ export function gymShopOn(joined: boolean, productCount: number): boolean {
 }
 
 /**
- * The Gym tab's own tabs (owner, 30 Oct 2026, R-225): "Shop" first and opened first when the gym's
- * shop is on, then "My gym" (plan, hours, check in, diet, offer), then "Ranking". PURE.
- * UAT A-02 (30 Oct 2026): "Leaderboard" broke mid-word at large text; "Ranking" fits.
+ * The Gym tab's own tabs (F153; owner, 31 Dec 2026): "Feed" (what gym mates train, with the ranking), "Shop" once the gym's
+ * shop is on, "My gym" (plan, hours, check in, diet, offer, challenge). PURE.
  */
-export type GymSection = 'shop' | 'gym' | 'board';
-export const GYM_SECTION_LABELS: Record<GymSection, string> = { shop: 'Shop', gym: 'My gym', board: 'Ranking' };
+export type GymSection = 'feed' | 'shop' | 'gym';
+/** What an older line or notification may still ask for: 'board' was the tab "Ranking"; now a page behind Feed. */
+export type GymSectionAsk = GymSection | 'board';
+export const GYM_SECTION_LABELS: Record<GymSection, string> = FEED_WORDS.tabs;
 
-export function gymSections(shopOn: boolean): GymSection[] {
-  return shopOn ? ['shop', 'gym', 'board'] : ['gym', 'board'];
+/** `none`: no Feed tab; `tab`: a tab, the switch is off or Feed is closed; `on`: the member shares. */
+export type FeedTabState = 'none' | 'tab' | 'on';
+
+export function gymSections(shopOn: boolean, feed: FeedTabState = 'none'): GymSection[] {
+  return [...(feed === 'none' ? [] : (['feed'] as const)), ...(shopOn ? (['shop'] as const) : []), 'gym'];
 }
 
-/** The tab to show: the member's pick while it exists, else the first. PURE. */
-export function gymSectionShown(picked: GymSection | null, shopOn: boolean): GymSection {
-  const all = gymSections(shopOn);
-  return picked && all.includes(picked) ? picked : all[0];
+/** The tab that a start of the app opens: Feed the first time and for a member who shares, else "My gym". PURE. */
+export function openingSection(feed: FeedTabState, visited: boolean): GymSection {
+  return feed !== 'none' && (feed === 'on' || !visited) ? 'feed' : 'gym';
+}
+
+/**
+ * What opens when a reminder or a What's new button asks for one part. 'board' is the old name for the ranking: a page behind
+ * Feed now, so without Feed, or without a ranking in the gym's pack, "My gym" opens. PURE.
+ */
+export function requestOpens(want: GymSection | 'board', feed: FeedTabState, ranking: boolean): GymSection | 'ranking' {
+  if (want !== 'board') return want;
+  return feed !== 'none' && ranking ? 'ranking' : 'gym';
+}
+
+/** The tab to show: the open one while it exists, else "My gym". PURE. */
+export function gymSectionShown(open: GymSection, shopOn: boolean, feed: FeedTabState = 'none'): GymSection {
+  return gymSections(shopOn, feed).includes(open) ? open : 'gym';
 }

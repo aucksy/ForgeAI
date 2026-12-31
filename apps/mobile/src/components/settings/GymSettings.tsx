@@ -25,7 +25,6 @@ import { addGymShortcut, canAddGymShortcut, confirmPinAsked, gymShortcutWords, m
 import { askAndLeaveGym } from '@/shop/leaveFlow';
 import type { GymLink } from '@/shop/types';
 import { NOTICE_ASK_SUB, NOTICE_ASK_TITLE, NOTICE_BLOCKED_SUB, NOTICE_BLOCKED_TITLE, NOTICE_SWITCH_TITLE, noticeSwitchCaption } from '@/shop/noticeAlertWords';
-import { useBoardLive } from '@/shop/useBoardLive';
 import { useGymTheme } from '@/theme/gymTheme';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { canAskForGymNotices, ensureAlertPermission, ensureGymNoticePermission, gymNoticesBlocked, notificationsGranted } from '@/tracker/services/workoutAlerts';
@@ -36,9 +35,6 @@ import { color } from '@/theme/tokens';
 /** "Gym logo on my home screen" (when it can) and "Leave <gym>": the Your gym group's rows. */
 export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key: 'gymLogo' | 'gymSees' | 'gymLeave') => ReactNode }) {
   const router = useRouter();
-  const showName = usePhonePrefs((s) => s.showNameOnBoard);
-  // R-133: shown once the gym's leaderboard has answered in this app session.
-  const boardLive = useBoardLive(link);
   const [words, setWords] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   const look = useGymTheme((s) => s.look);
@@ -90,15 +86,8 @@ export function JoinedGymRows({ link, leading }: { link: GymLink; leading?: (key
           onPress={() => void Linking.openSettings().catch((e) => console.warn('[ForgeErr] gym icon: open settings', e))}
         />
       ) : null}
-      {/* R-133: what the gym's leaderboard shows of this member (one switch, off by default). */}
-      {boardLive ? (
-        <LinkRow
-          title={BOARD_WORDS.seesRow}
-          sub={showName ? BOARD_WORDS.seesRowSubOn : BOARD_WORDS.seesRowSub}
-          leading={leading?.('gymSees')}
-          onPress={() => router.push('/settings/gym-sees')}
-        />
-      ) : null}
+      {/* What the gym's team and gym mates see, and the switches for it: there for every member of a gym. */}
+      <LinkRow testID="gym-sees-row" title={BOARD_WORDS.seesRow} sub={BOARD_WORDS.seesRowSub} leading={leading?.('gymSees')} onPress={() => router.push('/settings/gym-sees')} />
       <LinkRow title={`Leave ${link.gymName}`} sub={BOARD_WORDS.leaveSub} leading={leading?.('gymLeave')} onPress={() => void leave()} danger />
     </>
   );
