@@ -65,7 +65,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
+      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.[0-9]{4})?(.·.+)?$'
 - takeScreenshot: rel-r727-02-curl-previous-from-pull-day
 # Negative: the band pull was never done anywhere, so exactly one card has a "Previous:" line.
 - runFlow:
@@ -92,5 +92,5 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.·.+)?$'
+      FIND: '^Previous: [0-9]{1,2}.[A-Z][a-z]{2}(.[0-9]{4})?(.·.+)?$'
 - takeScreenshot: rel-r727-l1-back-from-home
