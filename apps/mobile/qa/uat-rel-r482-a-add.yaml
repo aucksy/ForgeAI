@@ -127,6 +127,8 @@ appId: com.mettleup.app
       FIND: 'None of your routines trains your calves\. Add 3 sets of Standing Calf Raise to your Legs routine\?'
 - assertNotVisible: 'Standing Calf Raise added to your Legs routine\.'
 - takeScreenshot: rel-r482-a3-undone-tip-back
+# R-1410: this flow scrolled down to its card, so the button stands aside until a small scroll up.
+- runFlow: sub-help-back.yaml
 # in-view: R-704 escape: the bar has gone, so the round feedback button (pinned, never in the page) is back
 - extendedWaitUntil:
     visible: '^Send feedback about this screen.*'
@@ -183,6 +185,8 @@ appId: com.mettleup.app
 - assertNotVisible: 'None of your routines.*'
 - assertNotVisible: 'Your routines give.*'
 - takeScreenshot: rel-r482-a5-added-no-tip
+# R-1410: this flow scrolled down to its card, so the button stands aside until a small scroll up.
+- runFlow: sub-help-back.yaml
 # in-view: R-704 escape: the bar has gone, so the round feedback button (pinned, never in the page) is back
 - extendedWaitUntil:
     visible: '^Send feedback about this screen.*'

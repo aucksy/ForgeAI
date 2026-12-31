@@ -14,11 +14,20 @@
 import { countOf } from './plural';
 import { addDays, formatDay, isValidDateISO, type DateISO } from './dates';
 import { letterCount } from './messageWords';
+import { t } from '../lang/lang';
+import type { Membership } from '../types';
+import { extensionLine, SERVER_REWARD } from './membership';
+import { isPtMembership } from './pt';
 
+/**
+ * F662 (30 Dec 2026, 0234): the owner types what the gym wants; the range only stops a typing slip. The top is what every
+ * member app out there can read (0.80.0 to 0.89.0: 60 / 90 / 30, apps/mobile/src/shop/offer.ts); above it the member sees
+ * no offer. The same numbers stand in owner_save_offer and in the 3 checks of gym_offers.
+ */
 export const OFFER_LIMITS = {
-  workouts: { min: 4, max: 30, start: 10 },
-  windowDays: { min: 7, max: 60, start: 30 },
-  rewardDays: { min: 1, max: 7, start: 3 },
+  workouts: { min: 2, max: 60, start: 10 },
+  windowDays: { min: 2, max: 90, start: 30 },
+  rewardDays: { min: 1, max: 30, start: 3 },
   /** Joining stays open at most this many days ahead. */
   joinAheadMax: 90,
   joinAheadStart: 30,
@@ -65,6 +74,8 @@ export interface OfferMember {
   counted: number;
   deskDays: number;
   appDays: number;
+  /** F221: of the counted days, those with only a visit by location, undone ones too (0208). 0 from an older server. */
+  byLocation: number;
   left: boolean;
   earnedAt: number | null;
   givenAt: number | null;
@@ -146,6 +157,7 @@ export function offerMemberFromRow(raw: unknown): OfferMember | null {
     counted: int(raw.counted, 0),
     deskDays: int(raw.deskDays, 0),
     appDays: int(raw.appDays, 0),
+    byLocation: int(raw.byLocation, 0),
     left: raw.left === true,
     earnedAt: time(raw.earnedAt),
     givenAt: time(raw.givenAt),
@@ -226,21 +238,61 @@ export function canGive(m: OfferMember, owner: boolean): boolean {
   return m.earnedAt !== null && m.givenAt === null && (m.undoneAt === null || owner);
 }
 
-/** "6 of 10 workouts · desk 5 · app 1 · until 21 Nov 2026". PURE. */
+/**
+ * "6 of 10 workouts · desk 5 · app 1 · until 21 Nov 2026"; above the goal "12 workouts, 10 needed · desk 7 · app 5 · …", so
+ * that desk and app always add up to the first number (R-1208). PURE.
+ */
 export function progressLine(m: OfferMember, o: Pick<WorkoutOffer, 'workouts'>): string {
-  const parts = [`${Math.min(m.counted, o.workouts)} of ${countOf(o.workouts, 'workout')}`];
+  const parts = [m.counted > o.workouts ? `${countOf(m.counted, 'workout')}, ${o.workouts} needed` : `${m.counted} of ${countOf(o.workouts, 'workout')}`];
   if (m.counted > 0) parts.push(`desk ${m.deskDays}`, `app ${m.appDays}`);
   parts.push(`until ${formatDay(m.windowEndsOn)}`);
   return parts.join(' · ');
 }
 
+/**
+ * F221: "5 of the 12 workouts were checked in by location only.", beside "Give"; null at 0. `total` = the member's `counted`, also when it is
+ * more than the offer asks for. PURE.
+ */
+export function byLocationLine(n: number, total: number): string | null {
+  if (n <= 0) return null;
+  return n === 1 ? t('1 of the {total} workouts was checked in by location only.', { total }) : t('{n} of the {total} workouts were checked in by location only.', { n, total });
+}
+
 /** "Extended free by 3 days (reward) · automatic · new last day 3 Dec 2026". PURE. */
 export function givenLine(m: OfferMember): string {
   const days = m.givenDays ?? 0;
+  // R-1369: the desk gave the days by hand before; this line is only the mark (0222), so the plan did not change now.
+  if (markedByHand(m)) return [`${days === 1 ? '1 day' : `${days} days`} given by hand`, m.givenByName ? `marked by ${m.givenByName}` : null].filter(Boolean).join(' · ');
   const head = `Extended free by ${days === 1 ? '1 day' : `${days} days`} (reward)`;
   const who = m.givenAuto ? 'automatic' : m.givenByName ? `by ${m.givenByName}` : null;
   const end = m.newEnd ? `new last day ${formatDay(m.newEnd)}` : null;
   return [head, who, end].filter(Boolean).join(' · ');
+}
+
+/** R-1369 (0222): this reward is only marked as given by hand: the server moved no plan, so it knows no old last day. PURE. */
+export function markedByHand(m: Pick<OfferMember, 'givenAt' | 'givenAuto' | 'oldEnd'>): boolean {
+  return m.givenAt !== null && m.givenAuto !== true && m.oldEnd === null;
+}
+
+/** Days that are no reward for an offer: a freeze with no words, a pause from the app, a friend, a gym challenge. */
+const NO_REWARD = /^(Freeze( - (medical|travel))?$|Reward - (Bring a friend|Gym challenge))|app #/;
+
+/**
+ * R-1369 (D-10): extra days that somebody gave this member by hand since they joined the offer, or null. The desk is asked if these were the reward, so nobody gets the days twice. A question, never a
+ * block. Only the newest hand-given days of a plan have a time (`extraDaysAt`, `extraDays`), so only these count. PURE.
+ */
+export function handDaysFor(m: Pick<OfferMember, 'rosterId' | 'joinedOn'>, memberships: readonly Membership[]): { days: number; at: number; reason: string } | null {
+  const since = Date.parse(`${m.joinedOn}T00:00:00+05:30`) || 0;
+  let best: { days: number; at: number; reason: string } | null = null;
+  for (const x of memberships) {
+    const at = x.extraDaysAt;
+    if (x.memberId !== m.rosterId || x.cancelled || isPtMembership(x) || typeof at !== 'number' || at < since) continue;
+    const lines = (x.notes ?? '').split('\n').map(extensionLine).filter((l): l is NonNullable<typeof l> => l !== null && !SERVER_REWARD.test(l.reason));
+    const line = lines.filter((l) => x.extraDays === undefined || x.extraDays === null || l.days === x.extraDays).pop();
+    if (!line || NO_REWARD.test(line.reason)) continue;
+    if (!best || at > best.at) best = { days: line.days, at, reason: line.reason };
+  }
+  return best;
 }
 
 /** "Joined 4 · Ready 1 · Rewarded 2". PURE. */
@@ -248,8 +300,13 @@ export function countsLine(o: Pick<WorkoutOffer, 'joined' | 'ready' | 'given'>):
   return `Joined ${o.joined} · Ready ${o.ready} · Rewarded ${o.given}`;
 }
 
-export function modeWords(autoGive: boolean): string {
-  return autoGive ? 'The days are given by themselves when a member qualifies.' : 'The desk gives the days with one tap.';
+/** `location` = check-in by location is in use at this gym (logic/checkinSpot.ts locationInUse). PURE. */
+export function modeWords(autoGive: boolean, location: boolean): string {
+  if (!autoGive) return 'The desk gives the days with one tap.';
+  // F221: the server never gives days by itself when one of them is by location only (0208, BY_LOCATION).
+  return location
+    ? t('MettleUp gives the days when a member qualifies. When a workout was checked in by location only, you give the days with one tap.')
+    : 'MettleUp gives the days when a member qualifies.';
 }
 
 /** How many rewards wait for the desk across the offers. PURE. */
@@ -303,8 +360,10 @@ export interface CheckedDraft {
   autoGive: boolean;
 }
 
-/** The form checked: the numbers to send, or the first problem in plain words. PURE. */
-export function checkDraft(d: OfferDraft, today: DateISO): { ok: true; offer: CheckedDraft } | { ok: false; problem: string } {
+type Numbers = Pick<OfferDraft, 'workouts' | 'windowDays' | 'rewardDays'>;
+
+/** The three numbers checked, or the first problem in plain words. PURE. */
+function checkNumbers(d: Numbers): { ok: true; workouts: number; windowDays: number; rewardDays: number } | { ok: false; problem: string } {
   const L = OFFER_LIMITS;
   const workouts = whole(d.workouts);
   const windowDays = whole(d.windowDays);
@@ -315,7 +374,35 @@ export function checkDraft(d: OfferDraft, today: DateISO): { ok: true; offer: Ch
     return { ok: false, problem: `Within: a whole number of days from ${L.windowDays.min} to ${L.windowDays.max}.` };
   if (rewardDays === null || rewardDays < L.rewardDays.min || rewardDays > L.rewardDays.max)
     return { ok: false, problem: `Reward: a whole number of days from ${L.rewardDays.min} to ${L.rewardDays.max}.` };
-  if (workouts > windowDays) return { ok: false, problem: 'At most one workout counts a day: give more days than workouts.' };
+  if (workouts > windowDays) return { ok: false, problem: 'One workout a day counts. Give at least as many days as workouts.' };
+  return { ok: true, workouts, windowDays, rewardDays };
+}
+
+/** The plain line under the three boxes, so a slip is seen before the start; null while a number is wrong. PURE. */
+export function offerSum(d: Numbers): string | null {
+  const n = checkNumbers(d);
+  if (!n.ok) return null;
+  const said = { workouts: n.workouts, window: n.windowDays, days: n.rewardDays };
+  return n.rewardDays === 1
+    ? t('{workouts} workouts within {window} days = 1 extra day', said)
+    : t('{workouts} workouts within {window} days = {days} extra days', said);
+}
+
+/**
+ * One question before the start when a member would get more days than workouts: that is how a lost or an extra zero looks
+ * (2 in place of 20, 30 in place of 3). Null when there is nothing to ask. PURE.
+ */
+export function bigGiftQuestion(o: Pick<CheckedDraft, 'workouts' | 'rewardDays'>): string | null {
+  if (o.rewardDays <= o.workouts) return null;
+  return t('Give {days} extra days to each member who does {workouts} workouts?', { days: o.rewardDays, workouts: o.workouts });
+}
+
+/** The form checked: the numbers to send, or the first problem in plain words. PURE. */
+export function checkDraft(d: OfferDraft, today: DateISO): { ok: true; offer: CheckedDraft } | { ok: false; problem: string } {
+  const L = OFFER_LIMITS;
+  const n = checkNumbers(d);
+  if (!n.ok) return n;
+  const { workouts, windowDays, rewardDays } = n;
   if (!isValidDateISO(d.joinUntil) || d.joinUntil < today || d.joinUntil > addDays(today, L.joinAheadMax))
     return { ok: false, problem: `Members can join until: today or a day in the next ${L.joinAheadMax} days.` };
   const title = offerTitle(workouts, windowDays, rewardDays);

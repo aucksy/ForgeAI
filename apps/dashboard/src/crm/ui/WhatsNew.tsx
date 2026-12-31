@@ -1,13 +1,13 @@
 /**
  * "What's new" in the admin app (R-148; logic/whatsNew.ts). Places:
  * - NewsBell (R-239, owner 31 Oct 2026: "a notifications section on the right upper corner with the
- *   notifications bell"): top right on every page, a count of updates not seen yet; tapping it lists the
- *   newest updates and the admin app's version (its newest update day), and marks them seen.
+ *   notifications bell"): top right on every page, with the admin app's version (its newest update day).
  *   R-243 ("yes, build HQ messages"): messages from MettleUp HQ (logic/hqNews.ts) are in it, under
  *   "From MettleUp", and count in the same number.
  *   R-245 (owner 31 Oct 2026: "I do not want what's new ... right on the landing page. It should be first
  *   part of notifications panel ... a quick summary ... then they click on see more"): the panel opens
- *   with a short summary of the newest update and "See what's new", then HQ's messages. Anything new is
+ *   with a short summary of the newest update and "See what's new", then HQ's messages (since R-561 the news is last,
+ *   and since R-1393 behind one closed line). Anything new is
  *   tinted with an orange edge and a "New" tag.
  * - NewsSidebarLink (R-239: "outside, maybe in the left bottom corner", not under Settings): the
  *   sidebar's last row, with the version.
@@ -18,20 +18,26 @@
  * group is left out and each heading shows its count (logic/bellGroups.ts). Payment notices have their own colour,
  * mark and "Payment" label. While alerts are off for this device, "Turn on alerts" sits at the top (BellAlertsCard).
  * The bell's number also counts the gym's alerts that came since the bell was last opened.
+ * R-1393 (owner, 28 Dec 2026: "keep the what's new section collapsed by default ... just a dot"): "What's new" is one
+ * closed line each time the bell opens (NewsFold), with the small dot while an update was not seen. Opening that line,
+ * or the /news page, marks it seen; opening the bell alone does not. News is never a part of the bell's number.
  * The bell is not in the demo gym (a visitor there has no "update" to hear about).
  * R-604 (owner, 16 Nov 2026, "yes alerts fix"): with 0098 on the server, "Your gym" is this person's to-do list from the
  * server (ui/BellInbox.tsx, logic/alertInbox.ts): an action item stays until it is done in its page, news until it is
  * opened; a folded History at the top keeps the last 7 days; each card has its own X ("Removed. Undo"). Opening the
  * panel reads what it shows (on the server, for this person). Nothing moves while it is open, except a card removed
  * with the X. The bell's number: action items not done + news not read. Without 0098: as before.
+ * R-1320: when the MettleUp team replied to this person's own question, the bell has a dot (beside the number when gym
+ * jobs wait; the number stays the gym's) and a line on top of "From MettleUp". Opening the bell does not read the
+ * reply: the line stays until "Help and feedback" showed it.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { cardRoute, historyWhileOpen, shownWhileOpen, unreadIds, INBOX_WORDS, type HistoryFacts, type InboxAlert } from '../logic/alertInbox';
-import { BellHistory, BellInbox } from './BellInbox';
+import { BellHistory, BellInbox, Chevron } from './BellInbox';
 
-import { useRole } from '../auth/AuthProvider';
+import { useAuth, useRole } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
 import { BELL_ALERTS, bellGroups, paymentTone, readBellSeen, saveBellSeen, unseenAlerts } from '../logic/bellGroups';
 import { requestIdOf, requestRoute } from '../logic/openRequest';
@@ -39,10 +45,12 @@ import { openPanelRoute } from './openRequest';
 import { alertAge, alertShown, type GymAlert } from '../logic/gymAlerts';
 import type { AlertState } from '../logic/alertHandled';
 import { onPanelRefresh } from '../logic/panelRefresh';
+import { HELP_HISTORY_WORDS, type HelpQuestion } from '../logic/helpHistory';
+import { openAtReply, useHelpReplies } from './useHelpReplies';
 import { useShop } from '../shop/ShopProvider';
 import { useCrm } from '../store';
 import { BellAlertsCard } from './AlertsCards';
-import { GroupLabel } from './GroupLabel';
+import { GroupLabel, groupLabelText } from './GroupLabel';
 import { PaymentTag, paymentRowLook } from './PaymentTag';
 import { useAlertStates, useNeedsYou } from './NeedsYou';
 import { canOpen } from '../auth/permissions';
@@ -63,7 +71,7 @@ import {
   type AdminNewsLine,
 } from '../logic/whatsNew';
 import { Icon } from './icons';
-import { Card, PageHeader, SectionTitle, TOUCH, UndoBar, color, font, radius, space, useIsCompact } from './kit';
+import { Card, NewDot, PageHeader, SectionTitle, TOUCH, UndoBar, color, font, radius, space, useIsCompact } from './kit';
 import { pathFromHash } from './addressChanges';
 import { Link, navigate, reopenPage } from './router';
 
@@ -73,7 +81,7 @@ import { Link, navigate, reopenPage } from './router';
  * Code review 2 (finding 2, 30 Nov): and the open page applies its address again (the card's person in its search
  * box, scrolled to them), without being rebuilt.
  */
-function openCardPage(route: string): void {
+function openCardPage(route: string, { atRow = false } = {}): void {
   // R-1124: a request opens Today at that person (ui/openRequest.ts), from any page and also when Today is open.
   if (requestIdOf(route)) {
     openPanelRoute(route);
@@ -81,7 +89,7 @@ function openCardPage(route: string): void {
     navigate(route);
   } else {
     // A page opened at a person scrolls to them itself (landOn.ts); a smooth trip to the top would fight that.
-    if (!/\/find\/|^\/money\/paid\//.test(route)) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!atRow && !/\/find\/|^\/money\/paid\//.test(route)) window.scrollTo({ top: 0, behavior: 'smooth' });
     reopenPage();
   }
 }
@@ -180,15 +188,74 @@ function rowStyle(isNew: boolean) {
 /** How many lines of the newest update the bell shows before "See what's new". */
 const SUMMARY_LINES = 2;
 
-/** R-245: the bell's first part: the newest update in short, and the way to the whole list. */
-function NewsSummary({ entry, isNew, newCount, onSee, first }: { entry: AdminNewsEntry; isNew: boolean; newCount: number; onSee: () => void; first: boolean }) {
+/**
+ * R-245: the newest update in short, and the way to the whole list. R-1393: one closed line, like History in this
+ * panel; the dot stands there while an update was not seen, and goes when the line opens.
+ */
+function NewsFold({
+  entry,
+  unseen,
+  isNew,
+  newCount,
+  onOpen,
+  onSee,
+  first,
+}: {
+  entry: AdminNewsEntry;
+  /** An update nobody opened in this browser: the dot. */
+  unseen: boolean;
+  /** The newest update was new when the bell opened: its "New" tag stays while the panel is open. */
+  isNew: boolean;
+  newCount: number;
+  onOpen: () => void;
+  onSee: () => void;
+  first: boolean;
+}) {
+  const [unfolded, setUnfolded] = useState(false);
+  const boxId = useId();
+  const box = useRef<HTMLElement>(null);
+  // It is the last line of the panel: what opens is moved into view.
+  useEffect(() => {
+    if (unfolded) box.current?.scrollIntoView({ block: 'nearest' });
+  }, [unfolded]);
   const more = entry.lines.length - SUMMARY_LINES;
   return (
-    <section aria-label="What's new in the admin app" style={{ display: 'grid', gap: space.sm }}>
-      <GroupLabel as="h3" first={first} count={entry.lines.length}>
-        {t("What's new")}
-      </GroupLabel>
-      <div style={rowStyle(isNew)}>
+    <section ref={box} aria-label="What's new in the admin app" data-testid="bell-news" style={{ display: 'grid', gap: space.sm, marginTop: first ? 0 : space.lg }}>
+      <h3 style={{ margin: 0 }}>
+        <button
+          type="button"
+          data-testid="bell-news-fold"
+          className="tap-row bell-fold"
+          aria-expanded={unfolded}
+          aria-controls={boxId}
+          onClick={() => {
+            if (!unfolded) onOpen();
+            setUnfolded(!unfolded);
+          }}
+          style={{
+            width: '100%',
+            minHeight: TOUCH,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: space.sm,
+            padding: `${space.xs}px ${space.md}px`,
+            border: `1px solid ${color.border}`,
+            borderRadius: radius.md,
+            background: 'transparent',
+            color: color.ink,
+            cursor: 'pointer',
+          }}
+        >
+          <span style={{ ...groupLabelText, display: 'flex', alignItems: 'center', gap: space.sm }}>
+            <span data-group-label="">{t("What's new")}</span>
+            {unseen ? <NewDot /> : null}
+          </span>
+          <Chevron dir={unfolded ? 'up' : 'down'} />
+        </button>
+      </h3>
+      {unfolded ? (
+      <div id={boxId} style={rowStyle(isNew)}>
         <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: space.sm, fontFamily: font.body, fontSize: 13, fontWeight: 700, color: color.inkSecondary }}>
           {`Update of ${newsDay(entry.id)}`}
           {isNew ? newTag : null}
@@ -212,16 +279,57 @@ function NewsSummary({ entry, isNew, newCount, onSee, first }: { entry: AdminNew
           See what's new ›
         </button>
       </div>
+      ) : null}
     </section>
   );
 }
 
-function HqMessages({ messages, fresh, role, onGo, first }: { messages: readonly HqMessage[]; fresh: ReadonlySet<string>; role: Role; onGo: () => void; first: boolean }) {
+/** R-1320: "The MettleUp team replied to your question", with the way to the reply. It is there only while it is new. */
+function ReplyRow({ q, onRead }: { q: HelpQuestion; onRead: () => void }) {
+  return (
+    <article data-testid="bell-reply" style={rowStyle(true)}>
+      <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: space.sm, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+        {hqDay(q.replyAt)}
+        {newTag}
+      </p>
+      <h3 style={{ margin: 0, fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.ink }}>{t(HELP_HISTORY_WORDS.bellTitle)}</h3>
+      <p
+        style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.45, color: color.inkSecondary, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+      >
+        {q.text}
+      </p>
+      <button type="button" data-testid="bell-read-reply" style={linkStyle} onClick={onRead}>
+        {t(HELP_HISTORY_WORDS.bellButton)} ›
+      </button>
+    </article>
+  );
+}
+
+function HqMessages({
+  messages,
+  replies,
+  fresh,
+  role,
+  onGo,
+  onReadReply,
+  first,
+}: {
+  messages: readonly HqMessage[];
+  replies: readonly HelpQuestion[];
+  fresh: ReadonlySet<string>;
+  role: Role;
+  onGo: () => void;
+  onReadReply: (key: string) => void;
+  first: boolean;
+}) {
   return (
     <section aria-label="From MettleUp" style={{ display: 'grid', gap: space.sm }}>
-      <GroupLabel as="h3" first={first} count={messages.length}>
+      <GroupLabel as="h3" first={first} count={messages.length + replies.length}>
         {t('From MettleUp')}
       </GroupLabel>
+      {replies.map((q) => (
+        <ReplyRow key={q.key} q={q} onRead={() => onReadReply(q.key)} />
+      ))}
       {messages.map((m) => {
         const go = hqGo(m, role);
         return (
@@ -372,9 +480,10 @@ function NewsLines({ entry, role, onGo }: { entry: AdminNewsEntry; role: Role; o
   );
 }
 
-/** /news: every update, newest first. */
+/** /news: every update, newest first. Opening it marks them seen (R-1393: the bell's dot goes, also from the menu). */
 export function WhatsNewScreen() {
   const role = useRole();
+  useEffect(() => markNewsSeen(), []);
   return (
     <>
       <PageHeader title="What's new" subtitle={`Changes to the admin app, newest first. ${ADMIN_VERSION}.`} />
@@ -388,13 +497,16 @@ export function WhatsNewScreen() {
   );
 }
 
-/** R-239: the bell, top right. Its number: updates not seen yet. Opening it marks them seen. */
+/** R-239: the bell, top right. Its number: what waits in the gym (R-1007). An update of the panel is a dot (R-1393). */
 export function NewsBell() {
   const demo = useDemo() !== null;
   const role = useRole();
   const compact = useIsCompact();
   const unread = useUnreadNews(demo);
   const hq = useHqNews(demo);
+  // R-1320: the team's replies this person has not read; only with a sign-in (the rule of the Help page, Feedback.tsx).
+  const session = useAuth().session;
+  const replies = useHelpReplies(!demo && session?.online === true && !session.demo ? session.ownerKey : '');
   // R-561: the gym's alerts (0075; none before it, and none in the demo gym), newest first, for this person.
   const { alerts, inbox, inboxDo, linkRows } = useNeedsYou();
   // R-604: the server's truth (0098) when it is there; the browser's own rules before it.
@@ -477,10 +589,21 @@ export function NewsBell() {
   // R-1007 (one count everywhere): with the server's list the bell's number IS the gym's number (this person's open jobs
   // plus unread gym news, owner_alert_list's rule), the same one Today's menu badge and the tab title show
   // (NeedsYou.tsx total). MettleUp's own news (What's new, From MettleUp) no longer adds to it: when nothing from the
-  // gym waits, it shows as a dot. Without the server's list, everything counts in one number, as before.
+  // gym waits, it shows as a dot. Without the server's list, alerts and messages from MettleUp count in one number;
+  // R-1393: an update never does.
   const productNews = unread.length + hq.unread.length;
-  const count = serverTruth && inbox ? inbox.count : productNews + newAlerts.length;
-  const newsDot = count === 0 && productNews > 0;
+  const count = serverTruth && inbox ? inbox.count : hq.unread.length + newAlerts.length;
+  const newsDot = count === 0 && (productNews > 0 || replies.length > 0);
+  // R-1320: the number has the dot's place, so the dot of a reply stands on the bell's other side.
+  const replyDot = count > 0 && replies.length > 0;
+  const bellName =
+    count > 0
+      ? serverTruth
+        ? `Notifications, ${count} waiting for you`
+        : `Notifications, ${count} new`
+      : productNews > 0
+        ? 'Notifications, news from MettleUp'
+        : 'Notifications';
   const newest = ADMIN_NEWS.find((e) => e.lines.length > 0);
   const newUpdates = ADMIN_NEWS.filter((e) => fresh.has(e.id)).length;
   const gymShown = alerts.slice(0, BELL_ALERTS);
@@ -489,7 +612,7 @@ export function NewsBell() {
   const still = frozen ?? (inbox ? { open: inbox.open, history: inbox.history } : null);
   const inboxShown = serverTruth && inbox && still ? shownWhileOpen(still.open, inbox, removedHere) : [];
   const historyShown = serverTruth && still ? historyWhileOpen(still.open, still.history, removedHere) : [];
-  const otherGroups = bellGroups({ gym: serverTruth ? 0 : gymShown.length, mettleup: hqShown.length, news: newest?.lines.length ?? 0 });
+  const otherGroups = bellGroups({ gym: serverTruth ? 0 : gymShown.length, mettleup: hqShown.length + replies.length, news: newest?.lines.length ?? 0 });
   // R-604: "Your gym" is always there with the server's truth (an empty list says nothing is waiting).
   const groups = serverTruth ? [{ id: 'gym' as const, title: 'Your gym', count: inboxShown.length }, ...otherGroups] : otherGroups;
   const goAlert = (a: InboxAlert, route: string) => {
@@ -525,7 +648,6 @@ export function NewsBell() {
         setRemovedHere(new Map());
         inboxDo.read(gymNew);
       }
-      if (unread.length > 0) markNewsSeen();
       if (hq.unread.length > 0) hq.seen();
       const newestAlert = alerts[0]?.at;
       if (newestAlert && newestAlert > (alertsSeen ?? 0)) {
@@ -589,14 +711,31 @@ export function NewsBell() {
             }}
           />
         ) : g.id === 'mettleup' ? (
-          <HqMessages key={g.id} first={i === 0} messages={hqShown} fresh={fresh} role={role} onGo={() => setOpen(false)} />
+          <HqMessages
+            key={g.id}
+            first={i === 0}
+            messages={hqShown}
+            replies={replies}
+            fresh={fresh}
+            role={role}
+            onGo={() => setOpen(false)}
+            onReadReply={(key) => {
+              setOpen(false);
+              openAtReply(key);
+              openCardPage('/feedback', { atRow: true });
+            }}
+          />
         ) : newest ? (
-          <NewsSummary
+          <NewsFold
             key={g.id}
             first={i === 0}
             entry={newest}
+            unseen={unread.length > 0}
             isNew={fresh.has(newest.id)}
             newCount={newUpdates}
+            onOpen={() => {
+              if (unread.length > 0) markNewsSeen();
+            }}
             onSee={() => {
               setOpen(false);
               navigate('/news');
@@ -616,15 +755,7 @@ export function NewsBell() {
       <button
         type="button"
         data-testid="bell-button"
-        aria-label={
-          count > 0
-            ? serverTruth
-              ? `Notifications, ${count} waiting for you`
-              : `Notifications, ${count} new`
-            : newsDot
-              ? 'Notifications, news from MettleUp'
-              : 'Notifications'
-        }
+        aria-label={replies.length > 0 ? `${bellName}. ${t(HELP_HISTORY_WORDS.bellSpoken)}` : bellName}
         aria-expanded={open}
         onClick={toggle}
         style={{
@@ -670,6 +801,13 @@ export function NewsBell() {
             aria-hidden
             data-bell-news-dot
             style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: radius.pill, background: color.accent }}
+          />
+        ) : null}
+        {replyDot ? (
+          <span
+            aria-hidden
+            data-bell-reply-dot
+            style={{ position: 'absolute', top: 2, left: 2, width: 10, height: 10, borderRadius: radius.pill, background: color.accent }}
           />
         ) : null}
       </button>

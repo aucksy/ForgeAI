@@ -65,7 +65,13 @@ async function atOnce(WEB, n, call, held = /./) {
     ...Object.fromEntries(['first', 'all', 'run'].map((k) => [k, async () => {
       const mine = seen < n;
       seen += 1;
-      const value = await st[k]();
+      let value;
+      try {
+        value = await st[k]();
+      } catch (e) {
+        if (mine) seen -= 1; // a statement that fails read nothing: the call waits at its next one
+        throw e;
+      }
       return mine ? hold(value) : value;
     }])),
   });

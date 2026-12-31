@@ -4,7 +4,7 @@
  * on it at once — fewer steps for owners and desk staff who are not at home with apps.
  */
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { mobileInput } from '@forgeai/theme';
 
 import { t } from '../lang/lang';
@@ -12,6 +12,7 @@ import { rememberNewGym } from '../logic/newGymReady';
 import { isStartLink } from '../logic/trial';
 import { Button, CheckField, ErrorBanner, TextField, color, font, space, useIsCompact } from '../ui/kit';
 import { homeAfterSignIn } from '../ui/openRequest';
+import { forgetTyped } from '../ui/unsavedWork';
 import { replace } from '../ui/router';
 import { platformOf, runningAsApp } from '../install';
 import * as authApi from './api';
@@ -21,7 +22,7 @@ import { useAuth } from './AuthProvider';
 import { BotTrap, ForgotPinForm, ForgotPinOther, usePhoneCodeMode } from './ForgotPin';
 import { phoneCodeWords, sendPhoneCode, verifyPhoneCode } from './phoneCode';
 import { PinFields } from './PinForms';
-import { NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
+import { LATE_MS, NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
 import { rememberAskPin, shouldOfferNewPin, shouldOfferPin } from './pinPrompt';
 import {
   authErrorCode,
@@ -229,16 +230,23 @@ export function StartGymForm({ onSignInInstead }: { onSignInInstead?: (phone: st
     }
   };
 
+  // R-1329: the newest start, as in ForgotPin.tsx.
+  const turn = useRef(0);
+
   const beginCheck = async (ten: string) => {
+    const my = ++turn.current;
     setBusy(true);
     setError(null);
     try {
-      setBegun(await beginInbound(ten, 'signup', phoneScreen, trap));
+      const next = await beginInbound(ten, 'signup', phoneScreen, trap, () => my === turn.current);
+      if (my !== turn.current) return;
+      setBegun(next);
     } catch (err) {
-      setBegun(null);
+      if (my !== turn.current) return;
+      // The old card stays: its message may still count.
       setError(inboundWords(err));
     } finally {
-      setBusy(false);
+      if (my === turn.current) setBusy(false);
     }
   };
 
@@ -292,6 +300,7 @@ export function StartGymForm({ onSignInInstead }: { onSignInInstead?: (phone: st
       if (isStartLink(window.location.pathname)) window.history.replaceState(null, '', '/');
       // Owner, 1 Nov 2026: the gym code and join link are shown once on the next screen (ui/NewGymReady).
       rememberNewGym({ gymId: signed.gymId, name: signed.name, joinCode: signed.joinCode });
+      forgetTyped(); // the new gym's form is done with (ui/unsavedWork.ts)
       replace('/');
       adopt(signed, { online: true });
     } catch (err) {
@@ -342,16 +351,22 @@ export function StartGymForm({ onSignInInstead }: { onSignInInstead?: (phone: st
       {checkedHere && proof && <NumberChecked ten={proof.phone} />}
       {waitingForMessage && begun && (
         <WhatsAppWaiting
+          key={begun.start.id}
           begun={begun}
           phone={phoneScreen}
           busy={busy}
+          lateMs={LATE_MS}
           onVerified={(p) => {
+            turn.current++;
+            setBusy(false);
             setProof({ phone: begun.ten, proof: p });
             setBegun(null);
             setError(null);
           }}
           onRestart={() => void beginCheck(begun.ten)}
           onChangeNumber={() => {
+            turn.current++;
+            setBusy(false);
             setBegun(null);
             setError(null);
           }}

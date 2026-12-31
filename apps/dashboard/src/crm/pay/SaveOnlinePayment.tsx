@@ -74,7 +74,9 @@ export function SaveOnlinePayment({ payKey, r, memberId, onDone }: { payKey: str
       ) : null}
       {!saved && picked && picked.extraP > 0 ? (
         <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-          {t('Only {due} is due on this plan, so {extra} is extra: give it back to them.', { due: formatINR(picked.saveP), extra: formatINR(picked.extraP) })}
+          {opts.length > 1 // R-1203: another plan has money due too
+            ? t('Only {due} is due on this plan, so {extra} is extra. They also owe money on another plan, so do not give it back yet.', { due: formatINR(picked.saveP), extra: formatINR(picked.extraP) }) // member-words
+            : t('Only {due} is due on this plan, so {extra} is extra: give it back to them.', { due: formatINR(picked.saveP), extra: formatINR(picked.extraP) })}
         </div>
       ) : null}
       <Row gap={space.sm} align="center">

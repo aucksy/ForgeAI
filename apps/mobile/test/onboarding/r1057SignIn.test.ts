@@ -5,7 +5,7 @@
  * Platform.OS is 'android').
  * Tests first (G3): written as it.fails until the build turns each green, then switched to it().
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -102,16 +102,19 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
   });
   it('erase sheet counts workouts never backed up; drops the sentence at 0 (S4)', () => {
     const sheet = (sf as any).eraseSheetBody as (n: number) => string;
-    expect(sheet(3)).toBe('Erase the workouts on this phone? 3 workouts are not backed up, so you will lose them. Backed-up workouts stay in the other account.');
-    expect(sheet(1)).toBe('Erase the workouts on this phone? 1 workout is not backed up, so you will lose it. Backed-up workouts stay in the other account.');
-    expect(sheet(0)).toBe('Erase the workouts on this phone? Backed-up workouts stay in the other account.');
+    expect(sheet(3)).toBe('3 workouts are not backed up, so you will lose them. Backed-up workouts stay in the other account.');
+    expect(sheet(1)).toBe('1 workout is not backed up, so you will lose it. Backed-up workouts stay in the other account.');
+    expect(sheet(0)).toBe('Backed-up workouts stay in the other account.');
   });
   it('R-1132: no workout on the phone: the refusal, the link and the sheet speak of data', async () => {
     const step = sf.afterSignIn({ kind: 'error', words: 'x', refused: true, noWorkouts: true, other: null, otherWay: null } as any, ctx as any);
     expect(step).toEqual({ kind: 'refused', other: null, otherWay: null, line: 'x', noWorkouts: true });
-    expect(sf.eraseSheetBody(0, true)).toBe('Erase the data on this phone? Anything that is not backed up will be lost. Backed-up data stays in the other account.');
+    expect(sf.eraseSheetBody(0, true)).toBe('Anything that is not backed up will be lost. Backed-up data stays in the other account.');
     expect(sf.SIGN_FIRST_WORDS.eraseLinkNoWorkouts).toBe('Erase this phone’s data and start fresh');
     expect(sf.SIGN_FIRST_WORDS.eraseLink).toBe('Erase the workouts on this phone and start fresh');
+    // The pop-up has a short title of its own: a phone draws one title line, and the link's words were cut there.
+    expect(sf.SIGN_FIRST_WORDS.eraseTitle).toBe('Erase this phone’s workouts?');
+    expect(sf.SIGN_FIRST_WORDS.eraseTitleNoWorkouts).toBe('Erase this phone’s data?');
     const { ACCOUNT_WORDS, otherPersonNoWorkouts, welcomeRefusal } = await import('@/cloud/accountWords');
     const { PHONE_ACCOUNT_WORDS } = await import('@/cloud/phoneAccount');
     expect(otherPersonNoWorkouts(ACCOUNT_WORDS.otherPerson)).toBe(
@@ -126,7 +129,7 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
     for (const w of [ACCOUNT_WORDS.otherPerson, PHONE_ACCOUNT_WORDS.otherPerson, welcomeRefusal(false)]) expect(w).not.toMatch(/Google/);
     // The screen draws the link, the sheet and the failed line by that answer.
     const link = src('onboarding/components/EraseForAnother.tsx');
-    for (const t of ['eraseSheetBody(n, noWorkouts)', 'label={noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts']) expect(link).toContain(t);
+    for (const t of ['Alert.alert(noWorkouts ? SIGN_FIRST_WORDS.eraseTitleNoWorkouts : SIGN_FIRST_WORDS.eraseTitle, eraseSheetBody(n, noWorkouts)', 'label={noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts']) expect(link).toContain(t);
     const screen = src('onboarding/components/SignFirst.tsx');
     for (const t of ['<EraseForAnother', 'words: r.refused ? welcomeRefusal(r.noWorkouts === true) : r.words']) expect(screen).toContain(t);
   });
@@ -137,6 +140,25 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
     // Any other failure, and the member who just joined her gym here, keep today's line and no erase link.
     expect(phone).toContain("r.kind === 'error' && r.refused && !backupOnly");
     expect(phone).toContain('setBackupLine(`${r.words} ${PHONE_ACCOUNT_WORDS.backupOff}`)');
+  });
+  it('R-1132: every Google, Apple and phone button of the welcome shows the welcome words and the erase link when refused', () => {
+    // Every welcome part that signs in itself: a new one must say the same.
+    const parts = readdirSync(resolve(__dirname, '../../src/onboarding/components')).filter((f) => f.endsWith('.tsx'));
+    const asks = parts.filter((f) => /\.signIn\(\{/.test(src(`onboarding/components/${f}`)));
+    expect(asks.sort()).toEqual(['SignFirst.tsx', 'WelcomeGoogle.tsx', 'WelcomePhone.tsx']);
+    for (const f of asks) {
+      const text = src(`onboarding/components/${f}`);
+      expect(text, f).toContain('welcomeRefusal(r.noWorkouts === true)');
+      expect(text, f).toContain('<EraseForAnother');
+    }
+    // R-1296: the Google button under the phone form and of the old start view. Any other failure keeps its own line, and
+    // so does the member who joined her gym here a moment ago: the erase would take that too.
+    const google = src('onboarding/components/WelcomeGoogle.tsx');
+    expect(google).toContain('const canErase = r.refused === true && !backupOnly;');
+    expect(google).toContain('setError(canErase ? welcomeRefusal(r.noWorkouts === true) : r.words);');
+    expect(google).toMatch(/\{refused && error \? \(\s*<EraseForAnother\s+noWorkouts=\{refused\.noWorkouts\}/);
+    const welcome = src('onboarding/components/WelcomeScreen.tsx');
+    expect(welcome).toMatch(/<WelcomeGoogle\s+small\s+agreement=\{terms\}\s+backupOnly=\{backupOnly\}/);
   });
 });
 
@@ -263,7 +285,7 @@ describe('start-up wiring (step 4): upgrade ask, Apple check, no Back to a start
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toMatch(/onOtherWays=\{\(\) => \{\s*setOthersOpen\(true\);[\s\S]{0,400}UPGRADE_SEEN_KEY, 'test-other-ways'\)/);
     const ios = readFileSync(resolve(__dirname, '../../../../.github/workflows/ios.yml'), 'utf8');
-    expect(ios).toMatch(/\['qaStandIns'\] = \['backupStopped', 'googleSignIn', 'joinProof', 'gymNote'\]/);
+    expect(ios).toMatch(/\['qaStandIns'\] = \['backupStopped', 'googleSignIn', 'joinProof', 'gymNote', 'helpVideos'\]/);
   });
 });
 

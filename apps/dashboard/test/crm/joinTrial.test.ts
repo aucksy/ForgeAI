@@ -136,6 +136,11 @@ describe('nothing about trials shows before the gym server has 0088', () => {
     expect(joinTrialServer({ ...open, plans: [], trial: null })).toBe(false);
     expect(joinTrialServer(null)).toBe(false);
   });
+  it('R-1328: no plans but the free trial is on: the page works, so the owner still finds the switch', () => {
+    expect(selfJoinOpen({ ...open, plans: [], trial: { days: 3, feeP: 0 } })).toBe(true);
+    expect(joinTrialServer({ ...open, plans: [], trial: { days: 3, feeP: 0 } })).toBe(true);
+    expect(selfJoinOpen({ ...open, closed: true, plans: [], trial: { days: 3, feeP: 0 } })).toBe(false);
+  });
 });
 
 describe('the public page', () => {
@@ -148,7 +153,9 @@ describe('the public page', () => {
     expect(send).not.toMatch(/price|total|fee|trial/i);
   });
   it('a trial is never paid online', () => {
-    expect(page).toContain("function payChoice() { return offer && S.pay !== 'desk' && !onTrial() ? 'online' : 'desk'; }");
+    // R-1370: no online payment for a trial, and none for a plan below 1 rupee.
+    expect(page).toContain("function payChoice() { return canPayOnline() && S.pay !== 'desk' ? 'online' : 'desk'; }");
+    expect(page).toContain('function canPayOnline() { var p = selectedPlan(); return !!offer && !onTrial() && !(p && Number(p.totalP) < 100); }');
   });
   it('says every trial line in English and Hindi', () => {
     for (const k of ['trialName', 'trialHow', 'sendTrial', 'doneTrial', 'doneTrialHow', 'TRIAL_USED', 'TRIAL_OFF', 'trialPayNote']) {

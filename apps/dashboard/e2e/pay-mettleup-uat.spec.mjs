@@ -20,7 +20,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, expectFitsPhone, installAlertInbox, open, openApp, openSettings, secondPhone, see, signIn, startOnlineGym } from './support.mjs';
+import { DESK, addDeskPerson, expectFitsPhone, installAlertInbox, open, openApp, openSettings, secondPhone, see, signIn, startOnlineGym, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -71,7 +71,7 @@ test('T79: Pay MettleUp, not ready, not available, pay by UPI or bank, waiting, 
   // 1. No 0060 on the server: the card is there; the screen says so; no QR code.
   await openSettings(page);
   const card = main.locator('div').filter({ has: page.getByText('Your MettleUp plan', { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Pay MettleUp' }) }).last();
-  await expect(card).toContainText('Pay for MettleUp by UPI or bank transfer');
+  await expect(card).toContainText('See your MettleUp plan and how to pay for it.');
   await card.scrollIntoViewIfNeeded();
   await shot(page, 'phone-pay-0-settings-card', false);
   await card.getByRole('button', { name: 'Pay MettleUp' }).tap();
@@ -234,7 +234,9 @@ test('R-1235 pictures: the answer to a payment is in the bell, and "See why" sho
   const bell = page.getByRole('button', { name: /^Notifications/ });
   const panel = page.getByRole('dialog', { name: 'Notifications' });
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 2 waiting for you', { timeout: 15_000 });
-  await see(page.getByRole('main').getByRole('heading', { name: 'Latest from your members and MettleUp' }));
+  await openTodayRow(page, 'latest');
+  await expect(page.getByTestId('today-fold-latest-button')).toContainText('Latest from your members and MettleUp');
+  await expect(page.getByRole('main').getByTestId('latest-alerts')).toContainText(refused);
   await bell.tap();
   await see(panel);
   const card = page.locator('[data-band="now"] [data-alert-card="pp1"]');

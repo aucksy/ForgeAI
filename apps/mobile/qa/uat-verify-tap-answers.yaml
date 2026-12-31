@@ -9,6 +9,7 @@
 #  STEP=tap     Back to the join screen, a wait of 15 s, the second tap (20). Runner: airplane mode ON at once.
 #  STEP=offline 21 at once, 22 the offline card, 23 after the wait ended with no internet. Runner: airplane mode OFF.
 #  STEP=online  24 the top of the page, 25 its button.
+#  STEP=other   F590: the message came from another number: 30 to 33 (sub-verify-other-number.yaml).
 # The pictures are read. Strict: the way to the button, the check right after the tap (JUDGE=1 adds
 # sub-verify-tap-judged.yaml; the runner sets it since the button is built), and that the server answered (after picture
 # 05). JUDGE=0 takes only the pictures.
@@ -209,3 +210,34 @@ appId: com.mettleup.app
           visibilityPercentage: 100
           optional: true
       - takeScreenshot: rel-r1134-25-online-button
+      # B13 (R-1298): the red line of the tap with no internet went by itself. It stood at this button before.
+      # in-view: the look above brought the button into view
+      - assertVisible:
+          id: "join-quiet-go"
+      - assertNotVisible: "^No internet[.] Connect and try again[.]$"
+- runFlow:
+    when:
+      true: ${STEP == 'other'}
+    commands:
+      # A real check of the live server; from now on this test build answers "another number" to it.
+      - openLink: "mettleup://qa-plan?slow=off&find=other"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-go"
+      # in-view: the button was brought into view by the look above
+      - tapOn:
+          id: "join-quiet-go"
+      # in-view: the join screen leaves when the browser opens
+      - extendedWaitUntil:
+          notVisible:
+            id: "join-quiet"
+          timeout: 30000
+      - pressKey: Home
+      - launchApp:
+          stopApp: false
+      - runFlow:
+          file: sub-verify-other-number.yaml
+          env:
+            SHOT: "rel-r1134"
+      - openLink: "mettleup://qa-plan?find=off"

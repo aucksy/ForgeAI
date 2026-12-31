@@ -102,6 +102,289 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1415 (F658, calm-today and stopped-coming-alert), live with 0230 on Aakash's yes to question 88. If it goes out on a
+    // later day, this id becomes that day. Words: member-words.
+    id: '2026-12-31',
+    lines: [
+      {
+        text: 'Today is shorter now. “Needs you” starts with the most usual jobs: people who want to join, people to add, and pause or renewal requests. Each line has one button, and the button starts the job.',
+      },
+      {
+        text: 'Today now has the list “Stopped coming”. It names members who stay away longer than is usual for them, so you can send a message before they leave.',
+      },
+      {
+        text: 'Every part of Today is still there. The other parts, like your numbers, the AI Assistant and your gym code, are closed rows now. Tap a row to open it.',
+      },
+      {
+        text: 'You now get an alert when members stop coming, so you can write to them before they leave. It comes at most once a day, between 10 am and 12 noon, and only when one more member stops coming.',
+        go: { label: 'Open the list', path: '/attendance/risk' },
+      },
+      {
+        text: 'You choose how often this alert comes. In Settings, under “Alerts from your members”, pick “Every day”, “Once a week, on Monday” or “Never”.',
+        go: { label: 'Open Settings', path: '/settings' },
+      },
+      {
+        text: 'Visits, “Stopped coming”: members from the alerts of the last 7 days stand first and say “Just added”. “Message” now opens a ready message, not an empty chat.',
+      },
+      {
+        // R-1422 (F662): only when 0234 is live before this panel.
+        text: 'Workout offer: you now choose the numbers more freely. Ask for 2 to 60 workouts within 2 to 90 days, and give 1 to 30 extra days. An offer that already runs keeps its numbers.',
+        go: { label: 'Open Workout offer', path: '/messages/offer' },
+      },
+      {
+        // R-1424 (F664), R-1208 (F221): only when app 0.89.0 is public on Android and 0235 is live before this panel. No
+        // `feature` dot: "Set up your gym" is not in the menu.
+        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
+        go: { label: 'Set the spot', path: '/setup/location' },
+      },
+    ],
+  },
+  {
+    // R-1390 to R-1396, live after 0224 on Aakash's yes of 29 Dec 2026, 20:28 ("Yes, put it live"). If it goes out on a later
+    // day, this id becomes that day. Not said here: R-1360 (it waits for the online payments). Words: member-words.
+    id: '2026-12-30',
+    lines: [
+      {
+        text: 'Shop: if an order was marked “Collected” by mistake, the owner can put it back within 7 days. In the Shop, choose “Collected”, then tap “Mark as not collected” on that order.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'When you cancel a plan that still had money to pay, “Fees due” in “Your numbers” now shows how much was written off.',
+      },
+      {
+        text: 'Messages: “Plans ended in the last 45 days” now counts the same members as Today. Before, it counted only the last 30 days.',
+      },
+      {
+        // R-1391 (kept-words).
+        text: 'AI Assistant: when you change the words of a message yourself, “Shorter”, “Hindi” and “Both” now work on your words. A request that you typed but did not send stays in the box when you close the AI Assistant.',
+      },
+      {
+        // R-1392 (not-twice-in-sight).
+        text: 'Before you send a WhatsApp message, the box now says when the member’s MettleUp app sends them the same reminder by itself. So you do not have to tell them twice.',
+      },
+      {
+        // R-1395 (small-lists-and-words).
+        text: 'Members: when you add a batch for a member, “+ New batch” is now the first choice, so it is always on your screen.',
+      },
+      {
+        text: 'On weak internet, the admin app opens after 6 seconds with the copy that is on your device. Before, the screen could stay white for much longer.',
+      },
+      {
+        // R-1393 (folded-news).
+        text: 'Notifications: “What’s new” is now one closed line. A small dot shows when there is something new.',
+      },
+    ],
+  },
+  {
+    // R-1329, the first panel deploy after the one of 27 Dec 2026. R-1253, R-1251 and R-1250 are live since 25 Dec 2026;
+    // their lines were forgotten in that deploy, so they stand here. If it goes out on a later day, this id becomes that day. Words: member-words.
+    // With it, after 0219 to 0223: R-1363, R-1364, R-1366 to R-1369, R-1380. Not said here: the online payments (R-1381), they are switched off.
+    id: '2026-12-28',
+    lines: [
+      {
+        text: 'When you verify your number with WhatsApp and come back a few minutes late, the panel now still accepts your message. Before, you had to send it again.',
+      },
+      {
+        text: 'If a member types one number but sends the WhatsApp message from another number, WhatsApp now answers and says what to do. Before, no answer came.',
+      },
+      {
+        text: 'Orders: each open order now stays on your list until you hand it over or cancel it, also when many newer orders came after it.',
+        go: { label: 'Open Shop', path: '/shop' },
+      },
+      {
+        text: 'Joined online: when your desk already added this person, the request says so, and you can close it with one tap.',
+      },
+      {
+        text: 'Did you give free days by hand for a workout offer or a challenge? You can now mark the reward as given, so nobody gives the days again.',
+      },
+      {
+        text: 'If a phone still has a payment that was taken without internet, its sign-in page now says so. When the gym owner signs in there with internet, the payment is sent, or the top of the page says why not.',
+      },
+      {
+        text: 'If your gym was closed for 3 days or more, “Stopped coming” usually does not count these days. Members who could not come are not on the list because of them.',
+      },
+      {
+        text: 'Challenges can now count visits: each day a member comes to your gym counts once, however they check in. Turn on “Check-in habit” with one tap.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+      {
+        text: 'Import from Excel: “Undo this import” now gives a plan its old price back, and it keeps every member who already uses the MettleUp app.',
+      },
+      {
+        text: 'AI Assistant: when many members have the same name, you now see how many there are, and you can pick any of them.',
+      },
+      {
+        text: 'In “Messages & offers”, each message under “Sent in the app” now has a WhatsApp button for members without the app. It stays for 7 days after the message goes out.',
+        go: { label: 'Open Messages & offers', path: '/messages' },
+      },
+      {
+        text: 'Your first 2 personal messages a day to a member, like “Well done”, no longer use up your gym’s 10 messages a day, and they show on the member’s phone.',
+      },
+      {
+        text: 'Every challenge winner now gets a notification on their phone.',
+      },
+      {
+        text: 'Help and feedback, “MettleUp access”: the list now also shows when MettleUp confirmed a payment, worked on a delete request, or changed your AI limits or your web page.',
+      },
+      {
+        text: '“MettleUp access” now says exactly which looks at your records it lists, and which it does not.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+      {
+        // R-1157 (leaderboard-kg-you-lift): this deploy ships the hint; the app part comes with 0.88.0.
+        text: 'From app version 0.88.0, "Kg lifted" counts only the added weight for pull-ups and dips. A member\'s number can go down when they update the app.',
+        go: { label: 'Open Challenges', path: '/challenges' },
+      },
+      {
+        text: 'Older app versions still count body weight. So in a running kg challenge, a member who updates the app can drop below the goal. The owner can then add the free days for that member by hand.',
+      },
+      {
+        // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the data
+        // agreement promises. It tells of a new company, not of something that works now, so it needs no phone proof.
+        text: 'After 12 January 2027, Apple will carry your messages, offers and replies to Apple phones with the newest app, as Google does for Android phones. Your data agreement names Apple too. You do not need to do anything.',
+      },
+    ],
+  },
+  {
+    // The panel deploy of question 30 (R-1311, R-1313 to R-1316, R-1065, R-1310, R-1259, R-1210 line 4), after 0211 and 0215; 0209 follows it.
+    // R-1208 (check-in by location) is in the same deploy; its line waits for the app. Words: member-words.
+    id: '2026-12-27',
+    lines: [
+      {
+        text: 'On Today, a person under “Joined online” now has “Call later” and “Decline”. With “Call later” you pick a day, and the person is back on Today on that day.',
+      },
+      {
+        text: '"Change buttons" on Today now sets the quick buttons for every phone and computer of your gym. Open it once and tap "Done" to share your buttons.',
+      },
+      {
+        text: '“Needs you” on Today now tells you how many people to call today. Tap the line to see them.',
+        go: { label: 'Open Enquiries', path: '/enquiries' },
+      },
+      {
+        // R-1259: live since the panel of 26 Dec 2026, which had no line for it.
+        text: '“Numbers to confirm” on Today now tells you when the name in the app is not the name on your member list. Before you tap “Yes, it’s theirs”, ask this person for their full name.',
+      },
+      {
+        text: '“Messages to send” now counts only the members you have not sent that message to yet. In “Talk to these members”, people you wrote to in the last 3 days stand at the end.',
+      },
+      {
+        text: 'When you import members from Excel, you now see how much they owe before you add them. Tap "See who" to read every name.',
+        go: { label: 'Open Import members', path: '/members/import' },
+      },
+      {
+        text: 'If your file has a price but does not say who has paid, the import page asks you once. Members do not show as owing money by mistake.',
+      },
+      {
+        text: '"Collected" now counts only the money you took in MettleUp. Payments from your old records stay on the member\'s page, marked "Imported".',
+      },
+      {
+        // R-1313.
+        text: '“Pay MettleUp” now shows the right price for each branch. Your first branch pays the full price, and each extra branch pays half.',
+        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
+      },
+      {
+        // R-1310.
+        text: 'A new branch is free until your first branch’s free trial ends, and for at least 7 days. After that it needs its own MettleUp plan, at half price. “Add a branch” now shows the day.',
+        go: { label: 'Open Settings', path: '/settings' },
+      },
+      {
+        text: 'If you typed something in a member, payment or enquiry form, the panel asks before it closes the form.',
+      },
+      {
+        text: 'On a shared computer, alerts now start again when the next person from your gym signs in. If the admin app is open all day on your desk, reload the page once now.',
+      },
+      {
+        // R-1210 line 4: the round invite button.
+        text: 'On a phone, the invite button is now a small round button with a QR sign, so it covers less of the page.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+    ],
+  },
+  {
+    // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
+    // R-1261; R-1244, after 0194; R-1321; R-1211 part 2 after 0205; R-1210; R-1181 with 0177; R-1320). If it goes out on a later day, this id becomes that day. Words: member-words.
+    id: '2026-12-26',
+    lines: [
+      {
+        text: 'Help and feedback now has short Hindi videos for new members. Watch one yourself, or send it to a member on WhatsApp.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+      {
+        text: 'When you book or cancel a personal-training class, a WhatsApp message for the member now opens, ready to send.',
+      },
+      {
+        text: 'If you cancel a receipt and the internet stops, MettleUp now keeps it on that device and saves it when the internet is back.',
+      },
+      {
+        text: 'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.',
+      },
+      {
+        text: 'The button “Check workout code” is no longer on a member’s page: the app stopped showing that code. To give free days, use “Freeze / extra days”.',
+      },
+      {
+        text: 'When you correct a diet or workout plan several times within 30 minutes, members now get one pop-up about it, not one for each correction.',
+      },
+      { text: 'If you put a shop order back and mark it ready again later, the member now gets a new pop-up.' },
+      { text: 'Workout report: the member’s page now says if the member cannot see your question in the app, and what to do.' },
+      {
+        text: 'Import from Excel: if your file also has a sheet with enquiries, your list of members now opens first.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
+      { text: 'Add member: if a detail was not saved, the form now says which one.' },
+      {
+        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
+      },
+      {
+        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+      },
+      {
+        text: 'The terms and the data agreement for gyms are new (24 Dec 2026). They now say who can reach your gym’s records for work on our servers. One owner accepts them once for the whole business. Staff are not asked.',
+      },
+      {
+        text: 'When the MettleUp team replies to your question, a dot on the bell now tells you. You see your questions and our replies on every device where you sign in.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
+    // The panel deploy of the evening of 25 Dec 2026 (R-829, R-1198 to R-1207, R-1256), after 0196, 0197, 0198 and 0199. If it goes
+    // out on a later day, this id becomes that day. 24 waiting lines became 10. Words: member-words.
+    id: '2026-12-25',
+    lines: [
+      {
+        text: 'Today, Visits and the WhatsApp box now show who opened WhatsApp for a member and when, so nobody sends the same message twice.',
+      },
+      {
+        text: 'When an alert rings, the open page now shows the new request, order or complaint at once.',
+      },
+      {
+        text: 'When you edit a member, a plan or your gym details, MettleUp now saves only what you changed. Please load the page again once on each computer (Reload), so that it has this version.',
+      },
+      {
+        text: 'When you approve a renewal from the app, or renew with the AI Assistant, you now see what the member still owes on an old plan.',
+      },
+      {
+        text: 'Today now tells you when no phone or computer of your gym gets alerts, with a button to turn them on.',
+      },
+      {
+        text: 'An Excel import now shows each new plan with its length before you add the list.',
+      },
+      {
+        text: 'When MettleUp is updated while you have it open, a line at the top now says so, with a Reload button.',
+      },
+      {
+        text: 'Requests from the app now say what they are and who asks, for example "Pause request from Ravi Kumar". Your member gets your answer on their Android phone within seconds.',
+      },
+      {
+        text: 'When a member changes from one pass company to another, the earlier visits now stay with the company they were made for.',
+        go: { label: 'Open Pass visits', path: '/attendance/pass' },
+      },
+      {
+        text: 'We also repaired many small things in Members, Visits, the Sell form, Messages & offers and the AI Assistant.',
+      },
+    ],
+  },
+  {
     // R-1188: the id is the day of its own panel deploy (after the evening one of that day). No button: the question comes by itself.
     id: '2026-12-24d',
     lines: [
@@ -171,7 +454,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       },
       // R-1190 (F586)
       {
-        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
+        text: 'Every page now has a button at the bottom right: “Invite & QR poster” on a computer, and a small round button with a QR sign on a phone. It opens your gym’s invite link and QR poster.',
         go: { label: 'Open Invite members', path: '/settings/invite' },
       },
       // R-1189 (F582, F583)
@@ -753,7 +1036,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         feature: true,
       },
       {
-        text: 'Members now get a notification on their phone when you approve their pause or renewal, send the workout report they asked for, or have their shop order ready.',
+        text: 'Members now get a notification on their phone when you approve their pause or renewal, ask for their workout report, or have their shop order ready.',
       },
     ],
   },
@@ -1022,7 +1305,8 @@ export function readNews(store: NewsStore | null = browserStore(), log: readonly
       store.setItem(SEEN_KEY, current);
       return [];
     }
-    return newsToShow(seen, log);
+    // All of them: the notifications say how many updates came since the person looked (R-1393).
+    return newsToShow(seen, log, log.length);
   } catch (e) {
     console.warn('[whats new] could not read', e);
     return [];
@@ -1042,8 +1326,8 @@ export function markNewsSeen(store: NewsStore | null = browserStore(), log: read
 }
 
 /**
- * R-239: fired on the page when this browser marks the news seen, so the bell's count and the
- * Today card agree (open the bell: the card goes; "Got it" on the card: the count goes).
+ * R-239: fired on the page when this browser marks the news seen, so the bell's dot
+ * and the dot at its "What's new" line go together (the line or the What's new page was opened, R-1393).
  */
 export const NEWS_SEEN_EVENT = 'forgeai:admin-news-seen';
 
@@ -1061,15 +1345,24 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
-    // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
-    // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
-    id: 'pending-receipt-link',
+    // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
+    id: 'pending-paid-or-not-known',
     lines: [
       {
-        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
+        text: 'Joined online: before you make someone a member, the panel now checks if they already paid online, so nobody pays two times.',
       },
+    ],
+  },
+  {
+    // F444 iphone-gym-alerts (tasks.md 3.3, 6.6; design "Words", member-words final): plan id 'iphone-gym-alerts',
+    // named 'pending-iphone-gym-alerts' because waiting ids are /^pending-[a-z-]+$/. Moves to the top of ADMIN_NEWS, with
+    // `id` = the deploy day, in the commit of the first panel deploy after the iPhone app is out for members (design D13 step 5).
+    // R-765: the line names iPhones, so it shows only once deviceFix.proof records the real iPhone test.
+    id: 'pending-iphone-gym-alerts',
+    lines: [
       {
-        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+        text: 'Your replies, offers and other messages now pop up on members’ iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications.',
+        deviceFix: { on: 'iPhone' },
       },
     ],
   },

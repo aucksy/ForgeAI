@@ -6,6 +6,9 @@
  * one — the member taps "Delete" in a sheet and never sees the answer. `Sheet` notes the
  * moment it closes here; `ConfirmHost` waits for the closing sheet to finish sliding away
  * before it shows, so every caller is safe without its own delay.
+ *
+ * R-1208: it also counts the open sheets, so the location sheet never comes over another one. Every sheet does both
+ * through one hook, `useCountsAsSheet`.
  */
 
 /** How long a closing sheet takes to leave the screen (a Modal's slide-out). */
@@ -14,10 +17,24 @@ export const SHEET_CLOSE_MS = 260;
 export const SHEET_RECENT_MS = 300;
 
 let lastClosedAt = Number.NEGATIVE_INFINITY;
+let openSheets = 0;
 
-/** Called by `Sheet` when it closes (hidden, or taken off the screen while showing). */
+/** A sheet closed (hidden, or taken off the screen while showing). The count never goes under 0. */
 export function noteSheetClosed(now: number = Date.now()): void {
   lastClosedAt = now;
+  openSheets = Math.max(0, openSheets - 1);
+}
+
+/** Count this sheet while it shows; gives back what to run when it closes. Used by `useCountsAsSheet` only. */
+export function countSheet(visible: boolean): (() => void) | undefined {
+  if (!visible) return undefined;
+  openSheets += 1;
+  return () => noteSheetClosed();
+}
+
+/** Is any sheet open now? */
+export function sheetOpenNow(): boolean {
+  return openSheets > 0;
 }
 
 /** How long a new sheet should wait before showing: the slide-out, if a sheet just closed. PURE. */
@@ -33,4 +50,5 @@ export function sheetWaitNow(now: number = Date.now()): number {
 
 export function resetSheetClockForTests(): void {
   lastClosedAt = Number.NEGATIVE_INFINITY;
+  openSheets = 0;
 }

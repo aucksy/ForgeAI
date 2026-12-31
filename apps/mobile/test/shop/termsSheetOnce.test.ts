@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const meta = new Map<string, string>();
 const push = vi.fn();
@@ -41,6 +41,7 @@ vi.mock('@/shop/gymStore', () => ({
   },
 }));
 
+import { setIphoneGymAlertsForTests } from '@/shop/iphoneGymAlerts';
 import { SHARING_NONE, withSwitch } from '@/shop/joinSharing';
 import { AGREED_KEY, agreementRecord } from '@/shop/joinTerms';
 import { choiceToSave, REASK_WORDS, reaskAfterList, setUnder18Hold, sharingFromPrefs, shownFeatures, termsPaused } from '@/shop/termsReask';
@@ -60,6 +61,8 @@ beforeAll(async () => {
   await run.startTermsCheck();
 });
 
+// Gym pop-ups on iPhone are switched off in a normal build (iphoneGymAlerts.ts); a test that needs them switches them on.
+afterEach(() => setIphoneGymAlertsForTests(null));
 beforeEach(() => {
   meta.clear();
   db.writeFails = false;
@@ -193,6 +196,12 @@ describe('R-908 G2 A4/A5: which features show', () => {
   const keys = (os: string, machinesOn: boolean) => shownFeatures({ os, machinesOn }).map((f) => f.key);
   it('iPhone: no "Get news from your gym" (no gym pop-ups on iPhone)', () => {
     expect(keys('ios', true)).toEqual(['trainers', 'machines']);
+    expect(keys('ios', false)).toEqual(['trainers']);
+  });
+  it('F444 R1, the switch on: iPhone shows "Get news from your gym" too', () => {
+    setIphoneGymAlertsForTests(true);
+    expect(keys('ios', true)).toEqual(['trainers', 'machines', 'messages']);
+    expect(keys('ios', false)).toEqual(['trainers', 'messages']);
   });
   it('Android: all three when the gym has busy machines on', () => {
     expect(keys('android', true)).toEqual(['trainers', 'machines', 'messages']);
@@ -223,7 +232,7 @@ describe('R-908 G5: a failed save keeps the sheet open', () => {
   });
   it('the sheet closes only after a kept tick; otherwise it shows the app line and Continue tries again', () => {
     const screen = src('app/terms-changed.tsx');
-    expect(screen).toContain("if (ok) close('continue');");
+    expect(screen).toMatch(/if \(ok\) \{\s*close\('continue'\);/);
     expect(screen).toContain('else setSaveFailed(true);');
     expect(screen).toContain('REASK_WORDS.saveFailed');
     expect(screen).toContain('testID="terms-changed-save-failed"');
@@ -241,12 +250,23 @@ describe('R-908 G5: a switch hidden on this sheet is saved OFF', () => {
   it('iPhone: gym news is saved off (no switch shown)', () => {
     expect(choiceToSave(all, shownFeatures({ os: 'ios', machinesOn: true }))).toEqual({ trainers: true, machines: true, messages: false });
   });
+  it('F444 R1, the switch on: iPhone: the gym news switch shows, so the join box keeps it ON', () => {
+    setIphoneGymAlertsForTests(true);
+    expect(choiceToSave(all, shownFeatures({ os: 'ios', machinesOn: true }))).toEqual({ trainers: true, machines: true, messages: true });
+  });
+  it('F444 R1 NEGATIVE: an iPhone member saved OFF before starts OFF on the terms sheet and stays OFF unless she turns it on', () => {
+    setIphoneGymAlertsForTests(true);
+    const start = sharingFromPrefs({ shareWithTrainers: true, trainerSharePending: false, shareMachineUse: true, gymMessagesOn: false } as never);
+    expect(start.messages).toBe(false);
+    expect(choiceToSave(start, shownFeatures({ os: 'ios', machinesOn: true })).messages).toBe(false);
+    expect(src('app/terms-changed.tsx')).toContain('useState(() => sharingFromPrefs(usePhonePrefs.getState()))');
+  });
   it('a shown switch keeps the member choice, on or off', () => {
     const c = { trainers: false, machines: true, messages: false };
     expect(choiceToSave(c, shownFeatures({ os: 'android', machinesOn: true }))).toEqual(c);
   });
   it('the sheet saves choiceToSave of the switches it shows', () => {
-    expect(src('app/terms-changed.tsx')).toContain('agreeFromReask(inGym ? choiceToSave(choice, features) : null)');
+    expect(src('app/terms-changed.tsx')).toMatch(/const saved = inGym \? choiceToSave\(choice, features\) : null;\s*const ok = await agreeFromReask\(saved\);/);
   });
 });
 

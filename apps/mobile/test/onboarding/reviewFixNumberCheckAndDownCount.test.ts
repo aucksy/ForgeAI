@@ -155,7 +155,7 @@ describe('R-1059: no answer never means "not taken"', () => {
     const fStop = fn.indexOf("if (check === 'no-answer') {");
     expect(fStop).toBeGreaterThan(-1);
     expect(fStop).toBeLessThan(fn.indexOf('await findGyms(proof, first)'));
-    expect(fn.slice(fStop, fn.indexOf('await findGyms('))).toContain("setError(findProblemWords('OTHER'));");
+    expect(fn.slice(fStop, fn.indexOf('await findGyms('))).toContain('setError(findProblemWords(await whyNoAnswer()));');
   });
 
   it('negative: no caller still treats the answer as a yes/no (a "no answer" string would read as taken)', () => {

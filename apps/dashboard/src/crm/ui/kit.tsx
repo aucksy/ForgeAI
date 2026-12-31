@@ -28,6 +28,8 @@ import {
 } from 'react';
 
 import { color, font, gradients, radius, space } from '../../theme';
+import { t } from '../lang/lang';
+import { CLOSE_WORDS } from '../logic/formTyped';
 import { NEEDS_INTERNET_WORDS, useOffline } from './offlineContext';
 
 /** Minimum comfortable touch target. Google and Apple both land near 44px. */
@@ -71,6 +73,29 @@ export function useIsCompact(): boolean {
 
 // ---------------------------------------------------------------- surfaces
 
+/**
+ * F658: a card that stands inside another card or under a row that is its title already (Today's request cards and closed
+ * rows). 'card' and 'titled': the next Card draws no box of its own; under 'card' its title is only for screen readers.
+ * A sheet, and a card inside that card, are drawn as always.
+ */
+type Plain = 'no' | 'card' | 'titled' | 'hide-title';
+/**
+ * R-1415 (TF-625 and its family): a part of a page that can be closed (Today's request cards) gives this to what is in it.
+ * Each sheet says here that it is open, and that it is gone. So the part is never closed around an open sheet, whoever
+ * opened it: a tap, an alert, or an answer of the server that came late.
+ */
+export const SheetHomeContext = createContext<((opened: boolean) => void) | null>(null);
+/** The same for an answer in words (ErrorBanner): it can come late too, and in a closed part nobody would read it. */
+export const AnswerHomeContext = createContext<(() => void) | null>(null);
+/** The sheets that are open now, and how the page scrolled before the first one. */
+let openSheets = 0;
+let pageOverflow = '';
+const PlainContext = createContext<Plain>('no');
+
+export function PlainCard({ title = false, children }: { title?: boolean; children: ReactNode }) {
+  return <PlainContext.Provider value={title ? 'titled' : 'card'}>{children}</PlainContext.Provider>;
+}
+
 export function Card({
   children,
   style,
@@ -80,6 +105,14 @@ export function Card({
   style?: CSSProperties;
   pad?: number;
 }) {
+  const plain = useContext(PlainContext);
+  if (plain === 'card' || plain === 'titled') {
+    return (
+      <PlainContext.Provider value={plain === 'card' ? 'hide-title' : 'no'}>
+        <div style={{ minWidth: 0, ...style, margin: undefined, marginTop: undefined, marginBottom: undefined, borderColor: undefined }}>{children}</div>
+      </PlainContext.Provider>
+    );
+  }
   return (
     <div
       style={{
@@ -91,7 +124,7 @@ export function Card({
         ...style,
       }}
     >
-      {children}
+      {plain === 'no' ? children : <PlainContext.Provider value="no">{children}</PlainContext.Provider>}
     </div>
   );
 }
@@ -125,14 +158,18 @@ export const PageMarkContext = createContext<ReactNode>(null);
 export function PageHeader({
   title,
   subtitle,
+  beside = false,
   actions,
 }: {
   title: string;
   subtitle?: string;
+  /** F658: on a phone the subtitle stands at the right of the title, so the page starts one line higher. */
+  beside?: boolean;
   actions?: ReactNode;
 }) {
   const compact = useIsCompact();
   const mark = useContext(PageMarkContext);
+  const oneLine = beside && compact;
   const heading = (
     <h1
       style={{
@@ -158,7 +195,7 @@ export function PageHeader({
         marginBottom: space.xl,
       }}
     >
-      <div style={{ minWidth: 0 }}>
+      <div style={oneLine ? { width: '100%', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md } : { minWidth: 0 }}>
         {mark ? (
           // Beside the heading, outside the h1: the heading's name stays the page's name.
           <div style={{ display: 'flex', alignItems: 'center', gap: space.sm }}>
@@ -169,7 +206,7 @@ export function PageHeader({
           heading
         )}
         {subtitle && (
-          <p style={{ margin: '4px 0 0', color: color.inkSecondary, fontFamily: font.body, fontSize: 14 }}>
+          <p style={{ margin: oneLine ? 0 : '4px 0 0', color: color.inkSecondary, fontFamily: font.body, fontSize: 14, whiteSpace: oneLine ? 'nowrap' : undefined }}>
             {subtitle}
           </p>
         )}
@@ -193,6 +230,14 @@ export function PageHeader({
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  if (useContext(PlainContext) === 'hide-title') {
+    return (
+      <>
+        <h2 style={visuallyHidden}>{children}</h2>
+        {action ? <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: space.sm }}>{action}</div> : null}
+      </>
+    );
+  }
   return (
     <div
       style={{
@@ -333,7 +378,8 @@ const TONE_TEXT: Record<Tone, string> = {
   accent: color.accentBright,
 };
 
-export function Pill({ children, tone = 'muted' }: { children: ReactNode; tone?: Tone }) {
+/** `wrap`: a name that people type can be longer than a phone is wide; it then takes a second line. */
+export function Pill({ children, tone = 'muted', wrap = false }: { children: ReactNode; tone?: Tone; wrap?: boolean }) {
   return (
     <span
       style={{
@@ -346,7 +392,8 @@ export function Pill({ children, tone = 'muted' }: { children: ReactNode; tone?:
         border: `1px solid ${color.border}`,
         borderRadius: radius.pill,
         padding: '3px 9px',
-        whiteSpace: 'nowrap',
+        whiteSpace: wrap ? 'normal' : 'nowrap',
+        overflowWrap: wrap ? 'anywhere' : undefined,
       }}
     >
       {children}
@@ -925,6 +972,14 @@ export function sheetOverlayStyle(compact: boolean): CSSProperties {
   };
 }
 
+/** R-1314: the question of a form with typed words (useCloseAsk). While it stands, the form under it cannot be used. */
+export interface SheetAsk {
+  words: string;
+  stay?: 'stay' | 'close';
+  onClose: () => void;
+  onKeep: () => void;
+}
+
 /**
  * Modal sheet. Full-height on a phone (where it reads as a page), centred card on
  * desktop.
@@ -941,6 +996,7 @@ export function Sheet({
   footer,
   wide,
   steps,
+  ask,
 }: {
   title: string;
   onClose: () => void;
@@ -949,15 +1005,48 @@ export function Sheet({
   wide?: boolean;
   /** R-978: a step-by-step form with a step list and a live bill beside it (the widest sheet). */
   steps?: boolean;
+  /** R-1314: the question before the form closes. It takes the place of the footer. */
+  ask?: SheetAsk;
 }) {
   const compact = useIsCompact();
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const askRef = useRef<HTMLDivElement>(null);
+  // The box that was typed in last. Of the body only: a click on the cross moves the focus before the question opens.
+  const lastInBody = useRef<HTMLElement | null>(null);
   // Admin audit C7-16 (16 Oct 2026): the latest onClose, read when it is needed. The setup below
   // depended on onClose, and every redraw (the 15-second refresh, the shop's 30-second clock) hands
   // a new one, so the setup re-ran and pulled the focus to the panel: the phone keyboard closed
   // mid-amount. Now the setup runs once per opening.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  // While the question stands, Escape and the cross mean "Keep typing": a second Escape never loses work.
+  if (ask) onCloseRef.current = ask.onKeep;
+
+  // Before the first picture: the part of the page around this sheet opens with it.
+  const home = useContext(SheetHomeContext);
+  useLayoutEffect(() => {
+    home?.(true);
+    return () => home?.(false);
+  }, [home]);
+
+  const asking = ask !== undefined;
+  const asked = useRef(false);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (asking) {
+      asked.current = true;
+      // Set by hand: this React does not know the attribute. An old browser without it only lets the desk type on.
+      body?.setAttribute('inert', '');
+      askRef.current?.querySelector<HTMLElement>('[data-testid="form-close-keep"]')?.focus();
+      return;
+    }
+    if (!asked.current) return;
+    asked.current = false;
+    body?.removeAttribute('inert');
+    const last = lastInBody.current;
+    (last && document.contains(last) ? last : panelRef.current)?.focus();
+  }, [asking]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -972,7 +1061,7 @@ export function Sheet({
       const panel = panelRef.current;
       if (!panel) return;
       const focusable = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-        (el) => el.offsetParent !== null || el === panel,
+        (el) => (el.offsetParent !== null || el === panel) && !el.closest('[inert]'),
       );
       if (focusable.length === 0) {
         e.preventDefault();
@@ -998,12 +1087,23 @@ export function Sheet({
 
     document.addEventListener('keydown', onKey);
     panelRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
+    // R-1415: counted, so the page scrolls again when the last sheet goes, in whatever order they close.
+    if (openSheets === 0) pageOverflow = document.body.style.overflow;
+    openSheets += 1;
     document.body.style.overflow = 'hidden';
+    // R-1392: from now on an error that comes is scrolled into view (ErrorBanner), not one that stood there at the opening.
+    const drawn = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      panel?.setAttribute('data-open', '');
+      // R-1415: the card around it was closed until now, and a hidden sheet cannot take the keyboard.
+      if (panel && !document.activeElement?.closest('[aria-modal="true"]')) panel.focus();
+    });
 
     return () => {
+      cancelAnimationFrame(drawn);
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previousOverflow;
+      openSheets -= 1;
+      if (openSheets === 0) document.body.style.overflow = pageOverflow;
       // Return the keyboard to where it came from, not to the top of the page.
       if (opener && document.contains(opener)) opener.focus();
     };
@@ -1045,7 +1145,7 @@ export function Sheet({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             aria-label="Close"
             style={{
               appearance: 'none',
@@ -1063,11 +1163,56 @@ export function Sheet({
           </button>
         </div>
 
-        <div style={{ padding: `${space.md}px ${space.xl}px ${space.xl}px`, overflowY: 'auto', flex: 1 }}>
-          {children}
+        <div
+          ref={bodyRef}
+          onFocusCapture={(e) => {
+            lastInBody.current = e.target as HTMLElement;
+          }}
+          style={{ padding: `${space.md}px ${space.xl}px ${space.xl}px`, overflowY: 'auto', flex: 1 }}
+        >
+          {/* F658: a form opened from a card without a box of its own keeps its own cards and titles. */}
+          <PlainContext.Provider value="no">{children}</PlainContext.Provider>
         </div>
 
-        {footer && (
+        {ask ? (
+          <div
+            ref={askRef}
+            role="alertdialog"
+            aria-label={ask.words}
+            data-testid="form-close-ask"
+            style={{
+              display: 'flex',
+              gap: space.sm,
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap',
+              padding: `${space.lg}px ${space.xl}px`,
+              borderTop: `1px solid ${color.border}`,
+            }}
+          >
+            <p style={{ margin: `0 0 ${space.sm}px`, flexBasis: '100%', fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.ink, overflowWrap: 'anywhere' }}>
+              {ask.words}
+            </p>
+            {ask.stay === 'close' ? (
+              <>
+                <Button variant="ghost" onClick={ask.onKeep} data-testid="form-close-keep">
+                  {t(CLOSE_WORDS.stay)}
+                </Button>
+                <Button onClick={ask.onClose} data-testid="form-close-yes">
+                  {t(CLOSE_WORDS.close)}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" tone="danger" onClick={ask.onClose} data-testid="form-close-yes">
+                  {t(CLOSE_WORDS.close)}
+                </Button>
+                <Button onClick={ask.onKeep} data-testid="form-close-keep">
+                  {t(ask.stay ? CLOSE_WORDS.stay : CLOSE_WORDS.keep)}
+                </Button>
+              </>
+            )}
+          </div>
+        ) : footer && (
           <div
             style={{
               display: 'flex',
@@ -1136,9 +1281,22 @@ export function CheckField({
 }
 
 /** Inline error banner for a failed action. */
+/** R-1392: in a sheet it comes into view, because the button is at the bottom and the words are at the top. Not on a page. */
 export function ErrorBanner({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useRef('');
+  const home = useContext(AnswerHomeContext);
+  useEffect(() => {
+    const el = box.current;
+    const words = el?.textContent ?? '';
+    if (!el || words === seen.current) return;
+    seen.current = words;
+    home?.();
+    if (el.closest('[role="dialog"][data-open]')) el.scrollIntoView({ block: 'nearest' });
+  });
   return (
     <div
+      ref={box}
       role="alert"
       style={{
         background: 'rgba(208, 59, 59, 0.12)',
@@ -1172,13 +1330,15 @@ export function Toast({ message }: { message: string }) {
         zIndex: 60,
         background: color.surfaceRaised,
         border: `1px solid ${color.borderStrong}`,
-        borderRadius: radius.pill,
+        // A long message (two or three lines on a phone) uses the width of the screen, and is a box, not a round blob.
+        borderRadius: 16,
         padding: '10px 20px',
         color: color.ink,
         fontFamily: font.body,
         fontSize: 14,
         boxShadow: '0 8px 30px rgba(0,0,0,0.45)',
-        maxWidth: 'calc(100vw - 32px)',
+        width: 'max-content',
+        maxWidth: 'min(560px, calc(100vw - 32px))',
         textAlign: 'center',
       }}
     >

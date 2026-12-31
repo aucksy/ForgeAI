@@ -17,6 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Call = { fn: 'show' | 'hide' | 'clear'; title?: string; text?: string };
 const calls: Call[] = [];
+/** The weight step of the watch's dial, in each post of the live card. */
+const watchSteps: unknown[] = [];
 let holds = false;
 let dismissed = 0;
 let appStateCb: ((s: string) => void) | null = null;
@@ -46,8 +48,9 @@ vi.mock('@/tracker/services/restCard', async (orig) => {
       dismissed += 1;
     },
     liveWorkoutCardAvailable: () => true,
-    showLiveWorkoutCard: (title: string, text: string) => {
+    showLiveWorkoutCard: (title: string, text: string, ...rest: unknown[]) => {
       calls.push({ fn: 'show', title, text });
+      watchSteps.push((rest[5] as { entry?: { step: number } } | null)?.entry?.step);
       return true;
     },
     hideLiveWorkoutCard: (title: string, text: string) => {
@@ -59,7 +62,7 @@ vi.mock('@/tracker/services/restCard', async (orig) => {
     },
   };
 });
-vi.mock('@/tracker/services/restDoneRun', () => ({ rowFill: () => ({ weightKg: 72.5, reps: 8 }) }));
+vi.mock('@/tracker/services/restDoneRun', () => ({ rowFill: () => ({ weightKg: 72.5, reps: 8 }), rowCarry: null }));
 vi.mock('@/tracker/services/liveCardImage', () => ({ liveCardImage: () => null }));
 vi.mock('@/tracker/services/workoutSounds', () => ({ playWorkoutSound: () => undefined }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined }));
@@ -91,8 +94,11 @@ vi.mock('react-native', () => ({
 
 import { notifAccent, restEndsWorkout } from '@/tracker/services/restCard';
 import { startWorkoutPresence } from '@/tracker/services/workoutPresence';
+import { EMPTY_SETUP } from '@/tracker/services/plateMath';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { usePlateSetup } from '@/tracker/store/plateSetupStore';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
+import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 const set = (key: string, done: boolean, doneAt?: number) => ({ key, weightKg: done ? 72.5 : null, reps: done ? 8 : null, isWarmup: false, done, ...(doneAt ? { doneAt } : {}) });
 const bench = (doneCount: number) => ({
@@ -144,6 +150,68 @@ describe('C8: a tick that skips the running rest posts the fresh words at once',
     expect(calls.length).toBe(n);
     vi.advanceTimersByTime(500);
     expect(calls.at(-1)?.text).toBe('Set 2 of 3 · 72.5 kg × 10');
+  });
+
+  it('R-1270: "Erase all data" in a rest: the rest ends, the workout is thrown away, and no card follows (the watch is told to forget after it)', () => {
+    stop = startWorkoutPresence();
+    vi.advanceTimersByTime(1000);
+    holds = true;
+    useRestTimer.setState({ endsAt: Date.now() + 90_000 });
+    expect(calls.at(-1)?.fn).toBe('hide');
+    holds = false;
+    useRestTimer.getState().skip();
+    useActiveWorkout.setState({ active: false, exercises: [] } as never);
+    expect(calls.at(-1)).toEqual({ fn: 'clear' });
+    const n = calls.length;
+    vi.advanceTimersByTime(2000);
+    expect(calls.length).toBe(n);
+  });
+});
+
+describe('R-1143: a new machine step reaches the watch at once', () => {
+  let stop: () => void = () => undefined;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // One minute after the start: after an idle hour the card's own clock would make a new post by itself.
+    vi.setSystemTime(1_760_000_060_000);
+    watchSteps.length = 0;
+    holds = false;
+    useTrackerPrefs.getState().setMachineStep('learn');
+    useRestTimer.setState({ endsAt: null, startedAt: null, source: null });
+  });
+  afterEach(() => {
+    stop();
+    useTrackerPrefs.getState().setMachineStep('learn');
+    vi.useRealTimers();
+  });
+
+  it('a machine: the change posts the card again with the new step; NEGATIVE, a barbell: no new post', () => {
+    for (const [equipment, steps] of [['machine', [2.5, 5]], ['barbell', [2.5]]] as const) {
+      useTrackerPrefs.getState().setMachineStep('learn');
+      useActiveWorkout.setState({ active: true, exercises: [{ ...bench(0), equipment }] } as never);
+      watchSteps.length = 0;
+      stop = startWorkoutPresence();
+      vi.advanceTimersByTime(1000);
+      useTrackerPrefs.getState().setMachineStep('kg5');
+      expect([equipment, watchSteps]).toEqual([equipment, steps]);
+      stop();
+    }
+  });
+
+  it('R-1414: the small plates go off: the watch gets 5 kg on a machine and 10 kg on a bar; NEGATIVE, a dumbbell: no new post', () => {
+    for (const [equipment, steps] of [['machine', [2.5, 5]], ['barbell', [2.5, 5, 10]], ['dumbbell', [2.5]]] as const) {
+      usePlateSetup.setState({ metric: EMPTY_SETUP });
+      useActiveWorkout.setState({ active: true, exercises: [{ ...bench(0), equipment }] } as never);
+      watchSteps.length = 0;
+      stop = startWorkoutPresence();
+      vi.advanceTimersByTime(1000);
+      usePlateSetup.setState({ metric: { ...EMPTY_SETUP, off: [1.25] } });
+      vi.advanceTimersByTime(1000);
+      usePlateSetup.setState({ metric: { ...EMPTY_SETUP, off: [1.25, 2.5] } });
+      expect([equipment, watchSteps]).toEqual([equipment, steps]);
+      stop();
+    }
+    usePlateSetup.setState({ metric: EMPTY_SETUP });
   });
 });
 

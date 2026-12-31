@@ -24,6 +24,8 @@ vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async 
 vi.mock('@/shop/gymApi', () => ({ apiClaimPhone: async () => null, apiFindGyms: async () => null, apiMembership: async () => null }));
 // The unit lane has no native modules: expo-constants (through phoneSignInApi) pulls expo-modules-core, which
 // needs the native EventEmitter (CI 47615873484). Stub the native edges; the gym-first store stays real.
+// A kept link starts the outbox; its senders are not part of this file.
+vi.mock('@/lib/outboxSenders', () => ({ startOutbox: () => undefined }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('@/onboarding/phoneSignInApi', () => ({
   finishStraightIn: async () => 'in',
@@ -57,6 +59,7 @@ import { eraseDeviceData } from '@/onboarding/eraseDevice';
 import { forgetGymFirst, GYM_FIRST_KEY, noteJoined, resumeJoined, useGymFirst } from '@/onboarding/gymFirstApi';
 import { closeReferrer, keepGymCodeFromPlay, REFERRER_DONE_KEY, type ReferrerDeps } from '@/shop/installReferrer';
 import { keepLinksOver, peekPendingInvite, PENDING_LINK_STORAGE_KEY, pendingSaved, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
+import { forgetOwed, owedFor, oweWithProof } from '@/shop/gymLinkOwed';
 import { useGymShop } from '@/shop/gymStore';
 
 const JOINED = { code: 'B4DFD5', gymName: 'QA Test Gym', firstName: 'Asha' };
@@ -160,5 +163,16 @@ describe('forgetGymFirst (also run by Leave gym)', () => {
     expect(useGymFirst.getState().joined).toBeNull();
     await new Promise((r) => setTimeout(r, 0));
     expect(mem.has(GYM_FIRST_KEY)).toBe(false);
+  });
+
+  it('R-1140: a gym link that was still being tried again is not tried any more', () => {
+    oweWithProof({ proof: 'p1', at: Date.now(), link: { memberId: 'm1', gymId: 'g1', memberKey: 'mk-1', joinCode: 'B4DFD5', gymName: 'QA Test Gym' } as never, person: null });
+    try {
+      expect(owedFor('m1')).toBe(true);
+      forgetGymFirst();
+      expect(owedFor('m1')).toBe(false);
+    } finally {
+      forgetOwed(); // its 15-minute timer never outlives the test
+    }
   });
 });

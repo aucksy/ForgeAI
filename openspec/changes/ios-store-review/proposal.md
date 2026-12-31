@@ -179,7 +179,8 @@ One change, about 30 tasks, one release. R-1062 follows as its own change if he 
 ## Gate
 
 Lane: Full
-Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
+Chat: f53e6344-7efc-43bd-8093-a9f1de8f4dfd
+Built until 25 Dec 2026 in the chat ad838a12-23d2-4f33-8d21-6577c3d257a3; joined with main and finished by "Mobile Apps" since 31 Dec 2026
 Source: my find (launch check R-1112, 21 Dec 2026) and member-facing bug T155; planned in the chat "iPhone store review blockers" (side session of local_99a603a3-3575-4362-a76a-288f80dad02f)
 Critic review: goldfish-critic + goldfish-promises, 21 Dec 2026, 27 finds, all answered (review.md)
 Preview: no: the Android app changes only in a delete line for accounts with an Apple link and the review-number box,
@@ -188,3 +189,4 @@ No new design: no new screen, card or pop-up; one line in an existing question, 
 and a code box inside the existing verify card that only the review number sees; on iPhone the under-18 signed-out
 card gets the two sign-in buttons Android-style
 Owner yes: "Yes, 1A, 2A" (21 Dec 2026 20:33 IST; relayed by the managing chat local_639948dd). Q1 = A (R-1062 recovery is its own change, after this one). Q2 = A (he tests F356 once on his iPhone in the TestFlight check; fix only if it restarts).
+Owner yes: "Plan A, send the message to Apple today" (31 Dec 2026 09:23 IST, MAIN chat bf17a1e8-61a8-4354-99ef-6f9a0fb49e74, question 97: plan A point 3 names this change: one better iPhone version)

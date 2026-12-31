@@ -82,20 +82,21 @@ const JOIN = { code: 'IRONPA', gymName: 'Iron Paradise', first: 'Review', last: 
 const starts = (): number => seen.calls.filter((c) => c.what === 'start').length;
 
 /** The panel: `review: true` only for the review number, as deploy/panel/phoneInbound.js start(). */
-async function panel(url: string, init?: { body?: string }): Promise<{ status: number; json: () => Promise<unknown> }> {
+async function panel(url: string, init?: { body?: string }): Promise<Response> {
+  const says = (status: number, answer: unknown): Response => new Response(JSON.stringify(answer), { status });
   const what = /inbound\/(\w+)/.exec(url)?.[1] ?? url;
   const body = init?.body ? (JSON.parse(init.body) as Record<string, unknown>) : null;
   seen.calls.push({ what, body });
   if (what === 'start') {
     const start = { ok: true, id: ID, code: '123456', waNumber: '919999999999', waText: 'MettleUp code 123456.', expiresAt: Date.now() + 10 * 60_000 };
-    return { status: 200, json: async () => (body?.phone === REVIEW ? { ...start, review: true } : start) };
+    return says(200, body?.phone === REVIEW ? { ...start, review: true } : start);
   }
   if (what === 'review') {
     const r = seen.review;
     if (!r) throw new Error('no internet');
-    return { status: r.status, json: async () => r.body };
+    return says(r.status, r.body);
   }
-  return { status: 200, json: async () => ({ ok: true, state: 'waiting' }) };
+  return says(200, { ok: true, state: 'waiting' });
 }
 
 beforeEach(() => {

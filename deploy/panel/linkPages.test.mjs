@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { HELP_VIDEOS } from './helpVideos.js';
+
 
 const PUB = new URL('../../apps/dashboard/public/', import.meta.url);
 const page = (f) => readFileSync(new URL(f, PUB), 'utf8');
@@ -57,7 +59,9 @@ test('R-911 the check-in page: its Google Play button carries the gym too', asyn
 test('R-917 one language at a time: each page has English and Hinglish word lists with the same keys, Hinglish in Latin letters', () => {
   for (const f of PAGES) {
     const html = page(f);
-    assert.doesNotMatch(html, /[\u0900-\u097F]/, `${f} has no Devanagari (Hindi script) left`);
+    // R-1334: one line may be in Hindi letters: the row that opens the Hindi video, for a person who reads no English.
+    const rest = f === 'join.html' ? html.replace('<b lang="hi">जिम कैसे जॉइन करें? वीडियो देखें</b>', '') : html;
+    assert.doesNotMatch(rest, /[\u0900-\u097F]/, `${f} has no other Devanagari (Hindi script)`);
     const W = block(html, 'WORDS', 'WORDS');
     assert.equal(W.hi, undefined, `${f}: no Hindi-script word list`);
     assert.deepEqual(Object.keys(W.hinglish).sort(), Object.keys(W.en).sort(), `${f}: every English line has its Hinglish line`);
@@ -137,7 +141,7 @@ function madeUpBrowser({ focus = true } = {}) {
     visibilityState: 'visible',
     hasFocus: () => w.focus,
     getElementById: () => null,
-    querySelector: () => ({ style: {} }),
+    querySelector: () => ({ style: {}, classList: { add() {} } }),
     querySelectorAll: () => [],
     createElement: () => ({ style: {}, setAttribute() {}, set src(a) { frames.push([w.now, a]); } }),
     documentElement: { clientWidth: 412, style: { setProperty() {} } },
@@ -181,7 +185,7 @@ const X11_NAME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, lik
  * it is a computer. chrome false = a scanner's own view. `tap(id)` returns true when the page itself stopped the link.
  */
 function openPage(file, path, opts = {}) {
-  const { chrome = false, focus = true, ua = X11_NAME, platform = 'Linux armv81', app = {} } = opts;
+  const { chrome = false, focus = true, ua = X11_NAME, platform = 'Linux armv81', app = {}, video, touch = 5 } = opts;
   const gym = 'gym' in opts ? opts.gym : { gymName: 'Shakti Gym', joinCode: 'QA0002' };
   const b = madeUpBrowser({ focus });
   const html = page(file);
@@ -203,17 +207,20 @@ function openPage(file, path, opts = {}) {
       removeAttribute(k) { delete this.attrs[k]; },
       addEventListener: (n, f) => n === 'click' && clicks.push(f),
       parentNode: { insertBefore() {} },
+      insertBefore(k, next) { this.before = [k, next]; },
+      kids: [],
+      appendChild(k) { this.kids.push(k); },
     };
   }
   b.globals.document.getElementById = (id) => els[id] ?? null;
   const went = [];
   const url = new URL(path, 'https://app.mettleup.fit');
   const location = { pathname: url.pathname, search: url.search, origin: url.origin, host: url.host, replace: (a) => went.push(a), set href(a) { went.push(a); } };
-  Object.assign(b.globals.window, { chrome: chrome ? {} : undefined, matchMedia: () => ({ matches: true }), __APP__: app, __GYM__: gym });
+  Object.assign(b.globals.window, { chrome: chrome ? {} : undefined, matchMedia: () => ({ matches: true }), __APP__: app, __GYM__: gym, __VIDEO__: video });
   const g = {
     ...b.globals,
     location,
-    navigator: { userAgent: ua, platform, maxTouchPoints: 5, language: 'en-IN', languages: ['en-IN'] },
+    navigator: { userAgent: ua, platform, maxTouchPoints: touch, language: 'en-IN', languages: ['en-IN'] },
     screen: { width: 412, height: 915 },
     localStorage: { getItem: () => null, setItem() {} },
     fetch: () => new Promise(() => {}),
@@ -685,4 +692,139 @@ test('R-1239 (F595) an iPhone that scans the check-in poster gets the page, with
   } finally {
     rt.restore();
   }
+});
+
+// R-1334: "how to join" in Hindi on the gym link page.
+const VIDEO = 'https://youtu.be/AbC_12-xyZ9';
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+
+test('R-1334 the video row: under the button on Android, under the stores on a computer, and only with a link and a gym', () => {
+  const at = (opts) => openPage('join.html', '/j/QA0002', opts);
+  const phone = at({ video: VIDEO });
+  assert.equal(phone.shown('phone'), true);
+  assert.equal(phone.shown('video'), true);
+  assert.equal(phone.els.video.href, VIDEO);
+  const pc = at({ video: VIDEO, ua: WINDOWS, platform: 'Win32', touch: 0 });
+  assert.equal(pc.shown('computer'), true);
+  assert.deepEqual(pc.els.computer.kids, [pc.els.video]);
+  assert.equal(pc.shown('video'), true);
+  const failed = at({ video: VIDEO });
+  failed.tap('open');
+  failed.at(3000);
+  assert.equal(failed.shown('by-hand'), true);
+  assert.deepEqual(failed.els.phone.kids, [failed.els.video], 'after the gym code');
+  for (const [who, opts] of [['no link', {}], ['a wrong gym code', { video: VIDEO, gym: null }], ['an iPhone with no app yet', { video: VIDEO, ua: UA_IPHONE, platform: 'iPhone' }]]) {
+    assert.equal(at(opts).shown('video'), false, who);
+  }
+  const html = page('join.html');
+  const place = (id) => html.indexOf(`id="${id}"`);
+  assert.ok(place('open') < place('help') && place('help') < place('by-hand') && place('old-phone') < place('video') && place('video') < place('codehelp'), 'never above the button or its help');
+});
+
+test('R-1334 the Worker writes the link only into the gym link page, and only when the video is ready', async () => {
+  const wrote = () => rt.seen.appended.filter((x) => x.includes('__VIDEO__'));
+  const rt = runtime();
+  const was = HELP_VIDEOS.join;
+  try {
+    HELP_VIDEOS.join = '';
+    await get('/j/QA0002', WINDOWS);
+    assert.deepEqual(wrote(), []);
+    HELP_VIDEOS.join = VIDEO;
+    for (const path of ['/c/QA0002', '/m/QA0002', '/f/ABCD2345']) await get(path, WINDOWS);
+    assert.deepEqual(wrote(), [], 'the other pages');
+    await get('/j/QA0002', WINDOWS);
+    assert.deepEqual(wrote(), [`<script>window.__VIDEO__="${VIDEO}";</script>`]);
+  } finally {
+    HELP_VIDEOS.join = was;
+    rt.restore();
+  }
+});
+
+// ---------------------------------------------------------------- R-1408: /get-app, the page for everyone
+
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36';
+const WINDOWS_PC = { chrome: true, ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36', platform: 'Win32', touch: 0 };
+const forAll = (more = {}) => ({ play: PLAY, appStore: '', iphone: '', inApp: false, everyone: true, plus: { android: false, iphone: false, newYear: true }, ...more });
+
+test('R-1408 /get-app: nobody is sent on, and each device sees its own first line and both stores', () => {
+  for (const device of ['android', 'bot', 'other']) { // whatever the Worker took the phone for
+    const p = openPage('get-app.html', '/get-app', { chrome: true, ua: ANDROID, app: forAll({ device }) });
+    assert.deepEqual(p.went, [], device);
+    assert.deepEqual([p.shown('plain'), p.shown('play'), p.shown('appstore-soon'), p.shown('appstore'), p.shown('ios'), p.shown('computer')], [true, true, true, false, false, false], device);
+  }
+  for (const ua of [UA_IPHONE, UA_MAC]) { // an iPhone, and one that asks for the computer page
+    const p = openPage('get-app.html', '/get-app', { ua, platform: 'iPhone', app: forAll({ device: 'ios' }) });
+    assert.deepEqual(p.went, []);
+    assert.deepEqual([p.shown('ios'), p.shown('play'), p.shown('appstore-soon'), p.shown('computer'), p.shown('plain')], [true, true, true, false, false]);
+    assert.deepEqual(p.els.stores.kids, [p.els.play], 'Google Play goes under the iPhone line');
+    assert.equal(p.els.shot.src, '/member-site/shot-workout.webp');
+    assert.deepEqual(p.els.ios.before, [p.els['plus-iphone'], p.els['ios-now']], 'the gift card goes inside the iPhone part, above "What you can do now"');
+    assert.equal(p.els.play.href, PLAY);
+    assert.ok(p.els['appstore-soon'].classes.has('quiet'), '"Coming soon" is no button: it is grey on an iPhone too');
+  }
+  const pc = openPage('get-app.html', '/get-app', { ...WINDOWS_PC, app: forAll({ device: 'other' }) });
+  assert.deepEqual(pc.went, []);
+  assert.deepEqual([pc.shown('computer'), pc.shown('pc-card'), pc.shown('play'), pc.shown('appstore-soon'), pc.shown('ios')], [true, true, true, true, false]);
+  assert.equal(pc.els.addr.textContent, 'app.mettleup.fit/get-app');
+  assert.equal(pc.shown('pc-lead'), true, 'a computer also says what the app does');
+  assert.ok(pc.els.play.classes.has('first') && pc.els['appstore-soon'].classes.has('quiet'), 'Google Play is the strong button');
+  assert.ok(!openPage('get-app.html', '/app', { ...WINDOWS_PC, app: { device: 'other', play: PLAY } }).els.play.classes.has('first'), '/app keeps its look');
+  assert.equal(openPage('get-app.html', '/app', { ...WINDOWS_PC, app: { device: 'other', play: PLAY } }).shown('pc-lead'), false, '/app keeps its look');
+});
+
+test('R-1408 /get-app with the App Store set: an iPhone gets the button and still no jump', () => {
+  const store = 'https://apps.apple.com/in/app/mettleup/id1';
+  const p = openPage('get-app.html', '/get-app', { ua: UA_IPHONE, platform: 'iPhone', app: forAll({ device: 'ios', appStore: store }) });
+  assert.deepEqual(p.went, []);
+  assert.deepEqual([p.shown('appstore'), p.shown('appstore-soon'), p.shown('ios'), p.shown('plain')], [true, false, false, true]);
+  assert.equal(p.els.appstore.href, store);
+  const pc = openPage('get-app.html', '/get-app', { ...WINDOWS_PC, app: forAll({ device: 'other', appStore: store }) });
+  assert.deepEqual(pc.went, []);
+  assert.deepEqual([pc.shown('appstore'), pc.shown('appstore-soon'), pc.shown('play')], [true, false, true], 'a computer has the button too');
+  assert.equal(pc.els.appstore.href, store);
+});
+
+test('R-1408 the campaign code is in every way to Google Play: the app, the web page, a scanner', () => {
+  const REF = '&referrer=utm_source%3Dinstagram%26utm_campaign%3Dreel1';
+  const app = forAll({ device: 'android', play: PLAY + REF });
+  let p = openPage('get-app.html', '/get-app', { chrome: true, ua: ANDROID, app });
+  assert.ok(p.els.play.href.startsWith(`intent://details?id=com.mettleup.app${REF}#Intent;scheme=market;package=com.android.vending;`), p.els.play.href);
+  assert.equal(decodeURIComponent(/S\.browser_fallback_url=([^;]+);end$/.exec(p.els.play.href)[1]), PLAY + REF);
+  p.tap('play');
+  p.at(2000);
+  assert.equal(p.els.play.href, PLAY + REF, 'nothing opened: Google Play on the web');
+  p = openPage('get-app.html', '/get-app', { app: { ...app, inApp: true } });
+  assert.equal(p.tap('play'), true);
+  p.at(1999);
+  assert.deepEqual(p.frames, [[0, `intent://details?id=com.mettleup.app${REF}#Intent;scheme=market;package=com.android.vending;end`], [600, `market://details?id=com.mettleup.app${REF}`]]);
+  // No code: the addresses are the old ones.
+  p = openPage('get-app.html', '/get-app', { chrome: true, ua: ANDROID, app: forAll({ device: 'android' }) });
+  assert.ok(p.els.play.href.startsWith('intent://details?id=com.mettleup.app#Intent;'));
+});
+
+test('R-1408 MettleUp Plus: no line while the offer is off; each line only on its own phone, both on a computer', () => {
+  const lines = (opts, plus) => {
+    const p = openPage('get-app.html', '/get-app', { ...opts, app: forAll({ plus }) });
+    return [p.shown('plus-android'), p.shown('plus-iphone')];
+  };
+  const android = { chrome: true, ua: ANDROID };
+  const iphone = { ua: UA_IPHONE, platform: 'iPhone' };
+  for (const who of [android, iphone, WINDOWS_PC]) {
+    assert.deepEqual(lines(who, { android: false, iphone: false }), [false, false]);
+    assert.deepEqual(lines(who, undefined), [false, false], 'an older Worker says nothing');
+  }
+  const on = { android: true, iphone: true };
+  assert.deepEqual([lines(android, on), lines(iphone, on), lines(WINDOWS_PC, on)], [[true, false], [false, true], [true, true]]);
+  assert.deepEqual(lines(iphone, { android: true, iphone: false }), [false, false], 'the 200 Android places are never told to an iPhone');
+  // R-1409 (30 Dec 2026): who trains at a MettleUp gym reads that Plus comes from the gym: one time on each device.
+  const gymLines = (opts, plus) => {
+    const p = openPage('get-app.html', '/get-app', { ...opts, app: forAll({ plus }) });
+    return (p.shown('plus-android') ? 1 : 0) + (p.shown('plus-iphone') && p.shown('plus-gym-iphone') ? 1 : 0);
+  };
+  assert.deepEqual([gymLines(android, on), gymLines(iphone, on), gymLines(WINDOWS_PC, on), gymLines(WINDOWS_PC, { android: false, iphone: true })], [1, 1, 1, 1]);
+  assert.match(page('get-app.html').match(/id="plus-android">.*<\/div>/)[0], /data-t="plusGym"/);
+  // The same page at /app, where nobody asked for it.
+  const old = openPage('get-app.html', '/app', { ...WINDOWS_PC, app: { device: 'other', play: PLAY } });
+  assert.deepEqual([old.shown('plus-android'), old.shown('plus-iphone'), old.shown('peek')], [false, false, false]);
+  assert.equal(old.els.shot.src, undefined, '/app never asks for the picture');
 });

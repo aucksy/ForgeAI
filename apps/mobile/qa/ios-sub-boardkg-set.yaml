@@ -1,0 +1,48 @@
+# iPhone sub-flow (R-1157, called by ios-leaderboard-kg.yaml): set N of Weighted Dip: 10 kg added, 8 reps, then its
+# tick. A copy of ios-sub-r858-set.yaml that first types the added weight. N.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Weighted Dip set ${N} added weight, .*"
+# As ios-sub-r858-set.yaml: centring can park the row under the header, so the page is pulled down a little.
+- swipe:
+    start: "50%, 45%"
+    end: "50%, 53%"
+    duration: 600
+- tapOn: "Weighted Dip set ${N} added weight, .*"
+- eraseText
+- inputText: "10"
+# in-view: "Done" is the bar on top of the open number pad, never a part of the page
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Weighted Dip set ${N} reps"
+# Centering can park the row under the header, where the round help button sits on top of the tick (run
+# 47042792015 flow b opened "Help and feedback" instead of ticking). Pull the page down a little first.
+- swipe:
+    start: "50%, 45%"
+    end: "50%, 53%"
+    duration: 600
+- tapOn: "Weighted Dip set ${N} reps"
+- eraseText
+- inputText: "8"
+# in-view: "Done" is the bar on top of the open number pad, never a part of the page
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+# R-874: the tick, its pop-ups and the "tick took" check are the shared step.
+- runFlow:
+    file: step-ios-tick-set.yaml
+    env:
+      EX: "Weighted Dip"
+      ROW: "set ${N}"

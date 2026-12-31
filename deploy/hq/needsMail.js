@@ -1,15 +1,16 @@
 // F565 (R-1233, 24 Dec 2026): when somebody waits for MettleUp and HQ is closed, one short email tells the owner: an owner
-// who cannot sign in (R-1194), a help question, a lead, a gym that says it paid, a new gym. Plan: openspec/changes/hq-mails-what-waits/design.md.
+// who cannot sign in (R-1194), an email to contact@ or no room for more of them (R-1196), a help question, a lead, a gym that says it paid, a new gym. Plan: openspec/changes/hq-mails-what-waits/design.md.
 // HQ's own sound and pop-up work only while HQ is open in a tab.
 // Every 10 minutes (worker.js everyMinute) it counts the same things as "Needs you". More of a kind than told before = new;
 // a gym is new when it is younger than the newest one he was told of (robot gyms come and go, so their number says nothing).
+// At most one email an hour, but an owner who cannot sign in does not wait for that hour (R-1196). By night nothing goes out.
 // New feedback starts no email of its own (it is "to read", and the AI answers most of it); it stands in the next one.
 // Two faults of our own go the same way (R-1234): a job that failed on the gym server (at most one email a day about them) and
 // pop-ups that do not reach phones (one email each time it starts).
-// One small KV entry (binding BACKUP), `alarm/needs`: { told: { calls, help, leads, payments }, gymAt, faultLast (the last failed
+// One small KV entry (binding BACKUP), `alarm/needs`: { told: { calls, mails, 'mail-full', help, leads, payments }, gymAt, faultLast (the last failed
 // job he was told of), faultAt (when), pushAt, mailedAt }. Written only when
 // it changes, and before the email: when KV refuses there is no email, else it would go out every 10 minutes. Never throws.
-// The email holds counts only: no name, no number, no question.
+// The email holds counts only: no name, no number, no question, no sender, no subject.
 
 import { faultLines, needsLines, newGymsToCheck, STORAGE_CHECK_ACTOR } from '../../apps/hq/public/logic.js';
 import { NEEDS_TAG, tellOwner } from './alarmPhones.js';
@@ -81,7 +82,7 @@ export function needsMail(lines, rose) {
   return {
     subject: `MettleUp HQ: ${fresh.map((l) => l.subject ?? l.words).join(', ')}`,
     text: `This waits for you in HQ:\n${[...fresh, ...rest].map((l) => `- ${l.words}`).join('\n')}\n\nOpen HQ: https://hq.mettleup.fit/#needs\n\n`
-      + 'You get this email only when something new comes in: at most one an hour, and none from 10 pm to 8 am.',
+      + 'You get this email only when something new comes in: at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am.',
     alert: needsAlert(fresh),
   };
 }
@@ -92,13 +93,13 @@ export async function runNeedsMail(env, { fetchImpl = fetch, now = Date.now(), w
   try {
     const entry = await env.BACKUP.get(NEEDS_KEY, 'json');
     const before = { told: entry?.told ?? {}, gymAt: Number(entry?.gymAt) || 0, faultLast: Number(entry?.faultLast) || 0, faultAt: Number(entry?.faultAt) || 0, pushAt: Number(entry?.pushAt) || 0, mailedAt: Number(entry?.mailedAt) || 0 };
-    const mayMail = !night(now) && now - before.mailedAt >= EVERY_MS;
+    const hourOver = now - before.mailedAt >= EVERY_MS;
 
-    const web = await webNeeds(env.WEB);
-    const read = { calls: web.callsWaiting, help: await helpWaits(env.WEB), leads: web.leadsNew, payments: await ask(env, 'hq_mettleup_payments_waiting', fetchImpl) };
+    const web = await webNeeds(env.WEB, now);
+    const read = { calls: web.callsWaiting, mails: web.mailsWaiting, 'mail-full': web.mailFull === null ? null : Number(web.mailFull), help: await helpWaits(env.WEB), leads: web.leadsNew, payments: await ask(env, 'hq_mettleup_payments_waiting', fetchImpl) };
     const counts = Object.fromEntries(Object.entries(read).filter(([, n]) => Number.isInteger(n)));
-    // The list of all gyms is the big one: only when an email may go, two times an hour.
-    const gyms = mayMail && new Date(now).getUTCMinutes() % 30 === 7 ? newGymsToCheck(await ask(env, 'hq_gyms', fetchImpl), now) : [];
+    // The list of all gyms is the big one: only when an email may go for it, two times an hour.
+    const gyms = !night(now) && hourOver && new Date(now).getUTCMinutes() % 30 === 7 ? newGymsToCheck(await ask(env, 'hq_gyms', fetchImpl), now) : [];
     const youngest = Math.max(0, ...gyms.map((g) => Date.parse(g.createdAt)));
 
     // Something was answered: told goes down with it.
@@ -109,12 +110,13 @@ export async function runNeedsMail(env, { fetchImpl = fetch, now = Date.now(), w
     const down = await pushDown(env);
     if (faultLines(faults, now).length && Date.parse(faults.last) > before.faultLast && now - before.faultAt >= FAULTS_EVERY_MS) rose.push('faults');
     if (down && down.since !== before.pushAt) rose.push('push-down');
+    const mayMail = !night(now) && (hourOver || rose.includes('calls'));
     const save = (e) => env.BACKUP.put(NEEDS_KEY, JSON.stringify(e));
     if (rose.length === 0 || !mayMail) {
       if (JSON.stringify(lower) !== JSON.stringify(before)) await save(lower);
       return;
     }
-    const lines = needsLines({ callsWaiting: counts.calls, helpNeedsReply: counts.help, leadsNew: counts.leads, gymsNew: gyms.length, feedbackNew: web.feedbackNew, paymentsWaiting: counts.payments, faults, pushDown: down }, now);
+    const lines = needsLines({ callsWaiting: counts.calls, mailsWaiting: counts.mails, mailFull: counts['mail-full'], helpNeedsReply: counts.help, leadsNew: counts.leads, gymsNew: gyms.length, feedbackNew: web.feedbackNew, paymentsWaiting: counts.payments, faults, pushDown: down }, now);
     await save({
       told: { ...lower.told, ...counts },
       gymAt: Math.max(before.gymAt, youngest),

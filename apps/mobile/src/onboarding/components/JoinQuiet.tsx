@@ -17,11 +17,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
+import { HelpVideoRow } from '@/components/HelpVideoRow';
 import { Card, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { WholeWordsText } from '@/components/WholeWordsText';
 import { tap } from '@/lib/haptics';
 import { gymInitial, previewErrorText, type GymPreview } from '@/shop/gym';
+import { memberAccessNow } from '@/plan/memberPlanStore';
 import { apiPreview } from '@/shop/gymApi';
 import { GymNotFoundCard } from '@/shop/GymNotFoundCard';
 import { withSwitch, type SharingChoice } from '@/shop/joinSharing';
@@ -31,7 +33,7 @@ import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { joinAsksWhatsApp, joinFormClosed, keptProof, keptProofEnds, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
+import { joinAsksWhatsApp, joinFormClosed, keptProof, keptProofEnds, numberAsked, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
 import { allBenefitsOn, benefitsSummary, gotNoAnswer, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietRetryMs, joinQuietStack, keptNumberFill, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
@@ -39,6 +41,7 @@ import { isOffline } from '../signFirst';
 import { tapQuestions } from '../tapQuestions';
 import { backWords, type WelcomeBack } from '../welcomeBack';
 import { verifyNumber } from '@/shop/verifyMembership';
+import { useBackOnline } from '@/shop/useBackOnline';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
 import { VerifyTapButton } from './VerifyTapButton';
 import { TextLink } from './WelcomeParts';
@@ -143,7 +146,7 @@ function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
 }
 
 export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified = null, host = 'welcome', route, beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
-  const plus = plusWords(Platform.OS === 'ios');
+  const plus = plusWords(Platform.OS === 'ios', undefined, memberAccessNow().why === 'gift');
   const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
   const number = useGymFirst((s) => s.number);
@@ -225,6 +228,14 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
     // One time for each tap; the boxes are open by then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nameAsk]);
+  // F590: "Use another number" brings this box back empty, with the cursor in it.
+  const askNumber = useGymFirst((s) => s.askNumber);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (!askNumber || here || !numberBox.current) return;
+    numberAsked();
+    numberBox.current.focus();
+  }, [askNumber, here]);
   const terms = useTermsAgreement('join');
   const features = joinFeatures(Platform.OS);
   const keys = features.map((f) => f.key);
@@ -316,6 +327,10 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
   const face = joinQuietFace({ look: look.state, offline, verified: verified != null });
   // join-one-journey B3: the verified look too: a refused or offline join comes back to it with the engine's words.
   const shownError = error ?? storeError;
+  useBackOnline(shownError, () => {
+    setError(null);
+    useGymFirst.setState({ error: null });
+  });
 
   const join = async (): Promise<void> => {
     if (working.current || wait || look.state !== 'found') return;
@@ -341,7 +356,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
       const asked = await tapQuestions(() => closed.current, [() => terms.check(), () => beforeJoin?.() ?? null]);
       if (asked.kind === 'closed') return;
       if (asked.kind === 'words') return setError(asked.words);
-      setOpens(!verified && !keep?.joined && (!code || joinAsksWhatsApp(code, number)));
+      setOpens(!verified && !keep?.joined && joinAsksWhatsApp(code, number));
       if (verified) {
         const words = await verified.onJoin({ first: first.trim(), last: last.trim() }, choice);
         if (words) setError(words);
@@ -535,6 +550,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
               <WithPadDone screen="join-quiet" testID="join-quiet-done">
                 {(barId) => (
                   <TextInput
+                    ref={numberBox}
                     value={number}
                     editable={!wait}
                     onChangeText={(t) => {
@@ -664,6 +680,8 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
           </View>
         ) : null}
       </View>
+      {/* R-1334: how to join, in Hindi: the last thing on the page, while she still has to join. */}
+      {verified ? null : <HelpVideoRow kind="join" spot="quiet" busy={wait} />}
     </View>
   );
 }

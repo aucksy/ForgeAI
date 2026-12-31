@@ -226,7 +226,7 @@ test('G4 policy pages (refunds, shipping and delivery, contact, about), phone', 
     await page.goto(`https://gyms.mettleup.fit/${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
     const main = page.locator('main');
-    await expect(main).toContainText('Last updated: 13 November 2026.');
+    await expect(main).toContainText(`Last updated: ${path === 'refund' || path === 'about' ? '24 December' : '13 November'} 2026.`);
     await expect(main).not.toContainText(/DRAFT|TO CONFIRM|\[date|not approved/i);
     const nav = page.locator('nav');
     for (const item of ['Privacy notice', 'Terms', 'Data agreement', 'Refunds', 'Shipping and delivery', 'Contact', 'About', 'Delete your account']) {
@@ -268,7 +268,7 @@ for (const [name, path, sel, en, hi] of [
   });
 }
 
-test('G6 R-1237: the member website says "coming soon" on an iPhone only (until the App Store version is out)', async ({ browser }) => {
+test('G6 R-1237: the member website says "coming soon" on an iPhone, with a next step and no TestFlight (R-1408)', async ({ browser }) => {
   const UA = {
     iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
     android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36',
@@ -280,14 +280,27 @@ test('G6 R-1237: the member website says "coming soon" on an iPhone only (until 
     await page.goto('https://gyms.mettleup.fit/member-site/index.html');
     const notes = page.locator('.note.ios');
     await expect(notes).toHaveCount(2);
-    if (phone === 'android') await expect(notes.first()).toBeHidden();
-    else {
-      for (const [lang, words] of [['en', 'You are on an iPhone. The MettleUp iPhone app is coming soon.'], ['hi', 'आप iPhone पर हैं।']]) {
+    // R-1328: what is only true on an Android phone is not on an iPhone (the lines, and "Get it on Google Play" with its steps).
+    const androidOnly = page.locator('.android-only');
+    await expect(androidOnly).toHaveCount(9);
+    for (const a of await androidOnly.all()) await (phone === 'android' ? see(a) : expect(a).toBeHidden());
+    if (phone === 'android') {
+      await expect(notes.first()).toBeHidden();
+      await expect(page.locator('.iphone-only')).toBeHidden();
+    } else {
+      // Every word that shows, not only the marked parts: nothing sends an iPhone to Google Play.
+      expect(await page.locator('body').innerText()).not.toMatch(/Google Play|For Android phones/);
+      for (const [lang, words, link] of [['en', 'MettleUp is coming to the App Store soon.', 'See what you can do now'], ['hi', 'MettleUp जल्द App Store पर आ रहा है।', 'देखें कि अभी आप क्या कर सकते हैं']]) {
         if (lang === 'hi') await page.locator('#lang').click();
+        await expect(page.locator('.iphone-only')).toContainText('App Store');
+        expect(await page.locator('body').innerText()).not.toContain('TestFlight');
         for (const n of await notes.all()) await expect(n).toContainText(words);
+        // R-1408: the page that says what an iPhone owner can do now.
+        await expect(notes.last().getByRole('link', { name: link, exact: true })).toHaveAttribute('href', 'https://app.mettleup.fit/get-app');
         await see(notes.first());
         await noSideways(page);
         await page.screenshot({ path: `${DIR}/r1237-member-iphone-${lang}.png` });
+        await page.locator('#get').screenshot({ path: `${DIR}/r1328-member-iphone-get-${lang}.png` });
       }
     }
     expect(errors).toEqual([]);
@@ -323,6 +336,32 @@ for (const [name, path, sel, en, hi] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('G7 R-1423: the gym page offers setup support and promises no visit, English and Hindi, 360 wide', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const errors = await serve(page);
+  await page.goto('https://gyms.mettleup.fit/');
+  await page.addStyleTag({ content: '#dock, .dock { display: none !important; }' });
+  const ask = page.locator('details').filter({ has: page.locator('summary[data-hi*="सेटअप सपोर्ट"], summary[data-hi*="सेटअप में मदद"]') });
+  const start = page.locator('#start');
+  for (const [lang, q, answer, line, form] of [
+    ['en', 'Do you help with setup?', 'Yes, we provide setup support. Leave your number below.', 'Set it up yourself in 2 minutes. We also provide setup support.', 'Need setup support?'],
+    ['hi', 'क्या आप सेटअप में मदद करते हैं?', 'हाँ, हम सेटअप सपोर्ट देते हैं। नीचे अपना नंबर दीजिए।', 'खुद 2 मिनट में सेटअप करें। हम सेटअप सपोर्ट भी देते हैं।', 'सेटअप सपोर्ट चाहिए?'],
+  ]) {
+    if (lang === 'hi') await page.locator('#lang').click();
+    await expect(ask.locator('summary')).toHaveText(q);
+    await expect(ask.locator('p')).toHaveText(answer);
+    await expect(start.locator('.lede')).toHaveText(line);
+    await expect(start.locator('.f-h')).toHaveText(form);
+    await expect(page.locator('body')).not.toContainText(lang === 'hi' ? 'आपके जिम में आपके साथ' : /set it up with (you|me)/);
+    await ask.scrollIntoViewIfNeeded();
+    if (lang === 'en') await ask.locator('summary').click();
+    await noSideways(page);
+    await ask.screenshot({ path: `${DIR}/r1423-question-${lang}.png` });
+    await start.screenshot({ path: `${DIR}/r1423-start-${lang}.png` });
+  }
+  expect(errors).toEqual([]);
+});
 
 test('G7 R-1246: the Pro mark in the list of the member app, English and Hindi, 360 wide', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });

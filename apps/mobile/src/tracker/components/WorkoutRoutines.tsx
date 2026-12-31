@@ -19,7 +19,7 @@
 import { DragGrip } from './DragGrip';
 import { DragList } from './DragList';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AppState, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -27,7 +27,7 @@ import { Icon, LoadError, Skeleton, askConfirm, type IconName } from '@/componen
 import { Badge } from '@/components/LookBadge';
 import { InlineError } from '@/components/ui/InlineError';
 import { todayISO } from '@/lib/date';
-import { START_FAILED, runGuarded } from '@/lib/guardedAction';
+import { START_FAILED, holdAtLeast, runGuarded } from '@/lib/guardedAction';
 import { tap } from '@/lib/haptics';
 import { readWithRetry } from '@/lib/retryRead';
 import { tell } from '@/lib/tell';
@@ -77,7 +77,9 @@ import { moveEasyWeek, setEasyWeeks, type PlanNow } from '../services/planState'
 import { syncGymPlans } from '../services/gymPlansSync';
 import { countRoutines } from '../lib/firstRoutine';
 import { ROUTINES_FIRST_CAP, routinesLayout, withRoutines } from '../lib/bodyPartCard';
+import { planCard, planCardLine, planLanding, type PlanCardInput } from '../lib/makePlan';
 import { getSessionSummary } from '../services/finishSummary';
+import type { MakePlanStart } from '../services/makeMyPlan';
 import { takePendingRoutineSave } from '../services/routineOffer';
 import { pruneSavedFrom, readSavedFrom, savedFromLine, writeSavedFrom } from '../services/routineFromWorkout';
 import { saveFirstRoutine } from '../services/saveFirstRoutine';
@@ -86,7 +88,9 @@ import { forgetWorkoutFolders, getWorkoutFolders } from '../services/workoutFold
 import { askAboutOpenWorkout, openActiveWorkout } from '../services/workoutStart';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { useFolderOpen } from '../store/folderOpenStore';
+import { useSavedPlan } from '../store/savedPlanStore';
 import { BodyPartCard } from './BodyPartCard';
+import { MakePlanCard } from './MakePlanCard';
 import { NotSavedCard } from './NotSavedCard';
 import { FolderPickerSheet } from './FolderPickerSheet';
 import { NameSheet } from './NameSheet';
@@ -302,6 +306,8 @@ export function WorkoutRoutines({
   cardSize,
   onPickNext,
   onChanged,
+  helpVideo,
+  makePlan,
 }: {
   /** Where Up next comes from — for the "Following" / "Up next" and "Next" tags. */
   up: UpNextRef;
@@ -320,21 +326,33 @@ export function WorkoutRoutines({
   onPickNext: () => void;
   /** Something that can change Up next was saved (follow, delete, a move…): read it again. */
   onChanged: () => void;
+  /** R-1334: the Hindi workout video's row: once, under the body-part card, or under the two buttons of the short layout. */
+  helpVideo?: ReactNode;
+  /** F649 (R-1406): what "We make your workout plan" needs: the finished workouts, the Profile's goal (null until read), and whether a read of the tab gave up. */
+  makePlan: { finished: PlanCardInput['finished']; start: MakePlanStart | null; failedAt: number; onOpen: () => void };
 }) {
   const router = useRouter();
   // R-946: one New routine per tap (see onNewRoutine).
   const newRoutineBusy = useRef(false);
+  // R-1141: two quick taps on "Duplicate routine" make one copy (the menu still slides away when the copy is saved).
+  const copying = useRef(false);
   const { fontScale } = useWindowDimensions();
   const stack = fontScale >= STACK_AT_FONT_SCALE;
   const startFromPlanDay = useActiveWorkout((s) => s.startFromPlanDay);
   const hydrate = useActiveWorkout((s) => s.hydrate);
   const saved = useFolderOpen((s) => s.open);
   const setOpen = useFolderOpen((s) => s.setOpen);
+  // F649 (R-1406): the plan that was saved a moment ago, until this tab has read it.
+  const savedId = useSavedPlan((s) => s.folderId);
+  const savedFollow = useSavedPlan((s) => s.follow);
+  const savedAt = useSavedPlan((s) => s.at);
 
   const [folders, setFolders] = useState<Folder[] | null>(null);
   // F438 lab: the short routine list shows every routine after "See all".
   const [showAll, setShowAll] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
+  /** When the newest read of the routines failed (ms); 0 = it was fine. */
+  const [loadFailedAt, setLoadFailedAt] = useState(0);
+  const loadFailed = loadFailedAt > 0;
   const [startError, setStartError] = useState<{ id: string; message: string } | null>(null);
   const [folderFor, setFolderFor] = useState<Folder | null>(null);
   const [routineFor, setRoutineFor] = useState<{ folder: Folder; routine: RoutineFull } | null>(null);
@@ -357,12 +375,12 @@ export function WorkoutRoutines({
       .then((list) => {
         if (!alive) return;
         setFolders(list);
-        setLoadFailed(false);
+        setLoadFailedAt(0);
         if (useFolderOpen.persist.hasHydrated()) useFolderOpen.getState().prune(list.map((f) => f.id));
       })
       .catch(() => {
         // Keep folders already on screen; with none, the section shows "Couldn't load".
-        if (alive) setLoadFailed(true);
+        if (alive) setLoadFailedAt(Date.now());
       });
     return () => {
       alive = false;
@@ -600,15 +618,22 @@ export function WorkoutRoutines({
         setRoutineFor(null);
         // RP-08: the copy stays in its folder — unless that is the followed plan, then it goes
         // to "My routines" so Up next's rotation never changes by itself.
-        duplicateRoutine(r.id)
-          .then(async (newId) => {
-            const to = await folderOfRoutine(newId).catch(() => null);
-            changed();
-            if (to && to.id !== f.id) {
-              setOpen(to.id, true);
-              void tell('Copy saved', `"${r.name} (copy)" is in ${to.name}, so your plan stays as it is.`);
-            }
-          }, failed('Duplicate failed'));
+        void runGuarded(
+          copying,
+          () =>
+            holdAtLeast(
+              700,
+              duplicateRoutine(r.id).then(async (newId) => {
+                const to = await folderOfRoutine(newId).catch(() => null);
+                changed();
+                if (to && to.id !== f.id) {
+                  setOpen(to.id, true);
+                  void tell('Copy saved', `"${r.name} (copy)" is in ${to.name}, so your plan stays as it is.`);
+                }
+              }, failed('Duplicate failed')),
+            ).then(() => undefined),
+          () => undefined,
+        );
         return;
       case 'edit':
         setRoutineFor(null);
@@ -645,7 +670,23 @@ export function WorkoutRoutines({
   const easyFolder = easyFor;
   const easyFollowed = easyFolder?.following === true;
 
-  const bodySize = withRoutines(cardSize, folders ? countRoutines(folders) : null, folders == null && loadFailed);
+  const fullSize = withRoutines(cardSize, folders ? countRoutines(folders) : null, folders == null && loadFailed);
+  // F649 (R-1406, design D1, D14): "We make your workout plan" above the full body-part card. Right after a plan is
+  // saved both cards wait until this tab has read it (and, when followed, that a plan is followed).
+  const landed = (folders ?? []).some((f) => f.id === savedId) && (!savedFollow || cardSize === 'slim');
+  const landing = planLanding({ savedId, savedAt, landed, failedAt: Math.max(loadFailedAt, makePlan.failedAt) });
+  useEffect(() => {
+    if (savedId != null && !landing) useSavedPlan.getState().seen();
+  }, [savedId, landing]);
+  const makeCard = planCard({
+    size: fullSize,
+    routines: folders ? countRoutines(folders) : null,
+    active,
+    finished: makePlan.finished,
+    startKnown: makePlan.start != null,
+    landing,
+  });
+  const bodySize = makeCard === 'wait' ? null : fullSize;
   // F438 lab (owner direction 19 Dec 2026): 2 saved routines or more -> routines first, body parts in one closed row.
   const allRoutines = folders ? folders.flatMap((f) => f.routines) : [];
   // F438 plan B (owner, 19 Dec 2026: "its the plan we finalized"; "we are mixing two different journeys"): one WHOLE
@@ -658,7 +699,11 @@ export function WorkoutRoutines({
   return (
     <View style={{ gap: space.lg }}>
       {/* F438 (owner yes 19 Dec 2026, R-1103 #13): with 1 saved routine or more, the short card, so the first routine shows. */}
-      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {makeCard === 'show' && makePlan.start ? (
+        <MakePlanCard line={planCardLine(makePlan.start.goal, makePlan.start.askGoal)} onOpen={makePlan.onOpen} />
+      ) : null}
+      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} underPlan={makeCard === 'show'} /> : null}
+      {!active && bodySize && !tidy ? helpVideo : null}
       {layout === 'bodyFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
@@ -711,6 +756,7 @@ export function WorkoutRoutines({
       {tidy ? <InlineError message={startError ? startError.message : null} /> : null}
 
       {buttons}
+      {!active && bodySize && tidy ? helpVideo : null}
 
       {/* F438 part B: no routines of their own and a workout not saved: "Monday’s workout", Do it again / Save as routine. */}
       <NotSavedCard active={active} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />

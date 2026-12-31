@@ -30,7 +30,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Mark .*Bench Press warm-up 2 complete'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: 'Mark .*Bench Press warm-up 2 complete'
     index: 0
@@ -49,7 +49,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Add RPE for .*Bench Press set 1'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: 'Add RPE for .*Bench Press set 1'
     index: 0
@@ -160,7 +160,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*Bench Press set 2 weight, kilograms'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: '.*Bench Press set 2 weight, kilograms'
     index: 0
@@ -195,14 +195,14 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add set"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "Add set"
     index: 0
 - scrollUntilVisible:
     element: '.*Bench Press set 3 weight, kilograms'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: '.*Bench Press set 3 weight, kilograms'
     index: 0

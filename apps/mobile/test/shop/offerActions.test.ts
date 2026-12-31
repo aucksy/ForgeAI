@@ -33,7 +33,7 @@ vi.mock('@/shop/gymApi', () => ({
 }));
 
 import { OFFER_CONSENT_KEY, OFFER_KEPT_KEY, OFFER_LEAVE_KEY, offersFromRow, type OffersAnswer } from '@/shop/offer';
-import { forgetOfferData, joinOffer, leaveOffer, readConsent, readKeptOffer, syncOfferDates } from '@/shop/offerActions';
+import { forgetOfferData, joinOffer, leaveOffer, readConsent, readKeptOffer, sendOfferDatesAgain, syncOfferDates } from '@/shop/offerActions';
 import { OFFER_NOTICE_VERSION } from '@/shop/offerWords';
 import { GYM_SHOP_STORAGE_KEY, useGymShop } from '@/shop/gymStore';
 import type { GymLink } from '@/shop/types';
@@ -101,6 +101,40 @@ describe('dates are sent only after Join on this phone', () => {
     api.apiOffers.mockResolvedValue({ ok: true, data: ans() });
     await syncOfferDates(LINK);
     expect(api.apiOfferDays).not.toHaveBeenCalled();
+  });
+});
+
+describe('R-1208: the dates go once more after a visit by location', () => {
+  const consent = () => mem.set(OFFER_CONSENT_KEY, JSON.stringify({ memberId: 'm-1', offerId: 'o-1', noticeVersion: OFFER_NOTICE_VERSION, at: 1 }));
+
+  it('the same dates again on the same day, also when a sync still runs', async () => {
+    consent();
+    sqlRows.push(workout('2026-11-03'));
+    api.apiOffers.mockResolvedValue({ ok: true, data: ans() });
+    api.apiOfferDays.mockResolvedValue({ ok: true, data: ans() });
+    await syncOfferDates(LINK);
+    await syncOfferDates(LINK);
+    expect(api.apiOfferDays).toHaveBeenCalledTimes(1);
+    const runs = syncOfferDates(LINK);
+    await sendOfferDatesAgain(LINK);
+    await runs;
+    expect(api.apiOfferDays).toHaveBeenCalledTimes(2);
+    expect(api.apiOfferDays.mock.calls[1]![2]).toEqual(['2026-11-03']);
+  });
+
+  it('a workout on the last day of the window still goes when the visit is saved later', async () => {
+    consent();
+    sqlRows.push(workout('2026-11-02'), workout('2026-11-03'));
+    const over = ans({ me: { ...ME, windowEndsOn: '2026-11-03' } });
+    api.apiOffers.mockResolvedValue({ ok: true, data: over });
+    api.apiOfferDays.mockResolvedValue({ ok: true, data: over });
+    await sendOfferDatesAgain(LINK);
+    expect(api.apiOfferDays.mock.calls[0]![2]).toEqual(['2026-11-02', '2026-11-03']);
+  });
+
+  it('a member who never joined an offer: no call', async () => {
+    await sendOfferDatesAgain(LINK);
+    expect(api.apiOffers).not.toHaveBeenCalled();
   });
 });
 

@@ -12,6 +12,7 @@
 
 import { indianMobile } from '@forgeai/theme';
 import { t } from '../lang/lang';
+import { gymFullWords } from '../shop/gymFull';
 import { INVITE_ORIGIN, firstName } from '../shop/invite';
 import { NEW_PIN_WORDS, waitWhen } from './newPinWords';
 
@@ -278,6 +279,8 @@ export function whatsAppToMobile(phone: string, text: string): string {
 // ---------------------------------------------------------------- refusals
 
 export type AuthErrorCode =
+  // The gym's space on MettleUp is full (shop/gymFull.ts).
+  | 'GYM_FULL'
   | 'BAD_PHONE'
   | 'NO_CODE'
   | 'WRONG_CODE'
@@ -344,6 +347,8 @@ export type PlanRefusal = 'PLAN_READ_ONLY' | 'PLAN_BASIC' | 'PLAN_NO_NEW_MEMBERS
 export const PLAN_REFUSALS: readonly PlanRefusal[] = ['PLAN_READ_ONLY', 'PLAN_BASIC', 'PLAN_NO_NEW_MEMBERS', 'PLAN_PRO_ONLY'];
 
 const CODES: readonly AuthErrorCode[] = [
+  // First: it comes with older codes beside it ("GYM_FULL TOO_MANY PLAN_BASIC").
+  'GYM_FULL',
   'BAD_PHONE', 'NO_CODE', 'WRONG_CODE', 'TOO_MANY_TRIES', 'PHONE_TAKEN', 'OWNER_ONLY', 'SELF',
   'LAST_OWNER', 'TOO_MANY', 'GONE', 'BAD_KEY', 'EMPTY', 'BUSY', 'SUSPENDED', 'STAFF_ELSEWHERE',
   'BAD_PIN', 'WEAK_PIN', 'NEED_CURRENT', 'WRONG_PIN', 'NO_PERSON', 'PHONE_CHECK', 'OTHER_OWNER', 'SAME_PHONE', 'IDLE_LOGIN', 'PIN_WAITS', 'PIN_OVER', ...RECEIPT_REFUSALS, ...PLAN_REFUSALS,
@@ -357,7 +362,7 @@ export const SUPPORT_EMAIL = 'contact@mettleup.fit';
  * Launch audit 3 Nov 2026: it said "Call MettleUp" with no number; it now names the email.
  */
 export const SUSPENDED_WORDS =
-  'MettleUp has paused this gym, so nothing can be changed or saved. You can still look at everything and download your data from Settings. To switch it back on, email MettleUp at contact@mettleup.fit.';
+  'MettleUp has paused this gym, so nothing can be changed or saved. You can still look at everything, and the owner can download the data from Settings. To switch it back on, email MettleUp at contact@mettleup.fit.';
 
 function errorText(err: unknown): string {
   if (!err) return '';
@@ -481,6 +486,8 @@ function pinWaitsWords(err: unknown): string {
 export function authErrorWords(err: unknown): string {
   const code = err instanceof SignInError ? err.code : authErrorCode(err);
   switch (code) {
+    case 'GYM_FULL':
+      return gymFullWords();
     case 'BAD_PHONE':
       return 'Type a 10-digit mobile number, like 98290 12345.';
     case 'NO_CODE':
@@ -521,7 +528,7 @@ export function authErrorWords(err: unknown): string {
     case 'PHONE_CHECK':
       return PHONE_CHECK_WORDS;
     case 'PLAN_READ_ONLY':
-      return 'Your MettleUp plan has run out, so nothing can be changed or added. You can still look at everything and download your data. The owner can pay in Settings, under Pay MettleUp.';
+      return 'Your MettleUp plan has run out, so nothing can be changed or added. You can still look at everything, and the owner can download the data from Settings. The owner can pay there too, under Pay MettleUp.';
     case 'PLAN_BASIC':
       return 'Your MettleUp plan has run out, so only check-in, fees and the member list work for now. The owner can pay in Settings, under Pay MettleUp, to switch everything back on.';
     case 'PLAN_NO_NEW_MEMBERS':

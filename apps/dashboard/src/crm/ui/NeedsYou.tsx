@@ -3,7 +3,7 @@
  * requests, check-in numbers to confirm, new shop orders) every minute while the tab is in view, so a new one can
  * ring (R-522: never while the tab is hidden; web push, 0076, brings those alerts then; logic/needsPoll.ts says
  * which lists each look reads). It sets the tab title's count and gives Today's menu item its
- * badge. The card at the top of Today lists them, each line opening its one request, its list or its page (F478). The sound and the
+ * badge. Today lists them (F658: ui/TodayNeeds.tsx), each line opening its one request, its list or its page (F478). The sound and the
  * browser notice need one tap on "Turn on alerts" (the browser's permission is never asked on load).
  * Rules and words: logic/needsYou.ts.
  *
@@ -20,16 +20,19 @@
  * / removed are this person's own, on every device. Without 0098 everything works as before (owner_alerts + the
  * browser's own guesses, logic/alertHandled.ts). After a step that can handle something (a reply, a decision, an order
  * moved on, an enquiry saved) the list is read again a few seconds later, so the bell is right when it next opens.
+ *
+ * R-1200: the open page rings for nobody who tapped "Turn off on this device" here, and the card says when no phone or
+ * computer of the gym gets alerts (0197 owner_alert_settings `devices`), with the button to turn them on.
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
-import { alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts, latestTitle, type GymAlert, type GymAlertKind } from '../logic/gymAlerts';
+import { ALERT_WORDS, alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts, latestTitle, type GymAlert, type GymAlertKind } from '../logic/gymAlerts';
 import { alertState as handledState, handledHow, type AlertFacts, type AlertState as HandledState, type CountRead, type Read, type RequestFact } from '../logic/alertHandled';
 import { alertFactsVersion, markInfoShown, questionsFor, seenInfoFor, setTodayVisit, subscribeAlertFacts, talkFor } from '../shop/alertFacts';
 import { useCrm } from '../store';
-import { markFresh } from '../logic/freshness';
+import { markFailed, markFresh } from '../logic/freshness';
 import { LIST_PARTS, NEEDS_POLL_MS, partsToRead, type NeedsPart } from '../logic/needsPoll';
 import { pendingLinks, type PhoneLinkRow } from '../logic/phoneLinks';
 import { newerPlanFor, type PlanRequestRow } from '../logic/planRequests';
@@ -40,19 +43,16 @@ import {
   itemKeys,
   joinsToReviewIds,
   needsItems,
-  needsLines,
   newArrivals,
   NEEDS_WORDS as W,
   openDeskAskIds,
   titleWithCount,
   type NeedsItem,
-  type NeedsLine,
 } from '../logic/needsYou';
 import { getAlertInbox, getAlerts, markAlertOpenedOnServer, markAlertsReadOnServer, removeAlertOnServer } from '../shop/alertsApi';
 import { canRemoveOnToday, cardRoute, INBOX_WORDS, keepHere, markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox, type HereChange } from '../logic/alertInbox';
-import { turnOnPush } from '../shop/webPushApi';
-import { PUSH_WORDS } from '../logic/webPush';
-import { usePushLost } from '../logic/pushKeepAlive';
+import { alertsElsewhere, getAlertSettings } from '../shop/webPushApi';
+import { alertsOffHere, pushFirstRunDone, subscribePushState } from '../logic/pushKeepAlive';
 import { getTalkCount } from '../shop/memberMessagesApi';
 import { listPhoneLinks, phoneLinkServer } from '../shop/phoneLinkApi';
 import { listPlanRequests, planRequestServer } from '../shop/planRequestApi';
@@ -61,13 +61,13 @@ import { useShop } from '../shop/ShopProvider';
 import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessageCount } from './MemberMessageParts';
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
 import { requestRoute } from '../logic/openRequest';
-import { landOn, ringRow } from './landOn';
+import { alertSound } from './alertSound';
 import { showNotice } from './notice';
-import { askRow, openPanelRoute } from './openRequest';
-import { navigate, useAddressChanges } from './router';
+import { openPanelRoute } from './openRequest';
+import { useAddressChanges } from './router';
 import { t } from '../lang/lang';
 import { CrossMark } from './BellInbox';
-import { Button, Card, color, font, radius, space, TOUCH, UndoBar } from './kit';
+import { Card, SectionTitle, color, font, radius, space, TOUCH, UndoBar } from './kit';
 import { PaymentTag, paymentRowLook } from './PaymentTag';
 import { paymentTone } from '../logic/bellGroups';
 
@@ -100,6 +100,12 @@ interface NeedsValue {
   inbox: AlertInbox | null;
   /** R-604: what this person did, sent to the server (the list changes here at once). */
   inboxDo: InboxDo;
+  /** R-1200: how many phones and computers of the gym get alerts (0197); null: not known, so nothing is said. */
+  devices: number | null;
+  /** R-1200: this device gets the alerts of another gym or branch of this person (a yes of the server). */
+  elsewhere: boolean;
+  /** R-1200: read the two above again; `turnedOn`: alerts were turned on here just now. Never throws. */
+  readSettings: (turnedOn?: boolean) => Promise<void>;
 }
 
 export interface InboxDo {
@@ -115,50 +121,35 @@ export interface InboxDo {
 const NO_INBOX_DO: InboxDo = { read: () => undefined, opened: () => undefined, remove: () => undefined, undo: () => undefined };
 
 const NeedsContext = createContext<NeedsValue | null>(null);
-const EMPTY: NeedsValue = { items: [], total: 0, alerts: [], facts: null, gymId: '', planRows: null, linkRows: null, refresh: async () => null, refreshAll: async () => true, inbox: null, inboxDo: NO_INBOX_DO };
+const EMPTY: NeedsValue = { items: [], total: 0, alerts: [], facts: null, gymId: '', planRows: null, linkRows: null, refresh: async () => null, refreshAll: async () => true, inbox: null, inboxDo: NO_INBOX_DO, devices: null, elsewhere: false, readSettings: async () => undefined };
 
 /** The waiting items; nothing outside the provider (the demo gym). */
 export function useNeedsYou(): NeedsValue {
   return useContext(NeedsContext) ?? EMPTY;
 }
 
-/** A short two-note chime made in the browser (no sound file). Logged when the browser refuses. */
-function chime(): void {
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    [660, 880].forEach((hz, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = hz;
-      const at = ctx.currentTime + i * 0.18;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.2, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(at);
-      osc.stop(at + 0.17);
-    });
-    window.setTimeout(() => void ctx.close(), 800);
-  } catch (e) {
-    console.warn('[needs] sound not played', e);
-  }
+/** Two short notes made in the browser (ui/alertSound.ts, no sound file). */
+export function chime(): void {
+  void alertSound.chime();
 }
 
-function canNotify(): boolean {
+export function canNotify(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
-/** A chime and a browser notice (ui/notice.ts); its tap opens `route`. The tag replaces an older notice of the same thing. */
-function notify(title: string, body: string, route: string, tag: string): void {
+/**
+ * A chime and a browser notice (ui/notice.ts); its tap opens `route`. The tag replaces an older notice of the same thing.
+ * R-1200: `off`: this person turned alerts off on this device, so the open page is quiet too.
+ */
+function notify(off: boolean, title: string, body: string, route: string, tag: string): void {
+  if (off) return;
   if (!canNotify() || Notification.permission !== 'granted') return;
   chime();
   void showNotice({ title, body, tag, route });
 }
 
-function ring(fresh: NeedsItem[]): void {
-  notify(W.noticeTitle, arrivalLine(fresh), '/', 'mettleup-needs-you');
+function ring(off: boolean, fresh: NeedsItem[]): void {
+  notify(off, W.noticeTitle, arrivalLine(fresh), '/', 'mettleup-needs-you');
 }
 
 /** Where one alert opens: its request (R-1124), or, for a person who joined in the app, that person in the list (F482). */
@@ -167,15 +158,17 @@ function oneRoute(a: GymAlert, route: string): string {
 }
 
 /** One alert keeps its own tag (the same one the web push uses, so a pushed copy replaces it, never doubles). */
-function ringAlerts(fresh: GymAlert[]): void {
+function ringAlerts(off: boolean, fresh: GymAlert[]): void {
   const n = alertNotice(fresh);
   // R-1124, F482: a notice about one request or one new person opens them, as the bell does.
-  if (n) notify(n.title, n.body, fresh.length === 1 ? oneRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
+  if (n) notify(off, n.title, n.body, fresh.length === 1 ? oneRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
 }
 
 export function NeedsYouProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
+  // R-1207: the first tap or key after the page is loaded lets the alert sound play.
+  useEffect(() => (key ? alertSound.arm() : undefined), [key]);
   const role = useRole();
   const { orders, refreshOrders } = useShop();
   const ordersRef = useRef(refreshOrders);
@@ -224,6 +217,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     return out;
   });
 
+  /** R-1415: the lists of requests whose newest read failed: until they are read again, nobody knows that nobody waits. */
+  const unread = useRef(new Set<NeedsPart>());
+
   /** Read the lists named (all of them when none are named). */
   const readParts = useCallback(
     async (parts: readonly NeedsPart[]): Promise<PlanRequestRow[] | 'failed' | null> => {
@@ -237,8 +233,10 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
           if (same('plan', rows)) setPlanRows(rows);
           setPlanReadAt(Date.now());
           planNow = rows;
+          unread.current.delete('plan');
         } catch (e) {
           planNow = 'failed';
+          unread.current.add('plan');
           console.warn('[ForgeErr] needs you: plan requests', e);
         }
       }
@@ -248,7 +246,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
           const rows = r === 'missing' ? null : r;
           if (same('links', rows)) setLinkRows(rows);
           setLinkReadAt(Date.now());
+          unread.current.delete('links');
         } catch (e) {
+          unread.current.add('links');
           console.warn('[ForgeErr] needs you: check-in numbers', e);
         }
       }
@@ -264,7 +264,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
             // R-593: a question line on Today and questions still open: which ones (no side effect on the server).
             if (n > 0 && questionLinesRef.current) await getQuestions(key);
           }
+          unread.current.delete('questions');
         } catch (e) {
+          unread.current.add('questions');
           console.warn('[ForgeErr] needs you: questions', e);
         }
       }
@@ -274,7 +276,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
           setMessages(typeof n === 'number' ? n : 0);
           publishMemberMessageCount(key, typeof n === 'number' ? n : null);
           if (typeof n === 'number') setTalkRead({ n, readAt: Date.now() });
+          unread.current.delete('messages');
         } catch (e) {
+          unread.current.add('messages');
           console.warn('[ForgeErr] needs you: member messages', e);
         }
       }
@@ -283,6 +287,42 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     },
     [key],
   );
+
+  // R-1200: did this person turn alerts off on this device? Read anew at each ring: a tap in Settings tells nobody.
+  const gymHere = session?.gymId ?? null;
+  const offHere = useRef<() => boolean>(() => false);
+  offHere.current = () => (key && gymHere ? alertsOffHere(gymHere, key) : false);
+
+  // R-1200: which devices get alerts, in one state, so the card never shows a mix of two readings.
+  const [told, setTold] = useState<{ devices: number | null; elsewhere: boolean }>({ devices: null, elsewhere: false });
+  const toldStep = useRef(0);
+  const toldShown = useRef(0);
+  const readSettings = useCallback(
+    async (turnedOn = false): Promise<void> => {
+      if (!key || !gymHere) return;
+      if (turnedOn) {
+        // At least this device gets them now. An answer that is already on its way is older than this, so it is dropped.
+        toldShown.current = ++toldStep.current;
+        setTold((b) => ({ devices: b.devices === null ? null : Math.max(1, b.devices), elsewhere: false }));
+      }
+      const startedAt = ++toldStep.current;
+      // Before the first check of this sign-in has ended, this device may still be missing in the count.
+      const counts = pushFirstRunDone(key);
+      try {
+        const s = await getAlertSettings(key);
+        const elsewhere = await alertsElsewhere(gymHere);
+        if (!counts || startedAt < toldShown.current) return;
+        toldShown.current = startedAt;
+        const devices = s === 'missing' ? null : (s.devices ?? null);
+        setTold((b) => (b.devices === devices && b.elsewhere === elsewhere ? b : { devices, elsewhere }));
+      } catch (e) {
+        console.warn('[ForgeErr] needs you: which devices get alerts', e);
+      }
+    },
+    [key, gymHere],
+  );
+  // Read again when the keep-alive learned something (its first check ended, an address saved or gone).
+  useEffect(() => subscribePushState(() => void readSettings()), [readSettings]);
 
   const refresh = useCallback(
     (parts?: readonly NeedsPart[]) => readParts(parts && parts.length ? parts : LIST_PARTS),
@@ -340,6 +380,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     knownAlerts.current = null;
     firstSeen.current = new Map();
     sigs.current = {};
+    unread.current = new Set();
     lookRef.current = null;
     if (!key) return;
     const look = async (all = false): Promise<boolean> => {
@@ -385,17 +426,25 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
       const { parts, full } = all
         ? { parts: [...LIST_PARTS, 'orders' as const], full: true }
         : partsToRead({ alertsOn, sinceFullMs: now - lastFull.current, fresh, gone });
-      if (full) lastFull.current = now;
-      if (parts.length) await readParts(parts);
+      if (full) {
+        lastFull.current = now;
+        // R-1200: not waited for: on a bad network it can take long, and would hold back the ring.
+        void readSettings();
+      }
+      // A list that was not answered is asked again at each look, not only when an alert names it.
+      const again = [...unread.current].filter((p) => !parts.includes(p));
+      if (parts.length + again.length) await readParts([...parts, ...again]);
       show?.();
+      ok = ok && unread.current.size === 0;
       if (ok) markFresh('needs');
+      else markFailed('needs');
       return ok;
     };
     lookRef.current = look;
     return startVisiblePoll(async () => {
       await look();
     }, NEEDS_POLL_MS);
-  }, [key, readParts]);
+  }, [key, readParts, readSettings]);
 
   const refreshAll = useCallback(async () => (lookRef.current ? lookRef.current(true) : true), []);
 
@@ -510,7 +559,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     if (seen.current === null) return;
     const fresh = newArrivals(seen.current, items);
     seen.current = itemKeys(items);
-    if (fresh.length && !alertsOn) ring(fresh);
+    if (fresh.length && !alertsOn) ring(offHere.current(), fresh);
   }, [items, alertsOn]);
 
   // The first alerts answer counts as already seen, so opening the panel never rings.
@@ -530,7 +579,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     if (mine === null) return;
     const fresh = freshAlerts(seenAlerts.current, mine);
     seenAlerts.current = new Set([...(seenAlerts.current ?? []), ...mine.map((a) => a.id)]);
-    if (fresh.length) ringAlerts(fresh);
+    if (fresh.length) ringAlerts(offHere.current(), fresh);
   }, [mine]);
 
   // R-1007 (one count everywhere, plan s1 "Bell: Design A only"): with the server's list (0098) the number is this
@@ -582,145 +631,33 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   }, [talkRead, questionRead, planRows, linkRows, orders, snapshot.enquiries]);
 
   const value = useMemo<NeedsValue>(
-    () => ({ items, total, alerts: mine ?? [], facts, gymId, planRows, linkRows, refresh, refreshAll, inbox: inboxMine, inboxDo }),
-    [items, total, mine, facts, gymId, planRows, linkRows, refresh, refreshAll, inboxMine, inboxDo],
+    () => ({ items, total, alerts: mine ?? [], facts, gymId, planRows, linkRows, refresh, refreshAll, inbox: inboxMine, inboxDo, ...told, readSettings }),
+    [items, total, mine, facts, gymId, planRows, linkRows, refresh, refreshAll, inboxMine, inboxDo, told, readSettings],
   );
   return <NeedsContext.Provider value={value}>{children}</NeedsContext.Provider>;
 }
 
-type AlertState = 'none' | 'default' | 'granted' | 'denied';
-
-function alertState(): AlertState {
-  return canNotify() ? (Notification.permission as AlertState) : 'none';
+/** The lines of "Latest from your members" as this visit to Today shows them. */
+function useLatest(visit: string, now: number): GymAlert[] {
+  const { alerts, facts, gymId, inbox } = useNeedsYou();
+  // R-593: only what still needs someone (logic/alertHandled.ts); the bell keeps the whole history.
+  const seenInfo = gymId ? seenInfoFor(gymId, visit) : new Set<string>();
+  // R-604: with 0098 the server says what is done (and what this person opened); else the browser's own rules.
+  return inbox
+    ? todayFromInbox(inbox, seenInfo, now)
+    : latestAlerts(facts ? alerts.filter((a) => handledState(a, { ...facts, seenInfo }) === 'waiting') : alerts, now);
 }
 
-/** The list at the top of Today. Hidden when nothing waits. */
-export function NeedsYouCard() {
-  const { items } = useNeedsYou();
-  const { session } = useAuth();
-  const key = session?.online ? (session.ownerKey ?? null) : null;
-  const [alerts, setAlerts] = useState<AlertState>(alertState);
-  // R-1097 1b (E23): a device where this sign-in turned alerts on, now blocked or failing to save (logic/pushKeepAlive).
-  const lost = usePushLost(key, session?.gymId ?? null);
-  const [lostBusy, setLostBusy] = useState(false);
-  const [lostNote, setLostNote] = useState<string | null>(null);
-  // Turned on again from here: say so once ("Alerts are on for this device.") instead of the card just vanishing.
-  const [lostOn, setLostOn] = useState(false);
-  const lines = needsLines(items);
-  // E23: the line shows even when nothing else waits.
-  if (lines.length === 0 && !lost && !lostOn) return null;
-
-  // F478: one waiting request opens as "See request" in the bell does (RequestLander.tsx); several show their list, ringed.
-  const open = (l: NeedsLine): void => {
-    if (!l.to.startsWith('#')) return navigate(l.to);
-    if (l.one) return askRow(l.kind, l.one);
-    const place = document.getElementById(l.to.slice(1));
-    if (!place) return undefined;
-    landOn(place, null);
-    ringRow(place);
-    return undefined;
-  };
-
-  const turnOn = async () => {
-    try {
-      const answer = await Notification.requestPermission();
-      setAlerts(answer as AlertState);
-      if (answer === 'granted') {
-        chime();
-        // R-506 (0076): the same yes also brings alerts with the admin app closed (quietly nothing before 0076).
-        if (key) void turnOnPush(key).catch((e: unknown) => console.warn('[needs] alerts with the app closed not turned on', e));
-      }
-    } catch (e) {
-      console.warn('[needs] alerts permission not asked', e);
-      setAlerts(alertState());
-    }
-  };
-
-  // E23: "Turn on alerts on this device" again, the same call as the alerts card (it sets the marker anew on success).
-  const turnOnAgain = async () => {
-    if (!key) return;
-    setLostBusy(true);
-    setLostNote(null);
-    try {
-      const r = await turnOnPush(key);
-      setAlerts(alertState());
-      setLostOn(r === 'on');
-      if (r !== 'on' && r !== 'blocked') setLostNote(PUSH_WORDS.failed);
-    } catch (e) {
-      console.warn('[needs] alerts on this device not turned on again', e);
-      setLostNote(PUSH_WORDS.failed);
-    } finally {
-      setLostBusy(false);
-    }
-  };
-
-  const small = { margin: 0, fontFamily: font.body, fontSize: 13, lineHeight: 1.5, color: color.inkSecondary } as const;
-  return (
-    <Card style={{ marginBottom: space.lg, borderColor: color.critical }}>
-      <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{W.title}</h2>
-      {lines.length > 0 ? (
-      <ul style={{ listStyle: 'none', margin: `${space.sm}px 0 0`, padding: 0, display: 'grid', gap: space.xs }}>
-        {lines.map((l) => (
-          <li key={l.kind}>
-            <button
-              type="button"
-              data-testid={`needs-you-${l.kind}`} onClick={() => open(l)}
-              style={{
-                width: '100%',
-                minHeight: 44,
-                textAlign: 'left',
-                background: 'none',
-                border: 'none',
-                padding: `${space.xs}px 0`,
-                cursor: 'pointer',
-                fontFamily: font.body,
-                fontSize: 15,
-                fontWeight: 600,
-                color: color.ink,
-                textDecoration: 'underline',
-              }}
-            >
-              {l.text}
-            </button>
-          </li>
-        ))}
-      </ul>
-      ) : null}
-      {lost === 'blocked' ? (
-        <p style={{ ...small, marginTop: space.sm }} data-push-lost="blocked">
-          {PUSH_WORDS.blocked}
-        </p>
-      ) : lost === 'off' ? (
-        <div style={{ marginTop: space.sm, display: 'grid', gap: space.xs }} data-push-lost="off">
-          <p style={small}>{PUSH_WORDS.off}</p>
-          {lostNote ? <p style={small}>{lostNote}</p> : null}
-          <div>
-            <Button variant="ghost" data-testid="needs-push-turn-on" disabled={lostBusy} needsInternet onClick={() => turnOnAgain()}>
-              {PUSH_WORDS.turnOn}
-            </Button>
-          </div>
-        </div>
-      ) : lostOn ? (
-        <p style={{ ...small, marginTop: space.sm }}>{PUSH_WORDS.on}</p>
-      ) : alerts === 'default' ? (
-        <div style={{ marginTop: space.sm, display: 'grid', gap: space.xs }}>
-          <p style={small}>{W.alertsOff}</p>
-          <div>
-            <Button variant="ghost" onClick={() => void turnOn()}>
-              {W.alertsButton}
-            </Button>
-          </div>
-        </div>
-      ) : alerts === 'denied' ? (
-        <p style={{ ...small, marginTop: space.sm }}>{W.alertsBlocked}</p>
-      ) : null}
-    </Card>
-  );
+/** F658: how many of them are new, for the closed row. Reading the number marks nothing as seen: only opening the row does. */
+export function useLatestRow(): { count: number; mettleup: boolean } {
+  const list = useLatest('closed-row', Date.now());
+  // R-1224, R-1235: a line that MettleUp sent is not from a member, and the row says so.
+  return { count: list.length, mettleup: latestTitle(list) === ALERT_WORDS.latestWithSupport };
 }
 
 /** R-506: the latest from members (the last 24 hours) on Today, each line opening its page. Hidden when none. */
 export function LatestAlertsCard() {
-  const { alerts, facts, gymId, inbox, inboxDo } = useNeedsYou();
+  const { gymId, inbox, inboxDo } = useNeedsYou();
   // Fresh eyes (14 Nov 2026): a shop line reads the same orders as "Shop today", so the two always agree.
   const { orders } = useShop();
   // R-593: this visit to Today. News shown in an EARLIER visit is left out; news shown now stays until he leaves.
@@ -730,12 +667,7 @@ export function LatestAlertsCard() {
   const left = useAddressChanges();
   const visit = `${mounted}-${left}`;
   const now = Date.now();
-  // R-593: only what still needs someone (logic/alertHandled.ts); the bell keeps the whole history.
-  const seenInfo = gymId ? seenInfoFor(gymId, visit) : new Set<string>();
-  // R-604: with 0098 the server says what is done (and what this person opened); else the browser's own rules.
-  const list = inbox
-    ? todayFromInbox(inbox, seenInfo, now)
-    : latestAlerts(facts ? alerts.filter((a) => handledState(a, { ...facts, seenInfo }) === 'waiting') : alerts, now);
+  const list = useLatest(visit, now);
   const newsShown = list.filter((a) => handledHow(a) === 'info').map((a) => a.id).join(',');
   useEffect(() => {
     setTodayVisit(visit);
@@ -786,7 +718,7 @@ export function LatestAlertsCard() {
   return (
     <Card style={{ marginBottom: space.lg }}>
       {undoBar}
-      <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{latestTitle(list)}</h2>
+      <SectionTitle>{latestTitle(list)}</SectionTitle>
       {notSavedLine}
       <ul data-testid="latest-alerts" style={{ listStyle: 'none', margin: `${space.sm}px 0 0`, padding: 0, display: 'grid', gap: space.xs }}>
         {list.map((a) => {

@@ -78,7 +78,7 @@ export const REMINDER_CASES: readonly ReminderCaseInfo[] = [
   {
     key: 'birthday',
     title: 'Birthday wish',
-    when: "On the member's birthday (the date of birth on their member page).",
+    when: "On the member's birthday. Only for a member whose date of birth is on their page.",
     example: 'Happy birthday, Asha! Best wishes from all of us at {gym}.',
     defaultOn: true,
   },

@@ -85,6 +85,15 @@ object WatchActions {
     send(ctx, "done", row, onDone)
   }
 
+  /** The member ends the rest on its screen (F378: a tap on the bottom line): it ends here at once, and the phone is told. */
+  fun endRest(ctx: Context) {
+    WatchState.skipRest(ctx)
+    send(ctx, "skip", "", quiet = true)
+  }
+
+  /** For tests only: gets each message before the Data Layer; true = the test took it, as a phone that is connected. */
+  internal var onSend: (path: String, bytes: ByteArray) -> Boolean = { _, _ -> false }
+
   /**
    * Sends one message to every connected phone (there is one); [onDone] runs once when all have
    * answered. Nothing connected or a failure: a short note on the watch.
@@ -100,6 +109,11 @@ object WatchActions {
     val app = ctx.applicationContext
     val path = "$PATH/$what"
     val bytes = row.toByteArray(Charsets.UTF_8)
+    if (onSend(path, bytes)) {
+      onResult(true)
+      onDone()
+      return
+    }
     val fail: (String) -> Unit = { why ->
       Log.w(TAG, "$path not sent: $why")
       // Watch logging: the screen says it itself ("Not saved"); no extra note.

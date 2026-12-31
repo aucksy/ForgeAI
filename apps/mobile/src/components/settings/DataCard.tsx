@@ -28,7 +28,7 @@ import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { DangerLink, PlainLink } from '@/components/DangerLink';
-import { ACCOUNT_WORDS, appleLeftLine } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, appleLeftLine, runningPlanStore, type PlanStore } from '@/cloud/accountWords';
 import { Card, GhostButton, askConfirm } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { Badge } from '@/components/LookBadge';
@@ -51,6 +51,8 @@ import {
   eraseNeedsChoice,
   type EraseScope,
 } from '@/onboarding/eraseWords';
+import { useMemberPlan } from '@/plan/memberPlanStore';
+import { buyingLiveHere } from '@/plan/playBilling';
 import { useAccount } from '@/store/accountStore';
 import { driveUsedOnThisPhone } from '@/store/backupStore';
 import { useGymShop } from '@/shop/gymStore';
@@ -82,7 +84,7 @@ export const DONE_LINE_MS = 1200;
 export function eraseBody(
   healthConnectUsed: boolean,
   gymName: string | null = null,
-  opts: { driveUsed?: boolean; scope?: EraseScope | null; hasMedia?: boolean; unsent?: boolean; neverSaved?: boolean } = {},
+  opts: { driveUsed?: boolean; scope?: EraseScope | null; hasMedia?: boolean; unsent?: boolean; neverSaved?: boolean; planStore?: PlanStore | null } = {},
 ): string {
   return eraseConfirmBody({
     scope: opts.scope ?? null,
@@ -94,6 +96,7 @@ export function eraseBody(
     hasMedia: opts.hasMedia === true,
     unsent: opts.unsent === true,
     neverSaved: opts.neverSaved === true,
+    planStore: opts.planStore ?? null,
   });
 }
 
@@ -309,7 +312,8 @@ export function DataCard() {
         setWorking(null);
       }
       const startOver = scope === 'phone';
-      const body = eraseBody(choosing.hc, choosing.gymName, { driveUsed: choosing.driveUsed, scope, ...left });
+      const planStore = runningPlanStore(useMemberPlan.getState().bought, buyingLiveHere());
+      const body = eraseBody(choosing.hc, choosing.gymName, { driveUsed: choosing.driveUsed, scope, ...left, planStore });
       // Apple 5.1.1(v): an account made with Sign in with Apple: Apple's own screen comes after the tap.
       const appleAccount = scope === 'phone-and-account' && onIphone() && useAccount.getState().account?.way === 'apple';
       const ok = await askConfirm({

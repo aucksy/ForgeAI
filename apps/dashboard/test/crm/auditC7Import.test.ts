@@ -289,6 +289,7 @@ describe('C7-24: a plan that cannot be dated is said, and its money kept in the 
     expect(r.term).toBeNull();
     expect(r.warnings.join(' ')).toContain('Gold');
     expect(r.draft!.notes).toContain('Balance: ₹4,000');
+    expect(r.draft!.notes).toContain('Plan: Gold');
   });
 });
 

@@ -1,21 +1,21 @@
 // R-1123 (first-day-fixes, R-850 slice 1; owner "Yes, both A", 21 Dec 2026): on a shared front-desk computer the
 // help questions belong to one person. UAT on the real panel screens with the pretend server (support.mjs); the help
-// box (/api/help) is answered here. Pictures at 390 and 1280 px wide go to e2e/.results/uat/r1123-<size>-<state>.png:
+// box (/api/help, /api/help/mine) is support.mjs installHelpBox. Pictures at 390 and 1280 px wide go to e2e/.results/uat/r1123-<size>-<state>.png:
 //   owner-question   the owner's own question under "Your questions"
 //   desk-empty       the front desk signs in next on the same computer: an empty list
 //   desk-question    the front desk's own question only
-//   owner-back       the owner signs in again: sign-out cleared the list
+//   owner-back       the owner signs in again: the owner's own question is back (R-1320: the list follows the person)
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addDeskPerson, DESK, expectFitsPhone, openApp, OWNER, see, sheet, SIGN_IN_CODE, signIn, startOnlineGym, typeSignIn } from './support.mjs';
+import { addDeskPerson, DESK, expectFitsPhone, installHelpBox, openApp, OWNER, see, sheet, SIGN_IN_CODE, signIn, startOnlineGym, typeSignIn } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
 
 const SIZES = { phone: { width: 390, height: 844 }, computer: { width: 1280, height: 900 } };
-const EMPTY = 'Questions you send from this browser show here, with their answers.';
+const EMPTY = 'Questions you send to MettleUp show here, with their answers.';
 const OWNERS = 'How do I change my gym fees?';
 const DESKS = 'How do I print a receipt?';
 
@@ -51,12 +51,6 @@ async function signOut(page) {
 
 for (const [size, viewport] of Object.entries(SIZES)) {
   test(`R-1123 two people on one computer (${size}): each sees only their own help questions; signing out clears them`, async ({ page }) => {
-    const senders = [];
-    await page.route('**/api/help', (route) => {
-      senders.push(route.request().postDataJSON().sender);
-      return route.fulfill({ status: 201, contentType: 'application/json', body: '{"ok":true}' });
-    });
-    await page.route('**/api/help/replies', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"items":[]}' }));
     const shot = async (state) => {
       if (size === 'phone') await expectFitsPhone(page, state);
       await page.screenshot({ path: `${DIR}/r1123-${size}-${state}.png`, fullPage: true });
@@ -64,6 +58,8 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 
     const server = await openApp(page);
     server.pinServer = true; // the owner signs in again with a PIN
+    const box = installHelpBox(server);
+    await box.attach(page.context());
     await startOnlineGym(page);
     await addDeskPerson(page);
     await page.setViewportSize(viewport);
@@ -94,15 +90,18 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     await expect(page.getByText(OWNERS, { exact: true })).toHaveCount(0);
     await shot('desk-question');
 
-    // The owner is back: not the desk's question, and the owner's old list was cleared at sign-out.
+    // The owner is back: the owner's own question again (R-1320), not the desk's.
     await signOut(page);
+    expect(await helpKeys(page)).toEqual([]);
     await signIn(page, OWNER.phone, OWNER.pin);
     await openHelp(page);
-    await see(page.getByText(EMPTY, { exact: true }));
+    await see(page.getByText(OWNERS, { exact: true }));
+    await expect(page.getByText(EMPTY, { exact: true })).toHaveCount(0);
     await expect(page.getByText(DESKS, { exact: true })).toHaveCount(0);
     await shot('owner-back');
 
     // The two people wrote with two different sender ids, so a reply never reaches the other one.
+    const senders = box.sent.map((b) => b.sender);
     expect(senders).toHaveLength(2);
     expect(senders[0]).toBeTruthy();
     expect(senders[0]).not.toBe(senders[1]);

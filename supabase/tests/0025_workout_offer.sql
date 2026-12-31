@@ -79,9 +79,9 @@ begin
   fails := fails || pg_temp.t25_is('2 desk', pg_temp.t25_try(format('select public.owner_save_offer(%L, %L::jsonb)', ks,
     '{"title":"T","workouts":4,"windowDays":7,"rewardDays":3}')), 'OWNER_ONLY');
   fails := fails || pg_temp.t25_is('2 too few', pg_temp.t25_try(format('select public.owner_save_offer(%L, %L::jsonb)', kop,
-    jsonb_build_object('title','T','workouts',3,'windowDays',7,'rewardDays',3,'joinUntil',dd[1]))), 'INVALID');
-  fails := fails || pg_temp.t25_is('2 reward 8', pg_temp.t25_try(format('select public.owner_save_offer(%L, %L::jsonb)', kop,
-    jsonb_build_object('title','T','workouts',4,'windowDays',7,'rewardDays',8,'joinUntil',dd[1]))), 'INVALID');
+    jsonb_build_object('title','T','workouts',1,'windowDays',7,'rewardDays',3,'joinUntil',dd[1]))), 'INVALID');
+  fails := fails || pg_temp.t25_is('2 reward 31', pg_temp.t25_try(format('select public.owner_save_offer(%L, %L::jsonb)', kop,
+    jsonb_build_object('title','T','workouts',4,'windowDays',7,'rewardDays',31,'joinUntil',dd[1]))), 'INVALID');
   r := public.owner_save_offer(kop, jsonb_build_object('title', 'Train 4 times in 7 days', 'workouts', 4, 'windowDays', 7,
          'rewardDays', 3, 'joinUntil', to_char(td + 30, 'YYYY-MM-DD'), 'countAppCheckins', true, 'autoGive', false));
   o1 := (r->>'id')::uuid;

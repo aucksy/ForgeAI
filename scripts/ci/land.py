@@ -21,10 +21,10 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   rebase conflict                      -> stop, say so, branch kept
   docs/LAND-PAUSED.md on main          -> nothing lands but land/release-* (a release between his approval and the
                                          tag: only its version bump lands)
-  a fault-log lock owed past 7 days    -> held (R-993) when the branch's own files touch the lock's area (app code
-                                         or phone tests; app or server code or JS test files; cards; checks; every
-                                         file for other causes; wait-guard); a branch that builds an overdue lock, a
-                                         release branch or a "Fixes red:" tip lands (owed_hold, test_faults.lock_area)
+  a fault-log lock owed past 7 days    -> a WARNING, the branch lands (owner, 30 Dec 2026: paperwork holds no work;
+                                         R-993 held it before). Said when the branch's own files touch the lock's
+                                         area and its commits name the card that owes it (owed_hold,
+                                         test_faults.lock_area)
   phone tests (R-1067)                 -> a branch whose own diff touches apps/mobile/src, apps/dashboard/src,
                                          apps/mobile/qa or .maestro/ios: flows_to_check.py --json (from main, on the
                                          branch's files) names its Android parts (both phones; a whole run when broad
@@ -33,8 +33,13 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
                                          default profile (F406: changes 10 and 11 landed untested); it starts them on the
                                          branch with the change key in the run name, cancels runs of an older push,
                                          and lands only when every one passed (a red one: PHONES RED, branch kept;
-                                         cancelled twice: red). Never for land/release-* (the release round follows);
+                                         cancelled twice: red). A push that repairs only phone-test flows keeps every
+                                         part that passed on the same app with the same flows, and lets its going runs
+                                         finish (R-1293, only_red.py). Never for land/release-* (the release round follows);
                                          a tip with "Fixes red:" or "Phones-skip: <reason>" passes, logged.
+  the desk's money code (R-1378)       -> a branch that changes it (money_files.py names it) always runs the desk-and-
+                                         phone test (J1 to J8) and lands only when it is green, also with
+                                         "Phones-skip:" or "Fixes red:" (owner, 28 Dec 2026, question 53)
 
 Every run looks at EVERY land/ branch, so a run that GitHub drops from the one-at-a-time queue loses nothing.
 
@@ -51,6 +56,9 @@ Tests: scripts/ci/test_land.py. First fast-forward trial: land/r929-trial2 (R-92
 """
 from __future__ import annotations
 
+import functools
+import hashlib
+import http.client
 import json
 import os
 import re
@@ -67,6 +75,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ci_scope  # noqa: E402
 import behind_main  # noqa: E402  R-1099: a branch behind main in its tests is rebased first
+import qa_shards  # noqa: E402
+import money_files  # noqa: E402  R-1378
+import only_red  # noqa: E402  R-1293: after a repair of a phone test only the red parts run again
 
 CI_FILE = "ci.yml"
 LAND_PREFIX = "land/"
@@ -259,28 +270,16 @@ def emergency_reason(message):
 # applied 21 Dec after TF-088/TF-097 held 9 app branches (the journeys among them) for a day: an overdue lock holds
 # only a branch whose own commits name the card that owes it ("owed:R-1043" holds a branch with "R-1043" in its
 # messages). Every other branch lands; the owing chat builds its lock.
+# Owner order (30 Dec 2026, "We made them, we can change them ... Anything that is blocking it, we can change it"):
+# an overdue lock holds NO branch. The robot prints a warning; the weekly review reads the list.
 FAULT_LOG = "docs/qa/test-faults.jsonl"
 FIXES_RED_RE = re.compile(r"(?i)Fixes red:\s*#?\d+")
 
 
-# Owner order 20 Dec 2026 ("please get my onboarding journey along with the new workout experience out as soon as
-# possible. Anything that's blocking it, please fix it"): an overdue lock never holds a journey branch: 1a (R-1081),
-# 1b (R-1082), the combined test app (R-1088, R-1103) and F438. The robot prints a loud WARNING instead. Remove a card
-# here once its journey has shipped.
-JOURNEY_CARDS = re.compile(r"\b(?:R-1081|R-1082|R-1088|R-1103|F438)\b")
-JOURNEY_BRANCH = re.compile(r"(?i)(?:f438|r1081|r1082|r1088|r1103|onboarding)")
-
-
-def journey_branch(branch, messages):
-    """PURE. True for a branch of the onboarding or workout journeys (by its name or the cards its own commits name)."""
-    return bool(JOURNEY_BRANCH.search(branch or "")) or bool(messages and JOURNEY_CARDS.search(messages))
-
-
 def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None, messages=None):
-    """None, or why this branch is held. PURE. paths: the branch's own changed files (merge-base..head); None (not
-    known) holds for every overdue lock, as before wait-guard. messages: the branch's own commit messages
-    (merge-base..head); given, an overdue lock holds only a branch that names the card owing it (owner order,
-    20 Dec 2026: nothing holds the journeys); None (not known) holds as before."""
+    """None, or the WARNING for this branch; it holds nothing (owner, 30 Dec 2026). PURE. paths: the branch's own
+    changed files (merge-base..head); None (not known) warns for every overdue lock. messages: the branch's own
+    commit messages (merge-base..head); given, only a branch that names the card owing the lock is warned."""
     import test_faults as tf
     late = tf.overdue(main_rows, today)
     if not late or is_release_branch(branch) or FIXES_RED_RE.search(tip_message or ""):
@@ -296,16 +295,11 @@ def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None, me
         late = [r for r in late if tf.holds(r, paths)]
         if not late:
             return None
-    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)}, holds branches that "
+    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)}, about branches that "
                       f"change {tf.AREA_NAMES[tf.lock_area(r)]})" for r in late[:6])
-    if journey_branch(branch, messages):
-        return (f"WARNING, not held (owner order 20 Dec 2026: nothing holds the onboarding and workout journeys): "
-                f"{len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
-                f"{' ...' if len(late) > 6 else ''}. Build them now (testing chat).")
-    return (f"held: {len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
-            f"{' ...' if len(late) > 6 else ''}. Build one (the check, then its commit as the row's lock in "
-            "docs/qa/test-faults.jsonl) on this branch or on its own land branch; this branch lands once none that "
-            "touches it is overdue.")
+    return (f"WARNING, not held (owner order 30 Dec 2026: paperwork holds no work): "
+            f"{len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
+            f"{' ...' if len(late) > 6 else ''}. They are on the list of the weekly review.")
 
 
 def remap_locks(text, mapping):
@@ -371,7 +365,7 @@ def log_at(rev):
 PHONE_DIRS = ("apps/mobile/src/", "apps/dashboard/src/", "apps/mobile/qa/", ".maestro/ios/")
 WHOLE_OVER = 12  # more parts than this = a whole run on each phone (the pre-flight's limit in qa-autostart.yml)
 QA_WF, IOS_WF, JOURNEYS_WF = "qa-device.yml", "ios.yml", "qa-journeys.yml"
-IOS_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-r1131c")  # ios.yml refuses them with other names: their test build differs
+IOS_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-f444")  # ios.yml refuses them with other names: their test build differs
 IOS_SKIP = ("ios-store-shots",)  # App Store pictures: it tests nothing
 LAND_KEY_RE = re.compile(r" \[land ([0-9a-f]{12})\]$")
 PHONES_SKIP_RE = re.compile(r"(?im)^\s*Phones-skip:\s*(\S.{2,})$")
@@ -380,7 +374,7 @@ PLAN_BUDGET_S = 12 * 60  # a robot run works out new plans for 12 minutes at mos
 # changes 10 and 11 (run-device-qa.sh, qa_report.py, qa_label.py) landed with "phones: none needed". An edit to one
 # of these with no Android item in its plan gets ONE whole Android run on the default profile.
 PHONE_TOOLS = (".github/workflows/qa-device.yml", "scripts/ci/qa_label.py", "scripts/ci/qa_shards.py",
-               "scripts/ci/qa_dispatch.py", "scripts/ci/run_end.py", "scripts/ci/phone_gate.py")
+               "scripts/ci/qa_dispatch.py", "scripts/ci/run_end.py")  # phone_gate.py only reads finished runs
 WHOLE_DEFAULT = ("default", "Device QA (Android emulator)")
 
 
@@ -459,8 +453,12 @@ def item_result(item, runs, red_ids=(), named=None):
     exactly the item's title count; the newest first. red_ids: cancelled runs with a failed job (a red canary) count as
     red. named (landing-train E): {run id: (who, why)} of runs cancelled with scripts/ci/cancel_run.py; the newest run
     named -> "cancelled" (the robot waits for a new push or a re-run); named runs never count toward "cancelled twice"."""
-    mine = sorted((r for r in runs if r.get("display_title") == item["title"]),
-                  key=lambda r: r.get("created_at") or "", reverse=True)
+    return runs_result([r for r in runs if r.get("display_title") == item["title"]], red_ids, named)
+
+
+def runs_result(mine, red_ids=(), named=None):
+    """PURE. item_result for runs that are already known to be the item's own (R-1293: or one part's own)."""
+    mine = sorted(mine, key=lambda r: r.get("created_at") or "", reverse=True)
     ok = next((r for r in mine if r.get("status") == "completed" and r.get("conclusion") == "success"), None)
     if ok:
         return "pass", ok
@@ -552,12 +550,13 @@ def sweep_event(env):
     return "schedule" if env.get("REARM_RUN") else env.get("GITHUB_EVENT_NAME", "")
 
 
-def stale_runs(runs, key):
-    """PURE. Runs of another change key still queued or running on the branch: they test an older push."""
+def stale_runs(runs, key, same=lambda r: False):
+    """PURE. Runs of another change key still queued or running on the branch: they test an older push. R-1293: a run
+    of a push with the same app (same) goes on; its parts count."""
     out = []
     for r in runs:
         m = LAND_KEY_RE.search(r.get("display_title") or "")
-        if m and m.group(1) != key and r.get("status") != "completed":
+        if m and m.group(1) != key and r.get("status") != "completed" and not same(r):
             out.append(r)
     return out
 
@@ -612,16 +611,59 @@ def change_key(base, head, cwd=None):
     return p[0][:12] if p else None
 
 
+@functools.lru_cache(maxsize=None)
+def files_naming(sha, word):
+    """The files of the phone runs that have this word anywhere, and the CI scripts that import or start that script (a
+    remark that only names it does not count), at that commit."""
+    n = "[^[:alnum:]_]"
+    uses = f"^[[:space:]]*(import|from)[[:space:]]([^#]*{n})?{word}({n}|$)|[\"'/]{word}[.]py|import(_module|__)[(][\"']{word}[\"']"
+    out = []
+    for how in (["-lwF", "-e", word, sha, "--", *only_red.PHONE_FILES, only_red.SCRIPTS + "*.sh"],
+                ["-lE", "-e", uses, sha, "--", only_red.SCRIPTS + "*.py"]):
+        r = subprocess.run(["git", "grep", *how], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode not in (0, 1):  # 1 = no file has it
+            raise LandError(f"git grep failed on {sha[:12]}: {r.stderr.strip()[-200:]}")
+        out += [x.split(":", 1)[1] for x in r.stdout.splitlines()]
+    return tuple(out)
+
+
+def app_key(base, head):
+    """R-1293: what the branch changes in the app and the test tools: change_key's files without the phone-test flows,
+    the code tests and the scripts that only ci.yml's checks use (only_red.check_only).
+    Two pushes of a branch with one app key test the same app. Stricter than a patch id, which does not see a changed
+    space or a changed picture: every changed line as it is (no line numbers), and the content of each binary file.
+    "flows only" = the branch changes no app and no tool; None = the commit changes nothing at all."""
+    if base == head:
+        return None
+    names = git("diff", "--no-renames", "--name-only", "-z", base, head).split("\0")
+    code = [p for p in names if p and not ci_scope.is_paper(p) and not p.endswith(".md")
+            and not p.startswith(("docs/", "openspec/")) and not only_red.is_flow(p)
+            and not only_red.check_only(p, lambda word: files_naming(head, word))]
+    if not code:
+        return "flows only" if any(names) else None
+    d = subprocess.run(["git", "diff", "--no-renames", "--no-ext-diff", "-U0", base, head, "--", *code],
+                       capture_output=True, check=True).stdout
+    h = hashlib.sha256(b"\n".join(x for x in d.split(b"\n") if not x.startswith((b"@@ ", b"index "))))
+    binary = [x.split("\t", 2)[2] for x in git("diff", "--no-renames", "--numstat", "-z", base, head, "--",
+                                               *code).split("\0") if x.startswith("-\t-\t")]
+    if binary:
+        h.update(git("ls-tree", "-r", "-z", head, "--", *binary).encode())
+    return h.hexdigest()[:12]
+
+
 def phone_plan(mb, head):
     """flows_to_check.py --json from main's own scripts, run on the branch's files (a temporary worktree of head)."""
+    return ask_flows(head, "--json", "--base", mb, "--head", head)
+
+
+def ask_flows(head, *args):
     wt = os.path.join(os.environ.get("RUNNER_TEMP") or "/tmp", "land-plan-" + head[:12])
     git("worktree", "add", "--quiet", "--detach", wt, head)
     try:
-        r = subprocess.run([sys.executable, os.path.join(HERE, "flows_to_check.py"), "--json", "--base", mb,
-                            "--head", head], cwd=wt, env={**os.environ, "FLOWS_ROOT": wt}, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=600)
+        r = subprocess.run([sys.executable, os.path.join(HERE, "flows_to_check.py"), *args], cwd=wt,
+                           env={**os.environ, "FLOWS_ROOT": wt}, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         if r.returncode != 0 or not r.stdout.strip():
-            raise RuntimeError(f"flows_to_check.py --json failed on {head[:12]}: {(r.stderr or '').strip()[-300:]}")
+            raise RuntimeError(f"flows_to_check.py {args[0]} failed on {head[:12]}: {(r.stderr or '').strip()[-300:]}")
         return json.loads(r.stdout.strip().splitlines()[-1])
     finally:
         git("worktree", "remove", "--force", wt, check=False)
@@ -642,24 +684,138 @@ def branch_runs(branch, workflow, alone=False):
     return api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?branch={q}&per_page=100").get("workflow_runs", [])
 
 
+NET_FAULT = re.compile(r"(?i)unable to access|could not resolve|timed out|early EOF|RPC failed|hung up|returned error: "
+                       r"(?:5|429|403)|connection (?:reset|refused|closed)|GnuTLS|SSL")
+
+
+class OldRuns:
+    """R-1293: what the runs of this branch's earlier pushes still prove for the new head (only_red.judge)."""
+
+    def __init__(self, mb, head, main_sha, key, runs):
+        self.mb, self.head, self.main, self.key, self.runs = mb, head, main_sha, key, runs
+        self.apps, self.files, self.rounds, self.app, self.reach, self.alive = {}, {}, {}, None, None, set()
+
+    def names(self, a, b):
+        out = git("diff", "--no-renames", "--name-only", "-z", a, b, "--", *only_red.FLOW_DIRS)
+        return [p for p in out.split("\0") if only_red.is_flow(p)]
+
+    def round_of(self, sha):
+        """The parts of a whole round at that commit; None = not readable."""
+        if sha not in self.rounds:
+            self.rounds[sha] = only_red.round_parts(git("show", f"{sha}:scripts/ci/qa_shards.py", check=False))
+        return self.rounds[sha]
+
+    def have(self, sha):
+        """The commit is here, or GitHub gave it. False = it is gone; a network fault is raised, so the branch waits
+        for the next robot run: "gone" would start every part again and cancel a good run that still goes."""
+        if git_ok("cat-file", "-e", sha + "^{commit}"):
+            return True
+        r = subprocess.run(["git", "fetch", "--quiet", "origin", sha], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        if r.returncode and NET_FAULT.search(r.stderr or ""):
+            raise LandError(f"commit {sha[:12]} could not be fetched now: {r.stderr.strip()[-200:]}")
+        return r.returncode == 0
+
+    def same(self, run):
+        """The run's commit has the same app and tools as the new head. A commit that cannot be read: no."""
+        sha = run.get("head_sha") or ""
+        if sha not in self.apps:
+            self.app = self.app or app_key(self.mb, self.head)
+            base = git("merge-base", self.main, sha, check=False) if sha and self.app and self.have(sha) else None
+            self.apps[sha] = base if base and app_key(base, sha) == self.app else None
+        return self.apps[sha] is not None
+
+    def changed(self, run, lane, parts):
+        sha = run["head_sha"]
+        if sha not in self.files:
+            self.files[sha] = (self.names(sha, self.head),
+                               self.names(self.mb, self.head) + self.names(self.apps[sha], sha))
+        diff, own = self.files[sha]
+        if not diff:
+            return set(), ""
+        if self.reach is None:
+            try:
+                self.reach = ask_flows(self.head, "--part-flows")
+                self.alive = set(git("ls-tree", "-r", "--name-only", self.head, "--", *only_red.FLOW_DIRS).splitlines())
+            except Exception as e:  # noqa: BLE001 no map of the flows = nothing can be kept
+                print(f"::warning::The flows of each part could not be read: {e}", flush=True)
+                self.reach = {}
+        if not self.reach:
+            return None, "the flows of each part could not be read"
+        return only_red.touched(diff, own, self.alive, self.reach, lane, parts)
+
+    def settled(self, run, lane, parts):
+        """A run of THIS push on the same phone that began after `run` ended is still going or red: the reds of `run`
+        were read when it was started, and the item waits (or is red) anyway. Saves about 15 API calls."""
+        return any(only_red.key_of(r) == self.key and only_red.covers(r, lane, parts) and (r.get("created_at") or "") > (run.get("updated_at") or "9")
+                   and (r.get("status") != "completed" or r.get("conclusion") in RED)
+                   for rs in self.runs.values() for r in rs)
+
+    def read(self, run, lane, parts):
+        """{part: state}; None = not readable now (network, limit), so the robot waits and starts nothing twice."""
+        pg = only_red.pg
+        if run.get("conclusion") in RED and lane != "journeys":
+            if self.settled(run, lane, parts):
+                return None
+            if API["left"] is not None and API["left"] < PARK_BELOW_LEFT:
+                print(f"::warning::Run {run['id']} is read later: {API['left']} GitHub calls left this hour", flush=True)
+                return None
+        saved = pg.api, pg.api_bytes, pg.REPO, pg.TOKEN
+
+        def log_bytes(path):  # a log costs a call too, and its answer does not say how many are left
+            API["calls"] += 1
+            if API["left"] is not None:
+                API["left"] -= 1
+            return saved[1](path)
+
+        pg.api, pg.api_bytes, pg.REPO = api, log_bytes, REPO  # count and share the calls of this robot run
+        pg.TOKEN = pg.TOKEN or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
+        try:
+            got = only_red.states_of(run, lane, parts)
+            if lane in ("default", "owner") and pg.run_kind(run.get("display_title")) == lane:
+                ran = self.round_of(run["head_sha"]) or ()  # a whole round proves only the parts it had then
+                got = {p: s for p, s in got.items() if p in ran}
+            return got
+        except (OSError, http.client.HTTPException) as e:
+            print(f"::warning::Run {run['id']} could not be read now: {e}", flush=True)
+            return None
+        except Exception as e:  # noqa: BLE001 a log this reader does not understand proves nothing
+            print(f"::warning::Run {run['id']} was not understood ({type(e).__name__}: {e}); its parts run again",
+                  flush=True)
+            return {}
+        finally:
+            pg.api, pg.api_bytes, pg.REPO, pg.TOKEN = saved
+
+
 def phones_state(branch, head, main_sha, deadline=None):
     """The phone tests of one branch: key, items, each item's result, the verdict and the old-key runs to cancel."""
     none = {"key": None, "items": [], "results": {}, "verdict": "pass", "stale": []}
-    mb = git("merge-base", main_sha, head, check=False)
-    # machine-wait (change 8 verify): --no-renames, so a renamed file counts under its old and its new path
-    paths = git("diff", "--no-renames", "--name-only", mb, head, check=False).splitlines() if mb else []
-    if not mb or not needs_phones(branch, paths):
+    try:
+        mb = git("merge-base", main_sha, head)
+        # machine-wait (change 8 verify): --no-renames, so a renamed file counts under its old and its new path
+        paths = git("diff", "--no-renames", "--name-only", mb, head).splitlines()
+    except LandError:  # R-1378: "I cannot see what changed" never reads as "nothing changed"; the next look tries again
+        return {**none, "verdict": "wait", "later": True}
+    # only a real release (land/release-0.88.0) goes without: its own round runs the journeys
+    money = [] if re.match(re.escape(LAND_PREFIX) + r"release-\d", branch) else money_files.between(mb, head, paths)
+    phones = needs_phones(branch, paths)
+    if not (money or phones):
         return none
     tip = git("log", "-1", "--format=%B", head, check=False)
     skip = PHONES_SKIP_RE.search(tip)
-    if FIXES_RED_RE.search(tip) or skip:
+    skipped = bool(FIXES_RED_RE.search(tip) or skip)
+    if skipped and not money:
         return {**none, "skip": skip.group(1).strip() if skip else "the tip says Fixes red:"}
     key = change_key(mb, head)
     if not key:
         return none
     if deadline and time.time() > deadline:
         return {**none, "key": key, "verdict": "wait", "later": True}
-    items = phone_items(phone_plan(mb, head), key, paths)
+    if skipped or not phones:
+        items = phone_items({"journeys": True}, key)
+    else:
+        plan = phone_plan(mb, head)
+        items = phone_items({**plan, "journeys": plan.get("journeys") or bool(money)}, key, paths)
     used = {i["workflow"] for i in items}
     runs = {wf: branch_runs(branch, wf) if wf in used else [r for r in workflow_runs(wf) if r.get("head_branch") == branch]
             for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}
@@ -679,18 +835,34 @@ def phones_state(branch, head, main_sha, deadline=None):
                 rec = cancel_record(r)
                 if rec is not None:
                     named[r["id"]] = rec
-        return {i["id"]: item_result(i, runs[i["workflow"]], red_ids, named) for i in items}, named, canary
+        def one(i):
+            lane, parts = only_red.lane_of(i), only_red.item_parts(i, whole)
+            return only_red.judge(i, runs[i["workflow"]], key, whole, same,
+                                  lambda r: old.changed(r, lane, parts), lambda r: old.read(r, lane, parts),
+                                  lambda mine: runs_result(mine, red_ids, named))
+        return {i["id"]: one(i) for i in items}, named, canary
 
-    results, named, canary = read(runs)
+    def results_of(judged):
+        return {iid: (j["result"], j["run"]) for iid, j in judged.items()}
+
+    old = OldRuns(mb, head, main_sha, key, runs)
+    # the round's parts as the BRANCH has them; not readable = nothing is kept
+    known = old.round_of(head) if any(i["id"].startswith("android-") and "only" not in i["inputs"] for i in items) else ()
+    whole, same = known or qa_shards.whole_round_parts(), old.same if known is not None else lambda r: False
+    judged, named, canary = read(runs)
+    results = results_of(judged)
     # R-1068 (plan review C3): an item read as missing or cancelled once is about to be started, and the shared list
     # holds only the 100 newest runs of a workflow; so first ask GitHub for this branch's own runs of that workflow.
     again = {i["workflow"] for i in items if results[i["id"]][0] in ("missing", "retry")}
     if again:
         runs.update({wf: branch_runs(branch, wf, alone=True) for wf in again})
-        results, named, canary = read(runs)
-    stale = [r for rs in runs.values() for r in stale_runs(rs, key)]
+        judged, named, canary = read(runs)
+        results = results_of(judged)
+    stale = [r for rs in runs.values() for r in stale_runs(rs, key, same)]
+    items = [judged[i["id"]]["item"] for i in items]
     return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale,
-            "named": named, "canary": canary}
+            "named": named, "canary": canary, "kept": only_red.kept_line(judged),
+            **({"money": ", ".join(p.rsplit("/", 1)[-1] for p in money)} if money else {})}
 
 
 def journeys_busy():
@@ -1079,6 +1251,10 @@ def _sweep(dry=False, only=None):
             ph = st.get("phones")
             if ph and ph.get("skip"):
                 say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
+            if ph and ph.get("money"):
+                say(lines, f"  {b}: the desk's money code changed ({ph['money']}): the desk-and-phone test always runs")
+            if ph and ph.get("kept"):
+                say(lines, f"  {b}: {ph['kept']}")
             if ph and ph["key"] and ph["items"] and not dry and not paused:
                 low = api_budget_low()
                 if low:

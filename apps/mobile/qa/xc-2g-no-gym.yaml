@@ -1,0 +1,10 @@
+# Phone conditions (UAT WP7), condition 2g (R-1142), step 3: a poster code that no gym has, with the page of the other gym
+# (GYM2) still open. The page says so. NEGATIVE: the other gym's name is gone.
+appId: com.mettleup.app
+---
+# in-view: the title of the page's first card, at the top
+- extendedWaitUntil:
+    visible: "^We couldn't find this gym$"
+    timeout: 45000
+- assertNotVisible: ".*${GYM2}.*"
+- takeScreenshot: xc2g-3-no-gym

@@ -4,7 +4,7 @@
   "lane": "light",
   "family": "A reader's own error message quotes the text it could not read; R-555 repaired one form, not the kind. Now 9 places are repaired and a test reads all server files",
   "findings": [
-    "openspec/changes/broken-text-stays-out-of-the-log",
+    "openspec/changes/archive/2026-12-27-broken-text-stays-out-of-the-log",
     "D-92"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
@@ -23,7 +23,7 @@
     "deploy/panel/aiMatch.js",
     "deploy/hq/db.js",
     "deploy/hq/web.js",
-    "openspec/changes/broken-text-stays-out-of-the-log"
+    "openspec/changes/archive/2026-12-27-broken-text-stays-out-of-the-log"
   ],
   "screens": [
     "none: a line in the server log"
@@ -44,15 +44,15 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/broken-text-stays-out-of-the-log/proposal.md, root cause; the last test of deploy/panel/brokenBody.test.mjs"
+      "evidence": "openspec/changes/archive/2026-12-27-broken-text-stays-out-of-the-log/proposal.md, root cause; the last test of deploy/panel/brokenBody.test.mjs"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/broken-text-stays-out-of-the-log/design.md; no new screen"
+      "evidence": "openspec/changes/archive/2026-12-27-broken-text-stays-out-of-the-log/design.md; no new screen"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "light lane, one line in each file; openspec/changes/broken-text-stays-out-of-the-log/proposal.md"
+      "evidence": "light lane, one line in each file; openspec/changes/archive/2026-12-27-broken-text-stays-out-of-the-log/proposal.md"
     },
     "G3_tests_first": {
       "done": true,
@@ -69,11 +69,11 @@
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/broken-text-stays-out-of-the-log/verify.md and docs/qa/second-look-2026-12-24.md: 3 of 3 hold: brokenBody.test.mjs green; the line of the gym server was run by the verifier and logs no letter of the text. Run 51485305965"
+      "evidence": "openspec/changes/archive/2026-12-27-broken-text-stays-out-of-the-log/verify.md and docs/qa/second-look-2026-12-24.md: 3 of 3 hold: brokenBody.test.mjs green; the line of the gym server was run by the verifier and logs no letter of the text. Run 51485305965"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live since 24 Dec 2026; its last row closed by R-1249, live with HQ 26 Dec 21:48 and the gym panel 22:21 IST (d76034db1)"
     }
   },
   "escapes": []

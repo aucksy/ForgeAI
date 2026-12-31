@@ -4,7 +4,8 @@
 1. The clock has one door. page.clock is used only in support.mjs (fixClock, wait, clockTo, runClock, setClock):
    those wait for the page's own server reads to land before the clock jumps. A jump while a read is on its way
    left the panel's 60-second refresh unarmed and failed today-handled-uat.spec.mjs:137 by chance (CI run
-   47206564886, 3 Dec 2026). Any other page.clock call fails here.
+   47206564886, 3 Dec 2026). Any other page.clock call fails here. TF-465: a test on the real day never takes a day by
+   its place in the "Day" list: on a Sunday the week has one day left. Tap "Next week" first, or use fixClock.
 2. Scroll before you check (the browser twin of scripts/ci/flow_scroll_lint.py). The number of bare
    `toBeVisible(` / `toBeInViewport(` checks per file may only go down (apps/dashboard/e2e/scroll-baseline.json);
    new checks use see(locator) from support.mjs, which scrolls the thing into view first (parts that load only near
@@ -19,6 +20,10 @@
 5. R-1125: a gym's logo in a test sits in our own picture store (.../storage/v1/object/public/gym-logos/...). The panel
    drops a logo from any other address (LOGO_URL_RE, and img-src in public/_headers), so the picture never shows (try-out
    run 50986095466: the receipt without its logo, read as a fault that was not there).
+6. TF-622: each count that the panel asks the server for ('..._count') stands in COUNT_FNS of support.mjs: the pretend gym
+   server then says "I do not have that", as an older real server does. With no answer at all the panel says "Could not
+   refresh", as it must (CI run 52810081702: 11 tests red in files that the change did not touch, so the quick check did
+   not run them). A number is no way out: it switches the page of that count on in every test (CI run 52822100047).
 
   python3 scripts/ci/e2e_lint.py            check (ci.yml)
   python3 scripts/ci/e2e_lint.py --write    rewrite the baseline to today's counts (only ever lower it by hand)
@@ -35,8 +40,11 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 E2E = os.path.join(ROOT, "apps", "dashboard", "e2e")
 BASELINE = os.path.join(E2E, "scroll-baseline.json")
 DOOR = "support.mjs"
+PANEL = os.path.join(ROOT, "apps", "dashboard", "src", "crm")
+COUNT_CALL = re.compile(r"'((?:owner|staff|gym)_\w*count)'")
 
 CLOCK = re.compile(r"\.clock\s*\.\s*\w+\s*\(")
+DAY_BY_PLACE = re.compile(r"getByLabel\(\s*'Day'.*selectOption\(\s*\{\s*index:\s*[1-9]")
 BARE = re.compile(r"\.(toBeVisible|toBeInViewport)\s*\(")
 COMMENT = re.compile(r"^\s*(//|\*|/\*)")
 
@@ -45,8 +53,14 @@ def clock_problems(name, text):
     """Lines of one file that touch page.clock outside the door. PURE."""
     if name == DOOR:
         return []
-    return [f"{name}:{i}: page.clock outside support.mjs; use fixClock / wait / clockTo / runClock / setClock"
-            for i, line in enumerate(text.splitlines(), 1) if CLOCK.search(line) and not COMMENT.match(line)]
+    lines = text.splitlines()
+    out = [f"{name}:{i}: page.clock outside support.mjs; use fixClock / wait / clockTo / runClock / setClock"
+           for i, line in enumerate(lines, 1) if CLOCK.search(line) and not COMMENT.match(line)]
+    if "fixClock(" not in text:
+        out += [f"{name}:{i}: on a Sunday the \"Day\" list has one day; tap 'Next week' first, or use fixClock"
+                for i, line in enumerate(lines, 1) if DAY_BY_PLACE.search(line) and not COMMENT.match(line)
+                and "'Next week'" not in "\n".join(lines[max(0, i - 16):i])]
+    return out
 
 
 TEST_START = re.compile(r"^\s*test(\.\w+)?\(")
@@ -101,6 +115,21 @@ def logo_link_problems(name, text):
             for _, url in LOGO_LINK.findall(line) if "/storage/v1/object/public/gym-logos/" not in url]
 
 
+def pin_server_problems(name, text):
+    """TF-461: "Set your own PIN" comes only from a gym server with the PIN part, and the pretend server has it off."""
+    if "'Set your own PIN'" in text and "pinServer" not in text:
+        return [f"{name}: waits for 'Set your own PIN', but never sets server.pinServer = true (support.mjs has it off)"]
+    return []
+
+
+def count_problems(source, support):
+    """PURE. Rule 6: the counts that the panel's own files (one text) ask for, and that are not in COUNT_FNS of support.mjs."""
+    known = re.search(r"COUNT_FNS = \[([^\]]*)\]", support)
+    return [f"apps/dashboard/e2e/support.mjs: the panel asks for '{fn}' and the pretend gym server gives no answer to it. "
+            f"Add '{fn}' to COUNT_FNS (TF-622)"
+            for fn in sorted(set(COUNT_CALL.findall(source))) if not known or f"'{fn}'" not in known.group(1)]
+
+
 def bare_count(text):
     """Bare visible-checks in one file (comment lines and `// in-view` lines do not count). PURE."""
     return sum(len(BARE.findall(line)) for line in text.splitlines()
@@ -122,6 +151,11 @@ def read_all():
     return out
 
 
+def panel_source():
+    names = [n for pat in ("*.ts", "*.tsx") for n in glob.glob(os.path.join(PANEL, "**", pat), recursive=True)]
+    return "\n".join(open(n, encoding="utf-8").read() for n in sorted(names))
+
+
 def main(argv):
     files = read_all()
     counts = {n: bare_count(t) for n, t in files.items()}
@@ -136,7 +170,9 @@ def main(argv):
     problems = ([p for n, t in files.items() for p in clock_problems(n, t)] + scroll_problems(counts, baseline)
                 + [p for n, t in files.items() for p in reconnect_problems(n, t)]
                 + [p for n, t in files.items() for p in request_close_problems(n, t)]
-                + [p for n, t in files.items() for p in logo_link_problems(n, t)])
+                + [p for n, t in files.items() for p in logo_link_problems(n, t)]
+                + [p for n, t in files.items() for p in pin_server_problems(n, t)]
+                + count_problems(panel_source(), files[DOOR]))
     for p in problems:
         print(f"::error::{p}")
     lower = [n for n, c in counts.items() if c < baseline.get(n, 0)]

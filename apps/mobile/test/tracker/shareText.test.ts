@@ -213,6 +213,13 @@ describe('workoutText', () => {
     expect(text.match(/pause at the bottom/g)?.length).toBe(1);
   });
 
+  it('R-1141: a workout logged in the app shows its note whole, also a first line that is the name', () => {
+    const w = fullWorkout();
+    // The sample starts and ends on a whole second (an import); the app's own workouts never do.
+    const session = { ...w.session, startedAt: w.session.startedAt + 1, endedAt: (w.session.endedAt ?? 0) + 1 };
+    expect(workoutText({ ...w, session })).toContain('Workout notes: Push A\n  Slept badly.');
+  });
+
   it('records set in this workout — but never a kilo total with body weight in it', () => {
     const text = workoutText(
       fullWorkout([

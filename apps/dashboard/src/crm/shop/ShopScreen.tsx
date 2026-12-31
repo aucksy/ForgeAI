@@ -8,7 +8,7 @@
  */
 
 import { countOf } from '../logic/plural';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { formatINR } from '../logic/money';
 import {
@@ -37,9 +37,11 @@ import {
   ACTION_LABEL,
   ACTION_TARGET,
   actionsFor,
+  canGoBackToReady,
   CATEGORIES,
   clockTime,
   countByStatus,
+  errorCode,
   filterOrders,
   lineText,
   priceText,
@@ -58,11 +60,14 @@ import { ProductPicture } from './ProductArt';
 import { PhotoError, uploadProductPhoto } from './photoUpload';
 import { useRole } from '../auth/AuthProvider';
 import { shopTabFor, shopTabs } from '../auth/permissions';
+import { SHOP_ORDERS_MAX } from '../logic/expenses';
 import { ProductSheet } from './ProductSheet';
 import { usePoll, useShop } from './ShopProvider';
 import { CollectOnline } from '../pay/CollectOnline';
-import { justPaidOnline } from '../pay/payWords';
-import { useBeforeDeskMoney } from '../pay/useDeskPay';
+import { markGivenBack } from '../pay/payApi';
+import { sweepSoon } from '../pay/paidOnlineJob';
+import { mustGoBack, newlyPaidLine, orderMoney, readShopPaid, setShopPaid, useShopPaid, type OrderMoney } from '../pay/shopPaid';
+import { useCloseShopLinks } from '../pay/useDeskPay';
 
 export function ShopScreen({ section }: { section?: string }) {
   const { cloud, newCount } = useShop();
@@ -123,25 +128,52 @@ const STATUS_TONE: Record<OrderStatus, Tone> = {
 
 function OrdersSection() {
   const { cloud, orders, ordersLoaded, ordersError, now } = useShop();
-  const [filter, setFilter] = useState<OrderFilter>('ordered');
+  const [picked, setFilter] = useState<OrderFilter | 'money-back'>('ordered');
   const [cancelling, setCancelling] = useState<Order | null>(null);
+  const [notCollected, setNotCollected] = useState<Order | null>(null);
 
   // Stable, because the sheet re-focuses itself whenever its onClose changes.
   const closeCancel = useCallback(() => setCancelling(null), []);
+  const closeNotCollected = useCallback(() => setNotCollected(null), []);
   const counts = useMemo(() => countByStatus(orders), [orders]);
-  const rows = useMemo(() => filterOrders(orders, filter), [orders, filter]);
   const code = cloud?.joinCode ?? '';
+  // R-1381: which orders are paid online. The panel asks every few minutes; opening this page asks at once.
+  const paidList = useShopPaid(cloud?.ownerKey ?? null);
+  useEffect(() => sweepSoon(0), []);
+  const giveBack = useMemo(() => orders.filter((o) => mustGoBack(orderMoney(o, paidList))), [orders, paidList]);
+  // The last one is marked: its list is gone, so the page shows all the orders.
+  const filter = picked === 'money-back' && giveBack.length === 0 ? 'all' : picked;
+  // "Show them" picks the first chip. On a phone the row may stand scrolled to its end, so it goes back to the start.
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = chips.current?.querySelector('[role="group"]');
+    if (filter === 'money-back' && row) row.scrollLeft = 0;
+  }, [filter]);
+  const rows = useMemo(() => (filter === 'money-back' ? giveBack : filterOrders(orders, filter)), [orders, filter, giveBack]);
 
   return (
     <>
       {ordersError && <ErrorBanner>{ordersError}</ErrorBanner>}
+      {giveBack.length > 0 && filter !== 'money-back' && (
+        <Card pad={space.lg} style={{ marginBottom: space.lg }}>
+          <Row gap={space.md} align="center">
+            <span style={{ flex: '1 1 200px', fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning }}>
+              {giveBack.length === 1 ? '1 order has online money that must go back.' : `${giveBack.length} orders have online money that must go back.`}
+            </span>
+            <Button variant="ghost" onClick={() => setFilter('money-back')} data-testid="shop-give-back-open">
+              {giveBack.length === 1 ? 'Show it' : 'Show them'}
+            </Button>
+          </Row>
+        </Card>
+      )}
 
-      <div style={{ marginBottom: space.lg }}>
+      <div ref={chips} style={{ marginBottom: space.lg }}>
         <ChipToggle
           label="Show orders"
           value={filter}
-          onChange={(v) => setFilter(v as OrderFilter)}
+          onChange={(v) => setFilter(v as OrderFilter | 'money-back')}
           options={[
+            ...(giveBack.length > 0 ? [{ value: 'money-back', label: 'Money back', count: giveBack.length }] : []),
             { value: 'ordered', label: 'New', count: counts.ordered },
             { value: 'ready', label: 'Ready', count: counts.ready },
             { value: 'collected', label: 'Collected', count: counts.collected },
@@ -159,7 +191,7 @@ function OrdersSection() {
         <Card>
           <EmptyState
             title="No orders yet"
-            body={`Members order from the Shop tab in the MettleUp app after joining with gym code ${code}.`}
+            body={`Members order in the MettleUp app (Gym tab, then Shop) after joining with gym code ${code}.`}
           />
         </Card>
       ) : rows.length === 0 ? (
@@ -182,22 +214,32 @@ function OrdersSection() {
       ) : (
         <Grid min={320}>
           {rows.map((o) => (
-            <OrderCard key={o.orderId} order={o} now={now} onCancel={() => setCancelling(o)} />
+            <OrderCard key={o.orderId} order={o} now={now} onCancel={() => setCancelling(o)} onNotCollected={() => setNotCollected(o)} />
           ))}
         </Grid>
       )}
+      {/* R-1395: without this line an older order looks lost. */}
+      {orders.length >= SHOP_ORDERS_MAX && (
+        <p data-testid="orders-newest" style={{ margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {`This page shows all open orders and your newest ${SHOP_ORDERS_MAX} orders.`}
+        </p>
+      )}
 
       {cancelling && <CancelSheet order={cancelling} onClose={closeCancel} />}
+      {notCollected && <NotCollectedSheet order={notCollected} onClose={closeNotCollected} />}
     </>
   );
 }
 
-function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCancel: () => void }) {
-  const { setOrderStatus, flash } = useShop();
+function OrderCard({ order, now, onCancel, onNotCollected }: { order: Order; now: number; onCancel: () => void; onNotCollected: () => void }) {
+  const owner = useRole() === 'owner';
+  const { cloud, setOrderStatus, flash } = useShop();
   const [busy, setBusy] = useState<OrderAction | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const key = cloud?.ownerKey ?? null;
+  const money = orderMoney(order, useShopPaid(key));
   // Review round 3 (R-550): closes this order's open online payment links before the desk takes the money.
-  const beforeDeskMoney = useBeforeDeskMoney();
+  const closeLinks = useCloseShopLinks();
 
   const act = async (a: OrderAction) => {
     if (a === 'cancel') return onCancel();
@@ -206,10 +248,10 @@ function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCanc
     try {
       if (a === 'collected') {
         // A link for this order could still be paid after the desk takes cash. The server closes every open link
-        // first; if the member paid one a moment ago, the desk is told not to take the money (the order stays open).
-        const paidOnline = await beforeDeskMoney('shop', order.orderId);
-        if (paidOnline) {
-          setError(justPaidOnline('shop', order.memberName, paidOnline));
+        // first; if it knows a payment that this desk did not (R-1381), the desk is told what to take (the order stays open).
+        const { fresh } = await closeLinks(order.orderId);
+        if (fresh.length > 0) {
+          setError(newlyPaidLine(order, fresh, readShopPaid(key)));
           return;
         }
       }
@@ -218,7 +260,9 @@ function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCanc
         a === 'ready'
           ? `Order ${order.orderNo} is ready. ${order.memberName} can see this in the app.`
           : a === 'collected'
-            ? `Order ${order.orderNo} collected. ${formatINR(order.totalP)} taken.`
+            ? money.kind === 'paid' || money.kind === 'over'
+              ? `Order ${order.orderNo} collected. It was paid online.`
+              : `Order ${order.orderNo} collected. ${formatINR(money.kind === 'part' ? money.leftP : order.totalP)} taken.`
             : `Order ${order.orderNo} is back to new.`,
       );
     } catch (e) {
@@ -243,12 +287,19 @@ function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCanc
           <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>
             {timeAgo(order.createdAt, now)} · {clockTime(order.createdAt)}
           </div>
+          {/* R-1390: "Mark as not collected" is there for 7 days from this moment, not from the order. */}
+          {order.status === 'collected' && (
+            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{`Collected ${timeAgo(order.updatedAt, now)}`}</div>
+          )}
         </div>
-        <Pill tone={STATUS_TONE[order.status]}>
-          {order.status === 'cancelled' && order.cancelledBy === 'member'
-            ? 'Cancelled by member'
-            : STATUS_LABEL[order.status]}
-        </Pill>
+        <div style={{ display: 'grid', gap: space.xs, justifyItems: 'end' }}>
+          <Pill tone={STATUS_TONE[order.status]}>
+            {order.status === 'cancelled' && order.cancelledBy === 'member'
+              ? 'Cancelled by member'
+              : STATUS_LABEL[order.status]}
+          </Pill>
+          {(money.kind === 'paid' || money.kind === 'over') && <Pill tone="good">Paid online</Pill>}
+        </div>
       </Row>
 
       <div
@@ -278,7 +329,15 @@ function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCanc
             {formatINR(order.totalP)}
           </span>
         </Row>
+        {money.kind === 'part' && (
+          <div data-testid="shop-paid-part" style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning }}>
+            {order.status === 'collected'
+              ? `${formatINR(money.paidP)} of this was paid online.`
+              : `${formatINR(money.paidP)} is paid online. Take the other ${formatINR(money.leftP)}.`}
+          </div>
+        )}
       </div>
+      {(money.kind === 'give-back' || money.kind === 'given-back' || money.kind === 'over') && <MoneyBack order={order} money={money} payKey={key} />}
 
       {error && (
         <div style={{ marginTop: space.md }}>
@@ -288,9 +347,10 @@ function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCanc
 
       {/* F79 (R-328): the member pays for the order by UPI QR, or by a payment link when the gym
           connected a payment company. Hidden when the gym has neither. */}
-      {(order.status === 'ordered' || order.status === 'ready') && (
+      {(order.status === 'ordered' || order.status === 'ready') && money.kind !== 'paid' && money.kind !== 'over' && (
         <CollectOnline
-          amountP={order.totalP}
+          amountP={money.kind === 'part' ? money.leftP : order.totalP}
+          totalP={order.totalP}
           kind="shop"
           payRef={order.orderId}
           label={`Order ${order.orderNo}`}
@@ -338,14 +398,140 @@ function OrderCard({ order, now, onCancel }: { order: Order; now: number; onCanc
           )}
         </div>
       )}
+      {/* R-1390: "Collected" was final, so one wrong tap stayed in the takings. */}
+      {canGoBackToReady(order, owner, money.kind === 'over', now) && (
+        <div style={{ marginTop: 'auto', paddingTop: space.md }}>
+          <Button full variant="ghost" onClick={onNotCollected} data-testid="shop-not-collected" ariaLabel={`Mark as not collected, order ${order.orderNo}`}>
+            Mark as not collected
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }
 
-function CancelSheet({ order, onClose }: { order: Order; onClose: () => void }) {
-  const { setOrderStatus, flash } = useShop();
+/** R-1381: online money that the gym still holds for a cancelled order, or too much of it: who gives it back, and where. */
+function MoneyBack({ order, money, payKey }: { order: Order; money: Extract<OrderMoney, { kind: 'give-back' | 'given-back' | 'over' }>; payKey: string | null }) {
+  const { flash } = useShop();
+  const owner = useRole() === 'owner';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const line = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
+  if (money.kind === 'given-back') return <p style={{ ...line, marginTop: space.md }}>{`${formatINR(money.paidP)} was paid online and is given back.`}</p>;
+  const id = money.id;
+  const amount = formatINR(money.kind === 'over' ? money.extraP : money.paidP);
+  const done = async () => {
+    if (!payKey || !id) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await markGivenBack(payKey, id);
+      setShopPaid(payKey, (old) => old.map((x) => (x.id === id ? { ...x, settled: true } : x)));
+      flash(`Order ${order.orderNo}: the money is marked as given back.`);
+    } catch (e) {
+      console.warn('[ForgeErr] shop: marking money as given back', e);
+      setError('This was not saved. Check the internet and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div data-testid="shop-give-back" style={{ marginTop: space.md, display: 'grid', gap: space.sm }}>
+      <p style={{ ...line, color: color.warning, fontWeight: 600 }}>{money.kind === 'over'
+          ? money.paidP - order.totalP === money.extraP
+            ? `${order.memberName} paid ${formatINR(money.paidP)} online for this order of ${formatINR(order.totalP)}. ${amount} must go back.`
+            : `${order.memberName} paid ${amount} too much online. This money must go back.`
+          : `${amount} was paid online. This money must go back to ${order.memberName}.`}</p>
+      <p style={line}>
+        {!owner
+          ? 'Tell the owner. Only the owner can send it back.'
+          : `${money.by ? `Make a refund of ${amount} in your ${money.by} account.` : `Send ${amount} back by UPI or in cash.`}${id ? ' Then tap the button here.' : ''}`}
+      </p>
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {owner && id && (
+        <Button full variant="ghost" disabled={busy} onClick={() => void done()} data-testid="shop-given-back">
+          {busy ? 'Saving…' : 'Mark as given back'}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** R-1390: the owner takes "Collected" back. It asks first: the money leaves the takings, and it comes back on a later day. */
+function NotCollectedSheet({ order, onClose }: { order: Order; onClose: () => void }) {
+  const { cloud, setOrderStatus, flash } = useShop();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const key = cloud?.ownerKey ?? null;
+  const money = orderMoney(order, useShopPaid(key));
+  const closeLinks = useCloseShopLinks();
+  const total = formatINR(order.totalP);
+  const back = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // The desk may not know an online payment yet (the list did not load). Money that came in after the hand-over must go
+      // back first: that line hangs on "Collected", and it would be gone for ever.
+      const { failed } = await closeLinks(order.orderId);
+      const now = orderMoney(order, readShopPaid(key));
+      if (failed || now.kind === 'over') {
+        setError(
+          now.kind === 'over'
+            ? `${formatINR(now.extraP)} came in online for this order and must go back to ${order.memberName} first. Then try again.`
+            : 'We could not check the online payments of this order. Check the internet and try again.',
+        );
+        setBusy(false);
+        return;
+      }
+      await setOrderStatus(order.orderId, 'ready');
+      flash(`Order ${order.orderNo} is back to Ready. ${total} no longer counts as shop money.`);
+      onClose();
+    } catch (e) {
+      const cause = e instanceof Error ? e.cause : null;
+      setError(
+        errorCode(cause) === 'BAD_STEP'
+          ? 'This order cannot go back to Ready now. We updated the list.'
+          : e instanceof Error ? e.message : 'Something went wrong. Please try again.',
+      );
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet
+      title={`Mark order ${order.orderNo} as not collected?`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Keep it
+          </Button>
+          <Button data-testid="shop-not-collected-yes" disabled={busy} onClick={() => void back()}>
+            {busy ? 'Saving…' : 'Mark as not collected'}
+          </Button>
+        </>
+      }
+    >
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+        {`Do this only if ${order.memberName} did not take the order. It goes back to Ready, and ${total} will no longer count as shop money. When you tap “${ACTION_LABEL.collected}” later, it counts on that day.`}
+      </p>
+      {(money.kind === 'paid' || money.kind === 'part') && (
+        <p style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+          {`${formatINR(money.paidP)} was paid online and stays on this order. You do not take it again.`}
+        </p>
+      )}
+    </Sheet>
+  );
+}
+
+function CancelSheet({ order, onClose }: { order: Order; onClose: () => void }) {
+  const { cloud, setOrderStatus, flash } = useShop();
+  const owner = useRole() === 'owner';
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const key = cloud?.ownerKey ?? null;
+  const money = orderMoney(order, useShopPaid(key));
+  const closeLinks = useCloseShopLinks();
 
   return (
     <Sheet
@@ -357,14 +543,27 @@ function CancelSheet({ order, onClose }: { order: Order; onClose: () => void }) 
             Keep it
           </Button>
           <Button
+            data-testid="shop-cancel-yes"
             tone="danger"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
               setError(null);
               try {
+                // R-1381: the open payment link closes first, so nobody pays for a cancelled order. A payment that this page
+                // did not say yet: it says it now, and the next tap cancels. No answer: the link can still be open.
+                const { fresh, failed } = await closeLinks(order.orderId);
+                if (fresh.length > 0) {
+                  setBusy(false);
+                  return;
+                }
+                if (failed) throw new Error('The payment link of this order could not be closed, so the order is not cancelled. Check the internet and try again.');
                 await setOrderStatus(order.orderId, 'cancelled');
-                flash(`Order ${order.orderNo} cancelled. Stock is back.`);
+                flash(
+                  money.kind === 'none'
+                    ? `Order ${order.orderNo} cancelled. Stock is back.`
+                    : `Order ${order.orderNo} cancelled. Stock is back. The online payment must go back too: see Money back.`,
+                );
                 onClose();
               } catch (e) {
                 setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
@@ -388,6 +587,11 @@ function CancelSheet({ order, onClose }: { order: Order; onClose: () => void }) 
         {order.memberName}
         {' sees “Cancelled” in the app. This cannot be undone.'}
       </p>
+      {(money.kind === 'paid' || money.kind === 'part' || money.kind === 'over') && (
+        <p data-testid="shop-cancel-paid" style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning }}>
+          {`${order.memberName} paid ${formatINR(money.paidP)} online for this order. Cancelling the order does not send the money back. ${owner ? 'You must send it back. After you cancel, “Money back” in Shop shows how.' : 'The owner must send it back.'}`}
+        </p>
+      )}
     </Sheet>
   );
 }

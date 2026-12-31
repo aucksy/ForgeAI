@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useCan } from '../auth/AuthProvider';
-import { riskReason, riskReasonShort, hourLabel } from '../logic/attendance';
+import { FEW_CHECKED_IN_BODY, fewAreCheckedIn, riskReason, riskReasonShort, hourLabel, JUST_QUIET_BODY, JUST_QUIET_TITLE, justQuiet } from '../logic/attendance';
 import { AGING_LABEL } from '../logic/collections';
 import { csvDocument, csvFilename, type CsvValue } from '../logic/csv';
 import { addDays, diffDays, formatDay, formatDayShort, isValidDateISO, relativeDay } from '../logic/dates';
@@ -41,8 +41,11 @@ import {
   renewalsDue,
   stoppedComingOn,
   tileFigures,
+  trendShape,
   windowFor,
   windowWords,
+  writtenOffPlans,
+  writtenOffWords,
   type BusyHours,
   type HourRow,
   type NumberId,
@@ -50,10 +53,11 @@ import {
   type TrendPoint,
 } from '../logic/ownerNumbers';
 import { owedSince } from '../logic/membership';
+import { t } from '../lang/lang';
 import { countOf } from '../logic/plural';
 import { useCrm } from '../store';
 import { asksForMoney, type MessageKind } from '../logic/whatsapp';
-import type { Member, MemberView } from '../types';
+import type { DateISO, Member, MemberView } from '../types';
 import { downloadCsv } from './download';
 import {
   Avatar,
@@ -195,6 +199,7 @@ function RangePicker({
  * A trend line. Drawn in a 100-wide box stretched to the tile, with a stroke that does not stretch,
  * so it is the same 2px line on a phone and on a wide screen. A flat run sits in the middle, not on
  * the floor, so "nothing changed" never reads as "nothing at all".
+ * All zero is nothing at all: a line on the floor, with no fill.
  */
 export function Sparkline({
   points,
@@ -215,13 +220,8 @@ export function Sparkline({
 }) {
   const values = points.map((p) => p.value);
   if (values.length === 0) return <div style={{ height }} aria-hidden />;
-  const max = Math.max(...values);
-  const min = fromZero ? Math.min(...values, 0) : Math.min(...values);
-  const flat = max === min;
-  const pad = 3;
-  const y = (v: number) => (flat ? height / 2 : pad + (1 - (v - min) / (max - min)) * (height - pad * 2));
-  const x = (i: number) => (values.length === 1 ? 50 : (i / (values.length - 1)) * 100);
-  const coords = values.length === 1 ? [`0,${y(values[0])}`, `100,${y(values[0])}`] : values.map((v, i) => `${x(i)},${y(v)}`);
+  const { y, fill } = trendShape(values, height, fromZero);
+  const coords = y.length === 1 ? [`0,${y[0]}`, `100,${y[0]}`] : y.map((at, i) => `${(i / (y.length - 1)) * 100},${at}`);
   const area = `M0,${height} L${coords.join(' L')} L100,${height} Z`;
   return (
     <svg
@@ -231,7 +231,7 @@ export function Sparkline({
       preserveAspectRatio="none"
       style={{ display: 'block', width: '100%', height, overflow: 'visible' }}
     >
-      <path d={area} fill={stroke} fillOpacity={0.12} stroke="none" />
+      {fill && <path d={area} fill={stroke} fillOpacity={0.12} stroke="none" />}
       <polyline
         points={coords.join(' ')}
         fill="none"
@@ -343,11 +343,11 @@ function NumberTile({
 
 // ---------------------------------------------------------------- the Today section
 
-/** "Your numbers" on Today: the range picker and the tiles. */
-export function NumbersSection() {
+/** "Your numbers" on Today: the range picker and the tiles. `narrow` (F658): it stands in a narrow column of a wide screen. */
+export function NumbersSection({ narrow = false }: { narrow?: boolean } = {}) {
   const { snapshot, today } = useCrm();
   const seeTotals = useCan()('seeTotals');
-  const compact = useIsCompact();
+  const compact = useIsCompact() || narrow;
   const [range, setRangeState] = useState<NumbersRange>(savedRange);
   const setRange = (r: NumbersRange) => {
     setRangeState(r);
@@ -386,7 +386,12 @@ export function NumbersSection() {
             key={id}
             id={id}
             value={formatINR(f.owed.totalP)}
-            sub={`${countOf(f.owed.people, 'member')} · ${moneyChangeWords(f.owed.totalP, f.owed.beforeP, moneySince)}`}
+            // R-1390: "no change" beside "written off" and a line that went up and down reads as a mistake.
+            sub={[
+              countOf(f.owed.people, 'member'),
+              f.owed.writtenOff.totalP > 0 && f.owed.totalP === f.owed.beforeP ? '' : moneyChangeWords(f.owed.totalP, f.owed.beforeP, moneySince),
+              writtenOffWords(f.owed.writtenOff),
+            ].filter(Boolean).join(' · ')}
             tone={f.owed.totalP > 0 ? 'warn' : 'plain'}
             onOpen={open}
             picture={<Sparkline points={f.owed.trend} stroke={lineColor(f.owed.totalP > 0 ? 'warn' : 'plain')} label={trendWords(f.owed.trend, (v) => formatINR(v))} fromZero={false} />}
@@ -401,7 +406,7 @@ export function NumbersSection() {
             sub={f.stopped.registerUsed ? countChangeWords(f.stopped.count, f.stopped.before, beforeWords) : 'Check members in to see this'}
             tone={f.stopped.registerUsed && f.stopped.count > 0 ? 'warn' : 'plain'}
             onOpen={open}
-            picture={<Sparkline points={f.stopped.trend} stroke={lineColor(f.stopped.count > 0 ? 'warn' : 'plain')} label={trendWords(f.stopped.trend, (v) => countOf(v, 'member'))} fromZero={false} />}
+            picture={f.stopped.registerUsed ? <Sparkline points={f.stopped.trend} stroke={lineColor(f.stopped.count > 0 ? 'warn' : 'plain')} label={trendWords(f.stopped.trend, (v) => countOf(v, 'member'))} fromZero={false} /> : null}
           />
         );
       case 'new':
@@ -436,7 +441,7 @@ export function NumbersSection() {
   };
 
   return (
-    <section aria-labelledby="your-numbers" style={{ marginTop: space.xl }}>
+    <section aria-labelledby="your-numbers">
       <div
         style={{
           display: 'flex',
@@ -638,6 +643,9 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
     }
   }, [id, w, snapshot, today, viewFor]);
 
+  // R-1390: whose money was written off, under the line of "Fees due".
+  const writtenOff = useMemo(() => (id === 'owed' && w ? writtenOffPlans(snapshot.memberships, snapshot.payments, w) : []), [id, w, snapshot.memberships, snapshot.payments]);
+
   const busy = useMemo(() => (id === 'busy' && w ? busyHours(snapshot.visits, w) : null), [id, w, snapshot.visits]);
 
   if (!id || !w || !figures) return <Redirect to="/" />;
@@ -690,6 +698,24 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
         ) : (
           <BigTrend id={id} figures={figures} />
         )}
+        {writtenOff.length > 0 && (
+          <div style={{ marginTop: space.md, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+            <p data-testid="owed-written-off" style={{ margin: 0 }}>
+              {writtenOffWords(figures.owed.writtenOff)}
+            </p>
+            {writtenOff.map((p) => (
+              <Link key={p.membershipId} to={`/members/${p.memberId}`}>
+                <span data-testid="owed-written-off-plan" style={{ display: 'flex', alignItems: 'center', gap: space.md, minHeight: TOUCH }}>
+                  <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                    <span style={{ fontWeight: 600, color: color.ink }}>{viewFor(p.memberId)?.member.fullName ?? 'Member'}</span>
+                    {` · ${p.planName} · cancelled ${formatDayShort(p.day)}`}
+                  </span>
+                  <span style={{ fontFamily: font.mono, whiteSpace: 'nowrap' }}>{formatINR(p.unpaidP)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
       </Card>
 
       <Card>
@@ -712,7 +738,7 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
             ))}
           </div>
         ) : (
-          <ListEmpty id={id} registerUsed={figures.stopped.registerUsed} />
+          <ListEmpty id={id} registerUsed={figures.stopped.registerUsed} on={w?.to ?? today} />
         )}
       </Card>
 
@@ -737,15 +763,22 @@ function pageSubtitle(id: NumberId): string {
   }
 }
 
-function ListEmpty({ id, registerUsed }: { id: NumberId; registerUsed: boolean }) {
+function ListEmpty({ id, registerUsed, on }: { id: NumberId; registerUsed: boolean; on: DateISO }) {
+  const { snapshot } = useCrm();
+  const quiet = useMemo(() => (id === 'stopped' ? justQuiet(snapshot.visits, on) : null), [id, snapshot.visits, on]);
+  const fewSeen = useMemo(() => id === 'stopped' && fewAreCheckedIn(snapshot.members, snapshot.memberships, snapshot.visits, on), [id, snapshot, on]);
   switch (id) {
     case 'renewals':
       return <EmptyState title="No plans end in these days" body="Nobody needs to renew in these days." />;
     case 'owed':
-      return <EmptyState title="Nobody owes money" body="Every plan is fully paid." />;
+      return <EmptyState title={t('Nobody owes money')} body={t('Members who still have to pay will show here.')} />;
     case 'stopped':
-      return registerUsed ? (
-        <EmptyState title="Everybody is coming" body="Every member with a running plan is coming as usual." />
+      return registerUsed && quiet ? (
+        <EmptyState title={t(JUST_QUIET_TITLE)} body={t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })} />
+      ) : registerUsed && fewSeen ? (
+        <EmptyState title={t(JUST_QUIET_TITLE)} body={t(FEW_CHECKED_IN_BODY)} />
+      ) : registerUsed ? (
+        <EmptyState title="Nobody has stopped coming" body="Every member with a running plan is coming as usual, or is on a freeze." />
       ) : (
         <EmptyState title="Start checking members in" body="After a few days of check-ins, this fills in by itself." />
       );
@@ -769,7 +802,7 @@ function BigTrend({ id, figures }: { id: NumberId; figures: ReturnType<typeof ti
   const last = points[points.length - 1];
   const step = diffDays(last.from, last.to) + 1;
   const stepWords = step === 1 ? 'each point is a day' : step === 7 ? 'each point is a week' : 'each point is a month';
-  const stroke = id === 'new' ? color.goodText : color.warning;
+  const stroke = points.every((p) => p.value === 0) ? lineColor('plain') : id === 'new' ? color.goodText : color.warning;
   return (
     <div style={{ display: 'grid', gap: space.sm }}>
       <Row gap={space.lg}>

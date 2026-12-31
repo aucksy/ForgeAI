@@ -75,7 +75,7 @@ export function lapseBanner(info: GymStateInfo | null, isOwner: boolean, gateOn:
   }
   return {
     state: 'read_only',
-    text: `${ended} You can still look at everything and download your data, but nothing can be changed or added. Your data is safe. Pay to switch everything back on.${ask}`,
+    text: `${ended} You can still look at everything${isOwner ? ' and download your data' : ', and the owner can download the data'}, but nothing can be changed or added. Your data is safe. Pay to switch everything back on.${ask}`,
     payLink: isOwner,
   };
 }

@@ -17,23 +17,26 @@ import { dialMobileInput } from '@forgeai/theme';
 import { t } from '../../lang/lang';
 import { addDays, formatDayShort, isValidDateISO } from '../../logic/dates';
 import { categoryLabel, EXPENSE_CATEGORIES } from '../../logic/expenses';
-import { formatINR, paiseToRupees, rupeesToPaise } from '../../logic/money';
+import { formatINR, paiseToRupees, readTypedRupees } from '../../logic/money';
 import { methodLabel, methodOptions } from '../../logic/payments';
-import { endDateForPlan } from '../../logic/membership';
+import { endDateForPlan, oldDuesOf, oldDueTotalP } from '../../logic/membership';
+import { queueList } from '../../logic/sendQueue';
 import type { MessageKind } from '../../shop/messages';
 import type { ExpenseCategory, MemberView, PaymentMethod, Plan } from '../../types';
 import { Button, SelectField, TextField, color, font, radius, space } from '../../ui/kit';
-import type { AnswerRow, FollowUp } from '../answer';
+import type { AnswerRow, FollowUp, StartCard } from '../answer';
 import { PAGES, type Line } from '../catalogue';
-import { CARD_TITLE, LANG_WORDS, MAX_REWRITES, chooseOnCard, confirmWords, dayInWords, langNote, pickLang, updateCard, withDraft, withMessage, type CardModel, type MessageState } from '../conversation';
+import { CARD_TITLE, LANG_WORDS, MAX_REWRITES, chooseOnCard, confirmWords, dayInWords, langNote, pickLang, updateCard, withDay, withDraft, withMessage, type CardModel, type MessageState } from '../conversation';
 import type { MessageWords } from '../api';
-import { checkDraft, messageReach, needsDay, swapDay, type Draft, type MessageDraftA, type PlanData } from '../plan';
+import { UNREAD_AMOUNT, UNREAD_AMOUNT_WORDS, checkDraft, messageReach, needsDay, pickedPlan, type Draft, type MessageDraftA, type PlanData } from '../plan';
 import { GOAL_WORDS, LEVEL_WORDS, PLAN_DAYS, PLAN_FOCUS_MAX, PLAN_GOALS, PLAN_LEVELS, exerciseCount, type PlanGoal, type PlanLevel } from '../planWriter';
 import type { WorkoutWriterCard } from '../conversation';
 import { WorkoutPlanSheet } from '../../ui/screens/WorkoutPlans';
 import type { WorkoutPlanDraft } from '../../types';
 import { CardFrame, CardHead, Chip, body, quiet, say } from './parts';
+import { MAX_CHOICES } from '../match';
 import { DayField } from '../../ui/DayField';
+import { startHelpWith } from '../../ui/helpDraft';
 import { HeldMoneyLine, HeldMoneyMark, RefusedMemberNote } from '../../ui/offline';
 import { normalizePhone } from '../../logic/members';
 
@@ -44,6 +47,8 @@ export interface CardControls {
   balance: number | null;
   /** Ask the assistant this sentence (a follow-up button, an AskBack answer). */
   ask: (text: string) => void;
+  /** An answer's own button whose card needs no AI. */
+  start: (request: string, start: StartCard) => void;
   /** Open a page of the panel. */
   go: (path: string) => void;
   /** Send or save this card (its own task). */
@@ -52,7 +57,7 @@ export interface CardControls {
   rewrite: (turnId: string, card: DraftCard, how: string, want?: { lang: 'hi' | 'both'; words: MessageWords }) => void;
   openCredits: () => void;
   /** The WhatsApp one-by-one list for members without the app. */
-  openQueue: (people: readonly MemberView[], text: string) => void;
+  openQueue: (people: readonly MemberView[], words: Pick<MessageDraftA, 'title' | 'body'>, messageId?: string) => void;
   /** The AI writes the workout plan (free). */
   writePlan: (turnId: string, card: WorkoutWriterCard) => void;
   /** Save the written plan from the builder (3 credits). Null = saved; else the words to show in the builder. */
@@ -136,7 +141,14 @@ export function CardView({ turnId, card, data, ctl }: { turnId: string; card: Ca
         <CardFrame label={t('A how-to question')}>
           <div style={{ padding: space.lg, display: 'grid', gap: space.md }}>
             <p style={body}>{t('This is a how-to question. Help and feedback answers it, step by step.')}</p>
-            <Button variant="ghost" onClick={() => ctl.go('/feedback')}>
+            <Button
+              variant="ghost"
+              data-testid="assistant-ask-help"
+              onClick={() => {
+                startHelpWith(card.question);
+                ctl.go('/feedback');
+              }}
+            >
               {t('Open {page}', { page: t('Help and feedback') })}
             </Button>
           </div>
@@ -379,7 +391,7 @@ function FollowUps({ list, ctl }: { list: readonly FollowUp[]; ctl: CardControls
   return (
     <div style={{ display: 'grid', gridTemplateColumns: list.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gap: 10 }}>
       {list.map((f, i) => (
-        <Button key={`${f.label.text}-${i}`} variant={i === 0 ? 'primary' : 'ghost'} wrap full onClick={() => ('request' in f ? ctl.ask(f.request) : ctl.go(f.path))}>
+        <Button key={`${f.label.text}-${i}`} data-testid={`answer-button-${i}`} variant={i === 0 ? 'primary' : 'ghost'} wrap full onClick={() => (!('request' in f) ? ctl.go(f.path) : f.start ? ctl.start(f.request, f.start) : ctl.ask(f.request))}>
           {say(f.label)}
         </Button>
       ))}
@@ -388,11 +400,14 @@ function FollowUps({ list, ctl }: { list: readonly FollowUp[]; ctl: CardControls
 }
 
 function Chooser({ typed, options, onPick }: { typed: string; options: readonly AnswerRow[]; onPick: (memberId: string) => void }) {
+  // C-56: never a count of 5 when more people have this name; one tap shows the rest.
+  const [all, setAll] = useState(false);
+  const shown = all ? options : options.slice(0, MAX_CHOICES);
   return (
     <div style={{ padding: space.lg, display: 'grid', gap: space.md }}>
       <p style={{ ...body, fontWeight: 700 }}>{t('{n} members are called {name}. Which one?', { n: options.length, name: typed })}</p>
       <div style={{ display: 'grid', gap: space.sm }}>
-        {options.map((o) => (
+        {shown.map((o) => (
           <button
             key={o.key}
             type="button"
@@ -414,6 +429,11 @@ function Chooser({ typed, options, onPick }: { typed: string; options: readonly 
             {o.detail ? <span style={{ fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{say(o.detail)}</span> : null}
           </button>
         ))}
+        {shown.length < options.length ? (
+          <Button data-testid="chooser-all" variant="ghost" wrap full onClick={() => setAll(true)}>
+            {t('Show all {n}', { n: options.length })}
+          </Button>
+        ) : null}
       </div>
     </div>
   );
@@ -462,6 +482,13 @@ function DoneView({ card, dr, data, title, ctl }: { card: DraftCard; dr: Draft; 
   const step = card.steps[0];
   // A message went to the app: the members without it are one tap from WhatsApp, as on the Messages page.
   const reach = card.status === 'done' && dr.tool === 'draft_message' ? messageReach(dr, data) : null;
+  // R-1253: a sent group message goes to those without the app when it was sent, also one who got the app since: the
+  // server never shows it to them. The same people as in the Sent list (shop/messages.ts whatsAppLeft).
+  const ids = step?.messageId ? step.withoutApp : undefined;
+  const people = ids ? data.views.filter((v) => ids.includes(v.member.id)) : (reach?.whatsapp ?? []);
+  const wa = reach ? queueList(people).people.length : 0;
+  // R-1253: cancelled or taken back on the Messages page since: nothing on this card is true any more.
+  const gone = step?.messageId !== undefined && (data.sent ?? []).some((m) => m.id === step.messageId && m.withdrawn);
   return (
     <CardFrame label={title}>
       <CardHead title={title} />
@@ -470,17 +497,19 @@ function DoneView({ card, dr, data, title, ctl }: { card: DraftCard; dr: Draft; 
           <p style={quiet}>{t('Cancelled. Nothing was sent or saved, and no credit was used.')}</p>
         ) : (
           <>
-            <p style={{ ...body, color: color.goodText, fontWeight: 700 }}>{card.outcome ? say(card.outcome) : t('Done.')}</p>
+            {gone ? (
+              <p style={body}>{t('This message was cancelled or taken back, so there is no WhatsApp button any more.')}</p>
+            ) : (
+              <p style={{ ...body, color: color.goodText, fontWeight: 700 }}>{card.outcome ? say(card.outcome) : t('Done.')}</p>
+            )}
             {step?.path ? (
               <Button variant="ghost" onClick={() => ctl.go(step.path!)}>
                 {t('Open {page}', { page: t(pageName(step.path)) })}
               </Button>
             ) : null}
-            {reach && reach.whatsapp.length > 0 && dr.tool === 'draft_message' ? (
-              <Button variant="ghost" full wrap onClick={() => ctl.openQueue(reach.whatsapp, `${dr.title}
-
-${dr.body}`)}>
-                {t('{n} without the app: send on WhatsApp', { n: reach.whatsapp.length })}
+            {reach && wa > 0 && !gone && dr.tool === 'draft_message' ? (
+              <Button variant="ghost" full wrap data-testid="ai-sent-whatsapp" onClick={() => ctl.openQueue(people, dr, step?.messageId)}>
+                {t('{n} without the app: send on WhatsApp', { n: wa })}
               </Button>
             ) : null}
           </>
@@ -515,17 +544,28 @@ export function pageName(path: string): string {
   return best ? best.name : 'the page';
 }
 
-/** The card's problems (block the button) and warnings (said, the button still works). */
-function Checks({ dr, data, card }: { dr: Draft; data: PlanData; card: DraftCard }) {
+/**
+ * The card's problems (block the button) and warnings (said, the button still works). R-1201 `boxOpen`: the money box is
+ * on the screen and says "This amount cannot be read" under itself, so it is not said here too; the button is blocked.
+ */
+function Checks({ dr, data, card, ctl, boxOpen = false }: { dr: Draft; data: PlanData; card: DraftCard; ctl: CardControls; boxOpen?: boolean }) {
   const { problems, warnings } = checkDraft(dr, data);
+  // R-514: "Pick the day the gym is closed" shows under the day itself, not twice.
+  const shown = problems.filter((p) => p.field !== 'day' && !(boxOpen && p.message.text === UNREAD_AMOUNT_WORDS));
+  const memberId = 'memberId' in dr ? dr.memberId : null;
   return (
     <>
-      {/* R-514: "Pick the day the gym is closed" shows under the day itself, not twice. */}
-      {problems.filter((p) => p.field !== 'day').map((p, i) => (
+      {shown.map((p, i) => (
         <p key={`p${i}`} role="alert" style={{ ...quiet, color: color.criticalText, fontWeight: 700 }}>
           {say(p.message)}
         </p>
       ))}
+      {/* R-1210: the line sends the owner to the member's page, so the way there is under it. */}
+      {memberId && shown.some((p) => p.memberPage) ? (
+        <Button variant="ghost" full wrap data-testid="assist-open-member" onClick={() => ctl.go(`/members/${memberId}`)}>
+          {t('Open their page')}
+        </Button>
+      ) : null}
       {warnings.map((w, i) => (
         <p key={`w${i}`} style={{ margin: 0, padding: '10px 12px', borderRadius: 10, background: 'rgba(250,178,25,0.12)', color: color.warning, fontFamily: font.body, fontSize: 13, lineHeight: 1.45 }}>
           {say(w)}
@@ -593,6 +633,7 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
   const [editing, setEditing] = useState(false);
   const msg = card.message;
   const reach = messageReach(dr, data);
+  const wa = reach ? queueList(reach.whatsapp).people.length : 0;
   // In the app: everyone = every app member of the gym (the server sends to all of them); a group = its app members.
   const inApp = reach && data.appMembers ? (reach.everyone ? data.appMembers.length : (reach.appIds?.length ?? 0)) : null;
   const setMsg = (next: MessageState) => updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? withMessage(c, next, data) : c));
@@ -640,7 +681,6 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
     updateCard(turnId, card.id, (c) => (c.kind === 'draft' && c.result.kind === 'draft' && c.result.draft.tool === 'draft_message'
       ? { ...withDraft(c, { ...c.result.draft, title, body: bodyText }), message: c.message ? { ...c.message, edited: true } : null }
       : c));
-  const text = `${dr.title}\n\n${dr.body}`;
   const gymName = data.snapshot.gym.name;
   return (
     <CardFrame label={t('Message to your members')}>
@@ -703,7 +743,8 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
         <p style={{ margin: '0 0 6px', fontFamily: font.body, fontSize: 16, fontWeight: 800, overflowWrap: 'anywhere' }}>{dr.title || t('(no title yet)')}</p>
         <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{dr.body || t('(no words yet)')}</p>
       </div>
-      {editing ? (
+      {/* R-1391: no typing while the AI writes, because its answer takes the place of the words. */}
+      {editing && card.status !== 'saving' ? (
         <div style={{ padding: `0 ${space.lg}px` }}>
           <TextField label={t('Title')} value={dr.title} onChange={(v) => setWords(v, dr.body)} />
           <TextField label={t('Message')} value={dr.body} multiline onChange={(v) => setWords(dr.title, v)} />
@@ -736,18 +777,22 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
         ) : null}
       </div>
       <div style={{ padding: `14px ${space.lg}px ${space.lg}px`, display: 'grid', gap: 10 }}>
-        <Checks dr={dr} data={data} card={card} />
+        <Checks dr={dr} data={data} card={card} ctl={ctl} />
         <div ref={sendRow}>
           {inApp === 0 ? (
-            <p style={{ ...quiet, color: color.ink }}>{t('None of these members has the MettleUp app yet, so the message cannot go in the app. Send it on WhatsApp below.')}</p>
+            <p style={{ ...quiet, color: color.ink }}>
+              {wa > 0
+                ? t('None of these members has the MettleUp app yet, so the message cannot go in the app. Send it on WhatsApp below.')
+                : t('None of these members has the MettleUp app or a full mobile number, so this message cannot reach them.')}
+            </p>
           ) : (
             <ConfirmButton turnId={turnId} card={card} dr={dr} data={data} ctl={ctl} appCount={inApp} />
           )}
         </div>
-        {reach && reach.whatsapp.length > 0 ? (
+        {reach && wa > 0 ? (
           // R-501: WhatsApp waits too while the Hindi is written, so it never goes out in the old words.
-          <Button variant="ghost" full wrap disabled={card.status === 'saving'} onClick={() => ctl.openQueue(reach.whatsapp, text)}>
-            {t('{n} without the app: send on WhatsApp', { n: reach.whatsapp.length })}
+          <Button variant="ghost" full wrap data-testid="ai-draft-whatsapp" disabled={card.status === 'saving'} onClick={() => ctl.openQueue(reach.whatsapp, dr)}>
+            {t('{n} without the app: send on WhatsApp', { n: wa })}
           </Button>
         ) : null}
         <CancelButton turnId={turnId} card={card} />
@@ -797,11 +842,7 @@ function DayRow({ turnId, card, dr, data }: { turnId: string; card: DraftCard; d
   const setDay = (day: string) =>
     updateCard(turnId, card.id, (c) => {
       if (c.kind !== 'draft' || c.result.kind !== 'draft' || c.result.draft.tool !== 'draft_message') return c;
-      const now = c.result.draft;
-      const next = withDraft(c, { ...now, day });
-      // His own words: only the day in them changes. The AI's words: made again with the new day line.
-      if (!c.message || c.message.edited) return withDraft(next, { ...now, day, body: swapDay(now.body, now.kind, now.day, day, data.today) });
-      return withMessage(next, c.message, data);
+      return withDay(c, day, data);
     });
   return (
     <div style={{ padding: '11px 0', borderBottom: `1px solid ${color.border}`, display: 'grid', gap: 6 }}>
@@ -898,6 +939,8 @@ function laterDefault(day: string, today: string): string {
 
 function ChangeView({ turnId, card, dr, data, ctl, title }: { turnId: string; card: DraftCard; dr: Exclude<Draft, MessageDraftA>; data: PlanData; ctl: CardControls; title: string }) {
   const [editing, setEditing] = useState(false);
+  // R-1201: he is in the money box of this card.
+  const [typing, setTyping] = useState(false);
   const set = (next: Draft) => updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? withDraft(c, next) : c));
   const receipt =
     dr.tool === 'renew' && dr.collectNowP > 0
@@ -918,17 +961,29 @@ function ChangeView({ turnId, card, dr, data, ctl, title }: { turnId: string; ca
           </Row>
         ))}
       </dl>
-      {editing ? <EditFields dr={dr} data={data} set={set} /> : null}
+      {editing ? <EditFields dr={dr} data={data} set={set} onTyping={setTyping} /> : null}
       <div style={{ padding: `14px ${space.lg}px ${space.lg}px`, display: 'grid', gap: 10 }}>
-        <Checks dr={dr} data={data} card={card} />
+        <Checks dr={dr} data={data} card={card} ctl={ctl} boxOpen={editing} />
         {/* R-1183: money taken here and refused by the server, before the same money is taken once more. */}
         {dr.tool === 'record_payment' || dr.tool === 'renew' ? <HeldMoneyLine memberId={dr.memberId} /> : null}
         {dr.tool === 'add_member' ? <RefusedMemberNote phone={normalizePhone(dr.form.dialCode, dr.form.phone)?.e164 ?? null} /> : null}
         <ConfirmButton turnId={turnId} card={card} dr={dr} data={data} ctl={ctl} appCount={null} />
-        <Button variant="ghost" full onClick={() => setEditing((e) => !e)}>
-          {editing ? t('Done changing') : t('Change something')}
-        </Button>
-        <CancelButton turnId={turnId} card={card} />
+        {/* R-1201: a press here does not leave the money box first. Else the line about the amount comes in above, the
+            buttons move down under the finger, and the tap is lost. */}
+        <div style={{ display: 'grid', gap: 10 }} onMouseDown={(e) => (typing ? e.preventDefault() : undefined)}>
+          <Button
+            data-testid="card-change"
+            variant="ghost"
+            full
+            onClick={() => {
+              setTyping(false);
+              setEditing((e) => !e);
+            }}
+          >
+            {editing ? t('Done changing') : t('Change something')}
+          </Button>
+          <CancelButton turnId={turnId} card={card} />
+        </div>
         {receipt ? <p style={quiet}>{receipt}</p> : null}
       </div>
     </CardFrame>
@@ -952,13 +1007,14 @@ function planWords(pl: Plan): string {
 }
 
 const day = (d: string) => (isValidDateISO(d) ? formatDayShort(d) : '—');
-const money = (p: number) => formatINR(p);
+/** R-1201: an amount that cannot be read (UNREAD_AMOUNT) shows as a dash. */
+const money = (p: number) => (p < 0 ? '—' : formatINR(p));
 
 /** The rows a change card shows: every field, money in bold (03-design §2 C). PURE (exported for tests). */
 export function changeRows(dr: Exclude<Draft, MessageDraftA>, data: PlanData): ShownRow[] {
   const member = (id: string) => data.allViews.find((v) => v.member.id === id)?.member.fullName ?? '—';
   const plan = (id: string | null) => (id ? data.snapshot.plans.find((p) => p.id === id) ?? null : null);
-  const paid = (p: number, m: PaymentMethod) => (p > 0 ? t('{amount} {method}', { amount: money(p), method: methodLabel(m).toLowerCase() }) : t('Nothing now'));
+  const paid = (p: number, m: PaymentMethod) => (p < 0 ? '—' : p > 0 ? t('{amount} {method}', { amount: money(p), method: methodLabel(m).toLowerCase() }) : t('Nothing now'));
   switch (dr.tool) {
     case 'add_member': {
       const pl = plan(dr.planId);
@@ -972,12 +1028,16 @@ export function changeRows(dr: Exclude<Draft, MessageDraftA>, data: PlanData): S
     }
     case 'renew': {
       const pl = plan(dr.planId);
+      // R-1203 (F384): money on an old plan, as the renew form says it; without the plan this same card is saving.
+      const mine = data.snapshot.memberships.filter((m) => m.memberId === dr.memberId && m.requestId !== dr.requestId);
+      const oldP = oldDueTotalP(oldDuesOf(mine, data.snapshot.payments, data.today));
       return [
         { label: 'Member', value: member(dr.memberId), strong: true },
         { label: 'Plan', value: pl ? planWords(pl) : '—' },
         ...(pl ? [{ label: 'Dates', value: `${day(dr.startsOn)} → ${day(endDateForPlan(dr.startsOn, pl))}` }] : []),
         { label: 'Price', value: money(dr.priceP + dr.joiningFeeP), strong: true, note: pl && pl.priceP !== dr.priceP ? t('(list price {amount})', { amount: money(pl.priceP) }) : undefined },
         { label: 'Paid now', value: paid(dr.collectNowP, dr.method), strong: true },
+        ...(oldP > 0 ? [{ label: 'Still due on their other plans', value: money(oldP), note: t('(not part of this payment)') }] : []), // member-words
       ];
     }
     case 'record_payment': {
@@ -995,7 +1055,7 @@ export function changeRows(dr: Exclude<Draft, MessageDraftA>, data: PlanData): S
       return [
         { label: 'Member', value: member(dr.memberId), strong: true },
         { label: 'Extra days', value: dr.days === 1 ? t('1 day') : t('{n} days', { n: dr.days }), strong: true },
-        ...(ms ? [{ label: 'New end date', value: day(addDays(ms.endsOn, dr.days)) }] : []),
+        ...(ms ? [{ label: 'New end date', value: day(addDays(dr.seenEndsOn ?? ms.endsOn, dr.days)) }] : []),
         { label: 'Why', value: dr.reason || '—' },
       ];
     }
@@ -1019,20 +1079,37 @@ export function changeRows(dr: Exclude<Draft, MessageDraftA>, data: PlanData): S
   }
 }
 
-const rupees = (p: number) => (p > 0 ? String(paiseToRupees(p)) : '');
-const toPaise = (v: string) => rupeesToPaise(Math.max(0, Number(v.replace(/[^\d.]/g, '')) || 0));
+/** What a money box holds, in paise: 0 when empty, UNREAD_AMOUNT when the text cannot be read. */
+const boxAmount = (text: string): number => (text.trim() ? (readTypedRupees(text) ?? UNREAD_AMOUNT) : 0);
 
-function EditFields({ dr, data, set }: { dr: Exclude<Draft, MessageDraftA>; data: PlanData; set: (d: Draft) => void }) {
+/**
+ * R-1201 (D5): the money box of a change card. It shows the text as typed ("1499.", "Rs. 1500") while that text is the
+ * amount of the draft, else the amount itself. The text lives on the draft, so it is still there after "Done changing".
+ */
+function RupeeBox({ label, dr, valueP, onChange, onTyping }: { label: string; dr: { amountText?: string }; valueP: number; onChange: (valueP: number, amountText: string) => void; onTyping: (typing: boolean) => void }) {
+  const typed = dr.amountText;
+  const [inBox, setInBox] = useState(false);
+  const unread = !inBox && valueP === UNREAD_AMOUNT;
+  const goIn = (on: boolean) => {
+    setInBox(on);
+    onTyping(on);
+  };
+  const value = typed !== undefined && boxAmount(typed) === valueP ? typed : valueP > 0 ? String(paiseToRupees(valueP)) : '';
+  return (
+    <div onFocus={() => goIn(true)} onBlur={() => goIn(false)}>
+      <TextField label={label} prefix="₹" inputMode="decimal" value={value} onChange={(v) => onChange(boxAmount(v), v)} error={unread ? t(UNREAD_AMOUNT_WORDS) : null} />
+    </div>
+  );
+}
+
+function EditFields({ dr, data, set, onTyping }: { dr: Exclude<Draft, MessageDraftA>; data: PlanData; set: (d: Draft) => void; onTyping: (typing: boolean) => void }) {
   const methods = methodOptions();
   const plans = data.snapshot.plans.filter((p) => p.active).map((p) => ({ value: p.id, label: `${p.name} · ${formatINR(p.priceP)}` }));
   const box = (children: ReactNode) => <div style={{ padding: `0 ${space.lg}px`, display: 'grid' }}>{children}</div>;
   switch (dr.tool) {
     case 'add_member':
     case 'renew': {
-      const pickPlan = (id: string) => {
-        const p = data.snapshot.plans.find((x) => x.id === id) ?? null;
-        set({ ...dr, planId: p ? p.id : null, priceP: p ? p.priceP : 0 });
-      };
+      const pickPlan = (id: string) => set(pickedPlan(dr, id, data));
       return box(
         <>
           {dr.tool === 'add_member' ? (
@@ -1048,7 +1125,7 @@ function EditFields({ dr, data, set }: { dr: Exclude<Draft, MessageDraftA>; data
             options={[...(dr.tool === 'add_member' ? [{ value: '', label: t('No plan yet') }] : []), ...plans]}
           />
           <DayField label={t('Starts on')} value={dr.startsOn} onChange={(v) => set({ ...dr, startsOn: v })} hint={dayInWords(dr.startsOn) ?? undefined} />
-          <TextField label={t('Paid now')} prefix="₹" inputMode="numeric" value={rupees(dr.collectNowP)} onChange={(v) => set({ ...dr, collectNowP: toPaise(v) })} />
+          <RupeeBox label={t('Paid now')} dr={dr} valueP={dr.collectNowP} onChange={(collectNowP, amountText) => set({ ...dr, collectNowP, amountText })} onTyping={onTyping} />
           <SelectField label={t('Paid by')} value={dr.method} onChange={(v) => set({ ...dr, method: v as PaymentMethod })} options={methods} />
         </>,
       );
@@ -1056,7 +1133,7 @@ function EditFields({ dr, data, set }: { dr: Exclude<Draft, MessageDraftA>; data
     case 'record_payment':
       return box(
         <>
-          <TextField label={t('Amount')} prefix="₹" inputMode="numeric" value={rupees(dr.amountP)} onChange={(v) => set({ ...dr, amountP: toPaise(v) })} />
+          <RupeeBox label={t('Amount')} dr={dr} valueP={dr.amountP} onChange={(amountP, amountText) => set({ ...dr, amountP, amountText })} onTyping={onTyping} />
           <SelectField label={t('Paid by')} value={dr.method} onChange={(v) => set({ ...dr, method: v as PaymentMethod })} options={methods} />
           <TextField label={t('Note')} value={dr.note} onChange={(v) => set({ ...dr, note: v })} />
         </>,
@@ -1080,7 +1157,7 @@ function EditFields({ dr, data, set }: { dr: Exclude<Draft, MessageDraftA>; data
     case 'add_expense':
       return box(
         <>
-          <TextField label={t('Amount')} prefix="₹" inputMode="numeric" value={rupees(dr.amountP)} onChange={(v) => set({ ...dr, amountP: toPaise(v) })} />
+          <RupeeBox label={t('Amount')} dr={dr} valueP={dr.amountP} onChange={(amountP, amountText) => set({ ...dr, amountP, amountText })} onTyping={onTyping} />
           <SelectField
             label={t('For')}
             value={dr.category}

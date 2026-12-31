@@ -1,0 +1,79 @@
+{
+  "id": "R-1380",
+  "title": "Challenges can count visits",
+  "lane": "full",
+  "family": "A database step that waited and got old (0091)",
+  "findings": [],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel deploy and database step 0223 need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/challenges-ready-uat.spec.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/challenges.ts",
+    "apps/dashboard/src/crm/logic/readyChallenges.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/test/crm/challenges.test.ts",
+    "apps/dashboard/test/crm/readyChallenges.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1380.json",
+    "supabase/migrations/0091_challenge_checkins.sql",
+    "supabase/migrations/0223_visit_challenges.sql",
+    "supabase/tests/0091_challenge_checkins.sql",
+    "supabase/tests/0223_visit_challenges.sql"
+  ],
+  "screens": [
+    "Challenges: ready-made cards",
+    "Challenges: new challenge, Visits"
+  ],
+  "neighbour_screens": [
+    "Challenges: winners"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/visits-count-in-challenges/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/visits-count-in-challenges/design.md; no new screen: the cards of R-561 wake up, three lines of text change"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/visits-count-in-challenges/review.md: 10 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0223 and 0091; challenges.test.ts \"however the member checked in\""
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the plan, the database step and the code on 27 Dec 2026 (review.md, 10 points, all answered), and a second fresh reader of the finished code: no find. The 9 pictures *-challenges-ready-* read on 27 Dec 2026 with the rules of the skills impeccable and ui-ux-pro-max, and a fresh designer (screen-critic) read them again.",
+      "feel_findings": [
+        {
+          "screen": "Challenges: new challenge, Visits",
+          "what": "The three choices of what is measured have no label above them",
+          "status": "not_a_problem",
+          "why": "they stand right below the name of the challenge as before this change, and each choice says what it counts"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/visits-count-in-challenges/verify.md: challenges-ready-uat.spec.mjs, and the database tests of 0223 and 0091. Not live yet."
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "gym panel version 6ba77938 from a824396b4, live 28 Dec 2026, 19:30 IST, and database 0223 live 19:20, read back right. His yes: \"Yes to all three\" (28 Dec 2026, 08:29:39 IST, main chat, questions 42, 52 and 43). Live look on the test gym Crispy Curves, 28 Dec 2026, 19:43 to 19:45 IST: \"Check-in habit\" and \"Regular month\" are in the list, both off."
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

@@ -22,6 +22,7 @@ import {
 } from './logic';
 
 import { sentFromRow, sentFromRows, type MessageDraft, type SentMessage } from './messages';
+import { marksFromAnswer, type MarkKind, type MessageMark } from '../logic/messageMarks';
 import { isNoSuchFunction } from '../logic/workoutOffer';
 import { reminderPayload, remindersFromAnswer, type ReminderSettings, type RemindersAnswer } from '../logic/autoReminders';
 import {
@@ -315,6 +316,13 @@ export async function giveReward(key: string, offerId: string, rosterId: string)
   return r;
 }
 
+/**
+ * R-1369 (0222): the desk gave this reward by hand already: mark it, and add no day. `days` null takes such a mark back.
+ */
+export async function markRewardByHand(key: string, offerId: string, rosterId: string, days: number | null): Promise<void> {
+  await call<unknown>('staff_reward_by_hand', { p_key: key, p_offer: offerId, p_roster: rosterId, p_days: days, p_undo: days === null });
+}
+
 /** The owner takes a reward back (while the plan still ends where the reward put it). */
 export async function undoReward(key: string, offerId: string, rosterId: string): Promise<{ endsOn: string }> {
   const r = undoFromAnswer(await call<unknown>('owner_undo_reward', { p_key: key, p_offer: offerId, p_roster: rosterId }));
@@ -332,6 +340,22 @@ export async function getAutoReminders(key: string): Promise<RemindersAnswer> {
 /** Save every switch and its days. Owner only (the desk gets OWNER_ONLY). */
 export async function saveAutoReminders(key: string, settings: ReminderSettings): Promise<RemindersAnswer> {
   return remindersFromAnswer(await call<unknown>('owner_save_auto_reminders', { p_key: key, p_settings: reminderPayload(settings) }));
+}
+
+// ---------------------------------------------------------------- who opened WhatsApp (0196, R-1199)
+
+/** The newest "opened WhatsApp" line of each member, 3 days back. Throws PGRST202 on a server without 0196. */
+export async function listMessageMarks(key: string): Promise<MessageMark[]> {
+  return marksFromAnswer(await call<unknown>('desk_message_marks', { p_key: key }));
+}
+
+/**
+ * Write one line down; the same `once` twice writes it once. False: the server does not keep it (the member is not on
+ * its list yet, or 3,000 lines in 24 hours).
+ */
+export async function markMessage(key: string, m: { memberId: string; kind: MarkKind; once: string; agoS: number }): Promise<boolean> {
+  const r = await call<Row | null>('desk_mark_message', { p_key: key, p_member: m.memberId, p_kind: m.kind, p_once: m.once, p_ago_s: m.agoS });
+  return r?.ok !== false;
 }
 
 /** The Sent list, newest first, with how many members have seen each. */
@@ -376,4 +400,15 @@ export async function photoTicket(key: string): Promise<string> {
 export async function setProductPhoto(key: string, productId: string, url: string | null): Promise<Product> {
   const r = await call<Row>('owner_set_product_photo', { p_key: key, p_product: productId, p_url: url });
   return productFromRow(r);
+}
+
+/**
+ * R-1367 (0220): the ids of the people on the gym's list whom the server knows: they use the MettleUp app, were measured, have
+ * a door number, a trainer and so on. "Undo this import" keeps them. Owner only. Never an empty list by mistake: an answer
+ * that cannot be read is an error, and a server without 0220 answers PGRST202.
+ */
+export async function peopleInUse(key: string): Promise<ReadonlySet<string>> {
+  const r = await call<{ ids?: unknown } | null>('owner_people_in_use', { p_key: key });
+  if (!Array.isArray(r?.ids)) throw new Error('UNKNOWN');
+  return new Set(r.ids.filter((id): id is string => typeof id === 'string'));
 }

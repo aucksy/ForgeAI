@@ -25,9 +25,10 @@ import {
   Skeleton,
   askConfirm,
 } from '@/components/ui';
+import { useTypingRoom } from '@/components/ui/useTypingRoom';
 import { Badge } from '@/components/LookBadge';
 import { InlineError } from '@/components/ui/InlineError';
-import { START_FAILED, runGuarded } from '@/lib/guardedAction';
+import { START_FAILED, holdAtLeast, runGuarded } from '@/lib/guardedAction';
 import { goBack } from '@/lib/goBack';
 import { tap } from '@/lib/haptics';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
@@ -56,6 +57,7 @@ import {
 } from '@/tracker/db/routineRepo';
 import { getTrackerExercisesByIds } from '@/tracker/db/exerciseInfo';
 import { getExerciseRestSecs } from '@/tracker/db/exercisePrefs';
+import { bodyPartLabel } from '@/tracker/lib/bodyPartLabel';
 import { hasReps, type LogType } from '@/tracker/engine/logTypes';
 import { routineUsualRest } from '@/tracker/lib/restButton';
 import {
@@ -98,14 +100,17 @@ import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/en
 import { REP_RANGE_CHOICES } from '@/tracker/services/targetChoices';
 import { tell } from '@/lib/tell';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
-const cap = (s: string): string => (s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1));
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
 /** "Try again" is grey for at least this long: a retry that fails at once would look like a dead button. */
 const RETRY_SHOWN_MS = 400;
 
 export default function RoutineEditorScreen() {
+  const scrollRef = useRef<ScrollView>(null);
+  const typing = useTypingRoom(scrollRef);
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = typeof params.id === 'string' ? params.id : params.id?.[0];
@@ -130,6 +135,9 @@ export default function RoutineEditorScreen() {
   const [logTypes, setLogTypes] = useState<Map<string, LogType>>(new Map());
   /** Phase 4: each exercise's library key (null for the member's own) — only library ones swap. */
   const [catalogKeys, setCatalogKeys] = useState<Map<string, string | null>>(new Map());
+  // The same body-part name as in the workout (a treadmill is "Cardio", not "Quads"). Null = not read yet: the tag
+  // keeps its place and stays empty, so its word never changes under the eye.
+  const [bodyParts, setBodyParts] = useState<Map<string, string> | null>(null);
   const [folderName, setFolderName] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [moveTo, setMoveTo] = useState<Folder[] | null>(null);
@@ -217,8 +225,12 @@ export default function RoutineEditorScreen() {
                 if (!alive) return;
                 setLogTypes(new Map([...infos].map(([k, v]) => [k, v.logType])));
                 setCatalogKeys(new Map([...infos].map(([k, v]) => [k, v.catalogKey])));
+                setBodyParts(new Map([...infos].map(([k, v]) => [k, bodyPartLabel(v.muscles.primary[0], v.muscleGroup)])));
               })
-              .catch(() => undefined);
+              // quiet: the page works without these; the tag then shows the plain body part of the routine.
+              .catch(() => {
+                if (alive) setBodyParts((had) => had ?? new Map());
+              });
             const restIds = r.exercises.map((pe) => pe.exerciseId);
             void getExerciseRestSecs(restIds)
               .then((rests) => {
@@ -543,21 +555,33 @@ export default function RoutineEditorScreen() {
       .catch(() => void tell('Could not load folders', 'Please try again.'));
   };
 
+  const copying = useRef(false);
   const onDuplicateTo = (folderId: string | null): void => {
-    setDupTo(null);
-    commitNotes(); // R-1133: a typed note too. The copy is made after these saves (one write queue).
-    commitName();
-    setTimeout(() => {
-      // C3-24: "My routines" (null when he has none yet) is that folder, made now — never the
-      // routine's own folder.
-      void duplicateRoutineTo(id, folderId)
-        .then((newId) => router.replace(`/routines/${newId}`))
-        .catch((e: unknown) => {
-          // R-721: Basic keeps up to 4 routines of the member's own (a copy into a gym folder never counts).
-          if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
-          void tell('Duplicate failed', 'Could not duplicate this routine. Please try again.');
-        });
-    }, 260);
+    // R-1141: held from the tap, so two quick taps on a folder make one copy.
+    void runGuarded(
+      copying,
+      () =>
+        holdAtLeast(
+          700,
+          (async () => {
+            setDupTo(null);
+            commitNotes(); // R-1133: a typed note too. The copy is made after these saves (one write queue).
+            commitName();
+            await new Promise<void>((done) => setTimeout(done, 260)); // the folder list slides away first
+            try {
+              // C3-24: "My routines" (null when he has none yet) is that folder, made now — never the
+              // routine's own folder.
+              const newId = await duplicateRoutineTo(id, folderId);
+              router.replace(`/routines/${newId}`);
+            } catch (e) {
+              // R-721: Basic keeps up to 4 routines of the member's own (a copy into a gym folder never counts).
+              if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
+              void tell('Duplicate failed', 'Could not duplicate this routine. Please try again.');
+            }
+          })(),
+        ),
+      () => undefined,
+    );
   };
 
   // Two RN Modals swapping in the same frame can drop the second on Android.
@@ -709,6 +733,14 @@ export default function RoutineEditorScreen() {
         <EmptyState icon="dumbbell" title="Routine not found" body="This routine may have been deleted." />
       ) : (
         <ScrollView
+          ref={scrollRef}
+          // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
+          {...typing}
+          onScroll={(e) => {
+            typing.onScroll?.(e);
+            pageFill.onScroll(e);
+          }}
+          scrollEventThrottle={pageFill.scrollEventThrottle}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ gap: space.lg, paddingBottom: space.xxl }}
@@ -786,8 +818,11 @@ export default function RoutineEditorScreen() {
                       >
                         {pe.exercise.name}
                       </Text>
-                      <View style={{ marginTop: 4, flexDirection: 'row' }}>
-                        <Badge label={cap(pe.exercise.muscleGroup)} tone="neutral" />
+                      <View style={{ marginTop: 4, flexDirection: 'row', opacity: bodyParts ? 1 : 0 }}>
+                        <Badge
+                          label={bodyParts?.get(pe.exerciseId) ?? bodyPartLabel(null, pe.exercise.muscleGroup)}
+                          tone="neutral"
+                        />
                       </View>
                     </View>
                     <MoveBtn

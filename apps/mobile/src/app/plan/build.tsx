@@ -9,7 +9,7 @@
  * out, losing them). The finished plan can be kept without following it ("Save") or followed
  * ("Save and follow").
  */
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, Text, View } from 'react-native';
 
@@ -18,6 +18,7 @@ import { Badge } from '@/components/LookBadge';
 import { ChipGroup, type ChipOption } from '@/components/settings/ChipGroup';
 import { ToggleRow } from '@/components/settings/SettingRow';
 import { getProfile } from '@/db/repos/userRepo';
+import { reportCaught } from '@/lib/reportCaught';
 import { trimNum } from '@/lib/format';
 import { countWord } from '@/lib/words';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -33,10 +34,12 @@ import { PLAN_EQUIPMENT, PLAN_EQUIPMENT_LABEL, SORE_AREA_INFO, SORE_AREA_LABEL, 
 import { setsAndReps } from '@/tracker/plans/programs';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { dayTypeLabel } from '@/tracker/services/finishSummary';
+import { keepAskedAnswers } from '@/tracker/services/makeMyPlan';
 import { saveBuiltPlan } from '@/tracker/services/plansService';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { BUILDER_STEPS, usePlanBuilder } from '@/tracker/store/planBuilderStore';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
+import { useSavedPlan } from '@/tracker/store/savedPlanStore';
 import { tell } from '@/lib/tell';
 import { roomForRoutines, showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { BubbleRoom } from '@/components/BubbleRoom';
@@ -75,12 +78,15 @@ function Label({ children }: { children: string }) {
 export default function BuildPlanScreen() {
   const router = useRouter();
   const s = usePlanBuilder();
+  // F649 (R-1406): from "Change my answers" of "Make my plan": its answers stay; `asked` = it asked goal and experience.
+  const { answers, asked } = useLocalSearchParams<{ answers?: string; asked?: string }>();
   const [swapping, setSwapping] = useState<{ r: number; x: number; name: string; options: Alternative[] } | null>(null);
   const [weeklyOpen, setWeeklyOpen] = useState(false);
   const saving = useRef(false);
 
   // Start from the member's own goal and level (the profile has both).
   useEffect(() => {
+    if (answers === 'kept') return undefined;
     let alive = true;
     void getProfile()
       .then((p) => alive && usePlanBuilder.getState().start({ goal: p.goal, level: p.experience }))
@@ -88,7 +94,7 @@ export default function BuildPlanScreen() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [answers]);
 
   // RP-17: the phone's back goes one step back (from the plan: to the answers), never out of
   // the builder with the answers lost; on the first step it leaves as usual.
@@ -111,7 +117,10 @@ export default function BuildPlanScreen() {
     try {
       // R-721: Basic keeps up to 4 routines of the member's own; ask before saving, nothing is written on "Not now".
       if (!(await roomForRoutines(plan.routines.length, openPlan, { file: plan.routines.length, what: 'plan' }))) return;
+      if (asked === '1') await keepAskedAnswers({ goal: input.goal, level: input.level }).catch((e: unknown) => reportCaught('make-plan/profile', e));
       const folderId = await saveBuiltPlan(plan, input, { follow, easyWeeks: s.easyWeeks });
+      // F649: the Workout tab shows no old plan card while it reads this plan.
+      useSavedPlan.getState().saved(folderId, follow);
       usePlanBuilder.getState().clearPlan();
       // R4: back to the Workout tab, where folders live now, with this folder open.
       forgetWorkoutFolders();

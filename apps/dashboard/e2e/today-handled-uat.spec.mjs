@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone, expectNothingPastScreen, installAlertsList, installTalk, openApp, pickInTopBar, startOnlineGym, themeByEvents, wait } from './support.mjs';
+import { expectFitsPhone, expectNothingPastScreen, installAlertsList, installTalk, openApp, pickInTopBar, see, startOnlineGym, themeByEvents, wait, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -62,6 +62,7 @@ test('R-593 Today: a message he replied to or marked done leaves Today and the b
     { id: 'aj1', kind: 'member_joined', line: 'Vikram joined your gym in the MettleUp app. See them in Members using the app.', route: '/members/app', urgent: false, at: t - 2 * MIN },
   );
   await page.reload();
+  await openTodayRow(page, 'latest');
   await expect(lines).toHaveCount(4, { timeout: 15_000 });
   await expect(card).toContainText('Arjun sent your gym a question.');
   await expect(card).toContainText('Vikram joined your gym');
@@ -95,14 +96,14 @@ test('R-593 Today: a message he replied to or marked done leaves Today and the b
   await expect(main).toContainText('1 member message to reply to');
   await shot(page, '2-one-left');
 
-  // 4. The complaint marked done: nothing is left, so the card is gone (no empty card), and the bell has no number.
+  // 4. The complaint marked done: nothing is left. The row that he opened says so, and the bell has no number.
   await go(page, '/member-messages');
   await expect(msgs).toHaveCount(3, { timeout: 15_000 });
   await msgs.filter({ hasText: 'shower' }).getByRole('button', { name: 'Mark as done' }).click();
   await expect(main.getByRole('region', { name: 'Done' })).toContainText('shower');
   await go(page, '/');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-  await expect(main.getByRole('heading', { name: 'Latest from your members' })).toHaveCount(0, { timeout: 10_000 });
+  await see(main.getByText('Nothing new in the last 24 hours.', { exact: true }), { timeout: 10_000 });
   await expect(card).toHaveCount(0);
   await expect(bell).toHaveAccessibleName('Notifications');
   await expect(main).not.toContainText('member message to reply to');
@@ -127,7 +128,8 @@ test('R-593 Today: a message he replied to or marked done leaves Today and the b
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   await alertsRead;
   await wait(page, 3_000);
-  await expect(main.getByRole('heading', { name: 'Latest from your members' })).toHaveCount(0);
+  await see(main.getByText('Nothing new in the last 24 hours.', { exact: true }));
+  await expect(card).toHaveCount(0);
   await expect(bell).toHaveAccessibleName('Notifications');
 
   // 6. Ravi writes again in the done conversation: it needs him again, so it is back on Today and in the number.

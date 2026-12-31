@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../../lang/lang';
 import { PHONE_HINT, PHONE_TITLE } from '../../logic/getStarted';
 import { useCrm } from '../../store';
-import { gymPhonePatch } from '../../logic/deskPhone';
+import { gymPhonePatch, gymPhoneSaved, gymPhoneTried } from '../../logic/deskPhone';
 import { GymPhoneFields, useGymPhoneDraft } from '../GymPhoneFields';
 import { Button, Card, ErrorBanner, PageHeader, Toast, space } from '../kit';
 
@@ -37,9 +37,10 @@ export function GymPhoneStepScreen() {
     setSaving(true);
     setError(null);
     setSaved(false);
+    setDraft((cur) => gymPhoneTried(cur, draft));
     try {
       await updateGym(gymPhonePatch(draft));
-      setDraft({ ...draft, touched: false });
+      setDraft((cur) => gymPhoneSaved(cur, draft));
       setSaved(true);
     } catch (e) {
       console.warn('[ForgeErr] gym phone step: saving', e);

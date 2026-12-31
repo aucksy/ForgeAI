@@ -123,4 +123,13 @@ describe('the WhatsApp words', () => {
     expect(msg).toContain('Iron Temple Fitness member card (No. 4821 0937)');
     expect(msg).not.toMatch(/\d{10}/);
   });
+
+  // R-1266: the gym picked Hindi for its messages, and the card's message still came in English.
+  it('is in the language of the gym\'s member messages', () => {
+    const f = { gymName: 'Iron Temple Fitness', name: 'Riya Sharma', number: '4821 0937' };
+    const hi = 'नमस्ते Riya जी,\nयह Iron Temple Fitness का आपका मेंबर कार्ड है (नंबर 4821 0937)। कृपया इसे डेस्क पर दिखाएँ।';
+    expect(cardMessage(f, 'hi')).toBe(hi);
+    expect(cardMessage(f, 'both')).toBe(`${cardMessage(f)}\n\n${hi}`);
+    expect(cardMessage({ ...f, name: ' ' }, 'hi')).toMatch(/^नमस्ते जी,/);
+  });
 });

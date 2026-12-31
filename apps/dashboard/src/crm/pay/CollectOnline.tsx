@@ -2,8 +2,8 @@
  * F79 online payments (R-328): "Pay online" inside the desk's money sheets (Collect payment, Sell /
  * Renew) and a shop order's pay sheet.
  *
- *  1. UPI QR (works today, no server needed): the gym's own UPI ID with the amount and the receipt
- *     number in the note. The member scans it with any UPI app; the desk sees the money in its UPI app
+ *  1. UPI QR (works today, no server needed): the gym's own UPI ID with the amount, the member's first
+ *     name and the plan in the note. The member scans it with any UPI app; the desk sees the money in its UPI app
  *     or sound box and taps the sheet's own "Save payment" (the sheet switches "Paid by" to UPI).
  *     Owner research: scanning works for every UPI ID; tapping a upi:// link with an amount is often
  *     refused for a personal UPI ID. So: QR first, the UPI ID to copy as the fallback.
@@ -34,24 +34,29 @@ import { CLAIM_MS, sweepSoon } from './paidOnlineJob';
 import { PayRefused, checkRequest, claimReceipt, makeRequest, markRecorded, tenDigits, type PayRequest } from './payApi';
 import { SendToApp, type SentReach } from './SendToApp';
 import { payCaption, requestLine } from './payWords';
-import { activeProvider, useDeskPay } from './useDeskPay';
+import { addShopPaid, shopPaidOf } from './shopPaid';
+import { activeProvider, forgetFeeAsk, useDeskPay } from './useDeskPay';
 
 const POLL_MS = 4000;
 
 export interface CollectOnlineProps {
   amountP: Paise | null;
+  /** shop: what the whole order costs (`amountP` is the rest when a part is paid online). */
+  totalP?: Paise;
   kind: 'fee' | 'shop';
   /** fee: the gym's member id; shop: unused. */
   memberId?: string;
   /** fee: the membership id; shop: the order id. Null = not ready yet (a sale not saved). */
   payRef: string | null;
   label: string;
-  /** What the payer's UPI app shows: "Receipt 2026-27-0042" or "Order 12". */
+  /** What the payer's UPI app shows: "Rahul, Gold" or "Order 12". */
   note: string;
   memberName?: string;
   phone?: string | null;
   /** The QR is on screen, or a UPI request went to their app: the sheet switches "Paid by" to UPI. */
   onUpiShown?: () => void;
+  /** R-1314: the amount went out (a payment link, or a request in the member's app), so closing the form loses nothing. */
+  onAsked?: () => void;
   /** R-978 redesign: Paid by UPI in the step form shows the QR at once (no "Show UPI QR" tap). */
   autoUpi?: boolean;
   /** Paid online: save the receipt (method, amount, reference) and return its number. */
@@ -121,13 +126,16 @@ export function CollectOnline(p: CollectOnlineProps) {
       checkRequest(key, req.id).then(
         (fresh) => {
           setReq(fresh);
+          // R-1381: the order's card says "Paid online" at once.
+          const paid = p.kind === 'shop' && p.payRef ? shopPaidOf(p.payRef, fresh) : null;
+          if (paid) addShopPaid(key, [paid]);
           if (fresh.status === 'paid' && !fresh.recorded) void record(fresh);
         },
         (e) => console.warn('[pay] check failed; trying again', e instanceof Error ? e.message : e),
       );
     }, POLL_MS);
     return () => window.clearInterval(id);
-  }, [key, req, record]);
+  }, [key, req, record, p.kind, p.payRef]);
 
   if (!amountOk) return null;
   // R-1186: no box when it holds nothing for this person. Only the owner can add the UPI ID, so only the owner reads it.
@@ -152,6 +160,7 @@ export function CollectOnline(p: CollectOnlineProps) {
         memberId: p.memberId,
         ref: p.payRef,
         amountP: amount,
+        ...(p.totalP ? { totalP: p.totalP } : {}),
         label: p.label,
         note: p.note,
         upiId: upiId,
@@ -160,7 +169,15 @@ export function CollectOnline(p: CollectOnlineProps) {
         phone: tenDigits(p.phone),
         online,
       });
+      // R-1199: an old note ("close the request of this plan") must not close this new request.
+      forgetFeeAsk(gym.gymId, p.kind, p.payRef);
+      if (made.shopPaid) {
+        // R-1381: this order has online money that this desk did not know. The card says it, and asks only for what is left.
+        addShopPaid(key, made.shopPaid);
+        return;
+      }
       setReq(made.request);
+      if (!online || made.request.url) p.onAsked?.();
       if (online) {
         setShown('link');
         if (!made.request.url) {
@@ -300,7 +317,7 @@ export function CollectOnline(p: CollectOnlineProps) {
               </Button>
             </div>
           )}
-          {req.status === 'expired' && (
+          {(req.status === 'expired' || req.status === 'cancelled') && (
             <Button variant="ghost" disabled={busy} onClick={() => makeLink(true)}>
               {t('Make a payment link')}
             </Button>

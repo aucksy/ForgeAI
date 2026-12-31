@@ -15,6 +15,7 @@
 #
 # Usage: watch_dim_uat.sh <apk> <out-dir>
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/watch_ask.sh"
 
 APK="$1"
 OUT="$2"
@@ -40,7 +41,7 @@ count() { # pattern: how many diary lines match
   echo "${n:-0}"
 }
 front() {
-  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | head -1 | tr -d '\r'
+  grep -m1 -E "mCurrentFocus" <<< "$(ask 'mCurrentFocus' window)"
 }
 dark() { # 1 if the picture is (nearly) all black
   python3 - "$1" <<'PY' 2>/dev/null || echo 0
@@ -159,7 +160,7 @@ workout_state() { # rest-ends-ms (0 = none)
     echo "    <string name=\"last\">60 kg × 8</string>"
     echo "    <string name=\"goal\">60 kg × 8</string>"
     echo "    <string name=\"accent\"></string>"
-    echo "    <string name=\"next\">Set 3 of 4 · Bench Press</string>"
+    echo "    <string name=\"next\">Bench Press, set 3</string>"
     echo "    <boolean name=\"ringThroughDnd\" value=\"false\" />"
     echo "    <string name=\"restDone\"></string>"
     echo "    <boolean name=\"phoneAppSeen\" value=\"true\" />"

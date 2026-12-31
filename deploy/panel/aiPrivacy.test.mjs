@@ -17,7 +17,7 @@ import { test } from 'node:test';
 
 import { guardAiRequest, hideForAi, personalDetailsIn, putBack } from '../../packages/theme/src/aiPrivacy.ts';
 import { checkRequest, privateCells, runChain } from './aiMatch.js';
-import { MAX_FIELD, TRIAL_CAP_USD, TRIAL_GYM_SHARE, capFields, handleAssist, readActions } from './assist.js';
+import { MAX_FIELD, TRIAL_CAP_USD, TRIAL_GYM_SHARE, capFields, deleteOldOwnerRows, handleAssist, readActions, trialOwnerRow, trialRow } from './assist.js';
 import { answerFor } from './help.js';
 import { clearEnglishMemo, rewrite } from '../hq/english.js';
 import { sqliteD1 } from './sqliteD1.mjs';
@@ -79,6 +79,70 @@ test('P1 (R-861 G5 A1): a mobile, an Aadhaar or a card next to a short number or
   for (const s of ['fees 700 1000 1500 2000', 'from 6-08-2026 9-11-2026', 'plans 1500 2000 3000 12 months']) {
     assert.equal(hideForAi(s).text, s, s);
   }
+});
+
+test('P1 (R-1255): ID numbers and mobiles with long dashes, wide gaps, slashes or commas are hidden, and come back', () => {
+  for (const gone of [
+    'ABCPE 1234 F', 'ABCPE 1200 F', 'ABCPE-1234-F', 'ABCPE–1234–F', 'ABCPE / 1234 / F', 'ABCPE१२३४F',
+    '2345–6789–0124', '2345 — 6789 — 0124', '2345 - 6789 - 0124', '2345  6789  0124', '2345/6789/0124', '2345,6789,0124',
+    '2345_6789_0124', '2345\t6789\t0124', '२३४५–६७८९–०१२४', '2345\u200b6789\u200b0124', '2345–6789 0124', '2345 6789–0124',
+    '4111–1111–1111–1111', '4111 - 1111 - 1111 - 1111', '4111–1111–1111–1112',
+    '98765–43210', '98765 - 43210', '98765 — 43210', '98765  43210', '98765\t43210', '98765/43210', '098765–43210',
+    '+91 98765–43210', '987–654–3210', '९८७६५–४३२१०',
+  ]) {
+    for (const s of [`Note: ${gone}`, `${gone}, 3 months`, `Riya (${gone}) paid 4500`]) {
+      const h = hideForAi(s);
+      assert.ok(!h.text.includes(gone), `${s} -> ${h.text}`);
+      assert.equal(Object.keys(h.map).length, 1, `${s} -> ${h.text}`);
+      assert.equal(/[0-9]{3}/.test(h.text.replace('4500', '')), false, `${s} -> ${h.text}`);
+      assert.equal(putBack(h.text, h.map), s);
+    }
+  }
+});
+
+test('P1 (R-1255): two numbers side by side are both hidden, each one whole', () => {
+  for (const [a, b] of [['98765 63210', '98111 72233'], ['2345–6789–0124', '2345-6789-0124'], ['98765–63210', '98111–72233'], ['2345 6789 0124', '98765 63210']]) {
+    for (const between of ['\n', '\n\n', '\r\n\r\n', '  ', ' - ', ' – ', ', ', ' / ', '\t']) {
+      const s = `${a}${between}${b}`;
+      const h = hideForAi(s);
+      assert.match(h.text, /^\[(?:PHONE|ID)_1\]\s*[-–,/]?\s*\[(?:PHONE|ID)_[12]\]$/, `${JSON.stringify(s)} -> ${h.text}`);
+      assert.equal(putBack(h.text, h.map), s);
+    }
+  }
+});
+
+test('P1 (R-1255): a year or a fee beside such a number does not save it', () => {
+  assert.equal(hideForAi('2345–6789–0124 2026').text, '[ID_1] 2026');
+  assert.equal(hideForAi('2345–6789–0124 4500 paid').text, '[ID_1] 4500 paid');
+  assert.equal(hideForAi('98765–43210 500 cash').text, '[PHONE_1] 500 cash');
+  assert.equal(hideForAi('98765–43210-3 months').text, '[PHONE_1]-3 months');
+  assert.equal(hideForAi('98765 63210 - 75250 paid').text, '[PHONE_1] - 75250 paid');
+  assert.equal(hideForAi('987 654 3210, 4999, 2499').text, '[PHONE_1], 4999, 2499');
+});
+
+test('P1 (R-1255): fees, years, prices and names that look like it stay as written', () => {
+  for (const s of [
+    'BATCH 2024 B', 'DEEPA/1500/M', 'DEEPA 1250 F', 'Deepa 1250 F', 'DEEPA 1499 a month', 'STEPS 8000 A DAY', 'steps 7550 a day',
+    'HAPPY 1500 a month', 'Happy 1999 a year', 'KEEPS 7550 A DAY',
+    'fees 2500 - 3000 - 3500', '2500, 3000, 3500', '4500,1500,3000', 'receipt 2025/2026/0124', '2024–2025–2026', '2021–2022–2023–2024',
+    '2499, 4999, 8999', '2499/4999/8999', '2999/5499/7999', '2499\n4999\n8999', 'member ids 3012, 3013, 3014',
+    'income 65000 – 75000', '65000 - 75000', '65230\n\n72450', 'from 15–08–2026 to 15–11–2026', '6–8 pm, 10–12 reps', '1500–2500',
+    '₹10,000–15,000',
+  ]) {
+    assert.equal(hideForAi(s).text, s, s);
+  }
+});
+
+test('P1 (R-1255): a very long text without a space, or a long list of numbers, takes no long time', () => {
+  const t0 = performance.now();
+  hideForAi('a'.repeat(60000));
+  hideForAi('1 - '.repeat(15000));
+  hideForAi(Array.from({ length: 5000 }, (_, i) => 100 + (i % 900)).join(' '));
+  hideForAi('ABCPE  '.repeat(8000));
+  hideForAi('1 1 '.repeat(5000));
+  hideForAi('15-08-2026 '.repeat(3000));
+  hideForAi(Array.from({ length: 5000 }, (_, i) => String(9000000001 + i)).join('\n'));
+  assert.ok(performance.now() - t0 < 2000, `${Math.round(performance.now() - t0)} ms`);
 });
 
 test('P1: numbering goes on after the browser, the same number gets one placeholder, an unknown one stays', () => {
@@ -156,11 +220,11 @@ const NOW = new Date('2026-11-12T06:00:00Z');
 const OWNER = 'owner-key-1234567890abcd';
 
 /** A fake network: the gym server says OWNER is an owner of `gym`, `paid` or not; Claude answers with `claude`. */
-function net({ paid = true, gym = 'gym-a', claude } = {}) {
+function net({ paid = true, gym = 'gym-a', phone, claude } = {}) {
   const sent = [];
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
-    if (u.includes('/rest/v1/rpc/staff_me')) return Response.json({ gymId: gym, person: { role: 'owner' }, hasPeople: true });
+    if (u.includes('/rest/v1/rpc/staff_me')) return Response.json({ gymId: gym, person: { role: 'owner', ...(phone ? { staffId: `s-${gym}`, phone } : {}) }, hasPeople: true });
     if (u.includes('/rest/v1/rpc/owner_ai_status')) return Response.json({ ok: true, paid, trial: !paid });
     if (u.startsWith('https://api.anthropic.com')) {
       sent.push(init.body);
@@ -325,6 +389,46 @@ test(`P5 (A-03): one trial gym may use only ${TRIAL_GYM_SHARE * 100}% of the tri
   // HQ gave gym-a its own allowance: the share no longer applies.
   e.WEB.sqlite.prepare("INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('gym-a', 30, 10, 'x')").run();
   assert.equal((await handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: net({ paid: false, claude: card }).fetchImpl })).status, 200);
+});
+
+test("P5 (R-1327): all trial gyms of one owner number share one part of the pot; another owner, a paying gym and HQ's own allowance are not held", async () => {
+  const over = Math.ceil(((TRIAL_CAP_USD * TRIAL_GYM_SHARE) / 0.1) * 1e6) + 1000; // input tokens just over the share
+  const card = [{ type: 'tool_use', id: 't1', name: 'how_to', input: { question: 'How do I add a member?' } }];
+  const e = { WEB: sqliteD1(), CLAUDE_ASSIST_KEY: 'sk-ant-test-1234567890', PHONE_CODE_SECRET: 'a-secret-only-for-this-test' };
+  const mine = '919800000001';
+  const go = (o) => handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: net({ paid: false, claude: card, ...o }).fetchImpl });
+  const rows = () => e.WEB.sqlite.prepare("SELECT month, calls, tokens_in FROM assist_usage WHERE month LIKE '%owner%'").all();
+  // Two gyms of one owner: both calls are added up in one row. The number itself is nowhere in the table.
+  assert.equal((await go({ gym: 'gym-1', phone: mine })).status, 200);
+  assert.equal((await go({ gym: 'gym-2', phone: `+${mine}` })).status, 200);
+  assert.equal(rows().length, 1);
+  assert.equal(rows()[0].calls, 2);
+  assert.equal(rows()[0].tokens_in, 200);
+  assert.equal(rows()[0].month, await trialOwnerRow(e, mine, '2026-11'));
+  assert.ok(rows()[0].month.startsWith(`${trialRow('2026-11')}-owner:`));
+  assert.equal(JSON.stringify(e.WEB.sqlite.prepare('SELECT * FROM assist_usage').all()).includes(mine.slice(2)), false);
+  // The owner's gyms together used the share: a third gym that asked nothing yet is held too.
+  e.WEB.sqlite.prepare("UPDATE assist_usage SET tokens_in = ? WHERE month LIKE '%owner%'").run(over);
+  const third = net({ paid: false, claude: card, gym: 'gym-3', phone: mine });
+  const held = await handleAssist(assistAsk('How do I add a member?'), e, { now: NOW, fetchImpl: third.fetchImpl });
+  assert.equal(third.sent.length, 0); // the AI is not asked
+  assert.equal(held.status, 503);
+  assert.equal((await held.json()).reason, 'cap');
+  // Not held: another owner, an old owner key with no number, a paying gym of the same owner, a gym with HQ's own allowance.
+  assert.equal((await go({ gym: 'gym-4', phone: '919800000002' })).status, 200);
+  assert.equal((await go({ gym: 'gym-5' })).status, 200);
+  assert.equal(rows().length, 2); // only the other owner's row is new
+  assert.equal((await go({ gym: 'gym-6', phone: mine, paid: true })).status, 200);
+  e.WEB.sqlite.prepare("INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('gym-3', 30, 10, 'x')").run();
+  assert.equal((await go({ gym: 'gym-3', phone: mine })).status, 200);
+  assert.equal(rows().find((r) => r.calls === 2).tokens_in, over); // neither of the two was added to the owner's share
+  // Next month: free again under another coded number. The nightly clean-up takes only the owners' rows of the old month.
+  const next = await handleAssist(assistAsk('How do I add a member?'), e, { now: new Date('2026-12-01T06:00:00Z'), fetchImpl: net({ paid: false, claude: card, gym: 'gym-1', phone: mine }).fetchImpl });
+  assert.equal(next.status, 200);
+  assert.equal(await deleteOldOwnerRows(e.WEB, NOW), 0); // within the month nothing goes
+  await deleteOldOwnerRows(e.WEB, new Date('2026-12-01T06:00:00Z'));
+  assert.deepEqual(rows().map((r) => r.month), [await trialOwnerRow(e, mine, '2026-12')]);
+  assert.equal(e.WEB.sqlite.prepare("SELECT COUNT(*) AS n FROM assist_usage WHERE month = '2026-11:trial'").get().n, 1);
 });
 
 test('P5 (F10): every text field of every card is capped on the server, whatever the tool', () => {

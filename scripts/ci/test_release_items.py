@@ -12,9 +12,10 @@ A, B, C, D = "a" * 40, "b" * 40, "c" * 40, "d" * 40
 
 class FakeFlows:
     direct = {}
+    conditions = {"xc-2z-new.yaml": {"C2z"}}
     ran = {"uat-rel-r1-chart.yaml": ({"u1"}, set(), False, True), "xj-6-pay.yaml": (set(), set(), True, True),
            "ios-r2.yaml": (set(), {"ios-r2"}, False, True), "sub-open.yaml": (set(), set(), False, True),
-           "elsewhere.yaml": (set(), set(), False, True)}
+           "elsewhere.yaml": (set(), set(), False, True), "xc-2z-new.yaml": (set(), set(), False, True)}
 
     def callers(self, name):
         return {"x.yaml"} if name.startswith("sub-") else set()
@@ -38,7 +39,7 @@ class Items(unittest.TestCase):
         i = item(["uat-rel-r1-chart.yaml", "sub-open.yaml", "gone.yaml", "scrollable-screens.yaml",
                   "tryout-samples/bad.yaml"])
         self.assertEqual(i, {"id": "R-1", "title": "Chart fix", "parts": {"u1"}, "journeys": False, "ios": set(),
-                             "bugs": [], "problem": None})
+                             "conditions": set(), "bugs": [], "problem": None})
 
     def test_journeys_and_iphone_names(self):
         i = item(["xj-6-pay.yaml", "ios-r2.yaml"])
@@ -76,6 +77,18 @@ class Items(unittest.TestCase):
         self.assertIn("40 other parts", run(40)["title"])
         self.assertEqual(len(run(10)["parts"]), 12)  # a normal card: every test it edited counts
         self.assertEqual(run(10)["title"], "T")
+
+    def test_a_new_test_of_the_phone_conditions_gives_the_item_that_condition(self):
+        i = item(["xc-2z-new.yaml"], new=lambda p: True)
+        self.assertEqual((i["conditions"], i["problem"]), ({"C2z"}, None))
+        self.assertEqual(item(["xc-2z-new.yaml"])["conditions"], set())
+
+    def test_the_real_runner_names_its_conditions(self):
+        with open(os.path.join(c.ROOT, QA, "run-conditions.sh"), encoding="utf-8") as fh:
+            got = c.conditions_in(fh.read())
+        want = {"xc-2e-checkin-stalled": "C2e", "xc-2e-checkin-back": "C2e", "xc-2f-howto-stalled": "C2f"} | {
+            f"xc-2g-{n}": "C2g" for n in ("open", "other-gym", "no-gym", "next-day")}
+        self.assertEqual({n: got.get(n + ".yaml") for n in want}, {n: {p} for n, p in want.items()})
 
     def test_unreadable_card_blocks(self):
         i = c.item_of("R-1", None, [], [], FakeFlows())
@@ -158,7 +171,7 @@ class RealRunner(unittest.TestCase):
 
     def test_parts(self):
         for name, want in (("brand-theme.yaml", {"br"}), ("uat-f3.yaml", {"uf"}), ("j3-end.yaml", {"j3"}),
-                           ("uat-rel-r482-f-setting-off.yaml", {"u482"}), ("uat-rel-r917-a-welcome-join.yaml", {"u917", "u1014"})):
+                           ("uat-rel-r482-f-setting-off.yaml", {"u482"}), ("uat-rel-r917-a-welcome-join.yaml", {"u917", "u1014", "u1208d"})):
             self.assertEqual(self.f.of(QA + name)[0], want, name)
 
     def test_a_part_that_no_round_names_is_not_asked_again_each_release(self):
@@ -187,6 +200,19 @@ class RealRunner(unittest.TestCase):
             self.assertTrue(self.f.of(QA + name)[3], name)
         for name in ("no-such-flow.yaml", "xc-4e-late-tap.yaml"):  # the second is in a list of a script, nothing runs it
             self.assertFalse(self.f.of(QA + name)[3], name)
+
+    def test_the_flow_of_a_switched_off_page_is_no_lost_test(self):
+        """26 Dec 2026: R-1112 changed words in it. Only this flow; each name here stands on the allow-list too."""
+        import json
+        with open(os.path.join(c.ROOT, "scripts", "ci", "whole-run-allowlist.json"), encoding="utf-8") as fh:
+            why = json.load(fh)["flows"]
+        self.assertEqual(c.PAGE_IS_OFF, {"uat-rel-f59-ready.yaml"})
+        for name in c.PAGE_IS_OFF:
+            self.assertIn("switched the feature off", why[name], name)
+            i = c.item_of("R-1112", {"title": "t"}, [QA + name], [], self.f, new=lambda p: False)
+            self.assertIsNone(i["problem"], name)
+            i = c.item_of("R-1112", {"title": "t"}, [QA + name], [], self.f, new=lambda p: True)
+            self.assertIn(name, i["problem"])
 
 
 if __name__ == "__main__":

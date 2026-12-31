@@ -16,6 +16,16 @@ export const META_IN_BACKUP: readonly string[] = ['hidden_exercises', 'importOri
 /** `meta` keys left out, and why. */
 export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   demo_data: 'demo flag',
+  restore_new_files: 'R-1153: files or mark of a restore on this phone',
+  restore_old_files: 'R-1153: files or mark of a restore on this phone',
+  restore_done: 'R-1153: files or mark of a restore on this phone',
+  restore_added: 'R-1153: files or mark of a restore on this phone',
+  near_spots: 'R-1208 check-in by location: the spot of the gym (this phone only; it belongs to this phone\'s gym link)',
+  near_owner: 'R-1208 check-in by location: whose gym link this is (this phone only; it belongs to this phone\'s gym link)',
+  near_ask: 'R-1208 check-in by location: the day of the question about location, and what the phone said to it (this phone only; it belongs to this phone\'s gym link)',
+  near_try: 'R-1208 check-in by location: the looks of one workout: times and result, never a position (this phone only; it belongs to this phone\'s gym link)',
+  near_day: 'R-1208 check-in by location: the finished day and the newest look: time and result, never a position (this phone only; it belongs to this phone\'s gym link)',
+  near_wait: 'R-1208 check-in by location: visits that wait for the internet, 48 hours at most (this phone only; it belongs to this phone\'s gym link)',
   // F438 part B: the summary or the Workout tab takes it once, minutes after Finish; a backup made in between has the
   // workout, and the member can still save it from the workout's menu.
   routine_save_pending_v1: '"Save as routine and finish" waiting for the summary (taken once, right after Finish)',
@@ -34,8 +44,17 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_full: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_too_long: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_detail: 'gym sign-in: cloud copy bookkeeping',
+  cloud_copy_counting: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_setup_weight: 'gym sign-in: cloud copy bookkeeping (the set-up weight of another account, until the bring-back)',
   member_account: 'gym sign-in of this phone',
+  // R-1340: how this phone and the saved profile agree on kg or lb and the gym name. The unit itself is in the backup.
+  unit_picked: 'R-1340: this phone keeps its own unit (this phone only)',
+  unit_waiting: 'R-1340: the unit of the saved profile, taken at the next start (this phone only)',
+  unit_sent: 'R-1340: the saved profile knows the unit of this phone (this phone only)',
+  gym_name_from_copy: 'R-1340: the gym name that came from the saved profile, not typed here (this phone only)',
+  gym_link_of_other: 'R-1340: the gym link that an earlier account made on this phone (this phone only)',
+  gym_link_at_sign_out: 'R-1340: the gym link that was here at the sign-out (this phone only)',
+  profile_met: 'R-1340: the saved profile was on this phone before (this phone only)',
   // R-1057 (D19): the masked last account on this phone, for "Sign in as <masked>" after a refused sign-in.
   last_account_look: 'R-1057: the masked account that last signed in on this phone (this phone only; never a full address)',
   // R-1057 (D33/D34): welcome-back mode in progress; the saved profile itself comes from the account copy.
@@ -64,6 +83,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   update_seen: 'app update prompt (seen flag)',
   update_later: 'app update prompt ("Later" pressed)',
   update_whats_new: "app update screen: the newest release's What's new lines (R-336; asked again on each phone)",
+  help_videos: 'links of the Hindi help videos (R-1334; the same for everyone, asked again on each phone)',
   feedback_sender: 'this phone\'s anonymous feedback id',
   help_questions: 'this phone\'s help questions with their answers and replies (R-319; each reply is read with this phone\'s anonymous id, which a backup does not carry)',
   feedback_button: 'floating feedback button on/off (R-149; on by default, a phone preference)',
@@ -79,6 +99,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   watch_update_later: '"Later" on the watch update pop-up (R-438; 24 hours, about the watch paired to this phone)',
   qa_watch_standin: 'QA builds only: the made-up watch for the cloud phone test (R-438)',
   qa_draft_reads: 'QA builds only: how many of the next reads of the running workout fail on purpose (R-1132, app/qa-draft.tsx)',
+  qa_room: 'QA builds only: a big write on a full phone (app/qa-backup.tsx)',
   qa_watch_tap: 'QA builds only: the made-up answer to "Update on watch" (R-438)',
   first_routine_guide: 'one-off "Make your first routine" card (F186; a restored phone with routines never shows it anyway)',
   welcome_resume: 'half-done setup answers, cleared at Start training (R-267; a restored phone is already set up)',
@@ -118,6 +139,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-pending-link': 'gym invite in progress',
   'forgeai-gym-join-try': 'gym join in progress',
   'forgeai-gym-first': 'R-917: "joined, verify next" on the welcome (24 h; this phone only, the gym link itself is in the backup)',
+  'forgeai-find-gym-check': 'J2: the running WhatsApp check of Find my gym (the number she typed and her first name; this phone only, removed when it ends, when she leaves the page, signs out or erases)',
   'forgeai-gym-held-join': 'R-1023: the gym join held until the WhatsApp check proves the number (code, gym name, name, benefit choice, where the join goes on to; 24 h at most; this phone only, dropped when it ends)',
   'forgeai-gym-left': 'R-1055: she left for the gym\'s join page or front desk (gym code, kind, time; never a number; 24 h at most; this phone only)',
   'forgeai-gym-first-check': 'R-917: the running WhatsApp check (about 70 minutes at most; this phone only, deleted when it ends)',
@@ -151,7 +173,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-hours': 'gym opening hours (from the gym\'s server)',
   'mettleup-push-forget': "R-632: the date of an erase made offline, until this phone's pop-up address is dropped (this phone only)",
   'mettleup-erase-left': 'R-680: what an erase could not finish, done at the next start (this phone only; never anything about the person)',
-  'mettleup-outbox-v1': "R-764: this phone's work still to send (a Health Connect removal, a help rating, a records rebuild); tried again on this phone",
+  'mettleup-outbox-v1': "R-764: this phone's work still to send (a Health Connect removal, a help rating, a records rebuild, a gym link); tried again on this phone",
   'mettleup-talk-alerted': 'R-764: how many gym conversations were unread at the last check, so a reply pops up once (bookkeeping)',
 };
 
@@ -159,6 +181,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
 export const DYNAMIC_KEYS: Readonly<Record<string, string>> = {
   'meta:cloud/copySync.ts': 'R-680 restore marks (restore_ask, fresh_pending; see META_LEFT_OUT)',
   'meta:db/index.ts': 'the database version',
+  'meta:shop/nearCheckInRun.ts': 'R-1208: the six near_ values, written through one function (see META_LEFT_OUT)',
   'meta:lib/appUpdate.ts': 'app update prompt flags',
   'meta:lib/layoutHints.ts': 'one-off layout hints',
   'meta:onboarding/db/importSafety.ts': 'demo flags (DEMO_META_KEYS)',

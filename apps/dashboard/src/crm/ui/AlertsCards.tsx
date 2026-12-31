@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth, useRole } from '../auth/AuthProvider';
 import {
   PUSH_WORDS as W,
+  STOPPED_ALERT_WORDS as SW,
   TEST_SHOWN_MESSAGE,
   TEST_WORDS as TW,
   TIME_CHOICES,
@@ -30,21 +31,26 @@ import {
   timeLabel,
   type AlertMode,
   type AlertSettings,
+  type StoppedWhen,
   type TestAlertAnswer,
 } from '../logic/webPush';
+import { alertTimes, ownAlertTimes, type AlertTimes } from '../logic/ownForms';
 import {
   browserPushSupport,
   getAlertSettings,
   pushIsOn,
   readTestAlert,
   saveAlertSettings,
+  saveStoppedAlert,
   sendTestAlert,
   turnOffPush,
   turnOnPush,
   type TurnOn,
 } from '../shop/webPushApi';
+import { alertsOffHere } from '../logic/pushKeepAlive';
 import { t } from '../lang/lang';
 import { Button, Card, ChipToggle, ErrorBanner, SectionTitle, SelectField, TOUCH, color, font, radius, space } from './kit';
+import { useNeedsYou } from './NeedsYou';
 
 const OFFER_KEY = 'mettleup.alertsOffer.closed';
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary } as const;
@@ -74,7 +80,10 @@ function useAlertsState() {
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [settings, setSettings] = useState<AlertSettings | null>(null);
   const [on, setOn] = useState(false);
+  // R-1200: true once it is known whether alerts are on here (not 'missing', not an error).
+  const [asked, setAsked] = useState(false);
   const read = useCallback(async () => {
+    setAsked(false);
     if (!key) return;
     try {
       const s = await getAlertSettings(key);
@@ -85,6 +94,7 @@ function useAlertsState() {
       setSettings(s);
       const o = await pushIsOn(key);
       setOn(o === true);
+      setAsked(o !== 'missing');
     } catch (e) {
       console.warn('[ForgeErr] alerts settings', e);
     }
@@ -92,13 +102,16 @@ function useAlertsState() {
   useEffect(() => {
     void read();
   }, [read]);
-  return { key, settings, setSettings, on, setOn };
+  return { key, gymId: session?.gymId ?? null, settings, setSettings, on, setOn, asked };
 }
 
-function DeviceSwitch({ apiKey, on, setOn }: { apiKey: string; on: boolean; setOn: (v: boolean) => void }) {
+function DeviceSwitch({ apiKey, gymId, on, setOn, asked }: { apiKey: string; gymId: string | null; on: boolean; setOn: (v: boolean) => void; asked: boolean }) {
+  const { readSettings } = useNeedsYou();
   const support = browserPushSupport();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // R-1200: "Turn off" had no answer whose alerts these are, so they stay on and the person tries again.
+  const [notOff, setNotOff] = useState(false);
   if (support === 'iphone-install') return <p style={{ ...body, marginTop: space.sm }}>{W.iphone}</p>;
   if (support === 'no') return <p style={{ ...body, marginTop: space.sm }}>{W.noSupport}</p>;
   const blocked = permission() === 'denied';
@@ -109,6 +122,7 @@ function DeviceSwitch({ apiKey, on, setOn }: { apiKey: string; on: boolean; setO
       const r = await turnOnPush(apiKey);
       setOn(r === 'on');
       setNote(turnOnWords(r));
+      void readSettings(r === 'on');
     } catch (e) {
       console.warn('[ForgeErr] alerts: turning on', e);
       setNote(W.failed);
@@ -118,25 +132,40 @@ function DeviceSwitch({ apiKey, on, setOn }: { apiKey: string; on: boolean; setO
   };
   const turnOff = async () => {
     setBusy(true);
+    setNotOff(false);
     try {
-      await turnOffPush(apiKey);
+      if ((await turnOffPush(apiKey)) === 'unknown' && on) {
+        setNotOff(true);
+        return;
+      }
       setOn(false);
+      void readSettings();
     } catch (e) {
       console.warn('[ForgeErr] alerts: turning off', e);
+      setNotOff(true);
     } finally {
       setBusy(false);
     }
   };
+  // R-1200: alerts are not on for this sign-in, but the open page still makes a sound: say so, and offer to stop it.
+  const rings = asked && !on && permission() === 'granted' && gymId !== null && !alertsOffHere(gymId, apiKey);
   return (
     <div style={{ marginTop: space.md, display: 'grid', gap: space.sm }} data-testid="alerts-device">
       <p style={{ ...body, color: color.ink, fontWeight: 600 }}>{on ? W.on : blocked ? W.blocked : W.off}</p>
       {note && !on && note !== W.blocked ? <p style={body}>{note}</p> : null}
+      {on && notOff ? <p style={body}>{t('Not saved. Check the internet and try again.')}</p> : null}
+      {rings ? <p style={body}>{t(W.stillRings)}</p> : null}
       {on ? <TestAlertBox apiKey={apiKey} /> : null}
       {!blocked || on ? (
-        <div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
           <Button variant={on ? 'ghost' : 'primary'} disabled={busy} needsInternet onClick={on ? turnOff : turnOn}>
             {on ? W.turnOff : W.turnOn}
           </Button>
+          {rings ? (
+            <Button data-testid="alerts-quiet-page" variant="ghost" disabled={busy} needsInternet onClick={turnOff}>
+              {t(W.stopSound)}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -302,19 +331,76 @@ function TestAlertBox({ apiKey }: { apiKey: string }) {
   );
 }
 
+/**
+ * F658 (0230): how often the gym hears that a member stopped coming. A tap saves at once. Not saved: the old choice stands again
+ * and a line says so. The desk reads the choice in words.
+ */
+function StoppedAlertChoice({ apiKey, settings, setSettings }: { apiKey: string; settings: AlertSettings; setSettings: (s: AlertSettings) => void }) {
+  const [going, setGoing] = useState<StoppedWhen | null>(null);
+  const [note, setNote] = useState<'saved' | 'failed' | null>(null);
+  if (!settings.stopped) return null;
+  if (!settings.canEdit) {
+    return (
+      <p style={{ ...body, marginTop: space.sm }} data-testid="alerts-stopped-readonly">
+        {t(settings.stopped === 'daily' ? SW.deskDaily : settings.stopped === 'weekly' ? SW.deskWeekly : SW.deskOff)}
+      </p>
+    );
+  }
+  const shown = going ?? settings.stopped;
+  const pick = async (when: StoppedWhen) => {
+    if (going || when === settings.stopped) return;
+    setGoing(when);
+    setNote(null);
+    try {
+      setSettings(await saveStoppedAlert(apiKey, when));
+      setNote('saved');
+    } catch (e) {
+      console.warn('[ForgeErr] alerts: saving "Members who stopped coming"', e);
+      setNote('failed');
+    } finally {
+      setGoing(null);
+    }
+  };
+  return (
+    <div data-testid="alerts-stopped" style={{ marginTop: space.lg, paddingTop: space.lg, borderTop: `1px solid ${color.border}` }}>
+      <p style={{ ...body, color: color.ink, fontWeight: 600 }}>{t(SW.title)}</p>
+      <div style={{ marginTop: space.sm }}>
+        <ChipToggle
+          label={t(SW.title)}
+          value={shown}
+          onChange={(v) => void pick(v as StoppedWhen)}
+          options={[
+            { value: 'daily', label: t(SW.daily) },
+            { value: 'weekly', label: t(SW.weekly) },
+            { value: 'off', label: t(SW.off) },
+          ]}
+          wrap
+        />
+      </div>
+      <p style={{ ...body, marginTop: space.sm }}>{t(shown === 'off' ? SW.none : SW.how)}</p>
+      <p role="status" style={{ ...body, minHeight: 21, color: note === 'failed' ? color.criticalText : color.inkSecondary }}>
+        {note === 'saved' ? t('Saved.') : note === 'failed' ? t('Not saved. Check the internet and try again.') : ''}
+      </p>
+    </div>
+  );
+}
+
 /** Settings: this device, and when the rest come. */
 export function AlertsSettingsCard() {
-  const { key, settings, setSettings, on, setOn } = useAlertsState();
+  const { key, gymId, settings, setSettings, on, setOn, asked } = useAlertsState();
   const owner = useRole() === 'owner';
-  const [draft, setDraft] = useState<Pick<AlertSettings, 'mode' | 'minute' | 'weekday'> | null>(null);
+  /** Only the choices tapped here; every other one shows the newest settings (R-1205). */
+  const [draft, setDraft] = useState<Partial<AlertTimes> | null>(null);
+  /** The form as earlier taps on Save sent it, when no answer came (R-1205): then Save can be tapped again. */
+  const [tried, setTried] = useState<AlertTimes[]>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!key || !settings) return null;
-  const pick = draft ?? settings;
-  const changed = draft !== null && (draft.mode !== settings.mode || draft.minute !== settings.minute || draft.weekday !== settings.weekday);
-  const set = (p: Partial<Pick<AlertSettings, 'mode' | 'minute' | 'weekday'>>) => {
-    setDraft({ mode: pick.mode, minute: pick.minute, weekday: pick.weekday, ...p });
+  const pick: AlertTimes = { ...alertTimes(settings), ...draft };
+  const changed = pick.mode !== settings.mode || pick.minute !== settings.minute || pick.weekday !== settings.weekday || tried.length > 0;
+  const set = (p: Partial<AlertTimes>) => {
+    setDraft({ ...draft, ...p });
     setSaved(false);
   };
   const save = async () => {
@@ -322,7 +408,11 @@ export function AlertsSettingsCard() {
     setSaving(true);
     setError(null);
     try {
-      setSettings(await saveAlertSettings(key, draft));
+      const newest = await getAlertSettings(key);
+      if (newest === 'missing') throw new Error('no answer for the alert times');
+      setTried([...tried, pick]);
+      setSettings(await saveAlertSettings(key, ownAlertTimes(settings, pick, newest, tried)));
+      setTried([]);
       setDraft(null);
       setSaved(true);
     } catch (e) {
@@ -336,7 +426,7 @@ export function AlertsSettingsCard() {
     <Card style={{ marginBottom: space.lg }}>
       <SectionTitle>{W.title}</SectionTitle>
       <p style={body}>{W.what}</p>
-      <DeviceSwitch apiKey={key} on={on} setOn={setOn} />
+      <DeviceSwitch apiKey={key} gymId={gymId} on={on} setOn={setOn} asked={asked} />
       <p style={{ ...body, marginTop: space.lg }} data-testid="alerts-urgent">
         {owner ? W.urgentOwner : W.urgentStaff}
       </p>
@@ -378,6 +468,7 @@ export function AlertsSettingsCard() {
           {restLine(settings)} {W.ownerOnly}
         </p>
       )}
+      <StoppedAlertChoice apiKey={key} settings={settings} setSettings={setSettings} />
     </Card>
   );
 }
@@ -395,6 +486,7 @@ function timeOptions(current: number): { value: string; label: string }[] {
  */
 export function BellAlertsCard() {
   const { key, settings, on, setOn } = useAlertsState();
+  const { readSettings } = useNeedsYou();
   const [closed, setClosed] = useState(offerClosed);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -417,6 +509,7 @@ export function BellAlertsCard() {
       setPerm(permission());
       setOn(r === 'on');
       setNote(r === 'on' ? W.on : (turnOnWords(r) ?? W.failed));
+      void readSettings(r === 'on');
     } catch (e) {
       console.warn('[ForgeErr] alerts: turning on from the bell', e);
       setNote(W.failed);

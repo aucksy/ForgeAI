@@ -1,0 +1,78 @@
+{
+  "id": "R-1347",
+  "title": "The update card shows the news of the version that Google Play gives, not of a newer one",
+  "lane": "full",
+  "family": "the news file is about the newest version on GitHub; the store of the member can give an older one",
+  "findings": [
+    "audit D-76",
+    "openspec/changes/small-true-repairs"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1347.json",
+    "apps/mobile/src/lib/updatePrompt.ts",
+    "apps/mobile/src/lib/updateStore.ts",
+    "apps/mobile/test/lib/updatePrompt.test.ts",
+    "openspec/changes/small-true-repairs/design.md",
+    "openspec/changes/small-true-repairs/tasks.md",
+    "openspec/changes/small-true-repairs/specs/app-links/spec.md",
+    "PROGRESS.md"
+  ],
+  "screens": [
+    "The page \"A new MettleUp is here\" and the update line (Android, installed from Google Play)"
+  ],
+  "neighbour_screens": [
+    "The same page for a copy from GitHub"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "shared TypeScript; an iPhone never shows this page (updateStore.ts returns first)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "The one place that picks the news lines: newsFor; its two callers (GitHub, Play) and the QA stand-in read"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new page and no new words: lines that belong to another version stay away"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "one rule in one function; design D3 of small-true-repairs"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "updatePrompt.test.ts: Play gives 0.87.0 while the file is about 0.88.0: red with the rule before (it gave 0.88.0 and its lines), 26 of 26 now"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit | landing code check 52422886292 green, first attempt"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh review of the change, 29 Dec 2026: sound (code review of the built code too)",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "PARTLY. updatePrompt.test.ts green in 52422886292. The number that Google Play gives can only be seen on a phone with the app from Google Play"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "a9f21b0d8",
+    "9df1cfda4"
+  ]
+}

@@ -36,6 +36,7 @@ Chat: 11d67284-c9be-4198-8f6c-df36abea49a8 (the Admin chat; plan written by its 
 Source: new work
 Critic review: goldfish-critic, 23 Dec 2026, two rounds, ready after changes; all answered in review.md
 Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+Live yes: "YES" (Aakash, Websites chat, 25 Dec 2026, 18:10 IST) to the question "May the next gym panel go live?", with the changes listed in it. Taken as pick A: Saturday 26 Dec 2026, after 22:00, only if the last whole run is green.
 Needs his own yes later: the HQ deploy (NOT GIVEN yet)
 No new design: one more line in a list that exists, and one line on the System page
 Preview: no: no change in the Android app

@@ -21,10 +21,12 @@ import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, QA_PROOF, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
 import {
+  afterFailedSearch,
   askWhoIsSignedIn,
   checkStatus,
   dropOlderFound,
   findGyms,
+  dropLooseProof,
   forgetFound,
   foundForJoin,
   foundNumberFor,
@@ -33,32 +35,36 @@ import {
   looseProof,
   noteFoundFor,
   noteQaFound,
+  proofForSearch,
   proofMadeAt,
   qaFindAnswer,
   setQaFind,
   setQaSlow,
   startCheck,
   takeProofFor,
+  takeQaListLost,
 } from '@/shop/findGymApi';
 import { setQaDesk } from '@/shop/membershipQa';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticketErrorWords, type AskDeskAnswer, type NotOnListAnswer } from '@/shop/frontDesk';
 import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelinkRead } from '@/shop/gymApi';
 import { failedRead } from '@/shop/gym';
 import { gymLetGo, joinFromInvite, joinGym } from '@/shop/gymActions';
+import { forgetOwed, oweWithProof, owedFor, owedRun, proofSignedIn, qaLateClaim, readLink, whenOwedEnds, type OwedEnd } from '@/shop/gymLinkOwed';
 import { useGymShop } from '@/shop/gymStore';
+import type { GymLink } from '@/shop/types';
 import { keepMembership, readKeptMembership } from '@/shop/membershipKept';
 import { applyJoinSharing, joinStartChoice, type SharingChoice } from '@/shop/joinSharing';
 import { finishInvite, takePendingInvite } from '@/shop/pendingInvite';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { sendPendingTick } from '@/shop/termsTickRun';
 import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
-import { comeBackView, deskComeBack, LEFT_KEY, makeLeftMark, type ComeBackNote, type LeftMark } from '@/shop/comeBack';
+import { comeBackView, deskComeBack, LEFT_KEY, makeLeftMark, PROOF_FRESH_MS, type ComeBackNote, type LeftMark } from '@/shop/comeBack';
 import { useAccount } from '@/store/accountStore';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { askGymMessages } from '@/shop/gymMessagesAsk';
 
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, watchProofSignIn, type JoinedGym } from './gymFirst';
-import { heldJoinPath, heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
+import { heldJoinPath, heldNextStep, otherGymWaits, parseHeldJoin, type HeldJoin } from './joinQuiet';
 import { JOIN_VERIFIED_WORDS } from './joinVerified';
 import { showLaterNote } from './laterNote';
 import { numberCheckNow } from './numberTakenApi';
@@ -89,6 +95,8 @@ interface GymFirstState {
   number: string;
   /** The number the not-on-list card names. */
   triedNumber: string;
+  /** F590: "Use another number" was tapped: the number box of the next page gets the cursor one time. */
+  askNumber: boolean;
   /** 2 after "Try another number": the verify card says "Try the other number <gym> may have for you." */
   attempt: number;
   error: string | null;
@@ -186,7 +194,7 @@ export interface BackFind {
 
 const START: Pick<
   GymFirstState,
-  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'requestSent' | 'comeBack' | 'goneKey' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet'
+  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'requestSent' | 'comeBack' | 'goneKey' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet' | 'askNumber'
 > = {
   step: 'form',
   left: null,
@@ -199,6 +207,7 @@ const START: Pick<
   askError: null,
   askBlocked: false,
   notYet: false,
+  askNumber: false,
   start: null,
   error: null,
   saveFailed: false,
@@ -294,6 +303,8 @@ interface HeldProof {
   found: FoundGym | null;
   /** The account that was signed in (null = none): the next person on this phone never gets it. */
   person: string | null;
+  /** R-1140: it went in once and got no clear answer, so the membership is read before it goes in again. */
+  tried?: boolean;
 }
 let heldProof: HeldProof | null = null;
 /** R-950: the server takes a proof for about 20 minutes; 15 keeps a margin. */
@@ -321,9 +332,93 @@ function forgetNumber(): void {
   // "Join again" forgets a dead account and then clears the page itself.
   if (s.joiningAgain) return;
   if (s.step !== 'form' || s.start) restartVerify();
-  useGymFirst.setState({ number: '', triedNumber: '' });
+  // R-1140: nothing is tried any more, so the line that promises it goes too.
+  useGymFirst.setState({ number: '', triedNumber: '', ...(s.error === GYM_FIRST_WORDS.keepTrying ? { error: null } : {}) });
 }
 askWhoIsSignedIn(personNow, forgetNumber);
+whenOwedEnds({ linked: (link, proof) => void owedLinked(link, proof), over: owedOver, personNow });
+
+// ------------------------------------------------------------------ R-1140: the link that got no clear answer
+
+/** The proof stays in memory for her next tap, also when the claim took it from here already. */
+function keepForRetry(proof: string, at: number): void {
+  heldProof = { proof, at, mobile: useGymFirst.getState().triedNumber, code: verifyCode(), found: null, person: personNow(), tried: true };
+}
+
+/** `run`, `mine` and `person` = owedRun(), verifyRun and personNow() from before the calls to the server. */
+function stillOwed(link: GymLink, proof: string, at: number, run: number, mine: number, person: string | null): void {
+  if (run !== owedRun()) {
+    // She signed out, or a newer try took over: the late answer keeps nothing, and a newer page stays as it is.
+    if (mine === verifyRun) useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
+    return;
+  }
+  if (mine !== verifyRun) {
+    // She left that page, or signed out: nothing on the page changes.
+    if (person === personNow()) oweWithProof({ proof, at, link, person });
+    return;
+  }
+  if (Date.now() - at >= HELD_PROOF_MS) {
+    useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
+    return;
+  }
+  keepForRetry(proof, at);
+  oweWithProof({ proof, at, link, person: personNow() });
+  useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.keepTrying });
+}
+
+/** The form of this gym shows "We will keep trying", and no tap of hers is at work. */
+function onPage(link: GymLink): boolean {
+  const s = useGymFirst.getState();
+  return s.step === 'form' && s.error === GYM_FIRST_WORDS.keepTrying && !verifying && verifyCode().toUpperCase() === link.joinCode.toUpperCase();
+}
+
+function dropProof(proof: string): void {
+  if (heldProof?.proof === proof) heldProof = null;
+  dropLooseProof(proof);
+}
+
+/** The member whose repeats ended while no page showed it, or without a clear answer: she may be linked already. */
+let maybeLinked: string | null = null;
+
+/**
+ * She changed the number, so the line went and she sees no answer of the repeats: is she linked meanwhile? Asked only
+ * for a link that was or is owed, right before WhatsApp would open.
+ */
+async function linkedMeanwhile(): Promise<boolean> {
+  const link = useGymShop.getState().link;
+  // The made-up answer of a QA build asks no server.
+  if (!link || qaFindAnswer() || verifyCode().toUpperCase() !== link.joinCode.toUpperCase()) return false;
+  if (maybeLinked !== link.memberId && !owedFor(link.memberId)) return false;
+  return (await readLink(link.memberKey)) === 'linked';
+}
+
+/** A later try linked her. On the page the app goes on as after a verify; elsewhere only the card shows. Never throws. */
+async function owedLinked(link: GymLink, proof: string): Promise<void> {
+  try {
+    dropProof(proof);
+    const here = onPage(link);
+    if (!here) maybeLinked = link.memberId;
+    if (!here) noteFoundFor(link);
+    // The welcome shows the card itself when the app opens (landVerified).
+    if (!here || useGymFirst.getState().host === 'app') (await import('@/shop/verifiedNote')).showVerifiedNote(link.gymName);
+    if (here && onPage(link)) await onFound();
+  } catch (e) {
+    console.warn('[gym-first] the later link could not be shown', e);
+  }
+}
+
+/** No more tries. "Not on the list" does not use the proof up, so her tap opens that page with no WhatsApp. */
+function owedOver(link: GymLink, why: OwedEnd, proof: string): void {
+  if (why !== 'notOnList') dropProof(proof);
+  maybeLinked = link.memberId;
+  if (onPage(link)) useGymFirst.setState({ error: GYM_FIRST_WORDS.verifyError });
+}
+
+/** The join is finished and only its link is owed (InviteScreen, when the page closes). */
+export function keepTryingShown(): boolean {
+  const s = useGymFirst.getState();
+  return s.held?.joined === true && s.step === 'form' && s.error === GYM_FIRST_WORDS.keepTrying;
+}
 
 /**
  * The join form closed (JoinQuiet): what was typed or filled in goes, so the next join page starts with an empty box
@@ -364,7 +459,8 @@ export function keptProof(code: string): { mobile: string; at: number; found: Fo
 /**
  * verify-tap-answers (design D1): will a tap on the join button of `code` with this number ask WhatsApp? The rule of
  * proofForJoin, which takes the proof; this one only reads. `code` null = the gym that the verify page is for now
- * (startVerify). A number that is not complete: yes. Welcome back with no gym code always asks (startBackFind).
+ * (startVerify). A number that is not complete: yes. Welcome back with no gym code: only a loose proof
+ * counts (startBackFind uses it).
  */
 export function joinAsksWhatsApp(code: string | null, number: string): boolean {
   const n = verifyNumber(number);
@@ -383,6 +479,7 @@ export function keptProofEnds(code: string): number | null {
 }
 
 function dropStartingCheck(): void {
+  listOwed = null;
   verifyRun += 1;
   verifying = false;
 }
@@ -493,6 +590,7 @@ export function forgetGymFirst(): void {
   void saveJoined(null);
   void saveHeld(null);
   heldProof = null;
+  maybeLinked = null;
   // join-one-journey B2: the number that "Find my gym" verified goes too.
   forgetFound();
   void deleteSavedCheck(id);
@@ -589,7 +687,13 @@ export async function startJoinVerify(
   host: VerifyHost = 'welcome',
 ): Promise<void> {
   if (verifying) return;
-  const s = useGymFirst.getState();
+  let s = useGymFirst.getState();
+  if (otherGymWaits({ step: s.step, held: s.held, code: j.code })) {
+    const number = s.number;
+    dropHeldJoin();
+    useGymFirst.setState({ number });
+    s = useGymFirst.getState();
+  }
   if (s.step !== 'form') return;
   const n = verifyNumber(s.number);
   if (!n.ok) {
@@ -819,6 +923,10 @@ export async function startVerify(): Promise<void> {
       await onProof(kept);
       return;
     }
+    // R-1140: a repeat linked her meanwhile: she needs no second WhatsApp message.
+    const linked = await linkedMeanwhile();
+    if (mine !== verifyRun) return;
+    if (linked) return void (await onFound());
     await startChecked(n.mobile, mine);
   } finally {
     if (mine === verifyRun) verifying = false;
@@ -848,6 +956,9 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
       await onFound();
     }
     else {
+      // R-1140 (claim=late): the join above was real; the made-up link gets no clear answer, and a later try links her.
+      const link = useGymShop.getState().link;
+      if (link && qaLateClaim()) return stillOwed(link, QA_PROOF, Date.now(), owedRun(), mine, personNow());
       // The made-up answer stands in for a fresh proof, like the real path: "Become a member" for an adult (R-1055
       // shows "Verify your number again" only when the proof is missing or older than 15 minutes).
       await qaNotOnList(Date.now());
@@ -917,6 +1028,23 @@ export function tryAnotherNumber(): void {
   void deleteSavedCheck(id);
 }
 
+/**
+ * F590 (R-1138): "Use another number", after a message from another number: the check ends, and the box is empty with the
+ * cursor in it. Not `attempt` 2: no gym said yet that it does not know her number.
+ */
+export function askAnotherNumber(): void {
+  stopPoll();
+  dropStartingCheck();
+  const id = checkOnScreen();
+  useGymFirst.setState({ ...START, number: '', askNumber: true });
+  void deleteSavedCheck(id);
+}
+
+/** The number box took the cursor. */
+export function numberAsked(): void {
+  if (useGymFirst.getState().askNumber) useGymFirst.setState({ askNumber: false });
+}
+
 const POLL_MS = 3000;
 let timer: ReturnType<typeof setInterval> | null = null;
 let appSub: NativeEventSubscription | null = null;
@@ -983,7 +1111,15 @@ async function signInWithProof(proof: string, firstName: string, mobile: string)
     if (!signInAfterVerify({ signedIn: acc.account != null, under18: await profileUnder18() })) return;
     useGymFirst.setState({ step: 'saving' });
     // R-1081 F421 (D6, B1): only the sign-in's own failure sets the backup note; the 20 s cap below never does.
+    // R-1140: it can also land after the cap: the kept proof and the owed link stay hers.
+    const off = useAccount.subscribe((a) => {
+      const p = a.account?.userId;
+      if (!p) return;
+      if (heldProof?.proof === proof) heldProof.person = p;
+      proofSignedIn(proof, p);
+    });
     const done = watchProofSignIn(acc.signIn({ phone: { proof, firstName, mobile10: mobile } }), () => useGymFirst.setState({ backupNote: true }));
+    void done.then(off, off);
     await Promise.race([done, new Promise<void>((r) => setTimeout(r, BACKUP_WAIT_MS))]);
     if (useRestoreAsk.getState().open) await done;
   } catch (e) {
@@ -1000,12 +1136,107 @@ const isQaProof = (proof: string): boolean => proof === QA_PROOF && isQaJoinProo
 /** QA builds only: "not on the list" with the made-up desk. No server knows the made-up proof, so none is kept. */
 async function qaNotOnList(at: number): Promise<void> {
   const adult = !(await under18Now());
-  useGymFirst.setState({ step: 'notOnList', notOnList: QA_NOT_ON_LIST, proofAt: adult ? at : null });
+  const proofAt = adult ? at : null;
+  const link = useGymShop.getState().link;
+  if (link && takeQaListLost()) {
+    listOwed = { link, proof: QA_PROOF, at, run: owedRun(), mine: verifyRun, person: personNow() };
+    useGymFirst.setState({ step: 'notOnList', notOnList: null, proofAt, comeBack: 'noAnswer' });
+    return;
+  }
+  useGymFirst.setState({ step: 'notOnList', notOnList: QA_NOT_ON_LIST, proofAt, comeBack: null });
+}
+
+/** What the steps after a proof need. `run`, `mine` and `person` = as for stillOwed, from the start of onProof. */
+interface AfterProof {
+  link: GymLink;
+  proof: string;
+  at: number;
+  run: number;
+  mine: number;
+  person: string | null;
+}
+
+/**
+ * R-1341: the gym's list answer got lost, and "Try again" asks for it with the same proof (readComeBack). In memory only,
+ * and for this attempt only: dropStartingCheck ends it.
+ */
+let listOwed: AfterProof | null = null;
+
+/** The page after a claim's answer. False = not on the list. */
+async function afterClaim(a: Awaited<ReturnType<typeof apiClaimPhone>>, c: AfterProof): Promise<boolean> {
+  const { memberKey } = c.link;
+  const owe = (): void => stillOwed(c.link, c.proof, c.at, c.run, c.mine, c.person);
+  const outcome = verifyOutcome(a);
+  if (outcome === 'notOnList') return false;
+  if (outcome === 'found') await onFound();
+  else if (outcome === 'gone') goneAfterProof(memberKey);
+  else if (outcome === 'checkMembership') {
+    // G2 A1: the claim may have landed: read the membership once.
+    const m = await apiMembership(memberKey);
+    if (afterMembershipRead(m.ok ? m.data : null) === 'found') await onFound();
+    else if (membershipGone(m)) goneAfterProof(memberKey);
+    else owe();
+  } else if (!a.ok && a.problem === 'OTHER') owe();
+  else {
+    // A proof that is used up can be her own try that landed.
+    const r = !a.ok && a.problem === 'BAD_PROOF' ? await readLink(memberKey) : 'notLinked';
+    if (r === 'noAnswer' || (r === 'linked' && c.mine !== verifyRun)) owe();
+    else if (r === 'linked') await onFound();
+    else if (r === 'gone') goneAfterProof(memberKey);
+    else useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
+  }
+  return true;
+}
+
+/** R-950: the desk and "Become a member". A NOT_ON_ROSTER claim never uses the proof, so the same proof asks. */
+async function readList(c: AfterProof): Promise<void> {
+  listOwed = null;
+  // The made-up proof never goes to a server.
+  if (c.proof === QA_PROOF) return qaNotOnList(c.at);
+  const adult = !(await under18Now());
+  const { memberKey } = c.link;
+  const a = await apiNotOnList(memberKey, c.proof, adult);
+  // She tapped "Change", left the gym or signed out meanwhile: the late answer changes nothing.
+  if (c.mine !== verifyRun || useGymShop.getState().link?.memberKey !== memberKey) return;
+  const card = { step: 'notOnList' as const, proof: adult ? c.proof : null, proofAt: adult ? c.at : null };
+  if (a.ok) return void useGymFirst.setState({ ...card, notOnList: a, comeBack: null });
+  // The desk added the number a moment ago: link it as usual (once).
+  if (a.problem === 'CLAIMABLE' && (await afterClaim(await apiClaimPhone(memberKey, c.proof), c))) return;
+  if (a.problem === 'GONE') return goneAfterProof(memberKey);
+  if (a.problem === 'BAD_PROOF') return listNeedsProof();
+  if (c.mine !== verifyRun) return;
+  useGymFirst.setState({ ...card, notOnList: null, comeBack: a.problem === 'OFFLINE' ? 'offline' : 'noAnswer' });
+  listOwed = c;
+}
+
+/** R-1341: the proof is too old or used up: "Verify your number again". */
+function listNeedsProof(): void {
+  listOwed = null;
+  useGymFirst.setState({ step: 'notOnList', notOnList: null, proof: null, proofAt: null, comeBack: 'verifyAgain', askError: FRONT_DESK_WORDS.askNoProof });
+}
+
+/** R-1341: "Try again" on the card with no list answer: it asks for the list once more, never for a desk request. */
+async function readListAgain(c: AfterProof): Promise<void> {
+  if (Date.now() - c.at > PROOF_FRESH_MS) return listNeedsProof();
+  comeBackReading = true;
+  useGymFirst.setState({ reading: true });
+  try {
+    await readList(c);
+  } finally {
+    comeBackReading = false;
+    useGymFirst.setState({ reading: false });
+  }
 }
 
 async function onProof(proof: string): Promise<void> {
   // R-1061: back mode with no gym code: the proof finds her gym by her number first.
   if (!useGymFirst.getState().held && useGymFirst.getState().backFind) return onBackProof(proof);
+  // R-1140: her own try ends the repeats, whatever its answer; only stillOwed starts them again.
+  const mine = verifyRun;
+  const again = heldProof?.proof === proof && heldProof.tried === true;
+  listOwed = null;
+  forgetOwed();
+  const run = owedRun();
   // join-one-journey B2: a kept proof keeps its own time, so "Become a member" never offers a proof that is too old.
   const at = heldProof?.proof === proof ? heldProof.at : proofMadeAt(proof);
   // R-1059 (J1, J11, D18): after EVERY proof while signed in: a number that signs in another account never joins.
@@ -1045,6 +1276,8 @@ async function onProof(proof: string): Promise<void> {
   await keepProvenPhone(s.triedNumber, s.attempt, deviceProvenDeps());
   if (isQaProof(proof)) {
     // The join above was real; from here on the made-up proof stands in for the claim (said on screen).
+    const owedTo = useGymShop.getState().link;
+    if (owedTo && qaLateClaim()) return stillOwed(owedTo, proof, at, run, mine, personNow());
     heldProof = null;
     useGymFirst.setState({ qa: true });
     return qaNotOnList(at);
@@ -1060,31 +1293,18 @@ async function onProof(proof: string): Promise<void> {
     useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
     return;
   }
-  // R-1023: the claim uses the proof now; a retry after this never sends it again (G2 A1, A3).
+  const c: AfterProof = { link, proof, at, run, mine, person: personNow() };
+  const owe = (): void => stillOwed(link, proof, at, run, mine, c.person);
+  // After a try with no clear answer the proof is kept in memory, and the membership is read before it goes in again (R-1140).
+  if (again) {
+    const r = await readLink(link.memberKey);
+    if (mine !== verifyRun) return owe();
+    if (r === 'linked') return onFound();
+    if (r === 'gone') return goneAfterProof(link.memberKey);
+    if (r === 'noAnswer') return owe();
+  }
   heldProof = null;
-  let outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
-  if (outcome === 'found') return onFound();
-  if (outcome === 'gone') return goneAfterProof(link.memberKey);
-  if (outcome === 'notOnList') {
-    // R-950: the desk and "Become a member". A NOT_ON_ROSTER claim never uses the proof, so the same proof asks.
-    const adult = !(await under18Now());
-    const a = await apiNotOnList(link.memberKey, proof, adult);
-    if (!a.ok && a.problem === 'CLAIMABLE') {
-      // The desk added the number a moment ago: link it as usual (once).
-      outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
-      if (outcome === 'found') return onFound();
-      if (outcome === 'gone') return goneAfterProof(link.memberKey);
-    }
-    useGymFirst.setState({ step: 'notOnList', proof: adult ? proof : null, proofAt: adult ? at : null, notOnList: a.ok ? a : null, comeBack: null });
-    return;
-  }
-  if (outcome === 'checkMembership') {
-    // G2 A1: the claim may have landed: read the membership once.
-    const m = await apiMembership(link.memberKey);
-    if (afterMembershipRead(m.ok ? m.data : null) === 'found') return onFound();
-    if (membershipGone(m)) return goneAfterProof(link.memberKey);
-  }
-  useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
+  if (!(await afterClaim(await apiClaimPhone(link.memberKey, proof), c))) await readList(c);
 }
 
 /** F475: her number is verified, and the gym no longer knows this phone: the "no longer joined" card, with "Join again". */
@@ -1373,7 +1593,7 @@ export async function readComeBack(how: 'tap' | 'appFront' = 'tap'): Promise<voi
   // F475: another reader let the gym go while this card was open: say so, never a silent tap.
   if (!link) return showGone(null);
   // 1b: the ask itself got no answer (no mark was made): "Try again" asks again.
-  if (!s.left && (s.comeBack === 'offline' || s.comeBack === 'noAnswer')) return askDesk();
+  if (!s.left && (s.comeBack === 'offline' || s.comeBack === 'noAnswer')) return listOwed ? readListAgain(listOwed) : askDesk();
   if (!s.left) return;
   const mine = verifyRun;
   // Review of 1b: an answer for an attempt she left (Back, Change, a new number) is dropped, as askDesk does.
@@ -1547,6 +1767,13 @@ export async function startBackFind(j: { gymName: string | null; first: string; 
     if (s.held) dropHeldJoin();
     dropBackPick();
     useGymFirst.setState({ backFind: { ...j, route: null }, joined: null, host: 'welcome', error: null });
+    // M1: her WhatsApp arrived a moment ago and only the search failed: the same proof searches again.
+    const kept = proofForSearch(n.mobile);
+    if (kept) {
+      useGymFirst.setState({ triedNumber: n.mobile });
+      await onBackProof(kept);
+      return;
+    }
     await startChecked(n.mobile, mine);
   } finally {
     if (mine === verifyRun) verifying = false;
@@ -1564,22 +1791,28 @@ async function onBackProof(proof: string): Promise<void> {
   takenAskedFor = proof;
   const check = await numberCheckNow(proof);
   if (check === 'taken') {
+    afterFailedSearch(proof, s.triedNumber, 'taken');
     useGymFirst.setState({ ...START, backFind: { ...b, route: { kind: 'taken' } } });
     return;
   }
   if (check === 'no-answer') {
     // Review fix (15 Dec 2026): no answer after one retry: no search, no join; the form's line and button try again.
+    // M1: the proof waits for her next tap (startBackFind), so no second WhatsApp is needed.
     takenAskedFor = null;
+    afterFailedSearch(proof, s.triedNumber, 'no-answer');
     useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
     return;
   }
   const a = await findGyms(proof, firstNameOf(b.first));
   if (!useGymFirst.getState().backFind) return;
   if (!a.ok) {
+    afterFailedSearch(proof, s.triedNumber, a.problem);
     useGymFirst.setState({ ...START, error: findProblemWords(a.problem) });
     return;
   }
-  backProof = { proof, at: Date.now() };
+  // The search used it: no other join takes it a second time (backGo keeps it again when no gym has the number).
+  dropLooseProof(proof);
+  backProof = { proof, at: proofMadeAt(proof) };
   await backGo(a.gyms, proof);
 }
 

@@ -95,6 +95,70 @@ class WatchLockTest {
     assertEquals(0L, closed.savedAt)
   }
 
+  /** R-1171, T12: after a locked workout the watch asks nothing, until a workout opens without the lock. */
+  @Test
+  fun afterALockedWorkoutNothingIsAsked() {
+    val closing = DataMap().apply { putBoolean("active", false); putBoolean("saved", true) }
+    WatchSync.workout(ctx, lockedItem(), 1L)
+    assertTrue(snap().lastLocked)
+    WatchSync.workout(ctx, closing, 2L)
+    val closed = snap()
+    assertFalse("the lock page is gone", closed.locked)
+    assertTrue("his newest workout was locked", closed.lastLocked)
+    // Negative: an open workout with no lock, and the item that closes it.
+    WatchSync.workout(ctx, workoutItem(), 3L)
+    assertFalse(snap().lastLocked)
+    WatchSync.workout(ctx, closing, 4L)
+    assertFalse("the questions may come", snap().lastLocked)
+  }
+
+  /**
+   * R-1171, T15 (code review, find 1): nobody asks a locked member about alerts, so that question must not keep the
+   * phone's countdown off his watch. The tests run on Android 14 (robolectric.properties).
+   */
+  @Test
+  fun aLockedMemberKeepsThePhonesCountdown() {
+    val closing = DataMap().apply { putBoolean("active", false); putBoolean("saved", true) }
+    assertTrue("a new install: the question is left", WatchAsks.alertsLeft(ctx))
+    WatchSync.workout(ctx, lockedItem(), 1L)
+    assertFalse("locked: the question cannot come", WatchAsks.alertsLeft(ctx))
+    WatchSync.workout(ctx, closing, 2L)
+    assertFalse("nor after that workout", WatchAsks.alertsLeft(ctx))
+    // Negative: a workout with no lock. The question comes after it, so the copy stays away until then.
+    WatchSync.workout(ctx, workoutItem(), 3L)
+    assertTrue(WatchAsks.alertsLeft(ctx))
+  }
+
+  /** R-1270, E8: his newest workout was locked, it is closed, and he erases his data: the watch still asks him nothing. */
+  @Test
+  fun anEraseLeavesALockedMemberInPeace() {
+    val closing = DataMap().apply { putBoolean("active", false) }
+    fun forget(upTo: Long, seq: Long) = WatchSync.clear(
+      ctx,
+      DataMap().apply {
+        putLong("upTo", upTo)
+        putString("upToLink", "install-a")
+        putLong("at", System.currentTimeMillis())
+        putString("link", "install-a")
+      },
+      seq,
+    )
+    WatchSync.workout(ctx, lockedItem(), 1L)
+    WatchSync.workout(ctx, closing, 2L)
+    forget(upTo = 3L, seq = 1_000_000L)
+    assertTrue("his newest workout was locked", snap().lastLocked)
+    assertFalse("no question about alerts", WatchAsks.alertsLeft(ctx))
+    assertEquals(
+      WatchScreenKind.NOTHING_OPEN,
+      ScreenSelector.select(snap(), askHeartRate = false, askAlerts = false, phoneConnected = true),
+    )
+    // Negative: a newest workout with no lock.
+    WatchSync.workout(ctx, workoutItem(), 4L)
+    WatchSync.workout(ctx, closing, 5L)
+    forget(upTo = 6L, seq = 1_000_001L)
+    assertFalse("as today", snap().lastLocked)
+  }
+
   @Test
   fun anOlderPhoneAppWithNoLockKeyIsAWorkoutAsBefore() {
     WatchSync.workout(ctx, lockedItem(locked = false), 1L)

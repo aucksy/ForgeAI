@@ -1,6 +1,7 @@
 package com.forgeai.rest
 
 import android.content.Context
+import android.os.Build
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -18,12 +19,16 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *  - is24Hour(), ringerMode() (0 silent, 1 vibrate, 2 normal), setRingThroughDnd(on).
  *  - ringIfMuted(channelId)        — R-590: play the phone's notification sound for a message just posted
  *                                    when the phone took that channel's sound ([AlertRing]).
+ * R-1136 (24 Dec 2026):
+ *  - openChannelSettings(id)       — the phone's page of one kind of alert;
+ *  - phoneTakesSound()             — OPPO, OnePlus, realme: the app rings for a gym message itself.
  * Phase 6 ("Done" on the card and on "Rest is over"):
  *  - setDoneTarget(workout, exKey, setKey, open, values) — the row the next card's Done ticks
  *                                    (exKey null = no Done) and its grey hint; called just
  *                                    before show();
  *  - takePendingDone()             — the kept Done tap, once ({ workout, exKey, setKey, endsAt,
- *                                    at, open, label, values } or null);
+ *                                    at, open, label, values, log } or null);
+ *  - peekPendingDone()             — the same map, only looked at: the tap stays kept (R-1164);
  *  - postDoneNote(title, text)     — a quiet note that opens the app (a tap it could not act on);
  *  - doneSettled()                 — the app acted on the Done tap: its broadcast may end.
  * 13 Oct 2026 (the live workout card, Hevy's):
@@ -37,7 +42,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * v0.37.1 (notification audit):
  *  - showWorkoutCard / hideWorkoutCard take a 5th argument, `plan` (JSON, livePlan.ts): the sets
  *    ahead, so a tap with the app closed works on the phone ([OfflineTick]);
- *  - takeQueuedTicks()             — those taps' ticks (JSON array), once;
+ *  - peekQueuedTicks()             — those taps' ticks (JSON array), only looked at (R-1175);
+ *  - keepQueuedTick(tick)          — a Done that the open app ticks now waits there too, until its save (R-1175);
+ *  - forgetQueuedTicks(ticks)      — the app saved these, or will not save them: they go (R-1175);
  *  - setRestAllDone(on)            — the next rest follows the last set (before show());
  *  - dismissRestOver()             — an old "Rest is over" goes, the live card is back;
  *  - setAccent(hex)                — the gym's accent for both cards.
@@ -52,6 +59,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * R-1161 (the watch follows the phone):
  *  - setWatchOpen(on)              — "Open MettleUp on my watch"; setWatchWorkout(startedAt) — the live
  *                                    workout's start time, just before showWorkoutCard / hideWorkoutCard.
+ * R-1270:
+ *  - clearWatch()                  — "Erase all data": the watch forgets its copy too (WearSync.clearWatch).
  * F67 (Install the watch app from the phone), async:
  *  - watchAppState()               — "none" | "installed" | "missing" | "unknown" (WearSync.watchAppState);
  *  - installOnWatch()              — opens the watch's Play Store on MettleUp: "opened" | "installed" |
@@ -177,6 +186,12 @@ class ForgeRestModule : Module() {
       RestCard.openAlertChannelSettings(c)
     }
 
+    // R-1136: the phone's page of one kind of alert ("gym-messages", "gym-reminders", "workout-reminders").
+    Function("openChannelSettings") { id: String ->
+      val c: Context = appContext.currentActivity ?: ctx ?: return@Function false
+      RestCard.openChannelSettings(c, id)
+    }
+
     Function("openAppSettings") {
       val c: Context = appContext.currentActivity ?: ctx ?: return@Function false
       RestCard.openAppSettings(c)
@@ -195,7 +210,12 @@ class ForgeRestModule : Module() {
     // R-590: ring a gym message ourselves when the phone (ColorOS) took its channel's sound ("rang" or why not).
     Function("ringIfMuted") { channelId: String ->
       val c = ctx ?: return@Function "no-context"
-      AlertRing.ringIfMuted(c, channelId)
+      AlertRing.ringIfMuted(c, channelId, askedImportance = AlertRing.askedFor(channelId, Build.MANUFACTURER))
+    }
+
+    // R-1136: a phone that takes the sound of an alert away (the Reminders page then says who rings).
+    Function("phoneTakesSound") {
+      AlertRing.takesSound(Build.MANUFACTURER)
     }
 
     // C5-4 + C1-10: who rings the end of a rest with the app on screen ("native" | "hold" | "app").
@@ -225,19 +245,13 @@ class ForgeRestModule : Module() {
       val c = ctx ?: return@Function null
       // A cold start by an "open" Done: the tap rides on the launch intent.
       RestCard.captureDoneIntent(c, appContext.currentActivity?.intent)
-      val d = RestCard.takePending(c) ?: return@Function null
-      mapOf(
-        "workout" to d.workout.toDouble(),
-        "exKey" to d.exKey,
-        "setKey" to d.setKey,
-        "endsAt" to d.endsAt.toDouble(),
-        "at" to d.at.toDouble(),
-        "open" to d.open,
-        "label" to d.label,
-        "values" to d.values,
-        // Watch logging (3 Nov 2026): the numbers logged on the watch (JSON), or null.
-        "log" to d.log,
-      )
+      RestCard.takePending(c)?.toMap()
+    }
+
+    // R-1164: the Done that waits, only looked at. It stays for takePendingDone, and the launch intent is not read.
+    Function("peekPendingDone") {
+      val c = ctx ?: return@Function null
+      RestCard.peekPending(c)?.toMap()
     }
 
     Function("doneSettled") {
@@ -253,12 +267,17 @@ class ForgeRestModule : Module() {
 
     Function("showWorkoutCard") { title: String, text: String, image: String?, done: String?, plan: String?, clock: String? ->
       val c = ctx ?: return@Function false
-      WorkoutCard.show(c, title, text, image, done, plan, clock)
+      val shown = WorkoutCard.show(c, title, text, image, done, plan, clock)
+      OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard: OfflineTick.run takes the two locks in the other order
+      RestCard.followApp(c, done) // R-1172: the button of a rest that began with the app closed
+      shown
     }
 
     Function("hideWorkoutCard") { title: String, text: String, image: String?, done: String?, plan: String?, clock: String? ->
       val c = ctx ?: return@Function false
       WorkoutCard.hide(c, title, text, image, done, plan, clock)
+      OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard, as in showWorkoutCard
+      RestCard.followApp(c, done) // R-1172, as in showWorkoutCard
       true
     }
 
@@ -270,9 +289,21 @@ class ForgeRestModule : Module() {
     }
 
     // v0.37.1 (C1): the ticks a "Complete set" / Done made while ForgeAI was closed (JSON array).
-    Function("takeQueuedTicks") {
+    // R-1175: only looked at; they go with forgetQueuedTicks, after the app has saved them.
+    Function("peekQueuedTicks") {
       val c = ctx ?: return@Function null
-      OfflineTick.take(c)
+      OfflineTick.peek(c)
+    }
+
+    // R-1175: a Done with the app open waits in the same list until the app has saved it.
+    Function("keepQueuedTick") { tick: String ->
+      val c = ctx ?: return@Function false
+      OfflineTick.keep(c, tick)
+    }
+
+    Function("forgetQueuedTicks") { ticks: String ->
+      val c = ctx ?: return@Function false
+      OfflineTick.forget(c, ticks)
     }
 
     // v0.37.1 (C9): the next rest follows the workout's last set.
@@ -323,6 +354,13 @@ class ForgeRestModule : Module() {
     Function("setWatchWorkout") { startedAt: Double ->
       val c = ctx ?: return@Function false
       WearSync.setWorkoutStart(c, startedAt.toLong())
+      true
+    }
+
+    // R-1270: the data on this phone was erased, and the rest and the workout are gone: the watch forgets its copy.
+    Function("clearWatch") {
+      val c = ctx ?: return@Function false
+      WearSync.clearWatch(c)
       true
     }
 

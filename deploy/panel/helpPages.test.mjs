@@ -48,7 +48,8 @@ test('whyLine: members never read about credits; the owner and staff each read t
   assert.equal(whyLine('no_credits', 'member', 'member'), 'AI answers are not on at your gym right now.');
   assert.equal(whyLine('gym_limit', 'member', 'member'), 'AI answers are not on at your gym right now.');
   assert.equal(whyLine('day_limit', 'member', 'member', 10), "You have used today's 10 AI answers. AI answers come back tomorrow.");
-  assert.match(whyLine('no_credits', 'admin', 'owner'), /open AI Assistant and tap your credits at the top\.$/);
+  assert.match(whyLine('no_credits', 'admin', 'owner'), /To get more, write to us here how many credits you want\.$/);
+  assert.doesNotMatch(whyLine('no_credits', 'admin', 'owner'), /open AI Assistant/);
   assert.match(whyLine('no_credits', 'admin', 'staff'), /Ask your gym owner to get more AI credits\.$/);
   assert.match(whyLine('paused', 'admin', 'owner'), /^AI answers are paused for your gym\./);
   for (const r of ['no_credits', 'day_limit', 'gym_limit', 'paused', 'off', 'month_limit']) assert.doesNotMatch(whyLine(r, 'member', 'member'), /credit/i);

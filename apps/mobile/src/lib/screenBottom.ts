@@ -59,6 +59,16 @@ export function revealTargetY(p: { boxTop: number; boxBottom: number; viewHeight
 }
 
 /**
+ * R-1156: how much (dp) of a page the open iPhone keyboard covers: the page's lower edge minus the keyboard's top, both in
+ * the window. A tab page ends above the tab bar, so the tab bar is not counted. 0 when the page ends above the keyboard, and
+ * when iOS gives no place for it (it can say 0 with "Prefer Cross-Fade Transitions" on). PURE.
+ */
+export function keyboardCover(p: { pageBottom: number; keyboardTop: number }): number {
+  if (!(p.keyboardTop > 0)) return 0;
+  return Math.max(0, Math.round(p.pageBottom - p.keyboardTop));
+}
+
+/**
  * F438 (1b proof find, 20 Dec 2026): when a closed row opens near the bottom of a scrolling page, how far down the
  * page must scroll so the whole opened box shows. 0 when it already shows. Never so far that the box's top leaves
  * the top edge (a box taller than the window keeps its top on screen). Never a scroll up.
@@ -68,4 +78,25 @@ export function revealScrollBy(p: { boxTop: number; boxBottom: number; viewTop: 
   if (below <= 0) return 0;
   const roomAbove = Math.max(0, p.boxTop - p.margin - p.viewTop);
   return Math.round(Math.min(below, roomAbove));
+}
+
+/**
+ * R-1156: may this page make room for the iPhone keyboard? The page in front: yes. A page that goes behind while a keyboard
+ * is open keeps it until that keyboard has closed, so the room at its end goes too. PURE.
+ */
+export function typingRoomOn(p: { was: boolean; front: boolean; keyboardUp: boolean }): boolean {
+  return p.front || (p.was && p.keyboardUp);
+}
+
+/**
+ * R-1156: how far the page scrolls so that the box with the cursor ends at the top of the iPhone keyboard; null = no move.
+ * `viewHeight` is the part of the page above the keyboard. A box taller than that part keeps its top in sight when the
+ * keyboard opens (she can tap its first line); when it grew (`grew`), the page follows its bottom, where she types.
+ */
+export function typingBoxTargetY(p: { boxTop: number; boxBottom: number; viewHeight: number; topCover: number; current: number; grew: boolean }): number | null {
+  const tall = p.boxBottom - p.boxTop > p.viewHeight - p.topCover;
+  if (!tall || !p.grew) return revealTargetY({ ...p, margin: 0 });
+  if (!(p.viewHeight > 0)) return null;
+  const target = Math.round(p.boxBottom - p.viewHeight);
+  return target > Math.round(p.current) ? target : null;
 }

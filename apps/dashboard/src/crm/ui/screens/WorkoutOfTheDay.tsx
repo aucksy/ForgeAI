@@ -25,9 +25,12 @@ import {
   type GymWod,
   type GymWodsAnswer,
   type WodDraft,
+  type WodPayload,
 } from '../../logic/gymWod';
+import { ownWod } from '../../logic/ownForms';
 import { addDays, todayISO } from '../../logic/dates';
 import { dayTypeOptions, moveItem, WP_MAX_EXERCISES } from '../../logic/workoutPlans';
+import { useAppMembers } from '../../shop/AppMembers';
 import { errorWords } from '../../shop/logic';
 import * as wodApi from '../../shop/wodApi';
 import type { WorkoutDayType, WorkoutExercise, WorkoutPlan } from '../../types';
@@ -58,6 +61,8 @@ export function WorkoutOfTheDayCard({ plans }: { plans: readonly WorkoutPlan[] }
   const [editing, setEditing] = useState<WodDraft | null>(null);
   const [clearing, setClearing] = useState<GymWod | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // R-1392: known, and nobody uses the app yet: then nobody can see it now.
+  const nobodyInApp = useAppMembers().members?.length === 0;
 
   const reload = useCallback(async () => {
     if (!key) return;
@@ -142,10 +147,14 @@ export function WorkoutOfTheDayCard({ plans }: { plans: readonly WorkoutPlan[] }
           answer={answer}
           plans={plans}
           onClose={() => setEditing(null)}
-          onSave={async (payload) => {
-            const saved = await wodApi.saveWod(key, payload);
+          onSave={async (payload, tried) => {
+            // The day had a workout as the form opened: only what was changed here goes on top of the newest one (R-1205).
+            const had = payload.day === editing.day && wodPayload(editing).payload !== null;
+            const now = had ? await wodApi.getWods(key) : null;
+            if (now === 'missing') throw new Error('no answer for the workouts');
+            const saved = await wodApi.saveWod(key, had ? ownWod(editing, payload, wodOn(now, payload.day), tried) : payload);
             setAnswer((a) => (a ? { ...a, wods: [...a.wods.filter((x) => x.day !== saved.day), saved].sort((x, y) => (x.day < y.day ? -1 : 1)) } : a));
-            setToast(saved.day === today ? 'Saved. Members see it now.' : `Saved for ${dayInLine(saved.day, today)}.`);
+            setToast(saved.day === today ? (nobodyInApp ? 'Saved.' : 'Saved. Members see it now.') : `Saved for ${dayInLine(saved.day, today)}.`);
           }}
         />
       )}
@@ -203,9 +212,11 @@ function WodSheet({
   answer: GymWodsAnswer;
   plans: readonly WorkoutPlan[];
   onClose: () => void;
-  onSave: (payload: NonNullable<ReturnType<typeof wodPayload>['payload']>) => Promise<void>;
+  /** `tried`: the workout as earlier taps on Save sent it without an answer. */
+  onSave: (payload: WodPayload, tried: readonly WodPayload[]) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<WodDraft>(initial);
+  const [tried, setTried] = useState<WodPayload[]>([]);
   const [from, setFrom] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -223,7 +234,8 @@ function WodSheet({
     if (!payload) return setError(problem);
     setSaving(true);
     try {
-      await onSave(payload);
+      setTried([...tried, payload]);
+      await onSave(payload, tried);
       onClose();
     } catch (e) {
       console.warn('[ForgeErr] workout of the day: saving', e);

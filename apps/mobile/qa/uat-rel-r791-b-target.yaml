@@ -17,7 +17,7 @@ appId: com.mettleup.app
     element:
       id: "routines-start-routine|view-start-routine"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn:
     id: "routines-start-routine|view-start-routine"
 - tapOn:

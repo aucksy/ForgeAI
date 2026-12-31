@@ -13,7 +13,9 @@ const MAX_WORDS = 120;
 // The whole library goes into one cached prompt (help.js): keep it under this many characters.
 // Raised 45,000 -> 46,500 (R-1186, 24 Dec 2026): money that is not due yet and the receipt link need words. 1,500 letters are
 // about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
-const MAX_TOTAL_CHARS = 46500;
+// Raised to 47,500 (R-1208, 27 Dec 2026): the member's and the owner's article about check-in by location. 1,000 letters are
+// about 250 more words of input at most, and both stay out of the prompt until they are live.
+const MAX_TOTAL_CHARS = 47500;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
@@ -22,9 +24,9 @@ const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 // R-319: the library grows with the app (every new screen gets an article or a reason). The real limit is the prompt
 // size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars),
 // 80 -> 90 for F484 (24 Dec 2026).
-test('12 to 90 articles, each with an id, who, title and text (and optional screens)', () => {
-  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 90, `${ALL_HELP_ARTICLES.length} articles`);
-  const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen']);
+test('12 to 95 articles, each with an id, who, title and text (and optional screens)', () => {
+  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 95, `${ALL_HELP_ARTICLES.length} articles`);
+  const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen', 'onlyVideos']);
   for (const a of ALL_HELP_ARTICLES) {
     for (const k of Object.keys(a)) assert.ok(allowed.has(k), `${a.id}: unknown key ${k}`);
     for (const k of ['id', 'who', 'title', 'text']) assert.ok(k in a, `${a.id}: missing ${k}`);
@@ -49,7 +51,7 @@ test('an unreleased article stays out of the live help and the AI help prompt; t
     assert.ok(!prompt.includes(a.title), `${a.id} is in the AI help prompt`);
   }
   // A switched article (onlyWhen) is out of this all-switches-off list too: switches.test.mjs checks it with the switch.
-  assert.deepEqual(HELP_ARTICLES, ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen));
+  assert.deepEqual(HELP_ARTICLES, ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen && !a.onlyVideos)); // onlyVideos: helpVideos.test.mjs
   for (const a of HELP_ARTICLES) assert.ok(prompt.includes(a.title), `${a.id} is missing from the AI help prompt`);
 });
 
@@ -97,6 +99,16 @@ test('R-1248: the 7 articles that were hidden are in the live help, with the wor
     assert.ok(text, `${id} is not in the live help`);
     for (const w of words) assert.ok(text.includes(w), `${id} misses ${w}`);
   }
+});
+
+// F221 (R-1208): the owner can set the spot before members have the app that looks for it. Until then no live help says it.
+test('F221: check-in by location says what counts, and no live help names it before the app has it', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'check-in-by-location');
+  for (const w of ['"Check-in by location"', '"Use this spot"', '"Yes, save"', '"Location" tag', '"Undo"', '"Turn off"', 'after the save', 'by location only', 'A home next door', 'one branch for now']) {
+    assert.ok(a.text.includes(w), `the article misses ${w}`);
+  }
+  assert.ok(!/challenge/i.test(a.text), 'challenges that count visits are not live');
+  if (a.unreleased || a.onlyWhen) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
 });
 
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {
@@ -223,9 +235,26 @@ test('the article "Forgot your PIN" names every way back in', () => {
   for (const w of ['WhatsApp', '90 days', 'sign-in code', 'Can’t use WhatsApp? Other ways back in', 'Ask MettleUp to call me']) assert.ok(a.text.includes(w), w);
 });
 
-// F484: the code is live before the link works (0177). Until then no help, news or AI answer names it.
-test('no help that is live names the private link of a receipt before it works', () => {
-  assert.ok(ALL_HELP_ARTICLES.some((a) => a.id === 'send-a-receipt'), 'delete this test when the article goes live');
-  for (const a of HELP_ARTICLES) assert.ok(!/private link|receipt link/i.test(a.text), a.id);
-  assert.ok(!/private link that opens this receipt/i.test(helpSystem()));
+// R-1207, lines 10 and 16: help is true with every switch off, and has the facts people asked for.
+test('R-1207: help says how people really join and pay, with part payment, branches and the message limits', () => {
+  const text = (id) => HELP_ARTICLES.find((a) => a.id === id).text;
+  assert.ok(text('join-online-admin').includes('They pay at the desk. The request shows'));
+  for (const a of HELP_ARTICLES) assert.ok(!a.text.includes('pay online on the page'), a.id);
+  for (const a of ALL_HELP_ARTICLES) assert.ok(!/[a-z]\.[A-Z]/.test(a.text), `${a.id}: two sentences with no space between`);
+  assert.ok(text('renew-or-take-payment').includes('the full or part amount'));
+  assert.ok(text('gym-settings-admin').includes('you can add a branch'));
+  assert.ok(text('branding-logo-colours').includes('Each branch has its own look.'));
+  assert.ok(text('send-messages-to-members').includes('App limits: 10 messages a day'));
+});
+
+// F484: the link of a receipt works since 0177 went live (26 Dec 2026, 22:25 IST), so the help and the AI answer name it.
+test('the help and the AI answer name the private link of a receipt', () => {
+  assert.match(HELP_ARTICLES.find((a) => a.id === 'send-a-receipt')?.text ?? '', /private link that opens this receipt/);
+  assert.match(helpSystem(), /private link that opens this receipt/);
+});
+
+// R-1274: what got "Not now" on the watch can be turned on again; every other fact of the article stays.
+test('R-1274: the watch article says where rest alerts, heart rate and steps are turned on again', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'watch-widgets-health');
+  for (const w of ['one button turns rest alerts, heart rate or steps on', '"Skip"', '"Add Gym right now"', 'Health Connect', '"Sleep and workouts"']) assert.ok(a.text.includes(w), w);
 });

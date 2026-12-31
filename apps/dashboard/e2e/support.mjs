@@ -44,6 +44,9 @@ export class Refusal extends Error {}
 /** A function this server does not have (PostgREST: 404, code PGRST202), e.g. before 0025. */
 export class NoSuchFunction extends Error {}
 
+/** The counts that every look of the panel reads: each one stands here (scripts/ci/e2e_lint.py, rule 6). */
+export const COUNT_FNS = ['owner_talk_count', 'owner_question_count'];
+
 /** #41 (0031): the branch calls. A FakeServer alone is a server before 0031; e2e/branchNet.mjs answers them. */
 export const BRANCH_FNS = [
   'owner_branches', 'owner_add_branch', 'owner_open_branch', 'owner_rename_group',
@@ -57,7 +60,10 @@ export const KNOWN_DEVICE_FNS = ['staff_remember_browser', 'staff_ask_new_pin', 
 const TERMS_FNS = ['owner_terms', 'owner_accept_terms'];
 
 /** R-506 (0076): alerts with the admin app closed. */
-export const WEB_PUSH_FNS = ['owner_save_web_push', 'owner_clear_web_push', 'owner_web_push_on', 'owner_alert_settings', 'owner_save_alert_settings'];
+export const WEB_PUSH_FNS = [
+  'owner_save_web_push', 'owner_clear_web_push', 'owner_web_push_on', 'owner_alert_settings', 'owner_save_alert_settings',
+  'owner_save_stopped_alert', 'owner_stopped_new', // F658 (0230); stopped-alert.spec.mjs answers them
+];
 /** R-578 (0095): "Send a test alert". Not on the pretend server by default (like the live server today). */
 export const TEST_ALERT_FNS = ['owner_send_test_alert', 'owner_test_alert'];
 /** R-604: the bell's to-do list (0098); not on the live server yet, so a server without it is the default. */
@@ -73,6 +79,8 @@ const BODY_FNS = [
 ];
 /** R-124 (0036): the gym's opening hours, answered only when `timingsServer` is on. */
 const TIMINGS_FNS = ['owner_gym_timings', 'owner_save_gym_timings'];
+/** F221: the gym's spot for check-in by location, answered only when `spotServer` is on. */
+const SPOT_FNS = ['owner_checkin_spot', 'owner_save_checkin_spot', 'owner_set_checkin_spot_on'];
 /** F147 (0056): the Settings card's count. The friends' enquiries come through crm_pull like any record. */
 const FRIEND_FNS = ['owner_friend_summary'];
 /** F103 step 2 (0059, NOT APPLIED): entry machines, answered only when `entryServer` is on. */
@@ -86,7 +94,7 @@ const RECEIPT_LINK_FNS = ['owner_receipt_link'];
 const TAPE = ['neck', 'shoulders', 'chest', 'arm', 'forearm', 'waist', 'hips', 'thigh', 'calf'];
 
 /** #49 step 2 (0025): the calls only a server with the workout offer answers. */
-const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward'];
+const OFFER_FNS = ['owner_offers', 'owner_save_offer', 'owner_stop_offer', 'staff_give_reward', 'owner_undo_reward', 'staff_reward_by_hand'];
 
 /** R-86 (0029): the calls only a server with automatic reminders answers. */
 const REMINDER_FNS = ['owner_auto_reminders', 'owner_save_auto_reminders'];
@@ -95,7 +103,7 @@ const REMINDER_NUMBERS = { plan_ends_soon: [1, 30, 3], plan_ended: [1, 60, 3], o
 const REMINDER_KEYS = ['plan_ends_soon', 'plan_ends_today', 'plan_ended', 'fee_due', 'birthday', 'welcome', 'offer_reward', 'offer_ending', 'offer_near', 'pt_low', 'miss_you', 'anniversary'];
 
 /** 'YYYY-MM-DD' + n days. */
-function plusDays(day, n) {
+export function plusDays(day, n) {
   const d = new Date(`${day}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -170,6 +178,8 @@ export class FakeServer {
     this.reminderServer = false;
     this.autoReminders = null;
     this.hqStatus = 'active';
+    /** A server that answers but cannot save now (busy, broken): what waits on the device keeps waiting. Not a pause of MettleUp. */
+    this.savesNothing = false;
     this.hqGrants = [];
     this.hqActions = [];
     /** R-97 (0030): the gym's free trial { startsAt, endsAt, plan, billing, paidUntil }; undefined = a server before 0030. */
@@ -201,6 +211,11 @@ export class FakeServer {
     this.timingsServer = false;
     /** 0036's gym_timings row: {hours, updatedByName, updatedAt}, or null. */
     this.timings = null;
+    /** F221: does this server have check-in by location? Off by default (PGRST202, like a server before it). */
+    this.spotServer = false;
+    /** The saved spot { lat, lng, on, savedAt } or null; `spotBranches`: the gym has more than one branch. */
+    this.spot = null;
+    this.spotBranches = false;
     /** F147: does this server have 0056 (bring a friend)? Off by default (PGRST202, like a server before it). */
     this.friendServer = false;
     /** 0056 gym_friend_invites: how many members opened their invite. */
@@ -227,6 +242,8 @@ export class FakeServer {
     this.payServer = false;
     /** 0060 platform_payment_details as owner_pay_mettleup sends it (null = not set). Fake values only. */
     this.payTo = null;
+    /** R-1313 (0211): true = an extra branch (half price), false = the first or only one; undefined = a server without 0211. */
+    this.halfPrice = undefined;
     /** 0060 mettleup_payments of this gym, newest first. */
     this.mettlePayments = [];
     /**
@@ -638,6 +655,9 @@ export class FakeServer {
     if (!this.bodyServer && BODY_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
+    if (!this.spotServer && SPOT_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
     if (!this.friendServer && FRIEND_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
@@ -662,6 +682,11 @@ export class FakeServer {
     // R-506: a server before 0075 / 0076 (the live server today) has no alerts list and no alerts with the app closed;
     // alerts-uat.spec.mjs answers them itself.
     if (fn === 'owner_alerts' || WEB_PUSH_FNS.includes(fn) || TEST_ALERT_FNS.includes(fn) || ALERT_INBOX_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
+    // TF-622: a gym without Questions (0053) and Member messages (0069), as it always was here. installTalk, installQuestions
+    // and today-calm.seed.mjs answer them themselves. No answer at all is a failed look: "Could not refresh" (R-1415).
+    if (COUNT_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (BRANCH_FNS.includes(fn) || (!this.termsServer && TERMS_FNS.includes(fn))) {
@@ -713,6 +738,12 @@ export class FakeServer {
         return this.shopGym;
       case 'owner_products':
         return this.products;
+      case 'owner_set_product_active': {
+        const p = this.products.find((x) => x.product_id === args.p_product);
+        if (!p) throw new Refusal('GONE');
+        p.active = args.p_active;
+        return p;
+      }
       case 'gym_create_online': {
         // 0034: a PIN that is sent must be a good one.
         if (args.p_pin) {
@@ -731,14 +762,15 @@ export class FakeServer {
         this.ownerOnly(args.p_key);
         return {
           ok: true, payTo: this.payTo, gymName: this.gym.name, gymCode: this.gym.joinCode,
-          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z',
+          plan: null, billing: null, paidUntil: null, trialEndsAt: '2027-01-17T04:30:00Z', halfPrice: this.halfPrice,
           payments: this.mettlePayments.map((p) => ({ ...p })),
         };
       }
       case 'owner_report_mettleup_payment': {
         this.ownerOnly(args.p_key);
         const prices = { 'starter/monthly': 99900, 'starter/yearly': 999000, 'pro/monthly': 149900, 'pro/yearly': 1499000 };
-        const price = prices[`${args.p_plan}/${args.p_billing}`];
+        const list = prices[`${args.p_plan}/${args.p_billing}`];
+        const price = this.halfPrice ? Math.floor(list / 200) * 100 : list;
         const ref = String(args.p_reference ?? '').replace(/[\s-]/g, '').toUpperCase();
         if (!price) throw new Refusal('BAD_PLAN');
         if (!/^[A-Z0-9]{6,30}$/.test(ref)) throw new Refusal('BAD_REFERENCE');
@@ -1130,6 +1162,7 @@ export class FakeServer {
         this.who(args.p_key);
         // #51 (0027): a gym MettleUp paused can look but not save.
         if (this.hqStatus === 'suspended') throw new Refusal('SUSPENDED');
+        if (this.savesNothing) throw new Refusal('remaining connection slots are reserved');
         if (Number(args.p_base) !== this.version) throw new Refusal('STALE');
         this.version += 1;
         for (const r of args.p_records) {
@@ -1170,6 +1203,11 @@ export class FakeServer {
         this.messages.unshift(m);
         return m;
       }
+      case 'owner_withdraw_message': {
+        const m = this.messages.find((x) => x.id === args.p_message);
+        if (m) m.withdrawn = true;
+        return null;
+      }
       case 'owner_messages':
         return this.messages;
       case 'owner_app_members':
@@ -1193,7 +1231,7 @@ export class FakeServer {
         const w = Number(p.workouts);
         const wd = Number(p.windowDays);
         const rd = Number(p.rewardDays);
-        if (!(w >= 4 && w <= 30 && wd >= 7 && wd <= 60 && rd >= 1 && rd <= 7 && w <= wd)) throw new Refusal('INVALID');
+        if (!(w >= 2 && w <= 60 && wd >= 2 && wd <= 90 && rd >= 1 && rd <= 30 && w <= wd)) throw new Refusal('INVALID');
         const o = {
           id: `offer-${this.offers.length + 1}`,
           kind: 'workout',
@@ -1244,6 +1282,25 @@ export class FakeServer {
         Object.assign(m, { givenAt: null, givenAuto: null, givenByName: null, givenDays: null, undoneAt: NOW.toISOString(), undoneByName: p.name });
         return { ok: true, endsOn: m.oldEnd, version: this.version };
       }
+      // R-1369 (0222): the desk gave the days by hand before: the reward is marked, and no plan changes.
+      case 'staff_reward_by_hand': {
+        const p = this.anyone(args.p_key);
+        const m = this.offerMembers.find((x) => x.offerId === args.p_offer && x.rosterId === args.p_roster);
+        if (!m) throw new Refusal('GONE');
+        if (args.p_undo) {
+          if (p.role !== 'owner') throw new Refusal('OWNER_ONLY');
+          if (!m.givenAt || m.oldEnd !== null) throw new Refusal('NOT_BY_HAND');
+          Object.assign(m, { givenAt: null, givenAuto: null, givenByName: null, givenDays: null, newEnd: null, undoneAt: NOW.toISOString(), undoneByName: p.name });
+          return { ok: true, byHand: false };
+        }
+        if (m.givenAt) return { ok: true, byHand: m.oldEnd === null, alreadyGiven: true };
+        if (!m.earnedAt) throw new Refusal('NOT_EARNED');
+        if (m.undoneAt && p.role !== 'owner') throw new Refusal('TAKEN_BACK');
+        const plan = [...this.records.values()].find((r) => r.k === 'membership' && !r.x && !r.d.cancelled && r.d.memberId === args.p_roster);
+        if (!plan) throw new Refusal('NO_PLAN');
+        Object.assign(m, { givenAt: NOW.toISOString(), givenAuto: false, givenByName: p.name, givenDays: args.p_days, oldEnd: null, newEnd: plan.d.endsOn, undoneAt: null, undoneByName: null });
+        return { ok: true, byHand: true, newEnd: plan.d.endsOn };
+      }
       // ---- R-86 (0029): automatic reminders, only when reminderServer is on.
       case 'owner_auto_reminders': {
         const p = this.anyone(args.p_key);
@@ -1269,6 +1326,9 @@ export class FakeServer {
         return this.remindersJson(true);
       }
       // ---- R-120 (0035): measurements taken by the trainer, and diet plans (owner and desk alike).
+      // 0220: who on the list uses the app, was measured and so on. A test fills `inUse` with ids of the list.
+      case 'owner_people_in_use':
+        return { ids: this.inUse ?? [] };
       case 'owner_member_measurements': {
         this.anyone(args.p_key);
         return this.measures.filter((m) => m.memberId === args.p_member).sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -1347,6 +1407,24 @@ export class FakeServer {
         this.timings = { hours, updatedByName: p.staffId ? p.name : null, updatedAt: NOW.getTime() };
         return { ...this.timings, canEdit: true };
       }
+      // ---- F221: the gym's one spot (design D2: the owner only, the same refusals).
+      case 'owner_checkin_spot':
+        this.ownerLike(args.p_key);
+        return { spot: this.spot, branches: this.spotBranches };
+      case 'owner_save_checkin_spot': {
+        this.ownerLike(args.p_key);
+        const { p_lat: lat, p_lng: lng, p_accuracy_m: m, p_how: how } = args;
+        if (this.spotBranches) throw new Refusal('BRANCHES');
+        if (typeof lat !== 'number' || typeof lng !== 'number' || lat < 6 || lat > 38 || lng < 68 || lng > 98) throw new Refusal('BAD_SPOT');
+        if (how === 'here' && !(Number.isInteger(m) && m >= 0 && m <= 50)) throw new Refusal('NOT_EXACT');
+        this.spot = { lat, lng, on: true, savedAt: NOW.toISOString() };
+        return { spot: this.spot, branches: false };
+      }
+      case 'owner_set_checkin_spot_on':
+        this.ownerLike(args.p_key);
+        if (!this.spot) throw new Refusal('NO_SPOT');
+        this.spot = { ...this.spot, on: args.p_on === true };
+        return { spot: this.spot, branches: this.spotBranches };
       case 'owner_receipt_link': {
         // 0177's order of checks, on the records this server holds now (another desk's change counts at once).
         if (this.receiptLinkError === 'FAULT') throw new Refusal('the server broke');
@@ -1388,6 +1466,10 @@ export class FakeServer {
     // "Not switched on yet" by default; a spec that tests payments routes /api/pay/** itself (the last route wins).
     await context.route('**/api/pay/**', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ on: false, why: 'NOT_READY' }) }),
+    );
+    // R-1212: the links of the Hindi help videos (deploy/panel): none by default; help-videos-uat.spec.mjs sets them.
+    await context.route('**/api/videos', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ join: '', workout: '' }) }),
     );
     // F187: WhatsApp codes live on the Worker too (deploy/panel/phoneCode.js): switched off by default;
     // whatsapp-code-uat.spec.mjs routes /api/phone-code/** on its page (a page route wins).
@@ -1787,6 +1869,8 @@ export async function sell(page, { received, price, title = 'Sell membership', b
 /** Members list -> tap the member's card. */
 export async function openMember(page, name) {
   await open(page, 'Members');
+  // Today shows the same person on its own cards, so wait until the page in front is Members (TF-437).
+  await see(page.getByRole('heading', { level: 1, name: 'Members', exact: true }));
   await page.getByRole('main').getByRole('link', { name: new RegExp(name) }).tap();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 }
@@ -1867,6 +1951,45 @@ export async function secondPhone(browser, server, time = NOW) {
   const page = await context.newPage();
   await openApp(page, { server, time });
   return page;
+}
+
+const HAND_TICKS = ['brand', 'staff', 'timings', 'poster'];
+
+/**
+ * The choices of "Set up your gym" on the pretend server, with the rules of the SQL (0155): ticks only add, "link shared" only
+ * turns on, "move down" and "Not now" keep the newer change. `on` false = no 0155 yet (PGRST202). `location` = 0235 is there:
+ * it also keeps the tick `location`, and says so with `locationTick`.
+ */
+export function installSetupState(server, { on = true, location = false } = {}) {
+  const hand = location ? [...HAND_TICKS, 'location'] : HAND_TICKS;
+  const kept = { ticked: [], linkShared: false, hidden: false, hiddenAt: 0, pageNotNow: false, pageNotNowAt: 0 };
+  const extra = { kept, saves: 0, reads: 0 };
+  const base = server.answer.bind(server);
+  const at = (v) => (typeof v === 'number' && v > 0 ? Math.min(Math.floor(v), Date.now()) : 0);
+  const answer = () => ({ ...kept, ticked: [...kept.ticked], ...(location ? { locationTick: true } : {}) });
+  server.answer = (fn, args) => {
+    if (fn === 'owner_setup_state' || fn === 'owner_save_setup_state') {
+      server.calls.push(fn);
+      if (!on) throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+      server.checkKey(args.p_key);
+      if (fn === 'owner_setup_state') {
+        extra.reads += 1;
+        return answer();
+      }
+      server.ownerOnly(args.p_key);
+      extra.saves += 1;
+      const s = args.p_state ?? {};
+      kept.ticked = hand.filter((k) => kept.ticked.includes(k) || (Array.isArray(s.ticked) && s.ticked.includes(k))).sort();
+      kept.linkShared = kept.linkShared || s.linkShared === true;
+      const h = at(s.hiddenAt);
+      if (h > kept.hiddenAt) Object.assign(kept, { hidden: s.hidden === true, hiddenAt: h });
+      const p = at(s.pageNotNowAt);
+      if (p > kept.pageNotNowAt) Object.assign(kept, { pageNotNow: s.pageNotNow === true, pageNotNowAt: p });
+      return answer();
+    }
+    return base(fn, args);
+  };
+  return extra;
 }
 
 /** The owner of the online journeys; `pin` is the PIN he chooses at Create my gym (R-117). */
@@ -2000,12 +2123,35 @@ export async function settle(page, { quietMs = 300, maxMs = 5_000 } = {}) {
 }
 
 /**
+ * TF-494: moves the page's clock by `ms` and makes sure that it stays there. Playwright 1.55 has a race: while a timer of the
+ * page is on its way (Chrome holds a nested timer 4 ms), a jump can end first, and then the clock goes silently BACK to the
+ * moment before the jump. About 1 jump in 100, most on a page with few timers: R448-3 (r448-uat.spec.mjs) waited for a line
+ * that needs 20 seconds, and the page had lost 15 of them. So: 20 ms later the page's time is read, and what is missing is
+ * added again.
+ */
+async function moveClock(page, how, jump) {
+  // A jump is a number of ms, or a time as Playwright reads it: '10:00' = 10 minutes.
+  const ms = typeof jump === 'number' ? jump : 1000 * String(jump).split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  // null: the page is just loading another address; Playwright gives the new page its time itself.
+  const pageTime = () => page.evaluate(() => Date.now()).catch(() => null);
+  const before = await pageTime();
+  await page.clock[how](ms);
+  for (let i = 0; before !== null && i < 5; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    const now = await pageTime();
+    if (now === null || now >= before + ms) return;
+    console.warn(`[clock] the page lost ${before + ms - now} ms of a jump of ${ms} ms; added again`);
+    await page.clock[how](before + ms - now);
+  }
+}
+
+/**
  * Let the app's own timers run as if `ms` had passed (the 15-second refresh, the 60-second "is it
  * still today" check). Only the clock moves; nothing on the page is touched. Settles first (R-887).
  */
 export async function wait(page, ms) {
   await settle(page);
-  await page.clock.fastForward(ms);
+  await moveClock(page, 'fastForward', ms);
 }
 
 /** Move the page's clock forward to a moment (an ISO time with +05:30), firing due timers. Settles first. */
@@ -2013,14 +2159,27 @@ export async function clockTo(page, iso) {
   await settle(page);
   const now = await page.evaluate(() => Date.now());
   const target = new Date(iso).getTime();
-  if (target > now) await page.clock.fastForward(target - now);
+  if (target > now) await moveClock(page, 'fastForward', target - now);
 }
 
 /** page.clock.runFor (every timer in between fires, one by one), after the page settles. */
 export async function runClock(page, ms) {
   await settle(page);
-  await page.clock.runFor(ms);
+  await moveClock(page, 'runFor', ms);
 }
+
+/**
+ * R-1264: the page comes back to the front `minutes` from now. The panel asks our server which features are on only when its
+ * last answer is an hour old (gympage/pagesOpen.ts), so a plain focus asks nothing. Only the moment of the focus is moved: use
+ * 61 for the first switch in a test and 122 for the second.
+ */
+export const frontAfter = (page, minutes) =>
+  page.evaluate((ms) => {
+    const real = Date.now;
+    Date.now = () => real() + ms;
+    window.dispatchEvent(new Event('focus'));
+    Date.now = real;
+  }, minutes * 60_000);
 
 /** page.clock.setSystemTime (the date jumps; no timer fires), after the page settles. */
 export async function setClock(page, time) {
@@ -2045,6 +2204,31 @@ export async function see(locator, { timeout = 8_000 } = {}) {
     await locator.first().scrollIntoViewIfNeeded({ timeout: 1_000 });
     await expect(locator.first()).toBeVisible({ timeout: 1_000 }); // in-view
   }).toPass({ timeout });
+}
+
+/** F658 (R-1415): opens a closed row of Today ('numbers', 'dues', 'renew', 'latest', 'trends', 'code', 'ai') and gives it back. */
+export async function openTodayRow(page, id) {
+  const button = page.getByTestId(`today-fold-${id}-button`);
+  await see(button, { timeout: 15_000 });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  return page.getByTestId(`today-fold-${id}`);
+}
+
+/**
+ * F658 (R-1415): the requests of one kind stand under their line of "Needs you" ('online-join', 'desk-ask', 'plan-request',
+ * 'phone-link'). This opens the line, as the desk does, and leaves the rows on the screen. A tap on the line of ONE request
+ * opens its form too, but only while the desk does nothing else: the key right after the tap is the desk doing something.
+ */
+export async function openRequests(page, kind) {
+  const line = page.locator(`[data-job="${kind}"] > button`);
+  await expect(line).toHaveCount(1, { timeout: 20_000 });
+  if (!(await line.isVisible())) await page.getByTestId('needs-show-more').click();
+  if ((await line.getAttribute('aria-expanded')) !== 'true') {
+    await line.click();
+    await page.keyboard.press('Shift');
+  }
+  await expect(line).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** Members -> Import from Excel -> Choose file. Ends on the review ("Check the list"). */
@@ -2080,6 +2264,65 @@ export async function browserOnlyGym(page) {
   await eraseAndStartFresh(page);
   server.reconnect();
   return server;
+}
+
+/**
+ * R-1320: the help box of the panel Worker by the rules of deploy/panel/help.js, for one pretend gym: /api/help keeps a
+ * question under its sender, /api/help/mine gives the person of the sign-in key their own questions (and moves the
+ * questions this browser proves with their secrets), /api/help/replies answers an older list. `box.attach(context)` for
+ * each phone, before it signs in. `box.answer`: the quick answer ('' = the plain thanks). `box.reply(text, words)`: HQ
+ * replies. `box.hold`: a promise the next lists wait for. `box.lists`: how many lists were given; `box.asked`: how many
+ * were asked for. `box.sent`: the bodies of /api/help.
+ */
+export function installHelpBox(server) {
+  const started = Date.now();
+  const box = { questions: [], sent: [], answer: '', hold: null, asked: 0, lists: 0, now: null };
+  const clock = () => new Date(box.now ?? NOW.getTime() + (Date.now() - started)).toISOString();
+  const item = (q, keys) => {
+    const last = q.replies.at(-1);
+    return {
+      ...(keys.includes(q.replyKey) ? { key: q.replyKey } : {}),
+      id: q.id, at: q.at, text: q.text, answer: q.answer, covered: q.answer ? 'yes' : '', helped: '',
+      reply: last?.text ?? '', replyAt: last?.at ?? '', replies: q.replies,
+    };
+  };
+  box.reply = (text, words) => {
+    const q = box.questions.find((x) => x.text === text);
+    if (!q) throw new Error(`HQ has no question "${text}"`);
+    q.replies.push({ text: words, at: clock() });
+  };
+  box.attach = async (context) => {
+    const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    await context.route('**/api/help', (route) => {
+      const b = route.request().postDataJSON();
+      box.sent.push(b);
+      const q = { id: 100 + box.questions.length, at: clock(), text: b.text, sender: b.sender, replyKey: b.replyKey, answer: box.answer, replies: [] };
+      box.questions.push(q);
+      return json(route, 201, { ok: true, id: q.id, ...(q.answer ? { answer: q.answer, ai: true, covered: true } : {}) });
+    });
+    await context.route('**/api/help/replies', (route) => {
+      const { sender, keys } = route.request().postDataJSON();
+      return json(route, 200, { items: box.questions.filter((q) => q.sender === sender && keys.includes(q.replyKey)).map((q) => item(q, keys)) });
+    });
+    await context.route('**/api/help/mine', async (route) => {
+      box.asked += 1;
+      let who;
+      try {
+        who = server.anyone(route.request().headers()['x-forge-key']);
+      } catch {
+        return json(route, 401, { error: 'Sign in again.' });
+      }
+      const person = `p-person-${String(who.staffId ?? 'owner').replace(/[^A-Za-z0-9]/g, '-')}`;
+      const { sender, keys } = route.request().postDataJSON();
+      for (const q of box.questions) if (sender && !sender.startsWith('p-') && q.sender === sender && keys.includes(q.replyKey)) q.sender = person;
+      const items = box.questions.filter((q) => q.sender === person).map((q) => item(q, keys)).reverse();
+      if (box.hold) await box.hold;
+      await json(route, 200, { sender: person, items });
+      box.lists += 1;
+      return undefined;
+    });
+  };
+  return box;
 }
 
 // ---------------------------------------------------------------- fresh eyes (14 Nov 2026): shared stand-ins
@@ -2205,7 +2448,7 @@ export function installAlertInbox(server) {
   };
   // The server's news kinds, as the newest _alert_needs says (0156, R-1003). apps/dashboard/test/crm/alertNeedsSameList.test.ts
   // holds this list equal to the server's. A test may swap box.info to show an older server (R-1003 before pictures).
-  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'new_pin_ask', 'owner_back', 'plan_paid'];
+  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'new_pin_ask', 'owner_back', 'plan_paid', 'stopped_coming'];
   const DAY = 24 * 60 * 60 * 1000;
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');

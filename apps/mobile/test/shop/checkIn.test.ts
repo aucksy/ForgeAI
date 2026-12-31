@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mem = new Map<string, string>();
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -19,9 +19,22 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 }));
 const sent: { key: string; code: string; phone: string | null }[] = [];
 let answer: unknown = null;
+let now = 1_000_000;
+/** How long the call takes before it fails (ms on the clock of the app). */
+let takes = 0;
+/** What the phone has (test/lib/noAnswer.test.ts tests how it is read). */
+let phoneHas: 'internet' | 'a network with no internet' | 'no network' = 'internet';
+let phoneAsked = 0;
+vi.mock('@/lib/noAnswer', () => ({
+  whyNoAnswer: async (noNetworkOnly = false) => {
+    phoneAsked++;
+    return phoneHas === 'no network' || (phoneHas === 'a network with no internet' && !noNetworkOnly) ? 'offline' : 'noAnswer';
+  },
+}));
 vi.mock('@/shop/gymApi', () => ({
   apiCheckIn: async (key: string, code: string, phone: string | null) => {
     sent.push({ key, code, phone });
+    now += takes;
     return answer;
   },
 }));
@@ -32,6 +45,7 @@ import {
   checkInCodeFromUrl,
   checkInErrorText,
   checkInFromRow,
+  checkInIsOld,
   checkInStanding,
   checkInTime,
   checkInTitle,
@@ -196,11 +210,36 @@ describe('the words', () => {
   });
 });
 
+describe("the page shows only today's check-in at the gym of this poster (R-1142)", () => {
+  it('a check-in of another day is old', () => {
+    expect(checkInIsOld(true, '2026-12-24', '2026-12-25')).toBe(true);
+    expect(checkInIsOld(true, '2026-12-31', '2027-01-01')).toBe(true);
+    // The phone's clock went back over midnight: still not today's.
+    expect(checkInIsOld(true, '2026-12-25', '2026-12-24')).toBe(true);
+  });
+
+  it('the same day stays, and a page that shows no check-in is never old', () => {
+    expect(checkInIsOld(true, '2026-12-24', '2026-12-24')).toBe(false);
+    expect(checkInIsOld(false, '2026-12-24', '2026-12-25')).toBe(false);
+    expect(checkInIsOld(false, '', '2026-12-25')).toBe(false);
+  });
+
+  it("another poster makes a new page, and the day is the one of the tap, not of the answer", () => {
+    const screen = readFileSync(join(__dirname, '../../src/shop/CheckInScreen.tsx'), 'utf8');
+    expect(screen).toContain("<CheckInPage key={code ?? 'none'} code={code} go={params.go} />");
+    expect(screen).toMatch(/dayOfRun\.current = todayISO\(\);\s*setView\(\{ state: 'working' \}\);\s*const out = await checkInAtGym/);
+    expect(screen).toContain('checkInIsOld(checkedIn, dayOfRun.current, todayISO())');
+  });
+});
+
 describe('checking in (the action)', () => {
   const link = { memberKey: 'k'.repeat(48), memberId: 'm1', gymId: 'g1', gymName: "RAM'S", joinCode: 'RAMS01', name: 'Asha' };
   beforeEach(() => {
     sent.length = 0;
     answer = null;
+    takes = 0;
+    phoneAsked = 0;
+    phoneHas = 'internet';
     useGymShop.getState().setLink(link);
   });
 
@@ -218,12 +257,72 @@ describe('checking in (the action)', () => {
   });
 
   it('passes a failed call on, and asks nothing of a phone in no gym', async () => {
+    phoneHas = 'no network';
     answer = { ok: false, error: { kind: 'offline' } };
     expect(await checkInAtGym('RAMS01', null)).toEqual({ kind: 'failed', error: { kind: 'offline' } });
     useGymShop.getState().unlink(null);
     sent.length = 0;
     expect(await checkInAtGym('RAMS01', null)).toEqual({ kind: 'not-joined' });
     expect(sent).toEqual([]);
+  });
+
+  // R-1142, TF-595: on an iPhone the page said "Your phone is offline" on a phone with internet, because the phone itself
+  // ended the line that stood still ("The network connection was lost") before our own limit.
+  describe('"Your phone is offline" is only for a phone with no internet', () => {
+    const OFFLINE = 'Your phone is offline. Check in at the front desk, or tap Check in when you are back online.';
+    const NO_ANSWER = 'We could not reach the gym. Wait a moment, then tap Check in.';
+    let clock: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => clock.mockRestore());
+    const words = async (): Promise<string> => {
+      const out = await checkInAtGym('RAMS01', null);
+      if (out.kind !== 'failed') throw new Error(`not a failed call: ${out.kind}`);
+      expect(isRealFailure(out.error)).toBe(false);
+      return checkInErrorText(out.error);
+    };
+
+    it('the line stood still for 14 seconds, then the phone ended it: the gym did not answer', async () => {
+      answer = { ok: false, error: { kind: 'offline' }, unreached: true };
+      takes = 14_500;
+      expect(await words()).toBe(NO_ANSWER);
+      // Also when the phone's own look at the internet stands still on the same line, and so says "no internet".
+      phoneHas = 'a network with no internet';
+      expect(await words()).toBe(NO_ANSWER);
+      expect(sent).toHaveLength(2); // one call for each tap: nothing is sent again by itself
+    });
+
+    it('the line had stood still before the tap, so the call ended soon: the gym did not answer', async () => {
+      answer = { ok: false, error: { kind: 'offline' }, unreached: true };
+      takes = 900;
+      expect(await words()).toBe(NO_ANSWER);
+      expect(phoneAsked).toBe(1);
+    });
+
+    it('airplane mode and a sign-in that must be renewed: the call ends after 25 seconds, and the phone is offline', async () => {
+      answer = { ok: false, error: { kind: 'offline' }, unreached: true };
+      takes = 25_500;
+      phoneHas = 'no network';
+      expect(await words()).toBe(OFFLINE);
+    });
+
+    it('no internet: the phone is offline', async () => {
+      answer = { ok: false, error: { kind: 'offline' }, unreached: true };
+      takes = 20;
+      phoneHas = 'no network';
+      expect(await words()).toBe(OFFLINE);
+      phoneHas = 'a network with no internet';
+      expect(await words()).toBe(OFFLINE);
+    });
+
+    it('every other failure keeps its own words, and the phone is not asked', async () => {
+      for (const error of [{ kind: 'timeout' }, { kind: 'offline', answered: true }, { kind: 'SUSPENDED' }, { kind: 'other' }] as const) {
+        answer = { ok: false, error };
+        expect(await checkInAtGym('RAMS01', null)).toEqual({ kind: 'failed', error });
+      }
+      expect(phoneAsked).toBe(0);
+    });
   });
 });
 

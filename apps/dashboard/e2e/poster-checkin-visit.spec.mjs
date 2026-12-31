@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, open, openApp, openMember, startOnlineGym, tile } from './support.mjs';
+import { addMember, expectFitsPhone, open, openRequests, openApp, openMember, see, startOnlineGym, tile } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -65,6 +65,7 @@ async function gymWithPosterNumbers(page) {
   await expect(page.getByRole('heading', { name: PEOPLE.Asha, exact: true })).toBeVisible({ timeout: 15_000 });
   await open(page, 'Today');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
+  await openRequests(page, 'phone-link');
   const today = await dayOf(page, t);
   const visitsOf = (name) => server.rows('visit').filter((v) => v.memberId === idOf(name) && v.visitedOn === today);
   return { server, links, today, visitsOf };
@@ -113,10 +114,49 @@ test('R-687 r5 (3): a Yes for a member the desk already checked in today keeps o
   await page.getByRole('main').getByRole('button', { name: 'Check in', exact: true }).tap();
   await expect.poll(() => visitsOf(PEOPLE.Meena).length, { timeout: 15_000 }).toBe(1);
   await open(page, 'Today');
+  await openRequests(page, 'phone-link');
   await yesFor(page, PEOPLE.Meena).tap();
   await expect(yesFor(page, PEOPLE.Meena)).toHaveCount(0, { timeout: 15_000 });
   await page.waitForTimeout(1500);
   // One visit, the desk's own (the Yes finds it and adds none).
   expect(visitsOf(PEOPLE.Meena)).toHaveLength(1);
   expect(visitsOf(PEOPLE.Meena)[0].source).toBe('desk');
+});
+
+test('R-1259: Yes on a request with the line about another name is saved, and counts one visit', async ({ page }) => {
+  const { server, links, visitsOf } = await gymWithPosterNumbers(page);
+  links[1].appName = 'Bharat';
+  await page.reload();
+  await openRequests(page, 'phone-link');
+  await see(card(page).getByTestId('link-other-name'), { timeout: 15_000 });
+  await yesFor(page, PEOPLE.Asha).tap();
+  await expect(yesFor(page, PEOPLE.Asha)).toHaveCount(0, { timeout: 15_000 });
+  await expect(card(page).getByTestId('link-other-name')).toHaveCount(0);
+  await expect.poll(() => visitsOf(PEOPLE.Asha).length, { message: "Asha's visit for today reached the server", timeout: 15_000 }).toBe(1);
+  expect(server.log.filter((c) => c.fn === 'owner_decide_phone_link').map((c) => [c.args.p_link, c.args.p_decision])).toEqual([['l2', 'approved']]);
+  await page.waitForTimeout(1500); // the time that saving a second visit would need
+  expect(visitsOf(PEOPLE.Asha)).toHaveLength(1);
+  expect(visitsOf(PEOPLE.Meena)).toHaveLength(0);
+});
+
+test('R-1259: another first name in the app gets one line on the card; the same name gets none', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const { server, links, visitsOf } = await gymWithPosterNumbers(page);
+  const line = card(page).getByTestId('link-other-name');
+  await see(yesFor(page, PEOPLE.Asha), { timeout: 15_000 }); // the card is there, so an absent line is a real answer
+  await expect(line).toHaveCount(0); // Meena is Meena, Asha is Asha
+  links[1].appName = 'Bharat';
+  await page.reload();
+  await openRequests(page, 'phone-link');
+  await expect(line).toHaveCount(1, { timeout: 15_000 });
+  await expect(line).toHaveText('The names are different. Before you tap “Yes, it’s theirs”, ask this person for their full name and their mobile number. If they are not the member on this line, tap “No”.');
+  await expectFitsPhone(page, 'with the line about another name');
+  await see(line);
+  await shot(page, 'poster-checkin-r1259-another-name');
+  // The desk still decides: No is saved, and nobody is checked in.
+  await noFor(page, PEOPLE.Asha).tap();
+  await expect(line).toHaveCount(0);
+  await expect.poll(() => server.log.some((c) => c.fn === 'owner_decide_phone_link' && c.args.p_link === 'l2' && c.args.p_decision === 'declined')).toBe(true);
+  await page.waitForTimeout(1500); // the time that saving a visit would need
+  expect(visitsOf(PEOPLE.Asha)).toHaveLength(0);
 });

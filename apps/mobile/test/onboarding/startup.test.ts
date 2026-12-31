@@ -20,7 +20,7 @@ vi.mock('@/tracker/store/trackerPrefsStore', () => ({ useTrackerPrefs: { getStat
 vi.mock('@/tracker/phone/phoneSync', () => ({ phoneAfterErase: async () => undefined }));
 
 import type { OnboardingInput } from '@/onboarding/form';
-import { bootFailureFrom, bootMessage, isStorageFull } from '@/onboarding/bootFailure';
+import { bootFailureFrom, bootFileWords, bootMessage, isStorageFull } from '@/onboarding/bootFailure';
 import { isStaleDbHandle } from '@/db';
 import type { SQLiteBindValue } from 'expo-sqlite';
 import { StartupError } from '@/db/startupError';
@@ -73,6 +73,15 @@ describe('what the error screen says (pure)', () => {
 
     const read = bootFailureFrom(new StartupError('read', new Error('database is locked')));
     expect(bootMessage(read).body).toMatch(/Your workouts are still on this phone\. Tap Try again\.$/);
+  });
+
+  it('a saved data file: keep it safe, and one place for help, with one file or two (R-1145)', () => {
+    expect(bootFileWords(1)).toBe(
+      'Keep this file somewhere safe. If you need help, write to contact@mettleup.fit. Send the file only if MettleUp asks you for it.',
+    );
+    expect(bootFileWords(2)).toBe(
+      'Keep both files together, with the same names. If you need help, write to contact@mettleup.fit. Send the files only if MettleUp asks you for them.',
+    );
   });
 
   it('an untagged error is a read failure, except "DB not initialised", which means it never opened', () => {

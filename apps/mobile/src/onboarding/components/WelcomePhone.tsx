@@ -32,12 +32,13 @@ import { useOneAtATime } from '@/onboarding/oneAtATime';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useMemberAccess } from '@/plan/memberPlanStore';
 import { firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
-import { checkStatus, startCheck } from '@/shop/findGymApi';
+import { afterFailedSearch, checkStatus, dropLooseProof, proofForSearch, startCheck } from '@/shop/findGymApi';
 import { gymInitial } from '@/shop/gym';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { joinStartChoice, withSwitch, type SharingChoice } from '@/shop/joinSharing';
 import { FeatureSwitch, sheetText } from '@/shop/TermsSheetParts';
 import { choiceToSave, REASK_WORDS, shownFeatures } from '@/shop/termsReask';
+import { useBackOnline } from '@/shop/useBackOnline';
 import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
@@ -151,6 +152,7 @@ export function WelcomePhone({
   const [phone, setPhone] = useState('');
   const [name, setName] = useState(() => firstNameOf(initialName));
   const [error, setError] = useState<string | null>(null);
+  useBackOnline(error, () => setError(null)); // B13
   // The 18+ words are drawn under the 18+ box, not by the button a screen below it.
   const [tickError, setTickError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -175,7 +177,7 @@ export function WelcomePhone({
   const agreement = sharedAgreement ?? ownAgreement;
   // R-917 issue B: the switches start ON (owner, 18:35 IST); one not shown is never saved on.
   const features = phoneJoinFeatures(Platform.OS);
-  const [sharing, setSharing] = useState<SharingChoice>(() => joinStartChoice({ trainers: true, machines: true, messages: Platform.OS !== 'ios' }));
+  const [sharing, setSharing] = useState<SharingChoice>(() => joinStartChoice({ trainers: true, machines: true, messages: features.some((f) => f.key === 'messages') }));
   const [open, setOpen] = useState<string | null>(null);
   const sharingRef = useRef(sharing);
   sharingRef.current = sharing;
@@ -253,10 +255,13 @@ export function WelcomePhone({
     setStep({ kind: 'checking' });
     const a = await findMe(proof, first);
     if (!a.ok) {
+      // M1: her WhatsApp arrived and only the search failed: the proof waits for her next tap (goOnce).
+      afterFailedSearch(proof, mobile10(typedPhone.current), a.problem);
       setError(signInFindWords(a.problem));
       setStep({ kind: 'form' });
       return;
     }
+    dropLooseProof(proof);
     setError(null);
     const found = straightInMatch(a.matches);
     // R-917 A5: never straight into a gym other than the one whose code waits; the member's tap decides.
@@ -309,6 +314,13 @@ export function WelcomePhone({
         setStep(stand.length > 0 ? { kind: 'found', matches: stand, proof: null } : { kind: 'none' });
         return;
       }
+      const kept = proofForSearch(mobile);
+      if (kept) {
+        await backUp(kept, first);
+        if (backupOnly) return onSetUp(name.trim());
+        await search(kept, first);
+        return;
+      }
       setOpens(true);
       const r = await startCheck(mobile);
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
@@ -333,10 +345,16 @@ export function WelcomePhone({
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const { phase, here } = useWaCheck(waiting, error !== null, openedAt);
+  const { phase, here } = useWaCheck(waiting, error, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
   // the one that she verifies: it is read again when the proof arrives.
   const formShown = step.kind === 'form' || here;
+  // F590: "Use another number" brings the box back empty, with the cursor in it.
+  const [askNumber, setAskNumber] = useState(0);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (askNumber > 0) numberBox.current?.focus();
+  }, [askNumber]);
   const wait = busy || here;
   useEffect(() => {
     // The QA made-up check (R-658) asks no server: the screen just waits.
@@ -400,6 +418,13 @@ export function WelcomePhone({
     setStep({ kind: 'form' });
   };
 
+  /** F590: "Use another number": the form again, with an empty number box and the cursor in it. */
+  const typeAnother = (): void => {
+    restart();
+    setPhone('');
+    setAskNumber((n) => n + 1);
+  };
+
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   // R-587 review: a label above each box (it wraps at a large text size and stays while typing).
@@ -416,6 +441,7 @@ export function WelcomePhone({
           <WithPadDone screen="welcome-phone">
             {(barId) => (
               <TextInput
+                ref={numberBox}
                 value={phone}
                 editable={!wait}
                 onChangeText={(t) => {
@@ -501,6 +527,9 @@ export function WelcomePhone({
           startAgainLabel={SIGN_IN.startAgain}
           onOpen={() => openWa(step.start)}
           onStartAgain={restart}
+          typedNumber={mobile10(phone)}
+          accountCheck
+          onUseAnother={typeAnother}
           testID="welcome-phone-waiting"
         />
       ) : null}

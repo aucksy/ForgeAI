@@ -13,6 +13,7 @@
 
 import { countOf } from './plural';
 import type {
+  Freeze,
   Member,
   Membership,
   MembershipState,
@@ -23,7 +24,7 @@ import type {
   Plan,
   Visit,
 } from '../types';
-import { addDays, addMonths, diffDays, formatDay, isValidDateISO, type DateISO } from './dates';
+import { addDays, addMonths, dateISOFromEpoch, diffDays, formatDay, isValidDateISO, type DateISO } from './dates';
 import { sumPaise, type Paise } from './money';
 import { isPassMember } from './passMembers';
 import { gymTerms, isPtMembership } from './pt';
@@ -232,6 +233,35 @@ export function dueNowForMember(memberships: readonly Membership[], payments: re
   );
 }
 
+/** R-1203: one plan that a member still owes money on. */
+export interface OldDue {
+  planName: string;
+  startsOn: DateISO;
+  unpaidP: Paise;
+}
+
+/**
+ * R-1203 (F384): what one member owes TODAY, plan by plan, oldest first: `dueNowForMember` with the names. `exceptId` is
+ * the plan that is being renewed into, so it never counts as an old one. Every way to renew reads this. PURE.
+ */
+export function oldDuesOf(
+  memberships: readonly Membership[],
+  payments: readonly Payment[],
+  today: DateISO,
+  exceptId: string | null = null,
+): OldDue[] {
+  return memberships
+    .filter((m) => m.id !== exceptId && isChased(m) && !isBooked(m, today))
+    .map((m) => ({ planName: m.planName, startsOn: m.startsOn, unpaidP: unpaidForMembership(m, payments) }))
+    .filter((d) => d.unpaidP > 0)
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+}
+
+/** R-1203: the sum of `oldDuesOf`. PURE. */
+export function oldDueTotalP(dues: readonly OldDue[]): Paise {
+  return sumPaise(dues.map((d) => d.unpaidP));
+}
+
 /** R-1186: the money for plans that have not started. The only place that takes one sum from the other. PURE. */
 export function bookedP(v: Pick<MemberView, 'outstandingP' | 'dueNowP'>): Paise {
   return Math.max(0, v.outstandingP - v.dueNowP);
@@ -281,6 +311,38 @@ export function nextBookedStart(terms: readonly Membership[], coversUntil: DateI
     if (next === null || m.startsOn < next) next = m.startsOn;
   }
   return next;
+}
+
+/**
+ * R-1390 (R-852 Q5): the last day of the plans that are booked, when nothing covers today; null when a plan runs now or
+ * none is booked. Give it `gymTerms`. PURE.
+ */
+export function lastBookedDay(terms: readonly Membership[], coversUntil: DateISO | null, today: DateISO): DateISO | null {
+  if (coversUntil !== null) return null;
+  let last: DateISO | null = null;
+  for (const m of terms) {
+    if (m.cancelled || m.startsOn <= today) continue;
+    if (last === null || m.endsOn > last) last = m.endsOn;
+  }
+  return last;
+}
+
+/**
+ * R-1390: the day after which this member has no plan: the end of the plans that run, or of the booked ones when nothing
+ * runs today. Null for an ended plan and no plan. PURE.
+ */
+export function lastPlanDay(v: Pick<MemberView, 'coversUntil' | 'bookedUntil'>): DateISO | null {
+  return v.coversUntil ?? v.bookedUntil ?? null;
+}
+
+/**
+ * The one rule of "ends in N days" (R-1186, R-1390): the days until their last plan day, 0 = today. Null when it has ended,
+ * when a next plan is booked after the running one, and for a pass member (their `daysRemaining` is null). PURE.
+ */
+export function endsInDays(v: Pick<MemberView, 'coversUntil' | 'bookedUntil' | 'daysRemaining' | 'renewsOn'>, today: DateISO): number | null {
+  if (v.renewsOn !== null) return null;
+  const left = v.coversUntil !== null ? v.daysRemaining : v.bookedUntil ? diffDays(today, v.bookedUntil) : null;
+  return left !== null && left >= 0 ? left : null;
 }
 
 /** Most recent visit day, or null when the member has never checked in. */
@@ -354,6 +416,7 @@ export function buildMemberView(
     outstandingP: outstandingForMember(allMemberships, payments),
     dueNowP: dueNowForMember(allMemberships, payments, today),
     renewsOn,
+    bookedUntil: isPassMember(member) ? null : lastBookedDay(memberships, coversUntil, today),
     lastVisitOn: visitedOn,
     daysSinceVisit: visitedOn ? diffDays(visitedOn, today) : null,
   };
@@ -375,6 +438,40 @@ export function extensionLine(line: string): ExtensionLine | null {
   const ext = /^\+(\d+) days \((.*)\): (\d{4}-\d{2}-\d{2}) -> (\d{4}-\d{2}-\d{2})$/.exec(line.trim());
   if (!ext) return null;
   return { days: Number(ext[1]), reason: ext[2]!, from: ext[3]!, to: ext[4]! };
+}
+
+/** R-1201: extra days that are a present, not a freeze. Every other reason is a freeze, also free words ("was ill"). PURE. */
+export function isGiftReason(reason: string): boolean {
+  return /^(Gift|Reward)\b/i.test(reason.trim());
+}
+
+/** Extra days the SERVER gave (0025, 0047): it writes the line and leaves `extraDaysAt` as it was. */
+export const SERVER_REWARD = /^Reward - (Workout offer|Gym challenge)/;
+
+/**
+ * R-1201 (D1): the freezes of a plan: the saved rows, and after them the one that stands only in `extraDaysAt` (given
+ * before the rows were saved, or by an old open tab): it begins on the India day it was given. PURE.
+ */
+export function freezesOf(m: Pick<Membership, 'freezes' | 'extraDaysAt' | 'extraDays' | 'notes'>): Freeze[] {
+  const rows = [...(m.freezes ?? [])];
+  const at = m.extraDaysAt;
+  if (typeof at !== 'number' || rows.some((f) => f.at >= at)) return rows;
+  let given: ExtensionLine | null = null;
+  for (const line of (m.notes ?? '').split('\n')) {
+    const ext = extensionLine(line);
+    if (ext && !SERVER_REWARD.test(ext.reason)) given = ext;
+  }
+  const from = dateISOFromEpoch(at);
+  if (!given || isGiftReason(given.reason) || !from) return rows;
+  return [...rows, { at, from, to: addDays(from, m.extraDays ?? given.days), app: false }];
+}
+
+/** R-1201: how many freezes a plan keeps. */
+export const FREEZES_KEPT = 10;
+
+/** R-1201: the rows to save: oldest first, the newest FREEZES_KEPT. PURE. */
+export function keptFreezes(rows: readonly Freeze[]): Freeze[] {
+  return [...rows].sort((a, b) => a.at - b.at).slice(-FREEZES_KEPT);
 }
 
 /**

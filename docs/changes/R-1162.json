@@ -5,14 +5,15 @@
  "family": "The watch keeps a rest as a saved fact but only its alarm acts on the end: when the watch app starts again just after the end, the alarm is gone and nothing finishes the rest",
  "findings": [
   "openspec/changes/watch-and-phone-agree",
-  "OWNER-INBOX item 220"
+  "OWNER-INBOX item 220",
+  "C-100 (FIX-QUEUE item 220)"
  ],
  "touches": [
   "watch",
   "workout_flow"
  ],
  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
- "status": "active",
+ "status": "done",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "dark": false,
  "file_boundary": [
@@ -52,25 +53,25 @@
    "evidence": "openspec/changes/watch-and-phone-agree/review.md (goldfish-critic, 23 Dec 2026: 11 finds, all answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "WatchLinkTest holds the restart cases (green in run 51363116098). They did not run on the old code: the stored state that they read is new in this change."
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "On lab/watch-and-phone-agree, tested commit 8c60fade3: cloud runs 51363127736 (app tests, parity, card check) and 51363116098 (watch build, unit tests, 3 cloud watches), both green. In the merge for the night landing (4e63f1bca) these files are byte for byte the same."
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Fresh code review by a new reviewer, 23 Dec 2026: nothing serious, 6 points; 5 fixed in d0a5059f8, the sixth (-15 near the end of a rest can buzz twice) is old and goes to the next batch. All 2,186 drawn watch screens are byte for byte the same as before this change.",
    "feel_findings": []
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-and-phone-agree/verify.md: R5 PASS (a rest that ended 2 seconds before the restart buzzes once: WatchLinkTest and the check R-restart on 3 cloud watches, with its picture) and R6 PASS (a rest that ended a minute before stays quiet), wear-build 51363116098. On main with c095b8d58 (25 Dec 2026): ci 51752900248, wear-build 51750222977 (1,312 watch tests, 3 cloud watches), watch-feel 51757874884 and Android phone rounds 51752991829 and 51752994415, all green."
   },
   "G7_delivered": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "In 0.87.0 (tag v0.87.0 holds its commits). Google approved it: phone and watch live for all users since 29 Dec 2026, 15:01 (read in Play Console by the main manager's chat)."
   }
  },
  "escapes": []

@@ -133,7 +133,7 @@ export default function OneRepMaxScreen() {
               {'Your estimated 1-rep max' /* member-words */}
             </Text>
             <Text style={{ fontFamily: type.monoBold, fontSize: type.size.h2, color: color.accent }}>
-              {showW(check.e1rmKg, units)} {unit}
+              {showW(check.e1rmKg, units, 1)} {unit}
             </Text>
             {check.rough ? (
               <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.warning }}>
@@ -158,7 +158,7 @@ export default function OneRepMaxScreen() {
           {rows.map((r) => {
             const plates =
               r.perSide.length > 0
-                ? r.perSide.map((p) => showW(p, units)).join(' + ')
+                ? r.perSide.map((p) => showW(p, units, 2)).join(' + ')
                 : Math.abs(r.loadKg - gym.barKg) < 1e-6
                   ? 'Bar only' // member-words
                   : '';

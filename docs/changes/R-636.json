@@ -4,10 +4,12 @@
   "lane": "full",
   "family": "the watch treats 'nobody touched the watch' as 'nobody is training' and 'dim' as 'nobody needs the heart rate'",
   "findings": [
+    "C-80",
     "O-05",
     "O-40",
     "F243 (step A)",
-    "F244 (step A)"
+    "F244 (step A)",
+    "C-80"
   ],
   "approved_by": "Owner 28 Nov 2026: \"Ok, so yes, build it today ... don't worry about the limit, continue building it, and of course, take the whole thing through the 360 review\" | Owner 30 Nov 2026 ~08:15 IST, Fix Approvals page v16, items 14-19: \"I am good with all items 14 to 19 ... Now I don't need to see them, I'm just relying on your decisions. And in the decision tracker, keep this decision as same, that I said yes because I'm trusting your decisions.\" TRUST YES: he approved Claude's picks without seeing pictures (item 19 had none). If a UI problem shows up later in these picks, it is Claude's decision, not a miss in his review. Covers items 17f, 19e.",
   "status": "waiting",

@@ -5,6 +5,7 @@
 # The Android twin is uat-verify-tap-answers.yaml; the pictures have the same numbers:
 #  00 before; 01 at once, 02 at 0.5 s, 03 at 1 s, 04 at 2 s, 05 at 4 s; 06 as the answer comes, 07 at 3 s after it (Safari,
 #  the stand-in for WhatsApp); 08 at once after the return, 09 at 0.3 s, 10 at 1 s.
+#  30 to 33: F590, the message came from another number (sub-verify-other-number.yaml).
 # The pictures are read. JUDGE=1 (set by the trial since the button is built) adds sub-verify-tap-judged.yaml right after
 # the tap; JUDGE=0 takes only the pictures. No picture with no internet: nothing here switches a simulator's internet off.
 # TIMES: the marks count from the moment Maestro gives the tap back, not from the finger, and on the iPhone Maestro first
@@ -13,6 +14,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -24,15 +30,13 @@ appId: com.mettleup.app
 # The real answer of the live server comes 6 seconds later (test builds only). Before the form is filled, for iOS's
 # question can come seconds after the link (TF-232) and would cover the button.
 - openLink: "mettleup://qa-plan?slow=6000"
-# in-view: iOS's own question, in front of everything
-- extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 15000
-    optional: true
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# removed-check: the optional wait for iOS's question "Open in MettleUp?" moved into a shared step, where the page MUST open
+# TF-402: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "join-quiet"
 # in-view: the join screen fills the screen, whatever the scroll
 - extendedWaitUntil:
     visible:
@@ -76,6 +80,12 @@ appId: com.mettleup.app
     id: "join-quiet-phone"
 - eraseText: 15
 - inputText: "${NUM}"
+# TF-453: a slow Mac can lose the number: read the box, type one more time when it is not there.
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "join-quiet-phone"
+      TYPED: "${NUM}"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -143,3 +153,13 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1134-09-return-0-3-second
 - evalScript: "${(function () { while (Date.now() < output.t0 + 1000) {} return 1; })()}"
 - takeScreenshot: ios-r1134-10-return-1-second
+# F590 (R-1138): from now on this test build answers "another number". iOS asked for this kind of link before, once.
+- openLink: "mettleup://qa-plan?find=other"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "wa-check-other-number"
+- runFlow:
+    file: sub-verify-other-number.yaml
+    env:
+      SHOT: "ios-r1134"

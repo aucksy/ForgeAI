@@ -36,6 +36,9 @@ android.permission.health.READ_STEPS
 # release word ("make decisions whenever required and release everything", 15 Nov 2026). Plus ships
 # switched off; Play may label the listing "In-app purchases" (OWNER-INBOX F219).
 com.android.vending.BILLING
+# R-1208 F221 check-in by location (owner, 25 Dec 2026 18:37: "prioritize this build for the next release, not this one, but the next one").
+android.permission.ACCESS_COARSE_LOCATION
+android.permission.ACCESS_FINE_LOCATION
 
 # libraries
 android.permission.ACCESS_NETWORK_STATE

@@ -275,10 +275,10 @@ export function TrackerTabBar({ state, descriptors, navigation }: TabBarProps) {
   const focusedRoute = state.routes[state.index];
   const tabShown = (name: string) => !HIDDEN.has(name) && isShownTab(name);
   const focusedPlace = focusedRoute && tabShown(focusedRoute.name) ? places[focusedRoute.key] : undefined;
-  // R-872: while the round Help button is on, the tab bar draws a clear strip on top of itself (page colour), so the
-  // tab page ends above it and the button rests inside it, never over a card or a row's control. The bar below the
+  // R-872: the tab bar can draw a clear strip on top of itself for the round Help button. R-1410 (owner, 29 Dec 2026): no
+  // longer for a tab page that runs down to the bar (Workout, Gym, Profile): the button floats over it. The bar below the
   // strip reports its height (minimised-workout bar and demo strip included) so the button knows where to rest.
-  const spacer = tabSpacer({ enabled: useFeedbackButton((s) => s.loaded && s.enabled) });
+  const spacer = tabSpacer({ enabled: useFeedbackButton((s) => s.loaded && s.enabled), tab: focusedRoute?.name });
   const setTabBarHeight = useFeedbackButton((s) => s.setTabBarHeight);
   if (typing) return null;
   return (

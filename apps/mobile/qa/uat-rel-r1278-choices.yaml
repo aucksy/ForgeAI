@@ -1,0 +1,33 @@
+# Part U1023, right after flow uatr1023a: R-1278, gym settings after set-up. The phone joined the shop gym on the first
+# pages with every benefit on, and the set-up ended by itself (the made-up "found" answer).
+#  - HAPPY PATH: Settings, "What my gym can see": "Share my workouts with my trainers" is still on.
+# Unit tests hold the other cases (switched off, the next person, no gym, the demo, an erase):
+# apps/mobile/test/onboarding/gymChoicesStay.test.ts.
+appId: com.mettleup.app
+---
+- openLink: "forgeai://settings/gym-sees"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^What my gym can see$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Share my workouts with my trainers$"
+# The row is taller than what is left of the page at a large display size: its title can be in view while its switch
+# is still below the edge. So look for the switch itself (as uat-r1136-alerts-a.yaml does); a switch that is off stays red.
+# below: the switch stands lower in the row than its title
+- scrollUntilVisible:
+    element:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    centerElement: true
+    timeout: 40000
+# in-view: the switch of the row in view
+- extendedWaitUntil:
+    visible:
+      text: "^Share my workouts with my trainers$"
+      checked: true
+    timeout: 10000
+- takeScreenshot: rel-r1278-01-trainers-still-on
+- back

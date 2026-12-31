@@ -1,28 +1,28 @@
 /**
  * F201 (03-design §2 A): the "ask" tools, answered HERE in the browser from the gym's own records. The AI only
  * picks the report and its filters; every number below comes from the function the rest of the panel already
- * uses for it (the same Dues list, the same "Losing the habit" rule, the same week numbers), so the assistant
+ * uses for it (the same Dues list, the same "Stopped coming" rule, the same week numbers), so the assistant
  * can never disagree with a page. Free: no credit, no server. PURE.
  */
 import type { CrmSnapshot } from '../data/adapter';
 import { activeBatches, inBatch, listBatches } from '../logic/batches';
 import { activeOn, countedTerms, endingsIn } from '../logic/businessGrowth';
-import { collectionSummary, paymentsInRange } from '../logic/collections';
+import { collectionSummary, duesByMember, duesLedger, owedFor, paymentsInRange, type DueRow } from '../logic/collections';
 import { addDays, diffDays, endOfMonth, formatDay, formatDayShort, isValidDateISO, monthKey, startOfMonth, type DateISO } from '../logic/dates';
 import { bucketCounts, filterEnquiries } from '../logic/enquiries';
-import { categoryLabel, monthSummary, totalsByCategory } from '../logic/expenses';
+import { categoryLabel, gstInDays, monthSummary, shopOrdersCut, shopTakingsP, totalsByCategory, type ShopTakings } from '../logic/expenses';
 import { inTile, isBirthdayToday } from '../logic/homeTiles';
-import { attendanceSummary, hourLabel, registerFor } from '../logic/attendance';
-import { audienceMembers, endedRecently, endingSoon, hasApp } from '../logic/audience';
-import { formatINR, sumPaise, type Paise } from '../logic/money';
-import { methodLabel } from '../logic/payments';
+import { attendanceSummary, awayFacts, hourLabel, quietDays, registerFor, RHYTHM_WINDOW_DAYS, visitDays } from '../logic/attendance';
+import { audienceMembers, ENDED_WITHIN_DAYS, endedRecently, ENDING_WITHIN_DAYS, endingSoon, hasApp } from '../logic/audience';
+import { formatINR, paiseToRupees, sumPaise, type Paise } from '../logic/money';
+import { methodLabel, takenHere } from '../logic/payments';
 import { busyHours, newMembers, owedListOn, stoppedComingOn } from '../logic/ownerNumbers';
 import { isPassMember } from '../logic/passMembers';
-import { bookedP, coverageStartsOn } from '../logic/membership';
+import { bookedP, coverageStartsOn, lastPlanDay } from '../logic/membership';
 import { cleanTrainer, gymTerms, ptLeft, runningPtPacks } from '../logic/pt';
 import { countOf, oneOrMany } from '../logic/plural';
 import { lastWeek, weekNumbers } from '../logic/weekSummary';
-import type { MemberView, Membership } from '../types';
+import type { MemberView, Membership, Visit } from '../types';
 import { line, pagePath, type Line, type Period, type ToolInputs, type ToolName } from './catalogue';
 import { bestMatch, matchMember } from './match';
 
@@ -58,8 +58,11 @@ export interface AnswerData {
   seeTotals: boolean;
   /** R-608: the automatic birthday wish (see AutoWish). Left out = null. */
   autoWish?: AutoWish;
+  /** Orders of the gym's shop; left out = none. */
+  shopOrders?: readonly (ShopTakings & { createdAt: number })[];
+  /** false: the shop has not answered yet; left out = known. */
+  shopOrdersKnown?: boolean;
 }
-
 /**
  * R-608 (owner, 16 Nov 2026): the automatic birthday wish, as the panel knows it (shop/birthdayAuto.ts):
  *  - a set: the switch is ON, and these list members get the wish on their own phone (logic/autoWish.ts, the server's
@@ -102,9 +105,20 @@ export interface AnswerRow {
   memberId?: string;
 }
 
+/** A card that the panel makes itself: the member is known, so the AI is not asked. */
+export interface StartCard {
+  action: { tool: 'renew'; input: ToolInputs['renew'] } | { tool: 'record_payment'; input: ToolInputs['record_payment'] };
+  memberId: string;
+  /** A payment: the plan the button is for. Its money never goes to another plan, also when it is paid by now. */
+  membershipId?: string;
+}
+
 export type FollowUp =
-  /** Sends this sentence to the assistant, as if typed. */
-  | { label: Line; request: string }
+  /**
+   * Sends this sentence to the assistant, as if typed. With `start` the sentence is only shown: the card opens at once,
+   * with no AI and no question of the day, and the member's name stays here.
+   */
+  | { label: Line; request: string; start?: StartCard }
   /** Opens this page. */
   | { label: Line; path: string };
 
@@ -176,6 +190,13 @@ export function periodRange(period: Period, from: string, to: string, today: Dat
   }
 }
 
+/** R-1390: a summary for days that start after today: nothing has happened yet, so there is no number to say. PURE. */
+function notComeYet(tool: AskTool, input: ToolInputs[AskTool], d: AnswerData): boolean {
+  if (tool !== 'money_summary' && tool !== 'attendance_summary' && tool !== 'growth_summary') return false;
+  const { period, from, to } = input as ToolInputs['growth_summary'];
+  return period === 'custom' && isValidDateISO(from) && isValidDateISO(to) && from > d.today && to > d.today;
+}
+
 /** "1 Nov – 12 Nov", or one day. */
 export function rangeWords(r: DayRange): string {
   return r.from === r.to ? formatDay(r.from) : `${formatDay(r.from)} – ${formatDay(r.to)}`;
@@ -229,6 +250,18 @@ function membershipsByMember(memberships: readonly Membership[]): Map<string, Me
   return out;
 }
 
+/** Each member's visit days up to `today`, newest first: what `awayDays` reads. Built once for a whole list. PURE. */
+export function visitDaysByMember(visits: readonly Visit[], today: DateISO): Map<string, DateISO[]> {
+  const rows = new Map<string, Visit[]>();
+  for (const v of visits) {
+    if (v.visitedOn > today) continue;
+    const list = rows.get(v.memberId);
+    if (list) list.push(v);
+    else rows.set(v.memberId, [v]);
+  }
+  return new Map([...rows].map(([id, list]) => [id, visitDays(list)]));
+}
+
 /** Trainer first names, compared the way names are typed ("Rohit sir" = "rohit"). */
 function sameTrainer(raw: string | null | undefined, said: string): boolean {
   const name = cleanTrainer(raw);
@@ -236,11 +269,12 @@ function sameTrainer(raw: string | null | undefined, said: string): boolean {
 }
 
 function endsDetail(v: MemberView, today: DateISO): Line | null {
-  if (!v.coversUntil) return v.current ? line('Ended {day}', { day: formatDay(v.current.endsOn) }) : null;
-  const left = diffDays(today, v.coversUntil);
-  if (left < 0) return line('Ended {day}', { day: formatDay(v.coversUntil) });
+  const last = lastPlanDay(v);
+  if (!last) return v.current ? line('Ended {day}', { day: formatDay(v.current.endsOn) }) : null;
+  const left = diffDays(today, last);
+  if (left < 0) return line('Ended {day}', { day: formatDay(last) });
   if (left === 0) return line('Ends today');
-  return line('Ends {day}', { day: formatDay(v.coversUntil) });
+  return line('Ends {day}', { day: formatDay(last) });
 }
 
 function visitDetail(v: MemberView): Line {
@@ -249,19 +283,18 @@ function visitDetail(v: MemberView): Line {
 
 /**
  * R-593: how many days a member with a running plan has gone without coming: since the last visit; never came: since
- * their plan's run began or they joined, whichever is later (a member who joined today has 0). PURE.
+ * their plan's run began or they joined, whichever is later (a member who joined today has 0). R-1201: the same rule as
+ * the lists (attendance.ts awayFacts): not while a freeze runs, and from the first day of a new plan after a gap.
+ * `days`: the member's visit days, newest first, none after today. `quiet`: the days when nobody came (R-1364). PURE.
  */
-export function awayDays(v: MemberView, memberships: readonly Membership[], today: DateISO): number | null {
-  if (v.daysSinceVisit !== null) return v.daysSinceVisit;
-  const start = coverageStartsOn(gymTerms(memberships), today);
-  if (!start) return null;
-  const from = v.member.joinedOn && v.member.joinedOn > start ? v.member.joinedOn : start;
-  return Math.max(0, diffDays(from, today));
+export function awayDays(v: MemberView, memberships: readonly Membership[], today: DateISO, days: readonly DateISO[], quiet: ReadonlySet<DateISO>): number | null {
+  if (coverageStartsOn(gymTerms(memberships), today) === null) return v.daysSinceVisit;
+  return awayFacts(v.member, memberships, days, today, quiet).awayDaysN;
 }
 
 // ------------------------------------------------------------------ list_members
 
-export const DEFAULT_DAYS = { ending: 7, ended: 30, away: 10, new_joins: 30 } as const;
+export const DEFAULT_DAYS = { ending: ENDING_WITHIN_DAYS, ended: ENDED_WITHIN_DAYS, away: 10, new_joins: 30 } as const;
 
 interface Listed {
   kind: 'list';
@@ -295,7 +328,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
       break;
     case 'ending': {
       const within = days || DEFAULT_DAYS.ending;
-      group = views.filter((v) => endingSoon(v, within)).sort((a, b) => (a.coversUntil ?? '').localeCompare(b.coversUntil ?? ''));
+      group = views.filter((v) => endingSoon(v, today, within)).sort((a, b) => (lastPlanDay(a) ?? '').localeCompare(lastPlanDay(b) ?? ''));
       headline = oneOrMany(within, line('Plans ending in the next 1 day'), line('Plans ending in the next {days} days', { days: within }));
       seeAll = page('renewals-due');
       followUps = [{ label: line('Send them a renewal reminder'), request: `Send a renewal reminder to members whose plan ends in the next ${countOf(within, 'day')}` }];
@@ -314,16 +347,24 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
         // R-593 (live, 15 Nov 2026): a member who joined TODAY, with no visit yet, was counted. Never came counts only
         // once their plan (the run of back-to-back terms) and their joining are both `days` old or more.
         const terms = membershipsByMember(s.memberships);
+        const came = visitDaysByMember(s.visits, today);
+        const quiet = quietDays(s.visits, today);
         group = views
           .filter((v) => running(v) && !isPassMember(v.member))
-          .filter((v) => {
-            const away = awayDays(v, terms.get(v.member.id) ?? [], today);
-            return away !== null && away >= days;
-          })
-          .sort((a, b) => (awayDays(b, terms.get(b.member.id) ?? [], today) ?? 0) - (awayDays(a, terms.get(a.member.id) ?? [], today) ?? 0));
-        headline = oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
+          .map((v) => ({ v, away: awayDays(v, terms.get(v.member.id) ?? [], today, came.get(v.member.id) ?? [], quiet) ?? -1 }))
+          .filter((row) => row.away >= days)
+          .sort((a, b) => b.away - a.away)
+          .map((row) => row.v);
+        // R-1364: after a closure the number is not the days since the last visit, so the headline says what is left out.
+        headline = [...quiet].some((d) => diffDays(d, today) < RHYTHM_WINDOW_DAYS)
+          ? oneOrMany(
+              days,
+              line('Running plan, no visit in 1 day. Days when nobody came to the gym are not counted.'),
+              line('Running plan, no visit in {days} days. Days when nobody came to the gym are not counted.', { days }),
+            )
+          : oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
       } else {
-        // The same list as Visits -> Losing the habit.
+        // The same list as Visits -> Stopped coming.
         const ids = stoppedComingOn(s.members, s.memberships, s.visits, today).map((r) => r.member.id);
         const byId = new Map(views.map((v) => [v.member.id, v]));
         group = ids.map((id) => byId.get(id)).filter((v): v is MemberView => v !== undefined);
@@ -427,7 +468,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
       seeAll = page('visits');
       break;
     case 'no_plan':
-      // Never bought a plan, or none running and none ended in the last 30 days.
+      // Never bought a plan, or none running and none ended in the last 45 days.
       group = views.filter((v) => !isPassMember(v.member) && (v.state === 'never' || (!running(v) && v.state !== 'upcoming' && !endedRecently(v, DEFAULT_DAYS.ended))));
       headline = line('Members with no plan');
       followUps = [{ label: line('Send them an offer'), request: 'Send an offer to members with no plan' }];
@@ -461,6 +502,21 @@ export function membersInGroup(input: ListInput, d: AnswerData): MemberView[] | 
 
 // ------------------------------------------------------------------ members by name
 
+/**
+ * The rows of "Which one?". Two members with the same full name look the same, so those rows also show the end of the
+ * mobile number (C-56). It stays on this screen: a choice never goes to the AI. PURE.
+ */
+export function choiceRows(views: readonly MemberView[], withPlan: boolean): AnswerRow[] {
+  const same = (v: MemberView) => views.filter((o) => o.member.fullName.trim().toLowerCase() === v.member.fullName.trim().toLowerCase()).length > 1;
+  return views.map((v) => {
+    const plan = withPlan ? (v.current?.planName ?? null) : null;
+    const end = same(v) ? v.member.phone.slice(-4) : '';
+    if (end && plan) return memberRow(v, line('{plan}, mobile ends in {end}', { plan, end }));
+    if (end) return memberRow(v, line('Mobile ends in {end}', { end }));
+    return memberRow(v, plan ? line('{plan}', { plan }) : null);
+  });
+}
+
 export type Picked = { kind: 'one'; view: MemberView } | Exclude<AnswerResult, { kind: 'card' } | { kind: 'help' }>;
 
 /** The member named in the request, or the one he picked from the choices (`chosenId`). */
@@ -475,7 +531,7 @@ export function pickMember(typed: string, views: readonly MemberView[], chosenId
     return {
       kind: 'choose',
       typed,
-      options: m.items.map((v) => memberRow(v, v.current ? line('{plan}', { plan: v.current.planName }) : null)),
+      options: choiceRows(m.items, true),
     };
   }
   return {
@@ -492,6 +548,28 @@ function bookedRows(v: MemberView): AnswerRow[] {
 }
 
 // ------------------------------------------------------------------ who_owes
+
+/**
+ * R-1207: one payment button for each unpaid plan, oldest first, each with that plan's own amount (paise kept).
+ * With one plan the request is short, as before. With more, it names the plan, so the card knows which one it is for.
+ */
+function paymentAsks(name: string, memberId: string, terms: readonly DueRow[]): FollowUp[] {
+  return terms.map((t) => {
+    const amount = paiseToRupees(t.unpaidP);
+    const paid = `${name} paid ${String(amount)}`;
+    const start: StartCard = { action: { tool: 'record_payment', input: { member: name, amount, method: 'none', note: '' } }, memberId, membershipId: t.membership.id };
+    if (terms.length === 1) return { label: line('Record a payment'), request: paid, start };
+    const { planName, startsOn } = t.membership;
+    const twice = terms.some((x) => x !== t && x.membership.planName === planName);
+    return {
+      label: twice
+        ? line('Record a payment for {plan} from {day}', { plan: planName, day: formatDay(startsOn) })
+        : line('Record a payment for {plan}', { plan: planName }),
+      request: `${paid} of what they owe ${owedFor(t.membership)}`,
+      start,
+    };
+  });
+}
 
 function whoOwes(input: ToolInputs['who_owes'], d: AnswerData, chosenId?: string | null): AnswerResult {
   const { snapshot: s, today } = d;
@@ -518,9 +596,7 @@ function whoOwes(input: ToolInputs['who_owes'], d: AnswerData, chosenId?: string
   }
   const rows = mine.terms.map((t) => plainRow(t.membership.id, t.membership.planName, line('{amount} · from {day}', { amount: formatINR(t.unpaidP), day: formatDay(t.membership.startsOn) })));
   rows.push(...bookedRows(v));
-  return card('who_owes', line('{name} owes', { name: v.member.fullName }), formatINR(mine.totalP), rows, page('member-profile', v.member.id), [
-    { label: line('Record a payment'), request: `${v.member.fullName} paid ${Math.round(mine.totalP / 100)}` },
-  ]);
+  return card('who_owes', line('{name} owes', { name: v.member.fullName }), formatINR(mine.totalP), rows, page('member-profile', v.member.id), paymentAsks(v.member.fullName, v.member.id, mine.terms));
 }
 
 // ------------------------------------------------------------------ money_summary
@@ -536,7 +612,7 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
       const planOf = new Map(s.memberships.map((m) => [m.id, m.planName]));
       const byPlan = new Map<string, Paise[]>();
       for (const p of paymentsInRange(s.payments, r)) {
-        if (p.voided) continue;
+        if (!takenHere(p)) continue;
         const name = (p.membershipId && planOf.get(p.membershipId)) || '—';
         byPlan.set(name, [...(byPlan.get(name) ?? []), p.amountP]);
       }
@@ -544,7 +620,7 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
         .map(([name, list]) => ({ name, total: sumPaise(list), n: list.length }))
         .sort((a, b) => b.total - a.total)
         .map((x) => plainRow(x.name, x.name, oneOrMany(x.n, line('{amount} · 1 receipt', { amount: formatINR(x.total) }), line('{amount} · {n} receipts', { amount: formatINR(x.total), n: x.n }))));
-      return card('money_summary', line('Collected {when}, by plan', { when }), formatINR(sum.netP), rows, page('money'));
+      return card('money_summary', line('Fees collected {when}, by plan', { when }), formatINR(sum.netP), rows, page('money'));
     }
     case 'expenses': {
       const spent = s.expenses.filter((e) => e.spentOn >= r.from && e.spentOn <= r.to);
@@ -552,14 +628,25 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
       return card('money_summary', line('Spent {when}', { when }), formatINR(sumPaise(spent.map((e) => e.amountP))), rows, page('expenses'));
     }
     case 'profit': {
-      // A whole calendar month: the Expenses page's own month summary. Any other days: fees in minus spent.
+      // A whole calendar month: the Expenses page's own month summary. Any other days: fees and shop in, minus spent.
       const wholeMonth = r.from === startOfMonth(r.from) && (r.to === endOfMonth(r.from) || r.to === today) && monthKey(r.from) === monthKey(r.to);
       const spentP = sumPaise(s.expenses.filter((e) => e.spentOn >= r.from && e.spentOn <= r.to).map((e) => e.amountP));
-      const m = wholeMonth ? monthSummary(s.payments, s.expenses, monthKey(r.from)) : { collectedP: sum.netP, spentP, profitP: sum.netP - spentP };
+      const orders = d.shopOrders ?? [];
+      const shopP = shopTakingsP(orders, r.from, r.to);
+      const m = wholeMonth
+        ? monthSummary(s.payments, s.expenses, monthKey(r.from), orders)
+        : { feesP: sum.netP, shopP, collectedP: sum.netP + shopP, spentP, profitP: sum.netP + shopP - spentP };
       const rows = [
-        plainRow('in', 'Collected', line('{amount}', { amount: formatINR(m.collectedP) })),
+        plainRow('in', 'Collected', m.shopP > 0
+          ? line('{amount} (fees {fees} + shop {shop})', { amount: formatINR(m.collectedP), fees: formatINR(m.feesP), shop: formatINR(m.shopP) })
+          : line('{amount}', { amount: formatINR(m.collectedP) })),
         plainRow('out', 'Spent', line('{amount}', { amount: formatINR(m.spentP) })),
       ];
+      // R-1207, line 37: a sum that may miss shop orders says so.
+      if (d.shopOrdersKnown === false) rows.push(plainRow('shop-note', 'Shop', line('Shop orders are not loaded yet, so they are not counted.')));
+      else if (shopOrdersCut(orders, r.from)) rows.push(plainRow('shop-note', 'Shop', line('Only the newest 300 shop orders are counted.')));
+      // R-1207, line 14: a gym's prices include GST, so its profit does too.
+      if (gstInDays(s.payments, r.from, r.to, s.gym.gstin)) rows.push(plainRow('gst', 'GST', line('Includes the GST you collected')));
       return card('money_summary', m.profitP >= 0 ? line('Profit {when}', { when }) : line('Loss {when}', { when }), formatINR(Math.abs(m.profitP)), rows, page('expenses'));
     }
     case 'by_method':
@@ -568,7 +655,7 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
       const rows = sum.byMethod
         .filter((x) => x.amountP > 0)
         .map((x) => plainRow(x.method, methodLabel(x.method), oneOrMany(x.countN, line('{amount} · 1 receipt', { amount: formatINR(x.amountP) }), line('{amount} · {n} receipts', { amount: formatINR(x.amountP), n: x.countN }))));
-      return card('money_summary', line('Collected {when}', { when }), formatINR(sum.netP), rows, page(r.from === today && r.to === today ? 'money-today' : 'money'));
+      return card('money_summary', line('Fees collected {when}', { when }), formatINR(sum.netP), rows, page(r.from === today && r.to === today ? 'money-today' : 'money'));
     }
   }
 }
@@ -577,6 +664,12 @@ function moneySummary(input: ToolInputs['money_summary'], d: AnswerData): Answer
 
 /** Treated as "inside now": checked in within this many minutes (a check-in has no check-out). */
 export const INSIDE_MINUTES = 90;
+
+/** R-1390: one row for each member, the first one (`registerFor` gives the newest check-in first). PURE. */
+function onceEach<R extends { visit: { memberId: string } }>(rows: readonly R[]): R[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => !seen.has(r.visit.memberId) && seen.add(r.visit.memberId));
+}
 
 function attendance(input: ToolInputs['attendance_summary'], d: AnswerData): AnswerResult {
   const { snapshot: s, today } = d;
@@ -593,7 +686,7 @@ function attendance(input: ToolInputs['attendance_summary'], d: AnswerData): Ans
     }
     case 'inside_now': {
       const since = d.now - INSIDE_MINUTES * 60_000;
-      const rows = registerFor(s.visits, s.members, today)
+      const rows = onceEach(registerFor(s.visits, s.members, today))
         .filter((x) => x.visit.checkedInAt >= since)
         .map((x) => ({ key: x.visit.id, label: x.member?.fullName ?? '—', detail: null, memberId: x.member?.id }));
       return card('attendance_summary', line('Checked in during the last {minutes} minutes', { minutes: INSIDE_MINUTES }), String(rows.length), rows, page('visits'));
@@ -604,7 +697,7 @@ function attendance(input: ToolInputs['attendance_summary'], d: AnswerData): Ans
       const people = new Map(s.members.map((m) => [m.id, m]));
       const oneDay = r.from === r.to;
       const rows = oneDay
-        ? registerFor(s.visits, s.members, r.from).map((x) => ({ key: x.visit.id, label: x.member?.fullName ?? '—', detail: null, memberId: x.member?.id }))
+        ? onceEach(registerFor(s.visits, s.members, r.from)).map((x) => ({ key: x.visit.id, label: x.member?.fullName ?? '—', detail: null, memberId: x.member?.id }))
         : [...byMember.entries()]
             .sort((a, b) => b[1] - a[1])
             .map(([id, n]) => ({ key: id, label: people.get(id)?.fullName ?? '—', detail: oneOrMany(n, line('1 visit'), line('{n} visits', { n })), memberId: id }));
@@ -664,10 +757,13 @@ function memberLookup(input: ToolInputs['member_lookup'], d: AnswerData, chosenI
   if (batch) rows.push(plainRow('batch', 'Batch', line('{batch}', { batch: batch.name })));
   rows.push(plainRow('phone', 'Mobile', line('{phone}', { phone: v.member.phone })));
   const name = v.member.fullName;
-  const followUps: FollowUp[] = [{ label: line('Renew {name}', { name }), request: `Renew ${name}` }];
+  const followUps: FollowUp[] = [{ label: line('Renew {name}', { name }), request: `Renew ${name}`, start: { action: { tool: 'renew', input: { member: name, plan: '', months: 0, amount_paid: 0, method: 'none' } }, memberId: v.member.id } }];
   // R-1186: the money that is due now; the booked money only when nothing else is owed (the card said "Owes" that sum).
-  const askP = v.dueNowP || v.outstandingP;
-  if (askP > 0) followUps.push({ label: line('Record a payment'), request: `${name} paid ${Math.round(askP / 100)}` });
+  const terms =
+    owedListOn(s.members, s.memberships, s.payments, today).find((r) => r.member.id === v.member.id)?.terms ??
+    duesByMember(duesLedger(s.members, s.memberships, s.payments, today)).find((r) => r.member.id === v.member.id)?.terms ??
+    [];
+  followUps.push(...paymentAsks(name, v.member.id, terms));
   followUps.push({ label: line('Open their page'), path: page('member-profile', v.member.id) ?? '/members' });
   return card('member_lookup', line('{name}', { name }), null, rows, page('member-profile', v.member.id), followUps);
 }
@@ -686,7 +782,7 @@ function weekSummary(input: ToolInputs['week_summary'], d: AnswerData): AnswerRe
     plainRow('enquiries', 'Enquiries', line('{n}', { n: n.enquiries })),
     plainRow('ending', 'Plans ending in the next 7 days', line('{n}', { n: n.endingThisWeek })),
   ];
-  if (d.seeTotals) rows.splice(0, 0, plainRow('collected', 'Collected', line('{amount}', { amount: formatINR(n.collectedP) })), plainRow('dues', 'Fees due today', oneOrMany(n.duesPeople, line('{amount} · 1 member', { amount: formatINR(n.duesP) }), line('{amount} · {n} members', { amount: formatINR(n.duesP), n: n.duesPeople }))));
+  if (d.seeTotals) rows.splice(0, 0, plainRow('collected', 'Fees collected', line('{amount}', { amount: formatINR(n.collectedP) })), plainRow('dues', 'Fees due today', oneOrMany(n.duesPeople, line('{amount} · 1 member', { amount: formatINR(n.duesP) }), line('{amount} · {n} members', { amount: formatINR(n.duesP), n: n.duesPeople }))));
   const headline = input.week === 'this_week' ? line('This week, {when}', { when: rangeWords(n) }) : line('Last week, {when}', { when: rangeWords(n) });
   return card('week_summary', headline, d.seeTotals ? formatINR(n.collectedP) : String(n.checkIns), rows, null, [
     { label: line('Send this to my WhatsApp'), request: 'Send me the week summary on WhatsApp' },
@@ -762,6 +858,7 @@ function gymNumbers(input: ToolInputs['gym_numbers'], d: AnswerData): AnswerResu
  * Never throws: a broken input gives an empty card, not a crash in the chat.
  */
 export function answerAsk<K extends AskTool>(tool: K, input: ToolInputs[K], d: AnswerData, chosenId?: string | null): AnswerResult {
+  if (notComeYet(tool, input, d)) return card(tool, line('These days have not come yet.'), null, [], null);
   switch (tool as AskTool) {
     case 'list_members':
       return listMembers(input as ToolInputs['list_members'], d);

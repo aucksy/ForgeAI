@@ -1,0 +1,127 @@
+{
+ "id": "R-1410",
+ "title": "No black bar above the bottom tabs: pages run to the bottom and the round Help button steps aside",
+ "lane": "standard",
+ "family": "empty strip that cuts every page short so that the floating Help button covers nothing (all pages, both phones)",
+ "findings": [
+  "F653",
+  "R-872",
+  "openspec/changes/help-button-no-black-bar"
+ ],
+ "approved_by": "\"If its possible to out in tomorrows release, do it\" (29 Dec 2026, 11:28 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
+ "dark": false,
+ "file_boundary": [
+  "PROGRESS.md",
+  "apps/mobile/qa/run-device-qa.sh",
+  "apps/mobile/qa/sub-help-back.yaml",
+  "apps/mobile/qa/u1410-look.yaml",
+  "apps/mobile/qa/uat-rel-r482-a-add.yaml",
+  "apps/mobile/qa/uat-rel-r482-d-swap.yaml",
+  "apps/mobile/qa/uat-rel-r482-g-shoulder.yaml",
+  "apps/mobile/qa/uat-rel-r872-strip.yaml",
+  "apps/mobile/src/app/(tabs)/_layout.tsx",
+  "apps/mobile/src/app/(tabs)/profile.tsx",
+  "apps/mobile/src/app/_layout.tsx",
+  "apps/mobile/src/app/exercise/[id].tsx",
+  "apps/mobile/src/app/import/index.tsx",
+  "apps/mobile/src/app/import/routines.tsx",
+  "apps/mobile/src/app/library/hidden.tsx",
+  "apps/mobile/src/app/photos/index.tsx",
+  "apps/mobile/src/app/progress/pick-lift.tsx",
+  "apps/mobile/src/app/records.tsx",
+  "apps/mobile/src/app/routines/[id].tsx",
+  "apps/mobile/src/app/routines/add-exercise.tsx",
+  "apps/mobile/src/components/BubbleRoom.tsx",
+  "apps/mobile/src/components/feedback/FeedbackButton.tsx",
+  "apps/mobile/src/components/ui/PageFill.tsx",
+  "apps/mobile/src/components/ui/Screen.tsx",
+  "apps/mobile/src/components/ui/Sheet.tsx",
+  "apps/mobile/src/lib/feedbackButton.ts",
+  "apps/mobile/src/lib/feedbackButtonStore.ts",
+  "apps/mobile/src/shop/DietPlanScreen.tsx",
+  "apps/mobile/src/shop/GymHoursScreen.tsx",
+  "apps/mobile/src/shop/GymTalkScreen.tsx",
+  "apps/mobile/src/shop/InboxScreen.tsx",
+  "apps/mobile/src/shop/MateProfileScreen.tsx",
+  "apps/mobile/src/shop/OrdersScreen.tsx",
+  "apps/mobile/src/shop/ShopScreen.tsx",
+  "apps/mobile/src/tracker/components/ExercisePickerList.tsx",
+  "apps/mobile/src/tracker/components/LibraryList.tsx",
+  "apps/mobile/src/tracker/components/RoutineImportSteps.tsx",
+  "apps/mobile/src/tracker/components/TrackerTabBar.tsx",
+  "apps/mobile/test/components/ui/typingRoom.test.ts",
+  "apps/mobile/test/lib/bubbleListRoom.test.ts",
+  "apps/mobile/test/lib/bubbleStrip.test.ts",
+  "apps/mobile/test/lib/feedbackHiddenSheets.test.ts",
+  "docs/changes/R-1410.json",
+  "docs/system-map/features.json",
+  "openspec/changes/help-button-no-black-bar/**",
+  "scripts/ci/whole-run-allowlist.json"
+ ],
+ "screens": [
+  "Workout tab",
+  "Gym tab",
+  "Profile tab",
+  "Settings and its pages",
+  "Exercise page",
+  "Edit routine",
+  "Records, Progress photos, Hidden exercises",
+  "Messages, My orders, Gym timings, Diet plan, a gym mate's page"
+ ],
+ "neighbour_screens": [
+  "New exercise (fixed button at the bottom)",
+  "Add exercises (fixed bar)",
+  "Gym chat",
+  "Undo bar on Workout and Body",
+  "Help and feedback"
+ ],
+ "touches": [
+  "screen"
+ ],
+ "iphone": {
+  "machine_tag": "check",
+  "tag": "check",
+  "why": "The same shared code runs on the iPhone; pictures of the three tabs on an iPhone are owed before the next TestFlight build.",
+  "parity": "the same change on both phones",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "All pages listed by kind with a script: 43 scroll through ui/Screen, 17 have their own list, the rest keep the strip with a written reason (test/lib/bubbleListRoom.test.ts reads every page)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/help-button-no-black-bar/design.md; no new look: one empty strip goes away; real pictures (part u1410look) go to the owner before the release"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "fresh critic of plan and code, 29 Dec 2026: 10 finds (2 A, 4 B, 4 C), all answered in openspec/changes/help-button-no-black-bar/review.md"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "test/lib/bubbleListRoom.test.ts was red for the routine page (it still kept the strip) and green after the repair; test/lib/bubbleStrip.test.ts holds the rule of the button on 4 phones"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "Whole code check 52474399771 (the branch alone) and 52488358445 on b1bf83d3b (the joined version), 29 Dec 2026: 12 of 12 parts green each. | 30 Dec 2026, on the code of 0.89.0: whole code check 52664975238 (d6d48473f) green, first attempt."
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "Fresh critic of the plan and the finished code, 29 Dec 2026: 10 finds, all answered (review.md). Picture part u1410look, run 52476143884: 24 pictures read by MAIN; the joined picture of Profile, Workout and Gym went to the owner on 29 Dec 2026, 13:57 IST.",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "Whole Android round 52489276122 on the joined version b1bf83d3b, 29 Dec 2026, 18:02 IST: 11 of 11 parts green, with the turned-round strip test (uat) and the Help button waits (u482). Picture part u1410look 52476143884: 24 pictures read, both text sizes, light and dark. Owner size again in 52489012910: the pages run to the bottom, no black bar. | 30 Dec 2026, on the app code of 0.89.0: u1410look 52650986838 and 52651208769 (default size and owner size, first try); whole Android round 52653373843 (default phone, 7f9c00bc4) green, first attempt; the round at the owner's phone settings 52653411115 green in 10 of 11 pieces, its rest timer parts stopped by a fault of the cloud phone (TF-609) and green alone in 52677066640."
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

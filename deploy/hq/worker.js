@@ -24,21 +24,25 @@ import { googleFinish, googleStart, isAllowed, makeSession, maskEmail, missingSe
 import { RING_CALLS } from './alarmPhones.js';
 import { handleApi, json } from './api.js';
 import { rpc } from './db.js';
+import { newAppStatus } from './newAppOut.js';
+import { plusLifeStatus } from './plusLifeStatus.js';
 import { nightlyWeb } from './web.js';
 import { handlePushKick, runPush } from './push.js';
 import { notePushRun } from './pushHealth.js';
-import { feedCalls, feedFeeRequests, feedPaidOnline } from './payFeed.js';
+import { feedCalls, feedFeeRequests, feedPaidDone, feedPaidOnline } from './payFeed.js';
 import { panelPushKey, runPanelPush } from './panelPush.js';
 import { backupStatus, runBackup } from './backup.js';
 import { readLogDue, runReadLog } from './readLog.js';
 import { noteReadLogRun, readLogStatus } from './readLogAlert.js';
 import { NEEDS_CALLS, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
 import { OUTAGE_CALLS, outageAlarmDue, outageAlarmOn, runOutageAlarm } from './outageAlarm.js';
+import { aiAlarmDue, aiAlarmOn, runAiAlarm } from './aiAlarm.js';
+import { PLUS_LIFE_CALLS, plusLifeDue, plusLifeOn, runPlusLifeAlarm } from './plusLifeAlarm.js';
 import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappAlarm.js';
 import { roomStatus, runRoom } from './room.js';
 import { failedParts, noteCleanup, panelLeftovers } from './cleanupWatch.js';
 import { handleBilling, runBillingDaily, runBillingReconcile } from './billing.js';
-import { runUsageWeekly } from './usage.js';
+import { DAY_CALLS, dayLimitDue, dayLimitOn, runDayLimit, runUsageWeekly } from './usage.js';
 
 export const CSP = [
   "default-src 'self'",
@@ -282,6 +286,10 @@ export default {
     if (url.pathname === '/readlog/status' && request.method === 'GET') return secure(await readLogStatus(env));
     // R-1187 HQ: storage line, no sign-in: two yes or no values (room.js). The watch workflow reads it.
     if (url.pathname === '/room/status' && request.method === 'GET') return secure(await roomStatus(env));
+    // R-1408: may the website name the Plus offer? One yes or no, no sign-in (plusLifeStatus.js); the gym panel's Worker asks.
+    if (url.pathname === '/plus-life/status' && request.method === 'GET') return secure(await plusLifeStatus(env));
+    // R-1408: is the app of check-in by location out for everyone? One yes or no, no sign-in (newAppOut.js); the help asks.
+    if (url.pathname === '/new-app/status' && request.method === 'GET') return secure(await newAppStatus(env));
     // Billing step 3 (billing.js, OFF until its settings exist): the owner's online purchase (forwarded by the
     // gym panel) and the payment company's webhook. No HQ sign-in: a signature or the owner's key proves them.
     if (url.pathname.startsWith('/billing/')) return secure(await handleBilling(request, env));
@@ -317,9 +325,9 @@ const ALARM_CALLS = RING_CALLS - ALARM_SPARE;
 /**
  * The every-minute run. R-507 (supabase 0073): first the desk's new fee requests become member notes
  * (payFeed.js), so the phone pop-ups below send them in the same run. R-506 (0075): then what members paid online
- * becomes a gym alert. Each feed uses at most one server call, taken off the pop-ups' call budget. R-506 (0076):
- * then the gym's alerts go to the staff's browsers (panelPush.js, at most PANEL_PUSH_SUBREQUESTS calls, also taken
- * off the pop-ups' budget). Never throws.
+ * becomes a gym alert. R-1312 (0210): then which of these payments have their receipt now. Each feed uses at most one
+ * server call, taken off the pop-ups' call budget. R-506 (0076): then the gym's alerts go to the
+ * staff's browsers (panelPush.js, at most PANEL_PUSH_SUBREQUESTS calls, also taken off the pop-ups' budget). Never throws.
  */
 async function minuteJobs(env, deps, firstSpent) {
   const feedDeps = { fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now() };
@@ -328,6 +336,7 @@ async function minuteJobs(env, deps, firstSpent) {
   for (const [name, feed] of [
     ['fee request', feedFeeRequests],
     ['online payment', feedPaidOnline],
+    ['saved receipt', feedPaidDone],
   ]) {
     try {
       spent += feedCalls(await feed(env, feedDeps));
@@ -335,7 +344,7 @@ async function minuteJobs(env, deps, firstSpent) {
       console.error(`[hq-cron] ${name} feed failed`, e instanceof Error ? e.message : 'error');
     }
   }
-  // R-595 (0097): every 10 minutes, the owner login's direct reads from Supabase's log into the gym server (readLog.js;
+  // R-595 (0097): checked every 10 minutes, the log read every 30 (R-1262): the owner login's direct reads from Supabase's log into the gym server (readLog.js;
   // off until the SUPABASE_LOGS_TOKEN secret is set; at most 4 calls, never throws).
   // R-601: then when the pulls started failing (or that they work again) is noted in KV (readLogAlert.js, never throws).
   if (readLogDue(feedDeps.now)) {
@@ -368,6 +377,16 @@ async function minuteJobs(env, deps, firstSpent) {
   // F565: every 10 minutes, does somebody wait for MettleUp? (needsMail.js: it emails the owner). After the pop-ups too.
   const needs = needsMailDue(feedDeps.now) && needsMailOn(env);
   if (needs) spent += NEEDS_CALLS + ALARM_CALLS;
+  // R-1263: every 10 minutes, does the AI still answer? (aiAlarm.js: it emails the owner). It asks no address; only an alarm needs calls.
+  const ai = aiAlarmDue(feedDeps.now) && aiAlarmOn(env);
+  if (ai) spent += ALARM_CALLS;
+  // R-1396: every 10 minutes, is today near Cloudflare's free limit? (usage.js: it emails the owner at 80%, at 95% and past it).
+  const dayLimit = dayLimitDue(feedDeps.now) && dayLimitOn(env);
+  if (dayLimit) spent += DAY_CALLS + ALARM_CALLS;
+  // R-1405: every 10 minutes, how many places of MettleUp Plus for life are free? (plusLifeAlarm.js: it tells the owner.)
+  const plusLife = plusLifeDue(feedDeps.now) && plusLifeOn(env);
+  // R-1409: both phone types can ring in one look; the second one has the key of the first, so one call less.
+  if (plusLife) spent += PLUS_LIFE_CALLS + ALARM_CALLS + RING_CALLS - 1;
   try {
     const run = await runPush(env, { ...deps, spent });
     // F568: before the email below, so it knows of this run too.
@@ -375,6 +394,9 @@ async function minuteJobs(env, deps, firstSpent) {
     return run;
   } finally {
     if (needs) await runNeedsMail(env, feedDeps);
+    if (ai) await runAiAlarm(env, feedDeps);
+    if (dayLimit) await runDayLimit(env, feedDeps);
+    if (plusLife) await runPlusLifeAlarm(env, feedDeps);
     if (alarm) {
       try {
         await runWhatsappAlarm(env, feedDeps);

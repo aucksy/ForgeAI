@@ -31,14 +31,22 @@
  * ONE SITTING (R-1132). A copy that is still reading or sending belongs to one sign-in on one phone (copySitting). An
  * erase, a sign-out, a deleted account or a new sign-in ends it: it writes nothing and sends nothing more.
  *
+ * UNIT AND GYM NAME (R-1340). The first time that the saved profile meets the one on this phone, her pounds wait for the
+ * next start and the gym name counts as not typed here (gymNameFill.ts). A phone in pounds whose saved profile says kg
+ * corrects it one time: it reads the saved PROFILE first and only that one, so nothing else on the phone can change.
+ *
  * NEVER for demo data (isDemoData): the sample member's made-up weeks never reach the server.
  * Google Drive backup is separate and stays as an optional extra copy.
  */
+import Constants from 'expo-constants';
 import { AppState } from 'react-native';
 
+import { isStorageFull } from '@/components/saveProblemStore';
 import { getDb, getMeta, setMeta } from '@/db';
 import { eraseMark } from '@/db/eraseMark';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite, onWriteDone } from '@/db/writeQueue';
+import { readFreeBytes } from '@/lib/deviceBudget';
 import { isDemoData } from '@/onboarding/db/dataActions';
 import { dataStamp } from '@/tracker/db/dataStamp';
 
@@ -49,6 +57,7 @@ import {
   FRESH_PENDING_KEY,
   getStoredAccount,
   LAST_COPY_KEY,
+  markSignIn,
   MERGE_PENDING_KEY,
   NEEDS_SIGN_IN_KEY,
   parseRestoreMark,
@@ -62,6 +71,7 @@ import {
 import type { CopyAnswer, CopyPage, PutAnswer } from './copyApi';
 import { isAccountBuild } from './config';
 import { nextTryAt, planBringBack, planScan, type MergePlan, type QueueOp, type ScanPlan, type SendFailure, type ServerItem } from './copyPlan';
+import { joinLists, joinWithAccount, markListSent, noteChanges, readBook, saveBook } from './copyCounting';
 import {
   applyExclusive,
   dueOps,
@@ -73,6 +83,7 @@ import {
   readLocalItems,
   readQueuedDeletes,
   readState,
+  remember,
   wakeOfflineCopies,
   waitingReason,
   wakeWaitingCopies,
@@ -80,7 +91,10 @@ import {
   type ApplyResult,
   type QueuedRow,
 } from './copyLocal';
-import { packHash, SET_DETAIL_VERSION } from './pack';
+import { COUNTING_ID, packCounting, packHash, SET_DETAIL_VERSION, unpackCounting, unpackProfile } from './pack';
+import { GYM_NAME_FROM_COPY_KEY, PROFILE_MET_KEY, unitAfterBack, unitOf, UNIT_PICKED_KEY, UNIT_SENT_KEY, UNIT_WAITING_KEY } from './profileKeeps';
+import { isKeptQaItem } from './qaGoogle';
+import { profileUnit, settingNow, unitCorrectionOwed, writeProfileUnit } from './unitKeeper';
 
 /** The calls the copy needs; the real ones load lazily (tests pass their own). */
 export interface CopyApi {
@@ -154,30 +168,67 @@ export async function settleBringBack(sitting: string | null): Promise<void> {
 
 // ------------------------------------------------------------------ scan
 
+/** R-1132 (D-14): why the last scan failed (null = it worked). In memory only: each start of the app scans again. */
+let scanFailed: 'full' | 'other' | null = null;
+/**
+ * Under this much free space a failed scan is told as "full". 30 MB: the app asks for the same spare room before it
+ * restores a backup (backupRestore.ts RESTORE_SPARE_BYTES), and a scan writes less than a restore.
+ */
+const SCAN_ROOM_BYTES = 30 * 1024 * 1024;
+
+/** Is the phone full? The error says so, or it hides the reason (a COMMIT that failed) and there is no room. */
+export async function scanFailure(e: unknown): Promise<'full' | 'other'> {
+  if (isStorageFull(e)) return 'full';
+  const free = await readFreeBytes();
+  return free !== null && free < SCAN_ROOM_BYTES ? 'full' : 'other';
+}
+
+export async function noteScanFailure(e: unknown): Promise<void> {
+  scanFailed = await scanFailure(e);
+}
+
 /** Read the phone and queue what changed. Null when nobody is signed in or the data is the demo. */
 export async function scanCopy(now: () => number = Date.now): Promise<ScanPlan | null> {
-  await initCloudCopySchema();
-  const plan = await ownWrite(async () => {
-    if (!(await getStoredAccount())) return null;
-    if (await isDemoData()) return null;
-    // R-1132: a backup was restored while this scan waited for its turn: its older data never goes up as new. The
-    // next copy brings the saved copy back first.
-    if ((await getMeta(MERGE_PENDING_KEY)) === '1') return null;
-    const db = getDb();
-    const p = planScan(await readLocalItems(db), await readState(db), now());
-    if (p.ops.length > 0 || p.forget.length > 0 || p.needsMerge) {
-      await db.withTransactionAsync(async () => {
-        await writeScan(db, p);
-        // The safety rule fired: forget what was copied; the next copy brings the server's back first.
-        if (p.needsMerge) await forgetCopiedState(db);
-      });
-    }
-    // R-1132 D2: Settings and "Start over" say so; never "saved" alone. In this job: an erase never finds it after it.
-    const n = p.tooBig.length;
-    const value = n > 0 ? JSON.stringify({ n, w: p.tooBig.filter((t) => t.kind === 'w').length } satisfies TooLong) : '';
-    if (value !== ((await getMeta(COPY_TOO_LONG_KEY)) ?? '')) await setMeta(COPY_TOO_LONG_KEY, value);
-    return p;
-  });
+  let plan: ScanPlan | null;
+  try {
+    await initCloudCopySchema();
+    plan = await ownWrite(async () => {
+      if (!(await getStoredAccount())) return null;
+      if (await isDemoData()) return null;
+      // R-1132: a backup was restored while this scan waited for its turn: its older data never goes up as new. The
+      // next copy brings the saved copy back first.
+      if ((await getMeta(MERGE_PENDING_KEY)) === '1') return null;
+      const db = getDb();
+      // Before the records are read: without a book it takes the list's own record away.
+      await noteChanges(db, now());
+      const state = await readState(db);
+      const p = planScan(await readLocalItems(db), state, now());
+      // R-1340: lasting, because a restore or the safety rule below forgets the records.
+      const profileKnown = state.some((s) => s.kind === 'u');
+      if (profileKnown && (await getMeta(PROFILE_MET_KEY)) !== '1') await setMeta(PROFILE_MET_KEY, '1');
+      if (p.ops.length > 0 || p.forget.length > 0 || p.needsMerge) {
+        await inOneStep(async () => {
+          await writeScan(db, p);
+          // The safety rule fired: forget what was copied; the next copy brings the server's back first.
+          if (p.needsMerge) {
+            await forgetCopiedState(db);
+            // R-1340: the saved profile is no news to this phone: its own unit stays.
+            if (profileKnown) await setMeta(UNIT_PICKED_KEY, 'metric');
+          }
+        });
+      }
+      // R-1132 D2: Settings and "Start over" say so; never "saved" alone. In this job: an erase never finds it after it.
+      const n = p.tooBig.length;
+      const value = n > 0 ? JSON.stringify({ n, w: p.tooBig.filter((t) => t.kind === 'w').length } satisfies TooLong) : '';
+      if (value !== ((await getMeta(COPY_TOO_LONG_KEY)) ?? '')) await setMeta(COPY_TOO_LONG_KEY, value);
+      return p;
+    });
+  } catch (e) {
+    await noteScanFailure(e);
+    throw e;
+  }
+  // A scan that did not look (sample data, nobody signed in) says nothing.
+  if (plan) scanFailed = null;
   if (plan?.held) console.warn(`[cloud copy] ${plan.held} changes and deletes held back (much of the copy would change at once); the server copy is brought back first`);
   for (const t of plan?.tooBig ?? []) console.warn(`[cloud copy] ${t.kind}:${t.id} is too big to copy (${t.size} characters); left on the phone only`);
   return plan;
@@ -256,33 +307,91 @@ async function drainOnce(now: () => number): Promise<DrainResult> {
   if (result.sent > 0) {
     await setMeta(LAST_COPY_KEY, String(now()));
     await setMeta(COPY_FULL_KEY, '');
-    await setMeta(NEEDS_SIGN_IN_KEY, '');
+    await markSignIn(false);
   }
-  if (result.failure === 'signed-out') await setMeta(NEEDS_SIGN_IN_KEY, '1');
+  if (result.failure === 'signed-out') await markSignIn(true);
   if (result.failure === 'full') await setMeta(COPY_FULL_KEY, '1');
   result.left = await queueSize();
   return result;
 }
 
+const isCounting = (o: { kind: string; id: string }): boolean => o.kind === 'p' && o.id === COUNTING_ID;
+
+/**
+ * R-1330: the list of how library exercises count is joined with the account's before it is sent, so two phones never drop
+ * each other's rows (copyCounting.ts joinLists). Gives the row to send, never with an older time than the account's; or why
+ * the account's list could not be read; or 'stopped' when the sitting ended meanwhile, and then nothing is written.
+ */
+async function joinBeforeSend(api: CopyApi, due: QueuedRow, of: { sitting: string }): Promise<QueuedRow | SendFailure | 'stopped'> {
+  // The first item after "p:coun" is "p:count", when the account has it.
+  const r = await api.get('p', COUNTING_ID.slice(0, -1), 1);
+  return ownWrite(async () => {
+    if ((await copySitting()) !== of.sitting) return 'stopped';
+    if (!r.ok) return r.failure;
+    // An emptied or damaged list has no rows, but its time counts.
+    const theirs = r.data.items.find(isCounting);
+    const rows = (theirs?.data && unpackCounting(theirs.data)) || [];
+    const db = getDb();
+    const book = await readBook(db);
+    const mine = joinLists((due.data && unpackCounting(due.data)) || [], book?.list ?? []);
+    const list = joinWithAccount(mine, book ? book.unsent : mine.map((m) => m[1]), rows, theirs?.editedAt ?? 0);
+    const data = packCounting(list);
+    const editedAt = Math.max(due.editedAt, theirs?.editedAt ?? 0);
+    // No book (a restore just forgot the copy records): sent all the same; the next look at the phone makes the book.
+    if (book) {
+      await db.withTransactionAsync(async () => {
+        await saveBook(db, { ...book, list });
+        await remember(db, [{ kind: due.kind, id: due.id, hash: packHash(data), editedAt }]);
+      });
+    }
+    return { ...due, data, editedAt };
+  });
+}
+
 /** One batch. A refused batch is sent one by one, so one damaged item never holds the rest back. */
 async function sendBatch(
   api: CopyApi,
-  due: QueuedRow[],
+  batch: QueuedRow[],
   now: () => number,
   of: { sitting: string; userId: string },
 ): Promise<{ sent: number; failure: SendFailure | null; stopped?: true }> {
   // R-1132: rows read before an erase or a sign-out are not sent after it.
   if ((await copySitting()) !== of.sitting) return { sent: 0, failure: null, stopped: true };
-  const r = await api.put(due, of.userId);
+  let due = batch;
+  let send = batch;
+  const counting = batch.find(isCounting);
+  if (counting) {
+    const joined = await joinBeforeSend(api, counting, of);
+    if (joined === 'stopped') return { sent: 0, failure: null, stopped: true };
+    if (typeof joined === 'string') {
+      // R-1330: only the list waits; the rest of the batch goes as always.
+      await notSent([counting], joined, now);
+      due = batch.filter((o) => o !== counting);
+      if (due.length === 0) return { sent: 0, failure: joined === 'refused' ? null : joined };
+      send = due;
+    } else {
+      send = batch.map((o) => (o === counting ? joined : o));
+    }
+  }
+  const r = await api.put(send, of.userId);
   if (r.ok) {
-    await ownWrite(() => markSent(getDb(), due));
-    if (r.data.older > 0) {
+    // R-1330: another phone sent its list between our read and our send. Ours stays in the queue: a later copy reads, joins
+    // and sends it again. It never asks for the full bring-back, which carries out deletes.
+    const late = counting !== undefined && r.data.olderIds.some(isCounting) ? counting : null;
+    const done = late ? due.filter((o) => o !== late) : due;
+    const list = late ? undefined : send.find(isCounting);
+    await ownWrite(async () => {
+      await markSent(getDb(), done);
+      if (list) await markListSent(getDb(), list.data);
+    });
+    if (late) await notSent([late], 'older', now);
+    if (r.data.older > (late ? 1 : 0)) {
       // The server holds a newer edit of these (another phone): they come to this phone next time.
       const ids = r.data.olderIds.slice(0, 5).map((o) => `${o.kind}:${o.id}`).join(', ');
       console.warn(`[cloud copy] the server kept ${r.data.older} newer edit(s) (${ids}); brought to this phone on the next copy`);
       await setMeta(MERGE_PENDING_KEY, '1');
     }
-    return { sent: due.length, failure: null };
+    return { sent: done.length, failure: null };
   }
   if (r.failure === 'refused' && due.length > 1) {
     let sent = 0;
@@ -294,12 +403,16 @@ async function sendBatch(
     }
     return { sent, failure: null };
   }
-  // The server without 0032 yet: wait hours, not seconds. A refused item: the longest wait.
   const failure = r.failure;
-  const wait = (n: number): number => nextTryAt(failure === 'not-ready' || failure === 'refused' ? Math.max(n, 6) : n, now());
-  await ownWrite(() => markFailed(getDb(), due, failure, wait));
+  await notSent(due, failure, now);
   if (failure === 'refused') console.warn(`[cloud copy] ${due[0].kind}:${due[0].id} refused by the server; tried again in 6 hours`);
   return { sent: 0, failure: failure === 'refused' ? null : failure };
+}
+
+/** These wait for their next try. The server without 0032 yet: wait hours, not seconds. A refused item: the longest wait. */
+async function notSent(rows: readonly QueuedRow[], why: SendFailure | 'older', now: () => number): Promise<void> {
+  const wait = (n: number): number => nextTryAt(why === 'not-ready' || why === 'refused' ? Math.max(n, 6) : n, now());
+  await ownWrite(() => markFailed(getDb(), rows, why, wait));
 }
 
 // ------------------------------------------------------------------ bring back
@@ -354,10 +467,13 @@ async function dropOtherSetupWeight(server: readonly ServerItem[]): Promise<void
  *
  * `detailOnly` (R-1132 D3, the one time after an app update): the server's empty rows are left out, so nothing on this
  * phone is deleted because of another phone (a "Start fresh" there leaves only empty rows).
+ * `profileOnly` (R-1340): only the saved profile goes into the merge; workouts and all the rest are not even looked at.
  * `settles`: this is the whole bring-back: MERGE_PENDING_KEY goes in the same job, so one asked for later stays.
  * `sitting`: with `pulled`, the copySitting() from before that read. The merge writes nothing when it is not the same now.
+ * `idle` (R-1330): looks again for a running workout just before it writes; then nothing is written and the pending mark
+ * stays, so the copy after the workout does it. The counting of an exercise never changes in the middle of a workout.
  */
-export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[], opts: { detailOnly?: boolean; settles?: boolean; sitting?: string | null } = {}): Promise<BringBack> {
+export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[], opts: { detailOnly?: boolean; profileOnly?: boolean; settles?: boolean; sitting?: string | null; idle?: boolean } = {}): Promise<BringBack> {
   await initCloudCopySchema();
   if (await isDemoData()) return { ok: false, failure: 'demo' };
   // R-680: the saved copy never comes back while the member decides, or after Start fresh before the server moved it.
@@ -365,7 +481,8 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
   const sitting = opts.sitting !== undefined ? opts.sitting : await copySitting();
   // 'not-ready', never 'signed-out': that one would leave a "Sign in again" on an empty phone.
   const ended: BringBack = { ok: false, failure: 'not-ready' };
-  if (sitting === null) return ended;
+  // A made-up item of a test build has no account behind it (qaGoogle.ts); nothing else goes on without a sign-in.
+  if (sitting === null && !isKeptQaItem(pulled, Constants.expoConfig?.extra)) return ended;
   let server = pulled;
   if (!server) {
     const r = await pullCopy();
@@ -373,7 +490,7 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     server = r.data;
   }
   if ((await copySitting()) !== sitting) return ended;
-  const items = opts.detailOnly ? server.filter((s) => s.data != null) : server;
+  const items = opts.profileOnly ? server.filter((s) => s.kind === 'u' && s.data != null) : opts.detailOnly ? server.filter((s) => s.data != null) : server;
   // A phone still on the welcome screen has no exercise library yet (start-up adds it with the
   // profile): add it first, so the sets come back onto the real library rows, with their types.
   const lib = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM exercises WHERE catalog_key IS NOT NULL');
@@ -381,32 +498,134 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     const { syncExerciseCatalog } = await import('@/tracker/catalog/catalogSync');
     await syncExerciseCatalog({ force: true, demo: false });
   }
+  // R-1340: the unit and the gym name of the saved profile. Read before the job: the wait never holds other saves up.
+  const packed = opts.detailOnly ? null : (items.find((s) => s.kind === 'u' && s.data != null)?.data ?? null);
+  const saved = packed ? unpackProfile(packed) : null;
+  const setting = opts.detailOnly || (!saved && !opts.profileOnly) || (await profileUnit()) === null ? null : await settingNow();
+  let firstMeeting = false;
   let plan: MergePlan | null = null;
+  const workoutNow = opts.idle ? (await import('@/tracker/store/activeWorkoutStore')).useActiveWorkout : null;
+  // R-1132 (C-67): a close of the app before the records are worked out: they are worked out after the next start.
+  const { holdRecordsRebuild, rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
+  const recordsDone = await holdRecordsRebuild();
+  let wrote = false;
   const applied = await ownWrite(async () => {
     // R-1132: a copy that is still reading stops when the phone is erased or the sign-in changes.
     if ((await copySitting()) !== sitting) return null;
+    if (workoutNow?.getState().active) return 'workout' as const;
     const db = getDb();
-    if (!opts.detailOnly) await dropOtherSetupWeight(server);
+    if (!opts.detailOnly && !opts.profileOnly) await dropOtherSetupWeight(server);
+    // R-1330: a change made here since the last look gets its time before the two lists are joined. Not with `profileOnly`.
+    if (!opts.profileOnly) await noteChanges(db, now());
     // Read here, inside the job: a delete made while the copy was being read counts too.
-    plan = planBringBack(items, await readLocalItems(db), await readState(db), await readQueuedDeletes(db), packHash, now());
-    const done = await applyExclusive(plan);
+    const local = await readLocalItems(db);
+    const state = await readState(db);
+    plan = planBringBack(items, local, state, await readQueuedDeletes(db), packHash, now());
+    const profileHere = local.some((l) => l.kind === 'u');
+    const metBefore = state.some((s) => s.kind === 'u');
+    const profileComes = plan.apply.some((a) => a.kind === 'u');
+    const unitBefore = await profileUnit();
+    // Before the profile comes in: an app that stops right after it still knows that she did not type this gym name.
+    firstMeeting = saved !== null && profileHere && !metBefore && !opts.profileOnly;
+    // After a restored backup they met before: the saved name can be one that she typed here.
+    if (firstMeeting && profileComes && (await getMeta(PROFILE_MET_KEY)) !== '1') await setMeta(GYM_NAME_FROM_COPY_KEY, saved?.gym_name ?? '');
+    if (firstMeeting) await setMeta(PROFILE_MET_KEY, '1');
+    const done = await applyExclusive(plan, { profileOnly: opts.profileOnly });
+    wrote = true;
+    if (!opts.detailOnly && profileHere) {
+      const chosenElsewhere = metBefore && profileComes && unitBefore === 'imperial' && unitOf(saved?.unit_system) === 'metric';
+      await keepUnitOfThisPhone({ saved: saved?.unit_system, setting, firstMeeting, chosenElsewhere });
+    }
+    if (opts.profileOnly) return done;
     // R-1132 D3: this phone now holds every set detail this version knows.
     await setMeta(COPY_DETAIL_KEY, String(SET_DETAIL_VERSION));
-    if (opts.settles) await setMeta(MERGE_PENDING_KEY, '');
+    // R-1299: a saved profile has no place on a phone that is not set up yet. "Bring back first" stays, so the answers of
+    // the setup never go up over it: the first copy after the setup brings it in.
+    const profileWaits = items.some((s) => s.kind === 'u' && s.data != null) && !local.some((l) => l.kind === 'u');
+    if (opts.settles && !profileWaits) await setMeta(MERGE_PENDING_KEY, '');
     return done;
+  }).catch(async (e: unknown) => {
+    // Nothing came in: the note goes. The sets are in and only a mark failed: it stays, the next copy finds them here already.
+    await recordsDone(!wrote);
+    throw e;
   });
   if (!applied) {
     console.warn('[cloud copy] the sign-in on this phone ended while the saved copy was read; nothing was written');
+    await recordsDone();
+    return ended;
+  }
+  if (applied === 'workout') {
+    console.warn('[cloud copy] a workout started while the saved copy was read; nothing was written, it comes back after the workout');
+    await recordsDone();
     return ended;
   }
   if (applied.exerciseIds.length > 0) {
     // Records are worked out from the sets that came back (the frozen record log). R-764: a failed rebuild
     // waits in the outbox and is tried again (logged); never throws.
-    const { rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
     await rebuildRecordsSoon(applied.exerciseIds, (job) => ownWrite(job));
   }
+  await recordsDone();
+  if (firstMeeting) {
+    // R-1340: she may have joined a gym here before her saved profile came: Profile names the gym that she is in.
+    const { applyGymName, deviceGymNameDeps } = await import('@/onboarding/gymNameFill');
+    const { useGymShop } = await import('@/shop/gymStore');
+    const link = (): ReturnType<typeof useGymShop.getState>['link'] => useGymShop.getState().link;
+    await applyGymName(deviceGymNameDeps(() => link()?.gymName, () => link()?.memberId));
+  }
   const keptLocal = (plan as MergePlan | null)?.keptLocal ?? 0;
+  // R-1405: workouts came back: the count of 4 for Plus for life may be reached now. Never holds the bring-back up.
+  if (applied.workouts > 0) {
+    void import('@/plan/planSync')
+      .then((m) => m.followPlusLife('broughtBack'))
+      .catch((e: unknown) => console.warn('[copy] could not ask for Plus for life', e));
+  }
   return { ok: true, result: { ...applied, keptLocal, onServer: items.filter((s) => s.data != null).length } };
+}
+
+/**
+ * R-1340, inside the bring-back's job, after the saved profile is in.
+ *   Her saved profile says pounds and this phone never met it before: the setting takes pounds at the next start, so a
+ *   number that she types now stays in the unit that she sees. A phone that met it keeps its own unit.
+ *   This phone uses pounds: the profile says so from now on, one time. `chosenElsewhere` = the saved profile knew the
+ *   pounds of this phone and says kg now: a real choice on another phone, so it stays.
+ */
+async function keepUnitOfThisPhone(o: { saved: string | null | undefined; setting: 'metric' | 'imperial' | null; firstMeeting: boolean; chosenElsewhere: boolean }): Promise<void> {
+  // One step: a close of the app in the middle never leaves the mark without the unit (C-67).
+  await inOneStep(async () => {
+    if (o.firstMeeting && unitAfterBack({ saved: o.saved, setting: o.setting, picked: (await getMeta(UNIT_PICKED_KEY)) === 'metric' })) {
+      await setMeta(UNIT_WAITING_KEY, 'imperial');
+    }
+    // Pounds that still wait for a start go too, when she chose kg after them.
+    if (o.chosenElsewhere && (await getMeta(UNIT_WAITING_KEY)) === 'imperial') await setMeta(UNIT_WAITING_KEY, '');
+    if ((await getMeta(UNIT_SENT_KEY)) === '1') return;
+    if (o.setting !== 'imperial' && (await getMeta(UNIT_WAITING_KEY)) !== 'imperial') return;
+    if (!o.chosenElsewhere) await writeProfileUnit('imperial');
+    await setMeta(UNIT_SENT_KEY, '1');
+  });
+}
+
+/**
+ * R-1340: the one-time correction of the saved unit (unitKeeper.unitCorrectionOwed). The profile is ONE item for the
+ * server, so the saved one comes in first: a newer name or target of another phone stays. True = the phone reads again.
+ */
+async function correctSavedUnit(why: string, sitting: string): Promise<boolean> {
+  if (!(await unitCorrectionOwed())) return false;
+  // What changed here is queued before it, as for the details above.
+  await scanCopy();
+  if ((await getMeta(MERGE_PENDING_KEY)) === '1') return false;
+  const r = await (await copyApi()).get('u', '', 1);
+  const back = r.ok ? await bringBackCopy(Date.now, r.data.items, { profileOnly: true, sitting }) : r;
+  if (!back.ok) {
+    // The card about a stopped backup shows now, not at the next change that she saves (R-1343).
+    if (back.failure === 'signed-out') await markSignIn(true);
+    console.warn(`[cloud copy] ${why}: the saved unit was not corrected (${back.failure}); the next copy tries again`);
+    return false;
+  }
+  if (back.result.other > 0) {
+    const { useDashboard } = await import('@/store/dashboardStore');
+    await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[cloud copy] refresh after the profile came in', e));
+  }
+  return true;
 }
 
 // ------------------------------------------------------------------ when
@@ -449,6 +668,12 @@ export async function haltCopyAndWait(maxMs = 60_000): Promise<boolean> {
 }
 
 let current: Promise<void> | null = null;
+const endedListeners = new Set<() => void>();
+/** R-1132: called each time a copy has ended (Settings reads its line again). Returns "stop listening". */
+export function onCopyEnded(cb: () => void): () => void {
+  endedListeners.add(cb);
+  return () => void endedListeners.delete(cb);
+}
 
 /**
  * Bring back first when one is pending, then scan (when anything changed since the last scan, or
@@ -459,6 +684,13 @@ export function copyNow(why: string, opts: { force?: boolean } = {}): Promise<vo
   if (paused) return Promise.resolve();
   current ??= copyOnce(why, opts).finally(() => {
     current = null;
+    for (const cb of [...endedListeners]) {
+      try {
+        cb();
+      } catch (e) {
+        console.warn('[cloud copy] a listener to the end of a copy failed', e);
+      }
+    }
   });
   return current;
 }
@@ -488,30 +720,33 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
     const mergePending = (await getMeta(MERGE_PENDING_KEY)) === '1';
     if (mergePending || oldDetail) {
       // Nothing on the phone is sent as new until the server's copy is in (a sign-in, a restore, ...).
-      const back = await bringBackCopy(Date.now, undefined, { detailOnly: !mergePending, settles: mergePending, sitting });
+      const back = await bringBackCopy(Date.now, undefined, { detailOnly: !mergePending, settles: mergePending, sitting, idle: true });
       if (!back.ok) {
-        if (back.failure === 'signed-out') await setMeta(NEEDS_SIGN_IN_KEY, '1');
+        if (back.failure === 'signed-out') await markSignIn(true);
         console.warn(`[cloud copy] ${why}: bring-back first did not work (${back.failure}); nothing sent, tried again later`);
         return;
       }
       // The server answered: the sign-in works (perhaps nothing is left to send, which would clear this).
-      if ((await getMeta(NEEDS_SIGN_IN_KEY)) === '1') await setMeta(NEEDS_SIGN_IN_KEY, '');
+      if ((await getMeta(NEEDS_SIGN_IN_KEY)) === '1') await markSignIn(false);
       force = true;
       if (back.result.workouts + back.result.other + back.result.removed > 0) {
         const { useDashboard } = await import('@/store/dashboardStore');
         await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[cloud copy] refresh after bring-back', e));
       }
-      if (!mergePending && (await getMeta(MERGE_PENDING_KEY)) === '1') {
+      if ((await getMeta(MERGE_PENDING_KEY)) === '1') {
         // A backup was restored while the details were read: its full bring-back is still to come, before anything is sent.
+        // R-1299: or the saved profile waits for the setup.
         console.warn(`[cloud copy] ${why}: a full bring-back is asked for meanwhile; nothing sent, the next copy does it`);
         return;
       }
     }
+    if (await correctSavedUnit(why, sitting)) force = true;
     const stamp = await dataStamp().catch((e: unknown): string | null => {
       console.warn('[cloud copy] could not tell what changed; reading everything', e);
       return null;
     });
-    if (force || stamp === null || stamp !== lastStamp) await scanCopy();
+    // After a look that failed too (R-1132): nothing new on the phone must not leave "in a moment" standing.
+    if (force || stamp === null || stamp !== lastStamp || scanFailed) await scanCopy();
     await drainCopy();
     // The copy's own writes moved the stamp: keep the stamp as it is NOW, unless a member's change
     // was saved meanwhile (then the next copy reads again).
@@ -626,11 +861,11 @@ export function watchCloudCopy(): void {
         const state = await signInState();
         if (state === 'live') {
           // R-942 G5 review: a "Sign in again" left from an earlier start with no internet goes once the sign-in works.
-          await setMeta(NEEDS_SIGN_IN_KEY, '');
+          await markSignIn(false);
           await ownWrite(() => wakeWaitingCopies());
           copySoon('app start', 2000);
         } else if (state === 'none') {
-          await setMeta(NEEDS_SIGN_IN_KEY, '1');
+          await markSignIn(true);
           console.warn('[cloud copy] an account is stored but this phone holds no sign-in; asking to sign in again');
         } else {
           // No internet to renew the sign-in: it is still stored, so nothing is said now; the next copy decides.
@@ -715,6 +950,8 @@ export interface CopyStatus {
   tooLong: TooLong | null;
   /** R-1132: the saved copy must come back before anything here is sent, so nothing says "saved" yet (null = no). */
   mergePending: 'offline' | 'soon' | null;
+  /** R-1132 (D-14): the last look at this phone failed, so what changed is not known ('full': no storage left). */
+  scanFailed: 'full' | 'other' | null;
 }
 
 /**
@@ -742,5 +979,6 @@ export async function copyStatus(): Promise<CopyStatus> {
     reason: await waitingReason(),
     tooLong: parseTooLong(await getMeta(COPY_TOO_LONG_KEY)),
     mergePending: (await getMeta(MERGE_PENDING_KEY)) !== '1' ? null : readOffline ? 'offline' : 'soon',
+    scanFailed,
   };
 }

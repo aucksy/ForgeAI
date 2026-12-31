@@ -255,6 +255,15 @@ ReviewCodeBox.tsx (new), WelcomePhone.tsx, src/app/find-gym.tsx, src/components/
 - [x] C14 (old 5.6) test/words/r910Words.test.ts runs in CI; the words guard hook passes on every new line.
   Proof (25 Dec): r910Words 16 of 16; the guard's own patterns find nothing in the new lines.
 
+- [x] C15 Join of main 254cd0f79 into `build/ios-store-review` on 31 Dec 2026. The join brings the ready files of other chats in .github, .maestro,
+  apps/dashboard, apps/hq, apps/mobile, deploy/hq, deploy/mail, deploy/panel, package-lock.json, packages, scripts and supabase; each has its own change,
+  and this change edits none of them beyond the 28 files both sides had changed. By hand: those 28 files keep both sides. Three repairs that the join
+  needed: (1) deploy/panel/phoneInbound.js `emptyGivenProofs` and the keep rule read `verified_at ?? expires_at` (R-1329 of main took the number off a
+  proof after the answer; a review proof has no verified_at, so it lost its number at once); (2) `deleteAccountBody(store, life, appleAccount)` says both
+  the line for a lifetime card (R-1131) and the Apple line; (3) docs/legal/no-tick-needed.json, entry of 2026-12-31, has the reason for both changes of
+  the notice. Proof: phoneInbound.test.mjs with a new test for (1), accountWords.test.ts for (2), `legal_pages.py --check` for (3), green on the laptop;
+  the types and the whole set run in the cloud on `check/`.
+
 ## D. Words, legal, help, listing, map (built 25 Dec 2026 in the work folder)
 D1 and D2 land with the code. D3 (the Apple lines) is held: every panel deploy from main publishes these files, also a deploy
 for another change. helpArticles.js belongs to the Admin chat: tell it before D3 lands.

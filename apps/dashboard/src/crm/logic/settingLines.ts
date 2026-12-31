@@ -23,9 +23,9 @@ export const SETTING_LINES = {
   // R-950: the owner's own switch beside the Phone box (gym details phoneWhatsApp; 0147: WhatsApp only for a mobile).
   phoneWhatsApp: 'Tick this box to let people message your gym on WhatsApp from the MettleUp app instead of calling.',
   addressNoPage: 'This address shows on your receipts.',
-  // receiptDoc: the GSTIN prints only when GST applies to it (gstAppliesTo).
-  gstin: 'If your gym is registered for GST, this number shows on your receipts.',
-  gstinBranch: 'If this branch is registered for GST, this number shows on its receipts.',
+  // receiptDoc: the GSTIN prints only when GST applies to it (gstAppliesTo); the tax is inside the price (logic/gst.ts).
+  gstin: 'If your gym is registered for GST, this number shows on your receipts, and your prices then include GST.',
+  gstinBranch: 'If this branch is registered for GST, this number shows on its receipts, and its prices then include GST.',
   // receiptDoc gymAddress; the web page's "Also on your page" lists the same address.
   address: 'This address shows on your receipts and on your web page.',
   // logic/upiPay: the reminders, renewal messages and receipts carry the UPI ID and a upi:// pay link with the amount.

@@ -4,6 +4,9 @@
  * new phone (no duplicate workouts, the newest edit wins, nothing sent back twice). The server is a
  * stand-in with 0032's own rule: an older edit never replaces a newer one. Made-up data.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CopyApi } from '@/cloud/copySync';
@@ -21,6 +24,10 @@ vi.mock('expo-file-system/legacy', () => ({
   getInfoAsync: async () => ({ exists: false, size: 0 }),
   deleteAsync: async () => undefined,
   readDirectoryAsync: async () => [],
+  getFreeDiskStorageAsync: async () => {
+    if (h.free === null) throw new Error('not known');
+    return h.free;
+  },
 }));
 vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => undefined }));
 // A build WITH the member account (so the account's own rules run), but no real server: the Supabase
@@ -28,7 +35,12 @@ vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync
 vi.mock('expo-constants', () => ({
   default: { expoConfig: { extra: { supabaseUrl: 'https://test.supabase.co', supabasePublishableKey: 'k', googleWebClientId: '123.apps.googleusercontent.com' } } },
 }));
-const h = vi.hoisted(() => ({ userId: 'user-1' }));
+const h = vi.hoisted(() => ({
+  userId: 'user-1',
+  free: 1e12 as number | null,
+  /** What the server says about the stored account (member_account_state); null = it cannot be asked. */
+  accountState: null as unknown,
+}));
 vi.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: {
     configure: () => undefined,
@@ -45,6 +57,11 @@ vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({
     auth: {
       signInWithIdToken: async () => ({ data: { user: { id: h.userId, email: 'member@example.com' } }, error: null }),
+      getSession: async () => ({ data: { session: null }, error: null }),
+    },
+    rpc: (fn: string) => {
+      if (fn !== 'member_account_state' || h.accountState === null) throw new Error('no server in this test');
+      return { abortSignal: async () => ({ data: h.accountState, error: null, status: 200 }) };
     },
   }),
   hasSupabase: () => false,
@@ -144,8 +161,40 @@ const queued = (): { kind: string; item_id: string; attempts: number; next_try_a
 const T = Date.UTC(2026, 9, 1, 6);
 const DAY = 86_400_000;
 
+/** What the exercise page shows: the total of each workout (newest first), the bests and the record log. */
+async function shown(name: string): Promise<{ totals: number[]; bests: Record<string, number>; log: string[] }> {
+  const { getExerciseOverview } = await import('@/tracker/services/exerciseStats');
+  const id = exerciseId(name);
+  const ov = (await getExerciseOverview(id))!;
+  return {
+    totals: ov.history.map((x) => x.volumeKg),
+    bests: Object.fromEntries(ov.records.bests.map((b) => [b.kind, b.value])),
+    log: db
+      .all<{ kind: string; value: number }>('SELECT kind, value FROM personal_records WHERE exercise_id = ? ORDER BY date_iso, kind', [id])
+      .map((r) => `${r.kind} ${r.value}`),
+  };
+}
+const countings = (name: string): (string | null)[] =>
+  db
+    .all<{ m: string | null }>('SELECT s.load_mode AS m FROM set_entries s JOIN workout_sessions w ON w.id = s.session_id WHERE s.exercise_id = ? ORDER BY w.started_at, s.set_number', [exerciseId(name)])
+    .map((r) => r.m);
+
+/** The first phone sends its copy. */
+async function send(server: FakeServer, at: number): Promise<void> {
+  const sync = await signIn(server);
+  await sync.scanCopy(() => at);
+  expect((await sync.drainCopy(() => at)).left).toBe(0);
+}
+async function newPhone(server: FakeServer, at: number): Promise<typeof import('@/cloud/copySync')> {
+  await phone({ member: { ...MEMBER, name: 'New Phone' } });
+  const sync = await signIn(server);
+  expect((await sync.bringBackCopy(() => at)).ok).toBe(true);
+  return sync;
+}
+
 beforeEach(() => {
   vi.resetModules();
+  h.accountState = null;
 });
 
 describe('nobody signed in: nothing at all', () => {
@@ -703,6 +752,53 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     expect(await sync.copyStatus()).toMatchObject({ waiting: 0, needsSignIn: false });
   });
 
+  it('F490: the card stays away with no internet: no listener is called and the mark stays empty', async () => {
+    const { server, sync } = await copiedPhone(1);
+    const { onSignInMark } = await import('@/cloud/accountMeta');
+    let heard = 0;
+    const stop = onSignInMark(() => void (heard += 1));
+    updated();
+    fail(server, 'offline');
+    await workout(T + 5 * DAY, [[BENCH, 90, 5]]);
+    await sync.copyNow('no internet', { force: true });
+    await sync.drainCopy(() => Date.now() + 7 * DAY);
+    expect(await sync.copyStatus()).toMatchObject({ needsSignIn: false });
+    expect(heard).toBe(0);
+    // The server says that the sign-in is lost: heard in the same moment.
+    fail(server, 'signed-out');
+    await sync.copyNow('signed out', { force: true });
+    expect(await sync.copyStatus()).toMatchObject({ needsSignIn: true });
+    expect(heard).toBeGreaterThan(0);
+    stop();
+  });
+
+  it('F490: the workouts came back: "Bring back my workouts" takes "Sign in again" away; with no internet it stays', async () => {
+    const { server, sync } = await copiedPhone(3);
+    const { markSignIn } = await import('@/cloud/accountMeta');
+    const { useAccount } = await import('@/store/accountStore');
+    db.raw.run('DELETE FROM set_entries');
+    db.raw.run('DELETE FROM workout_sessions');
+    db.raw.run('DELETE FROM cloud_copy_state');
+    await markSignIn(true);
+
+    fail(server, 'offline');
+    await useAccount.getState().bringBack();
+    expect((await sync.copyStatus()).needsSignIn).toBe(true);
+
+    fail(server, null);
+    // The copy that follows a good bring-back must not be the one that clears the mark.
+    const marks: boolean[] = [];
+    const off = useAccount.subscribe((s, was) => {
+      if (s.note && s.note !== was.note) void sync.copyStatus().then((c) => marks.push(c.needsSignIn));
+    });
+    expect(await useAccount.getState().bringBack()).toBe(ACCOUNT_WORDS.broughtBack(3));
+    off();
+    await useAccount.getState().refreshStatus();
+    expect(marks).toEqual([false]);
+    expect(useAccount.getState().status?.needsSignIn).toBe(false);
+    expect(workouts()).toHaveLength(3);
+  });
+
   it('a full bring-back is still to come: "Start over" warns', async () => {
     const { server } = await copiedPhone(1);
     db.raw.run("INSERT INTO meta(key, value) VALUES('cloud_copy_merge_pending', '1') ON CONFLICT(key) DO UPDATE SET value = '1'");
@@ -962,6 +1058,34 @@ describe('review fixes: nothing is lost', () => {
     expect(meta('cloud_copy_owner')).toBe('user-1');
   });
 
+  // join-one-journey: a member joins again after the gym reset her account.
+  it('F475: the account was reset, a new account signs in: every workout goes to the new account', async () => {
+    await phone();
+    const mine: string[] = [];
+    for (const n of [0, 1, 2]) mine.push(await workout(T + n * DAY, [['Barbell Bench Press', 80 + n, 5], ['Barbell Squat', 100 + n, 5]]));
+    const first = new FakeServer();
+    const sync = await googleSignIn(first, 'user-1');
+    await sync.copyNow('the first account');
+    expect(first.live('w').map((r) => r.id).sort()).toEqual([...mine].sort());
+    const before = workouts();
+
+    // The server clearly says "reset": the phone forgets that account, and no workout.
+    h.accountState = { state: 'reset', at: T + 5 * DAY };
+    expect(await (await import('@/cloud/account')).forgetDeadAccount()).toBe(true);
+    expect(await (await import('@/cloud/accountMeta')).getStoredAccount()).toBeNull();
+    expect(workouts()).toEqual(before);
+
+    // The new account has nothing yet.
+    const second = new FakeServer();
+    await googleSignIn(second, 'user-2');
+    await sync.copyNow('the new account', { force: true });
+    expect(second.live('w').map((r) => r.id).sort()).toEqual([...mine].sort());
+    expect(second.live('w').map((r) => r.data)).toEqual(first.live('w').map((r) => r.data));
+    expect(workouts()).toEqual(before);
+    expect(queued()).toEqual([]);
+    expect((await sync.copyStatus()).waiting).toBe(0);
+  });
+
   it('11. two of the member’s own exercises missing from the copy stay two exercises', async () => {
     await phone();
     const { packWorkout } = await import('@/cloud/pack');
@@ -1061,7 +1185,7 @@ describe('two phones with one account', () => {
 
   it('a full bring-back waits and there is no internet: Settings does not say "saved", and says it again after it', async () => {
     const { server, sync } = await copied(2);
-    const { copyStatusLine, copyFailureWords, ACCOUNT_WORDS } = await import('@/cloud/accountWords');
+    const { copyStatusLine, bringBackFailureWords, ACCOUNT_WORDS } = await import('@/cloud/accountWords');
     const { forgetCopiedState } = await import('@/cloud/copyLocal');
     const line = async (): Promise<string> => copyStatusLine(await sync.copyStatus(), () => 'now');
     expect(await line()).toBe(ACCOUNT_WORDS.allCopied('now'));
@@ -1071,7 +1195,7 @@ describe('two phones with one account', () => {
     online(server, false);
     await sync.copyNow('no internet', { force: true });
     expect(await sync.copyStatus()).toMatchObject({ waiting: 0, mergePending: 'offline' });
-    expect(await line()).toBe(`${copyFailureWords('offline')} Last saved: now.`);
+    expect(await line()).toBe(`${bringBackFailureWords('offline')} Last saved: now.`);
     online(server, true);
     await sync.copyNow('internet', { force: true });
     expect(server.live('w')).toHaveLength(3);
@@ -1158,5 +1282,171 @@ describe('two phones with one account', () => {
     expect(back.ok).toBe(true);
     expect(workouts()[0].notes).toBeNull();
     expect(queuedData(ids[0])).toContain('newest');
+  });
+});
+
+describe('a full phone: Settings never says "saved" when the app could not look (R-1132, D-14)', () => {
+  const FULL = 'database or disk is full';
+  const MB = 1024 * 1024;
+  const line = async (sync: typeof import('@/cloud/copySync')): Promise<string> => copyStatusLine(await sync.copyStatus(), () => 'now');
+
+  /** Signed in, one workout saved in the account, one new workout that no scan has seen yet. */
+  async function ready() {
+    h.free = 1e12;
+    await phone();
+    await workout(T, [['Barbell Bench Press', 80, 5]]);
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.copyNow('first', { force: true });
+    expect(await line(sync)).toBe(ACCOUNT_WORDS.allCopied('now'));
+    await workout(T + DAY, [['Barbell Bench Press', 90, 5]]);
+    return { server, sync };
+  }
+  /** The waiting list cannot be written. */
+  const breakWrite = (message = FULL): void => {
+    const run = db.runAsync.bind(db);
+    vi.spyOn(db, 'runAsync').mockImplementation(async (sql: string, ...p: unknown[]) => {
+      if (/INTO cloud_copy_queue/.test(sql)) throw new Error(message);
+      return run(sql, ...p);
+    });
+  };
+  /** SQLite ended the step by itself, so the ROLLBACK of expo-sqlite throws too; with `commit` the COMMIT is what fails. */
+  const breakRollback = (commit: boolean): void => {
+    const exec = db.raw.exec.bind(db.raw);
+    vi.spyOn(db.raw, 'exec').mockImplementation((sql: string) => {
+      if (commit && sql === 'COMMIT') throw new Error(FULL);
+      const r = exec(sql);
+      if (sql === 'ROLLBACK') throw new Error('cannot rollback - no transaction is active');
+      return r;
+    });
+  };
+
+  for (const [name, how, free, want] of [
+    ['the error names the storage', () => breakWrite(), 1e12, 'full'],
+    ['the error names the storage and the ROLLBACK throws too', () => (breakWrite(), breakRollback(false)), 1e12, 'full'],
+    ['the COMMIT fails, its error is hidden, 29 MB free', () => breakRollback(true), 29 * MB, 'full'],
+    ['the COMMIT fails, its error is hidden, 31 MB free', () => breakRollback(true), 31 * MB, 'other'],
+    ['the COMMIT fails, its error is hidden, free space not known', () => breakRollback(true), null, 'other'],
+    ['another error', () => breakWrite('disk I/O error'), 1e12, 'other'],
+  ] as [string, () => void, number | null, 'full' | 'other'][]) {
+    it(`${name}: ${want}`, async () => {
+      const { sync } = await ready();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      how();
+      h.free = free;
+      await expect(sync.scanCopy()).rejects.toThrow();
+      expect((await sync.copyStatus()).scanFailed).toBe(want);
+      const words = want === 'full' ? ACCOUNT_WORDS.phoneFull : ACCOUNT_WORDS.notCopiedYet;
+      expect(await line(sync)).toBe(`${words} Last saved: now.`);
+      vi.restoreAllMocks();
+    });
+  }
+
+  it('space again while Settings stays open: the line changes by itself, and nothing listens after Settings closes', async () => {
+    const { server, sync } = await ready();
+    const { followCopyStatus, useAccount } = await import('@/store/accountStore');
+    const shown = (): string => copyStatusLine(useAccount.getState().status, () => 'now');
+    const stop = followCopyStatus();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    breakWrite();
+    await sync.copyNow('full', { force: true });
+    await vi.waitFor(() => expect(shown()).toBe(`${ACCOUNT_WORDS.phoneFull} Last saved: now.`));
+    vi.restoreAllMocks();
+    await sync.copyNow('space again', { force: true });
+    await vi.waitFor(() => expect(shown()).toBe(ACCOUNT_WORDS.allCopied('now')));
+    expect(server.live('w')).toHaveLength(2);
+    stop();
+    const last = useAccount.getState().status;
+    await sync.copyNow('closed', { force: true });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(useAccount.getState().status === last).toBe(true);
+  });
+
+  it('one look failed and nothing is new on the phone: the next copy by itself looks again, and the line is right', async () => {
+    const { server, sync } = await ready();
+    await sync.copyNow('all in');
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const all = db.getAllAsync.bind(db);
+    vi.spyOn(db, 'getAllAsync').mockImplementation(async (sql: string, ...p: unknown[]) => {
+      if (/FROM set_entries/.test(sql)) throw new Error('disk I/O error');
+      return all(sql, ...p);
+    });
+    await sync.copyNow('leaving the app', { force: true });
+    expect((await sync.copyStatus()).scanFailed).toBe('other');
+    vi.restoreAllMocks();
+    await sync.copyNow('back in the app');
+    expect((await sync.copyStatus()).scanFailed).toBeNull();
+    expect(await line(sync)).toBe(ACCOUNT_WORDS.allCopied('now'));
+    expect(server.live('w')).toHaveLength(2);
+  });
+
+  // [source-text check] The two places that no unit test can open: the card's focus effect and the test build's links.
+  it('[source-text check] Settings follows the copy while it is open; the test links stay in test builds', () => {
+    const src = (p: string): string => readFileSync(join(__dirname, '../../src', p), 'utf8');
+    expect(src('components/settings/AccountCard.tsx')).toContain('return followCopyStatus();');
+    const qa = src('app/qa-backup.tsx');
+    const rooms = qa.match(/if \([^\n]*room === '[^\n]*\{/g) ?? [];
+    expect(rooms).toHaveLength(2);
+    for (const r of rooms) expect(r).toContain('hasBackupStandIn() && ');
+    expect(qa.indexOf('await haltCopyAndWait(')).toBeGreaterThan(0);
+    expect(qa.indexOf('await noteScanFailure(')).toBeGreaterThan(qa.indexOf('await haltCopyAndWait('));
+    expect(qa).toContain('setCopyPaused(false)');
+  });
+});
+
+// F597, review find F1 (design D12): a normal set has no counting of its own; it is read with its exercise's. A restore puts
+// the sets of an own exercise on the library exercise of the same name, so the copy's counting must go with them.
+describe('a restore keeps the counting of an own exercise', () => {
+  async function own(name: string, counting: 'one' | 'both' | 'side' = 'one'): Promise<string> {
+    const { createCustomExercise } = await import('@/tracker/db/customExercise');
+    const id = await createCustomExercise(
+      { name, logType: 'weight_reps', muscles: { primary: ['upper_back'], secondary: [] }, equipment: 'machine', isCompound: true, incrementKg: 5, countsBodyweight: false },
+      { uri: null, type: null },
+    );
+    if (counting !== 'one') await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(id, counting);
+    return id;
+  }
+
+  it('two own exercises of one name on two phones, each with its own counting: 20 kg each x 10 stays 400 kg', async () => {
+    await phone();
+    await own('Garage Curl', 'both');
+    await workout(T, [['Garage Curl', 20, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+
+    await phone({ member: { ...MEMBER, name: 'Other Phone' } });
+    await own('Garage Curl');
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 2 * DAY)).ok).toBe(true);
+    expect((await shown('Garage Curl')).totals).toEqual([400]);
+  });
+
+  it('three phones, two own exercises of one name, and the counting of one changes in the same run: 100 kg x 10 stays 1,000 kg', async () => {
+    const GARAGE = 'Garage Row';
+    const b = await phone();
+    const q = await own(GARAGE);
+    await workout(T, [[GARAGE, 60, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    await newPhone(server, T + 2 * DAY);
+    const c = db;
+    expect(exerciseId(GARAGE)).toBe(q);
+
+    // The second phone now counts its exercise per side.
+    await phone({ db: b });
+    await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(q, 'side');
+    await send(server, T + 3 * DAY);
+    // The third phone has its own exercise of that name, as typed. Its item is the newest, so it is written first.
+    await phone({ member: { ...MEMBER, name: 'Third Phone' } });
+    await own(GARAGE);
+    await workout(T + 3 * DAY, [[GARAGE, 100, 10]]);
+    await send(server, T + 4 * DAY);
+
+    await phone({ db: c });
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 5 * DAY)).ok).toBe(true);
+    expect(db.all('SELECT id, load_mode FROM exercises WHERE name = ?', [GARAGE])).toEqual([{ id: q, load_mode: 'side' }]);
+    expect((await shown(GARAGE)).totals).toEqual([1000, 600]);
+    expect(countings(GARAGE)).toEqual(['one', 'one']);
   });
 });

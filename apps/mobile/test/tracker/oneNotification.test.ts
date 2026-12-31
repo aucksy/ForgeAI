@@ -49,7 +49,7 @@ vi.mock('@/tracker/services/restCard', () => ({
     calls.push({ fn: 'clear' });
   },
 }));
-vi.mock('@/tracker/services/restDoneRun', () => ({ rowFill: () => ({ weightKg: 72.5, reps: 8 }) }));
+vi.mock('@/tracker/services/restDoneRun', () => ({ rowFill: () => ({ weightKg: 72.5, reps: 8 }), rowCarry: null }));
 vi.mock('@/tracker/services/liveCardImage', () => ({ liveCardImage: () => null }));
 vi.mock('@/db', () => ({ getMeta: async () => null, setMeta: async () => undefined }));
 vi.mock('@/tracker/store/activeWorkoutStore', async () => {

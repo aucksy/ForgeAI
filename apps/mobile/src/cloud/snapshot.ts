@@ -1,13 +1,15 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { SCHEMA_VERSION } from '@/db/schema';
 import { enqueueWrite } from '@/db/writeQueue';
 import { onIphone } from '@/lib/onIphone';
 import { MEMBER_SCHEMA_VERSION } from '@/onboarding/db/memberSchema';
 import { TRACKER_SCHEMA_VERSION } from '@/tracker/db/trackerSchema';
 
-import { MERGE_PENDING_KEY } from './accountMeta';
+import { COPY_COUNTING_KEY, MERGE_PENDING_KEY } from './accountMeta';
+import { keepBook, readBook } from './copyCounting';
 import { backupVersionWords, PlainError } from './backupWords';
 
 /**
@@ -279,7 +281,28 @@ async function batchInsert(tx: TxLike, table: string, cols: readonly string[], r
  */
 export async function importSnapshot(env: BackupEnvelope): Promise<void> {
   // Through the app-wide write queue (DS-04): a workout save can't land half-way through.
-  await enqueueWrite(() => getDb().withExclusiveTransactionAsync((tx) => replaceAllInTransaction(tx, env)));
+  await enqueueWrite(() => exclusiveWrite((tx) => replaceAllInTransaction(tx, env)));
+}
+
+/**
+ * R-1330: an UNDO puts this phone's own data back, so the book of how its exercises count (copyCounting.ts) goes around the
+ * replace: read before it, written back after it. The next copy then sees the undo as a change made now, and it wins over
+ * what a copy between the restore and the undo sent.
+ */
+export async function replaceForUndo(tx: TxLike, env: BackupEnvelope): Promise<void> {
+  const book = await tx.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [COPY_COUNTING_KEY]);
+  await replaceAllInTransaction(tx, env);
+  if (book) await tx.runAsync('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [COPY_COUNTING_KEY, book.value]);
+}
+
+/**
+ * R-1330 (design D9.11): "Replace" from a Drive copy. What it changes in how exercises count is a change made now, as with a
+ * backup file. A copy of an app that did not save countings yet says nothing about them: then the book goes, as before.
+ */
+export async function replaceForRestore(tx: TxLike & Pick<SQLiteDatabase, 'getAllAsync'>, env: BackupEnvelope): Promise<void> {
+  const book = env.tables['exercises']?.some((r) => 'load_mode' in r) ? await readBook(tx) : null;
+  await replaceAllInTransaction(tx, env);
+  if (book) await keepBook(tx, book);
 }
 
 /**
@@ -314,5 +337,6 @@ export async function replaceAllInTransaction(tx: TxLike, env: BackupEnvelope): 
   // server's copy back first, so the restored (older) rows never delete or overwrite newer ones there.
   const copied = await tx.getFirstAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cloud_copy_state'");
   if (copied) await tx.runAsync('DELETE FROM cloud_copy_state');
+  await tx.runAsync('DELETE FROM meta WHERE key = ?', [COPY_COUNTING_KEY]);
   await tx.runAsync("INSERT INTO meta(key, value) VALUES(?, '1') ON CONFLICT(key) DO UPDATE SET value = '1'", [MERGE_PENDING_KEY]);
 }

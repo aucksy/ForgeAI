@@ -18,11 +18,26 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Up next: Push Day.*|Start empty workout|Train by body part'
     timeout: 60000
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Start$"
+# No centring here: Up next sits at the page's very top, so there is nothing above it to pull in.
+- scrollUntilVisible:
+    element: "^Start$"
+    timeout: 15000
 - tapOn: "^Start$"
+# TF-334 (run 51723592944): the test tool dropped its own touch in the middle of this tap (the phone's log: "digitizer
+# did disappear", "canceling paths contacts"), so the workout never opened. One more tap, only when "Start" is still
+# there after 3 seconds and the workout is not open.
+# in-view: the button just tapped; nothing scrolled since.
+- extendedWaitUntil:
+    notVisible: "^Start$"
+    timeout: 3000
+    optional: true
+# in-view: the same button.
+- runFlow:
+    when:
+      visible: "^Start$"
+      notVisible: "Minimise workout. It keeps running."
+    commands:
+      - tapOn: "^Start$"
 - tapOn:
     text: "(?i)^allow$"
     optional: true
@@ -40,6 +55,13 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: 'Mark .*Bench Press warm-up 1 complete'
+# TF-562: the look above can end with the tick behind the top bar, where the round help button takes the tap. The page
+# comes down until the tick is near the middle.
+- scrollUntilVisible:
+    element: 'Mark .*Bench Press warm-up 1 complete'
+    direction: UP
+    centerElement: true
+    timeout: 40000
 - tapOn:
     text: 'Mark .*Bench Press warm-up 1 complete'
     index: 0
@@ -64,6 +86,14 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: 'Mark .*Bench Press warm-up 2 complete'
+# TF-562: the look above can end with the tick behind the top bar, where the round help button takes the tap. The page
+# comes down until the tick is near the middle.
+- scrollUntilVisible:
+    element: 'Mark .*Bench Press warm-up 2 complete'
+    direction: UP
+    centerElement: true
+    timeout: 40000
+# tick-ok: a row of the first exercise, in the middle of the screen before the scroll (runs 51949148086, 52024725096).
 - tapOn:
     text: 'Mark .*Bench Press warm-up 2 complete'
     index: 0
@@ -78,6 +108,14 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: 'Mark .*Bench Press set 1 complete'
+# TF-562: the look above can end with the tick behind the top bar, where the round help button takes the tap. The page
+# comes down until the tick is near the middle.
+- scrollUntilVisible:
+    element: 'Mark .*Bench Press set 1 complete'
+    direction: UP
+    centerElement: true
+    timeout: 40000
+# tick-ok: a row of the first exercise, in the middle of the screen before the scroll (runs 51949148086, 52024725096).
 - tapOn:
     text: 'Mark .*Bench Press set 1 complete'
     index: 0

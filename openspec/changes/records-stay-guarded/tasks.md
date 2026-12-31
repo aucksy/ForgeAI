@@ -33,7 +33,7 @@ Start only when 0175 and 0178 are on main; merge main first.
 ## Live (after his yes, one step in each call)
 - [ ] 2.1 0179, then the panel deploy, then the HQ deploy. Proof: `docs/release/live-db.json` and the version page.
 - [ ] 2.2 Crispy Curves (standing yes): HQ opens the records for 15 minutes with the reason "test of the alert"; the owner's bell shows the line; then close. Written in `verify.md`. Proof: picture.
-- [ ] 2.3 The next nightly copy: HQ shows it as good; `leftOut` holds the names (keys only, no rows). Proof: the read in verify.md.
+- [ ] 2.3 (27 Dec 2026: the copy of 03:00 is good and fresh; the `leftOut` names are not read in HQ yet) The next nightly copy: HQ shows it as good; `leftOut` holds the names (keys only, no rows). Proof: the read in verify.md.
 
 ## Open from build
 

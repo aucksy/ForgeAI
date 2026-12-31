@@ -1,0 +1,68 @@
+{
+  "id": "R-1370",
+  "title": "The join page says that a free plan has nothing to pay",
+  "lane": "standard",
+  "family": "the page asks if the gym takes payments, never if there is something to pay",
+  "findings": [],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/e2e/joinpay-uat.spec.mjs",
+    "docs/changes/R-1370.json",
+    "openspec/changes/free-plan-nothing-to-pay"
+  ],
+  "screens": [
+    "Gym join page (web)"
+  ],
+  "neighbour_screens": [
+    "Free trial on the join page",
+    "Paying on the join page"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "a web page only",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/free-plan-nothing-to-pay/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "proposal.md, What Changes; the trial has the same look, no new screen"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Run 52088309014, 27 Dec 2026: the new test on the OLD join page is red: \"How you pay\" was visible for a free plan (expected: hidden)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "apps/dashboard/public/join-online.html: freePlan(), canPayOnline(), the words in English and Hindi"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the code, 27 Dec 2026, 14:50, no serious find. 1 find, repaired: the line above every step still said \"You pay at the gym desk\" for a free plan. Pictures joinpay-page-10 and 11 of run 52083893635 read: \"To pay now: Nothing\", no rupee sign, one button.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Whole run 52089558826, 27 Dec 2026, on 99de57ecb: 1,179 of 1,179 browser tests, types, unit, database and HQ tests green; one old server test wanted the old answer (TF-504), repaired, 59 of 59 green alone. Pictures joinpay-page-10 and 11 of this run read: \"Join in 3 short steps.\", \"To pay now: Nothing\", \"This plan is free. You do not pay anything for it.\""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

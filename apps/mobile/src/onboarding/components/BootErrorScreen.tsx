@@ -19,7 +19,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Card, GhostButton, Icon, PrimaryButton, Screen } from '@/components/ui';
 import { color, space, type } from '@/theme/tokens';
 
-import { bootMessage } from '../bootFailure';
+import { bootFileWords, bootMessage } from '../bootFailure';
 import { NO_DATA_FILE_MESSAGE, saveDataFile } from '../services/saveDataFile';
 import { useOnboarding } from '../store/onboardingStore';
 
@@ -52,11 +52,7 @@ export function BootErrorScreen() {
     const r = await saveDataFile();
     setSaving(false);
     if (r.ok) {
-      setSaveNote(
-        r.files === 2
-          ? 'Keep both files together, with the same names. If you need help, send them to your gym, who can pass them to MettleUp to open.'
-          : 'Keep this file somewhere safe. If you need help, send it to your gym, who can pass it to MettleUp to open.',
-      );
+      setSaveNote(bootFileWords(r.files));
     } else if (r.reason === 'no-share') {
       setSaveNote("This phone can't share files right now.");
     } else if (r.reason === 'no-file') {

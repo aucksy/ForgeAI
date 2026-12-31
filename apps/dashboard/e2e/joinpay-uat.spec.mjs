@@ -25,6 +25,7 @@ import {
   addPlan,
   expectFitsPhone,
   openApp,
+  openRequests,
   see,
   sheet,
   startOnlineGym,
@@ -79,7 +80,7 @@ function upiPay(o = {}) {
  * with no such route: 404). `pay`: the payment /api/self-join starts (null + `payWhy` = it could not). `state.pay` is
  * what pay-check answers; a test changes it to say the company was paid, or that it failed.
  */
-async function servePage(page, { info = null, pay = null, payWhy = '' } = {}) {
+async function servePage(page, { info = null, pay = null, payWhy = '', gym = GYM } = {}) {
   const state = { sent: [], checks: 0, said: 0, pay };
   let polls = 0;
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
@@ -99,7 +100,7 @@ async function servePage(page, { info = null, pay = null, payWhy = '' } = {}) {
     if (url.pathname === '/api/self-join') {
       const b = route.request().postDataJSON();
       state.sent.push(b);
-      const body = { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', startsOn: '2026-11-20', totalP: 200000, linked: false };
+      const body = { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', startsOn: '2026-11-20', totalP: gym.plans[0].totalP, linked: false };
       if (b.pay === 'online') {
         if (state.pay) body.pay = state.pay;
         else body.payWhy = payWhy || 'TRY_AGAIN';
@@ -124,7 +125,7 @@ async function servePage(page, { info = null, pay = null, payWhy = '' } = {}) {
   });
   await page.addInitScript((g) => {
     window.__GYM__ = g;
-  }, GYM);
+  }, gym);
   return state;
 }
 
@@ -210,6 +211,30 @@ test.describe('the person pays on the join page', () => {
     await expect(page.locator('#done-pay')).toHaveText('₹2,000 मिल गए। Shakti Gym जल्द ही आपकी रिक्वेस्ट मंज़ूर करेगा, फिर आप मेंबर बन जाएँगे।');
     await shot(page, 'joinpay-page-3b-paid-phone-hi');
     expect(errors).toEqual([]);
+  });
+
+  // R-1370 (D-82): a plan that costs nothing. Before: "Pay now", "Send and pay", then "online payment did not start".
+  test('R-1370 page: a free plan has nothing to pay, also when the gym takes online payments', async ({ page }) => {
+    const free = { ...GYM, plans: [{ ...GYM.plans[0], priceP: 0, joiningFeeP: 0, totalP: 0 }] };
+    const server = await servePage(page, { info: { online: true, how: 'link', testMode: false }, payWhy: 'NOTHING_TO_PAY', gym: free });
+    await toStep3(page);
+    await expect(page.locator('#pay-opts')).toBeHidden();
+    await expect(page.locator('#pay-note')).toHaveText('This plan is free. You do not pay anything for it.');
+    await expect(page.locator('#sub')).toHaveText('Join in 3 short steps.'); // the line above every step names no payment
+    await expect(page.locator('#send')).toHaveText('Send to the gym');
+    await expect(page.locator('#summary')).toContainText('To pay nowNothing');
+    await expect(page.locator('#summary')).not.toContainText('₹');
+    await noSideways(page);
+    await shot(page, 'joinpay-page-10-free-plan-phone');
+    await page.locator('#send').click();
+    await expect(page.locator('#done-pay')).toHaveText('This plan is free. When you visit the gym for the first time, tell the front desk your name. The gym then makes you a member.');
+    expect(server.sent[0].pay).not.toBe('online');
+    await expect(page.locator('#paybox')).toBeHidden();
+    await shot(page, 'joinpay-page-11-free-plan-sent-phone');
+    await page.locator('#lang').click();
+    await expect(page.locator('#done-pay')).toContainText('यह प्लान फ़्री है।');
+    await expect(page.locator('#done-pay')).not.toContainText('₹');
+    await noSideways(page);
   });
 
   test('R-528 page: a payment that fails, then Pay at the desk instead', async ({ page }) => {
@@ -424,6 +449,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Neha Singh', { timeout: 15_000 });
     await expect(card).toContainText('₹2,000 paid online', { timeout: 15_000 });
     await expect(card).not.toContainText('test mode');
@@ -492,6 +518,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('₹2,000 paid by UPI, they say · Check your bank before approving', { timeout: 15_000 });
     await expect(card).toContainText('₹2,000 · The online payment did not go through · Not paid');
     await expect(card.getByRole('button', { name: 'Approve Kavya Rao' })).toBeVisible();
@@ -504,11 +531,13 @@ test.describe('the gym side', () => {
     // Hinglish.
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'hinglish'));
     await page.reload();
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Approve se pehle apna bank check karo', { timeout: 15_000 });
     await card.scrollIntoViewIfNeeded();
     await shot(page, 'phone-joinpay-panel-3b-hinglish');
     await page.evaluate(() => localStorage.setItem('forgeai.lang.v1', 'en'));
     await page.reload();
+    await openRequests(page, 'online-join');
 
     // Payment sweep (R-542, matrix D-02): "I have paid" is only their word. Approve asks first; "Cancel" saves nothing.
     const asked = [];
@@ -561,6 +590,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('₹2,000 paid in test mode · No real money came in · Collect it at the desk', { timeout: 15_000 });
     await expect(card).toContainText('Approve makes them a member with their plan. Nothing is saved as paid.');
     // The payment nobody approved (its request was closed another way): the gym holds ₹1,500 with no receipt.
@@ -616,6 +646,7 @@ test.describe('the gym side', () => {
     });
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Imran Ali', { timeout: 15_000 });
 
     // Pooja: Make member closes her open payment first; the company says she has just paid -> Approve, no form.
@@ -720,6 +751,7 @@ test.describe('R-555 held: join payments off', () => {
     await go('/');
     await page.reload();
     const card = page.locator('#needs-online-joins');
+    await openRequests(page, 'online-join');
     await expect(card).toContainText('Neha Singh', { timeout: 15_000 });
     await expect(card).toContainText('They filled your "Become a member" page. Make them members when they come in and pay.');
     await expect(card).not.toContainText('paid online');

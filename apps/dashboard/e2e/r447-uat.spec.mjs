@@ -240,7 +240,7 @@ async function expectDataCards(page) {
   const records = page.getByRole('heading', { name: 'Your gym’s records', exact: true });
   await expect(backup).toBeVisible();
   await expect(records).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Download all your gym’s data' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download main records' })).toBeVisible();
   // Negative: the two old, too-alike names are gone.
   await expect(page.getByRole('heading', { name: 'Keep a copy of your data' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Your data', exact: true })).toHaveCount(0);

@@ -42,6 +42,7 @@ import { tell } from '@/lib/tell';
 import { fmtInt, fmtWeight, kgToDisplay, weightUnit } from '@/lib/format';
 
 import { exerciseIdsForKeys } from '../db/folderRepo';
+import { memberStepKg } from '../lib/memberStep';
 import { supersetLabel } from '../lib/superset';
 import { restButtonLook, restSavedLine, supersetRestOf } from '../lib/restButton';
 import { alternativesFor, type Alternative } from '../plans/builder';
@@ -58,7 +59,7 @@ import { toISO, todayISO } from '@/lib/date';
 import { useRestTimer } from '../store/restTimerStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
-import { answerStepBack } from '../store/targetStore';
+import { answerStepBack, gymPlatesNow } from '../store/targetStore';
 import { showStepBack, stepBackAsk } from '../lib/stepBack';
 import { ExerciseDemoSheet } from './ExerciseDemoSheet';
 import { ExerciseThumb } from './ExerciseThumb';
@@ -564,7 +565,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
       return;
     }
     // C3-15: a barbell's warm-ups never go under the empty bar, and use the gym's plates.
-    const w = computeWarmups(workingWeight, exercise.incrementKg ?? 2.5, undefined, warmupBarFor(exercise.equipment, units));
+    const w = computeWarmups(workingWeight, memberStepKg(exercise, useTrackerPrefs.getState().machineStep, gymPlatesNow(units)), undefined, warmupBarFor(exercise.equipment, units));
     if (w.length > 0) insertWarmupSets(exercise.key, w);
   };
 

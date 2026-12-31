@@ -39,9 +39,12 @@ checkout on the laptop has it; every worktree of it shares it). Never push with 
 
 **The quick checks in the cloud (F614, 24 Dec 2026, a trial):** `python scripts/ci/quick_check.py <topic>` sends your
 commit to `check/<topic>`. Only the quick checks run there, on a cloud machine: the same ones as before a push to land/. No
-phone, no Mac and no build starts. Run it in the background. It prints PASS and the push command, or what failed. After a
+phone, no Mac and no build starts. Run it in the background. Before the push the laptop looks 2 to 5 seconds at the
+fault rows and at fixed dates in changed tests, and stops the push when one is wrong. It prints PASS and the push command, or what failed. After a
 PASS, the same commit goes to land/ without a second check on the laptop. For another branch say so first: `--to try`,
-`--to build` or `--to lab` (a few checks are stricter there). A changed commit, or main joined in, needs a new check. Without a green check the push still works: the checks then run on the laptop, as before. A
+`--to build` or `--to lab` (a few checks are stricter there). Since 27 Dec 2026 a PASS also names what it did not run: the unchanged browser
+tests, the phone tests and the builds. Changed browser test files (up to 5) run alone there,
+and all server tests of the panel and HQ (25 seconds). The app's typecheck runs when an app file changed. A changed commit, or main joined in, needs a new check. Without a green check the push still works: the checks then run on the laptop, as before. A
 push to main and a release branch always run them on the laptop. `check/` is public: a fix that must stay secret until it
 is live does not go there. The minutes of each upload: `python scripts/ci/quick_check.py --report`.
 
@@ -52,13 +55,10 @@ with it behaves oddly, push without it. First real upload with it: try/apple-wat
 9 minutes 47 seconds with the checks on the laptop. The sending alone was not timed, so the gain is not proven yet.
 
 **Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
-due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds each
-land branch whose own files touch that lock's area ("held: ... TF-nnn ..."; wait-guard, 17 Dec 2026): a phone test
-fault holds branches that change app code or phone tests (apps/mobile/src/, apps/dashboard/src/,
-apps/dashboard/e2e-live/, apps/mobile/qa/, .maestro/); another test fault, branches that change apps/, deploy/,
-packages/, supabase/ or a .test/.spec file; a card fault, branches that change docs/changes/; a checker fault,
-branches that change checks; any other cause, every branch. It holds them until a branch builds that lock (the
-check, plus its commit as the row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See
+due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). An overdue lock holds NO branch since 30 Dec
+2026 (owner: "We made them, we can change them ... Anything that is blocking it, we can change it"). The robot prints a
+WARNING on a land branch whose own files touch the lock's area and whose commits name the card that owes it, and lands
+it. The weekly review reads the list. See
 what is due:
 `python scripts/ci/test_faults.py report` (each OWED line shows its due day) or `test_faults.py overdue`.
 
@@ -73,8 +73,10 @@ A land/ branch that changes app screens (apps/mobile/src, apps/dashboard/src) or
 - Journeys: when the change reaches one (one journeys run at a time on the whole repo).
 
 The robot starts them at once, at the same time as the build check, with the branch's change key in each run's name
-("[land <key>]"). A clean rebase keeps the key and the results. A new push changes the key: the robot cancels the old
-runs and starts new ones. What you do:
+("[land <key>]"). A clean rebase keeps the key and the results. A new push changes the key. When it changes the app or a
+phone tool, the robot cancels the old runs and starts new ones. When it changes only phone-test flows (R-1293), each
+part that passed on the same app with the same flows keeps its pass, the runs that go on finish and count, and only the
+red, changed or unproven parts start; the robot's log names what is kept and what runs again. What you do:
 
 - PHONES RED in the robot log: open the named run. An app bug: fix the app. A wrong test: fix the test in the same
   branch. Then push; the robot runs the tests again.
@@ -84,6 +86,10 @@ runs and starts new ones. What you do:
 - A change the phone tests cannot pass before it deploys (a new server function the journeys or gym flows call): put a
   line `Phones-skip: <the reason>` in the branch's newest commit message; the robot lands it without phone runs and
   writes the reason in its log. A `Fixes red:` line does the same for a fix of a red main.
+- The desk's money code (R-1378): `scripts/ci/money_files.py` names the files. A branch that changes one always runs
+  the desk-and-phone test (J1 to J8) and lands only when it is green, also with `Phones-skip:` or `Fixes red:`.
+  That test talks to the live server. Money code that needs a new server function goes in two steps: first land the
+  database file and put it live (it needs the owner's yes), then land the desk or phone part.
 - Do not start iPhone trials by hand on a land/ branch: ios.yml cancels an older trial with the same names on the
   same branch, so a hand trial and the robot's trial cancel each other.
 
@@ -91,15 +97,13 @@ Release branches (land/release-*) and branches without app or phone-test files l
 
 ## Faster build check (R-1068, 17 Dec 2026)
 
-- The build check runs as parallel jobs: `check` (quick lints), `mobile`, `mobile-zones`, `panel`, `journeys (1 of 3)`
-  to `journeys (3 of 3)`; the last part to end joins their pictures into one download. It takes about 8 to 10
+- The build check runs as parallel jobs: `check` (quick lints), `mobile`, `mobile-zones`, `panel`, `journeys (1 of 4)`
+  to `journeys (4 of 4)`; the last part to end joins their pictures into one download. It takes about 8 to 10
   minutes. A RED line from the robot names the job.
 - On a land/ branch a newer push stops the older build check of that branch. Push again freely; only the newest
   commit can land.
-- On a land/ branch with no "Phones-skip:" or "Fixes red:" line, no "Journeys-checked:" line is needed: the build
-  check lists the journeys a change reaches, and the robot runs them on the branch before it lands (phone tests
-  before landing, above). A release branch, a skip line or a direct push to main still needs the journey updated or
-  a "Journeys-checked:" line.
+- The build check lists the journeys a change reaches and stops no push for them (R-1294): the robot runs them on the
+  land branch before it lands (phone tests before landing, above), and every night runs them on main.
 - The pre-push check always runs a quick step when the push changes a file that step reads (the fault log, the
   tracker, the cards, the fixed-dates allow list), however long it took on the laptop before, up to 2 minutes.
 - The robot reports its GitHub API calls. Under 300 calls left in the hour, a branch with no push for 3 days is

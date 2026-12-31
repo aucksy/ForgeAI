@@ -12,14 +12,16 @@
  * gym), with its small line; the scan becomes the second, plainer button; "Type a gym code" stays last.
  */
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 
 import { GhostButton, GlassCard, Icon, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { useAboveKeyboard } from '@/components/ui/useAboveKeyboard';
 import { JOIN_CODE_LENGTH, joinCodeFromTyped, joinPathFromSettings } from '@/shop/gym';
 import { onIphone } from '@/lib/onIphone';
 import { iphonePaymentsLiveHere } from '@/plan/memberPlan';
+import { useMemberAccess } from '@/plan/memberPlanStore';
 import { CONNECT_GYM, GYM_DOOR, findGymPath, gymDoorLine } from '@/onboarding/connectGym';
 import { takeCodeBoxAsk } from '@/shop/scanPoster';
 import { shopInputStyle } from '@/shop/ShopParts';
@@ -29,10 +31,14 @@ import { WholeWordsText } from '@/components/WholeWordsText';
 /** `onCodeBox`: this card opened its code box because another screen asked for it; the Gym tab door then keeps it shown. */
 export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCodeBox?: () => void }) {
   const router = useRouter();
+  // R-1405: with Plus for life a gym unlocks nothing and nothing ends with its plan, so the line says neither.
+  const gift = useMemberAccess().why === 'gift';
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   // R-782: with `scan`, the code box opens from the "Type a gym code" link.
   const [typing, setTyping] = useState(!scan);
+  const room = useAboveKeyboard();
+  const boxRef = useRef<TextInput>(null);
   // R-878 G5: back from a scanner that could not start, via its "Type a gym code": the code box opens.
   useFocusEffect(
     useCallback(() => {
@@ -48,14 +54,22 @@ export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCod
       setError(`The code is ${JOIN_CODE_LENGTH} letters or numbers. Ask at your gym's desk.`);
       return;
     }
+    // R-1156: "Next" is tapped with the keyboard open. The box lets go of the cursor, so no keyboard and no room for it stay
+    // for the join page (on an iPhone Keyboard.dismiss alone was not enough, SetRow.tsx).
+    boxRef.current?.blur();
+    Keyboard.dismiss();
     router.push(path);
   };
 
   // F56 (12 Nov 2026): spoken "Join with this code", not "Find my gym": that is now the Gym tab's other card (find by
   // mobile number), and two buttons with one name confused screen readers and the phone tests (run 43212511204).
+  // R-1156: box, error line and button are one part, and the page keeps the whole part above the keyboard.
   const codeBox = (
-    <>
+    <View ref={room.partRef} collapsable={false} onLayout={room.look} style={{ gap: scan ? space.lg : space.md }}>
       <TextInput
+        ref={boxRef}
+        onFocus={room.onFocus}
+        onBlur={room.onBlur}
         value={code}
         onChangeText={(t) => {
           setCode(joinCodeFromTyped(t));
@@ -81,7 +95,7 @@ export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCod
       ) : (
         <PrimaryButton label="Next" accessibilityLabel="Join with this code" onPress={next} testID="join-gym-card-join-with-this-code" />
       )}
-    </>
+    </View>
   );
 
   if (!scan) {
@@ -119,7 +133,7 @@ export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCod
         </WholeWordsText>
       </View>
       <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 22 }}>
-        {gymDoorLine(onIphone(), iphonePaymentsLiveHere())}
+        {gymDoorLine(onIphone(), iphonePaymentsLiveHere(), gift)}
       </Text>
       <View style={{ gap: space.sm }}>
         <PrimaryButton label={GYM_DOOR.verify} onPress={() => router.push(findGymPath() as never)} testID="join-gym-card-verify" />

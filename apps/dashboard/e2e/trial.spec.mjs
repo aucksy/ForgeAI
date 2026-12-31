@@ -17,7 +17,8 @@ test('J97a the owner sees how long the free trial has left; nothing before the s
   const server = await openApp(page);
   await startOnlineGym(page);
   const main = page.getByRole('main');
-  // A server before 0030: no line at all.
+  // A server before 0030: no line at all. "Their free trial ended on ..." is about a person who asked to join; this new gym
+  // has nobody, so these words cannot stand here.
   await expect(main.getByText('Free trial', { exact: false })).toHaveCount(0);
 
   server.hqTrial = trial('2026-11-27T04:30:00Z');
@@ -44,6 +45,7 @@ test('J97a the owner sees how long the free trial has left; nothing before the s
   // A gym with a plan: no line.
   server.hqTrial = trial('2026-10-10T04:30:00Z', { plan: 'pro', billing: 'yearly', paidUntil: '2027-10-17T04:30:00Z' });
   await open(page, 'Today');
+  // Still nobody asked to join here, so "Their free trial ended on ..." cannot stand on this Today either.
   await expect(main.getByText('Free trial', { exact: false })).toHaveCount(0);
   await expect(main.getByText('free trial ended', { exact: false })).toHaveCount(0);
 });

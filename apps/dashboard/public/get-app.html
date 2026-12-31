@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Get the MettleUp app</title>
-<meta name="description" content="The free MettleUp app tracks your workouts and connects you with your gym. On Android phones now. The iPhone app is coming soon.">
+<meta name="description" content="The free MettleUp app tracks your workouts, with or without a gym. On Android phones now. The iPhone app is coming soon.">
 <meta property="og:title" content="Get the MettleUp app">
-<meta property="og:description" content="The free MettleUp app tracks your workouts and connects you with your gym. On Android phones now. The iPhone app is coming soon.">
+<meta property="og:description" content="The free MettleUp app tracks your workouts, with or without a gym. On Android phones now. The iPhone app is coming soon.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MettleUp">
 <meta property="og:image" content="https://mettleup.fit/brand/og-1200x630.png">
@@ -22,6 +22,9 @@
   both stores), and link previews (WhatsApp, Facebook: the og: lines above). The Worker writes window.__APP__ in:
   {device, play, appStore, iphone, inApp}. The page checks the phone itself too: an iPad asking for the computer site says
   "Macintosh", and an in-app browser the Worker took for a preview still gets to the right store.
+  R-1408 (F651, owner, 29 Dec 2026): the member website, ads and reels open this page at /get-app (APP.everyone). There every
+  device sees it and nobody is sent on without a tap: Google Play first, "iPhone: coming soon", and on an iPhone that block first. No word about
+  TestFlight there. The card about MettleUp Plus comes and goes with the switch in HQ (appLink.js plusCards).
   F480 (R-1220, 23 Dec 2026): an Android phone in computer mode, an old Chrome and a scanner's own view see "Get the MettleUp app" with one
   button, Google Play. It opens the Google Play app; when nothing opens, it becomes the web address and the page says how to
   install by hand.
@@ -58,9 +61,44 @@
   .bar { display:flex; justify-content:flex-end; margin-bottom:20px; }
   .pill { min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
   .pill:focus-visible, .store:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  /* R-1408: at /get-app the visitor's own store is the one strong button; "Coming soon" is quiet next to it. */
+  .store.first { background:var(--accent); border-color:var(--accent); color:var(--on-accent); min-height:68px; }
+  .store.first small { opacity:1; font-weight:600; }
+  .store.first b { font-size:20px; }
+  .store.quiet .tag { background:var(--surface); color:var(--ink2); }
   .store.busy { opacity:.6; }
+  .plus { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px 16px 16px; }
+  .plus .tag { display:inline-block; font-size:12px; font-weight:700; color:var(--on-accent); background:var(--accent); border-radius:999px; padding:4px 10px; margin-bottom:10px; }
+  .plus h2 { font-size:21px; line-height:1.2; margin:0 0 4px; text-wrap:balance; }
+  .plus p { font-size:14px; line-height:1.45; margin:0; color:var(--ink2); text-wrap:balance; }
+  .plus p + p { margin-top:6px; }
+  /* R-1409: the card has more lines; with a smaller logo the Google Play button stays on the first screen of a small phone. */
+  main.offer .bar { margin-bottom:12px; }
+  main.offer .mark { width:60px; height:60px; border-radius:16px; margin-bottom:10px; }
+  main.offer .mark img { width:40px; height:40px; }
+  /* R-1408: the app itself, under the buttons, cut by the lower edge of the screen. A computer: next to the buttons. */
+  .peek { position:relative; margin-top:28px; min-height:220px; overflow:hidden; -webkit-mask-image:linear-gradient(#000 45%,transparent); mask-image:linear-gradient(#000 45%,transparent); }
+  .peek div { position:absolute; top:0; left:50%; width:264px; margin-left:-132px; padding:8px; border-radius:36px; background:#24262F; }
+  .peek img { display:block; width:100%; height:auto; border-radius:28px; }
+  main.all { display:flex; flex-direction:column; min-height:100vh; min-height:100svh; padding-bottom:0; }
+  main.all .peek { flex:1 0 220px; }
+  main.all .stores { margin-top:4px; }
+  main.all #ios { margin-bottom:8px; }
   .hide { display:none !important; }
-  @media (min-width:900px) { main { max-width:520px; padding-top:56px; } }
+  @media (min-width:900px) {
+    main { max-width:520px; padding-top:56px; }
+    main.wide { display:block; position:relative; max-width:900px; padding-right:412px; padding-bottom:40px; min-height:760px; }
+    main.wide .bar { position:absolute; top:20px; right:16px; margin:0; }
+    main.wide .mark { margin-left:0; }
+    main.wide h1, main.wide .lead { text-align:left; }
+    main.wide h1 { margin-bottom:20px; }
+    main.wide #pc-lead { margin-top:-8px; }
+    /* Both cards on one screen: the second one is only its line, so the same headline never stands there twice. */
+    main.wide #plus-android:not(.hide) ~ #plus-iphone { background:none; border:0; padding:0 0 4px; }
+    main.wide #plus-android:not(.hide) ~ #plus-iphone > :not(p) { display:none; }
+    main.wide .peek { position:absolute; top:72px; right:16px; width:316px; height:660px; margin:0; -webkit-mask-image:none; mask-image:none; }
+    main.wide .peek div { width:300px; margin-left:-150px; }
+  }
 </style>
 </head>
 <body>
@@ -71,14 +109,14 @@
   <!-- Everyone without the page's script (a link preview): the app and both stores, in English. -->
   <section id="plain">
     <h1 data-t="plainTitle">Get the MettleUp app</h1>
-    <p class="lead" data-t="plainLead">The free MettleUp app tracks your workouts and connects you with your gym.</p>
+    <p class="lead" data-t="plainLead">The free MettleUp app tracks your workouts, with or without a gym.</p>
   </section>
 
   <!-- An iPhone or iPad while APP_STORE_URL is empty. -->
   <section id="ios" class="hide">
     <h1 data-t="iosTitle"></h1>
     <p class="lead" data-t="iosLead"></p>
-    <div class="card">
+    <div class="card" id="ios-now">
       <h2 data-t="nowTitle"></h2>
       <p class="note" data-t="now1"></p>
       <p class="note" data-t="now2"></p>
@@ -88,7 +126,8 @@
   <!-- A computer (or anything that is not a phone). -->
   <section id="computer" class="hide">
     <h1 data-t="pcTitle"></h1>
-    <div class="card">
+    <p class="lead hide" id="pc-lead" data-t="plainLead"></p>
+    <div class="card" id="pc-card">
       <h2 data-t="pcScan"></h2>
       <div class="qr" id="qr" role="img" aria-label=""></div>
       <p class="addr" id="addr">app.mettleup.fit/app</p>
@@ -96,6 +135,8 @@
   </section>
 
   <div class="stores" id="stores">
+    <!-- R-1408: hidden until the offer runs (HQ's switch, appLink.js plusCards). -->
+    <div class="plus hide" id="plus-android"><span class="tag" data-new-year data-t="plusTag"></span><h2 data-t="plusTitle"></h2><p data-t="plusAndroid"></p><p data-t="plusGym"></p></div>
     <a class="store" id="play" href="https://play.google.com/store/apps/details?id=com.mettleup.app">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L21 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6Z" fill="currentColor"/></svg>
       <span><small>GET IT ON</small><b>Google Play</b></span>
@@ -109,10 +150,13 @@
       <span><small>iPhone</small><b>App Store</b></span>
       <span class="tag" data-t="storeSoon">Coming soon</span>
     </div>
+    <div class="plus hide" id="plus-iphone"><span class="tag" data-new-year data-t="plusTag"></span><h2 data-t="plusTitle"></h2><p data-t="plusIphone"></p><p id="plus-gym-iphone" data-t="plusGym"></p></div>
   </div>
   <!-- F480: an Android phone on which the button opened nothing. -->
   <p class="lead hide" id="by-hand" data-t="byHand"></p>
   <p class="lead hide" id="old-phone" data-t="oldPhone"></p>
+  <!-- R-1408: a real picture of the app (the member website's own file); only /get-app asks for it. -->
+  <div class="peek hide" id="peek"><div><img id="shot" width="540" height="1200" alt="" loading="lazy" decoding="async"></div></div>
 </main>
 <script>
 (function () {
@@ -126,32 +170,48 @@
     en: {
       langBtn: 'Hinglish', langAria: 'Show in Hinglish',
       plainTitle: 'Get the MettleUp app',
-      plainLead: 'The free MettleUp app tracks your workouts and connects you with your gym.',
+      plainLead: 'The free MettleUp app tracks your workouts, with or without a gym.',
       byHand: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then ask the gym\'s front desk for the gym code, so you can join your gym in the app.',
       oldPhone: 'If Google Play says the MettleUp app does not work on your phone, ask the gym\'s front desk to add you as a member.',
       iosTitle: 'iPhone app coming soon',
       iosLead: 'When the iPhone app is out, this link will open it in the App Store.',
+      everyIosLead: 'MettleUp is a free app that tracks your workouts, with or without a gym. We are working on the iPhone app. When it is ready, you can get it from this page.',
       nowTitle: 'What you can do now',
-      now1: 'If you go to a gym, its front desk can add you as a member without the app.',
+      now1: 'Does your gym use MettleUp? Ask the front desk to add you now. You do not need the app for that.',
       now2: 'If you also have an Android phone, open this link on that phone to get the app.',
       pcTitle: 'Get the MettleUp app on your phone',
       pcScan: "Scan this QR code with your phone's camera to get the app.",
+      everyScan: "Or scan this QR code with your phone's camera to open this page on your phone.",
+      plusTag: 'New Year offer',
+      plusTitle: 'MettleUp Plus, free for life',
+      plusAndroid: '200 places for members who finish 4 workouts.',
+      plusGym: 'Does your gym use MettleUp? Your gym plan already gives you Plus. You can get this offer after your plan ends, if places are free.',
+      plusIphone: 'iPhone members get their own 200 places. Finish 4 workouts when the app is out.',
+      shotAlt: 'A workout in the MettleUp app: each set of the bench press shows the weight and reps from the previous workout.',
       qrAria: 'QR code for the MettleUp app link',
       storeSoon: 'Coming soon'
     },
     hinglish: {
       langBtn: 'English', langAria: 'Show in English',
       plainTitle: 'MettleUp app download karein',
-      plainLead: 'MettleUp ek free app hai jo aapke workouts track karta hai aur aapko aapke gym se jodta hai.',
+      plainLead: 'MettleUp ek free app hai jo aapke workouts track karta hai, chahe aap gym jaate hon ya nahi.',
       byHand: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir gym ke front desk se gym code maangein aur app mein apna gym join karein.',
       oldPhone: 'Agar Google Play kahe ki MettleUp app aapke phone par nahi chalega, to gym ke front desk se kahein ki woh aapko member bana dein.',
       iosTitle: 'iPhone app jald aa raha hai',
       iosLead: 'Jab iPhone app aa jayega, tab yahi link use App Store mein kholega.',
+      everyIosLead: 'MettleUp ek free app hai jo aapke workouts track karta hai, chahe aap gym jaate hon ya nahi. Hum iPhone app bana rahe hain. Jab woh ready hoga, aap use isi page se download kar payenge.',
       nowTitle: 'Abhi aap kya kar sakte hain',
-      now1: 'Agar aap kisi gym mein jaate hain, to wahan ka front desk bina app ke aapko member bana sakta hai.',
+      now1: 'Kya aapka gym MettleUp use karta hai? Front desk se kahein ki woh aapko abhi member bana dein. Iske liye app ki zaroorat nahi hai.',
       now2: 'Agar aapke paas Android phone bhi hai, to app download karne ke liye yeh link us phone par kholein.',
       pcTitle: 'Apne phone par MettleUp app download karein',
       pcScan: 'App download karne ke liye apne phone ke camera se yeh QR code scan karein.',
+      everyScan: 'Ya apne phone ke camera se yeh QR code scan karein, yahi page aapke phone par khulega.',
+      plusTag: 'Naye saal ka offer',
+      plusTitle: 'MettleUp Plus, hamesha ke liye free',
+      plusAndroid: '200 jagah, un members ke liye jo 4 workouts poore karenge.',
+      plusGym: 'Kya aapka gym MettleUp use karta hai? Aapke gym plan mein Plus pehle se hai. Plan khatam hone ke baad, jagah ho to, aap yeh offer le sakte hain.',
+      plusIphone: 'iPhone members ke liye alag 200 jagah hain. App aane ke baad 4 workouts poore karein.',
+      shotAlt: 'MettleUp app mein ek workout: bench press ke har set par pichhle workout ka weight aur reps dikhte hain.',
       qrAria: 'MettleUp app link ka QR code',
       storeSoon: 'Jald aa raha hai'
     }
@@ -293,6 +353,7 @@
     $('lang').setAttribute('aria-label', W.langAria);
     Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = W[n.getAttribute('data-t')] || WORDS.en[n.getAttribute('data-t')]; });
     $('qr').setAttribute('aria-label', W.qrAria);
+    $('shot').setAttribute('alt', W.shotAlt);
   }
   var ua = navigator.userAgent || '';
   var kind = phoneKind(navigator, !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches, Math.min(screen.width, screen.height));
@@ -303,9 +364,40 @@
   var IPHONE = typeof APP.iphone === 'string' && /^https:\/\/(apps\.apple\.com\/|testflight\.apple\.com\/join\/)/.test(APP.iphone) ? APP.iphone : '';
   // A phone that the Worker took for something else: straight to Google Play. When the Worker itself says 'android', it gave
   // the page on purpose (an old Chrome opens Google Play as a web page without a tap, appLink.js SKIP_FROM_CHROME).
-  if (kind === 'android' && /Android/i.test(ua) && !inApp && APP.device !== 'android') { location.replace(PLAY); return; }
-  if (kind === 'ios' && IPHONE) { location.replace(IPHONE); return; }
-  if (kind === 'ios' && STORE) { location.replace(STORE); return; }
+  // R-1408: at /get-app nobody is sent on: the page has the buttons.
+  var EVERYONE = APP.everyone === true;
+  if (!EVERYONE) {
+    if (kind === 'android' && /Android/i.test(ua) && !inApp && APP.device !== 'android') { location.replace(PLAY); return; }
+    if (kind === 'ios' && IPHONE) { location.replace(IPHONE); return; }
+    if (kind === 'ios' && STORE) { location.replace(STORE); return; }
+  } else {
+    WORDS.en.iosLead = WORDS.en.everyIosLead; WORDS.hinglish.iosLead = WORDS.hinglish.everyIosLead;
+    WORDS.en.pcScan = WORDS.en.everyScan; WORDS.hinglish.pcScan = WORDS.hinglish.everyScan;
+    var PLUS = APP.plus || {};
+    show('plus-android', PLUS.android === true && kind !== 'ios');
+    show('plus-iphone', PLUS.iphone === true && kind !== 'android');
+    show('plus-gym-iphone', PLUS.android !== true || kind === 'ios'); // R-1409: with both cards the line stands once
+    if (PLUS.newYear !== true) Array.prototype.forEach.call(document.querySelectorAll('[data-new-year]'), function (n) { n.classList.add('hide'); });
+    // 'wide' goes by the device: a phone in computer mode has a wide page too (F480).
+    document.querySelector('main').classList.add('all', kind === 'computer' ? 'wide' : 'phone');
+    if (kind === 'android' && PLUS.android === true) document.querySelector('main').classList.add('offer');
+    show('peek', true);
+    $('shot').src = '/member-site/shot-workout.webp';
+    $('stores').parentNode.insertBefore($('pc-card'), $('by-hand')); // a computer: the buttons first, then the QR code
+    show('pc-card', kind === 'computer');
+    show('pc-lead', true);
+    $('appstore-soon').classList.add('quiet');
+    if (kind === 'ios') {
+      $('stores').appendChild($('play')); // an iPhone: its own line first
+      $('ios').insertBefore($('plus-iphone'), $('ios-now'));
+      if (STORE) $('appstore').classList.add('first');
+    } else {
+      $('play').classList.add('first');
+    }
+  }
+  // R-1408: the campaign code that the Worker put into the store address also goes to the Google Play app.
+  var REF = (/&referrer=[^&]*$/.exec(PLAY) || [''])[0];
+  function withRef(address) { return address.replace('details?id=com.mettleup.app', function (m) { return m + REF; }); }
   function changeLang() {
     lang = lang === 'hinglish' ? 'en' : 'hinglish';
     try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
@@ -313,7 +405,7 @@
   }
   // F480: every other Android phone: one button that opens the Google Play app (a browser needs a tap for that).
   function playApp(fallback) {
-    return playAppLinks('')[0].replace(/;end$/, ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end');
+    return withRef(playAppLinks('')[0]).replace(/;end$/, ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end');
   }
   if (kind === 'android') {
     var busy = function (on) {
@@ -333,20 +425,20 @@
     var cameBack = function () { if (tap.on && tap.left && document.visibilityState === 'visible') busy(false); };
     document.addEventListener('visibilitychange', cameBack);
     window.addEventListener('pageshow', cameBack);
-    $('play').href = inApp ? playAppLinks('')[0] : playApp(PLAY);
+    $('play').href = inApp ? withRef(playAppLinks('')[0]) : playApp(PLAY);
     $('play').addEventListener('click', function (e) {
       if (failed) return;
       busy(true);
       if (inApp) {
         e.preventDefault();
-        var play = playAppLinks('');
+        var play = playAppLinks('').map(withRef);
         openInApp([[play[0], 0], [play[1], 600]], 2000, tapFailed);
         return;
       }
       newTap();
       afterTap(2000, tapFailed);
     });
-    show('appstore-soon', false);
+    show('appstore-soon', EVERYONE && !STORE);
     show('lang', true);
     drawWords();
     $('lang').addEventListener('click', changeLang);
@@ -359,14 +451,16 @@
   drawWords();
   $('lang').addEventListener('click', changeLang);
   if (kind === 'ios') {
-    show('ios', true);
-    // On an iPhone, Google Play is no use; the App Store line says "coming soon".
-    show('play', false);
+    show(STORE ? 'plain' : 'ios', true); // with a store address, only /get-app comes here
+    // On an iPhone, Google Play is no use; the App Store line says "coming soon". /get-app shows both, for everyone.
+    show('play', EVERYONE);
     return;
   }
   show('computer', true);
-  var link = location.origin + '/app';
-  $('addr').textContent = location.host + '/app';
+  var path = EVERYONE ? '/get-app' : '/app';
+  $('addr').textContent = location.host + path;
+  // The code of an ad or a reel goes along to the phone.
+  var link = location.origin + path + (EVERYONE && REF ? '?' + decodeURIComponent(REF.slice(10)) : '');
   // The QR drawer (public/vendor, MIT) is fetched only here, on a computer: phones never wait for it.
   var s = document.createElement('script');
   s.src = '/vendor/qrcode-generator-2.0.4.js';

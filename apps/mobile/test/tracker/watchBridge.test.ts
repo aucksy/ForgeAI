@@ -75,10 +75,27 @@ describe('the watch keeps exactly those tags off, and buzzes itself (U-W1 / U-W5
     expect(bridging).toContain('if (ownOnTime) tags.add(TAG_OVER)');
     expect(bridging).toContain('if (canPost) tags.add(TAG_CARD)');
     const sync = fnBody(bridging, 'fun sync(ctx: Context)');
-    expect(sync).toContain('val tags = excludedTags(canPost(app), RestOnTime.ownOnTime(RestAlerts.plan(app)))');
+    // R-1171: also off while the alerts question is still left (the countdown), and while MettleUp holds the screen
+    // itself, because then it buzzes from its own clock ("Rest is over"). BridgingTest.kt pins what each case gives.
+    expect(bridging).toContain('excludedTags(canPost || alertsLeft, onTime || holding)');
+    expect(sync).toContain(
+      'val tags = tagsFor(canPost(app), WatchAsks.alertsLeft(app), RestOnTime.ownOnTime(RestAlerts.plan(app)), MainActivity.holding)',
+    );
+    expect(sync).not.toContain('excludedTags(');
     expect(sync).toContain('for (t in tags) b.addExcludedTag(t)');
     // No other exclusion anywhere: exactly these tags, nothing else.
     expect(bridging.match(/addExcludedTag\(/g)).toHaveLength(1);
+  });
+
+  // R-1171 (code review): the two values that decide a copy follow the watch at once. No test can start MainActivity,
+  // and the cloud watch has no phone, so without these lines a second buzz (or no countdown) would stay unseen.
+  it('the copies follow the held screen and the lock of the newest workout (R-1171)', () => {
+    const main = read(`${WATCH}MainActivity.kt`);
+    expect(fnBody(main, 'private fun refreshSelfDim(why: String)')).toMatch(/selfDimOn = want\n\s*holding = want\n\s*Bridging\.sync\(this\)/);
+    expect(main.match(/\bholding = /g)).toHaveLength(2); // where it starts (false) and the line above
+    expect(main).toContain('val calm = onScreen && !snap.workoutActive && !snap.locked && !snap.lastLocked');
+    const onWorkout = fnBody(read(`${WATCH}WatchState.kt`), 'fun onWorkout(');
+    expect(onWorkout).toMatch(/\.commit\(\)\n[\s\S]*if \(lockChanged\) Bridging\.sync\(ctx\)/);
   });
 
   it('the rest-end buzz never waits on the notification permission (one buzz, the watch\'s own)', () => {

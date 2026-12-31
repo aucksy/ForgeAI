@@ -15,10 +15,13 @@
  *     challenges, timings ...) are answered by a pretend gym server in the page (demoServer.ts).
  */
 
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { DEMO_LOCKED_WORDS } from '../../lib/demoLock';
 import { Button, Card, EmptyState, PageHeader, color, font, space } from '../ui/kit';
+import { SupportLine } from '../ui/SupportLine';
 import { navigate } from '../ui/router';
+import { DEMO_HELD_EVENT } from './demoLinks';
 
 /** What the demo knows about this device: only whether to offer "Back to my gym". */
 export interface DemoInfo {
@@ -43,6 +46,21 @@ export const DEMO_BAR_HEIGHT = 60;
 
 /** The strip at the top of every demo screen, with the way out. */
 export function DemoBar({ hasOwnGym }: DemoInfo) {
+  // R-1400: a tap on "Call" opens nothing in the demo; the bar says so for 5 seconds (a second tap starts them again).
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const onHeld = () => {
+      setHeld(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setHeld(false), 5_000);
+    };
+    window.addEventListener(DEMO_HELD_EVENT, onHeld);
+    return () => {
+      window.removeEventListener(DEMO_HELD_EVENT, onHeld);
+      window.clearTimeout(timer);
+    };
+  }, []);
   return (
     <div
       role="region"
@@ -62,7 +80,9 @@ export function DemoBar({ hasOwnGym }: DemoInfo) {
         fontFamily: font.body,
       }}
     >
-      <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.3 }}>{DEMO_BANNER_WORDS}</span>
+      <span aria-live="polite" style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.3 }}>
+        {held ? DEMO_LOCKED_WORDS : DEMO_BANNER_WORDS}
+      </span>
       <a
         href={hasOwnGym ? '/' : LANDING_URL}
         style={{
@@ -124,6 +144,7 @@ export function DemoNeedsRealGym({ page }: { page: { title: string; body: string
           }
         />
       </Card>
+      {page === NEEDS_A_REAL_GYM.feedback ? <SupportLine /> : null}
     </>
   );
 }

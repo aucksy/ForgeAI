@@ -1,0 +1,15 @@
+# Phone conditions (UAT WP7), condition 2g (R-1142), step 5: "You're checked in" was left open, the phone's clock went one
+# day on while the app was behind Home, and the same poster is opened. The page is back at "Check in". Nothing is tapped
+# here (the script checks that the gym still has one visit). NEGATIVE: the answer of the day before is gone.
+appId: com.mettleup.app
+---
+# in-view: the title of the page's first card, at the top
+- extendedWaitUntil:
+    visible: "^Check in at ${GYM}$"
+    timeout: 45000
+- assertNotVisible: "You're checked in.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Check in$'
+- takeScreenshot: xc2g-5-next-day

@@ -4,12 +4,16 @@
  * sharing pause, and open the "terms changed" sheet when needed. Nothing here throws.
  */
 import { getMeta, setMeta } from '@/db';
+import { onIphone } from '@/lib/onIphone';
+import { lifePageClosed } from '@/lib/openPopUps';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { useGymShop } from './gymStore';
+import { iphoneGymAlertsOn } from './iphoneGymAlerts';
 import { AGREED_KEY, agreementKept, agreementRecord, TERMS_AGREED_VERSION } from './joinTerms';
 import { applyJoinSharing, type SharingChoice } from './joinSharing';
-import { parsePendingTick, pendingTickRecord, reaskNeeded, setTermsPaused, setUnder18Hold, TICK_PENDING_KEY, tickPartsToSend } from './termsReask';
+import { termsPageCount, termsPageOpening } from './termsFirst';
+import { parsePendingTick, pendingTickRecord, reaskNeeded, setTermsPaused, setUnder18Hold, termsPaused, TICK_PENDING_KEY, tickPartsToSend } from './termsReask';
 import type { GymLink } from './types';
 
 async function gymLinkNow(): Promise<GymLink | null> {
@@ -91,6 +95,7 @@ let sheetsShowing = 0;
 /** The sheet tells us it is on screen (true on mount, false on unmount). */
 export function termsSheetShown(on: boolean): void {
   sheetsShowing = Math.max(0, sheetsShowing + (on ? 1 : -1));
+  termsPageCount(sheetsShowing);
 }
 
 /** The root layout's start-up sheets (under-18, then terms): true once per app open, for the caller to run them. */
@@ -203,12 +208,15 @@ async function runTermsCheck(): Promise<void> {
     setTermsPaused(ask && link != null);
     if (!(ask && link != null)) resumeSharing();
     if (!ask) return;
+    // R-1405: never over "MettleUp Plus is yours.": the server's answer can come while that page is open.
+    await lifePageClosed();
     if (sheetsShowing > 0) {
       console.warn('[terms] the terms sheet is already showing; not opened again');
       return;
     }
     const { router } = await import('expo-router');
     console.warn('[terms] opening the terms sheet');
+    termsPageOpening();
     router.push('/terms-changed');
   } catch (e) {
     // The pause stays on (the safe side); the next open asks again.
@@ -235,5 +243,19 @@ export async function agreeFromReask(choice: SharingChoice | null): Promise<bool
   } catch (e) {
     console.warn('[terms] saving the tick from the sheet failed', e);
     return false;
+  }
+}
+
+/**
+ * F444 (review 24 Dec 2026): the sheet closed after "Continue" and "Get news from your gym" is on: the iPhone member is
+ * asked now ("Allow notifications"), once; before, nothing asked her. Android keeps its own moments (F450). Never throws.
+ */
+export async function askAfterTerms(choice: SharingChoice | null): Promise<void> {
+  if (!choice?.messages || !onIphone() || !iphoneGymAlertsOn() || termsPaused()) return;
+  try {
+    const { askGymMessages } = await import('./gymMessagesAsk');
+    await askGymMessages('request');
+  } catch (e) {
+    console.warn('[terms] asking for notifications after the sheet', e);
   }
 }

@@ -1,0 +1,47 @@
+# Part U1330 (also alone: only=u1330). R-1330 (openspec library-counting-restored): a workout that comes back on a new
+# phone keeps its total. In the library Dumbbell Curl counts two dumbbells; this member counts it as typed, so
+# 24 kg x 10 is 240 kg and never 480 kg.
+# A member without demo data (the bring-back refuses demo data). The link mettleup://qa-backup?count=1 (test builds only,
+# app/qa-backup.tsx) brings one made-up workout back from a stand-in account, takes that account away again and opens
+# "Your workouts" of its day by itself. No internet and no server is used for it.
+# Pictures rel-r1330-01 and -02. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+- runFlow: sub-f438b-welcome.yaml
+- openLink: "mettleup://qa-backup?count=1"
+# in-view: the line over the list of that day, at the top of the page the link opens
+- extendedWaitUntil:
+    visible: "^1 workout on .*"
+    timeout: 60000
+# The card is spoken as one line: name, day, time, kg, exercise (WorkoutCard.tsx).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA arm day[.] .*[.] 240 kg[.] Dumbbell Curl[.] Open$"
+- assertNotVisible: "^QA arm day[.] .*480 kg.*"
+- takeScreenshot: rel-r1330-01-history
+- tapOn: "^QA arm day[.] .*[.] 240 kg[.] Dumbbell Curl[.] Open$"
+# The workout's own page (WorkoutDetail.tsx): each number is spoken with its label, "Kg lifted: 240".
+- extendedWaitUntil:
+    visible: "^Dumbbell Curl[.] Open the exercise$"
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Dumbbell Curl[.] Open the exercise$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Kg lifted: 240$"
+- assertNotVisible: "^Kg lifted: 480$"
+# "kg each" is what the page says when an exercise counts two dumbbells.
+- assertNotVisible: "^kg each.*"
+- takeScreenshot: rel-r1330-02-workout

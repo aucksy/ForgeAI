@@ -29,6 +29,7 @@ export const CODE_ROOTS = [
   'deploy/hq',
   'deploy/panel',
   'deploy/gate',
+  'deploy/mail',
   'supabase/functions',
 ] as const;
 

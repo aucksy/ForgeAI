@@ -7,7 +7,8 @@
  *    heaviest for weights, most reps for reps-only moves, longest / farthest for time and
  *    distance. A record of 0 (a pull-up logged at +0 kg) is never the answer.
  */
-import { kgToDisplay, trimNum, weightUnit } from '@/lib/format';
+import { weightUnit } from '@/lib/format';
+import { wNum } from '@/lib/units';
 import type { UnitSystem } from '@/types/models';
 
 import type { ExerciseHistoryEntry, TrackedSetEntry } from '../db/exerciseHistory';
@@ -16,8 +17,8 @@ import type { RecordHit, RecordKind } from '../engine/records';
 
 /** One set as the history chips show it: "60 × 8", "12 reps", "1:30", "5 km". */
 export function setLabel(set: TrackedSetEntry, lt: LogType, units: UnitSystem, distUnit: DistUnit): string {
-  if (lt === 'weight_reps') return `${trimNum(kgToDisplay(set.weightKg, units))} × ${set.reps}`;
-  if (lt === 'assisted') return `${trimNum(kgToDisplay(typedWeight(lt, set.weightKg), units))} × ${set.reps}`;
+  if (lt === 'weight_reps') return `${wNum(set.weightKg, units)} × ${set.reps}`;
+  if (lt === 'assisted') return `${wNum(typedWeight(lt, set.weightKg), units)} × ${set.reps}`;
   return fmtSetCompact(set, lt, distUnit);
 }
 

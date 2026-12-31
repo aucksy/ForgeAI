@@ -189,8 +189,8 @@ export function problemText(p: { problem: CheckInProblem; gymName: string | null
 /** Words when the call itself failed (no answer from the gym). PURE. */
 export function checkInErrorText(err: GymError): string {
   if (err.kind === 'SUSPENDED') return GYM_PAUSED_TEXT;
-  if (err.kind === 'offline') return 'Your phone is offline. Check in at the front desk, or tap Check in when you are back online.';
-  if (err.kind === 'timeout') return 'We could not reach the gym. Wait a moment, then tap Check in.';
+  if (err.kind === 'offline' && !err.answered) return 'Your phone is offline. Check in at the front desk, or tap Check in when you are back online.';
+  if (err.kind === 'timeout' || err.answered) return 'We could not reach the gym. Wait a moment, then tap Check in.';
   return "Couldn't check you in. Try again, or check in at the desk.";
 }
 
@@ -207,6 +207,15 @@ export function notMemberText(standing: CheckInStanding, posterGym: string, myGy
 }
 
 // ------------------------------------------------------------------ after the check-in
+
+/**
+ * R-1142: does the page still show the check-in of another day? "You're checked in" stays on a page that was left open,
+ * and the next day it would tell her she is in when the gym has no visit. `dayOfRun` = the phone's day at the tap that
+ * started that check-in. PURE.
+ */
+export function checkInIsOld(done: boolean, dayOfRun: string, today: string): boolean {
+  return done && dayOfRun !== today;
+}
 
 /**
  * The ready Push Pull Legs program (tracker/plans/programs.ts) a member with no routines is offered

@@ -10,8 +10,9 @@
  */
 import Constants from 'expo-constants';
 
+import { failedSend } from './gym';
 import { apiTalkChoices, apiTalkList, apiTalkReply, apiTalkSend, apiTalkSendTo, apiTalkUnread } from './gymApi';
-import { PretendRefusal, createPretendTalk, hasTalkStandIn, talkErrorWords, type TalkChoices, type TalkKind, type TalkThread, type TalkTo } from './gymTalk';
+import { PretendRefusal, createPretendTalk, hasTalkStandIn, talkErrorWords, talkRefusal, TALK_WORDS, type TalkChoices, type TalkKind, type TalkThread, type TalkTo } from './gymTalk';
 import { useGymShop } from './gymStore';
 import { useGymTalk } from './gymTalkStore';
 import type { GymLink } from './types';
@@ -146,7 +147,13 @@ export function talkKnownMissing(): boolean {
   return missing && !standInBuild;
 }
 
-export type TalkSend = { ok: true; thread: TalkThread } | { ok: false; words: string };
+/** `look` (R-1145): a reply that may have arrived; the page reads the conversation again. */
+export type TalkSend = { ok: true; thread: TalkThread } | { ok: false; words: string; look?: true };
+
+/** "Write back" has no once-only id: with no clear answer she looks at the conversation before a second try. */
+const REPLY_UNSURE: TalkSend = { ok: false, words: TALK_WORDS.replyUnsure, look: true };
+/** No internet is no clear answer either: the line can break after the reply left the phone. */
+const REPLY_OFFLINE: TalkSend = { ok: false, words: TALK_WORDS.replyOffline, look: true };
 
 function pretendCall(fn: () => TalkThread): TalkSend {
   try {
@@ -165,7 +172,7 @@ export async function sendTalk(link: GymLink, kind: TalkKind, anonymous: boolean
     if (r.ok) return { ok: true, thread: r.data };
     if ('missing' in r) return { ok: false, words: talkErrorWords(undefined) };
     if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[talk] the message was not accepted', r.error.kind, r.message ?? '');
-    return { ok: false, words: talkErrorWords(r.message) };
+    return { ok: false, words: talkErrorWords(r.message, failedSend(r)) };
   } catch (e) {
     console.warn('[talk] sending failed', e);
     return { ok: false, words: talkErrorWords(undefined) };
@@ -207,7 +214,7 @@ export async function sendTalkTo(link: GymLink, kind: TalkKind, anonymous: boole
       return { ok: false, words: talkErrorWords(undefined) };
     }
     if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[talk] the message was not accepted', r.error.kind, r.message ?? '');
-    return { ok: false, words: talkErrorWords(r.message) };
+    return { ok: false, words: talkErrorWords(r.message, failedSend(r)) };
   } catch (e) {
     console.warn('[talk] sending failed', e);
     return { ok: false, words: talkErrorWords(undefined) };
@@ -221,12 +228,14 @@ export async function replyTalk(link: GymLink, threadId: string, text: string): 
   try {
     const r = await apiTalkReply(link.memberKey, threadId, text);
     if (r.ok) return { ok: true, thread: r.data };
-    if ('missing' in r) return { ok: false, words: talkErrorWords(undefined) };
+    if ('missing' in r) return REPLY_UNSURE;
     if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[talk] the reply was not accepted', r.error.kind, r.message ?? '');
-    return { ok: false, words: talkErrorWords(r.message) };
+    const refusal = talkRefusal(r.message);
+    if (refusal) return { ok: false, words: refusal };
+    return failedSend(r) === 'offline' ? REPLY_OFFLINE : REPLY_UNSURE;
   } catch (e) {
     console.warn('[talk] replying failed', e);
-    return { ok: false, words: talkErrorWords(undefined) };
+    return REPLY_UNSURE;
   }
 }
 

@@ -19,8 +19,8 @@ docs/designs/R-861.md section "12 Dec night slice".
 | 7 | /api/gym-page/chat (deploy/panel/pageChat.js) | anyone on a gym's web page | Claude Haiku 5.5 | the visitor's questions so far (nothing hidden), the gym's page facts | 30 an address a day (fails OPEN if D1 errs), 3 a visitor and 30 a gym a day in the gym server | chat saved in the gym's Enquiries. **Switched off** (PAGE_AI off) |
 | 8 | /api/feedback/voice (deploy/panel/voice.js) | anyone with the member app | Groq Whisper | the recording | 20 an install, 60 an address, 1000 all a day | counts only |
 | 9 | HQ /api/english/rewrite (deploy/hq/english.js) | MettleUp HQ (the owner) only, behind HQ sign-in | Google Gemini (billed project only, probe checks) | one person's help question, the earlier AI answer and team reply, the team's draft (nothing hidden) | none (HQ only); monthly count in KV | audit line in HQ log |
-| 10 | Member app coach (apps/mobile/src/ai/*, coachNote.ts) | **off for members** (FEATURES.coach false); QA builds only | the member's OWN key: Anthropic, OpenAI or Groq, straight from the phone | workouts, routines, body weight, meals, the member's words | none (member pays) | phone only |
-| 11 | "Ask an AI about your workouts" (member app) | the member | none by MettleUp: opens the phone's share menu | the member's own file, to an app they pick | n/a | n/a |
+| 10 | Member app coach (apps/mobile/src/ai/*, coachNote.ts) | **off for members** (FEATURES.coach false); QA builds only | the member's OWN key: Anthropic, OpenAI or Groq, straight from the phone | workouts, routines, body weight, meals, the member's words. 24 Dec 2026, names-and-numbers-agree: a member who started inside 4 weeks gets their own number of days; set weights have up to 2 decimals in kilos; no new data goes out. | none (member pays) | phone only |
+| 11 | "Ask an AI about your workouts" (member app) | the member | none by MettleUp: opens the phone's share menu | the member's own file, to an app they pick. 24 Dec 2026, names-and-numbers-agree: a member who started inside 4 weeks gets their own number of days; set weights have up to 2 decimals in kilos; no new data goes out. | n/a | n/a |
 
 No Supabase function, no HQ page and no admin-app browser code calls an AI directly: the admin app only calls 1-5 and 6
 through our Worker. The AI never reads the database: it gets only what the request carries, and the assistant's
@@ -154,6 +154,71 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   plan starts; "this week" is now "in the next 7 days". Answered on the device; nothing new is sent to any AI.
 - 24 Dec 2026, R-1186: the help texts that the help AI reads may be 46,500 letters together (before: 45,000). No new data goes to it.
 
+- 24 Dec 2026, R-1143: the coach's snapshot (get_dashboard_snapshot) has one more field, `weekGoal`: the weekly goal (the
+  member's own, else the days a week that the followed plan states) and the days trained since Monday, the same two numbers
+  as on the Workout tab. null when the member has no goal. No other new data goes to it.
+
 - 24 Dec 2026, R-1243: the "AI credits" sheet says that work without the AI is free, that one message is 1 credit for any
   number of members, and the day of each use. A broken answer of the help AI is logged with no letter of it. No new data goes
   to any AI.
+- 24 Dec 2026, R-1249: speaking to the AI Assistant is refused before the recording goes to Groq when the gym is paused,
+  the owner's questions or the gym's requests of the day are used, or the monthly limit is reached. The server log keeps
+  the status and a short code of a refused call. No new data goes to any AI.
+- 24 Dec 2026, R-1253: after a planned message, the assistant's card says where its WhatsApp button is on the day, and the WhatsApp
+  text has the bold title and the gym's name, as on the Messages page. No new data goes to any AI.
+- 24 Dec 2026, R-1255: the shared filter also hides ID numbers, card numbers and mobiles written with long dashes, wide gaps,
+  slashes, commas or Hindi digits. Less goes to an AI than before; nothing new does.
+- 24 Dec 2026, R-1199: when a "Gym closed" message is the third or later of the day, its card says "This is your 3rd message
+  today. A “Gym closed” message still shows a phone pop-up." Before the assistant saves money for a plan, the open request
+  to pay in the member's app is closed; when the member paid online a moment ago, nothing is saved, the card says so and the
+  credits come back. No new data goes to any AI.
+- 24 Dec 2026, R-1201: when another plan is picked on a card of the assistant, price and joining fee both come from that plan
+  (before: the joining fee of the first plan stayed). The money boxes of the cards keep the text as typed and read it with the
+  panel's one reader of rupees; an amount that cannot be read blocks the save and the card says so. All of this is on the
+  device. No new data goes to any AI.
+- 24 Dec 2026, R-1201, part B: "no visit in 10 days" and "stopped coming" follow the panel's one rule: a member on a freeze is
+  not named while it runs, and a member with a new plan after a gap is counted from its first day. The line still says the
+  true days since the last visit. No new data goes to any AI.
+- 24 Dec 2026, R-1202: when the assistant gives an answer that the page cannot show, the panel asks our own site if a new
+  version is live, and the line at the top then says so. The words of the assistant, the credits and what goes to the AI are the same.
+- 24 Dec 2026, R-1203: the renew card has one more row when the member owes money now on another plan: "Still due on their other
+  plans", the amount, and "(not part of this payment)". The panel makes the row on the device from its own records, with the same
+  function as the renew form. The price in credits is the same. No new data goes to any AI.
+- 25 Dec 2026, R-1207: the profit answer counts shop orders that were handed over, as the Expenses page does. It is worked out in
+  the panel; nothing new goes to the AI.
+- 25 Dec 2026, R-1207: when a member owes on more than one plan, the answer card has one payment button for each plan, and the
+  panel puts the money on that plan by itself. The request names the plan. The AI's tools, the credits and what goes to the AI
+  are otherwise the same.
+- 25 Dec 2026, R-1263: after each question of Help and of the AI Assistant the server counts if the AI service answered, and why not (key,
+  credit, model, busy, down), so that HQ can tell the owner of MettleUp when it stops. Only counts and times are kept: no question, person or
+  gym. No test question is sent. No new data goes to any AI.
+- 25 Dec 2026, R-1210: a card that sends the owner to the member's page now has a button to it.
+- 26 Dec 2026, R-1313: the help article "How to pay MettleUp for your gym plan" says who pays what with more than one branch. Help reads the
+  articles, so it can now answer that question. The AI's tools, the credits and what goes to the AI are the same. No new data goes to any AI.
+- 26 Dec 2026, R-1326: "Renew" and "Record a payment" under an answer open their card in the panel. The AI is not asked, no question of the day is
+  used, and the member's name does not go to the AI. The AI's tools and the credits are the same.
+- 26 Dec 2026, R-1327: all free-trial gyms of one owner number together have the one-tenth share of the monthly trial pot that one gym had. The
+  sum is kept under a coded number, without the phone number, and is removed the next month. No new data goes to any AI.
+- 27 Dec 2026, R-1346: the coach's `weekGoal` counts the workouts since Monday (`workoutsDone`), as the Workout tab and Progress say; before, it
+  counted the days (`daysDone`). No new data goes to the AI.
+- 27 Dec 2026, R-1366: when more than 5 members have the same name, the card says the true number and "Show all" opens the rest. This is done
+  in the browser. The AI gets nothing new.
+- 27 Dec 2026, R-1364: "Who has not come for 10 days?" leaves out the days when nobody at all came to the gym (3 or more in a row), as the page
+  Visits does. The headline says so when it matters. The AI's tools, the credits and what goes to the AI are the same.
+- 27 Dec 2026, R-1390: "plans that ended" means the last 45 days when no number of days is said (it was 30), as on Today. "Who came" on one day and
+  "who is inside" list each member once. A question about days that have not come gets the card "These days have not come yet." and no 0. All of
+  this is worked out in the panel. The AI helper on a gym page says "pays online or at the gym" only while online payment on the join page is on.
+  The AI's tools and the credits are the same. No new data goes to any AI.
+- 27 Dec 2026, R-1391: "Shorter", "More polite", "Add Hindi" and the language buttons send the words that the owner typed on the card (before: the
+  AI's first words). The other language is then written again from them. A message, a rewrite and the helper on a gym page never promise a
+  result for the body. A rewrite reads up to 1,000 letters (before: 300);
+  its answer is at most 300. When only the Hindi is asked, the English stays word for word. When the voice service is down, the seconds of the
+  clip go back to the day's speaking time, for at most 20 clips a day; a clip that is not sound keeps its seconds used. The credits are the same.
+- 28 Dec 2026, R-1392: a how-to question goes along to Help and feedback: the box there starts with it, and nothing is sent by itself. When the free
+  questions of the day are used up, a whole line above the ask box says so. The AI's tools and the credits are the same. No new data goes to any AI.
+- 29 Dec 2026, R-1415: the page "Losing the habit" is named "Stopped coming" in the list of pages that the AI knows. That list now knows how often
+  a member usually comes, and leaves out a freeze and closed days; it is worked out in the panel. On a phone, the page Today has a row "AI Assistant"
+  in place of the corner button. The AI's tools and the credits are the same. No new data goes to any AI.
+- 29 Dec 2026, F658: a new help article tells the owner about the daily alert "Members who stopped coming" and how to change it, so the AI can answer
+  that question. The alert itself is made by a rule in the database, not by an AI. The AI's tools and the credits are the same. No new data goes to
+  any AI.

@@ -517,7 +517,7 @@ Rights come from `apps/dashboard/src/crm/auth/permissions.ts`. The server enforc
 | W-09 | Watch without the app gets the quiet countdown (no buzz at rest start) | Bridged countdown | The phone's "LOW" channel branch never runs | NONE | NONE | M |
 | W-10 | "Rest is over" reaches the watch as an alarm; the live card stays on the phone | Bridged alert | Phone asleep | notif.py `watch` in part W (flags and category only) | LOGIC | M |
 | W-11 | Two rests within 2 minutes both buzz | Watch | Android 15+ cooldown | LONGREST (opt-in, phone side only) | LOGIC | M |
-| W-12 | Phone and watch lose touch; updates are re-sent | Watch | A Finish or Skip during the phone's 5-min pause | JVM RestTextTest (late arrival); **watchBridge.test.ts (U-W2: sent only after a successful put)** | LOGIC-NEW | H |
+| W-12 | Phone and watch lose touch; updates are re-sent | Watch | A Finish or End rest during the phone's 5-min pause | JVM RestTextTest (late arrival); **watchBridge.test.ts (U-W2: sent only after a successful put)** | LOGIC-NEW | H |
 | W-13 | Watch rebooted or app updated mid-rest | BootReceiver | — | NONE | NONE | M |
 | W-14 | Phone restarted mid-rest | phone RestCard.recover | — | NONE | NONE | M |
 | W-15 | Do Not Disturb on the watch | Watch buzz | Ring-through on / off | NONE (DND part is phone only, opt-in) | NONE | M |
@@ -741,7 +741,7 @@ Ranked by harm. "Uncovered" means no test drives it on a real screen. Each item 
 | 8 | O-64 / X-12 | Owner removes a staff person or signs them out everywhere | H | **covered (new, WP5b): e2e J13**; was: server only (new: uat_access_matrix) | The server is proven to kill the key, but the people-screen buttons are never pressed. A former employee keeping access is the harm. |
 | 9 | W-03 | The watch's own rest-end alarm and buzz | H | logic only (new: watchBridge text checks) | Never run on any watch or watch emulator: alarm, Doze, app closed, reboot re-arm, DND usage. |
 | 10 | W-06 / W-07 | Watch taps (Done, +15 s, Skip, Complete set) reach the phone, once | H | logic only (new: WearWireTest, nack check) | The emulator has no Data Layer, so the phone's watch-tap handler never runs in a test. A set ticked twice or lost on the wrist is unseen. |
-| 11 | W-12 | Phone and watch lose touch; the watch is brought back in step | H | logic only (new: U-W2 check) | A Finish or Skip lost in the pause leaves a stale rest buzzing or an old "Complete set". |
+| 11 | W-12 | Phone and watch lose touch; the watch is brought back in step | H | logic only (new: U-W2 check) | A Finish or End rest lost in the pause leaves a stale rest buzzing or an old "Complete set". |
 | 12 | O-35 | Owner's dues list: aging, collect from the list, badge count | H | **covered (new, WP5b): e2e J14**; was: logic only | The list the owner chases money from. Only staff's view of it is driven (J11). |
 | 13 | O-34 | Collections for a date range, filtered by who took the money | H | **covered (new, WP5b): e2e J15**; was: logic only | The owner's daily cash check against the drawer. |
 | 14 | O-37 | GST: GSTIN set later; receipts keep the GST status they were issued with | H | **covered (new, WP5b): e2e J16**; was: logic only | Wrong tax on a printed receipt. J12a prints a receipt without GST only. |

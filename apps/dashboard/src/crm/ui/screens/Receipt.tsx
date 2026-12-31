@@ -20,11 +20,12 @@ import { RECEIPT_SEND_WORDS } from '../useReceiptLink';
 import { navigate } from '../router';
 import { receiptBackTo } from '../../logic/receiptDoc';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
+import { withoutFriendMark } from '../../logic/referrals';
 import { t } from '../../lang/lang';
 
 export function ReceiptScreen({ paymentId }: { paymentId: string }) {
   const { snapshot, today, desk } = useCrm();
-  // Review MUST 1: an online save that got no answer: its number is sure only once it is sent.
+  // Review MUST 1: an online save that got no answer: its number is sure only once it is sent. No print or send before that.
   const unconfirmed = desk?.unconfirmedIds.includes(paymentId) ?? false;
   const { offline } = useOffline();
 
@@ -55,7 +56,7 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
       ? snapshot.payments.filter((p) => p.membershipId === payment.membershipId && !p.voided).sort((a, b) => (a.paidOn < b.paidOn ? -1 : a.paidOn > b.paidOn ? 1 : 0))[0]
       : undefined;
     const reason = first?.id === paymentId ? (ms?.discountReason ?? '').trim() || null : null;
-    const note = (ms?.notes ?? '').trim() || null;
+    const note = withoutFriendMark(ms?.notes ?? '').trim() || null;
     return { reason, note };
   }, [snapshot, paymentId]);
   // Another desk cancelled it a moment ago: no paper until this screen shows the red one.
@@ -122,7 +123,7 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
         />
         {unconfirmed && (
           <p role="note" style={{ margin: `0 0 ${space.lg}px`, fontFamily: font.body, fontSize: 14, color: color.warning }}>
-            Not confirmed yet: the internet dropped while this was saved. Its receipt number is sure once it is sent, so print it after that.
+            {t('Not confirmed yet: the internet dropped while this was saved. The receipt number can still change. Print or send the receipt after this line goes away.')}
           </p>
         )}
       </div>

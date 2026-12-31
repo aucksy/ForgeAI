@@ -89,6 +89,50 @@ describe('Get started (I5)', () => {
     expect(stepForPath(steps, '/settings/machines')).toBeNull();
   });
 
+  describe('R-1424: "Let members check in by location"', () => {
+    const online = { pagePart: true, published: false, takenDown: false, pageNotNow: false, linkShared: false };
+    const none = { plans: [], members: [] };
+    const withSpot = (saved: boolean, skipped: boolean) => getStartedSteps(none, new Set(), online, { saved, skipped });
+    const step = (saved: boolean, skipped: boolean) => withSpot(saved, skipped).find((s) => s.key === 'location')!;
+
+    it('S1: stands before the check-in poster, on its own screen, and is never ticked by "Mark done"', () => {
+      const steps = withSpot(false, false);
+      expect(steps.map((s) => s.key)).toEqual(['plans', 'members', 'brand', 'phone', 'staff', 'timings', 'online', 'location', 'poster', 'app']);
+      expect(stepsLine(steps)).toBe('0 of 10 done');
+      expect(step(false, false)).toMatchObject({
+        title: 'Let members check in by location',
+        hint: 'When a member works out at your gym and saves the workout in the MettleUp app, MettleUp marks their attendance. They allow location once.',
+        path: '/setup/location',
+        done: false,
+        manual: false,
+      });
+      expect(stepForPath(steps, '/setup/location')?.key).toBe('location');
+      expect(nextStepAfter(steps, 'location')?.key).toBe('poster');
+    });
+
+    it('S3, S8, S9: a saved spot or a skip ticks it; only a skip without a spot says so', () => {
+      expect(step(true, false).done).toBe(true);
+      expect(step(false, true)).toMatchObject({ done: true, hint: 'You skipped this step. You can turn it on at any time.' });
+      expect(step(true, true)).toMatchObject({ done: true, hint: step(true, false).hint });
+      expect(step(true, true).hint).not.toMatch(/skipped/);
+    });
+
+    it('S5: no such step for a gym with branches, or a server without the calls', () => {
+      expect(getStartedSteps(none, new Set(['location']), online, null).some((s) => s.key === 'location')).toBe(false);
+    });
+
+    it('S4: the 9 older steps are done, and this one is left', () => {
+      const steps = getStartedSteps(
+        { plans: [{ active: true } as never], members: [m(false, 'u1')], gym: { phone: '9876543210' } },
+        new Set(['brand', 'staff', 'timings', 'poster']),
+        { ...online, published: true },
+        { saved: false, skipped: false },
+      );
+      expect(stepsLine(steps)).toBe('9 of 10 done');
+      expect(steps.filter((s) => !s.done).map((s) => s.key)).toEqual(['location']);
+    });
+  });
+
   it('R-525: gym timings ticks itself (never by hand), opens Gym timings; no hint names the web page while it is hidden', () => {
     const steps = getStartedSteps({ plans: [], members: [] }, new Set());
     expect(steps.find((s) => s.key === 'timings')).toMatchObject({ done: false, manual: false, path: '/settings/timings', title: 'Set your gym timings' });
@@ -131,7 +175,8 @@ describe('Get started (I5)', () => {
     // may sit under another's (stepForPath matches a path or anything under it), or "Next step" and "Back to" point
     // at the wrong step. A phone step on /settings would have taken the journey's /settings and every /settings/<page>.
     it('every step has its own key and its own screen; none is another step\'s screen or under it', () => {
-      for (const steps of [withPhone(null), getStartedSteps({ plans: [], members: [] }, new Set())]) {
+      const location = getStartedSteps({ plans: [], members: [], gym: { phone: null } }, new Set(), online, { saved: false, skipped: false });
+      for (const steps of [withPhone(null), location, getStartedSteps({ plans: [], members: [] }, new Set())]) {
         const keys = steps.map((s) => s.key);
         expect(new Set(keys).size).toBe(keys.length);
         for (const a of steps) {

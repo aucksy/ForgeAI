@@ -197,14 +197,16 @@ describe('R-631 D2: no page a visitor opens loads letters from Google', () => {
     expect(readRepoFile('deploy/panel/gymPageServe.js')).toContain(`"font-src 'self'"`);
   });
 
-  // Review 29 Nov 2026: /assets/* is kept for a year, but fonts.css keeps its name while each build may write new
+  // R-1202 (24 Dec 2026): nothing under /assets/ is kept for a year any more (our site answers a missing script with a page).
+  // Review 29 Nov 2026: /assets/* was kept for a year, but fonts.css keeps its name while each build may write new
   // font file names (Google bumps v20 to v21). A browser holding last year's sheet would ask for files that are gone.
-  it('the font sheet is always re-checked; the font files keep the year-long rule', () => {
+  it('built files and the font sheet are always re-checked; nothing is kept for a year', () => {
     const headers = readRepoFile('apps/dashboard/public/_headers').replace(/\r\n/g, '\n');
-    const assets = headers.indexOf('/assets/*\n  Cache-Control: public, max-age=31536000, immutable');
+    const assets = headers.indexOf('/assets/*\n  Cache-Control: no-cache\n');
     const sheet = headers.indexOf('/assets/fonts/fonts.css\n  ! Cache-Control\n  Cache-Control: no-cache');
-    expect(assets, 'the year-long rule for built files').toBeGreaterThanOrEqual(0);
-    expect(sheet, 'fonts.css: drop the year-long rule, then re-check every time').toBeGreaterThan(assets);
+    expect(assets, 'built files are asked for each time').toBeGreaterThanOrEqual(0);
+    expect(headers.split('\n').filter((l) => !l.startsWith('#')).join('\n')).not.toContain('immutable');
+    expect(sheet, 'fonts.css: its own rule comes after the rule for all files').toBeGreaterThan(assets);
   });
 
   it('every build and the dev server make the copy first; git never keeps it', () => {

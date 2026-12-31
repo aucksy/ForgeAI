@@ -4,7 +4,8 @@
  * WhatsApp opens in one tap: the short message with the private link once the gym server gave one, else the plain message
  * of F455. Under it, one line says what is sent and who can open it. Nothing is sent unless the desk taps it.
  *
- * Draw it only for a receipt that exists and is not cancelled.
+ * Draw it only for a receipt that exists and is not cancelled. R-1207: it is not there while the save of the payment is not
+ * confirmed, because the receipt number can still change.
  */
 import { useEffect, type CSSProperties } from 'react';
 
@@ -13,6 +14,7 @@ import { t } from '../lang/lang';
 import { validateE164 } from '../logic/members';
 import type { ReceiptLink } from '../logic/whatsapp';
 import { whatsAppHref } from '../shop/invite';
+import { useCrm } from '../store';
 import { font } from './kit';
 import { RECEIPT_SEND_WORDS, sendLine, useReceiptLink } from './useReceiptLink';
 
@@ -38,6 +40,8 @@ export interface ReceiptSendProps {
 }
 
 export function ReceiptSend({ paymentId, memberId, membershipId, memberName, phone: typed, label, look, testId, text, linkText, onGone }: ReceiptSendProps) {
+  const { desk } = useCrm();
+  const unconfirmed = desk?.unconfirmedIds.includes(paymentId) ?? false;
   const phone = typed ? validateE164(typed) : null;
   const state = useReceiptLink({ paymentId, memberId, membershipId, phone });
   const gone = state.kind === 'gone';
@@ -45,7 +49,7 @@ export function ReceiptSend({ paymentId, memberId, membershipId, memberName, pho
     onGone?.(gone);
     return () => onGone?.(false);
   }, [onGone, gone]);
-  if (!phone) return null;
+  if (!phone || unconfirmed) return null;
   if (state.kind === 'making') {
     return (
       <button type="button" disabled data-testid="f484-making" style={{ ...LOOKS[look], ...(look === 'link' ? greyLink : grey) }}>

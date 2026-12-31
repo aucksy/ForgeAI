@@ -13,6 +13,11 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|^Other ways to start$|Get stronger every week|^Sign in to Apple.Account$"
 # A fresh install opens slowly: wait for the first page before the welcome steps.
 - extendedWaitUntil:
     visible: "^Skip$|^Other ways to start$|Get stronger every week"
@@ -22,7 +27,7 @@ appId: com.mettleup.app
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
-      FIND: 'Which body parts do you want to train\?'
+      FIND: 'Which body parts do you want to train\?|Or pick the body parts to train'
 - takeScreenshot: f438a-a1-card-top
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
@@ -47,6 +52,17 @@ appId: com.mettleup.app
 - takeScreenshot: f438a-a2-card-next-off
 # ---------------------------------------------------------------- (b) Chest twice, then Chest and Arms
 # NEGATIVE: with no tile ticked, "Next" opens nothing.
+# R-1406: the look above ended on the link under "Next"; look for "Next" itself.
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "body-part-next"
+# below: "Next" sits under the tiles; the iPhone tree cannot show that the tab bar hides it (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "body-part-next"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-next"
 - assertNotVisible: "^Pick exercises$"
@@ -54,21 +70,55 @@ appId: com.mettleup.app
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-chest"
+# R-1406: the plan card makes the page longer, so this tile can sit at the top edge now; centre it while looking up.
+- scrollUntilVisible:
+    element:
+      id: "body-part-chest"
+    direction: UP
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-chest"
 - takeScreenshot: f438a-b1-chest-ticked
 - tapOn:
     id: "body-part-chest"
 - takeScreenshot: f438a-b2-chest-unticked
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "body-part-next"
+# below: "Next" sits under the tiles; the iPhone tree cannot show that the tab bar hides it (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "body-part-next"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-next"
 - assertNotVisible: "^Pick exercises$"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "body-part-chest"
+# R-1406: the plan card makes the page longer, so this tile can sit at the top edge now; centre it while looking up.
+- scrollUntilVisible:
+    element:
+      id: "body-part-chest"
+    direction: UP
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-chest"
 - runFlow:
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-arm"
+# below: this tile sits lower now, under the plan card (R-1406); centred, so the tab bar never covers it
+- scrollUntilVisible:
+    element:
+      id: "body-part-arm"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-arm"
 - runFlow:
@@ -76,6 +126,12 @@ appId: com.mettleup.app
     env:
       FIND: "body-part-next"
 - takeScreenshot: f438a-b3-chest-arms
+# below: "Next" sits under the tiles; the iPhone tree cannot show that the tab bar hides it (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "body-part-next"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-next"
 # in-view: the title is the top of the page just opened
@@ -149,6 +205,12 @@ appId: com.mettleup.app
     env:
       FIND: "body-part-next"
 - takeScreenshot: f438a-g1-tab-ticks-kept
+# below: "Next" sits under the tiles; the iPhone tree cannot show that the tab bar hides it (try-out 50607538547)
+- scrollUntilVisible:
+    element:
+      id: "body-part-next"
+    centerElement: true
+    timeout: 40000
 - tapOn:
     id: "body-part-next"
 # in-view: the title is the top of the page just opened

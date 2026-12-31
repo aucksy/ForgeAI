@@ -58,7 +58,7 @@ export const MEMBER_GROUPS = Object.freeze([
   'everyone', // every member who is not archived
   'active', // a running plan
   'ending', // plan ends in the next `days` (default 7)
-  'ended', // plan ended in the last `days` (default 30)
+  'ended', // plan ended in the last `days` (default 45)
   'away', // has a plan but no visit for `days` (default 10)
   'birthday_today',
   'birthday_week',
@@ -69,7 +69,7 @@ export const MEMBER_GROUPS = Object.freeze([
   'owes', // has money due
   'no_app', // has not joined the MettleUp app
   'visited_today',
-  'no_plan', // never bought a plan, or none running and none ended in 30 days
+  'no_plan', // never bought a plan, or none running and none ended in 45 days
   'members', // only the people named in `names` (draft_message only)
 ]);
 
@@ -116,7 +116,7 @@ export const PAGES = Object.freeze([
   { id: 'money-today', path: '/money/today', name: 'Collections', does: "Today's collection.", owner: true },
   { id: 'dues', path: '/money/dues', name: 'Dues', does: 'Money members still owe; collect a payment.' },
   { id: 'visits', path: '/attendance', name: 'Visits', does: 'The check-in register: who came today or another day.' },
-  { id: 'losing-habit', path: '/attendance/risk', name: 'Losing the habit', does: 'Members who have not come for many days.' },
+  { id: 'losing-habit', path: '/attendance/risk', name: 'Stopped coming: who to talk to', does: 'Members who have not come for many days, with a message for each.' },
   { id: 'checkin-qr', path: '/attendance/qr', name: 'Check-in QR', does: 'The QR members scan with the app to check in.' },
   { id: 'pass-visits', path: '/attendance/pass', name: 'Pass visits', does: 'Visits by FITPASS, cultpass and other pass members.' },
   { id: 'messages', path: '/messages', name: 'Messages & offers', does: 'Send messages, offers and wishes to members in the app.', owner: true },

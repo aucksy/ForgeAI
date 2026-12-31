@@ -26,6 +26,10 @@ declare
     'member_join_offer','member_leave_offer','member_offer_days','member_offers',
     -- 0028: the gym owner's "ForgeAI access" list and "Let ForgeAI support look" (each checks an owner key).
     'owner_hq_access','owner_hq_end','owner_hq_grant',
+    -- 0220 (R-1367): who on the gym's list is in use, ids only (the gym OWNER only, a desk key gets OWNER_ONLY).
+    'owner_people_in_use',
+    -- 0222 (R-1369): a reward or a prize that was given by hand is marked (a gym key; the prize: the gym OWNER only).
+    'staff_reward_by_hand','owner_challenge_prize_by_hand',
     -- 0029: automatic reminders (owner/desk key, or a member key, checked by each).
     'member_auto_reminders','owner_auto_reminders','owner_save_auto_reminders',
     -- 0031: branches (each checks an owner or desk key itself; opening and adding: owners only).
@@ -94,6 +98,8 @@ declare
     'owner_alert_list','owner_alerts_read','owner_alert_opened','owner_alert_remove',
     -- 0076: alerts with the admin app closed (each checks the key first; a browser is saved for that sign-in only; the OWNER changes when the rest come).
     'owner_save_web_push','owner_clear_web_push','owner_web_push_on','owner_alert_settings','owner_save_alert_settings',
+    -- 0230 (F658): the daily alert "a member stopped coming" (each checks the key first; the ids of the gym's own list only; the OWNER sets how often).
+    'owner_stopped_new','owner_save_stopped_alert',
     -- 0095: "Send a test alert". The two owner_ calls check the key first and act only on a browser saved with that very
     -- key (once a minute a browser, 20 an hour a gym). panel_test_alert_shown has no key (the service worker has none):
     -- it only stamps "shown" once on a TEST alert of the last day, found by its random id, and always answers {ok: true}.
@@ -134,6 +140,9 @@ declare
     'owner_pay_mettleup','owner_report_mettleup_payment',
     -- 0063: online buying (each checks the key first: the gym OWNER only; read only, the owner's own gym and receipts).
     'owner_billing','owner_receipt',
+    -- 0208 F221: check-in by location (the spot: the gym OWNER only, a desk key gets OWNER_ONLY; the member two: the member
+    -- key, only that member's own gym and own visit).
+    'owner_checkin_spot','owner_save_checkin_spot','owner_set_checkin_spot_on','member_checkin_spots','member_check_in_near',
     -- 0061: sign-in codes by WhatsApp (the account check needs the Worker's HMAC signature; the PIN reset a one-use signed proof).
     'phone_code_has_account','staff_reset_pin_with_proof',
     -- 0121 (R-653): "Which gym?" for a number on two businesses (the same one-use signed proof / the PIN as above;
@@ -180,10 +189,13 @@ declare
     -- 0175 (F474): "is this account still here, reset by its test gym, or gone" for an app whose sign-in is lost. It
     -- takes the account's random id and answers one word (and, for a reset, its time); never a name, number or e-mail.
     'member_account_state',
+    -- 0196 (R-1199): who opened WhatsApp for a member (each checks the key itself via _owner_gym: owner, desk or trainer of
+    -- that gym; only that gym's own members and lines; no number, no words of the message, no amount).
+    'desk_mark_message','desk_message_marks',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
     'owner_app_member_twin'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
-  auth_only_ok text[] := array['create_gym','delete_my_cloud_data','join_gym_by_code',
+  auth_only_ok text[] := array['delete_my_cloud_data','join_gym_by_code',
     'member_account_delete','member_copy_count','member_copy_get','member_copy_put',
     -- 0100: "A gym added you" (a signed-in PHONE account only; each checks the number is the caller's own account's).
     'phone_account_claim','phone_account_gyms',
@@ -196,7 +208,9 @@ declare
     -- 0143 (R-808): add the caller's own proven number to the caller's own account (auth.uid() only; refuses staff logins).
     'phone_account_link',
     -- 0164 (R-1059, J1/J11): is the caller's proven number already on another account (auth.uid() only; answers yes/no).
-    'member_number_taken'];
+    'member_number_taken',
+    -- 0228 (R-1405): MettleUp Plus for life: the caller's own ask (auth.uid() only; counts the sent workouts, keeps none).
+    'member_plus_life_ask'];
   fails text := ''; checks int := 0; x text; n bigint; t record;
   ga uuid; gb uuid; ka text := 'sec-test-owner-a'; kb text := 'sec-test-owner-b'; km text := 'sec-test-member-a';
   r jsonb; v bigint;
@@ -251,6 +265,48 @@ begin
     if not has_function_privilege(x, 'public.member_account_state(uuid)', 'execute') then
       fails := fails || ' 4b:' || x || ' cannot ask member_account_state'; end if;
   end loop;
+  checks := checks + 1;
+
+  -- 4d. 0210: money paid online that has no receipt yet. The table and its two functions are for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.gym_paid_waiting', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public._paid_waiting_p(uuid, text)', 'execute')
+       or has_function_privilege(x, 'public.hq_paid_done(jsonb)', 'execute') then
+      fails := fails || ' 4d:' || x || ' can reach the waiting payments'; end if;
+  end loop;
+  checks := checks + 1;
+
+  -- 4f. 0229: the buyer code of an account and the limit for Plus checks: for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.plus_buyers', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public.plus_account_waits(uuid)', 'execute')
+       or has_function_privilege(x, 'public.plus_check_start(uuid)', 'execute') then
+      fails := fails || ' 4f:' || x || ' can reach the buyer codes'; end if;
+  end loop;
+  checks := checks + 1;
+
+  -- 4e. 0228, 0231: MettleUp Plus for life. The two tables, the helpers and the HQ functions are for the server only.
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_table_privilege(x, 'public.plus_life_offer', 'select, insert, update, delete')
+       or has_table_privilege(x, 'public.member_plus_life', 'select, insert, update, delete')
+       or has_function_privilege(x, 'public._plus_life_codes(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_twin(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_counted(jsonb, date)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_given(public.member_plus_life)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_phone()', 'execute')
+       or has_function_privilege(x, 'public._plus_life_gym_plan(public.gym_members, boolean)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_by_gym(uuid)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_asleep(text)', 'execute')
+       or has_function_privilege(x, 'public._plus_life_free(text)', 'execute')
+       or has_function_privilege(x, 'public._plus_rows_go_with_copy()', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life()', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life_most(int, text)', 'execute')
+       or has_function_privilege(x, 'public.hq_plus_life_set(boolean, text)', 'execute') then
+      fails := fails || ' 4e:' || x || ' can reach Plus for life'; end if;
+  end loop;
+  if has_function_privilege('anon', 'public.member_plus_life_ask(jsonb, boolean)', 'execute')
+     or not has_function_privilege('authenticated', 'public.member_plus_life_ask(jsonb, boolean)', 'execute') then
+    fails := fails || ' 4e:member_plus_life_ask is not for signed-in members only'; end if;
   checks := checks + 1;
 
   -- Two gyms with records, owner keys and a member, so the reads below have something to hide.

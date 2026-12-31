@@ -33,7 +33,7 @@ import { useOffline } from './ui/offlineContext';
 import { BrandingScreen } from './brand/BrandingScreen';
 import { atRiskList } from './logic/attendance';
 import { lateMemberCount } from './logic/collections';
-import { needsAttentionToday } from './logic/membership';
+import { onCallList } from './logic/audience';
 import { usePushKeepAlive } from './logic/pushKeepAlive';
 import { InviteScreen } from './shop/InviteScreen';
 import { ShopProvider, useShop } from './shop/ShopProvider';
@@ -74,6 +74,7 @@ import { FeedbackScreen } from './ui/screens/Feedback';
 import { MessagesScreen } from './ui/screens/Messages';
 import { Welcome } from './ui/Welcome';
 import { NextStepBar, useGetStarted } from './ui/GetStartedCard';
+import { LocationStepScreen } from './ui/screens/LocationStep';
 import { SetupGymScreen } from './ui/screens/SetupGym';
 import { OnlineJourneyScreen } from './ui/screens/OnlineJourney';
 import { GymPhoneStepScreen } from './ui/screens/GymPhoneStep';
@@ -84,11 +85,13 @@ import { AllBranchesScreen } from './branches/AllBranches';
 import { NumbersScreen } from './ui/OwnerNumbers';
 import { GrowthPrintScreen, GrowthScreen } from './ui/BusinessGrowth';
 import { BranchProvider } from './branches/BranchProvider';
+import { OtherBranchHere } from './branches/OtherBranchHere';
 import { useBranches } from './branches/context';
 import { TermsGate } from './auth/TermsGate';
 import { PinPrompt } from './auth/PinForms';
 import { Redirect, useRoute } from './ui/router';
 import { MoveBanner } from './move/MoveBanner';
+import { UpdateLine } from './ui/UpdateLine';
 import { DemoNeedsRealGym, demoNeedsRealGym, useDemo } from './demo/demoMode';
 import { GymPackProvider, useFeatureCheck } from './plan/GymPackProvider';
 import { proFeatureOfPage } from './plan/pack';
@@ -107,6 +110,8 @@ export function CrmApp() {
     <>
       {/* R-105: MettleUp's new address (old address: when it is safe to move; new: once, after). */}
       <MoveBanner />
+      {/* R-1202: MettleUp was updated while this tab stood open. Also on the sign-in page. */}
+      <UpdateLine />
       <AuthProvider>
         {/* #41: above the panel, so it lives on while the panel remounts for another branch. */}
         <BranchProvider>
@@ -149,6 +154,8 @@ function SessionRoot() {
   return (
     <>
       <CrmProvider key={`${session?.ownerKey ?? 'none'}:${onlineKey ? 'online' : 'browser'}`} data={data}>
+        {/* R-1363: money on this device for another branch of this owner. */}
+        <OtherBranchHere />
         <ShopProvider>
           {/* R-319 item 8a: what waits for the desk (Today's badge, the tab title, the alert). */}
           <NeedsYouProvider>
@@ -213,7 +220,7 @@ export function Routes({ online }: { online: boolean }) {
   const nav = useMemo<NavItem[]>(() => {
     // Same rule as the Today screen's call list. Counting every expired member
     // ever made the badge read a large number over a list of a handful.
-    const needsAttention = memberViews.filter((v) => needsAttentionToday(v)).length;
+    const needsAttention = memberViews.filter((v) => onCallList(v, today)).length;
     // Only genuinely overdue money badges Money — a term that has not started yet
     // is a sale, not a debt, and badging it would send the owner chasing members
     // who are not late.
@@ -377,6 +384,7 @@ function offlinePage(head: string | undefined, id: string | undefined): string |
   if (head === 'settings' && id === 'mettleup') return 'Paying MettleUp';
   if (head === 'settings' && id === 'invite') return 'The invite link';
   if (head === 'setup' && id === 'online') return 'Letting people join online';
+  if (head === 'setup' && id === 'location') return 'Check-in by location';
   return null;
 }
 
@@ -482,7 +490,8 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
       // R-526 (owner, 14 Nov 2026): Set up your gym, the first steps, out of Today (owner only, permissions.ts).
       // R-571: `/setup/online` is its step "Let people find and join your gym online" (web page, one link, paying).
       // R-950: `/setup/phone` is its step "Add your gym's phone number" (the box, the WhatsApp switch, Save).
-      return id === 'online' ? <OnlineJourneyScreen /> : id === 'phone' ? <GymPhoneStepScreen /> : <SetupGymScreen />;
+      // R-1424: `/setup/location` is its step "Let members check in by location" (the card of Settings).
+      return id === 'online' ? <OnlineJourneyScreen /> : id === 'phone' ? <GymPhoneStepScreen /> : id === 'location' ? <LocationStepScreen /> : <SetupGymScreen />;
     case 'get-started':
       // R-526: an old or typed "get-started" address lands on the same page.
       return <Redirect to="/setup" />;

@@ -16,8 +16,9 @@ test('J148 What is new: never a card on Today, every update on the What is new p
   await page.reload();
   await open(page, 'Today');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-  // R-245: an update brings the bell's number, not a card on Today.
-  await expect(page.getByRole('button', { name: /^Notifications, \d+ new$/ })).toBeVisible();
+  // R-245: an update shows on the bell, not as a card on Today. R-1393: a dot, never a number.
+  await expect(page.getByRole('button', { name: 'Notifications, news from MettleUp', exact: true })).toBeVisible();
+  await expect(page.locator('[data-bell-news-dot]')).toHaveCount(1);
   await expect(page.getByRole('region', { name: CARD })).toHaveCount(0);
 
   // Every update, newest first, from More.
@@ -34,9 +35,9 @@ test('J148 What is new: never a card on Today, every update on the What is new p
   await expect(page.getByRole('button', { name: 'See all updates ›' })).toHaveCount(0);
 });
 
-// R-239 (31 Oct 2026): the bell, top right: a count of new updates. R-245: its first part is a short
-// summary of the newest update, tinted and tagged New, with "See what's new" to the full page.
-test('J149 Notifications bell: counts new updates, opens with a short What is new summary, marks them seen', async ({ page }) => {
+// R-239 (31 Oct 2026): the bell, top right. R-245: a short summary of the newest update, tinted and tagged New, with
+// "See what's new" to the full page. R-1393 (28 Dec 2026): it is behind one closed line with a dot (folded-news.spec.mjs).
+test('J149 Notifications bell: a dot for a new update, the What is new line opens its short summary and marks it seen', async ({ page }) => {
   await freshGym(page);
   await open(page, 'Today');
   // A first visit: nothing new.
@@ -44,7 +45,7 @@ test('J149 Notifications bell: counts new updates, opens with a short What is ne
 
   await page.evaluate(() => localStorage.setItem('forgeai.adminNews.seen.v1', '2026-10-01'));
   await page.reload();
-  const bell = page.getByRole('button', { name: /^Notifications, \d+ new$/ });
+  const bell = page.getByRole('button', { name: 'Notifications, news from MettleUp', exact: true });
   await expect(bell).toBeVisible();
   await bell.tap();
   const list = page.getByRole('dialog', { name: 'Notifications' });
@@ -52,6 +53,8 @@ test('J149 Notifications bell: counts new updates, opens with a short What is ne
   const newest = ADMIN_NEWS[0];
   await expect(list).toContainText(`Version ${newsDay(newest.id)}`);
   const news = list.getByRole('region', { name: CARD });
+  await expect(news).not.toContainText('Update of');
+  await list.getByTestId('bell-news-fold').tap();
   await expect(news).toContainText(`Update of ${newsDay(newest.id)}`);
   await expect(news).toContainText(newest.lines[0].text);
   await expect(news).toContainText(/\d+ updates since you last looked/);

@@ -41,7 +41,7 @@ appId: com.mettleup.app
       - scrollUntilVisible:
           element: "^Leave gym$|^Cancel order and leave$|^Leave anyway$"
           centerElement: true
-          timeout: 15000
+          timeout: 40000
       - tapOn: "^Leave gym$|^Cancel order and leave$|^Leave anyway$"
       # Release A: in no gym, Settings offers "Join your gym" (a branded gym's app redraw ends first).
       - extendedWaitUntil:

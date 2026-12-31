@@ -1,7 +1,8 @@
 /**
  * F201: speaking a request (canvas board "Voice"). The microphone starts when the sheet opens; "Done" stops it and
  * the words come back to read and fix ("What I heard (you can fix it)"); nothing is asked until "Send to AI
- * Assistant". Up to 30 seconds. Speaking is free (it is a draft), but counts toward the 10 voice minutes a day.
+ * Assistant". The cross and Escape put the words in the ask box; "Cancel" drops them (R-1391). Up to 30 seconds.
+ * Speaking is free (it is a draft), but counts toward the 10 voice minutes a day.
  */
 import { useEffect, useRef, useState } from 'react';
 
@@ -22,7 +23,7 @@ export function clockWords(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export function VoiceSheet({ assistKey, onClose, onSend }: { assistKey: string; onClose: () => void; onSend: (text: string) => void }) {
+export function VoiceSheet({ assistKey, onClose, onSend }: { assistKey: string; onClose: (heard?: string) => void; onSend: (text: string) => void }) {
   const [stage, setStage] = useState<Stage>({ kind: 'starting' });
   const [level, setLevel] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -88,7 +89,7 @@ export function VoiceSheet({ assistKey, onClose, onSend }: { assistKey: string; 
   const footer =
     stage.kind === 'heard' ? (
       <>
-        <Button variant="ghost" onClick={onClose}>
+        <Button data-testid="voice-cancel" variant="ghost" onClick={() => onClose()}>
           {t('Cancel')}
         </Button>
         <Button needsInternet disabled={!stage.text.trim()} onClick={() => onSend(stage.text.trim())}>
@@ -97,7 +98,7 @@ export function VoiceSheet({ assistKey, onClose, onSend }: { assistKey: string; 
       </>
     ) : listening ? (
       <>
-        <Button variant="ghost" onClick={onClose}>
+        <Button data-testid="voice-listen-cancel" variant="ghost" onClick={() => onClose()}>
           {t('Cancel')}
         </Button>
         <Button disabled={stage.kind !== 'listening'} onClick={() => void finish()}>
@@ -105,13 +106,13 @@ export function VoiceSheet({ assistKey, onClose, onSend }: { assistKey: string; 
         </Button>
       </>
     ) : (
-      <Button variant="ghost" onClick={onClose}>
+      <Button data-testid="voice-close" variant="ghost" onClick={() => onClose()}>
         {t('Close')}
       </Button>
     );
 
   return (
-    <Sheet title={t('AI Assistant')} onClose={onClose} footer={footer}>
+    <Sheet title={t('AI Assistant')} onClose={() => onClose(stage.kind === 'heard' ? stage.text.trim() : undefined)} footer={footer}>
       <div style={{ display: 'grid', gap: space.lg, justifyItems: 'center', textAlign: 'center', padding: `${space.md}px 0` }}>
         {listening || stage.kind === 'reading' ? (
           <>

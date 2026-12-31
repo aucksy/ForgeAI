@@ -1,7 +1,7 @@
 name: Quick check
 
 # F614 (owner, 24 Dec 2026): the checks before a push run here, not on the laptop. A push to check/<topic> starts
-# this one job and nothing else (ci.yml leaves check/ out): no phone, no Mac, no build. It runs the laptop's own check,
+# these two jobs and nothing else (ci.yml leaves check/ out): no phone, no Mac, no build. It runs the laptop's own check,
 # scripts/ci/prepush_fast.py, as for a push to land/<topic> (check/lab/<topic>: lab/<topic>; try/ and build/ the same).
 # The laptop hook then lets the same commit go there without a second check. How and why: scripts/ci/quick_check.py.
 #
@@ -25,7 +25,7 @@ jobs:
   quick:
     name: quick
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,17 +40,108 @@ jobs:
           python3 -m pip install --quiet pyyaml
           js=$(python3 scripts/ci/prepush_fast.py --cloud-js)
           echo "js=$js" >> "$GITHUB_OUTPUT"
+          panel=$(python3 scripts/ci/prepush_fast.py --cloud-panel)
+          echo "panel=$panel" >> "$GITHUB_OUTPUT"
+          app=$(python3 scripts/ci/prepush_fast.py --cloud-app)
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          server=$(python3 scripts/ci/prepush_fast.py --cloud-server)
+          echo "server=$server" >> "$GITHUB_OUTPUT"
+          browser=$(python3 scripts/ci/prepush_fast.py --cloud-browser)
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: ${{ steps.range.outputs.js == 'true' && 'npm' || '' }}
-      # Only for a push that changes a JavaScript test (about a minute).
+          cache: ${{ (steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true' || steps.range.outputs.app == 'true' || steps.range.outputs.browser != '' || steps.range.outputs.server == 'true') && 'npm' || '' }}
+      # Only for a push that changes a JavaScript test, the gym panel or the member app (about a minute).
       - name: Install JS dependencies
-        if: ${{ steps.range.outputs.js == 'true' }}
+        if: ${{ steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true' || steps.range.outputs.app == 'true' || steps.range.outputs.browser != '' || steps.range.outputs.server == 'true' }}
         run: npm ci
       - name: Exercise pictures (RepDB, fetched at build time)
-        if: ${{ steps.range.outputs.js == 'true' }}
+        if: ${{ steps.range.outputs.js == 'true' || steps.range.outputs.panel == 'true' || steps.range.outputs.app == 'true' || steps.range.outputs.browser != '' || steps.range.outputs.server == 'true' }}
         uses: ./.github/actions/exercise-pictures
+      # His yes, 26 Dec 2026: do the parts of the gym panel fit together? The same command as ci.yml, about 1.5 minutes.
+      - name: Typecheck (gym panel)
+        if: ${{ steps.range.outputs.panel == 'true' }}
+        working-directory: apps/dashboard
+        run: npm run typecheck
+      # Asked by the Websites chat, 26 Dec 2026: 2 red unit tests of the panel showed only in a run of 25 minutes.
+      - name: Unit tests (gym panel)
+        if: ${{ !cancelled() && steps.range.outputs.panel == 'true' }}
+        working-directory: apps/dashboard
+        run: npm test
+      # 27 Dec 2026: the same command as ci.yml, about half a minute. The app's unit tests run in the job below.
+      - name: Typecheck (member app)
+        if: ${{ !cancelled() && steps.range.outputs.app == 'true' }}
+        working-directory: apps/mobile
+        run: npm run typecheck
+      # TF-504, 27 Dec 2026: the same two commands as ci.yml, 25 seconds together.
+      - name: Unit tests (panel server)
+        if: ${{ !cancelled() && steps.range.outputs.server == 'true' }}
+        run: node --test deploy/panel/*.test.mjs scripts/watch/*.test.mjs scripts/backup/*.test.mjs
+      - name: Unit tests (HQ server)
+        if: ${{ !cancelled() && steps.range.outputs.server == 'true' }}
+        run: node --test deploy/hq/*.test.mjs deploy/mail/*.test.mjs apps/hq/test/*.test.mjs
+      # Asked by the Admin chat, 27 Dec 2026: a new browser test ran for the first time in a whole run of 20 to 35 minutes,
+      # and 5 of those runs went red on the test itself. The changed files (up to 5) run alone here, as ci.yml runs them.
+      - name: Changed browser tests (gym panel)
+        if: ${{ !cancelled() && steps.range.outputs.browser != '' }}
+        timeout-minutes: 12
+        working-directory: apps/dashboard
+        env:
+          FILES: ${{ steps.range.outputs.browser }}
+        run: |
+          npm run build
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test $FILES
+      # R-1403, 28 Dec 2026: the pictures of these tests, so one picture of a panel card needs no whole run and no lab/ round
+      # (a lab/ round picks phone tests by the words of the screen).
+      - name: Pictures of the changed browser tests
+        if: ${{ !cancelled() && steps.range.outputs.browser != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-pictures
+          path: apps/dashboard/e2e/.results/uat/*.png
+          if-no-files-found: ignore
+          retention-days: 3
+      # Also after a red typecheck, so one run shows every fault; the job stays red.
       - name: The quick checks
+        if: ${{ !cancelled() && steps.range.outcome == 'success' }}
         run: python3 scripts/ci/prepush_fast.py --cloud "${GITHUB_REF_NAME#check/}"
+
+  # His yes, 29 Dec 2026 (question 81): all unit tests of the member app, beside the job above, so nobody waits longer. In
+  # December about 40 big checks (8 to 47 minutes each) went red on one such test. It ends in half a minute when the
+  # change can not touch them (prepush_fast.needs_app_tests).
+  app-tests:
+    name: app-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Main and the history
+        id: range
+        run: |
+          main=+refs/heads/main:refs/remotes/origin/main
+          git fetch --quiet --no-tags --depth=200 origin "$GITHUB_SHA" "$main"
+          git fetch --quiet --no-tags --filter=blob:none --unshallow origin "$GITHUB_SHA" "$main"
+          python3 -m pip install --quiet pyyaml
+          tests=$(python3 scripts/ci/prepush_fast.py --cloud-app-tests)
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        if: ${{ steps.range.outputs.tests == 'true' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install JS dependencies
+        if: ${{ steps.range.outputs.tests == 'true' }}
+        run: npm ci
+      - name: Exercise pictures (RepDB, fetched at build time)
+        if: ${{ steps.range.outputs.tests == 'true' }}
+        uses: ./.github/actions/exercise-pictures
+      # The same command as ci.yml.
+      - name: Unit tests (member app)
+        if: ${{ steps.range.outputs.tests == 'true' }}
+        working-directory: apps/mobile
+        run: npm test

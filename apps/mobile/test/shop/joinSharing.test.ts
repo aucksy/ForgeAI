@@ -98,7 +98,9 @@ describe('R-630 3e: the sharing box at joining', () => {
   it('a saved age under 18 stops the join before anything is sent, and says why and what to do', () => {
     const invite = srcOf('shop/InviteScreen.tsx');
     // join-one-journey B3: one stop for the three ways: the found gym, a first join, a switch.
-    expect(invite).toContain('return (await profileUnder18()) ? UNDER18_JOIN_WORDS : null;');
+    // R-1148: the stop itself runs for real in test/cloud/slowGymStop.test.ts (joining a gym).
+    expect(invite).toContain("import { under18Stop } from './under18Stop';");
+    expect(srcOf('shop/under18Stop.ts')).toContain('return (await profileUnder18()) ? UNDER18_JOIN_WORDS : null;');
     const part = (from: string, to: string) => invite.slice(invite.indexOf(from), invite.indexOf(to));
     const found = part('const joinVerified = async', '// R-721 item 19');
     expect(found).toMatch(/await tapQuestions\(\(\) => closed\.current, \[under18Stop\]\);\s*if \(asked\.kind !== 'go'\) return asked\.kind === 'words' \? asked\.words : null;/);

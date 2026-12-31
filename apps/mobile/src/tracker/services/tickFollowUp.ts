@@ -19,6 +19,7 @@ import { useWorkoutUi } from '../store/workoutUiStore';
 import { recordLabel, recordLines, toastHit } from './liveRecords';
 import { watchRestStart } from './restDone';
 import { nextForCard } from './restDoneRun';
+import { phoneMayRing } from './restCard';
 import { afterSetCompleted, nextUpLabel } from './restRules';
 import { typoCheck, typoText } from './setTick';
 import { vsLastTimeText } from './vsLastTime';
@@ -55,7 +56,7 @@ export function afterTick(exKey: string, setKey: string, watchAt?: number): void
   const hit = st.easyWeek ? null : toastHit(st.exercises, exKey, setKey);
   if (hit) {
     success();
-    playWorkoutSound('record');
+    if (phoneMayRing()) playWorkoutSound('record'); // R-1136: quiet on a phone on silent or vibrate
     const ctx = { logType: ex.logType ?? 'weight_reps', loadMode: ex.loadMode ?? 'one', distUnit: ex.distUnit ?? 'km' } as const;
     useWorkoutUi.getState().showRecord(ex.name, recordLabel(hit, ctx), recordLines(hit, ctx));
     // R-362: the exercise's one record pop-up of this workout; later records keep only the medal.

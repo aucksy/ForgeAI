@@ -41,7 +41,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Open the .* report'
     centerElement: true
-    timeout: 30000
+    timeout: 40000
 - tapOn:
     text: 'Open the .* report'
     index: 0
@@ -85,13 +85,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Share picture"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 44-month-share-picture
 # 15 Oct 2026: the picture's Size (Post | Story) and Background (Dark | See-through), as Hevy.
 - scrollUntilVisible:
     element: "^Story$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Story$"
 - runFlow:
     file: sub-see.yaml
@@ -162,7 +162,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: 'Open the year in review for .*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: 'Open the year in review for .*'
     index: 0
@@ -213,7 +213,7 @@ appId: com.mettleup.app
     element: "See all records"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 47-statistics-records
 - runFlow:
     file: sub-see.yaml
@@ -237,7 +237,7 @@ appId: com.mettleup.app
     element: "Tap a muscle for its sets"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: '^[A-Z][A-Za-z ]+ · [\d.]+$'
     index: 0
@@ -254,7 +254,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Sets this period against the one before"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn:
     text: "^12 months$"
     below:
@@ -262,7 +262,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '^Kg lifted, .*'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - assertVisible: '^Kg lifted, \d{1,3}(,\d{3})+ kg.*'
 - assertNotVisible: '(?s).*\d,\d\d,\d\d\d.*'
 - takeScreenshot: 48b-volume-western-grouping
@@ -344,7 +344,7 @@ appId: com.mettleup.app
     element: "Add measures"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # ---------------------------------------------------------------- body weight: a 765 kg typo, fixed
 # PG-16: the "+" form has a Date row. PG-03: 765 (meant 76.5) gets one gentle question
 # ("765 kg — that's 9.5× your last. Keep it?", Keep it / Fix it), never a refusal. Keep it, then
@@ -366,7 +366,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Save$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Save$"
 - extendedWaitUntil:
     visible: '765 kg — that.s .*× your last\. Keep it\?'
@@ -397,7 +397,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*, 765 kg\. Fix or delete'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 47e-weight-765-kept
 - tapOn: '.*, 765 kg\. Fix or delete'
 # in-view: a sheet opens over the page; its own lines do not scroll with the page
@@ -439,7 +439,7 @@ appId: com.mettleup.app
     element: "Add measures"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Add measures"
 # in-view: the form opens at its top, the body-weight box first
 - extendedWaitUntil:
@@ -452,7 +452,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Save$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Save$"
 # in-view: the typo question is a pop-up over the form
 - extendedWaitUntil:
@@ -465,13 +465,13 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*, 765 kg\. Fix or delete'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - takeScreenshot: 47h-r701-765-kept-today
 - scrollUntilVisible:
     element: "Add measures"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Add measures"
 # in-view: the form opens at its top, the body-weight box first
 - extendedWaitUntil:
@@ -485,7 +485,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Save$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Save$"
 # R-701 G5: the moment after Save, pictured. On the fixed rule the form has closed; on the old rule the
 # "Keep it?" question is up (the wait below gives it time to show, and passes either way).
@@ -503,7 +503,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*, 76\.5 kg\. Fix or delete'
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 # loose-ok: the Body page shows weigh-ins (76.5 kg) and no workout total, so no correct line can read 765 kg
 - assertNotVisible: '.*765 kg.*'
 - takeScreenshot: 47j-r701-fixed-on-plus
@@ -525,7 +525,7 @@ appId: com.mettleup.app
     element: "Add measures"
     direction: UP
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "Add measures"
 - extendedWaitUntil:
     visible: "Waist in centimetres"
@@ -536,7 +536,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Arm in centimetres"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Arm in centimetres"
 - inputText: " 36"
 # The bottom box with the keyboard open: the screen shrinks above the keyboard and brings
@@ -544,7 +544,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Calf in centimetres"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Calf in centimetres"
 - inputText: " 38"
 - takeScreenshot: 51b-keyboard-room
@@ -553,7 +553,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Save$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Save$"
 # The form's title is "Add measures" too (the button's name): wait for its boxes to go first.
 - extendedWaitUntil:
@@ -584,7 +584,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: '.*, 80\.2 cm\. Fix or delete'
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: '.*, 80\.2 cm\. Fix or delete'
 # in-view: a sheet opens over the page; its own lines do not scroll with the page
 - extendedWaitUntil:

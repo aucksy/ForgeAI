@@ -25,14 +25,16 @@ import { newRequestId } from '../../data/local';
 import { Button, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
 import { HeldMoneyLine } from '../offline';
 import { useOffline } from '../offlineContext';
-import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
 import type { PayRequest } from '../../pay/payApi';
-import { justPaidOnline, onlineReference, receiptMethod, upiReceiptNote } from '../../pay/payWords';
+import { justPaidOnline, onlineReference, receiptMethod, upiPlanNote } from '../../pay/payWords';
 import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import { DayField } from '../DayField';
 import { referenceLabel, referenceToSave, upiToFor } from '../../logic/oneForm';
 import { t } from '../../lang/lang';
+import { STUCK_WORDS } from '../../data/cloud';
+import { anyText, saveMayLand } from '../../logic/formTyped';
+import { useCloseAsk } from '../closeAsk';
 
 /** R-1183: the amount box while money of this member waits on this device. */
 export const HELD_AMOUNT_WORDS = {
@@ -89,8 +91,26 @@ export function CollectPaymentSheet({
     setMethod(next);
   };
   const [paidOn, setPaidOn] = useState(today);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorAt] = useState<string | null>(null);
+  // R-1392: a wrong amount or day stands at its own box; every other error in the banner.
+  const [errorBox, setErrorBox] = useState<'amount' | 'day' | null>(null);
+  const setError = (words: string | null, at: 'amount' | 'day' | null = null) => {
+    setErrorAt(words);
+    setErrorBox(words === null ? null : at);
+    if (words !== null && at !== null) {
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]');
+        first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        first?.focus({ preventScroll: true });
+      });
+    }
+  };
   const [saving, setSaving] = useState(false);
+  // R-1314: what the last save left behind. Nothing sets them back while the form is open.
+  const [kept, setKept] = useState(false);
+  const [mayLand, setMayLand] = useState(false);
+  const [askedText, setAskedText] = useState<string | null>(null);
+  const closeAsk = useCloseAsk({ typed: anyText(amountText === askedText ? '' : amountText, reference), saving, kept, mayLand, savedName: null }, onClose);
   // C7-1: one id for this sheet's save. "No internet" can still have saved it (the background
   // refresh sends it later); pressing again then finds that receipt instead of making a second.
   const [requestId] = useState(newRequestId);
@@ -133,25 +153,26 @@ export function CollectPaymentSheet({
 
   const submit = async () => {
     if (!selected) return setError('Pick the membership this payment is for.');
-    if (held && blank) return setError(HELD_AMOUNT_WORDS.missing);
-    if (amountP === null) return setError('That amount looks wrong. Type it again.');
-    if (amountP <= 0) return setError('Type an amount more than zero.');
+    if (held && blank) return setError(HELD_AMOUNT_WORDS.missing, 'amount');
+    if (amountP === null) return setError('That amount looks wrong. Type it again.', 'amount');
+    if (amountP <= 0) return setError('Type an amount more than zero.', 'amount');
     if (amountP > selected.unpaidP) {
       return setError(
         `That is more than the ${formatINR(selected.unpaidP)} due on this membership.`,
+        'amount',
       );
     }
     // Checked BEFORE the future test, because a half-typed or cleared date field
     // passes `paidOn > today` and then throws deep inside the receipt-number maths,
     // showing the desk "Not a YYYY-MM-DD date:". A mistyped year (0002) got as far
     // as storage and minted a receipt number nothing could read back.
-    if (!isValidDateISO(paidOn)) return setError('Pick the date you got this money.');
+    if (!isValidDateISO(paidOn)) return setError('Pick the date you got this money.', 'day');
     if (paidOn < EARLIEST_SENSIBLE_DAY) {
-      return setError('That date looks wrong. Check the year.');
+      return setError('That date looks wrong. Check the year.', 'day');
     }
     // UAT F-02: never ahead; the front desk at most 31 days back (the server refuses the same, 0021).
     const dateProblem = receiptDateProblem(paidOn, today, role);
-    if (dateProblem) return setError(dateProblem);
+    if (dateProblem) return setError(dateProblem, 'day');
 
     setSaving(true);
     setError(null);
@@ -185,6 +206,8 @@ export function CollectPaymentSheet({
       onCollected?.(payment);
       onClose();
     } catch (e) {
+      if (e instanceof Error && e.message === STUCK_WORDS) setKept(true);
+      if (saveMayLand(e)) setMayLand(true);
       setError(e instanceof Error ? e.message : 'Could not save this payment. Please try again.');
     } finally {
       setSaving(false);
@@ -194,10 +217,15 @@ export function CollectPaymentSheet({
   if (owing.length === 0) {
     return (
       <Sheet title="Collect payment" onClose={onClose}>
-        <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-          <strong style={{ color: color.ink }}>{view.member.fullName}</strong>{' '}
-          has no dues. Every membership is fully paid.
-        </p>
+        {/* R-1202: the last due was not surely saved (the internet dropped): that is said, never "no dues". */}
+        {error ? (
+          <ErrorBanner>{error}</ErrorBanner>
+        ) : (
+          <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+            {/* R-1207, line 11: never "fully paid": a cancelled plan can have money that nobody collects now. */}
+            {t('{name} owes nothing now.', { name: view.member.fullName })}
+          </p>
+        )}
       </Sheet>
     );
   }
@@ -205,10 +233,11 @@ export function CollectPaymentSheet({
   return (
     <Sheet
       title="Collect payment"
-      onClose={onClose}
+      onClose={closeAsk.leave}
+      ask={closeAsk.ask}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={closeAsk.leave}>
             Cancel
           </Button>
           <Button onClick={submit} disabled={saving}>
@@ -217,7 +246,7 @@ export function CollectPaymentSheet({
         </>
       }
     >
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && errorBox === null && <ErrorBanner>{error}</ErrorBanner>}
 
       <div style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
         From <strong style={{ color: color.ink }}>{view.member.fullName}</strong> ·{' '}
@@ -253,6 +282,7 @@ export function CollectPaymentSheet({
           setError(null);
         }}
         inputMode="decimal"
+        error={errorBox === 'amount' ? error : null}
         placeholder={selected && !held ? formatINR(selected.unpaidP) : ''}
         hint={held ? HELD_AMOUNT_WORDS.hint : 'Leave blank to collect the full amount due.'}
       />
@@ -265,10 +295,11 @@ export function CollectPaymentSheet({
           memberId={view.member.id}
           payRef={selected.membership.id}
           label={selected.membership.planName}
-          note={upiReceiptNote(nextReceiptNo(snapshot.payments, today, snapshot.gym.receiptPrefix))}
+          note={upiPlanNote(view.member.fullName, selected.membership.planName)}
           memberName={view.member.fullName}
           phone={view.member.phone}
           onUpiShown={() => payBy('upi')}
+          onAsked={() => setAskedText(amountText)}
           onPaid={savePaidOnline}
         />
       )}
@@ -290,6 +321,7 @@ export function CollectPaymentSheet({
           setPaidOn(v);
           setError(null);
         }}
+        error={errorBox === 'day' ? error : null}
         hint={role === 'staff' ? `Today, or up to ${DESK_BACKDATE_DAYS} days back.` : undefined}
       />
 

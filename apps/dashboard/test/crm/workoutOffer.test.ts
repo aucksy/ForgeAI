@@ -7,16 +7,23 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  bigGiftQuestion,
+  byLocationLine,
   canGive,
   checkDraft,
   countsLine,
   givenLine,
   giveFromAnswer,
+  handDaysFor,
+  markedByHand,
   isNoSuchFunction,
   memberState,
+  modeWords,
   offerErrorWords,
   offerFromRow,
+  OFFER_LIMITS,
   offersFromAnswer,
+  offerSum,
   offerTitle,
   progressLine,
   rewardsToGive,
@@ -28,6 +35,8 @@ import {
 import { historyLine } from '../../src/crm/logic/membership';
 import { termAsSold } from '../../src/crm/logic/receiptDoc';
 import { capProblem, isWaiting, messageErrorWords, sendAtFromLocal, sentFromRow, whenWords, type SentMessage } from '../../src/crm/shop/messages';
+import type { Membership } from '../../src/crm/types';
+import { makeMembership } from './fixtures';
 
 const TODAY = '2026-10-23';
 
@@ -149,6 +158,29 @@ describe("each member's state", () => {
     expect(rewardsToGive(a)).toBe(1);
   });
 
+  it('F221: how many days are by location only: read from the server, 0 when an older server leaves it out', () => {
+    expect(parsed({ byLocation: 5 }).byLocation).toBe(5);
+    expect(parsed().byLocation).toBe(0);
+    expect(parsed({ byLocation: 'x' }).byLocation).toBe(0);
+  });
+
+  it('F221: the line beside "Give" counts out of all days, also when they are more than the goal', () => {
+    const m = parsed({ counted: 12, byLocation: 5, earnedAt: '2026-11-01T10:00:00Z' });
+    expect(byLocationLine(m.byLocation, m.counted)).toBe('5 of the 12 workouts were checked in by location only.');
+    expect(byLocationLine(1, 12)).toBe('1 of the 12 workouts was checked in by location only.');
+    expect(byLocationLine(0, 12)).toBeNull();
+    // Above the goal the line says all of them, so desk and app add up to the first number; at the goal it stays "10 of 10".
+    expect(progressLine(parsed({ counted: 12, deskDays: 7, appDays: 5 }), { workouts: 10 })).toBe('12 workouts, 10 needed · desk 7 · app 5 · until 21 Nov 2026');
+    expect(progressLine(parsed({ counted: 10, deskDays: 9, appDays: 1 }), { workouts: 10 })).toMatch(/^10 of 10 workouts · desk 9 · app 1/);
+  });
+
+  it('F221: an offer that gives by itself says when the owner has to tap, only where check-in by location is in use', () => {
+    expect(modeWords(true, true)).toBe('MettleUp gives the days when a member qualifies. When a workout was checked in by location only, you give the days with one tap.');
+    expect(modeWords(true, false)).toBe('MettleUp gives the days when a member qualifies.');
+    expect(modeWords(false, true)).toBe('The desk gives the days with one tap.');
+    expect(modeWords(false, false)).toBe('The desk gives the days with one tap.');
+  });
+
   it('the lines the list shows', () => {
     const o = offerFromRow(offerRow)!;
     expect(progressLine(parsed(), o)).toBe('6 of 10 workouts · desk 5 · app 1 · until 21 Nov 2026');
@@ -172,13 +204,45 @@ describe("the owner's form", () => {
 
   it('refuses numbers out of range in plain words', () => {
     const d = startingDraft(TODAY);
-    expect(checkDraft({ ...d, workouts: '3' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/4 to 30/) });
-    expect(checkDraft({ ...d, windowDays: '61' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/7 to 60/) });
-    expect(checkDraft({ ...d, rewardDays: '8' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/1 to 7/) });
-    expect(checkDraft({ ...d, workouts: '20', windowDays: '14' }, TODAY)).toMatchObject({ ok: false });
+    expect(checkDraft({ ...d, workouts: '1' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/2 to 60/) });
+    expect(checkDraft({ ...d, workouts: '61', windowDays: '90' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/2 to 60/) });
+    expect(checkDraft({ ...d, windowDays: '1' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/2 to 90/) });
+    expect(checkDraft({ ...d, windowDays: '180' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/2 to 90/) });
+    expect(checkDraft({ ...d, rewardDays: '31' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/1 to 30/) });
+    expect(checkDraft({ ...d, rewardDays: '0' }, TODAY)).toMatchObject({ ok: false, problem: expect.stringMatching(/1 to 30/) });
+    expect(checkDraft({ ...d, workouts: '20', windowDays: '14' }, TODAY)).toMatchObject({ ok: false, problem: 'One workout a day counts. Give at least as many days as workouts.' });
     expect(checkDraft({ ...d, joinUntil: '2026-10-22' }, TODAY)).toMatchObject({ ok: false });
     expect(checkDraft({ ...d, joinUntil: '2027-02-01' }, TODAY)).toMatchObject({ ok: false });
     expect(checkDraft({ ...d, workouts: 'ten' }, TODAY)).toMatchObject({ ok: false });
+  });
+
+  it('F662: takes the numbers of the gym, from the smallest to the biggest', () => {
+    const d = startingDraft(TODAY);
+    const start = (workouts: string, windowDays: string, rewardDays: string) => checkDraft({ ...d, workouts, windowDays, rewardDays }, TODAY);
+    expect(start('20', '60', '10')).toMatchObject({ ok: true, offer: { workouts: 20, windowDays: 60, rewardDays: 10, title: 'Train 20 times in 60 days, get 10 extra days' } });
+    expect(start('60', '90', '30')).toMatchObject({ ok: true, offer: { title: 'Train 60 times in 90 days, get 30 extra days' } });
+    expect(start('2', '2', '1')).toMatchObject({ ok: true, offer: { workouts: 2, windowDays: 2, rewardDays: 1 } });
+  });
+
+  it('F662: never above what the member app can read, or the member sees no offer', () => {
+    // The other half calls the app's own reader with these three numbers: apps/mobile/test/shop/offer.test.ts, "the biggest
+    // offer of the gym panel". A bigger number here needs an app that reads it first, and that test changed with it.
+    expect([OFFER_LIMITS.workouts.max, OFFER_LIMITS.windowDays.max, OFFER_LIMITS.rewardDays.max]).toEqual([60, 90, 30]);
+  });
+
+  it('F662: the line under the boxes says the numbers, and says nothing while one is wrong', () => {
+    expect(offerSum({ workouts: '20', windowDays: '60', rewardDays: '10' })).toBe('20 workouts within 60 days = 10 extra days');
+    expect(offerSum({ workouts: '4', windowDays: '7', rewardDays: '1' })).toBe('4 workouts within 7 days = 1 extra day');
+    expect(offerSum({ workouts: '20', windowDays: '60', rewardDays: '100' })).toBeNull();
+    expect(offerSum({ workouts: '20', windowDays: '6', rewardDays: '10' })).toBeNull();
+    expect(offerSum({ workouts: '', windowDays: '60', rewardDays: '10' })).toBeNull();
+  });
+
+  it('F662: asks once when a member would get more days than workouts, the look of a lost or an extra zero', () => {
+    expect(bigGiftQuestion({ workouts: 2, rewardDays: 10 })).toBe('Give 10 extra days to each member who does 2 workouts?');
+    expect(bigGiftQuestion({ workouts: 10, rewardDays: 30 })).toBe('Give 30 extra days to each member who does 10 workouts?');
+    expect(bigGiftQuestion({ workouts: 20, rewardDays: 10 })).toBeNull();
+    expect(bigGiftQuestion({ workouts: 10, rewardDays: 10 })).toBeNull();
   });
 
   it('the name reads naturally for one', () => {
@@ -285,5 +349,51 @@ describe('messages to a group, at a chosen time (0025)', () => {
   it('server words for a group with nobody in the app and a bad time', () => {
     expect(messageErrorWords({ message: 'NO_ONE' })).toMatch(/Nobody in this group has the MettleUp app/);
     expect(messageErrorWords({ message: 'BAD_TIME' })).toMatch(/30 days/);
+  });
+});
+
+describe('R-1369: the desk gave the days by hand', () => {
+  const at = (iso: string) => Date.parse(`${iso}+05:30`);
+  const gift = (over: Partial<Membership> = {}, reason = 'Gift - extra days', days = 3): Membership =>
+    makeMembership({
+      memberId: 'm-asha', startsOn: '2026-10-20', endsOn: '2026-11-22', notes: `+${days} days (${reason}): 2026-11-19 -> 2026-11-22`,
+      extraDaysAt: at('2026-11-10T09:00:00'), extraDays: days, ...over,
+    });
+
+  it('days given after the member joined the offer are asked about', () => {
+    expect(handDaysFor(parsed(), [gift()])).toEqual({ days: 3, at: at('2026-11-10T09:00:00'), reason: 'Gift - extra days' });
+    expect(handDaysFor(parsed(), [gift({}, 'October workouts')])?.reason).toBe('October workouts');
+  });
+
+  it('nothing is asked: earlier days, a freeze, a friend, a challenge, a pause from the app, another member, a cancelled plan', () => {
+    expect(handDaysFor(parsed(), [])).toBeNull();
+    expect(handDaysFor(parsed(), [gift({ extraDaysAt: at('2026-10-22T23:00:00') })])).toBeNull();
+    for (const reason of ['Freeze', 'Freeze - medical', 'Freeze - travel', 'Reward - Bring a friend', 'Reward - Gym challenge: October', 'Pause, app #1a2b3c4d']) {
+      expect(handDaysFor(parsed(), [gift({}, reason)]), reason).toBeNull();
+    }
+    expect(handDaysFor(parsed(), [gift({ memberId: 'm-other' })])).toBeNull();
+    expect(handDaysFor(parsed(), [gift({ cancelled: true })])).toBeNull();
+    expect(handDaysFor(parsed(), [gift({ extraDaysAt: null })])).toBeNull();
+  });
+
+  it('days of the server that came later do not hide days by hand, and are never called "by hand"', () => {
+    const prize = '+3 days (Reward - Gym challenge): 2026-11-22 -> 2026-11-25';
+    const hand = gift();
+    expect(handDaysFor(parsed(), [{ ...hand, notes: `${hand.notes}\n${prize}` }])?.reason).toBe('Gift - extra days');
+    const freeze = gift({}, 'Freeze - medical');
+    expect(handDaysFor(parsed(), [{ ...freeze, notes: `${freeze.notes}\n${prize}` }])).toBeNull();
+  });
+
+  it('a mark that the owner took back is asked about again', () => {
+    expect(handDaysFor(parsed({ undoneAt: '2026-11-12T04:30:00Z' }), [gift()])?.days).toBe(3);
+  });
+
+  it('a mark says so, and a reward of the server or a give by itself is no mark', () => {
+    const marked = parsed({ earnedAt: '2026-11-08T04:30:00Z', givenAt: '2026-11-11T04:30:00Z', givenAuto: false, givenByName: 'Ramesh', givenDays: 3, newEnd: '2026-11-22' });
+    expect(markedByHand(marked)).toBe(true);
+    expect(givenLine(marked)).toBe('3 days given by hand · marked by Ramesh');
+    expect(markedByHand(parsed({ givenAt: '2026-11-11T04:30:00Z', givenAuto: false, givenDays: 3, oldEnd: '2026-11-19', newEnd: '2026-11-22' }))).toBe(false);
+    expect(markedByHand(parsed({ givenAt: '2026-11-11T04:30:00Z', givenAuto: true, givenDays: 3 }))).toBe(false);
+    expect(markedByHand(parsed())).toBe(false);
   });
 });

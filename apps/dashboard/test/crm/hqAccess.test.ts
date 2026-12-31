@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
+  accessEntries,
   actionLine,
+  clock,
+  dayTime,
   grantLine,
   hqAccessFromRow,
+  listIsFull,
   lookedWords,
   notLiveYet,
   openGrant,
@@ -11,6 +15,10 @@ import {
 } from '../../src/crm/auth/hqAccess';
 import { authErrorCode, authErrorWords, SUSPENDED_WORDS } from '../../src/crm/auth/signin';
 import { errorWords } from '../../src/crm/shop/logic';
+
+// The lines leave out the year only when it is this year.
+beforeAll(() => { vi.useFakeTimers({ now: new Date('2026-12-24T10:00:00Z'), toFake: ['Date'] }); });
+afterAll(() => { vi.useRealTimers(); });
 
 // 23 Oct 2026, 14:05 India time = 08:35 UTC.
 const at = (hhmm: string) => {
@@ -62,6 +70,22 @@ describe('MettleUp access list (#51)', () => {
 
   it('other MettleUp actions in plain words', () => {
     expect(actionLine({ at: at('10:00'), action: 'suspend_gym', reason: 'Unpaid for 3 months' })).toBe('23 Oct, 10:00: MettleUp paused your gym. Reason: Unpaid for 3 months');
+    // R-1265: a sign-in code that support made: what it is, how long it works, and what to do.
+    expect(actionLine({ at: at('10:00'), action: 'support_signin_code', reason: null })).toBe('23 Oct, 10:00: MettleUp support made a new sign-in code for the owner. The code works once and ends after 30 minutes. If nobody at your gym asked for it, tell us in Help and feedback.');
+    // R-1368: every change that the server (0221) names has its own words, never "made a change".
+    for (const action of [
+      'delete_request_added', 'delete_request_added_member', 'delete_request_called', 'delete_request_reminded', 'delete_request_cancel', 'delete_request_member_done',
+      'confirm_payment', 'reject_payment', 'billing_refunded', 'billing_applied_by_hand', 'ai_credits_added', 'assist_limit_set',
+      'hide_gym_page', 'show_gym_page', 'gym_page_on', 'gym_page_off',
+    ]) {
+      expect(actionLine({ at: at('10:00'), action, reason: null }), action).toMatch(/^23 Oct, 10:00: MettleUp .+\.$/);
+      expect(actionLine({ at: at('10:00'), action, reason: null }), action).not.toContain('made a change to your gym');
+    }
+    // R-1368: a request about one member never reads as if the gym itself goes away.
+    const one = actionLine({ at: at('10:00'), action: 'delete_request_added_member', reason: null });
+    expect(one).toContain('delete the details of one member');
+    expect(one).not.toContain('delete your gym');
+    expect(actionLine({ at: at('10:00'), action: 'reject_payment', reason: 'No payment with this number arrived' })).toBe('23 Oct, 10:00: MettleUp did not confirm your payment to MettleUp. Reason: No payment with this number arrived');
     expect(actionLine({ at: at('10:00'), action: 'something_new', reason: null })).toBe('23 Oct, 10:00: MettleUp made a change to your gym.');
   });
 
@@ -73,11 +97,45 @@ describe('MettleUp access list (#51)', () => {
   });
 });
 
+describe('one list, newest first (R-1250)', () => {
+  const none = hqAccessFromRow(null);
+
+  it('support access and other actions stand in one list by time', () => {
+    const a = {
+      ...none,
+      grants: [grant({ startsAt: at('10:00'), endsAt: at('11:00') }), grant({ grantId: 'g2', startsAt: at('07:00'), endsAt: at('08:00') })],
+      actions: [{ at: at('11:30'), action: 'set_plan', reason: null }, { at: at('09:00'), action: 'create_gym', reason: null }],
+    };
+    expect(accessEntries(a).map((e) => e.at)).toEqual([at('11:30'), at('10:00'), at('09:00'), at('07:00')]);
+    expect(new Set(accessEntries(a).map((e) => e.key)).size).toBe(4);
+  });
+
+  it('direct reads that a server sends make no line: the card says that they are not in this list', () => {
+    const a = hqAccessFromRow({ status: 'active', grants: [], actions: [], direct: [{ at: at('14:05'), kind: 'read', tables: ['crm_records'], allGyms: true }], directSince: at('09:00') });
+    expect(a).toEqual({ ...none, status: 'active' });
+    expect(accessEntries(a)).toEqual([]);
+  });
+
+  it('older entries can exist only when the server sent as many as it can', () => {
+    const grants = (n: number) => Array.from({ length: n }, () => grant());
+    const actions = (n: number) => Array.from({ length: n }, () => ({ at: at('09:00'), action: 'set_plan', reason: null }));
+    expect([listIsFull(none), listIsFull({ ...none, grants: grants(99), actions: actions(49) })]).toEqual([false, false]);
+    expect([listIsFull({ ...none, grants: grants(100) }), listIsFull({ ...none, actions: actions(50) })]).toEqual([true, true]);
+  });
+
+  it('midnight reads 00:05, and another year is named', () => {
+    expect(clock('2026-10-22T18:35:00Z')).toBe('00:05');
+    expect(dayTime('2026-10-22T18:35:00Z')).toBe('23 Oct, 00:05');
+    expect(dayTime('2025-10-22T08:35:00Z')).toBe('22 Oct 2025, 14:05');
+    expect(dayTime('no date')).toBe('');
+  });
+});
+
 describe('a paused gym (SUSPENDED, migration 0027)', () => {
   it('says so in plain words on every screen that saves', () => {
     expect(authErrorCode({ message: 'SUSPENDED' })).toBe('SUSPENDED');
     expect(authErrorWords(new Error('SUSPENDED'))).toBe(SUSPENDED_WORDS);
     expect(errorWords({ message: 'SUSPENDED' })).toBe(SUSPENDED_WORDS);
-    expect(SUSPENDED_WORDS).toMatch(/download your data/);
+    expect(SUSPENDED_WORDS).toMatch(/the owner can download the data from Settings/);
   });
 });

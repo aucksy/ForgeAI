@@ -2,10 +2,10 @@
 // phone (390 x 844) and on a computer (1280 x 900). Every step taps the real screen; pictures of each
 // screen go to e2e/.results/uat (CI uploads them as "dashboard-uat-pictures" so a person can read them).
 //
-//  1. Today on a phone: the gym code card is gone once members use the app; "Talk to these members"
-//     and "Money to collect" come right under the tiles; on a Monday, last week's summary for WhatsApp.
+//  1. Today on a phone (R-1415): "Needs you" with "Stopped coming" first, the rest in closed rows; the gym code card is
+//     closed once members use the app; on a Monday, last week's summary for WhatsApp.
 //  2. Settings: Gym UPI ID (checked), and fee / renewal / receipt messages carry it with a pay link.
-//  3. Today: "Came in today with an ended plan or fees due", with the ready WhatsApp message.
+//  3. Today: the members who came in with an ended plan or fees due, with the ready WhatsApp message.
 //  4. Enquiries: where they heard about us, why they did not join, joined out of asked per source.
 //  5. Settings -> Sign-in & data: "Download a backup" (R-447; was "Keep a copy of your data") on its own, with the last download day.
 //  6. The sign-in screen: MettleUp's support email.
@@ -25,6 +25,7 @@ import {
   sell,
   setClock,
   sheet,
+  see,
   startDemo,
 } from './support.mjs';
 
@@ -68,20 +69,25 @@ for (const size of ['phone', 'computer']) {
       await shot(page, `${size}-0-welcome`);
 
       await startDemo(page);
-      const talk = await topOf(page, 'Talk to these members');
-      const money = await topOf(page, 'Money to collect');
-      const habit = await topOf(page, 'Losing the habit');
+      // F658 (R-1415): who needs somebody now stands first, with "Stopped coming" in the same card; the rest is in closed rows.
+      const needs = await topOf(page, 'Needs you');
+      const later = await topOf(page, 'When you have time');
+      const gym = await topOf(page, 'Your gym');
+      await see(page.getByTestId('stopped-coming'));
       if (size === 'phone') {
-        expect(talk).toBeLessThan(money);
-        expect(money).toBeLessThan(habit);
+        expect(needs).toBeLessThan(later);
+        expect(later).toBeLessThan(gym);
         // The demo's members use the app: the gym code card has done its job on Today.
         await expect(page.getByText('Members join in the MettleUp app with this gym code:')).toHaveCount(0);
       } else {
         // Side by side on a computer, people first.
-        expect(talk).toBeLessThanOrEqual(money);
+        expect(needs).toBeLessThanOrEqual(later);
       }
-      await expect(page.getByRole('heading', { name: 'Last week at your gym' })).toBeVisible();
       await shot(page, `${size}-1-today`);
+      // On a Monday the closed row says that last week is ready.
+      await expect(page.getByTestId('today-fold-trends-closed')).toHaveText('Last week is ready to share');
+      await page.getByTestId('today-fold-trends-button').tap();
+      await expect(page.getByRole('heading', { name: 'Last week at your gym' })).toBeVisible();
 
       await catchOpen(page);
       await page.getByRole('button', { name: 'Share on WhatsApp' }).tap();
@@ -90,7 +96,7 @@ for (const size of ['phone', 'computer']) {
       expect(opened[0]).toMatch(/^https:\/\/wa\.me\/\?text=/);
       const text = decodeURIComponent(opened[0].split('?text=')[1]);
       expect(text).toContain('last week (26 Oct to 1 Nov)');
-      expect(text).toContain('Money collected: ₹');
+      expect(text).toContain('Fees collected: ₹');
       expect(text).toContain('Plans ending in the next 7 days:');
       await expectFitsPhone(page, 'on Today');
 
@@ -105,7 +111,7 @@ for (const size of ['phone', 'computer']) {
       expect(copyTop).toBeLessThan(await topOf(page, 'Your gym’s records'));
       await expect(page.getByRole('heading', { name: 'Keep a copy of your data' })).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'Your data', exact: true })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Download all your gym’s data' }).tap();
+      await page.getByRole('button', { name: 'Download main records' }).tap();
       await expect(page.getByText('Last downloaded on 2 Nov 2026 from this browser.')).toBeVisible();
       await shot(page, `${size}-2-settings-data`);
     });
@@ -154,7 +160,8 @@ test('U2 phone: UPI ID in Settings; fee, renewal and receipt messages carry the 
     await expect(page.getByText(new RegExp(`${who} \\w+ checked in\\.`)).first()).toBeVisible();
   }
   await open(page, 'Today');
-  const card = page.getByRole('heading', { name: 'Came in today with an ended plan or fees due' }).locator('xpath=../..');
+  await page.getByTestId('needs-you-came-in').tap();
+  const card = page.getByTestId('came-in-rows');
   await expect(card).toContainText('Asha Verma');
   await expect(card).toContainText('Plan ended 16 Nov 2026');
   await expect(card).toContainText('Bharat Singh');

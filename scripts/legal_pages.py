@@ -29,6 +29,8 @@ and terms; the admin app's "I agree" box to the terms and the data agreement. No
 (the site's security policy runs none). public/delete-account.html is hand-written (Google Play's
 account-deletion page) and is not built here.
 """
+import hashlib
+import json
 import os
 import re
 import sys
@@ -81,20 +83,65 @@ def pages():
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
-def tick_pair(privacy: str, join_terms: str):
-    """PURE. TF-194 (1b, 21 Dec 2026): the app's tick version (TERMS_AGREED_VERSION, joinTerms.ts) must be the
+NO_TICK = os.path.join(SRC, "no-tick-needed.json")
+NO_TICK_CASES = os.path.join(ROOT, "apps", "mobile", "test", "fixtures", "no-tick-cases.json")
+NO_TICK_FIELDS = ("notice", "tick", "why", "en", "hi")
+
+
+def fingerprint(text):
+    """PURE. The sha256 of a notice's words, the same on every computer (line ends and the empty end do not count)."""
+    return hashlib.sha256(text.replace("\r\n", "\n").rstrip().encode("utf-8")).hexdigest()
+
+
+def tick_problem(notice, tick, en, hi, no_tick):
+    """PURE. F378 (23 Dec 2026). None = the app's tick version belongs to the notice of this date: the dates are the
+    same, or the notice stands in docs/legal/no-tick-needed.json with this tick version and these exact words (data
+    that stays on the member's own device). Else a problem line. no_tick = the text of that file, None = no file: a
+    file that does not read, or an entry with a missing field, is always a problem. The same rule as tickProblem in
+    apps/mobile/test/shop/termsReask.test.ts: both run NO_TICK_CASES."""
+    try:
+        rows = json.loads(no_tick or "")["notices"]
+    except (ValueError, KeyError, TypeError):
+        rows = None
+    if not isinstance(rows, list):
+        return "docs/legal/no-tick-needed.json cannot be read"
+    if any(not isinstance(r, dict) or any(not isinstance(r.get(k), str) or not r[k].strip() for k in NO_TICK_FIELDS)
+           for r in rows):
+        return "an entry of docs/legal/no-tick-needed.json has a missing field"
+    if notice == tick:
+        return None
+    e = next((r for r in rows if r["notice"] == notice), None)
+    if e is None:
+        return (f"the notice of {notice} needs a new tick, or an entry in docs/legal/no-tick-needed.json "
+                f"(TERMS_AGREED_VERSION is {tick}: move both together, and the tests that pin them)")
+    if e["tick"] != tick:
+        return f"the entry of {notice} keeps the tick of {e['tick']}, but the app says {tick}"
+    if e["en"] != en or e["hi"] != hi:
+        return f"the notice of {notice} has other words than its entry: read them again"
+    return None
+
+
+def tick_pair(privacy, hindi, join_terms, no_tick):
+    """PURE. TF-194 (1b, 21 Dec 2026): the app's tick version (TERMS_AGREED_VERSION, joinTerms.ts) must belong to the
     privacy notice's "Last updated" date (termsReask.test.ts pins the pair). A partial land that moves one without the
-    other turned CI red twice in 2 days; this finds it in seconds. Returns None when they match, else a problem line."""
-    import re
+    other turned CI red twice in 2 days; this finds it in seconds. Returns None when they match ([tick_problem]), else a
+    problem line."""
     m = re.search(r"Last updated: (\d{1,2}) ([A-Z][a-z]{2}) (\d{4})\.", privacy)
     v = re.search(r"TERMS_AGREED_VERSION = '(\d{4}-\d{2}-\d{2})'", join_terms)
     if not m or not v or m.group(2) not in MONTHS:
         return "cannot read the notice's 'Last updated' line or TERMS_AGREED_VERSION"
     iso = f"{m.group(3)}-{MONTHS.index(m.group(2)) + 1:02d}-{int(m.group(1)):02d}"
-    if iso != v.group(1):
-        return (f"the privacy notice says 'Last updated' {iso} but the app's TERMS_AGREED_VERSION is {v.group(1)}: "
-                "move both together (and the tests that pin them)")
-    return None
+    return tick_problem(iso, v.group(1), fingerprint(privacy), fingerprint(hindi), no_tick)
+
+
+def wrong_cases(cases):
+    """PURE. The names of the cases that [tick_problem] answers wrong; a check that cannot see a fault is no check."""
+    bad = [] if len(cases) > 10 else ["fewer than 11 cases"]
+    for c in cases:
+        said = tick_problem(c["notice"], c["tick"], c["en"], c["hi"], c["list"])
+        if (said is not None) if c["says"] is None else (c["says"] not in (said or "")):
+            bad.append(f"{c['name']}: {said}")
+    return bad
 
 
 def main(argv):
@@ -103,8 +150,16 @@ def main(argv):
     if check:
         jt = os.path.join(ROOT, "apps", "mobile", "src", "shop", "joinTerms.ts")
         if os.path.exists(jt):
+            with open(NO_TICK_CASES, encoding="utf-8") as f:
+                wrong = wrong_cases(json.load(f)["cases"])
+            print("same  the date check answers its cases" if not wrong else "DIFFERS the date check: " + "; ".join(wrong))
+            bad += 1 if wrong else 0
+            no_tick = None
+            if os.path.exists(NO_TICK):
+                with open(NO_TICK, encoding="utf-8") as f:
+                    no_tick = f.read()
             with open(jt, encoding="utf-8") as f:
-                problem = tick_pair(read("privacy.body.html"), f.read())
+                problem = tick_pair(read("privacy.body.html"), read("privacy-hi.body.html"), f.read(), no_tick)
             print("same  privacy date = app tick version" if not problem else "DIFFERS " + problem)
             bad += 1 if problem else 0
     for name, text in pages().items():

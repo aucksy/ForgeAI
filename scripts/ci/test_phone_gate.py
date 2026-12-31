@@ -10,6 +10,7 @@ No network: the GitHub API is replaced by a small table of made-up runs and comm
 import datetime
 import json
 import os
+import pathlib
 import re
 import sys
 import unittest
@@ -76,6 +77,27 @@ class Gate(unittest.TestCase):
         self.assertEqual(pg.partial_kind(self.P_DEFAULT), "default")
         self.assertIsNone(pg.partial_kind("Device QA (partial w, api 35, profile owner)"))
         self.assertIsNone(pg.partial_kind(OWNER))
+
+    # 30 Dec 2026: u1405real refuses the live server, and a run on the small server never counted, so nothing could prove it.
+    def test_the_small_server_proves_only_a_part_that_can_run_nowhere_else(self):
+        name = "Device QA (partial {}, own server on Android {}, profile {})"
+        self.assertEqual(pg.partial_kind(name.format("u1405real noaffected", "34", "owner")), "owner")
+        self.assertEqual(pg.partial_kind(name.format("u1405real", "34", "default")), "default")
+        self.assertEqual(pg.partial_parts(name.format("u1405real noaffected", "34", "owner")), {"u1405real", "noaffected"})
+        for title in (name.format("u704", "34", "owner"), name.format("u1405real,u704", "34", "owner"),
+                      name.format("u1405real", "35", "owner"), name.format("noaffected", "34", "owner"),
+                      name.format("whole run", "34", "owner")):
+            self.assertIsNone(pg.partial_kind(title), title)
+            self.assertIsNone(pg.run_kind(title), title)
+
+    def test_a_part_of_the_small_server_really_refuses_the_live_one(self):
+        root = pathlib.Path(pg.__file__).resolve().parents[2] / "apps/mobile/qa"
+        runner = (root / "run-device-qa.sh").read_text(encoding="utf-8")
+        for p in pg.OWN_SERVER_ONLY:
+            part = runner.split(f"part_{p}() {{", 1)[1].split("\n}\n", 1)[0]
+            self.assertIn("{ life_server ready && ", part, p)  # its first step: life_server.py says no to the live server
+        self.assertIn("REFUSED: this app does not point to the phone test's own small server",
+                      (root / "life_server.py").read_text(encoding="utf-8"))
 
     # 12 Nov 2026: the partial runs must have run every flow the changed files reach.
     def test_partial_parts(self):
@@ -830,6 +852,43 @@ class G5Review(unittest.TestCase):
         pg.only_paperwork = lambda base, head, build_check=False: build_check and base in ("V",)
         self.assertEqual(pg.paperwork_heads("R"), ["R", "V"])
 
+    def heads_over(self, *files):
+        """The release R on top of the tested commit T, with these files changed between them."""
+        def api(path):
+            if "/compare/" in path:
+                base = path.rsplit("/", 1)[-1].split("...")[0]
+                return {"status": "ahead", "ahead_by": 1, "files": [
+                    {"filename": f, "status": "modified"} for f in (files if base == "T" else ("apps/mobile/src/a.ts",))]}
+            return {"parents": [{"sha": {"R": "T", "T": "old"}[path.rsplit("/", 1)[-1]]}]}
+        pg.api = api
+        return pg.paperwork_heads("R")
+
+    def test_a_change_of_this_check_keeps_the_round_before_it(self):
+        """26 Dec 2026: the check changed on top of 9d3bb1607, and its full round of that morning would count nowhere."""
+        self.assertEqual(self.heads_over(*pg.CHECK_ITSELF, "docs/LANDING.md"), ["R", "T"])
+        self.assertFalse(any(pg.is_build_paperwork_path(f) for f in pg.CHECK_ITSELF), "ci.yml must still test them")
+
+    def test_any_other_script_or_app_file_beside_it_drops_the_round(self):
+        for f in ("scripts/ci/release_scope.py", "scripts/ci/qa_shards.py", "scripts/ci/release_areas.json",
+                  "scripts/ci/must_pass.json", "apps/mobile/src/phone_gate.py", "scripts/phone_gate.py",
+                  "apps/mobile/qa/run-device-qa.sh", "apps/mobile/src/a.ts", "apps/mobile/android/app/build.gradle",
+                  ".github/workflows/qa-device.yml", "apps/mobile/test/a.test.ts"):
+            pg._HEADS.clear()
+            self.assertEqual(self.heads_over("scripts/ci/phone_gate.py", f), ["R"], f)
+
+    def test_the_build_check_of_the_tested_app_never_covers_a_changed_check(self):
+        """ci.yml must be green on the changed check itself: only the tested commit T has a green one here."""
+        saved = pg.ci_runs
+        self.addCleanup(lambda: setattr(pg, "ci_runs", saved))
+        green = {"id": 1, "html_url": "u", "status": "completed", "conclusion": "success"}
+        pg.ci_runs = lambda sha: [green] if sha == "T" else []
+        for files, covers in ((sorted(pg.CHECK_ITSELF)[:1], None), (["docs/LANDING.md"], ("T", green))):
+            pg._CI_ANCESTOR.clear()
+            pg._HEADS.clear()
+            self.assertEqual(self.heads_over(*files), ["R", "T"], files)
+            self.assertEqual(pg.ci_ancestor("R"), covers, files)
+        pg._CI_ANCESTOR.clear()
+
 
 class PlansArePaperwork(unittest.TestCase):
     """R-1076 (openspec/changes/plans-are-paperwork): a plan saved after a run never asks the release for a new run."""
@@ -1300,6 +1359,80 @@ class Verdict(Fakes):
                        "problem": None}]
         self.assertEqual(self.judge()["runs"], ["u9new"])
 
+    # 30 Dec 2026, R-1293: u1405real runs only on the phone test's own small server, so only a run there can prove it.
+    def own_server_item(self, *parts):
+        import flows_to_check as ftc
+        order = ftc.expected_order
+        self.all_green()
+        ftc.expected_order = lambda: order() + ["u1405real", "u1405"]
+        self.items = [{"id": "R-1405", "title": "t", "parts": set(parts or ("u1405real",)), "journeys": False, "ios": set(),
+                       "bugs": [], "problem": None}]
+
+    def own_server_run(self, rid, only, log, lane="default", **more):
+        self.partial(rid, only, log, **more)
+        self.here[-1]["display_title"] = f"Device QA (partial {only}, own server on Android 34, profile {lane})"
+
+    def asked(self, lane="default"):
+        pg._PARTIALS.clear()
+        if lane == "owner":
+            self.round["display_title"] = OWNER
+        rows, _, strict, _ = pg.bugs_and_items("S", "2026-12-23", "parts")
+        return pg.judge("S", lane, strict, rows)
+
+    def test_u1405real_with_no_green_run_at_all_is_still_a_no(self):
+        self.own_server_item()
+        v = self.asked()
+        self.assertEqual(v["runs"], ["u1405real"], v)
+        self.assertIn("u1405real is not proven", v["need"][0])
+
+    def test_u1405real_green_on_the_small_server_counts_for_its_own_phone_size_only(self):
+        self.own_server_item()
+        self.own_server_run(5, "u1405real noaffected", log_of("u1405real"))
+        v = self.asked()
+        self.assertEqual((v["need"], v["runs"], v["fix"]), ([], [], []), v)
+        self.assertEqual(self.asked("owner")["runs"], ["u1405real"], "the other size still asks")
+        self.own_server_run(6, "u1405real noaffected", log_of("u1405real"), "owner")
+        self.assertEqual(self.asked("owner")["runs"], [])
+
+    def test_u1405real_red_cancelled_or_green_on_a_second_try_does_not_count(self):
+        for log, more, want in ((log_of(reds="u1405real"), {"c": "failure"}, (["u1405real"], 1)),
+                                (log_of("u1405real"), {"c": "cancelled"}, (["u1405real"], 0)),
+                                (log_of("u1405real"), {"run_attempt": 2}, ([], 1))):  # like every part: a cause row first
+            with self.subTest(more):
+                self.here.clear()
+                self.own_server_item()
+                self.own_server_run(5, "u1405real noaffected", log, **more)
+                v = self.asked()
+                self.assertEqual((v["runs"], len(v["fix"])), want, v)
+
+    def test_u1405real_on_a_commit_with_another_app_does_not_count(self):
+        self.own_server_item()
+        self.own_server_run(5, "u1405real noaffected", log_of("u1405real"), sha="OLD")
+        pg.runs_on = lambda heads, kind: [r for r in self.here if r["head_sha"] in heads]  # like GitHub: only these commits
+        self.assertEqual(self.asked()["runs"], ["u1405real"])
+        pg.paperwork_heads = lambda sha: [sha, "OLD"]  # only paperwork between them: the same app
+        self.assertEqual(self.asked()["runs"], [])
+
+    def test_no_other_part_is_proven_by_the_small_server(self):
+        self.own_server_item("u1405real", "u1405")
+        self.own_server_run(5, "u1405 noaffected", log_of("u1405"))
+        self.assertEqual(sorted(",".join(self.asked()["runs"]).split(",")), ["u1405", "u1405real"])
+        self.own_server_run(6, "u1405real,u1405", log_of("u1405real u1405"))  # a mixed run proves nothing at all
+        self.assertEqual(sorted(",".join(self.asked()["runs"]).split(",")), ["u1405", "u1405real"])
+        self.own_server_run(7, "u1405real noaffected", log_of("u1405 u1405real"))  # a part that the runner ran first
+        self.assertEqual(self.asked()["runs"], ["u1405"])
+
+    def test_a_touched_part_that_ran_on_the_small_server_is_still_asked(self):
+        for log, c in ((log_of("u1405real u704"), "success"), (log_of("u1405real", reds="u704"), "failure"),
+                       (log_of("u1405real", flaky="u704"), "success")):  # any end there would be "it has finished"
+            with self.subTest(log[:90]):
+                self.here.clear()
+                self.own_server_item()
+                self.scope["parts"] = ["u704"]
+                self.own_server_run(5, "u1405real", log, c=c)
+                v = self.asked()
+                self.assertEqual((v["runs"], v["fix"]), (["u704"], []), v)
+
     def test_shared_code_no_round_and_an_unreadable_round(self):
         self.all_green()
         self.scope["whole"] = ["apps/mobile/src/db/x.ts is shared or native code"]
@@ -1314,6 +1447,86 @@ class Verdict(Fakes):
     def with_round(self, r):
         pg.lane_runs = lambda lane: [r] if r else []
         return self.judge()
+
+    # R-1293 task 1.11 (26 Dec 2026): the round of a landing is a base too. That night a robot paper moved main while
+    # bafd26af6 was in its round, so the commit that landed was a join on top of the tested one.
+    def landed(self, branch="land/watch-small-faults-3"):
+        self.asked = []
+        round_ = {**self.round, "head_branch": branch, "path": ".github/workflows/qa-device.yml",
+                  "display_title": DEFAULT + " [land f0d7071bfd4b]"}
+        self.swap_runs(lambda path: [] if "branch=main" in path else [round_])
+        return self.judge()
+
+    def swap_runs(self, answer):
+        for name, fake in (("lane_runs", LANE_RUNS), ("run_list", lambda path: self.asked.append(path) or answer(path))):
+            self.addCleanup(setattr, pg, name, getattr(pg, name))
+            setattr(pg, name, fake)
+
+    def test_the_whole_round_of_a_landing_is_the_base(self):
+        self.all_green()
+        v = self.landed()
+        self.assertEqual((v["fix"], v["need"], v["runs"]), ([], [], []), v)
+        self.assertEqual(sum("branch=main" not in a for a in self.asked), 1, "a short first page is the last one")
+        self.scope["parts"] = ["u942"]
+        self.assertEqual(self.judge()["runs"], ["u942"], "what changed after the round runs again")
+
+    def test_a_red_landing_round_keeps_its_red(self):
+        v = self.landed()
+        self.assertEqual(v["runs"], ["u1014"], v)
+        self.assertIn("u1014 was red in run 51010032162", v["fix"][0])
+
+    def two_lines(self, holds=()):
+        """Main is red at A (u1014 and clip); the newer landing round at B is green. holds: the commits that hold A."""
+        red, green = dict(self.logs), {s: log_of(ps) for s, ps in self.PIECES.items()}
+        red["9-uat-f"] = log_of("u942 u439", reds="clip")
+        at = lambda t: {"head_commit": {"timestamp": t}, "path": ".github/workflows/qa-device.yml"}
+        a = {**self.round, "id": 40, "head_sha": "A", "head_branch": "main", **at("2026-12-22T01:00:00Z")}
+        b = {**self.round, "id": 41, "head_sha": "B", "head_branch": "land/x", "conclusion": "success",
+             **at("2026-12-22T02:00:00Z")}
+        self.fixes["A"] = ["S", "A", *holds]
+        real = self.read_round
+
+        def reader(run):
+            self.logs = red if run["id"] == 40 else green
+            return real(run)
+
+        self.asked = []
+        self.swap_runs(lambda path: [a] if "branch=main" in path else [b])
+        pg.round_reader = reader
+        return self.judge()
+
+    def test_a_red_on_main_that_a_newer_landing_round_does_not_hold_stays_red(self):
+        v = self.two_lines()
+        self.assertEqual((v["runs"], [x["part"] for x in v["soft"]]), (["u1014"], ["clip"]), v)
+        self.assertIn("u1014 was red in run 40", v["fix"][0])
+        self.partial(5, "u1014", log_of("u1014"))
+        self.rows = [row("WRONG_TEST", 40, "u1014 tapped too early")]
+        v = self.judge()
+        self.assertEqual((v["fix"], v["need"]), ([], []), v)
+
+    def test_a_landing_round_that_holds_the_red_commit_is_the_newer_answer(self):
+        v = self.two_lines(holds=["B"])
+        self.assertEqual((v["fix"], v["need"], v["soft"]), ([], [], []), v)
+
+    def test_a_stopped_landing_round_with_no_red_asks_for_nothing(self):
+        import qa_shards
+        self.addCleanup(setattr, qa_shards, "CANARY", qa_shards.CANARY)
+        qa_shards.CANARY = "u942"  # a part that these small rounds have
+        self.all_green()
+        cut = {**self.round, "id": 90, "head_sha": "Q", "conclusion": "cancelled", "head_branch": "land/x",
+               "created_at": "2026-12-22T20:00:00Z"}
+        pg.lane_runs = lambda lane: [cut, self.round]
+        self.assertEqual(self.judge()["runs"], [])
+        cut["head_branch"] = "main"
+        self.assertEqual(self.judge()["runs"], ["u942"], "on main nobody stops a round, so its canary was red")
+
+    def test_a_round_that_did_not_land_or_of_another_branch_is_no_base(self):
+        self.all_green()
+        self.fixes["R"] = []  # R is no ancestor of the release
+        self.assertIn("no finished whole round", self.landed()["need"][0])
+        del self.fixes["R"]
+        for branch in ("check/watch-small-faults-3", "build/x", "lab/land/x", None):
+            self.assertIn("no finished whole round", self.landed(branch)["need"][0], branch)
 
     # Review 23 Dec 2026, finding 5: a cancelled run shows its reds and proves nothing
     def test_a_cancelled_newer_round_keeps_its_reds_and_proves_no_green(self):
@@ -1362,6 +1575,38 @@ class Verdict(Fakes):
         pg._CUT_RED.clear()
         self.assertIn("names run 73", j()["fix"][0])
         self.assertIn("run 73 is red", j()["need"][0])
+
+    # the phone conditions (no internet, a stalled line)
+    def test_conditions(self):
+        runs, logs = [], {}
+        pg.runs_on = lambda heads, kind: runs if kind == "conditions" else []
+        pg.run_jobs = lambda rid: [{"id": rid, "name": "conditions"}, {"id": 0, "name": "build (new)"}]
+        pg.job_log = lambda jid: logs[jid]
+        def add(rid, *said, **more):
+            runs.append({"id": rid, "created_at": f"2026-12-22T{rid}:00:00Z", "conclusion": "failure", **more})
+            logs[rid] = 'Z   echo "| $p | ${PNAME[$p]} | $r |"\n' + "".join(f"Z | {p} | words, more | {r} |\n" for p, r in said)
+        j = lambda *want: (lambda v: (len(v["fix"]), v["need"]))(pg.judge_conditions("S", set(want), self.rows))
+        need = lambda *c: [f"conditions: {', '.join(c)} not proven; start 'qa-conditions.yml' on S"]
+        self.assertEqual(j("C2e", "C2f"), (0, need("C2e", "C2f")), "it never ran")
+        add(10, ("C2e", "PASS (3 steps)"), ("C2f", "FAILED at 1 (words)"), ("C5", "FAILED at 2"))
+        self.assertEqual(j("C2e"), (0, []), "C5 is no test of a release item")
+        self.assertEqual(j("C2e", "C2f"), (1, need("C2f")))
+        self.rows.append(row("WRONG_TEST", 10, "conditions, part C2f"))
+        self.assertEqual(j("C2e", "C2f"), (0, need("C2f")), "the cause is known, a green one is still owed")
+        add(11, ("C2f", "PASS (1 steps)"), run_attempt=2)
+        self.assertEqual(j("C2f"), (0, need("C2f")), "a run that ran again")
+        add(12, ("C2f", "PASS with expected fails (1)"))
+        self.assertEqual(j("C2f"), (0, need("C2f")), "an expected fail is no proof of a new test")
+        add(13, ("C2f", "PASS (1 steps)"))
+        self.assertEqual(j("C2e", "C2f"), (0, []))
+
+    def test_conditions_are_asked_for_only_when_an_item_has_them(self):
+        self.all_green()
+        self.assertNotIn("conditions", pg.android_verdict("S")[0])
+        self.items = [{"id": "R-1", "title": "t", "parts": set(), "journeys": False, "ios": set(), "conditions": {"C2e"},
+                       "bugs": [], "problem": None}]
+        self.here = []
+        self.assertIn("C2e not proven", pg.android_verdict("S")[0]["conditions"]["need"][0])
 
     # the journeys
     def test_journeys(self):
@@ -1544,6 +1789,17 @@ class Verdict(Fakes):
         self.assertEqual((self.gate()[0], len(naps)), (0, 1))
 
 
+LANE_RUNS = pg.lane_runs  # the real one; Fakes puts a list in its place
+
+
+class IosAsks(unittest.TestCase):
+    """R-1098: a trial whose test build has a switch runs alone in ios.yml, so the release check asks for it alone."""
+
+    def test_a_trial_with_a_switch_is_asked_alone(self):
+        self.assertEqual(pg.ios_asks(["ios-r917", "ios-f444", "ios-r1132", "ios-r1140"]),
+                         ["ios-f444", "ios-r1132", "ios-r1140,ios-r917"])
+
+
 class IosVerdict(Fakes):
     """ios_gate() with fake runs: the whole run on R, the three night trials on R, the release is S."""
 
@@ -1563,6 +1819,7 @@ class IosVerdict(Fakes):
             self.run_ios(i, only)
         self.scope = {"ios_whole": [], "ios": []}
         fakes = {"must_pass": MUST_PASS, "main_runs": lambda kind: [r["run"] for r in self.ios.values() if r["main"]],
+                 "landing_runs": lambda kind: [r["run"] for r in self.ios.values() if r["run"]["head_branch"] != "main"],
                  "runs_on": lambda heads, kind: [r["run"] for r in self.ios.values() if r["run"]["head_sha"] in heads],
                  "run_jobs": lambda rid: self.ios[rid]["jobs"], "job_log": self.ios_job_log, "_IOS": {}}
         for name, fake in fakes.items():
@@ -1748,13 +2005,36 @@ class IosVerdict(Fakes):
             self.run_ios(i, only, sha="S", at="2026-12-23T01:00:00Z")
         self.assertEqual(self.check(), (0, ""))
 
+    def test_the_runs_of_a_landing_count_when_their_commit_is_in_the_release(self):
+        for r in self.ios.values():  # R-1293 task 1.11: the same runs, made on the land/ branch, with the robot's key
+            r["main"], r["run"]["head_branch"] = False, "land/x"
+            if r["run"]["display_title"].startswith("iPhone trial"):
+                r["run"]["display_title"] += " [land f0d7071bfd4b]"
+        self.assertEqual(self.check(), (0, ""))
+        self.red_in_whole("join", "ios-r866")
+        self.assertIn("ios-r866 is red", self.check()[1])
+        self.fixes["R"] = []  # its commit never landed
+        self.assertIn("no finished whole run on main or of a landing covers this commit", self.check()[1])
+
+    def test_a_red_on_main_that_a_newer_landing_run_does_not_hold_stays_red(self):
+        self.red_in_whole("join", "ios-r866")
+        self.ios[80]["run"]["head_commit"] = {"timestamp": "2026-12-22T01:00:00Z"}
+        self.run_ios(85, None, {g: ios_log(ns) for g, ns in self.WHOLE.items()}, self.WHOLE, "B", main=False)
+        self.ios[85]["run"].update(head_branch="land/x", head_commit={"timestamp": "2026-12-22T02:00:00Z"})
+        self.fixes["R"] = ["S", "R"]
+        rc, said = self.check()
+        self.assertIn("part ios-r866", said)
+        self.assertIn("`only` = ios-r866", said)
+        self.fixes["R"].append("B")
+        self.assertEqual(self.check(), (0, ""), "the landing run holds the red commit, so it is the newer answer")
+
     def test_no_whole_run_a_failed_build_and_an_unreadable_run(self):
         # 17 Dec 2026, run 50024339001: a build that did not pass has no log (HTTP 404); the run is passed over.
         self.run_ios(95, None, {g: ios_log() for g in self.WHOLE}, self.WHOLE, at="2026-12-22T20:00:00Z", build="cancelled")
         self.assertEqual(self.check(), (0, ""))
         self.assertTrue(any("passed over run 95: its build job did not pass" in s for s in self.said))
         del self.ios[80]
-        self.assertIn("no finished whole run on main covers this commit", self.check()[1])
+        self.assertIn("no finished whole run on main or of a landing covers this commit", self.check()[1])
         pg.job_log = lambda jid: (_ for _ in ()).throw(OSError("HTTP Error 500"))
         self.assertIn("could not be read (OSError: HTTP Error 500)", self.check()[1])
 

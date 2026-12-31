@@ -11,7 +11,7 @@ import { AI_PAGE_IDS, aiPageIdsFor, pageShown, pageById, toolsForClaude } from '
 import { helpSystem } from './help.js';
 import { ALL_HELP_ARTICLES, HELP_ARTICLES, helpArticlesFor } from './helpArticles.js';
 import { matchPages } from './helpPages.js';
-import { aiChargeOn, gymPagesOpen, joinPayOpen, pageAiOn, switchOn, switchesAnswer } from './switches.js';
+import { aiChargeOn, gymPagesOpen, joinPayOpen, pageAiOn, switchOn, switchesAnswer, withNewApp } from './switches.js';
 import worker, { selfJoinDesc } from './worker.js';
 import { readFileSync } from 'node:fs';
 
@@ -66,6 +66,9 @@ test('R-1113 slice 0: wrangler.jsonc keeps JOIN_PAY "off" (desk only) until the 
   const vars = { JOIN_PAY: (/"JOIN_PAY": "([^"]*)"/.exec(wr) || [])[1] };
   assert.equal(joinPayOpen(vars), false);
   assert.match(selfJoinDesc({ gymName: 'Shakti Gym' }, vars), /Pay at the gym desk\.$/);
+  // R-1325: no plan and no free trial = the page is a dead end, and the preview says so; a trial alone is something to pick.
+  assert.equal(selfJoinDesc({ gymName: 'Shakti Gym', plans: [] }, vars), 'Shakti Gym is not taking sign-ups online right now.');
+  assert.match(selfJoinDesc({ gymName: 'Shakti Gym', plans: [], trial: { days: 3 } }, vars), /^You can try Shakti Gym free for 3 days/);
 });
 
 test('JOIN_PAY only "live" and AI_CREDITS_CHARGE only "on": GET /api/switches says each one alone', async () => {
@@ -123,6 +126,7 @@ test('wrangler.jsonc names every switch with its value today, and has no keep_va
   assert.equal(vars.JOIN_PAY, 'off', 'R-1113 (21 Dec 2026 19:40 IST, "Yes, desk only"): join payments off until F429-F432 ship (was live since R-625)');
   assert.equal(vars.GYM_PAGES, 'off');
   assert.equal(vars.PAGE_AI, 'off', 'F208: the AI helper chat waits for the owner');
+  assert.equal(vars.LOCATION_APP_OUT, 'live', 'R-1424: the setup step names check-in by location, so its 2 help articles are open too; only after app 0.89.0 is on Google Play for everyone');
   assert.equal(vars.PAY_LIVE, 'off');
   assert.equal(vars.PAY_OAUTH_RAZORPAY, 'off');
   assert.equal(vars.PAY_OAUTH_CASHFREE, 'off');
@@ -175,7 +179,43 @@ test('the help article "Make your free gym web page" is in the live help only wh
   assert.ok(live.includes(article));
   assert.ok(helpSystem(live).includes(article.title));
   assert.ok(matchPages('how do I make my gym web page', 'admin', live).some((p) => p.id === article.id), 'the help pages find it');
-  assert.deepEqual(live.filter((a) => a !== article), HELP_ARTICLES, 'nothing else changes');
+  assert.deepEqual(live.filter((a) => a !== article && !a.onlyVideos), HELP_ARTICLES, 'nothing else changes'); // onlyVideos: R-1334
   // An unreleased article stays out whatever the switches say.
   for (const a of ALL_HELP_ARTICLES.filter((x) => x.unreleased)) assert.ok(!live.includes(a), a.id);
+});
+
+test('the 2 help articles about check-in by location are in the live help only while LOCATION_APP_OUT is live', () => {
+  for (const id of ['check-in-by-location', 'your-gym-visit-and-your-workout']) {
+    const a = ALL_HELP_ARTICLES.find((x) => x.id === id);
+    assert.equal(a.onlyWhen, 'LOCATION_APP_OUT', id);
+    for (const env of [...OFF, { LOCATION_APP_OUT: 'off' }, { LOCATION_APP_OUT: 'on' }]) assert.ok(!helpArticlesFor(env).includes(a), id);
+    assert.ok(helpArticlesFor({ LOCATION_APP_OUT: 'live' }).includes(a), id);
+    assert.ok(!helpSystem(helpArticlesFor({})).includes(a.title), id);
+  }
+});
+
+test('R-1408 the 2 articles open without a deploy: HQ says that the new app is out; no answer changes nothing', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  let asked = 0;
+  const env = (reply, more) => ({ LOCATION_APP_OUT: 'off', X: 1, HQ_PUSH: { fetch: async (url) => { asked += 1; assert.equal(url, 'https://hq.mettleup.fit/new-app/status'); return reply(); } }, ...more });
+  const says = (body, status = 200) => () => new Response(JSON.stringify(body), { status });
+  const open = await withNewApp(env(says({ out: true })));
+  assert.deepEqual([open.LOCATION_APP_OUT, open.X, typeof open.HQ_PUSH.fetch], ['live', 1, 'function']);
+  assert.ok(helpArticlesFor(open).some((a) => a.id === 'check-in-by-location'));
+  for (const reply of [says({ out: false }), says({ out: 'true' }), says({ error: 'NOT_FOUND' }, 404), says(null), () => { throw new Error('down'); }]) {
+    assert.equal((await withNewApp(env(reply))).LOCATION_APP_OUT, 'off');
+  }
+  assert.equal(asked, 6);
+  // HQ is slow: the help waits 1.5 seconds, not longer, and answers as before.
+  const t0 = Date.now();
+  const slow = { ...env(), HQ_PUSH: { fetch: (_url, init) => new Promise((_ok, no) => {
+    const keepAlive = setInterval(() => {}, 100);
+    init.signal.addEventListener('abort', () => { clearInterval(keepAlive); no(init.signal.reason); });
+  }) } };
+  assert.equal((await withNewApp(slow)).LOCATION_APP_OUT, 'off');
+  assert.ok(Date.now() - t0 < 3_500, 'no longer wait');
+  await withNewApp(env(() => assert.fail('the var says it already'), { LOCATION_APP_OUT: 'live' }));
+  assert.equal(await withNewApp(undefined), undefined);
+  // The help asks before it reads its articles.
+  assert.match(readFileSync(new URL('./help.js', import.meta.url), 'utf8'), /if \(taken\.refused\) return taken\.refused;\s+env = await withNewApp\(env\);/);
 });

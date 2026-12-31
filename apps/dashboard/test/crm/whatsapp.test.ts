@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { buildMessage, greetingName, kindLabel, messageKindsFor, planWord, receiptMessage, yearsWithGym } from '../../src/crm/logic/whatsapp';
+import { buildMemberView } from '../../src/crm/logic/membership';
 import type { MemberView } from '../../src/crm/types';
+import { makeMember, makeMembership } from './fixtures';
 
 const TODAY = '2026-10-15';
 const gym = { name: 'Iron Temple' };
 
 function view(over: Partial<MemberView> = {}): MemberView {
   return {
-    member: { id: 'm1', fullName: 'Rahul Sharma', phone: '+919876543210', dateOfBirth: null } as MemberView['member'],
+    member: { id: 'm1', fullName: 'Rahul Sharma', phone: '+919876543210', dateOfBirth: null, joinedOn: '2026-01-01' } as MemberView['member'],
     current: { planName: 'Monthly', endsOn: '2026-10-17' } as MemberView['current'],
     coversUntil: '2026-10-17',
     state: 'expiring',
@@ -60,8 +62,46 @@ describe('WhatsApp messages', () => {
       for (const line of t.split('\n')) expect(line, `${kind}: ${line}`).not.toMatch(/^[a-z]/);
     }
     expect(buildMessage('fees', view(), gym, TODAY).split('\n')[0]).toBe(
-      'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk or on UPI.',
+      'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk.',
     );
+  });
+
+  it('R-1207: the welcome says the last day of the plan it names', () => {
+    const v = view({ current: { planName: 'Gold', endsOn: '2027-01-31' } as MemberView['current'], coversUntil: '2027-04-30' });
+    const en = buildMessage('welcome', v, gym, TODAY);
+    expect(en).toContain('Your Gold plan runs till 31 Jan 2027.');
+    expect(en).not.toContain('30 Apr');
+    const hi = buildMessage('welcome', v, gym, TODAY, 'hi');
+    expect(hi).toContain('आपका Gold प्लान 31 जनवरी 2027 तक है।');
+    expect(hi).not.toContain('30 अप्रैल');
+    // F658: "away" is about training only, so it says no plan day.
+    expect(buildMessage('away', v, gym, TODAY)).not.toContain('runs till');
+    // A plan that has ended or has not started gives no day.
+    expect(buildMessage('welcome', { ...v, coversUntil: null }, gym, TODAY)).not.toContain('runs till');
+
+    // The day is another plan's day: "ending" names no plan.
+    const chain = view({ current: { planName: 'Monthly', endsOn: '2026-10-17' } as MemberView['current'], coversUntil: '2026-10-27', daysRemaining: 12 });
+    const ending = buildMessage('ending', chain, gym, TODAY);
+    expect(ending).toContain('your membership plan ends on 27 Oct 2026');
+    expect(ending).not.toContain('Monthly');
+    expect(buildMessage('ending', chain, gym, TODAY, 'hi')).toContain('आपका प्लान 27 अक्टूबर 2026 को ख़त्म हो रहा है।');
+  });
+
+  it('R-1207: two real plans, back to back', () => {
+    const member = makeMember({ id: 'm1', fullName: 'Rahul Sharma' });
+    const v = buildMemberView(
+      member,
+      [
+        makeMembership({ id: 'ms_gold', memberId: 'm1', planName: 'Gold', startsOn: '2026-08-01', endsOn: '2026-10-31' }),
+        makeMembership({ id: 'ms_silver', memberId: 'm1', planName: 'Silver', startsOn: '2026-11-01', endsOn: '2027-01-31' }),
+      ],
+      [],
+      [],
+      TODAY,
+    );
+    expect(v.coversUntil).toBe('2027-01-31');
+    expect(buildMessage('welcome', v, gym, TODAY)).toContain('Your Gold plan runs till 31 Oct 2026.');
+    expect(buildMessage('away', v, gym, TODAY)).not.toContain('runs till');
   });
 
   it('drops a trailing "Plan" from the plan name', () => {
@@ -104,7 +144,7 @@ describe('Hindi, and the two new messages (Messages & offers step 1, 22 Oct 2026
 
   it('each existing message in natural Hindi, greeted by name with जी, signed by the gym', () => {
     expect(buildMessage('fees', view(), gym, TODAY, 'hi')).toBe(
-      lines('नमस्ते Rahul जी, आपकी ₹1,500 फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।', '– Iron Temple'),
+      lines('नमस्ते Rahul जी, आपकी ₹1,500 फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें।', '– Iron Temple'),
     );
     expect(buildMessage('ending', view(), gym, TODAY, 'hi')).toBe(
       lines(
@@ -137,9 +177,9 @@ describe('Hindi, and the two new messages (Messages & offers step 1, 22 Oct 2026
     const t = buildMessage('fees', view(), gym, TODAY, 'both');
     expect(t).toBe(
       lines(
-        'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk or on UPI.',
+        'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk.',
         '',
-        'नमस्ते Rahul जी, आपकी ₹1,500 फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।',
+        'नमस्ते Rahul जी, आपकी ₹1,500 फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें।',
         '– Iron Temple',
       ),
     );
@@ -149,14 +189,18 @@ describe('Hindi, and the two new messages (Messages & offers step 1, 22 Oct 2026
   it('"Haven’t seen you": training only, never money or an offer', () => {
     const away = view({ state: 'active', daysRemaining: 40, coversUntil: '2026-11-24', outstandingP: 0, daysSinceVisit: 14, lastVisitOn: '2026-10-01' });
     const en = buildMessage('away', away, gym, TODAY);
-    expect(en).toBe(lines('Hi Rahul, we haven’t seen you in 14 days. All well? Your plan runs till 24 Nov 2026. See you soon.', '– Iron Temple'));
+    expect(en).toBe(lines('Hi Rahul, we haven’t seen you in 14 days. All well? See you soon.', '– Iron Temple'));
     const hi = buildMessage('away', away, gym, TODAY, 'hi');
-    expect(hi).toBe(lines('नमस्ते Rahul जी, 14 दिन से आप जिम नहीं आए। सब ठीक है? आपका प्लान 24 नवंबर 2026 तक है। जल्द मिलते हैं।', '– Iron Temple'));
+    expect(hi).toBe(lines('नमस्ते Rahul जी, 14 दिन से आप जिम नहीं आए। सब ठीक है? जल्द मिलते हैं।', '– Iron Temple'));
     for (const t of [en, hi]) expect(t).not.toMatch(/₹|offer|ऑफ़र|discount|छूट|renew|रिन्यू/i);
     expect(buildMessage('away', view({ daysSinceVisit: null, coversUntil: null }), gym, TODAY).split('\n')[0]).toBe(
       'Hi Rahul, we haven’t seen you at the gym yet. All well? See you soon.',
     );
     expect(kindLabel('away')).toBe('Haven’t seen you');
+    // F658: a new member did not stop, they did not start well: offer help, no blame.
+    const fresh = { ...away, member: { ...away.member, joinedOn: '2026-10-01' } };
+    expect(buildMessage('away', fresh, gym, TODAY).split('\n')[0]).toBe('Hi Rahul, how is your training going? If you need help to start, ask us at the gym.');
+    expect(buildMessage('away', fresh, gym, TODAY, 'hi').split('\n')[0]).toBe('नमस्ते Rahul जी, आपकी ट्रेनिंग कैसी चल रही है? शुरू करने में मदद चाहिए तो जिम में हमसे पूछिए।');
   });
 
   it('"Years with us" on the joining day, a year or more on', () => {

@@ -35,7 +35,7 @@ export interface WhatsNewLine {
   feature?: true;
   /**
    * R-721 (30 Nov 2026): a line about MettleUp Plus, Basic or Find my gym. iPhone has every feature open and shows
-   * no Plus words, so an iPhone never shows it (linesForPhone). The Play notes are Android only, so they keep it.
+   * no Plus words, so an iPhone never shows it (linesForPhone). Also a line about a thing that only Android has. The Play notes are Android only, so they keep it.
    */
   androidOnly?: true;
   /**
@@ -202,6 +202,71 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  * A fix for one kind of phone (R-765) carries deviceFix and shows nowhere until proof records a real test on it.
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
+  {
+    // 0.89.0. The owner's pick of 5: "I'm good with everything" (29 Dec 2026, 08:18 IST). 0.88.0 went to testers only, so
+    // four of its lines stand here again for the members who come from 0.87.0. app.json gets the version in the release
+    // commit. The watch code changed since 0.87.0, so one line is about the watch (release_notes_check.py).
+    // Not in the list: the Plus gift (R-1405), because its offer is switched off at the release. The app says it by
+    // itself when it is on.
+    version: '0.89.0',
+    date: '30 Dec 2026',
+    // The release also carries repairs that no line names. With this line the text has 499 letters; Google Play shows 500.
+    stability: true,
+    lines: [
+      // R-1406: the questions before a plan, Android and iPhone.
+      { text: 'New here? Tap "Make my plan" on the "Workout" tab, answer a few questions and get your workout plan.' },
+      // R-1208: check-in by location, only in gyms that set their spot, Android and iPhone.
+      { text: 'In some gyms you can now check in without a QR scan. Allow location and save your workout there.' },
+      // R-1138: the message came from another number, Android and iPhone.
+      { text: 'When you verify from another WhatsApp number, the app now tells you and helps you fix it.' },
+      // R-1143 part A: the week of the plan on Up next, Android and iPhone.
+      { text: 'When you follow a plan, the "Workout" tab shows your week, like "This week: 1 of 3 workouts".' },
+      // R-1143 part B: the machine step on the watch. Android only: there is no Apple Watch app.
+      { text: 'Your watch now changes a machine weight by the same amount per tap as your phone.', androidOnly: true },
+    ],
+  },
+  {
+    // 0.88.0. Claude's pick of 5 for the owner ("My 5" of the release page); at the release another line can take the
+    // place of one of these. app.json gets the version in the release commit. The watch code changed, so one line is
+    // about the watch (release_notes_check.py).
+    version: '0.88.0',
+    date: '29 Dec 2026',
+    // The release also carries repairs that no line names.
+    stability: true,
+    lines: [
+      // R-1208: check-in by location, only in gyms that set their spot, Android and iPhone.
+      { text: 'In some gyms, you can now check in without a QR scan. Allow location and save your workout there.' },
+      // R-1138: the message came from another number, Android and iPhone.
+      { text: 'When you verify from another WhatsApp number, the app now tells you and helps you fix it.' },
+      // R-1143 part A: the week of the plan on Up next, Android and iPhone.
+      { text: 'When you follow a plan, the "Workout" tab shows your week, like "This week: 1 of 3 workouts".' },
+      // R-1157: "Kg lifted" on the gym leaderboard, Android and iPhone.
+      { text: 'On the gym leaderboard, pull-ups and dips now count added kg only. Your kg may be lower than before.' },
+      // R-1143 part B: the machine step on the watch. Android only: there is no Apple Watch app.
+      { text: 'Your watch now changes a machine weight by the same amount per tap as your phone.', androidOnly: true },
+    ],
+  },
+  {
+    // 0.87.0. Claude's pick of 5 for the owner ("My 5" of the release page). He picks at the release: another line then
+    // takes the place of one of these. app.json gets the version in the release commit. The watch code changed, so one
+    // line is about the watch (release_notes_check.py).
+    version: '0.87.0',
+    date: '26 Dec 2026',
+    // The release also carries repairs that no line names.
+    stability: true,
+    lines: [
+      // R-1131, R-1148: the join without the gym's link, Android and iPhone.
+      { text: 'If the app does not show your gym, scan the gym\'s QR code or type the gym\'s code in the "Gym" tab.' },
+      // R-1148: after the desk adds her, Android and iPhone.
+      { text: 'When your gym adds you, the app opens on the "Workout" tab and says that your membership is verified.' },
+      // R-1133: "Save routine" on a new routine, Android and iPhone.
+      { text: 'When you make a new routine, tap "Save routine" to keep it for your next workout.' },
+      // R-1146: the steps of 97 exercises, Android and iPhone.
+      { text: '97 exercises now explain more clearly how to set the safety bars and how to put the bar back.' },
+      // R-1173 (F378): the rest screen. Android only: there is no Apple Watch app. The watch leaves out "On your watch, ".
+      { text: 'On your watch, the rest screen can show your heart rate and your daily steps.', androidOnly: true },
+    ],
+  },
   {
     // 0.86.0. The owner left the pick to Claude (22 Dec 2026, about 09:05 IST): "I'm okay with any of the five lines you
     // want to pick for now ... choose just the ones that are more user experience centric, none of them highlighting the
@@ -658,6 +723,8 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
         // member-words: Gemini pass, facts checked.
         text: 'Messages and offers from your gym now pop up on your phone right away, even when the app is closed.',
         go: { label: 'Notification settings', href: '/settings/notifications' },
+        // R-1136: this came to Android only, and an iPhone has no row for that page in Settings.
+        androidOnly: true,
       },
       { text: 'During a workout, the "kg to beat" and the PREVIOUS column now come from the same last workout, so the numbers match.' },
       { text: 'If a lighter first set hit the top of its reps last time, the app now suggests your main weight for it.' },

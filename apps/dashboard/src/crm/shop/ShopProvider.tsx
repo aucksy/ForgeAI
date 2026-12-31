@@ -24,6 +24,7 @@ import { useCrm } from '../store';
 import { Toast } from '../ui/kit';
 import { replace } from '../ui/router';
 import * as api from './api';
+import { closeShop, PART_OFF_SALE, stillOpenWords } from './closeShop';
 import { clearCloudGym, readCloudGym, writeCloudGym, type CloudGym } from './cloudGym';
 import {
   arrivalMessage,
@@ -56,8 +57,8 @@ interface ShopContextValue {
   connectShop: () => Promise<void>;
   /** DEMO GYMS ONLY: forget the cloud gym and empty this browser, back to Welcome. */
   startOver: () => Promise<void>;
-  /** Forget the cloud shop only; the CRM's own records are untouched. */
-  disconnectShop: () => void;
+  /** Close the shop on the server, then forget it; the CRM's own records are untouched. Throws plain words when it stays. */
+  disconnectShop: () => Promise<void>;
   /** Rename the cloud gym too, when the owner renames theirs in Settings. */
   renameCloudGym: (name: string) => Promise<void>;
   /** Call when any cloud call fails: a dead key closes the gym. Returns plain words. */
@@ -260,7 +261,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         // The order moved elsewhere (or vanished): show the truth, then say why.
         // Read only now, after the gate has closed, so the read is not dropped.
         void refreshOrders();
-        throw new Error(words);
+        throw new Error(words, { cause: failure });
       }
     },
     [handleError, refreshOrders, gate],
@@ -321,13 +322,29 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     replace('/');
   }, [resetOrders, startEmptyGym]);
 
-  const disconnectShop = useCallback(() => {
+  const disconnectShop = useCallback(async () => {
+    const gym = cloudRef.current;
+    if (!gym) return;
+    // R-1365 (C-14): the server closes the shop first. While a member could still order, the key is not forgotten.
+    const answer = await closeShop({
+      listOrders: () => api.listOrders(gym.ownerKey),
+      listProducts: () => api.listProducts(gym.ownerKey),
+      takeOffSale: (id) => api.setProductActive(gym.ownerKey, id, false),
+    });
+    if (!answer.closed) {
+      void refreshOrders();
+      if ('openOrders' in answer) throw new Error(stillOpenWords(answer.openOrders));
+      const why = handleError(answer.error);
+      throw new Error(answer.offSale ? `${why} ${PART_OFF_SALE}` : why);
+    }
+    // The old code would still stand on this gym's check-in poster (shop/CheckInQrScreen.tsx) and in its download.
+    await updateGym({ joinCode: '' });
     // Forgets the cloud key only. Members, plans, payments and visits stay.
     clearCloudGym();
     cleanOnSignOut(); // R-850
     setCloud(null);
     resetOrders();
-  }, [resetOrders]);
+  }, [handleError, refreshOrders, resetOrders, updateGym]);
 
   const renameCloudGym = useCallback(
     async (name: string) => {

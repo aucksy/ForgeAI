@@ -60,6 +60,12 @@ CAUSES = {
     "flow-scroll": "a phone flow looked for something off screen without scrolling to it",
     "fixture-fixed-date": "a phone-test fixture with a fixed date aged into a day-based app rule (the 6-week break, the "
                           "Previous date); lock: date the fixture from the phone's day (qa/tools/shift_hevy_dates.py)",
+    "time-limit-too-short-for-the-plan": "a plan gave one machine more tests than its time limit allows; lock: the plan "
+                                         "counts the tests and shares them over more machines (tryout_plan.ios_mac_parts)",
+    "real-day-in-a-test": "a test that runs on the real day holds only on some days of the week or hours of the day; lock: "
+                          "e2e_lint.py refuses a day picked by its place in a list; a test on a fixed day uses fixClock",
+    "browser-clock-lost-a-jump": "the browser tool put the page's clock back after a jump, so a line that needs 20 seconds "
+                                 "never came; lock: moveClock in apps/dashboard/e2e/support.mjs reads the time after each jump",
     "whole-run-cancelled": "a new whole run cancelled a running one that only needed a partial re-run",
     "test-reads-live-data": "a unit test read a live data file of the repo (docs/qa/fix-me.json) that a later commit "
                             "filled with real data; lock: the test module reads an empty copy instead (setUpModule)",
@@ -67,7 +73,17 @@ CAUSES = {
                                     "fallback); lock: the exact allow line and its test",
     "runs-share-live-data": "two runs at the same time used the same made-up number or person on the live server; lock: each "
                             "phone setting takes its own part of the list (deploy/panel/robotPhones.test.mjs)",
+    "test-guesses-the-app": "a new phone test was written on a guess about the app (how many rows, which process runs), not "
+                            "read in the app's code; lock: the flow makes its own start state and checks it (row 4 is there, "
+                            "row 5 is not) before the first step that needs it",
+    "stand-in-gives-no-true-answer": "the pretend server of the browser tests answered a call in a way the real server never "
+                                     "does (an empty answer where a number belongs), and new app code rightly noticed; lock: a "
+                                     "count with no answer in the pretend server is refused in seconds (e2e_lint.py, rule 6)",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
+    "wrong-run-input": "a run was started by hand with a wrong input (a trial or part name that does not exist); lock: the "
+                       "name check at the start of the workflow stops it before the build",
+    "old-release-lacks-new-file": "a test that builds an older release calls a script or file that the older tag does not "
+                                  "have; lock: the step takes it from the commit of the run",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",
     "unknown": "not found yet: look again before the next release",
 }
@@ -381,7 +397,7 @@ def report(rows, today=None, days=30, lock_dates=None):
     for r in rs:
         if str(r.get("lock", "")).startswith("owed:"):
             lines.append(f"OWED: {r['id']} ({r['cause']}) lock owed by {r['lock'][5:]}, due {owed_due(r)}"
-                         + (f" OVERDUE: the landing robot holds land branches that change "
+                         + (f" OVERDUE: the landing robot warns land branches that change "
                             f"{AREA_NAMES[lock_area(r)]}" if owed_due(r) < today else ""))
     return lines
 
@@ -540,7 +556,8 @@ def next_number(*row_lists):
 
 
 def id_problems(rows, main_rows):
-    """Lines for clashing fault numbers: a number on 2+ rows, or one main holds for another fault. PURE."""
+    """Lines for clashing fault numbers: a number on 2+ rows, or one main holds for another fault; and for a run id on
+    2+ rows (R-1294: main went red twice on 25 Dec 2026, runs 51807391546 and 51810159382). PURE."""
     out, count = [], {}
     for r in rows:
         count[r.get("id")] = count.get(r.get("id"), 0) + 1
@@ -554,6 +571,14 @@ def id_problems(rows, main_rows):
             named.add(rid)
             out.append(f"{rid} on this branch is another fault than {rid} on main "
                        f"({str(m.get('signature', ''))[:80]}): {RENUMBER}")
+    held = {}
+    for r in rows:
+        for run in r.get("runs") or ():
+            held.setdefault(run, []).append(str(r.get("id")))
+    for run, ids in sorted(held.items(), key=lambda kv: str(kv[0])):
+        if len(ids) > 1:
+            out.append(f"run {run} stands in {len(ids)} rows ({', '.join(ids)}): one run belongs to one row, so write "
+                       f"its faults in one row")
     return out
 
 
@@ -754,7 +779,7 @@ def main(argv=None):
     if a.cmd == "overdue":
         late = overdue(rows, today_ist())
         for r in late:
-            print(f"OVERDUE: {r['id']} ({r['cause']}) lock {r['lock']} was due {owed_due(r)}; it holds land branches "
+            print(f"OVERDUE: {r['id']} ({r['cause']}) lock {r['lock']} was due {owed_due(r)}; the robot warns land branches "
                   f"that change {AREA_NAMES[lock_area(r)]}")
         print("no lock is past its 7 days" if not late else f"{len(late)} locks past their 7 days")
         return 1 if late else 0

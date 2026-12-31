@@ -50,3 +50,20 @@ PASS 25, NOT PROVEN 1, LIVE LATER 1.
 1. False alarm after the panel deploy. The switch `WHATSAPP_ALARM: "off"` (deploy/hq/wrangler.jsonc:76) holds back only HQ. GitHub's watch (scripts/watch/outage.mjs:68) reads the panel's address with no switch. The iPhone tests still start tries with random numbers (.github/workflows/ios.yml:1768 and :2512) and never send, and from 24 Dec, 06:00 those count as people. 5 of them with no real message between open the issue "Outage: Verify with WhatsApp not answering". The plan's own live count of 23 Dec had rows of 10 to 19 such tries. So 1.6b must land before the panel deploy, or the watch needs the same hold. Task 2.2 (panel first, before 1.6b) does not say so. Suspected from the code, not seen.
 2. The alarm is off after the HQ deploy too, on purpose (deploy/hq/wrangler.jsonc:76). Until that line goes out, no email and no red line comes. tasks.md 2.6 says "HQ deploy" and does not name this step.
 3. Small. No test compares the words "3 tries" (row 27) with a count for a full outage; the good case after one bad try is counted (n = 2).
+
+## Task 2.5, first live count (27 Dec 2026, 00:43 IST; numbers only, no person)
+
+- 188 tries are kept (since 24 Dec, 03:21 IST). 161 are our test phones with their own numbers, so they are left out.
+- 27 are not marked. 25 of them came before 24 Dec, 12:00 IST: our test phones still used random numbers then.
+- Since 24 Dec, 12:00 IST: 2 tries by 2 people (26 Dec, in the hours of 20:00 and 23:00), none with a message.
+- The longest row of real people with no message is 2. It is less than 3, so SILENT_PEOPLE stays 5 and COUNT_FROM stays
+  28 Dec 2026, 06:00 IST. No false alarm is expected.
+- Next count: 29 Dec 2026.
+
+## Task 2.5, second live count (29 Dec 2026, 08:54 IST; numbers only, no person)
+
+- 84 tries are kept. 81 are our test phones with their own numbers, so they are left out.
+- Since `COUNT_FROM` (28 Dec 2026, 06:00 IST): 1 try by 1 person, without a message.
+- The longest row of real people with no message is 1. It is less than 3, so SILENT_PEOPLE stays 5.
+- The status address at the same time: `down: null`, `sure: true`; the newest message came on 28 Dec, 16:26 IST.
+- This is the count of a quiet time with few people. A busy day can have a longer row; the alarm needs 5.

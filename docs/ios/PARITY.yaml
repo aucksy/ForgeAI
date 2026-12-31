@@ -22,8 +22,8 @@ features:
     blocking: false
     covers:
       functions: [forge-rest.show, forge-rest.clear, forge-rest.getState, forge-rest.setQuiet, forge-rest.setRestAllDone,
-                  forge-rest.setDoneTarget, forge-rest.takePendingDone, forge-rest.doneSettled, forge-rest.postDoneNote,
-                  forge-rest.takeQueuedTicks, forge-rest.dismissRestOver, forge-rest.setAccent, forge-rest.setRestSound,
+                  forge-rest.setDoneTarget, forge-rest.takePendingDone, forge-rest.peekPendingDone, forge-rest.doneSettled, forge-rest.postDoneNote,
+                  forge-rest.keepQueuedTick, forge-rest.peekQueuedTicks, forge-rest.forgetQueuedTicks, forge-rest.dismissRestOver, forge-rest.setAccent, forge-rest.setRestSound,
                   forge-rest.restBell, forge-rest.setRingThroughDnd, forge-rest.onRestChange, forge-rest.onOpenWorkout,
                   forge-rest.takeOpenRequest]
       permissions: [android.permission.POST_NOTIFICATIONS, android.permission.VIBRATE, android.permission.RECEIVE_BOOT_COMPLETED]
@@ -66,7 +66,8 @@ features:
     covers:
       functions: [forge-rest.canScheduleExact, forge-rest.openExactAlarmSettings, forge-rest.notificationsEnabled,
                   forge-rest.openNotificationSettings, forge-rest.alertChannelState, forge-rest.backgroundRestricted,
-                  forge-rest.openAlertChannelSettings, forge-rest.openAppSettings]
+                  forge-rest.openAlertChannelSettings, forge-rest.openAppSettings,
+                  forge-rest.openChannelSettings]
       permissions: [android.permission.SCHEDULE_EXACT_ALARM]
       files: [src/tracker/components/RestAlertsStatusRow.tsx, src/tracker/components/RestTimerBar.tsx,
               src/tracker/components/WorkoutPrefsCard.tsx]
@@ -88,14 +89,14 @@ features:
     blocking: false
     covers:
       functions: [forge-rest.setWatchAccent, forge-rest.openWatch, forge-rest.watchAppState, forge-rest.installOnWatch, forge-rest.watchVersions, forge-rest.updateOnWatch, forge-rest.watchDiag,
-                  forge-rest.setWatchLock, forge-rest.setWatchOpen, forge-rest.setWatchWorkout]
+                  forge-rest.setWatchLock, forge-rest.setWatchOpen, forge-rest.setWatchWorkout, forge-rest.clearWatch]
       gradle: [com.google.android.gms:play-services-wearable, androidx.wear:wear-remote-interactions, com.google.guava:listenablefuture]
 
   - id: watch-app
     name: The watch app (Wear OS today) [3]
     android: done
     ios: todo
-    reason: React Native cannot run on Apple Watch; a SwiftUI watch app through @bacons/apple-targets, speaking the same protocol. It must match the Wear OS logging screens, including R-455 (12 Nov 2026) - the Digital Crown changes the reps with nothing tapped (the weight on a weight-only set), each number has a thin outline, the crown's arc shows dim at rest, the first wake turn changes nothing, and the one-time tip "Tap a number, then turn the dial" replaces Previous on an exercise's first set until used 3 times (or shown on 10 exercises). R-723 (30 Nov 2026) - the Wear OS app shows a one-time "New on your watch" card after an update (at most 2 lines, the watch lines of this version's What's new); the Apple Watch app must show the same, from the same lines. Until it exists an iPhone member misses nothing, as there is no watch app to update. The phone's "Your watch is updated" line rides on watch-link-phone-side (it needs forge-rest.watchVersions). It follows openspec/specs/watch-phone-link - settings as settings, a start time for each workout, a saved counter with an install id, and Done keeps the set.
+    reason: React Native cannot run on Apple Watch; a SwiftUI watch app through @bacons/apple-targets, speaking the same protocol. It must match the Wear OS logging screens, including R-455 (12 Nov 2026) - the Digital Crown changes the reps with nothing tapped (the weight on a weight-only set), each number has a thin outline, the crown's arc shows dim at rest, the first wake turn changes nothing, and the one-time tip "Tap a number, then turn the dial" replaces Previous on an exercise's first set until used 3 times (or shown on 10 exercises). R-723 (30 Nov 2026) - the Wear OS app shows a one-time "New on your watch" card after an update (at most 2 lines, the watch lines of this version's What's new); the Apple Watch app must show the same, from the same lines. Until it exists an iPhone member misses nothing, as there is no watch app to update. The phone's "Your watch is updated" line rides on watch-link-phone-side (it needs forge-rest.watchVersions). It follows openspec/specs/watch-phone-link - settings as settings, a start time for each workout, a saved counter with an install id, and Done keeps the set. A set with no numbers on the phone can be logged on the watch (openspec/specs/watch-phone-link). R-1173 (F378, 23 Dec 2026) - the rest screen of F378 has a large clock, heart rate left, the steps of the day right, a tap on the bottom line ends the rest; steps from the watch itself, asked one time. R-1412 (F655, 29 Dec 2026) - a rest offers a heart rate or steps that were never answered with a small button Turn on at its place; the Apple Watch app has its own page Heart rate and steps (R-1168).
     blocking: false
     covers:
       paths: [android/wear]
@@ -197,6 +198,15 @@ features:
       # R-899: the iPhone app's In-App Purchase capability (prebuild makes ios/ fresh, so it comes from app config).
       plugins: [./modules/forge-billing/ios/withInAppPurchase.js]
 
+  - id: crash-reports-phone-part
+    name: Crashes that the screen code cannot see are reported (R-1139)
+    android: done
+    ios: done
+    reason: "iPhone reads Apple's own crash reports. Not seen on iPhone: the app closed because memory is full."
+    blocking: false
+    covers:
+      functions: [forge-crash.collect, forge-crash.done, forge-crash.testCrash]
+
   - id: shared-file-import
     name: A Hevy/Strong export shared to the app from the share menu [1a]
     android: done
@@ -206,17 +216,26 @@ features:
     covers:
       functions: [forge-phone.takeSharedFile, forge-phone.onSharedFile]
 
-  - id: reminders-and-gym-notices
-    name: Workout reminders, gym reminders, gym notices, background notice check, push, the pop-up for a help reply from the MettleUp team [2a Group A, R-452]
+  - id: gym-push
+    name: Pop-ups from the gym (replies, offers, gym messages) sent by the server's push service [F444 iphone-gym-alerts]
     android: done
     ios: todo
-    reason: These switch off on everything but Android today. Needs APNs (Firebase iOS SDK or APNs key), pushToken passing 'ios', and BGTaskScheduler. The help reply pop-up (helpReplyAlert.ts) only needs a local notification and a foreground handler on iPhone; until then iPhone shows the red dot on the feedback button and the reply in the sheet (shared code). R-590, ringIfMuted (the app rings a gym message when an OPPO phone took the channel's sound) is Android only; an iPhone plays the notification's own sound. R-893 (4 Dec 2026), the member's fee reminder (kind fee_due, the pay-by day only, never an amount; -3, 0, +3, +7 days at 9:30) is one more gym reminder in src/shop/autoReminders.ts, so it is NOT on iPhone either until gym reminders are; an iPhone member does not get it and pays at the desk as today. The staff alert is the admin panel's, not the phone app's. R-1136, trayClear.ts (a message that the member read takes its pop-up away) runs on both phones; an iPhone has only the pop-ups it can get today.
+    reason: The iPhone part is in the code, but switched off in every normal build (src/shop/iphoneGymAlerts.ts, F444 iphone-gym-alerts, design R22). Only the test build of the iPhone trial ios-f444 has it on. Write done here when task 5.10 of that change opens the switch.
+    blocking: false
+    covers:
+      files: [src/shop/pushToken.ts]
+
+  - id: reminders-and-gym-notices
+    name: Workout reminders, gym reminders, gym notices, background notice check, the pop-up for a help reply from the MettleUp team [2a Group A, R-452]
+    android: done
+    ios: todo
+    reason: These switch off on everything but Android today, except the gym's push pop-ups, which are built for iPhones by F444 iphone-gym-alerts and wait for its switch (Apple's push service through the APNs key "MettleUp push"; pushToken passes 'ios'; row gym-push). The rest needs BGTaskScheduler and local notifications on iPhone. The help reply pop-up (helpReplyAlert.ts) only needs a local notification and a foreground handler on iPhone; until then iPhone shows the red dot on the feedback button and the reply in the sheet (shared code). R-590, ringIfMuted (the app rings a gym message when an OPPO phone took the channel's sound) is Android only; an iPhone plays the notification's own sound. R-1136 (24 Dec 2026), a switch for each kind of alert (alertKind.ts, openChannelSettings) and the phones that take the sound (phoneTakesSound) are Android only. An iPhone has one switch for the whole app, so the app says nothing about one kind there. R-893 (4 Dec 2026), the member's fee reminder (kind fee_due, the pay-by day only, never an amount; -3, 0, +3, +7 days at 9:30) is one more gym reminder in src/shop/autoReminders.ts, so it is NOT on iPhone either until gym reminders are; an iPhone member does not get it and pays at the desk as today. The staff alert is the admin panel's, not the phone app's.
     blocking: false
     covers:
       files: [src/tracker/phone/reminders.ts, src/shop/gymReminders.ts, src/shop/noticeAlertsRun.ts,
-              src/shop/noticeTaskSync.ts, src/shop/pushToken.ts, src/lib/helpReplyAlert.ts, src/shop/gymAlertRing.ts,
-              src/lib/catchUpSync.ts, src/shop/trayClear.ts]
-      functions: [forge-rest.ringIfMuted]
+              src/shop/noticeTaskSync.ts, src/lib/helpReplyAlert.ts, src/shop/gymAlertRing.ts,
+              src/lib/catchUpSync.ts, src/shop/trayClear.ts, src/tracker/services/alertKind.ts]
+      functions: [forge-rest.ringIfMuted, forge-rest.phoneTakesSound]
       plugins: [expo-notifications]
       app_json_android: [googleServicesFile]
 
@@ -346,14 +365,21 @@ features:
     covers:
       plugins: [./plugins/ios-no-background-audio/withNoBackgroundAudio.js]
 
+  - id: check-in-by-location
+    name: Check in by location - the visit is saved with a workout done at the gym (R-1208, F221)
+    android: done
+    ios: done
+    reason: The same code, the same screens and the same words on both phones (expo-location, only while the app is open), with one small sheet and one button, Continue, on both. One difference - only Android can say that a place is pretended. Not proven on a phone yet - Android part u1208d and iPhone trial ios-r1208-near take the same 13 pictures, near-checkin.yaml comes with task 3.12.
+    blocking: false
+
   - id: shared-expo-plugins
     name: Expo plugins that work on both phones as they are
     android: done
     ios: done
-    reason: Cross-platform; the permission words for camera, photos, microphone and speech are in their plugin options.
+    reason: Cross-platform; the permission words for camera, photos, microphone, speech and location are in their plugin options.
     blocking: false
     covers:
-      plugins: [expo-router, expo-image-picker, expo-speech-recognition, expo-sqlite, expo-sharing, expo-audio, expo-video]
+      plugins: [expo-router, expo-image-picker, expo-speech-recognition, expo-sqlite, expo-sharing, expo-audio, expo-video, expo-location]
 
   - id: android-system-permissions
     name: Android-only system permissions in the app manifest

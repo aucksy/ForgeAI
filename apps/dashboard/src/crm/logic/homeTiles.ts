@@ -8,6 +8,8 @@
 
 import type { DateISO } from './dates';
 import type { MemberView, Payment } from '../types';
+import { endsInDays } from './membership';
+import { takenHere } from './payments';
 
 export type TileFilter =
   | 'active'
@@ -35,9 +37,9 @@ export function isTileFilter(v: string | undefined): v is TileFilter {
 }
 
 /** Their plan ends between `from` and `to` days from today (0 = today is the last day) and no next plan is booked. */
-function endsWithin(v: MemberView, from: number, to: number): boolean {
-  if (v.renewsOn !== null || v.coversUntil === null || v.daysRemaining === null) return false;
-  return v.daysRemaining >= from && v.daysRemaining <= to;
+function endsWithin(v: MemberView, today: DateISO, from: number, to: number): boolean {
+  const left = endsInDays(v, today);
+  return left !== null && left >= from && left <= to;
 }
 
 /**
@@ -63,13 +65,13 @@ export function inTile(v: MemberView, id: TileFilter, today: DateISO): boolean {
       // A live plan today: running, or running and about to end.
       return v.state === 'active' || v.state === 'expiring';
     case 'exp-today':
-      return endsWithin(v, 0, 0);
+      return endsWithin(v, today, 0, 0);
     case 'exp-1-3':
-      return endsWithin(v, 1, 3);
+      return endsWithin(v, today, 1, 3);
     case 'exp-4-7':
-      return endsWithin(v, 4, 7);
+      return endsWithin(v, today, 4, 7);
     case 'exp-8-15':
-      return endsWithin(v, 8, 15);
+      return endsWithin(v, today, 8, 15);
     case 'expired':
       return v.state === 'expired';
     case 'birthday':
@@ -87,10 +89,10 @@ export function tileCounts(views: readonly MemberView[], today: DateISO): Record
   return out;
 }
 
-/** Money taken on `day` (voided receipts do not count). */
+/** Money taken on `day` (cancelled and imported receipts do not count). */
 export function collectedOn(payments: readonly Payment[], day: DateISO): number {
   let total = 0;
-  for (const p of payments) if (!p.voided && p.paidOn === day) total += p.amountP;
+  for (const p of payments) if (takenHere(p) && p.paidOn === day) total += p.amountP;
   return total;
 }
 

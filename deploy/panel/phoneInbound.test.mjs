@@ -4,11 +4,12 @@
 // Fake numbers only (+91 90000 0000x); the business number here is a made-up one.
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, deleteOldReviewUses, idKey, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, reviewLimit, sealPhone, stateOf } from './phoneInbound.js';
+import { AGAIN_MS, INBOUND_PURPOSES, KEEP_MS, MESSAGE, REPLY, VERIFIED, WRONG_NUMBER, deleteOldInbound, deleteOldReviewUses, emptyGivenProofs, idKey, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, reviewLimit, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -159,7 +160,7 @@ test('start: an id, a 6-digit code, the wa.me number and text, 10 minutes; nothi
   assert.equal((await statusOf(s, 'nope')).status, 400);
 }));
 
-test('verified: the right code from the typed number (91…, +91, spaces all match), then the proof ONCE', quiet(async () => {
+test('verified: the right code from the typed number (91…, +91, spaces all match), then ONE proof, the same one for 2 minutes', quiet(async () => {
   const s = setup();
   const r = await startFor(s, '90000 00001', 'pin');
   const lines = await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`, { now: T0 + 5000 });
@@ -178,9 +179,187 @@ test('verified: the right code from the typed number (91…, +91, spaces all mat
   assert.deepEqual(parts.slice(0, 3), ['v1', 'pin', OWNER]);
   assert.equal(Number(parts[3]), Math.floor((T0 + 6000) / 1000) + 15 * 60);
   assert.equal(parts[5], await hmacHex(SECRET, parts.slice(0, 5).join('.')));
-  // Second ask: verified, no proof; the number is gone from D1.
-  assert.deepEqual((await statusOf(s, r.body.id, { now: T0 + 9000 })).body, { ok: true, state: 'verified' });
-  assert.equal(s.WEB.sqlite.prepare('SELECT sender_box FROM phone_inbound').get().sender_box, null);
+  // R-1325: the first answer got lost on the way? The same id gets the SAME proof (same end time), never a second one.
+  const box = () => s.WEB.sqlite.prepare('SELECT sender_box FROM phone_inbound').get().sender_box;
+  assert.deepEqual((await statusOf(s, r.body.id, { now: T0 + 9000 })).body, got.body);
+  assert.deepEqual((await statusOf(s, r.body.id, { now: T0 + 6000 + AGAIN_MS })).body, got.body, 'the last moment of the 2 minutes');
+  assert.ok(box() && !box().includes(OWNER) && !box().includes(parts[5]), 'the kept proof is encrypted');
+  // After 2 minutes: verified, no proof; the number and the proof are gone from D1.
+  assert.deepEqual((await statusOf(s, r.body.id, { now: T0 + 6001 + AGAIN_MS })).body, { ok: true, state: 'verified' });
+  assert.equal(box(), null);
+}));
+
+test('R-1325: two questions at the same moment get one and the same proof', quiet(async () => {
+  const s = setup();
+  const r = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`);
+  const both = await Promise.all([statusOf(s, r.body.id, { now: T0 + 1000 }), statusOf(s, r.body.id, { now: T0 + 1001 })]);
+  assert.ok(both[0].body.proof, 'a proof came');
+  assert.equal(both[1].body.proof, both[0].body.proof, 'no second proof is made');
+  assert.equal(both[1].body.expiresAt, both[0].body.expiresAt);
+}));
+
+test('R-1325 negative: the proof comes again only to the one who holds the id of that check, never to someone who knows the number', quiet(async () => {
+  const s = setup();
+  const mine = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${mine.body.code}`);
+  const got = await statusOf(s, mine.body.id, { now: T0 + 1000 });
+  assert.ok(got.body.proof);
+  // Inside the 2 minutes, a stranger on another network types the same number and starts a check of their own.
+  const other = await startFor(s, OWNER, 'join', { now: T0 + 2000, ip: '10.0.0.9' });
+  assert.equal(other.status, 200);
+  assert.notEqual(other.body.id, mine.body.id);
+  assert.deepEqual((await statusOf(s, other.body.id, { now: T0 + 3000, ip: '10.0.0.9' })).body, { ok: true, state: 'waiting', expiresAt: T0 + 2000 + 10 * 60_000 }, 'their own check waits; no proof');
+  // An id that nobody was given, and the number itself in place of an id, bring nothing.
+  assert.deepEqual((await statusOf(s, '0b7c6f0e-1111-4222-8333-944455556666', { now: T0 + 3000 })).body, { ok: true, state: 'expired' });
+  assert.equal((await statusOf(s, OWNER, { now: T0 + 3000 })).status, 400);
+  // The first phone still gets its own answer again.
+  assert.equal((await statusOf(s, mine.body.id, { now: T0 + 4000 })).body.proof, got.body.proof);
+}));
+
+test('R-1325: the 10-minute job empties a given proof after 2 minutes, and nothing that still waits', quiet(async () => {
+  const s = setup();
+  const given = await startFor(s, OWNER, 'join');
+  await metaSays(s, '919000000001', `MettleUp code ${given.body.code}`);
+  await statusOf(s, given.body.id, { now: T0 + 1000 });
+  const waiting = await startFor(s, OTHER, 'join', { ip: '10.0.0.2' });
+  await metaSays(s, '919000000002', `MettleUp code ${waiting.body.code}`);
+  const boxes = () => s.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM phone_inbound WHERE sender_box IS NOT NULL').get().n;
+  assert.equal(await emptyGivenProofs(s.WEB, T0 + 1000 + AGAIN_MS), 0, 'still inside the 2 minutes');
+  assert.equal(boxes(), 2);
+  assert.equal(await emptyGivenProofs(s.WEB, T0 + 1001 + AGAIN_MS), 1);
+  assert.equal(boxes(), 1, 'the verified number that was not fetched yet stays');
+  assert.deepEqual((await statusOf(s, given.body.id, { now: T0 + 2000 + AGAIN_MS })).body, { ok: true, state: 'verified' });
+  assert.ok((await statusOf(s, waiting.body.id, { now: T0 + 2000 + AGAIN_MS })).body.proof, 'the other person still gets the proof');
+}));
+
+/** R-1329: a verified number, its message in minute 0; `box` reads what the store holds, `min` is a minute after the message. */
+const min = (n) => T0 + n * 60_000;
+async function verifiedAt0(purpose = 'join', s = setup()) {
+  const r = await startFor(s, OWNER, purpose);
+  await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`);
+  const box = () => s.WEB.sqlite.prepare("SELECT sender_box FROM phone_inbound WHERE state = 'verified'").get().sender_box;
+  assert.ok(box(), 'the number is locked in the store');
+  return { s, id: r.body.id, box };
+}
+const NO_PROOF = { ok: true, state: 'verified' };
+
+test('R-1329: a verified number that nobody comes back for is emptied 17 minutes after its message, not before', quiet(async () => {
+  const { s, id, box } = await verifiedAt0();
+  assert.equal(await emptyGivenProofs(s.WEB, min(17)), 0, 'a person who comes back late still gets the proof');
+  assert.ok(box());
+  assert.equal(await emptyGivenProofs(s.WEB, min(17) + 1), 1);
+  assert.equal(box(), null, 'the number is gone');
+  assert.deepEqual((await statusOf(s, id, { now: min(17) + 2 })).body, NO_PROOF, 'no proof any more');
+}));
+
+test('R-1329: back after 16 minutes, and the 10-minute job ran just before: the proof comes', quiet(async () => {
+  const { s, id } = await verifiedAt0();
+  await emptyGivenProofs(s.WEB, min(16));
+  assert.ok((await statusOf(s, id, { now: min(16.5) })).body.proof);
+}));
+
+test('R-1329: back after 18 minutes, and the job did not run: no proof, and the number is gone', quiet(async () => {
+  const { s, id, box } = await verifiedAt0();
+  assert.deepEqual((await statusOf(s, id, { now: min(18) })).body, NO_PROOF);
+  assert.equal(box(), null);
+}));
+
+test('R-1329: a new PIN has 10 minutes after the message (a shared desk computer)', quiet(async () => {
+  const early = await verifiedAt0('pin');
+  assert.ok((await statusOf(early.s, early.id, { now: min(9) })).body.proof);
+  const late = await verifiedAt0('pin');
+  assert.deepEqual((await statusOf(late.s, late.id, { now: min(11) })).body, NO_PROOF);
+  assert.equal(late.box(), null);
+}));
+
+test('R-1329: the start of any person empties an old number; when that part fails, the start still works', quiet(async () => {
+  const { s, box } = await verifiedAt0();
+  assert.equal((await startFor(s, OTHER, 'join', { now: min(18), ip: '10.0.0.2' })).status, 200);
+  assert.equal(box(), null);
+
+  const bad = await verifiedAt0();
+  const prepare = bad.s.WEB.prepare;
+  let failed = 0;
+  bad.s.WEB.prepare = (sql) => {
+    if (!sql.startsWith('UPDATE phone_inbound SET sender_box = NULL')) return prepare(sql);
+    failed += 1;
+    throw new Error('D1 is away');
+  };
+  const r = await startFor(bad.s, OTHER, 'join', { now: min(18), ip: '10.0.0.2' });
+  assert.equal(r.status, 200);
+  assert.match(r.body.code, /^\d{6}$/);
+  assert.equal(failed, 1, 'the part was tried');
+  assert.ok(bad.box(), 'the old box waits for the next start or job');
+}));
+
+test('R-1329: two questions in one moment, at minute 17 and one second later: the proof that was made stays', quiet(async () => {
+  // Both read the row before a proof is there. `first` says whose write comes first.
+  for (const first of ['proof', 'empty']) {
+    const { s, id, box } = await verifiedAt0();
+    const prepare = s.WEB.prepare;
+    let open;
+    // A server that never sends the other write would hold the test for ever: after 1 second the gate opens itself.
+    const gate = new Promise((ok) => {
+      const hold = setTimeout(ok, 1000);
+      open = () => {
+        clearTimeout(hold);
+        ok();
+      };
+    });
+    const isProof = (sql) => sql.startsWith('UPDATE phone_inbound SET proof_at');
+    const isEmpty = (sql) => sql.startsWith('UPDATE phone_inbound SET sender_box = NULL');
+    // TF-521: no write before BOTH questions have read the row. Without this the late one could read and empty it before the
+    // question in time had read it at all: that is not "one moment", and the test was red by chance.
+    let reads = 0;
+    let bothRead;
+    const read = new Promise((ok) => {
+      bothRead = ok;
+    });
+    s.WEB.prepare = (sql) => {
+      if (sql === 'SELECT * FROM phone_inbound WHERE id_key = ?') {
+        return {
+          bind: (...a) => ({
+            first: async () => {
+              const row = await prepare(sql).bind(...a).first();
+              reads += 1;
+              if (reads === 2) bothRead();
+              return row;
+            },
+          }),
+        };
+      }
+      if (!isProof(sql) && !isEmpty(sql)) return prepare(sql);
+      const goes = isProof(sql) === (first === 'proof');
+      return {
+        bind: (...a) => ({
+          run: async () => {
+            await read;
+            if (!goes) await gate;
+            const out = await prepare(sql).bind(...a).run();
+            if (goes) open();
+            return out;
+          },
+        }),
+      };
+    };
+    const [inTime, late] = await Promise.all([statusOf(s, id, { now: min(17) }), statusOf(s, id, { now: min(17) + 1000 })]);
+    s.WEB.prepare = prepare;
+    assert.ok(inTime.body.proof, `${first}: the question in time gets its proof`);
+    assert.deepEqual(late.body, first === 'proof' ? inTime.body : NO_PROOF, first);
+    assert.ok(box(), `${first}: the proof stays in the store for its 2 minutes`);
+    assert.deepEqual((await statusOf(s, id, { now: min(18) })).body, inTime.body, `${first}: a lost answer comes again`);
+  }
+}));
+
+test('R-1329: the longest time in our store: 17 (come back) + 2 (the same proof) + 10 (the job) is not more than 30 minutes', quiet(async () => {
+  const { s, id, box } = await verifiedAt0();
+  assert.ok((await statusOf(s, id, { now: min(17) })).body.proof, 'the last moment to come back');
+  assert.equal(await emptyGivenProofs(s.WEB, min(17 + 2)), 0);
+  assert.equal(await emptyGivenProofs(s.WEB, min(17 + 2) + 1), 1, 'the first job later than minute 19 empties it');
+  assert.equal(box(), null);
+  const job = Number(/"\*\/(\d+) \* \* \* \*"/.exec(readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8'))?.[1]);
+  assert.ok((KEEP_MS + AGAIN_MS) / 60_000 + job <= 30, `the privacy notice, section 4D: 30 minutes; the job runs every ${job}`);
 }));
 
 test('replay: the same message again verifies nothing new; a used code cannot be used for a new tap', quiet(async () => {
@@ -462,7 +641,7 @@ test('clean-up: rows older than 2 days go', quiet(async () => {
   assert.equal(await deleteOldInbound(s.WEB, T0 + 3 * 86_400_000), 1);
 }));
 
-test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; a changed one gets help; a wrong number gets nothing', quiet(async () => {
+test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; a changed one gets help; a wrong number gets one answer', quiet(async () => {
   const s = setup({ WHATSAPP_TOKEN: 'fake-token', WHATSAPP_PHONE_NUMBER_ID: '111' });
   const sent = [];
   const fake = async (url, init) => {
@@ -471,9 +650,10 @@ test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; 
   };
   const r = await startFor(s, OWNER);
   const text = `MettleUp code ${r.body.code}`;
-  // Wrong number: no reply (that phone is not the person who is waiting).
+  // Wrong number: one answer that says so (R-1373), tested below.
   assert.equal((await inboundMessages(s.env, hookBody('919000000002', text), T0 + 1000, silent, fake))[0], 'wrong_number');
-  assert.equal(sent.length, 0);
+  assert.equal(sent.length, 1);
+  assert.equal(sent.pop().body.text.body, WRONG_NUMBER.pin);
   // A changed message from the waiting number: the help line.
   assert.equal((await inboundMessages(s.env, hookBody('919000000001', 'hello'), T0 + 1500, silent, fake))[0], 'no_code');
   assert.equal(sent.length, 1);
@@ -484,6 +664,48 @@ test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; 
   assert.equal(sent[1].url, 'https://graph.facebook.com/v27.0/111/messages');
   assert.deepEqual(sent[1].body, { messaging_product: 'whatsapp', recipient_type: 'individual', to: '919000000001', type: 'text', text: { preview_url: false, body: VERIFIED.pin } });
   assert.match(VERIFIED.pin, /Go back to the MettleUp page to set your new PIN/);
+}));
+
+test('R-1373 reply: a code from another number gets one true answer for each try, with no number in it', quiet(async () => {
+  for (const purpose of INBOUND_PURPOSES) {
+    const s = setup({ WHATSAPP_TOKEN: 'fake-token', WHATSAPP_PHONE_NUMBER_ID: '111' });
+    const sent = [];
+    const fake = async (url, init) => {
+      sent.push(JSON.parse(init.body));
+      return new Response('{}', { status: 200 });
+    };
+    const r = await startFor(s, OWNER, purpose);
+    const text = `MettleUp code ${r.body.code}`;
+    // Three messages at the same moment (she taps Send again and again): one answer, to the sender.
+    const all = await Promise.all([0, 1, 2].map(() => inboundMessages(s.env, hookBody('919000000002', text), T0 + 1000, silent, fake)));
+    assert.deepEqual(all.flat(), ['wrong_number', 'wrong_number', 'wrong_number']);
+    assert.equal(sent.length, 1, purpose);
+    assert.equal(sent[0].to, '919000000002');
+    assert.equal(sent[0].text.body, WRONG_NUMBER[purpose]);
+    assert.ok(!/\d/.test(WRONG_NUMBER[purpose]), 'no digit: never the typed number');
+    // The right number still verifies with the same code.
+    assert.equal((await inboundMessages(s.env, hookBody('919000000001', text), T0 + 2000, silent, fake))[0], 'verified');
+    assert.equal(sent.length, 2);
+  }
+  // The gym knows only one of his numbers: the other one would open no gym. And a tricked person must not finish the trick.
+  assert.match(WRONG_NUMBER.member, /If your gym has the number of this WhatsApp, start again in the app and type it\./);
+  for (const text of Object.values(WRONG_NUMBER)) assert.match(text, /If you did not (start this yourself|ask for a new PIN), do not send the message again\.$/);
+}));
+
+test('F590: the newest message decides the hint: a changed message says "no_code", a wrong number after it does not', quiet(async () => {
+  const s = setup();
+  const r = await startFor(s, OWNER);
+  await inboundMessages(s.env, hookBody('919000000001', 'hello'), T0 + 1000, silent);
+  assert.equal((await statusOf(s, r.body.id, { now: T0 + 1500 })).body.hint, 'no_code');
+  await inboundMessages(s.env, hookBody('919000000002', `MettleUp code ${r.body.code}`), T0 + 2000, silent);
+  const st = (await statusOf(s, r.body.id, { now: T0 + 2500 })).body;
+  assert.equal(st.state, 'wrong_number');
+  assert.equal(st.hint, undefined);
+  // And back: the typed number answers with changed words. The page must not say "another number" now.
+  await inboundMessages(s.env, hookBody('919000000001', 'hello again'), T0 + 3000, silent);
+  const last = (await statusOf(s, r.body.id, { now: T0 + 3500 })).body;
+  assert.equal(last.state, 'waiting');
+  assert.equal(last.hint, 'no_code');
 }));
 
 test('reply: Meta refusing it (131042) or no send key changes nothing; the page still turns green', quiet(async () => {
@@ -690,7 +912,22 @@ test('R-1283: the right code gives one member proof for the review number, and n
   const got = await statusOf(s, id, { now: T0 + 3000 });
   assert.equal(got.body.state, 'verified');
   assert.deepEqual(got.body.proof.split('.').slice(0, 3), ['v1', 'member', REVIEW]);
-  assert.ok(!('proof' in (await statusOf(s, id, { now: T0 + 4000 })).body));
+  // R-1325: the first answer can get lost, so the same proof comes once more for 2 minutes, and then no more.
+  assert.equal((await statusOf(s, id, { now: T0 + 4000 })).body.proof, got.body.proof);
+  assert.ok(!('proof' in (await statusOf(s, id, { now: T0 + 3001 + AGAIN_MS })).body));
+}));
+
+test('R-1283: a review try has no time of a message, so the 17 minutes of its number count from the end of the try', quiet(async () => {
+  const s = reviewSetup();
+  const late = await reviewId(s);
+  await sendCode(s, late, REVIEW_CODE, { now: T0 + 1000 });
+  const ends = Number((await rowOf(s, late)).expires_at);
+  assert.equal(await emptyGivenProofs(s.WEB, ends + KEEP_MS), 0, 'the job must not take the number of a tester who comes back');
+  assert.ok((await statusOf(s, late, { now: ends + KEEP_MS })).body.proof);
+  const never = await reviewId(s, { now: T0 + 2000 });
+  await sendCode(s, never, REVIEW_CODE, { now: T0 + 3000 });
+  assert.equal(await emptyGivenProofs(s.WEB, Number((await rowOf(s, never)).expires_at) + KEEP_MS + 1), 1, 'a try that nobody asked about goes');
+  assert.equal((await rowOf(s, never)).sender_box, null);
 }));
 
 test('R-1283: five wrong codes end the try, never as "a different number"; an ended or old try takes no code', quiet(async () => {

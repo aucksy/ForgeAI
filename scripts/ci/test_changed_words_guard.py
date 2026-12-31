@@ -327,33 +327,20 @@ class ChangedRule(unittest.TestCase):
         # line 4 (inside shownFeatures) changed; the old test imports it and was not edited
         edits = {"apps/mobile/src/shop/termsReask.ts": G.changed_exports(self.SRC, G.changed_lines("@@ -4 +4 @@\n"))}
         self.assertEqual(edits["apps/mobile/src/shop/termsReask.ts"], {"shownFeatures"})
-        hits = G.rule_hits(edits, {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}, {}, set())
+        hits = G.rule_hits(edits, {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}, {})
         self.assertEqual(len(hits), 1)
         self.assertIn("r917Build.test.ts calls shownFeatures", hits[0])
 
     def test_a_test_edited_near_the_call_passes(self):
         edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
         t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
-        self.assertEqual(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {5}}, set()), [])
+        self.assertEqual(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {5}}), [])
 
     def test_a_test_edited_only_far_away_still_counts(self):
         # a stacked change (1b) edited the same file 200 lines away: not an update for this rule
         edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
         t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
-        self.assertEqual(len(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {200}}, set())), 1)
-
-    def test_old_tests_read_line_passes(self):
-        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
-        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
-        read = G.read_names("F444 fix\n\nOld tests read: apps/mobile/test/onboarding/r917Build.test.ts\n")
-        self.assertEqual(G.rule_hits(edits, t, {}, read), [])
-
-    def test_old_tests_read_line_takes_short_names(self):
-        # F444 wrote "Old tests read: releaseA, r917Build" (21 Dec 2026): a bare test name counts too
-        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
-        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
-        self.assertEqual(G.rule_hits(edits, t, {}, G.read_names("Old tests read: releaseA, r917Build\n")), [])
-        self.assertEqual(len(G.rule_hits(edits, t, {}, G.read_names("Old tests read: r917\n"))), 1)
+        self.assertEqual(len(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {200}})), 1)
 
     def test_unchanged_export_and_word_tables_are_not_rules(self):
         # a change only inside REASK_WORDS (an ALL_CAPS words table) or outside every export flags nothing
@@ -363,7 +350,7 @@ class ChangedRule(unittest.TestCase):
     def test_a_test_of_another_module_is_ignored(self):
         edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
         other = "import { shownFeatures } from '@/shop/otherThing';\nshownFeatures({});\n"
-        self.assertEqual(G.rule_hits(edits, {"apps/mobile/test/x.test.ts": other}, {}, set()), [])
+        self.assertEqual(G.rule_hits(edits, {"apps/mobile/test/x.test.ts": other}, {}), [])
 
 
 class ChangedFile(unittest.TestCase):
@@ -401,6 +388,222 @@ class ChangedFile(unittest.TestCase):
 
     def test_a_test_of_another_file_passes(self):
         self.assertEqual(self.hits(self.OLD.replace("release-apk.yml", "other.yml")), [])
+
+
+class NewWordsAgainstNotThere(unittest.TestCase):
+    """TF-551 (28 Dec 2026): R-1390 put the button "Mark as not collected, order 12" on a collected order. The old live
+    journey said that a collected order has no button left (toHaveCount(0)). No word was removed, so only the NEW words
+    can show it. The lines are the real ones."""
+
+    PAGE = "apps/dashboard/src/crm/shop/ShopScreen.tsx"
+    TEST = "apps/dashboard/e2e-live/xj-orders.live.mjs"
+    ADDED = """--- a/ShopScreen.tsx
++++ b/ShopScreen.tsx
+@@ -403,0 +404,3 @@
++          <Button full variant="ghost" onClick={onNotCollected} ariaLabel={`Mark as not collected, order ${order.orderNo}`}>
++            Mark as not collected
++          </Button>
+"""
+    NOW = """<Tab>Collected</Tab> `Mark ready, order ${n}` 'Money taken at the desk'
+      ariaLabel={`Mark as not collected, order ${order.orderNo}`}"""
+    OLD_TEST = """
+      await openTab(page, 'Collected');
+      await expect(page.getByText('Money taken at the desk')).toBeVisible();
+      await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(0);
+    """
+
+    def hits(self, test, added=None, edits=None, name=None, page=None, elsewhere=""):
+        f = page or self.PAGE
+        return G.new_word_hits({f: G.added_texts(added or self.ADDED)}, {f: self.NOW},
+                               {name or self.TEST: textwrap.dedent(test)}, edits or {}, lambda _: elsewhere)
+
+    def test_tf551_the_new_button_is_held_against_the_old_nothing_left_check(self):
+        h = self.hits(self.OLD_TEST)
+        self.assertEqual(len(h), 1, h)
+        self.assertIn("xj-orders.live.mjs:4", h[0])
+        self.assertIn("Mark as not collected, order ...", h[0])
+
+    def test_the_repaired_test_passes(self):
+        # the repair of 3ec0a3083: it waits for the new button, and counts one
+        self.assertEqual(self.hits("""
+          await openTab(page, 'Collected');
+          await expect(page.getByRole('button', { name: `Mark as not collected, order ${n}` })).toBeVisible();
+          await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(1);
+        """), [])
+
+    def test_a_check_that_this_change_edited_passes(self):
+        self.assertEqual(self.hits(self.OLD_TEST, edits={self.TEST: {4}}), [])
+
+    def test_a_test_of_another_page_passes(self):
+        self.assertEqual(self.hits("""
+          await openTab(page, 'Members');
+          await expect(page.getByRole('button', { name: new RegExp(`order ${n}$`) })).toHaveCount(0);
+        """), [])
+
+    def test_a_line_that_only_moved_is_not_new(self):
+        moved = self.ADDED + "-  <Button ariaLabel={`Mark as not collected, order ${order.orderNo}`}>\n-  Mark as not collected\n"
+        self.assertEqual(self.hits(self.OLD_TEST, added=moved), [])
+
+    def test_other_ways_to_say_not_there(self):
+        for line in ("expect(screen.queryByText('Mark as not collected')).toBeNull();",
+                     "await expect(page.getByText('not collected')).toBeHidden();",
+                     "await expect(page.getByLabel(/not collected, order \\d+/)).not.toBeVisible();"):
+            t = f"openTab(page, 'Collected');\nexpect(a).toHaveText('Money taken at the desk');\n{line}\n"
+            self.assertEqual(len(self.hits(t)), 1, line)
+
+    def test_a_phone_flow_reads_the_whole_text(self):
+        flow = """
+          - tapOn: "Collected"
+          - assertVisible: "Money taken at the desk"
+          - assertNotVisible: "{0}"
+        """
+        app = {"name": "apps/mobile/qa/a.yaml", "page": "apps/mobile/src/app/orders.tsx"}
+        self.assertEqual(len(self.hits(flow.format("Mark as not .*"), **app)), 1)
+        self.assertEqual(self.hits(flow.format("not collected"), **app), [])
+
+    # The trial on 125 real changes of December (29 Dec 2026): 59 of them gave an alarm, nearly all false. The 5 rules:
+
+    def test_a_phone_flow_does_not_open_the_panel(self):
+        flow = """
+          - tapOn: "Collected"
+          - assertVisible: "Money taken at the desk"
+          - assertNotVisible: "Mark as not .*"
+        """
+        self.assertEqual(self.hits(flow, name="apps/mobile/qa/a.yaml"), [])
+        self.assertEqual(self.hits(flow, name=".maestro/a.yaml"), [])
+        self.assertEqual(len(self.hits(flow, name=".maestro/a.yaml", page="packages/ui/src/order.tsx")), 1)
+
+    def test_a_text_list_that_is_no_screen_passes(self):
+        for f in ("lang/hinglish.ts", "logic/whatsNew.ts", "logic/backupCoverage.ts"):
+            self.assertEqual(self.hits(self.OLD_TEST, page="apps/dashboard/src/crm/" + f), [], f)
+
+    def test_one_word_alone_must_be_the_whole_text(self):
+        t = "openTab(page, 'Collected');\nexpect(a).toHaveText('Money taken at the desk');\n" \
+            "await expect(page.getByText('Shop')).toHaveCount(0);\n"
+        add = "+++ b/x.tsx\n@@ -1,0 +2 @@\n+          <Text>{0}</Text>\n"
+        self.assertEqual(self.hits(t, added=add.format("Shop orders")), [])
+        self.assertEqual(len(self.hits(t, added=add.format("Shop"))), 1)
+
+    def test_a_part_of_a_long_sentence_passes(self):
+        t = "openTab(page, 'Collected');\nexpect(a).toHaveText('Money taken at the desk');\n" \
+            "await expect(page.getByText('not collected')).toHaveCount(0);\n"
+        add = "+++ b/x.tsx\n@@ -1,0 +2 @@\n+          <Text>{0}</Text>\n"
+        self.assertEqual(self.hits(t, added=add.format("The order is not collected. Call the member.")), [])
+        self.assertEqual(len(self.hits(t, added=add.format("Mark as not collected"))), 1)
+        flow = """
+          - tapOn: "Collected"
+          - assertVisible: "Money taken at the desk"
+          - assertNotVisible: ".*Apple.*"
+        """
+        app = {"name": "apps/mobile/qa/a.yaml", "page": "apps/mobile/src/onboarding/signFirst.tsx"}
+        self.assertEqual(self.hits(flow, added=add.format("You are signed in. Tap Continue with Apple."), **app), [])
+        self.assertEqual(self.hits(flow, added=add.format("Continue with Apple"), **app), [])
+
+    def test_a_text_the_product_already_has_in_another_place_passes(self):
+        self.assertEqual(self.hits(self.OLD_TEST, elsewhere='<Row label="Mark as not collected, order 7" />'.lower()), [])
+        self.assertEqual(len(self.hits(self.OLD_TEST, elsewhere='<Row label="Mark ready, order 7" />'.lower())), 1)
+
+
+class FinishedWebPages(unittest.TestCase):
+    """TF-611 (30 Dec 2026, run 52701644475): the page /app got a better sentence, and an old browser test still looked
+    for the old one. The finished pages (public/*.html, public/*.js) were not read before the push."""
+
+    OLD = ('<main><p class="note" data-hi="\u091c\u093f\u092e">If you go to a gym, its front desk can add you as a member '
+           '<b>without the app</b>.</p><a href="/x">Get the app</a></main>')
+    NEW = OLD.replace("If you go to a gym, its front desk can add you as a member <b>without the app</b>.",
+                      "Do you go to a gym? Its front desk can add you, also <b>without the app</b>.")
+    E2E = "apps/dashboard/e2e/r579-uat.spec.mjs"
+    SEES = ("await expect(page.getByText('If you go to a gym, its front desk can add you as a member "
+            "without the app.')).toBeVisible();\n")
+
+    def hits(self, test, old=None, new=None, name=None, rest="", page="apps/dashboard/public/get-app.html"):
+        old, new = old or self.OLD, new or self.NEW
+        return G.page_hits({page: old}, {page: new}, {name or self.E2E: test}, lambda: G.pages_corpus({page: new}, rest))
+
+    def test_the_real_case_is_found(self):
+        got = self.hits(self.SEES)
+        self.assertEqual(len(got), 1)
+        self.assertIn(self.E2E + ":1", got[0])
+
+    def test_the_repaired_test_and_a_not_there_check_pass(self):
+        self.assertEqual(self.hits("await expect(page.getByText('Do you go to a gym?')).toBeVisible();\n"), [])
+        self.assertEqual(self.hits(self.SEES.replace("toBeVisible()", "toHaveCount(0)")), [])
+
+    def test_a_text_that_stays_or_moves_passes(self):
+        self.assertEqual(self.hits("await expect(page.getByText('Get the app')).toBeVisible();\n"), [])
+        self.assertEqual(self.hits("await expect(page.getByText('without the app')).toBeVisible();\n"), [])
+        self.assertEqual(self.hits(self.SEES, rest="If you go to a gym, its front desk can add you as a member without the app."), [])
+        self.assertEqual(self.hits(self.SEES, new="<div>\n  " + self.OLD.replace("<p ", "<p id='k' ") + "\n</div>"), [])
+
+    def test_a_phone_app_test_does_not_open_a_web_page(self):
+        self.assertEqual(self.hits(self.SEES, name="apps/mobile/test/a.test.ts"), [])
+
+    def test_words_of_a_page_script_and_marks_in_the_text(self):
+        old = "<p>Fish &amp; rice&nbsp;day</p><script>say('Your visit is saved now'); // Old remark stays out\n</script>"
+        new = "<p>Rice day</p><script>say('We saved it');</script>"
+        see = "await expect(page.getByText('{0}')).toBeVisible();\n"
+        self.assertEqual(len(self.hits(see.format("Your visit is saved now"), old, new)), 1)
+        self.assertEqual(len(self.hits(see.format("Fish & rice day"), old, new)), 1)
+        self.assertEqual(self.hits(see.format("Old remark stays out"), old, new), [])
+        hq = "apps/hq/public/logic.js"
+        self.assertEqual(len(self.hits(see.format("Places are given one by one"), "const a = 'Places are given one by one';",
+                                       "const a = 'One place each';", page=hq)), 1)
+
+    def test_a_script_that_now_builds_the_same_text_from_parts_passes(self):
+        """983d259fa (24 Dec 2026): the line of HQ was cut in two parts, and the page still said the same."""
+        hq = "apps/hq/public/app.js"
+        old = "const a = `${n} to do. Tap one to open it.`;"
+        see = "await expect(page.locator('#main')).toContainText('1 thing to do. Tap one to open it.');\n"
+        parts = "const a = `${n} to do.`; const b = open ? ' Tap one to open it.' : ' Tap one with an arrow to open it.';"
+        self.assertEqual(self.hits(see, old, parts, page=hq), [])
+        self.assertEqual(len(self.hits(see, old, "const a = `${n} to do.`; const b = ' Open one of them.';", page=hq)), 1)
+
+    def test_a_page_with_the_sentences_in_a_new_order_is_found(self):
+        """76c20cf82 (28 Dec 2026): the test wants the Apple line first; the page had it second for 12 minutes."""
+        old = "<p>What changed: section 3 names Apple. Section 2 is shorter.</p>"
+        new = "<p>What changed: section 2 is shorter. Section 3 names Apple.</p>"
+        self.assertEqual(len(self.hits("expect(agreement).toMatch(/What changed: section 3 names Apple/);\n", old, new)), 1)
+
+
+class TestsThatReadCodeAsText(unittest.TestCase):
+    """The owner's yes of 29 Dec 2026: the number of tests that read the text of our code may only go down."""
+
+    READER = "const src = readFileSync(join(root, 'src/app/add-exercise.tsx'), 'utf8');\nexpect(src).toContain('x');\n"
+    CALLS = "import { note } from '@/note';\nexpect(note()).toBe('x');\n"
+    A, B = "apps/mobile/test/a.test.ts", "apps/mobile/test/b.test.ts"
+
+    def test_who_counts(self):
+        self.assertTrue(G.reads_code_text(self.A, self.READER))
+        self.assertTrue(G.reads_code_text(self.A, "import card from '../src/Card.tsx?raw';\nconst p = './Card.tsx?raw';"))
+        self.assertFalse(G.reads_code_text(self.A, self.CALLS))
+        self.assertFalse(G.reads_code_text(self.A, "readFileSync('docs/legal/privacy.md')\nimport x from './x.js'"))
+        self.assertFalse(G.reads_code_text("apps/dashboard/e2e/a.spec.ts", self.READER))
+
+    def test_one_more_reader_is_named(self):
+        self.assertEqual(G.more_text_readers({}, {self.A: self.READER}), [self.A])
+        self.assertEqual(G.more_text_readers({self.A: self.CALLS}, {self.A: self.READER}), [self.A])
+
+    def test_one_in_and_one_out_passes(self):
+        self.assertEqual(G.more_text_readers({self.A: self.READER}, {self.A: self.CALLS, self.B: self.READER}), [])
+        self.assertEqual(G.more_text_readers({self.A: self.READER}, {self.B: self.READER}), [])  # a new name
+
+    def test_an_edit_of_an_old_reader_passes(self):
+        self.assertEqual(G.more_text_readers({self.A: self.READER}, {self.A: self.READER + "// more\n"}), [])
+
+    def test_a_test_written_before_the_rule_may_land_once(self):
+        old = sorted(G.WRITTEN_BEFORE)[0]
+        self.assertEqual(G.more_text_readers({}, {old: self.READER}), [])
+        self.assertEqual(G.more_text_readers({}, {old: self.READER, self.A: self.READER}), [self.A])
+
+
+class ByHandReadsTheWholeBranch(unittest.TestCase):
+    """TF-407 (25 Dec 2026): a ci.yml run started by hand on a branch read only its newest commit, so names that older
+    commits hold ("Old tests read:") were missing and a green group went red."""
+
+    def test_the_push_range_step_runs_for_a_run_by_hand(self):
+        ci = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        step = ci.split("- name: Push range (R-929)", 1)[1].split("run: |", 1)[0]
+        self.assertIn("github.event_name == 'workflow_dispatch') && github.ref != 'refs/heads/main'", step)
 
 
 if __name__ == "__main__":

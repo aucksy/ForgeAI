@@ -206,6 +206,42 @@ describe('followUpMessage', () => {
     expect(t).toMatch(/\n– Iron Temple$/);
   });
 
+  // C-37: the server's own notes for the desk never go out to the person.
+  it.each([
+    ['Joined online: Monthly, starts 20 Oct. Pays at the desk.', 'you asked to join Iron Temple.'],
+    ['Free trial online: 3 days, 20 Oct to 22 Oct. Not a member yet.', 'you asked for a free trial at Iron Temple.'],
+    ['Asked on your web page: Is there a ladies batch in the evening?', 'you asked us on our web page: “Is there a ladies batch in the evening?”'],
+    ['Chat on your web page: Do you have parking?', 'you asked us on our web page: “Do you have parking?”'],
+    ['Chatted on your web page', 'you asked about Iron Temple.'],
+    ['Best time to train: Evening', 'you asked about Iron Temple.'],
+    ['Says they are a member. Their number is not on your list.', 'you asked about Iron Temple.'],
+  ])('the note "%s" does not go out as it is', (interest, words) => {
+    const t = followUpMessage({ name: 'Rohit Meena', interest }, gym);
+    expect(t.split('\n')[0]).toBe(`Hi Rohit, ${words}`);
+    expect(t).not.toMatch(/your web page|your list|at the desk|Not a member/);
+  });
+
+  // The server keeps the first 200 letters of the note; the whole question stands beside it.
+  it('a long question from the web page never ends inside a word', () => {
+    const question = `Do you have ${'a morning batch for beginners, '.repeat(10)}and what does it cost?`;
+    const interest = `Asked on your web page: ${question}`.slice(0, 200);
+    const words = (e: Parameters<typeof followUpMessage>[0]) => /“(.*)”/.exec(followUpMessage(e, gym))![1]!;
+    for (const said of [words({ name: 'Rohit', interest, pageAsk: { v: 1, name: 'Rohit', question, at: 1 } }), words({ name: 'Rohit', interest })]) {
+      expect(said.length).toBeLessThanOrEqual(161);
+      expect(said.endsWith('…')).toBe(true);
+      const last = said.slice(0, -1);
+      expect(question.startsWith(last)).toBe(true);
+      expect(question[last.length]).toMatch(/[ ,]/);
+    }
+    // A question of normal length goes back as it is.
+    expect(words({ name: 'Rohit', interest: 'Asked on your web page: Is there parking?', pageAsk: { v: 1, name: 'Rohit', question: 'Is there parking?', at: 1 } })).toBe('Is there parking?');
+  });
+
+  it('somebody who says that they are a member is not asked to start this week', () => {
+    const t = followUpMessage({ name: 'Rohit', interest: 'Says they are a member. Their number is not on your list.' }, gym);
+    expect(t).toContain('How can we help you? Reply here, or come to the gym.');
+    expect(t).not.toContain('start this week');
+  });
 
   it('a gym with no name yet still signs off', () => {
     expect(followUpMessage({ name: 'Rohit', interest: null }, { name: ' ' })).toMatch(/– Your gym$/);

@@ -423,6 +423,10 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
     updatedByName: DEMO_STAFF.owner.name,
   };
 
+  // ---------------------------------------------------------------- F221: the gym's spot for check-in by location
+  let checkinSpot: { lat: number; lng: number; on: boolean; savedAt: string } | null = null;
+  const spotOut = (): Row => ({ spot: checkinSpot, branches: false });
+
   // ---------------------------------------------------------------- the answers
   const ownerOnly = () => {
     if (role !== 'owner') throw refusal('OWNER_ONLY');
@@ -548,7 +552,9 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       case 'owner_send_message': {
         ownerOnly();
         const to = Array.isArray(args.p_to) ? args.p_to.length : recipients;
-        const row: Row = { id: newId('msg'), kind: args.p_kind, title: args.p_title, body: args.p_body, createdAt: ist(now()), recipients: to, seen: 0, withdrawn: false, sendAt: typeof args.p_send_at === 'string' ? args.p_send_at : null, toGroup: Array.isArray(args.p_to), quiet: false };
+        const row: Row = { id: newId('msg'), kind: args.p_kind, title: args.p_title, body: args.p_body, createdAt: ist(now()), recipients: to, seen: 0, withdrawn: false, sendAt: typeof args.p_send_at === 'string' ? args.p_send_at : null, toGroup: Array.isArray(args.p_to), quiet: false,
+          // R-1251: as the server (0198): an announcement sent now to one member stands apart from the 10 a day.
+          apart: args.p_kind === 'announcement' && typeof args.p_send_at !== 'string' && Array.isArray(args.p_to) && args.p_to.length === 1 ? 'person' : null };
         sent.unshift(row);
         return row;
       }
@@ -577,11 +583,15 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
       // The shop
       case 'owner_products':
         return products;
+      case 'owner_people_in_use':
+        return { ids: [...new Set(measures.map((x) => String(x.memberId)))] };
       case 'owner_orders':
         return orders;
       case 'owner_set_order_status': {
         const o = orders.find((x) => x.order_id === args.p_order);
         if (!o) throw refusal('GONE');
+        // 0224: a collected order goes back to ready only; a cancelled one stays.
+        if (o.status === 'cancelled' || (o.status === 'collected' && args.p_status !== 'ready')) throw refusal('BAD_STEP');
         o.status = args.p_status;
         o.updated_at = ist(now());
         if (args.p_status === 'cancelled') o.cancelled_by = 'gym';
@@ -651,6 +661,20 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
         ownerOnly();
         timings = { hours: args.p_hours ?? null, updatedAt: now(), updatedByName: me().name };
         return { ...timings, canEdit: true };
+
+      // Check-in by location (F221)
+      case 'owner_checkin_spot':
+        ownerOnly();
+        return spotOut();
+      case 'owner_save_checkin_spot':
+        ownerOnly();
+        checkinSpot = { lat: Number(args.p_lat), lng: Number(args.p_lng), on: true, savedAt: ist(now()) };
+        return spotOut();
+      case 'owner_set_checkin_spot_on':
+        ownerOnly();
+        if (!checkinSpot) throw refusal('NO_SPOT');
+        checkinSpot = { ...checkinSpot, on: args.p_on === true };
+        return spotOut();
 
       // Bring a friend
       case 'owner_friend_summary': {

@@ -27,11 +27,12 @@ appId: com.mettleup.app
           centerElement: true
           timeout: 8000
           optional: true
-      # Run 51041521618: a tick hidden under the top bar still counts as visible, so 18 rounds tapped the bar and the
-      # finish said "6 sets, lighter than previous". As ios-full-workout.yaml: only a tick below the top bar's line.
-      # in-view: the tick was scrolled to just above.
+      # TF-460 (run 52024725096): centring left the tick at y=97..141, under the top bar. The tap hit the round help
+      # button, "Help and feedback" stayed open and no later tap reached the workout. The same repair as R-943 in
+      # ios-full-workout.yaml: pull the page down when the only tick is under the top bar, and tap only a tick below it.
       - runFlow:
           when:
+            visible: 'Mark .* complete'
             notVisible:
               text: 'Mark .* complete'
               below: 'This workout so far: .*'
@@ -40,7 +41,7 @@ appId: com.mettleup.app
                 start: "50%, 40%"
                 end: "50%, 62%"
                 duration: 800
-      # in-view: the steps above brought a tick below the top bar's line.
+      # in-view: the scroll above brought the tick on the screen.
       - tapOn:
           text: 'Mark .* complete'
           below: 'This workout so far: .*'

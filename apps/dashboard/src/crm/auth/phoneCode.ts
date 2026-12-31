@@ -182,27 +182,43 @@ export function shortInboundText(code: string): string {
   return `MettleUp code ${code}`;
 }
 
-/** Has the message arrived? Throws PhoneCodeFailure('OFFLINE') when the Worker cannot be reached. */
-export async function inboundStatus(id: string): Promise<InboundStatus> {
-  let r: Response;
+/** R-1329: a question that gets no answer ends after this time, and the page asks again (the member app has the same number). */
+export const STATUS_WAIT_MS = 15_000;
+
+/**
+ * Has the message arrived? Throws PhoneCodeFailure('OFFLINE') when the Worker cannot be reached. R-1329: a question that we end
+ * ourselves (after STATUS_WAIT_MS, or by the caller's `signal`) throws 'TRY_AGAIN': a slow answer is not "no internet".
+ */
+export async function inboundStatus(id: string, signal?: AbortSignal): Promise<InboundStatus> {
+  const ctl = new AbortController();
+  const end = () => ctl.abort();
+  const timer = setTimeout(end, STATUS_WAIT_MS);
+  if (signal?.aborted) end();
+  signal?.addEventListener('abort', end);
   try {
-    r = await fetch(`/api/phone-code/inbound/status?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
-  } catch (e) {
-    console.warn('[phone-inbound] no answer', e);
-    throw new PhoneCodeFailure('OFFLINE');
+    let r: Response;
+    try {
+      r = await fetch(`/api/phone-code/inbound/status?id=${encodeURIComponent(id)}`, { cache: 'no-store', signal: ctl.signal });
+    } catch (e) {
+      console.warn('[phone-inbound] no answer', e);
+      throw new PhoneCodeFailure(ctl.signal.aborted ? 'TRY_AGAIN' : 'OFFLINE');
+    }
+    let data: unknown = null;
+    try {
+      data = await r.json();
+    } catch {
+      data = null;
+    }
+    const failed = failureFrom(r.status, data);
+    if (failed) {
+      console.warn('[phone-inbound] status refused', r.status, failed.code);
+      throw failed;
+    }
+    return inboundStatusFrom(data as Record<string, unknown>);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', end);
   }
-  let data: unknown = null;
-  try {
-    data = await r.json();
-  } catch {
-    data = null;
-  }
-  const failed = failureFrom(r.status, data);
-  if (failed) {
-    console.warn('[phone-inbound] status refused', r.status, failed.code);
-    throw failed;
-  }
-  return inboundStatusFrom(data as Record<string, unknown>);
 }
 
 /** wa.me to the business number with the message typed in. PURE. */

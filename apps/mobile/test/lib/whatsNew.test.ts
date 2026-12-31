@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { isNewer } from '@/lib/appUpdate';
-import { EARLIER_MAX, goFor, earlierUpdates, updatesUpTo, WHATS_NEW, WHATS_NEW_LOG, whatsNewToShow } from '@/lib/whatsNew';
+import { EARLIER_MAX, goFor, earlierUpdates, linesForPhone, updatesUpTo, WHATS_NEW, WHATS_NEW_LOG, whatsNewToShow } from '@/lib/whatsNew';
 
 describe("What's new after an update", () => {
   const v = '0.50.0';
@@ -108,6 +108,12 @@ describe('R-98 review: what a button does on this phone', () => {
     expect(goFor({ text: 'x', go: { label: 'Open Progress', href: '/progress' } }, false)).toEqual({ label: 'Open Profile', href: '/profile', tab: true });
     expect(goFor({ text: 'x', go: { label: 'Open', href: '/settings/rest' } }, true)?.tab).toBe(false);
   });
+  it('R-1136: an iPhone gets no button to the Reminders page (it has no row for it in Settings); Android keeps it', () => {
+    const toReminders = (iphone: boolean) => WHATS_NEW_LOG.flatMap((e) => linesForPhone(e.lines, iphone)).filter((l) => l.go?.href === '/settings/notifications');
+    expect(toReminders(true)).toEqual([]);
+    expect(toReminders(false).map((l) => l.go?.label)).toContain('Notification settings');
+  });
+
   it('no button to the page it is on; none for a line without one', () => {
     expect(goFor({ text: 'x', go: { label: "See what's new", href: '/settings/news' } }, true, '/settings/news')).toBeNull();
     expect(goFor({ text: 'x' }, true)).toBeNull();

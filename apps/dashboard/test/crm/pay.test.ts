@@ -3,6 +3,9 @@
  * signatures, idempotent mark-paid, late and failed payments, revoked connections) is tested in
  * deploy/panel/pay.test.mjs.
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { upiBalanceNote, upiPayLink, validUpiId } from '../../src/crm/logic/upiPay';
@@ -10,7 +13,7 @@ import { paidDay, stuckWhy, sweepPaid, type SweepApi } from '../../src/crm/pay/P
 import { qrPath } from '../../src/crm/pay/PayQr';
 import { offWords, oauthBackWords } from '../../src/crm/pay/PaymentsScreen';
 import { deskPay, settleForDesk, tenDigits, type PayConnection, type PayRequest } from '../../src/crm/pay/payApi';
-import { OFFERED_PROVIDERS, connectProblem, connectionLine, justPaidOnline, onlineReference, payCaption, receiptMethod, requestLine, shownProviders, upiReceiptNote } from '../../src/crm/pay/payWords';
+import { OFFERED_PROVIDERS, connectProblem, connectionLine, justPaidOnline, onlineReference, payCaption, receiptMethod, requestLine, shownProviders, upiPlanNote } from '../../src/crm/pay/payWords';
 import { activeProvider } from '../../src/crm/pay/useDeskPay';
 
 const req = (o: Partial<PayRequest> = {}): PayRequest => ({
@@ -54,15 +57,32 @@ const conn = (o: Partial<PayConnection> = {}): PayConnection => ({
 });
 
 describe('UPI QR', () => {
-  it('the QR carries the UPI ID, the payee, the exact amount and the receipt number', () => {
-    const link = upiPayLink({ upiId: 'irontemple@okhdfc', payee: 'Iron Temple', amountP: 150000, note: upiReceiptNote('2026-27/0042') });
-    expect(link).toBe('upi://pay?pa=irontemple@okhdfc&pn=Iron%20Temple&am=1500.00&cu=INR&tn=Receipt%202026-27-0042');
+  it('the QR carries the UPI ID, the payee, the exact amount and who pays for what', () => {
+    const link = upiPayLink({ upiId: 'irontemple@okhdfc', payee: 'Iron Temple', amountP: 150000, note: upiPlanNote('Rahul Sharma', 'Gold') });
+    expect(link).toBe('upi://pay?pa=irontemple@okhdfc&pn=Iron%20Temple&am=1500.00&cu=INR&tn=Rahul%2C%20Gold');
   });
 
-  it('the receipt note drops the "/" UPI apps refuse, and is empty without a number', () => {
-    expect(upiReceiptNote('IT/0007')).toBe('Receipt IT-0007');
-    expect(upiReceiptNote(null)).toBe('');
-    expect(upiReceiptNote('  ')).toBe('');
+  it('R-1207: the note is the first name and the plan, only with letters that UPI apps keep', () => {
+    expect(upiPlanNote('Rahul Sharma', 'Gold')).toBe('Rahul, Gold');
+    expect(upiPlanNote('Dr. Asha Verma', '3 Months / PT')).toBe('Asha, 3 Months PT');
+    expect(upiPlanNote('राहुल शर्मा', 'Gold')).toBe('Gold');
+    expect(upiPlanNote('Rahul Sharma', undefined)).toBe('Rahul');
+    expect(upiPlanNote('Rahul Sharma', '  ')).toBe('Rahul');
+    expect(upiPlanNote(null, null)).toBe('');
+    expect(upiPayLink({ upiId: 'iron@okhdfc', payee: 'Iron Temple', amountP: 70_000, note: upiPlanNote('', '') })).not.toContain('tn=');
+    // A long name with a long plan: at most 50 letters, and all of them are in the link.
+    const long = upiPlanNote('Venkatanarasimharajuvaripeta Rao', 'Twelve Months Premium With Personal Training');
+    expect(long).toBe('Venkatanarasimharaju, Twelve Months Premium With P');
+    expect(long.length).toBeLessThanOrEqual(50);
+    expect(upiPayLink({ upiId: 'iron@okhdfc', payee: 'Iron Temple', amountP: 70_000, note: long }).endsWith(`&tn=${encodeURIComponent(long)}`)).toBe(true);
+  });
+
+  it('R-1207: neither desk form guesses the next receipt number', () => {
+    for (const name of ['CollectPaymentSheet', 'SellMembershipSheet']) {
+      const text = readFileSync(fileURLToPath(new URL(`../../src/crm/ui/forms/${name}.tsx`, import.meta.url)), 'utf8');
+      expect(text, name).toContain('upiPlanNote(');
+      expect(text, name).not.toContain('nextReceiptNo');
+    }
   });
 
   it('F484: the note of a payment from a receipt page names the receipt whose balance it pays, and is empty without a number', () => {

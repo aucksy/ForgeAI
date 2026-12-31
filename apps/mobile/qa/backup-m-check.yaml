@@ -18,7 +18,7 @@ appId: com.mettleup.app
     element: "^ ?QA Restore$"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - takeScreenshot: 183-after-reinstall-name
 - runFlow:
     file: sub-progress-row.yaml

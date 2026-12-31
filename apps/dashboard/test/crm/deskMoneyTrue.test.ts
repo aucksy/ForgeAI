@@ -253,7 +253,7 @@ describe('a member who booked their next plan is renewed', () => {
   it('Riya: in no "ending" list, tile or message, paid or not', () => {
     const v = viewOf([running(), next('2027-01-02')]);
     expect(needsAttentionToday(v)).toBe(false);
-    expect(endingSoon(v)).toBe(false);
+    expect(endingSoon(v, TODAY)).toBe(false);
     for (const t of ['exp-today', 'exp-1-3', 'exp-4-7', 'exp-8-15'] as const) expect(inTile(v, t, TODAY)).toBe(false);
     expect(inTile(v, 'active', TODAY)).toBe(true);
     expect(messageKindsFor(v, false)).not.toContain('ending');
@@ -290,7 +290,7 @@ describe('a member who booked their next plan is renewed', () => {
     expect(renewalsDue([riya], [oct, back], { from: '2026-10-01', to: '2026-10-31' }, TODAY)).toHaveLength(1);
   });
 
-  it('Losing the habit: a renewed member who stopped coming is judged like everybody else', () => {
+  it('Stopped coming: a renewed member who stopped coming is judged like everybody else', () => {
     const riya = makeMember({ id: 'riya', joinedOn: '2026-06-01' });
     const regular = makeMember({ id: 'regular', joinedOn: '2026-06-01' });
     const visits: Visit[] = [];
@@ -316,7 +316,7 @@ describe('"in the next 7 days" is one count', () => {
     const s = snap([m], [started(1000, { endsOn: addDays(TODAY, days) })]);
     const views = viewsOf(s);
     const n = counted ? 1 : 0;
-    expect(views.filter((v) => endingSoon(v))).toHaveLength(n);
+    expect(views.filter((v) => endingSoon(v, TODAY))).toHaveLength(n);
     expect(weekNumbers(s, views, TODAY).endingThisWeek).toBe(n);
     expect(branchSummary('gym_1', 'Main', s, TODAY).endingSoon).toBe(n);
     expect(acrossBranches([{ gymId: 'gym_1', name: 'Main', snap: s }], 'ending', TODAY)).toHaveLength(n);
@@ -416,7 +416,6 @@ describe('one rule for each fact: no second copy', () => {
   it('only these files read outstandingP', () => {
     expect(files.length).toBeGreaterThan(100);
     expect(having(/\boutstandingP\b/)).toEqual([
-      'assistant/answer.ts',
       'logic/collections.ts',
       'logic/membership.ts',
       'types.ts',

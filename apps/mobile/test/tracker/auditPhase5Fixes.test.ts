@@ -62,6 +62,7 @@ function phone(files: Record<string, number>, dirs: string[] = []) {
     calls,
     docDir: 'file:///docs/',
     size: async (uri: string) => map.get(uri) ?? null,
+    gone: async (uris: readonly string[]) => new Set(uris.filter((u) => !map.has(u))),
     isDir: async (uri: string) => folders.has(uri),
     copy: async (from: string, to: string) => {
       calls.copy.push(from);

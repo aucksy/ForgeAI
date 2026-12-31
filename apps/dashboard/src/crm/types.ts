@@ -30,6 +30,13 @@ export interface GymScoped {
 
 export type Gender = 'male' | 'female' | 'other';
 
+/** R-1244: the parent or guardian who agreed that a member under 18 joins: the name, the day, who at the desk asked. */
+export interface Guardian {
+  name: string;
+  on: DateISO;
+  by: string | null;
+}
+
 /**
  * A person the gym does business with. `archived` hides someone from day-to-day
  * lists without destroying their payment history — gyms need the record for
@@ -87,7 +94,10 @@ export interface Member extends GymScoped {
    * Kept inside the member record like `batch`: no gym-database change. Absent or null = pays the gym.
    */
   passCompany?: string | null;
-  /** F123: the day they became a pass member; visits before it are not pass visits. */
+  /**
+   * F123: the day they became a pass member of this company; an unnamed visit before it is not a pass visit. R-829: the
+   * earlier visits of another company carry its name themselves (logic/passMembers.ts, settlePassVisits).
+   */
   passSince?: DateISO | null;
   /**
    * R-916 (owner approved 5 Dec 2026): the MettleUp app entry (gym_members.member_id) this person was added from, or
@@ -99,6 +109,11 @@ export interface Member extends GymScoped {
   appMemberId?: string | null;
   /** R-916: app entries the desk said are NOT this person ("Not the same person"); the panel never asks again. */
   notSameAppMembers?: string[] | null;
+  /**
+   * R-1244 (24 Dec 2026): the yes of a parent or guardian for a member under 18 (logic/guardian.ts). Kept inside the
+   * member record like `passCompany`: no gym-database change. Absent or null = nobody asked, or 18 and over.
+   */
+  guardian?: Guardian | null;
   archived: boolean;
   /** Set once the member installs the app and links; null for everyone else. */
   appUserId: string | null;
@@ -190,7 +205,20 @@ export interface Membership extends GymScoped {
   startsOn: DateISO;
   endsOn: DateISO;
   cancelled: boolean;
+  /** R-1390: when it was cancelled (epoch ms). Absent on a plan that was cancelled before 28 Dec 2026. */
+  cancelledAt?: number;
   notes: string | null;
+  /**
+   * R-1065: later imports gave a balance for a plan that was "Not chased", so it is owed again. `line`
+   * is the note line that was taken away. Each balance keeps its import, the price it set and the
+   * imports whose receipts are inside that price. "Undo this import" takes away only its own.
+   */
+  owedAgain?: { line: string; balances: { importId: string; priceP: Paise; counts: string[] }[] };
+  /**
+   * R-1367: a later import raised this plan's price: the price before it and the price it set, oldest first. "Undo this
+   * import" puts the price back.
+   */
+  priceWas?: { importId: string; fromP: Paise; toP: Paise }[];
   /** Who sold it — a staff member id, or null in single-operator gyms. */
   soldBy: string | null;
   /** Admin audit C7-12: that person's name when it was sold (the server stamps both, 0019). */
@@ -233,8 +261,25 @@ export interface Membership extends GymScoped {
    */
   extraDaysAt?: number | null;
   extraDays?: number | null;
+  /**
+   * R-1201: the freezes of this plan, oldest first, the newest 10 at most. "Who stopped coming" does not list a member
+   * while one runs (logic/attendance.ts awayFacts). Read them with logic/membership.ts `freezesOf`: a freeze given before
+   * this field, or by an old open tab, stands only in `extraDaysAt`. Absent: none.
+   */
+  freezes?: Freeze[] | null;
   createdAt: number;
   updatedAt: number;
+}
+
+/**
+ * R-1201: one freeze of a plan. `at`: when it was given. `from` and `to`: its first and last day. `app`: these are the
+ * days the member asked for in the app; false = given by hand, so `from` is the day it was given.
+ */
+export interface Freeze {
+  at: number;
+  from: DateISO;
+  to: DateISO;
+  app: boolean;
 }
 
 /** A membership plus the derived facts every screen needs. */
@@ -332,6 +377,8 @@ export interface Visit extends GymScoped {
   checkedInAt: number;
   /** 'machine' (F103): an entry machine at the door (eSSL / ZKTeco ADMS; crm/machines). */
   source: 'desk' | 'app' | 'import' | 'machine';
+  /** F221: 'near' = saved by the member's app at the gym's spot, with no scan (source 'app'). Absent = any other way. */
+  how?: 'near';
   /**
    * F123: the pass company of a pass member's visit, written when the desk checks them in (the QR
    * check-in on the server leaves it out; logic/passMembers.ts then reads the member's own). Absent =
@@ -700,6 +747,11 @@ export interface MemberView {
   dueNowP: Paise;
   /** R-1186: the first day of their next booked gym plan when one plan runs now ("renewed, starts 2 Jan"), else null. */
   renewsOn: DateISO | null;
+  /**
+   * R-1390 (R-852 Q5): nothing covers today and a plan is booked: the last day of all their booked gym plans. Else null.
+   * Read it through `lastPlanDay` (logic/membership.ts).
+   */
+  bookedUntil?: DateISO | null;
   /** Most recent check-in day, or null if they have never checked in. */
   lastVisitOn: DateISO | null;
   /** Whole days since `lastVisitOn`; null when they have never visited. */

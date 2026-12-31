@@ -1,0 +1,114 @@
+# R-1410 (29 Dec 2026): pictures for the owner of the pages without the black bar above the tabs (part u1410look, only=u1410look,
+# one try). The demo member. The same page three times: at rest (the round Help button is there), in the middle of a scroll down
+# (rows show right down to the tab bar, no button) and at its end (the button is back, the last row ends above it).
+# TAG = the text size in the picture's name.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- Workout
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- extendedWaitUntil:
+    visible:
+      id: "feedback-button"
+    timeout: 15000
+# in-view: the strip would sit right above the tab bar, always in view
+- assertNotVisible:
+    id: "feedback-strip"
+- takeScreenshot: u1410-01-workout-rest-${TAG}
+- swipe:
+    start: 50%, 70%
+    end: 50%, 45%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: u1410-02-workout-down-${TAG}
+- repeat:
+    times: 8
+    commands:
+      - scroll
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: u1410-03-workout-end-${TAG}
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+# ---------------------------------------------------------------- Profile (the owner's picture of 29 Dec 2026)
+- tapOn:
+    text: "^Profile$"
+    index: 0
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- extendedWaitUntil:
+    visible:
+      id: "feedback-button"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: u1410-04-profile-rest-${TAG}
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: u1410-05-profile-down-${TAG}
+# in-view: the button would float at the bottom of the screen
+- assertNotVisible:
+    id: "feedback-button"
+- runFlow: sub-help-back.yaml
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+- takeScreenshot: u1410-06-profile-up-${TAG}
+# ---------------------------------------------------------------- Gym
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: u1410-07-gym-rest-${TAG}
+- repeat:
+    times: 4
+    commands:
+      - scroll
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: u1410-08-gym-end-${TAG}
+# ---------------------------------------------------------------- a page with no tabs, and one with a fixed button
+- openLink: "mettleup://settings"
+# in-view: the page title, as the page opens at its top
+- extendedWaitUntil:
+    visible: "^Settings$"
+    timeout: 30000
+- takeScreenshot: u1410-09-settings-rest-${TAG}
+- swipe:
+    start: 50%, 70%
+    end: 50%, 40%
+    duration: 800
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: u1410-10-settings-down-${TAG}
+- repeat:
+    times: 6
+    commands:
+      - scroll
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: u1410-11-settings-end-${TAG}
+# in-view: the round button floats at the bottom of the screen, it never scrolls with the page
+- assertVisible:
+    id: "feedback-button"
+- back
+- openLink: "mettleup://library/new"
+# in-view: the fixed button at the bottom of the page
+- extendedWaitUntil:
+    visible: "^Type a name$|^Save exercise$"
+    timeout: 30000
+- takeScreenshot: u1410-12-new-exercise-${TAG}
+# in-view: the strip sits at the bottom of the screen, always in view
+- assertVisible:
+    id: "feedback-strip"
+- back
+- runFlow: sub-back-to-tabs.yaml

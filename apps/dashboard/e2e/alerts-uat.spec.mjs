@@ -32,10 +32,12 @@ import {
   installTalk,
   openApp,
   secondPhone,
+  see,
   signIn,
   startOnlineGym,
   wait,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -144,8 +146,9 @@ test('Gym alerts: not ready, the latest on Today, a new one rings once, a tap op
   qs.list.push({ id: 'q1', name: 'Asha Verma', question: 'Is the 6 am batch full tomorrow?', askedAt: t1 - 5 * MIN });
   orders.push({ no: 12, name: 'Neha', status: 'ordered', at: t1 - 3 * 60 * MIN });
   await page.reload();
+  await openTodayRow(page, 'latest');
   const card = main.getByTestId('latest-alerts');
-  await expect(main.getByRole('heading', { name: 'Latest from your members' })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', { level: 3, name: 'Latest from your members' })).toBeVisible({ timeout: 15_000 });
   const lines = card.getByTestId('latest-alert-line');
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText('Asha asked a workout question. Open Member questions to reply.');
@@ -233,7 +236,8 @@ test('Gym alerts: not ready, the latest on Today, a new one rings once, a tap op
 
 /** 0076 on the pretend server, by its rules: a device per sign-in key; the OWNER changes when the rest come. */
 function installWebPush(server) {
-  const push = { on: false, settings: { mode: 'daily', minute: 660, weekday: 1 }, devices: new Map() };
+  // `counts`: the server also says how many devices get alerts (0197).
+  const push = { on: false, counts: false, settings: { mode: 'daily', minute: 660, weekday: 1 }, devices: new Map() };
   const base = server.answer.bind(server);
   server.answer = (fn, args) => {
     if (!WEB_PUSH_FNS.includes(fn)) return base(fn, args);
@@ -242,7 +246,7 @@ function installWebPush(server) {
     if (!push.on) throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     const p = server.anyone(args.p_key);
     const owner = p.role === 'owner';
-    if (fn === 'owner_alert_settings') return { ok: true, ...push.settings, canEdit: owner };
+    if (fn === 'owner_alert_settings') return { ok: true, ...push.settings, canEdit: owner, ...(push.counts ? { devices: push.devices.size } : {}) };
     if (fn === 'owner_save_alert_settings') {
       if (!owner) throw new Refusal('OWNER_ONLY');
       push.settings = { mode: args.p_mode, minute: args.p_minute, weekday: args.p_weekday };
@@ -374,6 +378,15 @@ test('Alerts with the admin app closed: the offer in the bell, the device switch
   await addDeskPerson(page);
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone);
+  // R-1200: no device of the gym gets alerts now, and Today says it to the front desk too, with its own button.
+  push.counts = true;
+  await pushBrowser(desk, 'https://fcm.googleapis.com/fcm/send/e2e-desk-phone');
+  await desk.reload();
+  const nobody = desk.getByRole('main').getByTestId('needs-nobody-told');
+  await see(nobody, { timeout: 15_000 });
+  await expect(nobody).toContainText('No phone or computer of your gym gets alerts now. You will see a new question or request only when you open the admin app.');
+  await see(nobody.getByRole('button', { name: 'Turn on alerts on this device' }));
+  await expectFitsPhone(desk, 'on the desk’s Today with no alerts on');
   await desk.evaluate(() => {
     window.location.hash = '/settings';
   });
@@ -389,6 +402,25 @@ test('Alerts with the admin app closed: the offer in the bell, the device switch
   );
   await expect(deskMain.getByTestId('alerts-urgent')).not.toContainText('summary: complaints');
   await shot(desk, 'phone-alerts-6-desk-settings');
+});
+
+test('R-1200: the gym has "Once a day", and a web page question still shows its pop-up on the open page at once', async ({ page }) => {
+  await recordNotices(page);
+  const server = await openApp(page);
+  const alerts = installAlerts(server);
+  const push = installWebPush(server);
+  alerts.on = true;
+  push.on = true;
+  await startOnlineGym(page);
+  // The first look has read the (empty) list, so the next alert is a new one.
+  await expect.poll(() => server.calls.filter((c) => c === 'owner_alerts').length, { timeout: 15_000 }).toBeGreaterThan(0);
+  await wait(page, 61_000);
+  expect(push.settings.mode).toBe('daily');
+  expect(await notes(page)).toEqual([]);
+  const line = 'Asha asked a question on your web page. Reply from Enquiries.';
+  alerts.list.push({ id: 'w1', kind: 'page_question', line, route: '/enquiries', urgent: true, at: await pageNow(page) });
+  await wait(page, 61_000);
+  await expect.poll(() => notes(page)).toEqual([{ title: 'MettleUp: news from your members', body: line, tag: 'mettleup-alert-w1' }]);
 });
 
 // Fresh eyes (14 Nov 2026): the card on a computer and in the light theme, with a payment line and a joined line
@@ -420,6 +452,7 @@ test('Latest from your members on a computer, light theme; payments and joins; t
   });
   qs.list.push({ id: 'q1', name: 'Asha Verma', question: 'Is the 6 am batch full tomorrow?', askedAt: t - 3 * 60 * MIN });
   await page.reload();
+  await openTodayRow(page, 'latest');
   const card = main.getByTestId('latest-alerts');
   const lines = card.getByTestId('latest-alert-line');
   await expect(lines).toHaveCount(4, { timeout: 15_000 });
@@ -457,6 +490,7 @@ test('Latest from your members on a computer, light theme; payments and joins; t
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone);
   const deskMain = desk.getByRole('main');
+  await openTodayRow(desk, 'latest');
   const deskCard = deskMain.getByTestId('latest-alerts');
   await expect(deskCard.getByRole('button')).toHaveCount(3, { timeout: 15_000 });
   await expect(deskCard).not.toContainText('complaint');

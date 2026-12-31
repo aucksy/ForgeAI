@@ -8,6 +8,8 @@
  */
 
 export type AlertMode = 'instant' | 'daily' | 'weekly';
+/** F658 (0230): how often the gym hears that a member stopped coming. */
+export type StoppedWhen = 'daily' | 'weekly' | 'off';
 
 export interface AlertSettings {
   mode: AlertMode;
@@ -17,6 +19,10 @@ export interface AlertSettings {
   weekday: number;
   /** Only the owner changes it. */
   canEdit: boolean;
+  /** R-1200 (0197): how many phones and computers of the gym get alerts now. Absent: this gym server does not say. */
+  devices?: number;
+  /** F658 (0230). Absent: this gym server has no such alert, and the panel shows no choice. */
+  stopped?: StoppedWhen;
 }
 
 export const DEFAULT_ALERT_SETTINGS: AlertSettings = { mode: 'daily', minute: 660, weekday: 1, canEdit: false };
@@ -33,7 +39,11 @@ export function alertSettingsFrom(raw: unknown): AlertSettings | null {
   const weekday = Number(raw.weekday);
   if (mode !== 'instant' && mode !== 'daily' && mode !== 'weekly') return null;
   if (!Number.isInteger(minute) || minute < 0 || minute > 1439 || !Number.isInteger(weekday) || weekday < 0 || weekday > 6) return null;
-  return { mode, minute, weekday, canEdit: raw.canEdit === true };
+  const devices = raw.devices;
+  const counted = typeof devices === 'number' && Number.isInteger(devices) && devices >= 0;
+  const stopped = raw.stopped;
+  const knows = stopped === 'daily' || stopped === 'weekly' || stopped === 'off';
+  return { mode, minute, weekday, canEdit: raw.canEdit === true, ...(counted ? { devices } : {}), ...(knows ? { stopped } : {}) };
 }
 
 /** "11:00 am", "12:30 pm", "12:00 am" (midnight). PURE. */
@@ -128,6 +138,29 @@ export const PUSH_WORDS = {
   bellText: 'Get a notice on this phone or computer when a member needs you, even when the admin app is closed.',
   bellLater: 'If you close this card, you can still turn alerts on in Settings.',
   bellClose: 'Close this card',
+  // R-1200: Today, when no device of the gym gets alerts; the same when this device gets another branch's alerts; and
+  // Settings, when alerts are not on for this sign-in but the open page still rings.
+  nobodyTold: 'No phone or computer of your gym gets alerts now. You will see a new question or request only when you open the admin app.',
+  nobodyToldAt: 'No phone or computer gets alerts for {gym} now. You will see a new question or request only when you open the admin app.',
+  elsewhere: 'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.',
+  stillRings: 'While the admin app is open, this device still makes a sound for new alerts.',
+  stopSound: 'Stop the sound on this device',
+  // Today, right after "Turn on alerts on this device" worked and nothing else waits.
+  onTitle: 'Alerts are on',
+  onNow: 'This device now gets the alerts of your gym.',
+} as const;
+
+/** F658: the choice of the daily alert, and the same in words for the desk (drawn through t()). member-words. */
+export const STOPPED_ALERT_WORDS = {
+  title: 'Members who stopped coming',
+  daily: 'Every day',
+  weekly: 'Once a week, on Monday',
+  off: 'Never',
+  how: 'You get one alert in the morning, and only when one more member stops coming.',
+  none: 'You get no alert. The list on Today and Visits stays.',
+  deskDaily: 'Members who stopped coming: every day.',
+  deskWeekly: 'Members who stopped coming: once a week, on Monday.',
+  deskOff: 'Members who stopped coming: never.',
 } as const;
 
 // ---------------------------------------------------------------------------------------------- R-578 test alert

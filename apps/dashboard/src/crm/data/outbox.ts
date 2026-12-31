@@ -24,10 +24,12 @@
  */
 import type { CrmSnapshot } from './adapter';
 import type { CrmRecord } from './cloud';
+import { takeOverNear } from '../logic/checkinSpot';
 import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { findDuplicatePhone } from '../logic/members';
 import { formatINR } from '../logic/money';
 import { twoPlansNote } from '../logic/planRequests';
+import { passFields, samePass, settlePassVisits } from '../logic/passMembers';
 import { isPtMembership } from '../logic/pt';
 import type { Member, MemberDraft, Membership, Payment, Visit } from '../types';
 
@@ -59,6 +61,10 @@ export interface OutboxItem {
   baseUpdatedAt?: number;
   /** memberEdit: those fields as they were when the edit started (merged field by field when sent). */
   baseValues?: Record<string, unknown>;
+  /** memberEdit: those fields as an earlier save with no answer sent them. It may have reached the gym, or not. */
+  sentValues?: Record<string, unknown>;
+  /** memberEdit (R-829): the pass company the owner picked by mistake; its earlier visits move to the new one. */
+  moveFrom?: string;
   /** push: the version the push was built on. */
   base?: number;
   /** payment / sale / push: who took the money (null: no person, an old owner key). */
@@ -192,9 +198,9 @@ export function browserOutbox(): OutboxStore | undefined {
             db.close();
             resolve(out);
           };
-          t.onerror = () => {
+          t.onerror = (ev) => {
             db.close();
-            reject(t.error ?? new Error('the waiting list on this device was not saved'));
+            reject(requestError(ev) ?? t.error ?? new Error('the waiting list on this device was not saved'));
           };
           t.onabort = () => {
             db.close();
@@ -212,15 +218,66 @@ export function browserOutbox(): OutboxStore | undefined {
   };
 }
 
+// ---------------------------------------------------------------- what a signed-out device still holds (R-1363)
+
+/** What this device holds for one gym. Counts only: it is shown to people who are not signed in. */
+export interface LeftHere {
+  gymId: string;
+  /** Everything not on the server yet, the refused things too. */
+  things: number;
+  /** Of those, the payments (the cancel of a receipt is none). */
+  payments: number;
+}
+
+/** One row for each gym with something left in these kept documents. PURE. */
+export function leftHereOf(docs: readonly unknown[]): LeftHere[] {
+  return docs.flatMap((raw) => {
+    const gymId = raw && typeof raw === 'object' ? (raw as { gymId?: unknown }).gymId : null;
+    if (typeof gymId !== 'string' || !gymId) return [];
+    const { items } = usableOutbox(raw, gymId);
+    return items.length > 0 ? [{ gymId, things: items.length, payments: items.filter((i) => moneyIn(i).pay !== undefined).length }] : [];
+  });
+}
+
+/** What this browser still holds, for any gym. Reads only. A browser that cannot tell: nothing (the page stays as it was). */
+export async function browserLeftHere(): Promise<LeftHere[]> {
+  if (typeof indexedDB === 'undefined') return [];
+  try {
+    const db = await openDb();
+    try {
+      return leftHereOf(
+        await new Promise<unknown[]>((resolve, reject) => {
+          const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+          req.onsuccess = () => resolve(req.result as unknown[]);
+          req.onerror = () => reject(req.error ?? new Error('the waiting list on this device could not be read'));
+        }),
+      );
+    } finally {
+      db.close();
+    }
+  } catch (e) {
+    console.warn('[offline desk] could not read what this device still holds', e);
+    return [];
+  }
+}
+
 // ---------------------------------------------------------------- a full browser (R-947)
 
 /**
- * R-947 switch, OFF (10 Dec 2026). The owner put R-947 on hold: it must not reach gyms until he approves its designs.
- * While false the admin panel keeps the desk exactly as before R-947: cloud.ts does not wrap the waiting list in
- * roomyOutbox, and savedCopy.ts saves the offline copy the old way. deskGaps.ts and storageBudget.ts are imported
- * by no screen (test/crm/r947Off.test.ts pins all of this). Turn it on only with his yes, then deploy.
+ * The protection of a full desk computer, ON since R-1316 (his yes of 26 Dec 2026, for this part only). cloud.ts gives
+ * new money and members room (updateWithRoom), and savedCopy.ts writes the new offline copy before the old one goes. The
+ * warning screens of R-947 still wait for his yes, so deskGaps.ts and storageBudget.ts are imported by no screen
+ * (test/crm/r947Protection.test.ts pins all of this). false: the desk as it was before R-947.
  */
-export const R947_FULL_BROWSER = false;
+export const R947_FULL_BROWSER = true;
+
+/**
+ * The error of the IndexedDB request that failed (R-1316). Inside a transaction's `onerror` its own `error` is still
+ * empty, so "this device is full" came out as a general error and nothing made room. PURE.
+ */
+export function requestError(ev: unknown): unknown {
+  return (ev as { target?: { error?: unknown } | null } | null | undefined)?.target?.error ?? null;
+}
 
 /** Is this failure "the browser is full" (every browser's spelling)? PURE. */
 export function isQuotaError(e: unknown): boolean {
@@ -230,32 +287,56 @@ export function isQuotaError(e: unknown): boolean {
   return typeof message === 'string' && /quota|NS_ERROR_DOM_QUOTA_REACHED/i.test(message);
 }
 
+/** R-1316: how long updateWithRoom waits before each new try, in milliseconds. */
+export const ROOM_WAITS: readonly number[] = [300, 1000, 3000];
+
+export interface Room {
+  /** Take away something that can be had again (the offline copy of the gym). */
+  make(): Promise<void>;
+  /** Even that was not enough: put it back, so the desk is not worse off than before. */
+  putBack(): Promise<void>;
+  pause(ms: number): Promise<void>;
+}
+
 /**
- * R-947 (owner promise: a payment is never refused offline): the waiting list on a FULL browser.
- * When a change does not fit, `makeRoom` drops something that can be had again (the offline copy
- * of the gym, downloaded again on the next start online) and the change is tried once more. The
- * waiting items are the last data on the device: nothing here ever removes one. A second failure
- * is thrown as it is, so the desk is told the payment was not kept (never a silent drop).
+ * R-1316 (R-947): put something NEW on the waiting list of a FULL browser. When it does not fit, `room.make` takes the
+ * offline copy of the gym away and the change is tried again: at once, and after each wait of ROOM_WAITS, because a
+ * browser may give the room of a deleted record back a moment later. `change` starts each time from what is on the
+ * device, so nothing is kept two times. When nothing helps, the copy is put back and the last failure goes up: the desk
+ * is told that the payment was not kept (never a silent drop). Only for a new item: a removal, a mark or a note is not
+ * worth the copy, and it must not hold up the desk (cloud.ts changeOutbox).
  */
-export function roomyOutbox(store: OutboxStore, makeRoom: () => Promise<void>): OutboxStore {
-  return {
-    load: (gymId) => store.load(gymId),
-    async update(gymId, change) {
-      try {
-        return await store.update(gymId, change);
-      } catch (e) {
-        if (!isQuotaError(e)) throw e;
-        console.warn('[offline desk] this device is full: the offline copy of the gym is removed to keep the waiting list', e);
-        try {
-          await makeRoom();
-        } catch (roomErr) {
-          console.warn('[offline desk] the offline copy could not be removed', roomErr);
-          throw e;
-        }
-        return store.update(gymId, change);
-      }
-    },
-  };
+export async function updateWithRoom(
+  store: OutboxStore,
+  gymId: string,
+  change: (doc: OutboxDoc) => OutboxDoc | null,
+  room: Room,
+): Promise<{ doc: OutboxDoc; changed: boolean }> {
+  let last: unknown;
+  try {
+    return await store.update(gymId, change);
+  } catch (e) {
+    if (!isQuotaError(e)) throw e;
+    last = e;
+  }
+  console.warn('[offline desk] this device is full: the offline copy of the gym is removed to keep the waiting list', last);
+  try {
+    await room.make();
+  } catch (roomErr) {
+    console.warn('[offline desk] the offline copy could not be removed', roomErr);
+    throw last;
+  }
+  for (const ms of [0, ...ROOM_WAITS]) {
+    if (ms > 0) await room.pause(ms);
+    try {
+      return await store.update(gymId, change);
+    } catch (e) {
+      last = e;
+      if (!isQuotaError(e)) break;
+    }
+  }
+  await room.putBack();
+  throw last;
 }
 
 // ---------------------------------------------------------------- the desk's receipt series number
@@ -330,10 +411,15 @@ export interface HeldMoney {
   receiptNo: string | null;
 }
 
-/** The payment and the plan an item carries, if any. PURE. */
+/** R-1261: this item only cancels a receipt: it takes no money and sells no plan. PURE. */
+export function isReceiptCancel(i: OutboxItem): boolean {
+  return i.kind === 'push' && i.records.length > 0 && i.records.every((r) => r.k === 'payment' && !r.x && (r.d as Payment | null)?.voided === true);
+}
+
+/** The payment and the plan an item carries, if any (the cancel of a receipt carries none). PURE. */
 function moneyIn(i: OutboxItem): { pay: Payment | undefined; plan: boolean } {
   return {
-    pay: i.records.find((r) => r.k === 'payment' && !r.x)?.d as Payment | undefined,
+    pay: isReceiptCancel(i) ? undefined : (i.records.find((r) => r.k === 'payment' && !r.x)?.d as Payment | undefined),
     plan: i.records.some((r) => r.k === 'membership' && !r.x),
   };
 }
@@ -410,7 +496,7 @@ export function memberMissingWords(i: OutboxItem, name: string, owner: boolean):
 /**
  * The gym as this desk sees it: the server's rows with everything still waiting on top, in the
  * order it was done (a later change to the same record wins). A check-in waiting for a member who
- * already has one that day on the server shows once (one visit per member per day). PURE: returns a
+ * already has one that day on the server shows once (one visit per member per day; one by location shows as the desk's). PURE: returns a
  * new snapshot.
  */
 export function overlay(snap: CrmSnapshot, all: readonly OutboxItem[]): CrmSnapshot {
@@ -434,7 +520,12 @@ export function overlay(snap: CrmSnapshot, all: readonly OutboxItem[]): CrmSnaps
       const list = out[key] as { id: string }[];
       if (r.k === 'visit') {
         const v = r.d as Visit;
-        if (list.some((x) => x.id !== v.id && (x as Visit).memberId === v.memberId && (x as Visit).visitedOn === v.visitedOn)) continue;
+        const other = list.findIndex((x) => x.id !== v.id && (x as Visit).memberId === v.memberId && (x as Visit).visitedOn === v.visitedOn);
+        if (other >= 0) {
+          // F221 (D4): the server's one came by location: it shows as the desk's, as it will be once this is sent.
+          list[other] = takeOverNear(list[other] as Visit, v.source);
+          continue;
+        }
       }
       const at = list.findIndex((x) => x.id === r.id);
       if (at >= 0) list[at] = r.d as { id: string };
@@ -458,7 +549,8 @@ export function waitingSummary(items: readonly OutboxItem[]): { ids: Set<string>
     }
     for (const r of i.records) {
       ids.add(r.id);
-      if (r.k === 'payment' && r.d && typeof r.d === 'object') {
+      // R-1261: the cancel of a receipt is no money that was taken here.
+      if (r.k === 'payment' && r.d && typeof r.d === 'object' && !(r.d as Payment).voided) {
         payments += 1;
         paidP += Number((r.d as Payment).amountP) || 0;
       }
@@ -483,6 +575,8 @@ export interface WaitingRow {
   /** The money on the receipt, in paise (payments and sales), else null. */
   amountP: number | null;
   receiptNo: string | null;
+  /** R-1261: it cancels this receipt. */
+  cancel?: true;
   state: 'sending' | 'waits' | 'held';
 }
 
@@ -501,6 +595,7 @@ export function waitingList(items: readonly OutboxItem[]): WaitingRow[] {
         name: mem && typeof mem.fullName === 'string' ? mem.fullName : null,
         amountP: pay && Number.isFinite(Number(pay.amountP)) ? Number(pay.amountP) : null,
         receiptNo: pay && typeof pay.receiptNo === 'string' ? pay.receiptNo : null,
+        ...(i.kind === 'push' && pay?.voided ? { cancel: true as const } : {}),
         state: stuck.has(i.id) ? 'held' : i.waitReason ? 'waits' : 'sending',
       };
     })
@@ -514,8 +609,31 @@ export function unconfirmedReceiptIds(items: readonly OutboxItem[]): Set<string>
   return out;
 }
 
-/** An online save of money: only new or changed memberships and receipts (a sale, a payment). PURE. */
+/** What the desk reads when an import that waited on this device can no longer be saved as it was (R-1261). */
+export const IMPORT_NOT_FINISHED_WORDS =
+  'An import from this device did not finish. Open “Import members” and tap “Undo this import”. Then import the same file again. If you did this already, you are done.';
+
+/**
+ * The save of an import: it has a new receipt or a new membership of the import. PURE.
+ * The cancel of an imported receipt is not that. A later change of an imported membership (more days, a pause, a cancel) is
+ * not that either: the import writes createdAt = updatedAt, and each later change moves updatedAt (planUndo reads the same mark).
+ */
+export function isImportSave(changes: readonly CrmRecord[]): boolean {
+  return changes.some((c) => {
+    if (c.x || !c.d) return false;
+    if (c.k === 'payment') return Boolean((c.d as Payment).importId) && !(c.d as Payment).voided;
+    if (c.k === 'membership') return Boolean((c.d as Membership).importId) && (c.d as Membership).updatedAt === (c.d as Membership).createdAt;
+    return false;
+  });
+}
+
+/**
+ * An online save of money: only new or changed memberships and receipts (a sale, a payment). PURE.
+ * R-1261: never an import. Its page tells the owner to undo it and to import the file again, so an import that sent itself
+ * later would come in twice.
+ */
 export function isMoneyPush(changes: readonly CrmRecord[]): boolean {
+  if (isImportSave(changes)) return false;
   return changes.length > 0 && changes.some((c) => c.k === 'payment' && !c.x) && changes.every((c) => (c.k === 'payment' || c.k === 'membership') && !c.x);
 }
 
@@ -568,6 +686,11 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
+/** The same tick ("Can train at every branch"): absent, null and false are all "no". */
+function sameTick(a: unknown, b: unknown): boolean {
+  return (a === true) === (b === true);
+}
+
 // ---------------------------------------------------------------- sending one item
 
 export interface Replay {
@@ -589,7 +712,8 @@ function rec<T extends { id: string }>(k: CrmRecord['k'], d: T): CrmRecord {
 
 /**
  * What to send for `item`, against the server's rows as they are now (`server`). PURE.
- *  - check-in: one visit per member per day (another desk's check-in that day wins, nothing is sent).
+ *  - check-in: one visit per member per day (another desk's check-in that day wins, nothing is sent). A visit by
+ *    location (F221) does not win: it is sent back as the desk's own, the same record.
  *  - new member: sent with its own id. Another member with the same mobile reached the server first:
  *    both are kept (never merged), this one marked `duplicateOf`, and the desk gets "Check this member".
  *  - member change: newest wins. Nobody else changed the member: sent. Someone did: the change made
@@ -597,6 +721,8 @@ function rec<T extends { id: string }>(k: CrmRecord['k'], d: T): CrmRecord {
  *  - payment / sale: always sent as made (the same id and receipt number that were printed). Only a
  *    record already on the server is left out (sent before). R-1182: a plan sold here while another desk sold one for
  *    the same days is sent too (it was really sold), and the desk is told.
+ *  - push: the same, and the cancel of a receipt (R-1261): sent when the server still has the receipt as good. An import
+ *    that an older panel kept here is not sent in part: the desk is told to import the file again.
  */
 export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { renumber?: (p: Payment, server: CrmSnapshot) => string } = {}): Replay {
   const members = new Map(server.members.map((m) => [m.id, m]));
@@ -606,7 +732,10 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
       const v = r?.d as Visit | undefined;
       if (!v) return { records: [], drop: 'no visit in the item' };
       if (!members.has(v.memberId)) return { records: [], drop: 'the member is no longer in the gym' };
-      if (server.visits.some((x) => x.memberId === v.memberId && x.visitedOn === v.visitedOn)) return { records: [] };
+      const there = server.visits.find((x) => x.memberId === v.memberId && x.visitedOn === v.visitedOn);
+      // F221 (D4): that one came by location: the desk takes it over, with the server's id and first time.
+      if (there?.how === 'near') return { records: [rec('visit', takeOverNear(there, v.source))] };
+      if (there) return { records: [] };
       return { records: [rec('visit', v)] };
     }
     case 'member': {
@@ -627,6 +756,10 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
       const changedElsewhere = item.baseUpdatedAt !== undefined && s.updatedAt !== item.baseUpdatedAt;
       let merged: Member;
       let clash: 'ours' | 'theirs' | null = null;
+      const day = dateISOFromEpoch(item.at);
+      // R-829: the owner's tick counts only while the member has the company picked with it.
+      let moveFrom: string | null = null;
+      let notMoved = '';
       if (item.baseValues) {
         // Review nit: field by field against the member as it was when the edit started. A field
         // only this desk changed is ours; one only another device changed is theirs; one both
@@ -634,21 +767,38 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
         const out: Record<string, unknown> = { ...s };
         let changes = 0;
         for (const [k, ours] of Object.entries(patch)) {
+          // The first pass day goes with the company (below), never on its own.
+          if (k === 'passSince') continue;
           const theirs = (s as unknown as Record<string, unknown>)[k];
-          if (same(theirs, ours)) continue;
-          if (same(theirs, item.baseValues[k])) {
-            out[k] = ours;
-            changes += 1;
-          } else if (item.at >= s.updatedAt) {
-            out[k] = ours;
-            changes += 1;
+          const was = item.baseValues[k];
+          // member-edit-own-fields: a save sends only what this person changed.
+          const eq = k === 'allBranches' ? sameTick : same;
+          const pass = k === 'passCompany';
+          const alike = pass ? samePass : eq;
+          // This desk's earlier save got no answer, and the gym has it: that is no change of another device.
+          const landed = item.sentValues !== undefined && !alike(item.sentValues[k], was) && alike(theirs, item.sentValues[k]);
+          if (eq(theirs, ours) || (eq(ours, was) && !landed)) continue;
+          // A new spelling is not a new company, and the same company from both desks is no clash.
+          if (pass && (samePass(ours, was) && !landed ? !samePass(theirs, was) : samePass(ours, theirs))) continue;
+          if (!alike(theirs, was) && !landed) {
+            if (item.at < s.updatedAt) {
+              if (clash !== 'ours') clash = 'theirs';
+              continue;
+            }
             clash = 'ours';
-          } else if (clash !== 'ours') {
-            clash = 'theirs';
           }
+          out[k] = ours;
+          changes += 1;
+          if (pass) Object.assign(out, passFields(typeof ours === 'string', typeof ours === 'string' ? ours : '', s, day, item.moveFrom ?? null));
         }
+        if (item.moveFrom && samePass(out.passCompany, patch.passCompany)) moveFrom = item.moveFrom;
+        else if (item.moveFrom) notMoved = ' Earlier visits were not moved.';
         if (changes === 0) {
-          return clash ? { records: [], note: `${s.fullName}’s details were changed on another device later, so that newer change was kept.` } : { records: [] };
+          // Both desks picked the same company: the tick is still done, with the visits alone.
+          const moved = moveFrom ? settlePassVisits(s, s, server.visits, day, moveFrom).map((v) => rec('visit', v)) : [];
+          return clash
+            ? { records: moved, note: `${s.fullName}’s details were changed on another device later, so that newer change was kept.${notMoved}` }
+            : { records: moved };
         }
         merged = { ...(out as unknown as Member), updatedAt: Math.max(item.at, s.updatedAt + 1) };
       } else {
@@ -659,24 +809,36 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
         if (changedElsewhere) clash = 'ours';
         merged = { ...s, ...patch, updatedAt: Math.max(item.at, s.updatedAt + 1) };
       }
-      if (patch.phone && patch.phone !== s.phone) {
-        const dup = findDuplicatePhone(server.members, patch.phone, s.id);
+      if (merged.phone !== s.phone) {
+        const dup = findDuplicatePhone(server.members, merged.phone, s.id);
         if (dup) merged.duplicateOf = dup.id;
       }
       const note = merged.duplicateOf && merged.duplicateOf !== s.duplicateOf
         ? `Check ${merged.fullName}: ${members.get(merged.duplicateOf)?.fullName ?? 'another member'} already has the same mobile number. Both are kept.`
         : clash === 'ours'
-          ? `${s.fullName}’s details were also changed on another device, but the change made here is newer, so it was kept.`
+          ? `${s.fullName}’s details were also changed on another device, but the change made here is newer, so it was kept.${notMoved}`
           : clash === 'theirs'
-            ? `${s.fullName}’s details were changed on another device later, so that newer change was kept.`
+            ? `${s.fullName}’s details were changed on another device later, so that newer change was kept.${notMoved}`
             : undefined;
-      return { records: [rec('member', merged)], ...(note ? { note } : {}) };
+      // R-829: the visits as the server has them now, with the India day on which the desk made the edit.
+      const visits = settlePassVisits(s, merged, server.visits, day, moveFrom);
+      return { records: [rec('member', merged), ...visits.map((v) => rec('visit', v))], ...(note ? { note } : {}) };
     }
     case 'payment':
     case 'sale':
     case 'push': {
       const ms = item.records.find((x) => x.k === 'membership')?.d as Membership | undefined;
       const made = item.records.find((x) => x.k === 'payment')?.d as Payment | undefined;
+      if (item.kind === 'push' && isImportSave(item.records)) {
+        const there = item.records.every((x) => x.k !== 'payment' || server.payments.some((p) => p.id === x.id));
+        return there ? { records: [] } : { records: [], note: IMPORT_NOT_FINISHED_WORDS };
+      }
+      if (item.kind === 'push' && made?.voided) {
+        // A cancel that got no answer. Cancelled by another device meanwhile, the first reason stays; a receipt that is gone
+        // has nothing left to cancel.
+        const there = server.payments.find((x) => x.id === made.id);
+        return { records: there && !there.voided ? [rec('payment', { ...there, voided: true, voidReason: made.voidReason })] : [] };
+      }
       const out: CrmRecord[] = [];
       // As the server has it when it got there before (its answer was lost, and the desk was not told yet).
       const mine = ms ? (server.memberships.find((x) => x.id === ms.id) ?? ms) : undefined;

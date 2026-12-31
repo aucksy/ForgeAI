@@ -1,5 +1,6 @@
 package com.forgeai.wear
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
@@ -60,6 +61,7 @@ class WatchLinkTest {
   @After
   fun tearDown() {
     RestAlerts.onBuzz = {}
+    MainActivity.boxOpen = false
   }
 
   /** Nothing saved, nothing on screen, no card and no opening left from before. */
@@ -210,6 +212,42 @@ class WatchLinkTest {
 
   private fun readBackRest(m: DataMap) = hand(WatchSync.PATH_REST, m, fresh = false)
 
+  // ---- R-1270 (openspec erase-clears-the-watch): the phone's "forget", and what the watch keeps outside "forgeai_watch"
+
+  /** The next "forget" gets this number: always higher than the one of any workout, as when it is sent last. */
+  private var clearSeq = 1_000_000L
+
+  /** /forge/clear: [upTo] = the last number that [from] gave before the erase at [at]. */
+  private fun clearItem(from: FakePhone, upTo: Long = from.seq, upToLink: String = from.link, at: Long = now()): DataMap {
+    val m = DataMap()
+    m.putLong("upTo", upTo)
+    m.putString("upToLink", upToLink)
+    m.putLong("at", at)
+    m.putLong("seq", clearSeq++)
+    m.putString("link", from.link)
+    return m
+  }
+
+  private fun forget(m: DataMap, fresh: Boolean = true) = hand("/forge/clear", m, fresh)
+
+  /** As [startOver], with no kept set and no diary either. */
+  private fun emptyWatch() {
+    startOver()
+    HeldStore.drop(ctx)
+    ctx.getSharedPreferences("forgeai_watch_diag", Context.MODE_PRIVATE).edit().clear().commit()
+  }
+
+  /** He taps Done on the set that the watch names, and the effort question keeps it. */
+  private fun keepASet() {
+    val held = LogFlow.hold(LogUi(), snap(), now())
+    assertNotNull("the set can be logged", held)
+    HeldStore.save(ctx, held!!)
+  }
+
+  private fun keptSet(): HeldSet? = HeldStore.read(ctx, now())
+
+  private fun openStore(): SharedPreferences = ctx.getSharedPreferences("forgeai_watch_open", Context.MODE_PRIVATE)
+
   // ------------------------------------------------------------------ onRest
 
   @Test
@@ -316,6 +354,46 @@ class WatchLinkTest {
     assertTrue("no buzz", buzzes.isEmpty())
     assertTrue("he sees the workout when he opens the app himself", snap().workoutActive)
     assertTrue("the quiet icon is on the watch face", shown(WorkoutLive.ID))
+  }
+
+  /**
+   * R-1171, T9: the watch's own Allow box is open, "Open MettleUp on my watch" is off, and a workout comes: MettleUp opens
+   * itself one time, which closes the box. The link's address makes the questions wait.
+   */
+  @Test
+  fun aWorkoutClosesTheAllowBoxWithoutTheLink() {
+    fun started() = generateSequence { shadowOf(app).nextStartedActivity }
+      .filter { it.component?.className == MainActivity::class.java.name }.toList()
+    phone.openOnWatch = false
+    MainActivity.boxOpen = true
+    phone.start(start, sets())
+    val one = started()
+    assertEquals("MettleUp comes to the front one time", 1, one.size)
+    assertEquals("mettleup-watch", one[0].data?.scheme)
+    assertTrue("the workout is saved", snap().workoutActive)
+    // Negative: no box open, nothing is started.
+    startOver()
+    MainActivity.boxOpen = false
+    phone.openOnWatch = false
+    phone.start(start, sets())
+    assertEquals(0, started().size)
+  }
+
+  /**
+   * R-1171, T14: the watch opens itself for a workout, and the "Workout started" card does it with a tap: both carry the
+   * address of the phone's link, which makes the questions wait 15 seconds.
+   */
+  @Test
+  fun theWatchsOwnOpeningCountsAsALinkStart() {
+    message(start)
+    val one = shadowOf(app).nextStartedActivity
+    assertEquals(MainActivity::class.java.name, one?.component?.className)
+    assertEquals("mettleup-watch", one?.data?.scheme)
+    pass(4_500L)
+    assertEquals("mettleup-watch", shadowOf(card(WorkoutStarted.ID)!!.contentIntent).savedIntent.data?.scheme)
+    // Negative: the rest's own card is no start of a workout, so it has no address.
+    phone.rest(startedAt = now() - 10_000L, endsAt = now() + 60_000L)
+    assertNull(shadowOf(card(RestAlerts.LIVE_ID)!!.contentIntent).savedIntent.data)
   }
 
   /** S3, with and without the item that closed the first workout, and with the message before the second item. */
@@ -717,13 +795,11 @@ class WatchLinkTest {
 
   // ------------------------------------------------------------------ the phone app is gone
 
-  /** What the watch says after two empty answers in a row (the count itself is MainActivity's). */
-  private fun goneAfterTwoEmptyAnswers(): Boolean = PhoneApp.missing(
-    connected = true,
-    hasCapability = false,
-    seenBefore = WatchState.phoneAppSeen(ctx),
-    declared = WatchState.phoneAppDeclared(ctx),
-  )
+  /** What the watch says after [empty] empty answers in a row, as MainActivity.checkPhoneApp asks it. */
+  private fun goneAfter(empty: Int): Boolean =
+    PhoneApp.missingAfter(empty, seenBefore = WatchState.phoneAppSeen(ctx), declared = WatchState.phoneAppDeclared(ctx))
+
+  private fun goneAfterTwoEmptyAnswers(): Boolean = goneAfter(2)
 
   private fun aCheckSawThePhoneApp() {
     WatchState.markPhoneAppSeen(ctx)
@@ -748,6 +824,24 @@ class WatchLinkTest {
       WatchScreenKind.PHONE_APP_MISSING,
       ScreenSelector.select(snap(), askHeartRate = false, askAlerts = false, phoneConnected = true, phoneAppMissing = true),
     )
+  }
+
+  /** P2: the answers come one by one, and each one goes through the count of MainActivity.checkPhoneApp. */
+  @Test
+  fun oneEmptyAnswerIsNotARemovedPhoneApp() {
+    aCheckSawThePhoneApp()
+    var empty = 0
+    fun answer(has: Boolean): Boolean {
+      empty = PhoneApp.emptyInARow(empty, has)
+      return goneAfter(empty)
+    }
+    assertFalse("the phone app is there", answer(true))
+    assertFalse("one empty answer", answer(false))
+    assertFalse("the next answer names the app again", answer(true))
+    assertFalse("one empty answer again: the count began anew", answer(false))
+    assertTrue("two empty answers in a row", answer(false))
+    assertTrue("and it stays", answer(false))
+    assertFalse("the app is back", answer(true))
   }
 
   /** P5 */
@@ -863,6 +957,70 @@ class WatchLinkTest {
     assertEquals("one buzz at the end", 1, buzzes.size)
   }
 
+  /**
+   * R-1171, T5: the first workout of a new watch, with nothing allowed yet (exact alarms, alerts, heart rate). The rest
+   * clock of the open app calls onAlarm 0.3 s after the end: one buzz, with no permission.
+   */
+  @Test
+  fun theFirstWorkoutWithoutPermissionsBuzzes() {
+    ShadowAlarmManager.setCanScheduleExactAlarms(false)
+    shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.BODY_SENSORS)
+    shadowOf(nm).setNotificationsEnabled(false)
+    assertFalse("alerts are not allowed", Bridging.canPost(ctx))
+    assertEquals(RestOnTime.Plan.BRIDGE, RestAlerts.plan(ctx))
+    val ends = now() - 300L
+    saveRest(ends)
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("one buzz at the end", 1, buzzes.size)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("the late alarm does not buzz again", 1, buzzes.size)
+  }
+
+  /** R-1171, T10: MettleUp is closed and the phone is away: the alarm that comes late buzzes, up to 5 minutes. */
+  @Test
+  fun aLateAlarmStillBuzzes() {
+    val ends = now() - 90_000L
+    saveRest(ends)
+    assertNull("a rest that is over so long never shows as running", WatchState.rest(ctx))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("90 seconds late: one buzz", 1, buzzes.size)
+    assertTrue("\"Rest over\" shows", shown(RestAlerts.OVER_ID))
+    assertEquals(ends, snap().overAt)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("a second alarm does not buzz", 1, buzzes.size)
+
+    // Negative: 5 minutes and 1 second late.
+    startOver()
+    val old = now() - 5L * 60_000L - 1_000L
+    saveRest(old)
+    WatchState.onAlarm(ctx, old)
+    assertTrue("later than 5 minutes: no buzz", buzzes.isEmpty())
+    assertFalse("no card", shown(RestAlerts.OVER_ID))
+    assertEquals(0L, snap().overAt)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+
+    // Negative: an alarm for another rest than the saved one.
+    startOver()
+    saveRest(now() - 90_000L)
+    WatchState.onAlarm(ctx, now() - 200_000L)
+    assertTrue("another rest: no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1171: the workout is closed while a late alarm is on its way: the rest is gone, so nothing buzzes after Finish. */
+  @Test
+  fun aLateAlarmAfterFinishIsQuiet() {
+    phone.start(start, sets())
+    val ends = now() - 90_000L
+    saveRest(ends)
+    phone.close(saved = true)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertTrue("no buzz after Finish", buzzes.isEmpty())
+    assertFalse(shown(RestAlerts.OVER_ID))
+  }
+
   /** R8 */
   @Test
   fun minusFifteenPlusFifteenAndSkip() {
@@ -887,6 +1045,113 @@ class WatchLinkTest {
     assertFalse("the countdown is gone", shown(RestAlerts.LIVE_ID))
     WatchState.onAlarm(ctx, skipped)
     assertTrue("skip: no buzz", buzzes.isEmpty())
+  }
+
+  /**
+   * R-1170 (openspec watch-small-faults): he taps "-15" with 10 seconds left, and the second that is left runs out on
+   * the watch. Only the end is moved here (the real clock cannot be): the start stays the one that the phone sent.
+   * The start of that rest and its end on the watch.
+   */
+  private fun minusFifteenRanOut(): Pair<Long, Long> {
+    val began = now() - 50_000L
+    phone.rest(startedAt = began, endsAt = now() + 10_000L)
+    WatchState.shiftRest(ctx, -15_000L)
+    val ended = now()
+    prefs().edit().putLong("endsAt", ended).commit()
+    WatchState.onAlarm(ctx, ended)
+    assertEquals("the watch's own end buzzes", 1, buzzes.size)
+    return Pair(began, ended)
+  }
+
+  /** X3: the phone's answer to "-15" ends a little later, a little before now, or up to 7.5 seconds after the watch's end. */
+  @Test
+  fun minusFifteenNearTheEndBuzzesOnce() {
+    for (later in listOf(800L, -300L, 7_000L)) {
+      startOver()
+      val (began, ended) = minusFifteenRanOut()
+      phone.rest(startedAt = began, endsAt = ended + later)
+      assertNull("$later: no countdown again", WatchState.rest(ctx))
+      phone.restGone(ended = true)
+      assertEquals("$later: one buzz", 1, buzzes.size)
+      assertNull("$later: no rest", WatchState.rest(ctx))
+      assertEquals("$later: the screen stays at \"Rest over\"", ended, snap().overAt)
+      assertTrue("$later: the card stays", shown(RestAlerts.OVER_ID))
+    }
+  }
+
+  /** X4: "+15 s" on the phone (its rest still ran), or the next set's rest, right after the watch's end: it runs and buzzes. */
+  @Test
+  fun plusFifteenOrTheNextRestRunsAfterTheEnd() {
+    for ((later, sameStart) in listOf(8_000L to true, 15_000L to true, 60_000L to false)) {
+      startOver()
+      val (began, ended) = minusFifteenRanOut()
+      phone.rest(startedAt = if (sameStart) began else ended, endsAt = ended + later)
+      assertEquals("$later: the countdown runs", ended + later, WatchState.rest(ctx)?.endsAt)
+      assertEquals("$later: \"Rest over\" is gone", 0L, snap().overAt)
+      endRestNow()
+      assertEquals("$later: it buzzes at its end", 2, buzzes.size)
+    }
+  }
+
+  /** R-1172 M2: "-15" and then the end, on the watch. The phone's answer to "-15" comes after the end: the rest stays ended. */
+  @Test
+  fun anEndedRestStaysEnded() {
+    val began = now() - 20_000L
+    phone.rest(startedAt = began, endsAt = now() + 40_000L)
+    WatchState.shiftRest(ctx, -15_000L)
+    val ends = WatchState.rest(ctx)!!.endsAt
+    WatchState.skipRest(ctx)
+    assertNull(WatchState.rest(ctx))
+    phone.rest(startedAt = began, endsAt = ends)
+    assertNull("no countdown again", WatchState.rest(ctx))
+    assertFalse("no countdown card", shown(RestAlerts.LIVE_ID))
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1172 M3: they ended a rest here, and then the phone made it longer, or the next set's rest starts: it counts down. */
+  @Test
+  fun anEndedRestThatThePhoneMadeLongerRuns() {
+    for (sameStart in listOf(true, false)) {
+      startOver()
+      val began = now() - 20_000L
+      val ends = now() + 40_000L
+      phone.rest(startedAt = began, endsAt = ends)
+      WatchState.skipRest(ctx)
+      val later = ends + 15_000L
+      phone.rest(startedAt = if (sameStart) began else began + 10_000L, endsAt = later)
+      assertEquals("same start $sameStart: the countdown runs", later, WatchState.rest(ctx)?.endsAt)
+      assertTrue("same start $sameStart: no buzz yet", buzzes.isEmpty())
+    }
+  }
+
+  /** R-1172 M3: the end was lost, "+15" on the phone brings the rest back, and "-15" on the phone counts for it too. */
+  @Test
+  fun anEndedRestThatRunsAgainTakesMinus15() {
+    val began = now() - 20_000L
+    val ends = now() + 40_000L
+    phone.rest(startedAt = began, endsAt = ends)
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began, endsAt = ends + 15_000L)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertEquals("the countdown has the end of the phone", ends, WatchState.rest(ctx)?.endsAt)
+    // They end it here once more: it stays ended.
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertNull("ended again: no countdown", WatchState.rest(ctx))
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1172 M2, the other way round: a late answer about the ended rest never touches the rest of the next set. */
+  @Test
+  fun aLateAnswerAboutAnEndedRestLeavesTheNextRestAlone() {
+    val began = now() - 20_000L
+    val ends = now() + 40_000L
+    phone.rest(startedAt = began, endsAt = ends)
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began + 10_000L, endsAt = ends + 60_000L)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertEquals("the next rest runs on", ends + 60_000L, WatchState.rest(ctx)?.endsAt)
+    assertTrue("no buzz", buzzes.isEmpty())
   }
 
   /** R8: with no rest running a tap changes nothing. */
@@ -998,6 +1263,292 @@ class WatchLinkTest {
     assertTrue("no card and no icon", shadowOf(nm).allNotifications.isEmpty())
     assertNull(snap().rest)
     assertTrue(buzzes.isEmpty())
+  }
+
+  // ------------------------------------------------------------------ R-1270: the data on the phone was erased
+
+  /** E1, E3: everything that the watch holds is there first, and nothing of it after the "forget". */
+  @Test
+  fun anEraseClearsTheWatch() {
+    val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val ui = ctx.getSharedPreferences("forgeai_watch_ui", Context.MODE_PRIVATE)
+    for (fresh in listOf(true, false)) {
+      val what = if (fresh) "just delivered" else "a stored one"
+      emptyWatch()
+      ui.edit().putBoolean("r1270", true).commit()
+      phone.start(start, sets())
+      assertEquals(what, 1, openings())
+      pass(5_000L)
+      keepASet()
+      phone.seq += 1L
+      val green = workoutItem(phone, phone.seq, sets()[1])
+      green.putString("accent", "#16A34A")
+      hand(WatchSync.PATH_WORKOUT, green, fresh = true)
+      val ends = now() + 60_000L
+      phone.rest(startedAt = now(), endsAt = ends)
+      AmbientDiag.note(ctx, "stop", "blackout=1")
+      // All of it is there.
+      assertTrue(what, snap().workoutActive)
+      assertEquals(what, ends, snap().rest?.endsAt)
+      assertEquals(what, ends, am.nextAlarmClock?.triggerTime)
+      assertNotNull(what, snap().accent)
+      assertNotNull(what, keptSet())
+      assertTrue(what, AmbientDiag.text(ctx).contains("blackout=1"))
+      assertEquals(what, start, openStore().getLong("handled", 0L))
+
+      forget(clearItem(phone), fresh)
+      assertFalse("$what: the workout", snap().workoutActive)
+      assertEquals("$what: its name", "", snap().title)
+      assertEquals("$what: its start", 0L, snap().workoutStart)
+      assertNull("$what: the rest", snap().rest)
+      assertNull("$what: its alarm", am.nextAlarmClock)
+      assertNull("$what: the gym's colour", snap().accent)
+      assertNull("$what: the kept set", keptSet())
+      assertEquals("$what: the diary", "", AmbientDiag.text(ctx))
+      assertTrue("$what: the workout that opened the watch", openStore().all.isEmpty())
+      WatchState.onAlarm(ctx, ends)
+      pass(5_000L)
+      assertTrue("$what: no buzz", buzzes.isEmpty())
+      for (id in listOf(WorkoutStarted.ID, WorkoutLive.ID, RestAlerts.LIVE_ID, RestAlerts.OVER_ID)) {
+        assertFalse("$what: no card $id", shown(id))
+      }
+      assertEquals(
+        what,
+        WatchScreenKind.NOTHING_OPEN,
+        ScreenSelector.select(snap(), askHeartRate = false, askAlerts = false, phoneConnected = true),
+      )
+      assertTrue("$what: which questions were asked stays", ui.getBoolean("r1270", false))
+    }
+  }
+
+  /** E4: the "forget" (F), the new workout (W) and its rest (R) come in each order, with a kept set of the old and of the new one. */
+  @Test
+  fun aNewWorkoutSurvivesTheForget() {
+    for (order in listOf("FWR", "FRW", "WFR", "WRF", "RFW", "RWF")) for (keptIsNew in listOf(false, true)) {
+      val what = "$order, a kept set of the ${if (keptIsNew) "new" else "old"} workout"
+      emptyWatch()
+      phone.start(start - 60_000L, sets())
+      phone.rest(startedAt = now(), endsAt = now() + 90_000L)
+      AmbientDiag.note(ctx, "stop", "blackout=1")
+      if (!keptIsNew) keepASet()
+      assertEquals(what, 1, openings())
+      pass(5_000L)
+      // Made at the erase, so with the last number of then; it is sent later.
+      val at = now() - 3_000L
+      val item = clearItem(phone, at = at)
+      val began = at + 1_000L
+      val ends = now() + 60_000L
+      for (step in order) {
+        when (step) {
+          'F' -> forget(item)
+          'W' -> {
+            phone.start(began, sets())
+            if (keptIsNew) keepASet()
+          }
+          else -> phone.rest(startedAt = now(), endsAt = ends)
+        }
+      }
+      assertTrue("$what: the new workout is open", snap().workoutActive)
+      assertEquals(what, began, snap().workoutStart)
+      assertNotNull("$what: its set can be logged", LogFlow.hold(LogUi(), snap(), now()))
+      assertEquals("$what: its rest", ends, snap().rest?.endsAt)
+      pass(5_000L)
+      assertEquals("$what: the watch opened one time for each workout", 2, openings())
+      assertEquals("$what: the diary", "", AmbientDiag.text(ctx))
+      assertEquals("$what: the kept set", if (keptIsNew) began else null, keptSet()?.workout)
+      assertTrue("$what: no buzz yet", buzzes.isEmpty())
+      endRestNow()
+      assertEquals("$what: one buzz", 1, buzzes.size)
+    }
+  }
+
+  /** E4: a rest that the watch began itself has no number of its own: with a new workout open it stays. */
+  @Test
+  fun aRestThatTheWatchBeganSurvivesTheForget() {
+    emptyWatch()
+    phone.start(start - 60_000L, sets())
+    phone.rest(startedAt = now(), endsAt = now() + 90_000L)
+    val item = clearItem(phone, at = now() - 3_000L)
+    phone.start(start, sets())
+    WatchState.startLocalRest(ctx, 60)
+    val ends = snap().rest!!.endsAt
+    forget(item)
+    assertTrue(snap().workoutActive)
+    assertEquals("the rest runs on", ends, snap().rest?.endsAt)
+    endRestNow()
+    assertEquals("one buzz", 1, buzzes.size)
+  }
+
+  /** E4: the start message of the new workout, then the "forget", then the workout's item: the watch opens one time. */
+  @Test
+  fun aStartBeforeTheForgetOpensOnce() {
+    emptyWatch()
+    phone.seq = 5L
+    val at = now() - 3_000L
+    val item = clearItem(phone, at = at)
+    message(at + 1_000L)
+    forget(item)
+    phone.start(at + 1_000L, sets())
+    assertTrue(snap().workoutActive)
+    assertEquals("one opening", 1, openings())
+  }
+
+  /** E1: they start a workout, throw it away and erase, all within 4 seconds: the card that still waits never comes. */
+  @Test
+  fun aCardThatWaitsGoesWithTheErase() {
+    phone.start(start, sets())
+    pass(1_000L)
+    phone.close()
+    forget(clearItem(phone))
+    assertNoCard("erased", wait = 4_000L)
+  }
+
+  /** E4: the item that ends the old rest comes after the "forget" and is read, so that rest does not run on in the new workout. */
+  @Test
+  fun theOldRestEndsAlsoAfterTheForget() {
+    emptyWatch()
+    phone.start(start - 60_000L, sets())
+    val ends = now() + 90_000L
+    phone.rest(startedAt = now(), endsAt = ends) // number 2; the phone then ended the rest (3) and the workout (4)
+    val item = clearItem(phone, upTo = 5L, at = now() - 3_000L)
+    phone.seq = 5L
+    phone.start(start, sets())
+    forget(item)
+    phone.seq = 2L
+    phone.restGone(ended = false)
+    assertNull("the old rest is over", snap().rest)
+    WatchState.onAlarm(ctx, ends)
+    assertTrue("no buzz", buzzes.isEmpty())
+    assertTrue("the new workout stays", snap().workoutActive)
+  }
+
+  /** E4: the same "forget" counts one time, delivered twice or read again when the watch app opens. */
+  @Test
+  fun anOldForgetNeverComesBack() {
+    emptyWatch()
+    phone.start(start - 60_000L, sets())
+    val item = clearItem(phone, at = now() - 3_000L)
+    forget(item)
+    assertFalse("the old workout is gone", snap().workoutActive)
+    phone.start(start, sets())
+    val ends = now() + 60_000L
+    phone.rest(startedAt = now(), endsAt = ends)
+    keepASet()
+    AmbientDiag.note(ctx, "stop", "blackout=1")
+    for (fresh in listOf(true, false)) {
+      forget(item, fresh)
+      assertTrue("fresh $fresh", snap().workoutActive)
+      assertEquals("fresh $fresh", start, snap().workoutStart)
+      assertEquals("fresh $fresh", ends, snap().rest?.endsAt)
+      assertEquals("fresh $fresh", "bench-2", keptSet()?.key)
+      assertTrue("fresh $fresh: not read a second time", AmbientDiag.text(ctx).contains("blackout=1"))
+    }
+  }
+
+  /**
+   * E5: phone and watch belong to two people (or MettleUp was installed again): the workout, the rest and the kept set of
+   * install b stay, whenever that workout began and however high the number of the "forget" of install a is. [backup]: a
+   * backup brought that "forget" to install b, which sends it with its own link.
+   */
+  @Test
+  fun aForgetNeverTouchesAnotherPhone() {
+    for (before in listOf(true, false)) for (backup in listOf(true, false)) for (fresh in listOf(true, false)) {
+      val what = "began before the erase $before, from a backup $backup, fresh $fresh"
+      emptyWatch()
+      phone.start(start - 120_000L, sets())
+      phone.rest(startedAt = now(), endsAt = now() + 90_000L)
+      val at = now() - 30_000L
+      val other = FakePhone(ctx, link = "install-b")
+      val began = if (before) at - 10_000L else at + 10_000L
+      other.start(began, sets())
+      val ends = now() + 60_000L
+      other.rest(startedAt = now(), endsAt = ends)
+      keepASet()
+      AmbientDiag.note(ctx, "stop", "blackout=1")
+      val item = clearItem(phone, upTo = other.seq + 1_000L, at = at)
+      if (backup) item.putString("link", other.link)
+      forget(item, fresh)
+      assertEquals("$what: the \"forget\" was read", "", AmbientDiag.text(ctx))
+      assertTrue("$what: the workout", snap().workoutActive)
+      assertEquals(what, began, snap().workoutStart)
+      assertEquals("$what: the rest", ends, snap().rest?.endsAt)
+      assertEquals("$what: the kept set", began, keptSet()?.workout)
+      other.tick("bench-2")
+      assertEquals("$what: the next set comes", "bench-3", setOnWatch())
+      assertNotNull("$what: and can be logged", LogFlow.hold(LogUi(), snap(), now()))
+      endRestNow()
+      assertEquals("$what: one buzz", 1, buzzes.size)
+    }
+  }
+
+  /**
+   * E2: two paths have no order, so the open workout and the rest of before can come after the "forget", with their old
+   * numbers: they are not read. Also on a new watch, which reads the "forget" as its first item of this phone.
+   */
+  @Test
+  fun anOldStateAfterTheForgetIsNotRead() {
+    for (newWatch in listOf(false, true)) for (fresh in listOf(true, false)) {
+      val what = "new watch $newWatch, fresh $fresh"
+      emptyWatch()
+      if (!newWatch) {
+        phone.seq = 10L
+        phone.start(start, sets()) // 11
+        assertEquals(what, 1, openings())
+        pass(5_000L)
+      }
+      val before = openings()
+      forget(clearItem(phone, upTo = 40L), fresh)
+      nm.cancelAll()
+      hand(WatchSync.PATH_WORKOUT, workoutItem(phone, 38L, sets()[1]), fresh)
+      hand(WatchSync.PATH_REST, restItem(phone, 39L, now() + 60_000L), fresh)
+      assertFalse("$what: no workout", snap().workoutActive)
+      assertNull("$what: no rest", snap().rest)
+      assertEquals("$what: nothing opens", before, openings())
+      assertNoCard(what)
+      // The next workout of this phone, and its rest, are read.
+      phone.seq = 41L
+      phone.start(now(), sets())
+      val ends = now() + 60_000L
+      phone.rest(startedAt = now(), endsAt = ends)
+      assertTrue("$what: the next workout", snap().workoutActive)
+      assertEquals("$what: its rest", ends, snap().rest?.endsAt)
+      assertEquals("$what: it opens the watch", before + 1, openings())
+      assertTrue("$what: no buzz", buzzes.isEmpty())
+    }
+  }
+
+  /** E2: with a new workout open, a rest of before the erase that comes late starts nothing. */
+  @Test
+  fun anOldRestStartsNothingInANewWorkout() {
+    emptyWatch()
+    phone.seq = 10L
+    phone.start(start - 60_000L, sets()) // 11
+    val item = clearItem(phone, upTo = 40L, at = now() - 3_000L)
+    phone.seq = 41L
+    phone.start(start, sets()) // 42
+    forget(item)
+    hand(WatchSync.PATH_REST, restItem(phone, 39L, now() + 60_000L), fresh = true)
+    assertNull("no rest", snap().rest)
+    assertFalse("no countdown", shown(RestAlerts.LIVE_ID))
+    assertTrue("the new workout stays", snap().workoutActive)
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
+  /** E6: an older watch app wrote the state with no link; after its update it reads the stored "forget" for the first time. */
+  @Test
+  fun aWatchAppThatWasUpdated() {
+    for (after in listOf(true, false)) {
+      emptyWatch()
+      val older = FakePhone(ctx, old = true, workoutStart = start)
+      older.seq = 10L
+      older.start(start, sets())
+      val ends = now() + 60_000L
+      older.rest(startedAt = now(), endsAt = ends)
+      assertEquals("no link is stored", "", prefs().getString("workoutLink", ""))
+      forget(clearItem(phone, upTo = if (after) 10L else older.seq), fresh = false)
+      assertEquals("began after the erase $after: the workout", after, snap().workoutActive)
+      assertEquals("began after the erase $after: the rest", if (after) ends else null, snap().rest?.endsAt)
+    }
   }
 
   // ------------------------------------------------------------------ G1: the system log

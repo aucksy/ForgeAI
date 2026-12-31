@@ -4,8 +4,9 @@
  * leaderboardPush.ts decides when to send, leaderboardSync.ts talks to the server, boardWords.ts
  * holds every word the member reads.
  *
- * Only these leave the phone: per day, how many workouts and how many kg (the app's ONE volume
- * rule, tracker/engine/volume.ts). No exercise, set, lift, body weight, photo or note.
+ * Only these leave the phone: per day, how many workouts and how many kg (the weight on
+ * the bar, the dumbbells or the machine: `barSetKg`, tracker/engine/volume.ts). No exercise, set, lift, body weight,
+ * photo or note.
  */
 import { addDays } from '@/lib/date';
 
@@ -16,10 +17,10 @@ export interface BoardDay {
   kg: number;
 }
 
-/** What `getSessionTotalsBetween` gives for one workout (volumeService.ts), as far as this needs. */
+/** What `getLiftedTotalsBetween` gives for one workout (volumeService.ts), as far as this needs. */
 export interface WorkoutTotal {
   dateISO: string;
-  volumeKg: number;
+  liftedKg: number;
   sets: number;
 }
 
@@ -49,7 +50,7 @@ export function boardDays(workouts: readonly WorkoutTotal[], today: string): Boa
     if (!(t.sets > 0)) continue;
     const day = byDay.get(t.dateISO) ?? { w: 0, kg: 0 };
     day.w += 1;
-    day.kg += Number.isFinite(t.volumeKg) ? Math.max(0, t.volumeKg) : 0;
+    day.kg += Number.isFinite(t.liftedKg) ? Math.max(0, t.liftedKg) : 0;
     byDay.set(t.dateISO, day);
   }
   const out: BoardDay[] = [];

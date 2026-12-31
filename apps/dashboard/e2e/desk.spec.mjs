@@ -17,6 +17,7 @@ import {
   formNext,
   toCheck,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 /** One enquiry row: name, number, follow-up line, buttons. */
 function enquiryRow(page, name) {
@@ -66,6 +67,7 @@ test('J6 enquiry -> member; another marked not interested, then reopened', async
 
   // Today counts the call due today.
   await open(page, 'Today');
+  await openTodayRow(page, 'numbers');
   await expect(tile(page, 'Enquiries to call')).toContainText('1');
 
   // Make Deepak a member: the Add member form opens with his name and number filled in.
@@ -311,9 +313,9 @@ test('J9 import members from a CSV, then "Undo this import"', async ({ page }, t
   // Undo this import: asks first, says what goes; the member added by hand stays.
   await page.getByRole('button', { name: 'Import from Excel' }).first().tap();
   await page.getByRole('button', { name: /^Undo the import of/ }).tap();
-  await expect(page.getByRole('main')).toContainText('This removes what this file added: 3 members, 0 plans with dates, 0 receipts and 0 plan names from Plans.');
+  await expect(page.getByRole('main')).toContainText('This removes what this file added: 3 members. Nothing you added yourself is removed.');
   await page.getByRole('button', { name: 'Yes, undo it' }).tap();
-  await expect(page.getByRole('main')).toContainText('Import undone: 3 members, 0 plans with dates, 0 receipts and 0 plan names removed.');
+  await expect(page.getByRole('main')).toContainText('Import undone: 3 members removed.');
   await open(page, 'Members');
   await expect(page.getByText('1 member', { exact: true })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: /Already Here/ })).toBeVisible();

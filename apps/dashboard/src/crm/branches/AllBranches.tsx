@@ -11,13 +11,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePanelRefresh } from '../ui/usePanelRefresh';
 
 import type { CrmData, CrmSnapshot } from '../data/adapter';
+import { t } from '../lang/lang';
+import { ENDED_WITHIN_DAYS } from '../logic/audience';
 import { formatDay } from '../logic/dates';
+import { endsInDays } from '../logic/membership';
 import { formatINR, formatINRShort } from '../logic/money';
 import { formatPhone } from '../logic/members';
 import { useCrm } from '../store';
 import { Button, Card, ChipToggle, EmptyState, ErrorBanner, Grid, PageHeader, Pill, SearchField, SectionTitle, StatTile, color, font, space } from '../ui/kit';
 import { navigate, replace } from '../ui/router';
 import { useBranchActions } from './BranchProvider';
+import { cannotLeaveBranch, useOffline } from '../ui/offlineContext';
+import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
 import { acrossBranches, branchSummary, searchAcross, totalSummary, type AcrossList, type BranchSummary } from './logic';
 
@@ -29,11 +34,23 @@ interface Loaded {
 }
 
 const SHOW = 60;
+/** The search shows this many; one more is asked for, to know if there are more. */
+const SEARCH_MAX = 50;
+
+/** "Ends today", "Ends in 1 day", "Ends in 5 days". PURE. */
+function endsInWords(left: number | null): string {
+  if (left === null) return '';
+  return left === 0 ? 'Ends today' : `Ends in ${countOf(left, 'day')}`;
+}
 
 export function AllBranchesScreen() {
   const { branches, groupName, multi, canOpenOthers, currentGymId, dataFor } = useBranches();
   const { switchTo } = useBranchActions();
   const { snapshot, today } = useCrm();
+  // R-1202: the rule of the branch list at the top (BranchSwitch): what waits on this device is sent first.
+  const desk = useOffline();
+  const { offline } = desk;
+  const blocked = cannotLeaveBranch(desk);
   const [others, setOthers] = useState<Loaded[]>([]);
   const [loading, setLoading] = useState(true);
   const [list, setList] = useState<AcrossList>('ending');
@@ -84,11 +101,12 @@ export function AllBranchesScreen() {
   );
   const total = useMemo(() => totalSummary(summaries), [summaries]);
   const rows = useMemo(() => acrossBranches(all, list, today), [all, list, today]);
-  const found = useMemo(() => searchAcross(all, query, today), [all, query, today]);
+  const found = useMemo(() => searchAcross(all, query, today, SEARCH_MAX + 1), [all, query, today]);
 
   const open = async (gymId: string, path: string) => {
     setOpenError(null);
     if (gymId === currentGymId) return navigate(path);
+    if (blocked) return;
     setOpening(gymId);
     try {
       replace(path);
@@ -100,7 +118,21 @@ export function AllBranchesScreen() {
     }
   };
 
-  if (!multi || !canOpenOthers) {
+  // R-1390: an owner who came in with an old key cannot open the other branches. The page said "One branch". That sign-in
+  // has no "Sign out" button, and without a PIN nobody should lose it: MettleUp helps.
+  if (multi && !canOpenOthers) {
+    return (
+      <>
+        <PageHeader title="All branches" />
+        <EmptyState
+          title="Sign in with your mobile number"
+          body={`Your gym has ${countOf(branches.length, 'branch', 'branches')}. This device still uses an old sign-in that opens only this branch. To see all branches together, sign in with your mobile number and PIN. Write to MettleUp, and we will help you.`}
+          action={<Button data-testid="branches-old-key-help" onClick={() => navigate('/feedback')}>{t('Help and feedback')}</Button>}
+        />
+      </>
+    );
+  }
+  if (!multi) {
     return (
       <>
         <PageHeader title="All branches" />
@@ -115,6 +147,11 @@ export function AllBranchesScreen() {
     <>
       <PageHeader title="All branches" subtitle={`${groupName} · ${countOf(branches.length, 'branch', 'branches')}`} />
 
+      {!offline && blocked && (
+        <p role="status" data-testid="branches-wait" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {WAIT_FIRST_WORDS}
+        </p>
+      )}
       {openError && <ErrorBanner>{openError}</ErrorBanner>}
       {failed.map((f) => (
         <ErrorBanner key={f.gymId}>{`${f.name}: ${f.error} Its numbers are not in the totals below. Tap “Refresh” to try again.`}</ErrorBanner>
@@ -151,7 +188,7 @@ export function AllBranchesScreen() {
                 </div>
               </div>
               {s.gymId !== currentGymId && (
-                <Button variant="ghost" disabled={opening !== null} onClick={() => void open(s.gymId, '/')} ariaLabel={`Open ${s.name}`}>
+                <Button variant="ghost" disabled={opening !== null || blocked} onClick={() => void open(s.gymId, '/')} ariaLabel={`Open ${s.name}`} data-testid="branch-open">
                   {opening === s.gymId ? 'Opening…' : 'Open'}
                 </Button>
               )}
@@ -168,7 +205,7 @@ export function AllBranchesScreen() {
           onChange={(v) => setList(v as AcrossList)}
           options={[
             { value: 'ending', label: 'Plan ends in 7 days' },
-            { value: 'expired', label: 'Plan ended (last 30 days)' },
+            { value: 'expired', label: `Plan ended (last ${ENDED_WITHIN_DAYS} days)` },
             { value: 'owing', label: 'Fees due' },
           ]}
         />
@@ -184,12 +221,10 @@ export function AllBranchesScreen() {
                 list === 'owing'
                   ? `${formatINR(r.dueP)} due`
                   : list === 'ending'
-                    ? r.view.daysRemaining === 0
-                      ? 'Ends today'
-                      : `Ends in ${r.view.daysRemaining} ${r.view.daysRemaining === 1 ? 'day' : 'days'}`
+                    ? endsInWords(endsInDays(r.view, today))
                     : r.view.coversUntil === null && r.view.current ? `Ended ${formatDay(r.view.current.endsOn)}` : ''
               }
-              busy={opening !== null}
+              busy={opening !== null || (blocked && r.gymId !== currentGymId)}
               onOpen={() => void open(r.gymId, `/members/${encodeURIComponent(r.view.member.id)}`)}
             />
           ))}
@@ -206,17 +241,20 @@ export function AllBranchesScreen() {
           {query.trim().length >= 3 && found.length === 0 && (
             <p style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>No member with that name or number.</p>
           )}
-          {found.map((r) => (
+          {found.slice(0, SEARCH_MAX).map((r) => (
             <MemberLine
               key={`${r.gymId}:${r.view.member.id}`}
               name={r.view.member.fullName}
               phone={r.view.member.phone}
               branch={r.branchName}
               info={r.view.member.allBranches ? 'Can train at every branch' : ''}
-              busy={opening !== null}
+              busy={opening !== null || (blocked && r.gymId !== currentGymId)}
               onOpen={() => void open(r.gymId, `/members/${encodeURIComponent(r.view.member.id)}`)}
             />
           ))}
+          {found.length > SEARCH_MAX && (
+            <p style={{ fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{t('Showing the first 50. Type more of the name or number.')}</p>
+          )}
         </div>
       </Card>
     </>

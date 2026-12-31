@@ -12,6 +12,8 @@ seconds was found only inside the whole round. That stays: a commit is still che
   2. .github/workflows/quick-check.yml runs `prepush_fast.py --cloud <topic>` there: the laptop's own check_push(),
      as for a push to land/<topic> (or try/, build/, lab/), but strict (a crash, a time-out or an unknown range is red). When it is clean it
      prints a note with the commit and the base it was checked on.
+     Beside it, on a second machine, run all unit tests of the member app when the change can touch them (29 Dec 2026);
+     the run is green only when both are.
   3. This prints PASS and the push command, or what failed. It never pushes to land/ itself: the chat types that push,
      so every laptop guard that reads push commands still sees it.
   4. On that push the hook (prepush_fast.check_push) asks missing_proof(): only a green newest quick check of this exact
@@ -46,7 +48,10 @@ TARGETS = ("land/", "try/", "build/", "lab/")
 TITLE = "quick-check proof"
 NOTE = re.compile(r"^sha=([0-9a-f]{40}) base=([0-9a-f]{40})$")
 TOPIC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
-GIVE_UP = 15 * 60  # seconds without an answer
+NEVER = "the unchanged browser tests, the member app's unit tests in other time zones, the phone tests and the builds"
+GIVE_UP = 27 * 60  # seconds without an answer: longer than the job's own limit (25 minutes)
+BROWSER_TEST = re.compile(r"^apps/dashboard/(e2e/[A-Za-z0-9._-]+\.spec\.(?:mjs|ts))$")
+BROWSER_MAX = 5  # changed browser test files that run on their own
 LOG = os.environ.get("MU_UPLOAD_LOG") or "D:/Brain/Projects/mettleup-manager/upload-log.jsonl"
 
 
@@ -121,9 +126,12 @@ def newest_run(sha, kind, get=gh):
     return max(mine, key=lambda r: (r["created_at"], r["id"]), default=None)
 
 
+def run_jobs(run, get=gh):
+    return get(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+
+
 def quick_job(run, get=gh):
-    jobs = get(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
-    return next((j for j in jobs if j.get("name") == JOB), None)
+    return next((j for j in run_jobs(run, get) if j.get("name") == JOB), None)
 
 
 def missing_proof(sha, base, kind, get=gh):
@@ -224,17 +232,42 @@ def git(*args):
 
 
 def failed_part(log):
-    """PURE. The part of the job's log that names the faults (the times in front of each line and the colours are cut)."""
+    """PURE. The parts of the job's log that name the faults (the times in front of each line and the colours are cut):
+    the end of each red step before the quick checks (the gym panel's), then the faults of the quick checks."""
     log = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", log)
     lines = [re.sub(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ", "", ln) for ln in log.splitlines()]
     at = next((i for i, ln in enumerate(lines) if "the push is stopped" in ln or "CRASHED" in ln), None)
+    steps, start = [], 0
+    for i, ln in enumerate(lines[:at]):
+        if ln.startswith("##[error]Process completed"):
+            steps += lines[max(start, i - 40):i + 1]
+            start = i + 1
     if at is not None:
         # Not the first "##[error]": GitHub writes a step's own "::error::" line like that too, and it names a fault.
         end = next((i for i in range(at, len(lines)) if lines[i].startswith("##[error]Process completed")), len(lines))
         more = [f"({end - at - 120} more lines are in the run's log)"] if end - at > 120 else []
-        return "\n".join(lines[at:end][:120] + more)
+        return "\n".join(steps + lines[at:end][:120] + more)
+    if steps:
+        return "\n".join(steps)
     err = next((i for i, ln in enumerate(lines) if ln.startswith("##[error]")), len(lines))
     return "\n".join(lines[max(0, err - 30):err + 1])
+
+
+def browser_tests(files):
+    """PURE. (the changed browser test files that run alone, the ones over the limit), as paths inside apps/dashboard.
+    27 Dec 2026, asked by the Admin chat: 5 whole runs of 20 to 35 minutes went red on a new test that never ran alone."""
+    mine = [m.group(1) for m in map(BROWSER_TEST.match, files) if m]
+    return mine[:BROWSER_MAX], mine[BROWSER_MAX:]
+
+
+def not_run(steps, files=()):
+    """PURE. What a quick check did not test, in one text: the parts it never runs, and the ones this change skipped."""
+    skipped = [s["name"] for s in steps or [] if s.get("conclusion") == "skipped" and "(" in s.get("name", "")
+               and s["name"].startswith(("Typecheck", "Unit tests"))]
+    left = browser_tests(files)[1]
+    return ((f"NOT RUN, and changed by you: {', '.join(left)}. Run them alone before the big check.\n" if left else "")
+            + f"NOT RUN here: {NEVER}. The big check runs them (a push to build/ or land/)."
+            + (f"\nSkipped, because no file of that part changed: {', '.join(skipped)}." if skipped else ""))
 
 
 def wait(sha, kind, get=gh, sleep=time.sleep, now=time.time):
@@ -292,6 +325,11 @@ def main(argv=None):
         why, _ = missing_proof(sha, git("merge-base", "refs/remotes/origin/main", sha), to)
         print(f"PASS in {took:.1f} minutes (run {run['id']}). Now push, with nothing changed:\n"
               f"  git push --no-thin origin {sha}:{HEADS}{to}{topic}")
+        files = git("diff", "--name-only", "--diff-filter=AMR", f"{git('merge-base', 'refs/remotes/origin/main', sha)}..{sha}").splitlines()
+        try:
+            print(not_run([s for j in run_jobs(run) for s in j.get("steps") or []], files))
+        except Exception:  # noqa: BLE001 without an answer it still says what never runs here
+            print(not_run(None, files))
         if why:
             print(f"NOTE: that push will still run the checks on the laptop: {why}.")
         return 0
@@ -299,7 +337,9 @@ def main(argv=None):
     print(f"RED after {took:.1f} minutes: {run.get('conclusion')} (run {run['id']}). Repair, commit, run this again. "
           f"Not a fault of your change (a lost connection)? gh run rerun {run['id']}, then run this again.")
     try:
-        print(failed_part(gh_text(f"repos/{REPO}/actions/jobs/{quick_job(run)['id']}/logs", 60)))
+        for j in run_jobs(run):
+            if j.get("conclusion") not in ("success", "skipped"):
+                print(failed_part(gh_text(f"repos/{REPO}/actions/jobs/{j['id']}/logs", 60)))
     except Exception as e:  # noqa: BLE001
         print(f"  (its log cannot be read: {type(e).__name__}); gh run view {run['id']} --log-failed")
     return 1

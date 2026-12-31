@@ -50,9 +50,14 @@ export const ACCOUNT_WORDS = {
     'Sign in with Apple or Google to keep your workouts safe. MettleUp saves your workouts, routines and body weight to your account automatically. On a new phone, sign in again to bring them back.',
   appleSignIn: 'Continue with Apple',
   full: 'Your space on MettleUp is full, so new workouts stay on this phone only. Please tell us in Settings → "Help and feedback".',
+  // R-1132 (D-14): the phone itself is full, so the app could not look at what changed.
+  phoneFull:
+    "Your phone's storage is full, so your newest changes are not saved to your account yet. Free some space on this phone, and MettleUp tries again by itself.",
   bringBack: 'Bring back my workouts',
   broughtBack: (workouts: number): string =>
     workouts === 0 ? 'Everything was already on this phone.' : `${workouts} ${workouts === 1 ? 'workout' : 'workouts'} brought back to this phone.`,
+  /** R-1145: the bring-back stopped on the phone itself (not the internet, not our server). */
+  bringBackFailed: 'Could not bring your workouts back. Try again in a few minutes.',
   signOut: 'Sign out',
   signOutTitle: 'Sign out of MettleUp?',
   signOutBody: 'Your workouts stay on this phone. New workouts are not saved on MettleUp until you sign in again.',
@@ -82,8 +87,12 @@ export const ACCOUNT_WORDS = {
   notOnIphone: 'Google sign-in is not on iPhone yet. It comes in a later update.',
   noPlayServices: 'Google sign-in needs Google Play services, and this phone does not have it.',
   couldNotSignIn: 'Could not sign in with Google. Check your internet and try again.',
+  /** R-1405: the last sentence of the delete question for a member with MettleUp Plus for life. */
+  deleteLife: 'You also lose MettleUp Plus for life.',
   /** R-899 (Apple 5.1.1(v)): delete account on an iPhone with an Apple subscription running. Owner-approved words. */
   deleteAppleLine: 'Deleting your account does not stop your Apple subscription. Cancel it in your Apple Account settings, or Apple keeps charging you.',
+  /** R-870: the same for a monthly or yearly plan paid in Google Play. */
+  deleteGoogleLine: 'Deleting your account does not stop your Google Play subscription. Cancel it in Google Play, or Google keeps charging you.',
   // ios-store-review (Apple 5.1.1(v)): the delete questions. Each names the button of its own question.
   deleteAppleConfirm: 'When you tap "Delete account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple".',
   deleteAppleConfirmErase: 'When you tap "Delete my account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple".',
@@ -95,12 +104,30 @@ export const ACCOUNT_WORDS = {
     'Your account also uses "Sign in with Apple". To remove MettleUp from it, sign in at account.apple.com, open "Sign-In and Security", then "Sign in with Apple", then MettleUp, and stop using it.',
 } as const;
 
+/** The store that keeps charging after the account is deleted. */
+export type PlanStore = 'apple' | 'google';
+
 /**
- * R-899: the delete-account question's body; for an Apple account on iPhone, what Apple asks next; with an Apple
- * subscription running (iPhone), Apple's line after it. PURE.
+ * R-870: the store of a monthly or yearly plan that runs, by the kept record (it names the store that sold it, not the
+ * phone), or null: no plan, a plan for life, or buying is off (`live`). PURE.
  */
-export function deleteAccountBody(appleSubscription: boolean, appleAccount = false): string {
-  return [ACCOUNT_WORDS.deleteBody, appleAccount ? ACCOUNT_WORDS.deleteAppleConfirm : '', appleSubscription ? ACCOUNT_WORDS.deleteAppleLine : ''].filter(Boolean).join(' ');
+export function runningPlanStore(bought: { option: string; store?: 'apple' | null } | null, live: boolean): PlanStore | null {
+  if (!live || !bought || bought.option === 'lifetime') return null;
+  return bought.store === 'apple' ? 'apple' : 'google';
+}
+
+/** R-870: the line that says the store goes on, or null. PURE. */
+export function planGoesOnLine(store: PlanStore | null): string | null {
+  return store === 'apple' ? ACCOUNT_WORDS.deleteAppleLine : store === 'google' ? ACCOUNT_WORDS.deleteGoogleLine : null;
+}
+
+/**
+ * R-899, R-870: the delete-account question's body; for an account made with Apple on an iPhone (`appleAccount`), what Apple
+ * asks next; with a monthly or yearly plan running (`store`, runningPlanStore), that store's line after it. R-1405: `life` =
+ * the member has MettleUp Plus for life; its line comes at the end. PURE.
+ */
+export function deleteAccountBody(store: PlanStore | null, life: boolean = false, appleAccount: boolean = false): string {
+  return [ACCOUNT_WORDS.deleteBody, appleAccount ? ACCOUNT_WORDS.deleteAppleConfirm : null, planGoesOnLine(store), life ? ACCOUNT_WORDS.deleteLife : null].filter(Boolean).join(' ');
 }
 
 /** After a delete that left MettleUp's link at Apple: how she removes it, on this phone. PURE. */
@@ -120,12 +147,13 @@ export function welcomeRefusal(noWorkouts: boolean): string {
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
-  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null } | null,
+  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null; scanFailed?: 'full' | 'other' | null } | null,
   when: (ms: number) => string,
 ): string {
   if (!s) return ACCOUNT_WORDS.notCopiedYet;
   if (s.needsSignIn) return ACCOUNT_WORDS.needsSignIn;
   if (s.full) return ACCOUNT_WORDS.full;
+  if (s.scanFailed === 'full') return s.lastAt ? `${ACCOUNT_WORDS.phoneFull} Last saved: ${when(s.lastAt)}.` : ACCOUNT_WORDS.phoneFull;
   if (s.waiting > 0) {
     // R-942: the internet is named only when the internet was the reason; the last save is said too.
     const line =
@@ -134,9 +162,11 @@ export function copyStatusLine(
   }
   if (s.mergePending) {
     // R-1132: what is new here waits for the saved copy to come back; how much is not known, so no count and no "saved".
-    const line = s.mergePending === 'offline' ? copyFailureWords('offline') : ACCOUNT_WORDS.notCopiedYet;
+    const line = s.mergePending === 'offline' ? bringBackFailureWords('offline') : ACCOUNT_WORDS.notCopiedYet;
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
   }
+  // R-1132 (D-14): the app could not look at what changed, so it never says "saved".
+  if (s.scanFailed === 'other') return s.lastAt ? `${ACCOUNT_WORDS.notCopiedYet} Last saved: ${when(s.lastAt)}.` : ACCOUNT_WORDS.notCopiedYet;
   if (s.tooLong) {
     const line = ACCOUNT_WORDS.tooLong(s.tooLong);
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
@@ -159,8 +189,14 @@ export function copyFailureWords(f: SendFailure | 'demo'): string {
       return 'Something on this phone could not be saved on MettleUp. Your workouts are safe here. Please try again later.';
     case 'offline':
     default:
-      return 'No internet right now. Your workouts are safe on this phone. Try again when you are online.';
+      return 'Could not reach MettleUp. Your workouts are safe on this phone. Check your internet, or try again in a few minutes.';
   }
+}
+
+/** A bring-back that failed. The phone can be new and empty, so the line never says that the workouts are on it (R-1145). PURE. */
+export function bringBackFailureWords(f: SendFailure | 'demo'): string {
+  if (f === 'offline') return 'Could not reach MettleUp to bring your workouts back. Check your internet, or try again in a few minutes.';
+  return copyFailureWords(f);
 }
 
 /** An error the member reads (`message`) with the technical reason kept for the log only. */

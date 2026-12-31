@@ -1,0 +1,100 @@
+{
+  "id": "R-1138",
+  "title": "WhatsApp check: the message came from another number, and the app says what to do",
+  "lane": "standard",
+  "family": "STATE-WITH-NO-WAY-OUT",
+  "findings": [
+    "openspec/changes/other-whatsapp-number",
+    "F590"
+  ],
+  "approved_by": "His question F590, 23 Dec 2026; words and one button in a style we have are decided by the chat",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/shop/VerifyMembership.tsx",
+    "apps/mobile/src/onboarding/waCheckPhase.ts",
+    "apps/mobile/src/onboarding/waCheckTrack.ts",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/components/WaCheckWaiting.tsx",
+    "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/components/settings/PhoneBackup.tsx",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/public/join-online.html",
+    "openspec/changes/other-whatsapp-number",
+    "apps/mobile/src/app/qa-plan.tsx",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/sub-verify-other-number.yaml",
+    "apps/mobile/qa/uat-verify-tap-answers.yaml",
+    "apps/mobile/qa/ios-verify-tap-answers.yaml",
+    "apps/mobile/test/onboarding/otherNumberCard.test.ts",
+    "apps/mobile/test/onboarding/waCheckPhase.test.ts",
+    "apps/mobile/test/onboarding/verifyTapPages.test.ts",
+    "apps/mobile/test/onboarding/drawnJoinMore.test.ts",
+    "apps/mobile/test/shop/drawnFindGym.test.ts",
+    "apps/mobile/test/shop/findGym.test.ts",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/e2e/r658-uat.spec.mjs",
+    "docs/system-map/features.json"
+  ],
+  "screens": [
+    "The waiting card of the WhatsApp number check",
+    "Web join page"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "All four places that draw the waiting card, and the web join page (otherNumberCard.test.ts counts them)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design (Gate line in the proposal)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md of the change, 24 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "otherNumberCard.test.ts (new), findGym.test.ts, drawnJoinMore.test.ts, drawnFindGym.test.ts: the page and both buttons do not exist on the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "build/next-088; small tests green on the laptop: otherNumberCard 10, waCheckPhase 30, verifyTapPages 42, findGym 13, drawnFindGym 14, drawnJoinMore 32; the cloud check follows | landing code check 52422886292 green, first attempt"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh code review of the built code, 29 Dec 2026: SOUND, one small find: after 20 seconds with no answer the card says that there is still no message; the next answer corrects it. Pictures rel-r1134-30 to 33 read by a fresh reader",
+      "feel_findings": [
+        {
+          "screen": "The waiting card of the WhatsApp number check",
+          "what": "the phone number breaks over two lines",
+          "status": "not_a_problem",
+          "why": "the break falls between the two groups of five digits, as people in India read a number; the whole number is on the card"
+        },
+        {
+          "screen": "The waiting card of the WhatsApp number check",
+          "what": "three short paragraphs stand before the first button",
+          "status": "not_a_problem",
+          "why": "the buttons are in view on the owner's phone settings without a scroll, and each paragraph answers another case"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "PARTLY. openspec/changes/other-whatsapp-number/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 9 PASS, 7 PARTLY, 0 OPEN. Not shown: the copy of a value by a long press, and the card inside Settings, are tested in code only. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

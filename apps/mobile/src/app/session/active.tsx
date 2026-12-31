@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DangerLink } from '@/components/DangerLink';
 import { EmptyState, GhostButton, Icon, IconButton, PrimaryButton, Screen, askConfirm } from '@/components/ui';
 import { UndoBarSpot } from '@/components/UndoBarSpot';
+import { nearWorkoutSaved } from '@/shop/nearCheckInRun';
 import { useDashboard } from '@/store/dashboardStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -562,13 +563,6 @@ export default function ActiveWorkoutScreen() {
   }, [targetSig]);
   const targets = useTargets((s) => s.targets);
 
-  // Auto-dismiss the undo snackbar after a few seconds.
-  useEffect(() => {
-    if (!lastDeleted) return;
-    const id = setTimeout(() => dismissUndo(), 4000);
-    return () => clearTimeout(id);
-  }, [lastDeleted, dismissUndo]);
-
   // We navigate away explicitly on finish/discard; suppress the safety redirect then.
   const leaving = useRef(false);
   // Packet E: when the Add exercise picker was last opened (double-tap guard).
@@ -813,6 +807,8 @@ export default function ActiveWorkoutScreen() {
         name: savedName,
       });
       if (id) {
+        // R-1208: the visit by location, in the background: never waited for, never throws.
+        nearWorkoutSaved(before.startedAt);
         if (offer) holdRoutineOffer(id, offer);
         // F438 part B (design D4): the summary makes the routine, after the workout is saved.
         if (choice.saveRoutine) await holdRoutineSave(id, savedName.trim());
@@ -1118,26 +1114,8 @@ export default function ActiveWorkoutScreen() {
         >
           <RestTimerBar />
           {lastDeleted ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingHorizontal: space.lg,
-                paddingVertical: space.md,
-                marginBottom: space.sm,
-                borderRadius: radius.lg,
-                backgroundColor: color.surfaceRaised,
-                borderWidth: 1,
-                borderColor: color.border,
-              }}
-            >
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
-                Set removed
-              </Text>
-              <Pressable onPress={() => undoDelete()} hitSlop={8} testID="active-undo">
-                <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.sub, color: color.accent }}>Undo</Text>
-              </Pressable>
+            <View style={{ marginBottom: space.sm }}>
+              <UndoBarSpot key={lastDeleted.set.key} message="Set removed" onAction={undoDelete} onDismiss={dismissUndo} />
             </View>
           ) : null}
           {lastCopy ? (

@@ -256,6 +256,59 @@ NEW_R637 = _R637_SEEN + """- extendedWaitUntil:
 """
 
 
+# TF-460 (run 52024725096): the loop of ios-store-c.yaml before and after its repair.
+OLD_STORE_C = """- repeat:
+    times: 24
+    commands:
+      - tapOn:
+          text: 'Mark .* complete'
+          index: 0
+          optional: true
+"""
+NEW_STORE_C = OLD_STORE_C.replace("index: 0", "below: 'This workout so far: .*'")
+FIRST_TICK = "- tapOn:\n    text: 'Mark .* set 1 complete'\n"
+
+
+class TickUnderBar(unittest.TestCase):
+    def test_the_old_loop_fails(self):
+        found = F.flow_faults(OLD_STORE_C, "ios-store-c.yaml")
+        self.assertEqual(len(found), 1)
+        self.assertIn("tick-under-bar", found[0])
+
+    def test_its_fix_passes(self):
+        self.assertEqual(F.flow_faults(NEW_STORE_C, "ios-store-c.yaml"), [])
+
+    def test_only_the_first_tick_of_a_flow_may_go_without(self):
+        self.assertEqual(F.flow_faults(FIRST_TICK, "ios-full-workout.yaml"), [])
+        found = F.flow_faults(FIRST_TICK + FIRST_TICK.replace("set 1", "set 2"), "ios-full-workout.yaml")
+        self.assertEqual(len(found), 1)
+        self.assertIn(":3:", found[0])
+
+    # TF-562 (run 52368243190): the only tick of the flow, tapped by its test name after a look down for another box.
+    LOOK = "- runFlow:\n    file: sub-find.yaml\n    env:\n      FIND: '^Incline for set 1$'\n"
+    UP = ("- scrollUntilVisible:\n    element:\n      id: 'set-tick-Treadmill Run-set 1'\n    direction: UP\n"
+          "    centerElement: true\n")
+    BY_ID = "- tapOn: '^Incline for set 1$'\n- inputText: '4'\n- tapOn:\n    id: 'set-tick-Treadmill Run-set 1'\n"
+
+    def test_the_first_tick_after_a_look_down_fails(self):
+        found = F.flow_faults(self.LOOK + self.BY_ID, "ios-f420-save-routine.yaml")
+        self.assertEqual(len([x for x in found if "tick-under-bar" in x]), 1, found)
+        found = F.flow_faults(self.LOOK.replace("^Incline for set 1$", "Mark .* set 1 complete") + FIRST_TICK, "ios-rest-alert.yaml")
+        self.assertEqual(len([x for x in found if "tick-under-bar" in x]), 1, found)
+
+    def test_a_centring_up_before_it_passes(self):
+        found = F.flow_faults(self.LOOK + self.UP + self.BY_ID, "ios-f420-save-routine.yaml")
+        self.assertEqual([x for x in found if "tick-under-bar" in x], [])
+        weak = self.UP.replace("    centerElement: true\n", "")
+        found = F.flow_faults(self.LOOK + weak + self.BY_ID, "ios-f420-save-routine.yaml")
+        self.assertEqual(len([x for x in found if "tick-under-bar" in x]), 1)
+
+    def test_a_reason_or_an_android_flow_passes(self):
+        said = OLD_STORE_C.replace("      - tapOn", "      # tick-ok: one row, the page does not scroll\n      - tapOn")
+        self.assertEqual(F.flow_faults(said, "ios-store-c.yaml"), [])
+        self.assertEqual(F.flow_faults(OLD_STORE_C, "store-b.yaml"), [])
+
+
 class SavedLineTap(unittest.TestCase):
     def test_the_old_r637_tap_fails(self):
         found = F.flow_faults(OLD_R637, "uat-rel-r637-card-row.yaml")
@@ -488,6 +541,74 @@ class InsideStart(unittest.TestCase):
 
     def test_a_store_row_needs_its_real_phone_line(self):
         self.assertIn("real phone", self.faults("S01", realPhone=None)[0])
+
+
+class CentreHurry(unittest.TestCase):
+    """TF-443: "Your gym" was in full view near the end of the share sheet, and 15 s was too short for a slow phone."""
+
+    def found(self, more):
+        return F.centre_hurries(F.parse(HEAD + '- scrollUntilVisible:\n    element: "^Your gym$"\n' + more), "f.yaml")
+
+    def test_the_real_look_of_tf_443_fails(self):
+        self.assertEqual(len(self.found("    centerElement: true\n    timeout: 15000\n")), 1)
+
+    def test_no_time_named_is_maestros_20_s_and_fails(self):
+        self.assertEqual(len(self.found("    centerElement: true\n")), 1)
+
+    def test_40_s_passes(self):
+        self.assertEqual(self.found("    centerElement: true\n    timeout: 40000\n"), [])
+
+    def test_a_look_in_view_or_an_optional_look_passes(self):
+        self.assertEqual(self.found("    timeout: 10000\n"), [])
+        self.assertEqual(self.found("    centerElement: true\n    timeout: 15000\n    optional: true\n"), [])
+
+
+_VIDEOS = '- openLink: "mettleup://qa-videos?join=1&workout=1"\n- assertVisible: "^Get stronger every week$"\n'
+_PAUSE = '- extendedWaitUntil:\n    visible: "^__never__$"\n    timeout: 5000\n    optional: true\n'
+
+
+
+class EarlySwipe(unittest.TestCase):
+    """TF-444: the look after the last setup tap swiped before the next page was drawn."""
+
+    TAP = '- tapOn: "^Start training$"\n'
+    LOOK = '- scrollUntilVisible:\n    element: "Start empty workout"\n    timeout: 15000\n    optional: true\n'
+
+    def found(self, body):
+        return F.early_swipes(F.parse(HEAD + body), "f.yaml")
+
+    def test_the_real_step_of_tf_444_fails(self):
+        self.assertEqual(len(self.found(self.TAP + self.LOOK)), 1)
+        self.assertEqual(len(self.found('- tapOn:\n    id: "welcome-screen-start"\n' + self.LOOK)), 1)
+
+    def test_a_wait_for_the_page_first_passes(self):
+        self.assertEqual(self.found(self.TAP + '- extendedWaitUntil:\n    visible: "^Profile$"\n    timeout: 30000\n' + self.LOOK), [])
+
+    def test_a_look_after_another_tap_passes(self):
+        self.assertEqual(self.found('- tapOn: "^Next$"\n' + self.LOOK), [])
+
+class SaveHurry(unittest.TestCase):
+    """TF-442: the app was closed 0.3 s after a link that saves two video links, so the first page had no video row."""
+
+    def found(self, body):
+        return F.save_hurries(F.parse(HEAD + body), (HEAD + body).splitlines(), "f.yaml")
+
+    def test_the_real_restart_of_tf_442_fails(self):
+        self.assertEqual(len(self.found(_VIDEOS + "- launchApp:\n    stopApp: true\n")), 1)
+
+    def test_a_pause_of_5_s_passes_and_3_s_does_not(self):
+        self.assertEqual(self.found(_VIDEOS + _PAUSE + "- stopApp\n"), [])
+        self.assertEqual(len(self.found(_VIDEOS + _PAUSE.replace("5000", "3000") + "- stopApp\n")), 1)
+
+    def test_a_link_that_only_lives_in_memory_or_a_tap_between_passes(self):
+        self.assertEqual(self.found('- openLink: "mettleup://qa-plan?find=off"\n- stopApp\n'), [])
+        self.assertEqual(self.found(_VIDEOS + '- tapOn: "Next"\n- stopApp\n'), [])
+
+    def test_the_answer_of_the_desk_is_saved_too(self):
+        self.assertEqual(len(self.found('- openLink: "mettleup://qa-plan?find=off&deskNext=gone"\n- stopApp\n')), 1)
+
+    def test_a_reason_above_the_link_passes(self):
+        self.assertEqual(self.found("# saved-by: the page of the link shows the saved gym\n" + _VIDEOS + "- stopApp\n"), [])
 
 
 class RepoPasses(unittest.TestCase):

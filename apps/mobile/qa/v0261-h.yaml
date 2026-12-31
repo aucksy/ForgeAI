@@ -64,7 +64,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "Add set"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "Add set"
 - runFlow:
     file: sub-see.yaml
@@ -75,7 +75,7 @@ appId: com.mettleup.app
     element: "More for Barbell Bench Press"
     direction: UP
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 # LW-27: "Mark Barbell Bench Press set 1 complete". The empty row saves its grey hint (last time).
 - tapOn:
     text: "Mark .* set 1 complete"

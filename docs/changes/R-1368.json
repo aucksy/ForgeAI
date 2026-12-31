@@ -1,0 +1,83 @@
+{
+  "id": "R-1368",
+  "title": "The owner sees every change of MettleUp, and a test link rings no phone",
+  "lane": "full",
+  "family": "D-58 and A-13: a list or a feed that was not updated when its twin was",
+  "findings": [
+    "owner-sees-every-change",
+    "switch-hq-app-01",
+    "switch-server-database-1-a-03",
+    "words-hq-app-06"
+  ],
+  "approved_by": "Owner, 23 Dec 2026 17:23 IST (chat a7b63c0c): \"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" The panel and HQ deploys need his own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/forgeaccess.spec.mjs",
+    "apps/dashboard/src/crm/auth/hqAccess.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/hqAccess.test.ts",
+    "apps/hq/public/app.js",
+    "deploy/hq/payFeed.js",
+    "deploy/hq/payFeed.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/pay.js",
+    "deploy/panel/pay.test.mjs",
+    "docs/changes/R-1368.json",
+    "supabase/migrations/0097_direct_read_log.sql",
+    "supabase/migrations/0221_owner_sees_every_change.sql",
+    "supabase/tests/0221_owner_sees_every_change.sql"
+  ],
+  "screens": [
+    "Help and feedback: MettleUp access",
+    "HQ: Log"
+  ],
+  "neighbour_screens": [
+    "Money: the online payment of a fee"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-change/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-change/design.md; no new screen, more lines in a list"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-change/review.md: 8 points, all answered, 27 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "payFeed.test.mjs R-1368 red before and green after on the laptop; supabase/tests/0221; hqAccess.test.ts"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole run 52085870232 on 6dc562121, the joined next gym panel (27 Dec 2026): types, unit tests, server tests, all database tests, the crawl and browser parts 2 and 3 green; in part 1 all 388 others green, and one new check asked for one button where the page has two (TF-503, a fault of the test); repaired in e166a8c40 and green alone in the try-out 52089510136."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reader of the plan and the code on 27 Dec 2026 (review.md, 8 points, none stops it). The lines of the owner list and of the HQ log are read as exact words in the browser test J51c and in hqAccess.test.ts; no layout changed.",
+      "feel_findings": [
+        {
+          "screen": "Help and feedback: MettleUp access",
+          "what": "A request to delete one member read as \"delete your gym\"",
+          "status": "fixed",
+          "fix": "it has its own words: \"delete the details of one member\""
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "On the built panel in run 52085870232. Each scenario is PASS in openspec/changes/owner-sees-every-change/verify.md: payFeed.test.mjs, forgeaccess.spec.mjs J51c, and the database test of 0221. Not live yet."
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "gym panel version 6ba77938 from a824396b4, live 28 Dec 2026, 19:30 IST, and database 0221 live 19:08, read back right. His yes: \"Yes to all three\" (28 Dec 2026, 08:29:39 IST, main chat, questions 42, 52 and 43). Live look on the test gym Crispy Curves, 28 Dec 2026, 19:43 to 19:45 IST: \"MettleUp access\" opens with its list."
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

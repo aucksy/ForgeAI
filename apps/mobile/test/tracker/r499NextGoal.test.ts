@@ -326,3 +326,49 @@ describe('R-499 follow-up: a number never splits from its unit (his phone: "(7,9
     }
   });
 });
+
+describe('D-38 (R-1147): after a long break the goal is what the exercise cards plan', () => {
+  const sets = (weightKg: number, reps: number[]) => reps.map((r) => ({ weightKg, reps: r }));
+  /** Previous 3,200 kg; the card plans 2,700 kg. */
+  const lat = (o: Partial<GoalTarget> = {}): GoalTarget =>
+    t('lat', { targetWeightKg: 90, repGoal: 11, setGoals: [11, 10, 9], lastSets: sets(100, [12, 10, 10]), ...o });
+  /** Previous 2,000 kg; the card plans 1,900 kg. */
+  const cable = (o: Partial<GoalTarget> = {}): GoalTarget =>
+    t('cable', { targetWeightKg: 47.5, repGoal: 14, setGoals: [14, 13, 13], lastSets: sets(50, [14, 13, 13]), ...o });
+  const goal = (list: GoalTarget[]): TodayGoal => todayGoalFrom('Pull 2', list, counter(), null, TODAY);
+  const note = (g: TodayGoal): string | null => goalText(g, 'volume', 'metric').note;
+  const ALL = 'You had a long break, so this goal is lower to start with.';
+  const SOME = 'Some exercises start lighter after a long break.';
+
+  it('every counted exercise is back: the lighter total and its reason', () => {
+    const g = goal([lat({ breakWeeks: 8 }), cable({ breakWeeks: 8 })]);
+    expect(g.volumeKg).toBe(4600);
+    expect(g.last?.volumeKg).toBe(5200);
+    expect(goalText(g, 'volume', 'metric').line).toBe('600 kg less than previous (5,200 kg).');
+    expect(note(g)).toBe(ALL);
+    expect(goalText(g, 'duration', 'metric').note).toBeNull();
+  });
+  it('only some of them are back: the other sentence', () => {
+    const g = goal([lat({ breakWeeks: 8 }), cable({ targetWeightKg: 50, setGoals: [15, 14, 14] })]);
+    expect(g.volumeKg).toBe(2700 + 2150);
+    expect(note(g)).toBe(SOME);
+  });
+  it('back, but the total is not lower: no word about a break', () => {
+    const same = goal([lat({ breakWeeks: 8, targetWeightKg: 100, setGoals: [12, 10, 10] })]);
+    expect(same.volumeKg).toBe(3200);
+    expect(note(same)).toBeNull();
+    // One part is lower, the other makes up for it.
+    const evens = goal([lat({ breakWeeks: 8 }), cable({ targetWeightKg: 65, setGoals: [14, 13, 13] })]);
+    expect(evens.volumeKg).toBe(2700 + 2600);
+    expect(note(evens)).toBeNull();
+  });
+  it('the same numbers without a break: never under the previous, and no such note', () => {
+    const g = goal([lat(), cable()]);
+    expect(g.volumeKg).toBe(5200);
+    expect(note(g)).toBeNull();
+  });
+  it('an easy week gives only its own note', () => {
+    const g = goal([lat({ breakWeeks: 8, easy: true }), cable({ breakWeeks: 8, easy: true })]);
+    expect(note(g)).toBe('This is an easy week, so the goal is lower.');
+  });
+});

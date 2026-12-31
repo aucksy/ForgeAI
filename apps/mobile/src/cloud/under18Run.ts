@@ -96,6 +96,8 @@ export async function runUnder18Job(link: GymLink | null): Promise<ReturnType<ty
             await clearCopyTables();
             await setMeta(LAST_USER_KEY, '');
             await setMeta(MERGE_PENDING_KEY, '');
+            // R-1405: as "Delete my account": the workouts here never earn a second Plus for life.
+            (await import('@/plan/memberPlanStore')).lifeGone();
             await signOutAccount();
             // R-1132 (F462, D7b): nobody is signed in now: the account's Plus record goes at once, as after a sign-out in Settings.
             void import('@/plan/planSync')

@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { hiddenByCorner } from '../../src/crm/ui/cornerHooks';
 import { inviteBottom, inviteHiddenOn } from '../../src/crm/ui/InviteFab';
 
 describe('where the invite button stands', () => {
@@ -21,20 +20,18 @@ describe('where the invite button stands', () => {
   });
 });
 
-describe('F596: what the button must not cover on a phone', () => {
-  it('a button or a tile counts; a row as wide as the page does not, and nothing with no size', () => {
-    expect(hiddenByCorner(84, 360)).toBe(true);
-    expect(hiddenByCorner(160, 360)).toBe(true);
-    expect(hiddenByCorner(328, 360)).toBe(false);
-    expect(hiddenByCorner(0, 360)).toBe(false);
-  });
-});
-
 describe('the pages without the invite button', () => {
   it('is not on the page it opens, nor on the check-in poster page, nor on the AI Assistant page', () => {
     expect(inviteHiddenOn(['settings', 'invite'])).toBe(true);
     expect(inviteHiddenOn(['attendance', 'qr'])).toBe(true);
     expect(inviteHiddenOn(['assistant'])).toBe(true);
+  });
+
+  it('F658: is not on a phone\'s Today page, where it stood on the buttons of the list; a computer keeps it', () => {
+    expect(inviteHiddenOn([], true)).toBe(true);
+    expect(inviteHiddenOn([], false)).toBe(false);
+    expect(inviteHiddenOn(['members'], true)).toBe(false);
+    expect(inviteHiddenOn(['request', 'a1'], true)).toBe(true);
   });
 
   it('is on every other page, Today and the other settings pages included', () => {

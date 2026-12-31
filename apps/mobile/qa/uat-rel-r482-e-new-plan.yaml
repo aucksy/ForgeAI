@@ -30,6 +30,8 @@ appId: com.mettleup.app
 - assertNotVisible: 'None of your routines.*'
 - assertNotVisible: 'Your routines give.*'
 - assertNotVisible: '(?i).*easy add.*'
+# R-1143: an own folder states no days a week: no goal line.
+- assertNotVisible: '.*This week: \d+ of \d+ workouts?.*'
 - takeScreenshot: rel-r482-e1-new-plan-no-tip
 # ---------------------------------------------------------------- R-493: the Gym tab without the staff card
 - runFlow:

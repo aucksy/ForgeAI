@@ -19,6 +19,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { exclusiveWrite } from '@/db/exclusiveWrite';
 import { eraseMark, noteErased, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { PLAN_NAME } from '@/db/seed/plan';
@@ -26,6 +27,8 @@ import { SEED_PROFILE } from '@/db/seed/profile';
 import { forceReseed } from '@/db/seed';
 import { addDays, todayISO } from '@/lib/date';
 import { uuid } from '@/lib/uuid';
+import { GYM_NAME_FROM_COPY_KEY } from '@/cloud/profileKeeps';
+import { useSettings } from '@/store/settingsStore';
 import { applyCatalogSync, forgetCatalogSync, markCatalogSynced, resyncExerciseCatalog } from '@/tracker/catalog/catalogSync';
 import { seedDemoMeasurements } from '@/tracker/db/demoBody';
 import { deleteAllProgressPhotoFiles } from '@/tracker/services/progressPhotos';
@@ -287,7 +290,7 @@ export async function holdsOwnData(): Promise<boolean> {
  * The workout in progress, and an older one set aside (activeWorkoutStore.ts DRAFT_KEY, KEPT_DRAFT_KEY). One with no
  * exercise yet does not count; one that cannot be read does.
  */
-async function workoutInProgress(): Promise<boolean> {
+export async function workoutInProgress(): Promise<boolean> {
   const rows = await getDb().getAllAsync<{ value: string | null }>("SELECT value FROM meta WHERE key IN ('activeWorkoutDraft', 'activeWorkoutDraftKept')");
   return rows.some((r) => {
     if (!r.value) return false;
@@ -356,16 +359,19 @@ async function keptExerciseIds(): Promise<string[]> {
 
 /**
  * Records beaten only by the demo's invented lifts never got a row; add them. R-764: a failed rebuild waits in
- * the outbox and is tried again (rebuildRecordsSoon); the removal itself has committed.
+ * the outbox and is tried again (rebuildRecordsSoon); the removal itself has committed. False: the exercises could
+ * not be read, so the note from before the removal must stay (R-1132).
  */
-async function reconcileKeptRecords(): Promise<void> {
+async function reconcileKeptRecords(): Promise<boolean> {
   try {
     const ids = await keptExerciseIds();
-    if (ids.length === 0) return;
+    if (ids.length === 0) return true;
     const { rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
     await rebuildRecordsSoon(ids);
+    return true;
   } catch (e) {
-    console.warn('[ForgeErr] records after removing the demo: the kept exercises could not be read', e);
+    console.warn('[ForgeErr] records after removing the demo: the kept exercises could not be read; all records are kept to try again', e);
+    return false;
   }
 }
 
@@ -393,9 +399,11 @@ export async function completeOnboarding(input: OnboardingInput, mark: number = 
   const profileId = uuid();
   const bodyWeightRow =
     input.bodyWeightKg !== null ? { id: uuid(), dateISO: today, weightKg: input.bodyWeightKg } : null;
+  // R-1340: the unit that she uses, so her account knows it from the first day.
+  const units = input.units ?? useSettings.getState().unitSystem;
 
   await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+    exclusiveWrite(async (tx) => {
       stopIfErased(mark);
       // Onboarding is only ever reached when the boot check found no profile, but
       // that check runs outside this transaction and a failed READ must never be
@@ -429,10 +437,16 @@ export async function completeOnboarding(input: OnboardingInput, mark: number = 
           input.targets.proteinTargetG,
           input.targets.carbsTargetG,
           input.targets.fatTargetG,
-          'metric',
+          units,
           'en',
         ],
       );
+      if (input.gymNameFromCopy) {
+        await tx.runAsync('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [
+          GYM_NAME_FROM_COPY_KEY,
+          input.gymNameFromCopy,
+        ]);
+      }
 
       // An empty library gets the whole bundle. A library already there (the demo's, linked to
       // the bundle, or kept workouts' exercises) goes through the catalog sync's own matching:
@@ -457,7 +471,7 @@ export async function completeOnboarding(input: OnboardingInput, mark: number = 
 /** The database and the files the app keeps for it. Used by erase and by loading the demo. */
 async function wipeDatabaseAndFiles(keep: readonly string[] = KEPT_META_KEYS): Promise<void> {
   await enqueueWrite(async () => {
-    await getDb().withExclusiveTransactionAsync((tx) => wipe(tx, keep));
+    await exclusiveWrite((tx) => wipe(tx, keep));
     // R-1132: a slow job that began before this writes nothing any more (db/eraseMark.ts).
     noteErased();
   });
@@ -520,17 +534,18 @@ export async function loadDemoData(): Promise<void> {
 export async function removeDemoData(): Promise<{ removed: boolean; keptWorkouts: number; reason?: string }> {
   const until = await demoUntil();
   let removed = false;
-  await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+  const { withRecordsNote } = await import('@/tracker/services/prRebuild');
+  const recordsDone = await enqueueWrite(() =>
+    withRecordsNote(() => exclusiveWrite(async (tx) => {
       if (!(await storedDemoFlag(tx))) return; // not the demo (any more): touch nothing
       await stripDemo(tx, until);
       await tx.runAsync('DELETE FROM user_profile');
       removed = true;
-    }),
+    })),
   );
+  await recordsDone(!removed || (await reconcileKeptRecords()));
   const row = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions');
   if (!removed) return { removed: false, keptWorkouts: row?.n ?? 0, reason: NOT_DEMO_REASON };
-  await reconcileKeptRecords();
   return { removed: true, keptWorkouts: row?.n ?? 0 };
 }
 
@@ -547,8 +562,9 @@ export async function prepareImportOverDemo(name: string): Promise<{ prepared: b
   const targets = computeTargets('muscle', null);
   const today = todayISO();
   let prepared = false;
-  await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+  const { withRecordsNote } = await import('@/tracker/services/prRebuild');
+  const recordsDone = await enqueueWrite(() =>
+    withRecordsNote(() => exclusiveWrite(async (tx) => {
       if (!(await storedDemoFlag(tx))) return; // a real install: its profile and history stay
       prepared = true;
       await stripDemo(tx, until);
@@ -568,10 +584,10 @@ export async function prepareImportOverDemo(name: string): Promise<{ prepared: b
             targets.proteinTargetG, targets.carbsTargetG, targets.fatTargetG, 'metric', 'en'],
         );
       }
-    }),
+    })),
   );
+  await recordsDone(!prepared || (await reconcileKeptRecords()));
   if (!prepared) return { prepared: false, reason: NOT_DEMO_REASON };
-  await reconcileKeptRecords();
   return { prepared: true };
 }
 

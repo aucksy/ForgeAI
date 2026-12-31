@@ -8,11 +8,12 @@
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { AppState, Platform, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { JoinedGymRows } from '@/components/settings/GymSettings';
 import {
+  gymMessagesLine,
   healthLine,
   nextWeightLine,
   notificationsLine,
@@ -31,6 +32,8 @@ import { getProfile } from '@/db/repos/userRepo';
 import { FEATURES, profileParts } from '@/lib/features';
 import { goBack } from '@/lib/goBack';
 import { navigateOnce } from '@/lib/guardedAction';
+import { HELP_VIDEOS_SETTINGS_LINE } from '@/lib/helpVideos';
+import { useHelpVideoLinks } from '@/lib/helpVideosStore';
 import { useLitSpots } from '@/lib/newDotsStore';
 import { onIphone } from '@/lib/onIphone';
 import { useUnits } from '@/lib/useUnits';
@@ -46,8 +49,9 @@ import { color, space, type } from '@/theme/tokens';
 import { PREVIOUS_FROM_CHOICES } from '@/tracker/db/historyScope';
 import { healthState, type HealthState } from '@/tracker/phone/healthConnect';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { fmtReminderTime } from '@/tracker/phone/reminders';
+import { fmtReminderTime, remindersBlocked } from '@/tracker/phone/reminders';
 import { widgetsPlaced } from '@/tracker/phone/widgets';
+import { readPlanGoal } from '@/tracker/services/planState';
 import { plateSetupLine } from '@/tracker/services/plateMath';
 import { fmtRest } from '@/tracker/services/restRules';
 import { choiceLabel, REP_RANGE_CHOICES, WEIGHT_JUMP_CHOICES } from '@/tracker/services/targetChoices';
@@ -141,6 +145,7 @@ export default function SettingsScreen() {
   const shownUnits = useUnits();
   const remindersOn = usePhonePrefs((s) => s.remindersOn);
   const reminderMinutes = usePhonePrefs((s) => s.reminderMinutes);
+  const gymMessagesOn = usePhonePrefs((s) => s.gymMessagesOn);
   const restSec = useRestTimer((s) => s.defaultSec);
   const loadRest = useRestTimer((s) => s.loadDefault);
   const weeklyGoal = useTrackerPrefs((s) => s.weeklyGoal);
@@ -155,6 +160,10 @@ export default function SettingsScreen() {
   const [name, setName] = useState<string | null>(null);
   // F67: what Wear OS says about the watch ("Your watch" row: Installed / Install on watch).
   const [watch, setWatch] = useState<WatchState>('unknown');
+  // R-1136: the phone blocks the workout reminders (only a sure yes counts: an iPhone answers null).
+  const [remindersStopped, setRemindersStopped] = useState(false);
+  // R-1143: the days a week that the followed plan states; the Workout tab counts to it while no own goal is set.
+  const [planGoal, setPlanGoal] = useState<number | null>(null);
   // UAT U-G2: the gym joined in the app (the old typed "Your gym" answer is no longer asked, A2).
   const link = useGymShop((s) => s.link);
   // F198: the rows on the way to a new feature carry a small dot.
@@ -177,6 +186,12 @@ export default function SettingsScreen() {
       });
     setPlaced(widgetsPlaced());
     void readWatchState().then(setWatch);
+    void remindersBlocked()
+      .then((b) => setRemindersStopped(b === true))
+      .catch((e: unknown) => console.warn('[ForgeErr] settings: what the phone allows for reminders could not be read', e));
+    void readPlanGoal()
+      .then(setPlanGoal)
+      .catch((e: unknown) => console.warn('[ForgeErr] settings: the weekly goal of the plan could not be read', e));
     void getProfile()
       .then((p) => setName(p?.name?.trim() || null))
       .catch((e: unknown) => console.warn('[settings] profile could not be read', e));
@@ -191,6 +206,8 @@ export default function SettingsScreen() {
     }, [readState]),
   );
 
+  // R-1334: the grey line under "Help and feedback" shows Hindi letters while a video is there.
+  const videos = useHelpVideoLinks();
   const plusAccess = useMemberAccess();
   const previous = PREVIOUS_FROM_CHOICES.find((c) => c.value === previousFrom) ?? PREVIOUS_FROM_CHOICES[0];
   const lines: Partial<Record<SettingsRowKey, string | null>> = {
@@ -199,18 +216,23 @@ export default function SettingsScreen() {
     plus: planSubLine(plusAccess, planTodayNow()),
     units: unitsLine(units),
     look: LOOK_WORDS[lookChoice],
-    weeklyGoal: weeklyGoalLine(weeklyGoal),
+    weeklyGoal: weeklyGoalLine(weeklyGoal, planGoal),
     rest: workoutsLine(fmtRest(restSec)),
     nextWeight: nextWeightLine(choiceLabel(WEIGHT_JUMP_CHOICES, weightJump), choiceLabel(REP_RANGE_CHOICES, repRange)),
     plates: plateSetupLine(plateSetup, shownUnits),
     lastTime: previous.label,
     effort: onOffLine(effortOn),
     muscleTips: onOffLine(tipsOn),
-    reminders: notificationsLine(remindersOn, fmtReminderTime(reminderMinutes)),
+    // F444: on iPhone the Reminders page holds only "Messages from my gym".
+    reminders:
+      Platform.OS === 'ios'
+        ? gymMessagesLine(gymMessagesOn)
+        : notificationsLine(remindersOn, fmtReminderTime(reminderMinutes), remindersStopped),
     health: healthLine(health),
     widgets: widgetsLine(placed),
     watch: watchRowLine(watch),
     gymJoin: 'Type your gym’s code or scan its poster',
+    feedback: videos.join || videos.workout ? HELP_VIDEOS_SETTINGS_LINE : null,
     about: versionLine(Constants.expoConfig?.version),
   };
 

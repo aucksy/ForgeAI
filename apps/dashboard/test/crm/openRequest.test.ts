@@ -13,6 +13,7 @@ import { cardRoute, type InboxAlert } from '../../src/crm/logic/alertInbox';
 import { BELL_VERB } from '../../src/crm/logic/bellGroups';
 import type { GymAlertKind } from '../../src/crm/logic/gymAlerts';
 import { arrivalLine, joinsToReviewIds, needsItems, needsLines } from '../../src/crm/logic/needsYou';
+import { quietJoins } from '../../src/crm/logic/todayCalm';
 import { deskOpenStep, donePage, findRequest, findRow, finishedLine, joinOpenStep, REQUEST_KINDS, REQUEST_WORDS, requestIdOf, requestRoute, type RequestFacts } from '../../src/crm/logic/openRequest';
 import { deskPay, type JoinPay } from '../../src/crm/pay/payApi';
 import type { DateISO, Enquiry } from '../../src/crm/types';
@@ -233,11 +234,10 @@ describe('deskOpenStep: the Add member form opens by itself only for a clean req
 
 // The taps themselves run in a browser (e2e/join-answer-bell.spec.mjs); here the wiring, by its source text.
 describe('F478 wiring: a line opens its one request', () => {
-  it('the line asks for its one row; several ring their section; a page kind opens its page', () => {
-    const ui = src('ui/NeedsYou.tsx');
-    expect(ui).toMatch(/if \(l\.one\) return askRow\(l\.kind, l\.one\);/);
-    expect(ui).toMatch(/if \(!l\.to\.startsWith\('#'\)\) return navigate\(l\.to\);/);
-    expect(ui).toMatch(/landOn\(place, null\);\s*ringRow\(place\);/);
+  it('the line asks for its one row; a page kind opens its page; F658: a request kind opens under its line', () => {
+    const ui = src('ui/TodayNeeds.tsx');
+    expect(ui).toContain('if (!isSlot(l.kind)) return navigate(l.to);');
+    expect(ui).toContain('if (opening && l.one) askRow(l.kind, l.one);');
   });
 
   it('"Try again" asks for the same row again, and a desk row opens under the conditions of a join', () => {
@@ -245,7 +245,8 @@ describe('F478 wiring: a line opens its one request', () => {
     expect(ui).toMatch(/asked\.row \? askRow\(asked\.row\.kind, asked\.row\.id\) : askRequest\(asked\.id\)/);
     expect(ui).toMatch(/if \(rowId && !waited && !quiet && sureRef\.current\) \{\s*if \(join\) live\.current\.onJoin\([^\n]+\n\s*else if \(desk\) live\.current\.onDesk\(/);
     expect(src('ui/screens/Today.tsx')).toMatch(/onDesk=\{setDeskToOpen\}/);
-    expect(src('ui/screens/Today.tsx')).toMatch(/<DeskAskCard open=\{deskToOpen\} \/>/);
+    expect(src('ui/screens/Today.tsx')).toContain('desk: deskToOpen');
+    expect(src('ui/TodayNeeds.tsx')).toContain('<DeskAskCard open={asked.desk} />');
   });
 
   it('the desk card opens its form by the row\'s own view, never over a form, and saves nothing', () => {
@@ -305,6 +306,11 @@ describe('joinOpenStep: a form opens by itself only when that is safe', () => {
     expect(joinOpenStep({ ...base, pays: [pay({})] })).toBe('row');
   });
 
+  it('R-1360: the payment company was silent about a closed payment: only the row', () => {
+    expect(joinOpenStep({ ...base, pays: [pay({ status: 'cancelled', unsure: true })] })).toBe('row');
+    expect(joinOpenStep({ ...base, pays: [pay({ status: 'cancelled' })] })).toBe('make');
+  });
+
   it('the pay state not known, the payments not read, or no internet: only the row, never "not paid yet" (critic finding 1)', () => {
     expect(joinOpenStep({ ...base, pay: 'unknown', pays: null })).toBe('row');
     expect(joinOpenStep({ ...base, pays: null })).toBe('row');
@@ -315,6 +321,12 @@ describe('joinOpenStep: a form opens by itself only when that is safe', () => {
     expect(joinOpenStep({ ...base, trial: 'on' })).toBe('row');
     expect(joinOpenStep({ ...base, trial: 'soon' })).toBe('row');
     expect(joinOpenStep({ ...base, trial: 'ended' })).toBe('make');
+  });
+
+  it('R-1415: on the list with a plan already: only the row ("Close the request"), never a second plan; who paid is approved', () => {
+    expect(joinOpenStep({ ...base, listed: true })).toBe('row');
+    expect(joinOpenStep({ ...base, listed: false })).toBe('make');
+    expect(joinOpenStep({ ...base, listed: true, pays: [pay({ status: 'paid', paidP: 150000 })] })).toBe('approve');
   });
 
   it('a server error on the pay state is not "payments are off" (code review A1)', async () => {
@@ -346,9 +358,9 @@ describe('joinOpenStep: a form opens by itself only when that is safe', () => {
 describe('"Needs you" counts online join requests', () => {
   const lines = (n: number) => needsLines(needsItems({ planRequests: [], phoneLinks: ['l1'], shopOrders: [], onlineJoins: Array.from({ length: n }, (_, i) => `e${i}`) }));
 
-  it('one and several, before the check-in numbers, to "Joined online"; none: no line', () => {
-    expect(lines(1)[0]).toEqual({ kind: 'online-join', count: 1, text: '1 online join request to review', to: '#needs-online-joins', one: 'e0' });
-    expect(lines(3)[0]!.text).toBe('3 online join requests to review');
+  it('one and several, before the check-in numbers (F658), to "Joined online"; none: no line', () => {
+    expect(lines(1)[0]).toMatchObject({ kind: 'online-join', count: 1, text: '1 person wants to join', to: '#needs-online-joins', one: 'e0' });
+    expect(lines(3)[0]!.text).toBe('3 people want to join');
     expect(lines(0).map((l) => l.kind)).toEqual(['phone-link']);
     expect(arrivalLine([{ kind: 'online-join', id: 'e1' }])).toBe('Someone sent the form to join your gym online. Open Today to see their request.');
   });
@@ -359,10 +371,13 @@ describe('"Needs you" counts online join requests', () => {
       joiner('due', 'Neha Singh', T),
       joiner('later', 'Ravi Kumar', T, T, { followUpOn: '2026-10-25' }),
       joiner('closed', 'Asha Rao', T, T, { status: 'lost' }),
+      // Paid, with a later day: the desk must see the money today (F592, F658).
+      person('paid-later', 'Pooja Nair', T, { followUpOn: '2026-10-25', selfJoin: block(T, { paid: true }) }),
       trial('2026-10-18', '2026-10-16'),
       trial('2026-10-16', '2026-10-14'),
     ];
-    expect(joinsToReviewIds(list, TODAY).sort()).toEqual(['due', 't-2026-10-16']);
+    expect(joinsToReviewIds(list, TODAY).sort()).toEqual(['due', 'paid-later', 't-2026-10-16']);
+    expect(quietJoins(list, TODAY)).toEqual({ trials: 1, later: 1 });
     expect(joinsToReviewIds(null, TODAY)).toEqual([]);
   });
 });
@@ -408,5 +423,40 @@ describe('the finished card says whose request it was (design check, 24 Dec 2026
     expect(finishedLine('Ravi  Kumar')).toEqual({ words: REQUEST_WORDS.doneNamed, values: { name: 'Ravi' } });
     for (const none of ['App member', '  ', '', null, undefined]) expect(finishedLine(none)).toEqual({ words: REQUEST_WORDS.done });
     for (const w of [REQUEST_WORDS.done, REQUEST_WORDS.doneNamed]) expect(HINGLISH[w]).toBeTruthy();
+  });
+});
+
+describe('R-1415: a form that opens is always in an open card (TF-625 and its family)', () => {
+  it('every sheet says to the part of the page around it that it is open and that it is gone', () => {
+    const kit = src('ui/kit.tsx');
+    expect(kit.match(/^ +aria-modal="true"/gm)).toHaveLength(1); // one kind of sheet, so one place to say it
+    expect(kit).toMatch(/home\?\.\(true\);\s+return \(\) => home\?\.\(false\);/);
+    expect(kit).toContain("if (openSheets === 0) document.body.style.overflow = pageOverflow;");
+  });
+
+  it('each request card of Today listens, and is never hidden while a sheet is open in it', () => {
+    const today = src('ui/TodayNeeds.tsx');
+    expect(today).toContain('<SheetHomeContext.Provider value={home}>');
+    expect(today).toContain('shown={j === null || isOpen === true || holdsForm(id)}');
+    expect(today).toContain("j && at < 0 && !holdsForm(id) ? { display: 'none' }");
+    expect(today).toContain('!SLOTS.some(holdsForm)');
+    // An answer in words that comes late opens its card as well.
+    expect(today).toContain('<AnswerHomeContext.Provider value={answer}>');
+    expect(src('ui/kit.tsx')).toMatch(/seen\.current = words;\s+home\?\.\(\);/);
+  });
+
+  it('the newest alert wins, and a form that waited for the payments never covers another form', () => {
+    const lander = src('ui/RequestLander.tsx');
+    expect(lander).toMatch(/live\.current\.onJoin\(null\);\s+live\.current\.onDesk\(null\);/);
+    const card = src('ui/JoinedOnlineCard.tsx');
+    expect(card).toContain('openIfFree(() => setLater(enquiry))');
+    expect(card).toContain('openIfFree(() => setDeclining(row))');
+    expect(card).toContain('openIfFree(() => void closeRequest(row, closable))');
+    expect(src('pay/useJoinMoneyCheck.tsx')).toContain('return busyElsewhere ? undefined : go(undefined);');
+  });
+
+  it('"Nobody is waiting for you" needs a good read of the records and of the lists', () => {
+    expect(src('ui/TodayNeeds.tsx')).toContain("lastLookFailed('needs') || lastLookFailed('records')");
+    expect(src('store.tsx').match(/markFailed\('records'\)/g)).toHaveLength(3); // the look every 15 seconds, Refresh, and a fresh read before a form
   });
 });

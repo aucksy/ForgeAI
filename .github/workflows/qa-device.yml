@@ -35,7 +35,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Run only these parts, comma separated (scripts/ci/flows_to_check.py prints which ones a change needs): any of the whole run's (a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 m) and w (real workout), dnd, longrest, anim, mk (Monkey), clip (exercise demo clips), uat (release UAT of the waiting features), uatc (only the UAT chain itself, without its u-parts), u198 (new-feature dots), u194 (machine and cable steps), u401 (old What's new card + Profile chart box), u199 (Progress inside Profile), u404 (bar charts open their workouts), upic (our own exercise pictures), u452 (replies from the MettleUp team: red dot and conversation), u501 (a gym message pops up: pushed with the app closed, open, and during a workout), u456 (In use closes only on I'm back; BENCH or MACHINE IN USE), u438 (watch update pop-up), u444 (empty workout remembered, opens at once), u439 (set hints follow the same set last time), u436 (empty workout memory: discard, repeat, restart, offline; start-up splash), u454 (rep aims never under last time; one finished line; his Incline, Lateral Raise, Chest Dip), u576 (the target box beats the previous total and says why when it does not; his Hip Thrust Machine, a weight step, a 7-week break), ulook (light and dark looks), uage (18+ tick before Continue with Google), u458 (gym staff sign-in card; hidden since R-493, so it skips itself and is not in uat), u461 (MettleUp Plus: free month, locked charts, test purchase, gym and staff unlock), u482 (muscle tips on Up next: Smart suggestion label and its why sheet, add, swap or add on tip 2, Undo, skip, new plan, setting off, shoulders direct work; Gym tab without the staff card), u484 (an older backup with no plan start day keeps Up next and its week), u517 (the Gym tab's big gym logo and name; tap the logo to see it full size; a gym with no logo), u203 (Continue with phone number on the welcome: alone on the first screen, Other ways to start, then a QA link's made-up trainer + member answer, Join, setup, the gym's own join screen, and a found member straight into the gym), u239 (A gym added you: no card when none found, lapsed and trainer words, Not now twice, Join, and the switch screen that Back leaves), u704 (erase and start over, later fixes: the Everything erased bar, a plain Remove demo data link, the welcome and Light or dark words, the whole round button in the corner), u634 (each Couldn't load state on Calendar, Your profile, Body and Add measures, and its Try again), u942 (Home card: your workouts are not being backed up; Not now; Sign in again), u1011 (the Android first screen Sign in to join <gym>: Google via a QA stand-in, closed and failed lines, phone button, 18+ box, offline card), u420 (Save routine on a new routine), u1023 (the Android Quiet list join once signed in: Join <gym>, name and phone rows, one benefits switch, Join and verify with WhatsApp, its refusals, made-up found and not-on-the-list answers, offline after sign-in), u1131 (the starts of a join from outside the app: Play slow, failed or old; erase; a link into a saved profile; the app closed while WhatsApp is open), u1132 (a running workout the phone could not read is kept: the card Your earlier workout is saved, Try again, Open earlier workout), u1131c (every answer of the desk to a member who waits, also with the app closed, and the check-in poster), u1131g (a join from the Gym tab with a number on no list, also over a remembered gym), u580 (pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, of the way back, and of a try whose internet goes off), u1136a (the gym changes a workout plan: the tap on its pop-up shows it, a deleted plan comes back only with a tap, a message read in the app takes its pop-up away), u791 (rep ranges of one-joint moves: a curl at 8-12 moves up after 3 x 12, a lateral raise keeps 10-15; routine screen, Target box, life events), u952 (R-955 + R-1024: a fading curl 20 kg x 18, 13, 11 keeps its weight; the move-up box says what earned it; life events on the open workout). Empty = the whole phone test. A part of the A..R chain brings in the parts it leans on (only=r runs a ... p9 first). A partial run never opens the release gate."
+        description: "Run only these parts, comma separated (scripts/ci/flows_to_check.py prints which ones a change needs): any of the whole run's (a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 m) and w (real workout), dnd, longrest, anim, mk (Monkey), clip (exercise demo clips), uat (release UAT of the waiting features), uatc (only the UAT chain itself, without its u-parts), u198 (new-feature dots), u194 (machine and cable steps), u401 (old What's new card + Profile chart box), u199 (Progress inside Profile), u404 (bar charts open their workouts), upic (our own exercise pictures), u452 (replies from the MettleUp team: red dot and conversation), u501 (a gym message pops up: pushed with the app closed, open, and during a workout), uf510 (sets of a new exercise logged on the watch with the phone app closed: a script plays the watch, 4 sets saved once with their numbers), u456 (In use closes only on I'm back; BENCH or MACHINE IN USE), u438 (watch update pop-up), u444 (empty workout remembered, opens at once), u439 (set hints follow the same set last time), u436 (empty workout memory: discard, repeat, restart, offline; start-up splash), u454 (rep aims never under last time; one finished line; his Incline, Lateral Raise, Chest Dip), u576 (the target box beats the previous total and says why when it does not; his Hip Thrust Machine, a weight step, a 7-week break), ulook (light and dark looks), uage (18+ tick before Continue with Google), u458 (gym staff sign-in card; hidden since R-493, so it skips itself and is not in uat), u461 (MettleUp Plus: free month, locked charts, test purchase, gym and staff unlock), u482 (muscle tips on Up next: Smart suggestion label and its why sheet, add, swap or add on tip 2, Undo, skip, new plan, setting off, shoulders direct work; Gym tab without the staff card), u484 (an older backup with no plan start day keeps Up next and its week), u517 (the Gym tab's big gym logo and name; tap the logo to see it full size; a gym with no logo), u203 (Continue with phone number on the welcome: alone on the first screen, Other ways to start, then a QA link's made-up trainer + member answer, Join, setup, the gym's own join screen, and a found member straight into the gym), u239 (A gym added you: no card when none found, lapsed and trainer words, Not now twice, Join, and the switch screen that Back leaves), u704 (erase and start over, later fixes: the Everything erased bar, a plain Remove demo data link, the welcome and Light or dark words, the whole round button in the corner), u634 (each Couldn't load state on Calendar, Your profile, Body and Add measures, and its Try again), u942 (Home card: your workouts are not being backed up; Not now; Sign in again), u1011 (the Android first screen Sign in to join <gym>: Google via a QA stand-in, closed and failed lines, phone button, 18+ box, offline card), u420 (Save routine on a new routine), u1023 (the Android Quiet list join once signed in: Join <gym>, name and phone rows, one benefits switch, Join and verify with WhatsApp, its refusals, made-up found and not-on-the-list answers, offline after sign-in), u1131 (the starts of a join from outside the app: Play slow, failed or old; erase; a link into a saved profile; the app closed while WhatsApp is open), u1132 (a running workout the phone could not read is kept: the card Your earlier workout is saved, Try again, Open earlier workout), u1330 (a workout that comes back on a new phone keeps its total: 240 kg), u1131c (every answer of the desk to a member who waits, also with the app closed, and the check-in poster), u1131g (a join from the Gym tab with a number on no list, also over a remembered gym), u_boardkg (the leaderboard shows the kg you lift: Weighted Dip with 10 kg added), u1140 (a later try links a found member, and the terms page comes before a gym's link), u580 (pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, of the way back, and of a try whose internet goes off), u1136a (the gym changes a workout plan: the tap on its pop-up shows it, a deleted plan comes back only with a tap, a message read in the app takes its pop-up away), u1136b (one kind of alert switched off on the phone: Reminders names it and opens the right switch; all alerts off: Settings says so; Undo after a removed set), u1145w (the words on a screen match what happened: Help, Reminders, a badge, a ready program, machine steps in pounds; a message to the gym with no internet, then sent once), u791 (rep ranges of one-joint moves: a curl at 8-12 moves up after 3 x 12, a lateral raise keeps 10-15; routine screen, Target box, life events), u952 (R-955 + R-1024: a fading curl 20 kg x 18, 13, 11 keeps its weight; the move-up box says what earned it; life events on the open workout). Empty = the whole phone test. A part of the A..R chain brings in the parts it leans on (only=r runs a ... p9 first). A partial run never opens the release gate."
         required: false
         default: ""
       extra:
@@ -62,6 +62,11 @@ on:
         description: "Set only by the landing robot (R-1067): the change key of a land/ branch; the run name then ends with [land <key>]. Empty for every other run."
         required: false
         default: ""
+      own_server:
+        description: "true = each phone gets its own small gym server on its own cloud machine, with this branch's database (scripts/ci/own_server.py), so the live server gets no test gym. Needs only. Not for br, uat, uatc, u517 (a gym logo). It never opens the release gate."
+        required: false
+        default: false
+        type: boolean
   # R-1099 12a A1.3 (task 1.6): qa-tryout.yml calls this file three times in one round: `android-app` with
   # build_only (plan and build only), then `android-owner` and `android-default` with tryout, the parts and the tried
   # flows (and task 1.18's two whole calls). Every input is empty or false for every other caller, so a normal run is
@@ -96,6 +101,10 @@ on:
         type: string
         required: false
         default: ""
+      own_server:
+        type: boolean
+        required: false
+        default: false
     # R-1099 12a A1.3 (task 1.16): the build_only call hands its app key to the profile calls of the same round.
     outputs:
       app_key:
@@ -108,8 +117,8 @@ on:
 # version) is named "(partial ...)", which the gate ignores. `extra` parts only ADD checks, so a
 # whole run with extras still counts (it fails if any extra fails).
 run-name: >-
-  ${{ format('{0}{1}', ((inputs.only != '' && inputs.only != null) || (inputs.api != '' && inputs.api != null && inputs.api != '34') || (inputs.env != '' && inputs.env != null))
-  && format('Device QA (partial {0}, api {1}, profile {2}{3}{4})', (inputs.only != '' && inputs.only != null) && inputs.only || 'whole run', inputs.api || '34', inputs.profile || 'default', (inputs.extra != '' && inputs.extra != null) && format(', + {0}', inputs.extra) || '', (inputs.env != '' && inputs.env != null) && format(', env {0}', inputs.env) || '')
+  ${{ format('{0}{1}', ((inputs.only != '' && inputs.only != null) || (inputs.api != '' && inputs.api != null && inputs.api != '34') || (inputs.env != '' && inputs.env != null) || inputs.own_server)
+  && format(inputs.own_server && 'Device QA (partial {0}, own server on Android {1}, profile {2}{3}{4})' || 'Device QA (partial {0}, api {1}, profile {2}{3}{4})', (inputs.only != '' && inputs.only != null) && inputs.only || 'whole run', inputs.api || '34', inputs.profile || 'default', (inputs.extra != '' && inputs.extra != null) && format(', + {0}', inputs.extra) || '', (inputs.env != '' && inputs.env != null) && format(', env {0}', inputs.env) || '')
   || (inputs.profile == 'owner' && format('Device QA (owner phone, api 34{0})', (inputs.extra != '' && inputs.extra != null) && format(', + {0}', inputs.extra) || ''))
   || ((inputs.extra != '' && inputs.extra != null) && format('Device QA (Android emulator, + {0})', inputs.extra) || 'Device QA (Android emulator)'), (inputs.key != '' && inputs.key != null) && format(' [land {0}]', inputs.key) || '') }}
 
@@ -125,7 +134,7 @@ concurrency:
 # R-653 (C-01): the test runs' secret that MARKS each gym they make on the live server as a test gym
 # (apps/mobile/qa/xj_server.py mark_test_gym). Missing = gyms are not marked and stay (the safe side).
 env:
-  QA_GYM_KEY: ${{ secrets.QA_GYM_KEY }}
+  QA_GYM_KEY: ${{ !inputs.own_server && secrets.QA_GYM_KEY || '' }}
 
 jobs:
   # The pieces of this run: 4 shards for a whole run, one piece for a partial run (`only`).
@@ -157,9 +166,15 @@ jobs:
           if [ -n "$ONLY" ]; then
             base=$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)
           fi
-          python3 scripts/ci/flows_to_check.py --base "$base" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || true
-          python3 scripts/ci/flows_to_check.py --base "$base" --parts > affected.txt || true
+          python3 scripts/ci/flows_to_check.py --base "$base" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || echo "::warning::flows_to_check.py broke (exit $?): the list of changed flows is missing on this page"
+          python3 scripts/ci/flows_to_check.py --base "$base" --parts > affected.txt || echo "::warning::flows_to_check.py broke (exit $?): the parts that use the change do NOT run first"
           echo "affected parts: $(cat affected.txt)"
+      - name: Own small server, only parts that can use it
+        if: ${{ inputs.own_server && !inputs.build_only }}
+        run: |
+          python3 scripts/ci/own_server.py named "${{ inputs.only }}"
+          python3 scripts/ci/own_server.py split "$(cat affected.txt 2>/dev/null)" > here.txt 2> left.txt
+          cat left.txt; cat left.txt >> "$GITHUB_STEP_SUMMARY"; mv here.txt affected.txt
       # R-884: the labeller that names every red flow of this run, and the shard split, test themselves first
       # (seconds, stdlib only, real lines from past runs in scripts/ci/qa_label_fixtures/).
       - name: Self-tests of the labeller and the shards
@@ -188,6 +203,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Before the key: the changed app.json moves it, so this app and the normal one are never mixed up.
+      - name: Point the app to the small server
+        if: ${{ inputs.own_server }}
+        run: python3 scripts/ci/own_server.py app
 
       # R-1099 12a A3.1/A3.2: the app's key (scripts/ci/app_key.py: the app files, this build job, the runner image
       # and java). A kept app with the same key (an artifact from any branch's run, else main's cache) is used instead
@@ -282,7 +302,7 @@ jobs:
           import json
           f = 'apps/mobile/app.json'
           j = json.load(open(f, encoding='utf-8'))
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['friendInvite', 'passMember', 'updateOffer', 'sleepSample', 'newDots', 'gymLook', 'helpReply', 'gymTalk', 'memberPlan', 'gymPush', 'phoneSignIn', 'watchCard', 'gymAddedYou', 'readFail', 'mateSample', 'backupStopped', 'googleSignIn', 'gymNote']
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['friendInvite', 'passMember', 'updateOffer', 'sleepSample', 'newDots', 'gymLook', 'helpReply', 'gymTalk', 'memberPlan', 'gymPush', 'phoneSignIn', 'watchCard', 'gymAddedYou', 'readFail', 'mateSample', 'backupStopped', 'googleSignIn', 'gymNote', 'helpVideos']
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
@@ -343,6 +363,7 @@ jobs:
       # the green shards keep their evidence and a test-only fix reruns just the red parts. Last night
       # shards 1 and 2 were cancelled by ua2 in shard 3 and had to run again for nothing.
       fail-fast: false
+      max-parallel: ${{ inputs.own_server && 4 || 40 }}
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: device-qa (${{ matrix.shard }})
     permissions:
@@ -368,6 +389,12 @@ jobs:
           [ "$got" = "${{ needs.build.outputs.sha256 }}" ] || { echo "::error::This shard's APK is not the one built for this run."; exit 1; }
           mkdir -p qa-out
           cp qa-build/permissions-check.txt qa-out/ 2>/dev/null || true
+
+      - name: Start the phone's own small server
+        id: own_server
+        if: ${{ inputs.own_server }}
+        timeout-minutes: 30
+        uses: ./.github/actions/own-server
 
       - name: Enable KVM
         id: kvm
@@ -458,6 +485,7 @@ jobs:
           python3 scripts/ci/qa_label.py dir qa-out \
             --step "Get the APK built for this run=${{ steps.apk.outcome }}" \
             --step "Same APK as every other shard=${{ steps.same_apk.outcome }}" \
+            --step "Start the phone's own small server=${{ steps.own_server.outcome }}" \
             --step "Enable KVM=${{ steps.kvm.outcome }}" \
             --step "Install Maestro=${{ steps.maestro_install.outcome }}" \
             --step "Install the Android emulator=${{ steps.emulator_install.outcome }}" \

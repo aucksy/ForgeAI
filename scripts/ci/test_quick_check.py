@@ -7,6 +7,7 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_quick_check.py'
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -234,6 +235,86 @@ class Cloud(unittest.TestCase):
             self.assertTrue(pf.needs_js(["docs/x.md", f]), f)
         self.assertFalse(pf.needs_js(["apps/mobile/src/a.ts", "scripts/ci/test_a.py"]))
 
+    def test_the_panel_typecheck_runs_only_for_what_it_reads(self):
+        for f in ("apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx", "apps/dashboard/test/crm/a.test.ts",
+                  "apps/dashboard/tsconfig.app.json", "packages/theme/src/index.ts", "deploy/panel/gymPage.js",
+                  "package-lock.json", "deploy/panel/gymPage.d.ts", "deploy/panel/wrangler.jsonc",
+                  "apps/dashboard/public/join.html", "apps/dashboard/e2e/support.mjs"):
+            self.assertTrue(pf.needs_panel(["docs/x.md", f]), f)
+        self.assertFalse(pf.needs_panel(["apps/dashboard/e2e/a.spec.ts", "apps/dashboard/e2e-live/b.mjs", "docs/a.json",
+                                         "apps/dashboard/README.md", "apps/mobile/src/a.ts", "scripts/ci/test_a.py",
+                                         "deploy/panel/test/a.test.mjs", "apps/mobile/package.json"]))
+
+    def test_the_app_typecheck_runs_only_for_what_it_reads(self):
+        for f in ("apps/mobile/src/a.ts", "apps/mobile/app/_layout.tsx", "apps/mobile/test/a.test.ts",
+                  "apps/mobile/src/data/a.json", "apps/mobile/tsconfig.json", "apps/mobile/package.json",
+                  "apps/mobile/vitest.config.ts", "packages/theme/src/index.ts", "package-lock.json",
+                  "supabase/functions/plus-check/verdict.ts"):
+            self.assertTrue(pf.needs_app(["docs/x.md", f]), f)
+        self.assertFalse(pf.needs_app(["apps/mobile/android/app/build.gradle", "apps/mobile/android/a.json",
+                                       "apps/mobile/qa/a.json", "apps/dashboard/src/a.ts", "deploy/panel/worker.js",
+                                       "docs/a.json", "supabase/migrations/0001_a.sql", "scripts/ci/test_a.py"]))
+
+    def test_the_app_tests_run_for_the_app_and_for_what_they_read(self):
+        reads = ["readFileSync(join(root, 'docs/legal/privacy.md'))", "readdirSync('supabase/migrations')",
+                 "const shell = read('apps/dashboard/src/crm/Shell.tsx');"]
+        for f in ("apps/mobile/src/a.ts", "packages/theme/src/memberPlan.ts", "docs/legal/privacy.md",
+                  "supabase/migrations/0240_new.sql", "apps/dashboard/src/crm/Shell.tsx"):
+            self.assertTrue(pf.needs_app_tests(["docs/x.md", f], reads), f)
+        for f in ("scripts/ci/x.py", "docs/x.md", "README.md", "apps/dashboard/src/crm/Other.tsx", "apps/mobile/qa/a.yaml"):
+            self.assertFalse(pf.needs_app_tests([f], reads), f)
+
+    def test_the_server_tests_run_for_what_they_read(self):
+        for f in ("deploy/panel/payAngles.test.mjs", "deploy/panel/selfJoin.js", "deploy/hq/push.js", "deploy/mail/a.js",
+                  "apps/hq/src/a.js", "apps/dashboard/public/join-online.html", "packages/theme/src/index.ts",
+                  "scripts/watch/a.mjs", "package-lock.json"):
+            self.assertTrue(pf.needs_server(["docs/x.md", f]), f)
+        self.assertFalse(pf.needs_server(["docs/a.json", "apps/mobile/src/a.ts", "scripts/ci/test_a.py",
+                                          "supabase/migrations/0001_a.sql"]))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(
+                pf, "must_git", lambda *a, **k: BASE if a[0] == "merge-base" else "deploy/hq/gone.js"):
+            self.assertEqual(pf.main(["--cloud-server"]), 0)
+        self.assertEqual(out.getvalue(), "true\n")
+
+    def test_changed_browser_tests_run_alone_up_to_the_limit(self):
+        files = ["docs/a.md", "apps/dashboard/e2e/support.mjs", "apps/dashboard/e2e-live/x.spec.mjs", "apps/mobile/test/a.spec.ts",
+                 "apps/dashboard/e2e/a;b.spec.mjs"] + [f"apps/dashboard/e2e/t{i}-uat.spec.mjs" for i in range(6)]
+        run_, left = qc.browser_tests(files)
+        self.assertEqual((run_[0], len(run_), left), ("e2e/t0-uat.spec.mjs", qc.BROWSER_MAX, ["e2e/t5-uat.spec.mjs"]))
+        for changed, want in ((files, " ".join(run_)), (["docs/a.md"], "")):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), mock.patch.object(
+                    pf, "must_git", lambda *a, **k: BASE if a[0] == "merge-base" else "\n".join(changed)):
+                self.assertEqual(pf.main(["--cloud-browser"]), 0)
+            self.assertEqual(out.getvalue(), want + "\n")
+        self.assertIn("NOT RUN, and changed by you: e2e/t5-uat.spec.mjs.", qc.not_run(None, files))
+        self.assertNotIn("changed by you", qc.not_run(None, files[:8]))
+
+    def test_a_removed_or_renamed_app_file_starts_it_too(self):
+        asked = []
+        def git(*a, **k):
+            asked.append(a)
+            return BASE if a[0] == "merge-base" else "apps/mobile/src/gone.ts"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(pf, "must_git", git):
+            self.assertEqual(pf.main(["--cloud-app"]), 0)
+        self.assertEqual(out.getvalue().strip(), "true")
+        self.assertIn("--no-renames", asked[-1])
+        self.assertFalse([x for x in asked[-1] if "diff-filter" in x], asked[-1])
+
+    def test_a_removed_or_renamed_panel_file_starts_it_too(self):
+        asked = []
+        def git(*a, **k):
+            asked.append(a)
+            return BASE if a[0] == "merge-base" else "apps/dashboard/src/gone.ts"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(pf, "must_git", git):
+            self.assertEqual(pf.main(["--cloud-panel"]), 0)
+        self.assertEqual(out.getvalue().strip(), "true")
+        self.assertIn("--no-renames", asked[-1])
+        self.assertFalse([x for x in asked[-1] if "diff-filter" in x], asked[-1])
+
     def test_more_changed_tests_run_alone_in_the_cloud(self):
         files = [f"apps/mobile/test/{i}.test.ts" for i in range(8)]
         self.assertEqual(len(pf.alone_plan(files, True, True)["run"]), 1)
@@ -263,22 +344,73 @@ class Workflow(unittest.TestCase):
         self.assertNotIn("permissions", self.wf["jobs"][qc.JOB])
         self.assertNotIn("secrets", self.text)
 
-    def test_one_linux_job_with_the_name_the_hook_reads(self):
-        self.assertEqual(list(self.wf["jobs"]), [qc.JOB])
+    def test_two_linux_jobs_and_the_name_the_hook_reads(self):
+        self.assertEqual(list(self.wf["jobs"]), [qc.JOB, "app-tests"])
         self.assertEqual(self.wf["jobs"][qc.JOB]["name"], qc.JOB)
-        self.assertTrue(self.wf["jobs"][qc.JOB]["runs-on"].startswith("ubuntu"))
+        for j in self.wf["jobs"].values():
+            self.assertTrue(j["runs-on"].startswith("ubuntu"))
+            self.assertNotIn("needs", j)  # side by side: nobody waits longer
 
     def test_a_newer_push_stops_the_older_check(self):
         self.assertEqual(self.wf["concurrency"], {"group": "quick-check-${{ github.ref }}", "cancel-in-progress": True})
 
     def test_no_step_can_hide_a_red(self):
-        for s in self.wf["jobs"][qc.JOB]["steps"]:
-            self.assertNotIn("continue-on-error", s)
-            self.assertNotIn("|| true", s.get("run", ""))
+        for j in self.wf["jobs"].values():
+            self.assertNotIn("continue-on-error", j)
+            for s in j["steps"]:
+                self.assertNotIn("continue-on-error", s)
+                self.assertNotIn("|| true", s.get("run", ""))
         self.assertIn("prepush_fast.py --cloud ", self.wf["jobs"][qc.JOB]["steps"][-1]["run"])
+
+    def test_the_job_ends_before_the_command_gives_up(self):
+        for j in self.wf["jobs"].values():
+            self.assertLess(j["timeout-minutes"] * 60, qc.GIVE_UP)
+
+    def test_the_app_tests_are_the_ones_of_the_big_check(self):
+        import yaml
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            big = next(s for s in yaml.safe_load(f)["jobs"]["mobile"]["steps"] if s.get("name") == "Unit tests (mobile)")
+        steps = {s.get("name"): s for s in self.wf["jobs"]["app-tests"]["steps"]}
+        mine = steps["Unit tests (member app)"]
+        self.assertEqual([mine[k] for k in ("run", "working-directory")], [big[k] for k in ("run", "working-directory")])
+        for name in ("Set up Node", "Install JS dependencies", "Exercise pictures (RepDB, fetched at build time)",
+                     "Unit tests (member app)"):
+            self.assertEqual(steps[name]["if"], "${{ steps.range.outputs.tests == 'true' }}", name)
+        self.assertIn("prepush_fast.py --cloud-app-tests", steps["Main and the history"]["run"])
+
+    def test_changed_browser_tests_run_as_in_the_big_check(self):
+        steps = self.wf["jobs"][qc.JOB]["steps"]
+        step = next(s for s in steps if s.get("name") == "Changed browser tests (gym panel)")
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            big = f.read()
+        for ln in step["run"].strip().splitlines()[:2]:
+            self.assertIn(ln, big)
+        self.assertIn("steps.range.outputs.browser != ''", step["if"])
+        for need in ("Install JS dependencies", "Exercise pictures (RepDB, fetched at build time)"):
+            self.assertIn("steps.range.outputs.browser != ''", next(s for s in steps if s.get("name") == need)["if"])
+
+    def test_the_panel_and_app_checks_are_the_ones_of_the_big_check(self):
+        import yaml
+        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            big = [s for j in yaml.safe_load(f)["jobs"].values() for s in j.get("steps", [])]
+        for mine, theirs, part in (("Typecheck (gym panel)", "Typecheck (dashboard/CRM)", "panel"),
+                                   ("Unit tests (gym panel)", "Unit tests (dashboard/CRM)", "panel"),
+                                   ("Typecheck (member app)", "Typecheck (mobile)", "app"),
+                                   ("Unit tests (panel server)", "Panel Worker tests", "server"),
+                                   ("Unit tests (HQ server)", "HQ Worker and page tests", "server")):
+            step = next(s for s in self.wf["jobs"][qc.JOB]["steps"] if s.get("name") == mine)
+            same = next(s for s in big if s.get("name") == theirs)
+            self.assertEqual([step.get(k) for k in ("run", "working-directory")],
+                             [same.get(k) for k in ("run", "working-directory")])
+            self.assertIn(f"steps.range.outputs.{part} == 'true'", step["if"])
+            for need in ("Install JS dependencies", "Exercise pictures (RepDB, fetched at build time)"):
+                got = next(s for s in self.wf["jobs"][qc.JOB]["steps"] if s.get("name") == need)
+                self.assertIn(f"steps.range.outputs.{part} == 'true'", got["if"])
 
 
 class Command(unittest.TestCase):
+    jobs = [{"id": 7, "name": qc.JOB, "conclusion": "failure"}]
+
     def go(self, argv, answer=None, pushed=0, why=None):
         calls, out = [], io.StringIO()
         real = lambda cmd, **k: (calls.append(cmd), types.SimpleNamespace(returncode=pushed))[1]  # noqa: E731
@@ -286,7 +418,7 @@ class Command(unittest.TestCase):
                 mock.patch.object(qc, "git", lambda *a: "" if a[0] == "status" else SHA), \
                 mock.patch.object(qc, "wait", lambda sha, kind: answer), mock.patch.object(qc, "log_row") as self.log, \
                 mock.patch.object(qc, "missing_proof", lambda s, b, k: (why, None)), \
-                mock.patch.object(qc, "quick_job", lambda r: {"id": 7}), \
+                mock.patch.object(qc, "run_jobs", lambda r: self.jobs), \
                 mock.patch.object(qc, "gh_text", lambda p, t=0: "the push is stopped\n- Words\n##[error]Process completed with exit code 1."):
             code = qc.main(argv)
         return code, out.getvalue(), calls
@@ -299,6 +431,15 @@ class Command(unittest.TestCase):
         self.assertIn(f"git push --no-thin origin {SHA}:refs/heads/try/topic", out)
         self.assertNotIn("NOTE", out)
 
+    def test_pass_names_what_it_did_not_run(self):
+        out = self.go(["t"], run())[1]
+        self.assertIn("NOT RUN here: the unchanged browser tests, the member app's unit tests in other time zones", out)
+        self.assertNotIn("Skipped", out)
+        text = qc.not_run([{"name": "Typecheck (member app)", "conclusion": "skipped"},
+                           {"name": "Unit tests (gym panel)", "conclusion": "success"},
+                           {"name": "Install JS dependencies", "conclusion": "skipped"}])
+        self.assertTrue(text.endswith("Skipped, because no file of that part changed: Typecheck (member app)."), text)
+
     def test_pass_says_when_the_laptop_will_check_again(self):
         self.assertIn("still run the checks on the laptop: old base", self.go(["t"], run(), why="old base")[1])
 
@@ -309,6 +450,15 @@ class Command(unittest.TestCase):
             self.assertIn("- Words", out)
             self.assertNotIn("git push", out)
             self.assertEqual(self.log.call_args.kwargs["result"], "refused")
+
+    def test_a_red_app_test_is_shown_when_the_quick_job_is_green(self):
+        read = []
+        self.jobs = [{"id": 7, "name": qc.JOB, "conclusion": "success"},
+                     {"id": 8, "name": "app-tests", "conclusion": "failure"}]
+        with mock.patch.object(qc, "failed_part", lambda log: read.append(log) or "FAIL test/a.test.ts"):
+            code, out, _ = self.go(["topic"], run(conclusion="failure"))
+        self.assertEqual((code, len(read)), (1, 1))
+        self.assertIn("FAIL test/a.test.ts", out)
 
     def test_no_answer_and_a_refused_push(self):
         self.assertEqual(self.go(["topic"], None)[0], 3)
@@ -361,6 +511,33 @@ class Command(unittest.TestCase):
         long = qc.failed_part("the push is stopped\n" + "x\n" * 200 + "##[error]Process completed")
         self.assertTrue(long.endswith("(81 more lines are in the run's log)"), long[-60:])
         self.assertIn("npm broke", qc.failed_part("npm broke\n##[error]exit 1\nPost job"))
+
+    def test_a_red_panel_check_is_shown_with_the_red_quick_checks(self):
+        end = "\n##[error]Process completed with exit code 1."
+        got = qc.failed_part("src/a.ts(3,1): error TS2322" + end + "\nFAIL test/crm/a.test.ts" + end
+                             + "\nthe push is stopped\n- Words" + end + "\nPost job")
+        for part in ("error TS2322", "FAIL test/crm/a.test.ts", "- Words"):
+            self.assertIn(part, got)
+        self.assertNotIn("Post job", got)
+        self.assertNotIn("ok quick", qc.failed_part("error TS1" + end + "\nok quick" ))
+        both = qc.failed_part("error TS1" + end + "\nFAIL test/b.test.ts" + end + "\nok quick")
+        self.assertIn("error TS1", both)
+        self.assertIn("FAIL test/b.test.ts", both)
+
+    def test_the_command_waits_longer_than_the_job_may_take(self):
+        with open(os.path.join(ROOT, *qc.WORKFLOW.split("/")), encoding="utf-8") as f:
+            limit = int(re.search(r"timeout-minutes: (\d+)", f.read()).group(1))
+        self.assertGreater(qc.GIVE_UP, (limit + 1) * 60)
+
+    def test_the_panel_steps_run_only_for_a_panel_change_and_never_hide_the_quick_checks(self):
+        import yaml
+        with open(os.path.join(ROOT, *qc.WORKFLOW.split("/")), encoding="utf-8") as f:
+            steps = {s.get("name"): s for s in yaml.safe_load(f)["jobs"]["quick"]["steps"]}
+        for name in ("Install JS dependencies", "Typecheck (gym panel)", "Unit tests (gym panel)"):
+            self.assertIn("steps.range.outputs.panel == 'true'", steps[name]["if"], name)
+        for name in ("Unit tests (gym panel)", "The quick checks"):
+            self.assertIn("!cancelled()", steps[name]["if"], name)
+        self.assertFalse([n for n, s in steps.items() if s.get("continue-on-error")])
 
 
 class UploadLog(unittest.TestCase):

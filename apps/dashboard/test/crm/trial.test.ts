@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { hqAccessFromRow, actionLine } from '../../src/crm/auth/hqAccess';
 import { MANIFEST_HREF, setInstallOffer, type ManifestDoc, type ManifestLink } from '../../src/crm/install';
@@ -13,6 +13,10 @@ import {
   trialFromRow,
   type GymTrial,
 } from '../../src/crm/logic/trial';
+
+// actionLine leaves out the year only when it is this year.
+beforeAll(() => { vi.useFakeTimers({ now: new Date('2026-12-24T10:00:00Z'), toFake: ['Date'] }); });
+afterAll(() => { vi.useRealTimers(); });
 
 // 24 Oct 2026, 11:30 India time.
 const NOW = Date.parse('2026-10-24T06:00:00Z');

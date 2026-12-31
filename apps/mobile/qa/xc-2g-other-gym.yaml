@@ -1,0 +1,14 @@
+# Phone conditions (UAT WP7), condition 2g (R-1142), step 2: "You're checked in" was left open, and the poster of ANOTHER
+# gym (GYM2) is opened. The page is for that gym now. NEGATIVE: the old answer is gone.
+appId: com.mettleup.app
+---
+# in-view: the title of the page's first card, at the top
+- extendedWaitUntil:
+    visible: "^Check in at ${GYM2}$"
+    timeout: 45000
+- assertNotVisible: "You're checked in.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join this gym$'
+- takeScreenshot: xc2g-2-other-gym

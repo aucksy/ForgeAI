@@ -28,8 +28,15 @@ import {
   dailyVisitCounts,
   hourHistogram,
   hourLabel,
+  FEW_CHECKED_IN_BODY,
+  fewAreCheckedIn,
   isRegisterInUse,
+  JUST_QUIET_BODY,
+  JUST_QUIET_TITLE,
+  justQuiet,
+  quietDays,
   registerFor,
+  RHYTHM_WINDOW_DAYS,
   riskReason,
   riskTotals,
   RISK_LABEL,
@@ -41,7 +48,7 @@ import { csvDocument, csvFilename } from '../../logic/csv';
 import { ALL_BATCHES, inBatch, listBatches, memberBatch } from '../../logic/batches';
 import { addDays, dateISOFromEpoch, formatDay, formatDayShort, hourOfEpoch, isValidDateISO, minuteOfEpoch, relativeDay } from '../../logic/dates';
 import { STATE_LABEL, stateTone } from '../../logic/membership';
-import { formatPhone, initials, matchesQuery, phoneDigits, phoneForExport } from '../../logic/members';
+import { formatPhone, initials, matchesQuery, phoneForExport } from '../../logic/members';
 import { formatINR } from '../../logic/money';
 import type { MemberView, Visit } from '../../types';
 import { downloadCsv } from '../download';
@@ -74,6 +81,10 @@ import { isPassMember, passCompanyOfVisit } from '../../logic/passMembers';
 import { t } from '../../lang/lang';
 import { PassVisitsScreen } from './PassVisits';
 import { DayField } from '../DayField';
+import { MessagedMark } from '../MessagedMark';
+import { WhatsAppSheet } from '../WhatsAppSheet';
+import { useAuth } from '../../auth/AuthProvider';
+import { stoppedJustAdded } from '../../shop/webPushApi';
 
 type Tab = 'register' | 'risk';
 
@@ -126,7 +137,7 @@ function AttendanceTabs({ section }: { section?: string }) {
         title="Visits"
         subtitle={
           tab === 'risk'
-            ? 'Paying members who are losing the habit'
+            ? 'Members with a running plan who stopped coming'
             : 'Who trained, and when'
         }
         actions={
@@ -155,7 +166,7 @@ function AttendanceTabs({ section }: { section?: string }) {
             // The count rides on the chip because the navigation badge that brings
             // people here lands on the Register tab: without it the badge shows a
             // number over a screen that never explains it.
-            { value: 'risk', label: 'Losing the habit', count: atRiskN },
+            { value: 'risk', label: 'Stopped coming', count: atRiskN },
           ]}
         />
       </div>
@@ -210,6 +221,13 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
   const checkedInOn = useMemo(() => {
     const ids = new Set<string>();
     if (viewing) for (const v of snapshot.visits) if (v.visitedOn === viewing) ids.add(v.memberId);
+    return ids;
+  }, [snapshot.visits, viewing]);
+  /** F221: in that day by location only: a pill says so, and the desk can still tap "Check in". */
+  const nearOnly = useMemo(() => {
+    const ids = new Set<string>();
+    if (viewing) for (const v of snapshot.visits) if (v.visitedOn === viewing && v.how === 'near') ids.add(v.memberId);
+    if (viewing) for (const v of snapshot.visits) if (v.visitedOn === viewing && v.how !== 'near') ids.delete(v.memberId);
     return ids;
   }, [snapshot.visits, viewing]);
 
@@ -369,7 +387,7 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
         )}
 
         {viewing && query.trim() && (
-          <div style={{ marginTop: space.md, display: 'grid', gap: space.sm }}>
+          <div style={{ marginTop: space.md, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm }}>
             {results.length === 0 ? (
               <EmptyState
                 title="Nobody matches that"
@@ -389,6 +407,7 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
                     key={v.member.id}
                     view={v}
                     already={checkedInOn.has(v.member.id)}
+                    byLocation={nearOnly.has(v.member.id)}
                     busy={busyId === v.member.id}
                     onCheckIn={() => void doCheckIn(v)}
                   />
@@ -411,12 +430,13 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
             {batchList.length === 0 ? (
               <EmptyState title="Nobody in this batch" />
             ) : (
-              <div style={{ display: 'grid', gap: space.sm }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm }}>
                 {batchList.map((v) => (
                   <SearchResult
                     key={v.member.id}
                     view={v}
                     already={checkedInOn.has(v.member.id)}
+                    byLocation={nearOnly.has(v.member.id)}
                     busy={busyId === v.member.id}
                     onCheckIn={() => void doCheckIn(v)}
                   />
@@ -531,11 +551,14 @@ function Register({ onToast }: { onToast: (msg: string) => void }) {
 function SearchResult({
   view,
   already,
+  byLocation,
   busy,
   onCheckIn,
 }: {
   view: MemberView;
   already: boolean;
+  /** F221: the only visit of that day came by location. */
+  byLocation: boolean;
   busy: boolean;
   onCheckIn: () => void;
 }) {
@@ -549,7 +572,7 @@ function SearchResult({
         background: color.surfaceSunken,
       }}
     >
-      <Row gap={space.md} wrap={false}>
+      <Row gap={space.sm} wrap={false}>
         {/* F107: the member's photo when the desk took one, so the desk knows who is who. */}
         <MemberAvatar memberId={member.id} name={member.fullName} size={44} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -564,6 +587,7 @@ function SearchResult({
                 a member trains today is the owner's call, not the software's. */}
             <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>
             {view.dueNowP > 0 && <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>}
+            {byLocation && <Pill tone="good">{t('In by location')}</Pill>}
           </Row>
           <div style={{ fontFamily: font.mono, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>
             {formatPhone(member.phone)}
@@ -572,12 +596,13 @@ function SearchResult({
             )}
           </div>
         </div>
-        {already ? (
+        {already && !byLocation ? (
           <span style={{ ...tapTarget, fontSize: 13, fontWeight: 700, color: color.goodText }}>
             ✓ Already in
           </span>
         ) : (
-          <Button onClick={onCheckIn} disabled={busy}>
+          // In by location already: the tap is not needed, so the button does not shout (R-1208).
+          <Button data-testid="visits-check-in" variant={byLocation ? 'ghost' : undefined} onClick={onCheckIn} disabled={busy}>
             {busy ? 'Saving…' : 'Check in'}
           </Button>
         )}
@@ -613,26 +638,35 @@ function RegisterRowView({
       <span style={{ fontFamily: font.mono, fontSize: 12, color: color.inkMuted, minWidth: 62 }}>
         {timeLabel(visit)}
       </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        {memberId ? (
-          <Link to={`/members/${memberId}`}>
-            <span style={{ ...tapTarget, fontSize: 14, color: color.ink }}>{name}</span>
-          </Link>
-        ) : (
-          <span style={{ ...tapTarget, fontSize: 14, color: color.inkMuted }}>{name}</span>
+      {/* On a narrow phone the tags go under the name; they never lie on it. */}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: `4px ${space.md}px` }}>
+        <span style={{ flex: '1 1 120px', minWidth: 0 }}>
+          {memberId ? (
+            <Link to={`/members/${memberId}`}>
+              <span style={{ ...tapTarget, fontSize: 14, color: color.ink }}>{name}</span>
+            </Link>
+          ) : (
+            <span style={{ ...tapTarget, fontSize: 14, color: color.inkMuted }}>{name}</span>
+          )}
+        </span>
+        {view !== null && planWarn && <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>}
+        {pass && (
+          <Pill tone="good" wrap>
+            {t('{company} visit', { company: pass })}
+          </Pill>
         )}
-      </span>
-      {view !== null && planWarn && <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>}
-      {pass && <Pill tone="good">{t('{company} visit', { company: pass })}</Pill>}
-      {view !== null && view.dueNowP > 0 && (
-        <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>
-      )}
-      {visit.atGymId && visit.atGymId !== visit.gymId && <Pill tone="muted">{`At ${visit.atGymName || 'another branch'}`}</Pill>}
-      {visitSourceTag(visit.source) && (
-        <Pill tone="muted">
-          <span title={visit.source === 'app' ? 'Checked in with the MettleUp app' : undefined}>{visitSourceTag(visit.source)}</span>
-        </Pill>
-      )}
+        {view !== null && view.dueNowP > 0 && (
+          <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>
+        )}
+        {visit.atGymId && visit.atGymId !== visit.gymId && <Pill tone="muted">{`At ${visit.atGymName || 'another branch'}`}</Pill>}
+        {visitSourceTag(visit) && (
+          <Pill tone="muted">
+            <span title={visit.how === 'near' ? t('Checked in by location with the MettleUp app') : visit.source === 'app' ? 'Checked in with the MettleUp app' : undefined}>
+              {visitSourceTag(visit)}
+            </span>
+          </Pill>
+        )}
+      </div>
       <Button
         variant="quiet"
         onClick={onUndo}
@@ -754,7 +788,11 @@ function HourBars({ hours }: { hours: { hour: number; countN: number }[] }) {
 // ---------------------------------------------------------------- at risk
 
 function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
-  const { snapshot, today } = useCrm();
+  const { snapshot, allMemberViews, today } = useCrm();
+  // F658: "Message" opens the ready message, the same as on Today; the box writes down who opened WhatsApp (R-1199).
+  const [writeTo, setWriteTo] = useState<MemberView | null>(null);
+  const views = useMemo(() => new Map(allMemberViews.map((v) => [v.member.id, v] as const)), [allMemberViews]);
+  const justAdded = useJustAdded();
   const [band, setBand] = useState<RiskBand | 'all'>('all');
 
   const rows = useMemo(
@@ -767,9 +805,23 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
     () => isRegisterInUse(snapshot.visits, today),
     [snapshot.visits, today],
   );
+  const quiet = useMemo(() => justQuiet(snapshot.visits, today), [snapshot.visits, today]);
+  const fewSeen = useMemo(
+    () => fewAreCheckedIn(snapshot.members, snapshot.memberships, snapshot.visits, today),
+    [snapshot.members, snapshot.memberships, snapshot.visits, today],
+  );
+  // The same sentence and the same 8 weeks as the assistant's list (assistant/answer.ts).
+  const notCounted = useMemo(() => {
+    const from = addDays(today, -(RHYTHM_WINDOW_DAYS - 1));
+    return [...quietDays(snapshot.visits, today)].some((d) => d >= from);
+  }, [snapshot.visits, today]);
 
   const totals = useMemo(() => riskTotals(rows), [rows]);
-  const shown = useMemo(() => rows.filter((r) => band === 'all' || r.band === band), [rows, band]);
+  // F658: the members of this week's alerts stand first; the order below them stays.
+  const shown = useMemo(() => {
+    const some = rows.filter((r) => band === 'all' || r.band === band);
+    return [...some.filter((r) => justAdded.has(r.member.id)), ...some.filter((r) => !justAdded.has(r.member.id))];
+  }, [rows, band, justAdded]);
 
   const exportCsv = () => {
     // Exports exactly the rows on screen, like both Money exports. A file that
@@ -801,12 +853,18 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
       <Card>
         {registerUsed ? (
           <EmptyState
-            title="Everybody is training"
-            body="Every member with a running plan is coming as usual."
+            title={quiet || fewSeen ? t(JUST_QUIET_TITLE) : 'Nobody has stopped coming'}
+            body={
+              quiet
+                ? t(JUST_QUIET_BODY, { from: formatDay(quiet.from), to: formatDay(quiet.to) })
+                : fewSeen
+                  ? t(FEW_CHECKED_IN_BODY)
+                  : 'Every member with a running plan is coming as usual, or is on a freeze.'
+            }
             action={<Button onClick={() => navigate('/attendance')}>Back to the register</Button>}
           />
         ) : (
-          // NOT "everybody is training" — that would be a claim, and this gym has
+          // NOT "nobody has stopped coming" — that would be a claim, and this gym has
           // given us no evidence for it either way.
           <EmptyState
             title="Start checking members in"
@@ -852,10 +910,10 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
         </SectionTitle>
 
         <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-          {/* "Stopped coming" was wrong for a third of this list: a new member who
-              has been in twice in three weeks has not stopped, they never started,
-              and the heading read absurdly above their "last visit 2 days ago". */}
+          {/* F658: the list has one name in the whole panel, "Stopped coming". A new member who came twice in three weeks
+              did not stop: this sentence and their group ("New, few visits") say so. */}
           Everyone here has weeks left on their plan, but they stopped coming or never really started. Ask about their training, not their plan. Pushing a renewal on them makes them more likely to leave.
+          {notCounted ? ' Days when nobody came to the gym are not counted.' : ''}
         </p>
 
         <ChipToggle
@@ -871,16 +929,37 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
         {shown.length === 0 ? (
           <EmptyState title="Nobody in this group" />
         ) : (
-          <div style={{ display: 'grid', gap: space.sm, marginTop: space.md }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm, marginTop: space.md }}>
             {shown.map((row) => (
-              <RiskCard key={row.member.id} row={row} today={today} />
+              <RiskCard key={row.member.id} row={row} today={today} justAdded={justAdded.has(row.member.id)} onMessage={() => setWriteTo(views.get(row.member.id) ?? null)} />
             ))}
           </div>
         )}
       </Card>
+
+      {writeTo && <WhatsAppSheet view={writeTo} startWith="away" onClose={() => setWriteTo(null)} />}
     </>
   );
 }
+
+/** F658: who came onto the list with an alert of the last 7 days. Nobody while it is not known. */
+function useJustAdded(): ReadonlySet<string> {
+  const { session } = useAuth();
+  const key = session?.online ? (session.ownerKey ?? null) : null;
+  const [ids, setIds] = useState<ReadonlySet<string>>(NOBODY);
+  useEffect(() => {
+    if (!key) return undefined;
+    let here = true;
+    void stoppedJustAdded(key).then((found) => {
+      if (here && found.size > 0) setIds(found);
+    });
+    return () => {
+      here = false;
+    };
+  }, [key]);
+  return ids;
+}
+const NOBODY: ReadonlySet<string> = new Set<string>();
 
 const BAND_SUB: Record<RiskBand, string> = {
   get settling_in() {
@@ -903,10 +982,11 @@ function tileTone(band: RiskBand): 'good' | 'warn' | 'critical' | undefined {
   return tone === 'muted' ? undefined : tone;
 }
 
-function RiskCard({ row, today }: { row: AtRiskRow; today: string }) {
+function RiskCard({ row, today, justAdded, onMessage }: { row: AtRiskRow; today: string; justAdded: boolean; onMessage: () => void }) {
   const { member, profile } = row;
   return (
     <div
+      data-testid="risk-row"
       style={{
         border: `1px solid ${color.border}`,
         borderRadius: radius.md,
@@ -922,43 +1002,30 @@ function RiskCard({ row, today }: { row: AtRiskRow; today: string }) {
               {member.fullName}
             </span>
           </Link>
-          <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-            {riskReason(row)}
-          </div>
-          <Row gap={space.xs}>
-            <Pill tone={BAND_TONE[row.band]}>{RISK_LABEL[row.band]}</Pill>
-            {profile.usualHour !== null && <Pill tone="muted">{`Usually ${hourLabel(profile.usualHour)}`}</Pill>}
-            {profile.lastVisitOn && (
-              // "Last visit 3 weeks ago", not "Last in 3 weeks ago" — `relativeDay`
-              // already carries the "ago".
-              <Pill tone="muted">
-                {`Last visit ${relativeDay(profile.lastVisitOn, today)}`}
-              </Pill>
-            )}
-          </Row>
         </div>
-        <a
-          href={`https://wa.me/${phoneDigits(member.phone)}`}
-          target="_blank"
-          rel="noreferrer"
-          title={`WhatsApp ${formatPhone(member.phone)}`}
-          style={{
-            fontFamily: font.body,
-            fontSize: 12,
-            fontWeight: 700,
-            color: color.accentBright,
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-            minHeight: 44,
-            minWidth: 64,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          Message
-        </a>
+        <Button variant="ghost" onClick={onMessage} data-testid="risk-ready-message" ariaLabel={`${t('Message')}: ${member.fullName}`}>
+          {t('Message')}
+        </Button>
       </Row>
+      {/* Under the name and the button, over the whole width: on a phone the words get all the room there is. */}
+      <div style={{ marginTop: space.xs }}>
+        <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary, marginBottom: space.xs }}>
+          {riskReason(row)}
+        </div>
+        <Row gap={space.xs}>
+          {justAdded && <Pill tone="accent">{t('Just added')}</Pill>}
+          <Pill tone={BAND_TONE[row.band]}>{RISK_LABEL[row.band]}</Pill>
+          {profile.usualHour !== null && <Pill tone="muted">{`Usually ${hourLabel(profile.usualHour)}`}</Pill>}
+          {profile.lastVisitOn && (
+            // "Last visit 3 weeks ago", not "Last in 3 weeks ago" — `relativeDay`
+            // already carries the "ago".
+            <Pill tone="muted">
+              {`Last visit ${relativeDay(profile.lastVisitOn, today)}`}
+            </Pill>
+          )}
+        </Row>
+        <MessagedMark memberId={member.id} />
+      </div>
     </div>
   );
 }

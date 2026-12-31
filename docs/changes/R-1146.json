@@ -59,12 +59,13 @@
       "evidence": "97 exercises; the apply script shows that only steps changed in 402 exercises"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh picture reader, 25 Dec 2026: the \"How to\" page and the demo sheet of the exercise with the longest steps, no cut text",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165; pictures rel-pics-07, 07b, 07c, ios-r985-small-03"
     },
     "G7_delivered": {
       "done": false,

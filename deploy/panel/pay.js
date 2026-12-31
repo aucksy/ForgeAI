@@ -332,7 +332,8 @@ export async function markPaid(db, { provider, requestId, paymentId, amountP, me
   // later report of it was skipped as "already seen". The paid write also finishes such a half-done payment (seen for
   // THIS request, the request not paid), so one the old code left behind is healed by the next report of it.
   const [first, r] = await db.batch([
-    db.prepare('INSERT OR IGNORE INTO pay_events (provider, payment_id, request_id, at) VALUES (?, ?, ?, ?)').bind(provider, pid, row.id, nowIso(at)),
+    // R-1254: only while the request is there (it can go with its gym between the read above and this write).
+    db.prepare('INSERT OR IGNORE INTO pay_events (provider, payment_id, request_id, at) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pay_requests WHERE id = ?)').bind(provider, pid, row.id, nowIso(at), row.id),
     db
       .prepare(
         `UPDATE pay_requests SET status = 'paid', payment_id = ?, paid_p = ?, method = ?, paid_at = ?,
@@ -501,17 +502,31 @@ const canAsk = (conn) => Boolean(conn && conn.creds && (conn.status === 'on' || 
  *   cache   this invocation's connections and opened keys (runCache; preloadConns reads them all in one query)
  *   marked  the caller already wrote "asked now" for this row (the 10-minute check marks all its links in one write)
  *   reread  false: no fresh read of the row; the answer is the row with its new status (paid, expired, cancelled)
+ *   silent  R-1360: told the row when the company gave no answer, or its keys cannot ask any more: nobody knows if it
+ *           was paid. Never for a link in test mode (no real money).
  * At most CHECK_D1 D1 queries (CRON_CHECK_D1 with a preloaded cache, marked and no reread) and ASK_MOST outside calls.
  */
-export async function checkWithCompany(env, db, row, { f = fetch, force = false, now = Date.now(), cache = null, marked = false, reread = true } = {}) {
+export async function checkWithCompany(env, db, row, { f = fetch, force = false, now = Date.now(), cache = null, marked = false, reread = true, silent = null } = {}) {
   if (!stillWatched(row, now)) return row;
   if (!force && row.checked_at && now - Date.parse(row.checked_at) < CHECK_EVERY_MS) return row;
   if (!hasMasterKey(env)) return row;
   const conn = await connCached(db, cache, row.gym_id, row.provider);
-  if (!canAsk(conn)) return row;
+  // The old "asked at" comes back, so that the next look asks again and does not read the silence as an answer.
+  const noAnswer = async (stamped = false) => {
+    if (!silent || row.mode !== 'live') return;
+    silent(row);
+    if (stamped && !marked) await db.prepare('UPDATE pay_requests SET checked_at = ? WHERE id = ? AND checked_at = ?').bind(row.checked_at || '', row.id, nowIso(now)).run();
+  };
+  if (!canAsk(conn)) {
+    await noAnswer();
+    return row;
+  }
   // Review round 2 (R-542): each link in its OWN mode. Live keys cannot see a test link (and the other way round), so
   // asking would only fail, and must never switch a gym's live payments off as "bad keys".
-  if (row.mode && conn.mode !== row.mode) return row;
+  if (row.mode && conn.mode !== row.mode) {
+    await noAnswer();
+    return row;
+  }
   if (!marked) await db.prepare('UPDATE pay_requests SET checked_at = ? WHERE id = ?').bind(nowIso(now), row.id).run();
   const asked = { ...row, checked_at: nowIso(now) };
   const done = async (status) => (reread ? requestOf(db, row.id) : status ? { ...asked, status } : asked);
@@ -527,8 +542,11 @@ export async function checkWithCompany(env, db, row, { f = fetch, force = false,
     // Only the connection's OWN keys failing switches it off; an old account's kept keys failing never does.
     if (e instanceof PayError && e.code === 'BAD_KEYS' && conn.status === 'on' && keys === creds) await turnOffCached(db, conn, 'bad_keys', now);
     else console.warn('[pay] status check failed', row.provider, e instanceof PayError ? e.code : 'error');
+    await noAnswer(true);
     return done(null);
   }
+  // The bank holds the money and the company did not take it yet: not paid, and not "not paid" either.
+  if (st.pending) await noAnswer(true);
   if (st.state === 'paid') {
     const said = await markPaid(db, { provider: row.provider, requestId: row.id, paymentId: st.paymentId || `${row.link_id}:paid`, amountP: st.amountP, method: st.method, at: now, row });
     return done(said === 'paid' ? 'paid' : null);
@@ -698,19 +716,35 @@ export async function makeLink(env, db, row, conn, extra, f, origin) {
     },
     f,
   );
+  // R-1381: only while the request is as it was when the link was asked for. The desk can close it in that moment (cash, a
+  // cancelled order): then the new link is cancelled at the company, and the request stays closed.
   const writes = [
     db
-      .prepare("UPDATE pay_requests SET provider = ?, mode = ?, link_id = ?, link_url = ?, expires_at = ?, link_n = ?, status = 'open', checked_at = '' WHERE id = ?")
-      .bind(conn.provider, conn.mode, link.linkId, link.url, link.expiresAt, n, row.id),
+      .prepare("UPDATE pay_requests SET provider = ?, mode = ?, link_id = ?, link_url = ?, expires_at = ?, link_n = ?, status = 'open', checked_at = '' WHERE id = ? AND status = ?")
+      .bind(conn.provider, conn.mode, link.linkId, link.url, link.expiresAt, n, row.id, row.status),
   ];
   const older = Array.isArray(creds.older) ? creds.older : [];
+  let sealed = '';
   if (older.some((o) => o && Array.isArray(o.ids) && o.ids.includes(row.id))) {
     const next = { ...creds, older: older.map((o) => (o && Array.isArray(o.ids) ? { ...o, ids: o.ids.filter((id) => id !== row.id) } : o)) };
-    const sealed = await seal(env, next);
-    writes.push(db.prepare('UPDATE pay_connections SET creds = ?, updated_at = ? WHERE gym_id = ? AND provider = ?').bind(sealed, nowIso(), conn.gym_id, conn.provider));
-    conn.creds = sealed;
+    sealed = await seal(env, next);
+    writes.push(
+      db
+        .prepare('UPDATE pay_connections SET creds = ?, updated_at = ? WHERE gym_id = ? AND provider = ? AND EXISTS (SELECT 1 FROM pay_requests WHERE id = ? AND link_id = ?)')
+        .bind(sealed, nowIso(), conn.gym_id, conn.provider, row.id, link.linkId),
+    );
   }
-  await db.batch(writes);
+  const [kept] = await db.batch(writes);
+  if (kept && kept.meta && kept.meta.changes > 0) {
+    if (sealed) conn.creds = sealed;
+    return;
+  }
+  console.log('[pay] the request was closed while its link was made; the link is cancelled', conn.provider);
+  try {
+    if (adapter.cancel) await adapter.cancel(creds, conn.mode, link.linkId, f);
+  } catch (e) {
+    console.warn('[pay] the company did not cancel a link that nobody has seen', conn.provider, e instanceof PayError ? e.code : 'error');
+  }
 }
 
 // ------------------------------------------------------------------------------------ HTTP
@@ -741,6 +775,7 @@ export async function handlePay(request, env, url, deps = {}) {
   const now = deps.now ?? Date.now();
   const path = url.pathname.replace(/\/+$/, '');
   const db = d1Meter(env && env.WEB);
+  const sleep = deps.sleep || napMs;
 
   // Webhooks and the OAuth return come from the companies, not our apps.
   const hook = /^\/api\/pay\/hook\/([a-z]+)(?:\/([A-Za-z0-9_-]{8,64}))?$/.exec(path);
@@ -767,7 +802,7 @@ export async function handlePay(request, env, url, deps = {}) {
       case '/api/pay/oauth/start':
         return await oauthStart(env, db, b, f, now, url);
       case '/api/pay/request':
-        return await createRequest(env, db, b, f, now, url.origin);
+        return await createRequest(env, db, b, f, now, url.origin, sleep);
       case '/api/pay/check':
         return await deskCheck(env, db, b, f, now);
       case '/api/pay/cancel':
@@ -778,12 +813,15 @@ export async function handlePay(request, env, url, deps = {}) {
         return await claim(env, db, b, f, now);
       case '/api/pay/recorded':
         return await recorded(env, db, b, f, now);
+      // R-1381: the owner sent the online money of a shop order back.
+      case '/api/pay/given-back':
+        return await givenBack(env, db, b, f, now);
       case '/api/pay/mine':
         return await mine(env, db, b, f, now);
       case '/api/pay/member-check':
         return await memberCheck(env, db, b, f, now);
       case '/api/pay/shop':
-        return await shopRequest(env, db, b, f, now, url.origin, deps.sleep || ((ms) => new Promise((r) => setTimeout(r, ms))));
+        return await shopRequest(env, db, b, f, now, url.origin, sleep);
       case '/api/pay/settle':
         return await settleForDesk(env, db, b, f, now);
       case '/api/pay/switches':
@@ -794,7 +832,7 @@ export async function handlePay(request, env, url, deps = {}) {
       case '/api/pay/renew-info':
         return await renewInfo(env, db, b, f, now);
       case '/api/pay/renew':
-        return await renewStart(env, db, b, f, now, url.origin);
+        return await renewStart(env, db, b, f, now, url.origin, sleep);
       case '/api/pay/renew-check':
         return await renewCheck(env, db, b, f, now);
       case '/api/pay/renew-said':
@@ -818,18 +856,72 @@ export async function handlePay(request, env, url, deps = {}) {
   }
 }
 
+/**
+ * The gym's UPI ID, as the owner's app says it. Written only when it changed (this is asked once a minute). R-1381: every
+ * payment still open (a fee, a renewal, a shop order, a join) shows the UPI ID of now too: a person must never send money to
+ * an ID that the gym changed or took away. Looked at each time, so one that was left with an old ID is put right as well.
+ */
+async function saveGymUpi(db, gymId, upi, payee, now) {
+  const had = await db.prepare('SELECT upi, payee FROM pay_gyms WHERE gym_id = ?').bind(gymId).first();
+  const move = db.prepare("UPDATE pay_requests SET upi = ?, payee = ? WHERE gym_id = ? AND status = 'open' AND upi <> ?").bind(upi, payee, gymId, upi);
+  if (had && had.upi === upi && had.payee === payee) {
+    await move.run();
+    return;
+  }
+  const save = db
+    .prepare('INSERT INTO pay_gyms (gym_id, upi, payee, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(gym_id) DO UPDATE SET upi = excluded.upi, payee = excluded.payee, updated_at = excluded.updated_at')
+    .bind(gymId, upi, payee, nowIso(now));
+  await db.batch([save, move]);
+}
+
+/** R-1381: the gym's UPI ID and name as they are when the row is written (inside the INSERT), never a copy read before. */
+const UPI_OF_NOW = (gym) => `COALESCE((SELECT upi FROM pay_gyms WHERE gym_id = ${gym}), '')`;
+
+/**
+ * R-1381 (F600): keep a new open request, unless one for the same gym, kind, thing and amount is open already (two taps in
+ * one moment, two desks). One SQL statement, so two at once can never both be kept. -> the one open request.
+ * `upi`: null = the gym's saved one, read in the same statement (the owner can change it in this very moment).
+ */
+export async function openOnce(db, { id, gymId, kind, memberId = '', appMember = '', ref, amountP, label, note, upi = null, payee }, now) {
+  const made = await db
+    .prepare(
+      `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, ref, amount_p, label, note, upi, payee, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, COALESCE(?10, ${UPI_OF_NOW('?2')}), ?11, ?12
+        WHERE NOT EXISTS (SELECT 1 FROM pay_requests WHERE gym_id = ?2 AND kind = ?3 AND ref = ?6 AND amount_p = ?7 AND status = 'open')
+       RETURNING *`,
+    )
+    .bind(id, gymId, kind, memberId, appMember, ref, amountP, label, note, upi, payee, nowIso(now))
+    .first();
+  if (made) return made;
+  return db
+    .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = ? AND ref = ? AND amount_p = ? AND status = 'open' ORDER BY created_at DESC LIMIT 1")
+    .bind(gymId, kind, ref, amountP)
+    .first();
+}
+
+/**
+ * R-1381 (F600): one tap makes the company link of a request (`make`), and another tap in the same moment waits for that
+ * link (the hold of R-702 H2). -> { row: the request now, error: why the link was not made, waited: another tap made it }.
+ */
+export async function linkOnce(db, row, now, sleep, make) {
+  if (!(await holdLink(db, row.id, now))) return { row: await waitForLink(db, row, sleep), error: null, waited: true };
+  let error = null;
+  try {
+    await make(row);
+  } catch (e) {
+    error = e;
+    await letGoOfLink(db, row.id);
+  }
+  return { row: (await requestOf(db, row.id)) || row, error, waited: false };
+}
+
 /** Settings -> Payments and every desk money sheet: what is switched on, and each company's state. */
 async function deskState(env, db, b, f, now) {
   const who = await deskWho(env, b.key, f);
   // The admin app hands over the gym's UPI ID (kept in the gym's own records) for members' shop QR and the join page.
   // Review round 3 (R-550): only the OWNER's key saves it. A staff key's UPI ID is ignored (the rest of this answer is
   // the same), so nobody at the desk can send members' and joiners' money to a UPI ID of their own.
-  if (b.upiId !== undefined && who.role === 'owner') {
-    await db
-      .prepare('INSERT INTO pay_gyms (gym_id, upi, payee, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(gym_id) DO UPDATE SET upi = excluded.upi, payee = excluded.payee, updated_at = excluded.updated_at')
-      .bind(who.gymId, cleanUpi(b.upiId), str(b.payee || who.gymName).slice(0, 60), nowIso(now))
-      .run();
-  }
+  if (b.upiId !== undefined && who.role === 'owner') await saveGymUpi(db, who.gymId, cleanUpi(b.upiId), str(b.payee || who.gymName).slice(0, 60), now);
   const rows = (await db.prepare('SELECT * FROM pay_connections WHERE gym_id = ?').bind(who.gymId).all()).results || [];
   const keysOn = hasMasterKey(env);
   // R-528: the owner's two switches (D1 0016). ready = false before it is applied: the screen greys them.
@@ -1041,7 +1133,7 @@ export async function wipeSpentKeys(db, now = Date.now()) {
 }
 
 /** A "please pay" for a member's dues (the desk) - with a company link when one is connected. */
-async function createRequest(env, db, b, f, now, origin) {
+async function createRequest(env, db, b, f, now, origin, sleep) {
   const who = await deskWho(env, b.key, f);
   const kind = b.kind === 'shop' ? 'shop' : 'fee';
   const amountP = Math.round(Number(b.amountP));
@@ -1059,6 +1151,18 @@ async function createRequest(env, db, b, f, now, origin) {
     upi = gym ? cleanUpi(gym.upi) : '';
     payee = str((gym && gym.payee) || who.gymName).slice(0, 60);
   }
+  if (kind === 'shop') {
+    // R-1381: this order's online money that this desk does not know yet (its list can be 5 minutes old). Then no new link:
+    // the answer is that payment, with all of them, and the desk asks only for what is left. `totalP` = the order's total.
+    const totalP = Math.round(Number(b.totalP)) || amountP;
+    const had = await liveShopPaid(db, who.gymId, ref);
+    if (had.length && amountP > totalP - sumPaid(had)) {
+      const open = ((await db.prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'shop' AND ref = ? AND status = 'open' LIMIT 3").bind(who.gymId, ref).all()).results || []);
+      const more = (await settleOpen(env, db, open, { f, now, keep: { calls: 0, queries: 2 } })).paid.length > 0;
+      const all = more ? await liveShopPaid(db, who.gymId, ref) : had;
+      return ok({ request: requestView(all[0]), shopPaid: all.map(shopPaidView) });
+    }
+  }
   // Review round 3 (R-550): an open request for the same dues at ANOTHER amount (the desk changed the amount) is asked
   // once more and, unless it was just paid (then that payment stands and is answered), closed here and at the company,
   // so a member never has two live links for one due.
@@ -1070,10 +1174,13 @@ async function createRequest(env, db, b, f, now, origin) {
         .all()
     ).results || [];
   // Review round 4 (R-554): within this request's D1 queries; afterwards it may still retire a link of the other mode
-  // (ASK_D1), make the request and its link (7) and answer (1); and up to 10 outside calls.
+  // (ASK_D1), make the request and its link and answer, or wait for another tap's link (11); and up to 11 outside calls.
   const cache = runCache();
-  const settled = await settleOpen(env, db, otherAmount, { f, now, cache, keep: { calls: ASK_MOST + 4, queries: ASK_D1 + 8 } });
-  if (settled.paid.length) return ok({ request: requestView(settled.paid[0]) });
+  const settled = await settleOpen(env, db, otherAmount, { f, now, cache, keep: { calls: ASK_MOST + 5, queries: ASK_D1 + 11 } });
+  if (settled.paid.length) {
+    const paid = kind === 'shop' ? { shopPaid: (await liveShopPaid(db, who.gymId, ref)).map(shopPaidView) } : {};
+    return ok({ request: requestView(settled.paid[0]), ...paid });
+  }
   // The same dues and amount already asked for: the same request (and link), never a second one. Review round 2
   // (R-542): never one made in the other mode (a test link from before payments went live): that one is closed.
   let same = await db
@@ -1082,31 +1189,31 @@ async function createRequest(env, db, b, f, now, origin) {
     .first();
   if (same && same.provider && same.mode && same.mode !== payMode(env)) same = await retireOtherMode(env, db, same, payMode(env), f, now, cache);
   let row = same;
+  // R-1368: the gym saved or changed its UPI ID since the first ask: the same request shows the UPI ID of now, not none or the old one.
+  if (row && upi && row.upi !== upi) {
+    await db.prepare("UPDATE pay_requests SET upi = ?, payee = ? WHERE id = ? AND status = 'open'").bind(upi, payee, row.id).run();
+    row = await requestOf(db, row.id);
+  }
   if (!row) {
-    const id = newRequestId();
-    await db
-      .prepare(
-        `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, ref, amount_p, label, note, upi, payee, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(id, who.gymId, kind, memberId, str(b.appMember).slice(0, 80), ref, amountP, str(b.label).slice(0, 80), str(b.note).slice(0, 60), upi, payee, nowIso(now))
-      .run();
-    row = await requestOf(db, id);
+    const asked = { id: newRequestId(), gymId: who.gymId, kind, memberId, appMember: str(b.appMember).slice(0, 80), ref, amountP, label: str(b.label).slice(0, 80), note: str(b.note).slice(0, 60), upi: who.role === 'owner' ? upi : null, payee };
+    row = await openOnce(db, asked, now);
+    if (!row) return no(500, 'FAILED');
   }
   // A company link, when the gym has one connected (and the master key is set).
   if (b.online !== false && !row.link_url && hasMasterKey(env)) {
     const conns = await linkConnections(env, db, who.gymId);
     const conn = conns.find((c) => !b.provider || c.provider === b.provider);
     if (conn) {
-      try {
-        await makeLink(env, db, row, conn, b, f, origin);
-      } catch (e) {
+      const made = await linkOnce(db, row, now, sleep, (r) => makeLink(env, db, r, conn, b, f, origin));
+      if (made.error) {
+        const e = made.error;
         if (e instanceof PayError && e.code === 'BAD_KEYS') await turnOff(db, who.gymId, conn.provider, 'bad_keys', now);
         const code = e instanceof PayError ? e.code : 'FAILED';
         console.warn('[pay] link not made', conn.provider, code);
         // The UPI QR still works: answer the request, with the reason the link is missing.
-        return ok({ request: requestView(await requestOf(db, row.id)), linkError: code });
+        return ok({ request: requestView(made.row), linkError: code });
       }
+      return ok({ request: requestView(made.row) });
     }
   }
   return ok({ request: requestView(await requestOf(db, row.id)) });
@@ -1131,39 +1238,90 @@ async function deskCheck(env, db, b, f, now) {
   return ok({ request: requestView(await checkWithCompany(env, db, row, { f, now })) });
 }
 
+/** `asked: false` (R-1360): the company did not say if this link was paid, so the desk must not read "not paid". */
 async function cancelRequest(env, db, b, f, now) {
   const { row } = await deskRow(env, db, b, f);
   if (!row) return no(404, 'NOT_FOUND');
   // A payment that already happened is never hidden by a cancel: check first. Review round 2 (R-542): then the link is
   // cancelled at the company too (closeRequest), not only here, so nobody can still pay it from an old message.
-  const fresh = await checkWithCompany(env, db, row, { f, now, force: true });
+  let asked = true;
+  const fresh = await checkWithCompany(env, db, row, { f, now, force: true, silent: () => { asked = false; } });
   if (fresh.status === 'open') await closeRequest(env, db, fresh, await connOfRow(db, fresh), f);
-  return ok({ request: requestView(await requestOf(db, row.id)) });
+  return ok({ request: requestView(await requestOf(db, row.id)), ...(asked ? {} : { asked: false }) });
 }
 
-/** Paid online, receipt not made yet: the admin app makes each one (claim -> receipt -> recorded). */
+/** A test-mode company payment is never real money. For a WHERE. */
+const REAL_MONEY = "NOT (provider <> '' AND mode <> 'live')";
+
+/** R-1381: the real online payments of one shop order that the gym still holds (not given back), newest first. 1 D1 query. */
+async function liveShopPaid(db, gymId, ref) {
+  return (
+    (
+      await db
+        .prepare(`SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'shop' AND ref = ? AND status = 'paid' AND recorded_at = '' AND ${REAL_MONEY} ORDER BY paid_at DESC LIMIT 10`)
+        .bind(gymId, ref)
+        .all()
+    ).results || []
+  );
+}
+
+const paidOf = (r) => Number(r.paid_p) || Number(r.amount_p) || 0;
+const sumPaid = (rows) => rows.reduce((s, r) => s + paidOf(r), 0);
+
+/** One online payment of a shop order, as the Shop page reads it. PURE. */
+const shopPaidView = (r) => ({
+  orderId: r.ref,
+  paidP: paidOf(r),
+  id: r.id,
+  by: PROVIDERS[r.provider] ? PROVIDERS[r.provider].name : null,
+  settled: Boolean(r.recorded_at),
+  paidAt: r.paid_at || null,
+});
+
+/** At most this many order ids of the desk are looked at in one call. */
+const ORDER_IDS = 200;
+const idList = (v) => (Array.isArray(v) ? v : []).filter((x) => typeof x === 'string' && x && x.length <= 80).slice(0, ORDER_IDS);
+
+/**
+ * Paid online, receipt not made yet: the admin app makes each one (claim -> receipt -> recorded). R-1381: a shop order makes
+ * no receipt, so it is not in this list: 50 of them would fill it, and no fee would get its receipt any more.
+ */
 async function paidList(env, db, b, f, now) {
   const who = await deskWho(env, b.key, f);
   const rows =
     (
       await db
-        .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND status = 'paid' AND recorded_at = '' ORDER BY paid_at LIMIT 50")
+        .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND status = 'paid' AND recorded_at = '' AND kind <> 'shop' ORDER BY paid_at LIMIT 50")
         .bind(who.gymId)
         .all()
     ).results || [];
-  // Shop orders paid online in the last 3 days, so the Shop page can say "Paid online". Payment sweep (R-542): never a
-  // TEST-mode company payment (anyone can "pay" a test link; the desk must not hand over the goods for it).
-  const since = nowIso(now - 3 * 86400000);
-  const shop =
-    (
-      await db
-        .prepare("SELECT ref, paid_p, provider FROM pay_requests WHERE gym_id = ? AND kind = 'shop' AND status = 'paid' AND paid_at >= ? AND NOT (provider <> '' AND mode <> 'live')")
-        .bind(who.gymId, since)
-        .all()
-    ).results || [];
+  // Shop orders paid online in the last 45 days (R-1381; it was 3, and an order can wait longer), so the Shop page says
+  // "Paid online". `settled` = the owner gave the money back. Payment sweep (R-542): never a TEST-mode company payment
+  // (anyone can "pay" a test link; the desk must not hand over the goods for it).
+  // The desk also sends the orders it shows: `cancelled` ones and `orders` still open. Their payments come at any age, so
+  // "the money must go back" never goes by itself. An open payment of a cancelled order (the member cancelled it in the
+  // app) is asked once and closed first, so nobody pays for it any more.
+  const cancelled = idList(b.cancelled);
+  const known = [...cancelled, ...idList(b.orders)];
+  if (cancelled.length) {
+    const open =
+      (
+        await db
+          .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'shop' AND status = 'open' AND ref IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT 20")
+          .bind(who.gymId, JSON.stringify(cancelled))
+          .all()
+      ).results || [];
+    if (open.length) await settleOpen(env, db, open, { f, now, keep: { calls: 0, queries: 3 } });
+  }
+  const since = nowIso(now - 45 * 86400000);
+  const shopRows = async (where, value) =>
+    (await db.prepare(`SELECT id, ref, amount_p, paid_p, provider, recorded_at, paid_at FROM pay_requests WHERE gym_id = ? AND kind = 'shop' AND status = 'paid' AND ${REAL_MONEY} AND ${where} ORDER BY paid_at DESC LIMIT 200`).bind(who.gymId, value).all()).results || [];
+  const newer = await shopRows('paid_at >= ?', since);
+  const have = new Set(newer.map((r) => r.id));
+  const shop = [...newer, ...(known.length ? await shopRows('ref IN (SELECT value FROM json_each(?))', JSON.stringify(known)) : []).filter((r) => !have.has(r.id))];
   return ok({
     paid: rows.filter((r) => !r.claim_until || Date.parse(r.claim_until) < now).map(requestView),
-    shopPaid: shop.map((r) => ({ orderId: r.ref, paidP: Number(r.paid_p) })),
+    shopPaid: shop.map(shopPaidView),
   });
 }
 
@@ -1188,6 +1346,9 @@ async function claim(env, db, b, f, now) {
 async function recorded(env, db, b, f, now) {
   const { row } = await deskRow(env, db, b, f);
   if (!row) return no(404, 'NOT_FOUND');
+  // R-1381: a shop order makes no receipt. "Recorded" on it means that its money went back: only the owner, givenBack. Also not
+  // on an open one: it would read as paid and given back, and a real payment that comes after it would be lost.
+  if (row.kind === 'shop') return no(403, 'OWNER_ONLY');
   if (row.recorded_at) return ok({ request: requestView(row) });
   const receiptNo = str(b.receiptNo).slice(0, 40);
   if (row.status === 'paid') {
@@ -1211,12 +1372,29 @@ async function recorded(env, db, b, f, now) {
 }
 
 /**
+ * R-1381: the owner sent the online money of a shop order back (at the company, or by hand). It only marks the payment, so
+ * the Shop page stops asking for it. One call, so a lost answer is safe to try again. Owner only.
+ */
+async function givenBack(env, db, b, f, now) {
+  const { who, row } = await deskRow(env, db, b, f);
+  if (who.role !== 'owner') return no(403, 'OWNER_ONLY');
+  if (!row || row.kind !== 'shop' || row.status !== 'paid') return no(404, 'NOT_FOUND');
+  await db.prepare("UPDATE pay_requests SET recorded_at = ? WHERE id = ? AND recorded_at = ''").bind(nowIso(now), row.id).run();
+  return ok({ request: requestView(await requestOf(db, row.id)) });
+}
+
+/**
  * Review round 3 (R-550): the desk is about to take money for a due (kind 'fee', ref = the membership) or a shop order
  * (kind 'shop', ref = the order) another way: cash, or UPI to the gym's own QR. Every open request for it is asked
  * once more and closed, here and at the company (the same safety check as Make member), so the member cannot also pay
  * an old link. -> { paidOnline: the payment made online a moment ago (the desk must not take the money again) | null,
  * closed: how many were closed }. For a fee, one paid online in the last 15 minutes whose receipt is not made yet also
  * counts (its receipt is being made by itself); for a shop order only one found paid right now does.
+ * R-1199: a LATE try (the desk had no internet when it took the money) sends `agoS`, how long ago that was, and `leftP`,
+ * what is left on the plan now. It closes only the requests that were there at that time and each one for more than is
+ * left, so a right request that another desk made after the cash stays. Without `agoS`: every open one, as before.
+ * R-1381: for a shop order the answer also holds `shopPaid`, every real online payment of it that the gym still holds, so a
+ * desk with an old list learns of one that came in minutes ago. `paidOnline` stays what it was (an older panel reads it).
  */
 async function settleForDesk(env, db, b, f, now) {
   const who = await deskWho(env, b.key, f);
@@ -1233,8 +1411,14 @@ async function settleForDesk(env, db, b, f, now) {
         .bind(who.gymId, kind, ref, nowIso(now - RECENT_PAID_MS))
         .all()
     ).results || [];
+  const ago = Number.isInteger(b.agoS) && b.agoS > 0 ? Math.min(b.agoS, 31 * 86400) : 0;
+  const leftP = Number.isInteger(b.leftP) && b.leftP >= 0 ? b.leftP : null;
+  const before = nowIso(now - ago * 1000);
+  const toClose = (r) => r.status === 'open' && (!ago || r.created_at <= before || (leftP !== null && Number(r.amount_p) > leftP));
   // Review round 4 (R-554): within this request's D1 queries (free plan: 50); the rest are closed here in one write.
-  const settled = await settleOpen(env, db, rows.filter((r) => r.status === 'open'), { f, now });
+  const settled = await settleOpen(env, db, rows.filter(toClose), { f, now, keep: { calls: 0, queries: kind === 'shop' ? 3 : 1 } });
+  // R-1381: a link of this order that ran out is closed for good too: PhonePe's would get a new one when the member looks.
+  if (kind === 'shop') await db.prepare("UPDATE pay_requests SET status = 'cancelled' WHERE gym_id = ? AND kind = 'shop' AND ref = ? AND status = 'expired'").bind(who.gymId, ref).run();
   const paid = [...(kind === 'fee' ? rows.filter((r) => r.status === 'paid') : []), ...settled.paid];
   // Review round 4 (R-554): the desk taking only what is LEFT of a due part paid online is not a second payment. With
   // the amount it is saving and what is due on that plan now (the online part has no receipt yet, so it is still in
@@ -1243,7 +1427,7 @@ async function settleForDesk(env, db, b, f, now) {
   const dueP = Math.round(Number(b.dueP));
   const onlineP = paid.reduce((s, r) => s + (Number(r.paid_p) || Number(r.amount_p) || 0), 0);
   const restOfDue = kind === 'fee' && paid.length > 0 && cashP > 0 && dueP > 0 && onlineP + cashP <= dueP;
-  return ok({ paidOnline: paid.length && !restOfDue ? requestView(paid[0]) : null, closed: settled.closed, onlineP: restOfDue ? onlineP : 0 });
+  return ok({ paidOnline: paid.length && !restOfDue ? requestView(paid[0]) : null, closed: settled.closed, onlineP: restOfDue ? onlineP : 0, ...(kind === 'shop' ? { shopPaid: (await liveShopPaid(db, who.gymId, ref)).map(shopPaidView) } : {}) });
 }
 
 /** R-528: Settings -> Payments, the owner's two switches. Owner only; before D1 0016 "not switched on yet". */
@@ -1256,12 +1440,21 @@ async function setSwitches(env, db, b, f, now) {
   return ok({ switches: { ready: true, ...switches } });
 }
 
+/** R-1360: an answer of the payment company counts this long for a link that a look did not reach (the 10-minute check asks too). */
+const ASKED_LATELY_MS = 15 * 60000;
+
 /**
  * R-528: the payments made from the join page (kind 'join', ref = the enquiry id), last 45 days, for Today's
  * "Joined online": paid (by a company: confirmed), "I have paid" (a plain UPI payment: check the bank), or not paid.
  */
 async function joinList(env, db, b, f, now) {
   const who = await deskWho(env, b.key, f);
+  /** R-1360: links with no answer of the company just now: their rows say `unsure`, never "not paid". */
+  const unsure = new Set();
+  /** R-1360: the desk is about to make this person a member: their links are asked first, and never skipped for the 5 seconds. */
+  const person = str(b.enquiry);
+  /** The links that the company answered about just now, or less than 5 seconds ago. */
+  const answered = new Set();
   // Review round 2 (R-542): Today asks the company itself about this gym's unpaid join payments (open ones first, then
   // links we closed), so money paid a minute ago shows "Paid online" before the desk takes cash, instead of waiting
   // for the 10-minute check (which shares 40 asks a run with every gym). Each is asked at most every 5 seconds.
@@ -1271,9 +1464,9 @@ async function joinList(env, db, b, f, now) {
         await db
           .prepare(
             `SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'join' AND provider <> '' AND link_id <> '' AND status <> 'paid'
-               AND checked_at <> ? AND ${IN_WINDOW()} ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, created_at DESC LIMIT ?`,
+               AND checked_at <> ? AND ${IN_WINDOW()} AND (? = '' OR ref = ?) ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, created_at DESC LIMIT ?`,
           )
-          .bind(who.gymId, CHECK_DONE, ...windowArgs(now), TODAY_CHECKS)
+          .bind(who.gymId, CHECK_DONE, ...windowArgs(now), person, person, TODAY_CHECKS)
           .all()
       ).results || [];
     // Review round 3 (R-550): inside the run's outside calls (one was the key check above). Review round 4 (R-554): and
@@ -1282,7 +1475,8 @@ async function joinList(env, db, b, f, now) {
     if (unpaid.length) await preloadConns(db, cache, unpaid);
     for (const r of unpaid) {
       if (!roomFor(f, db, ASK_MOST, CHECK_D1 + 4)) break;
-      await checkWithCompany(env, db, r, { f, now, cache, reread: false });
+      await checkWithCompany(env, db, r, { f, now, cache, reread: false, force: r.ref === person, silent: (x) => unsure.add(x.id) });
+      answered.add(r.id);
     }
   }
   // Review round 4 (R-554): the list and each one's "I have paid" in ONE query (before: one more query per payment,
@@ -1300,11 +1494,18 @@ async function joinList(env, db, b, f, now) {
           .bind(who.gymId, since)
           .all()
       ).results || [];
-  } catch {
+  } catch (e) {
+    // Only a database without that table. After any other fault nobody knows who said "I have paid", so the desk hears that
+    // the payments could not be read (R-1360).
+    if (!/no such table/i.test(String(e && e.message))) throw e;
     rows = ((await db.prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'join' AND created_at >= ? ORDER BY created_at DESC LIMIT 100").bind(who.gymId, since).all()).results || []).map((r) => ({ ...r, said_at: '' }));
   }
   rows = rows.concat(await olderPaidJoins(db, who.gymId, rows));
-  return ok({ joins: rows.map((r) => ({ ...requestView(r), said: Boolean(r.provider === '' && r.said_at) })) });
+  // R-1360: also a link that this look did not reach. Of the person on screen always; of the others when nobody asked for 15 minutes.
+  const old = (r) => r.ref === person || !r.checked_at || now - Date.parse(r.checked_at) > ASKED_LATELY_MS;
+  const nobodyKnows = (r) =>
+    r.status !== 'paid' && (unsure.has(r.id) || (r.mode === 'live' && Boolean(r.provider && r.link_id) && r.checked_at !== CHECK_DONE && stillWatched(r, now) && !answered.has(r.id) && old(r)));
+  return ok({ joins: rows.map((r) => ({ ...requestView(r), said: Boolean(r.provider === '' && r.said_at), ...(nobodyKnows(r) ? { unsure: true } : {}) })) });
 }
 
 /**
@@ -1385,7 +1586,8 @@ export function memberView(row) {
     failed: v.failed,
     paidP: v.paidP,
     paidAt: v.paidAt,
-    recorded: v.recorded,
+    // R-1381: on a shop order this means "the money went back", never "your receipt is saved".
+    recorded: v.kind !== 'shop' && v.recorded,
   };
 }
 
@@ -1421,10 +1623,10 @@ export async function remake(env, db, row, f, now) {
 }
 
 // R-702 H2 (30 Nov 2026): the tap that makes a shop request's company link holds it this long (pay_link_holds, migration
-// 0017); another tap meanwhile re-reads the request up to LINK_WAIT_TRIES times, LINK_WAIT_MS apart (8 D1 queries at most).
+// 0017); another tap meanwhile re-reads the request after each of LINK_WAITS_MS (4 seconds and 4 D1 queries at most).
 const LINK_HOLD_MS = 20000;
-const LINK_WAIT_TRIES = 8;
-const LINK_WAIT_MS = 500;
+const LINK_WAITS_MS = [300, 700, 1000, 2000];
+export const napMs = (ms) => new Promise((r) => setTimeout(r, ms));
 const noHoldTable = (e) => e instanceof Error && /pay_link_holds/.test(e.message);
 
 /**
@@ -1435,8 +1637,9 @@ export async function holdLink(db, requestId, now = Date.now()) {
   try {
     const r = await db
       .prepare(
-        `INSERT INTO pay_link_holds (request_id, until) VALUES (?, ?)
-         ON CONFLICT (request_id) DO UPDATE SET until = excluded.until WHERE pay_link_holds.until < ?`,
+        `INSERT INTO pay_link_holds (request_id, until)
+         SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM pay_requests WHERE id = ?1 AND status = 'open' AND link_url = '')
+         ON CONFLICT (request_id) DO UPDATE SET until = excluded.until WHERE pay_link_holds.until < ?3`,
       )
       .bind(requestId, nowIso(now + LINK_HOLD_MS), nowIso(now))
       .run();
@@ -1459,8 +1662,8 @@ async function letGoOfLink(db, requestId) {
 /** Another tap is making the link: the request once that link is there (or it stops being open), else as it is. */
 async function waitForLink(db, row, sleep) {
   let fresh = row;
-  for (let i = 0; i < LINK_WAIT_TRIES; i++) {
-    await sleep(LINK_WAIT_MS);
+  for (const ms of LINK_WAITS_MS) {
+    await sleep(ms);
     fresh = (await requestOf(db, row.id)) || fresh;
     if (fresh.link_url || fresh.status !== 'open') break;
   }
@@ -1476,24 +1679,38 @@ async function shopRequest(env, db, b, f, now, origin, sleep) {
   const orders = await rpc(env, 'member_orders', { p_key: b.memberKey }, f);
   const order = Array.isArray(orders) ? orders.find((o) => o && str(o.order_id) === orderId) : null;
   if (!order || order.status === 'cancelled' || order.status === 'collected') return no(404, 'NOT_FOUND');
-  const amountP = Math.round(Number(order.total_p));
-  if (!(amountP >= 100)) return no(400, 'BAD_AMOUNT');
+  const totalP = Math.round(Number(order.total_p));
+  if (!(totalP >= 100)) return no(400, 'BAD_AMOUNT');
   const gym = await db.prepare('SELECT * FROM pay_gyms WHERE gym_id = ?').bind(who.gymId).first();
-  let row = await db
-    .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'shop' AND ref = ? AND status IN ('open', 'paid') ORDER BY created_at DESC LIMIT 1")
-    .bind(who.gymId, orderId)
-    .first();
+  const ofOrder =
+    (
+      await db
+        .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'shop' AND ref = ? AND status IN ('open', 'paid') ORDER BY created_at DESC LIMIT 20")
+        .bind(who.gymId, orderId)
+        .all()
+    ).results || [];
+  // R-1381: what is paid online already comes off, so a member who paid a part is asked for the rest only. Money that went
+  // back, and a payment of the other mode (a test one after "payments live"), pay for nothing.
+  const counts = (r) => !r.provider || r.mode === 'live' || r.mode === payMode(env);
+  const paid = ofOrder.filter((r) => r.status === 'paid' && !r.recorded_at && counts(r));
+  const left = () => totalP - sumPaid(paid);
+  let row = ofOrder.find((r) => r.status === 'open') || null;
   // Review round 2 (R-542): a link of the other mode (test before live) is never reused.
-  if (row && row.status === 'open' && row.provider && row.mode && row.mode !== payMode(env)) row = await retireOtherMode(env, db, row, payMode(env), f, now);
-  if (row && row.status === 'open' && Number(row.amount_p) !== amountP) {
-    // The order's total changed: the old link is asked once (a payment is kept) and cancelled at the company too.
-    const fresh = await checkWithCompany(env, db, row, { f, now, force: true });
-    if (fresh && fresh.status === 'paid') row = fresh;
-    else {
-      if (fresh && fresh.status === 'open') await closeRequest(env, db, fresh, await connOfRow(db, fresh), f);
-      row = null;
-    }
+  if (row && row.provider && row.mode && row.mode !== payMode(env)) {
+    const paidOld = await retireOtherMode(env, db, row, payMode(env), f, now);
+    if (paidOld && counts(paidOld)) paid.unshift(paidOld);
+    row = null;
   }
+  if (row && Number(row.amount_p) !== left()) {
+    // The order's total changed, or a part is paid: the old link is asked once (a payment is kept) and cancelled at the
+    // company too.
+    const fresh = await checkWithCompany(env, db, row, { f, now, force: true });
+    if (fresh && fresh.status === 'paid') paid.unshift(fresh);
+    else if (fresh && fresh.status === 'open') await closeRequest(env, db, fresh, await connOfRow(db, fresh), f);
+    row = null;
+  }
+  if (paid.length && left() < 100) return ok({ request: memberView(paid[0]) });
+  const amountP = left();
   if (!row) {
     const id = newRequestId();
     // R-702 H2: OR IGNORE + migration 0017's index (one OPEN shop request per gym and order). Two taps at once: the
@@ -1501,9 +1718,9 @@ async function shopRequest(env, db, b, f, now, origin, sleep) {
     await db
       .prepare(
         `INSERT OR IGNORE INTO pay_requests (id, gym_id, kind, app_member, ref, amount_p, label, note, upi, payee, created_at)
-         VALUES (?, ?, 'shop', ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?1, ?2, 'shop', ?3, ?4, ?5, ?6, ?6, ${UPI_OF_NOW('?2')}, ?7, ?8)`,
       )
-      .bind(id, who.gymId, who.memberId, orderId, amountP, `Order ${Number(order.order_no) || ''}`.trim(), `Order ${Number(order.order_no) || ''}`.trim(), gym ? gym.upi : '', gym ? gym.payee : '', nowIso(now))
+      .bind(id, who.gymId, who.memberId, orderId, amountP, `Order ${Number(order.order_no) || ''}`.trim(), gym ? gym.payee : '', nowIso(now))
       .run();
     row =
       (await requestOf(db, id)) ||
@@ -1594,7 +1811,7 @@ async function renewInfo(env, db, b, f, now) {
  * and closed, unless the member said they paid it by UPI). A link that cannot be made with no UPI ID to fall back on
  * closes the payment: the request stays "not paid" for the desk.
  */
-async function renewStart(env, db, b, f, now, origin) {
+async function renewStart(env, db, b, f, now, origin, sleep) {
   const who = await memberWho(env, b.memberKey, f);
   const ways = await renewWays(env, db, who.gymId);
   if (!ways.offer.online) return ok({ why: ways.offer.why });
@@ -1616,7 +1833,7 @@ async function renewStart(env, db, b, f, now, origin) {
         .bind(who.gymId, requestId, charge.amountP)
         .all()
     ).results || [];
-  const settled = await settleOpen(env, db, older, { f, now, cache, keep: { calls: ASK_MOST + 2, queries: 12 }, skip: async (r) => Boolean(await saidAt(db, r.id)) });
+  const settled = await settleOpen(env, db, older, { f, now, cache, keep: { calls: ASK_MOST + 3, queries: ASK_D1 + 11 }, skip: async (r) => Boolean(await saidAt(db, r.id)) });
   if (settled.paid.length) return ok({ pay: renewOut({ ...settled.paid[0], said_at: '' }) });
   let row = await db
     .prepare("SELECT * FROM pay_requests WHERE gym_id = ? AND kind = 'renew' AND ref = ? AND amount_p = ? AND status = 'open' ORDER BY created_at DESC LIMIT 1")
@@ -1628,30 +1845,22 @@ async function renewStart(env, db, b, f, now, origin) {
     row = null;
   }
   if (!row) {
-    const id = newRequestId();
-    await db
-      .prepare(
-        `INSERT INTO pay_requests (id, gym_id, kind, member_id, app_member, ref, amount_p, label, note, upi, payee, created_at)
-         VALUES (?, ?, 'renew', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(id, who.gymId, who.rosterId, who.memberId, requestId, charge.amountP, charge.label, `Renew ${charge.label}`.slice(0, 60), ways.upi, ways.payee.slice(0, 60), nowIso(now))
-      .run();
-    row = await requestOf(db, id);
+    const asked = { id: newRequestId(), gymId: who.gymId, kind: 'renew', memberId: who.rosterId, appMember: who.memberId, ref: requestId, amountP: charge.amountP, label: charge.label, note: `Renew ${charge.label}`.slice(0, 60), payee: ways.payee.slice(0, 60) };
+    row = await openOnce(db, asked, now);
     if (!row) return no(500, 'FAILED');
   }
   // A plain UPI payment the member says they made stays as it is (the desk checks it); else the company link.
   if (ways.conn && !row.link_url && !(await saidAt(db, row.id))) {
-    try {
-      await makeLink(env, db, row, ways.conn, { name: who.name, phone: '' }, f, origin);
-    } catch (e) {
+    const made = await linkOnce(db, row, now, sleep, (r) => makeLink(env, db, r, ways.conn, { name: who.name, phone: '' }, f, origin));
+    row = made.row;
+    if (made.error) {
+      const e = made.error;
       if (e instanceof PayError && e.code === 'BAD_KEYS') await turnOff(db, who.gymId, ways.conn.provider, 'bad_keys', now);
       console.warn('[pay] renewal link not made', ways.conn.provider, e instanceof PayError ? e.code : 'error');
-      if (!ways.upi) {
-        await db.prepare("UPDATE pay_requests SET status = 'cancelled' WHERE id = ? AND status = 'open'").bind(row.id).run();
-        return ok({ why: 'LINK_FAILED' });
-      }
+      if (!ways.upi) await db.prepare("UPDATE pay_requests SET status = 'cancelled' WHERE id = ? AND status = 'open'").bind(row.id).run();
     }
-    row = (await requestOf(db, row.id)) || row;
+    // Nothing to pay with: no link (here, or from the other tap) and no UPI ID.
+    if (!row.link_url && !ways.upi && row.status !== 'paid') return ok({ why: 'LINK_FAILED' });
   }
   console.log('[pay] renewal payment started', row.provider || 'upi');
   return ok({ pay: renewOut({ ...row, said_at: await saidAt(db, row.id) }) });

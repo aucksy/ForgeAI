@@ -67,6 +67,7 @@ without its new version); the git store on the laptop; which phone tests run.
 - Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217
 - Source: new work
 - Owner yes: "And yes, if you do believe the quick cloud checks will be faster, go ahead, man, because I also need my laptop for game streaming these days. So if you can decrease the load on the laptop, I'm happy. It's just that it should be faster." (24 Dec 2026, 17:38 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+- Owner yes for part 5 (the gym panel in the quick check): "Yes for all your recommendations - will test things later" (26 Dec 2026, 08:25 IST, chat "Needs you", question 17)
 - No new design: a tool for our own work, no screen changes
 - Preview: no: nothing in the Android app changes
 - Critic review: goldfish-critic, 24 Dec 2026, 10 finds, all answered in review.md; 1, 2, 3 and 10 repaired in the code or tests

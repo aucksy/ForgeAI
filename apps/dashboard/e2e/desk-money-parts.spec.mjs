@@ -29,6 +29,7 @@ import {
   startOnlineGym,
   tile,
 } from './support.mjs';
+import { openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -92,6 +93,7 @@ async function fresh(page, size) {
   await page.setViewportSize(size.box);
   await go(page, '/');
   await page.reload();
+  await openTodayRow(page, 'numbers');
   await see(tile(page, 'Active members'), { timeout: 15_000 });
 }
 
@@ -110,12 +112,13 @@ async function openSale(page) {
 }
 
 /** Back to the first step, and out. Nothing is saved. */
-async function leaveSale(sale, steps) {
+async function leaveSale(sale, steps, typed = false) {
   for (const step of steps) {
     await sale.getByTestId('r978-back').click();
     await see(sale.getByTestId(`r978-step-body-${step}`));
   }
   await sale.getByTestId('sell-cancel').click();
+  if (typed) await sale.getByTestId('form-close-yes').click(); // R-1314: words were typed
   await expect(sale).toBeHidden();
 }
 
@@ -160,7 +163,7 @@ for (const size of SIZES) {
     await sellTo(sale, 'check');
     await expect(sale.getByTestId('r978-check-other-booked')).toContainText('₹1,500');
     await expect(sale.getByTestId('r978-check-other-due')).toHaveCount(0);
-    await leaveSale(sale, ['payment', 'plan']);
+    await leaveSale(sale, ['payment', 'plan'], true);
 
     // Lata's only other unpaid plan is cancelled: the form is as it was.
     await memberPage(page, 'lata', 'Lata Rao');
@@ -174,7 +177,7 @@ for (const size of SIZES) {
     await shot(page, `${size.name}-2-renew-cancelled-plan`, false);
     await sellTo(sale, 'check');
     await expect(sale.locator('[data-testid^="r978-check-other-"]')).toHaveCount(0);
-    await leaveSale(sale, ['payment', 'plan']);
+    await leaveSale(sale, ['payment', 'plan'], true);
 
     // A new person in the member form: the same words.
     await go(page, '/members');
@@ -271,6 +274,7 @@ for (const size of SIZES) {
     const desk = await secondPhone(browser, server, WEDNESDAY);
     await signIn(desk, DESK.phone, SIGN_IN_CODE);
     await desk.setViewportSize(size.box);
+    await openTodayRow(desk, 'numbers');
     await see(tile(desk, 'Active members'), { timeout: 15_000 });
     await expect(tile(desk, 'Active members')).toHaveText(/^2Active/); // the records are here
     await expect(main(desk).getByText('Fees due', { exact: true })).toHaveCount(0);

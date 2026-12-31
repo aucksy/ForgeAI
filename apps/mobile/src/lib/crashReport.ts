@@ -1,17 +1,25 @@
 /**
- * Crash reports from the member app (#34 alerts, 28 Oct 2026). Started once from the app's entry
- * (index.js). Two kinds of crash are sent to MettleUp's own Worker (POST /api/crash on the admin
- * site, deploy/panel/crash.js), which keeps them and opens one GitHub issue per new kind:
- * - an error nothing caught (React Native's global handler; a fatal one closes the app, so the
- *   report gets a short head start before the app's own handler runs);
- * - a screen that crashed and showed "Try again" (components/ScreenErrorBoundary logs it with
- *   console.error; that file stays as it is, the log line is read here).
+ * Crash reports from the member app (#34 alerts, 28 Oct 2026; R-1139). Started once from the app's entry
+ * (index.js). They go to MettleUp's own Worker (POST /api/crash on the admin site, deploy/panel/crash.js),
+ * which keeps them; a daily check opens one GitHub issue per new kind. Two parts:
+ * - this file: errors of our screen code. An error nothing caught (React Native's global handler; a fatal one
+ *   closes the app, so the report gets a short head start before the app's own handler runs), and a screen that
+ *   crashed and showed "Try again" (components/ScreenErrorBoundary logs it with console.error; that file stays
+ *   as it is, the log line is read here);
+ * - crashStart.ts: crashes and freezes of the phone part, read at the next start.
  *
- * No personal data: the message and a short stack, the app version, and "screen" or "app". No gym
+ * A report can wait: it is saved on the phone (crashOutbox.ts) before it is sent, and it leaves the phone only
+ * after the server took it or refused it for good. With no internet it goes out at a later start, for 30 days.
+ *
+ * No personal data: the message and a short stack, the app version, and a label such as "screen" or "app". No gym
  * code, no install id, no phone model. At most MAX_PER_RUN reports per app run, each kind once.
  * Nothing in development (Metro) builds.
  */
 import Constants from 'expo-constants';
+
+import type { CrashAnswer, CrashOutbox } from './crashOutbox';
+
+export type { CrashAnswer } from './crashOutbox';
 
 export const CRASH_URLS = ['https://app.mettleup.fit/api/crash', 'https://forgeai.aakashpahuja.in/api/crash'] as const;
 export const MAX_PER_RUN = 5;
@@ -39,9 +47,19 @@ export function describeError(reason: unknown): { message: string; stack: string
   }
 }
 
+/**
+ * A path in an error text is cut: the script keeps only its name, and a path inside the app folder starts after that
+ * folder, so the same error reads the same on each phone. PURE.
+ */
+function shortPaths(text: string): string {
+  return text
+    .replace(/[^\s()@'"]*\/(?=main\.jsbundle)/g, '')
+    .replace(/[^\s()@'"]*\/Application\/[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\/?/gi, '');
+}
+
 /** The report's body. PURE. */
 export function crashBody(message: string, stack: string, app: string, screen: string, fatal: boolean): string {
-  return JSON.stringify({ source: 'member', message: message.slice(0, 300), stack: stack.slice(0, 1500), app, screen, fatal });
+  return JSON.stringify({ source: 'member', message: shortPaths(message).slice(0, 300), stack: shortPaths(stack).slice(0, 1500), app, screen, fatal });
 }
 
 export type Send = (body: string) => Promise<unknown>;
@@ -104,21 +122,50 @@ export function reportCaughtFailure(where: string, error: unknown): Promise<unkn
   return caughtReporter(where, error);
 }
 
-/** POST to the first address that answers (the old address stays, like Send feedback). */
-export async function postCrash(body: string, post: typeof fetch = fetch): Promise<void> {
+/**
+ * One report to the first address that answers (the old address stays, like Send feedback). What the answer means
+ * for the copy on the phone: 'sent' (2xx), 'refused' (400 and 413: this report can never pass), 'keep' (all else: a
+ * later try can pass, for example after a 403 of a guard in front of the server).
+ */
+export async function sendCrash(body: string, post: typeof fetch = fetch): Promise<CrashAnswer> {
   for (const url of CRASH_URLS) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
       const res = await post(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: ctrl.signal });
-      if (res.status !== 404 && res.status < 500) return;
+      if (res.status >= 200 && res.status < 300) return 'sent';
+      if (res.status === 400 || res.status === 413) return 'refused';
       console.warn('[crash] report address answered', res.status, url);
+      if (res.status !== 404 && res.status < 500) return 'keep';
     } catch (e) {
       console.warn('[crash] report address gave no answer', url, e);
     } finally {
       clearTimeout(timer);
     }
   }
+  return 'keep';
+}
+
+/** POST to the first address that answers (the old address stays, like Send feedback). */
+export async function postCrash(body: string, post: typeof fetch = fetch): Promise<void> {
+  await sendCrash(body, post);
+}
+
+let phoneOutbox: CrashOutbox | null = null;
+
+/** crashStart.ts gives the reporter its file. Until then a report is only sent. */
+export function useCrashOutbox(outbox: CrashOutbox | null): void {
+  phoneOutbox = outbox;
+}
+
+/** Save the report on the phone first (before anything can end the app), then send it once. */
+export async function sendKept(body: string, send: (body: string) => Promise<CrashAnswer> = sendCrash): Promise<void> {
+  const outbox = phoneOutbox;
+  if (!outbox) {
+    await send(body);
+    return;
+  }
+  await outbox.deliver(outbox.add(body).key, body, send);
 }
 
 /**
@@ -130,7 +177,7 @@ export function installCrashReports(opts: { errorUtils?: ErrorUtilsLike; dev?: b
   const errorUtils = opts.errorUtils ?? g.ErrorUtils;
   const dev = opts.dev ?? (typeof __DEV__ !== 'undefined' && __DEV__);
   if (dev || !errorUtils) return false;
-  const report = makeReporter(opts.send ?? ((b) => postCrash(b)), opts.app ?? Constants.expoConfig?.version ?? '');
+  const report = makeReporter(opts.send ?? ((b) => sendKept(b)), opts.app ?? Constants.expoConfig?.version ?? '');
 
   const before = errorUtils.getGlobalHandler();
   errorUtils.setGlobalHandler((error, isFatal) => {

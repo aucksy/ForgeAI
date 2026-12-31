@@ -30,6 +30,8 @@ import {
   expectFitsPhone,
   installAlertInbox,
   openApp,
+  openRequests,
+  openTodayRow,
   openSettings,
   secondPhone,
   see,
@@ -288,9 +290,13 @@ async function lookEverywhere(page, asha, end, name) {
   await collect.getByRole('button', { name: 'Cancel' }).click();
   await expect(collect).toBeHidden();
 
-  // Today: the fee rows, "Came in today with an ended plan or fees due", and "Talk to these members" (her plan ends).
+  // Today: her lines "came in today" and "fees due today", and her place in the rows "Plans to renew" and "Fees to collect".
   await go(page, '/');
-  await expect(mark(page.getByRole('main'))).toHaveText([SHORT, SHORT, SHORT], { timeout: 15_000 });
+  await expect(mark(page.getByTestId('needs-you-came-in'))).toHaveText(SHORT, { timeout: 15_000 });
+  await expect(mark(page.getByTestId('fees-due-today'))).toHaveText(SHORT);
+  await openTodayRow(page, 'renew');
+  await openTodayRow(page, 'dues');
+  await expect(mark(page.getByRole('main'))).toHaveText([SHORT, SHORT, SHORT, SHORT], { timeout: 15_000 });
   await shot(page, `${name}-today`);
   await go(page, '/numbers/renewals');
   await expect(mark(page.getByRole('main'))).toHaveText([SHORT], { timeout: 15_000 });
@@ -473,6 +479,7 @@ test('R-1183 a refused new member with money: in no total, sign out works, and a
   await see(add.getByTestId('r978-step-body-name')); // not stopped
   await add.getByTestId('r978-back').tap();
   await add.getByTestId('member-form-close').tap();
+  await add.getByTestId('form-close-yes').tap(); // R-1314: words were typed
   await expect(add).toBeHidden();
 
   // Nothing holds up "Sign out".
@@ -480,7 +487,7 @@ test('R-1183 a refused new member with money: in no total, sign out works, and a
 
   await b.getByRole('button', { name: 'Remove from this device' }).tap();
   await expect(page.getByTestId('held-remove-question')).toHaveText(
-    'Remove Ravi Kumar from this device for good? Their plan and ₹2,000 taken on 17 Oct 2026 will be gone too. They were never saved.',
+    'Remove Ravi Kumar from this device for good? Their plan and ₹2,000 taken on 17 Oct 2026 will be gone too. They were never saved. The member may have a receipt for this money. Tell them first.',
   );
   await shot(page, 'phone-new-member-remove-question', false);
   await b.getByRole('button', { name: 'Keep it' }).tap();
@@ -540,6 +547,7 @@ test('R-1183 phone: a renewal request on Today and the payment and renewal cards
   await go(page, '/');
   await page.reload();
   const row = (id) => page.locator(`[data-request-row^="${id}"]`);
+  await openRequests(page, 'plan-request');
   await see(row('1a2b3c4d'), { timeout: 15_000 });
   await expect(row('1a2b3c4d')).toContainText('Asha Verma');
   await expect(line(page)).toHaveCount(0); // nothing was refused yet
@@ -553,6 +561,7 @@ test('R-1183 phone: a renewal request on Today and the payment and renewal cards
 
   // Today: the line on her request, beside Approve; none on his.
   await go(page, '/');
+  await openRequests(page, 'plan-request');
   await see(row('1a2b3c4d').getByTestId('plan-request-approve'), { timeout: 15_000 });
   await expect(line(row('1a2b3c4d'))).toHaveText(LINE + OWNER_END);
   await see(row('2b3c4d5e').getByTestId('plan-request-approve'));
@@ -582,4 +591,77 @@ test('R-1183 phone: a renewal request on Today and the payment and renewal cards
   }
   expect(spent).toEqual([]);
   expect(server.rows('payment')).toHaveLength(paid);
+});
+
+// R-1261 (openspec import-never-sends-itself-later): a panel of before 26 Dec kept an import that got no answer on the device.
+test('R-1261 an import that an older panel kept here is not sent: one line says what to do, and OK takes it away', async ({ page }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await sell(page, { received: '1500' });
+  const of = (k) => [...server.records.values()].find((x) => x.k === k && !x.x);
+  const [plan, money] = [of('membership'), of('payment')];
+  const at = NOW.getTime() - 3_600_000;
+  const more = { importId: 'imp-old', createdAt: at, updatedAt: at };
+  const records = [
+    { k: 'membership', id: 'ms-old-import', d: { ...plan.d, ...more, id: 'ms-old-import' } },
+    { k: 'payment', id: 'pay-old-import', d: { ...money.d, ...more, id: 'pay-old-import', membershipId: 'ms-old-import', receiptNo: 'OLD-1' } },
+  ];
+  const kept = { id: 'old-import', kind: 'push', at, memberId: plan.d.memberId, records, base: server.version - 1 };
+  await page.evaluate(
+    ([gymId, item]) =>
+      new Promise((resolve, reject) => {
+        const req = indexedDB.open('forgeai-outbox', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('gyms');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const t = req.result.transaction('gyms', 'readwrite');
+          const store = t.objectStore('gyms');
+          const now = store.get(gymId);
+          now.onsuccess = () => {
+            const doc = now.result ?? { v: 1, gymId, items: [], desk: null, notes: [], seq: {} };
+            store.put({ ...doc, items: [...doc.items, item] }, gymId);
+          };
+          t.oncomplete = () => resolve(true);
+          t.onerror = () => reject(t.error);
+        };
+      }),
+    [server.gym.gymId, kept],
+  );
+  await page.reload();
+  const words = 'An import from this device did not finish. Open “Import members” and tap “Undo this import”. Then import the same file again. If you did this already, you are done.';
+  const line = page.getByText(words, { exact: true });
+  await see(line, { timeout: 15_000 });
+  await expectFitsPhone(page, 'with the line of an old import');
+  await page.screenshot({ path: `${DIR}/r1261-phone-old-import.png`, animations: 'disabled' });
+  // Nothing of it reached the gym.
+  expect([...server.records.keys()].filter((k) => k.includes('old-import'))).toEqual([]);
+  await page.getByRole('button', { name: `OK, hide: ${words}` }).tap();
+  await expect(line).toHaveCount(0);
+  await page.reload();
+  await see(page.getByRole('main').getByText('Asha Verma').first(), { timeout: 15_000 });
+  await expect(line).toHaveCount(0);
+});
+
+// R-1415 (openspec calm-today): the same refused payment, and the plan of this member ends today.
+test('R-1415: "plan ends today": the line says that a payment of this member is not saved', async ({ page }) => {
+  test.setTimeout(300_000);
+  const { server } = await gym(page);
+  const [plan] = server.rows('membership');
+  saveElsewhere(server, 'membership', { ...plan, endsOn: TODAY });
+  await goOffline(page, server);
+  await collect2000(page);
+  takeReceiptNumber(server);
+  await goOnline(page, server);
+  await expect(bar(page)).toContainText('Another receipt already has the number 2026-27/D1-0001.', { timeout: 15_000 });
+  await go(page, '/');
+  const more = page.getByTestId('needs-show-more');
+  // The line can stand behind "Show more", which comes when the records are read.
+  await expect(async () => {
+    if ((await more.count()) && (await more.getAttribute('aria-expanded')) === 'false') await more.click();
+    await expect(page.getByTestId('needs-you-ends-today')).toContainText('plan ends today', { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(mark(page.getByTestId('needs-you-ends-today'))).toHaveText(SHORT);
+  await page.screenshot({ path: `${DIR}/calm-part-ends-today-not-saved.png`, animations: 'disabled' });
 });

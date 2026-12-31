@@ -271,7 +271,7 @@ export function JourneyBill({ name, phone, sale, withSale, note, money }: { name
         )}
       </div>
       )}
-      {(money === undefined || money === 'numbers') && withSale && plan && sale.totalP !== null && sale.totalP > 0 ? (
+      {(money === undefined || money === 'numbers') && withSale && plan && sale.live === null && sale.totalP !== null && sale.totalP > 0 ? (
         sale.upiWaiting ? (
           <BillLine tone="due" label={t('Waiting for UPI')} value={formatINR(paidP)} />
         ) : sale.balanceP !== null && sale.balanceP > 0 ? (
@@ -299,7 +299,7 @@ export function CheckRow({ label, value, onChange, testId }: { label: string; va
   return (
     <div data-testid={testId} style={{ display: 'flex', gap: space.md, alignItems: 'center', padding: `${space.sm}px ${space.md}px`, minHeight: 52, borderBottom: `1px solid ${color.border}` }}>
       <span style={{ flex: 1, minWidth: 0, fontFamily: font.body }}>
-        <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary }}>{label}</small>
+        <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{label}</small>
         <strong style={{ display: 'block', fontSize: 15, color: color.ink, overflowWrap: 'anywhere' }}>{value}</strong>
       </span>
       {onChange ? (

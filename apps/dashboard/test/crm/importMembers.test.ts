@@ -16,6 +16,7 @@ import {
   MAX_IMPORT_ROWS,
   parseCsv,
   parseGender,
+  parseImportMoney,
   parseImportPhone,
   parseSheetDate,
   pastYear,
@@ -27,11 +28,29 @@ import {
   sniffFile,
   templateCsv,
   templateHeaders,
+  under18InFile,
   type ColumnMap,
 } from '../../src/crm/logic/importMembers';
 import { makeMember } from './fixtures';
 
 const TODAY = '2026-10-15';
+
+// R-1201 (D5): every comma was removed, so "1499,50" was read as ₹1,49,950.
+describe('parseImportMoney: a decimal comma', () => {
+  it('"1499,50" is ₹1,499.50', () => {
+    expect(parseImportMoney('1499,50')).toBe(149_950);
+    expect(parseImportMoney('Rs. 1499,50')).toBe(149_950);
+    expect(parseImportMoney('1499,5')).toBe(149_950);
+  });
+
+  it('still works: commas that group, "/-" and "k"', () => {
+    expect(parseImportMoney('1,500')).toBe(150_000);
+    expect(parseImportMoney('150,000')).toBe(15_000_000);
+    expect(parseImportMoney('1,00,000')).toBe(10_000_000);
+    expect(parseImportMoney('Rs. 1,500/-')).toBe(150_000);
+    expect(parseImportMoney('1.5k')).toBe(150_000);
+  });
+});
 
 describe('guessColumns', () => {
   it('reads plain English headers', () => {
@@ -485,6 +504,21 @@ describe('planImport', () => {
     expect(rowVerdict(p.rows[1]!)).toBe('Already a member (Old Amit, archived)');
   });
 
+  it('R-1207: says that an archived member comes back when the file brings a new plan', () => {
+    const old = makeMember({ fullName: 'Old Amit', phone: '+919876500001', archived: true, updatedAt: Date.parse('2026-10-10T12:00:00+05:30') });
+    const row = plan([['Amit', '9876500001']], [old]).rows[0]!;
+    const withTerm = (startsOn: string, endsOn: string) => ({
+      ...row,
+      term: { planName: 'Monthly', startsOn, endsOn, priceP: 0, paidP: 0, paidOn: startsOn, length: { unit: 'month' as const, count: 1 } },
+    });
+    const plain = 'Already a member (Old Amit, archived)';
+    expect(rowVerdict(withTerm('2026-10-10', TODAY), TODAY)).toBe(`${plain}. Back on your Members list if this plan is new`);
+    expect(rowVerdict(withTerm('2026-10-09', TODAY), TODAY)).toBe(plain);
+    expect(rowVerdict(withTerm('2026-10-10', '2026-10-14'), TODAY)).toBe(plain);
+    expect(rowVerdict({ ...row, term: null }, TODAY)).toBe(plain);
+    expect(rowVerdict(withTerm('2026-10-10', TODAY), null)).toBe(plain);
+  });
+
   it('uses the gym’s own spelling of a batch', () => {
     const p = plan([['Riya', '9876543210', '', '', '', 'MORNING 6-8'], ['Amit', '9876500001', '', '', '', 'morning   6-8']], [
       makeMember({ phone: '+919000000000', batch: 'Morning 6-8' }),
@@ -555,6 +589,33 @@ describe('skippedRowsCsv', () => {
     const why = skippedRowsCsv(HEAD, wrong.rows.map((row) => ({ row, reason: 'Skipped: the branch “2345 6789 0124”.' })), [2]);
     expect(why).not.toMatch(/6789/);
     expect(why).toContain('the branch “[ID number removed]”');
+  });
+});
+
+describe('R-1244: members under 18 in a file are counted, never refused', () => {
+  const child = (name: string, phone: string, dob = '05/01/2012') => [name, phone, '', '', dob];
+
+  it('0, 1 and 3 people; an adult and an empty birth date do not count', () => {
+    const adults = [child('Asha Rao', '9876500001', '05/01/1990'), child('Neha Rao', '9876500002', '')];
+    expect(under18InFile(plan(adults).rows, 'skip', TODAY)).toBe(0);
+    expect(under18InFile(plan([...adults, child('Riya', '9876500003')]).rows, 'skip', TODAY)).toBe(1);
+    const p = plan([...adults, child('Riya', '9876500003'), child('Kabir', '9876500004'), child('Omar', '9876500005')]);
+    expect(under18InFile(p.rows, 'skip', TODAY)).toBe(3);
+    // No row is refused for age.
+    expect(p.counts).toEqual({ add: 5, duplicate: 0, problem: 0 });
+    expect(p.rows.every((r) => r.problems.length === 0)).toBe(true);
+  });
+
+  it('a person on two rows counts once', () => {
+    expect(under18InFile(plan([child('Riya', '9876500003'), child('Riya', '9876500003')]).rows, 'fill', TODAY)).toBe(1);
+  });
+
+  it('a member on the list counts only when this file fills their empty birth date', () => {
+    const rows = (dob: string | null) => plan([child('Riya', '9876543210')], [makeMember({ fullName: 'Riya', phone: '+919876543210', dateOfBirth: dob })]).rows;
+    expect(rows(null)[0]!.existing).not.toBeNull();
+    expect(under18InFile(rows(null), 'fill', TODAY)).toBe(1);
+    expect(under18InFile(rows(null), 'skip', TODAY)).toBe(0);
+    expect(under18InFile(rows('2012-01-05'), 'fill', TODAY)).toBe(0);
   });
 });
 

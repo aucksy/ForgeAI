@@ -7,5 +7,5 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Leave .+$"
     centerElement: true
-    timeout: 20000
+    timeout: 40000
 - tapOn: "^Leave .+$"

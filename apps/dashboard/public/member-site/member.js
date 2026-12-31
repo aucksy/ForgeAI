@@ -12,14 +12,15 @@
 })();
 
 // The member page's only script (F184; rebuilt 4 Nov 2026, R-325). A separate file because the site's
-// security policy runs no inline script. Six jobs:
+// security policy runs no inline script. Seven jobs:
 //  1. English / Hindi (kept per browser; the same switch as the gym page, public/home/home.js);
 //  2. on an iPhone, say the iPhone app is coming soon (the app is Android only for now);
 //  3. the scorecard scene: Previous, then Next lights up, then the "Beaten" stamp lands (loops while seen);
 //  4. the watch scene: real watch screens step through next set > dial > saved > rest over (loops while seen);
 //  5. "Send to my gym": the phone's share sheet, else WhatsApp / copy the link. The link opens the gym
 //     page with ?from=member, which its demo form saves as the lead's source (deploy/panel/leads.js);
-//  6. the header line on scroll and the phone-only bottom bar.
+//  6. the header line on scroll and the phone-only bottom bar;
+//  7. the campaign code of an ad or a reel goes along with the "Get the app" buttons (R-1408).
 // With reduced motion, every scene shows its last frame and never moves.
 (function () {
   var root = document.documentElement;
@@ -57,7 +58,15 @@
   // 2. iPhone or iPad: the iPhone app is coming soon ---------------------------------------------
   var ua = navigator.userAgent || '';
   var apple = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (apple) all('.note.ios').forEach(function (n) { n.hidden = false; });
+  if (apple) {
+    all('.note.ios, .iphone-only').forEach(function (n) { n.hidden = false; });
+    // R-1328: the lines that are only true on an Android phone go away here.
+    all('.android-only').forEach(function (n) { n.hidden = true; });
+  }
+
+  // 7. The campaign code: only the utm fields; the Worker looks at each value (deploy/panel/appLink.js campaignRef) -------
+  var code = location.search.slice(1).split('&').filter(function (p) { return /^utm_[a-z]+=./.test(p); }).join('&');
+  if (code) all('a[data-dl]').forEach(function (a) { a.href += '?' + code; });
 
   // A scene loops only while it is on screen; a tap pauses it (and a second tap plays it again).
   function loopScene(stage, arm, steps, total) {

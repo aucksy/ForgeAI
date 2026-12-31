@@ -12,14 +12,18 @@ import { useCallback, useMemo } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { getLang, t } from '../../lang/lang';
+import { checkForUpdate } from '../../logic/panelUpdate';
+import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import * as shopApi from '../../shop/api';
+import { sendNoted } from '../../shop/sendNoted';
 import { saveDiet } from '../../shop/bodyApi';
 import { useCrm } from '../../store';
 import { isDayLimit, noteFull, noteLeft } from '../allowance';
 import { askAssistant, rewriteMessage, writePlan as askForPlan, type AssistFail, type MessageWords } from '../api';
+import type { StartCard } from '../answer';
 import { line } from '../catalogue';
 import { buildAssistContext } from '../context';
-import { LANG_WORDS, MAX_REWRITES, addTurn, afterRewrite, cardsFor, updateCard, updateTurn, useTurns, withMessage, type CardModel, type Turn, type WorkoutWriterCard } from '../conversation';
+import { LANG_WORDS, MAX_REWRITES, addTurn, afterRewrite, cardsFor, rewriteAsk, savedAction, startedAlready, startedCards, takeRewrite, updateCard, updateTurn, useTurns, withMessage, type CardModel, type Turn, type WorkoutWriterCard } from '../conversation';
 import { executeTask, saveTask, type ExecuteDeps } from '../execute';
 import { aiPlanDraft, type PlanData } from '../plan';
 import { gymExerciseList, planLang, planRequestBody, writtenPlan } from '../planWriter';
@@ -45,9 +49,15 @@ function hideIfOff(f: AssistFail): void {
 
 export interface Conversation {
   turns: Turn[];
-  ask: (text: string, spoken: boolean) => Promise<void>;
+  /** False: no answer came, so the ask box gets the words back (R-1391). */
+  ask: (text: string, spoken: boolean) => Promise<boolean>;
   /** R-593: an idea's "See who": its member list, worked out here (no AI, no credit). */
   show: (request: string, list: ShowList) => void;
+  /**
+   * The "Renew" or "Record a payment" button under an answer: its card, worked out here (no AI, no question of the day).
+   * False = that card is there already, last in the talk (a double tap).
+   */
+  start: (request: string, start: StartCard) => boolean;
   confirm: (turnId: string, card: DraftCard) => Promise<void>;
   /** `want`: Hindi or Both was tapped on a message with no Hindi words (R-501): the AI writes them from `words`. */
   rewrite: (turnId: string, card: DraftCard, how: string, want?: { lang: 'hi' | 'both'; words: MessageWords }) => Promise<void>;
@@ -63,6 +73,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
   const turns = useTurns(key);
   const store = useCrm();
   const { session } = useAuth();
+  const beforeDeskMoney = useBeforeDeskMoney();
 
   const deps = useMemo<ExecuteDeps>(
     () => ({
@@ -71,8 +82,8 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         sellMembership: (i) => store.sellMembership(i),
         recordPayment: (i) => store.recordPayment(i),
         // The store's extend and expense saves return nothing; the step only needs to know it saved.
-        extendMembership: async (id, days, reason) => {
-          await store.extendMembership(id, days, reason);
+        extendMembership: async (id, days, reason, seenEndsOn) => {
+          await store.extendMembership(id, days, reason, undefined, seenEndsOn);
           return { id };
         },
         createEnquiry: (d) => store.createEnquiry(d),
@@ -87,16 +98,18 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       saveDiet,
       // The card itself offers the WhatsApp list after sending (Cards.tsx DoneView): nothing pops up by itself.
       queueWhatsApp: () => undefined,
+      withNote: (note, run) => sendNoted(store.snapshot.gym.gymId, note, run),
+      beforeDeskMoney,
       key,
       taker: takerOf(session),
     }),
-    [store, key, session],
+    [store, key, session, beforeDeskMoney],
   );
 
   const ask = useCallback(
     async (text: string, spoken: boolean) => {
       const request = text.trim().slice(0, 600);
-      if (!request) return;
+      if (!request) return true;
       const id = newId();
       addTurn(key, { id, request, spoken, status: 'asking', cards: [], note: '', fail: null });
       const lang: 'en' | 'hi' = hasDevanagari(request) || getLang() === 'hinglish' ? 'hi' : 'en';
@@ -107,12 +120,14 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         const full = isDayLimit(r.reason);
         // F209: no credit left for the question: the credits sheet opens, with the way to get more.
         if (r.reason === 'no_credits') openCredits();
-        if (full) noteFull(data.today);
+        if (full) noteFull(key, data.today);
         updateTurn(id, (t) => ({ ...t, status: 'failed', fail: r.words, notice: full }));
-        return;
+        return false;
       }
-      noteLeft(data.today, r.left);
-      const cards = cardsFor(r.actions, data, newId);
+      noteLeft(key, data.today, r.left);
+      const cards = cardsFor(r.actions, data, newId, request);
+      // R-1202: an answer this page does not know can mean that the page is old: the line at the top then says so.
+      if (cards.length === 0) void checkForUpdate(true);
       updateTurn(id, (t) => ({
         ...t,
         status: 'done',
@@ -126,6 +141,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
           void saveTask(deps, { id: c.taskId, request, spoken, actions: [c.action] });
         }
       }
+      return true;
     },
     [key, data, deps, openCredits],
   );
@@ -140,6 +156,19 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
     [key, data],
   );
 
+  const start = useCallback(
+    (request: string, what: StartCard) => {
+      if (startedAlready(key, what, request)) return false;
+      const cards = startedCards(what, data, newId, request);
+      addTurn(key, { id: newId(), request, spoken: false, status: 'done', cards, note: '', fail: cards.length === 0 ? line('This member is not on your list.') : null });
+      for (const c of cards) {
+        if (c.kind === 'draft' && c.result.kind === 'draft') void saveTask(deps, { id: c.taskId, request, spoken: false, actions: [c.action] });
+      }
+      return true;
+    },
+    [key, data, deps],
+  );
+
   const confirm = useCallback(
     async (turnId: string, card: DraftCard) => {
       if (card.result.kind !== 'draft' || card.status === 'saving') return;
@@ -147,11 +176,11 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       const draft = card.result.draft;
       updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? { ...c, status: 'saving', outcome: null } : c));
       // Saved again with the drafts as he left them (a changed amount, a picked member).
-      await saveTask(deps, { id: card.taskId, request: turn?.request ?? '', spoken: turn?.spoken ?? false, actions: [card.action] });
+      await saveTask(deps, { id: card.taskId, request: turn?.request ?? '', spoken: turn?.spoken ?? false, actions: [savedAction(card)] });
       try {
         const r = await executeTask({ id: card.taskId, drafts: [draft] }, data, deps);
         if (r.ok) {
-          noteBalance(r.balance);
+          noteBalance(key, r.balance);
           void refreshAssistantWallet(key);
           void reload();
           updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? { ...c, status: 'done', steps: r.steps, outcome: r.steps[0]?.words ?? line('Done.') } : c));
@@ -190,9 +219,11 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       updateCard(turnId, card.id, (c) =>
         c.kind === 'draft' ? { ...c, status: 'saving', outcome: null, message: c.message ? { ...c.message, writing: want?.lang, missed: undefined } : c.message } : c,
       );
-      const r = await rewriteMessage(key, want?.words ?? msg.words, how);
-      if (r.ok) noteLeft(data.today, r.left);
-      else if (isDayLimit(r.reason)) noteFull(data.today);
+      const draft = card.result.kind === 'draft' && card.result.draft.tool === 'draft_message' ? card.result.draft : null;
+      const asked: ReturnType<typeof rewriteAsk> = want ? { words: want.words, how } : draft ? rewriteAsk(card, draft, how) : { words: msg.words, how };
+      const r = await rewriteMessage(key, asked.words, asked.how);
+      if (r.ok) noteLeft(key, data.today, r.left);
+      else if (isDayLimit(r.reason)) noteFull(key, data.today);
       if (!r.ok) {
         hideIfOff(r);
         // The chip never moved: it stays on the language the preview shows. "Today's free questions are used up" says
@@ -204,10 +235,10 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         );
         return;
       }
-      const words = { title_en: r.title_en, body_en: r.body_en, title_hi: r.title_hi, body_hi: r.body_hi };
+      const words = takeRewrite(asked, { title_en: r.title_en, body_en: r.body_en, title_hi: r.title_hi, body_hi: r.body_hi });
       // "Add Hindi": the card shows both languages once the Hindi words are there. Hindi or Both: that language.
       const { next, outcome } = afterRewrite(msg, words, how, want?.lang);
-      updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? { ...withMessage(c, next, data), status: 'open', outcome } : c));
+      updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? { ...withMessage(c, { ...next, ...asked.keep }, data), status: 'open', outcome } : c));
     },
     [key, data],
   );
@@ -218,8 +249,8 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       updateCard(turnId, card.id, (c) => (isWriter(c) ? { ...c, status: 'writing', outcome: null } : c));
       const body = planRequestBody(card.ask, gymExerciseList(data.snapshot.workoutPlans), planLang(data.gymLang));
       const r = await askForPlan(key, body);
-      if (r.ok) noteLeft(data.today, r.left);
-      else if (isDayLimit(r.reason)) noteFull(data.today);
+      if (r.ok) noteLeft(key, data.today, r.left);
+      else if (isDayLimit(r.reason)) noteFull(key, data.today);
       if (!r.ok) {
         hideIfOff(r);
         updateCard(turnId, card.id, (c) => (isWriter(c) ? { ...c, status: c.plan ? 'written' : 'open', outcome: r.words } : c));
@@ -251,7 +282,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       try {
         const r = await executeTask({ id: card.taskId, drafts: [aiPlanDraft(plan, memberId, card.requestId)] }, data, deps);
         if (r.ok || r.reason === 'already') {
-          if (r.ok) noteBalance(r.balance);
+          if (r.ok) noteBalance(key, r.balance);
           void refreshAssistantWallet(key);
           const words = r.ok ? (r.steps[0]?.words ?? line('Done.')) : r.words;
           updateCard(turnId, card.id, (c) => (isWriter(c) ? { ...c, status: 'done', editing: false, outcome: words, path: '/workouts' } : c));
@@ -282,5 +313,5 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
     [turns, data, deps, key, openCredits],
   );
 
-  return { turns, ask, show, confirm, rewrite, writePlan, savePlan };
+  return { turns, ask, show, start, confirm, rewrite, writePlan, savePlan };
 }

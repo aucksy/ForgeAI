@@ -3,19 +3,23 @@
 //    that handles fetch.
 //  - R-55 (22 Oct 2026, offline front desk step 1, owner #7): it also keeps the panel's own page and
 //    its files, so the panel OPENS with no internet and shows the copy of the gym kept on this
-//    device (src/crm/data/savedCopy.ts). Network first, always: online, the newest deploy is used
-//    and kept; the kept copy is used only when the network fails, so a new deploy is never hidden
-//    behind an old one. Never kept: the gym server (/sb), the Worker's own pages (/api, /j, /c, /app),
+//    device (src/crm/data/savedCopy.ts). The page is asked first, always: online, the newest deploy is used
+//    and kept; the kept copy is used only when the network fails or gives no answer for 6 seconds (R-1392), so a new deploy is never hidden
+//    behind an old one. R-1264: also when our site is ill or its free requests of the day are used up (429, 500 and
+//    more), and a kept script when our site has only an error or a page in its place. Never kept: the gym server (/sb), the Worker's own pages (/api, /j, /c, /app),
 //    the landing page (/home), the stand-alone join, check-in, privacy, terms and data agreement
 //    pages (#59), and anything not on this site (R-76: the site serves /privacy.html at /privacy,
 //    which would otherwise be kept as the panel's own page).
 const CACHE = 'forgeai-panel-v1';
 const SHELL = '/';
+/** R-1392: weak internet. After this long with no answer the kept page opens, when all of its files are kept too. */
+const PAGE_WAIT_MS = 6000;
 // F147: /f/<CODE> and friend.html, a member's "bring a friend" page, are never the panel's page either.
 // R-480 (13 Nov 2026): the 4 policy pages (refund, delivery, contact, about) and delete-account are site pages too.
 // R-513 (14 Nov 2026): /m/<CODE> and join-online.html, a gym's "Become a member" page, the same.
 // F484 (23 Dec 2026): /r and receipt.html, a member's private receipt page: never answered or kept by the installed panel.
-const SKIP = /^\/(sb|api|j|c|f|m|r|app|home)(\/|$)|^\/(join|join-online|checkin|friend|receipt|privacy|terms|data-agreement|delete-account|refund|delivery|contact|about)(\.html)?$/;
+// R-1264: /dl/ gives our own release files. When one fails, the browser says so; the kept panel is no answer for it.
+const SKIP = /^\/(sb|api|j|c|f|m|r|dl|app|home)(\/|$)|^\/(join|join-online|checkin|friend|receipt|privacy|terms|data-agreement|delete-account|refund|delivery|contact|about)(\.html)?$/;
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -31,6 +35,9 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/** Our site answers a file that is gone with the normal page, status 200 (R-1202): that is never kept as the file. */
+const isPage = (res) => /text\/html/i.test(res.headers.get('Content-Type') || '');
+
 /** The page and every /assets/ file it names, kept now (so the very first visit already works offline). */
 async function keepShell(html) {
   try {
@@ -42,7 +49,15 @@ async function keepShell(html) {
       await cache.put(SHELL, res);
     }
     const files = new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]));
-    await Promise.all([...files].map((f) => cache.match(f).then((hit) => hit || cache.add(f))));
+    await Promise.all(
+      [...files].map(async (f) => {
+        if (await cache.match(f)) return;
+        const res = await fetch(f);
+        // Stops here, before the old files are dropped: the page asked for next time tries again.
+        if (!res.ok || isPage(res)) throw new Error(`${f} is not there`);
+        await cache.put(f, res);
+      }),
+    );
     // A deploy's old files are dropped once the page no longer names them.
     for (const req of await cache.keys()) {
       const path = new URL(req.url).pathname;
@@ -60,7 +75,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin || SKIP.test(url.pathname)) return;
   if (req.mode === 'navigate') {
     if (url.pathname.endsWith('.html')) return;
-    e.respondWith(page(req));
+    e.respondWith(page(e));
     return;
   }
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/brand/') || url.pathname.startsWith('/favicon.') || url.pathname === '/manifest.webmanifest') {
@@ -68,18 +83,53 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
-/** A panel page (every route is the same single page): the network's, else the kept one. */
-async function page(req) {
+/** The kept page, when each script and style that it names is kept too and is not a page; else null. Never throws. */
+async function wholeKept() {
+  try {
+    const hit = await caches.match(SHELL);
+    if (!hit) return null;
+    const html = await hit.clone().text();
+    for (const [, f] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)) {
+      const kept = await caches.match(f);
+      if (!kept || isPage(kept)) return null;
+    }
+    return hit;
+  } catch (err) {
+    console.warn('[sw] the kept page could not be read', err);
+    return null;
+  }
+}
+
+/** A panel page: our site's answer. On weak internet the kept page after 6 seconds; the late answer is kept for next time. */
+function page(e) {
+  const asked = fromSite(e);
+  e.waitUntil(asked.catch(() => undefined));
+  let timer;
+  const slow = new Promise((resolve) => {
+    timer = setTimeout(() => void wholeKept().then(resolve), PAGE_WAIT_MS);
+  });
+  return Promise.race([asked, slow])
+    .then((res) => res || asked)
+    .finally(() => clearTimeout(timer));
+}
+
+/** The page (every route is the same single page): the network's, else the kept one. */
+async function fromSite(e) {
+  const req = e.request;
   try {
     const res = await fetch(req);
     const type = res.headers.get('Content-Type') || '';
     if (res.ok && type.includes('text/html')) {
       const copy = res.clone();
-      copy
-        .text()
-        .then((html) => caches.open(CACHE).then((c) => c.put(SHELL, new Response(html, { headers: { 'Content-Type': type } })).then(() => keepShell(html))))
-        .catch((err) => console.warn('[sw] page not kept', err));
+      e.waitUntil(
+        copy
+          .text()
+          .then((html) => caches.open(CACHE).then((c) => c.put(SHELL, new Response(html, { headers: { 'Content-Type': type } })).then(() => keepShell(html))))
+          .catch((err) => console.warn('[sw] page not kept', err)),
+      );
     }
+    // R-1264: a limit day, or our server is ill: the kept page works, because the gym's records come by the direct way.
+    if (res.status === 429 || res.status >= 500) return (await caches.match(SHELL)) || res;
     return res;
   } catch (err) {
     const hit = await caches.match(SHELL);
@@ -88,12 +138,22 @@ async function page(req) {
   }
 }
 
+/** A build file has its own content's mark in its name, so it never changes. fonts.css and the icons have none. */
+const FIXED_FILE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$/;
+
 async function file(req) {
+  if (FIXED_FILE.test(new URL(req.url).pathname)) {
+    const kept = await caches.match(req).catch(() => undefined);
+    if (kept && !isPage(kept)) return kept;
+  }
   try {
     const res = await fetch(req);
-    if (res.ok) {
+    if (res.ok && !isPage(res)) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy)).catch((err) => console.warn('[sw] not kept', req.url, err));
+    } else if (new URL(req.url).pathname.startsWith('/assets/')) {
+      // R-1264: the kept page can name a script that our site does not have any more (a deploy since then).
+      return (await caches.match(req)) || res;
     }
     return res;
   } catch (err) {
@@ -182,6 +242,18 @@ async function testShown(id) {
   }
 }
 
+// R-1256 (F270, owner's list, 27 Nov 2026): the alert rang, and the list on the open page still said the old thing for up to
+// 2 minutes. An open page reads its lists at once when an alert comes in (src/crm/logic/panelNews.ts). It says only "there
+// is something new", never what.
+/** Tell every open page of the admin app that something is new. Never throws. */
+async function tellPages() {
+  try {
+    for (const c of panelWindows(await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))) c.postMessage({ type: 'mettleup-news' });
+  } catch (err) {
+    console.warn('[sw] could not tell the open admin app that something is new', err);
+  }
+}
+
 self.addEventListener('push', (e) => {
   let m = null;
   try {
@@ -195,6 +267,7 @@ self.addEventListener('push', (e) => {
       await self.registration.showNotification(n.title, { body: n.body, tag: n.tag, icon: '/brand/admin-icon-192.png', badge: '/brand/admin-badge-96.png', data: { route: n.route } });
       const test = testAlertId(n.tag);
       if (test) await testShown(test);
+      else await tellPages();
     })(),
   );
 });

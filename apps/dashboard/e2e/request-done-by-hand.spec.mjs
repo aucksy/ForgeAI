@@ -31,6 +31,7 @@ import {
   openApp,
   openMember,
   openPageAfterSave,
+  openRequests,
   secondPhone,
   see,
   sell,
@@ -145,11 +146,12 @@ const row = (page, id) => page.locator(`[data-request-row="${id}"]`);
 const ask = (page, id) => row(page, id).getByTestId('plan-request-ask');
 
 /** Today, read fresh from the server. */
-async function freshToday(page) {
+async function freshToday(page, kind = 'plan-request') {
   await page.evaluate(() => {
     window.location.hash = '/';
   });
   await page.reload();
+  await openRequests(page, kind);
 }
 
 /** An online gym with one plan (Monthly, Rs 1,500) and one member. */
@@ -228,6 +230,7 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
     await sellByHand(page, 'Asha Verma');
     await open(page, 'Today');
     await page.setViewportSize(size.box);
+    await openRequests(page, 'plan-request');
     const r = row(page, REQ);
     await expect(r).toContainText('Renewed by Ramesh Sharma: 17 Oct 2026 - 16 Nov 2026.', { timeout: 15_000 });
     await expect(r).toContainText('This plan is fully paid, so there is nothing to collect.');
@@ -399,7 +402,11 @@ for (const theme of ['light', 'dark']) {
     reqs.rows.push(pause(server, REQ, 'Asha Verma'));
     await openPlanDays(page);
     const lastDay = () => plansOf(server, asha)[0].d.endsOn;
+    // R-1201: the freezes that are saved: first day, last day, asked in the app or not.
+    const freezes = () => plansOf(server, asha)[0].d.freezes.map((f) => [f.from, f.to, f.app]);
+    const ASKED = ['2026-10-20', '2026-10-26', true];
     await expect.poll(lastDay).toBe('2026-11-23');
+    expect(freezes()).toEqual([[TODAY, plusDays(TODAY, 7), false]]);
 
     await freshToday(page);
     const r = row(page, REQ);
@@ -417,6 +424,7 @@ for (const theme of ['light', 'dark']) {
     await expect(r).toContainText('Paused by Ramesh Sharma. Plan now ends 23 Nov 2026.', { timeout: 15_000 });
     expect(lastDay()).toBe('2026-11-23');
     expect(plansOf(server, asha)[0].d.notes).toContain('Pause given by hand (app #1a2b3c4d)');
+    expect(freezes(), 'the days of the request take the place of the days given by hand').toEqual([ASKED]);
 
     // A second pause. Decline asks too; after that "No, add 7 more days" adds them.
     reqs.rows.push(pause(server, REQ2, 'Asha Verma'));
@@ -433,6 +441,7 @@ for (const theme of ['light', 'dark']) {
     await ask(page, REQ2).getByTestId('plan-request-again').tap();
     await expect(r2).toContainText('Paused by Ramesh Sharma. Plan now ends 30 Nov 2026.', { timeout: 15_000 });
     expect(lastDay()).toBe('2026-11-30');
+    expect(freezes(), 'Approve saves the days of the request, not the day of the tap').toEqual([ASKED, ASKED]);
   });
 }
 
@@ -463,6 +472,7 @@ test('R-1182 phone: a pause at the front desk, 3 states', async ({ page, browser
 
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone, SIGN_IN_CODE);
+  await openRequests(desk, 'plan-request');
   await see(row(desk, REQ), { timeout: 15_000 });
   await expect(row(desk, REQ)).toContainText('Only the owner can approve a pause.');
   await expect(row(desk, REQ).getByTestId('plan-request-approve')).toHaveCount(0);
@@ -538,7 +548,7 @@ test('R-1182 phone: joined online, then sold a plan by hand: Approve and Make me
     id: 'pr_aaaaaaaaaaaaaaaaaaaa', ref: 'join-neha', kind: 'join', memberId: null, amountP: 150000, label: 'Joining: Monthly', note: '', upiId: null, payee: 'Shakti Gym', provider: 'razorpay', providerName: 'Razorpay',
     testMode: false, url: null, status: 'paid', failed: false, paidP: 150000, method: 'upi', paymentId: 'pay_JOIN1', paidAt: '2026-10-17T03:40:00.000Z', late: false, receiptNo: null, recorded: false, createdAt: '2026-10-17T03:30:00.000Z', expiresAt: null, said: false,
   });
-  await freshToday(page);
+  await freshToday(page, 'online-join');
   const card = page.locator('#needs-online-joins');
   await expect(card.getByRole('button', { name: 'Approve Neha Singh' })).toHaveCount(1, { timeout: 20_000 });
   const words = (name) => `${name} already has a plan that was sold at the desk: Monthly, until 16 Nov 2026. If you approve, they get one more plan. Do you want one more plan?`;
@@ -572,6 +582,7 @@ test('R-1182 phone: joined online, then sold a plan by hand: Approve and Make me
   expect(plansOf(server, asha)).toHaveLength(1);
   await shot(page, 'phone-9-make-member-nothing-saved');
   await form.getByRole('button', { name: 'Close' }).tap();
+  await form.getByTestId('form-close-yes').tap(); // R-1314: words were typed
   await expect(form).toBeHidden();
 
   // Approve (paid online): Cancel saves nothing; then yes, one more plan, once.

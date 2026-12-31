@@ -4,6 +4,9 @@
  * mounts the screen afresh. Driven without a renderer (the node lane has no React Native), by
  * calling the class's React lifecycle directly.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { isValidElement, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,11 +21,17 @@ vi.mock('expo-router', () => ({ router: { canGoBack: () => false, back: vi.fn(),
 import {
   SCREEN_CRASH_BODY,
   SCREEN_CRASH_TITLE,
+  SCREEN_CRASH_UNSAVED,
+  screenCrashBody,
   ScreenCrashFallback,
   ScreenErrorBoundary,
 } from '@/components/ScreenErrorBoundary';
+import { clearAllSaveProblems, clearSaveProblem, reportActionProblem, reportSaveProblem, useSaveProblem } from '@/components/saveProblemStore';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  clearAllSaveProblems();
+});
 
 function boundaryWith(child: ReactElement) {
   const b = new ScreenErrorBoundary({ children: child });
@@ -38,6 +47,20 @@ describe('ScreenErrorBoundary', () => {
   it('says the calm words', () => {
     expect(SCREEN_CRASH_TITLE).toBe('Something went wrong on this screen.');
     expect(SCREEN_CRASH_BODY).toBe('Your workout is safe.');
+  });
+
+  it('R-1145: while a save fails it never says "safe"; after the save it does again', () => {
+    const now = (): string => screenCrashBody(useSaveProblem.getState());
+    expect(now()).toBe(SCREEN_CRASH_BODY);
+    reportSaveProblem(new Error('database or disk is full'));
+    expect(SCREEN_CRASH_UNSAVED).toBe('Your newest sets may not be saved yet. Tap "Try again" and keep the app open.');
+    expect(now()).toBe(SCREEN_CRASH_UNSAVED);
+    clearSaveProblem();
+    expect(now()).toBe(SCREEN_CRASH_BODY);
+    reportActionProblem('finish', new Error('x'));
+    expect(now()).toBe(SCREEN_CRASH_UNSAVED);
+    // The fallback reads this rule live, so the line changes while it is on the screen.
+    expect(readFileSync(resolve(__dirname, '../../src/components/ScreenErrorBoundary.tsx'), 'utf8')).toContain('useSaveProblem(screenCrashBody)');
   });
 
   it('draws the screen while nothing is wrong', () => {

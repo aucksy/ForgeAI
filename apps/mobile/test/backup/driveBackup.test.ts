@@ -17,31 +17,28 @@ const h = vi.hoisted(() => ({
   io: null as unknown as MemIo,
   store: new Map<string, string>(),
   drive: [] as { name: string; bytes: Uint8Array; workouts?: number }[],
-  docs: new Map<string, string>(),
 }));
 
-// AsyncStorage and the legacy file system share one stub module (vitest.config.ts): both shapes here.
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  documentDirectory: 'file:///docs/',
-  cacheDirectory: 'file:///cache/',
-  getInfoAsync: async (uri: string) => ({ exists: h.docs.has(uri), size: h.docs.get(uri)?.length ?? 0 }),
-  writeAsStringAsync: async (uri: string, text: string) => void h.docs.set(uri, text),
-  readAsStringAsync: async (uri: string) => {
-    const t = h.docs.get(uri);
-    if (t === undefined) throw new Error('no such file');
-    return t;
-  },
-  deleteAsync: async (uri: string) => void h.docs.delete(uri),
-  readDirectoryAsync: async () => [],
-  default: {
-    getItem: async (k: string) => h.store.get(k) ?? null,
-    setItem: async (k: string, v: string) => void h.store.set(k, v),
-    removeItem: async (k: string) => void h.store.delete(k),
-  },
-}));
+// AsyncStorage and the legacy file system share one stub module (vitest.config.ts): both shapes here. The files are
+// the same ones `backupIo` has below.
+vi.mock('@react-native-async-storage/async-storage', async () =>
+  Object.assign((await import('./memIo')).legacyFiles(() => h.io), {
+    default: {
+      getItem: async (k: string) => h.store.get(k) ?? null,
+      setItem: async (k: string, v: string) => void h.store.set(k, v),
+      removeItem: async (k: string) => void h.store.delete(k),
+    },
+    Platform: { OS: 'android', select: (o: { android?: unknown; default?: unknown }) => o.android ?? o.default },
+    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    NativeModules: {},
+  }),
+);
 vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => undefined }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '0.57.0', extra: {} } } }));
 vi.mock('@react-native-google-signin/google-signin', () => ({ GoogleSignin: {}, isErrorWithCode: () => false, statusCodes: {} }));
+// The whole start of the app loads the coach chat and the dashboard; both pull in phone-only code.
+vi.mock('@/store/chatStore', () => ({ useChat: { getState: () => ({ load: async () => undefined }) } }));
+vi.mock('@/store/dashboardStore', () => ({ useDashboard: { getState: () => ({ refresh: async () => undefined }) } }));
 // The phone's files: the test's in-memory stand-in.
 vi.mock('@/backup/backupIo', () => ({
   deviceBackupIo: new Proxy(
@@ -98,7 +95,6 @@ const T = Date.UTC(2026, 8, 1, 1, 30);
 
 async function phone(name: string): Promise<void> {
   h.store.clear();
-  h.docs.clear();
   h.io = new MemIo();
   db = await bootRealApp();
   const { completeOnboarding } = await import('@/onboarding/db/dataActions');
@@ -172,5 +168,239 @@ describe('Google Drive backup is the backup file', () => {
     expect(dump()).toEqual(beforeB);
     expect(prefsB.getState().weightJump).toBe('small');
     expect(h.io.files.has(photo.uri)).toBe(false);
+  });
+});
+
+/** R-1153: the undo of a Google Drive restore, on the phone whose rows had lost their photos. */
+describe('Undo keeps the filled photos (R-1153)', () => {
+  const DAY = 86_400_000;
+  const HOUR = 3_600_000;
+  const COPY = 'forgeai-before-restore.json';
+  const PIC = { wp: fakePicture(1, 3000), wp2: fakePicture(2, 3100), pp: fakePicture(3, 3200), video: fakePicture(4, 3300), me: fakePicture(5, 3400), old: fakePicture(6, 3500), oldMe: fakePicture(7, 3600) };
+  const run = (sql: string, p: (string | number | null)[] = []): void => void db.raw.run(sql, p);
+  const bench = (): string => db.all<{ id: string }>("SELECT id FROM exercises WHERE name = 'Barbell Bench Press'")[0].id;
+  const addW2 = (): void => {
+    run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source, title) VALUES ('w-2', '2026-09-03', ${T + 2 * DAY}, ${T + 2 * DAY + HOUR}, 'pull', 'manual', 'Pull')`);
+    run("INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup) VALUES ('s-2', 'w-2', ?, 1, 80, 5, 0)", [bench()]);
+    run(`INSERT INTO workout_photos (id, session_id, uri, position, created_at) VALUES ('wp2', 'w-2', 'file:///docs/workout-photos/wp2.jpg', 0, ${T})`);
+  };
+  const removeW2 = (): void => {
+    for (const t of ['set_entries', 'workout_photos']) run(`DELETE FROM ${t} WHERE session_id = 'w-2'`);
+    run("DELETE FROM workout_sessions WHERE id = 'w-2'");
+  };
+
+  /** A backup in Google Drive with everything; then the phone has its rows, no photo, and no second workout. */
+  async function backedUpThenReinstalled(): Promise<void> {
+    await phone('Drive Owner');
+    run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source, title) VALUES ('w-1', '2026-09-01', ${T}, ${T + HOUR}, 'push', 'manual', 'Push')`);
+    run("INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup) VALUES ('s-1', 'w-1', ?, 1, 90, 5, 0)", [bench()]);
+    run(`INSERT INTO workout_photos (id, session_id, uri, position, created_at) VALUES ('wp', 'w-1', 'file:///docs/workout-photos/wp.jpg', 0, ${T})`);
+    addW2();
+    run(`INSERT INTO progress_photos (id, date_iso, uri, created_at) VALUES ('pp', '2026-09-02', 'file:///docs/progress-photos/pp.jpg', ${T})`);
+    run("UPDATE exercises SET media_uri = 'file:///docs/exercise-media/bench.mp4', media_type = 'video' WHERE id = ?", [bench()]);
+    run("UPDATE user_profile SET photo_uri = 'file:///docs/profile-photo/me.jpg'");
+    h.io.put('file:///docs/workout-photos/wp.jpg', PIC.wp);
+    h.io.put('file:///docs/workout-photos/wp2.jpg', PIC.wp2);
+    h.io.put('file:///docs/progress-photos/pp.jpg', PIC.pp);
+    h.io.put('file:///docs/exercise-media/bench.mp4', PIC.video);
+    h.io.put('file:///docs/profile-photo/me.jpg', PIC.me);
+    const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+    useTrackerPrefs.getState().setWeightJump('large');
+    await (await store()).backupNow();
+    useTrackerPrefs.getState().setWeightJump('small');
+    removeW2();
+    h.io.files.clear();
+  }
+
+  const store = async () => (await import('@/store/backupStore')).useBackup.getState();
+  async function restoreDrive(): Promise<void> {
+    expect(await (await store()).checkForBackup()).toEqual({ found: true });
+    expect(await (await store()).restoreFound()).toBe(true);
+  }
+  /** The app is closed and opened again. */
+  async function restart(sweep = false): Promise<void> {
+    await bootRealApp({ db, startup: false });
+    await (await import('@/db')).initDb();
+    if (sweep) await (await import('@/backup/restoreLeftovers')).sweepAtStart();
+  }
+  const rows = (): Record<string, string | null> => ({
+    ...Object.fromEntries(db.all<{ id: string; uri: string }>('SELECT id, uri FROM workout_photos UNION ALL SELECT id, uri FROM progress_photos').map((r) => [r.id, r.uri])),
+    video: db.all<{ u: string | null }>('SELECT media_uri AS u FROM exercises WHERE id = ?', [bench()])[0].u,
+    me: db.all<{ u: string | null }>('SELECT photo_uri AS u FROM user_profile')[0].u,
+  });
+  const shows = (): Record<string, string> =>
+    Object.fromEntries(
+      Object.entries(rows()).map(([k, uri]) => {
+        const b = uri ? h.io.files.get(uri) : undefined;
+        const found = b && Object.entries(PIC).find(([, x]) => Buffer.compare(Buffer.from(b), Buffer.from(x)) === 0);
+        return [k, found ? found[0] : 'none'];
+      }),
+    );
+  const pictures = (): string[] => [...h.io.files.keys()].filter((k) => /\/(workout-photos|progress-photos|exercise-media|profile-photo)\//.test(k)).sort();
+  const named = (): string[] => Object.values(rows()).filter((u): u is string => u != null).sort();
+  const FILLED = { wp: 'wp', pp: 'pp', video: 'video', me: 'me' };
+  const mediaType = (): string | null => db.all<{ t: string | null }>('SELECT media_type AS t FROM exercises WHERE id = ?', [bench()])[0].t;
+
+  it('Undo the last restore, a day later', async () => {
+    await backedUpThenReinstalled();
+    await restoreDrive();
+    expect(shows()).toEqual({ ...FILLED, wp2: 'wp2' });
+    // 23 hours later: the app was closed, and an iPhone gave it another folder.
+    const copy = JSON.parse(Buffer.from(h.io.files.get(`file:///docs/${COPY}`)!).toString('utf8')) as { savedAt: number };
+    h.io.put(`file:///docs/${COPY}`, JSON.stringify({ ...copy, savedAt: Date.now() - 23 * HOUR }));
+    h.io.moveApp('file:///moved/');
+    await restart();
+    expect(await (await store()).undoRestore()).toBe(true);
+    expect(shows()).toEqual(FILLED);
+    expect(mediaType()).toBe('video');
+    expect(db.all('SELECT id FROM workout_sessions')).toEqual([{ id: 'w-1' }]);
+    expect(pictures()).toEqual(named());
+    expect(pictures().every((u) => u.startsWith('file:///moved/'))).toBe(true);
+  });
+
+  it('Undo after a second try', async () => {
+    await backedUpThenReinstalled();
+    // The last steps of the first try fail: the demo badge cannot be taken off.
+    const realRun = db.runAsync.bind(db);
+    db.runAsync = (sql, ...p) => (sql === 'DELETE FROM meta WHERE key = ?' && JSON.stringify(p).includes('demo_data') ? Promise.reject(new Error('disk I/O error')) : realRun(sql, ...p));
+    expect(await (await store()).checkForBackup()).toEqual({ found: true });
+    let said = 'no error';
+    try {
+      await (await store()).restoreFound();
+    } catch (e) {
+      said = (e as Error).constructor.name;
+    }
+    expect(said).toBe('RestoredUntidyError');
+    db.runAsync = realRun;
+    // Two photos of the first try are lost before the second: one it filled, one it added.
+    for (const k of ['wp', 'wp2']) h.io.remove(rows()[k]!);
+    await restoreDrive();
+    expect(shows()).toEqual({ ...FILLED, wp2: 'wp2' });
+    expect(await (await store()).undoRestore()).toBe(true);
+    expect(shows()).toEqual(FILLED);
+    expect(pictures().filter((f) => f.includes('workout-photos') || f.includes('progress-photos'))).toEqual(named().filter((f) => f.includes('workout-photos') || f.includes('progress-photos')));
+    expect(db.all('SELECT id FROM workout_sessions')).toEqual([{ id: 'w-1' }]);
+    const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+    expect(useTrackerPrefs.getState().weightJump).toBe('small');
+    // What the second try left behind goes at the next start.
+    await restart(true);
+    expect(shows()).toEqual(FILLED);
+    expect(pictures()).toEqual(named());
+  });
+
+  it('Old pictures after "Replace"', async () => {
+    await backedUpThenReinstalled();
+    run("UPDATE exercises SET media_uri = 'file:///docs/exercise-media/old.jpg', media_type = 'image' WHERE id = ?", [bench()]);
+    run("UPDATE user_profile SET photo_uri = 'file:///docs/profile-photo/old.jpg'");
+    h.io.put('file:///docs/exercise-media/old.jpg', PIC.old);
+    h.io.put('file:///docs/profile-photo/old.jpg', PIC.oldMe);
+    await restoreDrive();
+    expect(shows()).toEqual({ ...FILLED, wp2: 'wp2' });
+    const oldOnes = ['file:///docs/exercise-media/old.jpg', 'file:///docs/profile-photo/old.jpg'];
+    const left = (): string[] => oldOnes.filter((f) => h.io.files.has(f));
+    // One hour old: the undo needs them. Not to be looked at: the same.
+    h.io.times.set(`file:///docs/${COPY}`, Date.now() - HOUR);
+    await restart(true);
+    expect(left()).toEqual(oldOnes);
+    h.io.unreadable.add(`file:///docs/${COPY}`);
+    await restart(true);
+    expect(left()).toEqual(oldOnes);
+    h.io.unreadable.clear();
+    // 25 hours: the undo is over.
+    h.io.times.set(`file:///docs/${COPY}`, Date.now() - 25 * HOUR);
+    await restart(true);
+    expect(left()).toEqual([]);
+    expect(shows()).toEqual({ ...FILLED, wp2: 'wp2' });
+    expect(pictures()).toEqual(named());
+  });
+
+  /** The app is closed and opened again, with its own whole start-up. */
+  async function reopen(): Promise<void> {
+    await bootRealApp({ db, startup: false });
+    await (await import('@/onboarding/store/onboardingStore')).useOnboarding.getState().start();
+  }
+
+  /** The data of the restore is in, and the app closes at that moment. */
+  async function closedAfterTheData(): Promise<void> {
+    expect(await (await store()).checkForBackup()).toEqual({ found: true });
+    const restoring = await store();
+    const real = db.withExclusiveTransactionAsync.bind(db);
+    const before = metaOf('restore_done');
+    await new Promise<void>((stopped) => {
+      db.withExclusiveTransactionAsync = async (task) => {
+        await real(task);
+        if (metaOf('restore_done') === before) return;
+        stopped();
+        return new Promise<void>(() => undefined);
+      };
+      void restoring.restoreFound();
+    });
+    db.withExclusiveTransactionAsync = real;
+  }
+  const metaOf = (key: string): string | null => db.all<{ value: string }>('SELECT value FROM meta WHERE key = ?', [key])[0]?.value ?? null;
+
+  it('the app closed right after the data was in: the undo knows what was added', async () => {
+    await backedUpThenReinstalled();
+    await closedAfterTheData();
+    await restart(true);
+    expect(shows()).toEqual({ ...FILLED, wp2: 'wp2' });
+    expect(await (await store()).undoRestore()).toBe(true);
+    expect(shows()).toEqual(FILLED);
+    expect(pictures()).toEqual(named());
+    expect(metaOf('restore_added')).toBeNull();
+  });
+
+  it('the app closed right after the data of a second try was in: the undo knows both', async () => {
+    await backedUpThenReinstalled();
+    const realRun = db.runAsync.bind(db);
+    db.runAsync = (sql, ...p) => (sql === 'DELETE FROM meta WHERE key = ?' && JSON.stringify(p).includes('demo_data') ? Promise.reject(new Error('disk I/O error')) : realRun(sql, ...p));
+    expect(await (await store()).checkForBackup()).toEqual({ found: true });
+    await (await store()).restoreFound().catch(() => undefined);
+    db.runAsync = realRun;
+    for (const k of ['wp', 'wp2']) h.io.remove(rows()[k]!);
+    await closedAfterTheData();
+    await restart(true);
+    expect(await (await store()).undoRestore()).toBe(true);
+    await restart(true);
+    expect(shows()).toEqual(FILLED);
+    expect(pictures()).toEqual(named());
+  });
+
+  it('a workout that the restore took away comes back with its photo, also after a restart', async () => {
+    await backedUpThenReinstalled();
+    run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source, title) VALUES ('mine', '2026-10-01', ${T + 30 * DAY}, ${T + 30 * DAY + HOUR}, 'legs', 'manual', 'Legs')`);
+    run(`INSERT INTO workout_photos (id, session_id, uri, position, created_at) VALUES ('mine-1', 'mine', 'file:///docs/workout-photos/mine-1.jpg', 0, ${T})`);
+    h.io.put('file:///docs/workout-photos/mine-1.jpg', PIC.old);
+    await restoreDrive();
+    await reopen();
+    expect(await (await store()).undoRestore()).toBe(true);
+    expect(db.all("SELECT id FROM workout_sessions WHERE id = 'mine'")).toEqual([{ id: 'mine' }]);
+    expect(shows()).toEqual({ ...FILLED, 'mine-1': 'old' });
+  });
+
+  it('after the 24 hours the photo of that workout goes, row and file', async () => {
+    await backedUpThenReinstalled();
+    run(`INSERT INTO workout_photos (id, session_id, uri, position, created_at) VALUES ('mine-1', 'gone-workout', 'file:///docs/workout-photos/mine-1.jpg', 0, ${T})`);
+    h.io.put('file:///docs/workout-photos/mine-1.jpg', PIC.old);
+    await restoreDrive();
+    h.io.times.set(`file:///docs/${COPY}`, Date.now() - 25 * HOUR);
+    await reopen();
+    expect(Object.keys(shows())).not.toContain('mine-1');
+    expect(h.io.files.has('file:///docs/workout-photos/mine-1.jpg')).toBe(false);
+  });
+
+  it('still works: old Google Drive backup', async () => {
+    await backedUpThenReinstalled();
+    await restoreDrive();
+    const uri = `file:///docs/${COPY}`;
+    const copy = JSON.parse(Buffer.from(h.io.files.get(uri)!).toString('utf8')) as { added: { refilled?: unknown } };
+    expect(copy.added.refilled).toHaveLength(4);
+    delete copy.added.refilled; // the version before this change
+    h.io.put(uri, JSON.stringify(copy));
+    await restart();
+    expect(await (await store()).undoRestore()).toBe(true);
+    expect(db.all('SELECT id FROM workout_sessions')).toEqual([{ id: 'w-1' }]);
+    expect(Object.keys(rows())).not.toContain('wp2');
+    expect(h.io.files.has(uri)).toBe(false);
   });
 });

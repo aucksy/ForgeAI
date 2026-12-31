@@ -34,7 +34,7 @@ import { afterJoinPath, codeFromInvite, inviteStanding, previewErrorText, type G
 import { GymNotFoundCard } from './GymNotFoundCard';
 import { JoinAgreement } from './JoinAgreement';
 import { JOIN_NAME, showJoiningAs } from './joinName';
-import { UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
+import type { SharingChoice } from './joinSharing';
 import { agreementWords } from './joinTerms';
 import { askSwitchFirst } from './leaveFlow';
 import { lookForDeadAccount } from '@/cloud/deadAccountLook';
@@ -48,6 +48,7 @@ import {
   dropHeldJoin,
   holdSwitch,
   joinedPageClosed,
+  keepTryingShown,
   letGoIfGone,
   keptProof,
   keptProofEnds,
@@ -67,6 +68,8 @@ import { tapQuestions, type TapQuestion } from '@/onboarding/tapQuestions';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
 import { openInvite, OPEN_READ_MS, verifiedMeanwhile } from './inviteLanding';
+import { under18Stop } from './under18Stop';
+import { useBackOnline } from './useBackOnline';
 import { readKeptMembership } from './membershipKept';
 import { showVerifiedNote, useVerifiedNote, verifiedShown } from './verifiedNote';
 import { shownNumber } from './verifyMembership';
@@ -155,6 +158,8 @@ export function InviteScreen() {
   useEffect(() => {
     void ask();
   }, [ask]);
+  // B13: the gym could not be asked with no internet: it is asked again by itself when the internet is back.
+  useBackOnline(look.state === 'failed' ? look.words : null, () => void ask());
 
   // The name the gym's desk sees: the member's own, from the gym they are in or the profile.
   useEffect(() => {
@@ -374,6 +379,8 @@ export function InviteScreen() {
       // F475: off the "no longer joined" card: the phone lets that gym go, as "Skip for now" does.
       if (mine && !redrawn) letGoIfGone();
       if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();
+      // R-1140: the join is finished and only the link is owed: it ends here as with Back, and the tries go on.
+      if (mine && !redrawn && keepTryingShown()) clearJoined();
     };
   }, [code]);
 
@@ -461,12 +468,6 @@ export function InviteScreen() {
     // toVerified only reads the route and the code.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardNow, standing, progress]);
-
-  /** The app's join: an under-18 profile never joins (nothing is sent), as before the WhatsApp step. */
-  const under18Stop = async (): Promise<string | null> => {
-    const { profileUnder18 } = await import('@/cloud/copySync');
-    return (await profileUnder18()) ? UNDER18_JOIN_WORDS : null;
-  };
 
   /**
    * join-one-journey B3: "Join <gym>" on the verified look (its 18+ box and name are already checked there): the one

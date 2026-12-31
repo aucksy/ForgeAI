@@ -125,6 +125,24 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     for (const body of [en, hi]) expect(page).toContain(body.trimEnd());
   });
 
+  // R-1252 (24 Dec 2026): a second reader compared the notice and the terms with the code. These lines said too much.
+  it('R-1252: the notice and the terms say what the code does (under 18, sleep, free trial, online payment)', () => {
+    const en = src('privacy.body.html');
+    const hi = src('privacy-hi.body.html');
+    const terms = src('terms.body.html');
+    const now = en.slice(0, en.indexOf('id="changes"'));
+    const nowHi = hi.slice(0, hi.indexOf('id="hi-changes"'));
+    for (const old of ['we keep nothing', 'nothing is ever saved', 'under 6 hours']) expect(now, old).not.toContain(old);
+    for (const old of ['हम न कुछ रखते हैं', 'कभी कुछ सेव नहीं होता', '6 घंटे से कम']) expect(nowHi, old).not.toContain(old);
+    const kids = now.slice(now.indexOf('<h2 id="kids">'), now.indexOf('<h2 id="safe">'));
+    expect(kids).toContain("The gym's own records stay until the gym deletes them");
+    expect(nowHi.slice(nowHi.indexOf('<h2 id="hi-kids">'))).toContain('तब तक रहते हैं जब तक जिम उन्हें न मिटाए');
+    expect(now).toContain('If you slept under 7 hours, it suggests more sleep.');
+    expect(terms).not.toContain('Every new gym gets 3 months free.');
+    expect(terms).toContain('Each mobile number gets one free trial.');
+    expect(terms.match(/still in test mode, and no real payment is taken yet/g)).toHaveLength(2);
+  });
+
   // onboarding-signup-fixes task 3.4 (owner, 17 Dec 2026): the Apple row of "Who else gets your data" names TestFlight
   // (the iPhone test version) and what it sends us, in the English source, the Hindi source and the published page.
   it('TestFlight: the Apple row says what TestFlight sends us, in English, Hindi and the published page', () => {
@@ -143,6 +161,64 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     expect(en).not.toContain('phone checks');
   });
 
+  // R-1265: database file 0202 counts per hour what is saved in a demo gym or a new unknown gym, by internet address (kept 1 day).
+  it('R-1265 the privacy page: the hourly count in a demo gym or a new gym, kept 1 day, in both languages', () => {
+    const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
+    const lines: [string, string[]][] = [
+      [src('privacy.body.html'), ['For a demo gym, or a new gym that we do not know yet: how much is saved', "This includes what a member's app saves to such a gym.", 'the hourly count of what is saved, by internet address</td><td>1 day</td>']],
+      [src('privacy-hi.body.html'), ['डेमो जिम, या ऐसे नए जिम के लिए जिसे हम अभी नहीं जानते', 'जो किसी मेंबर का ऐप ऐसे जिम में सेव करता है', 'इंटरनेट पते के हिसाब से</td><td>1 दिन</td>']],
+    ];
+    for (const [body, words] of lines) for (const w of words) {
+      expect(body, w).toContain(w);
+      expect(page, w).toContain(w);
+    }
+  });
+
+  // R-1196: emails to contact@mettleup.fit and a request for a call. No member is asked again: docs/legal/no-tick-needed.json.
+  it('R-1196 the privacy page: what we keep of an email and of a request for a call, in both languages', () => {
+    const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
+    const lines: [string, string[]][] = [
+      [src('privacy.body.html'), ['Emails to contact@mettleup.fit:</strong> we keep your email address', '<td>In MettleUp HQ: 1 year. Emails from robots: 30 days.', "sign-in page</td><td>30 days</td>", 'emails to contact@mettleup.fit, crash reports', 'Gmail keeps the copy of emails you send', 'Help and feedback in the admin app:</strong> we get your message', 'we add up what the AI Assistant costs for all gyms of one owner', 'Last updated: 31 Dec 2026']],
+      [src('privacy-hi.body.html'), ['contact@mettleup.fit पर भेजे ईमेल:</strong>', '<td>MettleUp HQ में: 1 साल।', 'कॉल की रिक्वेस्ट</td><td>30 दिन</td>', 'उनकी कॉपी Gmail में रहती है', 'एडमिन ऐप में मदद और फीडबैक:</strong>', 'एक मालिक के सभी जिम का AI Assistant का खर्च जोड़ते हैं', 'आखिरी बदलाव: 31 दिसंबर 2026']],
+    ];
+    for (const [body, words] of lines) for (const w of words) {
+      expect(body, w).toContain(w);
+      expect(page, w).toContain(w);
+    }
+  });
+
+  // R-1208 (F221): check-in by location, in section 4B of both languages and on the page; the promise about the steps stays.
+  it('R-1208 the privacy page: check-in by location is off until you allow it, and the position is not sent', () => {
+    const page = readFileSync(pub('privacy.html'), 'utf8').replace(/\r\n/g, '\n');
+    const lines: [string, string, string[], string[]][] = [
+      [src('privacy.body.html'), 'If you join a gym', [
+        "<li><strong>Check-in by location (only if you allow it).</strong> Before the app looks at your location for the first time, it tells you what this is for. Then your phone asks you. If you say no, your workout still starts. If you allow it: when you start a workout, and at most once more, 10 minutes or later after that, the app looks at your phone's exact location for a few seconds, only while the app is open. Your phone compares it with your gym's spot. Your position itself is not sent to us or to your gym, and it is not kept. When you were at the gym and save the workout, your gym gets a visit: that you came, when, and that it came by location. You can switch this off at any time: in your phone's settings, remove MettleUp's permission to use your location. After that, you can scan the gym's QR poster or check in at the front desk.</li>",
+        '<td>QR poster: always. Check-in by location: only if you allow it</td><td>Leave the gym. Check-in by location: remove the location permission in your phone\'s settings</td>',
+      ], [
+        '<li>The gym\'s spot for check-in by location: when the owner taps "Use this spot", the browser reads this device\'s exact location once. We save it, and how exact it is, only after "Yes, save", as the place of the gym. A new spot takes the place of the old one, and the spot is deleted with the gym. The apps of the gym\'s own members get the spot. The comparison with a member\'s own position happens on that member\'s phone.</li>',
+        'Section 4E: what we save when a gym\'s owner sets the gym\'s spot.',
+        '<tr><td>Check-in by location (section 4B): your phone looks at your exact location, and your gym gets the visit</td><td>Your consent, ', 'If you allow it on the watch, the watch also shows the steps it counted today', 'MettleUp does not save or send your steps.']],
+      [src('privacy-hi.body.html'), '', [
+        '<li><strong>Check-in by location (लोकेशन से चेक-इन, सिर्फ़ तब, जब आप इसकी अनुमति दें)।</strong>',
+        'आपकी लोकेशन ख़ुद न हमें भेजी जाती है, न आपके जिम को, और वह रखी भी नहीं जाती।',
+        '<td>QR पोस्टर: हमेशा। लोकेशन से चेक-इन: सिर्फ़ तब, जब आप इसकी अनुमति दें</td><td>जिम छोड़ दें। लोकेशन से चेक-इन: अपने फोन की सेटिंग्स में MettleUp की लोकेशन की अनुमति हटा दें</td>',
+      ], [
+        '<li>लोकेशन से चेक-इन (Check-in by location) के लिए जिम की जगह: जब मालिक "Use this spot" दबाते हैं, तो ब्राउज़र इस डिवाइस की सटीक लोकेशन एक बार पढ़ता है। हम उसे, और वह कितनी सटीक है, "Yes, save" दबाने के बाद ही सेव करते हैं, जिम की जगह के रूप में। नई जगह सेव करने पर पुरानी हट जाती है, और जिम मिटाने पर यह भी मिट जाती है। यह जगह जिम के अपने मेंबरों के ऐप को मिलती है, और मेंबर की लोकेशन से इसकी तुलना उसी मेंबर के फोन पर होती है।</li>',
+        'सेक्शन 4E: जब जिम के मालिक जिम की जगह सेट करते हैं, तब हम क्या सेव करते हैं।',
+        'MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।']],
+    ];
+    for (const [body, title, inB, anywhere] of lines) {
+      const b = body.indexOf(`<h3>B. ${title}`);
+      const c = body.indexOf('<h3>C. ');
+      expect(b).toBeGreaterThan(-1);
+      for (const w of inB) expect(body.slice(b, c), w).toContain(w);
+      for (const w of [...inB, ...anywhere]) {
+        expect(body, w).toContain(w);
+        expect(page, w).toContain(w);
+      }
+    }
+  });
+
   // R-480 (owner, 13 Nov 2026: "privacy and policy wording are approved"): the 4 policy pages payment companies
   // look for are live, built from docs/legal like the others, with no draft line or blank slot left on them.
   it('R-480: refunds, shipping and delivery, contact and about are published from their approved source', () => {
@@ -152,7 +228,7 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
       expect(html, p).toContain(src(`${p}.body.html`).trimEnd());
       expect(html, p).not.toMatch(/DRAFT|TO CONFIRM|\[date|not approved/i);
       expect(html, p).not.toMatch(/<script/i);
-      expect(html, p).toContain('<p>Last updated: 13 November 2026.</p>');
+      expect(html, p).toContain(`<p>Last updated: ${p === 'refund' || p === 'about' ? '24 December' : '13 November'} 2026.</p>`); // R-1252: what the download holds
     }
     // Every legal page's menu reaches all of them.
     for (const p of ['privacy', 'terms', 'data-agreement', 'delete-account', ...pages]) {

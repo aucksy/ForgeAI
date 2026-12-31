@@ -18,6 +18,8 @@
  * "Message your gym" (gymMessages.ts, GymTalkScreen.tsx); the gym owner is no longer a person in its list (the owner
  * is "The gym"), "Any trainer or the owner" stays.
  */
+import { UNLINKED_TEXT, type SendMiss } from './gym';
+import { TALK_WORDS } from './gymTalk';
 import type { MembershipAnswer } from './membership';
 
 /** Longest question (the server's limit). */
@@ -84,7 +86,13 @@ export const ASK_WORDS = {
   empty: 'You have not asked anything yet.',
   notReady: 'Asking about your workout is not ready at your gym yet. Please check again later.',
   failedOffline: 'Could not send. Check your internet and try again.',
-  failedRead: 'Could not load your questions. Check your internet and pull down to try again.',
+  /** R-1145: the phone reached a server, and no answer came in time. */
+  failedNoAnswer: 'Your gym did not answer, so we could not confirm that this was sent. Try again in a few minutes.',
+  /** R-1145: a refusal that this app does not know, or a fault at the gym server. */
+  failedUnsure: 'Something went wrong, so we could not confirm that this was sent. Try again in a few minutes, or ask at the front desk.',
+  /** R-1145: "Take back my question" did not work. */
+  takeBackFailed: 'We could not take your question back. Try again in a moment.',
+  failedRead: 'Could not load your questions. Pull down to try again.',
   errOpen: 'You already have a question waiting. Wait for the reply, or take it back first.',
   errTooMany: 'You have asked 3 questions today. Please ask again tomorrow.',
   errTrainer: 'That trainer is not at your gym any more. Please pick another one.',
@@ -163,15 +171,20 @@ export function defaultPick(c: AskChoices | null): string | null {
   return c?.mine ?? null;
 }
 
-/** The server's refusal, in the member's words (anything else: check the internet). PURE. */
-export function askErrorWords(message: string | undefined): string {
+/** The words for a question that was not confirmed: the refusal, else the line of `why` (R-1145, gym.ts failedSend). PURE. */
+export function askErrorWords(message: string | undefined, why: SendMiss = 'unsure'): string {
   const m = (message ?? '').trim();
   if (m === 'OPEN_QUESTION') return ASK_WORDS.errOpen;
   if (m === 'TOO_MANY') return ASK_WORDS.errTooMany;
   if (m === 'NOT_TRAINER') return ASK_WORDS.errTrainer;
   if (m === 'INVALID') return ASK_WORDS.errEmpty;
   if (m === 'NO_PLAN') return ASK_WORDS.errNoPlan;
-  return ASK_WORDS.failedOffline;
+  // R-1145: a paused gym (0074), the same line as for a message (gymTalk.ts talkRefusal).
+  if (m === 'SUSPENDED') return TALK_WORDS.errPaused;
+  // R-1145: the gym removed her.
+  if (m === 'BAD_KEY') return UNLINKED_TEXT;
+  if (why === 'offline') return ASK_WORDS.failedOffline;
+  return why === 'noAnswer' ? ASK_WORDS.failedNoAnswer : ASK_WORDS.failedUnsure;
 }
 
 /**

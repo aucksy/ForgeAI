@@ -24,7 +24,8 @@ interface Box {
 /** Every `<TextInput ... />` in one file's text, with the text of its props. */
 function textInputsIn(file: string, text: string): Box[] {
   const out: Box[] = [];
-  const re = /<TextInput\b/g;
+  // `useRef<TextInput>` names the type, it draws no box.
+  const re = /<TextInput\b(?!>)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     const end = text.indexOf('/>', m.index);
@@ -118,7 +119,7 @@ describe('I22: every phone box has a "Done" bar on an iPhone (its number pad has
   const read = (file: string): string => readFileSync(path.join(SRC, file), 'utf8');
   /** One file's phone boxes with what is wrong with each. */
   const faultsIn = (file: string, text: string): string[] =>
-    [...text.matchAll(/<TextInput\b/g)].flatMap((m) => {
+    [...text.matchAll(/<TextInput\b(?!>)/g)].flatMap((m) => {
       const [box] = textInputsIn(file, text.slice(m.index));
       if (!isPhoneBox(box)) return [];
       const fault = doneBarFault(text.slice(0, m.index), box.props);

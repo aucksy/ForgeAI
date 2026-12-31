@@ -33,6 +33,7 @@ import {
   keepPhotos,
   open,
   openApp,
+  openRequests,
   pickFirstPlan,
   pickInTopBar,
   requestOpensAt,
@@ -158,6 +159,14 @@ async function ready(page, server, { size, n, at = '/' }) {
   return deskSaves(server);
 }
 
+/** F658: opens the line of one request, and takes its ring away again: a ring seen later is the ring of the alert. */
+async function openedAndQuiet(page, kind, id) {
+  await openRequests(page, kind);
+  await expect(row(page, id)).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+  await page.keyboard.press('Shift');
+  await expect(row(page, id)).not.toHaveAttribute('data-found-ring', '');
+}
+
 /** The front desk, signed in on her own device. */
 async function deskSignedIn(browser, server, joins = []) {
   const desk = await secondPhone(browser, server);
@@ -178,8 +187,10 @@ async function seeRequest(page, n) {
   await expect(panel).toBeHidden();
 }
 
-async function closeForm(form) {
+/** `typed`: the desk typed words in it, so the form asks first (R-1314). */
+async function closeForm(form, { typed = false } = {}) {
   await form.getByRole('button', { name: 'Close', exact: true }).click();
+  if (typed) await form.getByTestId('form-close-yes').click();
   await expect(form).toBeHidden();
 }
 
@@ -329,7 +340,7 @@ test.describe('the form opens at the step that needs the desk', () => {
     await add.getByLabel('Full name').fill('Rohit Jain');
     await formNext(add);
     await see(add.getByTestId('r978-step-body-plan'));
-    await closeForm(add);
+    await closeForm(add, { typed: true });
 
     // Meera's number is Meena's on the list: the desk starts at the number, and Next asks who it is.
     await seeRequest(page, 2);
@@ -547,7 +558,7 @@ test.describe('a tap on an alert, with the real service worker', () => {
     await shot(desk, 'phone-desk-form-stays');
 
     // Closed by the desk: Ravi's row is shown, and no second form jumps up.
-    await closeForm(form);
+    await closeForm(form, { typed: true });
     await expect(row(desk, 'join-ravi')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
     // The whole row is on the screen, not behind the bars at the top and the bottom.
     await expect(row(desk, 'join-ravi')).toBeInViewport({ ratio: 1 }); // in-view
@@ -780,6 +791,7 @@ test.describe('slice 1b: the next person, and what an answer did', () => {
       asksDesk(server, box, { n: 1, id: 'ask-asha', name: 'Asha Rao', phone: '+919876543210', at: t - 20 * MIN });
       await ready(page, server, { size, n: 1 });
       const card = page.getByTestId('desk-ask-card');
+      await openRequests(page, 'desk-ask');
       const result = page.getByTestId('desk-ask-result');
 
       await row(page, 'ask-asha').getByTestId('desk-ask-update-number').click();
@@ -797,6 +809,7 @@ test.describe('slice 1b: the next person, and what an answer did', () => {
       asksDesk(server, box, { n: 2, id: 'ask-ravi', name: 'Ravi Kumar', phone: '+919876543211', at: t - 10 * MIN });
       await page.reload();
       const close = sheet(page, 'Close as not a member');
+      await openRequests(page, 'desk-ask');
       const ravi = row(page, 'ask-ravi');
       await see(ravi, { timeout: 20_000 });
 
@@ -835,6 +848,7 @@ test.describe('slice 1b: a slow phone', () => {
     const { server, box, t } = await gym(page);
     asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
     const saves = await ready(page, server, { size: 'phone', n: 1 });
+    await openedAndQuiet(page, 'online-join', 'join-neha');
     await see(row(page, 'join-neha'));
     const form = sheet(page, 'Membership request');
 
@@ -849,6 +863,7 @@ test.describe('slice 1b: a slow phone', () => {
     await requestOpensAt(form, 'payment', { name: 'Neha Singh' });
     // Loaded new, so the ring of the first tap is gone.
     await ready(page, server, { size: 'phone', n: 1 });
+    await openedAndQuiet(page, 'online-join', 'join-neha');
     await see(row(page, 'join-neha'));
 
     slow = await slowServer(page);
@@ -875,6 +890,7 @@ test.describe('slice 1b: a slow phone', () => {
     server.answer = (fn, args) => (fn === 'owner_phone_links' ? links : base(fn, args));
     box.list.push({ id: uuid(1), kind: 'phone_link', ref: 'l1', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', urgent: true, at });
     await ready(page, server, { size: 'phone', n: 1 });
+    await openedAndQuiet(page, 'phone-link', 'l1');
     await see(row(page, 'l1'));
 
     const slow = await slowServer(page);
@@ -931,4 +947,55 @@ test.describe('slice 1b: one pop-up for one alert on a computer', () => {
     await requestOpensAt(sheet(page, 'Membership request'), 'payment', { name: 'Ravi Kumar' });
     expect(enquiryOf(server, 'join-ravi').status).toBe('open');
   });
+});
+
+// R-1256 (F270): the alert rang, and the lists of the open page still said the old thing for up to 2 minutes.
+test('R-1256 computer, owner: an alert comes in, and the open page shows the new request at once', async ({ page }) => {
+  await page.context().grantPermissions(['notifications']);
+  await payServer(page);
+  const { server, box, t } = await gym(page);
+  asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+  await ready(page, server, { size: 'computer', n: 1 });
+  const permission = await page.evaluate(() => Notification.permission);
+  expect(permission, 'without it there is no push, and this test proves nothing').toBe('granted');
+  await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active)), { timeout: 20_000 }).toBe(true);
+  const cdp = await page.context().newCDPSession(page);
+  const origin = new URL(page.url()).origin;
+  let registrationId = null;
+  cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+    const mine = registrations.find((r) => !r.isDeleted && r.scopeURL.startsWith(origin));
+    if (mine) registrationId = mine.registrationId;
+  });
+  await cdp.send('ServiceWorker.enable');
+  await expect.poll(() => registrationId, { timeout: 15_000 }).not.toBeNull();
+
+  // The desk types in a form. All looks of the page are done, and the next ones are far away. Then Ravi asks.
+  await goTo(page, '/members');
+  await page.getByRole('button', { name: '+ Add member' }).first().click();
+  const add = sheet(page, 'Add member');
+  await see(add.getByTestId('r978-step-body-number'));
+  await add.getByLabel('Mobile number').fill('98290 41188');
+  await wait(page, 61_000);
+  const pulls = () => server.calls.filter((fn) => fn === 'crm_pull').length;
+  await page.waitForTimeout(3_500);
+  asksToJoin(server, box, { n: 2, id: 'join-ravi', name: 'Ravi Kumar', phone: '+919000077006', at: t - MIN });
+
+  // The push comes in. No clock is moved: the page looks because of it.
+  const rang = Date.now();
+  const pulled = pulls();
+  await cdp.send('ServiceWorker.deliverPushMessage', {
+    origin,
+    registrationId,
+    data: JSON.stringify({ title: 'New request to join', body: 'Ravi asked to join your gym online.', route: '/', tag: `mettleup-alert-${uuid(2)}` }),
+  });
+  await expect.poll(pulls, { timeout: 5_000, message: 'the records are read because of the ring' }).toBeGreaterThan(pulled);
+  expect(Date.now() - rang, 'before the next look of the records (15 seconds)').toBeLessThan(10_000);
+  await expect(add.getByLabel('Mobile number'), 'the half-typed form stays').toHaveValue(/98290\s?41188/);
+  page.once('dialog', (d) => d.accept());
+  await closeForm(add, { typed: true });
+  await expect(page.getByTestId('bell-button').and(page.getByRole('button', { name: /^Notifications, 2 waiting/ }))).toHaveCount(1, { timeout: 8_000 });
+  await goTo(page, '/');
+  await openRequests(page, 'online-join');
+  await see(row(page, 'join-ravi'));
+  await shot(page, 'computer-owner-r1256-new-at-once');
 });

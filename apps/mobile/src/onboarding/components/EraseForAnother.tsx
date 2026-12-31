@@ -1,7 +1,7 @@
 /**
  * R-1057 S4 / D19: "Erase the workouts on this phone and start fresh", under the refusal "This phone has another
- * person's workouts" on the welcome. The first screen (SignFirst) and the phone number screen (WelcomePhone, R-1132)
- * share it. What was never backed up is counted first; nothing goes before the confirm.
+ * person's workouts" on the welcome. The first screen (SignFirst), the phone number screen (WelcomePhone, R-1132)
+ * and the welcome's own Google button (WelcomeGoogle, R-1296) share it. What was never backed up is counted first; nothing goes before the confirm.
  */
 import { Alert } from 'react-native';
 
@@ -29,7 +29,7 @@ export function EraseForAnother({
     } catch (e) {
       console.warn('[signFirst] could not count the workouts never backed up', e);
     }
-    Alert.alert(noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts : SIGN_FIRST_WORDS.eraseLink, eraseSheetBody(n, noWorkouts), [
+    Alert.alert(noWorkouts ? SIGN_FIRST_WORDS.eraseTitleNoWorkouts : SIGN_FIRST_WORDS.eraseTitle, eraseSheetBody(n, noWorkouts), [
       { text: SIGN_FIRST_WORDS.cancel, style: 'cancel' },
       {
         text: SIGN_FIRST_WORDS.eraseGo,

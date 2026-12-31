@@ -16,8 +16,10 @@ import { getTrackerExercisesByIds, type TrackerExercise } from '@/tracker/db/exe
 import { getHiddenExerciseIds, setExerciseHidden } from '@/tracker/db/exerciseManage';
 import { exercisesChanged, useExerciseList } from '@/tracker/store/exerciseListStore';
 import { useBubbleRoom } from '@/components/BubbleRoom';
+import { usePageFill } from '@/components/ui/PageFill';
 
 export default function HiddenExercisesScreen() {
+  const pageFill = usePageFill(); // R-1410: this list runs to the bottom; the round Help button steps aside for it
   const bubbleRoom = useBubbleRoom(); // R-704 escape: the last row scrolls clear of the round Help button
   const router = useRouter();
   const version = useExerciseList((s) => s.version);
@@ -74,6 +76,7 @@ export default function HiddenExercisesScreen() {
         </View>
       ) : (
         <FlatList
+          {...pageFill}
           data={rows}
           keyExtractor={(e) => e.id}
           contentContainerStyle={{ gap: space.sm, paddingBottom: space.xxl + bubbleRoom }}

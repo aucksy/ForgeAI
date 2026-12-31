@@ -189,6 +189,6 @@ describe('the audit fixes are wired where the member meets them', () => {
     // Phase 1: the demo is removed before the import, so every replaced workout is the member's;
     // they leave Health Connect once Undo is no longer possible (the member leaves the screen).
     expect(s).toMatch(/pendingHealth\.current = r\.replacedSessionIds \?\? \[\]/);
-    expect(s).toMatch(/for \(const id of gone\) await removeWorkoutFromHealth\(id\)/);
+    expect(s).toMatch(/await removeWorkoutsFromHealth\(gone\)/);
   });
 });

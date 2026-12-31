@@ -10,6 +10,7 @@
 
 import { isDemoLocked } from '../../lib/demoLock';
 import type { Paise } from '../logic/money';
+import type { ShopPaid } from './shopPaid';
 
 export type ProviderId = 'razorpay' | 'cashfree' | 'payu' | 'phonepe';
 
@@ -184,11 +185,14 @@ export interface NewRequest {
   phone?: string | null;
   /** false = a UPI-only request (shown in the member's app), no company link. */
   online?: boolean;
+  /** R-1381, a shop order: what the whole order costs (`amountP` can be the rest only). */
+  totalP?: Paise;
 }
 
-export async function makeRequest(key: string, req: NewRequest): Promise<{ request: PayRequest; linkError: string | null }> {
-  const r = await payCall<{ request: PayRequest; linkError?: string }>('request', { key, ...req, phone: tenDigits(req.phone) });
-  return { request: r.request, linkError: r.linkError ?? null };
+/** `shopPaid` (R-1381): this shop order has online money that the desk did not know, so no link was made. */
+export async function makeRequest(key: string, req: NewRequest): Promise<{ request: PayRequest; linkError: string | null; shopPaid: ShopPaid[] | null }> {
+  const r = await payCall<{ request: PayRequest; linkError?: string; shopPaid?: ShopPaid[] }>('request', { key, ...req, phone: tenDigits(req.phone) });
+  return { request: r.request, linkError: r.linkError ?? null, shopPaid: r.shopPaid ?? null };
 }
 
 export async function checkRequest(key: string, id: string): Promise<PayRequest> {
@@ -210,26 +214,52 @@ export async function checkBeforeApprove(key: string, id: string): Promise<{ req
  * order (kind 'shop', ref = the order id) another way: cash, or UPI to the gym's own QR. The server asks the company
  * about every open online payment for it and closes them, there and here, so the member cannot pay an old link too.
  * -> a payment made online a moment ago (the desk must not take the money again), or null.
+ * `late` (R-1199): a later try for money that is already saved. The server closes only the requests made before it, and
+ * each one for more than is left.
  */
 export async function settleForDesk(
   key: string,
   kind: 'fee' | 'shop',
   ref: string,
   amounts?: { amountP: Paise; dueP: Paise },
+  late?: { agoS: number; leftP: Paise },
 ): Promise<PayRequest | null> {
   // Review round 4 (R-554): with the amount the desk is saving and what is due on that plan now, the server lets the
   // desk take the REST of a due that was part paid online a moment ago (online + this <= due).
-  const r = await payCall<{ paidOnline?: PayRequest | null }>('settle', amounts ? { key, kind, ref, amountP: amounts.amountP, dueP: amounts.dueP } : { key, kind, ref });
+  const r = await payCall<{ paidOnline?: PayRequest | null }>('settle', {
+    key,
+    kind,
+    ref,
+    ...(amounts ? { amountP: amounts.amountP, dueP: amounts.dueP } : {}),
+    ...(late ? { agoS: late.agoS, leftP: late.leftP } : {}),
+  });
   return r.paidOnline ?? null;
 }
 
-/** Cancel a payment: the server asks the company first (a payment already made is kept) and cancels it there too. */
-export async function cancelRequest(key: string, id: string): Promise<PayRequest> {
-  return (await payCall<{ request: PayRequest }>('cancel', { key, id })).request;
+/**
+ * R-1381: close the open online payments of a shop order (before the desk takes its money, or cancels it). -> every real
+ * online payment of this order that the gym still holds; null from an older server. `paidOnline`: one found right now.
+ */
+export async function settleShopOrder(key: string, orderId: string): Promise<{ paidOnline: PayRequest | null; shopPaid: ShopPaid[] | null }> {
+  const r = await payCall<{ paidOnline?: PayRequest | null; shopPaid?: ShopPaid[] }>('settle', { key, kind: 'shop', ref: orderId });
+  return { paidOnline: r.paidOnline ?? null, shopPaid: r.shopPaid ?? null };
 }
 
-export async function paidOnline(key: string): Promise<{ paid: PayRequest[]; shopPaid: { orderId: string; paidP: Paise }[] }> {
-  return payCall('paid', { key });
+/** R-1381: the owner sent the online money of a shop order back. It only marks the payment; the refund is made at the company. */
+export async function markGivenBack(key: string, id: string): Promise<void> {
+  await payCall('given-back', { key, id });
+}
+
+/** Cancel a payment: the server asks the company first (a payment already made is kept) and cancels it there too. */
+/** `asked: false` (R-1360): the payment company gave no answer, so nobody knows if this link was paid before it was closed. */
+export async function cancelRequest(key: string, id: string): Promise<PayRequest & { asked?: boolean }> {
+  const r = await payCall<{ request: PayRequest; asked?: boolean }>('cancel', { key, id });
+  return r.asked === false ? { ...r.request, asked: false } : r.request;
+}
+
+/** `asked` (R-1381, pay/shopPaid.ts askedOrders): the shop orders on this desk's list, so their payments come at any age. */
+export async function paidOnline(key: string, asked: { orders: string[]; cancelled: string[] } = { orders: [], cancelled: [] }): Promise<{ paid: PayRequest[]; shopPaid?: ShopPaid[] }> {
+  return payCall('paid', { key, ...asked });
 }
 
 export async function claimReceipt(key: string, id: string): Promise<{ token: string | null; request: PayRequest }> {
@@ -249,11 +279,14 @@ export async function saveSwitches(key: string, patch: { app?: boolean; web?: bo
 /** R-528: a payment made on the join page; `said` = a plain UPI payment the person says they made (check the bank). */
 export interface JoinPay extends PayRequest {
   said: boolean;
+  /** R-1360: the payment company did not answer just now, so nobody knows if this one is paid. */
+  unsure?: boolean;
 }
 
 /** R-528: the join page's payments of the last 45 days, for Today's "Joined online". */
-export async function joinPays(key: string): Promise<JoinPay[]> {
-  const r = await payCall<{ joins?: JoinPay[] }>('joins', { key });
+/** `enquiry` (R-1360): the desk is about to make this person a member, so the payment company is asked about them first. */
+export async function joinPays(key: string, enquiry?: string): Promise<JoinPay[]> {
+  const r = await payCall<{ joins?: JoinPay[] }>('joins', enquiry ? { key, enquiry } : { key });
   return Array.isArray(r.joins) ? r.joins : [];
 }
 

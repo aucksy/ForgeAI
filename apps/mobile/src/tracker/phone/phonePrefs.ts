@@ -120,7 +120,8 @@ export interface PhonePrefsState {
   setHealthLast: (last: HealthLast | null) => void;
   setHealthUnsent: (ids: string[]) => void;
   setReminders: (p: Partial<Pick<PhonePrefsState, 'remindersOn' | 'reminderDays' | 'reminderMinutes' | 'reminderChosen'>>) => void;
-  reset: () => void;
+  /** Everything at its default, except `kept` (R-1278: gymChoicesKept.ts says what stays, and when). */
+  reset: (kept?: Partial<PhonePrefsState>) => void;
 }
 
 /** F55: a body-weight day filled from Health Connect. */
@@ -185,7 +186,7 @@ export const usePhonePrefs = create<PhonePrefsState>()(
       setHealthLast: (healthLast) => set({ healthLast }),
       setHealthUnsent: (healthUnsent) => set({ healthUnsent }),
       setReminders: (p) => set(p),
-      reset: () =>
+      reset: (kept = {}) =>
         set({
           healthConnect: false,
           remindersOn: false,
@@ -212,6 +213,7 @@ export const usePhonePrefs = create<PhonePrefsState>()(
           shareMachineUse: true,
           shareWithTrainers: false,
           trainerSharePending: false,
+          ...kept,
         }),
     }),
     {

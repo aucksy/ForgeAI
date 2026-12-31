@@ -85,12 +85,15 @@ async function goTo(page, hash) {
 const row = (page, id) => page.locator(`[data-request-row="${id}"]`);
 const ringedRows = (page) => page.locator('[data-request-row][data-found-ring]');
 const anyForm = (page) => page.locator('[aria-modal="true"]');
-const line = (page, text) => page.getByRole('main').getByRole('button', { name: text, exact: true });
-const DESK_ONE = '1 member not on your list asked to be added';
+/** F658: one line of "Needs you": its words, a small line and its button are one button. */
+const line = (page, text) => page.getByTestId('needs-lines').getByRole('button').filter({ hasText: text });
+const DESK_ONE = 'asks to be added';
 
 /** Tap a line under "Needs you". */
 async function tapLine(page, text) {
   await see(line(page, text));
+  // Its card is open from the tap before: "Close" first, as a person does.
+  if ((await line(page, text).getAttribute('aria-expanded')) === 'true') await line(page, text).tap();
   await line(page, text).tap();
 }
 
@@ -242,14 +245,14 @@ for (const size of Object.keys(SIZES)) {
       await shot(page, size, '6-same-name');
       expect(savedSoFar(server)).toEqual(before);
 
-      // Three wait: their list has the ring, no row has it, and no form opens.
+      // Three wait: their list opens under the line, no row has the ring, and no form opens.
       asksDesk(server, box, { n: 3, id: 'ask-neha', name: 'Neha Singh', phone: '+919000088002', at: t - 30 * MIN });
       asksDesk(server, box, { n: 4, id: 'ask-kiran', name: 'Kiran Rao', phone: '+919000088003', at: t - 20 * MIN, words: OLD_WORDS });
       await today(page, size);
       before = savedSoFar(server);
-      await tapLine(page, '3 members not on your list asked to be added');
+      await tapLine(page, '3 people ask to be added');
       const list = page.locator('#needs-desk-asks');
-      await expect(list).toHaveAttribute('data-found-ring', '');
+      await expect(page.getByTestId('needs-you-desk-ask')).toHaveAttribute('aria-expanded', 'true');
       await expect(list).toBeInViewport(); // in-view: the tap lands here
       await expect(ringedRows(page)).toHaveCount(0);
       await noForm(page);
@@ -328,23 +331,23 @@ for (const size of Object.keys(SIZES)) {
       const before = savedSoFar(server);
 
       // The join: the form that "See request" opens.
-      await tapLine(page, '1 online join request to review');
+      await tapLine(page, 'Asha Verma wants to join');
       const form = sheet(page, 'Membership request');
       await see(form, { timeout: 15_000 });
       await requestOpensAt(form, 'payment', { phone: /90000\s?77005/ });
       await shot(page, size, '9-join-form');
       await closeForm(form);
 
-      await tapLine(page, '1 plan request from the app to approve');
+      await tapLine(page, 'Meena Gupta asks to pause their plan');
       await onlyRinged(page, 'pr1');
       await shot(page, size, '10-pause-row');
 
-      await tapLine(page, '1 check-in number to confirm');
+      await tapLine(page, 'Meena Gupta needs their number confirmed');
       await onlyRinged(page, 'l1');
       await shot(page, size, '11-number-row');
 
       // Still works: a line without rows on Today opens its page.
-      await expect(page.getByTestId('needs-you-trainer-question')).toHaveText('1 member question to answer');
+      await expect(page.getByTestId('needs-you-trainer-question')).toContainText('1 member question to answer');
       await tapLine(page, '1 member question to answer');
       await expect(page).toHaveURL(/#\/questions/);
       await goTo(page, '/');
@@ -353,23 +356,23 @@ for (const size of Object.keys(SIZES)) {
       const gone = page.getByTestId('request-card');
       pause.status = 'declined';
       Object.assign(pause, { decidedAt: t, decidedBy: 'Sunita' });
-      await tapLine(page, '1 plan request from the app to approve');
+      await tapLine(page, 'Meena Gupta asks to pause their plan');
       await expect(gone).toContainText(/request is already finished\./, { timeout: 15_000 });
       await expect(gone.getByTestId('request-card-go')).toHaveText('Open Members');
       await expect(row(page, 'pr1')).toContainText('Declined', { timeout: 15_000 });
       await expect(row(page, 'pr1').getByRole('button')).toHaveCount(0);
-      await expect(line(page, '1 plan request from the app to approve')).toHaveCount(0);
+      await expect(line(page, 'Meena Gupta asks to pause their plan')).toHaveCount(0);
       await noForm(page);
       await shot(page, size, '12-pause-finished-elsewhere');
 
       // And the number.
       Object.assign(link, { status: 'approved', decidedAt: t, decidedBy: 'Sunita' });
       await gone.getByTestId('request-card-close').click();
-      await tapLine(page, '1 check-in number to confirm');
+      await tapLine(page, 'Meena Gupta needs their number confirmed');
       await expect(gone).toContainText(/request is already finished\./, { timeout: 15_000 });
       await expect(gone.getByTestId('request-card-go')).toHaveText('Open Members');
       await expect(row(page, 'l1')).toHaveCount(0, { timeout: 15_000 });
-      await expect(line(page, '1 check-in number to confirm')).toHaveCount(0);
+      await expect(line(page, 'Meena Gupta needs their number confirmed')).toHaveCount(0);
       await noForm(page);
       await shot(page, size, '13-number-finished-elsewhere');
 

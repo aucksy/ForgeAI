@@ -1,7 +1,7 @@
 // Switches that open a built feature to everyone at once (the owner's hard rule "show a feature only when it is on":
 // no menu row, step, label, assistant page or help article for something that does not work yet).
 // Each is a var of this Worker (wrangler.jsonc vars, or the Cloudflare dashboard). A new value takes effect on the next
-// request; the admin app asks GET /api/switches when it opens, when it comes back to the front and every 5 minutes
+// request; the admin app asks GET /api/switches when it opens and at most once an hour after that (R-1264)
 // (apps/dashboard/src/crm/gympage/pagesOpen.ts), so everything appears together with no reload.
 //
 // GYM_PAGES = "live": F207 gym web pages are open to visitors (join.mettleup.fit/<gym>, gymPageServe.js). The same
@@ -19,6 +19,10 @@
 // live too (no page, no chat). Off: the page shows no chat box, the chat addresses are "not here", and the admin app
 // hides the owner's "AI helper on your page" switch and the chat inside an enquiry. The gym server's 0094 is not live
 // either (it needs the owner's yes).
+//
+// LOCATION_APP_OUT = "live": app 0.89.0 is on Google Play for everyone, so the live help has the 2 articles about check-in
+// by location (helpArticles.js). It opens by itself, with no deploy: while the var is "off", the help asks HQ
+// (withNewApp below; deploy/hq/newAppOut.js says yes from the tap "Start the offer" on). Only the help reads it.
 //
 // AI_CREDITS_CHARGE = "on" (questionCredits.js; its own value, older than this file): members' AI answers are taken
 // from the gym's AI credits. The admin app shows the credits sheet's "AI answers for members" and the question counts
@@ -42,6 +46,21 @@ export function joinPayOpen(env) {
 /** F208: is the AI helper chat on gym web pages open? Only with the pages themselves open. */
 export function pageAiOn(env) {
   return gymPagesOpen(env) && switchOn(env, 'PAGE_AI');
+}
+
+const HQ_NEW_APP = 'https://hq.mettleup.fit/new-app/status';
+const NEW_APP_WAIT_MS = 1_500;
+
+/** R-1408: `env` for the help, with LOCATION_APP_OUT "live" when HQ says that the new app is out. No answer = as before. Never throws. */
+export async function withNewApp(env) {
+  if (switchOn(env, 'LOCATION_APP_OUT') || !env?.HQ_PUSH) return env;
+  try {
+    const res = await env.HQ_PUSH.fetch(HQ_NEW_APP, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(NEW_APP_WAIT_MS) });
+    if (res.ok && (await res.json()).out === true) return { ...env, LOCATION_APP_OUT: 'live' };
+  } catch (e) {
+    console.warn('[help] is the new app out? HQ did not say', e instanceof Error ? e.message : 'error');
+  }
+  return env;
 }
 
 /** R-555: are AI questions charged on the gym's credits? questionCredits.js reads the same value. */

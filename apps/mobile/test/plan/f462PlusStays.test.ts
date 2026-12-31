@@ -285,7 +285,8 @@ describe.each(['play', 'apple'] as const)('F462 Plus stays when the sign-in is n
   it('NEGATIVE: a refund of a purchase made on this phone (a record with no account) still clears', async () => {
     expiredOffline('u1');
     keep(record(null));
-    expect(await pb.checkOwned()).toBe('none');
+    // R-870: the record goes; the answer is "could not check", because the server gave none.
+    expect(await pb.checkOwned()).toBe('unknown');
     expect(kept()).toBeNull();
     // The same when the server is the one that says so.
     keep(record(null));
@@ -354,7 +355,10 @@ describe.each(['play', 'apple'] as const)('F462 Plus stays when the sign-in is n
       await pass(10 * 61_000);
       expect(checks()).toBe(6);
       expect(kept()).toEqual(record('u1'));
-      // Its next return asks again.
+      // R-870: with no answer after the last repeat, its return asks again only after the usual hour.
+      await back();
+      expect(checks()).toBe(6);
+      await pass(50 * 60_000);
       await back();
       expect(checks()).toBe(7);
     });

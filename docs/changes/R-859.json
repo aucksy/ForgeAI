@@ -169,6 +169,14 @@
       "B": 0,
       "C": 0,
       "note": "Q3 A (plan picker for Longer plan saves money); Q5 A (hide Join together and save; F314 backlog)"
+    },
+    {
+      "time": "2026-12-25",
+      "gate": "Q5 built",
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "note": "Q5 (hide the ready message Couple and family) is done in R-1207, line 36; not deployed yet"
     }
   ],
   "escapes": [],

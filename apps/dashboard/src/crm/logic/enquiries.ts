@@ -9,7 +9,7 @@
 
 import { firstName } from '../shop/invite';
 import { addDays, isValidDateISO, type DateISO } from './dates';
-import { DEFAULT_DIAL_CODE, normalizeName, normalizePhone } from './members';
+import { DEFAULT_DIAL_CODE, normalizeName, normalizePhone, numberHit } from './members';
 import type { Enquiry, EnquiryDraft, EnquiryLostReason, EnquirySource } from '../types';
 import { declinedOf } from './decline';
 
@@ -145,8 +145,7 @@ export function enquiriesFindPath(name: string): string {
 export function matchesEnquiry(e: Pick<Enquiry, 'name' | 'phone'>, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const digits = q.replace(/\D/g, '');
-  if (digits.length >= 3 && e.phone.replace(/\D/g, '').includes(digits)) return true;
+  if (numberHit(e.phone, q)) return true;
   return e.name.toLowerCase().includes(q);
 }
 
@@ -318,21 +317,52 @@ export function findOpenDuplicate(list: readonly Enquiry[], phoneE164: string, s
 
 // ---------------------------------------------------------------- the WhatsApp message
 
+/** The server keeps this many letters of a note about a web question (0123). */
+const PAGE_NOTE_MAX = 200;
+const QUOTE_MAX = 160;
+
+/** A long question goes back as its first words and "…", never cut inside a word. PURE. */
+function shortQuote(question: string): string {
+  const q = question.replace(/\s+/g, ' ').trim();
+  if (q.length <= QUOTE_MAX && !q.endsWith('…')) return q;
+  const cut = q.slice(0, QUOTE_MAX);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 0 ? cut.slice(0, space) : cut.replace(/…$/, '')).replace(/[\s,;:.]+$/, '')}…`;
+}
+
+/**
+ * What the person asked, in words for that person. The server writes its own notes for the desk in `interest`
+ * ("Joined online: Monthly, starts 20 Oct. Pays at the desk.", 0080, 0081, 0089, 0094, 0123, 0167): they never go out
+ * to the person (C-37). A question on the web page is their own words, so it is said back to them.
+ */
+function askedWords(e: Pick<Enquiry, 'interest' | 'pageAsk'>, gymName: string): string {
+  const note = e.interest?.trim();
+  if (!note) return `you asked about ${gymName}.`;
+  // The note keeps only the first letters of a long question; the whole one stands beside it.
+  const inNote = /^(?:Asked|Chat) on your web page: ([\s\S]+)$/.exec(note)?.[1]?.trim();
+  const whole = typeof e.pageAsk?.question === 'string' ? e.pageAsk.question.trim() : '';
+  const question = inNote ? shortQuote(whole || (note.length >= PAGE_NOTE_MAX ? `${inNote}…` : inNote)) : '';
+  if (question) return `you asked us on our web page: “${question}”`;
+  if (note.startsWith('Joined online: ')) return `you asked to join ${gymName}.`;
+  if (note.startsWith('Free trial online: ')) return `you asked for a free trial at ${gymName}.`;
+  if (/^(?:Chatted on your web page|Best time to train: |Says they are a member\.)/.test(note)) return `you asked about ${gymName}.`;
+  return `you asked about ${gymName} (${note}).`;
+}
+
 /**
  * The follow-up message, polite and short, signed by the gym. The owner
  * can edit it in WhatsApp before sending.
  */
-export function followUpMessage(e: Pick<Enquiry, 'name' | 'interest'>, gym: { name: string }): string {
+export function followUpMessage(e: Pick<Enquiry, 'name' | 'interest' | 'pageAsk'>, gym: { name: string }): string {
   const n = firstName(e.name);
   const gymName = gym.name.trim() || 'our gym';
-  const interest = e.interest?.trim();
   const hello = n ? `Hi ${n},` : 'Hi,';
-  const asked = interest
-    ? `you asked about ${gymName} (${interest}).`
-    : `you asked about ${gymName}.`;
   return [
-    `${hello} ${asked}`,
-    'Would you like to start this week? Reply here if you have any questions, or come to the gym.',
+    `${hello} ${askedWords(e, gymName)}`,
+    // Somebody who says that they are a member already does not "start this week".
+    e.interest?.trim().startsWith('Says they are a member.')
+      ? 'How can we help you? Reply here, or come to the gym.'
+      : 'Would you like to start this week? Reply here if you have any questions, or come to the gym.',
     `– ${gym.name.trim() || 'Your gym'}`,
   ].join('\n');
 }

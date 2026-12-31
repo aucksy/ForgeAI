@@ -1,0 +1,134 @@
+/** R-1334: where the video rows stand (design D2 to D5): a source check, for a page draws only on a phone. */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const SRC = resolve(__dirname, '../../src');
+const read = (p: string): string => readFileSync(join(SRC, p), 'utf8').replace(/\r\n/g, '\n');
+const count = (s: string, what: string): number => s.split(what).length - 1;
+/** Each of the words stands in the file, in this order. */
+const inOrder = (s: string, ...words: string[]): void => {
+  let at = -1;
+  for (const w of words) {
+    const next = s.indexOf(w, at + 1);
+    expect(next, w).toBeGreaterThan(at);
+    at = next;
+  }
+};
+
+const ROW = read('components/HelpVideoRow.tsx');
+const SIGN = read('onboarding/components/SignFirst.tsx');
+const QUIET = read('onboarding/components/JoinQuiet.tsx');
+const SHOP = read('shop/ShopScreen.tsx');
+const FIND = read('app/find-gym.tsx');
+const VERIFY = read('shop/VerifyMembership.tsx');
+const CARD = read('shop/MembershipCard.tsx');
+const ROUTINES = read('tracker/components/WorkoutRoutines.tsx');
+const TAB = read('app/(tabs)/workout.tsx');
+const FIRST = read('tracker/components/FirstWorkoutVideo.tsx');
+const FEEDBACK = read('app/settings/feedback.tsx');
+const SETTINGS = read('app/settings/index.tsx');
+
+describe('HelpVideoRow', () => {
+  it('is the app’s LinkRow with a play sign, a test name and both lines in its spoken name', () => {
+    expect(ROW).toContain('<LinkRow');
+    expect(ROW).toContain('name="play"');
+    expect(ROW).toContain('`help-video-${kind}-${spot}`');
+    expect(ROW).toContain('spoken={`${w.title}. ${w.sub}`}');
+    expect(ROW).not.toContain('numberOfLines');
+  });
+  it('checks the link before it opens it, and says so when nothing can open it', () => {
+    inOrder(ROW, 'videoUrlOk(', 'Linking.openURL(', '.catch(', 'tell(\'Couldn’t open the video\', \'Check your internet, then try again.\')');
+    expect(ROW).not.toContain('canOpenURL');
+  });
+  it('picks the hook one time, by the app’s status', () => {
+    expect(ROW).toContain("const [inApp] = useState(() => useOnboarding.getState().status === 'ready');");
+  });
+  it('the invisible place of the first page is hidden from touch, the screen reader and the phone tests', () => {
+    expect(ROW).toContain("pointerEvents={hidden ? 'none' : 'auto'}");
+    expect(ROW).toContain('accessibilityElementsHidden={hidden}');
+    expect(ROW).toContain("importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}");
+    expect(ROW).toContain('opacity: hidden ? 0 : 1');
+    expect(ROW).toContain('testID={hidden ? undefined :');
+  });
+  it('the Help section: no link gives nothing, one link gives one row', () => {
+    const s = ROW.slice(ROW.indexOf('export function HelpVideosSection'));
+    inOrder(s, 'if (!links.join && !links.workout) return null;', 'accessibilityRole="header"', '{HELP_VIDEOS_HEADING}', '{HELP_VIDEOS_LINE}', '<HelpVideoRow kind="join" spot="help" />', '<HelpVideoRow kind="workout" spot="help" />');
+  });
+});
+
+describe('the join row', () => {
+  it('stands the planned number of times on each page', () => {
+    expect([SIGN, QUIET, SHOP, FIND, VERIFY, CARD, ROUTINES, TAB, FEEDBACK, SETTINGS].map((s) => count(s, '<HelpVideoRow'))).toEqual([1, 1, 1, 1, 3, 1, 0, 0, 0, 0]);
+  });
+  it('first page: the last thing under the sign-in buttons, not on the restore screen and not on "Try again"', () => {
+    inOrder(SIGN, 'testID="sign-first-google"', 'testID="sign-first-under18-link"', '{restore || retry ? null : <HelpVideoRow kind="join" spot="first" keepPlace busy={signing !== null} />}');
+    expect(SIGN.slice(SIGN.indexOf('<HelpVideoRow'))).toMatch(/^<HelpVideoRow [^>]*\/>\}\n\s*<\/View>\n\s*\)\}/);
+  });
+  it('first page: a new person’s phone asks after the page is drawn, one time', () => {
+    expect(SIGN).toMatch(/useEffect\(\(\) => \{\n\s*if \(useOnboarding\.getState\(\)\.status === 'welcome'\) void askHelpVideos\('welcome'\);\n\s*\}, \[\]\);/);
+  });
+  it('"Join <gym>": the last thing, under "Verify later", never on the verified look', () => {
+    inOrder(QUIET, 'testID="join-quiet-go"', 'testID="join-quiet-later"', '{verified ? null : <HelpVideoRow kind="join" spot="quiet" busy={wait} />}');
+    expect(QUIET.slice(QUIET.indexOf('<HelpVideoRow'))).toMatch(/^<HelpVideoRow [^>]*\/>\}\n\s*<\/View>\n\s*\);\n\}/);
+  });
+  it('Gym tab with no gym: after the join card, before the perks', () => {
+    inOrder(SHOP, '{parts.pending && remembered', '{parts.joinCard ?', '<HelpVideoRow kind="join" spot="door" />', '{parts.perks ?');
+  });
+  it('Find my gym: the last thing, with the "not on the list" words only on the card with that title', () => {
+    inOrder(FIND, 'testID="find-gym-go"', 'testID="find-gym-none-in-gym"', 'testID="find-gym-none-scan"', "{formShown || step.kind === 'none' ? (", '<HelpVideoRow', 'spot="find"', "words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}", 'busy={wait}');
+  });
+  it('verify page: under the form, and under "Skip for now" of the two "not on the list" views', () => {
+    inOrder(VERIFY, 'testID="verify-membership-later"', "{joinVideoOnVerify(shows, null) ? <HelpVideoRow kind=\"join\" spot=\"verify\" busy={wait} /> : null}", "show.view === 'declined'", 'testID="verify-membership-skip"', "joinVideoOnVerify('notOnList', show.view)", "show.view === 'sent'", 'testID="verify-membership-ask-desk"', 'testID="verify-membership-skip"', "joinVideoOnVerify('notOnList', show.view)");
+  });
+  it('verify page: each of the two rows has the words of its card', () => {
+    const rows = VERIFY.split('<HelpVideoRow').slice(1).map((r) => r.slice(0, r.indexOf('/>')));
+    expect(rows.filter((r) => r.includes('words="notOnList"')).length).toBe(2);
+    for (const r of rows.slice(1)) expect(r).toContain('busy={busy || asking || reading}');
+  });
+  it('My membership: inside the card, right after the desk button', () => {
+    inOrder(CARD, 'testID="membership-verify"', 'testID="membership-ask-desk"', 'testID="membership-desk"', '{joinVideoOnMembership(shown.answer) ? (', '<HelpVideoRow kind="join" spot="membership" words={joinWordsOnMembership(shown.answer)} />', '<GymReportPanel');
+  });
+});
+
+describe('the workout row', () => {
+  it('stands under the body-part card, or under the two buttons of the short layout, never with an open workout', () => {
+    inOrder(
+      ROUTINES,
+      '<BodyPartCard size={bodySize}',
+      '{!active && bodySize && !tidy ? helpVideo : null}',
+      '          Routines\n',
+      '      {buttons}\n',
+      '{!active && bodySize && tidy ? helpVideo : null}',
+      '<NotSavedCard',
+    );
+    expect(TAB).toContain('helpVideo={<FirstWorkoutVideo active={active} refreshKey={tick} />}');
+  });
+  it('draws nothing until the count is known, and reads the "still coming" mark before the count', () => {
+    expect(FIRST).toContain('useState<boolean | null>(null)');
+    inOrder(FIRST, 'getMeta(MERGE_PENDING_KEY)', 'getWorkoutCounts(todayISO())');
+    expect(FIRST).toContain('if (isNew !== true || active) return null;');
+    expect(FIRST).toContain('<HelpVideoRow kind="workout" spot="tab" />');
+  });
+  it('stops its timer when the tab is left, and reads again at most 20 times', () => {
+    expect(FIRST).toMatch(/return \(\) => \{\n\s*live = false;\n\s*if \(timer\) clearTimeout\(timer\);\n\s*\};/);
+    expect(FIRST).toContain('const AGAIN_MS = 3000;');
+    expect(FIRST).toContain('const AGAIN_MOST = 20;');
+  });
+  it('no workout page names a video row', () => {
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
+    const files = walk(join(SRC, 'app/session'));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toMatch(/HelpVideo|FirstWorkoutVideo/);
+  });
+});
+
+describe('Settings', () => {
+  it('Help and feedback: both videos right under Send, before the questions', () => {
+    inOrder(FEEDBACK, 'testID="feedback-send" />', '<HelpVideosSection />', '<HelpQuestions />');
+  });
+  it('the row in Settings has the grey line only with a link', () => {
+    expect(SETTINGS).toContain('const videos = useHelpVideoLinks();');
+    expect(SETTINGS).toContain('feedback: videos.join || videos.workout ? HELP_VIDEOS_SETTINGS_LINE : null,');
+  });
+});

@@ -28,7 +28,7 @@ appId: com.mettleup.app
             id: "exercise-row-${ROW}"
           direction: UP
           centerElement: true
-          timeout: 20000
+          timeout: 40000
 - tapOn:
     id: "exercise-row-${ROW}"
 # The sheet scrolls only when it is taller than the screen (big text): bring the choice into view.

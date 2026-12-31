@@ -17,6 +17,7 @@ import { success, warn } from '@/lib/haptics';
 import { SIGN_IN, SIGN_IN_PHONE_ERROR } from '@/onboarding/phoneSignIn';
 import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
 import { checkStatus, startCheck } from '@/shop/findGymApi';
+import { useBackOnline } from '@/shop/useBackOnline';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 import { WithPadDone } from '@/components/NumberPadDone';
@@ -40,6 +41,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
   const [phone, setPhone] = useState('');
   const [start, setStart] = useState<CheckStart | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useBackOnline(error, () => setError(null)); // B13
   const [starting, setStarting] = useState(false);
   /** verify-tap-answers (D1): this tap opens WhatsApp. */
   const [opens, setOpens] = useState(false);
@@ -65,7 +67,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       if (!stillHere()) return;
       if (!r.ok) {
         warn();
-        return setError(checkProblemWords(r.problem));
+        return setError(checkProblemWords(r.problem, false));
       }
       setStart(r.start);
       // The app-review number takes a code on the card, no WhatsApp message.
@@ -84,10 +86,16 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const { phase, here } = useWaCheck(start, error !== null, openedAt);
+  const { phase, here } = useWaCheck(start, error, openedAt);
   // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
   // the one that she verifies: it is read again when the proof arrives.
   const busy = starting || accountBusy;
+  // F590: "Use another number" brings the box back empty, with the cursor in it.
+  const [askNumber, setAskNumber] = useState(0);
+  const numberBox = useRef<TextInput>(null);
+  useEffect(() => {
+    if (askNumber > 0) numberBox.current?.focus();
+  }, [askNumber]);
   const wait = busy || here;
 
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
@@ -154,6 +162,14 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
           setError(null);
           setStart(null);
         }}
+        typedNumber={mobile10(phone)}
+        accountCheck
+        onUseAnother={() => {
+          setError(null);
+          setStart(null);
+          setPhone('');
+          setAskNumber((n) => n + 1);
+        }}
         frame="plain"
         testID="phone-backup-waiting"
       />
@@ -166,6 +182,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       <WithPadDone screen="phone-backup">
         {(barId) => (
           <TextInput
+            ref={numberBox}
             value={phone}
             editable={!wait}
             onChangeText={(t) => {

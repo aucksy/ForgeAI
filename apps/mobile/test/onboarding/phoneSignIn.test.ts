@@ -200,9 +200,10 @@ describe('the words', () => {
     expect(signInProblemWords('NOT_AVAILABLE')).toBe('Signing in with your number is not open yet. Tap Back, then Other ways to start, then Join my gym, and type your gym’s 6-letter code.');
     expect(signInProblemWords('BAD_PHONE')).toBe(SIGN_IN_PHONE_ERROR);
     expect(signInProblemWords('OFFLINE')).toBe('No internet. Connect and try again.');
-    expect(signInFindWords('BAD_PROOF')).toBe('This took too long. Tap Start again.');
-    expect(signInFindWords('TOO_MANY')).toBe('You searched too many times. Tap Start again.');
+    expect(signInFindWords('BAD_PROOF')).toBe('This took too long. Tap “Verify with WhatsApp” again.');
+    expect(signInFindWords('TOO_MANY')).toBe('You searched too many times. Tap “Verify with WhatsApp” again.');
     expect(signInFindWords('OFFLINE')).toBe('Your phone is not connected to the internet. Connect, then try again.');
+    expect(signInFindWords('SLOW')).toBe('MettleUp did not answer. Try again in a moment.');
     expect(signInFindWords('OTHER')).toBe('That did not work. Try again.');
   });
   it('every line is a whole sentence (or a button name) with no banned word, and the buttons it names exist', () => {
@@ -228,7 +229,7 @@ describe('[source-text check] the welcome wiring', () => {
   const layout = read('app/_layout.tsx');
   it('the big button and the phone screen only while the switch is on (R-587: welcomeStart.startButtons decides)', () => {
     expect(screen).toContain('const phoneOn = usePhoneSignInShown();');
-    expect(screen).toContain('const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount });');
+    expect(screen).toContain('const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount, ownData });');
     // L9 (onboarding-signup-fixes D11): the returning-member link in front of the phone sign-in is gone.
     expect(screen).not.toContain("has('returning')");
     expect(screen).not.toContain('SIGN_IN.returning');

@@ -71,6 +71,9 @@ begin
   update public.crm_records set data = plan || '{"note":"Warm up first"}', version = 3 where gym_id = gid and kind = 'workout_plan' and id = 't73-wp';
   checks := checks + 1; fails := fails || pg_temp.t73_is('2same', (select count(*) from public.member_push_notes where ref_id = wref)::text, '1');
 
+  -- 0205: a change within 30 minutes of a pop-up waits. Here every pop-up so far went out 31 minutes ago.
+  update public.member_push_notes set done_at = now() - interval '31 minutes', why_done = 'sent' where gym_id = gid and done_at is null;
+
   -- 3. The routines change: Asha hears it changed. Bina is added by her membership plan: she gets "new".
   update public.crm_records set data = jsonb_set(jsonb_set(plan, '{routines,0,exercises}', '[{"name":"Bench Press"},{"name":"Dip"}]'),
       '{assign,planIds}', '["monthly"]'), version = 4
@@ -79,6 +82,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t73_is('3asha', (select line from public.member_push_notes where ref_id = wref and member_id = ma and tag not like '%:new:%'),
     'Your gym changed your workout plan: Push Pull Legs. Tap to see it on the Workout tab.');
   checks := checks + 1; fails := fails || pg_temp.t73_is('3bina', (select line from public.member_push_notes where ref_id = wref and member_id = mb), 'New workout plan from your gym: Push Pull Legs. Tap to see it on the Workout tab.');
+
+  update public.member_push_notes set done_at = now() - interval '31 minutes', why_done = 'sent' where gym_id = gid and done_at is null;
 
   -- 4. Withdrawn: nothing. Sent to Chetan (no push address) and Dev (shared number): nothing either.
   update public.crm_records set data = plan || '{"withdrawn":true,"assign":{"memberIds":["t73-r-chetan","t73-r-dev"],"planIds":[]}}', version = 5
@@ -93,12 +98,16 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t73_is('5new', (select line || ' ' || route from public.member_push_notes where ref_id = dp), 'New diet plan from your gym: Lean bulk. Tap to see your meals. /shop/diet');
   update public.gym_diet_plans set updated_at = now() where plan_id = dp;
   checks := checks + 1; fails := fails || pg_temp.t73_is('5touch', (select count(*) from public.member_push_notes where ref_id = dp)::text, '1');
+  update public.member_push_notes set done_at = now() - interval '31 minutes', why_done = 'sent' where gym_id = gid and done_at is null;
   update public.gym_diet_plans set meals = '[{"name":"Breakfast","items":["Oats","Eggs"]}]' where plan_id = dp;
   checks := checks + 1; fails := fails || pg_temp.t73_is('5changed', (select count(*) from public.member_push_notes where ref_id = dp and line like 'Your gym changed your diet plan: Lean bulk.%')::text, '1');
+  update public.member_push_notes set done_at = now() - interval '31 minutes', why_done = 'sent' where gym_id = gid and done_at is null;
   update public.gym_diet_plans set withdrawn = true where plan_id = dp;
   update public.gym_diet_plans set withdrawn = false where plan_id = dp;
   -- Sent again after it was taken back: "new" again would be a second "new" tag, which already exists: still 2.
   checks := checks + 1; fails := fails || pg_temp.t73_is('5back', (select count(*) from public.member_push_notes where ref_id = dp)::text, '2');
+  -- 0205: all of them wait again, so that the sender of step 9 finds every kind.
+  update public.member_push_notes set done_at = null, why_done = null where gym_id = gid;
 
   -- 6. Measurements saved for Asha: a note with the day, never the numbers; for Dev (shared number) none.
   insert into public.gym_body_measurements(gym_id, member_id, measured_on, weight_kg) values (gid, 't73-r-asha', date '2026-11-14', 72.5) returning measure_id into ms;

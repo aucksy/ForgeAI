@@ -53,7 +53,9 @@ describe('lapseBanner', () => {
   it('read-only: look and download, data safe; the desk is told to ask the owner (no link)', () => {
     const w = lapseBanner(gymStateFromRow(row('read_only', null)), false, true)!;
     expect(w.text).toMatch(/^Your free trial ended on 6 Dec 2026\./);
-    expect(w.text).toContain('download your data');
+    // R-1390: only the owner can download, so the desk reads who can.
+    expect(w.text).toContain('the owner can download the data');
+    expect(lapseBanner(gymStateFromRow(row('read_only', null)), true, true)!.text).toContain('download your data');
     expect(w.text).toContain('Ask the gym owner to pay MettleUp.');
     expect(w.payLink).toBe(false);
   });

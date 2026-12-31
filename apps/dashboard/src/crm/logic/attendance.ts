@@ -43,7 +43,7 @@ import {
   minDate,
   type DateISO,
 } from './dates';
-import { coverageEndsOn, EXPIRING_WINDOW_DAYS, nextBookedStart } from './membership';
+import { coverageEndsOn, coverageStartsOn, EXPIRING_WINDOW_DAYS, freezesOf, nextBookedStart } from './membership';
 import { isPassMember } from './passMembers';
 import { gymTerms } from './pt';
 
@@ -90,6 +90,15 @@ export const DEFAULT_ABSENCE_DAYS = 12;
  * list.
  */
 export const MIN_ABSENCE_DAYS = 10;
+
+/**
+ * F658 (owner, 29 Dec 2026: "notifying the admin user before it's too late"): a member who usually comes about 3 times a
+ * week or more is looked at sooner. Seven days away is a whole week with no visit for them, and still longer than a long
+ * weekend. An average gap of 2.5 days is three visits a week (Monday, Wednesday, Friday). The middle gap cannot tell: for
+ * Tuesday and Thursday it is 2 days.
+ */
+export const FREQUENT_GAP_DAYS = 2.5;
+export const MIN_ABSENCE_DAYS_FREQUENT = 7;
 
 /** How many times their usual gap counts as having stopped rather than skipped. */
 export const SLIP_MULTIPLIER = 2.5;
@@ -145,6 +154,17 @@ export const MIN_COVERED_DAYS = 7;
  */
 export const RECENT_VISIT_GRACE_DAYS = 1;
 
+/**
+ * R-1201: a first visit after this many days or more away means "back again". Only then do later visits end a freeze that
+ * was given by hand: a member who trains as usual and falls ill, or travels next week, has not come back from anything.
+ */
+export const BACK_AFTER_DAYS = 8;
+
+/** R-1364: this many days in a row with no visit of anybody: nobody could come (a closed gym), or nobody wrote it down. */
+export const MIN_QUIET_STRETCH_DAYS = 3;
+/** R-1364: a closure older than this says nothing about who stays away now. */
+const QUIET_LOOK_BACK_DAYS = 366;
+
 // ---------------------------------------------------------------- profile
 
 export interface AttendanceProfile {
@@ -166,12 +186,20 @@ export interface AttendanceProfile {
    * away, so someone who stopped entirely would never cross it.
    */
   medianGapDays: number | null;
+  /** F658: the average gap of the same visits, a holiday left out (`usualGap`): "comes 3 times a week". */
+  usualGapDays: number | null;
   /** Visits per week across the covered part of the window. */
   weeklyRate: number;
   /** Days since they joined the gym. */
   tenureDays: number;
   /** The hour they usually train (0–23), or null when unknown. */
   usualHour: number | null;
+  /** R-1201: the days away that count (`awayFacts`). `daysSinceVisit` stays the true number, for every sentence. */
+  awayDaysN: number;
+  /** R-1201: a freeze runs, and they did not come today or yesterday. */
+  onFreeze: boolean;
+  /** R-1201: covered days inside the window on which they could not come: in a freeze, or (R-1364) nobody came at all. */
+  freezeDaysInWindowN: number;
 }
 
 /** Distinct visit days, most recent first. A day is a day however many scans it saw. */
@@ -281,6 +309,19 @@ export function rhythmGap(days: readonly DateISO[], today: DateISO): number | nu
   return median(gaps);
 }
 
+/**
+ * F658: the average gap of the same visits, so that "2 times a week" is 2 times a week (Tuesday and Thursday: 2, 5, 2, 5).
+ * A gap far longer than their own rhythm is a holiday, and says nothing about a usual week. PURE.
+ */
+export function usualGap(days: readonly DateISO[], today: DateISO): number | null {
+  const middle = rhythmGap(days, today);
+  if (middle === null) return null;
+  const sample = rhythmSampleDays(days, today);
+  const longest = Math.max(MIN_ABSENCE_DAYS, middle * SLIP_MULTIPLIER);
+  const gaps = sample.slice(1).map((d, i) => diffDays(d, sample[i])).filter((g) => g <= longest);
+  return gaps.reduce((a, b) => a + b, 0) / gaps.length;
+}
+
 /** Is a membership covering this exact day? Cancelled terms cover nothing. */
 export function isCoveredOn(memberships: readonly Membership[], day: DateISO): boolean {
   return memberships.some((m) => !m.cancelled && m.startsOn <= day && m.endsOn >= day);
@@ -307,12 +348,209 @@ export function isRegisterInUse(
   return false;
 }
 
+/** F658: this gym began to check members in less than 14 days ago. False for a gym with no visits at all. PURE. */
+export function registerJustBegan(visits: readonly Visit[], today: DateISO): boolean {
+  const firstDay = visits.reduce<DateISO | null>((a, v) => (a === null || v.visitedOn < a ? v.visitedOn : a), null);
+  return firstDay !== null && diffDays(firstDay, today) < LATE_VISIT_DAYS;
+}
+
+/** F658: the empty list in those first days: nobody knows yet who stopped. */
+export const JUST_BEGAN_BODY = 'You began check-ins less than 2 weeks ago. After 2 weeks you see here who stops coming.';
+
+/** F658: with fewer paying members than this, "most of them are checked in" says nothing. */
+export const MIN_MEMBERS_TO_TELL = 10;
+
+/**
+ * F658: a gym that put up the QR poster, and only some members scan it. Nobody writes the others down, so "never checked
+ * in" and "came once" say nothing about them. True when fewer than half of the members with a running plan were checked in
+ * in the last 8 weeks. Then only a member with a habit (`MIN_VISITS_FOR_RHYTHM` visits) is judged. PURE.
+ */
+export function fewAreCheckedIn(
+  members: readonly Member[],
+  memberships: readonly Membership[],
+  visits: readonly Visit[],
+  today: DateISO,
+  windowDays: number = RHYTHM_WINDOW_DAYS,
+): boolean {
+  const from = addDays(today, -(windowDays - 1));
+  const seen = new Set(visits.filter((v) => v.visitedOn >= from && v.visitedOn <= today).map((v) => v.memberId));
+  const covered = new Set(memberships.filter((m) => !m.cancelled && m.startsOn <= today && m.endsOn >= today).map((m) => m.memberId));
+  const paying = members.filter((m) => !m.archived && !isPassMember(m) && covered.has(m.id));
+  return paying.length >= MIN_MEMBERS_TO_TELL && paying.filter((m) => seen.has(m.id)).length * 2 < paying.length;
+}
+
+/** The empty list then. Text for t(); the title is JUST_QUIET_TITLE. */
+export const FEW_CHECKED_IN_BODY =
+  'Fewer than half of your members are checked in. So this list can show only members who come often. Check in more members to see who else stays away.';
+
+/** R-1364: for one member alone, or a gym where every day counts. */
+export const NO_QUIET_DAYS: ReadonlySet<DateISO> = new Set<DateISO>();
+
+/**
+ * R-1364 (openspec closed-days-are-not-staying-away, design D1): the days when nobody at all came to THIS gym, in
+ * stretches of 3 or more, up to yesterday (today is not over). "Gym timings" cannot tell: it forgets a special day that
+ * is over, and it does not know a day without power.
+ *
+ * A stretch counts only where the register was really kept in the 8 weeks BEFORE it: on 5 days or more, on at least half
+ * of the days, and with at most one other such stretch. So a gym that writes down only some visits, or no weekend, is
+ * judged as before; and a long closure never pushes its own proof out of the look.
+ *
+ * `visits`: every member's. A visit at another branch (`atGymId`) does not say that this one was open. PURE.
+ */
+export function quietDays(visits: readonly Visit[], today: DateISO): ReadonlySet<DateISO> {
+  const seen = new Set<DateISO>();
+  for (const v of visits) if (v.visitedOn <= today && !v.atGymId) seen.add(v.visitedOn);
+  const days = [...seen].sort();
+  if (days.length < MIN_REGISTER_DAYS) return NO_QUIET_DAYS;
+
+  const stretches: { start: DateISO; end: DateISO }[] = [];
+  days.forEach((day, i) => {
+    const start = addDays(day, 1);
+    const end = addDays(days[i + 1] ?? today, -1);
+    if (diffDays(start, end) + 1 >= MIN_QUIET_STRETCH_DAYS) stretches.push({ start, end });
+  });
+
+  const out = new Set<DateISO>();
+  const oldest = addDays(today, -QUIET_LOOK_BACK_DAYS);
+  for (const { start, end } of stretches) {
+    if (end < oldest) continue;
+    const from = maxDate(days[0]!, addDays(start, -RHYTHM_WINDOW_DAYS));
+    const keptN = days.filter((d) => d >= from && d < start).length;
+    const othersN = stretches.filter((s) => s.start >= from && s.start < start).length;
+    // The days of a closure found before this one say nothing about how well the register was kept.
+    const closedN = [...out].filter((d) => d >= from && d < start).length;
+    if (keptN < MIN_REGISTER_DAYS || keptN * 2 < diffDays(from, start) - closedN || othersN > 1) continue;
+    for (let d = start; d <= end; d = addDays(d, 1)) out.add(d);
+  }
+  return out;
+}
+
+/**
+ * R-1364: the last days when nobody came, while they are still going on or ended less than a week ago; else null. Then an
+ * empty list does not say "everybody is coming as usual": nobody knows that yet. PURE.
+ */
+export function justQuiet(visits: readonly Visit[], today: DateISO): { from: DateISO; to: DateISO } | null {
+  const quiet = quietDays(visits, today);
+  let to = addDays(today, -1);
+  const oldest = addDays(today, -7);
+  while (!quiet.has(to)) {
+    to = addDays(to, -1);
+    if (to < oldest) return null;
+  }
+  let from = to;
+  while (quiet.has(addDays(from, -1))) from = addDays(from, -1);
+  return { from, to };
+}
+
+/** The empty list then, on Visits, Today and Your numbers. Text for t(), with `from` and `to` as days. */
+export const JUST_QUIET_TITLE = 'Nobody is on this list now';
+export const JUST_QUIET_BODY =
+  'Nobody checked in from {from} to {to}. These days do not count as staying away. If members did come, add their visits.';
+
+/** R-1201: one freeze as it really ran. `byVisit`: a visit ended it, so on the day `end` itself it is over. */
+interface FreezeRun {
+  from: DateISO;
+  end: DateISO;
+  byVisit: boolean;
+}
+
+/**
+ * R-1201 (design D1, steps 2 and 3): the freezes that count today, oldest first, each with the day it ended or will end.
+ * `days`: the visit days, newest first, none after today. PURE.
+ */
+function freezeRuns(gym: readonly Membership[], days: readonly DateISO[], today: DateISO, start: DateISO | null): FreezeRun[] {
+  const rows = gym
+    // A plan that ended before a gap: its freeze says nothing about the plan that runs now.
+    .filter((m) => !m.cancelled && !(start !== null && m.endsOn < start))
+    .flatMap((plan) => freezesOf(plan).map((freeze) => ({ plan, freeze })))
+    .filter(({ freeze }) => freeze.from <= today && dateISOFromEpoch(freeze.at) <= today)
+    .sort((a, b) => a.freeze.from.localeCompare(b.freeze.from) || a.freeze.at - b.freeze.at);
+  if (rows.length === 0) return [];
+
+  const visits = [...days].reverse();
+  const out: FreezeRun[] = [];
+  /** The last day of the freezes by hand so far: the next one, given before that day, goes on after it. */
+  let handEnd: DateISO | null = null;
+  for (const { plan, freeze } of rows) {
+    const { from, app } = freeze;
+    const to: DateISO = !app && handEnd !== null && from < handEnd ? addDays(freeze.to, diffDays(from, handEnd)) : freeze.to;
+
+    // A pause from the app has its own first day, so every later visit counts. By hand, only visits from the day he came back.
+    let countFrom: DateISO | null = addDays(from, 1);
+    if (!app) {
+      const lookFrom = addDays(from, -diffDays(from, to));
+      const back = visits.find((d, i) => d >= lookFrom && i > 0 && diffDays(visits[i - 1]!, d) >= BACK_AFTER_DAYS);
+      countFrom = back === undefined ? null : maxDate(back, countFrom);
+    }
+    const second = countFrom === null ? undefined : visits.filter((d) => d >= countFrom!)[1];
+
+    const last = minDate(to, coverageEndsOn(gym, from) ?? plan.endsOn);
+    const byVisit = second !== undefined && second <= last;
+    const end: DateISO = byVisit ? second! : last;
+    if (end < from) continue;
+    out.push({ from, end, byVisit });
+    if (!app) handEnd = handEnd === null ? end : maxDate(handEnd, end);
+  }
+  return out;
+}
+
+export interface AwayFacts {
+  awayDaysN: number;
+  onFreeze: boolean;
+  freezeDaysInWindowN: number;
+}
+
+/**
+ * R-1201 (design D1): the ONE rule for "how long away". Not the days since the last visit alone: a freeze is not staying
+ * away, and a new plan after a gap starts a new count. `days`: all visit days, newest first, none after today.
+ * `quiet` (R-1364): the days when nobody came to the gym (`quietDays`); needed, so that no caller forgets it. PURE.
+ */
+export function awayFacts(
+  member: Pick<Member, 'joinedOn'>,
+  memberships: readonly Membership[],
+  days: readonly DateISO[],
+  today: DateISO,
+  quiet: ReadonlySet<DateISO>,
+): AwayFacts {
+  // PT packs count only when they are all the member has (logic/pt.ts).
+  const gym = gymTerms(memberships);
+  const start = coverageStartsOn(gym, today);
+  const runs = freezeRuns(gym, days, today, start);
+  const isOver = (f: FreezeRun): boolean => (f.byVisit ? today >= f.end : today > f.end);
+
+  const lastVisit = days[0] ?? null;
+  const running = runs.some((f) => !isOver(f));
+  let countFrom = lastVisit ?? member.joinedOn;
+  if (start !== null) countFrom = maxDate(countFrom, start);
+  for (const f of runs) if (isOver(f)) countFrom = maxDate(countFrom, f.end);
+
+  let quietAwayN = 0;
+  for (const d of quiet) if (d > countFrom && d <= today) quietAwayN += 1;
+
+  let freezeDaysInWindowN = 0;
+  if (runs.length === 0) {
+    const from = addDays(today, -(RHYTHM_WINDOW_DAYS - 1));
+    for (const d of quiet) if (d >= from && d <= today && isCoveredOn(memberships, d)) freezeDaysInWindowN += 1;
+  } else {
+    for (let i = 0; i < RHYTHM_WINDOW_DAYS; i += 1) {
+      const day = addDays(today, -i);
+      if ((quiet.has(day) || runs.some((f) => f.from <= day && day <= f.end)) && isCoveredOn(memberships, day)) freezeDaysInWindowN += 1;
+    }
+  }
+  return {
+    awayDaysN: running ? 0 : Math.max(0, diffDays(countFrom, today) - quietAwayN),
+    onFreeze: running && (lastVisit === null || diffDays(lastVisit, today) > RECENT_VISIT_GRACE_DAYS),
+    freezeDaysInWindowN,
+  };
+}
+
 /** Everything the risk bands and the member's attendance strip are derived from. */
 export function attendanceProfile(
   member: Member,
   memberships: readonly Membership[],
   visits: readonly Visit[],
   today: DateISO,
+  quiet: ReadonlySet<DateISO>,
   windowDays: number = RHYTHM_WINDOW_DAYS,
 ): AttendanceProfile {
   const from = addDays(today, -(windowDays - 1));
@@ -344,9 +582,11 @@ export function attendanceProfile(
     daysSinceVisit: lastVisitOn ? diffDays(lastVisitOn, today) : null,
     coveredDaysN,
     medianGapDays: rhythmGap(allDays, today),
+    usualGapDays: usualGap(allDays, today),
     weeklyRate: coveredDaysN === 0 ? 0 : (coveredRecentN * 7) / coveredDaysN,
     tenureDays: Math.max(0, diffDays(member.joinedOn, today)),
     usualHour: usualHourOf(visits.filter((v) => sample.has(v.visitedOn))),
+    ...awayFacts(member, memberships, allDays.filter((d) => d <= today), today, quiet),
   };
 }
 
@@ -356,13 +596,13 @@ export type RiskBand = 'settling_in' | 'slipping' | 'gone_quiet' | 'ok';
 
 export const RISK_LABEL: Record<RiskBand, string> = {
   get settling_in() {
-    return 'Not settled in';
+    return 'New, few visits';
   },
   get slipping() {
-    return 'Slipping';
+    return 'Coming less';
   },
   get gone_quiet() {
-    return 'Gone quiet';
+    return 'Away for weeks';
   },
   // Only ever reached through `patternSummary`, which decides between this and
   // "we cannot tell" — see there for why the difference matters.
@@ -394,6 +634,8 @@ export interface PatternSummary {
  * What a member's own page should say about their training — including "we cannot
  * tell", which is a different thing from "they are fine".
  *
+ * R-1201: a member on a freeze, or not back yet after a freeze or a gap, is `ok` for the list and still not "Training".
+ *
  * `riskBandFor` returns `ok` for three different situations, and only one of them is
  * good news. A member who lapsed two months ago and has never once checked in came
  * back `ok` and was shown a green **Training** pill, sitting directly above the line
@@ -402,6 +644,10 @@ export interface PatternSummary {
  */
 export function patternSummary(profile: AttendanceProfile, band: RiskBand): PatternSummary {
   if (profile.coveredDaysN === 0) return { label: 'No plan running', tone: 'muted' };
+  if (profile.onFreeze) return { label: 'On a freeze', tone: 'muted' }; // member-words
+  if (band === 'ok' && profile.daysSinceVisit !== null && profile.daysSinceVisit >= absenceThreshold(profile)) {
+    return { label: 'Not back yet', tone: 'muted' }; // member-words
+  }
   if (band !== 'ok') return { label: RISK_LABEL[band], tone: BAND_TONE[band] };
   if (profile.totalVisitsN === 0) return { label: 'Never checked in', tone: 'muted' };
   return { label: RISK_LABEL.ok, tone: BAND_TONE.ok };
@@ -416,8 +662,9 @@ export function patternSummary(profile: AttendanceProfile, band: RiskBand): Patt
  * call, but it is the hardest of the three conversations, so it sorts last.
  */
 const BAND_RANK: Record<RiskBand, number> = {
-  settling_in: 0,
-  slipping: 1,
+  // F658: the title says "Stopped coming", so who really stopped comes first; a new member who did not start well is next.
+  slipping: 0,
+  settling_in: 1,
   gone_quiet: 2,
   ok: 3,
 };
@@ -437,12 +684,13 @@ export function expectedSettlingVisits(coveredDays: number): number {
 
 /**
  * Days of absence that count as slipping for THIS member: two and a half times their
- * usual gap, never sooner than `MIN_ABSENCE_DAYS`, falling back to a fixed threshold
- * when there is no rhythm to compare against.
+ * usual gap, never sooner than `MIN_ABSENCE_DAYS` (`MIN_ABSENCE_DAYS_FREQUENT` for a member who usually comes 3 times a
+ * week or more), falling back to a fixed threshold when there is no rhythm to compare against.
  */
 export function absenceThreshold(profile: AttendanceProfile): number {
   if (profile.medianGapDays === null) return DEFAULT_ABSENCE_DAYS;
-  return Math.max(MIN_ABSENCE_DAYS, Math.ceil(profile.medianGapDays * SLIP_MULTIPLIER));
+  const soonest = (profile.usualGapDays ?? profile.medianGapDays) <= FREQUENT_GAP_DAYS ? MIN_ABSENCE_DAYS_FREQUENT : MIN_ABSENCE_DAYS;
+  return Math.max(soonest, Math.ceil(profile.medianGapDays * SLIP_MULTIPLIER));
 }
 
 /** Days of absence that count as having stopped altogether. */
@@ -464,18 +712,23 @@ export function riskBandFor(profile: AttendanceProfile): RiskBand {
     return 'ok';
   }
 
+  // R-1201: a freeze runs, or it (or a gap between two plans) ended less than a week ago: give them that week again.
+  if (profile.awayDaysN < (profile.daysSinceVisit ?? profile.tenureDays) && profile.awayDaysN + 1 < MIN_COVERED_DAYS) {
+    return 'ok';
+  }
+
   if (
     profile.tenureDays <= SETTLING_IN_DAYS &&
-    profile.totalVisitsN < expectedSettlingVisits(profile.coveredDaysN)
+    profile.totalVisitsN < expectedSettlingVisits(profile.coveredDaysN - profile.freezeDaysInWindowN)
   ) {
     return 'settling_in';
   }
 
-  // Past the first month and still never once through the door.
-  if (profile.daysSinceVisit === null) return 'gone_quiet';
+  // Never once through the door: in the first month they have not settled in, after it they have gone quiet.
+  if (profile.daysSinceVisit === null) return profile.tenureDays <= SETTLING_IN_DAYS ? 'settling_in' : 'gone_quiet';
 
-  if (profile.daysSinceVisit >= goneQuietThreshold(profile)) return 'gone_quiet';
-  if (profile.daysSinceVisit >= absenceThreshold(profile)) return 'slipping';
+  if (profile.awayDaysN >= goneQuietThreshold(profile)) return 'gone_quiet';
+  if (profile.awayDaysN >= absenceThreshold(profile)) return 'slipping';
   return 'ok';
 }
 
@@ -484,6 +737,20 @@ export interface AtRiskRow {
   profile: AttendanceProfile;
   /** Never `ok` — an `ok` member is not a row. */
   band: RiskBand;
+}
+
+/** The days away from which "Last visit" was always red. It still is for a person with no running plan. */
+const LATE_VISIT_DAYS = 14;
+
+/**
+ * R-1364 (design D3): is "Last visit" red on the member's page? With a running plan it says the same as the label beside
+ * it: a member who comes once a week is "Training" after 15 days. `planRuns`: a gym plan covers today. PURE.
+ */
+export function lastVisitIsLate(profile: AttendanceProfile, planRuns: boolean): boolean {
+  if (profile.daysSinceVisit === null || profile.onFreeze) return false;
+  if (!planRuns) return profile.daysSinceVisit >= LATE_VISIT_DAYS;
+  const band = riskBandFor(profile);
+  return band === 'slipping' || band === 'gone_quiet' || (band === 'settling_in' && profile.awayDaysN >= LATE_VISIT_DAYS);
 }
 
 /**
@@ -516,7 +783,7 @@ export function riskReason(row: { profile: AttendanceProfile; band: RiskBand }):
 
 /**
  * The same reason in about half the words, for a list row beside a name and a
- * Message link (Today's "Losing the habit" card). The long form ran to three lines
+ * Message link (the "Stopped coming" list). The long form ran to three lines
  * in a third-width card on a laptop. Same facts, same rule: never about money.
  */
 export function riskReasonShort(row: { profile: AttendanceProfile; band: RiskBand }): string {
@@ -578,6 +845,12 @@ export function atRiskList(
 
   const membershipsByMember = groupBy(memberships, (m) => m.memberId);
   const visitsByMember = groupBy(visits, (v) => v.memberId);
+  const quiet = quietDays(visits, today);
+  // F658: a member of last year with no visit did not stop, nobody looked before. They are judged from the 14th day on.
+  // Who came once, and new members, are judged as always.
+  const justBegan = registerJustBegan(visits, today);
+
+  const fewSeen = fewAreCheckedIn(members, memberships, visits, today, windowDays);
 
   const rows: AtRiskRow[] = [];
   for (const member of members) {
@@ -608,9 +881,12 @@ export function atRiskList(
       theirTerms,
       visitsByMember.get(member.id) ?? [],
       today,
+      quiet,
       windowDays,
     );
     const band = riskBandFor(profile);
+    if (justBegan && band === 'gone_quiet' && profile.daysSinceVisit === null) continue;
+    if (fewSeen && profile.totalVisitsN < MIN_VISITS_FOR_RHYTHM) continue;
     if (band === 'ok') continue;
 
     rows.push({ member, profile, band });
@@ -626,7 +902,7 @@ export interface RiskBandTotal {
 
 /** Counts per band in list order. Empty bands are kept so the row set is stable. */
 export function riskTotals(rows: readonly AtRiskRow[]): RiskBandTotal[] {
-  return (['settling_in', 'slipping', 'gone_quiet'] as const).map((band) => ({
+  return (['slipping', 'settling_in', 'gone_quiet'] as const).map((band) => ({
     band,
     countN: rows.filter((r) => r.band === band).length,
   }));
@@ -770,11 +1046,12 @@ function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[
 
 /**
  * The small tag beside a register row: "App" for a member who checked themselves in by scanning
- * the gym's QR (QR self check-in, 0015), "Imported" for a row from a paper register, "Machine" for
+ * the gym's QR (QR self check-in, 0015), "Location" for one that came by location (F221), "Imported" for a row from a paper register, "Machine" for
  * an entry machine at the door (F103); nothing for
  * the desk's own check-ins, which are most of them. PURE.
  */
-export function visitSourceTag(source: Visit['source']): string | null {
+export function visitSourceTag({ source, how }: Pick<Visit, 'source' | 'how'>): string | null {
+  if (how === 'near') return 'Location';
   if (source === 'app') return 'App';
   if (source === 'import') return 'Imported';
   if (source === 'machine') return 'Machine';

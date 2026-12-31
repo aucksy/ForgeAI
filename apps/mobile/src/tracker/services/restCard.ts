@@ -62,12 +62,17 @@ interface Native {
   backgroundRestricted?(): boolean;
   openAlertChannelSettings?(): boolean;
   openAppSettings?(): boolean;
+  /** R-1136 (24 Dec 2026): the phone's page of one kind of alert; an older native piece lacks these two. */
+  openChannelSettings?(id: string): boolean;
+  phoneTakesSound?(): boolean;
   /**
    * Phase 6 ("Done"); an older native piece lacks these. exKey null = no Done button. `values`:
    * the row's grey hint (`hintSignature`), carried on the button and handed back with the tap.
    */
   setDoneTarget?(workout: number, exKey: string | null, setKey: string | null, open: boolean, values: string | null): boolean;
   takePendingDone?(): Record<string, unknown> | null;
+  /** R-1164: the same map, and the phone keeps the tap. Older native pieces lack it. */
+  peekPendingDone?(): Record<string, unknown> | null;
   postDoneNote?(title: string, text: string): boolean;
   /** Review fix: the app has acted on a Done tap (its broadcast may end; else it ends after ~2 s). */
   doneSettled?(): boolean;
@@ -85,6 +90,12 @@ interface Native {
   setRestSound?(id: string): boolean;
   /** v0.37.1 (C1): the ticks made with the app closed (JSON array), taken once. */
   takeQueuedTicks?(): string | null;
+  /** R-1175: the ticks that wait (JSON array), only looked at. Older native pieces lack these three. */
+  peekQueuedTicks?(): string | null;
+  /** R-1175: a Done that the app ticks now (JSON) waits with the phone until it is saved. False = not kept. */
+  keepQueuedTick?(tick: string): boolean;
+  /** R-1175: the phone lets these ticks go (JSON array of { workout, exKey, setKey, at, done }). False = they are still there. */
+  forgetQueuedTicks?(ticks: string): boolean;
   /** v0.37.1 (C9): the next rest follows the workout's last set (called just before show). */
   setRestAllDone?(on: boolean): boolean;
   /** v0.37.1 (C2): an old "Rest is over" goes and the live card comes back. */
@@ -101,6 +112,8 @@ interface Native {
   setWatchOpen?(on: boolean): boolean;
   /** R-1161: the live workout's start time, for every item about it to the watch. Older native pieces lack it. */
   setWatchWorkout?(startedAt: number): boolean;
+  /** R-1270: the data on this phone was erased: the watch forgets its copy. Older native pieces lack it. */
+  clearWatch?(): boolean;
   /** F67: "none" | "installed" | "missing" | "unknown" (watchInstall.ts). Older native pieces lack it. */
   watchAppState?(): Promise<string>;
   /** F67: open the watch's Play Store on MettleUp: "opened" | "installed" | "none" | "failed" | "unknown". */
@@ -136,6 +149,10 @@ function N(): Native | null {
     mod = null;
   }
   return mod;
+}
+/** Tests only: a stand-in for the native piece (null: none). */
+export function setRestNativeForTest(n: unknown): void {
+  mod = n as Native | null;
 }
 
 /**
@@ -249,6 +266,14 @@ export function syncWatchAccent(): void {
   } catch (e) {
     console.warn('[ForgeErr] the gym colour was not handed to the watch', e);
   }
+}
+
+/** R-1270: "Erase all data": the watch forgets its copy too. Throws when the phone's part fails (the erase tries again). */
+export function clearWatch(): void {
+  const n = N();
+  if (!n?.clearWatch) return;
+  watchAccentSent = undefined; // the phone's part forgets the colour too: the next workout hands it over again
+  if (n.clearWatch() !== true) throw new Error('the watch\'s "forget" was not taken'); // no context: the erase must not say "erased"
 }
 
 /**
@@ -427,6 +452,19 @@ export function takePendingDone(): DoneRequest | null {
   }
 }
 
+/**
+ * R-1164: the Done tap that waits with the phone, only looked at: the phone keeps it, and `takePendingDone`
+ * still gives it. Null when none waits, or when the native piece is older and lacks the function.
+ */
+export function peekPendingDone(): DoneRequest | null {
+  try {
+    return parsePendingDone(N()?.peekPendingDone?.() ?? null);
+  } catch {
+    // quiet: a phone part that cannot answer counts as "nothing waits"; the tap is then taken at once, as before.
+    return null;
+  }
+}
+
 /** PURE. The ticks the phone queued with the app closed (OfflineTick.kt), oldest first; bad entries dropped. */
 export function parseQueuedTicks(raw: unknown): QueuedTick[] {
   let list: unknown = raw;
@@ -469,6 +507,41 @@ export function takeQueuedTicks(): QueuedTick[] {
     return parseQueuedTicks(N()?.takeQueuedTicks?.() ?? null);
   } catch {
     return [];
+  }
+}
+
+/** R-1175: the sets that wait with the phone, only looked at; `forgetQueuedTicks` lets them go. Empty when none. */
+export function peekQueuedTicks(): QueuedTick[] {
+  try {
+    const raw: unknown = JSON.parse(N()?.peekQueuedTicks?.() ?? '[]');
+    const list: unknown[] = Array.isArray(raw) ? raw : [];
+    return list.flatMap((x) => parseQueuedTicks([x]).map((q) => ((x as { byApp?: unknown }).byApp === true ? { ...q, byApp: true as const } : q)));
+  } catch {
+    // quiet: a phone part that cannot answer keeps its sets; the next look asks again.
+    return [];
+  }
+}
+
+/** R-1175: a Done that the app ticks now waits with the phone until it is saved. False = the phone did not keep it. */
+export function keepQueuedTick(q: QueuedTick): boolean {
+  try {
+    const { log, ...row } = q;
+    // No empty fields (an effort that they skipped): the phone reads a field that is there as a number.
+    const full = log ? Object.fromEntries(Object.entries(log).filter(([, v]) => v != null)) : null;
+    return N()?.keepQueuedTick?.(JSON.stringify(full ? { ...row, log: JSON.stringify(full) } : row)) === true;
+  } catch {
+    // quiet: the set is ticked and saved all the same, as before R-1175.
+    return false;
+  }
+}
+
+/** R-1175: the phone lets these sets go. `done`: the set is ticked in the app. False = they are still there. */
+export function forgetQueuedTicks(list: (Pick<QueuedTick, 'workout' | 'exKey' | 'setKey' | 'at'> & { done: boolean })[]): boolean {
+  try {
+    return N()?.forgetQueuedTicks?.(JSON.stringify(list)) === true;
+  } catch {
+    // quiet: they stay with the phone; the app asks again after its next save.
+    return false;
   }
 }
 
@@ -610,6 +683,16 @@ export function openAlertChannelSettings(): boolean {
   return call((n) => n.openAlertChannelSettings?.()) === true;
 }
 
+/** R-1136: the phone's page of the kind of alert `id` (its channel). False when it could not be opened. */
+export function openChannelSettings(id: string): boolean {
+  return call((n) => n.openChannelSettings?.(id)) === true;
+}
+
+/** R-1136: a phone that takes the sound of most apps' alerts away (OPPO, OnePlus, realme). False when not known. */
+export function phoneTakesSound(): boolean {
+  return call((n) => n.phoneTakesSound?.()) === true;
+}
+
 /** ForgeAI's own Android page (battery and background settings). False when it could not be opened. */
 export function openAppSettings(): boolean {
   return call((n) => n.openAppSettings?.()) === true;
@@ -667,6 +750,16 @@ export function phoneRingerMode(): RingerMode | null {
   if (v === 1) return 'vibrate';
   if (v === 2) return 'normal';
   return null;
+}
+
+/**
+ * R-1136: may the app play a short sound of its own (a new record, the end of a plank)? Not on silent or vibrate;
+ * yes when the ringer is not known (an iPhone keeps its own silent switch; an old build). Never [ringerMode] for
+ * these: that one is the rest bell's answer, "silent" also on a ringing phone once a rest was handed to the card.
+ */
+export function phoneMayRing(): boolean {
+  const m = phoneRingerMode();
+  return m === null || m === 'normal';
 }
 
 /**

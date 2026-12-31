@@ -45,6 +45,7 @@ import {
   measureLabel,
   needsConfirm,
   needsHand,
+  markedPrize,
   newDraft,
   pastChallenges,
   pastSummary,
@@ -68,6 +69,7 @@ import {
   type ChallengePayload,
   type ChallengesAnswer,
 } from '../../logic/challenges';
+import { ownChallenge } from '../../logic/ownForms';
 import { isNoSuchFunction } from '../../logic/workoutOffer';
 import * as challengesApi from '../../shop/challengesApi';
 import { copyText } from '../../shop/JoinCode';
@@ -89,6 +91,7 @@ import {
   radius,
   space,
 } from '../kit';
+import { AppReachLine } from '../AppReachLine';
 import { DayField } from '../DayField';
 import { navigate } from '../router';
 
@@ -267,6 +270,8 @@ function Ready({
         <p style={{ ...small, marginBottom: space.lg }}>{t('Only the owner can start, change or cancel a challenge. You can see who has reached the goal.')}</p>
       )}
 
+      {/* Once, above the first challenge; with no challenge there is nothing for members to see. */}
+      {running && <AppReachLine margin={`0 0 ${space.md}px`} />}
       {running ? (
         <ChallengeCard
           c={running}
@@ -292,6 +297,7 @@ function Ready({
         </Card>
       )}
 
+      {!running && next.length > 0 && <AppReachLine margin={`0 0 ${space.md}px`} />}
       {next.map((c) => (
         <ChallengeCard
           key={c.id}
@@ -528,6 +534,21 @@ function Winners({
       setBusy(null);
     }
   };
+  // R-1369 (0222): a prize that the owner gave by hand is marked, so nobody gives it again. No plan changes.
+  const mark = async (h: Challenge['hitters'][number], undo: boolean) => {
+    if (undo && !window.confirm(t('Take the mark back? {name} keeps the days that you gave by hand.', { name: h.name }))) return;
+    setBusy(h.memberId);
+    try {
+      await challengesApi.markPrizeByHand(ownerKey, c.id, h.memberId, undo);
+      flash(undo ? t('The mark is taken back.') : t('Marked as given.'));
+    } catch (e) {
+      console.warn('[ForgeErr] challenges: marking a prize as given by hand', e);
+      flash(failWords(e));
+    } finally {
+      await reload();
+      setBusy(null);
+    }
+  };
   const copy = async () => {
     const ok = await copyText(winnersText(c));
     flash(ok ? t('List copied. You can paste it into WhatsApp.') : t('Could not copy. Select the names and copy them by hand.'));
@@ -551,6 +572,20 @@ function Winners({
                   {reward && (
                     <span style={{ flexBasis: '100%', fontSize: 13, fontWeight: needsHand(h) ? 700 : 400, color: needsHand(h) ? color.ink : color.inkSecondary }}>
                       {reward}
+                    </span>
+                  )}
+                  {canEdit && (needsHand(h) || markedPrize(h)) && (
+                    <span style={{ flexBasis: '100%' }}>
+                      <Button
+                        variant={needsHand(h) ? 'ghost' : 'quiet'}
+                        needsInternet
+                        disabled={busy !== null}
+                        onClick={() => void mark(h, !needsHand(h))}
+                        data-testid={needsHand(h) ? 'prize-mark-given' : 'prize-mark-undo'}
+                        ariaLabel={`${needsHand(h) ? t('Mark as given') : t('Undo')}: ${h.name}`}
+                      >
+                        {busy === h.memberId ? t('Saving…') : needsHand(h) ? t('Mark as given') : t('Undo')}
+                      </Button>
                     </span>
                   )}
                   {ask && h.reward && (
@@ -684,13 +719,14 @@ function ChallengeForm({
   start: ChallengeDraft;
   /** A ready-made card's form: its name and what counts stay as they are; Save turns it on. */
   ready: boolean;
-  /** 0091: the gym's server can count visits, so "Visits" is offered. */
+  /** 0223: the gym's server can count visits, so "Visits" is offered. */
   checkins: boolean;
   today: string;
   onClose: () => void;
   onSaved: (payload: ChallengePayload) => Promise<void>;
 }) {
   const [d, setD] = useState<ChallengeDraft>(start);
+  const [tried, setTried] = useState<ChallengePayload[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const checked = useMemo(() => challengePayload(d, today), [d, today]);
@@ -705,8 +741,14 @@ function ChallengeForm({
     setSaving(true);
     setError(null);
     try {
-      await challengesApi.saveChallenge(ownerKey, checked.payload);
-      await onSaved(checked.payload);
+      // A saved challenge: only what was changed here goes on top of the newest one (R-1205).
+      const now = start.id ? await challengesApi.getChallenges(ownerKey) : null;
+      if (now && !now.canEdit) throw new Error('no answer for the challenges');
+      const newest = now?.challenges.find((c) => c.id === start.id);
+      const sent = ownChallenge(start, checked.payload, newest, today, tried);
+      setTried([...tried, checked.payload]);
+      await challengesApi.saveChallenge(ownerKey, sent);
+      await onSaved(sent);
     } catch (e) {
       console.warn('[ForgeErr] challenges: saving', e);
       setError(failWords(e));
@@ -732,9 +774,9 @@ function ChallengeForm({
     d.measure === 'kg' ? t('Goal (kg lifted in total)') : d.measure === 'checkins' ? t('Goal (number of days with a visit)') : t('Goal (number of workouts)');
   const goalHint =
     d.measure === 'kg'
-      ? t('Total kg a member lifts in these days, counted from the app.')
+      ? t('Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight.')
       : d.measure === 'checkins'
-        ? t('A member counts once a day, at the desk or with the QR code.')
+        ? t('A member counts once a day, however they check in.')
         : t('The app counts up to 3 workouts a day for each member.');
 
   return (
@@ -845,7 +887,7 @@ function Leaderboard({
         />
       </div>
       {rows.length === 0 ? (
-        <p style={{ ...quiet, marginTop: space.md }}>{t('Nobody to show yet. Totals appear after members train and open the MettleUp app.')}</p>
+        <p style={{ ...quiet, marginTop: space.md }}>{tab === 'kg' ? t('No kg to show yet. Totals appear after members save a workout with weights in the MettleUp app.') : t('Nobody to show yet. Totals appear after members train and open the MettleUp app.')}</p>
       ) : (
         <ol aria-label={t('Top {n} by {what}', { n: rows.length, what: measureLabel(tab).toLowerCase() })} style={{ margin: `${space.md}px 0 0`, padding: 0, listStyle: 'none', display: 'grid', gap: space.sm }}>
           {rows.map((r) => (

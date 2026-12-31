@@ -26,7 +26,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, NOW, NoSuchFunction, Refusal, addDeskPerson, addMember, expectFitsPhone, openApp, secondPhone, see, signIn, startOnlineGym, themeByEvents } from './support.mjs';
+import { DESK, NOW, NoSuchFunction, Refusal, addDeskPerson, addMember, expectFitsPhone, openApp, secondPhone, see, signIn, startOnlineGym, themeByEvents, openTodayRow } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -147,6 +147,7 @@ const billExpense = { tool: 'add_expense', input: { amount: 3200, category: 'ele
 
 /** What the pretend AI answers for each sentence (the real one is deploy/panel/assist.js). */
 function aiAnswer(text) {
+  if (/^how is rahul/i.test(text)) return { actions: [{ tool: 'member_lookup', input: { member: 'Rahul' } }], note: '' };
   if (/who are my members/i.test(text)) return { actions: [{ tool: 'list_members', input: { group: 'everyone', days: 0, plan: '', batch: '', trainer: '', gender: '' } }], note: '' };
   if (/bijli/i.test(text)) return { actions: [closedMessage, billExpense], note: 'Two things: a message and an expense.' };
   if (/^message everyone/i.test(text)) return { actions: [closedMessage], note: '' };
@@ -303,22 +304,27 @@ test('AI Assistant: hidden without 0071; the button, cards, credits, voice, the 
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
   expect(worker.asked).toHaveLength(0);
 
-  // 2. With 0071: the button above the bottom bar, Today's card, the More row.
+  // 2. With 0071: the button above the bottom bar, Today's row, the More row. F658: a phone's Today has only the row.
   ai.on = true;
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await openTodayRow(page, 'ai');
+  await expect(fab).toHaveCount(0);
+  await go(page, '/members');
   await expect(fab).toBeVisible();
   await expect(fab).toHaveText('AI Assistant');
   const box = await fab.boundingBox();
   expect(Math.round(390 - (box.x + box.width))).toBe(16);
+  await shots(page, '01-button-members');
+  await go(page, '/');
   const card = main.getByRole('region', { name: 'AI Assistant' });
   await expect(card).toContainText('84 credits');
   await expect(card).toContainText('Ask or give a task, in Hindi or English');
   await expectFitsPhone(page, 'on Today with the assistant');
-  await shots(page, '01-button-today');
+  await shots(page, '01-row-today');
   await go(page, '/more');
   await expect(main.getByRole('link', { name: /^AI Assistant/ })).toContainText('Ask a question or give a task, in Hindi or English');
-  await go(page, '/');
+  await go(page, '/members');
   await fab.tap();
   await expect(page.getByRole('heading', { level: 1, name: 'AI Assistant' })).toBeVisible();
   await expect(fab).toHaveCount(0);
@@ -533,7 +539,8 @@ test('AI Assistant on a computer: Today, the side panel, every card, the plan wr
   const main = page.getByRole('main');
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
 
-  // Today: the assistant's card ("Today for you") and the button bottom right.
+  // Today: the assistant's row ("Today for you") and the button bottom right.
+  await openTodayRow(page, 'ai');
   const today = main.getByRole('region', { name: 'AI Assistant' });
   await expect(today).toContainText('84 credits');
   const fab = page.getByRole('button', { name: 'Open the AI Assistant' });
@@ -627,9 +634,9 @@ test('AI Assistant R-501: Both on an English greeting writes the Hindi first; a 
   await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
   server.appMembers = [{ member_id: 'app-1', name: 'Asha Verma', phone: '+919829011111', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   ai.on = true;
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'AI Assistant' })).toBeVisible();
   const main = page.getByRole('main');
@@ -736,9 +743,9 @@ test('AI Assistant R-514: a closure message names its day; with no day it asks; 
   await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
   server.appMembers = [{ member_id: 'app-1', name: 'Asha Verma', phone: '+919829011111', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   ai.on = true;
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'AI Assistant' })).toBeVisible();
   const main = page.getByRole('main');
@@ -825,6 +832,41 @@ test('AI Assistant R-514: a closure message names its day; with no day it asks; 
 
 // R-1235 D (F570, F571): 1 member has the app and 1 does not. A message for later names its time and keeps the WhatsApp button.
 // A message that did not save, whose credit could not be given back: the card says that the next try takes no other credit, and it takes none.
+test.describe('an old page', () => {
+  // The questions of the page to our site are answered here, so no service worker may stand between.
+  test.use({ serviceWorkers: 'block' });
+
+  test('AI Assistant R-1202: an answer that this page does not know: say it another way, and the page says that it is old', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const server = await openApp(page);
+    const ai = installAi(server);
+    await installWorker(page);
+    await startOnlineGym(page);
+    ai.on = true;
+    await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
+    await page.reload();
+    await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+    await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
+
+    // From now on our site has another version, and the assistant answers with a task that only that version knows.
+    await page.route((url) => url.pathname === '/', async (route) => {
+      if (route.request().resourceType() !== 'fetch') return route.fallback();
+      const response = await route.fetch();
+      return route.fulfill({ response, body: (await response.text()).replace(/(src="\/assets\/[^"]+)(\.js")/, '$1NEXT$2') });
+    });
+    await page.route('**/assets/*NEXT.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+    await page.route('**/api/assist', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ actions: [{ tool: 'a_task_of_next_year', input: {} }], note: '', left: 40, masked: 0 }) }),
+    );
+    await expect(page.getByTestId('update-line')).toHaveCount(0);
+    await ask(page, 'Do the new thing');
+    await see(page.getByRole('main').getByText('The AI Assistant did not understand. Say it another way.'));
+    await see(page.getByTestId('update-line'));
+    await expect(page.getByTestId('update-line')).toContainText('MettleUp was updated. Save what you are doing, then reload this page.');
+    await expectFitsPhone(page, 'the assistant with the update line');
+  });
+});
+
 test('AI Assistant R-1235: a message for later keeps the WhatsApp button; a failed save takes no second credit', async ({ page }) => {
   test.setTimeout(150_000);
   const server = await openApp(page);
@@ -836,7 +878,7 @@ test('AI Assistant R-1235: a message for later keeps the WhatsApp button; a fail
   await addMember(page, { name: 'Ravi Jain', phone: '98290 22222' });
   server.appMembers = [{ member_id: 'app-1', name: 'Asha Verma', phone: '+919829011111', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
   ai.on = true;
-  await go(page, '/');
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
   await page.reload();
   await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
   const main = page.getByRole('main');
@@ -845,8 +887,9 @@ test('AI Assistant R-1235: a message for later keeps the WhatsApp button; a fail
   await ask(page, 'parso gym band, kal subah 8 baje bhejo');
   let card = main.getByRole('article', { name: 'Message to your members' }).last();
   await card.getByRole('button', { name: 'Send on 18 Oct, 8:00 am to 1 member · 1 credit' }).tap();
-  await expect(card.getByRole('status')).toContainText('Goes out 18 Oct 2026, 8:00 am to 1 in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.');
+  await expect(card.getByRole('status')).toContainText('Goes out 18 Oct 2026, 8:00 am to 1 in the app. 1 member without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”.');
   await see(card.getByRole('button', { name: '1 without the app: send on WhatsApp' }));
+  await expect(card.getByTestId('ai-sent-whatsapp')).toHaveText('1 without the app: send on WhatsApp');
   await shots(page, '20-later-whatsapp-card', false, card);
   expect(spends()).toHaveLength(1);
 
@@ -877,4 +920,192 @@ test('AI Assistant R-1235: a message for later keeps the WhatsApp button; a fail
   expect(spends(), 'the second try asks for no credit').toHaveLength(2);
   expect(ai.balance).toBe(left);
   expect(new Set(server.log.filter((c) => c.fn === 'owner_ai_task_save').slice(-2).map((c) => c.args.p_id)).size, 'the card keeps its task number').toBe(1);
+});
+
+// R-1253: the card with the WhatsApp button is gone after a reload, so the message's line under "Sent in the app" has it.
+test.describe('R-1253 at 360 wide', () => {
+  test.use({ viewport: { width: 360, height: 780 } });
+
+  test('AI Assistant R-1253: a planned message keeps its WhatsApp button after a reload, in Messages & offers', async ({ page }) => {
+    test.setTimeout(150_000);
+    // WhatsApp itself is never opened from a test: its address answers with an empty page.
+    const opened = [];
+    await page.context().route(/^https:\/\/wa\.me\//, async (route) => {
+      opened.push(decodeURIComponent(route.request().url()));
+      await route.fulfill({ status: 200, contentType: 'text/html', body: '<p>WhatsApp</p>' });
+    });
+    const server = await openApp(page);
+    server.offerServer = true;
+    const ai = installAi(server);
+    await installWorker(page);
+    await startOnlineGym(page);
+    await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+    await addMember(page, { name: 'Ravi Jain', phone: '98290 22222' });
+    const app = (id, name, phone) => ({ member_id: id, name, phone, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 });
+    server.appMembers = [app('app-1', 'Asha Verma', '+919829011111')];
+    ai.on = true;
+    await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
+    await page.reload();
+    await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+    await ask(page, 'parso gym band, kal subah 8 baje bhejo');
+    const card = page.getByRole('main').getByRole('article', { name: 'Message to your members' }).last();
+    await expect(card.getByTestId('ai-draft-whatsapp')).toHaveText('1 without the app: send on WhatsApp');
+    await card.getByRole('button', { name: 'Send on 18 Oct, 8:00 am to 1 member · 1 credit' }).tap();
+    await expect(card.getByRole('status')).toContainText('under “Sent in the app”.');
+    expect(server.messages).toHaveLength(1);
+    const title = server.messages[0].title;
+
+    // Cancelled on the Messages page (no reload: the card is still there): the card says so and has no button.
+    await go(page, '/messages');
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('main').getByRole('button', { name: `Cancel ${title}`, exact: true }).tap();
+    await see(page.getByText('Cancelled', { exact: true }));
+    await go(page, '/assistant');
+    await expect(card).toContainText('This message was cancelled or taken back, so there is no WhatsApp button any more.');
+    await expect(card.getByRole('button', { name: /without the app: send on WhatsApp/ })).toHaveCount(0);
+    await shots(page, 'r1253-05-card-cancelled', false, card);
+
+    // Planned again: this one stays.
+    await ask(page, 'parso gym band, kal subah 8 baje bhejo');
+    await card.getByRole('button', { name: 'Send on 18 Oct, 8:00 am to 1 member · 1 credit' }).tap();
+    await expect(card.getByRole('status')).toContainText('under “Sent in the app”.');
+    expect(server.messages).toHaveLength(2);
+
+    // The reload, then the list: the button, and who gets it.
+    const messagesPage = async () => {
+      await go(page, '/messages');
+      await page.reload();
+      await see(page.getByRole('heading', { name: 'Sent in the app' }));
+      await see(page.getByText(title, { exact: true }));
+    };
+    const main = page.getByRole('main');
+    const button = main.getByRole('button', { name: `1 without the app: send on WhatsApp: ${title}`, exact: true });
+    await messagesPage();
+    await see(button);
+    await expect(main).toContainText('Only the app message goes out by itself. You send the WhatsApp ones from your own phone.');
+    await expectFitsPhone(page, 'R-1253 a planned message');
+    await shots(page, 'r1253-01-planned-after-reload', false, button);
+    await button.tap();
+    const queue = page.getByRole('dialog', { name: 'WhatsApp one by one' });
+    await see(queue.getByText('1 of 1: Ravi Jain'));
+    await shots(page, 'r1253-02-list');
+    const popup = page.context().waitForEvent('page');
+    await queue.getByRole('link', { name: 'Open WhatsApp for Ravi Jain' }).tap();
+    await (await popup).close();
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toContain('wa.me/919829022222');
+    expect(opened[0]).toContain(`*${title}*`);
+    await queue.getByRole('button', { name: 'Done', exact: true }).tap();
+
+    // Already sent on WhatsApp: said here, also after another reload.
+    await messagesPage();
+    await see(main.getByText('1 of 1 done on WhatsApp. This counts only what was sent from this phone or computer.'));
+    await expect(button).toHaveCount(0);
+    const allDone = main.getByRole('button', { name: `All 1 done on WhatsApp: open the list: ${title}`, exact: true });
+    await see(allDone);
+    await shots(page, 'r1253-03-done', false, allDone);
+
+    // Cancelled: the button goes at once.
+    page.once('dialog', (dialog) => dialog.accept());
+    await main.getByRole('button', { name: `Cancel ${title}`, exact: true }).tap();
+    await expect(allDone).toHaveCount(0);
+
+    // The next day (it went out this morning), an old one, and a group picked on another phone.
+    const row = (id, words, createdAt, over = {}) => ({ id, kind: 'closed', title: words, body: '', createdAt, recipients: 1, seen: 0, withdrawn: false, sendAt: null, toGroup: false, quiet: false, ...over });
+    server.messages = [
+      row('n-1', 'Went out this morning', '2026-10-16T10:00:00+05:30', { sendAt: '2026-10-17T08:00:00+05:30' }),
+      row('n-2', 'Group from another phone', '2026-10-16T09:00:00+05:30', { toGroup: true, recipients: 2 }),
+      row('n-3', 'Praise for one member', '2026-10-16T08:00:00+05:30', { kind: 'announcement', toGroup: true, apart: 'person' }),
+      row('n-4', 'Eight days old', '2026-10-09T08:00:00+05:30'),
+    ];
+    await page.reload();
+    await see(main.getByRole('button', { name: '1 without the app: send on WhatsApp: Went out this morning' }));
+    await expect(main.getByRole('button', { name: /without the app: send on WhatsApp/ })).toHaveCount(1);
+    const other = main.getByText('Some members of this group may not have the app. To send it to them on WhatsApp, write the message again above and pick the group.');
+    await expect(other).toHaveCount(1);
+    await expectFitsPhone(page, 'R-1253 other messages');
+    await shots(page, 'r1253-04-next-day-and-group', false, main.getByText('Went out this morning', { exact: true }));
+
+    // The same group message in the browser that sent it: the button counts the group's member without the app.
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith('forgeai.sendQueue.'));
+      const ravi = Object.values(JSON.parse(localStorage.getItem(key)).lists)[0].done;
+      localStorage.setItem(key.replace('sendQueue', 'messageGroup'), JSON.stringify([{ id: 'n-2', members: [...ravi, 'left-the-gym'], at: Date.now() }]));
+    });
+    await page.reload();
+    await see(main.getByRole('button', { name: '1 without the app: send on WhatsApp: Group from another phone' }));
+    await expect(other).toHaveCount(0);
+
+    // Ravi gets the app: the message to everyone shows there, so its button goes. The group's message never does, so its button stays.
+    server.appMembers = [...server.appMembers, app('app-2', 'Ravi Jain', '+919829022222')];
+    await page.reload();
+    await see(main.getByRole('button', { name: '1 without the app: send on WhatsApp: Group from another phone' }));
+    await expect(main.getByRole('button', { name: /without the app: send on WhatsApp/ })).toHaveCount(1);
+  });
+});
+
+/** Members called Rahul on the gym's list, one for each last name. */
+function rahuls(server, lastNames) {
+  for (const [i, last] of lastNames.entries()) {
+    server.version += 1;
+    server.records.set(`member:m-rahul-${i}`, {
+      k: 'member', id: `m-rahul-${i}`, x: false, ver: server.version,
+      d: {
+        id: `m-rahul-${i}`, gymId: server.gym.gymId, fullName: `Rahul ${last}`, phone: `+91982904440${i}`, email: null, gender: null, dateOfBirth: null, address: null,
+        emergencyName: null, emergencyPhone: null, joinedOn: '2026-09-01', photoUri: null, notes: null, archived: false, createdAt: 1, updatedAt: 1,
+      },
+    });
+  }
+}
+
+// R-1366 (C-56): 7 members are called Rahul. The card said "5 members are called Rahul" and the other two could not be picked.
+test('AI Assistant R-1366: 7 members with one name: the true count, and each of them can be picked', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  const ai = installAi(server);
+  await installWorker(page);
+  await startOnlineGym(page);
+  rahuls(server, ['Arora', 'Arora', 'Chauhan', 'Dutta', 'Gupta', 'Mehta', 'Yadav']);
+  ai.on = true;
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
+  await page.reload();
+  await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+  await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
+  await ask(page, 'How is Rahul doing?');
+  const card = page.getByRole('main').getByRole('article').last();
+  await see(card.getByText('7 members are called Rahul. Which one?'));
+  await expect(card.getByRole('button', { name: /^Rahul / })).toHaveCount(5);
+  await expect(card.getByRole('button', { name: /Rahul Yadav/ })).toHaveCount(0);
+  // Two have the same full name: the end of the mobile number tells them apart. The others show no number.
+  await see(card.getByRole('button', { name: /Rahul Arora.*Mobile ends in 4400/ }));
+  await see(card.getByRole('button', { name: /Rahul Arora.*Mobile ends in 4401/ }));
+  await expect(card.getByText(/Mobile ends in/)).toHaveCount(2);
+  await shots(page, 'r1366-01-seven', false, card);
+  await card.getByTestId('chooser-all').tap();
+  await expect(card.getByRole('button', { name: /^Rahul / })).toHaveCount(7);
+  await expect(card.getByTestId('chooser-all')).toHaveCount(0);
+  await expectFitsPhone(page, 'the choice of 7 members');
+  await shots(page, 'r1366-02-all', false, card);
+  await card.getByRole('button', { name: /Rahul Yadav/ }).tap();
+  await expect(card.getByText(/members are called Rahul/)).toHaveCount(0);
+  await expect(card).toContainText('Rahul Yadav');
+});
+
+test('AI Assistant R-1366: 2 members with one name: both show at once, with no "Show all"', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  const ai = installAi(server);
+  await installWorker(page);
+  await startOnlineGym(page);
+  rahuls(server, ['Dutta', 'Yadav']);
+  ai.on = true;
+  await go(page, '/members'); // F658: on a phone, Today has a row in place of the corner button
+  await page.reload();
+  await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+  await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }));
+  await ask(page, 'How is Rahul doing?');
+  const card = page.getByRole('main').getByRole('article').last();
+  await see(card.getByText('2 members are called Rahul. Which one?'));
+  await expect(card.getByRole('button', { name: /^Rahul / })).toHaveCount(2);
+  await expect(card.getByTestId('chooser-all')).toHaveCount(0);
 });

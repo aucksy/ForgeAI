@@ -31,10 +31,12 @@ const SIZES = [
 
 const paper = (page) => page.getByTestId('receipt-paper');
 const refuse = (status, error) => ({ status, body: { error } });
+/** The question never leaves the device. */
+const NO_INTERNET = 'no internet';
 const receiptOf = (id, options) => ({ status: 200, body: linkAnswer(id, options) });
 
 /**
- * Gets a page ready. `net.answer`: what the next question gets, { status, body } or a promise of it; a test may change it.
+ * Gets a page ready. `net.answer`: what the next question gets, { status, body }, a promise of it, or NO_INTERNET; a test may change it.
  * `net.asked`: the bodies the page sent. `net.errors`: console errors and faults.
  */
 async function ready(page, answer) {
@@ -48,7 +50,12 @@ async function ready(page, answer) {
   });
   await page.route(/\/api\/receipt$/, async (route) => {
     net.asked.push({ method: route.request().method(), body: route.request().postDataJSON() });
-    const { status, body } = await net.answer;
+    const answer = await net.answer;
+    if (answer === NO_INTERNET) {
+      await route.abort('internetdisconnected');
+      return;
+    }
+    const { status, body } = answer;
     // The page may have stopped waiting by now.
     await route.fulfill({ status, contentType: 'application/json; charset=utf-8', body: JSON.stringify(body) }).catch(() => {});
   });
@@ -340,6 +347,35 @@ for (const [size, use] of SIZES) {
       await page.getByTestId('receipt-retry').click();
       await expect(paper(page)).toContainText('2026-27/0042');
       expect(net.asked).toHaveLength(3);
+      noErrors(net, { refused: true });
+    });
+
+    test(`${size}: no internet at the first opening, then "Try again" opens the receipt when the internet is back`, async ({ page }) => {
+      const net = await openLink(page, NO_INTERNET);
+      const offline = page.getByTestId('receipt-state-offline');
+      const saysWhatToDo = async () => {
+        // Sooner than the 10 seconds of a server that does not answer.
+        await see(offline, { timeout: 8_000 });
+        await expect(offline).toContainText('We could not load your receipt');
+        await expect(offline).toContainText('Aapki receipt load nahi ho paayi');
+        await expect(offline).toContainText("Make sure your phone or computer is connected to the internet, then tap “Try again”. If it still does not load, ask your gym's front desk.");
+      };
+      await saysWhatToDo();
+      await expect(paper(page)).toHaveCount(0);
+      expect(net.asked).toHaveLength(1);
+      await shot(page, '13-no-internet-at-first-opening');
+
+      // Tapped too early: the same words, and the button is still there.
+      await page.getByTestId('receipt-retry').click();
+      await expect.poll(() => net.asked.length).toBe(2);
+      await saysWhatToDo();
+
+      net.answer = receiptOf('part');
+      await page.getByTestId('receipt-retry').click();
+      await expect(paper(page)).toContainText('2026-27/0042');
+      await see(page.getByTestId('receipt-pay'));
+      await expect(offline).toHaveCount(0);
+      expect(net.asked.map((a) => a.body.t)).toEqual([SECRET, SECRET, SECRET]);
       noErrors(net, { refused: true });
     });
 

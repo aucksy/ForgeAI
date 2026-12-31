@@ -4,15 +4,19 @@ package com.forgeai.wear
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -52,11 +57,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,6 +87,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.wear.compose.material.TimeTextDefaults
@@ -161,6 +169,20 @@ private const val NAME_MAX_WIDTH = 320f
 
 internal val Pill = RoundedCornerShape(percent = 50)
 
+/** R-1274: the height of "Allow", "Not now" and the button on the calm page (px of the design). The tests read it here. */
+internal const val PILL_H = 56f
+
+/**
+ * R-1274: the finger area goes [up] and [down] past the drawn button; the place on the page stays that of the button. Put
+ * `clickable` right after it and `padding(top = up, bottom = down)` after that.
+ */
+private fun Modifier.fingerArea(up: Dp, down: Dp): Modifier = layout { inner, limits ->
+  val u = up.roundToPx()
+  val d = down.roundToPx()
+  val p = inner.measure(limits.offset(vertical = u + d))
+  layout(p.width, (p.height - u - d).coerceAtLeast(0)) { p.place(0, -u) }
+}
+
 /**
  * The hand-off's px to this screen: value x (screen width / 456). Text is converted without the
  * member's font scale: the layout is drawn to fit inside the ring at exactly these sizes.
@@ -200,7 +222,8 @@ private fun rememberPx(): Px {
 
 /**
  * The whole watch screen, from state alone: MainActivity feeds it live, the render test feeds it
- * fixed states. [askHeartRate] / [askAlerts]: the first-launch permission screens are still to show.
+ * fixed states. [askHeartRate] / [askAlerts]: the first-launch permission screens are still to show (only with no
+ * workout open). [askStep]: the number on them, "2 of 3" ([WatchAsks.stepNow]); null = one question, no number.
  */
 @Composable
 internal fun WatchScreen(
@@ -213,6 +236,7 @@ internal fun WatchScreen(
   askHeartRate: Boolean = false,
   askAlerts: Boolean = false,
   alertsAlarmOnly: Boolean = false,
+  askStep: String? = null,
   phoneConnected: Boolean = true,
   onAllowHeartRate: () -> Unit = {},
   onSkipHeartRate: () -> Unit = {},
@@ -223,7 +247,7 @@ internal fun WatchScreen(
   onGetPhoneApp: () -> Unit = {},
   log: LogUi = LogUi(),
   actions: LogActions = LogActions(),
-  /** R-455: the one-time "Tap a number, then turn the dial" tip is still on ([LogMath.tipOn]). */
+  /** R-455: the first-times tip ([WatchCopy.dialTip]) is still on ([LogMath.tipOn]). */
   dialTip: Boolean = false,
   /** Round 4: how old the last heart number is (null = none or unknown), for the short hold ([WatchCopy.HEART_HOLD_MS]). */
   bpmAgeMs: Long? = null,
@@ -236,14 +260,31 @@ internal fun WatchScreen(
   onNewsSeen: () -> Unit = {},
   /** R-723: the card is closed (a tap anywhere on it): never again for this version. */
   onNewsDone: () -> Unit = {},
+  /** F378: the one-time question about the steps of the day is still to show (only with no workout open). */
+  askSteps: Boolean = false,
+  onAllowSteps: () -> Unit = {},
+  onSkipSteps: () -> Unit = {},
+  /** F378: the steps to show now ([StepsRule.shown]; null = no number), and whether this watch can show them at all. */
+  steps: Long? = null,
+  stepsCan: Boolean = false,
+  /** F378: the real time at a draw, for the first second of the rest's orange line ([now] can be a second old). */
+  wallClock: () -> Long = { now },
+  /** R-1412: what the rest screen offers at the place of its number ([WatchAsks.restOffer]; null = no button). */
+  restOffer: WatchAsks.Offer? = null,
+  onRestOffer: (WatchAsks.Offer) -> Unit = {},
+  /** R-1274: the one thing that is off, for the button on the calm page ([WatchAsks.offer]; null = no button). */
+  offer: WatchAsks.Offer? = null,
+  /** R-1274: that button may be drawn ([WatchAsks.offerReady]); before that only its place is kept. */
+  offerReady: Boolean = false,
+  onOffer: () -> Unit = {},
+  /** R-1274: Android shows no box any more for the page that they opened again, so its first button says "Open settings". */
+  toSettings: Boolean = false,
 ) {
   val px = rememberPx()
   val pal = remember(ambient, snap.accent) { paletteFor(ambient, snap.accent) }
   // "Rest is over" fills the screen with the gym's colour (MettleUp orange without a gym).
   val fill = remember(snap.accent) { paletteFor(false, snap.accent).accent }
-  // Watch logging (3 Nov 2026): heart rate is never asked for mid-workout (it shows only if allowed).
-  val askHr = askHeartRate && !(snap.workoutActive && snap.logFlow)
-  val kind = ScreenSelector.select(snap, askHr, askAlerts, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty())
+  val kind = ScreenSelector.select(snap, askHeartRate, askAlerts,phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = askSteps)
   // Watch logging: the logging screens replace the workout screens when the phone app takes sets.
   val logScreen = LogFlow.screen(kind, snap, log, now)
   val orange = !ambient && (if (logScreen != null) logScreen == LogScreen.REST_OVER else kind == WatchScreenKind.REST_IS_OVER)
@@ -263,15 +304,25 @@ internal fun WatchScreen(
     // UAT 1 Nov 2026: the phone named no set ("All sets done", no exercise yet, an older phone app).
     val status = WatchCopy.status(snap)
     if (logScreen != null && logScreen != LogScreen.BETWEEN) {
-      LogScreens(logScreen, snap, card, heart, ambient, px, now, log, actions, status, dialTip)
+      LogScreens(
+        logScreen, snap, card, heart, ambient, px, now, log, actions, status, dialTip,
+        heartCan = hrAllowed && hrStatus != HeartRate.Status.NO_SENSOR,
+        stepsCan = stepsCan,
+        steps = steps,
+        wallClock = wallClock,
+        restOffer = restOffer,
+        onRestOffer = onRestOffer,
+      )
       return@Box
     }
     when (kind) {
-      WatchScreenKind.PERMISSION_HEART_RATE -> PermissionScreen(true, ambient, px, onAllowHeartRate, onSkipHeartRate)
-      WatchScreenKind.PERMISSION_ALERTS -> PermissionScreen(false, ambient, px, onAllowAlerts, onSkipAlerts, alarmOnly = alertsAlarmOnly)
+      WatchScreenKind.PERMISSION_HEART_RATE -> PermissionScreen(true, ambient, px, onAllowHeartRate, onSkipHeartRate, step = askStep, toSettings = toSettings)
+      WatchScreenKind.PERMISSION_ALERTS ->
+        PermissionScreen(false, ambient, px, onAllowAlerts, onSkipAlerts, alarmOnly = alertsAlarmOnly, step = askStep, toSettings = toSettings)
+      WatchScreenKind.PERMISSION_STEPS -> PermissionScreen(false, ambient, px, onAllowSteps, onSkipSteps, steps = true, toSettings = toSettings)
       WatchScreenKind.PHONE_NOT_CONNECTED -> PhoneNotConnectedScreen(ambient, px)
       WatchScreenKind.PHONE_APP_MISSING -> PhoneAppMissingScreen(ambient, px, phoneAppRequest, onGetPhoneApp)
-      WatchScreenKind.NOTHING_OPEN -> NothingOpenScreen(ambient, px)
+      WatchScreenKind.NOTHING_OPEN -> NothingOpenScreen(ambient, px, offer, offerReady, onOffer)
       WatchScreenKind.WORKOUT_SAVED -> WorkoutSavedScreen(ambient, px)
       WatchScreenKind.REST_TIMER -> snap.rest?.let { r ->
         RestTimerScreen(
@@ -436,9 +487,21 @@ internal fun Line(
         TextFit.cut[tag] = r.hasVisualOverflow
         TextFit.shown[tag] = r.layoutInput.text.text
         TextFit.size[tag] = shown
+        TextFit.lines[tag] = r.lineCount
       }
     },
   )
+}
+
+/** R-1274: does [text] fit in one line of [room] px at [size]? Ask with the weight in which it is widest, so bright and dim agree. */
+@Composable
+internal fun fitsOneLine(text: String, px: Px, size: Float, weight: FontWeight, spacing: Float, room: Float): Boolean {
+  val measurer = rememberTextMeasurer()
+  val density = LocalDensity.current
+  return remember(text, px, size, weight, spacing, room, density) {
+    val style = TextStyle(fontSize = px.sp(size), fontWeight = weight, fontFamily = Manrope, letterSpacing = spacing.em)
+    measurer.measure(text, style, softWrap = false, maxLines = 1).size.width <= with(density) { px.dp(room).toPx() }
+  }
 }
 
 /** The outlined line's last layout, for cutting out the letters' inside (a plain holder: no recomposition). */
@@ -456,6 +519,9 @@ internal object TextFit {
 
   /** Round 4: each tagged line's text size (design px), for the "the top row never jumps" check. */
   val size = mutableMapOf<String, Float>()
+
+  /** R-1274: how many lines each tagged text really took, for the "a long name stands in two lines" check. */
+  val lines = mutableMapOf<String, Int>()
 
   /** R-636 G5 round 7: what a screen reader is given for each tagged line ("" = its own words), for the render tests. */
   val spoken = mutableMapOf<String, String>()
@@ -870,6 +936,8 @@ internal const val PHONE_SLASH = "M3.5 3.5l17 17"
 private const val HEART_OUTLINE = "M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"
 private const val BELL_BODY = "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"
 private const val BELL_CLAPPER = "M10 20.5a2 2 0 0 0 4 0"
+private const val CLOCK_FACE = "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0 -18z"
+private const val CLOCK_HANDS = "M12 7.5V12l3 2"
 private const val CHECK_CIRCLE = "M12 2.75a9.25 9.25 0 1 1 0 18.5a9.25 9.25 0 1 1 0 -18.5z"
 private const val CHECK_MARK = "M7.5 12.4l3 3l6 -6.3"
 private const val LOCK_BODY = "M7.5 10.5h9a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1 -1.5 1.5h-9a1.5 1.5 0 0 1 -1.5 -1.5v-7a1.5 1.5 0 0 1 1.5 -1.5z"
@@ -900,9 +968,15 @@ internal fun StrokeIcon(size: Dp, tag: String, vararg key: Any, build: () -> Ima
 
 // ------------------------------------------------------------------ 3. nothing open
 
-/** Nothing open (screen 3). */
+/** Nothing open (screen 3). R-1274: with one quiet button for a thing that is off ([offer]; null = none). */
 @Composable
-internal fun NothingOpenScreen(ambient: Boolean, px: Px) {
+internal fun NothingOpenScreen(
+  ambient: Boolean,
+  px: Px,
+  offer: WatchAsks.Offer? = null,
+  offerReady: Boolean = false,
+  onOffer: () -> Unit = {},
+) {
   val pal = palette(ambient)
   Column(
     Modifier.fillMaxSize().padding(horizontal = px.dp(72f)),
@@ -915,6 +989,31 @@ internal fun NothingOpenScreen(ambient: Boolean, px: Px) {
     Line(WatchCopy.START_A_WORKOUT, px, 26f, FontWeight.ExtraBold, pal.text, lineHeight = 1.15f, maxLines = 3, balanced = true, tag = "title")
     // UAT 1 Nov 2026: what to open, and what then shows here.
     Line(WatchCopy.NOTHING_OPEN_HINT, px, 20f, FontWeight.Medium, pal.grey, lineHeight = 1.3f, maxLines = 3, balanced = true, tag = "reason")
+    if (offer != null) OfferPill(WatchCopy.offer(offer), ambient, px, offerReady, onOffer)
+  }
+}
+
+/**
+ * R-1274: one thing that is off, on the calm page: the quiet outline of "Not now". Until [ready] its place is kept and nothing
+ * is drawn, so no text moves when it comes, and it never flashes up before a first set.
+ */
+@Composable
+private fun OfferPill(text: String, ambient: Boolean, px: Px, ready: Boolean, onTap: () -> Unit) {
+  val pal = palette(ambient)
+  Box(
+    Modifier
+      .padding(top = px.dp(4f))
+      .then(if (ready) Modifier else Modifier.alpha(0f).clearAndSetSemantics {})
+      .height(px.dp(PILL_H))
+      .widthIn(min = px.dp(184f))
+      .clip(Pill)
+      .border(px.dp(2f), pal.done, Pill)
+      .then(if (ambient || !ready) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap))
+      .testTag("offer")
+      .padding(horizontal = px.dp(24f)),
+    contentAlignment = Alignment.Center,
+  ) {
+    Line(text, px, 20f, FontWeight.SemiBold, pal.text, tag = if (ready) "offerText" else "")
   }
 }
 
@@ -1104,7 +1203,11 @@ internal fun PhoneAppMissingScreen(ambient: Boolean, px: Px, request: PhoneApp.R
 
 // ------------------------------------------------------------------ 4. permissions (the only taps)
 
-/** First launch (screen 4): heart rate ("1 of 2") or rest alerts ("2 of 2"). Allow / Not now. */
+/**
+ * First launch (screen 4): heart rate, rest alerts or "Alarms & reminders". Allow / Not now. R-1171: [step] = its number
+ * among the questions of this round ([WatchAsks.stepNow]); null = no number line.
+ * F378: [steps] = the one-time question about the steps of the day, which never has a number (it comes on its own).
+ */
 @Composable
 internal fun PermissionScreen(
   heartRate: Boolean,
@@ -1113,6 +1216,9 @@ internal fun PermissionScreen(
   onAllow: () -> Unit,
   onNotNow: () -> Unit,
   alarmOnly: Boolean = false,
+  steps: Boolean = false,
+  step: String? = null,
+  toSettings: Boolean = false,
 ) {
   val pal = palette(ambient)
   Column(
@@ -1120,19 +1226,32 @@ internal fun PermissionScreen(
     verticalArrangement = Arrangement.spacedBy(px.dp(8f), Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Line(if (heartRate) WatchCopy.STEP_HEART_RATE else WatchCopy.STEP_ALERTS, px, 15f, FontWeight.SemiBold, pal.grey, tabular = true, tag = "step")
-    if (heartRate) {
+    if (step != null) Line(step, px, 15f, FontWeight.SemiBold, pal.grey, tabular = true, tag = "step")
+    if (steps) {
+      StrokeIcon(px.dp(34f), "stepsIcon", "steps", pal.accent) { fillIcon(STEPS_FILL, pal.accent) }
+    } else if (heartRate) {
       StrokeIcon(px.dp(34f), "heartIcon", "heart", pal.accent) {
         strokeIcon(listOf(IconPath(HEART_OUTLINE, pal.accent)), 1.7f, StrokeCap.Butt, StrokeJoin.Round)
+      }
+    } else if (alarmOnly) {
+      StrokeIcon(px.dp(34f), "clockIcon", "clock", pal.accent) {
+        strokeIcon(listOf(IconPath(CLOCK_FACE, pal.accent), IconPath(CLOCK_HANDS, pal.accent)), 1.7f, StrokeCap.Round, StrokeJoin.Round)
       }
     } else {
       StrokeIcon(px.dp(34f), "bellIcon", "bell", pal.accent) {
         strokeIcon(listOf(IconPath(BELL_BODY, pal.accent), IconPath(BELL_CLAPPER, pal.accent)), 1.7f, StrokeCap.Round, StrokeJoin.Round)
       }
     }
-    Line(if (heartRate) WatchCopy.TITLE_HEART_RATE else WatchCopy.TITLE_ALERTS, px, 26f, FontWeight.ExtraBold, pal.text, lineHeight = 1.1f, tag = "title")
+    val title = when {
+      steps -> WatchCopy.TITLE_STEPS
+      heartRate -> WatchCopy.TITLE_HEART_RATE
+      alarmOnly -> WatchCopy.TITLE_ALARMS
+      else -> WatchCopy.TITLE_ALERTS
+    }
+    Line(title, px, 26f, FontWeight.ExtraBold, pal.text, lineHeight = 1.1f, tag = "title")
     Line(
       when {
+        steps -> WatchCopy.REASON_STEPS
         heartRate -> WatchCopy.REASON_HEART_RATE
         alarmOnly -> WatchCopy.REASON_ALARMS
         else -> WatchCopy.REASON_ALERTS
@@ -1147,32 +1266,69 @@ internal fun PermissionScreen(
       tag = "reason",
     )
     // Ambient: no fills, the button an outline with accent text, and no taps.
-    Box(
-      Modifier
-        .padding(top = px.dp(8f))
-        .height(px.dp(52f))
-        .widthIn(min = px.dp(184f))
-        .clip(Pill)
-        .background(if (ambient) Color.Transparent else pal.accent)
-        .border(px.dp(2f), pal.accent, Pill)
-        .then(if (ambient) Modifier else Modifier.clickable(onClick = onAllow))
-        .padding(horizontal = px.dp(28f))
-        .testTag("allow"),
-      contentAlignment = Alignment.Center,
+    // R-1179: both are as wide as the wider one ("Open settings" is wider than 184 px), so they look like two buttons.
+    // R-1274: each finger area is 48 dp high. Allow's goes up, "Not now"'s goes down; they meet in the middle of the free
+    // space ([half]) and never lie over each other. The press is drawn on the round button inside, so one source for both.
+    val half = px.dp(12f)
+    val reach = (48.dp - px.dp(PILL_H) - half).coerceAtLeast(0.dp)
+    val allowPress = remember { MutableInteractionSource() }
+    val notNowPress = remember { MutableInteractionSource() }
+    Column(
+      Modifier.width(IntrinsicSize.Max),
+      verticalArrangement = Arrangement.spacedBy(px.dp(24f)),
+      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so.
-      Line(if (alarmOnly && !heartRate) WatchCopy.OPEN_SETTINGS else WatchCopy.ALLOW, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
-    }
-    Box(
-      Modifier
-        .height(px.dp(46f))
-        .clip(Pill)
-        .then(if (ambient) Modifier else Modifier.clickable(onClick = onNotNow))
-        .padding(horizontal = px.dp(24f))
-        .testTag("notNow"),
-      contentAlignment = Alignment.Center,
-    ) {
-      Line(WatchCopy.NOT_NOW, px, 20f, FontWeight.SemiBold, pal.text)
+      Box(
+        Modifier
+          .padding(top = px.dp(8f))
+          .fingerArea(reach, half)
+          .fillMaxWidth()
+          .testTag("allowArea")
+          .then(if (ambient) Modifier else Modifier.clickable(interactionSource = allowPress, indication = null, role = Role.Button, onClick = onAllow))
+          .padding(top = reach, bottom = half),
+      ) {
+        Box(
+          Modifier
+            .height(px.dp(PILL_H))
+            .widthIn(min = px.dp(184f))
+            .fillMaxWidth()
+            .clip(Pill)
+            .background(if (ambient) Color.Transparent else pal.accent)
+            .border(px.dp(2f), pal.accent, Pill)
+            .indication(allowPress, LocalIndication.current)
+            // Before the inner padding, so that the tag has the bounds of the whole drawn button.
+            .testTag("allow")
+            .padding(horizontal = px.dp(28f)),
+          contentAlignment = Alignment.Center,
+        ) {
+          // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so. R-1274: so does [toSettings].
+          Line(if (toSettings || (alarmOnly && !heartRate))WatchCopy.OPEN_SETTINGS else WatchCopy.ALLOW, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
+        }
+      }
+      // R-1179: a button of its own, quieter than the one over it, with 24 px free between the two for a wet finger.
+      Box(
+        Modifier
+          .fingerArea(half, reach)
+          .fillMaxWidth()
+          .testTag("notNowArea")
+          .then(if (ambient) Modifier else Modifier.clickable(interactionSource = notNowPress, indication = null, role = Role.Button, onClick = onNotNow))
+          .padding(top = half, bottom = reach),
+      ) {
+        Box(
+          Modifier
+            .height(px.dp(PILL_H))
+            .widthIn(min = px.dp(184f))
+            .fillMaxWidth()
+            .clip(Pill)
+            .border(px.dp(2f), pal.done, Pill)
+            .indication(notNowPress, LocalIndication.current)
+            .testTag("notNow")
+            .padding(horizontal = px.dp(24f)),
+          contentAlignment = Alignment.Center,
+        ) {
+          Line(WatchCopy.NOT_NOW, px, 20f, FontWeight.SemiBold, pal.text)
+        }
+      }
     }
   }
 }

@@ -53,6 +53,41 @@ class DownloadRetry(unittest.TestCase):
         self.assertEqual(self.run_it(REFUSED.replace("429", "404"), 1), (7, 1))
         self.assertEqual(self.run_it("e: Unresolved reference: x", 1), (7, 1))
 
+    def test_both_watch_test_runs_use_it(self):   # 24 Dec 2026, run 51413564713: only ci.yml did
+        for name in ("ci.yml", "wear-build.yml"):
+            text = (HERE.parents[1] / ".github" / "workflows" / name).read_text(encoding="utf-8")
+            calls = [l.strip() for l in text.splitlines() if "./gradlew " in l and not l.strip().startswith("#")]
+            self.assertTrue(calls, name)
+            self.assertEqual([l for l in calls if "download_retry.sh ./gradlew" not in l], [], name)
+            self.assertIn("restore-keys: watch-libs-", text, name)
+
+
+@unittest.skipIf(not shutil.which("bash") or not shutil.which("timeout"), "needs bash and timeout")
+class BrowserInstall(unittest.TestCase):
+    """TF-580: a slow Ubuntu mirror took 14 of the 30 minutes of a journeys job; now each way has a time limit."""
+    def run_it(self, mode):
+        """Pretend programs only. mode: how the way with the system parts goes -> (exit code, what was asked, warnings)."""
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            slow = {"good": "exit 0", "refused": "exit 1", "slow": "sleep 20"}[mode]
+            for name, body in {"sudo": "exit 0", "tee": "cat >/dev/null",
+                               "npx": f'echo "$*" >> "{d.as_posix()}/asked"\ncase "$*" in *with-deps*) {slow};; esac\nexit 0'}.items():
+                (d / name).write_text(f"#!/usr/bin/env bash\n{body}\n", encoding="utf-8", newline="\n")
+                (d / name).chmod(0o755)
+            text = (HERE / "install_playwright.sh").read_text(encoding="utf-8")
+            (d / "in.sh").write_text(text, encoding="utf-8", newline="\n")
+            r = subprocess.run(["bash", "-c", 'PATH="$PWD:$PATH" bash in.sh'], cwd=d, capture_output=True, text=True,
+                               env={**os.environ, "INSTALL_LIMIT": "1"})
+            asked = ["parts" if "with-deps" in l else "browser" for l in (d / "asked").read_text().splitlines()]
+            return r.returncode, asked, r.stdout.count("longer than 1 seconds")
+
+    def test_a_good_install_runs_one_time(self):
+        self.assertEqual(self.run_it("good"), (0, ["parts"], 0))
+
+    def test_a_refused_and_a_slow_mirror_end_with_the_browser_alone(self):
+        self.assertEqual(self.run_it("refused"), (0, ["parts", "parts", "browser"], 0))
+        self.assertEqual(self.run_it("slow"), (0, ["parts", "parts", "browser"], 2))
+
 
 class EveryAppBuild(unittest.TestCase):
     def test_each_build_of_the_app_tries_a_refused_download_again(self):

@@ -340,9 +340,16 @@ test('pure parts: free-tier reading, tags kept out, cost, words', () => {
   assert.ok(namesFor('admin').includes('+ Add member') && namesFor('admin').includes('Use the Today page'));
   assert.ok(!namesFor('member').includes('Use the Today page'));
   assert.ok(namesFor('member').includes('Pause my plan'));
+  // A short name that a longer one holds is not said again ("Save" beside "Save details"); a name of its own stays.
+  const listed = namesFor('admin').split('Names: ')[1].split(' | ');
+  assert.ok(listed.includes('Save details') && !listed.includes('Save'));
+  assert.ok(listed.includes('Reopen'));
   assert.ok(!/\d/.test(namesFor('member').split('Names:')[1]), 'no worked examples with numbers');
+  // A long line in quotes ('Tick "I am 18 ... notice" and tap "Continue"') gives no name "and tap".
+  assert.ok(![...listed, ...namesFor('member').split('Names: ')[1].split(' | ')].includes('and tap'));
   // Raised 9,000 -> 9,500 (R-1248, 24 Dec 2026): 2 owner articles came out of hiding, their names add about 270 letters.
-  assert.ok(systemText('admin').length < 9500 && systemText('member').length < 9500, 'the instructions stay small');
+  // Raised 9,500 -> 9,600 (0.89.0, 29 Dec 2026): the owner page about check-in by location is shown; its title and 4 names add about 100.
+  assert.ok(systemText('admin').length < 9600 && systemText('member').length < 9600, 'the instructions stay small');
   for (const code of ['GEMINI_KEY_MISSING', 'GEMINI_FREE_TIER', 'GEMINI_KEY_BAD', 'GEMINI_TIER_UNKNOWN', 'GEMINI_BUSY', 'GEMINI_FAILED', 'DRAFT_EMPTY']) {
     assert.notEqual(errorWords(code), errorWords('SOMETHING_ELSE'), `${code} has its own words`);
     assert.ok(!/[A-Z]{2,}_/.test(errorWords(code)), `${code} words show no code`);

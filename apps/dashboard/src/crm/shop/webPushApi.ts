@@ -20,10 +20,11 @@ import {
   type AlertSettings,
   type PushSupport,
   type SendTestAnswer,
+  type StoppedWhen,
   type TestAlertAnswer,
 } from '../logic/webPush';
 import { isNoSuchFunction } from '../logic/workoutOffer';
-import { clearPushMarker, setPushMarker } from '../logic/pushKeepAlive';
+import { clearAlertsOff, clearPushMarker, forgetDevice, otherSignIns, readPushMarker, setAlertsOff, setPushMarker } from '../logic/pushKeepAlive';
 import { call } from './api';
 import { readCloudGym } from './cloudGym';
 
@@ -65,6 +66,28 @@ export async function saveAlertSettings(key: string, s: Pick<AlertSettings, 'mod
 }
 
 /** What this browser can do. */
+/** F658 (0230): the owner's choice for "Members who stopped coming". The whole settings come back. */
+export async function saveStoppedAlert(key: string, when: StoppedWhen): Promise<AlertSettings> {
+  const s = alertSettingsFrom(await call<unknown>('owner_save_stopped_alert', { p_key: key, p_when: when }));
+  if (s?.stopped !== when) throw new Error('not saved');
+  return s;
+}
+
+/**
+ * F658 (0230): the record ids of the members who were in an alert of the last 7 days ("Just added" on the list). No answer, no
+ * internet or an older gym server: nobody, and the list stands as before.
+ */
+export async function stoppedJustAdded(key: string): Promise<ReadonlySet<string>> {
+  if (isDemoLocked()) return new Set();
+  try {
+    const r = await call<{ ok?: boolean; ids?: unknown }>('owner_stopped_new', { p_key: key });
+    return new Set(Array.isArray(r?.ids) ? r.ids.filter((x): x is string => typeof x === 'string') : []);
+  } catch (e) {
+    if (!isNoSuchFunction(e)) console.warn('[web push] who is new on the list was not answered', e);
+    return new Set();
+  }
+}
+
 export function browserPushSupport(): PushSupport {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'no';
   const ua = navigator.userAgent || '';
@@ -118,6 +141,9 @@ export async function turnOnPush(key: string): Promise<TurnOn> {
   if (browserPushSupport() !== 'yes') return 'unsupported';
   const answer = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
   if (answer !== 'granted') return 'blocked';
+  // R-1200: this person wants alerts here again, so their own "Turn off on this device" is over (R-1315: only theirs).
+  const open = readCloudGym();
+  if (open?.ownerKey === key) clearAlertsOff(open.gymId, key, open.person?.staffId);
   const reg = await registration();
   if (!reg) return 'unsupported';
   const res = await fetch('/api/push/web-key', { headers: { Accept: 'application/json' } });
@@ -138,15 +164,44 @@ export async function turnOnPush(key: string): Promise<TurnOn> {
   return 'on';
 }
 
-/** Stop alerts on this browser: forget it on the server and drop the push address. */
-export async function turnOffPush(key: string): Promise<void> {
+/** R-1200: are this browser's alerts the ones of the open gym? 'unknown': no answer, while another branch's key is kept. */
+async function alertsAreOf(gymId: string, key: string): Promise<boolean | 'unknown'> {
+  const marker = readPushMarker();
+  if (marker) return marker.gym === gymId;
+  if (otherSignIns().length === 0) return true;
+  try {
+    return (await pushIsOn(key)) === true;
+  } catch (e) {
+    console.warn('[web push] whose alerts these are was not answered', e);
+    return 'unknown';
+  }
+}
+
+/**
+ * Stop alerts on this browser for this sign-in. R-1200: first the open page goes quiet for this person; the alerts of
+ * another branch stay; then the marker, the push address and the gym server's record go. The server comes last and its
+ * failure is only logged, so the switch never stays half on. 'unknown': nobody could say whose alerts these are, so
+ * they may still come with the admin app closed, and the person must try again.
+ */
+export async function turnOffPush(key: string): Promise<'off' | 'unknown'> {
+  const open = readCloudGym();
+  const gymId = open?.gymId;
+  if (gymId !== undefined) {
+    setAlertsOff(gymId, key, open?.person?.staffId);
+    forgetDevice(gymId);
+    const his = await alertsAreOf(gymId, key);
+    if (his === 'unknown') return 'unknown';
+    if (!his) return 'off';
+  }
   // R-1097 1b (E22): turned off stays off; the keep-alive never saves this device again.
   clearPushMarker();
   const sub = await currentSubscription();
-  if (!sub) return;
+  if (!sub) return 'off';
   const parts = subscriptionParts(sub.toJSON());
-  if (parts) await guarded(() => call<unknown>('owner_clear_web_push', { p_key: key, p_endpoint: parts.endpoint }));
   await sub.unsubscribe().catch((e: unknown) => console.warn('[web push] unsubscribe', e));
+  if (!parts) return 'off';
+  await guarded(() => call<unknown>('owner_clear_web_push', { p_key: key, p_endpoint: parts.endpoint })).catch((e: unknown) => console.warn('[web push] turning off on the server', e));
+  return 'off';
 }
 
 // ---------------------------------------------------------------- R-578 "Send a test alert" (0095)
@@ -176,6 +231,24 @@ async function testGuarded<T>(fn: () => Promise<T>): Promise<T | 'missing'> {
 async function thisEndpoint(): Promise<string | null> {
   const sub = await currentSubscription();
   return sub ? (subscriptionParts(sub.toJSON())?.endpoint ?? null) : null;
+}
+
+/**
+ * R-1200: does this device get the alerts of another gym or branch of this person? Only with a yes of the gym server,
+ * asked with that branch's kept key. Looked at from the cheapest side: usually nothing is asked at all.
+ */
+export async function alertsElsewhere(gymId: string): Promise<boolean> {
+  try {
+    const marker = readPushMarker();
+    if (!marker || marker.gym === gymId || marker.endpoint === '') return false;
+    const other = otherSignIns().find((o) => o.gymId === marker.gym);
+    if (!other || (await thisEndpoint()) !== marker.endpoint) return false;
+    const r = await guarded(() => call<{ on?: boolean }>('owner_web_push_on', { p_key: other.key, p_endpoint: marker.endpoint }));
+    return r !== 'missing' && r?.on === true;
+  } catch (e) {
+    console.warn('[web push] the other branch was not answered', e);
+    return false;
+  }
 }
 
 /** This browser's latest test alert. 'missing': no 0095; null: this browser has no push address. */

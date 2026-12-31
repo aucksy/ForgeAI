@@ -1,0 +1,83 @@
+{
+  "id": "R-1312",
+  "title": "The fee alert and the fee reminder count money that was paid online and has no receipt yet",
+  "lane": "full",
+  "family": "Money that came in at one place (the web database) is not known at another place that counts it (the gym's records) until a person's app is open",
+  "findings": [
+    "F625"
+  ],
+  "approved_by": "No yes of the owner names this card. Online payments are switched off, so nobody is affected today. The database change and the HQ deploy each need his yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "deploy/hq/payFeed.js",
+    "deploy/hq/payFeed.test.mjs",
+    "deploy/hq/worker.js",
+    "docs/changes/R-1312.json",
+    "docs/legal/data-flows.json",
+    "docs/system-map/features.json",
+    "PROGRESS.md",
+    "supabase/migrations/0210_paid_online_not_asked.sql",
+    "supabase/tests/0132_remove_test_member.sql",
+    "supabase/tests/0210_paid_online_not_asked.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "The gym's alert at 9:30 (fees due today)",
+    "The member's phone, the reminder about a fee"
+  ],
+  "neighbour_screens": [
+    "Today, Paid online card",
+    "Dues",
+    "The alert that a member paid online",
+    "Remove test member"
+  ],
+  "touches": [
+    "numbers"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "The gym server and HQ's Worker only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Both places that count a fee and reach a person read one function for the waiting money (_paid_waiting_p); the panel's own lists show the full fee on purpose, with the card Paid online beside them"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No screen and no word changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "One fresh reader with the code, 26 Dec 2026: 12 finds, all answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "HQ part: deploy/hq/payFeed.test.mjs written first, 8 tests red on the old code, 3 more red before the repairs of the review, 20 of 20 green after. Database part: supabase/tests/0210_paid_online_not_asked.sql, 45 checks; its first run on a database was green (whole cloud run 51870947300 on baed8c9bd, green, 26 Dec 2026). It was not run on the old database, where the table and the two new functions do not exist"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Whole cloud run 51870947300 on baed8c9bd, green, 26 Dec 2026: the 0210 test 45 checks, 0132 test 82, security 11, HQ server 553 tests, gym server 777, panel 255 test files, 3 browser parts"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh code review, 26 Dec 2026: 4 finds (1 should, 3 small, none on money or privacy), all repaired, then the whole cloud run 51870947300 on baed8c9bd, green, 26 Dec 2026. No screen changes. Live order is a must: the database change first, then HQ",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Database and HQ part, in the cloud, whole run 52136594828 (green, 27 Dec 2026): paid in full at night, a part paid, the receipt made, the money put on another plan, the receipt cancelled, no receipt after 3 days, a row that can not be written, another gym, and an HQ of before 0210: supabase/tests/0210_paid_online_not_asked.sql points 1 to 13; test money, 150 payments after HQ was off for 26 hours, and a server without 0210: deploy/hq/payFeed.test.mjs. NOT in this proof: the app part (the phone forgets its own reminder at once, task 4.1) is not built, it comes with a later app release. Not live yet: the live look (tasks 5.1, 5.2) stands in G7"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "HQ version b1c1124d from 49eba44fa, live 28 Dec 2026, 19:34 IST; database 0210 live 19:24, function texts and rights read back right. His yes: \"Yes to all three\" (28 Dec 2026, 08:29:39 IST, main chat, questions 42, 52 and 43). Online payments are off, so nobody sees a change yet. The part in the member app comes with a later app version."
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

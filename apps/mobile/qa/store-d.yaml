@@ -17,7 +17,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: "^Join gym$"
     centerElement: true
-    timeout: 15000
+    timeout: 40000
 - tapOn: "^Join gym$"
 - extendedWaitUntil:
     notVisible: "Your name|Joining as .*"

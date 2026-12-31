@@ -18,10 +18,13 @@
 # and R-636: D-change, D-change-same, D-change-rehold (a workout that keeps changing on the phone holds the
 # screen; no change for the idle wait lets it go; a change holds it again), D-paused, D-paused-why,
 # D-paused-resume (a paused workout is held until the idle wait, never let go at once), D-dim-heart (the dim
-# rest screen shows the heart rate; INFO only when its screen cannot be read).
+# rest screen shows the heart rate; INFO only when its screen cannot be read), and T-draws (R-1163: the bright
+# rest screen draws 5 to 25 pictures in 10 s, so about one a second, and FAIL above 25; INFO when the watch gave
+# no answer, the bright rest was not on screen, or it drew fewer than 5: the screen may be off).
 #
 # Usage: watch_dim_aod_off_uat.sh <apk> <out-dir>
 set -uo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/watch_ask.sh"
 
 APK="$1"
 OUT="$2"
@@ -40,10 +43,10 @@ result() { # name PASS|FAIL|INFO text
 }
 diag() { adb logcat -d -s ForgeWear:I 2>/dev/null | tr -d '\r' | grep " diag " || true; }
 count() { local n; n="$(diag | grep -cE "$1")" || true; echo "${n:-0}"; }
-front() { adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | head -1 | tr -d '\r'; }
-awake() { adb shell dumpsys power 2>/dev/null | tr -d '\r' | grep -m1 -oE "mWakefulness=[A-Za-z]+" | sed 's/mWakefulness=//'; }
+front() { grep -m1 -E "mCurrentFocus" <<< "$(ask 'mCurrentFocus' window)"; }
+awake() { screen_state; }
 win() { # MettleUp's window block in dumpsys window (flags, brightness)
-  adb shell dumpsys window windows 2>/dev/null | tr -d '\r' |
+  ask 'Window #[0-9]+' window windows |
     awk '/Window #[0-9]+/{f=($0 ~ /com\.mettleup\.app\/com\.forgeai\.wear\.MainActivity/)} f'
 }
 keep_on() { if win | grep -q "KEEP_SCREEN_ON"; then echo 1; else echo 0; fi; }
@@ -144,7 +147,7 @@ ui_prefs
 
 now_ms() { echo $(( $(adb shell date +%s | tr -d '\r') * 1000 )); }
 # The saved workout (as the phone's message leaves it). $1 rest end ms (0 = none); $2 when the phone last
-# spoke (ms); $3 "log" = the watch-logging screens (the rest has a Skip button), else the glance screens;
+# spoke (ms); $3 "log" = the watch-logging screens (a tap on the rest's bottom line ends it), else the glance screens;
 # $4 the phone's set line (default "Set 3 of 4"; "Paused · ..." = the workout timer paused on the phone).
 workout_state() {
   local now
@@ -163,7 +166,7 @@ workout_state() {
     echo "    <string name=\"last\">60 kg × 8</string>"
     echo "    <string name=\"goal\">60 kg × 8</string>"
     echo "    <string name=\"accent\"></string>"
-    echo "    <string name=\"next\">Set 3 of 4 · Bench Press</string>"
+    echo "    <string name=\"next\">Bench Press, set 3</string>"
     echo "    <boolean name=\"ringThroughDnd\" value=\"false\" />"
     echo "    <string name=\"restDone\"></string>"
     echo "    <boolean name=\"phoneAppSeen\" value=\"true\" />"
@@ -234,15 +237,38 @@ result D-timeout-ambient INFO "the watch's own dim state was not used: ambient-e
 win > "$OUT/D-timeout-window.txt"
 
 # ---- D-touch + D-tap-safe: a tap brightens and presses nothing ----
-# The logging rest screen has a Skip button. A tap on it while dimmed must only brighten (the rest stays);
-# the same tap when bright skips the rest (proves the tap hit the button).
+# F378 (R-1173): the bottom line of the logging rest screen ("Next: ...") ends the rest; Skip is gone. A tap on the line
+# while dimmed must only brighten (the rest stays); the same tap when bright ends the rest. Between the two, one bright
+# tap on the old place of Skip (y 351 of 456, now the row of the two numbers): the rest must go on. So one run proves
+# both: the line ends the rest, and this check sees a tap that does not.
+rest_now() { # 1 = the watch's saved state has a rest, 0 = it has none, ? = no answer from the watch (asked 3 times)
+  local x i
+  for i in 1 2 3; do
+    x="$(adb shell cat $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null | tr -d '\r')"
+    if grep -q 'name="endsAt"' <<< "$x"; then echo 1; return; fi
+    if grep -q '</map>' <<< "$x"; then echo 0; return; fi
+    sleep 0.5
+  done
+  echo "?"
+}
+bright_tap() { # x y: a tap on the bright screen. 0 = it was a real tap, 1 = the screen was dim 3 times (the tap only woke it)
+  local i b
+  for i in 1 2 3; do
+    b="$(count 'self-dim-exit touch')"
+    adb shell input tap "$1" "$2"
+    sleep 1
+    [ "$(count 'self-dim-exit touch')" = "$b" ] && return 0
+  done
+  return 1
+}
 log "D-touch"
 NOW="$(now_ms)"
 fresh_workout $((NOW + 10 * 60 * 1000)) $((NOW - 60000)) log
 SIZE="$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)"
 WPX="${SIZE%x*}"
 SX=$((228 * WPX / 456))
-SY=$((351 * WPX / 456))
+SY=$((275 * WPX / 456))
+OLD_SY=$((351 * WPX / 456)) # where Skip was
 shot "D-touch-bright-before"
 sleep 20
 shot "D-touch-dim"
@@ -250,22 +276,50 @@ B="$(count 'self-dim-exit touch')"
 adb shell input tap "$SX" "$SY"
 sleep 2
 shot "D-touch-woken"
-if [ "$(count 'self-dim-exit touch')" -gt "$B" ] && [ "$(dim_brightness)" = "0" ]; then
+WOKE=0
+[ "$(count 'self-dim-exit touch')" -gt "$B" ] && WOKE=1
+if [ "$WOKE" = "1" ] && [ "$(dim_brightness)" = "0" ]; then
   result D-touch PASS "a tap on the dim screen made it bright (brightness back to the watch's)"
 else
   result D-touch FAIL "tap on the dim screen: self-dim-exit touch $B -> $(count 'self-dim-exit touch'), still low brightness=$(dim_brightness)"
 fi
-KEPT="$(rest_saved)"
-adb shell input tap "$SX" "$SY"
-sleep 2
-shot "D-touch-skip-bright"
-SKIPPED_BRIGHT=$([ "$(rest_saved)" = "0" ] && echo 1 || echo 0)
-if [ "$KEPT" = "1" ] && [ "$SKIPPED_BRIGHT" = "1" ]; then
-  result D-tap-safe PASS "the waking tap on Skip did NOT skip the rest; the same tap when bright did (tap at $SX,$SY)"
-elif [ "$KEPT" = "1" ]; then
-  result D-tap-safe PASS "the waking tap did not skip the rest (the bright tap at $SX,$SY did not hit Skip either: picture D-touch-skip-bright)"
+KEPT="$(rest_now)"
+if [ "$WOKE" != "1" ]; then
+  result D-tap-safe INFO "not decided: the screen was not dim when the first tap came (see D-touch)"
+elif [ "$KEPT" = "0" ]; then
+  result D-tap-safe FAIL "the tap that woke the dim screen ended the rest (the tap at $SX,$SY was counted)"
+elif [ "$KEPT" != "1" ]; then
+  result D-tap-safe INFO "not decided: no answer from the watch about its saved rest after the waking tap"
 else
-  result D-tap-safe FAIL "the tap that woke the dim screen skipped the rest (a button was pressed)"
+  OLD_TAP=0
+  bright_tap "$SX" "$OLD_SY" && OLD_TAP=1
+  OLD_KEPT="$(rest_now)"
+  ENDED="$OLD_KEPT"
+  if [ "$OLD_KEPT" = "1" ]; then
+    # Up to 3 bright taps on the line; each one gets 5 s to end the rest.
+    LINE_TAPS=0
+    for i in 1 2 3; do
+      bright_tap "$SX" "$SY" && LINE_TAPS=$((LINE_TAPS + 1))
+      for j in 1 2 3 4 5; do
+        ENDED="$(rest_now)"
+        [ "$ENDED" = "0" ] && break 2
+        sleep 1
+      done
+    done
+  fi
+  TAP_FRONT="$(front)"
+  shot "D-touch-line-bright"
+  if [ "$OLD_KEPT" = "0" ]; then
+    result D-tap-safe FAIL "a bright tap on the old place of Skip ($SX,$OLD_SY), which is the row of the two numbers now, ended the rest"
+  elif [ "$OLD_KEPT" = "1" ] && [ "$ENDED" = "0" ] && [ "$OLD_TAP" = "1" ]; then
+    result D-tap-safe PASS "the waking tap on the line did NOT end the rest; a bright tap on the old place of Skip ($SX,$OLD_SY) did not end it; the bright tap on the line ($SX,$SY) did"
+  elif [ "$OLD_KEPT" = "1" ] && [ "$ENDED" = "0" ]; then
+    result D-tap-safe INFO "the waking tap did not end the rest and the bright tap on the line ($SX,$SY) did; the tap on the old place of Skip was not decided (the screen was dim each time)"
+  elif [ "$ENDED" = "1" ] && [ "$LINE_TAPS" -ge 1 ] && grep -q "$PKG" <<< "$TAP_FRONT"; then
+    result D-tap-safe FAIL "the bright tap at $SX,$SY did not end the rest ($LINE_TAPS bright taps, 5 s each: picture D-touch-line-bright)"
+  else
+    result D-tap-safe INFO "not decided: saved rest after the old place=$OLD_KEPT, after the line=$ENDED, in front: $TAP_FRONT"
+  fi
 fi
 
 # ---- D-wrist: arm down dims within ~2 s, a raise brightens ----
@@ -411,7 +465,7 @@ sleep 20
 shot "D-end-after"
 DE="$(dark "$OUT/shots/D-end-after.png")"
 WE="$(awake)"
-if [ "$G" = "1" ] && [ "$KE" = "0" ] && [ "$WE" != "Awake" ] && [ "$DE" = "1" ]; then
+if [ "$G" = "1" ] && [ "$KE" = "0" ] && is_off "$WE" && [ "$DE" = "1" ]; then
   result D-end PASS "workout over: screen let go (no keep-on) and fully off 20 s later (power $WE, black)"
 else
   result D-end FAIL "workout over: self-dim-off=$G keep=$KE, 20 s later power=$WE black=$DE"
@@ -427,7 +481,7 @@ sleep 22
 shot "D-no-workout"
 DN="$(dark "$OUT/shots/D-no-workout.png")"
 WN="$(awake)"
-if [ "$KN" = "0" ] && [ "$WN" != "Awake" ] && [ "$DN" = "1" ]; then
+if [ "$KN" = "0" ] && is_off "$WN" && [ "$DN" = "1" ]; then
   result D-no-workout PASS "no workout: no keep-on, the screen turned fully off by the 15 s timeout (power $WN)"
 else
   result D-no-workout FAIL "no workout: keep=$KN, after 22 s power=$WN black=$DN"
@@ -485,7 +539,7 @@ KT="$(keep_on)"
 shot "D-idle-touch"
 if [ "$WI0" = "Awake" ] && [ "$GT" = "1" ] && [ "$KT" = "1" ]; then
   result D-idle-touch PASS "a tap on the let-go screen held it again (diary self-dim-on touch, KEEP_SCREEN_ON back)"
-elif [ "$WI0" != "Awake" ]; then
+elif is_off "$WI0"; then
   result D-idle-touch FAIL "the screen was already off ($WI0) right after the let-go: the tap could not be tried (watch timeout $TO)"
 else
   result D-idle-touch FAIL "tap after the let-go: self-dim-on touch=$GT, KEEP_SCREEN_ON=$KT"
@@ -498,14 +552,14 @@ TO2="$(set_timeout 15000)"
 B="$(count 'self-dim-off idle')"
 G2="$(wait_for 'self-dim-off idle' "$B" 60)"
 for i in $(seq 1 40); do
-  [ "$(awake)" != "Awake" ] && break
+  is_off "$(awake)" && break
   sleep 1
 done
 sleep 3
 shot "D-idle-off"
 WI="$(awake)"
 DI="$(dark "$OUT/shots/D-idle-off.png")"
-if [ "$G2" = "1" ] && [ "$(keep_on)" = "0" ] && [ "$WI" != "Awake" ] && [ "$DI" = "1" ]; then
+if [ "$G2" = "1" ] && [ "$(keep_on)" = "0" ] && is_off "$WI" && [ "$DI" = "1" ]; then
   result D-idle-off PASS "let go again after the idle wait, and the watch's own timeout turned the screen fully off (power $WI, black)"
 else
   result D-idle-off FAIL "second let-go: self-dim-off idle=$G2, keep=$(keep_on); then power=$WI black=$DI (timeout $TO2)"
@@ -655,6 +709,39 @@ sleep 1
 ui_prefs
 TO="$(set_timeout 15000)"
 result D-change-restore INFO "QA idle key removed; screen timeout: $TO"
+
+# ---- T-draws (R-1163): how many pictures the BRIGHT rest countdown draws in 10 s. The number on the screen changes
+# once a second. A rest of 60 s; one tap in the middle of the countdown (no button there) starts the 15 s dim wait
+# over; the counter of dumpsys gfxinfo is set to 0 and read again after 10 s. INFO for now: this run writes down the
+# number of the app as it is. It says a number only when the watch answered both times and the bright rest was still on
+# screen: no answer is never a number. ----
+log "T-draws"
+gfx_frames() { # file: the largest "Total frames rendered" in a dumpsys gfxinfo answer; "" = no answer
+  grep -oE 'Total frames rendered: [0-9]+' "$1" 2>/dev/null | grep -oE '[0-9]+$' | sort -n | tail -1
+}
+TD_ENDS=$(($(now_ms) + 60000))
+fresh_workout "$TD_ENDS" $((TD_ENDS - 120000)) log
+adb shell input tap $((228 * WPX / 456)) $((165 * WPX / 456))
+adb shell dumpsys gfxinfo $PKG reset 2>/dev/null | tr -d '\r' > "$OUT/T-draws-reset.txt" || true
+sleep 10
+adb shell dumpsys gfxinfo $PKG 2>/dev/null | tr -d '\r' > "$OUT/T-draws-gfxinfo.txt" || true
+TD_LEFT=$(((TD_ENDS - $(now_ms)) / 1000))
+TD_DIM="$(dim_brightness)"
+TD_FRONT="$(front)"
+shot "T-draws-bright"
+TD_BEFORE="$(gfx_frames "$OUT/T-draws-reset.txt")"
+TD_N="$(gfx_frames "$OUT/T-draws-gfxinfo.txt")"
+if [ -z "$TD_BEFORE" ] || [ -z "$TD_N" ]; then
+  result T-draws INFO "no answer from the watch (frames before the reset: ${TD_BEFORE:-none}, 10 s later: ${TD_N:-none})"
+elif [ "$TD_LEFT" -lt 0 ] || [ "$TD_DIM" != "0" ] || [ "$(rest_saved)" != "1" ] || ! echo "$TD_FRONT" | grep -q "$PKG"; then
+  result T-draws INFO "not measured: the bright rest was not on screen for the 10 s (rest left ${TD_LEFT} s, dimmed=$TD_DIM, in front: $TD_FRONT)"
+elif [ "$TD_N" -lt 5 ]; then
+  result T-draws INFO "too few pictures, the screen may be off ($TD_N in 10 s, rest left ${TD_LEFT} s)"
+elif [ "$TD_N" -le 25 ]; then
+  result T-draws PASS "the bright rest screen drew $TD_N pictures in 10 s, 25 or less: it counts every new picture, not only those of the seconds (rest left ${TD_LEFT} s)"
+else
+  result T-draws FAIL "the bright rest screen drew $TD_N pictures in 10 s, more than 25 (rest left ${TD_LEFT} s)"
+fi
 
 # ---- D-dim-heart: the owner's case (28 Nov 2026: "not capturing the heart rate when it's dim"). With the
 # emulator's heart data (bright screens here read e.g. "♥ 70"), the app's own dim screen still shows

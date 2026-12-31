@@ -1,0 +1,95 @@
+{
+  "id": "R-1343",
+  "title": "The card about a stopped backup and \"Backup and restore\" change at once",
+  "lane": "full",
+  "family": "a page that is open does not hear that the sign-in is lost or good again",
+  "findings": [
+    "tracker row F490",
+    "openspec/changes/small-true-repairs"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1343.json",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/cloud/accountMeta.ts",
+    "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/components/BackupStoppedCard.tsx",
+    "apps/mobile/src/components/settings/AccountCard.tsx",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/src/app/qa-backup.tsx",
+    "apps/mobile/test/cloud/backupCardAtOnce.test.ts",
+    "apps/mobile/test/cloud/cloudCopy.test.ts",
+    "apps/mobile/test/cloud/r942BackupStoppedCard.test.ts",
+    "apps/mobile/test/cloud/unitsAndGymComeBack.test.ts",
+    "apps/mobile/qa/uat-rel-r942-backup-stopped.yaml",
+    "apps/mobile/qa/ios-r942-backup.yaml",
+    "openspec/changes/small-true-repairs/design.md",
+    "docs/system-map/features.json",
+    "PROGRESS.md"
+  ],
+  "screens": [
+    "Workout tab: \"Your workouts are not being backed up\" card",
+    "Settings: Backup and restore"
+  ],
+  "neighbour_screens": [
+    "Sign in again"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "shared",
+    "tag": "shared",
+    "why": "shared TypeScript; walked on both phones (u942 and ios-r942)",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "Every place that writes the sign-in mark: account.ts, copySync.ts (4), accountStore.ts"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new page: the card and the line exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "critic reads answered: openspec/changes/small-true-repairs/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "backupCardAtOnce, r942BackupStoppedCard and cloudCopy: red on 1124d4e97, green now; unitsAndGymComeBack 'the sign-in is lost at the correction': red without the line, 51 of 51 with it"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "a9f21b0d8, joined by 9df1cfda4 | landing code check 52422886292 green, first attempt"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "code review of 27 Dec 2026: its finds are answered in review.md. Pictures rel-r942-04 and 07 read by a fresh reader, 29 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "Settings: Backup and restore",
+          "what": "\"Backed up with your phone number\" stands over \"Your workouts will be saved on MettleUp in a moment.\"",
+          "status": "not_a_problem",
+          "why": "the first line names the way of the backup, the second says that the newest workouts go up now"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/small-true-repairs/verify.md: a fresh helper that built nothing graded each scenario, 29 Dec 2026: 20 PASS, 5 PARTLY, 0 OPEN. landing round of version 0.88.0, first attempt: code check 52422886292, Android 52368235456 (default phone) and 52368239039 (settings of the owner's phone); iPhone 52347606140 (the whole set, first attempt, the same app code)"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "a9f21b0d8",
+    "9df1cfda4"
+  ]
+}
