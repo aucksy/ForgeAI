@@ -425,3 +425,38 @@ describe('the finished card says whose request it was (design check, 24 Dec 2026
     for (const w of [REQUEST_WORDS.done, REQUEST_WORDS.doneNamed]) expect(HINGLISH[w]).toBeTruthy();
   });
 });
+
+describe('R-1415: a form that opens is always in an open card (TF-625 and its family)', () => {
+  it('every sheet says to the part of the page around it that it is open and that it is gone', () => {
+    const kit = src('ui/kit.tsx');
+    expect(kit.match(/^ +aria-modal="true"/gm)).toHaveLength(1); // one kind of sheet, so one place to say it
+    expect(kit).toMatch(/home\?\.\(true\);\s+return \(\) => home\?\.\(false\);/);
+    expect(kit).toContain("if (openSheets === 0) document.body.style.overflow = pageOverflow;");
+  });
+
+  it('each request card of Today listens, and is never hidden while a sheet is open in it', () => {
+    const today = src('ui/TodayNeeds.tsx');
+    expect(today).toContain('<SheetHomeContext.Provider value={home}>');
+    expect(today).toContain('shown={j === null || isOpen === true || holdsForm(id)}');
+    expect(today).toContain("j && at < 0 && !holdsForm(id) ? { display: 'none' }");
+    expect(today).toContain('!SLOTS.some(holdsForm)');
+    // An answer in words that comes late opens its card as well.
+    expect(today).toContain('<AnswerHomeContext.Provider value={answer}>');
+    expect(src('ui/kit.tsx')).toMatch(/seen\.current = words;\s+home\?\.\(\);/);
+  });
+
+  it('the newest alert wins, and a form that waited for the payments never covers another form', () => {
+    const lander = src('ui/RequestLander.tsx');
+    expect(lander).toMatch(/live\.current\.onJoin\(null\);\s+live\.current\.onDesk\(null\);/);
+    const card = src('ui/JoinedOnlineCard.tsx');
+    expect(card).toContain('openIfFree(() => setLater(enquiry))');
+    expect(card).toContain('openIfFree(() => setDeclining(row))');
+    expect(card).toContain('openIfFree(() => void closeRequest(row, closable))');
+    expect(src('pay/useJoinMoneyCheck.tsx')).toContain('return busyElsewhere ? undefined : go(undefined);');
+  });
+
+  it('"Nobody is waiting for you" needs a good read of the records and of the lists', () => {
+    expect(src('ui/TodayNeeds.tsx')).toContain("lastLookFailed('needs') || lastLookFailed('records')");
+    expect(src('store.tsx').match(/markFailed\('records'\)/g)).toHaveLength(3); // the look every 15 seconds, Refresh, and a fresh read before a form
+  });
+});

@@ -2,8 +2,8 @@
 // a ready message, and closed rows for the rest. The made-up gyms are in today-calm.seed.mjs.
 import { expect, test } from '@playwright/test';
 
-import { COUNT_FNS, DESK, FakeServer, NOW, NoSuchFunction, Refusal, SIGN_IN_CODE, addDeskPerson, installAlertInbox, openTodayRow, secondPhone, see, signIn } from './support.mjs';
-import { calmGym, every, person, show } from './today-calm.seed.mjs';
+import { COUNT_FNS, DESK, FakeServer, NOW, NoSuchFunction, Refusal, SIGN_IN_CODE, TODAY, addDeskPerson, installAlertInbox, openTodayRow, secondPhone, see, signIn } from './support.mjs';
+import { calmGym, every, person, put, show } from './today-calm.seed.mjs';
 
 test.describe.configure({ timeout: 180_000 });
 test.use({ serviceWorkers: 'block' });
@@ -152,6 +152,32 @@ test('a quiet day says so; no internet and no answer never say it', async ({ pag
     await expect(page.getByTestId('needs-nobody-waits'), list).toHaveCount(1, { timeout: 15_000 });
     await see(page.getByTestId('needs-nobody-waits'));
   }
+});
+
+test('the records of the gym are not answered: nobody says "Nobody is waiting", and "Try again" reads them too', async ({ page }) => {
+  // A request to join or to be added comes with the records and not with the lists (R-1415, found by the fresh reader).
+  const server = await calmGym(page, 'quiet');
+  await show(page, PHONE);
+  await see(page.getByTestId('needs-nobody-waits'), { timeout: 20_000 });
+  const RECORDS = /\/rest\/v1\/rpc\/crm_pull/;
+  await page.route(RECORDS, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"try later"}' }));
+  put(server, 'enquiry', 'ask-om', {
+    name: 'Om Prakash', phone: '+919829020084', interest: 'Says they are a member. Their number is not on your list.', followUpOn: TODAY, status: 'open', memberId: null, source: null,
+    createdAt: NOW.getTime(), updatedAt: NOW.getTime(), deskAsk: { at: NOW.getTime(), appMember: 'app-om', name: 'Om Prakash', oldRecord: null },
+  });
+  const again = page.getByTestId('needs-look-again');
+  await see(again, { timeout: 30_000 }); // the panel looks every 15 seconds
+  await expect(page.getByRole('main')).toContainText('Could not look for new requests.');
+  await expect(page.getByTestId('needs-nobody-waits')).toHaveCount(0);
+  // Still no answer: it still does not say it.
+  await again.click();
+  await page.waitForTimeout(2_000);
+  await expect(page.getByTestId('needs-nobody-waits')).toHaveCount(0);
+  await see(again);
+  await page.unroute(RECORDS);
+  await again.click();
+  await expect(page.getByTestId('needs-you-desk-ask')).toContainText('Om Prakash asks to be added', { timeout: 12_000 });
+  await expect(again).toHaveCount(0);
 });
 
 test('one member came in with an ended plan: the line says who and why, and "Open" opens their page', async ({ page }) => {

@@ -50,8 +50,9 @@ export function RequestLander({
 }: {
   request?: string;
   onShow: (j: JoinToOpen) => void;
-  onJoin: (j: JoinToOpen) => void;
-  onDesk: (j: JoinToOpen) => void;
+  /** null: a newer ask came, so a form that still waits for an answer must not open any more. */
+  onJoin: (j: JoinToOpen | null) => void;
+  onDesk: (j: JoinToOpen | null) => void;
   /** F658: the card this request stands in, as soon as it is known: Today opens it, so the row can be drawn and found. */
   onPlace: (slot: SlotKind) => void;
 }) {
@@ -123,6 +124,14 @@ export function RequestLander({
     placedFor.current = { ask: asked, slot };
     live.current.onPlace(slot);
   }, [asked, slot]);
+
+  // R-1415: two alerts, one after the other: the newest tap wins. The form of the older one may still wait for the state of
+  // the online payments, and it would open over the request of the second alert.
+  useEffect(() => {
+    if (!asked) return;
+    live.current.onJoin(null);
+    live.current.onDesk(null);
+  }, [asked]);
 
   // The desk touched the page after the tap: from then on nothing scrolls, takes the keyboard or opens by itself.
   const touched = useRef(false);
@@ -214,6 +223,7 @@ export function RequestLander({
     const look = () => {
       if (formIsOpen()) {
         if (!pinPromptIsOpen()) waited = true;
+        placed = false; // the open form has its own line open: the line of this alert opens after it
         timer = window.setTimeout(look, 3 * LOOK_MS);
         return;
       }
