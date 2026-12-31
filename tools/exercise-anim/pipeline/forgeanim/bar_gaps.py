@@ -622,7 +622,7 @@ def calf_checks(rows, start, end, jump, up, down, move):
     if CALVES[move].get("wall"):   # only the left arm hangs
         arms = ["bend_L"]; way_ = max(float(np.linalg.norm(np.array(q["wall_hand"]) - rows[0]["wall_hand"])) for q in rows)
         C += [("wall: palm and every finger on it, farthest (m)", mx("wall_far"), mx("wall_far") < .003), ("wall: hand in it, deepest (m)", mx("wall_in"), mx("wall_in") < .002), ("wall: hand does not move (m)", way_, way_ < .001), ("wall: elbow bend, least / most (deg)", two("wall_bend"), 10 <= mn("wall_bend") and mx("wall_bend") <= 45),
-              ("wall: shoulder over the hand, least / most (m)", two("wall_over"), -.16 < mn("wall_over") and mx("wall_over") < .20), ("wall: hand outside the shoulder (m)", mx("wall_out"), -.08 < mn("wall_out") and mx("wall_out") < .10), ("wall: wrist bent back, most (deg)", mx("wrist_R"), mx("wrist_R") < FLAT_WRIST), ("wall: rest of the body, nearest (m)", mn("wall_body"), mn("wall_body") > .03), ("wall and block apart (m)", mn("wall_block"), mn("wall_block") > .01)]
+              ("wall: shoulder over the hand, least / most (m)", two("wall_over"), -.10 < mn("wall_over") and mx("wall_over") < .20), ("wall: hand outside the shoulder (m)", mx("wall_out"), -.08 < mn("wall_out") and mx("wall_out") < .10), ("wall: wrist bent back, most (deg)", mx("wrist_R"), mx("wrist_R") < FLAT_WRIST), ("wall: rest of the body, nearest (m)", mn("wall_body"), mn("wall_body") > .03), ("wall and block apart (m)", mn("wall_block"), mn("wall_block") > .01)]
     if not bar:
         lo, hi = min(mn(k) for k in arms), max(mx(k) for k in arms); C += [("arms hang long, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 4 < lo and hi < 20), ("arms still, elbow and hand against the shoulder (m)", max(span("hand_fwd_L"), span("hand_up_L")), max(span("hand_fwd_L"), span("hand_up_L")) < .004)]
     if move in ("calf_free", "calf_wall"):
@@ -1642,10 +1642,13 @@ def bench_view(b, yaw, pitch):
 
 def camera_checks(spec):
     """the picture shows the bench as steep as it is (27 Dec 2026: 25 clips showed a flat bench as an incline and a decline as an incline). Limits: every clip the experts sent back was drawn 20 to 53 degrees too
-    upright, the passed ones at most 16. The numbers say where things point, not what stands in front of them: look at the picture too. A pad under the chest (rows) and an upright back rest are left alone"""
-    pads = [p for p in (spec.get("machine") or {}).get("parts", []) if p.get("role") in ("pad", "bench", "back") and p.get("name", "back pad") == "back pad"]; b = float((pads[0].get("rot") or [0])[0]) if pads else 0. if BENCHES.get((spec.get("check") or {}).get("move"), {}).get("floor") else 99.
-    if not -20 < b < 62:
-        return []
+    upright, the passed ones at most 16. The numbers say where things point, not what stands in front of them: look at the picture too. 31 Dec 2026: a pad without a role counts too (incline_cable_fly was drawn 36 degrees too upright and nobody was told). A pad under the chest of a lying man has its own line; an upright back rest is left alone"""
+    pads = [p for p in (spec.get("machine") or {}).get("parts", []) if p.get("role") in ("pad", "bench", "back", None) and p.get("name", "back pad" if p.get("role") else "") in (("back pad",) if p.get("role") else ("back pad", "pad", "backrest")) and isinstance(p.get("size"), list) and len(p["size"]) == 3]; b = float((pads[0].get("rot") or [0])[0]) if pads else 0. if BENCHES.get((spec.get("check") or {}).get("move"), {}).get("floor") else 99.
+    if not -20 <= b < 62:
+        q = [p for p in (spec.get("machine") or {}).get("parts", []) if p.get("role") == "chest" and isinstance(p.get("size"), list) and len(p["size"]) == 3]   # he lies chest-down on it (31 Dec 2026: 33 degrees was drawn as 56 to 60)
+        if not q: return []
+        e = float((q[0].get("rot") or [0])[0]); d = bench_view(e, spec["camera"]["yaw"], spec["camera"]["pitch"])[0]
+        return [("chest pad drawn steeper than it is (deg)", abs(d) - abs(e), abs(d) - abs(e) <= 17)]
     c = spec["camera"]; d, f = bench_view(b, c["yaw"], c["pitch"]); C = [("bench drawn more upright than it is (deg)", d - b, d - b <= 17)]
     if b < 0: C.append(("decline drawn with the head down (deg)", -d, -d >= 10))
     elif b == 0: C.append(("flat bench drawn with the head down at most (deg)", -d, -d <= 31))

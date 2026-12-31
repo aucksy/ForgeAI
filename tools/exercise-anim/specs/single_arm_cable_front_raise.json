@@ -64,8 +64,8 @@
   }
  },
  "camera": {
-  "yaw": 35,
-  "pitch": 14,
+  "yaw": -45,
+  "pitch": 20,
   "lens": 50,
   "fill": 0.9,
   "res": 768,
@@ -298,7 +298,8 @@
      0.6543,
      1.03
     ],
-    "mat": "frame"
+    "mat": "frame",
+    "in_view": false
    },
    {
     "name": "floor bar L",
@@ -343,7 +344,8 @@
      0.7393,
      2.09
     ],
-    "mat": "frame"
+    "mat": "frame",
+    "in_view": false
    },
    {
     "name": "cross piece L",
@@ -358,7 +360,8 @@
      0.8243,
      2.085
     ],
-    "mat": "frame"
+    "mat": "frame",
+    "in_view": false
    },
    {
     "name": "slider L",
@@ -441,7 +444,8 @@
      2.06
     ],
     "mat": "chrome",
-    "check": false
+    "check": false,
+    "in_view": false
    },
    {
     "name": "guide rod L1",
@@ -460,7 +464,8 @@
      2.06
     ],
     "mat": "chrome",
-    "check": false
+    "check": false,
+    "in_view": false
    },
    {
     "name": "plate 1 L",
@@ -753,7 +758,8 @@
      2.06
     ],
     "mat": "rubber",
-    "check": false
+    "check": false,
+    "in_view": false
    }
   ]
  },

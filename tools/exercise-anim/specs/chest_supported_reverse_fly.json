@@ -63,8 +63,8 @@
   }
  },
  "camera": {
-  "yaw": 145,
-  "pitch": 36,
+  "yaw": 120,
+  "pitch": 30,
   "lens": 50,
   "fill": 0.9,
   "res": 768,
