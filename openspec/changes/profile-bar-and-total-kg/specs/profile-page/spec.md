@@ -22,7 +22,7 @@ The app SHALL show Charts, Exercises, Records, Body and the reports in one bar w
 
 #### Scenario: open and close
 - WHEN the member taps the bar
-- THEN the rows show at once under it, and the arrow points down
+- THEN the rows show at once under it, and the arrow, which pointed down, points up
 - AND a second tap hides them again
 
 #### Scenario: back from a page
