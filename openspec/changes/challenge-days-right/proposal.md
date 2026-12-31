@@ -18,7 +18,7 @@ Read in the code of main 361041447, 31 Dec 2026. No live database was read by th
 2. **A new phone keeps the count.** Today a new phone can bring "9 of 12" back to 0. New rule: a new phone never lowers what was counted before. On the same phone nothing changes: a workout that a member deletes leaves the challenge and the ranking at once.
 3. **One person, one prize.** A member with two phones stands on the list one time. Today that person could get 14 days.
 4. **Pass members (Fitpass, Cult) are never promised free days**, unless they also have a membership of the gym. They still take part and stand in the ranking. This changes the line "Everyone who reaches the goal wins": now it says "Every member with a gym membership".
-5. **You are told.** At 12 noon on the day after the end you get one alert: "3 members won free days in "Workout habit". Open Challenges, check each one and tap Give." Today shows "3 challenge winners to check" until it is done.
+5. **You are told.** At 12 noon on the day after the end you get one alert: "3 winners of "Workout habit" wait for their free days. Open Challenges, check each one and tap Give." Today shows "3 challenge winners to check" until it is done.
 6. **"Give" comes back.** A winner whose membership had ended, or whose number was not verified, gets a "Give" button again as soon as the days can be added.
 7. **A question against double days.** When the panel sees that you gave that member days by hand since the challenge was made, it asks first: "Was this the reward?"
 8. **A clear question** when a workout offer and a challenge with free days would run at the same time, because the same workouts would be paid twice.

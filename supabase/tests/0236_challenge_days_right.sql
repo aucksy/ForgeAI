@@ -99,7 +99,7 @@ begin
   execute def;
   checks := checks + 1; fails := fails || pg_temp.t236_is('2run', public.challenge_winners_run()::text || '/' || public.challenge_winners_run()::text, '1/0');
   checks := checks + 1; fails := fails || pg_temp.t236_is('2alert', (select string_agg(audience || '/' || urgent || '/' || route || '/' || (handled_at is null) || '/' || line, ' # ') from public.gym_alerts where gym_id = g and kind = 'challenge_winners'),
-    'owner/true//challenges/true/2 members won free days in “Habit”. Open Challenges, check each one and tap Give.');
+    'owner/true//challenges/true/2 winners of “Habit” wait for their free days. Open Challenges, check each one and tap Give.');
   checks := checks + 1; fails := fails || pg_temp.t236_is('2today', (public.owner_offers(own)->>'challengeWinners') || '/' || (public.owner_offers(desk)->>'challengeWinners') || '/' || coalesce(public.owner_offers(own)->>'challengePrize', '-'), '2/0/-');
   checks := checks + 1; fails := fails || pg_temp.t236_is('2lateWon', pg_temp.t236_line(own, c1, late), 'confirm/-/ok/true');
   -- 12:30: too late for Bina.
@@ -217,7 +217,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t236_is('4lines', pg_temp.t236_line(own2, c3, pass) || ' ' || pg_temp.t236_line(own2, c3, both_) || ' ' || pg_temp.t236_line(own2, c3, mark) || ' ' || pg_temp.t236_line(own2, c3, ended),
     'confirm/-/pass/false confirm/-/ok/true confirm/-/no_plan/true confirm/-/no_plan/true');
   perform public.challenge_winners_run();
-  checks := checks + 1; fails := fails || pg_temp.t236_is('4alert', (select left(line, 9) from public.gym_alerts where gym_id = g2 and kind = 'challenge_winners'), '3 members');
+  checks := checks + 1; fails := fails || pg_temp.t236_is('4alert', (select left(line, 9) from public.gym_alerts where gym_id = g2 and kind = 'challenge_winners'), '3 winners');
   -- Give for a pass member: nothing, no message, and it can be given after a purchase.
   r := public.owner_confirm_challenge_reward(own2, c3, pass, true);
   checks := checks + 1; fails := fails || pg_temp.t236_is('4passGive', (r->>'state') || '/' || (select count(*) from public.gym_messages where gym_id = g2), 'confirm/0');
@@ -248,6 +248,12 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t236_is('4paused', n || '/' || (select (results_at is not null) || '/' || (told_at is null) from public.gym_challenges where id = c4), '0/true/true');
   perform set_config('forgeai.hq', 'on', true); update public.gyms set status = 'active' where gym_id = g2; perform set_config('forgeai.hq', 'off', true);
   checks := checks + 1; fails := fails || pg_temp.t236_is('4onAgain', public.challenge_winners_run()::text, '1');
+  -- One winner has own words.
+  insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (g2, both_, td - 6, 1, 1);
+  insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g2, 'Lone', 'workouts', 3, td - 10, td - 1, 7) returning id into c4;
+  n := public.challenge_winners_run();
+  checks := checks + 1; fails := fails || pg_temp.t236_is('4one', (select line from public.gym_alerts where gym_id = g2 and ref_id = c4::text), '1 winner of “Lone” waits for the free days. Open Challenges, check the member and tap Give.');
+  delete from public.gym_challenges where id = c4; delete from public.gym_member_days where member_id = both_ and day = td - 6;
   -- No free days, or nobody won: no alert.
   insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (g2, 'Fun', 'workouts', 2, td - 30, td - 12, 0), (g2, 'Hard', 'workouts', 50, td - 30, td - 12, 7);
   n := public.challenge_winners_run();

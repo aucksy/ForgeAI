@@ -153,6 +153,10 @@ The owner SHALL get one alert for each challenge with waiting winners, and a lin
 - WHEN a challenge with free days ended and 3 members won
 - THEN the owner gets one alert between 12:00 and 12:10 the next day, and Today says "3 challenge winners to check"
 
+#### Scenario: more members reached the goal than wait
+- WHEN 5 members reached the goal, one of them comes with a pass and one is a second phone of another winner
+- THEN the alert says that 3 winners wait for their free days, and the page says that 5 reached the goal and 3 wait
+
 #### Scenario: nobody won, or no free days
 - WHEN no line waits
 - THEN no alert and no line

@@ -18,7 +18,7 @@ const PHONE = { width: 360, height: 800, theme: 'dark', path: '/challenges' };
 const COMPUTER = { width: 1280, height: 900, theme: 'light', path: '/challenges' };
 const HOUR = 3_600_000;
 /** The server's own words (0236). */
-const LINE = '3 members reached the goal of “September challenge”. Check them and give the free days.';
+const LINE = '3 winners of “September challenge” wait for their free days. Open Challenges, check each one and tap Give.';
 
 const main = (page) => page.getByRole('main');
 const check = (page) => main(page).getByTestId('check-winners');

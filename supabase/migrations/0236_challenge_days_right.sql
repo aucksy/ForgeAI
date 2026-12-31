@@ -731,8 +731,8 @@ begin
         if n > 0 then
           v_tag := 'challenge-winners:' || x.id;
           perform public._alert(x.gym_id, 'challenge_winners', x.id::text, v_tag, 'owner', true,
-            case when n = 1 then '1 member won free days in “' || x.title || '”. Open Challenges, check the member and tap Give.'
-                 else n || ' members won free days in “' || x.title || '”. Open Challenges, check each one and tap Give.' end, '/challenges');
+            case when n = 1 then '1 winner of “' || x.title || '” waits for the free days. Open Challenges, check the member and tap Give.'
+                 else n || ' winners of “' || x.title || '” wait for their free days. Open Challenges, check each one and tap Give.' end, '/challenges');
           -- _alert says nothing when it fails. No row: the next run tries again.
           if not exists (select 1 from public.gym_alerts where tag = v_tag) then raise exception 'ALERT_NOT_MADE'; end if;
           made := made + 1;

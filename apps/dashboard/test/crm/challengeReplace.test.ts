@@ -155,3 +155,14 @@ describe('the questions before a save', () => {
     expect(bigPrizeQuestion(45, null)).toBe('Goal tak pahunchne wale har membership wale member ko 45 (forty-five) free din milenge. Kya yeh sahi hai?');
   });
 });
+
+describe('the alert about winners', () => {
+  // MAIN, 31 Dec 2026: the browser test had words of its own ("3 members reached the goal"), and the page said 5. The pretend
+  // server must say what the real one says (0236).
+  it('the browser test shows the words of the server', () => {
+    const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+    const line = /const LINE = '([^']+)'/.exec(read('../../e2e/challenge-winners.spec.mjs'))?.[1];
+    const [, start, end] = /else n \|\| '([^']+)' \|\| x\.title \|\| '([^']+)' end/.exec(read('../../../../supabase/migrations/0236_challenge_days_right.sql')) ?? [];
+    expect(line).toBe(`3${start}September challenge${end}`);
+  });
+});
