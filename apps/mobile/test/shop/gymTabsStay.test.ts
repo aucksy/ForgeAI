@@ -2,8 +2,6 @@
  * F671 (openspec gym-feed, design D2.7): the tabs of the Gym tab stay under the title while the page moves. Before, they
  * stood inside the part that moves: at the end of a page their names were behind the title.
  */
-import { readFileSync } from 'node:fs';
-
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -18,7 +16,7 @@ vi.mock('@/tracker/components/SegmentedTabs', async () => {
   return { SegmentedTabs: (p: Row) => el('View', { testID: p.flush ? 'row-flush' : 'row' } as object, ...p.tabs.map((t) => el('Pressable', { key: t.id, onPress: () => p.onChange(t.id) } as object, el('Text', null, t.label)))) };
 });
 
-import { GymTabsRow, tabsStuck, tabStart, useStickyTabs } from '@/shop/GymTabsRow';
+import { GymTabsRow, readGroundY, tabsStuck, tabStart, useStickyTabs } from '@/shop/GymTabsRow';
 
 import { draw } from '../helpers/draw';
 
@@ -68,8 +66,12 @@ describe('the row', () => {
   });
 
   it('the ground is measured from the top of the screen: measureInWindow leaves out the status bar on Android', () => {
-    const shop = readFileSync('src/shop/ShopScreen.tsx', 'utf8');
-    expect(shop).toMatch(/\.measure\?\.\(\(_x, _y, _w, _h, _pageX, pageY\) => setGroundY\(pageY\)\)/);
-    expect(shop).not.toMatch(/\?\.measureInWindow/);
+    // A page of an Android phone with a status bar of 24: the two ways to measure give different numbers.
+    const page = { measure: (cb: (...n: number[]) => void) => cb(0, 0, 360, 700, 0, 96), measureInWindow: (cb: (...n: number[]) => void) => cb(0, 72, 360, 700) };
+    const got: number[] = [];
+    readGroundY(page as never, (y) => void got.push(y));
+    // A page that is not drawn yet changes nothing.
+    readGroundY(null, (y) => void got.push(y));
+    expect(got).toEqual([96]);
   });
 });

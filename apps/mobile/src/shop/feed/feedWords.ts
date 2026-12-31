@@ -214,7 +214,7 @@ export const FEED_WORDS = {
     noWorkout: 'Your next workout will be your first post.',
     showPhoto: 'Show my photo',
     neverSee: 'They never see: your phone number, age, body weight, notes, or the hour you trained.',
-    team: "Your gym's team can see your posts and remove them.",
+    team: "Your gym's team can see your posts and photo, and can remove posts.",
     off: 'Turn it off at any time in Settings. This deletes your posts, likes and photo from the feed.',
     /** Only for a gym with a ranking. */
     ranking: "Your gym's ranking also shows your name, workouts and kg of the past 30 days.",

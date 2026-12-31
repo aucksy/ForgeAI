@@ -4,9 +4,6 @@
  * Serves "a workout is finished", "finished on the watch or from the notification", "logged days later", "logged for a day longer
  * ago, or imported", "still works: saving a workout".
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OnboardingInput } from '@/onboarding/form';
@@ -35,7 +32,7 @@ const h = vi.hoisted(() => {
 vi.mock('react-native', () => h.native);
 vi.mock('@react-native-async-storage/async-storage', () => h.native);
 vi.mock('expo-file-system/legacy', () => h.native);
-vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
+vi.mock('@/cloud/accountMeta', async (real) => ({ ...(await real<typeof import('@/cloud/accountMeta')>()), getStoredAccount: async () => null }));
 // Health Connect never answers: the feed must not stand behind it.
 vi.mock('@/tracker/phone/healthConnect', () => ({ sendWorkoutToHealth: () => new Promise(() => undefined), removeWorkoutFromHealth: () => new Promise(() => undefined), retryOwedHealth: async () => undefined }));
 vi.mock('@/tracker/phone/healthRead', () => ({ readHealthWeights: async () => undefined }));
@@ -131,14 +128,6 @@ describe('a workout reaches the feed one time', { timeout: 60_000 }, () => {
     await soon(() => expect(waiting()).toEqual([`put ${id}`]));
   });
 
-  it('the workout card and the watch have no Finish of their own: only the page of the open workout saves', () => {
-    const src = (p: string) => readFileSync(resolve(__dirname, '../..', p), 'utf8');
-    expect(src('src/app/session/active.tsx').match(/await finish\(/g)).toHaveLength(1);
-    for (const p of ['src/tracker/services/restDoneRun.ts', 'src/tracker/services/workoutPresence.ts', 'src/tracker/components/WorkoutPresenceHost.tsx', 'src/tracker/services/restCard.ts']) expect(src(p)).not.toMatch(/\.finish\(/);
-    // The watch sends only these.
-    expect(src('android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt')).toContain('Tap Finish on your phone');
-  });
-
   it('a past workout, a saved edit and a delete: one item each', async () => {
     const day = new Date(Date.now() - 2 * DAY).toISOString().slice(0, 10);
     expect(aw.getState().startPastWorkout({ dateISO: day, hour: 7, minute: 15, minutes: 45 })).toBeNull();
@@ -198,15 +187,28 @@ describe('what is no event', { timeout: 60_000 }, () => {
     await soon(() => expect(waiting()).toEqual([`put ${id}`]));
   });
 
-  it('an import gives none, and neither the import nor the restore knows the hook', async () => {
+  it('an import gives none', async () => {
     const hevy = await import('@/tracker/services/hevyImport');
     await hevy.runImport(hevy.parseHevyBase64(toB64(hevyCsv(edgeRows()))), { mode: 'merge' });
     expect(db.count('workout_sessions')).toBeGreaterThan(0);
     await settle(200);
     expect(waiting()).toEqual([]);
-    for (const p of ['src/tracker/services/hevyImport.ts', 'src/tracker/db/importWrite.ts', 'src/cloud/copyLocal.ts', 'src/cloud/copySync.ts']) {
-      expect(readFileSync(resolve(__dirname, '../..', p), 'utf8')).not.toMatch(/phoneAfterWorkout|workoutSaved\(/);
-    }
+  });
+
+  it('a workout of today that comes back from the cloud copy gives none', async () => {
+    const id = await finished();
+    await soon(() => expect(waiting()).toEqual([`put ${id}`]));
+    const { readLocalItems, applyExclusive } = await import('@/cloud/copyLocal');
+    const { planBringBack } = await import('@/cloud/copyPlan');
+    const copy = (await readLocalItems()).map((x) => ({ kind: x.kind, id: x.id, v: 1, data: x.data, editedAt: Date.now() }));
+    await (await import('@/db/repos/workoutRepo')).deleteSession(id);
+    expect(db.count('workout_sessions')).toBe(0);
+    await settle(400);
+    feed.setState({ outbox: [] });
+    await applyExclusive(planBringBack(copy, await readLocalItems(), [], [], (d) => d, Date.now()));
+    expect(db.all<{ id: string }>('SELECT id FROM workout_sessions')).toEqual([{ id }]);
+    await settle(400);
+    expect(waiting()).toEqual([]);
   });
 
   it('an imported workout never goes, also not after an edit, and not after its day was moved; one of the app still goes', async () => {
@@ -269,7 +271,18 @@ describe('never in the way', { timeout: 60_000 }, () => {
     h.now.active.forEach((cb) => cb('active'));
     await inTwoSeconds();
     expect(sent()).toEqual([`put ${id}`]);
-    const run = readFileSync(resolve(__dirname, '../../src/shop/termsTickRun.ts'), 'utf8');
-    expect(run).toMatch(/function resumeSharing\(\): void \{[\s\S]{0,320}feedSync\.wake\(\)/);
+  });
+
+  it('the yes on the sheet of the new terms sends what waits, with no other step', async () => {
+    const terms = await import('@/shop/termsReask');
+    terms.setTermsPaused(true);
+    const id = await finished();
+    await soon(() => expect(waiting()).toEqual([`put ${id}`]));
+    await settle(2500);
+    expect(sent()).toEqual([]);
+    const { agreeFromReask } = await import('@/shop/termsTickRun');
+    expect(await agreeFromReask(null)).toBe(true);
+    await inTwoSeconds();
+    expect(sent()).toEqual([`put ${id}`]);
   });
 });

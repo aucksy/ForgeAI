@@ -45,6 +45,14 @@ export function requestOpens(want: GymSection | 'board', feed: FeedTabState, ran
   return feed !== 'none' && ranking ? 'ranking' : 'gym';
 }
 
+/**
+ * May the Gym tab be drawn? First the gym that the phone keeps, then the feed that it keeps: a tap on the pop-up of likes asks
+ * for Feed at once, and Feed must stand in the row by then. A phone without a gym waits for no feed. PURE.
+ */
+export function gymTabReady(gymRead: boolean, linked: boolean, feedShown: boolean): boolean {
+  return gymRead && (!linked || feedShown);
+}
+
 /** The tab to show: the open one while it exists, else "My gym". PURE. */
 export function gymSectionShown(open: GymSection, shopOn: boolean, feed: FeedTabState = 'none'): GymSection {
   return gymSections(shopOn, feed).includes(open) ? open : 'gym';

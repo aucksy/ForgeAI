@@ -401,7 +401,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414 u1410look u1422real ulabfeed"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d uf649 uf649look u1405look u1405 u1405logo u1405real u1414 u1410look u1422real ulabfeed ufeedreal"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4542,6 +4542,48 @@ part_u1405real() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1402 (openspec gym-feed, task 4.1): the Gym feed with the REAL server functions, ONLY on the phone's own small server
+# (own_server=true; feed_server.py refuses every other one). A real photo from the gallery, the switch, one workout, the own post,
+# the ranking with exact numbers of workouts and kg, like, profile, report, block, unblock, hide, share again, stop. Between the
+# steps the server is read: the yes with the version of the papers, the photo, what a gym mate gets before and after the next time.
+# In the fence (only=ufeedreal) until 2 clean runs in a row. Pictures ufeed-*.png.
+FEED_KG=""
+feed_server() {
+  local out rc=0
+  out=$(python3 "$QA_DIR/feed_server.py" "$@" 2>&1) || rc=1
+  echo "$out" | sed 's/^/[ufeedreal server] /' | tee -a "$OUT/timeline.txt"
+  case "$out" in *KG=*) FEED_KG=$(echo "$out" | sed -n 's/^KG=//p' | tail -1) ;; esac
+  [ "$rc" = 0 ] || log "UFEEDREAL: the server step failed: $1"
+  return $rc
+}
+feed_a() { uat_flow "ufeedreal_$1" uat-gym-feed-a.yaml -e STAGE="$1" -e KG="${FEED_KG:-none}"; }
+feed_b() { uat_flow "ufeedreal_$1" uat-gym-feed-b.yaml -e STAGE="$1"; }
+part_ufeedreal() {
+  local rc=0 tz QA_ONE_TRY_PART=ufeedreal  # one try (NO_RETRY): maestro() reads it (R-1069)
+  mkdir -p "$OUT/uat-release"
+  tz=$(adb shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r')
+  adb shell cmd alarm set-timezone Asia/Kolkata >/dev/null 2>&1 || adb shell setprop persist.sys.timezone Asia/Kolkata >/dev/null 2>&1 || true
+  { feed_server ready && qa_gym shop \
+    && uat_flow ufeedreal_join u1422-offer.yaml -e STAGE=join -e GYM="$TGYM" -e CODE="$TCODE" \
+    && feed_server people "Priya Sharma" 9876500102 && feed_server mine off \
+    && feed_a photo && feed_a off && feed_a on \
+    && feed_server mine "on photo" && feed_server mate "Priya S." nobody \
+    && feed_a workout && feed_server post waits && feed_server mate "Priya S." nobody \
+    && feed_a ranking \
+    && feed_b like && feed_server likes 1 \
+    && feed_b end && feed_b person \
+    && feed_b report && feed_server reports 1 \
+    && feed_b block && feed_server blocks 1 \
+    && feed_b unblock && feed_server blocks 0 \
+    && feed_a hide && feed_server post kept \
+    && feed_a share && feed_server post waits \
+    && feed_server time && feed_server mate "Priya S." "photo, 1 posts" \
+    && feed_a stop && feed_server mine off && feed_server post none && feed_server mate "Priya S." nobody; } || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "ufeed-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "ufeed-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ -n "$tz" ] && adb shell cmd alarm set-timezone "$tz" >/dev/null 2>&1
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-1422 (offer-numbers-free): the member app's Workout offer card with the owner's own numbers and the REAL functions, ONLY on the
 # phone's own small server (own_server=true; offer_server.py refuses every other one). Offer 20 workouts / 60 days / 10 extra days:
 # card, join, "0 of 20", a workout of 6 sets on a day with a desk visit, "1 of 20"; leave. Then the biggest offer 60 / 90 / 30:
@@ -6717,7 +6759,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look u1422real ulabfeed"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1422: u1422real moves the clock and its gym keeps the person
+NO_RETRY="u775 u731 u1136b ulab1b ulab1bt ulabtab u1208d u1405look uf649look u1410look u1422real ulabfeed ufeedreal"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1422: u1422real moves the clock and its gym keeps the person
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6868,6 +6910,7 @@ qa_runs u1405 && ! qa_runs uat && { upart u1405 part_u1405; }
 qa_runs u1405logo && ! qa_runs uat && { upart u1405logo part_u1405logo; }
 qa_runs u1405real && ! qa_runs uat && { upart u1405real part_u1405real; }
 qa_runs u1422real && ! qa_runs uat && { upart u1422real part_u1422real; }
+qa_runs ufeedreal && ! qa_runs uat && { upart ufeedreal part_ufeedreal; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

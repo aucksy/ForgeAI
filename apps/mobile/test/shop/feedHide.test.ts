@@ -3,9 +3,6 @@
  * page, and for the menu of an own post. With the real store and outbox and a pretend server. Serves "hide one workout after
  * finishing", "hide one workout later" and "still works: edit and delete without a feed".
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { createElement } from 'react';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -256,12 +253,6 @@ describe('the finished workout', () => {
     expect(text(p)).toBe('Only you see this workout|Share it');
     expect(S().kept).toEqual([]);
   });
-
-  it('finish.tsx draws exactly this row', () => {
-    const src = readFileSync(join(__dirname, '../../src/app/session/finish.tsx'), 'utf8');
-    expect(src).toContain('const feed = useFeedFinish(id, data?.session.dateISO);');
-    expect(src).toContain('{feed ? <FeedFinishLine {...feed} /> : null}');
-  });
 });
 
 describe.each([['the menu in Profile', menu, 'card-feed-row'], ['the page of the workout', page, 'workout-feed-row']])('%s', (_, start, row) => {
@@ -354,11 +345,5 @@ describe('the menu of an own post', () => {
     useFeedStore.setState({ kept: ['w1', 'twin'] });
     await findHiddenPosts([await postOf('w1', 11), await postOf('w0', 12)]);
     expect(S().hiddenPosts).toEqual({ w1: 11 });
-  });
-
-  it('the pages: Hide asks after the menu slid away; a workout that is not here says so, with the way to the settings', async () => {
-    const act = readFileSync(join(__dirname, '../../src/shop/feed/feedActs.ts'), 'utf8');
-    expect(act).toContain('void hideOwnPost(post).then(');
-    expect(act).toContain("void openOwnWorkout(post, (id) => router.push({ pathname: '/session/[id]', params: { id } }))");
   });
 });

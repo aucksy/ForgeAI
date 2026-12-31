@@ -460,7 +460,7 @@ Every tap target is 48 high.
    - "They see: your name, photo and bio, the numbers and chart of your Profile, the day, your exercises and sets, and how long you trained.";
    - only with the ranking pack: "Your gym's ranking also shows your name, workouts and kg of the past 30 days.";
    - "They never see: your phone number, age, body weight, notes, or the hour you trained.";
-   - "Your gym's team can see your posts and remove them.";
+   - "Your gym's team can see your posts and photo, and can remove posts.";
    - "Turn it off at any time in Settings. This deletes your posts, likes and photo from the feed.";
    - "Wrong name? The front desk can change it." and the link "Terms".
 The caption keeps "name, profile and workouts" also when the photo is off: the photo is a part of the profile, and the fold says what shows.

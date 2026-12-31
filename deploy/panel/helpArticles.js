@@ -817,9 +817,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Feed and ranking: see what your gym mates train',
     text:
-      'Open Gym, then "Feed", and turn on "Share my workouts with gym mates". Gym mates who also share then see your name, photo, profile and workouts, and you see theirs. You see the ranking only while you share. ' +
-      'Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm. Your own number goes up at once, and gym mates see it at the next of these times. People with equal numbers still have different places. ' +
-      'The three dots on your post have "Hide from the Gym feed". It deletes the post from the feed, and your workout stays in the app. On a gym mate\'s post, you can report the post or block the person. ' +
+      'Open Gym, then "Feed", and turn on "Share my workouts with gym mates". Gym mates who also share then see your name, photo, profile and workouts, and you see theirs and the ranking. ' +
+      'Gym mates see new workouts at 10:00 am, 3:00 pm and 10:00 pm. Your own number in the ranking goes up at once. ' +
+      'The three dots on your post have "Hide from the Gym feed". Your workout stays in the app. On a gym mate\'s post, you can report the post or block the person. ' +
       'To stop, turn the switch off in "What my gym can see". ' +
       'Older versions of the app cannot turn this sharing off. Update the app, then turn it off in Settings.',
     screens: [

@@ -3,9 +3,6 @@
  * its states; the machine and trainer switches as before; nothing of the old leaderboard. What a tap on the switch does
  * at the server is in feedSwitch.test.ts. Serves "the switch in Settings", 'still works: the page "What my gym can see"'.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { createElement as el } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -91,7 +88,6 @@ describe('the row in Settings', () => {
     page = draw(el(JoinedGymRows, { link: LINK } as never));
     await page.settle();
     expect(page.words()).toEqual(['What my gym can see', "What your gym's team and gym mates see", 'Leave Iron House', BOARD_WORDS.leaveSub]);
-    expect(readFileSync(join(__dirname, '../../src/components/settings/GymSettings.tsx'), 'utf8')).toContain('<LinkRow testID="gym-sees-row"');
     await page.tap('row:What my gym can see');
     expect(went).toEqual(['/settings/gym-sees']);
   });

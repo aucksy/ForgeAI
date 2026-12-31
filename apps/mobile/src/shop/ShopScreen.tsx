@@ -45,8 +45,8 @@ import { dietRowWords, type GymDietPlan } from './gymBody';
 import { readGymDiets, syncGymDiets, syncGymMeasures } from '@/tracker/services/gymBodySync';
 import { clearGymSectionRequest, useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
-import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, openingSection, requestOpens, type GymSection } from './gymTab';
-import { GYM_TABS_HEIGHT, GymTabsRow, useStickyTabs } from './GymTabsRow';
+import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, gymTabReady, openingSection, requestOpens, type GymSection } from './gymTab';
+import { GYM_TABS_HEIGHT, GymTabsRow, readGroundY, useStickyTabs } from './GymTabsRow';
 import { GymHeaderMark } from './GymHeaderMark';
 import { GymReadyGate, ReportReady } from './gymSectionReady';
 import { GymHoursRow } from './GymHoursRow';
@@ -83,7 +83,7 @@ export function ShopScreen() {
   // F153: the tab that opens hangs on the kept feed.
   const feedShown = useFeedShown();
   const link = useGymShop((s) => s.link);
-  if (!hydrated || (link && !feedShown)) return <Screen key="wait" title="Gym" />;
+  if (!gymTabReady(hydrated, link != null, feedShown)) return <Screen key="wait" title="Gym" />;
   if (link) return <GymShop key={`gym-${link.memberId}`} link={link} />;
   return <JoinGymDoor key="door" />;
 }
@@ -253,7 +253,6 @@ function GymShop({ link }: { link: GymLink }) {
     setOpen(id);
   };
   const pageRef = useRef<View>(null);
-  // From the top of the screen, as the ground is drawn. measureInWindow leaves out the status bar on Android (seen 31 Dec 2026).
   const [groundY, setGroundY] = useState(0);
   // A reminder tap or a What's new button asked for one part (also when the tab is already open). It is answered one time,
   // while this tab is in front.
@@ -396,7 +395,7 @@ function GymShop({ link }: { link: GymLink }) {
         </View>
       }
     >
-      <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => pageRef.current?.measure?.((_x, _y, _w, _h, _pageX, pageY) => setGroundY(pageY))}>
+      <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => readGroundY(pageRef.current, setGroundY)}>
       {section === 'feed' ? (
         <FeedTab frame={{ head, tabs, onScroll: sticky.onScroll, startAt }} pulling={pulling} onPull={() => void refresh(true)} />
       ) : (

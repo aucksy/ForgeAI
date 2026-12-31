@@ -60,6 +60,14 @@ export function useStickyTabs(): StickyTabs {
   return { stuck, onHead, onScroll, start };
 }
 
+/**
+ * How far under the top of the SCREEN a page starts, as the ground is drawn. Not measureInWindow: on Android it leaves out the
+ * status bar (seen 31 Dec 2026).
+ */
+export function readGroundY(page: Pick<View, 'measure'> | null, set: (y: number) => void): void {
+  page?.measure?.((_x, _y, _w, _h, _pageX, pageY) => set(pageY));
+}
+
 export interface GymTabsRowProps {
   tabs: readonly { id: GymSection; label: string; dot?: boolean }[];
   value: GymSection;

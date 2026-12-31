@@ -210,7 +210,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     lines: [
       // R-1402: the Gym feed, Android and iPhone.
       {
-        text: 'See what your gym mates train: open Gym, then Feed, and share your workouts. They see your name, photo, profile and workouts.',
+        text: 'Share your workouts in Gym, then Feed, and see what gym mates train. They see your name, photo, profile and workouts.',
         go: { label: 'Open Feed', href: '/shop', section: 'feed' },
       },
       { text: "The ranking is now in Feed, for members who share. Your gym's monthly challenge is under Gym, then My gym." },

@@ -24,12 +24,11 @@ import { alertTapPath } from '@/lib/alertRoute';
 import { feedTab } from '@/shop/feed/feedNow';
 import type { FeedView } from '@/shop/feed/FeedPart';
 import { clearGymSectionRequest, useGymSectionRequest } from '@/shop/gymSectionRequest';
-import { gymSectionShown, requestOpens } from '@/shop/gymTab';
+import { gymSectionShown, gymTabReady, requestOpens } from '@/shop/gymTab';
 
 import { draw } from '../helpers/draw';
 import { went } from '../helpers/feedParts';
 
-const read = (rel: string): string => readFileSync(path.resolve(__dirname, '../../src', rel), 'utf8');
 /** The part that the Gym tab shows for the request that waits, as ShopScreen.tsx decides it. */
 const opens = (view: FeedView | null): string => {
   const to = requestOpens(useGymSectionRequest.getState().want!, feedTab(view), true);
@@ -56,10 +55,12 @@ describe('a tap on the pop-up of likes', () => {
   });
 
   it('the Gym tab is drawn only after the kept feed was read, or Feed would not be there for the request', () => {
-    const screen = read('shop/ShopScreen.tsx');
-    expect(screen).toContain('const feedShown = useFeedShown();');
-    expect(screen.indexOf('!feedShown')).toBeGreaterThan(0);
-    expect(screen.indexOf('!feedShown')).toBeLessThan(screen.indexOf('if (link) return <GymShop'));
+    // (the phone's own gym was read, the member has a gym, the kept feed was read)
+    expect(gymTabReady(true, true, false)).toBe(false);
+    expect(gymTabReady(true, true, true)).toBe(true);
+    // Without a gym nothing waits for a feed; before the gym is known nothing is drawn.
+    expect(gymTabReady(true, false, false)).toBe(true);
+    expect(gymTabReady(false, false, true)).toBe(false);
   });
 
   it('the server names this page', () => {
