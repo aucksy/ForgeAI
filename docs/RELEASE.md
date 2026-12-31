@@ -30,7 +30,8 @@ Each step stops the run with the reason in plain words:
    commit or before it, at or after the card's last code change, and (a partial phone run) ran the card's own flows.
    A run on a land-branch commit the landing robot rebased away still counts when the card's own files there are
    byte-identical to its last code commit on main.
-3. **Phone gate.** `scripts/ci/phone_gate.py` on the release commit, read-only. TestFlight also needs the iPhone gate
+3. **Phone gate.** `scripts/ci/phone_gate.py` on the release commit, read-only. A run that tested exactly the same
+   files (notes, cards and the version line may differ) counts, also when its commit is not in the line (30 Dec 2026). TestFlight also needs the iPhone gate
    (`phone_gate.py --ios`); until it exists the command prints "iPhone gate not built yet: blocked" and sends
    Android only.
 4. **Version and What's new.** The version must be above `apps/mobile/app.json` and every `v*` tag;

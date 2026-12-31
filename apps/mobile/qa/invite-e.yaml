@@ -68,6 +68,13 @@ appId: com.mettleup.app
       FIND: '^Messages from your gym$'
 - assertNotVisible: "Messages from your gym, 1 new"
 # Release A (A4): Leave is in Settings → Your gym only.
+# TF-617: the message sent above pops up as a banner over the gear and can come back after a swipe (TF-129). The gear is
+# not what this part tests, so Settings opens by its link; the shared opener then sees that the page is there.
+- openLink: "mettleup://settings"
+# in-view: the first row of the page just opened
+- extendedWaitUntil:
+    visible: "^Your profile$|^Your details$"
+    timeout: 20000
 - runFlow: sub-leave-gym.yaml
 - extendedWaitUntil:
     visible: 'Leave QA Inbox Gym\?'
