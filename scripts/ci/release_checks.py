@@ -25,7 +25,7 @@ Checks (FAIL blocks the release, WARN is reported only):
   c. permissions  FAIL if the APK's permission list differs from scripts/ci/approved-permissions.txt.
                FAIL always (even when approved there) on a FORBIDDEN permission: one Google Play
                refuses for this app (0.56.1: USE_EXACT_ALARM, alarm-clock and calendar apps only).
-  d. 16 KB     WARN if `zipalign -c -P 16 -v 4` fails or a lib/arm64-v8a/*.so has a LOAD segment
+  d. 16 KB     FAIL if `zipalign -c -P 16 -v 4` fails or a lib/arm64-v8a/*.so has a LOAD segment
                aligned below 16 KB (Android 15+ devices with 16 KB pages; a Play requirement).
   e. size      WARN if the APK grew more than 25% against the last release's APK.
 
@@ -508,7 +508,7 @@ def check_16k(apk):
         report("16KB", "PASS", "zipalign -c -P 16: the APK's native libraries are 16 KB aligned in the zip")
     else:
         bad = [l.strip() for l in out.splitlines() if "BAD" in l][:10]
-        report("16KB", "WARN", "zipalign -c -P 16 failed (would not install on 16 KB-page phones): " + "; ".join(bad))
+        report("16KB", "FAIL", "zipalign -c -P 16 failed (would not install on 16 KB-page phones): " + "; ".join(bad))
     low = []
     with zipfile.ZipFile(apk) as z:
         libs = [n for n in z.namelist() if n.startswith("lib/arm64-v8a/") and n.endswith(".so")]
@@ -517,9 +517,9 @@ def check_16k(apk):
             if a is not None and a < 16384:
                 low.append(f"{os.path.basename(n)} ({a})")
     if not libs:
-        report("16KB", "WARN", "no lib/arm64-v8a/*.so in the APK")
+        report("16KB", "FAIL", "no lib/arm64-v8a/*.so in the APK")
     elif low:
-        report("16KB", "WARN", f"{len(low)} of {len(libs)} arm64 libraries have LOAD segments aligned below 16 KB: " + ", ".join(low))
+        report("16KB", "FAIL", f"{len(low)} of {len(libs)} arm64 libraries have LOAD segments aligned below 16 KB: " + ", ".join(low))
     else:
         report("16KB", "PASS", f"all {len(libs)} arm64 libraries have 16 KB-aligned LOAD segments")
 

@@ -563,6 +563,26 @@ class CentreHurry(unittest.TestCase):
         self.assertEqual(self.found("    centerElement: true\n    timeout: 15000\n    optional: true\n"), [])
 
 
+class CentreOnSheet(unittest.TestCase):
+    """TF-617: the swipe that brought "Leave gym" to the middle closed the small sheet that held it."""
+
+    ASK = "- extendedWaitUntil:\n    visible: 'Leave .+\\?'\n    timeout: 15000\n"
+    LOOK = '- scrollUntilVisible:\n    element: "^Leave gym$"\n    timeout: 40000\n'
+
+    def found(self, body):
+        return F.centre_on_sheets(F.parse(HEAD + body), "f.yaml")
+
+    def test_the_real_look_of_tf_617_fails(self):
+        self.assertEqual(len(self.found(self.ASK + self.LOOK + "    centerElement: true\n")), 1)
+
+    def test_a_look_without_the_middle_passes(self):
+        self.assertEqual(self.found(self.ASK + self.LOOK), [])
+
+    def test_a_page_line_in_the_middle_passes(self):
+        page = '- extendedWaitUntil:\n    visible: "^Your profile$"\n'
+        self.assertEqual(self.found(page + self.LOOK + "    centerElement: true\n"), [])
+
+
 _VIDEOS = '- openLink: "mettleup://qa-videos?join=1&workout=1"\n- assertVisible: "^Get stronger every week$"\n'
 _PAUSE = '- extendedWaitUntil:\n    visible: "^__never__$"\n    timeout: 5000\n    optional: true\n'
 
@@ -609,6 +629,29 @@ class SaveHurry(unittest.TestCase):
 
     def test_a_reason_above_the_link_passes(self):
         self.assertEqual(self.found("# saved-by: the page of the link shows the saved gym\n" + _VIDEOS + "- stopApp\n"), [])
+
+
+class KeyboardBack(unittest.TestCase):
+    """TF-621: hideKeyboard on a page with no keyboard went one page back, and picture 4 showed the Gym tab."""
+    OPEN = '- tapOn:\n    id: "join-gym-card-verify"\n- extendedWaitUntil:\n    visible:\n      id: "find-gym-phone"\n    timeout: 30000\n'
+    HIDE = "- hideKeyboard\n"
+
+    def found(self, body, file="f.yaml"):
+        return F.keyboard_backs(F.parse(HEAD + body), (HEAD + body).splitlines(), file)
+
+    def test_the_real_step_of_tf_621_fails(self):
+        self.assertEqual(len(self.found(self.OPEN + self.HIDE)), 1)
+
+    def test_typing_before_it_passes_also_in_a_sub_flow(self):
+        self.assertEqual(self.found(self.OPEN + '- inputText: "9876501131"\n' + self.HIDE), [])
+        self.assertEqual(self.found("- runFlow: sub-uat-r439-add.yaml\n" + self.HIDE), [])
+
+    def test_typing_long_before_does_not_count(self):
+        self.assertEqual(len(self.found('- inputText: "8"\n' + "- takeScreenshot: a\n" * 12 + self.HIDE)), 1)
+
+    def test_a_reason_passes_and_an_iphone_flow_is_not_read(self):
+        self.assertEqual(self.found(self.OPEN + "# keyboard-up: its own bar is on the screen\n" + self.HIDE), [])
+        self.assertEqual(self.found(self.OPEN + self.HIDE, "ios-f.yaml"), [])
 
 
 class RepoPasses(unittest.TestCase):

@@ -125,6 +125,13 @@ def behind_stop(ref, head, behind_ok="", git=None):
     return bm.refusal(ref, stale, gaps)
 
 
+def needs_own_server(only):
+    """PURE. The named parts that run only on the phone's own small server (30 Dec 2026: u1405real was started without it
+    and lost a phone round)."""
+    import phone_gate as pg
+    return sorted(set((only or "").lower().replace(",", " ").split()) & pg.OWN_SERVER_ONLY)
+
+
 def main(argv=None):
     import phone_gate as pg
     import release_preflight as rp
@@ -149,6 +156,11 @@ def main(argv=None):
         import own_server
         if own_server.main(["named", a.only]):
             return 1
+    alone = needs_own_server(a.only) if not a.own_server else []
+    if alone:
+        print(f"REFUSED: {' '.join(alone)} works only on the phone's own small gym server: start it alone with --own-server "
+              "(on the live server it always goes red)")
+        return 6
     rp.cert_env(os.environ)
     pg.TOKEN = pg.TOKEN or rp.token()
     pg.REPO = pg.REPO or rp.repo_of(rp.git("remote", "get-url", "origin"))
