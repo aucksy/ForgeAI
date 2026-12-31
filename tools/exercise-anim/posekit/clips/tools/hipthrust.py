@@ -10,7 +10,7 @@ T0=time.time(); ARGV=sys.argv[1:]; KEY=ARGV[0]; HERE="D:/Brain/Projects/mettleup
 G_=dict(primary=["glutes"],secondary=["hamstrings"],fx=.165,toe=8,shin=-4,open=3,keys=[[0,"start"],[.1,"start"],[1.15,"end"],[1.65,"end"],[3.15,"start"],[3.2,"start"]])
 CH={
  "glute_bridge":dict(G_,name="Glute Bridge",move="bridge",yaw=66,pitch=3,low=.007,face=6,gx=.405,turn=0,reach=5.5,blade=((9,0,5),(8,0,-5)),pole=((.90,-.44,0),(.84,-.545,0))),
- "barbell_hip_thrust":dict(G_,name="Barbell Hip Thrust",move="thrust",yaw=58,pitch=6,low=.065,bench=.355,edge=1.30,neck=((4,4),(16,14)),load="bar",pad=(.045,.17),sink=.012,plate=.115,tilt=(8,-4),gx=.29,pole=((1,-.4,-.3),(1,-.4,-.3))),
+ "barbell_hip_thrust":dict(G_,name="Barbell Hip Thrust",move="thrust",yaw=78,pitch=5,low=.065,bench=.355,edge=1.30,neck=((4,4),(16,14)),load="bar",pad=(.045,.17),sink=.012,plate=.115,tilt=(8,-4),gx=.29,pole=((1,-.4,-.3),(1,-.4,-.3))),
  "smith_machine_hip_thrust":dict(base="barbell_hip_thrust",name="Smith Machine Hip Thrust",rail=-.325),   # the bar goes straight up; smith.py adds the frame
  "barbell_glute_bridge":dict(base="glute_bridge",name="Barbell Glute Bridge",move="bridge_bar",load="bar",pad=(.045,.17),sink=.012,plate=.16,tilt=(0,-4),gx=.29,pole=((1,-.5,-.2),(1,-.5,-.2))),
  "single_leg_glute_bridge":dict(base="glute_bridge",name="Single-Leg Glute Bridge",move="bridge_one",one=True,low=.016,free=(10,0)),

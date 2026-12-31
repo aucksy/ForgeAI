@@ -29,7 +29,7 @@ CH={
  "cable_front_raise":dict(name="Cable Front Raise",move="raise_rope",way="swing",primary=["front_delts"],secondary=["chest"],yaw=35,pitch=14,wheel=(0,.40,.12),rope=dict(length=.40,below=True,up=.07,low=.05),lean=3,root=(.0,.95),feet=(.23,-.02,16),
    start=dict(meet=(.055,-.54),bend=12,pole=(1,.6,0),handle=(0,-1,.1),bones=cl(0,0)),end=dict(meet=(.07,-.02),bend=12,pole=(1,.2,-.5),handle=(0,-.1,1),bones=cl(0,2))),
  "single_arm_cable_front_raise":dict(name="Single-Arm Cable Front Raise",move="raise_front_one",way="swing",one=True,primary=["front_delts"],secondary=["chest"],yaw=35,pitch=14,wheel=(.34,.62,.15),lean=0,root=(0,.965),feet=(.12,-.02,10),
-   start=dict(hand=(14,15),bend=16,pole=(.5,.9,0),handle=(-1,-.2,0),bones=cl(0,0)),end=dict(meet=(.17,-.02),bend=14,pole=(.8,.2,-.6),handle=(-1,0,0),bones=cl(0,2))),
+   start=dict(hand=(14,15),bend=16,pole=(.5,.9,0),handle=(-1,-.2,0),bones=cl(0,0)),end=dict(meet=(.17,.045),bend=14,pole=(.8,.2,-.6),handle=(-1,0,0),bones=cl(0,2))),
  "single_arm_cable_reverse_fly":dict(base="cable_rear_delt_fly",name="Single-Arm Cable Reverse Fly",move="rear_fly_one",one=True,wheel=(-1.15,-.75,1.42),wheel_R=None,start=dict(meet=(-.10,-.05),R=None)),
  "single_arm_cable_curl":dict(name="Single-Arm Cable Curl",move="elbow_curl_one",way="swing",one=True,primary=["biceps"],secondary=["forearms"],yaw=57,pitch=10,stack=(0,-.17),env={"FA_FORE":"1","FA_FRONT":None,"FA_SHAPES":None},wheel=(.24,-.62,.15),lean=0,root=(0,.965),feet=(.12,-.02,10),
    start=dict(arm=(2,8),bend=17,handle=(1,0,0),bones=cl(0,0)),end=dict(arm=(12,8),bend=122,handle=(1,0,0),bones=cl(0,0))),
