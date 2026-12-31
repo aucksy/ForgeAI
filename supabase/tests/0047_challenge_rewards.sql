@@ -42,6 +42,10 @@ declare
   fails text := ''; checks int := 0; r jsonb; cid uuid; c0 uuid; cold uuid; cb uuid; v0 bigint; n int;
   end_a text := to_char(td + 10, 'YYYY-MM-DD'); end_a7 text := to_char(td + 17, 'YYYY-MM-DD');
 begin
+  -- 0236: winners are fixed at 12 noon of the next day. This test is about the day itself, so here a challenge is over at midnight,
+  -- at any hour of the run (the error at the end takes it back). The noon rule: 0236_challenge_days_right.sql.
+  execute $x$create or replace function public._challenge_settles_at(p_ends_on date) returns timestamptz language sql stable set search_path = public
+    as $y$ select (p_ends_on + 1)::timestamp at time zone 'Asia/Kolkata' $y$ $x$;
   insert into public.gyms(name, join_code, crm_version) values ('T47 Gym', 'T47GYA', 5) returning gym_id into ga;
   insert into public.gyms(name, join_code, crm_version) values ('T47 Paused', 'T47GYB', 1) returning gym_id into gb;
   insert into public.gym_owner_keys(gym_id, key_hash) values (ga, public._hash_key(kok)), (gb, public._hash_key(kob));
@@ -117,7 +121,7 @@ begin
     'You won the gym challenge: You reached the goal in the gym challenge "October push". 7 free days were added to your membership.');
   checks := checks + 1; fails := fails || pg_temp.t47_is('3bilal',
     (select string_agg(m->>'body', ' # ') from jsonb_array_elements(public.member_messages(kb)) m),
-    'You reached the goal in the gym challenge "October push". You won 7 free days. Ask at the front desk to add them to your membership.');
+    'You reached the goal in the gym challenge "October push". The prize is 7 free days on a gym membership. The gym can add them when your membership is active and your number is verified. Please ask at the front desk.');
   checks := checks + 1; fails := fails || pg_temp.t47_is('3chand', (select jsonb_array_length(public.member_messages(kc))::text), '1');
   checks := checks + 1; fails := fails || pg_temp.t47_is('3dev', (select jsonb_array_length(public.member_messages(kd))::text), '0');
   checks := checks + 1; fails := fails || pg_temp.t47_is('3recipients',

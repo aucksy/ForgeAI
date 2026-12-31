@@ -156,6 +156,10 @@ begin
   perform set_config('request.headers', '', true);
 
   -- ---------------------------------------------------------------- 7. challenge winners wait for the owner
+  -- 0236: winners are fixed at 12 noon of the next day. This test is about the day itself, so here a challenge is over at midnight,
+  -- at any hour of the run (the error at the end takes it back). The noon rule: 0236_challenge_days_right.sql.
+  execute $x$create or replace function public._challenge_settles_at(p_ends_on date) returns timestamptz language sql stable set search_path = public
+    as $y$ select (p_ends_on + 1)::timestamp at time zone 'Asia/Kolkata' $y$ $x$;
   insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values (ga, ma, td - 3, 3, 100), (ga, mb, td - 3, 3, 100);
   insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days)
     values (ga, 'T48 push', 'workouts', 2, td - 10, td - 1, 5) returning id into cid;

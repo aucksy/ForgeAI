@@ -83,6 +83,10 @@ declare
   totals int[] := array[30,25,25,20,19,18,17,16,15,14,13,10,0];
   cm uuid[] := '{}'; i int; id_ uuid; bad text; d jsonb; days jsonb;
 begin
+  -- 0236: winners are fixed at 12 noon of the next day. This test is about the day itself, so here a challenge is over at midnight,
+  -- at any hour of the run (the error at the end takes it back). The noon rule: 0236_challenge_days_right.sql.
+  execute $x$create or replace function public._challenge_settles_at(p_ends_on date) returns timestamptz language sql stable set search_path = public
+    as $y$ select (p_ends_on + 1)::timestamp at time zone 'Asia/Kolkata' $y$ $x$;
   insert into public.gyms(name, join_code, crm_version) values ('T37 Gym', 'T37GYA', 1) returning gym_id into ga;
   insert into public.gyms(name, join_code, crm_version) values ('T37 Other', 'T37GYB', 1) returning gym_id into gb;
   insert into public.gyms(name, join_code, crm_version) values ('T37 Ranks', 'T37GYC', 1) returning gym_id into gc;
@@ -106,7 +110,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('1ok', (r->>'ok') || '/' || (r->>'gymName') || '/' || (r->>'members') || '/' || (r->'workouts'->>'top') || '/' || coalesce(r->'workouts'->>'me', '-') || '/' || coalesce(r->>'challenge', '-'), 'true/T37 Gym/0/[]/-/-');
   checks := checks + 1; fails := fails || pg_temp.t37_is('1kg', (r->'kg'->>'top') || '/' || pg_temp.t37_me(r->'kg'), '[]/none');
 
-  -- 2. A push REPLACES the member's days for the window it covers.
+  -- 2. A push with the same number of workouts or more REPLACES the member's days for the window it covers (0236).
   checks := checks + 1; fails := fails || pg_temp.t37_is('2push', pg_temp.t37_push(kasha,
     jsonb_build_array(jsonb_build_object('d', to_char(td - 3, 'YYYY-MM-DD'), 'w', 1, 'kg', 100),
                       jsonb_build_object('d', to_char(td - 2, 'YYYY-MM-DD'), 'w', 1, 'kg', 100),
@@ -115,12 +119,19 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('2first', pg_temp.t37_list(r->'workouts') || '/' || pg_temp.t37_me(r->'workouts'), '1 A member 3/1 3');
   perform pg_temp.t37_push(kasha,
     jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 2, 'kg', 1200.5),
-                      jsonb_build_object('d', to_char(td - 1, 'YYYY-MM-DD'), 'w', 1, 'kg', 800)), false);
+                      jsonb_build_object('d', to_char(td - 1, 'YYYY-MM-DD'), 'w', 3, 'kg', 700)), false);
   checks := checks + 1; fails := fails || pg_temp.t37_is('2rows', (select count(*)::text from public.gym_member_days where member_id = ma), '2');
   checks := checks + 1; fails := fails || pg_temp.t37_is('2gone', (select count(*)::text from public.gym_member_days where member_id = ma and day = td - 3), '0');
+  -- 0236: fewer workouts than before (a new phone, or a workout deleted on a later day) never lowers a day before this one.
+  perform pg_temp.t37_push(kasha,
+    jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 2, 'kg', 1200.5),
+                      jsonb_build_object('d', to_char(td - 1, 'YYYY-MM-DD'), 'w', 1, 'kg', 100)), false);
+  checks := checks + 1; fails := fails || pg_temp.t37_is('2less', (select workouts || '/' || trim_scale(kg) from public.gym_member_days where member_id = ma and day = td - 1), '3/700');
+  -- The parts below use 1 workout with 800 kg on that day.
+  update public.gym_member_days set workouts = 1, kg = 800 where member_id = ma and day = td - 1;
   r := public.member_board(kasha);
   checks := checks + 1; fails := fails || pg_temp.t37_is('2kg', pg_temp.t37_list(r->'kg'), '1 A member 2000.5');
-  -- An empty push clears the member's days.
+  -- An empty push of a member without days leaves none.
   perform pg_temp.t37_push(krahul, '[]'::jsonb, true);
   checks := checks + 1; fails := fails || pg_temp.t37_is('2empty', (select count(*)::text from public.gym_member_days where member_id = mr), '0');
 
@@ -153,7 +164,7 @@ begin
     (select jsonb_agg(jsonb_build_object('d', to_char(td - n, 'YYYY-MM-DD'), 'w', 1, 'kg', 1)) from generate_series(0, 39) n))), 'ok');
   checks := checks + 1; fails := fails || pg_temp.t37_is('3noshow', pg_temp.t37_run(format('select pg_temp.t37_push(%L, ''[]''::jsonb, null)', kzoya)), 'INVALID');
   checks := checks + 1; fails := fails || pg_temp.t37_is('3kept', (select count(*)::text from public.gym_member_days where member_id = mz), '32');
-  perform pg_temp.t37_push(kzoya, '[]'::jsonb, false);
+  delete from public.gym_member_days where member_id = mz;  -- 0236: an empty push no longer clears the days before this one
 
   -- 4. Names: opt-in. "Rahul S.", one word as it is, the LAST word's initial, otherwise 'A member'.
   perform pg_temp.t37_push(krahul, jsonb_build_array(jsonb_build_object('d', to_char(td, 'YYYY-MM-DD'), 'w', 1, 'kg', 500)), true);
@@ -274,15 +285,15 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('8entrants', r->'challenges'->0->>'entrants', '3');
   -- What the member sees.
   q := public.member_board(kasha)->'challenge';
-  checks := checks + 1; fails := fails || pg_temp.t37_is('8member', (q->>'title') || '/' || (q->>'myValue') || '/' || (q->>'hit') || '/' || (q->>'hitters') || '/' || (q->>'goal') || '/' || (q->>'prizeDays'), 'Hit the goal/2/true/2/2/7');
+  checks := checks + 1; fails := fails || pg_temp.t37_is('8member', (q->>'title') || '/' || (q->>'myValue') || '/' || (q->>'hit') || '/' || coalesce(q->>'hitters', '-') || '/' || (q->>'goal') || '/' || (q->>'prizeDays') || '/' || (q->>'prize'), 'Hit the goal/2/true/-/2/7/7');
   q := public.member_board(krahul)->'challenge';
   checks := checks + 1; fails := fails || pg_temp.t37_is('8notHit', (q->>'myValue') || '/' || (q->>'hit'), '1/false');
   checks := checks + 1; fails := fails || pg_temp.t37_is('8otherGym', public.member_board(kzoya)->>'challenge', null);
   -- The desk reads but may not save or cancel.
   checks := checks + 1; fails := fails || pg_temp.t37_is('8deskSave', pg_temp.t37_run(format('select public.owner_save_challenge(%L, %L::jsonb)', ks, pg_temp.t37_ch(30, 7))), 'OWNER_ONLY');
   checks := checks + 1; fails := fails || pg_temp.t37_is('8deskCancel', pg_temp.t37_run(format('select public.owner_cancel_challenge(%L, %L)', ks, cid1)), 'OWNER_ONLY');
-  -- Dates: 7 to 31 days, not in the past, at most 60 days ahead.
-  foreach bad in array array['-1:7', '61:7', '30:6', '30:32', '30:1'] loop
+  -- Dates: 7 to 31 days, over on this day or later, at most 21 days back (0237) and 60 days ahead.
+  foreach bad in array array['-22:31', '-21:21', '-7:7', '61:7', '30:6', '30:32', '30:1'] loop
     checks := checks + 1; fails := fails || pg_temp.t37_is('8dates:' || bad, pg_temp.t37_run(format('select public.owner_save_challenge(%L, %L::jsonb)', kop,
       pg_temp.t37_ch(split_part(bad, ':', 1)::int, split_part(bad, ':', 2)::int))), 'INVALID');
   end loop;
@@ -295,8 +306,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t37_is('8long', (select (c->>'title') || '/' || (c->>'measure') || '/' || (c->>'goal') || '/' || (c->>'prizeDays') from jsonb_array_elements(public.owner_challenges(kop)->'challenges') c where c->>'id' = cid31::text), 'A long one/kg/150000.5/0');
   -- Other things that are refused.
   foreach bad in array array[
-      '{"title":""}', '{"title":"   "}', '{"measure":"steps"}', '{"goal":0}', '{"goal":-3}', '{"goal":1.5}', '{"goal":94}', '{"goal":"3"}',
-      '{"prizeDays":61}', '{"prizeDays":-1}', '{"prizeDays":1.5}', '{"x":1}', '{"startsOn":"2026-02-30"}', '{"startsOn":"soon"}'] loop
+      '{"title":""}', '{"title":"   "}', '{"measure":"steps"}', '{"goal":0}', '{"goal":-3}', '{"goal":1.5}', '{"goal":22}', '{"goal":"3"}',
+      '{"prizeDays":366}', '{"prizeDays":-1}', '{"prizeDays":1.5}', '{"x":1}', '{"startsOn":"2026-02-30"}', '{"startsOn":"soon"}'] loop
     checks := checks + 1; fails := fails || pg_temp.t37_is('8bad:' || bad, pg_temp.t37_run(format('select public.owner_save_challenge(%L, %L::jsonb)', kop, pg_temp.t37_ch(40, 7, bad::jsonb))), 'INVALID');
   end loop;
   checks := checks + 1; fails := fails || pg_temp.t37_is('8title61', pg_temp.t37_run(format('select public.owner_save_challenge(%L, %L::jsonb)', kop, pg_temp.t37_ch(40, 7, jsonb_build_object('title', repeat('x', 61))))), 'INVALID');
@@ -360,12 +371,12 @@ begin
   -- 10. A challenge across many days (gym C, set straight in the table): value is the total inside its dates, in kg too.
   insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (gc, 'Ten days', 'workouts', 25, td - 12, td + 8, 7) returning id into cid_c;
   q := public.member_board('t37-c-1')->'challenge';
-  checks := checks + 1; fails := fails || pg_temp.t37_is('10hit', (q->>'myValue') || '/' || (q->>'hit') || '/' || (q->>'hitters'), '30/true/3');
+  checks := checks + 1; fails := fails || pg_temp.t37_is('10hit', (q->>'myValue') || '/' || (q->>'hit') || '/' || coalesce(q->>'hitters', '-'), '30/true/-');
   q := public.member_board('t37-c-4')->'challenge';
   checks := checks + 1; fails := fails || pg_temp.t37_is('10miss', (q->>'myValue') || '/' || (q->>'hit'), '20/false');
   -- A hidden member still wins.
   perform public.owner_hide_on_board(kcc, cm[1], true);
-  checks := checks + 1; fails := fails || pg_temp.t37_is('10hidden', public.member_board('t37-c-1')->'challenge'->>'hit' || '/' || (public.member_board('t37-c-4')->'challenge'->>'hitters'), 'true/3');
+  checks := checks + 1; fails := fails || pg_temp.t37_is('10hidden', public.member_board('t37-c-1')->'challenge'->>'hit' || '/' || jsonb_array_length(public.owner_challenges(kcc)->'challenges'->0->'hitters')::text, 'true/3');
   perform public.owner_hide_on_board(kcc, cm[1], false);
   r := public.owner_challenges(kcc);
   checks := checks + 1; fails := fails || pg_temp.t37_is('10owner', (select string_agg((h->>'name') || ' ' || (h->>'phone') || ' ' || (h->>'value'), ', ' order by o)
@@ -437,7 +448,7 @@ begin
   perform pg_temp.t37_push(kzoya, jsonb_build_array(jsonb_build_object('d', to_char(td - 3, 'YYYY-MM-DD'), 'w', 1, 'kg', 100)), false);
   q := public.member_board(kzoya)->'challenge';
   checks := checks + 1; fails := fails || pg_temp.t37_is('13memberLate', (q->>'title') || '/' || (q->>'hit') || '/' || (q->>'hitters') || '/' || (q->>'myValue'), 'Ended yesterday/false/0/4.9');
-  perform pg_temp.t37_push(kzoya, '[]'::jsonb, false);
+  delete from public.gym_member_days where member_id = mz;
   -- The member who hit it sees it as a hit, with the kept number.
   update public.gym_challenges set ends_on = td - 1 where id = cid_c;  -- the running one in gym C is over too, so 'Over' is not alone
   update public.gym_challenges set cancelled_at = now() where id = cid_c;
