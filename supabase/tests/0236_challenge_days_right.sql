@@ -56,7 +56,7 @@ begin
   insert into public.gym_challenges(gym_id, title, measure, goal, starts_on, ends_on, prize_days) values (p_gym, 'Big', 'workouts', 12, td - 12, td + 5, 7) returning id into c;
   return c;
 end $$;
--- The shortest of three times, in ms (TF-645). A machine that is slow for one moment does not count. The first call loads the functions.
+-- The shortest of three times, in ms (TF-646). A machine that is slow for one moment does not count. The first call loads the functions.
 create or replace function pg_temp.t236_best(p_sql text) returns numeric language plpgsql as $$
 declare t0 timestamptz; took numeric; best numeric;
 begin
