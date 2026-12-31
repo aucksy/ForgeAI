@@ -131,12 +131,6 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: 'Workout offer: you now choose the numbers more freely. Ask for 2 to 60 workouts within 2 to 90 days, and give 1 to 30 extra days. An offer that already runs keeps its numbers.',
         go: { label: 'Open Workout offer', path: '/messages/offer' },
       },
-      {
-        // R-1424 (F664), R-1208 (F221): only when app 0.89.0 is public on Android and 0235 is live before this panel. No
-        // `feature` dot: "Set up your gym" is not in the menu.
-        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
-        go: { label: 'Set the spot', path: '/setup/location' },
-      },
     ],
   },
   {
@@ -1344,6 +1338,18 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
+  {
+    // R-1424 (F664), R-1208 (F221): moves to ADMIN_NEWS at the first panel deploy after the owner taps "Start the offer" in HQ
+    // (app 0.89.0 is on Google Play for everyone). Until then the setup step it opens is not there (ui/spotStepStore.ts). No
+    // `feature` dot: "Set up your gym" is not in the menu.
+    id: 'pending-checkin-by-location',
+    lines: [
+      {
+        text: 'New: check-in by location. Set the spot of your gym once. After that, a member who allows location and saves a workout at your gym is checked in automatically. It is for gyms with one branch for now.',
+        go: { label: 'Set the spot', path: '/setup/location' },
+      },
+    ],
+  },
   {
     // R-1360 (paid-or-not-known): moves to ADMIN_NEWS on the day that people can pay online when they join (JOIN_PAY).
     id: 'pending-paid-or-not-known',
