@@ -64,6 +64,8 @@ export interface FeedCardViewProps {
   photos?: readonly string[];
   name: string;
   photoUri: string | null;
+  /** Another round picture than the own one (a gym mate's page). */
+  face?: ReactNode;
   onOpen: () => void;
   /** At the top right (`TopButton`), and how many. */
   buttons: ReactNode;
@@ -73,7 +75,7 @@ export interface FeedCardViewProps {
 }
 
 /** The drawing of a card, also of a gym mate's workout on their page (F153). */
-export function FeedCardView({ facts: f, thumbs, photos = [], name, photoUri, onOpen, buttons, buttonCount, foot }: FeedCardViewProps) {
+export function FeedCardView({ facts: f, thumbs, photos = [], name, photoUri, face, onOpen, buttons, buttonCount, foot }: FeedCardViewProps) {
   return (
     <View style={{ paddingVertical: space.lg, gap: space.md, borderBottomWidth: 1, borderBottomColor: color.border }}>
       <Pressable
@@ -85,7 +87,7 @@ export function FeedCardView({ facts: f, thumbs, photos = [], name, photoUri, on
       >
         {/* Who and when. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingRight: buttonCount * TOP_BUTTON - 8 }}>
-          <Avatar uri={photoUri} name={name} size={40} />
+          {face ?? <Avatar uri={photoUri} name={name} size={40} />}
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
               {name}

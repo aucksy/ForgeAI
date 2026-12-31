@@ -58,11 +58,11 @@ export function MonthHeading({ ym, count }: { ym: string; count: number }) {
  * The photo, the name with the three numbers, then the bio. `workouts` null: the numbers are not known (a gym mate whose
  * phone sent none), so no row of zeros. `children`: what stands under them (the member's own link).
  */
-export function ProfileHead({ name, photo, workouts, weeksInARow, records, bio, children }: { name: string; photo: string | null; workouts: number | null; weeksInARow: number; records: number; bio: string | null; children?: ReactNode }) {
+export function ProfileHead({ name, photo, face, workouts, weeksInARow, records, bio, children }: { name: string; photo: string | null; /** Another round picture than the own one (a gym mate's page). */ face?: ReactNode; workouts: number | null; weeksInARow: number; records: number; bio: string | null; children?: ReactNode }) {
   return (
     <View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-        <Avatar uri={photo} name={name} size={76} />
+        {face ?? <Avatar uri={photo} name={name} size={76} />}
         <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
           <Text numberOfLines={1} style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{name}</Text>
           {workouts != null ? (

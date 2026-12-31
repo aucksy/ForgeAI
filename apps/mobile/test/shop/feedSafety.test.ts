@@ -175,6 +175,9 @@ describe('report', () => {
     await rest();
     expect(calls('member_feed_report').map((c) => c.p_report)).toEqual([{ post: 11, reason: 'photo' }]);
     expect(all(p)).toContain("Thank you. The gym's team and MettleUp will look at it within 24 hours.");
+    // Try-out 53004405123: the thanks stood under the old question.
+    expect(all(p)).toContain('Report sent');
+    expect(all(p)).not.toContain('What is wrong with this post?');
     expect(all(p)).not.toContain('Push 11');
     expect(all(p)).toContain('Push 12');
     expect(S().reports).toEqual([]);

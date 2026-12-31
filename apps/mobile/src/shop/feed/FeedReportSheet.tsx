@@ -29,7 +29,7 @@ export function FeedReportSheet({ about, name, onSend, onBlock, onClose }: FeedR
   }, [about]);
   const w = FEED_WORDS.report;
   return (
-    <Sheet visible={about != null} title={about === 'person' ? w.personTitle : w.postTitle} onClose={onClose}>
+    <Sheet visible={about != null} title={sent ? w.sentTitle : about === 'person' ? w.personTitle : w.postTitle} onClose={onClose}>
       {sent ? (
         <>
           <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary }}>

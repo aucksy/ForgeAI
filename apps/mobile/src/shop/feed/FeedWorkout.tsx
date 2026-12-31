@@ -9,8 +9,8 @@ import { Pressable, Text, View } from 'react-native';
 import { weightUnitOf } from '@/lib/units';
 import { color, space, type } from '@/theme/tokens';
 import { countingText, ExerciseSetsCard, WorkoutHead, WorkoutStats } from '@/tracker/components/WorkoutDetail';
-import { Avatar } from '@/tracker/components/profile/Avatar';
 
+import { FeedFace } from './FeedFace';
 import { postFacts, postLoadMode, postLogType, postRows, workoutStats } from './feedLook';
 import { FeedFoot, whoOf, type FeedAround, type FeedPostActions } from './FeedPost';
 import { readBody } from './feedText';
@@ -37,7 +37,7 @@ export function FeedWorkout({ post, around, act, exerciseIds, onExercise }: Feed
       <WorkoutHead title={facts.title} when={facts.date} />
       <View style={{ gap: space.md }}>
         <Pressable onPress={() => act.person(post.person)} accessibilityRole="button" accessibilityLabel={wait ? `${name}. ${wait}` : name} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }} testID="feed-post-person">
-          <Avatar uri={around.faceOf(post.person)} name={name} size={32} />
+          <FeedFace name={name} uri={around.faceOf(post.person)} size={32} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
               {name}

@@ -465,6 +465,9 @@ describe("a gym mate's page is the app's own Profile page", () => {
     for (const s of ['Workouts', '214', 'Streak', '11', 'Records', '96', 'Last 3 months', 'December 2026', 'Push 1', '3 sets Overhead Press', 'See 1 more exercise', 'Liked by Rahul S. and 2 others']) expect(w.join('|')).toContain(s);
     expect(p.has('line-graph')).toBe(true);
     expect(p.has('history-chart-card-range-change')).toBe(false);
+    // The same round picture as in Feed and in the ranking: at the top, and on each of the cards (try-out 53004405123: "R" here, "RD" there).
+    expect(w.filter((x) => x === 'AR').length).toBe(1 + w.filter((x) => x === 'Asha R.').length - 1);
+    expect(w).not.toContain('A');
     expect(w.join('|')).not.toMatch(/See these workouts|Shares since|Not shared|Today's goal/);
     const one = page(2, { posts: [findPost(sample('five'), 12)!] });
     for (const id of ['feed-more', 'feed-like', 'feed-card-open']) await one.tap(id);

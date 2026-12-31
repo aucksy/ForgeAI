@@ -17,6 +17,7 @@ import { feedRows, type FeedRow } from '@/tracker/services/feedCard';
 
 import { sumFrom } from './feedAnswer';
 import { postFacts, postThumbs } from './feedLook';
+import { FeedFace } from './FeedFace';
 import { FeedFoot, type FeedAround, type FeedPostActions } from './FeedPost';
 import { readBody } from './feedText';
 import type { FeedPost as Post } from './feedTypes';
@@ -58,7 +59,7 @@ export function FeedProfile({ name, bio, uri, sum, months, posts, today, around,
       ListHeaderComponent={
         <View style={{ gap: space.xl, paddingBottom: space.md }}>
           {note}
-          <ProfileHead name={name} photo={uri} workouts={numbers ? numbers.workouts : null} weeksInARow={numbers?.streak ?? 0} records={numbers?.records ?? 0} bio={bio} />
+          <ProfileHead name={name} photo={uri} face={<FeedFace name={name} uri={uri} size={76} />} workouts={numbers ? numbers.workouts : null} weeksInARow={numbers?.streak ?? 0} records={numbers?.records ?? 0} bio={bio} />
           {numbers ? (
             <HistoryChartCard
               visitor
@@ -101,6 +102,7 @@ function Card({ post, name, uri, around, act }: { post: Post; name: string; uri:
       thumbs={thumbs}
       name={name}
       photoUri={uri}
+      face={<FeedFace name={name} uri={uri} />}
       onOpen={() => act.open(post)}
       buttonCount={1}
       buttons={<TopButton glyph="more" label={`More for ${facts.title}`} onPress={() => act.menu(post)} testID="feed-more" />}

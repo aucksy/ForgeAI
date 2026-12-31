@@ -88,13 +88,21 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: ".*Rohan likes heavy squats.*"
-      - waitForAnimationToEnd:
-          timeout: 3000
-      - takeScreenshot: ufeed-13-profile
+      # The numbers and the chart of the app's own Profile page
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: ".*Legs 2.*"
+            FIND: ".*Last 3 months.*"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ufeed-13-profile
+      # below: his older post stands under the chart and the newest post
+      - scrollUntilVisible:
+          element: ".*Push 3.*"
+          direction: DOWN
+          timeout: 40000
+      - waitForAnimationToEnd:
+          timeout: 3000
       - takeScreenshot: ufeed-14-profile-posts
       # NEGATIVE: never the hour, on the whole of his page that is in view
       - assertNotVisible: ".*[0-9]:[0-9][0-9] ?[ap]m.*"
@@ -140,6 +148,8 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Thank you[.] The gym's team and MettleUp will look at it within 24 hours[.]$"
           timeout: 20000
+      # in-view: the sheet's title, over the thanks
+      - assertVisible: "^Report sent$"
       - takeScreenshot: ufeed-16-report-thanks
       # in-view: the button of the sheet, under the thanks
       - tapOn:
@@ -186,11 +196,6 @@ appId: com.mettleup.app
           notVisible: "^Block Kabir S[.][?]$"
           timeout: 15000
       - runFlow: sub-gym-feed.yaml
-      # in-view: the ranking is the first row of the feed
-      - extendedWaitUntil:
-          visible:
-            id: "feed-ranking"
-          timeout: 40000
       # NEGATIVE: he is not between the top of the feed and its final post (his post stood over the final one)
       - assertNotVisible: "^Kabir S[.], .*"
       - scrollUntilVisible:

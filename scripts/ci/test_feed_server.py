@@ -20,7 +20,7 @@ class Refuses(unittest.TestCase):
     def test_the_app_as_committed_is_refused_before_any_call(self):
         with mock.patch.object(L, "sql") as sql, mock.patch.object(F.xj, "rpc") as rpc, mock.patch.object(F.xj, "load") as load:
             for args in (["ready"], ["people", "Priya Sharma", "9876500102"], ["mine", "off"], ["post", "waits"], ["time"],
-                         ["mate", "Priya S.", "nobody"], ["likes", "1"], ["reports", "1"], ["blocks", "0"]):
+                         ["mate", "Priya S.", "nobody"], ["numbers", "1"], ["likes", "1"], ["reports", "1"], ["blocks", "0"]):
                 with contextlib.redirect_stdout(io.StringIO()) as said:
                     self.assertEqual(F.main(args), 1, args)
                 self.assertIn("REFUSED", said.getvalue())
@@ -60,6 +60,20 @@ class Words(unittest.TestCase):
         self.assertEqual((p["op"], p["id"], p["day"], p["kg"]), ("put", "asha-1", "2026-12-30", 5100))
         for line in p["ex"].split("\n"):
             self.assertRegex(line, r"^[^\t]+\t[a-z_]+\tw\t[0-9ux.,]+$")
+
+    def test_the_numbers_of_a_profile_have_the_form_that_the_server_and_the_app_take(self):
+        import datetime
+        form = r"^[0-9]{1,6},[0-9]{1,4},[0-9]{1,6};[0-9]{4}-[0-9]{2}-[0-9]{2}(;[0-9]{1,3},[0-9]{1,5},[0-9]{1,7},[0-9]{1,6}){12}$"  # 0239, _feed_sum
+        for today in ("2026-12-31", "2027-01-01", "2027-01-04", "2027-01-10"):
+            for _mid, who, _number, posts in F.MATES:
+                text = F.numbers(posts, today)
+                self.assertRegex(text, form, who)
+                head, first, *weeks = text.split(";")
+                self.assertEqual(datetime.date.fromisoformat(first).weekday(), 0)
+                n = [int(w.split(",")[0]) for w in weeks]
+                self.assertEqual(sum(n[-4:]), len(posts), (who, today))
+                self.assertEqual(int(head.split(",")[0]), sum(n) + 40)
+        self.assertEqual(F.numbers(F.MATES[1][3], "2026-12-31").split(";")[-1], "2,116,9200,45")
 
     def test_the_papers_and_the_kg(self):
         self.assertRegex(F.terms(), r"^\d{4}-\d{2}-\d{2}$")

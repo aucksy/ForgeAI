@@ -11,6 +11,7 @@ small server.
   time                           the next of the times 10:00, 15:00 and 22:00 came: the own post that waits shows now
   mate <name> <words>            what the gym mate Asha R. gets from the server about the phone's person ("Priya S."): "nobody" (also
                                  while the own post waits for its time), "photo, 1 posts"
+  numbers <n>                    the page of the phone's person, asked by Asha R.: the number of workouts over the chart
   likes <n> | reports <n> | blocks <n>   waits until the server has n of them from the phone's person
 
 Every command stops when app.json names another server than scripts/ci/own_server.py: no live gym is ever touched."""
@@ -57,6 +58,30 @@ def item(mate, n, post, today):
             "mus": muscles, "ex": "\n".join(exercises)}
 
 
+def reps(exercises):
+    """PURE. The reps of these lines without the warm-ups (u)."""
+    return sum(int(s.split("x")[1]) for e in exercises for s in e.split("\t")[3].split(",") if not s.startswith("u"))
+
+
+def numbers(posts, today):
+    """PURE. The text that this person's phone sends for the numbers and the chart of the profile (feedAnswer.ts, sumFrom): 12 weeks.
+    The weeks that touch the past 30 days hold only the posts, so the chart and the ranking say the same."""
+    day = datetime.date.fromisoformat(today)
+    monday = day - datetime.timedelta(days=day.weekday())
+    weeks = []
+    for i in range(11, -1, -1):
+        start = monday - datetime.timedelta(days=7 * i)
+        if start + datetime.timedelta(days=6) < day - datetime.timedelta(days=30):
+            weeks.append((2 + i % 3, 110 + 50 * (i % 3), 9000 + 2500 * (i % 3), 260 + 90 * (i % 3)))
+            continue
+        mine = [p for p in posts if start <= day - datetime.timedelta(days=p[0]) <= start + datetime.timedelta(days=6)]
+        weeks.append((len(mine), sum(p[2] for p in mine), sum(p[3] for p in mine), sum(reps(p[6]) for p in mine)))
+    row = weeks if weeks[-1][0] else weeks[:-1]
+    streak = next((n for n, w in enumerate(reversed(row)) if not w[0]), len(row))
+    head = (sum(w[0] for w in weeks) + 40, streak, sum(p[4] for p in posts) + 6)
+    return ";".join([",".join(map(str, head)), (monday - datetime.timedelta(days=77)).isoformat()] + [",".join(map(str, w)) for w in weeks])
+
+
 def people(st, name, phone):
     today = xj.today_ist()
     if gym.desk(st, name, phone):
@@ -69,7 +94,8 @@ def people(st, name, phone):
         life.sql("""insert into public.gym_members(gym_id, name, phone, checkin_phone, phone_checked_at, key_hash, roster_id)
             values (:'gym'::uuid, :'who', '+91' || :'number', '+91' || :'number', now(), public._hash_key(:'key'), :'rid')""",
                  gym=st["gymId"], who=who, number=number, key=key_of(mid), rid="uf-" + mid)
-        xj.rpc("member_feed_on", {"p_key": key_of(mid), "p_me": {"terms": "QA", "line": f"{who.split()[0]} likes heavy squats"}})
+        xj.rpc("member_feed_on", {"p_key": key_of(mid), "p_me": {"terms": "QA", "line": f"{who.split()[0]} likes heavy squats",
+                                                              "sum": numbers(posts, today)}})
         # They have shared for some days: a post of a day before the switch would be too old.
         life.sql("""update public.gym_feed_people p set on_at = now() - interval '20 days' from public.gym_members m
             where m.member_id = p.member_id and m.gym_id = :'gym'::uuid and m.roster_id = :'rid'""", gym=st["gymId"], rid="uf-" + mid)
@@ -121,6 +147,13 @@ def seen_by_asha(answer, name):
     return f"{'photo' if len(person) > 3 and person[3] is not None else 'no photo'}, {len(posts)} posts"
 
 
+def workouts_seen(name):
+    """The number of workouts on the page of `name`, as Asha R. gets it; "nobody" = she has no such person."""
+    who = [p for p in (xj.rpc("member_feed", {"p_key": key_of("asha"), "p_ask": {}}) or {}).get("people") or [] if p[1] == name]
+    page = xj.rpc("member_feed_person", {"p_key": key_of("asha"), "p_person": who[0][0], "p_ask": {}}) if who else None
+    return "nobody" if page is None else str(page.get("sum") or "no numbers").split(",")[0]
+
+
 def main(argv):
     what, given = (argv or [""])[0], argv[1:]
     if not life.on_own_server(json.loads((ROOT / own_server.APP).read_text(encoding="utf-8"))):
@@ -146,6 +179,8 @@ def main(argv):
     if what == "mate" and len(given) == 2:
         return life.wait_for(lambda: seen_by_asha(xj.rpc("member_feed", {"p_key": key_of("asha"), "p_ask": {}}) or {}, given[0]), given[1],
                              f"what Asha R. sees of {given[0]}")
+    if what == "numbers" and len(given) == 1 and given[0].isdigit():
+        return life.wait_for(lambda: workouts_seen("Priya S."), given[0], "the workouts on the own page, as Asha R. sees them")
     if what in COUNTS and len(given) == 1 and given[0].isdigit():
         return life.wait_for(lambda: ask(xj.load(SLOT), COUNTS[what]), given[0], f"{what} on the server")
     print(__doc__)

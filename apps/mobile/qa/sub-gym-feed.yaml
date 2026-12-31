@@ -25,3 +25,11 @@ appId: com.mettleup.app
     timeout: 40000
     visibilityPercentage: 100
 - tapOn: "^Feed$"
+# The three small tabs stay in view while the page moves (F671), so they do not say where the page stands: look UP for its first row,
+# the ranking (sharing is on) or the switch (sharing is off).
+- scrollUntilVisible:
+    element:
+      id: "feed-ranking|share-switch"
+    direction: UP
+    timeout: 40000
+    visibilityPercentage: 100

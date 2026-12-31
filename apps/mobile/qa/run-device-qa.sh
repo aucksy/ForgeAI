@@ -4594,7 +4594,7 @@ part_ufeedreal() {
     && feed_b unblock && feed_server blocks 0 \
     && feed_a hide && feed_server post kept \
     && feed_a share && feed_server post waits \
-    && feed_server time && feed_server mate "Priya S." "photo, 1 posts" \
+    && feed_server time && feed_server mate "Priya S." "photo, 1 posts" && feed_server numbers 1 \
     && feed_a stop && feed_server mine off && feed_server post none && feed_server mate "Priya S." nobody; } || rc=1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "ufeed-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "ufeed-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ -n "$tz" ] && adb shell cmd alarm set-timezone "$tz" >/dev/null 2>&1

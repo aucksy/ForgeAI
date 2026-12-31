@@ -266,6 +266,8 @@ export const FEED_WORDS = {
   report: {
     postTitle: 'What is wrong with this post?',
     personTitle: 'What is wrong with this profile?',
+    /** The sheet's title once a reason is tapped. */
+    sentTitle: 'Report sent',
     rude: 'Rude or sexual',
     photo: 'The photo is not okay',
     pretend: 'Pretends to be someone else',
