@@ -21,7 +21,7 @@ its Gym tab on "Shop". After a tap on "^Gym$", a flow that looks for a thing of 
     # no-shop: <why, at least two words>
 There is no baseline for this rule: every flow keeps it.
 
-Third rule (TF-630, run 52861868741; the same fault before in TF-591): a switch carries the same words as the title of its row,
+Third rule (TF-632, run 52861868741; the same fault before in TF-591): a switch carries the same words as the title of its row,
 and it stands in the middle of the row. In a tall row at a large display size the title shows while the switch is below the edge.
 So after a look that stops at the title (sub-see.yaml, or a scrollUntilVisible of the words that is not centred or goes UP), a
 step on the switch (the same words with `checked` or `index: 1`) fails, or, worse, "not checked" passes for a switch that nobody
@@ -224,7 +224,7 @@ def _switch_words(val) -> list[str]:
 
 
 def switch_findings(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]]:
-    """PURE. [(file, line, what)] for a step on a switch after a look that stopped at the title of its row (TF-630)."""
+    """PURE. [(file, line, what)] for a step on a switch after a look that stopped at the title of its row (TF-632)."""
     if not re.search(r"\b(checked|index):", text):
         return []  # no step on a switch in this flow
     lines = text.splitlines()
@@ -334,7 +334,7 @@ def main(argv: list[str]) -> int:
     old = json.loads(SWITCH_BASELINE.read_text(encoding="utf-8")) if SWITCH_BASELINE.exists() else {}
     bad_switch = over_baseline(counts(switch), old)
     if bad_switch:
-        print("Phone-test switch lint (TF-591, TF-630): the look stopped at the title of the row, and the switch can be below the edge.")
+        print("Phone-test switch lint (TF-591, TF-632): the look stopped at the title of the row, and the switch can be below the edge.")
         print("Use sub-find.yaml and then assertVisible with index: 1, or a scrollUntilVisible of the words with checked: true.")
         print("When the words stand on the control itself, put '# same-thing: <why>' on the line above the step.")
         for f, line, what in switch:

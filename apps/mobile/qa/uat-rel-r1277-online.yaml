@@ -18,7 +18,7 @@ appId: com.mettleup.app
     env:
       FIND: "^Share my workouts with my trainers$"
 # in-view: the switch itself (index 1; index 0 is the row's title text). Without this line "not on" would also be true
-# for a switch below the edge, as in run 52861868741 (TF-630)
+# for a switch below the edge, as in run 52861868741 (TF-632)
 - assertVisible:
     text: "^Share my workouts with my trainers$"
     index: 1
