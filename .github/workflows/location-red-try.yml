@@ -1,0 +1,38 @@
+name: The new tests are red on the old code (try-out)
+# Only on this branch, never landed. GREEN = each new test finds the old code (R-1424, R-1409).
+on:
+  push:
+    branches: ['try/location-red']
+permissions:
+  contents: read
+env:
+  OLD: 5cb2ec7cdf4dd72000c97e2ab9b0843eee22ed0b
+jobs:
+  code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/exercise-pictures
+      - name: Old code, new tests
+        run: |
+          git checkout -q $OLD -- deploy/panel/switches.js deploy/panel/worker.js deploy/panel/wrangler.jsonc deploy/hq/newAppOut.js \
+            apps/dashboard/src/crm/gympage/pagesOpen.ts apps/dashboard/src/crm/logic/spotStep.ts apps/dashboard/src/crm/ui/spotStepStore.ts \
+            apps/dashboard/src/crm/ui/screens/LocationStep.tsx apps/dashboard/src/crm/logic/whatsNew.ts
+          git status -s
+      - name: Browser tests of the step
+        if: ${{ !cancelled() }}
+        run: |
+          cd apps/dashboard
+          npx vite build > /tmp/b.txt 2>&1 || { tail -20 /tmp/b.txt; exit 1; }
+          bash ../../scripts/ci/install_playwright.sh
+          npx playwright test setup-location-uat > /tmp/p.txt 2>&1 || true
+          grep -E '^ +[0-9]+ (passed|failed|flaky)|^ +\[.*›' /tmp/p.txt | sort -u | sed 's/^/RED-PROOF /' || true
+          grep -qE '^ +[0-9]+ failed' /tmp/p.txt
