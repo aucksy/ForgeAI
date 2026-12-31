@@ -68,5 +68,5 @@ Work folder: D:\Apps\ForgeAI\wt-mobile-videos, branch build/help-videos. Try-out
 
 - [x] 6.1 `HelpVideoRow.tsx` (`HelpVideoButton`; the row only for Settings), `helpVideos.ts` (`HELP_VIDEO_SPOKEN`; the words for "not on the list" out), the places of the table in D8, the bar out of each page. Proof: `helpVideoPlaces.test.ts` (24) and `helpVideos.test.ts` (38) green, 31 Dec 2026.
 - [x] 6.2 `qa/uat-gym-tab-join.yaml` and `qa/ios-gym-tab-join.yaml`: the first page has NO button without a gym's code (negative), and has it after the gym's link; the "no link" look stands at the title; the looks for the old small English line are out. Proof: the round of 6.3.
-- [ ] 6.3 A try-out round of both flows (Android `u1131g`, iPhone `ios-r1131-gym`) before the landing, together with the picture run of R-1425. Read each picture. Proof: the run ids here.
-- [ ] 6.4 `PROGRESS.md` waiting list and the What's new draft say "a small round button", not "a row". Landing with R-1425 when he said yes to its pictures by then, else alone.
+- [x] 6.3 A try-out round of both flows (Android `u1131g`, iPhone `ios-r1131-gym`) before the landing, together with the picture run of R-1425. Read each picture. Proof: Android 52922060639 and iPhone 52922171239, green on d633c4cdd, 31 Dec 2026; each picture read.
+- [x] 6.4 `PROGRESS.md` waiting list and the What's new draft say "a small round button", not "a row". Landing with R-1425 when he said yes to its pictures by then, else alone.

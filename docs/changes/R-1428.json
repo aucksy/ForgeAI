@@ -7,9 +7,9 @@
     "F668",
     "docs/changes/R-1334.json"
   ],
-  "approved_by": "Owner, 30 Dec 2026 about 20:03 IST: \"I would like you to collapse that in a side button that looks like a button to play a video.\" Real phone pictures of two looks first; his choice opens the build. His choice: \"B\" (31 Dec 2026 08:40:04 IST, chat Needs you, question 96).",
+  "approved_by": "Owner, 30 Dec 2026 about 20:03 IST: \"I would like you to collapse that in a side button that looks like a button to play a video.\" Real phone pictures of two looks first; his choice opens the build. His choice: \"B\" (31 Dec 2026 08:40:04 IST, chat Needs you, question 96). His yes to the landing with the orange card: \"And yes, all three, yes, the features that I've already said yes to, yes again.\" (31 Dec 2026 15:07 IST, MAIN chat).",
   "status": "active",
-  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "session_id": "f53e6344-7efc-43bd-8093-a9f1de8f4dfd",
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/components/HelpVideoRow.tsx",
@@ -45,8 +45,8 @@
   },
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": "The bar stands at eight places; Settings, Help and feedback keeps the two rows as a list."
+      "done": true,
+      "evidence": "openspec/changes/help-videos-in-hindi/design.md, D8: the table of all eight places; Settings, \"Help and feedback\" keeps its two rows."
     },
     "G1_design": {
       "done": true,
@@ -54,11 +54,11 @@
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "Not asked in the Standard lane; the plan was read by a critic on 25 Dec 2026 (review.md)."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "31 Dec 2026: the new helpVideoPlaces.test.ts on the old HelpVideoRow.tsx of 361041447: red, on purpose; green on the new one (24 tests)."
     },
     "G4_build": {
       "done": true,
@@ -66,12 +66,73 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "evidence": "Fresh reader of the pictures 31 Dec 2026: nothing must be fixed before the release; each remark answered. The fresh code review runs.",
+      "feel_findings": [
+        {
+          "screen": "Workout",
+          "what": "The play button has no words",
+          "status": "not_a_problem",
+          "why": "His choice \"B\" on real pictures of two looks: a small round button with a play sign and a question mark. The screen reader says the words."
+        },
+        {
+          "screen": "Workout",
+          "what": "The button stands in the box \"Or pick body parts\"",
+          "status": "not_a_problem",
+          "why": "The video shows how to start a workout, and this box starts one; the title row holds the logo."
+        },
+        {
+          "screen": "Gym",
+          "what": "The chat button covers the end of \"Recommend MettleUp to my gym\"",
+          "status": "not_a_problem",
+          "why": "The page scrolls, and a member can drag the chat button to another place (R-704)."
+        },
+        {
+          "screen": "Sign in",
+          "what": "The box is not ticked, but \"Continue with Google\" looks ready",
+          "status": "not_a_problem",
+          "why": "A tap without the tick asks for the tick with words at the box (useTermsAgreement); no sign-in starts."
+        },
+        {
+          "screen": "Join your gym",
+          "what": "\"You verified this number\" is followed by \"Use the number you gave the gym\"",
+          "status": "not_a_problem",
+          "why": "The second line is for a person whose gym has another number; this card changes only the button."
+        },
+        {
+          "screen": "Join your gym",
+          "what": "\"Additional benefits\" is on, and nothing says what the gym sees",
+          "status": "not_a_problem",
+          "why": "\"Review benefits\" under it opens the full list; both stand as in 0.89.0. This card changes only the button."
+        },
+        {
+          "screen": "Gym",
+          "what": "The place of the play button is not the same on each page",
+          "status": "not_a_problem",
+          "why": "It stands at the end of the title line of the thing that the video explains (D8)."
+        },
+        {
+          "screen": "Workout",
+          "what": "The play button looks smaller than the other round buttons",
+          "status": "not_a_problem",
+          "why": "The circle is 36, the area for the finger is 48 (HelpVideoRow.tsx)."
+        },
+        {
+          "screen": "Workout",
+          "what": "\"4 quick questions\" after \"We set you up as\"",
+          "status": "not_a_problem",
+          "why": "The goal that the app guessed is asked again on purpose (askGoal in makePlan.ts). Words of 0.89.0; this card changes only the button."
+        },
+        {
+          "screen": "Sign in",
+          "what": "A large empty middle on the first page",
+          "status": "not_a_problem",
+          "why": "The look of 0.89.0; this card changes only the button."
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Android 52922060639 (parts u1425look and u1131g, 360 x 800 and his text size) and iPhone 52922171239 (ios-r1131-gym), both green on d633c4cdd, each picture read. Open: the full check of the landing."
     },
     "G7_delivered": {
       "done": false,

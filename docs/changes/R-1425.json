@@ -7,9 +7,9 @@
     "F666",
     "docs/changes/R-1405.json"
   ],
-  "approved_by": "Owner, 30 Dec 2026 about 14:00 IST: \"for the next app release, design a much better looking gift page.\" Two designs with real phone pictures first; his choice opens the build. His choice of the colour: \"orange\" (31 Dec 2026 08:38:15 IST, chat Needs you, question 95); his yes to the new pictures is open.",
+  "approved_by": "Owner, 30 Dec 2026 about 14:00 IST: \"for the next app release, design a much better looking gift page.\" Two designs with real phone pictures first; his choice opens the build. His choice of the colour: \"orange\" (31 Dec 2026 08:38:15 IST, chat Needs you, question 95); his yes to the new pictures: \"And yes, all three, yes, the features that I've already said yes to, yes again.\" (31 Dec 2026 15:07 IST, MAIN chat), question 108.",
   "status": "active",
-  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "session_id": "f53e6344-7efc-43bd-8093-a9f1de8f4dfd",
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/app/plus-for-life.tsx",
@@ -20,7 +20,12 @@
     "apps/mobile/src/lib/haptics.ts",
     "apps/mobile/test/plan/",
     "apps/mobile/qa/",
-    "scripts/ci/whole-run-allowlist.json"
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/components/brand/",
+    "apps/mobile/ios-storekit/",
+    "packages/theme/src/memberPlan.ts",
+    "openspec/changes/plus-for-life/",
+    ".maestro/ios/plus-life.yaml"
   ],
   "screens": [
     "Plus for life",
@@ -39,33 +44,112 @@
   },
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": "Brief of 30 Dec 2026: the page has no price, no name and nothing to keep. Designs first, plan after the choice."
+      "done": true,
+      "evidence": "openspec/changes/plus-for-life/design.md, D14b: the gift page and the card on \"Your plan\" are the only two places of the card."
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Real phone pictures (D:/Brain mobile-pics-31dec/orange-card, 1 to 8). Colour \"orange\" (31 Dec 2026 08:38:15 IST); the pictures: \"And yes, all three, yes, the features that I've already said yes to, yes again.\" (31 Dec 2026 15:07 IST, MAIN chat)"
     },
     "G2_goldfish": {
       "done": false,
-      "evidence": ""
+      "evidence": "Not asked in the Standard lane; the plan of the page was read by a critic with plus-for-life (review.md)."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "31 Dec 2026: the new plusLifeHostDrawn.test.ts on the old page of 361041447: 19 of 24 red, on purpose; green on the new page."
     },
     "G4_build": {
       "done": false,
-      "evidence": ""
+      "evidence": "Quick check 52920127223 green on d633c4cdd (types and all app tests). Open: the same on the commit of the landing."
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "evidence": "Fresh reader of the pictures 31 Dec 2026: nothing must be fixed before the release, 23 remarks for three cards, each answered. The fresh code review runs.",
+      "feel_findings": [
+        {
+          "screen": "Your plan",
+          "what": "The round chat button covered the word \"Active\" (MAIN, picture 4)",
+          "status": "fixed",
+          "fix": "\"Active\" stands beside the plan name now (f3802dd22)"
+        },
+        {
+          "screen": "Your plan",
+          "what": "The Basic box stands first, so its limits read as if they were mine",
+          "status": "not_a_problem",
+          "why": "The Plus box starts with \"Everything in Basic\", so Basic must stand above it; the line under the card says that every feature is open, and only Plus says \"Active\". He said yes to this picture."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"You finished 4 workouts.\" does not say that it is the reason",
+          "status": "not_a_problem",
+          "why": "The page before it says the same sentence over the closed gift, with \"Open your gift\" under it; the two read as cause and gift."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"One-time price\" and \"You pay\" read like a checkout",
+          "status": "not_a_problem",
+          "why": "A zero in rupees stands beside \"You pay\", the price is crossed out, and the only button is \"Done\". MAIN chose the words on 31 Dec."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"Since\" and \"One of our first members\" do not say of what",
+          "status": "not_a_problem",
+          "why": "The words stand on a card with the MettleUp name and the PLUS label."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "A gym member has Plus free already",
+          "status": "not_a_problem",
+          "why": "The headline says free for life; the plan of the gym ends with the membership."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"See 2 more\" is an extra tap, and its 2 lines look like another list",
+          "status": "not_a_problem",
+          "why": "MAIN's final list of 30 Dec 2026: 4 tiles and one line for the rest, so that \"Done\" stays in view. He said yes to the pictures."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "Nothing says where to find the card again",
+          "status": "not_a_problem",
+          "why": "Settings has the row \"Plan\" with \"free for life\", and it opens the card."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "\"Full chart history\" is not clear beside \"Your full workout history\"",
+          "status": "not_a_problem",
+          "why": "A tap is not needed to understand the gift; Basic says \"Charts of the last 3 months\" on the plan page."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "No \"Later\" on the closed gift",
+          "status": "not_a_problem",
+          "why": "The phone's back key leaves the page and the gift stays (test \"the back key of the phone\"); a tap on the box opens it too (test \"a tap on the box opens it too\")."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "With no name a slogan stands in the place of the name",
+          "status": "not_a_problem",
+          "why": "Asking for a name on a gift is work; MAIN chose this line for a person without a name."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "A name of three lines comes near the small line",
+          "status": "not_a_problem",
+          "why": "Picture 7 is a name of 60 letters; nothing is cut or covered."
+        },
+        {
+          "screen": "Your plan",
+          "what": "The title sits lower than the back arrow",
+          "status": "not_a_problem",
+          "why": "The same title row as on every page of the app."
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Android 52922060639 (parts u1425look and u1131g, 360 x 800 and his text size) and iPhone 52922171239 (ios-r1131-gym), both green on d633c4cdd, each picture read. Open: the full check of the landing."
     },
     "G7_delivered": {
       "done": false,
