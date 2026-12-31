@@ -11,6 +11,7 @@ vi.mock('@/lib/haptics', () => ({ tap: () => undefined }));
 
 import { draw, type Drawn } from '../helpers/draw';
 
+type Part = { props: { style: { transform: { rotate: string }[] }; children: { props: { name: string } } } };
 const BAR = 'profile-progress-bar';
 const TITLE = 'Your progress';
 const SUB = 'Charts, exercises, records, body and reports';
@@ -48,7 +49,12 @@ describe('F679: the bar "Your progress"', () => {
 
   it('the arrow points down when closed and up when open, never to the right as a row that opens a page', async () => {
     const p = show(Fold);
-    const turn = () => (p.byId('profile-progress-arrow').style as { transform: { rotate: string }[] }).transform[0].rotate;
+    // The arrow is the last of the three parts of the bar. It has no name of its own: an iPhone test can not see one inside a button.
+    const turn = () => {
+      const arrow = (p.byId(BAR).children as Part[])[2].props;
+      expect(arrow.children.props.name).toBe('chevron-right');
+      return arrow.style.transform[0].rotate;
+    };
     expect(turn()).toBe('90deg');
     await p.tap(BAR);
     expect(turn()).toBe('-90deg');

@@ -53,7 +53,7 @@ export function ProgressFold({ children }: { children: ReactNode }) {
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{PROGRESS_TITLE}</Text>
           <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{PROGRESS_SUB}</Text>
         </View>
-        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} testID="profile-progress-arrow">
+        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
           <Icon name="chevron-right" size={18} color={color.inkMuted} />
         </View>
       </Pressable>
