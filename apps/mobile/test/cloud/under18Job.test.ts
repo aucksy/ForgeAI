@@ -2,7 +2,7 @@
  * R-630 slice A (No Gaps G3): the under-18 delete job. "Deleted" only after every needed part is confirmed; no
  * internet and no sign-in keep the job; a gym staff login is never deleted and never retried.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -142,6 +142,22 @@ describe('a finished delete does not stop a new one (E), and "no gym" waits for 
     const card = read('components', 'settings', 'ProfileCard.tsx');
     expect(card).toContain('ageNeedsAsk(r.write.profile?.age, jobRunning(await readUnder18Job()))');
     expect(card).not.toContain('(await readUnder18Job()) != null');
+  });
+
+  it('F153: the Gym feed leaves the phone, also when the gym cannot be told yet', async () => {
+    const forgetFeed = vi.fn(async () => undefined);
+    let saved = JSON.stringify(newJob(true, false));
+    vi.doMock('@/db', () => ({ getMeta: async () => saved, setMeta: async (_: string, v: string) => void (saved = v) }));
+    vi.doMock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
+    vi.doMock('@/cloud/account', () => ({ hasLiveSignIn: async () => false, signOutAccount: async () => undefined }));
+    vi.doMock('@/cloud/copyApi', () => ({ apiUnder18Delete: async () => null }));
+    vi.doMock('@/shop/gymStore', () => ({ useGymShop: { getState: () => ({ link: null }) } }));
+    vi.doMock('@/shop/gymApi', () => ({ apiGymUnder18Delete: async () => ({ ok: false, error: { kind: 'offline' } }) }));
+    vi.doMock('@/shop/feed/feedStore', () => ({ forgetFeed }));
+    const { runUnder18Job } = await import('@/cloud/under18Run');
+    await runUnder18Job({ memberKey: 'k' } as never);
+    expect(parseJob(saved)?.gym).toBe('todo');
+    await vi.waitFor(() => expect(forgetFeed).toHaveBeenCalledTimes(1));
   });
 
   it('no gym link counts as done only once the gym store has loaded; before that it tries again', () => {

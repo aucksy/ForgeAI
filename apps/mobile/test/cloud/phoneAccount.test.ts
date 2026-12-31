@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { parseStoredAccount } from '@/cloud/accountMeta';
 import {
@@ -79,6 +79,24 @@ describe('Delete my account (audit FN-B-run-phone-cloud-backup-ai-a-01, S1)', ()
     expect(halt).toBeGreaterThan(0);
     expect(call).toBeGreaterThan(halt);
     expect(del.indexOf('stopWatchingCloudCopy()')).toBeLessThan(halt);
+  });
+
+  it('F153: the Gym feed leaves the phone only after the server deleted the account', async () => {
+    let answer: object = { ok: false, failure: 'offline' };
+    const forgetFeed = vi.fn(async () => undefined);
+    vi.doMock('@react-native-google-signin/google-signin', () => ({ GoogleSignin: {}, isErrorWithCode: () => false, statusCodes: {} }));
+    vi.doMock('@/cloud/client', () => ({ getSupabase: () => null }));
+    vi.doMock('@/cloud/copyApi', () => ({ apiAccountDelete: async () => answer }));
+    vi.doMock('@/cloud/copySync', () => ({ haltCopyAndWait: async () => true, setCopyPaused: () => undefined, stopWatchingCloudCopy: () => undefined, watchCloudCopy: () => undefined }));
+    vi.doMock('@/shop/feed/feedStore', () => ({ forgetFeed }));
+    const { deleteAccount } = await import('@/cloud/account');
+    await expect(deleteAccount()).rejects.toThrow('Could not reach MettleUp');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(forgetFeed).not.toHaveBeenCalled();
+    answer = { ok: true, data: 'deleted' };
+    // This test has no database, so the steps after it fail: the feed goes all the same.
+    await deleteAccount().catch(() => null);
+    await vi.waitFor(() => expect(forgetFeed).toHaveBeenCalledTimes(1));
   });
 
   it('the wait covers a drain that is already running', () => {

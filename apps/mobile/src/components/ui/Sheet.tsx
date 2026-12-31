@@ -169,16 +169,18 @@ export interface SheetRowProps {
   danger?: boolean;
   selected?: boolean;
   onPress: () => void;
+  testID?: string;
 }
 
 /** One tappable row in a sheet: leading glyph, label, optional value on the right. 48 dp tall. */
-export function SheetRow({ label, value, leading, danger, onPress, selected }: SheetRowProps) {
+export function SheetRow({ label, value, leading, danger, onPress, selected, testID }: SheetRowProps) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={selected != null ? { selected } : undefined}
       accessibilityLabel={value ? `${label}, ${value}` : label}
+      testID={testID}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -189,7 +191,7 @@ export function SheetRow({ label, value, leading, danger, onPress, selected }: S
         backgroundColor: selected ? color.accentSoft : pressed ? color.surface : 'transparent',
       })}
     >
-      {leading ? <View style={{ width: 24, alignItems: 'center' }}>{leading}</View> : null}
+      {leading ? <View style={{ minWidth: 24, alignItems: 'center' }}>{leading}</View> : null}
       <Text
         style={{
           flex: 1,

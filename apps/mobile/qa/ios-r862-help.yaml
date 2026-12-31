@@ -84,11 +84,6 @@ appId: com.mettleup.app
     visible: "^What my gym can see$"
     timeout: 30000
     optional: true
-- scrollUntilVisible:
-    element: ".*Never your bio.*"
-    direction: DOWN
-    timeout: 15000
-    optional: true
 - takeScreenshot: ios-74-gym-sees-mates
 # Back on the tabs: an iPhone has no Back key, so the app is closed and opened again (the typed words go with it).
 - stopApp

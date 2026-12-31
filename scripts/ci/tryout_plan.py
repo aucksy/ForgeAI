@@ -41,7 +41,7 @@ LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestr
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
 # ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
 # and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
-RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near", "ios-f444")
+RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-r1131c", "ios-r1208-near", "ios-f444")
 RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
                  "of its own")
 # R-1208: a trial that only takes pictures for the owner. No round starts it; the main chat starts it by its name.
@@ -271,7 +271,7 @@ def ios_mac_parts(flows: list[str], trial_of, most: int = IOS_FLOWS_A_MAC) -> li
 # Macs. The minutes are the longest of the last green runs; a name with no row counts IOS_OTHER.
 IOS_MINUTES = {
     "ios-r917": 44, "ios-r942": 22, "ios-r951": 16, "ios-r998": 13, "ios-r866": 32, "ios-r950": 45, "ios-r1014": 52,
-    "ios-r1023": 38, "ios-r1131": 20, "ios-r1132": 24, "ios-r1131-gym": 34, "ios-boardkg": 25, "ios-r1131c": 54,
+    "ios-r1023": 38, "ios-r1131": 20, "ios-r1132": 24, "ios-r1131-gym": 34, "ios-r1131c": 54,
     "ios-r1140": 33, "ios-r1142": 26, "ios-f580": 22, "ios-r1136-gym-change": 20, "ios-f444": 18,
 }
 IOS_OTHER, IOS_MINUTES_A_MAC = 25, 100
