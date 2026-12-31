@@ -227,10 +227,9 @@ function GymShop({ link }: { link: GymLink }) {
   const section = gymSectionShown(picked, shopOn);
   const sections = gymSections(shopOn);
   // F671: the tabs stay under the title; another tab starts at its own top (GymTabsRow.tsx).
-  const sticky = useStickyTabs();
-  const [startAt, setStartAt] = useState({ x: 0, y: 0 });
+  const sticky = useStickyTabs(section);
   const openTab = (id: GymSection): void => {
-    if (id !== section) setStartAt({ x: 0, y: sticky.start() });
+    if (id !== section) sticky.start();
     setPicked(id);
   };
   const pageRef = useRef<View>(null);
@@ -375,7 +374,7 @@ function GymShop({ link }: { link: GymLink }) {
       <ScrollView
         // Each tab is a page of its own, so it starts where `startAt` says.
         key={section}
-        contentOffset={startAt}
+        contentOffset={sticky.startAt}
         // The first child is always the head, the second the tabs.
         stickyHeaderIndices={tabs ? [1] : undefined}
         ref={scrollRef}

@@ -3,10 +3,11 @@
  * inside the part that moves: at the end of a page the names were behind the title and only the coloured line was left.
  * The list of each tab makes them stick (`stickyHeaderIndices`); this file has the row, its ground and where a tab starts.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { ScreenGround } from '@/components/ui';
+import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { space } from '@/theme/tokens';
 import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
@@ -29,14 +30,18 @@ export interface StickyTabs {
   stuck: boolean;
   onHead: (e: LayoutChangeEvent) => void;
   onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  /** Call it when another tab opens: gives the place where that tab starts. */
-  start: () => number;
+  /** Where the page of the open tab starts (`contentOffset`). */
+  startAt: { x: number; y: number };
+  /** Call it when the member opens another tab. */
+  start: () => void;
 }
 
-export function useStickyTabs(): StickyTabs {
+/** `section` = the open tab. It can change without a tap too: the gym takes its shop away. */
+export function useStickyTabs(section: GymSection): StickyTabs {
   const head = useRef(0);
   const offset = useRef(0);
   const [stuck, setStuck] = useState(false);
+  const [startAt, setStartAt] = useState({ x: 0, y: 0 });
   const look = useCallback(() => setStuck(tabsStuck(offset.current, head.current)), []);
   const onHead = useCallback(
     (e: LayoutChangeEvent) => {
@@ -55,9 +60,18 @@ export function useStickyTabs(): StickyTabs {
   const start = useCallback(() => {
     offset.current = tabStart(offset.current, head.current);
     look();
-    return offset.current;
+    const y = offset.current;
+    setStartAt((s) => (s.y === y ? s : { x: 0, y }));
   }, [look]);
-  return { stuck, onHead, onScroll, start };
+  // Another tab is a page of its own: it starts at its top, and the round Help button is back in its place (R-1410).
+  const shown = useRef(section);
+  useLayoutEffect(() => {
+    if (shown.current === section) return;
+    shown.current = section;
+    start();
+    useFeedbackButton.getState().setAside(false);
+  }, [section, start]);
+  return { stuck, onHead, onScroll, startAt, start };
 }
 
 export interface GymTabsRowProps {

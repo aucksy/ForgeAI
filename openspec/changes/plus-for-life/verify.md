@@ -71,13 +71,14 @@ How to read this table:
 | all places are taken and the member saw the promise | finish.tsx:332-356 | Pictures line-taken and no-line-after prove the line, once. The answer that comes after the page was drawn: flow uat-rel-r1405-life.yaml stage taken (no line, then the answer, then the line): GREEN in run 52449420795, picture rel-r1405-line-taken | PASS |
 | all places are taken and the member never saw the promise | lifeLineFor | Rule test; picture no-line-full | PASS |
 | Done on the finish page after the 4th workout | finish.tsx:359-362; plus-for-life.tsx | Flow w4; picture 04: all three texts are right | PASS |
-| What you get | plus-for-life.tsx | Flow w4 opens and closes it; picture 05 has the 6 features | PASS |
+| a second quick tap on "Open your gift" | plus-for-life.tsx (READY_MS) | plusLifeHostDrawn.test.ts, 31 Dec 2026 (red on the code before the repair, green after it) | PASS |
+| the member leaves the closed gift | plus-for-life.tsx; memberPlanStore.ts lifeLater, lifePageDue | plusLifeHostDrawn.test.ts, 31 Dec 2026 (red on the code before the repair, green after it) | PASS |
 | saving and sharing come first | finish.tsx:359-362; plusLifeMayShow | Flow stage four: the gift was there while the finish page stayed open; the page came only after "Done" | PASS |
 | no internet at the 4th finish | PlusLifeHost.tsx; planSync.ts | Flow offline and its picture. "No internet" is a made-up "no answer", not a phone in flight mode | PASS |
-| the app is closed during the celebration | memberPlanStore.ts lifeShown | Store test: not shown again after a second answer. The phone was not really closed in a run | PASS |
+| the app is closed during the celebration | memberPlanStore.ts lifeShown | Store test: not shown again after a second answer. plusLifeHostDrawn.test.ts, 31 Dec 2026: a new start of the app after the gift was opened shows no page. The phone was not really closed in a run | PASS |
 | a second phone | 0228; noteLifeAnswer | Database 3second phone; store test | PASS |
 | a late answer meets another pop-up | PlusLifeHost.tsx; plusLifeMayShow | test/plan/plusLifeHostDrawn.test, drawn with the real pop-ups: for each one the page waits and opens once when it is gone | PASS |
-| a member with gym Plus | plus-for-life.tsx | Picture 09: "It stays yours when your gym plan ends." | PASS |
+| a member with gym Plus | plus-for-life.tsx | Picture 09: "It stays yours when your gym plan ends." (the page before R-1425). The new page lost this line; the code review of 31 Dec 2026 found it, and plusLifeHostDrawn.test.ts proves it is back | PASS |
 | less motion | plus-for-life.tsx; Confetti.tsx:43 | test/plan/plusLifeHostDrawn.test: no movement starts and no confetti; all words are there | PASS |
 | large display | plus-for-life.tsx | Pictures 04 (text 1.0), 05 and 09 (text 1.3): no word is cut, "Done" is on the screen | PASS |
 | Plan page and Settings | planWords.ts:167, 193; app/plus.tsx | Pictures 07 and 08; the flow finds no price; test: no connect card | PASS |

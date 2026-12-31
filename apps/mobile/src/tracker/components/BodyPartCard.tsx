@@ -274,23 +274,27 @@ export function BodyPartCard({ size, onNext, onStartEmpty, underPlan, help }: { 
         }}
       >
         {size === 'slim' ? (
-          <Pressable
-            onPress={() => {
-              tap();
-              setOpen((o) => !o);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            accessibilityLabel={SLIM_LINE}
-            testID="body-part-slim"
-            style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, opacity: pressed ? 0.7 : 1 })}
-          >
-            <BodyPartArt part="chest" figure={figure} size={28} />
-            <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{SLIM_LINE}</Text>
-            <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
-              <Icon name="chevron-right" size={18} color={color.inkSecondary} />
-            </View>
-          </Pressable>
+          // The help button stands beside the row, not in it: a tap on it must not open the card.
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <Pressable
+              onPress={() => {
+                tap();
+                setOpen((o) => !o);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              accessibilityLabel={SLIM_LINE}
+              testID="body-part-slim"
+              style={({ pressed }) => ({ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, opacity: pressed ? 0.7 : 1 })}
+            >
+              <BodyPartArt part="chest" figure={figure} size={28} />
+              <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{SLIM_LINE}</Text>
+              <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+                <Icon name="chevron-right" size={18} color={color.inkSecondary} />
+              </View>
+            </Pressable>
+            {help}
+          </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>

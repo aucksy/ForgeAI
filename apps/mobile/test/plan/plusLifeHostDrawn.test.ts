@@ -208,6 +208,8 @@ const openGift = async (): Promise<void> => {
   await p.tap('life-open');
   expect(p.has('life-open')).toBe(false);
 };
+/** From "Open your gift" until "Done" can be read. */
+const READY = SHOW.boxMs + SHOW.wordsAt + SHOW.wordsStep * 4 + SHOW.wordsMs / 2;
 /** Nothing comes over the page: 10 seconds with the gift closed, 10 seconds with it open. Then "Done". */
 const staysAlone = async (other: string | null): Promise<void> => {
   await later(10_000);
@@ -239,7 +241,7 @@ beforeEach(async () => {
   useVerifyPrompt.setState({ gymName: null, held: false });
   useRestoreAsk.setState({ open: false, step: 'ask' });
   useGymShop.setState({ link: null });
-  useMemberPlan.setState({ gift: null, giftAsk: null, giftShow: false, giftTold: false });
+  useMemberPlan.setState({ gift: null, giftAsk: null, giftShow: false, giftTold: false, lifeLater: false, gym: null });
   resetTermsCheckForTests();
   resetTermsFirst();
   p = draw(createElement(App));
@@ -261,10 +263,43 @@ describe('nothing else is open', () => {
     expect(p.text()).toContain(LIFE.boxTitle);
     await openGift();
     expect(p.text()).toContain(LIFE.title1);
+    await later(READY);
     await p.tap('life-done');
     await later(10_000);
     expect(h.went).toEqual(['push /plus-for-life', 'back to /workout']);
     expect(up()).toBe(false);
+    // Also not at the next start of the app.
+    useMemberPlan.setState({ lifeLater: false });
+    await later(10_000);
+    expect(opened()).toBe(1);
+  });
+  it('a second quick tap on "Open your gift" falls on "Done" or "See 2 more", which cannot be seen yet: nothing happens', async () => {
+    await giftComes();
+    await later(400);
+    await openGift();
+    await p.tap('life-done');
+    await p.tap('life-more');
+    await later(READY - 1);
+    await p.tap('life-done');
+    await p.tap('life-more');
+    expect(up()).toBe(true);
+    expect(p.words()).toContain(LIFE.more(2));
+    await later(1);
+    await p.tap('life-more');
+    expect(p.words()).toContain(LIFE.less);
+    await p.tap('life-done');
+    expect(up()).toBe(false);
+  });
+  it.each([
+    ['a gym gives Plus too', true],
+    ['no gym', false],
+  ])('%s: the line about the gym plan', async (_name, gym) => {
+    if (gym) useMemberPlan.setState({ gym: { memberId: 'm1', gymName: GYM, endsOn: null, lockAfterEnd: false } as never });
+    await giftComes();
+    await later(400);
+    expect(p.words()).not.toContain(LIFE.gym);
+    await openGift();
+    expect(p.words().includes(LIFE.gym)).toBe(gym);
   });
   it('a tap on the box opens it too; it waits closed as long as the member wants; one strong vibration when the card lands', async () => {
     await giftComes();
@@ -279,9 +314,9 @@ describe('nothing else is open', () => {
     expect(h.knocks).toBe(1);
   });
   it.each([
-    ['closed', false],
-    ['open', true],
-  ])('the back key of the phone, with the gift %s: back to the tab, and the page never comes again', async (_name, open) => {
+    ['closed', false, 2],
+    ['open', true, 1],
+  ])('the back key of the phone, with the gift %s: back to the tab, not again while the app runs; a closed gift comes again at the next start', async (_name, open, times) => {
     await giftComes();
     await later(400);
     if (open) await openGift();
@@ -290,6 +325,24 @@ describe('nothing else is open', () => {
     await later(10_000);
     expect(h.went).toEqual(['push /plus-for-life', 'back to /workout']);
     expect(up()).toBe(false);
+    // The server hears "shown" only for a gift that was opened (planSync looks at this mark).
+    expect(useMemberPlan.getState().giftShow).toBe(!open);
+    p.unmount();
+    useMemberPlan.setState({ lifeLater: false }); // Not saved: a new start of the app begins without it.
+    p = draw(createElement(App));
+    await p.settle();
+    await later(10_000);
+    expect(opened()).toBe(times);
+  });
+  it('a gift for another account comes at once, also after a closed gift was left', async () => {
+    await giftComes();
+    await later(400);
+    phone.back();
+    await p.settle();
+    noteLifeAnswer({ state: 'given', givenOn: '2026-12-31', show: true }, 'somebody else');
+    await p.settle();
+    await later(10_000);
+    expect(opened()).toBe(2);
   });
   it.each([
     ['the welcome or the error screen', { setUp: false }],
@@ -368,6 +421,7 @@ describe('a late answer meets another pop-up', () => {
     expect(opened()).toBe(1);
     expect(up()).toBe(true);
     await openGift();
+    await later(READY);
     await p.tap('life-done');
     await later(10_000);
     expect(opened()).toBe(1);

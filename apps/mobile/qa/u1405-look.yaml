@@ -95,22 +95,23 @@ appId: com.mettleup.app
           visible:
             id: "life-page"
           timeout: 20000
+      - runFlow: sub-life-open.yaml
+      # in-view: under the card, at the top of the page
       - assertVisible: "^MettleUp Plus is yours[.]$"
       # in-view: the same page that fits the screen
       - assertVisible: "^Free for life[.]$"
       # in-view: the same page that fits the screen
       - assertVisible: "^You finished 4 workouts[.]$"
-      # The movement ends within 2 seconds; the end picture.
-      - extendedWaitUntil:
-          visible: "^__never__$"
-          timeout: 3000
-          optional: true
 - runFlow:
     when:
       true: ${STAGE == 'four'}
     commands:
       - takeScreenshot: u1405-04-celebration-${TAG}
-      # in-view: under the title on a page that fits the screen
+      # below: under the 4 tiles; the page is longer than a small screen
+      - scrollUntilVisible:
+          element:
+            id: "life-more"
+          timeout: 20000
       - tapOn:
           id: "life-more"
       # in-view: the list opened just under the tap; a longer page moves to it by itself

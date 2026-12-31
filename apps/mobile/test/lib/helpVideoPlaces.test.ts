@@ -141,6 +141,8 @@ describe('the small video button (R-1428)', () => {
   });
   it('Workout tab: beside a title that fits on one line', () => {
     expect(PARTS).toContain("const UNDER_PLAN_HEADING = 'Or pick body parts';");
+    // The slim card (she follows a plan): beside its row, never in it.
+    inOrder(PARTS, '{SLIM_LINE}</Text>', '</Pressable>', '{help}', '{underPlan ?');
     inOrder(PARTS, '{SHORT_HEADING}', '</Text>', '{help}', '{underPlan ? UNDER_PLAN_HEADING : HEADING}', '</Text>', '{help}');
   });
   it('Workout tab: on the body-part card, or beside "Routines" in the short layout, never with an open workout', () => {

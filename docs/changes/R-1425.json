@@ -64,8 +64,8 @@
       "evidence": "Quick check 52920127223 green on d633c4cdd (types and all app tests). Open: the same on the commit of the landing."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Fresh reader of the pictures 31 Dec 2026: nothing must be fixed before the release, 23 remarks for three cards, each answered. The fresh code review runs.",
+      "done": true,
+      "evidence": "Fresh reader of the pictures 31 Dec 2026: nothing must be fixed before the release, 23 remarks for three cards, each answered. Fresh code review 31 Dec 2026 of all four parts of this landing: 7 faults, no crash and no lost data; all 7 repaired the same day, each with a test that is red on the old code.",
       "feel_findings": [
         {
           "screen": "Your plan",
@@ -144,6 +144,24 @@
           "what": "The title sits lower than the back arrow",
           "status": "not_a_problem",
           "why": "The same title row as on every page of the app."
+        },
+        {
+          "screen": "Plus for life",
+          "what": "A second quick tap on \"Open your gift\" fell on \"Done\", which was there but not seen yet, and closed the page",
+          "status": "fixed",
+          "fix": "\"Done\" and \"See 2 more\" take no tap for the first 1.9 seconds (plusLifeHostDrawn.test.ts)"
+        },
+        {
+          "screen": "Plus for life",
+          "what": "The back key on the closed gift: the page never came again",
+          "status": "fixed",
+          "fix": "The page counts as shown when the gift is opened; a closed one comes again at the next start of the app"
+        },
+        {
+          "screen": "Plus for life",
+          "what": "A gym member did not read that the gift stays when the gym plan ends",
+          "status": "fixed",
+          "fix": "The line \"It stays yours when your gym plan ends.\" is back"
         }
       ]
     },

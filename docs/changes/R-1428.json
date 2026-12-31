@@ -65,8 +65,8 @@
       "evidence": "One round button (HelpVideoRow.tsx), bar and look A out; helpVideoPlaces 24 and helpVideos 38 checks green on the laptop; types and the whole set in the cloud check of the landing."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "Fresh reader of the pictures 31 Dec 2026: nothing must be fixed before the release; each remark answered. The fresh code review runs.",
+      "done": true,
+      "evidence": "Fresh reader of the pictures 31 Dec 2026: nothing must be fixed before the release; each remark answered. Fresh code review 31 Dec 2026: 3 faults of this card and the tabs of the Gym page, repaired the same day, each with a test that is red on the old code.",
       "feel_findings": [
         {
           "screen": "Workout",
@@ -127,6 +127,24 @@
           "what": "A large empty middle on the first page",
           "status": "not_a_problem",
           "why": "The look of 0.89.0; this card changes only the button."
+        },
+        {
+          "screen": "Workout",
+          "what": "A member who follows a plan had no video button on the small body-part card",
+          "status": "fixed",
+          "fix": "The button stands beside the row (bodyPartCardHelp.test.ts)"
+        },
+        {
+          "screen": "Gym",
+          "what": "Another tab opened, and the round Help button stayed away",
+          "status": "fixed",
+          "fix": "It comes back when the tab changes (gymTabsStay.test.ts)"
+        },
+        {
+          "screen": "Gym",
+          "what": "The gym takes its shop away while the Shop tab is open: the next tab started in the middle",
+          "status": "fixed",
+          "fix": "A tab that opens by itself starts at its top too (gymTabsStay.test.ts)"
         }
       ]
     },

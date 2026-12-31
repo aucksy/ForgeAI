@@ -190,16 +190,22 @@ The app SHALL show one line on the finish page after a counted workout number 1,
 - **THEN** no line shows
 
 ### Requirement: A celebration, once
-The app SHALL show the full page "MettleUp Plus is yours." once for each gift, after the finish page and never over it.
+The app SHALL show the full page "MettleUp Plus is yours." once for each gift, after the finish page and never over it. The page SHALL start with a closed gift, "You have a gift" and the button "Open your gift"; the opened gift is the celebration.
 
 #### Scenario: Done on the finish page after the 4th workout
 - **GIVEN** the gift is on the phone
 - **WHEN** the member taps "Done" on the finish page
+- **THEN** the closed gift shows
+- **AND WHEN** the member taps "Open your gift"
 - **THEN** the page shows "MettleUp Plus is yours.", "Free for life." and "You finished 4 workouts.", and its "Done" opens the Workout tab
 
-#### Scenario: What you get
-- **WHEN** the member taps "What you get"
-- **THEN** the row opens and shows the 6 Plus features, and a second tap closes it
+#### Scenario: a second quick tap on "Open your gift"
+- **WHEN** the member taps the same place again before "Done" can be read (the first 1.9 seconds)
+- **THEN** nothing happens, and the page stays open
+
+#### Scenario: the member leaves the closed gift
+- **WHEN** the member uses the back key of the phone while the gift is still closed
+- **THEN** the page does not come again while the app runs, and it comes again at the next start of the app; Plus is open
 
 #### Scenario: saving and sharing come first
 - **WHEN** the finish page asks "Update routine?", saves a routine or shares a picture

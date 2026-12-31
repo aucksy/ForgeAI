@@ -26,7 +26,7 @@ import { LifeBurst } from '@/plan/life/LifeBurst';
 import { LifeCard, lifeCardHeight } from '@/plan/life/LifeCard';
 import { LIFE_LOOK, SHOW } from '@/plan/life/lifeLook';
 import { useLifeCard } from '@/plan/life/useLifeCard';
-import { lifeShown, useMemberAccess, useMemberPlan } from '@/plan/memberPlanStore';
+import { lifeLater, lifeShown, useMemberAccess, useMemberPlan } from '@/plan/memberPlanStore';
 import { buyingLiveHere, playPrices, shownPrices } from '@/plan/playBilling';
 import { LIFE, lifeBest, lifeMore } from '@/plan/planWords';
 import { space, type } from '@/theme/tokens';
@@ -45,10 +45,9 @@ export default function PlusForLife() {
   const shows = gift && access.why !== 'off';
   useSaysOpen('lifePage', shows);
 
-  // Drawn: never again on this phone, also when the app is closed while the page is open.
-  useEffect(() => {
-    if (shows) lifeShown();
-  }, [shows]);
+  // The gift is open: never again on this phone (Gift says so), also when the app is closed then. Left with the gift still
+  // closed, on any way out: it comes again at the next start of the app.
+  useEffect(() => (shows ? lifeLater : undefined), [shows]);
 
   const leave = useCallback(() => router.dismissTo(next), [router, next]);
   useFocusEffect(
@@ -67,7 +66,7 @@ export default function PlusForLife() {
   }, [loaded, shows, router]);
 
   if (!loaded || !shows) return null;
-  return <Gift onDone={leave} />;
+  return <Gift onDone={leave} gymToo={access.why === 'gym' || access.why === 'staff'} />;
 }
 
 /** The price of Plus for life in the words of the store, or null while it is not on sale on this phone. */
@@ -92,12 +91,16 @@ function useLifePrice(): string | null {
   return price;
 }
 
-function Gift({ onDone }: { onDone: () => void }) {
+/** `gymToo`: a gym gives this member Plus now, so the page says that the gift stays when that ends. */
+function Gift({ onDone, gymToo }: { onDone: () => void; gymToo: boolean }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const reduced = useReduceMotion();
   const [opened, setOpened] = useState(false);
   const [more, setMore] = useState(false);
+  // The words and the buttons come in after the card. Until "Done" can be read, a tap on its place does nothing: a second quick
+  // tap on "Open your gift" must not close the page.
+  const [ready, setReady] = useState(false);
   const list = useRef<ScrollView>(null);
   const card = useLifeCard();
   const price = useLifePrice();
@@ -143,6 +146,15 @@ function Gift({ onDone }: { onDone: () => void }) {
     const t = setTimeout(strong, from + SHOW.landAt);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one time, when the gift is open and the name is here
+  }, [opened, card.ready, reduced]);
+
+  useEffect(() => {
+    if (opened) lifeShown();
+  }, [opened]);
+  useEffect(() => {
+    if (!opened || !card.ready) return;
+    const t = setTimeout(() => setReady(true), reduced ? 0 : READY_MS);
+    return () => clearTimeout(t);
   }, [opened, card.ready, reduced]);
 
   // Design B, closed: the box hops one time, so it says "open me". Then it stands still.
@@ -238,6 +250,7 @@ function Gift({ onDone }: { onDone: () => void }) {
                 {LIFE.title2}
               </Text>
               <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.body, color: LIFE_LOOK.soft, textAlign: 'center', marginTop: space.xs }}>{LIFE.body}</Text>
+              {gymToo ? <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: LIFE_LOOK.soft, textAlign: 'center', marginTop: space.xs }}>{LIFE.gym}</Text> : null}
             </Rise>
 
             {price ? (
@@ -278,7 +291,7 @@ function Gift({ onDone }: { onDone: () => void }) {
               {folds ? (
                 <Pressable
                   testID="life-more"
-                  onPress={() => setMore((o) => !o)}
+                  onPress={() => (ready ? setMore((o) => !o) : undefined)}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: more }}
                   style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 48, paddingHorizontal: space.lg, marginTop: space.sm, opacity: pressed ? 0.6 : 1 })}
@@ -307,7 +320,7 @@ function Gift({ onDone }: { onDone: () => void }) {
             </View>
           ) : null}
           <Rise t={words} i={4} style={{ paddingHorizontal: EDGE, paddingTop: space.sm, paddingBottom: insets.bottom + space.lg }}>
-            <PrimaryButton label={LIFE.done} onPress={onDone} testID="life-done" />
+            <PrimaryButton label={LIFE.done} onPress={() => (ready ? onDone() : undefined)} testID="life-done" />
           </Rise>
         </>
       ) : null}
@@ -341,6 +354,8 @@ function Gift({ onDone }: { onDone: () => void }) {
 }
 
 const WORDS_END = SHOW.wordsStep * 4 + SHOW.wordsMs;
+/** From "Open your gift" until "Done" (the last part to come) can be read well: 1.9 seconds. */
+const READY_MS = SHOW.boxMs + SHOW.wordsAt + SHOW.wordsStep * 4 + SHOW.wordsMs / 2;
 
 /** One part of the page under the card: it comes up a little and gets clear, each a moment after the one above it. */
 function Rise({ t, i, style, children }: { t: SharedValue<number>; i: number; style?: object; children: ReactNode }) {
