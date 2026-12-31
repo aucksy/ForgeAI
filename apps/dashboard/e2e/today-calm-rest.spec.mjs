@@ -31,8 +31,12 @@ test('the job is done: a join request and an "add me" request go at once, with n
   await see(request, { timeout: 15_000 });
   await toCheck(request);
   await request.getByRole('button', { name: 'Approve, ₹6,000 still due' }).click();
-  await expect(request).toBeHidden({ timeout: 15_000 });
-  await expect(line(page, 'online-join')).toHaveCount(0, { timeout: 20_000 });
+  // The panel goes to its "Saved" page. Back on Today, Om still waits and Neha does not.
+  const saved = page.getByTestId('r995-saved');
+  await see(saved, { timeout: 15_000 });
+  await goTo(page, '/');
+  await see(line(page, 'desk-ask'), { timeout: 20_000 });
+  await expect(line(page, 'online-join')).toHaveCount(0);
   await line(page, 'desk-ask').click();
   const add = sheet(page, 'Add member');
   await see(add, { timeout: 15_000 });
@@ -41,8 +45,11 @@ test('the job is done: a join request and an "add me" request go at once, with n
   await toCheck(add);
   await add.getByRole('button', { name: 'Add member' }).click();
   await expect(add).toBeHidden({ timeout: 15_000 });
-  await expect(line(page, 'desk-ask')).toHaveCount(0, { timeout: 20_000 });
-  expect(kept(server, 'enquiry', 'ask-om').status).toBe('joined');
+  await expect.poll(() => kept(server, 'enquiry', 'ask-om').status, { timeout: 15_000 }).toBe('joined');
+  await goTo(page, '/');
+  await see(line(page, 'plan-request'), { timeout: 20_000 });
+  await expect(line(page, 'desk-ask')).toHaveCount(0);
+  await expect(line(page, 'online-join')).toHaveCount(0);
   expect(await same(page)).toBe(true);
   await shot(page, '4-requests-gone');
 });
