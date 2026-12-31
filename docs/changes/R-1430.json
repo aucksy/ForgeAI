@@ -1,0 +1,132 @@
+{
+  "id": "R-1430",
+  "title": "F673: free days in a gym challenge are given right",
+  "lane": "full",
+  "family": "a gym challenge promises something that the app does not count or give: the free days, the first day, a new phone, workouts that arrive late",
+  "findings": [
+    "F673"
+  ],
+  "approved_by": "\"What I want is that once we update the admin panel and the app to allow any number of free days with any number of workouts, any number of months, then we will consider the workouts of these guys who were enrolled for this challenge that was sent in the WhatsApp group.\" (owner, 31 Dec 2026, 12:13 IST, chat Needs you). This is the yes to build. The live step needs its own yes by name.",
+  "status": "active",
+  "session_id": "e2744821-a99c-4af6-b39c-9b21261fe330",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/challenge-replace.spec.mjs",
+    "apps/dashboard/e2e/challenge-winners.spec.mjs",
+    "apps/dashboard/e2e/challenge.seed.mjs",
+    "apps/dashboard/e2e/challenges-ready-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/alertHandled.ts",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
+    "apps/dashboard/src/crm/logic/challengeReplace.ts",
+    "apps/dashboard/src/crm/logic/challenges.ts",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts",
+    "apps/dashboard/src/crm/logic/ownForms.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/readyChallenges.ts",
+    "apps/dashboard/src/crm/logic/workoutOffer.ts",
+    "apps/dashboard/src/crm/shop/OffersSection.tsx",
+    "apps/dashboard/src/crm/shop/challengesApi.ts",
+    "apps/dashboard/src/crm/ui/TodayNeeds.tsx",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/test/crm/alertHandled.test.ts",
+    "apps/dashboard/test/crm/bellGroups.test.ts",
+    "apps/dashboard/test/crm/challengeConfirm.test.ts",
+    "apps/dashboard/test/crm/challengeReplace.test.ts",
+    "apps/dashboard/test/crm/challenges.test.ts",
+    "apps/dashboard/test/crm/gymAlerts.test.ts",
+    "apps/dashboard/test/crm/ownOverNewest.test.ts",
+    "apps/dashboard/test/crm/pluralGuard.test.ts",
+    "apps/dashboard/test/crm/readyChallenges.test.ts",
+    "apps/dashboard/test/crm/requestDoneByHand.test.ts",
+    "apps/dashboard/test/crm/workoutOffer.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/system-map/entities.json",
+    "docs/system-map/features.json",
+    "openspec/changes/challenge-days-right/design.md",
+    "openspec/changes/challenge-days-right/live-day.md",
+    "openspec/changes/challenge-days-right/proposal.md",
+    "openspec/changes/challenge-days-right/review.md",
+    "openspec/changes/challenge-days-right/specs/challenge-free-days/spec.md",
+    "openspec/changes/challenge-days-right/tasks.md",
+    "openspec/changes/challenge-days-right/undo/make-undo.sql",
+    "supabase/migrations/0236_challenge_days_right.sql",
+    "supabase/migrations/0237_challenge_free_numbers.sql",
+    "supabase/tests/0037_leaderboard.sql",
+    "supabase/tests/0047_challenge_rewards.sql",
+    "supabase/tests/0048_security_fixes.sql",
+    "supabase/tests/0075_gym_alerts.sql",
+    "supabase/tests/0091_challenge_checkins.sql",
+    "supabase/tests/0151_reinstall_joins_up.sql",
+    "supabase/tests/0198_praise_own_limit.sql",
+    "supabase/tests/0236_challenge_days_right.sql",
+    "supabase/tests/0237_challenge_free_numbers.sql",
+    "supabase/tests/challenge-move-cases.json",
+    "supabase/tests/security.sql",
+    "docs/changes/R-1430.json"
+  ],
+  "screens": [
+    "Challenges",
+    "Today (one line about winners)"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/challenge-days-right/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/challenge-days-right/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/challenge-days-right/review.md: 3 looks of 2 fresh readers, 31 Dec 2026, 47 points, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0236_challenge_days_right.sql and supabase/tests/0237_challenge_free_numbers.sql, both named in openspec/changes/challenge-days-right/tasks.md"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "32e6ea085",
+    "913ec4009",
+    "cff99f33b",
+    "c280c75c9",
+    "75004eb1f",
+    "354411310",
+    "87165e57b",
+    "0e0aabd0c",
+    "f025498e9",
+    "5d6239738",
+    "0f685b979",
+    "5eb9dd29c",
+    "8a948cc00",
+    "d65c0c00d",
+    "9c81d513f",
+    "aa778b6e3",
+    "b8bf51cbc",
+    "c1e83e4a8"
+  ]
+}
