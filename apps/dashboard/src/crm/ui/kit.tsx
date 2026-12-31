@@ -914,6 +914,7 @@ export function ChipToggle({
         return (
           <button
             key={o.value}
+            data-testid={`chip-${o.value}`}
             aria-pressed={selected}
             type="button"
             onClick={() => onChange(o.value)}

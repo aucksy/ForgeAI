@@ -126,6 +126,10 @@ export function pastStartWords(measure: ChallengePayload['measure'], startsOn: D
 
 const fromTo = (from: DateISO, to: DateISO): string => t('{start} to {end}', { start: formatDayShort(from), end: formatDayShort(to) });
 
+/** For the button "Move": "12 to 25 Nov" in one month, "28 Jan to 10 Feb" over two. PURE. */
+const shortSpan = (from: DateISO, to: DateISO): string =>
+  from.slice(0, 7) === to.slice(0, 7) ? t('{start} to {end}', { start: String(Number(from.slice(8))), end: formatDayShort(to) }) : fromTo(from, to);
+
 /** What happens to the running challenge and its members when the owner saves, one line each. PURE. */
 export function endsWords(old: Challenge, p: ChallengePayload): string[] {
   const out: string[] = [];
@@ -157,12 +161,12 @@ export function laterWords(later: readonly LaterMove[]): string[] {
   return later.map((m) => t('“{title}” ({days}) is on some of the same days.', { title: m.c.title, days: fromTo(m.c.startsOn, m.c.endsOn) }));
 }
 
-/** The two choices for the later ones: "Move the later challenge to 6 Feb to 19 Feb" / "Cancel the later challenge". PURE. */
+/** The two choices for the later ones: "Move the later challenge: 6 to 19 Feb" / "Cancel the later challenge". PURE. */
 export function laterChoices(later: readonly LaterMove[]): { value: 'move' | 'cancel'; label: string }[] {
   const [one] = later;
   if (later.length === 1 && one) {
     return [
-      { value: 'move', label: t('Move the later challenge to {days}', { days: fromTo(one.startsOn, one.endsOn) }) },
+      { value: 'move', label: t('Move the later challenge: {days}', { days: shortSpan(one.startsOn, one.endsOn) }) },
       { value: 'cancel', label: t('Cancel the later challenge') },
     ];
   }

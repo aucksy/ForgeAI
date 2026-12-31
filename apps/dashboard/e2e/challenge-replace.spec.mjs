@@ -48,7 +48,7 @@ const later = () => challenge('c-later', 'November challenge', 13, 26, { prizeDa
 async function openReplace(page, look = PHONE) {
   await show(page, look);
   await see(button(main(page), 'Replace this challenge'), { timeout: 15_000 });
-  await button(main(page), 'Replace this challenge').click();
+  await main(page).getByTestId('challenge-replace').click();
   const form = page.getByRole('dialog', { name: 'Replace the running challenge' });
   await see(form);
   return form;
@@ -72,13 +72,17 @@ test('the promise of the gym: 7 free days, replaced in one step, and the later c
   await form.getByLabel('How many days').fill('31');
   await form.getByLabel(FREE).fill('7');
   await expect(box).toContainText('“November challenge” (30 Oct to 12 Nov) is on some of the same days.');
-  await expect(button(box, 'Move the later challenge to 12 Nov to 25 Nov')).toHaveAttribute('aria-pressed', 'true');
+  const move = box.getByTestId('chip-move');
+  await expect(move).toHaveText('Move the later challenge: 12 to 25 Nov');
+  await expect(move).toHaveAttribute('aria-pressed', 'true');
+  expect((await move.boundingBox()).height, 'the words stand on one line').toBeLessThan(50);
   await expect(box).toContainText('Members see the result of a challenge in the app for 7 days. So the next one starts after that.');
   await expect(form).toContainText('It runs from 5 Oct to 4 Nov 2026. Members log 12 workouts in the MettleUp app within 31 days. Every member with a gym membership who reaches the goal wins 7 free days. You check each winner before the days are added.');
   await shot(page, 'form-top-phone-dark', form.getByLabel('Goal (number of workouts)'));
   await shot(page, 'form-phone-dark', box);
 
-  await button(form, 'Replace challenge').click();
+  await expect(form.getByTestId('challenge-save')).toHaveText('Replace challenge');
+  await form.getByTestId('challenge-save').click();
   await see(said(page, '“12 workouts, 7 free days” is on. “October challenge” has ended. “November challenge” now runs 12 Nov to 25 Nov.'), { timeout: 15_000 });
   await expect(form).toHaveCount(0);
   expect(st.replaced).toHaveLength(1);

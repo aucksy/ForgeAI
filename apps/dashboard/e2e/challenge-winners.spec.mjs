@@ -17,13 +17,14 @@ test.use({ serviceWorkers: 'block' });
 const PHONE = { width: 360, height: 800, theme: 'dark', path: '/challenges' };
 const COMPUTER = { width: 1280, height: 900, theme: 'light', path: '/challenges' };
 const HOUR = 3_600_000;
+const OLD_MAX_DAYS = 60; // the most free days on a server of before 0237
 /** The server's own words (0236). */
 const LINE = '3 winners of “September challenge” wait for their free days. Open Challenges, check each one and tap Give.';
 
 const main = (page) => page.getByRole('main');
 const check = (page) => main(page).getByTestId('check-winners');
 const line = (page, name) => main(page).getByRole('listitem').filter({ hasText: name }).first();
-const give = (page, name) => main(page).getByRole('button', { name: `Give 7 free days: ${name}`, exact: true });
+const give = (page, name) => main(page).getByTestId('prize-give').and(page.getByRole('button', { name: `Give 7 free days: ${name}`, exact: true }));
 const said = (page, words) => page.getByRole('status').filter({ hasText: words });
 
 async function shot(page, name, at = null) {
@@ -146,7 +147,7 @@ test('Give all leaves out who got days by hand; "No" gives them; without the rec
   byHand(server, 'reg-2');
   await show(page, COMPUTER);
   await see(check(page), { timeout: 15_000 });
-  const all = check(page).getByRole('button', { name: 'Give all 3 their free days', exact: true });
+  const all = check(page).getByTestId('prize-give-all').and(page.getByRole('button', { name: 'Give all 3 their free days', exact: true }));
   await see(all);
   await shot(page, 'list-computer', all);
 
@@ -248,7 +249,7 @@ test('a server of before: Give and Skip as they were, no Replace, and the old nu
   await expect(main(page).getByRole('button', { name: 'Replace this challenge' })).toHaveCount(0);
   await main(page).getByRole('button', { name: 'New challenge', exact: true }).click();
   const form = page.getByRole('dialog', { name: 'New challenge' });
-  await expect(form).toContainText('From 0 to 60. You check each winner before the days are added.');
+  await expect(form).toContainText(`From 0 to ${OLD_MAX_DAYS}. You check each winner before the days are added.`);
   await expect(form).toContainText('Today or a later day, up to 60 days from today.');
   await expect(form.getByTestId('replace-box')).toHaveCount(0);
 });

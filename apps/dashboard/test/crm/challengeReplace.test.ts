@@ -110,7 +110,9 @@ describe('the words before a replace', () => {
     const feb = make('February', 'upcoming', 17, 30);
     const one = replacePlan([old, feb], fresh(-6, 24)).later;
     expect(laterWords(one)).toEqual(['“February” (22 Jan to 4 Feb) is on some of the same days.']);
-    expect(laterChoices(one).map((c) => c.label)).toEqual(['Move the later challenge to 6 Feb to 19 Feb', 'Cancel the later challenge']);
+    expect(laterChoices(one).map((c) => c.label)).toEqual(['Move the later challenge: 6 to 19 Feb', 'Cancel the later challenge']);
+    const twoMonths = one.map((m) => ({ ...m, startsOn: '2027-01-28', endsOn: '2027-02-10' }));
+    expect(laterChoices(twoMonths)[0]?.label).toBe('Move the later challenge: 28 Jan to 10 Feb');
     const two = replacePlan([old, feb, make('March', 'upcoming', 31, 44)], fresh(-6, 24)).later;
     expect(laterChoices(two).map((c) => c.label)).toEqual(['Move the later challenges', 'Cancel the later challenges']);
     expect(replacedToast(fresh(-6, 24), { old, later: one }, 'move')).toBe('“January challenge” is on. “December” has ended. “February” now runs 6 Feb to 19 Feb.');

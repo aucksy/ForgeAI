@@ -678,7 +678,7 @@ function Winners({
                   {canEdit && (needsHand(h) || markedPrize(h)) && (
                     <span style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
                       {now && h.reward && (
-                        <Button needsInternet disabled={busy !== null} onClick={() => void give([h], h.memberId)} ariaLabel={`${giveLabel(h.reward.days)}: ${h.name}`}>
+                        <Button data-testid="prize-give" needsInternet disabled={busy !== null} onClick={() => void give([h], h.memberId)} ariaLabel={`${giveLabel(h.reward.days)}: ${h.name}`}>
                           {busy === h.memberId ? t('Saving…') : giveLabel(h.reward.days)}
                         </Button>
                       )}
@@ -697,6 +697,7 @@ function Winners({
                   {ask && h.reward && (
                     <span style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
                       <Button
+                        data-testid="prize-give"
                         needsInternet
                         disabled={busy !== null}
                         onClick={() => void give([h], h.memberId)}
@@ -716,7 +717,7 @@ function Winners({
           <p style={{ ...small, marginTop: space.sm }}>{countedWords(c.measure)}</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, marginTop: space.md }}>
             {waiting.length > 1 && (
-              <Button needsInternet disabled={busy !== null} onClick={() => void give(waiting, null)}>
+              <Button data-testid="prize-give-all" needsInternet disabled={busy !== null} onClick={() => void give(waiting, null)}>
                 {busy === 'all' ? t('Saving…') : giveAllLabel(waiting.length)}
               </Button>
             )}
@@ -825,7 +826,7 @@ function ChallengeCard({
             </Button>
           )}
           {onReplace && (
-            <Button variant="ghost" needsInternet onClick={onReplace}>
+            <Button data-testid="challenge-replace" variant="ghost" needsInternet onClick={onReplace}>
               {t('Replace this challenge')}
             </Button>
           )}
@@ -914,9 +915,9 @@ function ChallengeForm({
     if (blocked) return setError(blocked);
     const savedPrize = start.id ? Number(start.prizeDays) : null;
     if (!saveQuestions(checked.payload, savedPrize, answer.offerRuns === true).every((q) => window.confirm(q))) return;
+    if (replacing && plan) return replace(checked.payload, plan);
     setSaving(true);
     setError(null);
-    if (replacing && plan) return replace(checked.payload, plan);
     try {
       // A saved challenge: only what was changed here goes on top of the newest one (R-1205).
       const now = start.id ? await challengesApi.getChallenges(ownerKey) : null;
@@ -937,6 +938,8 @@ function ChallengeForm({
     const said = replacedToast(sent, now, way);
     const oldId = now.old?.id ?? null;
     const later = now.later.length > 0 ? { do: way, seen: now.later.map(({ c }) => ({ id: c.id, startsOn: c.startsOn, endsOn: c.endsOn })) } : null;
+    setSaving(true);
+    setError(null);
     try {
       await challengesApi.replaceChallenge(ownerKey, oldId, sent, later);
       await onSaved(sent, said);
@@ -951,6 +954,7 @@ function ChallengeForm({
         console.warn('[ForgeErr] challenges: reading the list after a replace', again);
       }
       setError(failWords(e));
+    } finally {
       setSaving(false);
     }
   };
@@ -990,7 +994,7 @@ function ChallengeForm({
           <Button variant="ghost" onClick={onClose}>
             {t('Not now')}
           </Button>
-          <Button wrap needsInternet disabled={saving} onClick={save}>
+          <Button data-testid="challenge-save" wrap needsInternet disabled={saving} onClick={save}>
             {saving ? t('Saving…') : replaces ? t('Replace challenge') : replacing && plan?.old ? t('Replace “{title}” instead', { title: plan.old.title }) : d.id ? t('Save changes') : ready ? t(READY_WORDS.turnOn) : t('Start challenge')}
           </Button>
         </>
