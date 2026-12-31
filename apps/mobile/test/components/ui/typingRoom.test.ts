@@ -91,7 +91,8 @@ describe('R-1156: a page with a text box makes room for the iPhone keyboard', ()
     for (const f of ['shop/GymTalkScreen.tsx', 'shop/ShopScreen.tsx', 'app/library/new.tsx', 'app/routines/[id].tsx']) {
       expect(holdsBox(f), f).toBe(true);
       expect(code.get(f), f).toMatch(/ref=\{scrollRef\}[\s\S]{0,500}?\{\.\.\.typing\}/);
-      expect(code.get(f), f).toContain('const typing = useTypingRoom(scrollRef);');
+      // F671: on the Gym tab the row of tabs lies over the top of the page, so a box comes to rest under it.
+      expect(code.get(f), f).toContain(f === 'shop/ShopScreen.tsx' ? 'const typing = useTypingRoom(scrollRef, sections.length > 1 ? GYM_TABS_HEIGHT : 0);' : 'const typing = useTypingRoom(scrollRef);');
     }
   });
 

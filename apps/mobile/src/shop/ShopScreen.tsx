@@ -36,7 +36,6 @@ import { shareOnce } from '@/lib/shareOnce';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, radius, space, type } from '@/theme/tokens';
 import { hasFeature, isBranded } from '@forgeai/theme';
-import { SegmentedTabs } from '@/tracker/components/SegmentedTabs';
 
 import { SHOP_CATEGORIES } from './catalog';
 import { listAgeText } from './gym';
@@ -47,6 +46,7 @@ import { readGymDiets, syncGymDiets, syncGymMeasures } from '@/tracker/services/
 import { useGymSectionRequest } from './gymSectionRequest';
 import { useRenewRequest } from './renewRequest';
 import { GYM_SECTION_LABELS, gymSectionShown, gymSections, gymShopOn, type GymSection } from './gymTab';
+import { GYM_TABS_HEIGHT, GymTabsRow, useStickyTabs } from './GymTabsRow';
 import { GymHeaderMark } from './GymHeaderMark';
 import { GymReadyGate, ReportReady } from './gymSectionReady';
 import { GymHoursRow } from './GymHoursRow';
@@ -228,15 +228,25 @@ function GymShop({ link }: { link: GymLink }) {
   useEffect(() => {
     if (section === 'feed' && !feedSeen) useFeedNow.setState({ visited: true });
   }, [section, feedSeen]);
+  // F671: the tabs stay under the title; another tab starts at its own top (GymTabsRow.tsx).
+  const sticky = useStickyTabs();
+  const [startAt, setStartAt] = useState({ x: 0, y: 0 });
+  const openTab = (id: GymSection): void => {
+    if (id !== section) setStartAt({ x: 0, y: sticky.start() });
+    setPicked(id);
+  };
+  const pageRef = useRef<View>(null);
+  const [groundY, setGroundY] = useState(0);
   // A reminder tap or a What's new button asked for one part (also when the tab is already open).
   const asked = useGymSectionRequest((s) => s.n);
   useEffect(() => {
     const want = useGymSectionRequest.getState().want;
-    if (want) setPicked(want);
+    if (want) openTab(want);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request moves the tab
   }, [asked]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
-  const typing = useTypingRoom(scrollRef);
+  const typing = useTypingRoom(scrollRef, sections.length > 1 ? GYM_TABS_HEIGHT : 0);
   const renewAsked = useRenewRequest((s) => s.at);
   useEffect(() => {
     if (renewAsked != null) scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -319,9 +329,9 @@ function GymShop({ link }: { link: GymLink }) {
   // UAT A-03 (30 Oct 2026): "shop" was said three times on one screen (this line, the tab, a heading).
   const tagline = shopOn ? 'Pay at the desk' : 'Your gym';
 
-  // The gym and the parts, over each part; the feed is a list of its own and takes them as its top.
-  const top = (
-    <>
+  // Over each part: the gym (it moves away) and the tabs (they stay).
+  const head = (
+    <View onLayout={sticky.onHead} collapsable={false}>
       {/* R-517 (owner, 14 Nov 2026): the gym's logo and name, bigger; the logo opens full size. */}
       {branded ? (
         <View style={{ marginBottom: space.md }}>
@@ -341,11 +351,10 @@ function GymShop({ link }: { link: GymLink }) {
         </View>
       ) : null}
       {hasList && problem ? <QuietLine text={withListAge(problem, listAgeText(productsAt, Date.now()))} /> : null}
-
-      {/* One part only: no row of parts. */}
-      {sections.length > 1 ? <SegmentedTabs tabs={sections.map((id) => ({ id, label: GYM_SECTION_LABELS[id], dot: id === 'feed' && !feedSeen }))} value={section} onChange={setPicked} /> : null}
-    </>
+    </View>
   );
+  // One part only: no row of parts.
+  const tabs = sections.length > 1 ? <GymTabsRow tabs={sections.map((id) => ({ id, label: GYM_SECTION_LABELS[id], dot: id === 'feed' && !feedSeen }))} value={section} onChange={openTab} stuck={sticky.stuck} groundY={groundY} /> : null;
 
   return (
     <Screen
@@ -362,15 +371,26 @@ function GymShop({ link }: { link: GymLink }) {
         </View>
       }
     >
+      <View ref={pageRef} style={{ flex: 1 }} collapsable={false} onLayout={() => pageRef.current?.measureInWindow?.((_x, y) => setGroundY(y))}>
       {section === 'feed' ? (
-        <FeedTab top={top} pulling={pulling} onPull={() => void refresh(true)} />
+        <FeedTab top={<>{head}{tabs}<View style={{ height: space.lg }} /></>} pulling={pulling} onPull={() => void refresh(true)} />
       ) : (
       <ScrollView
+        // Each tab is a page of its own, so it starts where `startAt` says.
+        key={section}
+        contentOffset={startAt}
+        // The first child is always the head, the second the tabs.
+        stickyHeaderIndices={tabs ? [1] : undefined}
         ref={scrollRef}
         // R-1156: the first tap on "Next" under the gym code box sends the code; it does not only close the keyboard.
         keyboardShouldPersistTaps="handled"
         // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
         {...typing}
+        onScroll={(e) => {
+          sticky.onScroll(e);
+          typing.onScroll?.(e);
+        }}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}
@@ -378,7 +398,9 @@ function GymShop({ link }: { link: GymLink }) {
           <RefreshControl refreshing={pulling} onRefresh={() => void refresh(true)} colors={[color.accent]} tintColor={color.accent} progressBackgroundColor={color.surfaceRaised} />
         }
       >
-        {top}
+        {head}
+        {tabs}
+        {tabs ? <View style={{ height: space.lg }} /> : null}
         {section === 'gym' ? (
           // D9 (F433): one "Loading your gym…" row until every part below has its first answer (or 4 seconds), then
           // all at once. Keyed by the gym: a new gym starts a new wait; a pull to refresh never hides them again.
@@ -468,6 +490,7 @@ function GymShop({ link }: { link: GymLink }) {
         ) : null}
       </ScrollView>
       )}
+      </View>
     </Screen>
   );
 }

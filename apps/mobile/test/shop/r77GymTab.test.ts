@@ -47,7 +47,7 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
   });
   it('F153: one part only draws no row of parts, and the leaderboard is not on the tab', () => {
     const shop = read('src/shop/ShopScreen.tsx');
-    expect(shop).toMatch(/sections\.length > 1 \? <SegmentedTabs/);
+    expect(shop).toMatch(/const tabs = sections\.length > 1 \? <GymTabsRow [^\n]* : null;/);
     expect(shop).not.toMatch(/LeaderboardCard|'board'/);
   });
   it('the gym list is asked for right after a join and on every gym check (the tab is right at once)', () => {
