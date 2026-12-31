@@ -77,7 +77,7 @@ import { handleSelfJoin } from './selfJoin.js';
 import { handleReceipt, receiptPage } from './receiptLink.js';
 import { handleJoinPay, offerForCode } from './joinPay.js';
 import { handleGymPageHost } from './gymPageServe.js';
-import { joinPayOpen, switchesAnswer } from './switches.js';
+import { joinPayOpen, switchesAnswer, withNewApp } from './switches.js';
 import { deleteOldVoiceCounts, handleVoice } from './voice.js';
 import { handleMatchColumns } from './aiMatch.js';
 import { deleteOldOwnerRows, handleAssist, handleAssistPlan, handleAssistRewrite, handleAssistVoice } from './assist.js';
@@ -207,7 +207,7 @@ export default {
     // R-539: where the friend invite and "Become a member" links point (join.mettleup.fit once JOIN_HOST is set).
     if (url.pathname === '/api/links') return linksAnswer(env);
     // F207: which built features are switched on, for the admin app to show (switches.js; GYM_PAGES today).
-    if (url.pathname === '/api/switches') return switchesAnswer(env);
+    if (url.pathname === '/api/switches') return switchesAnswer(await withNewApp(env)); // R-1424: HQ says if the new member app is out
     // R-1334: the Hindi help videos on YouTube, for the member app and the gym panel (helpVideos.js).
     if (url.pathname === '/api/videos') return videosAnswer(request);
     if (url.pathname === '/api/lead') return env.LANDING === 'live' ? handleLead(request, env) : new Response('Not found', { status: 404 });

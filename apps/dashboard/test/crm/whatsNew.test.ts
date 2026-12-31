@@ -167,6 +167,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-1424, R-1208: waits for app 0.89.0 on Google Play (HQ: "Start the offer") and the panel deploy after it.
+      'pending-checkin-by-location',
       // R-1360: waits for JOIN_PAY.
       'pending-paid-or-not-known',
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
@@ -293,8 +295,9 @@ describe('the deploy of 31 Dec 2026 (R-1415: the calm Today page and the daily a
   it('stands on top: the page first, then the alert, the setting and the list', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-31');
-    expect(entry.lines).toHaveLength(8);
-    for (const [i, fact] of ['Today is shorter now', 'has the list “Stopped coming”', 'Every part of Today is still there', 'an alert when members stop coming', 'You choose how often', '“Just added”', '1 to 30 extra days', 'check-in by location'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines).toHaveLength(7);
+    expect(entry.lines.map((l) => l.text).join(' '), 'R-1424: this panel can be live before app 0.89.0 is public').not.toMatch(/location/i);
+    for (const [i, fact] of ['Today is shorter now', 'has the list “Stopped coming”', 'Every part of Today is still there', 'an alert when members stop coming', 'You choose how often', '“Just added”', '1 to 30 extra days'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
     expect(entry.lines[3].go?.path).toBe('/attendance/risk');
     expect(entry.lines[4].go?.path).toBe('/settings');
     const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
