@@ -93,7 +93,7 @@ describe("a new version of a gym plan and the member's own changes", () => {
     expect(await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4), at(SQUAT, 3)] })).toBe(true);
     const f = await gymFolder();
     expect(f.routines[0].exercises.map((e) => [e.exercise.name, e.targetSets])).toEqual([['Barbell Bench Press', 5], ['Barbell Squat', 3]]);
-    expect(f.settings.fromGym).toEqual({ gymId: 'g1', planId: 'p1', version: 2, gymName: 'QA UAT Gym', byName: 'Ravi', keptIn: [f.routines[0].id] });
+    expect(f.settings.fromGym).toEqual({ gymId: 'g1', planId: 'p1', version: 2, gymName: 'QA UAT Gym', byName: 'Ravi', keptIn: [f.routines[0].id], planName: 'QA Plan' });
     expect(await line()).toBe('Your own changes in Push 1 are kept.');
     // No second folder of the same plan.
     expect((await (await folders()).listFolders()).filter((x) => x.settings.fromGym).length).toBe(1);

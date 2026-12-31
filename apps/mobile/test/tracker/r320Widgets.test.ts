@@ -104,8 +104,20 @@ describe('[source-text check] the native half', () => {
     expect(kt).toContain('private const val GYM_FRESH_MS = 30L * 60_000L');
     expect(kt).toContain('"Last checked " + GymReading.whenWords(at, System.currentTimeMillis(), clockOf(ctx, at), TimeZone.getDefault())');
     expect(kt).toContain('"as of " + clockOf(ctx, at)');
-    expect(kt).toContain('open(ctx, "scan", 23)');
+    // R-1277: the words "Check in" open the camera; the rest of the widget opens what it says (GymTap.kt).
+    expect(kt).toContain('open(ctx, "scan", 25)');
     expect(kt).toContain('"Join your gym in the app to see how busy it is"');
+  });
+  it('R-1303: with no fresh reading the words name where to look, never something that the tap does not open', () => {
+    // True for a gym with few check-ins (its Gym tab shows no card) and for an app that did not ask the gym yet.
+    expect(kt).toContain('line2 = "It shows here as soon as we know"');
+    expect(kt).toContain('word2 = "Not known now"');
+    expect(kt).toContain('line2 = "The Gym tab in MettleUp shows how busy it is now"');
+    expect(kt).not.toContain('Check again');
+    for (const [, words] of kt.matchAll(/line2 = "([^"]+)"/g)) {
+      expect(words, words).not.toMatch(/^(Open|Tap)\b/);
+      expect(words.length, words).toBeLessThanOrEqual(50);
+    }
   });
   it('the module counts one kind, and pins the gym widget', () => {
     const mod = read('java/com/forgeai/phone/ForgePhoneModule.kt');

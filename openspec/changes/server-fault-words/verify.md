@@ -1,0 +1,33 @@
+# Verify: server-fault-words (R-1302)
+
+A fresh checker who did not build it, 31 Dec 2026, on commit 15d2e737e (branch build/audit-phone-11). The code and the body of each named test were read. The pictures that a row leans on were opened.
+
+**Count: 7 scenarios. 7 PASS, 0 NOT PROVEN, 0 failed (on 4e0c0fa03).**
+
+## Graded again on 4e0c0fa03
+A fresh checker who did not build it, 31 Dec 2026, on commit 4e0c0fa03 (same branch). Each open row was graded again, and each PASS row whose code or scenario text changed after 15d2e737e. **Rows that were not touched keep their old run numbers.**
+- **UNIT 52910572019** = quick check on 4e0c0fa03, green: all unit tests of the member app. Each test file named with this number has a green mark in its log.
+
+## Where the older proof comes from (rows that were not graded again)
+- **UNIT** = quick check run 52882822229 on 15d2e737e, green (all unit tests of the member app).
+- **OWNER** = phone run 52883676101 (large text, large display) and **NORMAL** = phone run 52883702962, both on 15d2e737e. The parts named here (uatr551, uatr910s, uatr1277, uatr1277b) say Passed in their logs on both phones.
+- "Drawn" = the test draws the real part of the app with made-up native parts (test/helpers/draw.ts). "Read" = seen in the code, not run.
+
+**The rule for PASS:** a phone showed it, or a test ran the app's real code up to the text that the member gets. A test of a word alone, or a test that searches the source text, is not enough: it stays green when the page does not show the word.
+
+Nothing FAILED, and no row is open. The limits stand in the rows.
+
+## Every scenario
+
+| # | Scenario | Built (file, function) | Proof (test name or phone part + run number) | Result |
+|---|---|---|---|---|
+| 1 | saving while our server has a fault | src/cloud/copyPlan.ts `classifyCopyError`; copySync.ts `copyStatus`; accountWords.ts `copyStatusLine`, `notSavedYet`; src/components/settings/AccountCard.tsx | test/cloud/drawnServerFault.test.ts "row 1": the real account card over the real copy and a real database; the server answers 500 with an error that the app does not know. The card says "1 change is not saved to your account yet. It is safe on this phone, and MettleUp tries again by itself.", and never "internet" (UNIT 52910572019). Limit: the server is a stand-in; not seen on a phone | PASS |
+| 2 | bring back while our server has a fault | accountWords.ts `bringBackFailureWords`; src/store/accountStore.ts `bringBack`; AccountCard.tsx (`note`) | test/cloud/drawnServerFault.test.ts "row 2": the tap on "Bring back my workouts" with a server that answers 500 gives "MettleUp has a problem right now, so your workouts are not back yet. Try again in a few minutes.", with no word about the internet; when the server is well the same tap works (UNIT 52910572019). Limit: the server is a stand-in; not seen on a phone | PASS |
+| 3 | still works: no internet, and the internet is back | accountWords.ts `copyStatusLine`; copyLocal.ts `wakeOfflineCopies`; copySync.ts `watchCloudCopy` | test/cloud/drawnServerFault.test.ts "row 3": with no internet the card names the internet ("1 change is waiting for the internet. It is saved by itself when you are online."). Then the phone's signal says that the internet is back: a change that failed on a server fault and one that failed with no internet are both in the account 2 seconds later, before their own next try (UNIT 52910572019). Limit: the signal, the clock and the server are stand-ins. For one change the words now say "It is", before "They are" | PASS |
+| 4 | the gym asks for a report | src/shop/gymReport.ts `reportAskLines`; src/shop/GymReportPanel.tsx | test/shop/drawnGymReport.test.ts "G1: both paragraphs stand above the two buttons": the real panel says "The gym's owner and staff can open and download it for 30 days.", then the second paragraph. gymReport.test.ts "the question names every column of the file" compares that paragraph with the real columns, metric and imperial (UNIT 52910572019). Limit: no phone opened the question | PASS |
+| 5 | no answer from the gym | src/components/settings/GymSettings.tsx `JoinedGymRows`; src/app/settings/gym-sees.tsx; src/shop/boardWords.ts | Part uatr1277, Passed on both phones, no internet and a new start of the app: the row in Settings opens the page. Pictures rel-r1277-01, 02 and 03 opened: name switch, machine switch, trainer switch, and "We could not load your gym's settings. The app keeps what you change here and sends it when it reaches your gym."; the trainer switch goes off, stays, and is there when the page opens again (OWNER 52883676101, NORMAL 52883702962). Drawn: seesAlwaysThere.test.ts, groups "the row" and "the page with no answer from the gym" (UNIT 52882822229). Looked at again on 4e0c0fa03: the settings switch now takes no tap in the 0.3 seconds after a pop-up closed; else it works at once (tapShield.test.ts, UNIT 52910572019). The phone run is from before that | PASS |
+| 6 | the answers come one after another | gym-sees.tsx; src/shop/useBoardLive.ts, useMatesLive.ts | Drawn: seesAlwaysThere.test.ts "no switch comes between two others: all come in one step, after the slowest answer", three times, with gym mates, machines or trainers as the slowest: first the name and gym mates under it, then all in one step, below them (UNIT 52882822229). Limit: the test ends the slowest question with an answer; no test lets a time limit run out. No phone can show this order. Looked at again on 4e0c0fa03, because the settings switch changed: the order is the same, the test is green (UNIT 52910572019) | PASS |
+| 7 | still works: a change with no signal, and a page with an answer | gym-sees.tsx; src/shop/mateShare.ts (the sender that trainers and gym mates share); src/shop/trainerSync.ts | Kept: part uatr1277 then uatr1277b, Passed on both phones: the trainer switch was put off with no internet, and is off after a new start with internet, picture rel-r1277-06 opened. With an answer: part uatr910s, picture rel-r910-n5 opened: gym mates, machines and trainers, with the Busy machines line under the first card (OWNER 52883676101, NORMAL 52883702962). Sent: mateShare.test.ts "switch off with the gym not told yet: stop is sent, again on the next start until it lands" runs the real sender. Drawn: seesAlwaysThere.test.ts "still works: the page with an answer" (UNIT 52882822229). Limit: what the gym's server got after the phone run was not read. Looked at again on 4e0c0fa03: the settings switch now takes no tap in the 0.3 seconds after a pop-up closed; else it works at once (tapShield.test.ts, UNIT 52910572019). The phone run is from before that | PASS |
+
+## What is still missing
+Nothing. All 7 rows are PASS.

@@ -285,6 +285,8 @@ export async function saveImportedFolder(
      * were kept (their ids: a routine can be renamed or deleted later); none kept takes the old ones away.
      */
     noteKept?: boolean;
+    /** R-1277: the folder takes `name`, but only while it still has this name (a name that the member just gave it stays). */
+    renameFrom?: string;
   },
 ): Promise<ImportSaveResult> {
   const db = getDb();
@@ -324,6 +326,7 @@ export async function saveImportedFolder(
         else if (opts.follow && opts.startISO) settings.startISO = opts.startISO;
         if (opts.follow) await db.runAsync('UPDATE workout_plans SET is_active = CASE WHEN id = ? THEN 1 ELSE 0 END', [before.id]);
         await db.runAsync('UPDATE workout_plans SET settings = ? WHERE id = ?', [JSON.stringify(settings), before.id]);
+        if (opts.renameFrom !== undefined) await db.runAsync('UPDATE workout_plans SET name = ? WHERE id = ? AND name = ?', [name.trim() || 'Folder', before.id, opts.renameFrom]);
       }
       const old = before
         ? await db.getAllAsync<{ id: string; name: string; day_order: number }>(

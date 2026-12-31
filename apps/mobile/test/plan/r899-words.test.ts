@@ -214,6 +214,11 @@ describe('R-899 G5 feel review fixes (iPhone)', () => {
     expect(none.split(/\s+/).length).toBeLessThanOrEqual(25);
   });
 
+  it('R-1301: the Google note says what to do next too, and names the real button', () => {
+    const w = Words.plusWordsFor('play');
+    expect(w.restoreNone).toBe(`This Google account has no MettleUp Plus. Paid with another one? Choose it in Google Play, then tap "${w.restore}" again.`);
+  });
+
   it('on iPhone the tapped price stops spinning before the note shows (plus.tsx onBuy)', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../../src/app/plus.tsx', import.meta.url), 'utf8');

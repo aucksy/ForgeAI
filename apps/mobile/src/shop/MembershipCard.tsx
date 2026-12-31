@@ -37,7 +37,7 @@ import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './member
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
 import { useReportReady } from './gymSectionReady';
-import { isNoPlanYet } from './planRequest';
+import { isNoPlanYet, joiningFeeDone } from './planRequest';
 import { MembershipPayPanel } from './PayPanel';
 import type { GymLink } from './types';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -344,7 +344,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {/* F150: "Pause my plan" / "Renew my plan" - only for a member the gym's list knows, and only
           once the server has 0044 (the panel hides itself until then). Not on a kept (offline) plan. */}
       {/* F123: not for a pass member (FITPASS, cultpass...): there is no plan to pause or renew. */}
-      {shown.answer.ok && shown.keptAt == null && !shown.answer.pass ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} /> : null}
+      {shown.answer.ok && shown.keptAt == null && !shown.answer.pass ? <PlanRequestPanel link={link} hasCurrentPlan={shown.answer.current != null} noPlanYet={isNoPlanYet(shown.answer)} feeDone={joiningFeeDone(shown.answer)} /> : null}
       {/* R-950: the plan has ended: the front desk, under "Renew my plan" (the gym's own number; none when it saved none). */}
       {v.desk ? (
         <View style={{ marginTop: space.xs }}>

@@ -19,7 +19,7 @@ describe('the status line', () => {
   it('says what is true now, most urgent first', () => {
     expect(copyStatusLine(null, when)).toBe(ACCOUNT_WORDS.notCopiedYet);
     expect(copyStatusLine({ ...S, lastAt: 5 }, when)).toBe('Your workouts are saved to your MettleUp account automatically. Last saved: at 5.');
-    expect(copyStatusLine({ ...S, waiting: 1, lastAt: 5, reason: 'offline' }, when)).toBe('1 change is waiting for the internet. They are saved by themselves when you are online. Last saved: at 5.');
+    expect(copyStatusLine({ ...S, waiting: 1, lastAt: 5, reason: 'offline' }, when)).toBe('1 change is waiting for the internet. It is saved by itself when you are online. Last saved: at 5.');
     expect(copyStatusLine({ ...S, waiting: 3, reason: 'offline' }, when)).toMatch(/^3 changes are waiting/);
     expect(copyStatusLine({ ...S, waiting: 3, full: true }, when)).toBe(ACCOUNT_WORDS.full);
     expect(copyStatusLine({ ...S, waiting: 3, full: true, needsSignIn: true }, when)).toBe(ACCOUNT_WORDS.needsSignIn);
@@ -70,7 +70,7 @@ describe('the status line', () => {
   });
 
   it('every failure has calm words that say the workouts are safe or what to do', () => {
-    for (const f of ['offline', 'signed-out', 'not-ready', 'full', 'refused', 'demo'] as const) {
+    for (const f of ['offline', 'server', 'signed-out', 'not-ready', 'full', 'refused', 'demo'] as const) {
       expect(copyFailureWords(f).length).toBeGreaterThan(10);
     }
     expect(copyFailureWords('offline')).toBe('Could not reach MettleUp. Your workouts are safe on this phone. Check your internet, or try again in a few minutes.');
@@ -83,11 +83,21 @@ describe('the status line', () => {
     for (const f of ['signed-out', 'not-ready', 'full', 'refused', 'demo'] as const) expect(bringBackFailureWords(f)).toBe(copyFailureWords(f));
   });
 
+  it('R-1302: a fault of our server never sends the member to their own internet', () => {
+    expect(copyFailureWords('server')).toBe('MettleUp has a problem right now. Your workouts are safe on this phone. Try again in a few minutes.');
+    expect(bringBackFailureWords('server')).toBe('MettleUp has a problem right now, so your workouts are not back yet. Try again in a few minutes.');
+    expect(copyStatusLine({ ...S, mergePending: 'server' }, when)).toBe('MettleUp has a problem right now. It tries again by itself.');
+    expect(copyStatusLine({ ...S, lastAt: 5, mergePending: 'server' }, when)).toBe('MettleUp has a problem right now. It tries again by itself. Last saved: at 5.');
+    for (const line of [copyFailureWords('server'), bringBackFailureWords('server')]) expect(line).not.toMatch(/internet/i);
+    expect(bringBackFailureWords('server')).not.toMatch(/on this phone/);
+  });
+
   it('never a banned word', () => {
     const lines = [
       ...Object.values(ACCOUNT_WORDS).map((v) => (typeof v === 'function' ? String((v as (n: never) => string)(2 as never)) : v)),
-      ...(['offline', 'signed-out', 'not-ready', 'full', 'refused', 'demo'] as const).map(copyFailureWords),
+      ...(['offline', 'server', 'signed-out', 'not-ready', 'full', 'refused', 'demo'] as const).map(copyFailureWords),
       bringBackFailureWords('offline'),
+      bringBackFailureWords('server'),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(lines), b.word).toBe(false);
     expect(lines).not.toMatch(/\bsync|\bcloud\b/i);

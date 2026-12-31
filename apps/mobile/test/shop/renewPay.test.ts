@@ -1,8 +1,12 @@
-/** R-950: "Renew my plan" with "Pay now" - reading the Worker, the sheet's words, the plan card's line. */
+/**
+ * R-950: "Renew my plan" with "Pay now" - reading the Worker, the sheet's words, the plan card's line.
+ * What the list shows on the screen: drawnRenewList.test.ts.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
 import {
+  joiningFeeDone,
   planRequestFromRow,
   planRequestsFromRow,
   PLAN_REQUEST_WORDS as W,
@@ -70,24 +74,59 @@ describe('the server answers', () => {
 
 describe('the renew sheet', () => {
   const online = { online: true };
-  it('with no online way the sheet is exactly as before: no price, "Send to the desk"', () => {
+  it('R-1301: with no online way each plan shows its price too, and the member pays at the desk', () => {
     expect(renewSheetOnline(null, [gold])).toBe(false);
     expect(renewSheetOnline({ online: false }, [gold])).toBe(false);
     expect(renewSheetOnline(online, [free]), 'no plan has a price').toBe(false);
-    expect(renewPlanValue(gold, false)).toBe('3 months');
+    expect(renewPlanValue(gold)).toBe('3 months · ₹4,500');
+    expect(renewPlanValue(free), 'a plan with no price shows only its length').toBe('1 week');
+    expect(renewPlanValue({ ...free, length: '' })).toBeUndefined();
     expect(renewSheetWords(false, null, gold, true)).toEqual({ help: W.renewHelp, payNowLabel: null, button: W.send, paying: false });
   });
 
   it('online: prices, "How you pay", the company or the UPI words, "Send and pay"', () => {
     expect(renewSheetOnline(online, [gold, free])).toBe(true);
-    expect(renewPlanValue(gold, true)).toBe('3 months · ₹4,500');
-    expect(renewPlanValue(free, true)).toBe('1 week');
+    expect(renewPlanValue(gold)).toBe('3 months · ₹4,500');
+    expect(renewPlanValue(free)).toBe('1 week');
     expect(renewSheetWords(true, 'link', gold, true)).toEqual({ help: 'Pick a plan and how you pay. The desk sets it up.', payNowLabel: 'Pay now (UPI or card)', button: 'Send and pay', paying: true });
     expect(renewSheetWords(true, 'upi', gold, true).payNowLabel).toBe('Pay now by UPI');
     expect(renewSheetWords(true, 'link', gold, false)).toMatchObject({ button: 'Send to the desk', paying: false });
     expect(renewSheetWords(true, 'link', null, true)).toMatchObject({ payNowLabel: 'Pay now (UPI or card)', button: 'Send to the desk', paying: false });
     expect(renewSheetWords(true, 'link', free, true), 'a plan with no price is paid at the desk').toMatchObject({ payNowLabel: null, button: 'Send to the desk', paying: false });
     expect(W.noJoiningFee).toBe('No joining fee.');
+  });
+
+  it('R-1301: a list with prices at the desk: a first plan says a joining fee can come, else the desk tells the total', () => {
+    const first = 'Pick a plan and pay at the desk. The desk may add a joining fee.';
+    const help = (sheetOnline: boolean, how: 'link' | null, first_: { noPlanYet: boolean; anyPrice: boolean }) =>
+      renewSheetWords(sheetOnline, how, null, false, first_).help;
+    expect(help(false, null, { noPlanYet: true, anyPrice: true })).toBe(first);
+    expect(help(false, null, { noPlanYet: false, anyPrice: true }), 'she had a plan before').toBe('Pick a plan. The desk sets it up and tells you the total. You pay at the desk.');
+    expect(help(false, null, { noPlanYet: false, anyPrice: false }), 'no price in the list').toBe(W.renewHelp);
+    expect(help(false, null, { noPlanYet: true, anyPrice: false }), 'no price in the list').toBe(W.renewHelp);
+    expect(help(true, 'link', { noPlanYet: true, anyPrice: true }), 'the online list is as before').toBe(W.renewHelpPay);
+  });
+});
+
+describe('R-1303: "No joining fee." only when the app knows it', () => {
+  // The desk charges the fee on a member's first gym plan of 7 days or more; a day pass or a PT pack does not count.
+  const span = (startsOn: string, endsOn: string, ptSessions: number | null = null) => ({ startsOn, endsOn, ptSessions });
+  it.each([
+    ['a running plan of 1 month', span('2026-12-01', '2026-12-31'), null, true],
+    ['a running plan of 7 days', span('2026-12-10', '2026-12-16'), null, true],
+    ['a running plan of 6 days', span('2026-12-10', '2026-12-15'), null, false],
+    ['a day pass', span('2026-12-10', '2026-12-10'), null, false],
+    ['a PT pack, or a plan with PT sessions', span('2026-12-01', '2026-12-31', 12), null, false],
+    ['no plan yet, or an ended plan', null, null, false],
+    ['only a plan that starts later', null, span('2026-12-20', '2027-01-19'), false],
+    ['a day pass, and a plan that starts later', span('2026-12-10', '2026-12-10'), span('2026-12-20', '2027-01-19'), false],
+  ])('%s', (_name, current, next, known) => {
+    expect(joiningFeeDone({ current, next })).toBe(known);
+  });
+  it('a first plan paid online: the list says that the desk may add a fee, with the words of the desk list', () => {
+    // The desk's approval adds the fee to a first plan (dashboard planRequests.ts planRenewal), after the member paid.
+    expect(W.feeMayCome).toBe('The desk may add a joining fee.');
+    expect(W.renewHelpFirst).toContain(W.feeMayCome);
   });
 });
 

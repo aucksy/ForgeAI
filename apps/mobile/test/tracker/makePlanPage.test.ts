@@ -125,7 +125,7 @@ describe('the page', () => {
 
 describe('the full plan maker', () => {
   it('keeps the answers only when it is told to, and resets them on every other way in', () => {
-    inOrder(build, "if (answers === 'kept') return undefined;", 'void getProfile()', 'start({ goal: p.goal, level: p.experience })');
+    inOrder(build, "if (answers === 'kept') return undefined;", 'getProfile()', 'start({ goal: p?.goal ?? null, level: p?.experience ?? null, hidden })');
     expect(make).toContain("params: askGoal ? { answers: 'kept', asked: '1' } : { answers: 'kept' }");
     // still works: Build a plan from Find a plan opens it with no word about answers.
     expect(read('app/programs/index.tsx')).toMatch(/push\('\/plan\/build'\)/);

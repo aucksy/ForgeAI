@@ -1,0 +1,145 @@
+{
+ "id": "R-1303",
+ "framework": 3,
+ "title": "Small parts of the phone app that say one thing and do another",
+ "lane": "full",
+ "family": "One rule that not each place knows (FAMILY-NOT-SWEPT), and words that do not match the tap (WORDS-BEHIND-THE-CODE)",
+ "findings": [
+  "openspec/changes/small-true-parts"
+ ],
+ "touches": [
+  "screen",
+  "words"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "Shared code: the same words, target and spoken lines come to the iPhone. The gym widget is only on Android.",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member has \"Rep range: Strength\". Their routine page shows 3-6 reps. They share the routine as text with a friend, and the message says 6-10. With the change the message says 3-6 too.",
+ "screens": [
+  "Share a routine as text",
+  "The note on the Workout tab",
+  "The widget \"Gym right now\"",
+  "The monthly report, the calendar",
+  "Renew my plan, the list when the gym takes money online"
+ ],
+ "neighbour_screens": [
+  "Share a routine as a file",
+  "Edit profile",
+  "Google Drive backup",
+  "The start-up error page",
+  "Sign in with the phone number",
+  "Become a member, the plan list"
+ ],
+ "file_boundary": [
+  "apps/mobile/src/tracker/services/plansService.ts",
+  "apps/mobile/src/tracker/services/routineShare.ts",
+  "apps/mobile/src/onboarding/components/StraightInNoteCard.tsx",
+  "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/Widgets.kt",
+  "apps/mobile/src/shop/MembershipCard.tsx",
+  "apps/mobile/src/shop/PlanRequestPanel.tsx",
+  "apps/mobile/src/shop/planRequest.ts",
+  "apps/mobile/src/components/settings/BackupCard.tsx",
+  "apps/mobile/src/onboarding/components/BootErrorScreen.tsx",
+  "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+  "apps/mobile/src/onboarding/phoneSignInApi.ts",
+  "apps/mobile/src/onboarding/phoneSignIn.ts",
+  "apps/mobile/src/tracker/components/MonthGrid.tsx",
+  "apps/mobile/test/",
+  "openspec/changes/small-true-parts/",
+  "docs/system-map/features.json",
+  "PROGRESS.md",
+  "apps/mobile/src/components/settings/GymSettings.tsx",
+  "apps/mobile/src/shop/gymSeesParts.ts",
+  "apps/mobile/src/shop/boardWords.ts",
+  "apps/mobile/src/shop/gymReport.ts",
+  "apps/mobile/src/app/settings/gym-sees.tsx",
+  "apps/mobile/src/tracker/store/planBuilderStore.ts",
+  "apps/mobile/src/app/plan/build.tsx",
+  "apps/mobile/src/app/plan/make.tsx",
+  "apps/mobile/qa/",
+  "docs/changes/R-1303.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/small-true-parts/proposal.md (root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/small-true-parts/design.md; no new design: words, one target of a button, and spoken lines"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/small-true-parts/review.md (goldfish-critic, 30 Dec 2026: 3 serious and 7 other finds, all answered)"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "ci.yml 52638972099 on red/small-true-parts: the 8 test files of the plan red (22 tests), 817 files green"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "repairs 230aad0f8, 6d92b16ff and the join 27f5eabcc; joined with R-1277, R-1300, R-1301 and R-1302: quick check 52660826386 and whole ci.yml run 52677545878 green on da0d9cd10 (main 84236a643 inside)"
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "Code: a fresh reader of the finished code (openspec, code-review.md), all answered. Pictures of the phone rounds of 31 Dec 2026 (Android on two sizes, iPhone on two sizes for the plan list) read by two fresh readers: a first-time user (23 remarks) and a product designer (15 remarks, no blocker). The builder answered each one after a look at the code. The new pictures of part u1300 (52911574695, 52911629820) were read after the repairs.",
+   "feel_findings": [
+    {
+     "screen": "Become a member, the plan list",
+     "what": "\"The desk may add a joining fee\" gives no amount",
+     "status": "not_a_problem",
+     "why": "the app does not know the amount for this person; before, the page said nothing about a fee, and the member heard it at the desk"
+    },
+    {
+     "screen": "Become a member, the plan list",
+     "what": "\"Monthly\" and \"1 month\" say the same",
+     "status": "not_a_problem",
+     "why": "the first is the name that the gym gave, the second is the length; many gyms use other names"
+    },
+    {
+     "screen": "Become a member, the plan list",
+     "what": "\"Send to the desk\" does not say what comes after",
+     "status": "not_a_problem",
+     "why": "the page says \"Pick a plan and pay at the desk\", and after the tap it says \"Request sent. The desk will confirm.\""
+    },
+    {
+     "screen": "Become a member, the plan list",
+     "what": "The text says \"Ask the desk\", the first button is \"Become a member\"",
+     "status": "not_a_problem",
+     "why": "both ways are right for a person with no plan; the button sends the same question to the desk"
+    },
+    {
+     "screen": "Become a member, the plan list",
+     "what": "The chat button covers the end of \"Invite a friend\" on one iPhone picture",
+     "status": "not_a_problem",
+     "why": "the whole row takes the tap, and one small scroll moves the row clear of the button"
+    },
+    {
+     "screen": "Become a member, the plan list",
+     "what": "A plan row has no circle or arrow, so it does not look tappable, and the button below is grey with no reason; in the dark look of the iPhone the grey button is hard to read",
+     "status": "backlog",
+     "backlog_row": "F678"
+    }
+   ]
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "openspec/changes/small-true-parts/verify.md, graded by a fresh checker who did not build it: 10 of 10 scenarios PASS. quick check 52919336110 green on 147a61fed (12777 tests of the member app); wear-build.yml 52920322335 on 147a61fed: the step with the unit tests of the widget is green"
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

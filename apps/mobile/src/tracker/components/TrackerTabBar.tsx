@@ -212,7 +212,7 @@ function DemoStrip() {
       void askConfirm({
         title: 'Could not remove the demo',
         body: 'Nothing was changed. Please try again.',
-        confirmLabel: 'OK',
+        confirmLabel: 'Close',
         notice: true,
       });
       return;

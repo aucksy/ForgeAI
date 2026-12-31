@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Card, GhostButton, Icon, PrimaryButton, Screen } from '@/components/ui';
+import { useAnnounce } from '@/components/ui/useAnnounce';
 import { color, space, type } from '@/theme/tokens';
 
 import { bootFileWords, bootMessage } from '../bootFailure';
@@ -34,6 +35,7 @@ export function BootErrorScreen() {
   const [saving, setSaving] = useState(false);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  useAnnounce(saveNote);
 
   const onRetry = async () => {
     if (retrying) return;

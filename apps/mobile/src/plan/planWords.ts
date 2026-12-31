@@ -59,7 +59,7 @@ export const PLUS_WORDS = {
   payNote: 'You pay through Google Play. You can cancel a monthly or yearly plan there any time.',
   restore: 'I already paid',
   restoreFound: `We found your ${PLUS_NAME}. Every feature is open.`,
-  restoreNone: `This Google account has no ${PLUS_NAME}.`,
+  restoreNone: `This Google account has no ${PLUS_NAME}. Paid with another one? Choose it in Google Play, then tap "I already paid" again.`,
   gymTitle: 'Does your gym use MettleUp?',
   gymBody: `Members of a gym that uses MettleUp get ${PLUS_NAME} free. So do gym owners and desk staff.`,
   gymButton: 'Find my gym',

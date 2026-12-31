@@ -26,6 +26,9 @@ export function GymNotFoundCard({ code, onClose }: { code: string | null; onClos
       <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{words.body}</Text>
       <PrimaryButton label="Scan the poster" icon="camera" onPress={() => router.replace('/scan')} testID="gym-not-found-card-scan-the-poster" />
       {inGym ? <GhostButton label="Close" onPress={onClose} /> : <GhostButton label="Type a gym code" onPress={() => router.replace('/shop')} />}
+      <Text selectable style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, lineHeight: 18 }}>
+        {words.help}
+      </Text>
     </Card>
   );
 }

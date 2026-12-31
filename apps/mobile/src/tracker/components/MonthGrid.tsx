@@ -47,7 +47,7 @@ export function MonthGrid({ month, trained, today }: { month: string; trained: r
                     borderColor: color.borderStrong,
                   }}
                 >
-                  <Text style={{ fontFamily: on ? type.monoBold : type.mono, fontSize: type.size.caption, color: on ? color.onAccent : color.inkSecondary }}>
+                  <Text accessibilityLabel={`${d}${isToday ? ', today' : ''}${on ? ', trained' : ''}`} style={{ fontFamily: on ? type.monoBold : type.mono, fontSize: type.size.caption, color: on ? color.onAccent : color.inkSecondary }}>
                     {d}
                   </Text>
                 </View>

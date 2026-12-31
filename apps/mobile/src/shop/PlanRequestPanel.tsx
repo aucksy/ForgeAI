@@ -62,7 +62,8 @@ function NamedRow({ testID, ...rest }: ComponentProps<typeof SheetRow> & { testI
   );
 }
 
-export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { link: GymLink; hasCurrentPlan: boolean; noPlanYet?: boolean }) {
+/** `feeDone`: planRequest.ts joiningFeeDone (R-1303). */
+export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false, feeDone }: { link: GymLink; hasCurrentPlan: boolean; noPlanYet?: boolean; feeDone: boolean }) {
   const renew = renewWords(noPlanYet);
   const [answer, setAnswer] = useState<PlanRequestsAnswer | null>(null);
   const [open, setOpen] = useState<'pause' | 'renew' | null>(null);
@@ -278,7 +279,7 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
   const decided = answer.requests.filter((r) => r.status !== 'pending');
   const plan = answer.plans.find((p) => p.id === planId) ?? null;
   const sheetOnline = renewSheetOnline(renewInfo, answer.plans);
-  const renewSay = renewSheetWords(sheetOnline, renewInfo?.how ?? null, plan, payNow);
+  const renewSay = renewSheetWords(sheetOnline, renewInfo?.how ?? null, plan, payNow, { noPlanYet, anyPrice: answer.plans.some((p) => p.priceP != null) });
   const pays = renewInfo?.pays ?? [];
   const priceOf = (id: string | null | undefined): number | null => answer.plans.find((p) => p.id === id)?.priceP ?? null;
 
@@ -421,14 +422,15 @@ export function PlanRequestPanel({ link, hasCurrentPlan, noPlanYet = false }: { 
       >
         {answer.plans.length === 0 ? <Text style={small}>{W.noPlans}</Text> : null}
         {answer.plans.map((p) => (
-          <NamedRow key={p.id} testID={`plan-request-panel-plan-${p.id}`} label={p.name} value={renewPlanValue(p, sheetOnline)} selected={p.id === planId} onPress={() => setPlanId(p.id)} />
+          <NamedRow key={p.id} testID={`plan-request-panel-plan-${p.id}`} label={p.name} value={renewPlanValue(p)} selected={p.id === planId} onPress={() => setPlanId(p.id)} />
         ))}
         {renewSay.payNowLabel ? (
           <View style={{ gap: space.xs, marginTop: space.sm }}>
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.inkMuted, letterSpacing: 0.6, textTransform: 'uppercase' }}>{W.howYouPay}</Text>
             <NamedRow testID="plan-request-panel-pay-now" label={renewSay.payNowLabel} selected={payNow} onPress={() => setPayNow(true)} />
             <NamedRow testID="plan-request-panel-pay-at-desk" label={W.payAtDesk} selected={!payNow} onPress={() => setPayNow(false)} />
-            <Text style={small}>{W.noJoiningFee}</Text>
+            {feeDone ? <Text style={small}>{W.noJoiningFee}</Text> : null}
+            {noPlanYet ? <Text style={small}>{W.feeMayCome}</Text> : null}
           </View>
         ) : null}
         {problem ? <Text style={{ ...small, color: color.criticalText }}>{problem}</Text> : null}

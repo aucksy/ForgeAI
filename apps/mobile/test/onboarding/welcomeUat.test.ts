@@ -46,6 +46,10 @@ describe('join screen for a code no gym has', () => {
     expect(w.title).toBe("We couldn't find this gym");
     expect(w.body).toBe("No gym has the code ZZZZZ9, so scan the poster at your gym or type your gym's code again.");
     expect(`${w.title} ${w.body} ${unknownCodeWords(null).body}`).not.toMatch(/link/i);
+    // R-1301: a poster that no longer works gets told, and the card draws the line.
+    expect(w.help).toBe('If you are sure the code is right, write to contact@mettleup.fit.');
+    expect(unknownCodeWords(null).help).toBe('If the poster does not work, write to contact@mettleup.fit.');
+    expect(read('shop/GymNotFoundCard.tsx')).toContain('{words.help}');
   });
   it('the join note fits a member who lifts in pounds', () => {
     expect(BOARD_WORDS.joinNote).not.toMatch(/\bkg\b/);

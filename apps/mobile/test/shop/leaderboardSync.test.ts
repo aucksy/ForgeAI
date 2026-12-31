@@ -92,6 +92,21 @@ describe('reading the board', () => {
     expect(boardIsLive()).toBe(false);
   });
 
+  it('R-1302: Settings hears how the first question ended: no answer, a member the gym does not know, no leaderboard, or nothing when it is live', async () => {
+    answer = { ok: false, error: { kind: 'offline' } };
+    expect(await ensureBoardRead(LINK)).toEqual({ kind: 'keep' });
+    answer = { ok: false, error: { kind: 'other' } };
+    expect(await ensureBoardRead(LINK)).toEqual({ kind: 'keep' });
+    answer = { ok: false, error: { kind: 'BAD_KEY' } };
+    expect(await ensureBoardRead(LINK)).toEqual({ kind: 'keep', keyGone: true });
+    answer = { ok: true, data: BOARD };
+    expect(await ensureBoardRead(LINK)).toEqual({ kind: 'board', board: BOARD });
+    expect(await ensureBoardRead(LINK)).toBeNull();
+    resetBoardSyncForTests();
+    answer = { ok: false, missing: true };
+    expect(await ensureBoardRead(LINK)).toEqual({ kind: 'hidden' });
+  });
+
   it('listeners hear when it goes live; Settings opened first asks once, and not again when live', async () => {
     let heard = 0;
     const stop = onBoardLiveChange(() => {

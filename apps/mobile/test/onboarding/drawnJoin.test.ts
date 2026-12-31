@@ -204,6 +204,7 @@ describe('the slow sign-in answers during setup', () => {
     const p = await startMeanwhile();
     await p.tap('onboard-next');
     expect(p.words()).toContain(UNIT_STEP);
+    expect(p.words()).toContain('The app shows every weight in the one you pick. You can change it in Settings.');
     await answer(p);
     expect(p.words()).toContain(UNIT_STEP);
     await p.tap('welcome-screen-back');

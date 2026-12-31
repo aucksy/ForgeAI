@@ -52,6 +52,7 @@ const srv = vi.hoisted(() => ({
   listAnswers: [] as unknown[],
   lists: [] as string[],
   deskAsks: 0,
+  said: [] as string[],
 }));
 
 vi.mock('react-native', async () => (await import('../helpers/draw')).nativePart());
@@ -95,7 +96,8 @@ vi.mock('@/components/ui', async () => {
   return { ...(await import('../helpers/draw')).kitPart(), GlassCard: 'View', EmptyState: (p: { title: string }) => make('Text', null, p.title) };
 });
 vi.mock('@/components/ui/PressScale', () => ({ PressScale: 'Pressable' }));
-vi.mock('@/components/ui/useAnnounce', () => ({ useAnnounce: () => undefined }));
+// What a screen reader is given (useAnnounce itself has its own rule, shouldAnnounce).
+vi.mock('@/components/ui/useAnnounce', () => ({ useAnnounce: (words: string | null | undefined) => void (words && srv.said.push(words)) }));
 vi.mock('@/components/ui/useAboveKeyboard', () => ({ useAboveKeyboard: () => ({ partRef: null, look: () => undefined, onFocus: () => undefined, onBlur: () => undefined }) }));
 vi.mock('@/components/WholeWordsText', () => ({ WholeWordsText: 'Text' }));
 vi.mock('@/components/HelpVideoRow', () => ({ HelpVideoRow: () => null, HelpVideoButton: () => null }));
@@ -276,6 +278,7 @@ beforeEach(() => {
   for (let n = 1; n < 10; n += 1) dropTrack(`0a1b2c3d-0000-4000-8000-00000000000${n}`);
   srv.meta.clear();
   Object.assign(srv, {
+    said: [],
     params: {},
     segments: ['(tabs)', 'workout'],
     went: [],
@@ -738,5 +741,7 @@ describe('R-1341: the first good answer of her WhatsApp gets lost, the second on
     await p.tap('welcome-phone-go');
     await lostThenGood(p);
     await p.until(() => p.text().includes('We found you: trainer at Iron Paradise.'));
+    // R-1303: the result is also said to a screen reader.
+    expect(srv.said).toContain('We found you: trainer at Iron Paradise.');
   });
 });

@@ -1,0 +1,164 @@
+{
+ "id": "R-1277",
+ "framework": 3,
+ "title": "Small faults of the phone app, part 1",
+ "lane": "full",
+ "family": "A switch or a line hangs on another part, and nobody asked what the member sees when that part is not there (SWITCH-BEHIND-ANOTHER-SWITCH, REMOVED-BUT-STILL-RUNNING, WORDS-BEHIND-THE-CODE)",
+ "findings": [
+  "openspec/changes/phone-small-faults-1",
+  "D-32",
+  "A-26",
+  "D-68",
+  "D-47",
+  "C-59",
+  "A-65"
+ ],
+ "touches": [
+  "screen",
+  "words",
+  "member_data",
+  "settings"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The shared code brings the sharing page, the exports, the plan name, the rep range and the hidden exercises to the iPhone too. The photo card, the gym widget and the watch row are Android only.",
+  "parity": "docs/ios/PARITY.yaml",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member shares their workouts with the trainers of the gym. They open \"What my gym can see\" with no internet: the switch is not there, so they cannot stop it. With the change each switch that is on shows, stays after the tap, and the gym hears it later.",
+ "screens": [
+  "What my gym can see",
+  "Settings: Your gym",
+  "Backup and restore",
+  "Your watch",
+  "Gym right now widget"
+ ],
+ "neighbour_screens": [
+  "Settings",
+  "Edit profile",
+  "Find a plan",
+  "Build a plan",
+  "Share a routine",
+  "Workout tab: plans from the gym"
+ ],
+ "file_boundary": [
+  "apps/mobile/src/shop/gymSeesParts.ts",
+  "apps/mobile/src/shop/boardWords.ts",
+  "apps/mobile/src/shop/leaderboardSync.ts",
+  "apps/mobile/src/shop/useBoardLive.ts",
+  "apps/mobile/src/app/settings/gym-sees.tsx",
+  "apps/mobile/src/components/settings/GymSettings.tsx",
+  "apps/mobile/src/app/settings/backup.tsx",
+  "apps/mobile/src/app/settings/index.tsx",
+  "apps/mobile/src/app/settings/watch.tsx",
+  "apps/mobile/src/app/plan/build.tsx",
+  "apps/mobile/src/tracker/services/historyExport.ts",
+  "apps/mobile/src/tracker/services/aiSummaryService.ts",
+  "apps/mobile/src/tracker/services/restAlertAccess.ts",
+  "apps/mobile/src/tracker/services/gymPlansSync.ts",
+  "apps/mobile/src/tracker/services/routineMerge.ts",
+  "apps/mobile/src/tracker/services/plansService.ts",
+  "apps/mobile/src/tracker/services/watchInstall.ts",
+  "apps/mobile/src/tracker/store/planBuilderStore.ts",
+  "apps/mobile/src/tracker/db/folderRepo.ts",
+  "apps/mobile/src/tracker/lib/gymPlanSteps.ts",
+  "apps/mobile/src/tracker/components/ShareRoutineSheet.tsx",
+  "apps/mobile/src/onboarding/components/StraightInNoteCard.tsx",
+  "apps/mobile/modules/forge-phone/",
+  "apps/mobile/test/",
+  ".github/workflows/wear-build.yml",
+  "deploy/panel/helpArticles.js",
+  "openspec/changes/phone-small-faults-1/",
+  "docs/system-map/features.json",
+  "PROGRESS.md",
+  "apps/mobile/src/app/plan/make.tsx",
+  "apps/mobile/qa/",
+  "docs/changes/R-1277.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/phone-small-faults-1/proposal.md (root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/phone-small-faults-1/design.md; no new design: rows, switches and lines in the style of the pages they stand on"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/phone-small-faults-1/review.md (goldfish-critic, 28 Dec 2026: 14 finds, 1 blocker and 6 major, all answered in the plan)"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "red on purpose on red/phone-small-faults-1: run 52168283448 (33 red tests, only T1 to T9, 12126 passed) and run 52164494182 (GymTapTest, 3 red); green with the repairs: run 52178991017 and run 52178994975. The repairs of the code read: red run 52187915404 (7 red tests in 3 files, 12163 passed), green run 52189199101"
+  },
+  "G4_build": {
+   "done": true,
+   "evidence": "repairs 7f00c0e5e, d059f0361, 1ed6685b4 and, after the code read, 33768d781; whole ci.yml run 52189199101 green on 4a5ea7c45 (main 35f683847 inside); wear-build.yml run 52178994975 green on 0278b7edd, no Kotlin file changed since"
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "Code: a fresh reader of the finished code (openspec, code-review.md), all answered. Pictures of the phone rounds of 31 Dec 2026 (Android on two sizes, iPhone on two sizes for the plan list) read by two fresh readers: a first-time user (23 remarks) and a product designer (15 remarks, no blocker). The builder answered each one after a look at the code. The new pictures of part u1300 (52911574695, 52911629820) were read after the repairs.",
+   "feel_findings": [
+    {
+     "screen": "Backup and restore",
+     "what": "The line \"Progress photos stay on this phone\" stood on the page while the photo copy to Google was on",
+     "status": "fixed",
+     "fix": "the line says \"Progress photos are not saved to your account.\", which is true in each state (7e7a0ba09)"
+    },
+    {
+     "screen": "Backup and restore",
+     "what": "Nothing said that the photo card goes away after it is switched off",
+     "status": "fixed",
+     "fix": "the card says \"Once you leave this page, you cannot turn it on again.\"; until the member leaves, the switch can go back on (7e7a0ba09)"
+    },
+    {
+     "screen": "Backup and restore",
+     "what": "\"As far as room allows\" and the 25 MB line say nearly the same; \"My backup\" is not clear",
+     "status": "not_a_problem",
+     "why": "the first line says what happens, the second says why older photos may be missing; the card shows only to a member who already has this switch on and knows its name"
+    },
+    {
+     "screen": "Settings: Your gym",
+     "what": "\"Ask about your workout\" and the round chat button show the same icon",
+     "status": "not_a_problem",
+     "why": "both start a message, one to the trainer and one to MettleUp, and each has its own words; this change did not touch them"
+    },
+    {
+     "screen": "What my gym can see",
+     "what": "The text of the trainers switch is long (12 lines, 22 with large text)",
+     "status": "not_a_problem",
+     "why": "it names each thing that a trainer sees, and the member decides on that; a shorter text would leave a part out"
+    },
+    {
+     "screen": "Share a routine",
+     "what": "The new line about \"Find a plan\" was cut off after three lines (found by the checker)",
+     "status": "fixed",
+     "fix": "the line has its own place under the two buttons and is complete on both phones, picture rel-r1300-05, phone runs 52911574695 and 52911629820"
+    },
+    {
+     "screen": "Workout tab: plans from the gym",
+     "what": "The chat button covers the arrow of the row \"More workout choices\" at one scroll place",
+     "status": "not_a_problem",
+     "why": "the whole row takes the tap, and one small scroll moves the row clear of the button"
+    }
+   ]
+  },
+  "G6_proven": {
+   "done": true,
+   "evidence": "openspec/changes/phone-small-faults-1/verify.md, graded by a fresh checker who did not build it: 26 of 27 scenarios PASS, 0 failed. Open: row 22, Play Store that opens on a real older watch (no such watch here; the row and its tap are tested, no word promises an update). quick check 52919336110 green on 147a61fed (12777 tests of the member app); phone part u1300 passed on its first try on both phones, 52911574695 (owner settings) and 52911629820 (normal), same app code; wear-build.yml 52920322335 on 147a61fed: the step with the unit tests of the widget is green. Row 22 was accepted as a known limit on 31 Dec 2026 by the managing chat (not by the owner in person)"
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": []
+}

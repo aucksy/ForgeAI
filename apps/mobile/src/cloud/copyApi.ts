@@ -8,6 +8,7 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { getSupabase } from '@/cloud/client';
+import { renewalHasFault } from '@/cloud/renewal';
 import { orStopped } from '@/lib/fetchTimeout';
 
 import { classifyCopyError, type QueueOp, type SendFailure, type ServerItem } from './copyPlan';
@@ -22,13 +23,16 @@ const WRITE_MS = 30_000;
 async function rpc(fn: string, args: Record<string, unknown> | undefined, timeoutMs: number, userId?: string): Promise<CopyAnswer<unknown> & { message?: string }> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
+  let waitsForSignIn = true;
   try {
     // orStopped: the client waits for the renewal of the sign-in before it looks at the stop signal (R-1142).
     const { data, error } = await orStopped(getSupabase().auth.getSession(), ac.signal);
+    waitsForSignIn = false;
     if (!data.session && error && isAuthRetryableFetchError(error)) {
-      // The sign-in is still here, only its renewal got no answer. Sent without it, the server would say "sign in again".
+      // The sign-in is still here, only its renewal did not work. Sent without it, the server would say "sign in again".
       console.warn(`[cloud copy] ${fn} not sent: the sign-in could not be renewed yet`);
-      return { ok: false, failure: 'offline' };
+      // R-1302: a status = our server answered with an error; none (0) = no answer came.
+      return { ok: false, failure: (error.status ?? 0) >= 100 ? 'server' : 'offline' };
     }
     // No sign-in at all: the call goes on as before and the server refuses it ('signed-out').
     const session = userId ? data.session : null;
@@ -48,7 +52,8 @@ async function rpc(fn: string, args: Record<string, unknown> | undefined, timeou
     return { ok: true, data: res.data };
   } catch (e) {
     console.warn(`[cloud copy] ${fn} did not get an answer`, e);
-    return { ok: false, failure: 'offline' };
+    // R-1302: stopped while the sign-in was tried again and again, because our server answered each try with an error.
+    return { ok: false, failure: waitsForSignIn && renewalHasFault() ? 'server' : 'offline' };
   } finally {
     clearTimeout(timer);
   }

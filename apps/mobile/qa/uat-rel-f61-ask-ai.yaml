@@ -1,7 +1,8 @@
 # Part UAT, F61 "Ask your own AI" (4 Nov 2026). After flow f59 (the demo plus today's own workout),
 # at 360 dp and font 1.3. Settings -> Your data -> "Ask an AI about your workouts": the page's words,
-# the text of the last 4 weeks (each exercise's best set, the question at the end; no name, phone or
-# body weight), then "Share to an AI app" opens Android's share sheet, which is closed again.
+# the text of the member's OWN workouts (R-1277, D-68: never the demo's, so it says "since I started to log them" and
+# counts today's workout only; each exercise's best set, the question at the end; no name, phone or body weight), then
+# "Share to an AI app" opens Android's share sheet, which is closed again.
 appId: com.mettleup.app
 ---
 # Flow f59 used to open the app on the Workout tab before this flow; it is gone (R-372), and flow 9 ends on
@@ -42,7 +43,9 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "The text you will share"
-- assertVisible: "(?s)My gym workouts from the last 4 weeks [(].* to .*[)]\\..*workouts? in 4 weeks, about .* a week\\..*Best set .*"
+- assertVisible: "(?s)My gym workouts since I started to log them [(].* to .*[)]\\..*workouts? in [0-9]+ days?\\..*Best set .*"
+# NEGATIVE: with the demo's workouts in the text it would be the text of a member of more than 4 weeks.
+- assertNotVisible: "(?s).*My gym workouts from the last 4 weeks.*"
 - assertNotVisible: "(?s).*(body ?weight|\\+91|Demo).*Best set.*"
 - takeScreenshot: rel-f61-02-ask-ai-text
 - runFlow:

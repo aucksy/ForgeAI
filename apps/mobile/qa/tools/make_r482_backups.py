@@ -142,7 +142,10 @@ def main():
         # R-484: the owner's plan from a backup with NO start day saved (before Phase 4): Up next must stay on
         # Pull 2 and the week line say "Week 3", also after a restart (it used to restart at Push, Week 1).
         "qa-r484-nostart.zip": backup(today, owners_plan(), [(20, "r482-push"), (19, "r482-pull1"), (18, "r482-pull2"), (17, "r482-legs"), (9, "r482-push"), (8, "r482-pull1"), (7, "r482-pull2"), (6, "r482-legs"), (2, "r482-push"), (1, "r482-pull1")], start=False),
+        # R-1300: "Workout reminders" on, brought back on a phone that blocks pop-ups.
+        "qa-r1300-reminders.zip": backup(today, ppl(no_calves(LEGS_HEAVY)), settled),
     }
+    files["qa-r1300-reminders.zip"]["settings"]["forgeai-phone-prefs"] = {"remindersOn": True, "reminderDays": [0, 1, 2, 3, 4, 5, 6], "reminderMinutes": 1080, "reminderChosen": True}
     for name, b in files.items():
         with zipfile.ZipFile(os.path.join(a.out, name), "w", compression=zipfile.ZIP_STORED) as z:
             z.writestr("backup.json", json.dumps(b, ensure_ascii=False))

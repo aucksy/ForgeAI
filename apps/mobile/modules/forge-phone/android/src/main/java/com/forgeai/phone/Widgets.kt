@@ -269,6 +269,8 @@ object Widgets {
       v.setTextViewText(R.id.forge_gym_action, "Open")
       v.setContentDescription(R.id.forge_gym_root, "Gym right now. Open the app once to see how busy your gym is")
       v.setOnClickPendingIntent(R.id.forge_gym_root, open(ctx, "shop", 23))
+      // A launcher can keep the view of before: these words must not keep the tap of "Check in" (R-1277).
+      v.setOnClickPendingIntent(R.id.forge_gym_action, open(ctx, "shop", 25))
       return v
     }
     val g = d.optJSONObject("gym")
@@ -280,19 +282,23 @@ object Widgets {
       v.setTextViewText(R.id.forge_gym_action, "Join your gym")
       v.setContentDescription(R.id.forge_gym_root, "Gym right now. Join your gym in the app to see how busy it is")
       v.setOnClickPendingIntent(R.id.forge_gym_root, open(ctx, "shop", 23))
+      v.setOnClickPendingIntent(R.id.forge_gym_action, open(ctx, "shop", 25))
       return v
     }
     val name = g.optString("name", "Your gym")
     val word = g.optString("word", "")
     val line = g.optString("line", "")
     val at = g.optLong("at", 0L)
-    val age = System.currentTimeMillis() - at
+    val now = System.currentTimeMillis()
+    val age = now - at
+    // R-1277: the whole widget opens what its words say: the camera with a fresh reading, else the Gym tab.
+    val tap = GymTap.path(word, at, now, GYM_FRESH_MS)
     val word2: String
     val line2: String
     val time: String
     if (word.isEmpty() || at <= 0L) {
       word2 = "Not known yet"
-      line2 = "Open the Gym tab in MettleUp to see how busy it is"
+      line2 = "It shows here as soon as we know"
       time = ""
     } else if (age in 0L..GYM_FRESH_MS) {
       word2 = word
@@ -300,8 +306,8 @@ object Widgets {
       time = "as of " + clockOf(ctx, at)
     } else {
       // Never claim "now" with an old reading.
-      word2 = "Check again"
-      line2 = "Open MettleUp to see how busy it is now"
+      word2 = "Not known now"
+      line2 = "The Gym tab in MettleUp shows how busy it is now"
       time = "Last checked " + GymReading.whenWords(at, System.currentTimeMillis(), clockOf(ctx, at), TimeZone.getDefault())
     }
     v.setTextViewText(R.id.forge_gym_name, name)
@@ -309,8 +315,10 @@ object Widgets {
     v.setTextViewText(R.id.forge_gym_line, line2)
     v.setTextViewText(R.id.forge_gym_time, time)
     v.setTextViewText(R.id.forge_gym_action, "Check in")
-    v.setContentDescription(R.id.forge_gym_root, "$name right now: $word2. $line2. $time. Tap to check in")
-    v.setOnClickPendingIntent(R.id.forge_gym_root, open(ctx, "scan", 23))
+    val does = if (tap == "scan") "Tap to check in" else "Tap to open the Gym tab"
+    v.setContentDescription(R.id.forge_gym_root, "$name right now: $word2. $line2. $time. $does")
+    v.setOnClickPendingIntent(R.id.forge_gym_root, open(ctx, tap, 23))
+    v.setOnClickPendingIntent(R.id.forge_gym_action, open(ctx, "scan", 25))
     return v
   }
 

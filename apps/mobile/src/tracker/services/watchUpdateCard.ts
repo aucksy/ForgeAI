@@ -90,7 +90,7 @@ export function stepOnReRead(step: CardStep, state: WatchUpdateState): CardStep 
 }
 
 /** The step after a tap on "Update on watch". Anything but 'opened' gets the search-for-it fallback. PURE. */
-export function stepAfter(r: UpdateResult): CardStep {
+export function stepAfter(r: UpdateResult): Exclude<CardStep, 'offer'> {
   if (r === 'opened') return 'opened';
   if (r === 'none') return 'noWatch';
   return 'fallback';

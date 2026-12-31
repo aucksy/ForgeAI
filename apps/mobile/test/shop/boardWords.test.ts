@@ -148,8 +148,8 @@ describe('member words', () => {
     expect(BOARD_WORDS.machinesSwitch).toBe('Share which machines I use');
   });
 
-  it('the not-live page line and the Leave row line', () => {
-    expect(BOARD_WORDS.notLive).toBe("Your gym's leaderboard is not switched on yet.");
+  it('the line for no answer from the gym and the Leave row line', () => {
+    expect(BOARD_WORDS.notLive).toBe("We could not load your gym's settings. The app keeps what you change here and sends it when it reaches your gym.");
     expect(BOARD_WORDS.leaveSub).toBe(
       'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',
     );
