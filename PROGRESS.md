@@ -43,19 +43,19 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   with `go: { label: 'Open Workout', href: '/workout' }`.
 - R-1301, R-1302, R-1303 (openspec/changes/phone-true-words, server-fault-words, small-true-parts; Android and iPhone, the widget on
   Android only): words and small parts that are now true. For the version after 0.89.0, with R-1277 and R-1300. The code is green with
-  all five together (ci.yml 52677545878). Phone parts not run yet.
+  all five together (ci.yml 52677545878). The phone parts are green (31 Dec 2026, the last ones 52911574695 and 52911629820).
   - "Renew at the desk" shows the price of each plan. Button and page names are the real ones.
   - A fault of our server no longer reads as "no internet". The row "What my gym can see" is there with no answer of the gym too.
   - A shared routine text carries the rep ranges that the member sees. "Open Profile" opens "Your profile". The widget "Gym right now"
     says what its tap does. The screen reader reads results and the days of the monthly report.
   - What's new draft: "When you renew your plan, you now see the price of each plan."
 - R-1300 (openspec/changes/phone-small-faults-2; Android and iPhone, the reminders on Android only): four small repairs. For the version
-  after 0.89.0, with R-1277. Phone part not run yet.
+  after 0.89.0, with R-1277. Its phone part u1300 is green (52911574695, 52911629820).
   - The question "Send your report to the gym?" names all that the file holds. After a restore with workout reminders on, the member
     hears when the phone blocks them. The second "Not now" on a suggestion reads "Don't show again". Two "OK" buttons read "Close".
   - What's new draft: "When you bring back a backup on a new phone, the app now tells you if your phone blocks your workout reminders."
 - R-1277 (openspec/changes/phone-small-faults-1; audit D-32, A-26, D-68, D-47, C-59, A-65; Android and iPhone, the photo card, the widget
-  and the watch row on Android only): six small groups of the audit. For the version after 0.89.0. Phone parts not run yet.
+  and the watch row on Android only): six small groups of the audit. For the version after 0.89.0. The phone parts are green (31 Dec 2026).
   - "What my gym can see" always shows in Settings, and each switch that is on shows there, with no leaderboard and with no internet.
   - A member who still has "Include photos in my backup" on gets its card on "Backup and restore". The demo stays out of the history
     file, the gym's report and the text for an AI. The gym widget opens what its words say. A plan's folder takes the trainer's new

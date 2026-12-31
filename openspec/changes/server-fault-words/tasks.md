@@ -13,7 +13,7 @@ Card R-1302. Read design.md first ("point 2" = its part 1, number 2). Folder `D:
 - [x] 3.1 The quick check on `check/server-fault-words` (52637118247, green), and one whole run of ci.yml on `check/phone-repairs-all`, which stands on this change and holds all of it. Proof: green, run id 52677545878 (da0d9cd10)
 - [x] 3.2 A fresh code review: "Can a change of a member wait longer than before, or a line be untrue?" Proof: code-review.md, each find answered
 - [x] 3.3 The card docs/changes/R-1302.json and docs/system-map/features.json. Proof: card_check.py says ok
-- [ ] 3.4 A phone picture of "What my gym can see" (part u1023) and the gym chain that opens this page (uatr551, uatr872, uatr910s), with a GO of the main manager. Files: apps/mobile/qa/uat-rel-r1278-choices.yaml, apps/mobile/qa/uat-rel-r551-gym-sees.yaml, apps/mobile/qa/uat-rel-r872-strip.yaml, apps/mobile/qa/uat-rel-r910-sees-switches.yaml. Proof: run id, picture read
+- [x] 3.4 A phone picture of "What my gym can see" (part u1023) and the gym chain that opens this page (uatr551, uatr872, uatr910s), with a GO of the main manager. Files: apps/mobile/qa/uat-rel-r1278-choices.yaml, apps/mobile/qa/uat-rel-r551-gym-sees.yaml, apps/mobile/qa/uat-rel-r872-strip.yaml, apps/mobile/qa/uat-rel-r910-sees-switches.yaml. Proof: run id, picture read DONE: 31 Dec 2026, part u1023 in 52861898698 and 52861970745; the gym chain in 52861868741, 52861941697 and, repaired, 52883676101 and 52883702962. Pictures read
 - [ ] 3.5 `land/`, then verify.md with one row for each scenario, by its exact title
 
 ## Open from build
