@@ -34,9 +34,10 @@ A member is in an offer of 10 workouts in 30 days for 3 free days, and trains at
 - **D1. No upper limit in the app** (`offer.ts`). `workouts`, `windowDays`, `rewardDays` and `givenDays` are whole numbers of 1 or more. `minMinutes` and `minSets` too. `counted` is a whole number of 0 or more. The server alone says what a gym may choose, so a later higher number needs no new app. (D7 of the brief said 365 and 366. A limit of our own is what hides offers today.)
   Dates: new pure `offerDay(iso, windowDays, today)` in `offer.ts`: `tinyDate`, with the year when the day is in another year than today or `windowDays` is above 60. The same rule as `challengeDay`.
 - **D2. The card, joined** (`OfferCard.tsx`). Title "6 of 10 workouts". Up to 30 workouts: the dots of today. Above 30: the bar of `ChallengeCard` (height 8, radius 4, `surfaceSunken` and `accent`), with the same accessibility label as the dots. Then O2, then O3, then the button.
-- **D3. A new phone.** New pure `offerHere(consent, answer, memberId)` gives:
+- **D3. A new phone.** New pure `offerHere(consent, answer, memberId, leaveWaits)` gives the first row that fits:
   | Answer | Permission | Result |
   | --- | --- | --- |
+  | A leave of this member waits to be sent (`OFFER_LEAVE_KEY`), whatever the kept answer says | any | 'none', and no card: the member left. So the screen stays as it is right after "Leave the offer" without internet |
   | JOINED, not left, not earned, not given | fits | 'counts' |
   | JOINED, not left, not earned, not given | none, or of another member or offer | 'keep' |
   | `canJoin` = 'yes', `me` is there with `counted` above 0, not earned, not given | any | 'keep' |
@@ -46,8 +47,9 @@ A member is in an offer of 10 workouts in 30 days for 3 free days, and trains at
   **'keep', window running:** the title, the dots or bar, K1, the button K2, and under it "Leave the offer" when `canJoin` is JOINED. No O2 and no O3.
   **'keep', window over:** the server takes dates for 7 days more. When this phone has missing days: the words of the ended offer, then K3 with the button K4. No missing days: only the words of the ended offer.
   The button calls the new `keepCounting(link, answer)` in `offerActions.ts`:
-  1. JOINED: write the permission with `OFFER_NOTICE_VERSION`, remove `OFFER_SENT_KEY`, then `syncOfferDates(link)`. It never calls `member_join_offer`, which says CLOSED after the last day to join.
+  1. JOINED: remove `OFFER_LEAVE_KEY` before anything else (`syncOfferDates` sends a waiting leave first, and then the gym deletes all days), write the permission with `OFFER_NOTICE_VERSION`, remove `OFFER_SENT_KEY`, then `syncAfterRunning(link)`. It never calls `member_join_offer`, which says CLOSED after the last day to join.
   2. 'yes': `joinOffer(link, offer)`, as the button "Join the offer". A refusal shows the present words of `joinErrorWords` under the button, and the permission goes again.
+  **`syncAfterRunning(link)`** is new in `offerActions.ts`: it waits for a sync that runs and then starts a new one. `syncOfferDates` alone hands back the one that runs, which may have read the old permission or the old number of visits. It is the loop of `sendOfferDatesAgain`, which uses it too.
   While it runs the button shows "…" and a second tap does nothing. Good answer: the card with O2 and O3. No internet in case 1: the permission stays, and K5 stands under the title until an answer comes.
   Until the permission is read from the phone, the card draws as 'counts', so the button never flashes.
   The consent page does not open again: the member agreed to the same words, the server has that record, and K1 says what goes out.
@@ -57,7 +59,7 @@ A member is in an offer of 10 workouts in 30 days for 3 free days, and trains at
 - **D5. A visit that comes after the save** (C6, B10, and the desk).
   1. `checkInAtGym`: after each answer with `ok`, new or already in, `sendOfferDatesAgain(link)` in the background, in the way of `noteScanQuietly`. The check-in page never waits for it.
   2. `afterAnswer` in `nearCheckIn.ts`: `alreadyIn` gets `datesAgain: true` too.
-  3. The desk: the record `forgeai-offer-sent` gets `visits: number | null` = `visitsThisMonth` of the kept membership answer at the send. `shouldSendDates` says yes also when that number is another one now. After `keepMembership`, `MembershipCard` calls `syncOfferDates(link)` when `visitsThisMonth` differs from the kept answer of before.
+  3. The desk: the record `forgeai-offer-sent` gets `visits: number | null` = `visitsThisMonth` of the kept membership answer at the send. `shouldSendDates` says yes also when that number is another one now. After `keepMembership`, `MembershipCard` calls `syncAfterRunning(link)` when `visitsThisMonth` differs from the kept answer of before: the offer card on the same screen has started its own sync a moment earlier.
   4. After an answer the record keeps the days that are still missing, not the days that were sent. Else a send that matched some days would be followed by a second one without a reason.
   5. New `onOfferKept(f)` in `offerActions.ts`: the open card draws an answer that another part has fetched. One listener, taken away when the card leaves the front.
 - **D6. Under 18.** `syncOfferDates` reads `profileUnder18()` before it sends. True: no date goes out, the answer is only shown, and 'keep' becomes 'none'.
@@ -67,6 +69,7 @@ A member is in an offer of 10 workouts in 30 days for 3 free days, and trains at
   `handReason` needs the board, the kept offer and the permission. `boardOnce` and the reading go from `nearHooks.ts` into the new `handReasonRead.ts`, used by the hook and by `offerScan`. So there is no circle of imports.
   Words Q1. The card, its button and its place stay. It is no new design.
 - **D8. A visit waits for 7 days (C4)** (`nearCheckInRun.ts`). `KEEP_MS` = 7 days, `MOST_WAITING` = 8 (7 days can touch 8 dates). `member_checkin_spots` may carry `visitDays`; it is kept in `near_spots` beside the spots. The line on the page after the workout is V1 with `visitDays`, or 2 without the key. The server of today refuses after 48 hours, so the words are true with each server.
+  **Known limit:** a late visit does not count for the offer when its window has ended and the gym already runs a newer offer: `member_offers` names the newest offer only, so the phone cannot send the date for the older one. The visit itself is saved. V1 and V2 speak of the visit, and never of the offer.
 - **D9. A visit that waits, or is lost, is told** (`MembershipCard.tsx`). It stands in "My gym" and in Settings, Your gym.
   V2 shows when a visit waits and the card stands on the kept answer (no internet). With internet the visit goes within a second, so no line flashes.
   V3 shows for lost visits: new record `near_lost` = list of days, at most 8, in `NEAR_KEYS`, so it goes with the gym and with an erase. A day enters it when (a) the server says TOO_OLD, (b) it waited more than 7 days, or (c) the server says SPOT_OFF, OTHER_GYM or NOT_SURE for a day before today. For the same day the page after the workout offers the QR scan, as now.
@@ -87,7 +90,7 @@ A member is in an offer of 10 workouts in 30 days for 3 free days, and trains at
 
   Rows 5, 6 and 7 are one file, live at the same moment. `member_offer_days` keeps its 60 dates and 20 sends. A list `me.days` without a limit stays as it is.
   `_offer_tidy` needs no change: it counts from the window of the offer.
-- **D11. A membership that has ended, and a pass.** Goal reached, days not given, and `missingFrom(membership)` of F675 says 'renew': E1 in place of "The desk will add 3 days to your membership." The desk cannot add days to a membership that has ended.
+- **D11. A membership that has ended, and a pass.** While the window runs: O2 stands only when `missingFrom(membership, joinedOn)` of F675 says nothing and `covers(membership, windowEndsOn)` is true; else O2b, which is true for everybody (the same rule as F675 D1). Goal reached, days not given, and `missingFrom` says 'renew': E1 in place of "The desk will add 3 days to your membership." The desk cannot add days to a membership that has ended.
   `canJoin` = NO_PLAN and the membership answer has `pass` and no `current`: E2. NO_PHONE: E3; the button for it stands on the membership card above.
 - **D12. The page after a workout.** The offer has no gift line. The rule of F675 stays: the gym challenge first, then the workout offer when a later plan gives it a line, then Plus for life. The QR card (Q1) is no gift line and keeps its own place under it.
 - **D13. The versions of today** (0.87.0, 0.89.0), read in `offer.ts` of this branch; the audit read the same in the tags.
@@ -102,6 +105,7 @@ Written with the rules of member-words. A fresh reader gets them alone (task 6.2
 | --- | --- |
 | O1 | Train {n} times in {w} days, get {d}. (1: Train 1 time in ... / in 1 day) |
 | O2 | Do {n} more workouts by {day} and get {d} on your membership. (1: Do 1 more workout by ...) |
+| O2b | Do {n} more workouts by {day}. The prize is {d} on a gym membership. (1: Do 1 more workout by {day}. ...) |
 | O3 | Counts on days you check in at the gym. (as today) |
 | K1 | Your workouts on this phone do not count for the offer yet. Tap the button and they count. Your gym gets only the dates of your workouts. |
 | K2 | Button: Keep counting on this phone |
@@ -112,7 +116,7 @@ Written with the rules of member-words. A fresh reader gets them alone (task 6.2
 | E2 | This offer is for members with a gym membership. Ask at the desk. |
 | E3 | Verify your number with WhatsApp to join this offer. |
 | Q1 | Your phone did not find you at the gym during this workout. At the gym? Scan the QR to check in. / In a running offer or a visit challenge the second part is the present sentence: For your gym's workout offer, check in by hand: scan the QR at your gym. / To take part in your gym's challenge, check in by hand: scan the QR at your gym. / Offer that counts only the desk: the present sentence, no scan. Button: Scan QR |
-| V1 | Your visit at {gym} is not sent yet. Open MettleUp with internet in the next {7} days, so that it counts. |
+| V1 | Your visit at {gym} is not sent yet. Open MettleUp with internet in the next {7} days, so that your gym gets it. |
 | V2 | Your visit on {day} is not sent yet. MettleUp sends it when there is internet. (more: {n} visits are not sent yet. MettleUp sends them when there is internet.) |
 | V3 | Your visit on {day} was not saved. Ask the front desk to add it. (more: Your visits on {day} and {day} were not saved. Ask the front desk to add them.) Button: Got it |
 | What's new | Your gym's workout offer now shows how many workouts you still need, and what you get. It also goes on when you change your phone. Open Gym, then My gym. Button: Open My gym |
@@ -130,7 +134,8 @@ The consent page keeps its words and its version: for every number that a gym co
 | Joined, new phone, same sign-in | Count, K1, K2 | As before | Keep counting, leave | This phone has no permission |
 | Joined on another entry | S0 while joining is open, and S2: count, K1, K2. S0 after it: no card | - | Keep counting | The same person, another entry |
 | Two phones from one backup | The same card on both | - | - | Both have the key; a day counts one time |
-| Joined, plan ended before the goal | Count, O2, O3 | - | Train | Days still count, as today |
+| Joined, plan ended before the goal, or ends before the window | Count, O2b, O3 | - | Train, renew | Days still count, as today; the days need a membership |
+| Joined, left without internet | No card | - | - | The leave goes out with the next internet |
 | Goal reached, plan ended | E1 | - | Renew | The desk cannot add the days |
 | Goal reached | The words of today | - | - | - |
 | Days given | "Added: your plan now ends on ..." | - | - | - |

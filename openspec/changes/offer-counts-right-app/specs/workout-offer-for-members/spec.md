@@ -38,12 +38,16 @@ The app SHALL show an offer with any whole number of workouts, days and free day
 The card of a joined member SHALL name the workouts still to do, the day the window ends, and the free days.
 
 #### Scenario: 6 of 10
-- **WHEN** a member has 6 of 10, the window ends on 21 November 2027, and it is November 2027
+- **WHEN** a member has 6 of 10, the window ends on 21 November 2027, the membership runs to that day or longer, and it is November 2027
 - **THEN** the card says "Do 4 more workouts by 21 Nov and get 3 extra days on your membership."
 
 #### Scenario: one more
 - **WHEN** the member has 9 of 10
 - **THEN** the card says "Do 1 more workout by 21 Nov and get 3 extra days on your membership."
+
+#### Scenario: the membership ends before the window
+- **WHEN** the membership has ended, or ends on a day before the window ends, and no renewal is booked
+- **THEN** the card says "Do 4 more workouts by 21 Nov. The prize is 3 extra days on a gym membership."
 
 #### Scenario: the year
 - **WHEN** the window is longer than 60 days, or ends in another year
@@ -79,6 +83,18 @@ A member who is in the offer SHALL be able to go on from a new phone with one ta
 #### Scenario: two taps
 - **WHEN** the member taps the button two times quickly
 - **THEN** there is one send
+
+#### Scenario: a leave that waits
+- **WHEN** a member left the offer without internet, and opens My gym again before the gym has heard it
+- **THEN** there is no card and no "Keep counting on this phone", also when the kept answer says that the member is in the offer
+
+#### Scenario: the tap with an old leave on the phone
+- **WHEN** a leave still waits on the phone at the moment of the tap
+- **THEN** it is deleted before the first call, the gym does not hear it, and all counted days stay
+
+#### Scenario: the tap while another look runs
+- **WHEN** the look of the card has not come back yet, and the member taps the button
+- **THEN** the phone waits for it and then sends the missing dates, with no second tap
 
 #### Scenario: joined on another entry
 - **WHEN** the server says that this person may join, and sends a row with counted days
@@ -144,7 +160,7 @@ The dates SHALL go to the gym again when this phone learns of a new visit, by ea
 
 #### Scenario: the desk after the save
 - **WHEN** the desk checks the member in after the save, and the member opens My gym
-- **THEN** the card says "7 of 10 workouts" in the same look
+- **THEN** the card says "7 of 10 workouts" in the same look, also when the look of the offer card began before the new number of visits came
 
 #### Scenario: location, but the desk was first
 - **WHEN** the visit by location is answered with "already in"

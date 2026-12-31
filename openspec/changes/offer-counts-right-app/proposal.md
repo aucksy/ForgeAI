@@ -11,7 +11,7 @@ The workout offer is the other way to earn free days: the member taps "Join the 
 
 **What a member sees**
 1. **Any number.** An offer with 200 workouts, 12 months and 100 free days shows in the app. Today the app hides an offer above 60 workouts, 90 days or 30 free days, and says nothing.
-2. **What is still to do, and for what.** "6 of 10 workouts" and "Do 4 more workouts by 21 Nov and get 3 extra days on your membership." Today the card names no free days after joining. A long offer has a bar in place of dots.
+2. **What is still to do, and for what.** "6 of 10 workouts" and "Do 4 more workouts by 21 Nov and get 3 extra days on your membership." A member whose membership ends before that day reads: "Do 4 more workouts by 21 Nov. The prize is 3 extra days on a gym membership." Today the card names no free days after joining. A long offer has a bar in place of dots.
 3. **A new phone.** The card says "Your workouts on this phone do not count for the offer yet", with one button: "Keep counting on this phone". Today the count stops without a word.
 4. **A check-in after the workout counts at once,** by QR, by location or at the desk. Today it counts on the next day.
 5. **The phone did not find you at the gym.** After the save, one card says so, with the button "Scan QR". Today a regular member gets no visit and no word.
@@ -29,7 +29,7 @@ The workout offer is the other way to earn free days: the member taps "Join the 
 
 **Goes away for users:** nothing. "Until 21 Nov" becomes a full sentence with the same date.
 **NOT in this plan:** a line about the offer on the page after a workout; a "Check in" row in the Gym tab (you removed it on 27 Dec); anything on the watch.
-**Known limits.** Members with 0.89.0 or older do not see an offer above the old limits. A visit from more than 7 days ago is not saved. A person who trains at home sees the QR card at most 3 times in a row.
+**Known limits.** Members with 0.89.0 or older do not see an offer above the old limits. A visit from more than 7 days ago is not saved. A late visit does not count for an offer when its window has ended and the gym already runs a newer offer; the visit itself is saved. A person who trains at home sees the QR card at most 3 times in a row.
 **Cost:** Rs 0. Nothing new is paid. Admin's part is one database file, with your Yes by name. The app is right without it too.
 **No question.** The table "Who sees what" is in design.md.
 
@@ -81,7 +81,7 @@ Admin: one file in supabase/migrations (D10), the form of the offer in the panel
 - Lane: Full
 - Chat: f53e6344-7efc-43bd-8093-a9f1de8f4dfd
 - Source: my find (the audit of 31 Dec 2026, REPAIR-ORDER.md)
-- Critic review: open
+- Critic review: done, 31 Dec 2026: 1 fresh critic, 15 finds over challenge-seen-in-app and this plan, all answered in review.md
 - Preview: yes: it changes what a member sees and does in the Android app
 - Design board: open: the real cloud pictures listed in design.md, from lab/f673-design
 - Owner yes: open: asked with the pictures

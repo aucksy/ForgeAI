@@ -55,7 +55,7 @@ The phone SHALL keep a visit that was not sent for 7 days, send it as soon as th
 
 #### Scenario: the words with the new server
 - **WHEN** the server said `visitDays` 7 and the visit cannot be sent after the save
-- **THEN** the page says "Your visit at {gym} is not sent yet. Open MettleUp with internet in the next 7 days, so that it counts."
+- **THEN** the page says "Your visit at {gym} is not sent yet. Open MettleUp with internet in the next 7 days, so that your gym gets it."
 
 #### Scenario: the words with the server of today
 - **WHEN** the server has not said `visitDays`
@@ -64,6 +64,10 @@ The phone SHALL keep a visit that was not sent for 7 days, send it as soon as th
 #### Scenario: a visit on each of 7 days
 - **WHEN** the phone has no internet for 7 days with a workout at the gym each day
 - **THEN** all 7 visits are sent, the oldest first
+
+#### Scenario: a late visit and a newer offer
+- **WHEN** a visit arrives 5 days late, the window of its offer has ended, and the gym already runs a newer offer
+- **THEN** the visit is saved on its real day, it does not count for the older offer, and no sentence says that it does
 
 #### Scenario: the app was closed after the save
 - **WHEN** the phone closes the app before the visit was made, and the member opens it 3 days later
