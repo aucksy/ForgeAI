@@ -329,7 +329,8 @@ def text_tests(root, base):
 
 
 # The rules that the laptop asks with the start commit of the change. Without --base each one looks at half of it.
-BASE_RULES = (("the taps of the phone tests", "tap_lint.py"), ("the cards and the commit names", "card_check.py"))
+BASE_RULES = (("the taps of the phone tests", "tap_lint.py"), ("the cards and the commit names", "card_check.py"),
+              ("the checks of the phone tests", "flow_weaken.py"))  # TF-665: a check became a search, red in the cloud after 18 minutes
 
 
 def base_rule(root, base, script):
@@ -342,7 +343,7 @@ def base_rule(root, base, script):
         return None
     if out.returncode == 0:
         return []
-    found = [m.group(1) for m in map(re.compile(r"(?:::error::|- )(.+)").match, (out.stdout + out.stderr).splitlines()) if m]
+    found = [m.group(1) for m in map(re.compile(r"(?:::error::|- |(?=\S+\.yaml:\d+: ))(.+)").match, (out.stdout + out.stderr).splitlines()) if m]
     return found or None
 
 

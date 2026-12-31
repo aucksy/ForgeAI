@@ -454,7 +454,10 @@ class Command(unittest.TestCase):
 
     def test_a_rule_gets_the_start_commit_and_its_finds_are_read(self):
         for code, text, want in ((1, "::error::a.yaml: tap\nmore", ["a.yaml: tap"]), (1, "1 problem(s).\n- commit x", ["commit x"]),
-                                 (0, "- a report", []), (2, "crash", None)):
+                                 (0, "- a report", []), (2, "crash", None),
+                                 # TF-665 (1 Jan 2027): flow_weaken.py names the file first
+                                 (1, "qa/u.yaml:72: fewer checks than main (16 -> 14)\nA changed flow asks for less.",
+                                  ["qa/u.yaml:72: fewer checks than main (16 -> 14)"])):
             with mock.patch.object(qc.subprocess, "run", return_value=mock.Mock(returncode=code, stdout=text, stderr="")) as r:
                 self.assertEqual(qc.base_rule(ROOT, BASE, "x.py"), want)
                 self.assertEqual(r.call_args[0][0][1:], ["scripts/ci/x.py", "--base", BASE])
