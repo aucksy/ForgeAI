@@ -26,7 +26,7 @@ vi.mock('react-native', async () => {
 });
 vi.mock('@react-native-community/netinfo', async () => (await import('../helpers/draw')).netInfoPart());
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-vi.mock('expo-router', () => ({ usePathname: () => '/session/active' }));
+vi.mock('expo-router', () => ({ usePathname: () => '/session/active', useLocalSearchParams: () => ({}) }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '1.0.0' } } }));
 vi.mock('@/lib/fetchTimeout', () => ({
   fetchWithTimeout: async (url: string, init: { body: string }) => {
