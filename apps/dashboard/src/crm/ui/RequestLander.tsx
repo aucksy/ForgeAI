@@ -115,9 +115,13 @@ export function RequestLander({
 
   const listAnchor = found?.state === 'list' ? found.anchor : null;
   const slot: SlotKind | null = rowId ? (join ? 'online-join' : desk ? 'desk-ask' : askedKind === 'phone-link' || askedKind === 'phone_link' ? 'phone-link' : 'plan-request') : listAnchor ? slotOfAnchor(listAnchor) : null;
+  // The ask and the card that Today opened for it. A card that is still closed hides the form that opens in it.
+  const placedFor = useRef<{ ask: AskedRequest; slot: SlotKind } | null>(null);
   // Never while a form is open: it stands in the card of another line, and that card would close with what is typed in it.
   useEffect(() => {
-    if (asked && slot && !formIsOpen()) live.current.onPlace(slot);
+    if (!asked || !slot || formIsOpen()) return;
+    placedFor.current = { ask: asked, slot };
+    live.current.onPlace(slot);
   }, [asked, slot]);
 
   // The desk touched the page after the tap: from then on nothing scrolls, takes the keyboard or opens by itself.
@@ -204,8 +208,8 @@ export function RequestLander({
     if ((!rowId && !anchor) || !mayLand) return undefined;
     let looks = 0;
     let waited = false;
-    // A form was open (also the PIN question), so the line of this alert is not open yet.
-    let placed = !formIsOpen();
+    // A form is open, or was open when the request was found (also the PIN question): the line of this alert is not open yet.
+    let placed = !formIsOpen() && placedFor.current?.ask === asked && placedFor.current.slot === slot;
     let timer: number | undefined;
     const look = () => {
       if (formIsOpen()) {
@@ -216,6 +220,7 @@ export function RequestLander({
       // The form is closed now: its line may still be the open one. One look later the row is on the page.
       if (!placed && slot) {
         placed = true;
+        placedFor.current = { ask: asked, slot };
         live.current.onPlace(slot);
         timer = window.setTimeout(look, LOOK_MS);
         return;

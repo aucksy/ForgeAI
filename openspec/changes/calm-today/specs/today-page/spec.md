@@ -35,6 +35,10 @@ The Today page SHALL show one list "Needs you" with one button on each line, and
 - WHEN the desk has a half-filled form open and the alert of another job opens Today
 - THEN the form and its words stay; when it is closed, the line of the alert opens
 
+#### Scenario: the PIN question is closed before the records are read
+- WHEN the front desk opens the alert of a join request, signs in with a one-time code, and closes or saves the PIN question while the gym's records are still being read
+- THEN the line of the request opens first, and the request's form opens in it, where it can be seen and used, on a phone and on a computer
+
 #### Scenario: a pause at the front desk
 - WHEN one member asks for a pause and the front desk looks at Today
 - THEN the button says "Open" and the small line says "Only the owner can approve a pause."

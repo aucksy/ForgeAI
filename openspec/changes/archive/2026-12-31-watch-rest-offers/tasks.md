@@ -11,10 +11,10 @@ Card R-1412. Read design.md first. Folder `D:/Apps/ForgeAI/wt-watch-small`, bran
 
 ## 3. Proof and papers
 - [x] 3.1 Test T4. File: scripts/ci/watch_feel.sh. Proof: K-rest-offer, K-rest-offer-no, K-rest-offer-heart and K-rest-offer-end PASS on the cloud watches (run id), pictures read Done: watch-feel 52593566902, both watches; pictures read
-- [ ] 3.2 One whole run of ci.yml and wear-build.yml. Proof: green (run ids)
+- [x] 3.2 One whole run of ci.yml and wear-build.yml. Proof: green (run ids) Done: ci 52772413472, wear-build 52745210419
 - [x] 3.3 A fresh code review: "Can the box open without a tap on the button, and can a tap on Done open it?" Proof: code-review.md, each find answered Done: code-review.md, 7 finds repaired
 - [x] 3.4 The card docs/changes/R-1412.json, docs/system-map/features.json (F-watch-101, F-watch-110, F-watch-124), docs/ios/PARITY.yaml, docs/OWNER-INBOX.md, one line in the watch article of deploy/panel/helpArticles.js, the What's new draft in PROGRESS.md. Proof: card_check.py says ok Done: done in the commits of 29 and 30 Dec
-- [ ] 3.5 `land/` after 0.89.0 and after the owner saw the pictures, then verify.md with one row for each scenario, by its exact title. Proof: the land run is green
+- [x] 3.5 `land/` after 0.89.0 and after the owner saw the pictures, then verify.md with one row for each scenario, by its exact title. Proof: the land run is green Done: 52772413472, on main as 63d8809d9; verify.md: 44 of 44 rows PASS on 31 Dec (row 9: watch-feel 52821014969)
 
 ## Open from build
 none
