@@ -20,7 +20,7 @@ const T0 = 1_000_000;
 
 describe('the pure rule (gymReady)', () => {
   it('waits for exactly the 9 parts, with a 4,000 ms cap and the design words', () => {
-    expect([...GYM_READY_KEYS]).toEqual(['membership', 'busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet', 'check-in']);
+    expect([...GYM_READY_KEYS]).toEqual(['membership', 'challenge', 'busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet', 'check-in']);
     expect(GYM_READY_CAP_MS).toBe(4000);
     expect(GYM_READY_WORDS.loading).toBe('Loading your gym…');
   });
@@ -32,7 +32,7 @@ describe('the pure rule (gymReady)', () => {
 
   it('negative: one part missing is not ready (owner case F433: "Check in" never shows alone first)', () => {
     for (const k of GYM_READY_KEYS) expect(gymReady(without(k), T0, T0 + 100), k).toBe(false);
-    expect(gymReady(new Set(['busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet', 'check-in']), T0, T0)).toBe(false);
+    expect(gymReady(new Set(['challenge', 'busy', 'tip', 'offer', 'friend', 'hours', 'message', 'diet', 'check-in']), T0, T0)).toBe(false);
   });
 
   it('the cap is 4,000 ms after the gate drew: 3,999 not ready, 4,000 ready (slow network)', () => {
@@ -55,7 +55,7 @@ describe('the pure rule (gymReady)', () => {
     expect(gymReady(new Set(), next, next + 50)).toBe(false);
   });
 
-  it('negative: a key that is not one of the 9 never makes it ready', () => {
+  it('negative: a key that is not one of the 10 never makes it ready', () => {
     expect(gymReady(new Set(['shop', 'board', 'orders']), T0, T0 + 100)).toBe(false);
   });
 });
@@ -143,7 +143,7 @@ describe('every part reports, and the Gym part is wrapped (wiring)', () => {
     expect(open).toBeGreaterThan(s.indexOf("{section === 'gym' ? ("));
     expect(close).toBeGreaterThan(open);
     const inside = s.slice(open, close);
-    for (const part of ['<MembershipCard', '<GymHoursRow', '<GymBusyCard', '<MachineTipCard', '<NotByLocation>', 'title="Check in"', '<GymTalkRow', 'title="Diet plan"', '<OfferCard', '<BringFriendCard', '<ReportReady part="hours"', '<ReportReady part="diet"']) {
+    for (const part of ['<MembershipCard', '<ChallengeCard link={link} refreshKey={pulls} />', '<GymHoursRow', '<GymBusyCard', '<MachineTipCard', '<NotByLocation>', 'title="Check in"', '<GymTalkRow', 'title="Diet plan"', '<OfferCard', '<BringFriendCard', '<ReportReady part="hours"', '<ReportReady part="diet"']) {
       expect(inside, part).toContain(part);
     }
     // Negative: the Shop part and the leaderboard never wait on it.

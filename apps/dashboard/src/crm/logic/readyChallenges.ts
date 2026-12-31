@@ -147,7 +147,7 @@ export interface Line {
 export const READY_WORDS = {
   section: 'Ready-made challenges',
   intro:
-    'These challenges are ready to use. Turn one on, and members see it with their progress on the leaderboard in the MettleUp app. Only one challenge runs at a time, so members always have one clear goal.',
+    'These challenges are ready to use. Turn one on, and members see it with their progress under My gym in the MettleUp app. Only one challenge runs at a time, so members always have one clear goal.',
   deskOnly: 'Only the owner can turn these challenges on or off.',
   ownLine: 'You can also make your own challenge with your own name, goal and dates.',
   off: 'Off',
@@ -158,7 +158,7 @@ export const READY_WORDS = {
   turnOff: 'Turn off',
   saving: 'Saving…',
   stateOff: 'This challenge is off. Members do not see it.',
-  stateRunning: 'This challenge is on. It runs until {end}, and members see their progress on the leaderboard in the MettleUp app.',
+  stateRunning: 'This challenge is on. It runs until {end}, and members see their progress under My gym in the MettleUp app.',
   stateUpcoming: 'This challenge is on. It starts on {start} and runs until {end}.',
   waits: 'Only one challenge runs at a time, so this one would start on {day}, after “{other}” ends.',
   blocked: 'Another challenge takes up the next 60 days, so this one cannot be turned on yet.',
@@ -170,7 +170,7 @@ export const READY_WORDS = {
   runs: 'It runs from {start} to {end}.',
   rewardDays: 'Every member with a gym membership who reaches the goal wins {n} free days. You check each winner before the days are added.',
   rewardDay: 'Every member with a gym membership who reaches the goal wins 1 free day. You check each winner before the days are added.',
-  rewardNone: 'There is no reward, but members still see their progress on the leaderboard.',
+  rewardNone: 'There is no reward, but members still see their progress in the app.',
   formIntro: 'Members see this challenge as “{title}”. Change the goal, the days or the reward, and then turn it on.',
   formIntroUpcoming: 'Members see this challenge as “{title}”. You can change it until the day it starts.',
   toastOn: 'Turned on. Members see “{title}” in the MettleUp app within 10 minutes.',

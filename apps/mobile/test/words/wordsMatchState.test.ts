@@ -15,7 +15,6 @@ import { checkProblemWords, findProblemWords } from '@/shop/findGym';
 import { classifyRpcError, failedSend, UNLINKED_TEXT } from '@/shop/gym';
 import { GYM_REPORT_WORDS } from '@/shop/gymReport';
 import { TALK_WORDS, talkErrorWords } from '@/shop/gymTalk';
-import { MATE_WORDS } from '@/shop/mateProfile';
 import { PAY_WORDS } from '@/shop/memberPay';
 import { NOTICE_CHANNEL_DESCRIPTION, noticeSwitchCaption } from '@/shop/noticeAlertWords';
 import { PLAN_REQUEST_WORDS } from '@/shop/planRequest';
@@ -96,7 +95,6 @@ describe('part A: lines of a normal week', () => {
     for (const line of [GYM_REPORT_WORDS.failed, PLAN_REQUEST_WORDS.failed]) {
       expect(line).toBe("Couldn't send it. Try again in a moment. If it still does not work, tell the desk.");
     }
-    expect(MATE_WORDS.failed).toBe("Couldn't load their workouts. Try again in a moment.");
   });
 });
 

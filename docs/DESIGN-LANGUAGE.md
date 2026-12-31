@@ -69,6 +69,7 @@ meaning gets a new icon, never a borrowed one. Many rows need no icon at all —
 | clock (`clock`) | time: elapsed, rest, reminders |
 | gauge (`gauge`) | how hard a set felt (RPE) |
 | heart (`heart`) | easy weeks, recovery and Health Connect |
+| thumbs up (`thumbs-up`) | I like a gym mate's workout (Gym feed); filled = I like it |
 | zap (`zap`) | superset |
 | route (`route`) | a distance |
 | import (`import`) | bring in from a file or another app |

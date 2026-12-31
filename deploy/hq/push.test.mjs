@@ -394,6 +394,15 @@ test('a member note pops up on the same channel and a tap opens its own page', (
   assert.equal(JSON.parse(fcmNoteMessage({ ...NOTE, route: 'https://evil.test' }, 't').message.data.body).route, '/shop');
 });
 
+// F153 (migration 0239): the pop-up about likes opens the Gym feed.
+test('the pop-up about likes in the Gym feed keeps its page', () => {
+  const m = fcmNoteMessage({ ...NOTE, kind: 'feed_like', line: 'Asha R. and 2 others liked your workout', route: '/shop/feed' }, 'tok-1').message;
+  assert.equal(m.data.title, 'Iron Den');
+  assert.equal(m.data.message, 'Asha R. and 2 others liked your workout');
+  assert.equal(m.data.push, 'feed_like');
+  assert.equal(JSON.parse(m.data.body).route, '/shop/feed');
+});
+
 test('R-1245: an alarm of HQ in the app: its own title, no page to open, 120 letters at most and then "Open HQ."', () => {
   const m = fcmHqMessage('The gym panel has not answered.', 'tok-1', 'hq-x').message;
   assert.deepEqual([m.token, m.data.title, m.data.message, m.data.tag, m.data.push], ['tok-1', 'MettleUp HQ', 'The gym panel has not answered. Open HQ.', 'hq-x', 'hq_alarm']);

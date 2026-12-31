@@ -160,14 +160,14 @@ describe('a gym joined on the first pages, then the set-up ends', () => {
 });
 
 describe('the demo is loaded', () => {
-  it('C3: in a gym, every gym setting stays as it was; the workout reminders stop', async () => {
+  it('C3: in a gym, every gym setting stays as it was, the two old switches go off and the gym is still to be told (F153); the workout reminders stop', async () => {
     useGymShop.getState().setLink(LINK);
     personBefore();
     usePhonePrefs.setState({ remindersOn: true });
     await useOnboarding.getState().loadDemo();
     expect(ran.steps).toEqual(['demo loaded']);
     expect(joinSwitches()).toEqual({ trainers: true, trainersToTell: true, machines: false, messages: false });
-    expect(laterSwitches()).toEqual({ name: true, nameToTell: true, mates: true, matesToTell: true, reminders: false });
+    expect(laterSwitches()).toEqual({ name: false, nameToTell: true, mates: false, matesToTell: true, reminders: false });
     expect(prefs().remindersOn).toBe(false);
   });
 

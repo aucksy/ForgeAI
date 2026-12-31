@@ -12,6 +12,7 @@
  * "Erase all data" deletes the folder (`PHOTO_FOLDERS`).
  */
 import * as FileSystem from 'expo-file-system/legacy';
+import { ImageManipulator } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import { eraseMark } from '@/db/eraseMark';
@@ -20,6 +21,7 @@ import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { uuid } from '@/lib/uuid';
 
 import { getProfileExtras, setProfileExtras, turnProfilePhoto } from '../db/profileExtras';
+import { feedPhotoWith, type FeedPhotoDeps } from './feedPhoto';
 import { filesGone } from './filesGone';
 import { PROFILE_BACKUP_FOLDER, PROFILE_BACKUP_LONG_SIDE, PROFILE_BACKUP_MAX_BYTES, PROFILE_BACKUP_NAME, shrinkPhoto } from './photoBackup';
 import { presentDocDir, rebasePath } from './photoPaths';
@@ -255,6 +257,22 @@ export async function renewProfileCopy(saved?: { photo: string | null }): Promis
     });
   } catch (e) {
     console.warn('[ForgeErr] profile photo: its backup copy did not follow (the next change tries again)', e);
+  }
+}
+
+/**
+ * F153: the small picture of this photo for the Gym feed, as base64 (`feedPhoto.ts`). null = none can be made: gym mates see the
+ * initials. The photo itself is only read. Never throws.
+ */
+export async function smallProfilePhoto(uri: string): Promise<string | null> {
+  try {
+    return await feedPhotoWith(rebasePath(uri, presentDocDir()), {
+      manipulate: (source) => ImageManipulator.manipulate(source as never) as unknown as ReturnType<FeedPhotoDeps['manipulate']>,
+      remove: (file) => FileSystem.deleteAsync(file, { idempotent: true }),
+    });
+  } catch (e) {
+    console.warn('[feed] no small picture could be made of the profile photo', e);
+    return null;
   }
 }
 
