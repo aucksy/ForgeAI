@@ -55,6 +55,13 @@ GIVE_UP = 27 * 60  # seconds without an answer: longer than the job's own limit 
 BROWSER_TEST = re.compile(r"^apps/dashboard/(e2e/[A-Za-z0-9._-]+\.spec\.(?:mjs|ts))$")
 BIG = ("ci.yml", "wear-build.yml")  # what --then may start: no phone round, no Mac, no build that is sent out
 BROWSER_MAX = 5  # changed browser test files that run on their own
+HELP_TEXTS = "deploy/panel/helpArticles.js"
+HELP_COUNT = """const [f, t] = process.argv.slice(1); const { readFileSync } = await import('node:fs');
+const { pathToFileURL } = await import('node:url'); const { ALL_HELP_ARTICLES: A } = await import(pathToFileURL(f).href);
+const limit = (n) => Number(readFileSync(t, 'utf8').match(new RegExp('const ' + n + ' = ([0-9]+);'))[1]);
+const words = (s) => s.trim().split(/\\s+/).filter(Boolean).length;
+console.log(JSON.stringify({ chars: A.reduce((n, a) => n + a.text.length, 0), max: limit('MAX_TOTAL_CHARS'),
+  long: A.filter((a) => words(a.text) > limit('MAX_WORDS')).map((a) => a.id) }));"""
 LOG = os.environ.get("MU_UPLOAD_LOG") or "D:/Brain/Projects/mettleup-manager/upload-log.jsonl"
 
 
@@ -273,6 +280,29 @@ def not_run(steps, files=()):
             + (f"\nSkipped, because no file of that part changed: {', '.join(skipped)}." if skipped else ""))
 
 
+def help_fault(got):
+    """PURE. Why these help texts would turn the panel server's tests red, or "" when they fit."""
+    out = []
+    if got["chars"] >= got["max"]:
+        out.append(f"all help texts together have {got['chars']:,} letters; the limit is fewer than {got['max']:,}")
+    if got["long"]:
+        out.append(f"too many words in: {', '.join(got['long'])}")
+    return "; ".join(out)
+
+
+def help_texts(root="."):
+    """The length of the help texts in this folder, counted by the file itself; None when this laptop cannot count.
+    30 Dec 2026 (TF-614): a join brought the texts of two branches to one letter too many, and a cloud check went red."""
+    node = shutil.which("node") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "nodejs", "node.exe")
+    text = os.path.join(root, *HELP_TEXTS.split("/"))
+    try:
+        r = subprocess.run([node, "--input-type=module", "-e", HELP_COUNT, text, text.replace(".js", ".test.mjs")],
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
+        return json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def wait(sha, kind, get=gh, sleep=time.sleep, now=time.time):
     """The finished run of this commit, or None after GIVE_UP seconds. A lost connection is asked again."""
     end = now() + GIVE_UP
@@ -381,6 +411,13 @@ def main(argv=None):
         return 2
     if git("status", "--porcelain", "--untracked-files=no"):
         print("NOTE: this folder has changes that are not committed; only the commit is checked.")
+    if HELP_TEXTS in git("diff", "--name-only", f"{git('merge-base', 'refs/remotes/origin/main', sha)}..{sha}").splitlines():
+        got = help_texts(git("rev-parse", "--show-toplevel"))
+        if got is None:
+            print("NOTE: the help texts were not counted here (no answer from node); the cloud counts them.")
+        elif help_fault(got):
+            print(f"NOT PUSHED: {help_fault(got)}. Make {HELP_TEXTS} shorter, commit, run this again.")
+            return 2
     print(f"Quick check of {sha[:9]} on {branch} (public, like every branch of this repository)", flush=True)
     start = time.time()
     # --no-thin: git's search for old objects took 385 of 407 seconds (docs/LANDING.md).
