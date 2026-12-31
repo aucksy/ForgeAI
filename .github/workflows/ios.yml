@@ -69,7 +69,7 @@ concurrency:
 # R-1099 12a A3.1: the trial switches, in ONE table ("<trial>:<switch> ..."). A trial named here gets that stand-in in
 # its test build and the same switch in its app key; both read scripts/ci/ios_switches.py, never a name of their own.
 env:
-  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-r1208-near:memberPlan ios-f444:iphoneGymAlerts"
+  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan,mateSample ios-r1131c:memberPlan ios-r1208-near:memberPlan ios-f444:iphoneGymAlerts"
 
 jobs:
   # R-963 (owner, 10 Dec 2026: "make them faster without paying anything" ... "Yes, build it"): the run was ONE job on
@@ -2611,7 +2611,7 @@ jobs:
           sleep 30
           xcrun simctl terminate "$UDID" com.mettleup.app || true
           wait_trust "$UDID"
-          maestro --device "$UDID" test -e CODE="$code" -e TGYM="QA Invite Gym" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-leaderboard-kg.yaml" \
+          maestro --device "$UDID" test -e CODE="$code" -e TGYM="QA Invite Gym" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-lab-gym-feed.yaml" \
             --test-output-dir "$OUT/maestro-boardkg" --debug-output "$OUT/maestro-boardkg" > "$OUT/maestro-boardkg.log" 2>&1
           rc=$?
           set -e

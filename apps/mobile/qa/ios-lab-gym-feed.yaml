@@ -1,0 +1,299 @@
+# LAB ONLY, never land (F153, F241, F671; openspec gym-feed, task 2.5): the iPhone pictures of Feed, the ranking and the tabs
+# for the owner's yes, dark, normal text. Run by ios.yml, name ios-boardkg (alone; on lab/gym-feed-2 that trial has this file
+# and the stand-in 'mateSample' too). A new test gym is joined as in ios-leaderboard-kg.yaml; the people, the posts and the
+# numbers are made up (src/shop/feed/feedQaSample.ts). Pictures ios-boardkg-labgf-<number>, the numbers of task 2.5.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. Join the gym from the Gym tab
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+# The made-up answer: this account has a profile and no gym, so the app opens by itself.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# TF-402, TF-459: this link opens no page, and iOS can ask "Open in MettleUp?" many seconds later.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Get stronger every week$|I'm 18 or older.*|.*Continue with Apple.*"
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+# in-view: the title in the page's own header
+- extendedWaitUntil:
+    visible: "^Find your gym$"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-skip"
+- tapOn:
+    id: "find-gym-skip"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- openLink: "mettleup://qa-plan?find=none"
+# TF-402, TF-459: this link opens no page.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Gym$"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-verify"
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first field of Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+# in-view: the number box is the first field of the page, seen right above
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876500157"
+- runFlow:
+    file: step-ios-number-typed.yaml
+    env:
+      BOX: "find-gym-phone"
+      TYPED: "9876500157"
+# I22: the bar "Done" over the number pad. This is the SECOND time that this number box opens in this run of the app
+# ("Find your gym" at the start was the first), and the bar was missing here (run 51547634224): keep both opens.
+# in-view: the bar stands on the number pad, in front of the page
+- extendedWaitUntil:
+    visible:
+      id: "pad-done-done-bar-find-gym"
+    timeout: 15000
+# in-view: the bar stands on the number pad, seen right above
+- tapOn:
+    id: "pad-done-done-bar-find-gym"
+# The bar is a part of the pad: when it is gone, the pad is closed.
+- extendedWaitUntil:
+    notVisible:
+      id: "pad-done-done-bar-find-gym"
+    timeout: 10000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-go"
+- tapOn:
+    id: "find-gym-go"
+# in-view: the answer card takes the form's place at the top of the page
+- extendedWaitUntil:
+    visible: "^Which gym do you train at[?]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+# The made-up answer goes off; the page stays under the link. The number that she verified is kept.
+- openLink: "mettleup://qa-plan?find=off"
+# TF-402, TF-459: this link opens no page.
+- runFlow: ios-sub-open-prompt-quiet.yaml
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Which gym do you train at[?]$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+- tapOn:
+    id: "find-gym-none-code"
+# The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
+- assertNotVisible:
+    id: "join-gym-card-set-typing"
+# in-view: the code box, brought into view right above
+- tapOn: "Gym code"
+- inputText: "${CODE}"
+- runFlow:
+    when:
+      notVisible: "^${CODE}$"
+    commands:
+      # in-view: the same box, tapped right above
+      - tapOn: "Gym code"
+      - eraseText: 10
+      - inputText: "${CODE}"
+# in-view: the code box, typed in right above
+- assertVisible: "^${CODE}$"
+# The keyboard can cover "Join with this code" on an iPhone; its Go key does the same (JoinGymCard onSubmitEditing).
+- pressKey: Enter
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+# in-view: the title, where the page opens: a verified number is not asked to verify again
+- assertVisible: "^Join ${TGYM}$"
+- assertNotVisible: "^Verify your gym membership.*"
+# The number is filled in, and the page says that WhatsApp is not needed again.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^9876500157$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-proof-kept"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- assertNotVisible: "^Join and verify with WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# The join is the real one; "not on the list" after it is the made-up answer. The old app opened the waiting card here.
+# in-view: the card's title, read where the member lands
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 45000
+- assertNotVisible:
+    id: "wa-check-waiting-open"
+- assertNotVisible: "^Send the message in WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: "verify-membership-skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "verify-membership-skip"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+# in-view: a sheet over the app, not a part of the page
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      # in-view: the sheet's own button, in front of everything
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+# ================================================================ the pictures
+- openLink: "mettleup://shop/feed?look=1&sample=first"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "share-switch"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-boardkg-labgf-01-switch-off
+- openLink: "mettleup://shop/feed?look=1&sample=five"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "feed-ranking"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-boardkg-labgf-03-feed
+# in-view: the row over the cards; the list is at its top
+- tapOn:
+    id: "feed-ranking"
+# in-view: the list starts at the top of the page that just opened
+- extendedWaitUntil:
+    visible:
+      id: "ranking-page"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-boardkg-labgf-04-ranking
+- openLink: "mettleup://shop/feed?look=1&sample=five"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "feed-ranking"
+# A long page: six slow swipes bring it to its end; the names of the tabs must still be there (F671).
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          start: 50%, 78%
+          end: 50%, 30%
+          duration: 500
+# in-view: the tabs stay under the title
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-boardkg-labgf-06b-feed-far-down
+# in-view: the tabs stay under the title, so the tap needs no scroll; the other tab starts at its own top
+- tapOn: "^My gym$"
+# below: the card stands under "My membership"
+- scrollUntilVisible:
+    element: ".*12 workouts in December.*"
+    visibilityPercentage: 60
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-boardkg-labgf-05-my-gym-challenge
+# A long page: six slow swipes bring it to its end; the names of the tabs must still be there (F671).
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          start: 50%, 78%
+          end: 50%, 30%
+          duration: 500
+# in-view: the tabs stay under the title
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ios-boardkg-labgf-06-my-gym-at-its-end
