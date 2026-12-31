@@ -2453,7 +2453,7 @@ export function installAlertInbox(server) {
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');
   const readerOf = (p) => (p.staffId ? String(p.staffId) : 'owner');
-  const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && !['support_open', 'plan_paid', 'plan_payment_refused'].includes(a.kind) && (!a.onlyFor || a.onlyFor === p.name));
+  const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && !['support_open', 'plan_paid', 'plan_payment_refused', 'challenge_winners'].includes(a.kind) && (!a.onlyFor || a.onlyFor === p.name));
   const mark = (reader, id) => {
     const k = `${reader}|${id}`;
     if (!box.marks.has(k)) box.marks.set(k, { readAt: null, openedAt: null, removedAt: null });

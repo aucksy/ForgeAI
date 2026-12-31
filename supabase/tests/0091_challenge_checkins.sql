@@ -149,6 +149,10 @@ begin
   r := public.member_board(kbob);
   checks := checks + 1; fails := fails || pg_temp.t89_is('3bob', coalesce(r->>'challenge', 'none'), 'none');
 
+  -- 0236: winners are fixed at 12 noon of the next day. This test is about the day itself, so here a challenge is over at midnight,
+  -- at any hour of the run (the error at the end takes it back). The noon rule: 0236_challenge_days_right.sql.
+  execute $x$create or replace function public._challenge_settles_at(p_ends_on date) returns timestamptz language sql stable set search_path = public
+    as $y$ select (p_ends_on + 1)::timestamp at time zone 'Asia/Kolkata' $y$ $x$;
   -- 4. Over: the winners are kept with their numbers, entrants too, and each waits for the owner's Give (0048).
   update public.gym_challenges set starts_on = td - 9, ends_on = td - 1 where id = cid;
   -- Inside td - 9 .. td - 1: Asha 1, 1 (two rows), 2 and 9 days ago = 3 days. Rahul: 1 and 2 days ago = 2 days.

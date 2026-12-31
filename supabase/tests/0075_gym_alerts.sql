@@ -175,7 +175,8 @@ begin
     "_r1082_number_set|member_joined": "false",
     "_ai_low_alert|ai_credits_low": "false",
     "_ai_members_limit_alert|ai_members_limit": "false",
-    "stopped_alerts_run|stopped_coming": "true"
+    "stopped_alerts_run|stopped_coming": "true",
+    "challenge_winners_run|challenge_winners": "true"
   }'::jsonb;
   bad := '';
   for f in select p.proname::text as fn, p.prosrc as src from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace

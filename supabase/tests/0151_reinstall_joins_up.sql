@@ -112,6 +112,10 @@ begin
     (select count(*) from public.gym_progress_summaries where member_id = m1)::text, '0');
   checks := checks + 1; fails := fails || pg_temp.t151_is('1days',
     (select count(*) from public.gym_member_days where member_id = m1)::text, '1');
+  -- 0236: the new phone has none of the old workouts, sends its days with its new key, and the old day stays.
+  perform public.member_board_push(r2->>'memberKey', '[]'::jsonb, false);
+  checks := checks + 1; fails := fails || pg_temp.t151_is('1kept',
+    (select workouts || '/' || kept_workouts from public.gym_member_days where member_id = m1), '1/1');
   checks := checks + 1; fails := fails || pg_temp.t151_is('1nolink',
     (position(ua::text in r2::text) = 0 and position(ua::text in r::text) = 0)::text, 'true');
 

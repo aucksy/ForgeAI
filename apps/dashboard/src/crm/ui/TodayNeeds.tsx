@@ -106,24 +106,29 @@ export function useNudges(): { birthdays: { text: string; names: Say | null } | 
   }, [may, memberViews, today, wish, ids, markOf, appSends]);
 }
 
-/** #49 step 2: members who reached a workout offer's target, whose days wait for the desk (a server with 0025 only). */
-function useRewardCount(): number {
+const NO_REWARDS = { rewards: 0, winners: 0 };
+
+/**
+ * #49 step 2: members who reached a workout offer's target, whose days wait for the desk (a server with 0025 only).
+ * F673: with them the winners of ended challenges that wait for the owner (0236; the server says 0 to everybody else).
+ */
+function useRewardCount(): { rewards: number; winners: number } {
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(NO_REWARDS);
   const [server, setServer] = useState<'yes' | 'no' | 'unknown'>('unknown');
   const load = useCallback(async () => {
     if (!key) return;
     try {
       const r = await probeOffers(key);
       setServer(r.server);
-      setCount(r.server === 'yes' ? rewardsToGive(r.answer) : 0);
+      setCount(r.server === 'yes' ? { rewards: rewardsToGive(r.answer), winners: r.answer.challengeWinners ?? 0 } : NO_REWARDS);
     } catch (e) {
       console.warn('[ForgeErr] today: rewards to give', e);
     }
   }, [key]);
   usePoll(load, 60_000, key !== null && server !== 'no');
-  return key ? count : 0;
+  return key ? count : NO_REWARDS;
 }
 
 /** The server's lists: read at least once, or still on their way, or no answer came. A gym without a server has them. */
@@ -410,7 +415,7 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   const { offline } = useOffline();
   const look = useFirstLook();
   const nudges = useNudges();
-  const rewards = useRewardCount();
+  const { rewards, winners } = useRewardCount();
   const { orders, cloud } = useShop();
   const shopPaid = useShopPaid(cloud?.ownerKey ?? null);
   const [all, setAll] = useState(false);
@@ -546,6 +551,9 @@ export function TodayNeeds({ here, asked, open, onOpen }: { here: AlertsHere; as
   jobs.push(...jobOf('member-message'), ...jobOf('trainer-question'), ...jobOf('shop-order'), ...jobOf('shop-money'), ...jobOf('call-today'));
   if (rewards > 0) {
     jobs.push({ id: 'rewards', text: rewards === 1 ? t('1 reward to give') : t('{n} rewards to give', { n: rewards }), small: t('Workout offer'), action: t('Give'), go: () => navigate('/messages/offer'), testid: 'needs-you-rewards' });
+  }
+  if (winners > 0) {
+    jobs.push({ id: 'winners', text: winners === 1 ? t('1 challenge winner to check') : t('{n} challenge winners to check', { n: winners }), small: t('Challenges'), action: t('Open'), go: () => navigate('/challenges'), testid: 'needs-you-winners' });
   }
   if (nudges.birthdays) {
     jobs.push({ id: 'birthdays', text: nudges.birthdays.text, small: nudges.birthdays.names ? say(nudges.birthdays.names) : null, action: t('Send wishes'), go: () => navigate('/messages/birthday'), testid: 'needs-you-birthdays' });

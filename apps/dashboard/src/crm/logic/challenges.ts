@@ -3,9 +3,13 @@
  * answers read back (supabase/migrations/0037_leaderboard.sql: owner_challenges, owner_board), the
  * owner's form checked into what Save sends, and plain words for every number and every refusal.
  *
- * The rules are the server's own (a refusal there is INVALID / OVERLAP / OWNER_ONLY): 7 to 31 days,
- * it may start today or later and at most 60 days ahead, free days 0 to 60, a goal nobody could
- * reach (more than 3 workouts a day) is a typing slip. Spec: docs/research/R-leaderboard.md.
+ * The rules are the server's own (a refusal there is INVALID / OVERLAP / OWNER_ONLY): 7 to 31 days, at most 60 days
+ * ahead, a goal nobody could reach (more than 3 workouts a day) is a typing slip. How far back it may start and how many
+ * free days it may give come from the server (F673, 0237: 21 days back, 0 to 365 free days); a server without 0237 has
+ * the limits of before (today, 0 to 60). Spec: docs/research/R-leaderboard.md, openspec challenge-days-right.
+ *
+ * F673 (0236): the winners are final at 12 noon (India) on the day after the last day. Until then the server says
+ * `settling`. Each line of a winner says what Give would do now (`can`) and if it waits for the owner (`waits`).
  */
 
 import { t } from '../lang/lang';
@@ -27,13 +31,23 @@ export const CHALLENGE_LIMITS = {
   daysMin: 7,
   daysMax: 31,
   aheadMax: 60,
-  prizeMax: 60,
   /** The app counts at most 3 workouts a day, so 31 days cannot reach more than 93. */
-  workoutsGoalMax: 93,
+  workoutsADay: 3,
   kgGoalMax: 1_860_000,
+  kgADay: 60_000,
   /** 0223: one visit a day at most, so 31 days cannot reach more than 31. */
   checkinsGoalMax: 31,
 } as const;
+
+/** What the owner may type at this gym's server (owner_challenges `limits`, 0237). */
+export interface TypeLimits {
+  /** The first day may be this many days back. 0 = today or later. */
+  pastDays: number;
+  prizeMax: number;
+  goalMax: number;
+}
+/** A server without 0237. */
+export const OLD_LIMITS: TypeLimits = { pastDays: 0, prizeMax: 60, goalMax: 93 };
 
 /**
  * F143 (0047): what happened to a winner's free days once the challenge was over. The server adds them to
@@ -42,17 +56,25 @@ export const CHALLENGE_LIMITS = {
  *   added    - added to the plan that ends last; `newEnd` is its new last day.
  *   by_hand  - `reason`: no_plan (no plan running today or later), no_match (the app member could not be
  *              matched to the gym's list), left (left the gym before the days were added).
- *   none     - the challenge had no free days, or (`reason` skipped, 0048) the owner skipped this winner.
+ *   none     - the challenge had no free days, or (`reason` skipped, 0048) the owner skipped this winner, or (`reason`
+ *              same_person, 0236) another line of the same person has the days already.
+ *   added with `reason` by_hand (0236) - the owner said that the days given by hand before were this reward.
  *   confirm  - 0048: waiting for the owner to give (or skip) them: owner_confirm_challenge_reward.
  */
 export type RewardState = 'confirm' | 'pending' | 'added' | 'by_hand' | 'none';
-export type RewardReason = 'no_plan' | 'no_match' | 'left' | 'skipped';
+export type RewardReason = 'no_plan' | 'no_match' | 'left' | 'skipped' | 'same_person' | 'by_hand';
+/** 0236: what Give would do now. pass = comes with a pass and has no membership; same = the person has the days already. */
+export type RewardCan = 'ok' | 'pass' | 'no_plan' | 'no_match' | 'left' | 'same';
 
 export interface HitterReward {
   state: RewardState;
   reason: RewardReason | null;
   days: number;
   newEnd: DateISO | null;
+  /** 0236, only on a line that is still open. */
+  can?: RewardCan;
+  /** 0236: this line waits for the owner. The one rule for the alert, Today and this page. */
+  waits?: boolean;
 }
 
 export interface Hitter {
@@ -60,6 +82,10 @@ export interface Hitter {
   name: string;
   phone: string | null;
   value: number;
+  /** 0236: on how many days the workouts were (workouts and kg only). */
+  days?: number;
+  /** 0236: the member of the gym's list, when that is sure. */
+  rosterId?: string;
   /** F143: null while the challenge runs, and for winners kept before the server gave rewards by itself. */
   reward: HitterReward | null;
 }
@@ -78,6 +104,8 @@ export interface Challenge {
   /** Epoch ms, or null. */
   cancelledAt: number | null;
   status: ChallengeStatus;
+  /** 0236: it has ended, and its winners are not final yet (until 12 noon on the day after). `status` is 'running' then. */
+  settling?: boolean;
   /** Members with any workout inside its dates. */
   entrants: number;
   /** Everyone who reached the goal (empty for one that was cancelled). */
@@ -91,6 +119,12 @@ export interface ChallengesAnswer {
   autoRewards: boolean;
   /** 0223: the gym's server can count visits (check-ins), so check-in challenges can be offered. */
   checkins: boolean;
+  /** 0237: what the owner may type. Missing = a server of before (OLD_LIMITS). */
+  limits?: TypeLimits;
+  /** 0237: the running challenge can be replaced in one step. */
+  canReplace?: boolean;
+  /** 0236: a workout offer runs too, so one member could be paid two times for the same workouts. */
+  offerRuns?: boolean;
   /** Newest first. */
   challenges: Challenge[];
 }
@@ -126,6 +160,9 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const unwrap = (raw: unknown): unknown => (Array.isArray(raw) ? raw[0] : raw);
 
+const REASONS: readonly RewardReason[] = ['no_plan', 'no_match', 'left', 'skipped', 'same_person', 'by_hand'];
+const CANS: readonly RewardCan[] = ['ok', 'pass', 'no_plan', 'no_match', 'left', 'same'];
+
 /** One winner's reward as the server says it (owner_challenges' hitters, owner_confirm_challenge_reward). PURE. */
 export function rewardFrom(raw: unknown): HitterReward | null {
   const r = obj(unwrap(raw));
@@ -133,8 +170,16 @@ export function rewardFrom(raw: unknown): HitterReward | null {
   const state =
     r.state === 'confirm' || r.state === 'pending' || r.state === 'added' || r.state === 'by_hand' || r.state === 'none' ? r.state : null;
   if (!state) return null;
-  const reason = r.reason === 'no_plan' || r.reason === 'no_match' || r.reason === 'left' || r.reason === 'skipped' ? r.reason : null;
-  return { state, reason, days: num(r.days), newEnd: isValidDateISO(r.newEnd) ? r.newEnd : null };
+  const reason = REASONS.find((x) => x === r.reason) ?? null;
+  const can = CANS.find((x) => x === r.can);
+  return {
+    state,
+    reason,
+    days: num(r.days),
+    newEnd: isValidDateISO(r.newEnd) ? r.newEnd : null,
+    ...(can ? { can } : {}),
+    ...(typeof r.waits === 'boolean' ? { waits: r.waits } : {}),
+  };
 }
 
 function hitterFrom(raw: unknown): Hitter | null {
@@ -145,6 +190,8 @@ function hitterFrom(raw: unknown): Hitter | null {
     name: text(r.name).trim() || 'A member',
     phone: text(r.phone).trim() || null,
     value: num(r.value),
+    ...(num(r.days) > 0 ? { days: num(r.days) } : {}),
+    ...(text(r.rosterId) ? { rosterId: text(r.rosterId) } : {}),
     reward: rewardFrom(r.reward),
   };
 }
@@ -165,9 +212,15 @@ function challengeFrom(raw: unknown): Challenge | null {
     createdAt: num(r.createdAt),
     cancelledAt: typeof r.cancelledAt === 'number' ? r.cancelledAt : null,
     status,
+    ...(r.settling === true ? { settling: true } : {}),
     entrants: num(r.entrants),
     hitters: Array.isArray(r.hitters) ? r.hitters.map(hitterFrom).filter((h): h is Hitter => h !== null) : [],
   };
+}
+
+function limitsFrom(raw: unknown): TypeLimits | null {
+  const r = obj(raw);
+  return r && num(r.pastDays) >= 0 && num(r.prizeMax) > 0 && num(r.goalMax) > 0 ? { pastDays: num(r.pastDays), prizeMax: num(r.prizeMax), goalMax: num(r.goalMax) } : null;
 }
 
 /** owner_challenges' answer, checked. PURE. */
@@ -175,10 +228,14 @@ export function challengesFromAnswer(raw: unknown): ChallengesAnswer {
   const r = obj(unwrap(raw));
   if (!r) return { canEdit: false, autoRewards: false, checkins: false, challenges: [] };
   const list = Array.isArray(r.challenges) ? r.challenges : [];
+  const limits = limitsFrom(r.limits);
   return {
     canEdit: r.canEdit === true,
     autoRewards: r.autoRewards === true,
     checkins: r.checkins === true,
+    ...(limits ? { limits } : {}),
+    ...(r.canReplace === true ? { canReplace: true } : {}),
+    ...(r.offerRuns === true ? { offerRuns: true } : {}),
     challenges: list.map(challengeFrom).filter((c): c is Challenge => c !== null),
   };
 }
@@ -222,9 +279,19 @@ export function boardFromAnswer(raw: unknown): BoardAnswer {
 
 // ---------------------------------------------------------------- what is running, what is next, what is over
 
-/** The challenge running now, or null. PURE. */
+/** The challenge running now, or null. One that has ended and is not final yet is not running (F673). PURE. */
 export function runningChallenge(list: readonly Challenge[]): Challenge | null {
-  return list.find((c) => c.status === 'running') ?? null;
+  return list.find((c) => c.status === 'running' && !c.settling) ?? null;
+}
+
+/** F673: ended, and its winners are final at 12 noon today. PURE. */
+export function settlingChallenges(list: readonly Challenge[]): Challenge[] {
+  return list.filter((c) => c.status === 'running' && c.settling === true);
+}
+
+/** F673: ended, with winners that wait for the owner, newest first: they stand first on the page. PURE. */
+export function challengesToCheck(list: readonly Challenge[]): Challenge[] {
+  return list.filter((c) => c.status === 'ended' && c.hitters.some(waitsForOwner));
 }
 
 /** Not started yet, soonest first. PURE. */
@@ -286,17 +353,31 @@ export function withMeasure(d: ChallengeDraft, measure: ChallengeMeasure): Chall
   return { ...d, measure, goal: d.goal.trim() === START_GOAL[d.measure] ? START_GOAL[measure] : d.goal };
 }
 
+/** The most workouts that count in a challenge of this length (31 days when the box has no good number). PURE. */
+export function goalReach(days: number | null): number {
+  const L = CHALLENGE_LIMITS;
+  return L.workoutsADay * (days !== null && days >= L.daysMin && days <= L.daysMax ? days : L.daysMax);
+}
+
 const wholeNumber = (s: string): number | null => {
   const t = s.replace(/,/g, '').trim();
   return /^\d+$/.test(t) ? Number(t) : null;
 };
 
 /**
- * What Save sends, or the plain-words problem (the server refuses the same things). `today` is
- * today in India. PURE.
+ * What Save sends, or the plain-words problem (the server refuses the same things). `today` is today in India. `limits`:
+ * what this gym's server takes. `savedStart`: the first day that is saved now, while changing one: it may stay as it is,
+ * also when a replace moved it more than 60 days ahead. PURE.
  */
-export function challengePayload(d: ChallengeDraft, today: DateISO): { payload: ChallengePayload | null; problem: string | null } {
+export function challengePayload(
+  d: ChallengeDraft,
+  today: DateISO,
+  { limits = OLD_LIMITS, savedStart = null }: { limits?: TypeLimits; savedStart?: string | null } = {},
+): { payload: ChallengePayload | null; problem: string | null } {
   const L = CHALLENGE_LIMITS;
+  const free = limits.pastDays > 0;
+  const days = wholeNumber(d.days);
+  const daysOk = days !== null && days >= L.daysMin && days <= L.daysMax;
   const fail = (problem: string) => ({ payload: null, problem });
   const title = d.title.trim();
   if (!title) return fail(t('Give the challenge a name, like “November challenge”.'));
@@ -305,23 +386,30 @@ export function challengePayload(d: ChallengeDraft, today: DateISO): { payload: 
   const goalText = d.goal.replace(/,/g, '').trim();
   const goal = Number(goalText);
   if (!goalText || !Number.isFinite(goal) || goal <= 0) return fail(t('Type the goal as a number above 0.'));
-  if (d.measure === 'workouts' && (!Number.isInteger(goal) || goal > L.workoutsGoalMax)) {
-    return fail(t('The workouts goal must be a whole number from 1 to {max} (the app counts up to 3 workouts a day).', { max: L.workoutsGoalMax }));
+  const reach = goalReach(days);
+  if (d.measure === 'workouts' && (!Number.isInteger(goal) || goal > limits.goalMax)) {
+    return fail(t('The workouts goal must be a whole number from 1 to {max} (the app counts up to 3 workouts a day).', { max: free ? reach : limits.goalMax }));
   }
-  if (d.measure === 'kg' && goal > L.kgGoalMax) return fail(t('The kg goal can be at most {max}.', { max: L.kgGoalMax.toLocaleString('en-IN') }));
+  if (free && daysOk && d.measure === 'workouts' && goal > reach) {
+    return fail(t('Nobody can reach this goal: {days} days with 3 workouts a day make {max}. Type a smaller goal or more days.', { days, max: reach }));
+  }
+  const kgMax = free && daysOk ? L.kgADay * days : L.kgGoalMax;
+  if (d.measure === 'kg' && goal > kgMax) return fail(t('The kg goal can be at most {max}.', { max: kgMax.toLocaleString('en-IN') }));
   if (d.measure === 'checkins' && (!Number.isInteger(goal) || goal > L.checkinsGoalMax)) {
     return fail(t('The visits goal must be a whole number from 1 to {max}, because a member counts once a day.', { max: L.checkinsGoalMax }));
   }
 
   if (!isValidDateISO(d.startsOn)) return fail(t('Pick the day it starts.'));
-  if (d.startsOn < today) return fail(t('It can start today or later, not on a day that has passed.'));
-  if (d.startsOn > addDays(today, L.aheadMax)) return fail(t('It can start at most {n} days from today.', { n: L.aheadMax }));
+  if (d.startsOn < addDays(today, -limits.pastDays)) {
+    return fail(free ? t('The first day can be at most {n} days ago.', { n: limits.pastDays }) : t('It can start today or later, not on a day that has passed.'));
+  }
+  if (d.startsOn > addDays(today, L.aheadMax) && d.startsOn !== savedStart) return fail(t('It can start at most {n} days from today.', { n: L.aheadMax }));
 
-  const days = wholeNumber(d.days);
-  if (days === null || days < L.daysMin || days > L.daysMax) return fail(t('It must run from {min} to {max} days.', { min: L.daysMin, max: L.daysMax }));
+  if (!daysOk) return fail(t('It must run from {min} to {max} days.', { min: L.daysMin, max: L.daysMax }));
+  if (addDays(d.startsOn, days - 1) < today) return fail(t('The last day has passed already. Pick a later first day or more days.'));
 
   const prize = wholeNumber(d.prizeDays);
-  if (prize === null || prize > L.prizeMax) return fail(t('Free days must be a whole number from 0 to {max}.', { max: L.prizeMax }));
+  if (prize === null || prize > limits.prizeMax) return fail(t('Free days must be a whole number from 0 to {max}.', { max: limits.prizeMax }));
   if (d.measure === 'checkins' && goal > days) return fail(t('The visits goal cannot be more than the number of days the challenge runs.'));
 
   const payload: ChallengePayload = {
@@ -346,6 +434,13 @@ const trim1 = (n: number): string => String(Math.round(n * 10) / 10);
 export function valueWords(measure: ChallengeMeasure, value: number): string {
   if (measure === 'kg') return `${Number(trim1(value)).toLocaleString('en-IN')} kg`;
   return measure === 'checkins' ? countOf(Math.round(value), 'visit') : countOf(Math.round(value), 'workout');
+}
+
+/** F673: "12 workouts on 4 days": the owner sees it when many workouts came on few days. PURE. */
+export function winnerValue(measure: ChallengeMeasure, h: Pick<Hitter, 'value' | 'days'>): string {
+  const what = valueWords(measure, h.value);
+  if (measure !== 'workouts' || !h.days) return what;
+  return h.days === 1 ? t('{what} on 1 day', { what }) : t('{what} on {n} days', { what, n: h.days });
 }
 
 /** "Workouts", "Kg lifted" or "Visits". */
@@ -381,9 +476,9 @@ export function askWords(c: Pick<Challenge, 'measure' | 'goal' | 'prizeDays'>): 
 }
 
 /** "Last day today", "6 days left", "Starts tomorrow", "Starts in 5 days". */
-export function whenWords(c: Pick<Challenge, 'status' | 'startsOn' | 'endsOn'>, today: DateISO): string {
+export function whenWords(c: Pick<Challenge, 'status' | 'startsOn' | 'endsOn' | 'settling'>, today: DateISO): string {
   if (c.status === 'cancelled') return t('Cancelled');
-  if (c.status === 'ended') return t('Finished {day}', { day: formatDayShort(c.endsOn) });
+  if (c.status === 'ended' || c.settling) return t('Finished {day}', { day: formatDayShort(c.endsOn) });
   if (c.status === 'running') {
     const left = diffDays(today, c.endsOn);
     return left <= 0 ? t('Last day today') : left === 1 ? t('1 day left') : t('{n} days left', { n: left });
@@ -395,6 +490,13 @@ export function whenWords(c: Pick<Challenge, 'status' | 'startsOn' | 'endsOn'>, 
 /** "Running now", "Not started", "Finished", "Cancelled". */
 export function statusLabel(status: ChallengeStatus): string {
   return status === 'running' ? t('Running now') : status === 'upcoming' ? t('Not started') : status === 'cancelled' ? t('Cancelled') : t('Finished');
+}
+
+/** F673: the line on a challenge that has ended and is not final yet. PURE. */
+export function settlingWords(measure: ChallengeMeasure): string {
+  return measure === 'checkins'
+    ? t('This challenge has ended. The final list of winners is ready at 12 noon today. Visits that reach MettleUp before then still count.')
+    : t('This challenge has ended. The final list of winners is ready at 12 noon today. Workouts that reach MettleUp before then still count.');
 }
 
 /** "3 of 12 members reached the goal." */
@@ -416,14 +518,22 @@ export function reachedWords(c: Pick<Challenge, 'hitters' | 'entrants'> & Partia
 /**
  * F143: what happened to one winner's free days, in a few words for their line on the list, or null when
  * there is nothing to say (no free days, a challenge still running, or a winner kept before the server
- * gave rewards by itself).
+ * gave rewards by itself). `owner`: the reader has the buttons (the desk and a copied list have none).
  */
-export function rewardWords(h: Pick<Hitter, 'reward'>): string | null {
+export function rewardWords(h: Pick<Hitter, 'reward'>, owner = false): string | null {
   const r = h.reward;
   if (r?.state === 'none' && r.reason === 'skipped') return t('Skipped');
+  if (r?.reason === 'same_person' || r?.can === 'same') return t('This is the same person as another winner, on a second phone. That person got the free days already.');
   if (!r || r.state === 'none' || r.days <= 0) return null;
   const prize = prizeWords(r.days);
-  if (r.state === 'confirm') return t('Won {prize}. Waiting for the owner.', { prize });
+  if (r.can === 'left') return t('Left the gym. No free days added.');
+  if (r.can === 'pass') {
+    return owner
+      ? t('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give the free days here.')
+      : t('This member comes with a pass, so there are no free days to give.');
+  }
+  if (owner && canGiveNow(h)) return t('This member can get the {prize} now. Tap Give.', { prize: prize.toLowerCase() });
+  if (r.state === 'confirm' || canGiveNow(h)) return t('Won {prize}. Waiting for the owner.', { prize });
   if (markedPrize(h)) return t('{prize} given by hand.', { prize });
   if (r.state === 'added') {
     return r.newEnd ? t('{prize} added. Plan now ends {day}.', { prize, day: formatDayShort(r.newEnd) }) : t('{prize} added.', { prize });
@@ -434,9 +544,23 @@ export function rewardWords(h: Pick<Hitter, 'reward'>): string | null {
   return t('Give by hand: {prize}. No active membership.', { prize });
 }
 
-/** 0048: true when this winner's free days wait for the owner's Give or Skip. PURE. */
+/**
+ * F673: this winner waits for the owner. The server says it (`waits`, 0236: the same rule as the alert and Today); a
+ * server without 0236 knows only the lines that were never answered. PURE.
+ */
+export function waitsForOwner(h: Pick<Hitter, 'reward'>): boolean {
+  const r = h.reward;
+  return r !== null && r.days > 0 && (r.waits ?? r.state === 'confirm');
+}
+
+/** 0048: true when this winner's free days wait for the owner's first Give or Skip. PURE. */
 export function needsConfirm(h: Pick<Hitter, 'reward'>): boolean {
-  return h.reward?.state === 'confirm' && h.reward.days > 0;
+  return h.reward?.state === 'confirm' && waitsForOwner(h);
+}
+
+/** F673: Give could not add the days before (no plan, number not verified), and it can now. PURE. */
+export function canGiveNow(h: Pick<Hitter, 'reward'>): boolean {
+  return h.reward?.state === 'by_hand' && h.reward.can === 'ok' && waitsForOwner(h);
 }
 
 /** The owner's button for one winner: "Give 7 free days" / "Give 1 free day". */
@@ -452,7 +576,9 @@ export function giveAllLabel(n: number): string {
 /** What the owner's Give or Skip did, for the toast. */
 export function confirmedWords(name: string, r: HitterReward | null): string {
   if (!r) return t('Saved.');
+  if (r.reason === 'same_person') return t('{name}: this person got the free days already. Nothing was added.', { name });
   if (r.state === 'none') return t('Skipped. {name} gets no free days.', { name });
+  if (r.can === 'pass') return t('{name} comes with a pass. No free days were added.', { name });
   const prize = prizeWords(r.days);
   if (r.state === 'added') {
     return r.newEnd
@@ -471,16 +597,32 @@ export function markedPrize(h: Pick<Hitter, 'reward'>): boolean {
 
 /** True when this winner's free days must be given by hand at the desk. PURE. */
 export function needsHand(h: Pick<Hitter, 'reward'>): boolean {
-  return h.reward?.state === 'by_hand' && h.reward.reason !== 'left' && h.reward.days > 0;
+  const r = h.reward;
+  return r?.state === 'by_hand' && r.reason !== 'left' && r.days > 0 && r.can !== 'left' && r.can !== 'pass' && r.can !== 'same';
 }
 
-/** A past challenge's line: "3 reached the goal" or "3 reached the goal, 1 to give by hand". */
-export function pastSummary(c: Pick<Challenge, 'hitters'>): string {
-  const hand = c.hitters.filter(needsHand).length;
-  const wait = c.hitters.filter(needsConfirm).length;
+/** The way out for a winner without a membership: Give comes back on the line when they renew (0236). The owner's page only. PURE. */
+export function renewHint(h: Pick<Hitter, 'reward'>): string | null {
+  const r = h.reward;
+  return r && needsHand(h) && r.reason === 'no_plan' && r.can === 'no_plan'
+    ? t('Or wait until this member renews. Then you can give {prize} here with one tap.', { prize: prizeWords(r.days).toLowerCase() })
+    : null;
+}
+
+/** Under "How many days": the last day, so a promise with two dates is easy to check. Null when a box is not right yet. PURE. */
+export function lastDayWords(d: Pick<ChallengeDraft, 'startsOn' | 'days'>): string | null {
+  const days = wholeNumber(d.days);
+  if (days === null || days < CHALLENGE_LIMITS.daysMin || days > CHALLENGE_LIMITS.daysMax || !isValidDateISO(d.startsOn)) return null;
+  return t('The last day is {day}.', { day: formatDay(addDays(d.startsOn, days - 1)) });
+}
+
+/** A past challenge's line: "3 reached the goal" or "3 reached the goal, 1 to give by hand". `own`: the owner reads it. */
+export function pastSummary(c: Pick<Challenge, 'hitters'>, own = false): string {
+  const wait = c.hitters.filter(waitsForOwner).length;
+  const hand = c.hitters.filter((h) => needsHand(h) && !waitsForOwner(h)).length;
   return [
     t('{n} reached the goal', { n: c.hitters.length }),
-    wait > 0 ? t('{n} waiting for the owner', { n: wait }) : '',
+    wait > 0 ? (own ? t('{n} waiting for you', { n: wait }) : t('{n} waiting for the owner', { n: wait })) : '',
     hand > 0 ? t('{n} to give by hand', { n: hand }) : '',
   ]
     .filter(Boolean)
@@ -492,11 +634,11 @@ export function pastSummary(c: Pick<Challenge, 'hitters'>): string {
  * the server adds them by itself (0047). Winners kept before that still get the old by-hand line.
  */
 export function prizeNote(
-  c: Pick<Challenge, 'prizeDays' | 'status' | 'hitters'>,
+  c: Pick<Challenge, 'prizeDays' | 'status' | 'hitters' | 'settling'>,
   canEdit: boolean,
   autoRewards: boolean,
 ): string | null {
-  if (c.prizeDays <= 0 || c.status === 'cancelled' || c.hitters.length === 0) return null;
+  if (c.prizeDays <= 0 || c.status === 'cancelled' || c.settling || c.hitters.length === 0) return null;
   const prize = prizeWords(c.prizeDays);
   const byHand = canEdit
     ? t('To give the {prize}: open the member and tap Freeze / extra days.', { prize })
@@ -519,6 +661,10 @@ export function prizeNote(
         })
       : t('The owner gives each winner the {prize} here. Ask them to look at this list.', { prize });
   }
+  // F673: Give works again, so no days by hand on the member's page too.
+  if (kept.some(canGiveNow)) {
+    return canEdit ? t('Tap Give. Do not add the days on the member’s page too.') : t('The owner gives each winner the {prize} here. Ask them to look at this list.', { prize });
+  }
   if (kept.some(needsHand)) {
     return canEdit
       ? t('For each member marked “Give by hand”: open the member and tap Freeze / extra days. Then come back and tap “Mark as given”. They got a message to ask at the front desk.')
@@ -528,18 +674,21 @@ export function prizeNote(
   // The owner tapped Give or Skip for each winner (0048), so never "by themselves", and never "each" after a skip.
   const added = kept.filter((h) => h.reward?.state === 'added').length;
   if (added === 0) return t('No free days were given.');
-  if (added < kept.length) return t('The free days are on the plan of each winner whose line says “added” or “given by hand”. They got a message in the app.');
+  const onPlan = t('The free days are on the plan of each winner whose line says “added”. They got a message in the app.');
+  const marked = kept.filter(markedPrize).length;
+  if (marked > 0) return [marked < added ? onPlan : null, t('Members whose days were given by hand got no message.')].filter(Boolean).join(' ');
+  if (added < kept.length) return onPlan;
   return t('The free days are on each winner’s plan. Each winner got a message in the app.');
 }
 
-/** The list of winners as plain text to copy and send or print. */
+/**
+ * The list of winners as plain text for the members' group: names and results only. What is for the desk (the mobile
+ * number, the plan, who waits or was skipped, on how many days) stays on the page. PURE.
+ */
 export function winnersText(c: Challenge): string {
   const head = [`${c.title}`, `${periodWords(c)}`, `${askWords(c)}`, ''];
   if (c.hitters.length === 0) return [...head, t('Nobody has reached the goal yet.')].join('\n');
-  const lines = c.hitters.map((h, i) => {
-    const reward = rewardWords(h);
-    return `${i + 1}. ${h.name}${h.phone ? `, ${h.phone}` : ''}, ${valueWords(c.measure, h.value)}${reward ? `. ${reward}` : ''}`;
-  });
+  const lines = c.hitters.map((h, i) => `${i + 1}. ${h.name}, ${valueWords(c.measure, h.value)}`);
   return [...head, t('Reached the goal ({n}):', { n: c.hitters.length }), ...lines].join('\n');
 }
 
@@ -548,8 +697,9 @@ export function challengeErrorWords(err: unknown): string | null {
   const msg = err instanceof Error ? err.message : typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err);
   if (/\bOWNER_ONLY\b|\bNOT_OWNER\b/.test(msg)) return t('Only the owner can do this.');
   if (/\bGONE\b/.test(msg)) return t('This is no longer there. The list is up to date now.');
+  if (/\bCHANGED\b/.test(msg)) return t('Your challenges changed on another device. Look again and save.');
   if (/\bOVERLAP\b/.test(msg)) return t('Another challenge already uses some of these days. Pick days that are free, or cancel the other challenge first.');
-  if (/\bINVALID\b/.test(msg)) return t('Your gym’s server could not take this. Check each box and try again. A challenge that has started can only be cancelled.');
+  if (/\bINVALID\b/.test(msg)) return t('Not saved. Check each box and try again. A challenge that has started can only be cancelled or replaced.');
   return null;
 }
 
