@@ -2394,7 +2394,7 @@ part_uat_gym() {  # $1 = the phone's today (YYYY-MM-DD)
     else
       rc=1
     fi
-    # R-910 G6 (7 Dec 2026): the three What my gym can see switches no flow switched (leaderboard name, gym mates,
+    # R-910 G6 (7 Dec 2026): the What my gym can see switches (F153: the two of the old leaderboard are gone;
     # Busy machines). The gym's Busy machines go on first (the machines switch shows only then), the app is stopped
     # so the page asks the gym afresh (it keeps the answer 30 minutes in memory); off again after, app restarted.
     if python3 "$QA_DIR/uat_gym.py" machines U on 2>&1 | sed 's/^/[uat gym] /' | tee -a "$OUT/timeline.txt" | grep -q 'MACHINES OK'; then

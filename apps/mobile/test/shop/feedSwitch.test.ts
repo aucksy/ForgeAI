@@ -87,8 +87,6 @@ vi.mock('@/shop/gymJob', async () => ({ beginGymJob: () => async () => undefined
 vi.mock('@/shop/GymOnly', () => ({ GymOnly: (p: { children: unknown }) => p.children }));
 vi.mock('@/shop/ShopParts', () => ({ leave: () => undefined }));
 vi.mock('@/shop/shopSource', () => ({ useGymHydrated: () => true }));
-vi.mock('@/shop/useBoardLive', () => ({ useBoardLive: () => true }));
-vi.mock('@/shop/useMatesLive', () => ({ useMatesLive: () => true }));
 vi.mock('@/shop/machineBusySync', () => ({ syncMachines: async () => null }));
 vi.mock('@/shop/trainerSync', () => ({ readTrainerStatus: async () => null, readAskChoices: async () => null }));
 vi.mock('@/shop/askAccessRead', () => ({ readAskAccess: async () => null }));
@@ -461,7 +459,7 @@ it('a new phone: the server says that the member shares, so all four are on and 
 });
 
 describe('"What my gym can see" on a phone that never opened Feed', () => {
-  it('asks the server one time: as today until the answer, then the switch', async () => {
+  it('asks the server one time: no row until the answer, then the switch', async () => {
     const answer = hold('member_feed');
     await show('gym sees');
     expect(text('gym sees')).not.toContain(FEED_WORDS.share.title);
@@ -472,7 +470,7 @@ describe('"What my gym can see" on a phone that never opened Feed', () => {
     expect(sent('member_feed')).toHaveLength(1);
   });
 
-  it('without internet it stays as today', async () => {
+  it('without internet there is no row', async () => {
     h.net = 'offline';
     await show('gym sees');
     expect(sent('member_feed')).toHaveLength(1);

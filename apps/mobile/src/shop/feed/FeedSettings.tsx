@@ -67,9 +67,9 @@ export function FeedSettings({ me, ranking = true, onOff, onPhoto, onLikes, onBl
   );
 }
 
-/** The feed has a switch or a closed page to show here; else the page has no row of it. PURE. */
+/** The feed has a switch or a closed page to show here; else the page has no row of it. Under 18: no row at all. PURE. */
 export function hasShareRows(view: FeedView | null): view is Extract<FeedView, { kind: 'on' | 'off' | 'closed' }> {
-  return view != null && (view.kind === 'on' || view.kind === 'off' || (view.kind === 'closed' && closedWords(view.state, view.wasOn) != null));
+  return view != null && (view.kind === 'on' || view.kind === 'off' || (view.kind === 'closed' && view.state !== 'minor' && closedWords(view.state, view.wasOn) != null));
 }
 
 export interface ShareRowsProps {

@@ -558,7 +558,7 @@ describe('the settings and the finished workout', () => {
     expect(p.words()).toEqual([SWITCH, "Your gym's list does not have your number"]);
     await p.tap('share-closed');
     expect(did).toEqual(['feed']);
-    expect([null, { kind: 'loading' }, { kind: 'failed' }, { kind: 'closed', state: 'gym_off', wasOn: true }].map((v) => hasShareRows(v as FeedView | null))).toEqual([false, false, false, false]);
+    expect([null, { kind: 'loading' }, { kind: 'failed' }, { kind: 'closed', state: 'gym_off', wasOn: true }, { kind: 'closed', state: 'minor', wasOn: true }].map((v) => hasShareRows(v as FeedView | null))).toEqual([false, false, false, false, false]);
   });
 
   it('the finished workout: when it is in the feed, and "Hide"; then "Only you see this workout"', async () => {

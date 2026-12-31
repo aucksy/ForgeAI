@@ -48,7 +48,7 @@ describe('R-910 privacy lines, word for word (owner approved 5 Dec 2026)', () =>
 
   it('row 3: What my gym can see has one true paragraph', () => {
     expect(BOARD_WORDS.seesIntro).toBe(
-      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see 'A member' unless you switch your name on. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
+      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
     );
     expect('seesIntroMachines' in BOARD_WORDS).toBe(false);
   });

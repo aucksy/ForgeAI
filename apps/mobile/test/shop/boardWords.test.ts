@@ -128,15 +128,14 @@ describe('member words', () => {
   it('settings words are as the owner wrote them', () => {
     expect(BOARD_WORDS.title).toBe('Leaderboard · last 30 days');
     expect(BOARD_WORDS.seesRow).toBe('What my gym can see');
-    expect(BOARD_WORDS.nameSwitch).toBe("Show my name on my gym's leaderboard");
-    expect(BOARD_WORDS.nameCaption).toBe(
-      "Off: other members see 'A member'. On: they see your first name and the first letter of your last name. Your gym's staff always see your name.",
-    );
+    expect(BOARD_WORDS.seesRowSub).toBe("What your gym's team and gym mates see");
+    // F153: the two switches of the old leaderboard are gone, with their words.
+    for (const k of ['nameSwitch', 'nameCaption', 'seesRowSubOn', 'seesIntroShare', 'notLive']) expect(k in BOARD_WORDS, k).toBe(false);
   });
 
-  it('the page intro is the owner-approved paragraph, word for word (R-910, 5 Dec 2026)', () => {
+  it('the page intro is the owner-approved paragraph, word for word (R-910, 5 Dec 2026; F153 for what other members see)', () => {
     expect(BOARD_WORDS.seesIntro).toBe(
-      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see 'A member' unless you switch your name on. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
+      "Your gym's staff always see your name, join date, check-ins, when you last opened the app, and how many workouts and kg you log each day. Other members see your name and workouts only if you share with gym mates. Your body weight and photos are never sent to your gym. Your gym gets your notes only in a workout report you agree to send.",
     );
   });
 
@@ -148,8 +147,7 @@ describe('member words', () => {
     expect(BOARD_WORDS.machinesSwitch).toBe('Share which machines I use');
   });
 
-  it('the not-live page line and the Leave row line', () => {
-    expect(BOARD_WORDS.notLive).toBe("Your gym's leaderboard is not switched on yet.");
+  it('the Leave row line', () => {
     expect(BOARD_WORDS.leaveSub).toBe(
       'Your workouts stay in the app. We delete your workout numbers and messages at your gym when you leave, or as soon as your phone is back online. Your gym keeps your membership, payment and check-in records.',
     );
@@ -168,10 +166,10 @@ describe('member words', () => {
   it('nothing is long: each line fits a phone line or two (the page intro is a short paragraph)', () => {
     for (const [k, v] of Object.entries(BOARD_WORDS)) {
       // joinNote: read once while joining, and it must name both numbers the gym always gets (R-630 G5, 29 Nov 2026).
-      // seesIntroShare (F153): the same paragraph; its line about other members names what they see.
+      // seesIntro (F153): its line about other members names what they see.
       // leaveSub: the owner approved these exact words (R-910, 5 Dec 2026): they must say what is deleted, when, and
       // what the gym keeps, so they are a short paragraph under the Leave row; checked on his phone at font 2.0.
-      if (typeof v === 'string') expect(v.length, v).toBeLessThanOrEqual(k === 'seesIntroShare' ? 350 : k.startsWith('seesIntro') ? 330 : k === 'joinNote' ? 190 : k === 'leaveSub' ? 210 : 160);
+      if (typeof v === 'string') expect(v.length, v).toBeLessThanOrEqual(k === 'seesIntro' ? 350 : k === 'joinNote' ? 190 : k === 'leaveSub' ? 210 : 160);
     }
   });
 });

@@ -84,32 +84,7 @@ export function pushBoardAfterWorkout(): void {
 export type BoardRead = { kind: 'board'; board: Board } | { kind: 'hidden' } | { kind: 'keep' };
 
 let boardMissing = false;
-let boardLive = false;
 let kept: { key: string; board: Board; at: number } | null = null;
-const liveListeners = new Set<() => void>();
-
-function setLive(v: boolean): void {
-  if (boardLive === v) return;
-  boardLive = v;
-  for (const fn of [...liveListeners]) fn();
-}
-
-/**
- * True once the gym's server has answered `member_board` at least once in this app session; false
- * while it has no leaderboard (0037 not live) or has not been asked. Settings shows "What my gym can
- * see" only while this is true.
- */
-export function boardIsLive(): boolean {
-  return boardLive;
-}
-
-/** Tell me when boardIsLive() changes (useBoardLive.ts). Returns the way to stop. */
-export function onBoardLiveChange(fn: () => void): () => void {
-  liveListeners.add(fn);
-  return () => {
-    liveListeners.delete(fn);
-  };
-}
 
 /** The last answer for this gym link, from memory; null when none came yet. */
 export function peekBoard(link: GymLink | null): Board | null {
@@ -131,21 +106,18 @@ export async function readBoard(link: GymLink): Promise<BoardRead> {
   // T66: the monthly challenge and its board are Pro (always allowed while PLAN_GATE_ON is off).
   if (!hasFeature(link, 'challenge')) {
     kept = null;
-    setLive(false);
     return { kind: 'hidden' };
   }
   try {
     const r = await apiBoard(link.memberKey);
     if (r.ok) {
       kept = { key: link.memberKey, board: r.data, at: Date.now() };
-      setLive(true);
       return { kind: 'board', board: r.data };
     }
     if ('missing' in r) {
       boardMissing = true;
       console.log('[board] the gym server has no leaderboard yet');
       kept = null;
-      setLive(false);
       return { kind: 'hidden' };
     }
     if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[board] could not read the board', r.error.kind);
@@ -156,19 +128,8 @@ export async function readBoard(link: GymLink): Promise<BoardRead> {
   }
 }
 
-/**
- * Settings opened before the Gym tab: ask so the row can appear. Nothing when the server has
- * answered already, or is known to have no leaderboard (an offline try is made again next time).
- */
-export async function ensureBoardRead(link: GymLink): Promise<void> {
-  if (boardLive || boardMissing) return;
-  await readBoard(link);
-}
-
 /** Tests only. */
 export function resetBoardSyncForTests(): void {
   boardMissing = false;
-  boardLive = false;
   kept = null;
-  liveListeners.clear();
 }
