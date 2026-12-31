@@ -66,6 +66,8 @@ export const BELL_BAND: Readonly<Record<GymAlertKind, BellBand>> = {
   friend_referred: 'today',
   // F658: news for the count, and on its own day a job for today (an older one is news: bellBand).
   stopped_coming: 'today',
+  // F673: a job until each winner got the days or was skipped (0236 closes it then).
+  challenge_winners: 'today',
   paid_online: 'info',
   report_sent: 'info',
   member_joined: 'info',
@@ -101,6 +103,7 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   member_complaint: 'Reply',
   fee_due: 'See who',
   stopped_coming: 'See who',
+  challenge_winners: 'See who',
   trainer_question: 'Reply',
   member_question: 'Reply',
   member_feedback: 'Reply',

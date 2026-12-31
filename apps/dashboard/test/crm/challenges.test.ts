@@ -16,8 +16,11 @@ import {
   boardFromAnswer,
   challengeErrorWords,
   challengePayload,
+  canGiveNow,
   challengesFromAnswer,
+  challengesToCheck,
   draftFromChallenge,
+  needsConfirm,
   needsHand,
   markedPrize,
   newDraft,
@@ -29,9 +32,13 @@ import {
   prizeWords,
   reachedWords,
   runningChallenge,
+  settlingChallenges,
+  settlingWords,
   upcomingChallenges,
   valueWords,
+  waitsForOwner,
   whenWords,
+  winnerValue,
   winnersText,
   withMeasure,
   type Challenge,
@@ -166,12 +173,47 @@ describe('the form', () => {
     expect(challengePayload({ ...kg, goal: '1860001' }, TODAY).problem).toMatch(/18,60,000/);
   });
 
-  it('free days: a whole number from 0 to 60', () => {
+  it('free days on a server without 0237: a whole number from 0 to 60', () => {
     expect(challengePayload({ ...ok(), prizeDays: '0' }, TODAY).payload?.prizeDays).toBe(0);
     expect(challengePayload({ ...ok(), prizeDays: '60' }, TODAY).payload?.prizeDays).toBe(60);
     expect(challengePayload({ ...ok(), prizeDays: '61' }, TODAY).payload).toBeNull();
     expect(challengePayload({ ...ok(), prizeDays: '' }, TODAY).payload).toBeNull();
     expect(challengePayload({ ...ok(), prizeDays: '-1' }, TODAY).payload).toBeNull();
+  });
+
+  // F673 (0237): the server says what the owner may type.
+  describe('with the limits of 0237', () => {
+    const limits = { pastDays: 21, prizeMax: 365, goalMax: 366 };
+    const go = (over: Partial<ReturnType<typeof ok>>, savedStart: string | null = null) => challengePayload({ ...ok(), ...over }, TODAY, { limits, savedStart });
+
+    it('the promise of the gym: 12 workouts, 31 days, 7 free days', () => {
+      expect(go({ goal: '12', days: '31', prizeDays: '7' }).payload).toMatchObject({ goal: 12, endsOn: '2026-11-25', prizeDays: 7 });
+    });
+
+    it('0 to 365 free days', () => {
+      expect(go({ prizeDays: '365' }).payload?.prizeDays).toBe(365);
+      expect(go({ prizeDays: '366' }).problem).toBe('Free days must be a whole number from 0 to 365.');
+    });
+
+    it('a goal that nobody can reach is refused with the most that is possible', () => {
+      expect(go({ goal: '21', days: '7' }).payload?.goal).toBe(21);
+      expect(go({ goal: '22', days: '7' }).problem).toBe('Nobody can reach this goal: 7 days with 3 workouts a day make 21. Type a smaller goal or more days.');
+      expect(go({ goal: '1.5', days: '7' }).problem).toContain('1 to 21');
+      expect(go({ measure: 'kg', goal: '420001', days: '7' }).problem).toContain('4,20,000');
+      expect(go({ measure: 'checkins', goal: '8', days: '7' }).payload).toBeNull();
+    });
+
+    it('starts up to 21 days back, and never when it would be over', () => {
+      expect(go({ startsOn: '2026-10-05', days: '31' }).payload).toMatchObject({ startsOn: '2026-10-05', endsOn: '2026-11-04' });
+      expect(go({ startsOn: '2026-10-04', days: '31' }).problem).toBe('It can start at most 21 days back.');
+      expect(go({ startsOn: '2026-10-20', days: '7' }).payload?.endsOn).toBe(TODAY);
+      expect(go({ startsOn: '2026-10-19', days: '7' }).problem).toBe('The last day has passed already. Pick a later first day or more days.');
+    });
+
+    it('a first day that did not change may be more than 60 days ahead (a replace moved it there)', () => {
+      expect(go({ id: 'c9', startsOn: '2027-01-04' }, '2027-01-04').payload?.startsOn).toBe('2027-01-04');
+      expect(go({ id: 'c9', startsOn: '2027-01-05' }, '2027-01-04').problem).toMatch(/at most 60 days/);
+    });
   });
 
   it('changing one that has not started keeps its id and shows its length', () => {
@@ -340,6 +382,86 @@ describe('F143: free days given out by themselves (0047)', () => {
     expect(pastSummary(ended([h('A', added), h('B', marked)]))).toBe('2 reached the goal');
   });
 
+  // F673 (0236): the server says what Give would do now (`can`) and if the line waits (`waits`).
+  describe('what the server of 0236 adds', () => {
+    const wait = { state: 'confirm' as const, reason: null, days: 7, newEnd: null, can: 'ok' as const, waits: true };
+    const pass = { ...wait, can: 'pass' as const, waits: false };
+    const again = { ...noPlan, can: 'ok' as const, waits: true };
+    const still = { ...noPlan, can: 'no_plan' as const, waits: false };
+    const same = { state: 'none' as const, reason: 'same_person' as const, days: 7, newEnd: null };
+    const gone = { ...wait, can: 'left' as const, waits: false };
+    const byHand = { state: 'added' as const, reason: 'by_hand' as const, days: 7, newEnd: null };
+
+    it('a pass member: no Give, no Skip, counted nowhere, and the owner reads why', () => {
+      expect([needsConfirm(h('P', pass)), waitsForOwner(h('P', pass)), needsHand(h('P', pass))]).toEqual([false, false, false]);
+      expect(rewardWords(h('P', pass), true)).toBe('This member comes with a pass, so there are no free days to give. If they buy a membership, you can give them here.');
+      expect(rewardWords(h('P', pass))).toBe('This member comes with a pass, so there are no free days to give.');
+      expect(pastSummary(ended([h('P', pass)]))).toBe('1 reached the goal');
+      expect(needsHand(h('P', { ...again, can: 'pass', waits: false }))).toBe(false);
+    });
+
+    it('Give works again after a renewal, and nobody is asked to do it by hand too', () => {
+      expect(canGiveNow(h('E', again))).toBe(true);
+      expect(needsConfirm(h('E', again))).toBe(false);
+      expect(rewardWords(h('E', again), true)).toBe('This member can get the 7 free days now. Tap Give.');
+      expect(rewardWords(h('E', again))).toBe('Won 7 free days. Waiting for the owner.');
+      expect(prizeNote(ended([h('E', again)]), true, true)).toBe('Tap Give. Do not add the days on the member’s page too.');
+      expect(pastSummary(ended([h('E', again), h('F', still)]))).toBe('2 reached the goal, 1 waiting for the owner, 1 to give by hand');
+      expect(canGiveNow(h('F', still))).toBe(false);
+    });
+
+    it('a second phone, one who left, and days that were given by hand', () => {
+      expect(rewardWords(h('S', same), true)).toBe('This is the second phone of another winner. That person got the free days already.');
+      expect(rewardWords(h('S', { ...wait, can: 'same', waits: false }), true)).toBe('This is the second phone of another winner. That person got the free days already.');
+      expect(rewardWords(h('L', gone), true)).toBe('Left the gym. No free days added.');
+      expect(rewardWords(h('H', byHand), true)).toBe('7 free days given by hand.');
+      expect(markedPrize(h('H', byHand))).toBe(true);
+      expect(prizeNote(ended([h('H', byHand)]), true, true)).toBe('Members whose days were given by hand got no message.');
+      expect(prizeNote(ended([h('A', added), h('H', byHand)]), true, true)).toBe(
+        'The free days are on the plan of each winner whose line says “added”. They got a message in the app. Members whose days were given by hand got no message.',
+      );
+    });
+
+    it('"12 workouts on 4 days"', () => {
+      expect(winnerValue('workouts', { value: 12, days: 4 })).toBe('12 workouts on 4 days');
+      expect(winnerValue('workouts', { value: 3, days: 1 })).toBe('3 workouts on 1 day');
+      expect(winnerValue('workouts', { value: 12 })).toBe('12 workouts');
+      expect(winnerValue('kg', { value: 900, days: 4 })).toBe('900 kg');
+    });
+
+    it('an ended one that is not final yet is not running, and says when it is final', () => {
+      const c = challenge({ settling: true, endsOn: '2026-10-25' });
+      expect(runningChallenge([c])).toBeNull();
+      expect(settlingChallenges([c])).toEqual([c]);
+      expect(pastChallenges([c])).toEqual([]);
+      expect(whenWords(c, TODAY)).toBe('Finished 25 Oct');
+      expect(prizeNote(c, true, true)).toBeNull();
+      expect(settlingWords('workouts')).toContain('ready at 12 noon today. Workouts that reach');
+      expect(settlingWords('checkins')).toContain('Visits that reach');
+    });
+
+    it('the winners that wait stand first', () => {
+      const a = challenge({ id: 'a', status: 'ended', hitters: [h('W', wait)] });
+      const b = challenge({ id: 'b', status: 'ended', hitters: [h('P', pass), h('A', added)] });
+      expect(challengesToCheck([a, b])).toEqual([a]);
+      expect(challengesToCheck([challenge({ id: 'r', status: 'running', hitters: [h('W', wait)] })])).toEqual([]);
+    });
+
+    it('reads the new keys, and leaves out what is not one', () => {
+      const a = challengesFromAnswer({
+        canEdit: true, autoRewards: true, checkins: true, canReplace: true, offerRuns: true, limits: { pastDays: 21, prizeMax: 365, goalMax: 366 },
+        challenges: [
+          { id: 'c1', title: 'Nov', measure: 'workouts', goal: 2, startsOn: '2026-10-01', endsOn: '2026-10-30', prizeDays: 7, status: 'running', settling: true, entrants: 1,
+            hitters: [{ memberId: 'm1', name: 'A', value: 12, days: 4, rosterId: 'r1', reward: { ...wait, can: 'what?', waits: 'yes' } }] },
+        ],
+      });
+      expect(a.limits).toEqual({ pastDays: 21, prizeMax: 365, goalMax: 366 });
+      expect([a.canReplace, a.offerRuns, a.challenges[0]!.settling]).toEqual([true, true, true]);
+      expect(a.challenges[0]!.hitters[0]).toEqual({ memberId: 'm1', name: 'A', phone: null, value: 12, days: 4, rosterId: 'r1', reward: { state: 'confirm', reason: null, days: 7, newEnd: null } });
+      expect(challengesFromAnswer({ challenges: [], limits: { pastDays: 21 } }).limits).toBeUndefined();
+    });
+  });
+
   it('a past challenge’s line counts who still needs the days by hand', () => {
     expect(pastSummary(ended([h('A', added), h('B', noPlan), h('C', left)]))).toBe('3 reached the goal, 1 to give by hand');
     expect(pastSummary(ended([h('A', added)]))).toBe('1 reached the goal');
@@ -355,7 +477,7 @@ describe('F143: free days given out by themselves (0047)', () => {
 
   it('the page shows each winner’s reward and the note, not the old by-hand line written out', () => {
     const page = readFileSync(fileURLToPath(new URL('../../src/crm/ui/screens/Challenges.tsx', import.meta.url)), 'utf8');
-    expect(page).toContain('rewardWords(h)');
+    expect(page).toContain('rewardWords(h, canEdit)');
     expect(page).toContain('prizeNote(c, canEdit, autoRewards)');
     expect(page).toContain('autoRewards={challenges.autoRewards}');
     expect(page).not.toContain('open the member and tap Freeze / extra days');
