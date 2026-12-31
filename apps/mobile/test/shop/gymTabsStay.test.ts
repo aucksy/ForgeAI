@@ -89,4 +89,10 @@ describe('both lists make the row stick', () => {
   it('the other rows of tabs in the app are as before', () => {
     for (const f of ['src/tracker/components/SegmentedTabs.tsx']) expect(src(f)).toContain('marginBottom: flush ? 0 : space.lg');
   });
+
+  it('the ground is measured from the top of the screen: measureInWindow leaves out the status bar on Android', () => {
+    const shop = readFileSync('src/shop/ShopScreen.tsx', 'utf8');
+    expect(shop).toMatch(/\.measure\?\.\(\(_x, _y, _w, _h, _pageX, pageY\) => setGroundY\(pageY\)\)/);
+    expect(shop).not.toMatch(/\?\.measureInWindow/);
+  });
 });
