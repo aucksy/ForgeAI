@@ -42,7 +42,6 @@ vi.mock('@/tracker/phone/healthRead', () => ({ readHealthWeights: async () => un
 vi.mock('@/tracker/phone/widgets', () => ({ refreshWidgets: async () => undefined, clearShortcuts: () => undefined }));
 vi.mock('@/tracker/phone/reminders', () => ({ refreshReminders: async () => undefined }));
 vi.mock('@/shop/leaderboardSync', () => ({ pushBoard: async () => undefined }));
-vi.mock('@/shop/mateSync', () => ({ shareWithMates: async () => undefined }));
 vi.mock('@/shop/machineBusySync', () => ({ syncMachinesQuietly: async () => undefined }));
 vi.mock('@/shop/trainerSync', () => ({ shareWithTrainers: async () => undefined }));
 vi.mock('@/shop/offerActions', () => ({ syncOfferDates: async () => undefined }));

@@ -1,6 +1,5 @@
 /**
- * F153: made-up answers of the gym feed for the owner's pictures, in the test build only (the same switch as the made-up
- * gym mate, hasMateStandIn). mettleup://shop/feed?sample=<name> opens one state. The answers have the server's shape and
+ * F153: made-up answers of the gym feed for the owner's pictures, in the test build only (hasMateStandIn). mettleup://shop/feed?sample=<name> opens one state. The answers have the server's shape and
  * go through the live readers. Made-up people, a made-up gym, drawn faces; nothing is saved or sent.
  */
 import { addDays, weekStartISO } from '@/lib/date';
@@ -14,6 +13,12 @@ import { QA_FACES } from './feedQaPictures';
 import { readBody } from './feedText';
 import type { FeedClosedState } from './feedTypes';
 import { rankingFrom, RANKING_DAYS, type Ranking } from './ranking';
+
+/** True in a build for the phone tests: qa-device.yml writes 'mateSample' into extra.qaStandIns, a store build has none. PURE. */
+export function hasMateStandIn(extra: unknown): boolean {
+  const list = extra && typeof extra === 'object' ? (extra as { qaStandIns?: unknown }).qaStandIns : undefined;
+  return Array.isArray(list) && list.includes('mateSample');
+}
 
 export const QA_GYM = 'Iron House';
 const ME = 1;

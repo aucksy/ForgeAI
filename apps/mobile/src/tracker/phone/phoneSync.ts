@@ -72,13 +72,6 @@ async function pushBoardLater(trigger: 'workout' | 'start' | 'active'): Promise<
   } catch (e) {
     console.warn('[board] push could not start', e);
   }
-  // R-164: the workouts shared with gym mates, only while that switch is on (mateShare.ts decides).
-  try {
-    const { shareWithMates } = await import('@/shop/mateSync');
-    await shareWithMates(trigger);
-  } catch (e) {
-    console.warn('[mates] share could not start', e);
-  }
   // F137: busy machines; sends only when the gym switched it on (machineBusySync.ts decides; never throws).
   try {
     const { syncMachinesQuietly } = await import('@/shop/machineBusySync');
@@ -92,6 +85,15 @@ async function pushBoardLater(trigger: 'workout' | 'start' | 'active'): Promise<
     await shareWithTrainers(trigger);
   } catch (e) {
     console.warn('[trainer] share could not start', e);
+  }
+}
+
+/** F153: the switches of the old ranking end at the start (feedOldSwitches.ts). Never throws, never waited on. */
+async function endOldSwitchesLater(): Promise<void> {
+  try {
+    await (await import('@/shop/feed/feedOldSwitches')).endOldSwitches();
+  } catch (e) {
+    console.warn('[feed] the old switches could not be ended', e);
   }
 }
 
@@ -203,6 +205,7 @@ export function startPhoneSync(): void {
   started = true;
   void refreshWidgets();
   void refreshReminders();
+  void endOldSwitchesLater();
   void pushBoardLater('start');
   void tellFeed((f) => f.wake());
   // R-267: workouts Health Connect has not got yet (refused, or the app closed mid-send) go by themselves.

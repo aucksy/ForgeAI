@@ -31,7 +31,11 @@ export function setTermsPaused(v: boolean): void {
 export const under18Held = (): boolean => under18Hold;
 export function setUnder18Hold(v: boolean): void {
   under18Hold = v;
+  if (!v) for (const go of ageWaits.splice(0)) go();
 }
+const ageWaits: (() => void)[] = [];
+/** Goes on when the hold is off. At the start of the app the age is not read yet; for a member under 18 it never goes on. */
+export const ageAllows = (): Promise<void> => (under18Hold ? new Promise((go) => void ageWaits.push(() => go())) : Promise.resolve());
 
 // ---------------------------------------------------------------- who is asked
 

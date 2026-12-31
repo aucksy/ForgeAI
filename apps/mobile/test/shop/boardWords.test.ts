@@ -126,11 +126,10 @@ describe('member words', () => {
   const BANNED = /\b(volume|sessions?|PRs?|sync(ing|ed)?)\b/i;
 
   it('settings words are as the owner wrote them', () => {
-    expect(BOARD_WORDS.title).toBe('Leaderboard · last 30 days');
     expect(BOARD_WORDS.seesRow).toBe('What my gym can see');
     expect(BOARD_WORDS.seesRowSub).toBe("What your gym's team and gym mates see");
     // F153: the two switches of the old leaderboard are gone, with their words.
-    for (const k of ['nameSwitch', 'nameCaption', 'seesRowSubOn', 'seesIntroShare', 'notLive']) expect(k in BOARD_WORDS, k).toBe(false);
+    for (const k of ['title', 'nameSwitch', 'nameCaption', 'seesRowSubOn', 'seesIntroShare', 'notLive']) expect(k in BOARD_WORDS, k).toBe(false);
   });
 
   it('the page intro is the owner-approved paragraph, word for word (R-910, 5 Dec 2026; F153 for what other members see)', () => {

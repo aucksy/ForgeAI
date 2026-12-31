@@ -9,7 +9,6 @@ import { fmtVol, kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
 import type { BoardChallenge, BoardMeasure } from './leaderboard';
 
 export const BOARD_WORDS = {
-  title: 'Leaderboard · last 30 days',
   tabWorkouts: 'Workouts',
   empty: 'No workouts logged yet. Yours will show here after your next one.',
   notListed: 'You are not on the list yet. Log a workout to join.',

@@ -8,14 +8,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { todayISO } from '@/lib/date';
-import { feedSample, QA_GYM, type SampleOwn } from '@/shop/feed/feedQaSample';
+import { feedSample, hasMateStandIn, QA_GYM, type SampleOwn } from '@/shop/feed/feedQaSample';
 import { useFeedNow } from '@/shop/feed/feedNow';
 import { QA_LOGO } from '@/shop/feed/feedQaPictures';
 import { ownNumbers } from '@/shop/feed/ranking';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { useGymShop } from '@/shop/gymStore';
 import { boardDays, boardFromDay } from '@/shop/leaderboard';
-import { hasMateStandIn } from '@/shop/mateQaSample';
 import { setQaFeedGym } from '@/shop/membershipQa';
 import { applyBrandToTokens } from '@/theme/brandTokens';
 import { redrawForLook, useGymTheme } from '@/theme/gymTheme';

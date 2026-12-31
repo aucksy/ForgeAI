@@ -1,6 +1,5 @@
 /**
- * F153: the gym's challenge as a card of its own in "My gym" (design D3.1); moved from LeaderboardCard.tsx with the same
- * words. For every member of a gym with the ranking pack: "Share my workouts with gym mates" and a verified number do not
+ * F153: the gym's challenge as a card of its own in "My gym" (design D3.1). For every member of a gym with the ranking pack: "Share my workouts with gym mates" and a verified number do not
  * matter here. The phone sends its day totals when the Gym tab opens (leaderboardPush.ts, at most every 10 minutes) and
  * reads the answer; after a send it reads once more. No challenge = no card and no gap. No internet = the last answer in memory.
  */
@@ -78,14 +77,14 @@ export function ChallengeCard({ link, refreshKey = 0 }: { link: GymLink; refresh
   );
 }
 
-export function ChallengeBlock({ c, today, units, line: under = false }: { c: BoardChallenge; today: string; units: UnitSystem; /** A line under it (the old leaderboard's card, until 3.4). */ line?: boolean }) {
+export function ChallengeBlock({ c, today, units }: { c: BoardChallenge; today: string; units: UnitSystem }) {
   const line = challengeLine(c, today, units);
   const says = kgNoteInChallenge(c, today);
   return (
     <View
       accessible
       accessibilityLabel={`${c.title}. ${line}.${says ? ` ${BOARD_WORDS.kgNote}` : ''}${c.hit ? ` ${BOARD_WORDS.hit(c.prizeDays)}` : ''}`}
-      style={{ gap: space.xs, ...(under ? { paddingBottom: space.md, marginBottom: space.xs, borderBottomWidth: 1, borderBottomColor: color.border } : null) }}
+      style={{ gap: space.xs }}
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{c.title}</Text>
       <Text style={textStyle()}>{line}</Text>

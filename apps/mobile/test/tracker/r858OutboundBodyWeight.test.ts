@@ -401,7 +401,6 @@ describe('R-858 source scans', () => {
   /** Files allowed to read full volume, each with its reason. */
   const FULL_VOLUME_OK: Record<string, string> = {
     'shop/mateProfile.ts': 'full volume only as an upper cap: Math.min(bar kg, total)',
-    'shop/mateSync.ts': 'reads the totals that mateProfile uses as the cap',
     'shop/feed/feedOutbox.ts': 'reads the weeks of feedSync.ts: bar kg by sharedKg, in the field of the chart',
     'shop/feed/feedSync.ts': 'full volume only as an upper cap, by sharedKg of mateProfile (F153, the numbers of the own Profile)',
     'shop/feed/feedLook.ts': "reads none: it puts the bar kg of a post (feedKg) in the card's field of that name",
